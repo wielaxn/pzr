@@ -1,0 +1,15 @@
+module T8
+{
+    item G1
+    {
+        Weight = 18,
+        component FluidContainer
+        {
+            Capacity = 2.0,
+            Fluids
+            {
+                fluid = Water:1.0,
+            }
+        }
+    }
+}

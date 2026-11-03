@@ -1,0 +1,3 @@
+name=PZR Screens
+id=pzr_screens
+description=Scene control for the pzr screenshot oracle: puts the player, the clock, the weather and a few objects in a known state and reports on-screen positions of known squares. Test use only.

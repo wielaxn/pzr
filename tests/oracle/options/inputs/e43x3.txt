@@ -1,0 +1,9 @@
+VERSION = 1,
+
+option ZzMod.X
+{
+    type = double,
+    min = 0,
+    max = 1,
+    default = 2,
+}

@@ -1,0 +1,83 @@
+module T7
+{
+    item Empty
+    {
+    }
+    item X1
+    {
+        Tags = base:hasmetal,
+        Icon = A,
+        Alcoholic = true,
+    }
+    item X1
+    {
+        Tags = base:cutplant,
+        Icon = B,
+        Alcoholic = false,
+    }
+    item X3
+    {
+        ItemType = base:food,
+        HungerChange = -5,
+        Weight = 2,
+    }
+    item X3
+    {
+        ItemType = base:weapon,
+    }
+    item X4
+    {
+        component FluidContainer
+        {
+            Capacity = 2.0,
+            ContainerName = One,
+        }
+    }
+    item X4
+    {
+        component FluidContainer
+        {
+            Capacity = 3.0,
+        }
+    }
+    item P1
+    {
+        Weight = 51,
+        {
+            Icon = nested,
+        }
+        Tooltip = after,
+    }
+    item I1
+    {
+        ConditionMax = +7,
+    }
+    item I2
+    {
+        ConditionMax =  8  ,
+    }
+    item I3
+    {
+        ConditionMax = 009,
+    }
+    item I4
+    {
+        ConditionMax = 1,000,
+    }
+    item	TabHeader
+    {
+        Weight = 3,
+    }
+    item Hex
+    {
+        Weight = 0x1p3,
+    }
+    item Inf
+    {
+        Weight = Infinity,
+    }
+    item LongDigits
+    {
+        Weight = 0.30000001192092896,
+    }
+}

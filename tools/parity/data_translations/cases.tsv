@@ -1,0 +1,28 @@
+# id	kind	mods (; separated, repository relative)	input (golden run for lang_dump, query script for script)	golden explore run (script cases)
+lang_FR	lang_dump		20261103T201701Z-981264
+lang_RO_UA_STREW_TH_CA_EN	lang_dump		20261103T201819Z-5d7640
+t3_mods	script	tests/oracle/translations/mods/TrA;tests/oracle/translations/mods/TrB	tools/parity/data_translations/queries/t3.tsv	20261103T202011Z-770c7c
+t3b_format	script	tests/oracle/translations/mods/TrB;tests/oracle/translations/mods/TrA	tools/parity/data_translations/queries/t3b.tsv	20261103T202128Z-fb5575
+t6_misc	script	tests/oracle/translations/mods/TrB	tools/parity/data_translations/queries/t6.tsv	20261103T203610Z-5c329c
+t5_num	script	tests/oracle/translations/mods/TrFnum	tools/parity/data_translations/queries/t5.tsv	20261103T202613Z-b217d0
+t5_null	script	tests/oracle/translations/mods/TrFnull	tools/parity/data_translations/queries/t5.tsv	20261103T202636Z-96e8cb
+t5_bool	script	tests/oracle/translations/mods/TrFbool	tools/parity/data_translations/queries/t5.tsv	20261103T202732Z-8d7d59
+t5_arr	script	tests/oracle/translations/mods/TrFarr	tools/parity/data_translations/queries/t5.tsv	20261103T202757Z-29e263
+t5_obj	script	tests/oracle/translations/mods/TrFobj	tools/parity/data_translations/queries/t5.tsv	20261103T202821Z-d8bbdb
+t5_comma	script	tests/oracle/translations/mods/TrFcomma	tools/parity/data_translations/queries/t5.tsv	20261103T202846Z-792a97
+t5_squote	script	tests/oracle/translations/mods/TrFsquote	tools/parity/data_translations/queries/t5.tsv	20261103T202910Z-e69285
+t5_unquoted	script	tests/oracle/translations/mods/TrFunquoted	tools/parity/data_translations/queries/t5.tsv	20261103T202936Z-94bf02
+t5_comment	script	tests/oracle/translations/mods/TrFcomment	tools/parity/data_translations/queries/t5.tsv	20261103T202959Z-678620
+t5_dup	script	tests/oracle/translations/mods/TrFdup	tools/parity/data_translations/queries/t5.tsv	20261103T203024Z-2ba5f5
+t5_empty	script	tests/oracle/translations/mods/TrFempty	tools/parity/data_translations/queries/t5.tsv	20261103T203049Z-161bd1
+t5_blank	script	tests/oracle/translations/mods/TrFblank	tools/parity/data_translations/queries/t5.tsv	20261103T203112Z-709820
+t5_bom	script	tests/oracle/translations/mods/TrFbom	tools/parity/data_translations/queries/t5.tsv	20261103T203135Z-28abf7
+t5_toparr	script	tests/oracle/translations/mods/TrFtoparr	tools/parity/data_translations/queries/t5.tsv	20261103T203201Z-e55eb3
+t5_trunc	script	tests/oracle/translations/mods/TrFtrunc	tools/parity/data_translations/queries/t5.tsv	20261103T203225Z-7c78e0
+t5_esc	script	tests/oracle/translations/mods/TrFesc	tools/parity/data_translations/queries/t5.tsv	20261103T203248Z-659f3f
+t5_rawnl	script	tests/oracle/translations/mods/TrFrawnl	tools/parity/data_translations/queries/t5.tsv	20261103T203311Z-3b9a94
+t5_semi	script	tests/oracle/translations/mods/TrFsemi	tools/parity/data_translations/queries/t5.tsv	20261103T203334Z-ef1203
+t5_eq	script	tests/oracle/translations/mods/TrFeq	tools/parity/data_translations/queries/t5.tsv	20261103T203400Z-7c9762
+t5_trailtext	script	tests/oracle/translations/mods/TrFtrailtext	tools/parity/data_translations/queries/t5.tsv	20261103T203423Z-953c0b
+t5_keysonly	script	tests/oracle/translations/mods/TrFkeysonly	tools/parity/data_translations/queries/t5.tsv	20261103T203447Z-c132fc
+t5_bigint	script	tests/oracle/translations/mods/TrFbigint	tools/parity/data_translations/queries/t5.tsv	20261103T203513Z-082bd6

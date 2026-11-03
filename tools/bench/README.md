@@ -1,0 +1,154 @@
+# Benchmark runner
+
+Runs fixed scenarios on the stock dedicated server (the oracle), records the tick timeline, the server process's cpu
+and memory and the machine's state, and compares a candidate (our engine, later) with that baseline under the benchmark
+gate rule of [approach](../../docs/performance/approach.md). Python 3.11+, standard library only; `psutil` is used for
+process figures when installed (`BENCH_NO_PSUTIL=1` forces the `/proc` path). Linux only. Paths come from
+`.local/config.toml`; results go to `.local/bench/<scenario>/<run-id>.json` (gitignored, never committed).
+
+```
+python3 tools/bench/bench.py list                                   # scenarios, runnable or stub
+python3 tools/bench/bench.py run idle_empty --runs 5 --condition quiet
+python3 tools/bench/bench.py run idle_empty --runs 5 --condition loaded
+python3 tools/bench/bench.py report                                 # medians, min, max, p95 over runs, per condition
+python3 tools/bench/compare.py --baseline .local/bench/items_containers --candidate <our results> [--condition loaded]
+```
+
+Files: `bench.py` (runner and report), `compare.py` (baseline against candidate), `benchlib.py` (statistics, `/proc`
+readers, aggregation), `scenarios/*.toml` (scenario definitions), and the scenario mod
+`tools/oracle_mod/media/lua/server/PzrBench.lua` (a new file; the existing dump mods are untouched).
+
+## Scenarios
+
+A scenario is a toml file: `id`, `title`, `status` (`runnable` or `stub`), `needs`, `description`, `[run]`
+(`warmup_s`, `measure_s`, `nominal_tick_hz`), `[server]` (extra server arguments, `ini` and `sandbox` settings,
+`pathfind = "java"`), `[setup]` (key=value lines handed to the mod as `Lua/pzr_bench_scenario.txt`) and `[validity]`
+(`units_per_tick`: the workload must have run exactly that many units every tick). The file's SHA-256 is stored in each
+result, and `compare.py` warns when the two sides ran different versions. A stub has a `[spec]` table that says what it
+needs (a bot, a client) and how it will be checked.
+
+| Scenario | Status | What it is |
+|---|---|---|
+| `idle_empty` | runnable | idle server, nobody connected, no workload: the floor |
+| `items_containers` | runnable | 500 standalone containers x 100 items; each tick walks 50 of them (5,000 item reads) |
+| `lua_compute` | runnable | each tick runs 20,000 steps of table arithmetic and a string build in Lua, no engine calls |
+| `idle_chunks` | stub, needs a bot player | 9 x 9 chunks loaded, no zombies |
+| `zombies_walking` | stub, needs a bot player | 200 and 1,000 zombies placed and walking toward a standing player |
+| `items_world` | stub, needs a bot player | 50,000 world items and 500 containers on loaded squares |
+| `players_bots` | stub, needs a protocol bot (M3) | 20 connected bots |
+| `dense_horde_city_walk`, `storm_weather`, `vehicle_drive` | stub, need the client | the approach document's frame-time scenarios |
+
+**Why the runnable ones are Lua-driven.** The stock server loads no chunk until a player is connected. Measured on
+2026-11-03 with nobody connected: `getGridSquare` stays nil after any attempt (moving the chunk map of slot 0,
+`getOrCreateGridSquare`, a player object made in Lua), `addZombiesInOutfit` places nothing, and 20,000
+`addVirtualZombie` calls cost nothing visible. So zombies, loaded chunks and world items need a connected player (a
+stock client is too heavy and is not allowed here; a protocol bot arrives with milestone M3). Meanwhile the runnable
+scenarios use only the public Lua API, so the same `PzrBench.lua` can run unchanged on our engine.
+
+## What a run does
+
+1. Waits (default at most 600 s, once per command) for other game processes to end; if some are still running it
+   stops, unless `--allow-busy`, which records them and goes on.
+2. Makes a scratch cache directory under `.local/scratch/` (never `~/Zomboid`) with the server settings, the
+   one-file mod and the scenario config, picks a random free UDP port pair, and starts `start-server.sh` pinned to
+   `--cpus` at `--nice` (default 0). Loaded condition: first starts one busy-loop process per cpu of `--stress-cpus` at
+   `--stress-nice` 19. Nothing is played, so audio is not initialised; no client is started.
+3. Waits for the mod's `ready` line (setup done), then `warmup_s`, then measures `measure_s`: every second it samples
+   the server tree's cpu and resident memory, the load average, the idle share of all cpus and of the pinned cpus, and
+   looks for other game processes. Before and after it snapshots per-thread cpu and every process's cpu (to name the
+   background load).
+4. Waits 4 s so the mod flushes its last batch, stops the server through its console (SIGTERM then SIGKILL of its own
+   process group as fallbacks; stress processes are killed by their exact PIDs), builds the result and its checks.
+
+The mod records the wall time of every tick (`getTimestampMs`, 1 ms resolution) in batches of 20.
+
+## Conditions and cleanliness
+
+`--condition quiet` adds nothing; `--condition loaded` adds the stress (default: a busy loop at nice 19 on each of
+cpus 8-15,24-31, half of this machine's 32 logical cpus, overlapping the server's pinned cpus). Quiet and loaded runs
+are stored with their condition and are never mixed: `report` and `compare` group by (scenario, condition).
+
+Two separate judgements are stored on every result:
+
+- `valid`: the measurement can be trusted. Checks: server started with no fatal log line; the mod reached `ready`
+  with no error; the server process lived to the end of the window; it ran on exactly the requested cpus; at least half
+  the nominal tick count was recorded and the tick numbering has no gap; the workload ran its exact units on every
+  tick (`units_per_tick`); jar SHA-256 and logged version match `research-lock.json`. An invalid run goes to
+  `.local/bench/<scenario>/discarded/` with the failed checks inside; it is never used.
+- `clean`: the run is what its label says. False (`unclean_reasons` lists why) when another game process (server or
+  client, ours or the owner's) ran during the window; when a quiet run's pinned cpus were busy with other processes by more
+  than `--quiet-max-background` cpus (default 0.5); or when a loaded run's stress died or used under half its cpus.
+  `report` and `compare` use only clean runs unless `--include-unclean`, which says so.
+
+The environment block records the host, kernel, cpu model, pinned cpus, nice, load average at start and end and the
+highest one-minute value in the window, idle share of all and of the pinned cpus, the cpus the pinned set was busy by
+and how much of that was other processes, the top background processes by cpu (name, count, nice values, cpus used),
+other game processes seen, and the stress details.
+
+## Result schema `pzr-bench-result/1`
+
+One JSON object per run, one line. Our engine writes the same schema; fields marked (opt) may be null.
+
+```
+schema            "pzr-bench-result/1"
+scenario          scenario id;  scenario_sha256  hash of the scenario toml;  scenario_title
+run_id, label, started_utc
+implementation    { name: "stock-oracle" | "pzr", game_version, build_id, jar_sha256 | git revision, launcher, java_cmd (opt) }
+condition         "quiet" | "loaded"
+valid, clean      booleans;  unclean_reasons [text];  checks [{check, ok, detail}]
+window            { warmup_s, measure_s, seconds, wall_start_ms, wall_end_ms, nominal_tick_hz }
+setup             the mod's ready line (what the scenario built)
+ticks             {
+  count, per_second,
+  interval_ms     [time between consecutive tick starts, one per tick; required]
+  work_ms         [time the engine spent on each tick, one per tick; (opt): null for the stock server]
+  window_cost_ms  [mean cost per tick over each window of about 1 s: game-thread cpu / ticks; the stock server's stand-in
+                   for work_ms; an engine with work_ms can derive it by averaging per second]
+  workload_units_per_tick, workload_checksum
+}
+process           { cpu_s, cpu_ms_per_tick, game_thread_ms_per_tick (opt), game_thread_tid, rss_kb_start, rss_kb_end,
+                    rss_kb_peak, threads_end, top_threads [{tid,name,cpu_s}], samples [{t_s, cpu_s, rss_kb, threads,
+                    load1, idle_pct_all, idle_pct_pinned}] }
+environment       host, kernel, python, psutil, logical_cpus, cpu_model, pinned_cpus, server_nice, load_avg_start,
+                  load_avg_end, load1_max_in_window, cpu_idle_pct_all, cpu_idle_pct_pinned, pinned_cpus_busy,
+                  other_cpus_busy_on_pinned, background_top, game_processes_before_start, waited_for_idle_s,
+                  game_processes_seen_during_window, stress (loaded only)
+```
+
+The comparison needs only: `scenario`, `scenario_sha256`, `condition`, `valid`, `clean`, `implementation.name`,
+`ticks.interval_ms`, `ticks.per_second`, at least one of `ticks.work_ms` / `ticks.window_cost_ms` /
+`process.cpu_ms_per_tick`, `process.rss_kb_peak`, and `environment.{host, cpu_model, logical_cpus, pinned_cpus}`.
+`cpu_ms_per_tick` is the process's cpu time in the window divided by the ticks in it (all threads: game thread,
+compiler and garbage-collector threads). `game_thread_ms_per_tick` is the busiest thread named `java`, which is the
+game's main thread on the stock server.
+
+**Statistics.** Percentiles interpolate linearly between ranks. Per run: n, mean, stdev, min, median, p95, p99, p99.9, max.
+Across runs (what `report` prints for a metric): run count, median, min, max, p95 of the per-run values. Tail
+percentiles of tick series (p99.9, max) are also given from the series pooled over all runs, because one run of 600
+ticks holds a single tick beyond p99.9.
+
+## The gate rule (`compare.py`)
+
+Implements the benchmark gate of the approach document; the thresholds are the harness author's proposal and are
+constants at the top of `compare.py`. For each (scenario, condition) that both sides have clean runs for: the ratio
+candidate / baseline of each metric (lower is better), using the median over runs and, for the far tail, the pooled
+ticks. Metrics: tick cost p50, p95, p99, p99.9 when both sides have exact per-tick cost, else the 1 s window cost p50,
+p95, max; game-thread cpu per tick; process cpu per tick; peak resident memory; tick interval p99 and p99.9. A ratio within
+1 +/- 10% is "within noise" (the approach document: differences under about 10% are lost in noise); below is
+"faster", above is "slower". The gate fails if any metric is slower, passes otherwise, and says so with warnings when
+a side has fewer than 5 runs, the scenario file differs, the machine or pinned cpus differ, or the tick rates differ.
+The loaded condition is the realistic gate; the quiet one is for comparing designs and catching regressions. Exit status
+0 pass, 1 fail, 2 nothing comparable.
+
+## Limits (measured, not hidden)
+
+- Tick cost per tick is not available from the stock server: the Lua clock has 1 ms resolution and the tick events
+  fire within a millisecond of each other, so the interval series only shows the server's pacing (10 ticks per second,
+  98 to 103 ms), not its work. The stock baseline's cost figures are therefore averages: cpu per tick, game-thread cpu
+  per tick, and the 1 s window cost (scheduler nanosecond run time of the game thread divided by ticks in the window).
+- The machine is shared. Other agents run game servers and cpu jobs at nice 5 and 19 all the time; pinning keeps our
+  server on its cpus but cannot keep others off them, so most runs here are valid but not clean. The unclean reasons and the
+  background load are in each result; rerun when the machine is quiet for a clean baseline.
+- The JVM compiles and collects garbage in its own threads; `cpu_ms_per_tick` includes them. Warm-up (default 20 s)
+  covers most compilation; runs differ in when the compiler and the garbage collector happen to run.
+- Server start-up is not benchmarked (about 20 s to ready).

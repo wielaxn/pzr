@@ -1,0 +1,106 @@
+module T1
+{
+    /* block comment before items */
+    item Empty
+    {
+    }
+    item A01_basic
+    {
+        Weight = 1.5,
+        Icon = Foo Bar,
+        Tooltip = Tooltip_one,
+    }
+    item A02_slashcomment
+    {
+        Weight = 2, // trailing comment
+        Icon = X2,
+        // Tooltip = Commented,
+    }
+    item A03_inlineblock
+    {
+        Weight = /* c */ 3,
+        Icon = X3, /* after */ Tooltip = T3,
+    }
+    item A04_missingcomma
+    {
+        Weight = 4
+        Icon = Y4,
+    }
+    item A05_oneline
+    {
+        Weight = 5, Icon = Z5, Tooltip = T5,
+    }
+    item A06_lastnocomma
+    {
+        Weight = 6,
+        Icon = L6
+    }
+    item A07_keycase
+    {
+        weight = 7,
+        ICON = Q7,
+        tooltip = t7,
+    }
+    item A08_dupkeys
+    {
+        Weight = 8,
+        Weight = 80,
+        Icon = first,
+        Icon = second,
+    }
+    item A09_quotes
+    {
+        Tooltip = "Quoted text",
+        Icon = 'single',
+    }
+    item A10_nospace
+    {
+        Weight=10,Icon=NoSpace10,Tooltip=T10,
+    }
+    item A11_sameline { Weight = 11, Icon = SL11, }
+    item A12_spaces
+    {
+        Icon =    Spaced Out   ,
+        Tooltip	=	TabSep	,
+        Weight = 12,
+    }
+    item A13_emptyvalue
+    {
+        Tooltip = ,
+        Icon = I13,
+    }
+    item A14_novalue
+    {
+        Tooltip,
+        Icon = I14,
+    }
+    item A15_equalsinvalue
+    {
+        Tooltip = a=b,
+        Icon = I15,
+    }
+    item A16_unknownkey
+    {
+        FooBar = 1,
+        Icon = I16,
+    }
+    item A17_multiline
+    {
+        Tooltip = line1
+            line2,
+        Icon = I17,
+    }
+    item A18_empty
+    {
+    }
+    item A19_nameonlysemicolon
+    {
+        Tags = a;b;;c ; d,
+        Icon = I19,
+    }
+    item A20_listsb
+    {
+        Tags = base:one;base:one;base:Two,
+        Icon = I20,
+    }
+}

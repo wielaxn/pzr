@@ -1,0 +1,16 @@
+diff -u -r a/lua-5.1.5 b/lua-5.1.5
+--- a/lua-5.1.5/llex.c	2026-11-03 04:14:16.196794487 -0500
++++ b/lua-5.1.5/llex.c	2026-11-03 04:14:16.197794503 -0500
+@@ -200,6 +200,12 @@
+     check_next(ls, "+-");  /* optional exponent sign */
+   while (isalnum(ls->current) || ls->current == '_')
+     save_and_next(ls);
++  {  /* a type suffix f, F, d or D after a decimal number is ignored (spike patch) */
++    char *b = luaZ_buffer(ls->buff);
++    size_t len = luaZ_bufflen(ls->buff);
++    if (len > 1 && strchr("fFdD", b[len-1]) && !(len > 2 && b[0] == '0' && (b[1] == 'x' || b[1] == 'X')))
++      luaZ_bufflen(ls->buff)--;
++  }
+   save(ls, '\0');
+   buffreplace(ls, '.', ls->decpoint);  /* follow locale for decimal point */
+   if (!luaO_str2d(luaZ_buffer(ls->buff), &seminfo->r))  /* format error? */

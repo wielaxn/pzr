@@ -1,0 +1,19 @@
+id = "items_world"
+title = "Many world items and containers on loaded squares"
+status = "stub"
+needs = ["bot_player"]
+description = """
+STUB. 50,000 items dropped on the squares of a loaded 9 by 9 chunk block and 500 container objects holding 100 items
+each, with a player connected so the area stays loaded. Needs the same bot as zombies_walking."""
+
+[spec]
+bot = "as zombies_walking"
+world = "as idle_chunks"
+population = "50,000 world items (Base.Nails) over the loaded squares via AddWorldInventoryItem, 25 squares per tick; 500 containers (crates) with 100 items each"
+run = "warm-up until placement finishes, 60 s measured"
+validity = "world item count read back by walking the squares equals the placed count; chunk count as idle_chunks"
+
+[run]
+warmup_s = 30
+measure_s = 60
+nominal_tick_hz = 10

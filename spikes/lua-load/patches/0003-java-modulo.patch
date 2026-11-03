@@ -1,0 +1,12 @@
+diff -u -r a/lua-5.1.5 b/lua-5.1.5
+--- a/lua-5.1.5/luaconf.h	2026-11-03 04:14:16.189794378 -0500
++++ b/lua-5.1.5/luaconf.h	2026-11-03 04:14:16.193794441 -0500
+@@ -536,7 +536,7 @@
+ #define luai_numsub(a,b)	((a)-(b))
+ #define luai_nummul(a,b)	((a)*(b))
+ #define luai_numdiv(a,b)	((a)/(b))
+-#define luai_nummod(a,b)	((a) - floor((a)/(b))*(b))
++#define luai_nummod(a,b)	(fmod((a),(b)))  /* sign of the dividend, as in Java (spike patch) */
+ #define luai_numpow(a,b)	(pow(a,b))
+ #define luai_numunm(a)		(-(a))
+ #define luai_numeq(a,b)		((a)==(b))

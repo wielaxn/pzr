@@ -1,0 +1,17 @@
+[package]
+name = "pz-actors"
+description = "What every character shares: body and injuries, moodles, skills and traits, state machines and animation state."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pz-core = { path = "../core" }
+pz-entities = { path = "../entities" }
+pz-data = { path = "../data" }
+pz-items = { path = "../items" }
+pz-world = { path = "../world" }
+pz-climate = { path = "../climate" }

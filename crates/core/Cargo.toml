@@ -1,0 +1,9 @@
+[package]
+name = "pz-core"
+description = "IDs, math, time and tick types, RNG types and error types shared by every crate."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

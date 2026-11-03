@@ -1,0 +1,18 @@
+[package]
+name = "pz-net"
+description = "Transport, connection handling and replication compatible with vanilla clients and servers, plus Steam integration."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints.rust]
+unsafe_code = "warn"
+
+[lints.cargo]
+unused_dependencies = "allow"
+
+[dependencies]
+pz-core = { path = "../core" }
+pz-entities = { path = "../entities" }
+pz-protocol = { path = "../protocol" }
+pz-sim = { path = "../sim" }

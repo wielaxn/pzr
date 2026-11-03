@@ -1,0 +1,16 @@
+/* E32: second definitions of entities (merging components). */
+module Base
+{
+    entity ZzSpRepeat
+    {
+        component SpriteConfig
+        {
+            health = 20,
+            face N { layer { row = zz_25_1, } }
+        }
+    }
+    entity ZzEntUiRepeat
+    {
+        component UiConfig { uiEnabled = true, }
+    }
+}

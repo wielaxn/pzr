@@ -1,0 +1,4 @@
+PVP=false
+PauseEmpty=true
+SafetyToggleTimer=7
+PublicName=crlf name

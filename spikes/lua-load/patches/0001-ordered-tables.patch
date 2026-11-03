@@ -1,0 +1,226 @@
+diff -u -r a/lua-5.1.5 b/lua-5.1.5
+--- a/lua-5.1.5/lobject.h	2026-11-03 04:14:16.162793956 -0500
++++ b/lua-5.1.5/lobject.h	2026-11-03 04:14:16.162793956 -0500
+@@ -332,6 +332,8 @@
+ typedef struct Node {
+   TValue i_val;
+   TKey i_key;
++  struct Node *oprev;  /* insertion order (spike patch): previous key */
++  struct Node *onext;  /* insertion order (spike patch): next key */
+ } Node;
+ 
+ 
+@@ -343,6 +345,8 @@
+   TValue *array;  /* array part */
+   Node *node;
+   Node *lastfree;  /* any free position is before this position */
++  Node *ohead;  /* first key in insertion order (spike patch) */
++  Node *otail;  /* last key in insertion order (spike patch) */
+   GCObject *gclist;
+   int sizearray;  /* size of `array' array */
+ } Table;
+diff -u -r a/lua-5.1.5 b/lua-5.1.5
+--- a/lua-5.1.5/ltable.c	2026-11-03 04:14:16.161793940 -0500
++++ b/lua-5.1.5/ltable.c	2026-11-03 04:14:16.161793940 -0500
+@@ -134,44 +134,45 @@
+ ** elements in the array part, then elements in the hash part. The
+ ** beginning of a traversal is signalled by -1.
+ */
+-static int findindex (lua_State *L, Table *t, StkId key) {
+-  int i;
+-  if (ttisnil(key)) return -1;  /* first iteration */
+-  i = arrayindex(key);
+-  if (0 < i && i <= t->sizearray)  /* is `key' inside array part? */
+-    return i-1;  /* yes; that's the index (corrected to C) */
+-  else {
+-    Node *n = mainposition(t, key);
+-    do {  /* check whether `key' is somewhere in the chain */
+-      /* key may be dead already, but it is ok to use it in `next' */
+-      if (luaO_rawequalObj(key2tval(n), key) ||
+-            (ttype(gkey(n)) == LUA_TDEADKEY && iscollectable(key) &&
+-             gcvalue(gkey(n)) == gcvalue(key))) {
+-        i = cast_int(n - gnode(t, 0));  /* key index in hash table */
+-        /* hash elements are numbered after array ones */
+-        return i + t->sizearray;
+-      }
+-      else n = gnext(n);
+-    } while (n);
+-    luaG_runerror(L, "invalid key to " LUA_QL("next"));  /* key not found */
+-    return 0;  /* to avoid warnings */
+-  }
++static Node *findnode (lua_State *L, Table *t, StkId key) {
++  Node *n = mainposition(t, key);
++  do {  /* check whether `key' is somewhere in the chain */
++    if (luaO_rawequalObj(key2tval(n), key) ||
++          (ttype(gkey(n)) == LUA_TDEADKEY && iscollectable(key) &&
++           gcvalue(gkey(n)) == gcvalue(key)))
++      return n;
++    else n = gnext(n);
++  } while (n);
++  luaG_runerror(L, "invalid key to " LUA_QL("next"));
++  return NULL;
+ }
+ 
+ 
++/* array part first (index order), then the hash part in insertion order */
+ int luaH_next (lua_State *L, Table *t, StkId key) {
+-  int i = findindex(L, t, key);  /* find original element */
+-  for (i++; i < t->sizearray; i++) {  /* try first array part */
+-    if (!ttisnil(&t->array[i])) {  /* a non-nil value? */
++  Node *n;
++  int i;
++  if (ttisnil(key)) i = 0;  /* first iteration */
++  else {
++    i = arrayindex(key);  /* 1-based index of `key' if it lives in the array part */
++    if (!(0 < i && i <= t->sizearray)) {  /* a hash key: continue after its node */
++      n = findnode(L, t, key)->onext;
++      goto hashpart;
++    }
++  }
++  for (; i < t->sizearray; i++) {  /* array part */
++    if (!ttisnil(&t->array[i])) {
+       setnvalue(key, cast_num(i+1));
+       setobj2s(L, key+1, &t->array[i]);
+       return 1;
+     }
+   }
+-  for (i -= t->sizearray; i < sizenode(t); i++) {  /* then hash part */
+-    if (!ttisnil(gval(gnode(t, i)))) {  /* a non-nil value? */
+-      setobj2s(L, key, key2tval(gnode(t, i)));
+-      setobj2s(L, key+1, gval(gnode(t, i)));
++  n = t->ohead;
++ hashpart:
++  for (; n != NULL; n = n->onext) {
++    if (!ttisnil(gval(n))) {
++      setobj2s(L, key, key2tval(n));
++      setobj2s(L, key+1, gval(n));
+       return 1;
+     }
+   }
+@@ -285,10 +286,12 @@
+     for (i=0; i<size; i++) {
+       Node *n = gnode(t, i);
+       gnext(n) = NULL;
++      n->oprev = n->onext = NULL;
+       setnilvalue(gkey(n));
+       setnilvalue(gval(n));
+     }
+   }
++  t->ohead = t->otail = NULL;  /* the caller re-inserts the keys in order */
+   t->lsizenode = cast_byte(lsize);
+   t->lastfree = gnode(t, size);  /* all positions are free */
+ }
+@@ -299,6 +302,8 @@
+   int oldasize = t->sizearray;
+   int oldhsize = t->lsizenode;
+   Node *nold = t->node;  /* save old hash ... */
++  Node *ohead = t->ohead;  /* ... and its insertion order */
++  Node *on;
+   if (nasize > oldasize)  /* array part must grow? */
+     setarrayvector(L, t, nasize);
+   /* create new hash part with appropriate size */
+@@ -314,10 +319,9 @@
+     luaM_reallocvector(L, t->array, oldasize, nasize, TValue);
+   }
+   /* re-insert elements from hash part */
+-  for (i = twoto(oldhsize) - 1; i >= 0; i--) {
+-    Node *old = nold+i;
+-    if (!ttisnil(gval(old)))
+-      setobjt2t(L, luaH_set(L, t, key2tval(old)), gval(old));
++  for (on = ohead; on != NULL; on = on->onext) {  /* oldest key first */
++    if (!ttisnil(gval(on)))
++      setobjt2t(L, luaH_set(L, t, key2tval(on)), gval(on));
+   }
+   if (nold != dummynode)
+     luaM_freearray(L, nold, twoto(oldhsize), Node);  /* free old array */
+@@ -365,6 +369,7 @@
+   t->sizearray = 0;
+   t->lsizenode = 0;
+   t->node = cast(Node *, dummynode);
++  t->ohead = t->otail = NULL;
+   setarrayvector(L, t, narray);
+   setnodevector(L, t, nhash);
+   return t;
+@@ -379,6 +384,34 @@
+ }
+ 
+ 
++static void order_unlink (Table *t, Node *n) {
++  if (n->oprev) n->oprev->onext = n->onext; else t->ohead = n->onext;
++  if (n->onext) n->onext->oprev = n->oprev; else t->otail = n->oprev;
++  n->oprev = n->onext = NULL;
++}
++
++
++static void order_append (Table *t, Node *n) {
++  n->oprev = t->otail;
++  n->onext = NULL;
++  if (t->otail) t->otail->onext = n; else t->ohead = n;
++  t->otail = n;
++}
++
++
++/* a deleted key that is assigned again goes to the end of the order */
++static TValue *order_reuse (Table *t, TValue *p) {
++  if (ttisnil(p) && !(p >= t->array && p < t->array + t->sizearray)) {
++    Node *n = cast(Node *, p);  /* the value is the first member of a node */
++    if (t->otail != n) {
++      order_unlink(t, n);
++      order_append(t, n);
++    }
++  }
++  return p;
++}
++
++
+ static Node *getfreepos (Table *t) {
+   while (t->lastfree-- > t->node) {
+     if (ttisnil(gkey(t->lastfree)))
+@@ -412,6 +445,9 @@
+       while (gnext(othern) != mp) othern = gnext(othern);  /* find previous */
+       gnext(othern) = n;  /* redo the chain with `n' in place of `mp' */
+       *n = *mp;  /* copy colliding node into free pos. (mp->next also goes) */
++      if (n->oprev) n->oprev->onext = n; else t->ohead = n;  /* order links follow it */
++      if (n->onext) n->onext->oprev = n; else t->otail = n;
++      mp->oprev = mp->onext = NULL;
+       gnext(mp) = NULL;  /* now `mp' is free */
+       setnilvalue(gval(mp));
+     }
+@@ -422,7 +458,10 @@
+       mp = n;
+     }
+   }
++  else if (!ttisnil(gkey(mp)))  /* reusing a node that holds a deleted key */
++    order_unlink(t, mp);
+   gkey(mp)->value = key->value; gkey(mp)->tt = key->tt;
++  order_append(t, mp);
+   luaC_barriert(L, t, key);
+   lua_assert(ttisnil(gval(mp)));
+   return gval(mp);
+@@ -495,7 +534,7 @@
+   const TValue *p = luaH_get(t, key);
+   t->flags = 0;
+   if (p != luaO_nilobject)
+-    return cast(TValue *, p);
++    return order_reuse(t, cast(TValue *, p));
+   else {
+     if (ttisnil(key)) luaG_runerror(L, "table index is nil");
+     else if (ttisnumber(key) && luai_numisnan(nvalue(key)))
+@@ -508,7 +547,7 @@
+ TValue *luaH_setnum (lua_State *L, Table *t, int key) {
+   const TValue *p = luaH_getnum(t, key);
+   if (p != luaO_nilobject)
+-    return cast(TValue *, p);
++    return order_reuse(t, cast(TValue *, p));
+   else {
+     TValue k;
+     setnvalue(&k, cast_num(key));
+@@ -520,7 +559,7 @@
+ TValue *luaH_setstr (lua_State *L, Table *t, TString *key) {
+   const TValue *p = luaH_getstr(t, key);
+   if (p != luaO_nilobject)
+-    return cast(TValue *, p);
++    return order_reuse(t, cast(TValue *, p));
+   else {
+     TValue k;
+     setsvalue(L, &k, key);

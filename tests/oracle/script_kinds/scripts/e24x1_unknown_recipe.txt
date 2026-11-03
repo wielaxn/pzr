@@ -1,0 +1,5 @@
+/* E24 X1: an item names an evolved recipe or template that does not exist. */
+module Base
+{
+    item ZzFoodUnknown { DisplayCategory = Food, ItemType = base:food, Weight = 0.1, Icon = Apple, HungerChange = -10, EvolvedRecipe = ZzNoSuchRecipe:1, }
+}

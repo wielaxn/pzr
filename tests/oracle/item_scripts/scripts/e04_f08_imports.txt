@@ -1,0 +1,11 @@
+module T4
+{
+    imports
+    {
+        Base,
+    }
+    item S1
+    {
+        Weight = 81,
+    }
+}

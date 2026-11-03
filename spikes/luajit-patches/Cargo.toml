@@ -1,0 +1,22 @@
+[package]
+name = "luajit-patches-spike"
+version = "0.0.0"
+edition = "2024"
+publish = false
+description = "Roadmap step 2.8: the game's VM semantics as a patch series on LuaJIT, with the JIT kept."
+
+# Standalone: not a member of the main workspace.
+[workspace]
+
+[[bin]]
+name = "ljp"
+path = "src/main.rs"
+
+[features]
+default = ["luajit"]
+luajit = ["mlua/luajit"]
+# Only for the timing comparison with the step 2.6 patched Lua 5.1 (bench mode).
+lua51 = ["mlua/lua51"]
+
+[dependencies]
+mlua = { version = "0.12.2", default-features = false, features = ["vendored"] }

@@ -1,0 +1,19 @@
+/* E18: fluid and energy experiments (invented names). */
+module Base
+{
+    fluid ZzFluidA
+    {
+        ColorReference = Gold,
+        DisplayName = ZzFluidNameA,
+        Categories { Water, Beverage, }
+        Properties { ThirstChange = -10, Calories = 12.5, foodSicknessChange = 3.7, }
+        BlendWhiteList { whitelist = false, fluids { Water, ZzFluidRGB, Beer, } categories { Fuel, } }
+    }
+    fluid ZzFluidBadCat { ColorReference = Gold, Categories { ZzNoSuchCategory, } }
+    fluid ZzFluidBadNum { ColorReference = Gold, Properties { Calories = abc, } }
+    fluid ZzFluidRGB { color = 0.1:0.2:0.3, DisplayName = Fluid_Name_Water, }
+    fluid ZzFluidKeys { r = 0.5, g = 0.25, b = 1, ZzUnknownKey = 1, }
+    fluid ZzFluidPoison { ColorReference = Gold, Poison { maxEffect = Mild, minAmount = 2, } Properties { Alcohol = 0.5, } }
+    fluid ZzFluidNoColour { DisplayName = ZzFluidNameB, }
+    energy ZzEnergy { DisplayName = ZzEnergyName, Color = 0.5:0.25:1.0, }
+}

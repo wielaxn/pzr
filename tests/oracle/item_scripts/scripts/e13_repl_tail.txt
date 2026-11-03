@@ -1,0 +1,9 @@
+
+module Base
+{
+    item ZRepl
+    {
+        Weight = 3,
+        Tooltip = FromReplacement,
+    }
+}

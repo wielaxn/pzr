@@ -1,0 +1,118 @@
+VERSION = 1,
+
+option ZzMod.AAA
+{
+    type = boolean,
+    default = true,
+    page = ZzPage,
+    translation = ZzAAA,
+}
+
+option ZzMod.BBB
+{
+    type = integer,
+    min = 1,
+    max = 10,
+    default = 5,
+    page = ZzPage,
+}
+
+option ZzMod.CCC
+{
+    type = double,
+    min = 0.5,
+    max = 2.5,
+    default = 1.25,
+}
+
+option ZzMod.DDD
+{
+    type = enum,
+    numValues = 3,
+    default = 2,
+    page = ZzPage2,
+    valueTranslation = ZzDDDValues,
+}
+
+option ZzMod.EEE
+{
+    type = string,
+    default = hello world,
+}
+
+option ZzTopLevel
+{
+    type = integer,
+    min = -5,
+    max = 5,
+    default = -3,
+}
+
+option ZzMod.BadEnum
+{
+    type = enum,
+    numValues = 0,
+    default = 1,
+}
+
+option ZzMod.BadBool
+{
+    type = boolean,
+}
+
+option ZzMod.BadInt
+{
+    type = integer,
+    min = 1,
+    max = 3,
+}
+
+option ZzMod.BadType
+{
+    type = float,
+    default = 1,
+}
+
+option ZzMod.IntDefaultText
+{
+    type = integer,
+    min = 0,
+    max = 100,
+    default = abc,
+}
+
+option ZzMod.CaseType
+{
+    type = Boolean,
+    default = true,
+}
+
+option ZzMod.Dup
+{
+    type = integer,
+    min = 0,
+    max = 9,
+    default = 1,
+}
+
+option ZzMod.Dup
+{
+    type = integer,
+    min = 0,
+    max = 9,
+    default = 2,
+}
+
+option ZzMod.TooDeep.X
+{
+    type = integer,
+    min = 0,
+    max = 9,
+    default = 1,
+}
+
+option ZzBoolText
+{
+    type = boolean,
+    default = yes,
+}

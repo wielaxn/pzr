@@ -1,0 +1,29 @@
+[package]
+name = "pz-protocol"
+description = "The vanilla wire protocol: packet types and codecs, handshake and version checks. Pure data, no I/O."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pz-core = { path = "../core" }
+# Inflating the zlib stream of a map chunk download (spec packets-first-set P3.2). A zlib decoder is a risky,
+# well-specified format, so we use the widely deployed one (pure Rust backend, no C code, no unsafe on our side).
+# Licence MIT OR Apache-2.0 (THIRD_PARTY_NOTICES.md). Already linked through `png`.
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+# CRC-32 of the inflated chunk body (spec packets-first-set P3.6). Licence MIT OR Apache-2.0; also pulled in by flate2.
+crc32fast = "1"
+
+[dev-dependencies]
+# Reads `datagrams.jsonl` and writes the report in the probe example only (harness protocol_codec).
+# Licence MIT OR Apache-2.0.
+serde_json = "1"
+
+# The probe binary has a crate-specific name: every crate's probe lives in `examples/probe/`, and two examples
+# named `probe` would overwrite each other in the shared target folder when harnesses build them in parallel.
+[[example]]
+name = "protocol_probe"
+path = "examples/probe/main.rs"

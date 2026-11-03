@@ -1,0 +1,29 @@
+# Harness scenario: world-to-screen numbers of the offscreen render against the stock screenshot oracle's sidecars
+# (ledger rows render.projection.world.001, render.projection.camera.001, render.projection.zoom.001). Exact tier.
+# There is no [oracle] section: the goldens are the screenshot runs rend-g1 to rend-g5 under
+# .local/golden/screens (made by tools/oracle/screens.py), listed below and hashed as inputs.
+[harness]
+name = "render_projection"
+tier = "exact"
+spec = "spec/render/projection.md"
+
+[runner]
+crates = ["pz-render-vanilla"]
+inputs = ["spec/render/projection.md", "docs/dev/tool-formats.md", "tools/oracle/screen_scenes/*.json",
+          ".local/golden/screens/rend-g1/*.json", ".local/golden/screens/rend-g2/*.json",
+          ".local/golden/screens/rend-g3/*.json", ".local/golden/screens/rend-g4/*.json",
+          ".local/golden/screens/rend-g5/*.json"]
+probes = ["cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --scene-list tools/parity/render_projection/scenes.txt --out .local/engine/render_projection --run-id render_projection"]
+compare = "python3 tools/parity/render_projection/compare.py"
+timeout_s = 1800
+
+[compare]
+runs = ["rend-g1", "rend-g2", "rend-g3", "rend-g4", "rend-g5"]
+# Golden shots taken from a scene file that was edited after the run (the tree scenes of rend-g3 were moved to the
+# right place and re-recorded as rend-g4). They are skipped, and only these: any other shot whose scene differs fails.
+stale = ["rend-g3/r_tree_aside", "rend-g3/r_tree_behind", "rend-g3/r_tree_far"]
+# daylight, night and globalLight come from the climate, which the engine does not have yet: the sidecar writes the
+# numbers of a clear noon (or the scene's overrides). The stock runs themselves differ by 0.016 in daylight at the same
+# scene and hour (0.8463 to 0.8626), so the tool-formats tolerance of 0.01 cannot hold for any constant.
+# Closes in: the climate crate (roadmap phase 5).
+climate_tolerance = 0.02

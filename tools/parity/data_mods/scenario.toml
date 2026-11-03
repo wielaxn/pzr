@@ -1,0 +1,26 @@
+# Harness scenario: mod folders, mod.info, version folder choice, availability, enabled list order and the order of the
+# mods' Lua files (ledger row data.mods.layout.001). Exact tier. No oracle scenario of its own: the golden is the two
+# probe runs of the spec writer (sets `main` and `edge` of tests/oracle/misc/mods_gen.py, run ids in cases.tsv), kept
+# under .local/golden/explore/discarded on purpose (the provoked `required mod not found` warning fails the runner's
+# validity check; the probe lines are complete). The probes build the invented mods into .local/scratch first.
+[harness]
+name = "data_mods"
+tier = "exact"
+spec = "spec/data/mods-layout.md"
+
+[runner]
+crates = ["pz-data"]
+inputs = ["spec/data/mods-layout.md", "tests/oracle/misc/mods_gen.py", "tools/parity/data_mods/cases.tsv",
+          ".local/golden/explore/discarded/20261103T202247Z-4d3af1", ".local/golden/explore/discarded/20261103T202812Z-99447c"]
+probes = ["python3 tests/oracle/misc/mods_gen.py .local/scratch/misc_mods main",
+          "python3 tests/oracle/misc/mods_gen.py .local/scratch/misc_mods_edge edge",
+          "cargo run -p pz-data --release --example formats_probe -- mods"]
+compare = "python3 tools/parity/data_mods/compare.py"
+timeout_s = 1800
+
+[engine]
+output = ".local/engine/data_mods.jsonl"
+cases = "tools/parity/data_mods/cases.tsv"
+
+[compare]
+tier = "exact"

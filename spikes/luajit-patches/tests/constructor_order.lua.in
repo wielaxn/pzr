@@ -1,0 +1,87 @@
+-- Table constructor insertion order (spike code, written for this project). Expected orders follow the rule
+-- measured on the game (probe "pairs order mixed keys") and Lua 5.1's documented constructor code: named and
+-- bracketed fields are inserted where they appear; positional items are inserted in batches of 50, before the
+-- field that follows a full batch and at the end. Each case runs 200 times (compiled with the JIT on).
+local function keys(t)
+  local o = {}
+  for k, v in pairs(t) do o[#o + 1] = tostring(k) .. "=" .. tostring(v) end
+  return table.concat(o, ",")
+end
+local function f3() return "r1", "r2", "r3" end
+local function id(...) return ... end
+local cases = {
+  { "mixed constants", function() return { 10, 20, 30, x = 1, y = 2, [100] = 5, [-1] = 6, [2.5] = 7 } end,
+    "x=1,y=2,100=5,-1=6,2.5=7,1=10,2=20,3=30" },
+  { "positional around a field", function() return { 1, x = 1, 2 } end, "x=1,1=1,2=2" },
+  { "field first", function() return { x = 1, 1, 2 } end, "x=1,1=1,2=2" },
+  { "template and placeholders", function(v) return { a = v, b = 2, c = v + 1, d = "d" } end, "a=7,b=2,c=8,d=d" },
+  { "constant after variable", function(v) return { a = 1, b = v, c = 3 } end, "a=1,b=7,c=3" },
+  { "call not last", function() return { f3(), x = 1 } end, "x=1,1=r1" },
+  { "call last", function() return { x = 1, f3() } end, "x=1,1=r1,2=r2,3=r3" },
+  { "item, field, call last", function(v) return { v, x = 1, f3() } end, "x=1,1=7,2=r1,3=r2,4=r3" },
+  { "constant item, field, call last", function() return { "c", x = 1, f3() } end, "x=1,1=c,2=r1,3=r2,4=r3" },
+  { "call of call last", function(v) return { v, x = 1, id(f3()) } end, "x=1,1=7,2=r1,3=r2,4=r3" },
+  { "variables", function(v) return { v, v + 1, x = v, v + 2 } end, "x=7,1=7,2=8,3=9" },
+  { "varargs last", function(...) return { x = 1, ... } end, "x=1,1=7" },
+  { "nil item", function() return { nil, 2, x = 1 } end, "x=1,2=2" },
+  { "bracket then item", function() return { [1] = "a", "b" } end, "1=b" },
+  { "nested", function(v) local t = { { a = 1 }, x = { v, 2 } } return keys(t[1]) .. "|" .. keys(t.x) .. "|" .. tostring(t[1] ~= nil) end,
+    nil },
+  { "pure array", function(v) return { v, v, v, 4 } end, "1=7,2=7,3=7,4=4" },
+  -- Found by the fuzzer (step 6.1a): a positional nil removes an explicit key of the same index (as Lua 5.1's
+  -- list store does), a repeated key keeps its first place, a nil field reserves no place.
+  { "positional nil removes explicit key", function(v) return { [1] = v, nil } end, "" },
+  { "nil item after a field", function() return { x = 1, nil, 2 } end, "x=1,2=2" },
+  { "repeated key keeps first place", function(v) return { h = 3, a = 4, h = v + 5 } end, "h=12,a=4" },
+  { "constant for a nil field goes last", function() return { g = nil, c = 2, g = 3 } end, "c=2,g=3" },
+  { "nil field, bracket key, constant", function() return { h = nil, [1] = 5, h = 8 } end, "1=5,h=8" },
+  { "tail after a stored bracket key", function(v) return { "p1", [1] = v, id(v, 8) } end, "1=p1,2=7,3=8" },
+  { "tail with held registers", function(v) return { v, v + 1, x = v, "c", id(f3()) } end, "x=7,1=7,2=8,3=c,4=r1,5=r2,6=r3" },
+}
+-- A multiple-result tail after more than 255 held items (the key of the store needs a register), after a long
+-- argument list (the whole call expression is moved below the stores), and with a vararg tail.
+do
+  local items, want = {}, {}
+  for i = 1, 300 do items[i] = "v+" .. i end
+  local src = "local id, f3 = ... return function(v, ...) return { x = 1, " .. table.concat(items, ", ") .. ", f3() } end"
+  want[1] = "x=1"
+  for i = 1, 300 do want[#want + 1] = i .. "=" .. (7 + i) end
+  want[#want + 1] = "301=r1"; want[#want + 1] = "302=r2"; want[#want + 1] = "303=r3"
+  cases[#cases + 1] = { "tail after 300 held items", loadstring(src)(id, f3), table.concat(want, ",") }
+  local args, want2 = {}, {}
+  for i = 1, 90 do args[i] = "v+" .. i end
+  src = "local id, f3 = ... return function(v, ...) return { 'k', x = 1, id(" .. table.concat(args, ", ") .. ", f3()) } end"
+  want2[1] = "x=1"; want2[2] = "1=k"
+  for i = 1, 90 do want2[#want2 + 1] = (i + 1) .. "=" .. (7 + i) end
+  want2[#want2 + 1] = "92=r1"; want2[#want2 + 1] = "93=r2"; want2[#want2 + 1] = "94=r3"
+  cases[#cases + 1] = { "tail with 93 arguments after a held item", loadstring(src)(id, f3), table.concat(want2, ",") }
+  src = "local id = ... return function(v, ...) return { v, [1] = 'b', id(...) } end"
+  cases[#cases + 1] = { "vararg tail after a stored key", loadstring(src)(id), "1=7" }
+end
+-- 60 positional constants, a field, two more: 1..50, then x, then 51..62.
+do
+  local src = { "return { " }
+  for i = 1, 60 do src[#src + 1] = i .. ", " end
+  src[#src + 1] = "x = 'x', 61, 62 }"
+  local f = loadstring(table.concat(src))
+  local want = {}
+  for i = 1, 50 do want[#want + 1] = i .. "=" .. i end
+  want[#want + 1] = "x=x"
+  for i = 51, 62 do want[#want + 1] = i .. "=" .. i end
+  cases[#cases + 1] = { "batch of 50", f, table.concat(want, ",") }
+end
+local failures = 0
+for _, c in ipairs(cases) do
+  local got
+  for rep = 1, 200 do
+    local r = c[2](7)
+    got = type(r) == "table" and keys(r) or r
+  end
+  local want = c[3] or got
+  local ok = got == want
+  if c[1] == "nested" then ok = (got == "a=1|1=7,2=2|true") end
+  if not ok then failures = failures + 1 end
+  print((ok and "ok  " or "FAIL") .. "\t" .. c[1] .. "\t" .. got .. (ok and "" or ("\t(want " .. tostring(want) .. ")")))
+end
+print("CONSTRUCTOR-ORDER failures=" .. failures)
+assert(failures == 0)

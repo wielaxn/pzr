@@ -1,0 +1,18 @@
+id = "players_bots"
+title = "20 connected player bots standing in loaded areas"
+status = "stub"
+needs = ["bot_player", "multi_client"]
+description = """
+STUB. Server cost of 20 connected players (login, chunk streaming, position updates, replication) standing apart in
+Muldraugh. Cheap only once a protocol bot exists (roadmap milestone M3); the stock client is far too heavy for 20."""
+
+[spec]
+bot = "protocol-level headless client (not the game client): login, character creation, chunk requests, position updates at the stock rate, no other input"
+world = "20 players 150 squares apart on a grid around (10640, 9400); zombie population multipliers 0"
+run = "warm-up until every bot has received its chunks, 60 s measured"
+validity = "all 20 bots connected at the end; server tick rate 10 per second held"
+
+[run]
+warmup_s = 60
+measure_s = 60
+nominal_tick_hz = 10

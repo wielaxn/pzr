@@ -1,0 +1,43 @@
+module T4
+{
+    item X1
+    {
+        Tags = base:hasmetal,
+        Icon = A,
+    }
+    item X1
+    {
+        Tags = base:cutplant,
+        Icon =,
+    }
+    item X3
+    {
+        ItemType = base:food,
+        HungerChange = -5,
+        Weight = 2,
+    }
+    item X3
+    {
+        ItemType = base:weapon,
+    }
+    item X4
+    {
+        ItemType = base:food,
+    }
+    item X4
+    {
+        ItemType = base:food,
+        component FluidContainer
+        {
+            Capacity = 2.0,
+            ContainerName = One,
+        }
+    }
+    item X4
+    {
+        component FluidContainer
+        {
+            Capacity = 3.0,
+        }
+    }
+}

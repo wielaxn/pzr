@@ -1,0 +1,3 @@
+name=PZR Oracle Probe
+id=pzr_oracle
+description=Scenario probe for the pzr parity oracle. Writes JSON state lines. Test use only.

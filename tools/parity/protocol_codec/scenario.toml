@@ -1,0 +1,38 @@
+# Harness scenario: the Rust protocol codec against the Python reference tools (ledger rows net.transport.*,
+# net.envelope.001, net.ids.001, net.fields.001, net.login.*, net.chunk.stream.001, net.packet.*). Exact tier.
+# No oracle run: the reference is the captured traffic (class B, .local/captures/) and the Python reference tools
+# tools/protocol/{wire,packets,roundtrip}.py written from the same specs. The probe must re-encode every datagram,
+# connection message and packet to the same bytes, report the same per-type coverage and inflate the same chunks.
+[harness]
+name = "protocol_codec"
+tier = "exact"
+spec = "spec/protocol/raknet-transport.md"
+
+[runner]
+crates = ["pz-protocol"]
+inputs = [
+  "spec/protocol",
+  "tools/protocol/wire.py",
+  "tools/protocol/packets.py",
+  "tools/protocol/roundtrip.py",
+  ".local/captures/cap12/datagrams.jsonl",
+  ".local/captures/probe-login/datagrams.jsonl",
+]
+probes = [
+  "mkdir -p .local/golden/protocol_codec .local/engine/protocol_codec",
+  "python3 tools/protocol/roundtrip.py .local/captures/cap12 --json .local/golden/protocol_codec/cap12.python.json",
+  "python3 tools/protocol/roundtrip.py .local/captures/probe-login --json .local/golden/protocol_codec/probe-login.python.json",
+  "cargo run -p pz-protocol --release --example protocol_probe -- .local/captures/cap12 --json .local/engine/protocol_codec/cap12.rust.json",
+  "cargo run -p pz-protocol --release --example protocol_probe -- .local/captures/probe-login --json .local/engine/protocol_codec/probe-login.rust.json",
+]
+compare = "python3 tools/parity/protocol_codec/compare.py"
+timeout_s = 600
+
+[engine]
+reference_dir = ".local/golden/protocol_codec"   # the Python tool's JSON, one file per capture
+output_dir = ".local/engine/protocol_codec"      # the Rust probe's JSON, one file per capture
+
+[compare]
+# Captures compared, with the headline numbers the specs state for them (spec packets-first-set "Coverage over
+# cap12" and raknet-transport header). A capture without numbers is compared against the Python JSON only.
+captures = ["cap12", "probe-login"]

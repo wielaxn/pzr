@@ -1,0 +1,7 @@
+module T8 extra
+{
+    item E1
+    {
+        Weight = 15,
+    }
+}

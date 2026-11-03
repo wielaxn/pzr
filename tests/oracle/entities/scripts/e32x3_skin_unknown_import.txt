@@ -1,0 +1,7 @@
+module Base
+{
+    xuiSkin ZzSkinX3
+    {
+        imports { ZzNoSuchSkin, }
+    }
+}

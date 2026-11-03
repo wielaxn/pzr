@@ -1,0 +1,11 @@
+# Parity runner configuration (docs/parity/runner.md). Keep this short; every entry needs a reason.
+#
+# [[known_flaky]]  a harness that fails now and then for a cause not fixed yet. A failing run is repeated once from
+#                  scratch; a pass then counts and is shown as RETRIED. Remove the entry when the cause is fixed.
+# [[named_only]]   a harness too slow or too heavy for automatic selection: `run` without names, --failed and
+#                  --changed-files skip it. It runs when named and with --all.
+#
+# Example:
+#   [[known_flaky]]
+#   name = "some_harness"
+#   reason = "why it is flaky"

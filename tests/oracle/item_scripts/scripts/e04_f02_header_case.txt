@@ -1,0 +1,35 @@
+module T4
+{
+    Item H1
+    {
+        Weight = 21,
+    }
+    ITEM H2
+    {
+        Weight = 22,
+    }
+    item    H3     
+    {
+        Weight = 23,
+    }
+    item
+    H4
+    {
+        Weight = 24,
+    }
+    item H5 {
+        Weight = 25,
+    }
+    item H6.Dot
+    {
+        Weight = 26,
+    }
+    item "H7"
+    {
+        Weight = 27,
+    }
+    item H8 extra
+    {
+        Weight = 28,
+    }
+}

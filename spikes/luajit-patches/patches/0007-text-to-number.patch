@@ -1,0 +1,44 @@
+diff --git a/luajit2/src/lj_strscan.c b/luajit2/src/lj_strscan.c
+index 1a36e61..a4759f7 100644
+--- a/luajit2/src/lj_strscan.c
++++ b/luajit2/src/lj_strscan.c
+@@ -532,9 +532,28 @@ StrScanFmt lj_strscan_scan(const uint8_t *p, MSize len, TValue *o,
+   }
+ }
+ 
++/* Text converted to a number at run time (tonumber, arithmetic on strings)
++** follows the game (pzr patch): hex text is a number only with a binary
++** exponent ("0x1p4"), binary text never. Number literals in source code are
++** read by the lexer and are not affected.
++*/
++static int strscan_isradix(GCstr *str)
++{
++  const uint8_t *start = (const uint8_t *)strdata(str);
++  const uint8_t *p = start;
++  size_t rest;
++  while (lj_char_isspace(*p)) p++;
++  if (*p == '+' || *p == '-') p++;
++  if (p[0] != '0') return 0;
++  if ((p[1] | 0x20) == 'b') return 1;
++  rest = str->len - (size_t)(p - start);  /* Only the bytes after the prefix. */
++  return (p[1] | 0x20) == 'x' && !memchr(p, 'p', rest) && !memchr(p, 'P', rest);
++}
++
+ int LJ_FASTCALL lj_strscan_num(GCstr *str, TValue *o)
+ {
+-  StrScanFmt fmt = lj_strscan_scan((const uint8_t *)strdata(str), str->len, o,
++  StrScanFmt fmt = strscan_isradix(str) ? STRSCAN_ERROR :
++		   lj_strscan_scan((const uint8_t *)strdata(str), str->len, o,
+ 				   STRSCAN_OPT_TONUM);
+   lj_assertX(fmt == STRSCAN_ERROR || fmt == STRSCAN_NUM, "bad scan format");
+   return (fmt != STRSCAN_ERROR);
+@@ -543,7 +562,8 @@ int LJ_FASTCALL lj_strscan_num(GCstr *str, TValue *o)
+ #if LJ_DUALNUM
+ int LJ_FASTCALL lj_strscan_number(GCstr *str, TValue *o)
+ {
+-  StrScanFmt fmt = lj_strscan_scan((const uint8_t *)strdata(str), str->len, o,
++  StrScanFmt fmt = strscan_isradix(str) ? STRSCAN_ERROR :
++		   lj_strscan_scan((const uint8_t *)strdata(str), str->len, o,
+ 				   STRSCAN_OPT_TOINT);
+   lj_assertX(fmt == STRSCAN_ERROR || fmt == STRSCAN_NUM || fmt == STRSCAN_INT,
+ 	     "bad scan format");

@@ -1,0 +1,4 @@
+PopulationMultiplier=1.7
+RespawnHours=100
+Bogus=1
+RallyGroupSize=2000

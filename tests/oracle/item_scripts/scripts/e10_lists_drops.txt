@@ -1,0 +1,60 @@
+module T9
+{
+    item Empty
+    {
+    }
+    item L1
+    {
+        Tags = base:hasmetal;base:cutplant,
+        Categories = base:axe,
+        EvolvedRecipe = Soup:3;Stew:3,
+        IconsForTexture = a;b,
+        BloodLocation = Bag,
+        Weight = 1,
+    }
+    item L1
+    {
+        Tags = base:sharpenable,
+        Categories = base:blunt,
+        EvolvedRecipe = Salad:5,
+        IconsForTexture = c,
+        Weight = 2,
+    }
+    item U1
+    {
+        Foo = 1,
+        Icon =,
+        Tooltip = Tip,
+    }
+    item U2
+    {
+        ItemType = base:zzz,
+        Tooltip = Tip2,
+    }
+    item U3
+    {
+        Tags = base:zzzunknown;base:hasmetal,
+    }
+    item U4
+    {
+        Weight = 3,
+        Weight = abc,
+    }
+    item U5
+    {
+        Weight = 4,
+    }
+    item U5
+    {
+        Weight = abc,
+        Tooltip = after-bad,
+    }
+    item U6
+    {
+        Tooltip = ,
+    }
+    item U6
+    {
+        Icon = x,
+    }
+}

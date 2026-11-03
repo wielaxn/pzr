@@ -1,0 +1,17 @@
+module t4
+{
+    item M1
+    {
+        Weight = 31,
+    }
+}
+MODULE T4
+{
+    item M2
+    {
+        Weight = 32,
+    }
+}
+module T4 {
+    item M3 { Weight = 33, }
+}

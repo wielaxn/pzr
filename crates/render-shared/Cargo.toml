@@ -1,0 +1,36 @@
+[package]
+name = "pz-render-shared"
+description = "The wgpu renderer core: device, resources, render graph, scene snapshot, and the drawing layer the Lua UI calls."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints.rust]
+unsafe_code = "warn"
+
+[lints.cargo]
+unused_dependencies = "allow"
+
+[dependencies]
+pz-assets = { path = "../assets" }
+# The renderer reads the install's map files and tile definitions through the readers (no gameplay rules): the
+# scene builder lives here, so vanilla and enhanced views share one source of squares and sprites.
+pz-data = { path = "../data" }
+pz-items = { path = "../items" }
+pz-world = { path = "../world" }
+pz-climate = { path = "../climate" }
+pz-light = { path = "../light" }
+pz-nav = { path = "../nav" }
+pz-actors = { path = "../actors" }
+pz-zombies = { path = "../zombies" }
+pz-animals = { path = "../animals" }
+pz-vehicles = { path = "../vehicles" }
+
+# Scene files, sidecars and the render manifest are JSON (docs/dev/tool-formats.md section 1). serde_json is the
+# standard reader and writer; licence MIT OR Apache-2.0 (THIRD_PARTY_NOTICES.md).
+serde_json = "1"
+# Writes the offscreen PNG (the `png` encoder is the same crate pz-assets decodes with) and reads depth pictures
+# with their palettes; licence MIT OR Apache-2.0.
+png = "0.18"
+# SHA-256 of our own PNG for the sidecar's `screenshot_sha256`; licence MIT OR Apache-2.0.
+sha2 = "0.10"

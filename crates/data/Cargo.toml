@@ -1,0 +1,28 @@
+[package]
+name = "pz-data"
+description = "Read-only parsers for the user's install data: scripts, tile definitions, animation sets and map headers."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pz-core = { path = "../core" }
+
+[dev-dependencies]
+# Option parsing, install paths and JSON line writing shared by every crate's harness probe (examples/probe).
+pz-probe-kit = { path = "../probe-kit" }
+# Only for the `xml_bench` example, which times and compares the in-house reader (src/xml.rs) against these three
+# (docs/plans/spikes/xml-crates.md). None was faster on the install's files, so none is a real dependency.
+# Licences: quick-xml MIT; roxmltree MIT OR Apache-2.0; xmlparser MIT OR Apache-2.0.
+quick-xml = "0.42"
+roxmltree = "0.21"
+xmlparser = "0.13"
+
+# The probe binary has a crate-specific name: every crate's probe lives in `examples/probe/`, and two examples
+# named `probe` would overwrite each other in the shared target folder when harnesses build them in parallel.
+[[example]]
+name = "data_probe"
+path = "examples/probe/main.rs"

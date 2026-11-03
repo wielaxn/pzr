@@ -1,0 +1,58 @@
+-- Regression tests for the findings of the sanitizer build and the fuzzer (step 6.1a; spike code, written for this
+-- project). Each case failed before the fix. Run with the JIT on, hot (`--hotloop 1`) and off; under the sanitizer
+-- build the first one also checks the read past the end of a string that the memory checker found.
+local failures = 0
+local function check(name, ok, detail)
+  if not ok then
+    failures = failures + 1
+    print("FAIL\t" .. name .. (detail and ("\t" .. tostring(detail)) or ""))
+  end
+end
+
+-- Run-time text to number with whitespace and a sign in front (patch 0007 looked for the binary exponent
+-- starting at the number but counting the length from the start of the string).
+check("hex text without exponent", tonumber("0x10") == nil)
+check("hex text with sign", tonumber("-0x10") == nil and tonumber("+0x10") == nil)
+check("hex text with leading space", tonumber("      0x10") == nil)
+check("hex text with exponent", tonumber("0x1p4") == 16 and tonumber("  +0X1P4  ") == 16 and tonumber("\t-0x1p4") == -16)
+check("hex text with exponent late", tonumber(string.rep(" ", 40) .. "0x1" .. string.rep("0", 20) .. "p4") ~= nil)
+check("binary text", tonumber("0b1") == nil and tonumber("  0B1") == nil)
+check("hex arithmetic", not pcall(function() return "  0x10" + 0 end))
+for i = 1, 200 do
+  local text = string.rep(" ", i % 37) .. (i % 2 == 0 and "-" or "") .. "0x" .. string.rep("f", i % 11 + 1)
+  check("hex text, no exponent, case " .. i, tonumber(text) == nil, text)
+end
+
+-- Tables filled by compiled code: the bound of the live array keys must stay valid, or a key deleted and added
+-- again lands in the wrong place (it went before a live key that was inserted earlier).
+local function order(t)
+  local o = {}
+  for k in pairs(t) do o[#o + 1] = tostring(k) end
+  return table.concat(o, ",")
+end
+local tabcheck
+do
+  local ok, util = pcall(require, "jit.util")
+  if ok and util.tabcheck then tabcheck = util.tabcheck end
+end
+local shapes = {
+  { "t[1],t[2], delete 1, add 1", function(i) local t = {}; t[1] = i; t[2] = i; t[1] = nil; t[1] = "x"; return t end, "2,1" },
+  { "t[0],t[1], delete 0, add 0", function(i) local t = {}; t[0] = i; t[1] = i; t[0] = nil; t[0] = "x"; return t end, "1,0" },
+  { "t[1..4], delete 2, add 2", function(i) local t = {}; t[1] = i; t[2] = i; t[3] = i; t[4] = i; t[2] = nil; t[2] = "x"; return t end, "1,3,4,2" },
+  { "{[0]=i, i}, delete 0, add 0", function(i) local t = { [0] = i, i }; t[0] = nil; t[0] = "x"; return t end, "1,0" },
+  { "t[1],t[2],t[3], delete 3, add 3", function(i) local t = {}; t[1] = i; t[2] = i; t[3] = i; t[3] = nil; t[3] = "x"; return t end, "1,2,3" },
+}
+for _, shape in ipairs(shapes) do
+  local keep, bad, structure = {}, 0, 0
+  for i = 1, 400 do
+    local t = shape[2](i)
+    keep[i] = t
+    if order(t) ~= shape[3] then bad = bad + 1 end
+    if tabcheck and tabcheck(t) then structure = structure + 1 end
+  end
+  check(shape[1], bad == 0, bad .. " wrong orders")
+  check(shape[1] .. " (structure)", structure == 0, structure .. " inconsistent tables")
+end
+
+print("HARDENING failures=" .. failures)
+assert(failures == 0)

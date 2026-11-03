@@ -1,0 +1,7 @@
+﻿module T8
+{
+    item B1
+    {
+        Weight = 12,
+    }
+}

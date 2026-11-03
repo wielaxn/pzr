@@ -1,0 +1,5 @@
+version=8
+textureCompression=true
+doWindSpriteEffects=true
+uncappedFPS=false
+frameRate=200

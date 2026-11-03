@@ -1,0 +1,69 @@
+-- JIT behaviour recorder (spike code, written for this project). Counts trace starts, completed traces and aborts with
+-- their reasons, and for each abort whether the aborting bytecode is a call (the places where host functions are called).
+local jit = __jit
+local vmdef = require("jit.vmdef")
+local util = require("jit.util")
+local starts, stops, aborts = 0, 0, 0
+local reasons, callAborts, sites = {}, 0, {}
+local linkNames = vmdef.trace_link or {}
+local stitched = 0
+local links = {}
+local BCNAME = vmdef.bcnames
+local function opname(func, pc)
+  local ins = util.funcbc(func, pc)
+  if not ins then return "?" end
+  local op = ins % 256
+  return (BCNAME:sub(op * 6 + 1, op * 6 + 6):gsub(" ", ""))
+end
+jit.attach(function(what, tr, func, pc, otr, oex)
+  if what == "start" then
+    starts = starts + 1
+  elseif what == "stop" then
+    stops = stops + 1
+    local info = util.traceinfo(tr)
+    if info then
+      local l = info.linktype or "?"
+      links[l] = (links[l] or 0) + 1
+    end
+  elseif what == "abort" then
+    aborts = aborts + 1
+    local msg = vmdef.traceerr[otr] or tostring(otr)
+    if type(oex) == "number" and msg:find("%%") then
+      local arg = oex
+      if msg:find("bytecode") then
+        local n = vmdef.bcnames
+        arg = (n:sub(oex * 6 + 1, oex * 6 + 6):gsub(" ", ""))
+      end
+      msg = msg:gsub("%%[sd]", tostring(arg))
+    end
+    reasons[msg] = (reasons[msg] or 0) + 1
+    local op = opname(func, pc)
+    if op:sub(1, 4) == "CALL" or op:sub(1, 4) == "ITER" then
+      callAborts = callAborts + 1
+      local key = msg .. " @" .. op
+      sites[key] = (sites[key] or 0) + 1
+    end
+  end
+end, "trace")
+function __jit_reset()
+  starts, stops, aborts, callAborts = 0, 0, 0, 0
+  reasons, sites, links = {}, {}, {}
+end
+function __jit_report()
+  local out = { string.format("traces_started=%d traces_completed=%d aborts=%d aborts_at_call_ops=%d", starts, stops, aborts, callAborts) }
+  local keys = {}
+  for k in pairs(links) do keys[#keys + 1] = k end
+  table.sort(keys)
+  local parts = {}
+  for _, k in ipairs(keys) do parts[#parts + 1] = k .. "=" .. links[k] end
+  out[#out + 1] = "links: " .. table.concat(parts, " ")
+  local list = {}
+  for k, v in pairs(reasons) do list[#list + 1] = { k, v } end
+  table.sort(list, function(a, b) return a[2] > b[2] end)
+  for i = 1, math.min(#list, 12) do out[#out + 1] = string.format("abort %d x %s", list[i][2], list[i][1]) end
+  local sl = {}
+  for k, v in pairs(sites) do sl[#sl + 1] = { k, v } end
+  table.sort(sl, function(a, b) return a[2] > b[2] end)
+  for i = 1, math.min(#sl, 8) do out[#out + 1] = string.format("callsite %d x %s", sl[i][2], sl[i][1]) end
+  return table.concat(out, " | ")
+end

@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<RadioData><RootInfo><SourceFile>x</SourceFile><FileGUID>11111111-aaaa-bbbb-cccc-000000000005</FileGUID></RootInfo><Channels>  <ChannelEntry ID="zz5" name="ZzNoVersionChannel" cat="Radio" freq="150060" startscript="main">
+    <ScriptEntry ID="s-main" name="main" startdelay="0" timestampmode="Static" loopmin="1" loopmax="1">
+      <ExitOptions></ExitOptions>
+      <BroadcastEntry ID="zz5b" timestamp="0" endstamp="10" type="ActivateBroadcast" day="0" advertCat="none" isSegment="false">
+        <LineEntry ID="zz5l" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+    </ScriptEntry>
+  </ChannelEntry>
+</Channels></RadioData>

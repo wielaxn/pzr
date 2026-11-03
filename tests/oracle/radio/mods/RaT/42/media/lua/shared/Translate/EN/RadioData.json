@@ -1,0 +1,17 @@
+{
+ "RD_zt-1": "${t:3.5} Hello",
+ "RD_zt-2": "  ${T:2}  upper  ",
+ "RD_zt-3": "${t:abc} bad number",
+ "RD_zt-4": "${t:-1} negative",
+ "RD_zt-5": "${t:0} zero",
+ "RD_zt-6": "plain text  ",
+ "RD_zt-7": "x ${t:4} mid",
+ "RD_zt-8": "${t:4}${t:5} two tokens",
+ "RD_zt-9": "${t: 6 } spaces in number",
+ "RD_zt-10": "${t:1e1}",
+ "RD_zt-11": "${T:2}",
+ "RD_zt-12": "${t:3",
+ "RD_zt-13": "  ${t:7}  padded  ",
+ "RD_zt-14": "${t:0.0001}tiny",
+ "RD_zt-15": "café %1 100%% and <br> and ${t:2}"
+}

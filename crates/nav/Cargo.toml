@@ -1,0 +1,13 @@
+[package]
+name = "pz-nav"
+description = "Pathfinding, collision queries and polygon clipping."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pz-core = { path = "../core" }
+pz-world = { path = "../world" }

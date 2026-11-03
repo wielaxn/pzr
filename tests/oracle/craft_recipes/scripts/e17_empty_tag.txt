@@ -1,0 +1,5 @@
+/* E17 X2: an input names a registered tag that no item has. */
+module Base
+{
+    craftRecipe ZzRecBadOut { inputs { item 1 [Base.Axe], item 1 tags[base:nodetect], } }
+}

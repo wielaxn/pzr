@@ -1,0 +1,7 @@
+{
+  "description": "East side of a small house in Muldraugh: exterior wall with windows, a door at 10700,9383, grass in front, one placed outdoor chair tile. Noon, clear, no UI, player hidden.",
+  "x": 10704, "y": 9383, "z": 0,
+  "zoom": 1.0, "hour": 12.0, "weather": "clear", "ui": false, "player": "hidden",
+  "objects": [{"kind": "tile", "x": 10703, "y": 9381, "arg": "furniture_seating_outdoor_01_16"}],
+  "probes": [{"label": "door", "x": 10700, "y": 9383}, {"label": "window", "x": 10700, "y": 9385}]
+}

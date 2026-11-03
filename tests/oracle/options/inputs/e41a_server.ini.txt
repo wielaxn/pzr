@@ -1,0 +1,36 @@
+# comment line
+   PVP = false
+PVPLogToolChat=false
+pvplogtoolfile=false
+SafetyToggleTimer=5000
+SafetyCooldownTimer=abc
+SafetyDisconnectDelay=30.7
+MaxPlayers=0
+NoSuchOption=5
+PublicName=This name is far longer than sixty four characters and so it should show whether the limit is applied at all
+PublicDescription=line one\nline two
+Open=false
+GlobalChat=yes
+AntiCheatSafety=9
+SpeedLimit=5.5
+VoiceMinDistance=1e3
+Map=Muldraugh, KY;Rosewood, KY
+ServerWelcomeMessage=a=b=c
+ChatStreams=
+a line without an equals sign
+BadWordReplacement=0123456789abcdefXYZ
+Version=5
+PVPMeleeDamageModifier=30.55
+FastForwardMultiplier=0.5
+SafehouseDaySurvivedToClaim=-4
+DiscordEnable=1
+UsernameDisguises=TRUE
+ChatMessageCharacterLimit=63
+Password=  spaced pw  
+SpawnPoint=1,2,3
+RCONPort=70000
+ShowSafety= false
+SafetySystem =false
+KnockedDownAllowed=true
+KnockedDownAllowed=false
+SleepAllowed=true # trailing comment

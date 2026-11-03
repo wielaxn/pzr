@@ -1,0 +1,50 @@
+# Harness scenario: craft recipe scripts and the item values they fill in (ledger rows data.recipes.*,
+# data.items.recipelists.001). Exact tier. The oracle side needs no per-harness code: the scenario mod's generic
+# "recipes_dump" scenario writes the golden.
+[harness]
+name = "data_recipes"
+tier = "exact"
+spec = "spec/data/craft-recipes.md"
+
+[oracle]
+scenario = "recipes_dump"                  # tools/oracle/run.py --scenario recipes_dump
+golden_dir = ".local/golden/recipes_dump"  # newest valid run is used unless --golden is given
+runs_required = 2                          # two valid runs that compare identical before a golden is trusted
+
+[runner]
+crates = ["pz-data"]
+inputs = ["spec/data/craft-recipes.md", "spec/data/item-tag-hashes.tsv", "spec/data/perks.tsv"]
+probes = ["cargo run -p pz-data --release --example data_probe -- recipes"]
+compare = "python3 tools/parity/data_recipes/compare.py --golden {golden}"
+
+[engine]
+# The engine side writes JSON lines in the golden format (README.md): one "recipe" line per craft recipe and
+# entity recipe, one "item" line per item with the six recipe-derived values.
+install_scripts = "media/scripts"          # relative to the install root in .local/config.toml
+output = ".local/engine/recipes_dump.jsonl"
+
+[compare]
+# "all" means every property present in the golden dump, including the "extra" fields (compared as
+# "extra:<name>"). Numbers compare as parsed 64-bit floats (NaN equals NaN); everything else compares exactly.
+props = "all"
+number_compare = "f64"
+
+# Deferrals proposed by the spec writer and accepted by the owner (2026-11-03). Values that depend on systems this
+# spec does not cover. Each is printed with its count in every run. "applies_to" limits an entry to lines whose key starts with
+# it; "nested = true" also removes the property from nested objects (input and output lines).
+[[compare.deferred]]
+property = "getInputFluidFilterDisplayName"
+nested = true
+reason = "translated fluid and fluid category names; needs the fluid display name rules"
+closes_in = "step 4.1 (fluid scripts and translations)"
+
+[[compare.deferred]]
+property = "getInputFluidFilterTooltip"
+nested = true
+reason = "translated fluid and fluid category names; needs the fluid display name rules"
+closes_in = "step 4.1 (fluid scripts and translations)"
+
+[[compare.deferred]]
+property = "extra:debugText"
+reason = "a debug text the game builds for its own tools; not part of the recipe behaviour"
+closes_in = "never (owner may waive)"

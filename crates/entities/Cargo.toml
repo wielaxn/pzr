@@ -1,0 +1,12 @@
+[package]
+name = "pz-entities"
+description = "Facade over the component store: spawn and despawn, typed queries, tags, event queues, deferred commands and dirty flags."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pz-core = { path = "../core" }

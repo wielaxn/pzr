@@ -1,0 +1,37 @@
+/* E25: fixing experiments (invented names, first file). */
+module Base
+{
+    fixing Zz Fix Full
+    {
+        Require = Base.Axe; Base.HandAxe ;Base.Crowbar,
+        Fixer = Base.Hammer; Woodwork=2; Mechanics=1,
+        Fixer = Base.Nails=3; Woodwork=1,
+        Fixer = Base.Screws,
+        Fixer = Base.Tape=2,
+        Fixer = Base.Glue ; Woodwork = 4 ,
+        GlobalItem = Base.DuctTape=2,
+        ConditionModifier = 0.5,
+    }
+    fixing Zz Fix NoComma { Require = Base.Axe, Fixer = Base.Hammer; Woodwork=3 }
+    fixing Zz Fix Plain { Require = Base.Axe, Fixer = Base.Hammer, }
+    fixing Zz Fix Global { Require = Base.Axe, Fixer = Base.Hammer, GlobalItem = Base.DuctTape, GlobalItem = Base.Glue=3, ConditionModifier = 2, ConditionModifier = 1.25, }
+    fixing Zz Fix Merge { Require = Base.Axe, Fixer = Base.Hammer; Woodwork=1, }
+    fixing Zz Fix Merge { Require = Base.HandAxe, Fixer = Base.Nails=2, ConditionModifier = 3, }
+    fixing Zz Fix NoFixer { Require = Base.Crowbar, }
+    fixing Zz Fix BadSkill { Require = Base.Axe, Fixer = Base.Hammer; Woodwork, }
+    fixing Zz Fix BadSkillLevel { Require = Base.Axe, Fixer = Base.Hammer; Woodwork=x, }
+    fixing Zz Fix BadUses { Require = Base.Axe, Fixer = Base.Nails=x, }
+    fixing Zz Fix BadGlobal { Require = Base.Axe, Fixer = Base.Hammer, GlobalItem = Base.DuctTape=x, }
+    fixing Zz Fix BadModifier { Require = Base.Axe, Fixer = Base.Hammer, ConditionModifier = fast, }
+    fixing Zz Fix UnknownSkill { Require = Base.Axe, Fixer = Base.Hammer; ZzNoSuchSkill=3, }
+    fixing Zz Fix EmptyParts { Require = Base.Axe, Fixer = Base.Hammer;, }
+    fixing Zz Fix SkillOnlySpace { Require = Base.Axe, Fixer =  Base.Hammer ;  , }
+    fixing Zz Fix NoItemExists { Require = Base.ZzNoSuchItem, Fixer = Base.ZzNoSuchFixer; Woodwork=1, }
+    fixing Zz Fix RequireTwice { Require = Base.Axe, Require = Base.HandAxe; Base.Crowbar, Fixer = Base.Hammer, }
+    fixing Zzfixingz { Require = Base.Axe, Fixer = Base.Hammer, }
+    fixing Zz Fix Disabled { Require = Base.Axe, Fixer = Base.Hammer, Enabled = false, }
+    fixing Zz Fix DupFixer { Require = Base.Axe, Fixer = Base.Hammer, Fixer = Base.Hammer; Woodwork=2, }
+    fixing Zz Fix SpacedEq { Require = Base.Axe, Fixer = Base.Nails = 3, }
+    fixing Zz Fix Negative { Require = Base.Axe, Fixer = Base.Nails=-2; Woodwork=-1, GlobalItem = Base.Glue=0, }
+    fixing Zz Fix Equals2 { Require = Base.Axe, Fixer = Base.Hammer; Woodwork=2=3, }
+}

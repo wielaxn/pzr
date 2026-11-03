@@ -1,0 +1,5 @@
+/* E27: a later file defines a model again. */
+module Base
+{
+    model ZzModFull { mesh = ZzMeshSecond, attachment ZzC { offset = 7 7 7, } }
+}

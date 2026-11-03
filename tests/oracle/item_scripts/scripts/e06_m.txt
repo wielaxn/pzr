@@ -1,0 +1,8 @@
+module OX2
+{
+    item Order
+    {
+        Weight = 1,
+        Tooltip = m,
+    }
+}

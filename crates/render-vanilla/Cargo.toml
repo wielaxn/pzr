@@ -1,0 +1,29 @@
+[package]
+name = "pz-render-vanilla"
+description = "The isometric view that reproduces the vanilla look; the parity target."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints.rust]
+unsafe_code = "warn"
+
+[lints.cargo]
+unused_dependencies = "allow"
+
+[dependencies]
+pz-render-shared = { path = "../render-shared" }
+# The GPU API for the vanilla view (docs/design/architecture.md: wgpu with WGSL, decided). No other graphics API
+# and no window: only the Vulkan backend and the WGSL front end are enabled, so a headless offscreen render needs
+# no display server. Licence MIT OR Apache-2.0 (THIRD_PARTY_NOTICES.md).
+wgpu = { version = "30", default-features = false, features = ["std", "parking_lot", "vulkan", "wgsl"] }
+
+[dev-dependencies]
+# The example writes JSON (sidecars, manifest); licence MIT OR Apache-2.0.
+serde_json = "1"
+
+# The example binary has a crate-specific name, like the probes: two examples called `offscreen` in different
+# crates would overwrite each other in the shared target folder.
+[[example]]
+name = "vanilla_offscreen"
+path = "examples/offscreen/main.rs"

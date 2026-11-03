@@ -1,0 +1,78 @@
+diff -u -r a/lua-5.1.5 b/lua-5.1.5
+--- a/lua-5.1.5/lobject.c	2026-11-03 04:14:16.179794222 -0500
++++ b/lua-5.1.5/lobject.c	2026-11-03 04:14:16.179794222 -0500
+@@ -5,6 +5,7 @@
+ */
+ 
+ #include <ctype.h>
++#include <math.h>
+ #include <stdarg.h>
+ #include <stdio.h>
+ #include <stdlib.h>
+@@ -212,3 +213,53 @@
+     }
+   }
+ }
++
++
++/*
++** Number to text in the game's style (spike patch): integral values below 1e14 print without a fraction,
++** everything else as the shortest text that reads back to the same double, in decimal notation for
++** 1e-3 <= |x| < 1e7 and in scientific notation with an E and a mandatory fraction digit otherwise.
++*/
++void pz_number2str (char *s, double n) {
++  char digits[32];
++  int ndig = 0, exp10 = 0, prec;
++  const char *p;
++  char *o = s;
++  if (n != n) { strcpy(s, "nan"); return; }
++  if (n == HUGE_VAL) { strcpy(s, "inf"); return; }
++  if (n == -HUGE_VAL) { strcpy(s, "-inf"); return; }
++  if (n == 0) { strcpy(s, "0"); return; }
++  if (n == floor(n) && fabs(n) < 1e14) { sprintf(s, "%.0f", n); return; }
++  if (n < 0) { *o++ = '-'; n = -n; }
++  for (prec = 1; prec <= 17; prec++) {  /* shortest digit string that round-trips */
++    char buf[40];
++    sprintf(buf, "%.*e", prec - 1, n);
++    if (strtod(buf, NULL) == n || prec == 17) {
++      p = buf;
++      for (; *p && *p != 'e'; p++) if (*p != '.') digits[ndig++] = *p;
++      exp10 = atoi(p + 1);
++      break;
++    }
++  }
++  while (ndig > 1 && digits[ndig - 1] == '0') ndig--;
++  if (n >= 1e-3 && n < 1e7) {  /* decimal notation */
++    int i;
++    if (exp10 < 0) {
++      *o++ = '0'; *o++ = '.';
++      for (i = -1; i > exp10; i--) *o++ = '0';
++      for (i = 0; i < ndig; i++) *o++ = digits[i];
++    } else {
++      for (i = 0; i <= exp10; i++) *o++ = (i < ndig) ? digits[i] : '0';
++      *o++ = '.';
++      if (ndig > exp10 + 1) for (i = exp10 + 1; i < ndig; i++) *o++ = digits[i];
++      else *o++ = '0';
++    }
++  } else {  /* scientific */
++    int i;
++    *o++ = digits[0]; *o++ = '.';
++    if (ndig > 1) for (i = 1; i < ndig; i++) *o++ = digits[i];
++    else *o++ = '0';
++    o += sprintf(o, "E%d", exp10);
++  }
++  *o = '\0';
++}
+diff -u -r a/lua-5.1.5 b/lua-5.1.5
+--- a/lua-5.1.5/luaconf.h	2026-11-03 04:14:16.173794128 -0500
++++ b/lua-5.1.5/luaconf.h	2026-11-03 04:14:16.178794206 -0500
+@@ -522,7 +522,8 @@
+ */
+ #define LUA_NUMBER_SCAN		"%lf"
+ #define LUA_NUMBER_FMT		"%.14g"
+-#define lua_number2str(s,n)	sprintf((s), LUA_NUMBER_FMT, (n))
++extern void pz_number2str (char *s, double n);  /* number text in the game's style (spike patch) */
++#define lua_number2str(s,n)	pz_number2str((s), (n))
+ #define LUAI_MAXNUMBER2STR	32 /* 16 digits, sign, point, and \0 */
+ #define lua_str2number(s,p)	strtod((s), (p))
+ 

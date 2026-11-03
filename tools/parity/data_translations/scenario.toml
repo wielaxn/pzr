@@ -1,0 +1,50 @@
+# Harness scenario: translation tables, languages, getText and the named lookups, argument formatting, mod translation
+# files (ledger row data.translations.001). Exact tier. No oracle scenario of its own: the golden is the set of explore
+# runs the spec writer made with tests/oracle/translations (run ids in cases.tsv and the T-numbers of the spec), kept under
+# .local/golden/explore, so the runner has no [oracle] step and lists the runs as inputs of the pass cache. The install's
+# translation folders are read by the probe (they are pinned by the jar hash in the runner key).
+[harness]
+name = "data_translations"
+tier = "exact"
+spec = "spec/data/translations.md"
+
+[runner]
+crates = ["pz-data"]
+inputs = ["spec/data/translations.md",
+          "tests/oracle/translations/mods",
+          "tools/parity/data_translations/queries",
+          "tools/parity/data_translations/cases.tsv",
+          ".local/golden/explore/20261103T201701Z-981264",
+          ".local/golden/explore/20261103T201819Z-5d7640",
+          ".local/golden/explore/20261103T202011Z-770c7c",
+          ".local/golden/explore/20261103T202128Z-fb5575",
+          ".local/golden/explore/20261103T202613Z-b217d0",
+          ".local/golden/explore/20261103T202636Z-96e8cb",
+          ".local/golden/explore/20261103T202732Z-8d7d59",
+          ".local/golden/explore/20261103T202757Z-29e263",
+          ".local/golden/explore/20261103T202821Z-d8bbdb",
+          ".local/golden/explore/20261103T202846Z-792a97",
+          ".local/golden/explore/20261103T202910Z-e69285",
+          ".local/golden/explore/20261103T202936Z-94bf02",
+          ".local/golden/explore/20261103T202959Z-678620",
+          ".local/golden/explore/20261103T203024Z-2ba5f5",
+          ".local/golden/explore/20261103T203049Z-161bd1",
+          ".local/golden/explore/20261103T203112Z-709820",
+          ".local/golden/explore/20261103T203135Z-28abf7",
+          ".local/golden/explore/20261103T203201Z-e55eb3",
+          ".local/golden/explore/20261103T203225Z-7c78e0",
+          ".local/golden/explore/20261103T203248Z-659f3f",
+          ".local/golden/explore/20261103T203311Z-3b9a94",
+          ".local/golden/explore/20261103T203334Z-ef1203",
+          ".local/golden/explore/20261103T203400Z-7c9762",
+          ".local/golden/explore/20261103T203423Z-953c0b",
+          ".local/golden/explore/20261103T203447Z-c132fc",
+          ".local/golden/explore/20261103T203513Z-082bd6",
+          ".local/golden/explore/20261103T203610Z-5c329c"]
+probes = ["cargo run -p pz-data --release --example formats_probe -- translations"]
+compare = "python3 tools/parity/data_translations/compare.py"
+timeout_s = 1800
+
+[engine]
+output = ".local/engine/data_translations.jsonl"
+cases = "tools/parity/data_translations/cases.tsv"

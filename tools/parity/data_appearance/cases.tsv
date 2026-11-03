@@ -1,0 +1,83 @@
+# Cases of harness data_appearance (tab separated): id, kind, mods (; separated, - for none), then the kind's cells.
+# tables: the golden explore run that dumped the Lua tables the rules take as input (BodyLocations, DefaultClothing, HairOutfitDefinitions, common hair colours).
+# lines: the full dump of the lists, styles, clothing assets, decals and lookups (golden: runs.json label in the id's golden column of the harness README).
+# dress: outfit (quoted when blank), sex, count.  hair / colour: outfit (quoted), count.
+tables	tables	-	20261103T215546Z-57741a
+stock	lines	-
+decal_files	decal_files	-
+zzapp	lines	ZzApp
+zzall	lines	ZzApp;ZzAppB;ZzAppC;ZzAppD
+dress_app:00	dress	ZzApp	"ZzO_Probs"	male	4000
+dress_app:01	dress	ZzApp	"ZzO_Probs"	female	2000
+dress_app:02	dress	ZzApp	"ZzO_BadProb"	male	4000
+dress_app:03	dress	ZzApp	"ZzO_Sub"	male	6000
+dress_app:04	dress	ZzApp	"ZzO_Props"	male	20000
+dress_app:05	dress	ZzApp	"ZzO_Default"	male	6000
+dress_app:06	dress	ZzApp	"ZzO_Default"	female	50
+dress_app:07	dress	ZzApp	"ZzO_Empty"	male	50
+dress_app:08	dress	ZzApp	"ZzO_TopOnly"	male	3000
+dress_app:09	dress	ZzApp	"ZzO_PantsOnly"	male	2000
+dress_app:10	dress	ZzApp	"ZzO_PantsTint"	male	1000
+dress_app:11	dress	ZzApp	"ZzO_PantsTexture"	male	1000
+dress_app:12	dress	ZzApp	"ZzO_TopTexture"	male	2000
+dress_app:13	dress	ZzApp	"ZzO_TopNoDecal"	male	2000
+dress_app:14	dress	ZzApp	"ZzO_TopTorsoHidden"	male	2000
+dress_app:15	dress	ZzApp	"ZzO_TopChestHidden"	male	2000
+dress_app:16	dress	ZzApp	"ZzO_TopWholeHidden"	male	2000
+dress_app:17	dress	ZzApp	"ZzO_TopMaskInactive"	male	2000
+dress_app:18	dress	ZzApp	"ZzO_Slots"	male	100
+dress_app:19	dress	ZzApp	"ZzO_FullHat"	male	100
+dress_app:20	dress	ZzApp	"ZzO_Exclusive"	male	100
+dress_app:21	dress	ZzApp	"ZzO_Exclusive2"	male	100
+dress_app:22	dress	ZzApp	"ZzO_Order"	male	100
+dress_app:23	dress	ZzApp	"ZzO_Spawn"	male	100
+dress_app:24	dress	ZzApp	"ZzO_Broken"	male	100
+dress_app:25	dress	ZzApp	"ZzO_Names"	male	100
+dress_app:26	dress	ZzApp	"Outfit"	male	100
+dress_app:27	dress	ZzApp	"ZzO_Dup"	male	100
+dress_app:28	dress	ZzApp	"ZzO_CaseDup"	male	100
+dress_app:29	dress	ZzApp	"ZzO_Over"	male	100
+dress_app:30	dress	ZzApp	"ZzO_FemaleOnly"	male	50
+dress_app:31	dress	ZzApp	"zzo_probs"	male	50
+dress_app:32	dress	ZzApp	"NoSuchOutfit"	male	50
+dress_app:33	dress	ZzApp	""	male	50
+dress_app:34	dress	ZzApp	"   "	male	50
+dress_app:35	dress	ZzApp	"ZzO_Bools"	male	3000
+dress_app:36	dress	ZzApp	"ZzO_Bools2"	male	3000
+dress_app:37	dress	ZzApp	"ZzO_Bools3"	male	3000
+dress_app:38	dress	ZzApp	"ZzO_Unknown"	male	100
+dress_app:39	dress	ZzApp	"ZzO_MaleOnly"	male	100
+dress_app:40	dress	ZzApp	"ZzO_MaleOnly"	female	50
+dress_app:41	dress	ZzApp	"ZzO_FemaleOnly"	female	100
+dress_app:42	dress	ZzApp	"ZzO_Nest"	male	12000
+dress_app:43	dress	ZzApp	"ZzO_GuidCase"	male	50
+dress_app:44	dress	ZzApp	"ZzO_GuidPad"	male	50
+dress_app:45	dress	ZzApp	"ZzO_GuidMod"	male	50
+dress_app:46	dress	ZzApp	"ZzO_Mismatch"	male	50
+dress_app:47	dress	ZzApp	"ZzO_Float"	male	6000
+dress_all:00	dress	ZzApp;ZzAppB;ZzAppC;ZzAppD	"ZzO_Over"	male	100
+dress_all:01	dress	ZzApp;ZzAppB;ZzAppC;ZzAppD	"ZzO_Dup"	male	100
+dress_all:02	dress	ZzApp;ZzAppB;ZzAppC;ZzAppD	"ZzO_CaseDup"	male	100
+dress_all:03	dress	ZzApp;ZzAppB;ZzAppC;ZzAppD	"police"	male	100
+dress_all:04	dress	ZzApp;ZzAppB;ZzAppC;ZzAppD	"Police"	male	100
+dress_all:05	dress	ZzApp;ZzAppB;ZzAppC;ZzAppD	"ZzO_BOnly"	male	100
+dress_all:06	dress	ZzApp;ZzAppB;ZzAppC;ZzAppD	"ZzO_FromCommon"	male	100
+dress_all:07	dress	ZzApp;ZzAppB;ZzAppC;ZzAppD	"ZzO_BrokenFile"	male	20
+dress_all:08	dress	ZzApp;ZzAppB;ZzAppC;ZzAppD	"ZzO_MaleOnly"	female	100
+dress_all:09	dress	ZzApp;ZzAppB;ZzAppC;ZzAppD	"ZzO_MaleOnly"	male	100
+dress_all:10	dress	ZzApp;ZzAppB;ZzAppC;ZzAppD	"ZzO_DMain"	male	50
+dress_all:11	dress	ZzApp;ZzAppB;ZzAppC;ZzAppD	"ZzO_DIncluded"	male	50
+hair:00	hair	ZzApp	"ZzO_HairA"	6000
+hair:01	hair	ZzApp	"ZzO_HairB"	6000
+hair:02	hair	ZzApp	"ZzO_HairC"	6000
+hair:03	hair	ZzApp	"ZzO_HairE"	6000
+hair:04	hair	ZzApp	"ZzO_HairF"	6000
+hair:05	hair	ZzApp	"ZzO_HairG"	6000
+hair:06	hair	ZzApp	"zzo_hairH"	6000
+hair:07	hair	ZzApp	"ZzO_HairH"	6000
+hair:08	hair	ZzApp	"ZzO_HairI"	6000
+hair:09	hair	ZzApp	"ZzO_None"	6000
+hair:10	hair	ZzApp	""	6000
+hair:11	hair	ZzApp	"Punk"	6000
+colour:00	colour	ZzApp	"ZzO_Hair"	6000
+colour:01	colour	ZzApp	"ZzO_Names"	6000

@@ -1,0 +1,8 @@
+{
+  "description": "Paved area next to the same house: a standing zombie and an axe lying on the floor. Noon, clear, no UI, player hidden.",
+  "x": 10690, "y": 9377, "z": 0,
+  "zoom": 1.0, "hour": 12.0, "weather": "clear", "ui": false, "player": "hidden",
+  "objects": [{"kind": "zombie", "x": 10692, "y": 9378, "arg": "Generic01"},
+              {"kind": "item", "x": 10688, "y": 9379, "arg": "Base.Axe"}],
+  "probes": []
+}

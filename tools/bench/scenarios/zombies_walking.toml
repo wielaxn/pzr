@@ -1,0 +1,22 @@
+id = "zombies_walking"
+title = "N zombies placed in a loaded area and walking toward a standing player"
+status = "stub"
+needs = ["bot_player"]
+description = """
+STUB. The stock server loads no chunks and simulates no zombies until a player is connected (measured 2026-11-03:
+getGridSquare stays nil, addZombiesInOutfit places nothing, a player object made in Lua loads nothing, 20,000
+addVirtualZombie calls cost nothing visible). The scenario needs a connected player; see [spec]."""
+
+[spec]
+bot = "one logged-in character standing still at the centre square, no input after login, god mode or invulnerable so the run does not end"
+world = "Muldraugh (10640, 9400); chunk area as the server streams it for the player; fixed seed -seed=pzr; clear weather, noon, clock held"
+population = "zombie population multipliers 0 so only placed zombies exist; place N = 200 and N = 1000 zombies with addZombiesInOutfit across a 150 by 150 square ring, 60 to 80 squares from the player, 25 per tick"
+run = "warm-up until all N are in the cell zombie list, then 60 s measured; zombies must walk (tracked positions move: mean displacement of 8 tracked zombies > 0.5 tiles over the window)"
+validity = "zombie count in the cell equals N at the end of warm-up and at the end of the window (zombies not killed or despawned); player alive; the bot stayed connected"
+extra_series = "per-tick server time; zombies in the cell per batch; packets per second sent to the bot"
+result_fields = "same schema; setup block carries zombies placed and in cell"
+
+[run]
+warmup_s = 30
+measure_s = 60
+nominal_tick_hz = 10

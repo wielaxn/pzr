@@ -1,0 +1,15 @@
+module T4
+{
+    item P1
+    {
+        Weight = 51,
+        {
+            Icon = nested,
+        }
+        Tooltip = after,
+    }
+    item P2
+    {
+        Weight = 52,
+    }
+}

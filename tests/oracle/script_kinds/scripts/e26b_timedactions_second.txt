@@ -1,0 +1,6 @@
+/* E26: a later file adds to a timed action. */
+module Base
+{
+    timedAction ZzTaMerge { sound = ZzThird, }
+    timedAction ZzTaFull { time = 99, }
+}

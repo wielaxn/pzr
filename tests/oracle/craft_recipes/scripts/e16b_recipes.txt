@@ -1,0 +1,5 @@
+/* E16: second definition of a recipe in a later file. */
+module Base
+{
+    craftRecipe ZzRecDup { time = 22, Tags = AnySurfaceCraft, inputs { item 1 [Base.ZzPzrA], } }
+}

@@ -1,0 +1,7 @@
+{
+    "UI_ZzCommon": "from common",
+    "UI_ZzBoth": "common value",
+    "UI_ZzCommonOnly2": "common only",
+    "UI_ZzOrder": "c",
+    "UI_mainscreen_exit": "COMMON-QUIT"
+}

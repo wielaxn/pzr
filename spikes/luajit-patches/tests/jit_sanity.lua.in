@@ -1,0 +1,163 @@
+-- JIT sanity for the patch series (spike code, written for this project): hot loops over the patched paths.
+-- For each case: the result (compared between JIT on and off by the caller), the number of traces compiled and
+-- aborted while it ran, with abort reasons. LJP_JITLIB (optional) is a directory holding jit/vmdef.lua, used to
+-- print abort reasons as text. A last case checks that short-lived constructor tables are still sunk (no heap
+-- allocation in the compiled loop), by the memory growth with the collector stopped.
+local libdir = os.getenv and os.getenv("LJP_JITLIB")
+local errtext = {}
+if jit and libdir then
+  package.path = libdir .. "/?.lua;" .. package.path
+  local ok, vmdef = pcall(require, "jit.vmdef")
+  if ok then errtext = vmdef.traceerr end
+end
+
+local stops, aborts, reasons = 0, 0, {}
+if jit and jit.attach then
+  jit.attach(function(what, tr, func, pc, otr, oex)
+    if what == "stop" then stops = stops + 1
+    elseif what == "abort" then
+      aborts = aborts + 1
+      local msg = errtext[otr] or ("error " .. tostring(otr))
+      if type(oex) == "number" and msg:find("%%d") then msg = msg:format(oex) end
+      reasons[msg] = (reasons[msg] or 0) + 1
+    end
+  end, "trace")
+end
+
+local function run(name, f)
+  stops, aborts, reasons = 0, 0, {}
+  local result = f()
+  local why = {}
+  for msg, n in pairs(reasons) do why[#why + 1] = n .. "x " .. msg end
+  table.sort(why)
+  print(string.format("case\t%s\tresult=%s\ttraces=%d\taborts=%d\t%s", name, tostring(result), stops, aborts,
+    table.concat(why, "; ")))
+end
+
+run("pairs over 1000 string keys x300", function()
+  local t = {}
+  for i = 1, 1000 do t["k" .. i] = i end
+  local s, first = 0, ""
+  for r = 1, 300 do for k, v in pairs(t) do s = s + v end end
+  for k in pairs(t) do first = first .. k if #first > 20 then break end end
+  return s .. ":" .. first
+end)
+run("pairs over array 10000 x30", function()
+  local t = {}
+  for i = 1, 10000 do t[i] = i * 2 end
+  local s = 0
+  for r = 1, 30 do for k, v in pairs(t) do s = s + k + v end end
+  return s
+end)
+run("pairs over mixed table x300", function()
+  local t = { 10, 20, 30 }
+  t.x, t.y = 1, 2
+  for i = 1, 50 do t["m" .. i] = i end
+  local s, order = 0, {}
+  for r = 1, 300 do for k, v in pairs(t) do s = s + v end end
+  for k in pairs(t) do order[#order + 1] = tostring(k) if #order == 8 then break end end
+  return s .. ":" .. table.concat(order, ",")
+end)
+run("next() loop x300", function()
+  local t = {}
+  for i = 1, 200 do t["n" .. i] = i end
+  local s = 0
+  for r = 1, 300 do
+    local k, v = next(t)
+    while k do s = s + v; k, v = next(t, k) end
+  end
+  return s
+end)
+run("build string-key tables 2000x50", function()
+  local last
+  for r = 1, 2000 do
+    local t = {}
+    for i = 1, 50 do t["f" .. i] = i end
+    last = t
+  end
+  local o = {}
+  for k in pairs(last) do o[#o + 1] = k if #o == 5 then break end end
+  return table.concat(o, ",")
+end)
+run("append t[#t+1] 200000", function()
+  local t = {}
+  for i = 1, 200000 do t[#t + 1] = i end
+  local s = 0
+  for k, v in pairs(t) do s = s + k end
+  return #t .. ":" .. s
+end)
+run("descending integer keys 300x100", function()
+  local out
+  for r = 1, 300 do
+    local t = {}
+    for i = 100, 1, -1 do t[i] = i end
+    out = t
+  end
+  local o = {}
+  for k in pairs(out) do o[#o + 1] = k if #o == 5 then break end end
+  return table.concat(o, ",")
+end)
+run("delete and re-add 2000x40", function()
+  local t = {}
+  for i = 1, 40 do t["d" .. i] = i end
+  for r = 1, 2000 do
+    local k = "d" .. (r % 40 + 1)
+    t[k] = nil
+    t[k] = r
+  end
+  local o = {}
+  for k in pairs(t) do o[#o + 1] = k if #o == 6 then break end end
+  return table.concat(o, ",")
+end)
+run("objects {x=,y=,z=} 300000", function()
+  local s = 0
+  for i = 1, 300000 do local o = { x = i, y = i * 2, z = "z" }; s = s + o.x + o.y end
+  return s
+end)
+run("objects {name=v, 1, 2} 100000", function()
+  local s = 0
+  for i = 1, 100000 do local o = { name = i, 1, 2 }; s = s + o.name + o[1] + o[2] end
+  return s
+end)
+run("modulo ints and negatives 1e6", function()
+  local s = 0
+  for i = 1, 1000000 do s = s + (i % 7) + ((-i) % 5) + (i % -3) end
+  return s
+end)
+run("modulo floats 1e6", function()
+  local s = 0
+  for i = 1, 1000000 do s = s + (i * 0.5) % 3.25 + (-i * 0.25) % 2 end
+  return s
+end)
+run("tostring numbers 100000", function()
+  local n = 0
+  local last
+  for i = 1, 100000 do last = tostring(i / 8) n = n + #last end
+  return n .. ":" .. last .. ":" .. tostring(1e15) .. ":" .. tostring(0.1 + 0.2)
+end)
+run("concat numbers 100000", function()
+  local n, last = 0, nil
+  for i = 1, 100000 do last = "v" .. (i * 0.1) .. "|" .. i n = n + #last end
+  return n .. ":" .. last
+end)
+run("string.format %s %g 50000", function()
+  local n, last = 0, nil
+  for i = 1, 50000 do last = string.format("%s %g %d", i / 4, i / 3, i) n = n + #last end
+  return n .. ":" .. last
+end)
+
+-- Allocation sinking: a temporary object in a compiled loop should not reach the heap.
+if jit then
+  local function grow(f)
+    f(1000)  -- warm up and compile
+    collectgarbage(); collectgarbage("stop")
+    local before = collectgarbage("count")
+    f(200000)
+    local kb = collectgarbage("count") - before
+    collectgarbage("restart")
+    return kb
+  end
+  local kb1 = grow(function(n) local s = 0 for i = 1, n do local o = { x = i, y = i } s = s + o.x * o.y end return s end)
+  local kb2 = grow(function(n) local s = 0 for i = 1, n do local o = { i, i + 1 } s = s + o[1] + o[2] end return s end)
+  print(string.format("sinking\t{x=,y=} %.0f KB\t{a,b} %.0f KB\t(for 200000 iterations; near 0 means sunk)", kb1, kb2))
+end

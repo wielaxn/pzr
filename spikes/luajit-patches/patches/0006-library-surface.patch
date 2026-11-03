@@ -1,0 +1,68 @@
+diff --git a/luajit2/src/lib_ffi.c b/luajit2/src/lib_ffi.c
+index 7b83ef2..3c5020c 100644
+--- a/luajit2/src/lib_ffi.c
++++ b/luajit2/src/lib_ffi.c
+@@ -857,4 +857,15 @@ LUALIB_API int luaopen_ffi(lua_State *L)
+   return 1;
+ }
+ 
++#else
++
++/* FFI compiled out (pzr patch): the embedding still links this symbol. The
++** module loads as nothing.
++*/
++LUALIB_API int luaopen_ffi(lua_State *L)
++{
++  UNUSED(L);
++  return 0;
++}
++
+ #endif
+diff --git a/luajit2/src/lj_arch.h b/luajit2/src/lj_arch.h
+index 7b7907e..92a9a4e 100644
+--- a/luajit2/src/lj_arch.h
++++ b/luajit2/src/lj_arch.h
+@@ -614,7 +614,12 @@
+ #define LJ_HASJIT		1
+ #endif
+ 
+-/* Disable or enable the FFI extension. */
++/* Disable or enable the FFI extension. Always off here (pzr patch): scripts
++** must have no way to reach native code.
++*/
++#ifndef LUAJIT_DISABLE_FFI
++#define LUAJIT_DISABLE_FFI
++#endif
+ #if defined(LUAJIT_DISABLE_FFI) || defined(LJ_ARCH_NOFFI)
+ #define LJ_HASFFI		0
+ #else
+diff --git a/luajit2/src/lj_load.c b/luajit2/src/lj_load.c
+index ce7814b..2ebff82 100644
+--- a/luajit2/src/lj_load.c
++++ b/luajit2/src/lj_load.c
+@@ -67,7 +67,10 @@ LUA_API int lua_loadx(lua_State *L, lua_Reader reader, void *data,
+   ls.rfunc = reader;
+   ls.rdata = data;
+   ls.chunkarg = chunkname ? chunkname : "?";
+-  ls.mode = mode;
++  /* Without an explicit mode only source text loads (pzr patch): scripts
++  ** (loadstring and friends) cannot load bytecode, which is not verified.
++  */
++  ls.mode = mode ? mode : "t";
+   lj_buf_init(L, &ls.sb);
+   status = lj_vm_cpcall(L, NULL, &ls, cpparser);
+   lj_lex_cleanup(L, &ls);
+diff --git a/luajit2/src/lj_strfmt.c b/luajit2/src/lj_strfmt.c
+index 7b441f6..4055131 100644
+--- a/luajit2/src/lj_strfmt.c
++++ b/luajit2/src/lj_strfmt.c
+@@ -426,6 +426,9 @@ int lj_strfmt_putarg(lua_State *L, SBuf *sb, int arg, int retry)
+ 	MSize len;
+ 	const char *s;
+ 	cTValue *mo;
++	/* Only strings and numbers, as in the game (pzr patch). */
++	if (!tvisstr(o) && !tvisnumber(o))
++	  lj_err_argt(L, arg, LUA_TSTRING);
+ 	if (LJ_UNLIKELY(!tvisstr(o) && !tvisbuf(o)) && retry >= 0 &&
+ 	    !tvisnil(mo = lj_meta_lookup(L, o, MM_tostring))) {
+ 	  /* Call __tostring metamethod once. */

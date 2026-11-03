@@ -1,0 +1,86 @@
+/* E15: remaining checks for derived properties and components. Invented names only. */
+module Base
+{
+    model NecklaceLong_Silver_Ground
+    {
+        mesh = NoSuchMesh,
+    }
+}
+module T25
+{
+    item Empty
+    {
+    }
+    item E01_disabled
+    {
+        Enabled = false,
+    }
+    item E02_debugonly
+    {
+        DebugOnly = true,
+    }
+    item E03_empty_key
+    {
+        Weight = 2, =x,
+    }
+    item E04_only_eq
+    {
+        Weight = 2, =,
+    }
+    item A03_attr_bad
+    {
+        Sharpness = abc,
+    }
+    item A04_attr_order
+    {
+        OriginZ = 1, Quality = 3, HeadConditionMax = 4, OriginY = 2,
+    }
+    item C06_durability_bad_material
+    {
+        component Durability
+        {
+            Material = NoSuchMaterialZ,
+        }
+    }
+    item C07_menu_two
+    {
+        component ContextMenuConfig
+        {
+            contextEntry
+            {
+                menu = A,
+            }
+            contextEntry
+            {
+                menu = B,
+            }
+        }
+    }
+    item C08_fluids
+    {
+        component FluidContainer
+        {
+            Capacity = 2,
+            Fluids
+            {
+                fluid = Water:0.5,
+                fluid = Bleach:0.5,
+            }
+        }
+    }
+    item C08_fluids
+    {
+        component FluidContainer
+        {
+            ContainerName = Second,
+            Fluids
+            {
+                fluid = Water:1.0,
+            }
+        }
+    }
+    item M10_dup_across_files
+    {
+        WorldStaticModel = NecklaceLong_Silver_Ground,
+    }
+}

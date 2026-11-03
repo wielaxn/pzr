@@ -1,0 +1,23 @@
+/* E13: definitions that interleave with a replaced base-game file. Invented names only. */
+module Base
+{
+    item ZRepl
+    {
+        Weight = 5,
+    }
+}
+module T21
+{
+    item W03_moveable_named
+    {
+        DisplayName = Antler Test, ItemType = base:moveable, Weight = 7, WorldObjectSprite = constructedobjects_signs_01_96,
+    }
+    item W04_moveable_named_nosprite
+    {
+        DisplayName = Antler Test Two, ItemType = base:moveable, Weight = 7, WorldObjectSprite = no_such_sprite_01_0,
+    }
+    item W05_normal_named
+    {
+        DisplayName = Plain Test, Weight = 7,
+    }
+}

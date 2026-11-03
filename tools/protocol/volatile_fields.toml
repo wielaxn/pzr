@@ -1,0 +1,96 @@
+# Fields that differ between two runs of the same scripted session even when nothing is wrong, for
+# tools/protocol/sessiondiff.py. Every entry needs a reason. Keep it small: a field belongs here only when it was seen to
+# differ between two runs (or by construction cannot match), not because it looks odd.
+#
+#   packet  "direction:id": direction c2s, s2c or *; id a game packet type number, a message name (for handshake and
+#           connection messages), or *
+#   fields  paths into the decoded packet: dots for names, [n] for list items, * matches any text ("requests[*]");
+#           "*" alone marks the whole message volatile
+#   reason  what makes it vary
+#
+# Paths are those of the Python codecs in packets.py and wire.py (what pktinspect.py prints).
+
+# ---- messages that are not compared at all
+
+[[ignore_message]]
+names = ["connected ping", "connected pong"]
+reason = "sent every 5 s by each side with clock values; the count depends on how long the session lasts"
+
+# ---- transport handshake: identities and addresses are chosen per connection
+
+[[volatile]]
+packet = "c2s:open request 2"
+fields = ["client_guid", "server_address[1]"]
+reason = "the client picks a new random GUID per connection; the target port is where the run was pointed"
+
+[[volatile]]
+packet = "s2c:open reply 1"
+fields = ["server_guid"]
+reason = "the server GUID is random per server start"
+
+[[volatile]]
+packet = "s2c:open reply 2"
+fields = ["server_guid", "client_address[1]"]
+reason = "server GUID is random per server start; the client port is the socket the client got"
+
+[[volatile]]
+packet = "c2s:connection request"
+fields = ["guid", "time"]
+reason = "random client GUID; milliseconds since the client started"
+
+[[volatile]]
+packet = "c2s:new incoming connection"
+fields = ["server_address[1]", "internal_addresses*", "time_a", "time_b"]
+reason = "target port of the run; the client's own interface addresses and ports; clock values"
+
+[[volatile]]
+packet = "s2c:connection accepted"
+fields = ["server_address[1]", "internal_addresses*", "time_a", "time_b"]
+reason = "client port as the server sees it; the server's interface addresses and ports; clock values"
+
+# ---- connection-level numbers the server hands out in order
+
+[[volatile]]
+packet = "s2c:connection accepted"
+fields = ["system_index"]
+reason = "index of the connection slot the server gave this client; depends on how many clients connected before"
+
+# ---- connection details download (request data, download 0): compared as one byte stream, region by region.
+# Paths are download0@<name of the value just before the difference> or download0@offsetN, plus download0.length.
+
+[[volatile]]
+packet = "s2c:43"
+fields = ["download0@DefaultPort", "download0.length"]
+reason = "the details list the server's own listening port, which is the one the run was started with (the length follows from the number of digits)"
+
+[[volatile]]
+packet = "s2c:43"
+fields = ["download0@offset6"]
+reason = "byte 6 of the details is the player slot the server gave this connection; it depends on how many clients connected before"
+
+# ---- messages the server repeats on a timer: only compared for the packets both sides have
+
+[[periodic]]
+packets = ["s2c:106", "s2c:191", "s2c:100"]
+reason = "clock sync (106), climate state (191) and time sync (100) repeat on a timer, so their count follows the session duration"
+
+[[volatile]]
+packet = "s2c:106"
+fields = ["time_of_day"]
+reason = "game clock of the server; it advances in real time from the server start"
+
+[[volatile]]
+packet = "s2c:191"
+fields = ["_tail"]
+reason = "climate state (noise values and clock) evolves with the server's game time"
+
+# ---- more of the connection details download: values the server makes up when it creates its world on the first start,
+# or takes from its own start. Each differed between separate fresh server starts (cap12, probe-login and replay runs).
+# What each region means is not specified; the names are the text just before the changed bytes.
+
+[[volatile]]
+packet = "s2c:43"
+fields = ["download0@ResetID", "download0@Seed", "download0@ServerPlayerID", "download0@UDPPort",
+          "download0@Apocalypse?", "download0@freq", "download0@lastWipe", "download0@offset11480",
+          "download0@_objects", "download0@Base.MushroomGeneric"]
+reason = "world and server identity values chosen at the server's first start (random seeds, reset id, ports, wipe time, generated tables); they differ between any two server starts"

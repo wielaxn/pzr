@@ -1,0 +1,5 @@
+module T23
+{
+    item Broken
+    {
+        Weight = 1,

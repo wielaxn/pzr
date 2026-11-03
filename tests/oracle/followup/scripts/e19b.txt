@@ -1,0 +1,5 @@
+/* E19: second definition of ZzBox adds to its filters. */
+module Base
+{
+    item ZzBox { component FluidContainer { whitelist { fluids { Wine, } } } }
+}

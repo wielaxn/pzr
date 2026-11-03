@@ -1,0 +1,45 @@
+module Base
+{
+    item Axe
+    {
+        Weight = 9,
+    }
+}
+module T3
+{
+    item Twice
+    {
+        Weight = 1,
+        Icon = FirstIcon,
+        Tooltip = FirstTip,
+    }
+    item Twice
+    {
+        Weight = 2,
+        Icon = SecondIcon,
+    }
+    item OrderTest
+    {
+        Weight = 11,
+        Icon = fromA,
+        Tooltip = tipA,
+    }
+    item Dupe
+    {
+        Weight = 1,
+    }
+}
+module T3
+{
+    item SameModuleAgain
+    {
+        Weight = 3,
+    }
+}
+module T3b
+{
+    item Dupe
+    {
+        Weight = 5,
+    }
+}

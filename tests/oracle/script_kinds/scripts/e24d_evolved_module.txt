@@ -1,0 +1,9 @@
+/* E24: a second module: a recipe that is not in Base, and an item with the same name as a Base item. */
+module ZzMod
+{
+    imports { Base }
+    evolvedrecipe ZzModEvo { BaseItem = Base.Pot, MaxItems = 3, ResultItem = Base.ZzEvoResult, }
+    evolvedrecipe ZzModEvoTpl { BaseItem = Base.Pot, MaxItems = 3, ResultItem = Base.ZzEvoResult, Template = ZzTpl, }
+    item ZzFoodA { DisplayCategory = Food, ItemType = base:food, Weight = 0.1, Icon = Apple, HungerChange = -10, EvolvedRecipe = ZzTpl:77;ZzModEvo:78, }
+    item ZzFoodM { DisplayCategory = Food, ItemType = base:food, Weight = 0.1, Icon = Apple, HungerChange = -10, EvolvedRecipe = ZzModEvo:3;ZzEvoNoTemplate:4;ZzMod.ZzModEvo:5, }
+}

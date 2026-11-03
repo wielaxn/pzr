@@ -1,0 +1,401 @@
+-- Per-tick workloads (spike code, written for this project). W.prepare(name) builds the fake world and the workload;
+-- W.tick() runs one tick of it; W.report(profile) returns extra JSON fields.
+W = {}
+local defs = {}
+
+-- (e1) pure Lua mix: table building, string operations, closures, method calls. The JIT's best case.
+defs.micro_pure = function()
+  local Vec = {}
+  Vec.__index = Vec
+  function Vec.new(x, y) return setmetatable({ x = x, y = y }, Vec) end
+  function Vec:add(o) return Vec.new(self.x + o.x, self.y + o.y) end
+  function Vec:len2() return self.x * self.x + self.y * self.y end
+  local names = {}
+  for i = 1, 64 do names[i] = "item" .. i end
+  local acc = 0
+  return function()
+    local t = {}
+    for i = 1, 200 do t[i] = { id = i, name = names[(i % 64) + 1], v = i * 0.5 } end
+    local s = 0
+    for i = 1, #t do s = s + t[i].v end
+    local parts = {}
+    for i = 1, 40 do parts[#parts + 1] = string.format("%s:%d", t[i].name, i) end
+    local joined = table.concat(parts, ",")
+    local n = 0
+    for w in string.gmatch(joined, "item%d+") do n = n + #w end
+    local v = Vec.new(0, 0)
+    for i = 1, 100 do v = v:add(Vec.new(i, 1)) end
+    local counter = 0
+    local function bump() counter = counter + 1 return counter end
+    for i = 1, 100 do bump() end
+    local keyed = {}
+    for i = 1, 50 do keyed["k" .. i] = i end
+    local sum = 0
+    for _, val in pairs(keyed) do sum = sum + val end
+    acc = acc + s + n + v:len2() + counter + sum
+  end
+end
+
+-- (e2) bridge only: a tight loop calling userdata getters. The JIT's worst case.
+defs.micro_bridge = function()
+  local c = FAKE.class("BenchThing", { fields = { x = 1.5, hp = 10, name = "thing", alive = true } })
+  local o = __new("BenchThing", { x = 2.5 })
+  return function()
+    local s = 0
+    for i = 1, 1000 do
+      s = s + o:getX() + o:getHp()
+      if o:isAlive() then s = s + 1 end
+    end
+    for i = 1, 200 do o:setHp(i) end
+    return s
+  end
+end
+
+
+-- Event firing ------------------------------------------------------------------------------------------------------------
+local STATS = {}          -- event name -> list of per-handler stat tables (only filled in profile mode)
+local profiling = false
+local function statsFor(name)
+  local hs = FAKE.handlers[name] or {}
+  local st = STATS[name]
+  if not st or #st ~= #hs then
+    st = {}
+    for i = 1, #hs do st[i] = { where = FAKE.where[hs[i]] or "?", calls = 0, ns = 0, errs = 0 } end
+    STATS[name] = st
+  end
+  return st
+end
+local function fireEach(name, list)
+  local hs = FAKE.handlers[name]
+  if not hs or #hs == 0 then return end
+  __fire_each(hs, list, profiling and statsFor(name) or nil)
+end
+local function fireOnce(name, ...)
+  local hs = FAKE.handlers[name]
+  if not hs or #hs == 0 then return end
+  __fire_once(hs, profiling and statsFor(name) or nil, ...)
+end
+
+-- Handlers that fail on their first calls in the fake world (it lacks the engine objects they need) are removed from the
+-- registered lists before timing, and listed in the report: their cost would be the cost of raising an error.
+local PRUNED = {}
+local function argsFor(name, world)
+  if name == "OnPlayerUpdate" or name == "OnPlayerMove" or name == "OnClothingUpdated" then return world.players[1] end
+  if name == "OnZombieUpdate" or name == "OnZombieDead" then return world.zombies[1] end
+  if name == "OnTick" then return 1 end
+  return nil
+end
+local function prune(world, names)
+  for _, name in ipairs(names) do
+    local hs = FAKE.handlers[name]
+    if hs then
+      for i = #hs, 1, -1 do
+        local ok, err
+        for _ = 1, 3 do
+          ok, err = pcall(hs[i], argsFor(name, world))
+          if not ok then break end
+        end
+        if not ok then
+          PRUNED[#PRUNED + 1] = { name, FAKE.where[hs[i]] or "?", tostring(err):sub(1, 90) }
+          table.remove(hs, i)
+        end
+      end
+    end
+  end
+end
+local TICK_EVENTS = { "OnTick", "OnPlayerUpdate", "OnZombieUpdate", "OnRenderTick", "OnPreUIDraw", "OnPostUIDraw" }
+local PERIODIC_EVENTS = { "EveryOneMinute", "EveryTenMinutes", "EveryHours", "EveryDays", "OnPlayerMove", "OnContainerUpdate", "OnClothingUpdated" }
+
+-- (a1) the per-frame events: OnTick, OnRenderTick, OnPlayerUpdate per player, OnZombieUpdate per zombie, UI draw events
+defs.events_tick = function()
+  local world = FAKE.build()
+  FAKE.world = world
+  prune(world, TICK_EVENTS)
+  local n = 0
+  return function()
+    n = n + 1
+    fireOnce("OnTick", n)
+    fireEach("OnPlayerUpdate", world.plist)
+    fireEach("OnZombieUpdate", world.zlist)
+    fireOnce("OnRenderTick")
+    fireOnce("OnPreUIDraw")
+    fireOnce("OnPostUIDraw")
+  end
+end
+
+defs.events_mods = defs.events_tick
+
+-- (a2) the periodic events, all fired once per tick here: cost per full set of fires (one game minute, ten minutes, hour, day)
+defs.events_periodic = function()
+  local world = FAKE.build()
+  FAKE.world = world
+  prune(world, PERIODIC_EVENTS)
+  return function()
+    fireOnce("EveryOneMinute")
+    fireOnce("EveryTenMinutes")
+    fireOnce("EveryHours")
+    fireOnce("EveryDays")
+    fireEach("OnPlayerMove", world.plist)
+    fireOnce("OnContainerUpdate")
+    fireOnce("OnClothingUpdated", world.players[1])
+  end
+end
+
+-- UI frames ------------------------------------------------------------------------------------------------------------------
+local function ui_world()
+  local world = FAKE.build()
+  FAKE.world = world
+  return world
+end
+
+-- The Lua part of one UI frame for a list of top-level windows: render every frame, update every sixth frame (10 Hz at 60 fps).
+local function uiFrameWorkload(windows)
+  local frame = 0
+  local elements = 0
+  for _, w in ipairs(windows) do elements = elements + FAKE.countTree(w) end
+  FAKE.uiElements = elements
+  return function()
+    frame = frame + 1
+    for i = 1, #windows do FAKE.renderTree(windows[i]) end
+    if frame % 6 == 0 then
+      for i = 1, #windows do FAKE.updateTree(windows[i]) end
+    end
+  end
+end
+
+local function makeInventoryWindows(world, withLoot)
+  local pl = world.players[1]
+  local page = ISInventoryPage:new(10, 10, 400, 500, pl:getInventory(), true, 1.34)
+  page.player = 0
+  page:initialise()
+  page:addToUIManager()
+  page:setVisible(true)
+  local wins = { page }
+  if withLoot then
+    local loot = ISInventoryPage:new(420, 10, 400, 500, world.squares[1]:getObjects() and pl:getInventory() or nil, false, 1.34)
+    loot.player = 0
+    loot:initialise()
+    loot:addToUIManager()
+    wins[#wins + 1] = loot
+  end
+  return wins
+end
+
+defs.ui_inventory = function()
+  local world = ui_world()
+  local wins = makeInventoryWindows(world, false)
+  return uiFrameWorkload(wins)
+end
+
+defs.ui_hud = function()
+  local world = ui_world()
+  local pl = world.players[1]
+  local wins = {}
+  local eq = launchEquippedItem(pl)
+  wins[#wins + 1] = eq
+  local hot = ISHotbar:new(pl)
+  hot:initialise()
+  hot:addToUIManager()
+  hot:setVisible(true)
+  wins[#wins + 1] = hot
+  return uiFrameWorkload(wins)
+end
+
+defs.ui_context = function()
+  local world = ui_world()
+  local menu = ISContextMenu:new(0, 0, 1, 1)
+  menu:initialise()
+  menu:addToUIManager()
+  menu:setVisible(false)
+  menu.player = 0
+  getPlayerContextMenu = function() return menu end
+  menu = ISContextMenu.get(0, 100, 100)
+  for i = 1, 24 do
+    menu:addOption("Option number " .. i, nil, function() end)
+  end
+  local opt = menu:addOption("Submenu", nil, nil)
+  local sub = ISContextMenu:getNew(menu)
+  for i = 1, 8 do sub:addOption("Sub option " .. i, nil, function() end) end
+  menu:addSubMenu(opt, sub)
+  return uiFrameWorkload({ menu, sub })
+end
+
+-- A recipe-style list: the toolkit's scrolling list with 200 rows drawn with icon, name and a status mark.
+defs.ui_crafting_list = function()
+  local world = ui_world()
+  local list = ISScrollingListBox:new(10, 10, 360, 600)
+  list:initialise()
+  list:instantiate()
+  list:addToUIManager()
+  list.itemheight = 36
+  list.doDrawItem = function(self, y, item, alt)
+    local h = self.itemheight
+    if self.selected == item.index then self:drawRect(0, y, self:getWidth(), h - 1, 0.3, 0.7, 0.35, 0.15) end
+    self:drawRectBorder(0, y, self:getWidth(), h, 0.5, self.borderColor.r, self.borderColor.g, self.borderColor.b)
+    if item.item.icon then self:drawTextureScaledAspect(item.item.icon, 6, y + 2, 32, 32, 1, 1, 1, 1) end
+    self:drawText(item.text, 46, y + 4, 0.9, 0.9, 0.9, 1, UIFont.Small)
+    if item.item.canMake then self:drawText("OK", self:getWidth() - 40, y + 4, 0.4, 1, 0.4, 1, UIFont.Small) end
+    return y + h
+  end
+  for i = 1, 200 do
+    list:addItem("Recipe number " .. i, { icon = getTexture("item/Recipe" .. (i % 20)), canMake = (i % 3 == 0) })
+  end
+  list.selected = 5
+  return uiFrameWorkload({ list })
+end
+
+-- A busy frame: inventory page, loot page, HUD, open context menu with a submenu, and a crafting-style list.
+defs.ui_combined = function()
+  local world = ui_world()
+  local pl = world.players[1]
+  local wins = {}
+  local page = ISInventoryPage:new(10, 10, 400, 500, pl:getInventory(), true, 1.34)
+  page.player = 0
+  page:initialise()
+  page:addToUIManager()
+  page:setVisible(true)
+  wins[#wins + 1] = page
+  local crate = __new("ItemContainer", { items = __list(world.makeItems(40)), type = "crate", capacity = 100, effectiveCapacity = 100 })
+  local loot = ISInventoryPage:new(420, 10, 400, 500, crate, true, 1.34)
+  loot.player = 0
+  loot:initialise()
+  loot:addToUIManager()
+  loot:setVisible(true)
+  wins[#wins + 1] = loot
+  wins[#wins + 1] = launchEquippedItem(pl)
+  local hot = ISHotbar:new(pl)
+  hot:initialise()
+  hot:addToUIManager()
+  hot:setVisible(true)
+  wins[#wins + 1] = hot
+  local menu = ISContextMenu:new(0, 0, 1, 1)
+  menu:initialise()
+  menu:addToUIManager()
+  menu:setVisible(false)
+  menu.player = 0
+  getPlayerContextMenu = function() return menu end
+  menu = ISContextMenu.get(0, 100, 100)
+  for i = 1, 24 do menu:addOption("Option number " .. i, nil, function() end) end
+  local opt = menu:addOption("Submenu", nil, nil)
+  local sub = ISContextMenu:getNew(menu)
+  for i = 1, 8 do sub:addOption("Sub option " .. i, nil, function() end) end
+  menu:addSubMenu(opt, sub)
+  wins[#wins + 1] = menu
+  wins[#wins + 1] = sub
+  local list = ISScrollingListBox:new(830, 10, 360, 600)
+  list:initialise()
+  list:instantiate()
+  list:addToUIManager()
+  list.itemheight = 36
+  for i = 1, 100 do list:addItem("Recipe number " .. i, {}) end
+  wins[#wins + 1] = list
+  return uiFrameWorkload(wins)
+end
+
+defs.ui_loot = function()
+  local world = ui_world()
+  local crate = __new("ItemContainer", { items = __list(world.makeItems(40)), type = "crate", capacity = 100, effectiveCapacity = 100 })
+  local loot = ISInventoryPage:new(420, 10, 400, 500, crate, true, 1.34)
+  loot.player = 0
+  loot:initialise()
+  loot:addToUIManager()
+  loot:setVisible(true)
+  return uiFrameWorkload({ loot })
+end
+
+defs.debug1 = function()
+  local world = ui_world()
+  local crate = __new("ItemContainer", { items = __list(world.makeItems(40)), type = "crate", capacity = 100, effectiveCapacity = 100 })
+  local l = crate:getItemsFromCategory("Container")
+  print("cat size", l:size(), crate:getItems():size())
+  print("count", luautils.countItemsRecursive({crate}))
+  return function() end
+end
+
+-- Timed actions ----------------------------------------------------------------------------------------------------------------
+local function transferActions(world, count)
+  local pl = world.players[1]
+  local inv = pl:getInventory()
+  local dest = __new("ItemContainer", { items = __list({}), type = "crate", capacity = 100, effectiveCapacity = 100 })
+  local items = inv:getItems()
+  local actions = {}
+  for i = 1, count do
+    local a = ISInventoryTransferAction:new(pl, items:get(i), inv, dest, 20)
+    a.action = __new("TimedAction")
+    actions[i] = a
+  end
+  return actions, pl, inv, dest
+end
+
+-- (c1) steady state: three transfer actions being validated and updated every tick, plus the queue's tick handler
+defs.timed_update = function()
+  local world = ui_world()
+  local actions = transferActions(world, 3)
+  return function()
+    for i = 1, #actions do
+      local a = actions[i]
+      if a:isValid() then a:update() end
+    end
+    ISTimedActionQueue.onTick()
+  end
+end
+
+-- (c2) lifecycle: create an action, validate it, update it five times (completion is not run: it needs sound and animation engine calls)
+defs.timed_lifecycle = function()
+  local world = ui_world()
+  local pl = world.players[1]
+  local inv = pl:getInventory()
+  local dest = __new("ItemContainer", { items = __list({}), type = "crate", capacity = 100, effectiveCapacity = 100 })
+  local item = inv:getItems():get(1)
+  local from, to = inv, dest
+  return function()
+    local a = ISInventoryTransferAction:new(pl, item, from, to, 20)
+    a.action = __new("TimedAction")
+    a:isValid()
+    for _ = 1, 5 do a:update() end
+    from, to = to, from
+  end
+end
+
+function W.prepare(name)
+  local make = defs[name]
+  if not make then error("unknown workload " .. tostring(name)) end
+  W.tickfn = make()
+end
+function W.tick() return W.tickfn() end
+local function jsonStr(s) return '"' .. tostring(s):gsub('[%c"\\]', " ") .. '"' end
+function W.report(profile)
+  local missing, guessed = {}, {}
+  for k, v in pairs(MISSING) do missing[#missing + 1] = { k, v } end
+  table.sort(missing, function(a, b) return a[2] > b[2] end)
+  local parts = {}
+  for i = 1, math.min(#missing, 40) do parts[i] = string.format("%s:%d", jsonStr(missing[i][1]), missing[i][2]) end
+  local handlers = {}
+  if profile then
+    profiling = true
+    for _ = 1, 300 do pcall(W.tickfn) end
+    profiling = false
+    for name, st in pairs(STATS) do
+      for _, e in ipairs(st) do
+        if e.calls > 0 then
+          handlers[#handlers + 1] = string.format('{"event":%s,"src":%s,"calls":%d,"us_per_call":%.3f,"errs":%d,"err":%s}', jsonStr(name),
+            jsonStr(e.where), e.calls, e.ns / e.calls / 1000, e.errs, jsonStr(e.err or ""))
+        end
+      end
+    end
+  end
+  local pruned = {}
+  for i, p in ipairs(PRUNED) do pruned[i] = string.format('{"event":%s,"src":%s,"err":%s}', jsonStr(p[1]), jsonStr(p[2]), jsonStr(p[3])) end
+  local registered = {}
+  for name, hs in pairs(FAKE.handlers) do if #hs > 0 then registered[#registered + 1] = string.format("%s:%d", jsonStr(name), #hs) end end
+  table.sort(registered)
+  local sk = {}
+  if __pzr_stub_keys then
+    local ks = {}
+    for key, v in pairs(__pzr_stub_keys()) do ks[#ks + 1] = { key, v } end
+    table.sort(ks, function(a, b) return a[2] > b[2] end)
+    for i = 1, math.min(#ks, 12) do sk[i] = string.format("%s:%d", jsonStr(ks[i][1]), ks[i][2]) end
+  end
+  return string.format('{"stub_keys":{%s},"stub_uses":%d,"ui_elements":%d,"missing":{%s},"registered":{%s},"pruned":[%s],"handlers":[%s]}', table.concat(sk, ","), __pzr_stub_uses and __pzr_stub_uses() or 0,
+    FAKE.uiElements or 0, table.concat(parts, ","), table.concat(registered, ","), table.concat(pruned, ","), table.concat(handlers, ","))
+end

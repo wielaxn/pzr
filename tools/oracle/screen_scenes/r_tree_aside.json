@@ -1,0 +1,29 @@
+{
+ "x": 10659,
+ "y": 9293,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "visible",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 300,
+ "description": "Natural tree at 10657,9293; the visible player stands at 10659,9293 (aside). Lighting off.",
+ "phases": [
+  {
+   "name": "tree_aside",
+   "player": "visible"
+  }
+ ],
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "vis": {
+  "radius": 5,
+  "zmin": 0,
+  "zmax": 0
+ }
+}

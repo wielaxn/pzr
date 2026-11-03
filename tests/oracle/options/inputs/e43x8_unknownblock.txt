@@ -1,0 +1,5 @@
+VERSION = 1,
+thing ZzMod.X
+{
+ type = integer, min = 1, max = 3, default = 2,
+}

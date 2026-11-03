@@ -1,0 +1,5 @@
+/* E18: second definition of a fluid in a later file. */
+module Base
+{
+    fluid ZzFluidA { DisplayName = ZzFluidNameA2, Categories { Fuel, } Properties { Lipids = 4, } }
+}

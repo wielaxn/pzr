@@ -1,0 +1,32 @@
+/* E30: mannequin and sound timeline experiments (invented names). */
+module Base
+{
+    mannequin ZzMqFull
+    {
+        female = false, model = ZzModel, texture = ZzTex, animSet = ZzSet, animState = ZzState, pose = ZzPose, outfit = ZzOutfit,
+    }
+    mannequin ZzMqDefaults { }
+    mannequin ZzMqCase { FEMALE = false, MODEL = ZzUpper, Pose = ZzMixed, }
+    mannequin ZzMqBoolOne { female = 1, }
+    mannequin ZzMqBoolOneZero { female = 1.0, }
+    mannequin ZzMqBoolYes { female = yes, }
+    mannequin ZzMqBoolBlank { female = , model = ZzAfterBlank, }
+    mannequin ZzMqBoolUpper { female = FALSE, }
+    mannequin ZzMqBlankValues { model =    , texture = ZzTex, }
+    mannequin ZzMqNoComma { model = ZzKept, pose = ZzLost }
+    mannequin ZzMqEquals { model = a=b, }
+    mannequin ZzMqRepeat { female = false, model = ZzFirst, texture = ZzTexFirst, pose = ZzPoseFirst, }
+    mannequin ZzMqRepeat { texture = ZzTexSecond, }
+    mannequin ZzMqDisabled { enabled = false, model = ZzX, }
+    mannequin Zz Mq Spaced { model = ZzSp, }
+    mannequin zzmqLower { model = ZzLowerName, }
+    mannequin ZzMqUnknownKey { bogus = 1, model = ZzUk, }
+    soundTimeline ZzTl/Event/One
+    {
+        idle = 100, ElectricityOn = 2500, bad = abc, neg = -5, Idle = 7, blank = , spaced =   42  ,
+    }
+    soundTimeline ZzTl/Event/Two { idle = 1, }
+    soundTimeline ZzTl/Event/Two { other = 2, }
+    soundTimeline ZzTl/Event/Empty { }
+    soundTimeline ZzTl/Event/Float { idle = 1.5, big = 99999999999, }
+}

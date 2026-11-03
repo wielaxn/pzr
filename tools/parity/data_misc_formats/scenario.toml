@@ -1,0 +1,25 @@
+# Harness scenario: the small engine-read formats (ledger row data.misc.formats.001): the profanity word check, the
+# workshop tag list, bullet tracer effect files and sprite padding settings. Exact tier. Golden: the explore runs of the
+# spec writer (tests/oracle/misc, run ids in cases.tsv) for the profanity check and the tags; the install's own files read
+# as data plus the values the spec states for the two client-only formats (no oracle can see them on the server).
+[harness]
+name = "data_misc_formats"
+tier = "exact"
+spec = "spec/data/misc-formats.md"
+
+[runner]
+crates = ["pz-data"]
+inputs = ["spec/data/misc-formats.md", "tests/oracle/misc/profanity_ref.py", "tests/oracle/misc/mods_gen.py",
+          "tools/parity/data_misc_formats/cases.tsv", ".local/golden/explore/20261103T201829Z-ff6da8",
+          ".local/golden/explore/20261103T202900Z-1e393a", ".local/golden/explore/20261103T203731Z-f36afc"]
+probes = ["python3 tools/parity/data_misc_formats/gen_inputs.py",
+          "cargo run -p pz-data --release --example formats_probe -- misc"]
+compare = "python3 tools/parity/data_misc_formats/compare.py"
+timeout_s = 1800
+
+[engine]
+output = ".local/engine/data_misc_formats.jsonl"
+cases = "tools/parity/data_misc_formats/cases.tsv"
+
+[compare]
+tier = "exact"

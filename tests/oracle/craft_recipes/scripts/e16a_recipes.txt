@@ -1,0 +1,98 @@
+/* E16: craft recipe experiments (invented names). Items first, then recipes. */
+module Base
+{
+    item ZzPzrA { Weight = 1, Tags = Thermal, }
+    item ZzPzrB { Weight = 1, Tags = Thermal;2d6, }
+    item ZzPzrC { Weight = 1, }
+    item ZzPzrD { Weight = 1, }
+    item ZzPzrE { Weight = 1, }
+    item ZzPzrF { Weight = 1, }
+    item ZzPzrG { Weight = 1, }
+    item ZzPzrH { Weight = 1, }
+    item ZzPzrI { Weight = 1, }
+    item ZzPzrJ { Weight = 1, }
+    item ZzPzrK { Weight = 1, }
+    item ZzPzrL { Weight = 1, ResearchableRecipes = ZzRecNotLearn;ZzRecLearn;ZzNoSuchRecipe, }
+    item ZzPzrM { Weight = 1, }
+    item ZzPzrN { Weight = 1, }
+    item ZzPzrO { Weight = 1, }
+    item ZzPzrP { Weight = 1, }
+    item ZzPzrQ { Weight = 1, }
+    item ZzPzrR { Weight = 1, }
+    item ZzPzrS { Weight = 1, }
+
+    craftRecipe ZzRecBasic
+    {
+        time = 10, category = Cooking, Tags = InHandCraft,
+        inputs
+        {
+            item 1 [Base.ZzPzrA;ZzPzrC],
+            item 2 tags[base:thermal] mode:keep,
+        }
+        outputs
+        {
+            item 1 Base.ZzPzrC,
+        }
+    }
+    craftRecipe ZzRecPack { category = Packing, inputs { item 1 [ZzPzrR], } outputs { item 1 Base.ZzPzrD, } }
+    craftRecipe ZzRecPackUp { category = PACKING, inputs { item 1 [ZzPzrR], } outputs { item 1 Base.ZzPzrE, } }
+    craftRecipe ZzRecAmmo { category = ammunition, inputs { item 1 [ZzPzrR], } outputs { item 1 Base.ZzPzrF, } }
+    craftRecipe ZzRecBlankCat { category = , inputs { item 1 [ZzPzrR], } outputs { item 1 Base.ZzPzrS, } }
+    craftRecipe ZzRecMapper
+    {
+        inputs { item 1 [Base.ZzPzrI;Base.ZzPzrC] mappers[zm], }
+        outputs { item 1 mapper:zm, }
+        itemMapper zm { Base.ZzPzrH = Base.ZzPzrI, default = Base.ZzPzrG, }
+    }
+    craftRecipe ZzRecLearn { needToBeLearn = true, inputs { item 1 [ZzPzrR], } outputs { item 1 Base.ZzPzrJ, } }
+    craftRecipe ZzRecNoRes { needToBeLearn = TRUE, Tags = CannotBeResearched, inputs { item 1 [ZzPzrR], } outputs { item 1 Base.ZzPzrK, } }
+    craftRecipe ZzRecNotLearn { needToBeLearn = false, inputs { item 1 [ZzPzrR], } outputs { } }
+    craftRecipe ZzRecLearn2 { needToBeLearn = true, inputs { item 1 [ZzPzrR], } outputs { } }
+    craftRecipe ZzRecProdC { inputs { item 1 [ZzPzrR], } outputs { item 1 T26.LC, } }
+    craftRecipe ZzRecProdA { inputs { item 1 [ZzPzrR], } outputs { item 1 T26.MA, } }
+    craftRecipe ZzRecBadTime { time = abc, inputs { item 1 [ZzPzrM], } }
+    craftRecipe ZzRecBadFlag { inputs { item 1 [Base.ZzPzrM] flags[ZzNoSuchFlag], } }
+    craftRecipe ZzRecLowerFlag { inputs { item 1 [ZzPzrM] flags[prop1], } }
+    craftRecipe ZzRecUnknownKey { ZzFoo = bar, strayword, time = , Tooltip = a=b, inputs { item 1 [Base.ZzPzrC], } }
+    craftRecipe ZzRecModule { inputs { item 1 [ZzNope.ZzPzrO], } }
+    craftRecipe ZzRecTwice { inputs { item 1 [ZzPzrP;ZzPzrP;Base.ZzPzrP], } }
+    craftRecipe ZzRecDup { time = 11, Tags = InHandCraft, category = Cooking, inputs { item 1 [ZzPzrQ], } outputs { item 1 ZzPzrC, } }
+    craftRecipe ZzRecPlus { inputs { +item 1 [Base.ZzPzrC], } }
+    craftRecipe ZzRecSkills
+    {
+        SkillRequired = Woodwork:3;ZzNoSuchSkill:2;Cooking:0;Tailoring:x, AutoLearnAny = Cooking:0,
+        xpAward = Woodwork:5, ResearchSkillLevel = 12, needToBeLearn = true,
+        inputs { item 1 [ZzPzrR], }
+    }
+    craftRecipe ZzRecMapperLate { inputs { item 1 [ZzPzrC], } outputs { item 1 mapper:late, } itemMapper late { default = Base.ZzPzrC, } }
+    craftRecipe ZzRecChance { inputs { item 1 [ZzPzrR], } outputs { item 1 Base.ZzPzrC chance:2, item 1 Base.ZzPzrC chance:-1, } }
+    craftRecipe ZzRecAmount { inputs { item -3 [ZzPzrR], item variable[1:3] [ZzPzrR], item 1 [2:ZzPzrR;ZzPzrC], item 1 [3:ZzPzrR;4:ZzPzrC], } }
+    craftRecipe ZzRecIcon { Icon = ZzFoo, inputs { item 1 [ZzPzrR], } }
+    craftRecipe ZzRecDisabled { Enabled = false, inputs { item 1 [ZzPzrM], } }
+    craftRecipe ZzRecAnyItem { inputs { item 1 [*], } }
+    craftRecipe ZzRecFluidLine { inputs { item 1 [ZzPzrC] mode:keep, -fluid 1.0 [Water], } }
+    craftRecipe ZzRecUnknownWord { inputs { thing 1 [ZzPzrM], } }
+    craftRecipe ZzRecTrailing { inputs { item 1 [ZzPzrC], item 1 [ZzPzrM] } }
+    craftRecipe ZzRecTagsMany { Tags = InHandCraft, Tags = AnySurfaceCraft;inhandcraft, inputs { item 1 [ZzPzrR], } }
+}
+module ZzMod
+{
+    craftRecipe ZzRecBasic { inputs { item 1 [Base.ZzPzrC], } }
+}
+module T26
+{
+    item LA { Weight = 1, ClothingItemExtra = T26.LB, }
+    item LB { Weight = 1, ItemAfterCleaning = T26.LC, ResearchableRecipes = ZzRecNotLearn, }
+    item LC { Weight = 1, ResearchableRecipes = ZzRecLearn2;ZzFreeName, }
+    item MA { Weight = 1, ResearchableRecipes = ZzFreeName2, }
+    item MB { Weight = 1, ClothingItemExtra = T26.MA, }
+    item MC { Weight = 1, ClothingItemExtra = T26.MB, }
+    entity ZzEntA
+    {
+        component CraftRecipe
+        {
+            time = 5, Tags = Carpentry, category = Carpentry,
+            inputs { item 1 [Base.ZzPzrN;Base.ZzPzrC], }
+        }
+    }
+}

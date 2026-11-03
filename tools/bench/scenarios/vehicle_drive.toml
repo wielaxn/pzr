@@ -1,0 +1,18 @@
+id = "vehicle_drive"
+title = "Drive a car along a fixed road route (client frame time)"
+status = "stub"
+needs = ["client"]
+description = """
+STUB. A scripted drive along a road with chunk streaming at speed: client frame time, server tick time, chunk load
+spikes. Needs the scripted input driver and vehicle spawning in the scenario mod."""
+
+[spec]
+client = "as dense_horde_city_walk"
+route = "Muldraugh to Riverside along the highway at a fixed throttle, fixed car model and condition"
+run = "route length timed, not a fixed duration; report per-second frame time percentiles"
+validity = "car reached the end waypoint; no crash or stall; audio silent"
+
+[run]
+warmup_s = 30
+measure_s = 120
+nominal_tick_hz = 10

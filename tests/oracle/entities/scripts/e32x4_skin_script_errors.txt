@@ -1,0 +1,40 @@
+/* E32 X4: skin definitions whose reading fails: only the skin script is removed. */
+module Base
+{
+    xuiSkin ZzSkinOk
+    {
+        entity ZzStyleOk { LuaWindowClass = ZzOk, }
+    }
+    xuiSkin ZzSkinBadComponent
+    {
+        entity ZzStyleX { components { ZzNoSuchComponent = ZzPanel, } }
+    }
+    xuiSkin ZzSkinBadColor
+    {
+        colors { C_ZzBad = a : b : c, }
+    }
+    xuiSkin ZzSkinDefaultEntity
+    {
+        entity default { LuaWindowClass = ZzNo, }
+    }
+    xuiSkin ZzSkinDotStyle
+    {
+        ISButton ZzBtn.Dot { width = 3, }
+    }
+    xuiSkin ZzSkinDefaultStyle
+    {
+        ISButton DEFAULT { width = 3, }
+    }
+    xuiSkin ZzSkinBadOrder
+    {
+        entity ZzStyleY { components { CraftBench { ListOrderZ = abc, } } }
+    }
+    xuiSkin ZzSkinSecondBodyBad
+    {
+        entity ZzStyleZ { LuaWindowClass = ZzFirstBodyOk, }
+    }
+    xuiSkin ZzSkinSecondBodyBad
+    {
+        colors { C_ZzBad2 = x, }
+    }
+}

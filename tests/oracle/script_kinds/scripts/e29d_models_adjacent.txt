@@ -1,0 +1,16 @@
+/* E29: the block reader's skipped character also applies to model scripts (invented names). */
+module Base
+{
+    model ZzMdAdjacentComma
+    {
+        mesh = ZzMesh,
+        attachment ZzAtt { offset = 1 1 1, }, texture = ZzTexLost, shader = ZzShader,
+    }
+    model ZzMdNormal
+    {
+        mesh = ZzMesh,
+        attachment ZzAtt { offset = 1 1 1, }
+        texture = ZzTexKept,
+        shader = ZzShader,
+    }
+}

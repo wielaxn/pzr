@@ -1,0 +1,6 @@
+/* E24: a later file adds to a recipe and to an item. */
+module Base
+{
+    evolvedrecipe ZzEvoMerge { Name = Zz Second Name, MinimumWater = 0.25, }
+    item ZzFoodA { EvolvedRecipe = ZzEvoNoTemplate:11;ZzEvoMerge:12, }
+}

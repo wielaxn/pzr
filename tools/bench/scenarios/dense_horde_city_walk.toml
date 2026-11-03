@@ -1,0 +1,21 @@
+id = "dense_horde_city_walk"
+title = "Walk through a city with a dense horde (client frame time)"
+status = "stub"
+needs = ["client"]
+description = """
+STUB. The first benchmark scenario in docs/performance/approach.md: a scripted player walk through a dense urban area
+with about 2,000 zombies, measuring client frame time (p50, p99, p99.9), game-thread cpu, gpu time and server tick
+time. Needs the scripted input driver and the screenshot-oracle client launcher (tools/oracle/screens.py)."""
+
+[spec]
+client = "stock client at 1920x1080, all sound off (tools/protocol launcher), vsync off, frame cap off, fixed graphics options"
+route = "fixed list of waypoints through Louisville-like density; the input script is the same on the stock client and ours"
+population = "about 2,000 zombies around the route, placed by the scenario mod, fixed seed"
+series = "per-frame time (ms), cpu and gpu utilisation, server tick time; frames dropped counted"
+validity = "route completed, zombie count in range, no visual artefacts (image check), audio silent"
+schema_extension = "ticks.frame_ms (per-frame times), process.gpu_pct_samples"
+
+[run]
+warmup_s = 30
+measure_s = 120
+nominal_tick_hz = 10

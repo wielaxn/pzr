@@ -1,0 +1,5 @@
+/* E17 X3: an input names a tag in mixed case. */
+module Base
+{
+    craftRecipe ZzRecBadOut { inputs { item 1 [Base.Axe], item 1 tags[base:HasMetal], } }
+}

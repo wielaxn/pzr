@@ -1,0 +1,26 @@
+{
+  "steam_app_id": 108600,
+  "steam_build_id": "26221929",
+  "steam_branch_note": "appmanifest lists BetaKey pre-release; confirm the active branch before relying on this pin",
+  "game_version_constant": "42.22",
+  "game_version_source": "version constant in the game's own sources",
+  "jar": {
+    "path": "projectzomboid/projectzomboid.jar",
+    "sha256": "90c54b84ebc160ae053cbefe30c7713826ca4fdb4934fde53c9ebde0ff9892f3",
+    "size_bytes": 66254409
+  },
+  "install_state": "real install patched by PZ_Optimization via loose class files; jar untouched",
+  "pinned_on": "2026-11-03",
+  "oracle_install": {
+    "path": ".local/oracle-install",
+    "made_on": "2026-11-03",
+    "method": "copy of the real install with every file listed in pzopt-installed.txt removed, plus pzopt/, ZombieBuddy jars, imgui.ini, crash logs; ProjectZomboid64.json is the stock launcher file",
+    "checks": [
+      "jar sha256 equals the pin",
+      "0 loose .class files outside jre64",
+      "no remaining file mentions pzopt",
+      "every remaining file is byte-identical to the source install"
+    ],
+    "not_verified": "Steam file verification was not run against the copy"
+  }
+}

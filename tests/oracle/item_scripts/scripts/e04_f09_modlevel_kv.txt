@@ -1,0 +1,20 @@
+module T4
+{
+    Foo = bar,
+    item U1
+    {
+        Weight = 91,
+    },
+    item U2
+    {
+        Weight = 92,
+    }
+    weird Zz
+    {
+        Bar = 1,
+    }
+    item U3
+    {
+        Weight = 93,
+    }
+}

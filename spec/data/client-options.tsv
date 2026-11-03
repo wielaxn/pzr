@@ -1,0 +1,158 @@
+index	name	type	default	min	max	allowed	kind
+0	reticleMode	integer	0	0	1		listed
+1	showAimTexture	boolean	false				listed
+2	showReticleTexture	boolean	true				listed
+3	showValidTargetReticleTexture	boolean	true				listed
+4	aimTextureIndex	integer	0	0	17		listed
+5	reticleTextureIndex	integer	0	0	6		listed
+6	validTargetReticleTextureIndex	integer	3	0	6		listed
+7	crosshairTextureIndex	integer	0	0	2		listed
+8	maxCrosshairOffset	integer	5	0	11		listed
+9	reticleCameraZoom	boolean	false				listed
+10	targetColor	array	1.0,1.0,1.0				listed
+11	noTargetColor	array	1.0,1.0,1.0				listed
+12	objHighlightColor	array	0.98,0.56,0.11				listed
+13	worldItemHighlightColor	array	0.5,1.0,1.0				listed
+14	workstationHighlightColor	array	0.56,0.98,0.11				listed
+15	goodHighlightColor	array	0.0,1.0,0.0				listed
+16	badHighlightColor	array	1.0,0.0,0.0				listed
+17	iso_cursor	integer	5	0	6		listed
+18	showCursorWhileAiming	boolean	false				listed
+19	zoom	boolean	true				listed
+20	fontSize	integer	6	1	6		listed
+21	moodleSize	integer	7	1	7		listed
+22	sidebarSize	integer	6	1	6		listed
+23	actionProgressBarSize	integer	1	1	4		listed
+24	contextMenuFont	string	Medium			Small|Medium|Large	listed
+25	codeFontSize	string	Medium			Small|Medium|Large	listed
+26	inventoryFont	string	Medium			Small|Medium|Large	listed
+27	inventoryContainerSize	integer	1	1	3		listed
+28	tooltipFont	string	Small			Small|Medium|Large	listed
+29	colorblindPatterns	boolean	false				listed
+30	enableDyslexicFont	boolean	false				listed
+31	disableLightningDuringStorms	boolean	false				listed
+32	measurementsFormat	string	Metric			Imperial|Metric	listed
+33	clockFormat	integer	1	1	2		listed
+34	clockSize	integer	2	1	2		listed
+35	clock24Hour	boolean	true				listed
+36	vsync	boolean	false				listed
+37	soundVolume	integer	10	0	10		listed
+38	musicVolume	integer	10	0	10		listed
+39	ambientVolume	integer	5	0	10		listed
+40	jumpScareVolume	integer	10	0	10		listed
+41	musicActionStyle	integer	1	1	2		listed
+42	musicLibrary	integer	1	1	3		listed
+43	voiceEnable	boolean	true				listed
+44	voiceMode	integer	3	1	3		listed
+45	voiceVADMode	integer	3	1	4		listed
+46	voiceAGCMode	integer	2	1	3		listed
+47	voiceRecordDeviceName	string					listed
+48	voiceVolumeMic	integer	10	0	10		listed
+49	voiceVolumePlayers	integer	5	0	10		listed
+50	vehicleEngineVolume	integer	10	0	10		listed
+51	vehicleStreamerMode	boolean	false				listed
+52	reloadDifficulty	integer	2	1	3		listed
+53	rackProgress	boolean	true				listed
+54	bloodDecals	integer	10	0	10		listed
+55	focusloss	boolean	true				listed
+56	mapViewPause	boolean	true				listed
+57	borderless	boolean	false				listed
+58	lockCursorToWindow	boolean	false				listed
+59	textureCompression	boolean	false				listed
+60	modelTextureMipmaps	boolean	false				listed
+61	highResPlacedItems	boolean	true				listed
+62	maxTextureSize	integer	1	1	4		listed
+63	maxVehicleTextureSize	integer	2	1	4		listed
+64	screenFilter	string	nearest			nearest|linear	listed
+65	zoomLevels2x	array	50;75;125;150;175;200				listed
+66	contentTranslationsEnabled	boolean	true				listed
+67	uiRenderOffscreen	boolean	true				listed
+68	uiRenderFPS	integer	60	10	120		listed
+69	radialMenuKeyToggle	boolean	true				listed
+70	reloadRadialInstant	boolean	false				listed
+71	panCameraWhileAiming	boolean	true				listed
+72	panCameraWhileDriving	boolean	false				listed
+73	showConnectionInfo	boolean	false				listed
+74	showServerInfo	boolean	false				listed
+75	showChatTimestamp	boolean	false				listed
+76	showChatTitle	boolean	false				listed
+77	chatFontSize	string	medium			small|medium|large	listed
+78	minChatOpaque	double	1	0	1		listed
+79	maxChatOpaque	double	1	0	1		listed
+80	chatFadeTime	double	0	0	10		listed
+81	chatOpaqueOnFocus	boolean	true				listed
+82	temperatureDisplayCelsius	boolean	false				listed
+83	doVideoEffects	boolean	true				listed
+84	doWindSpriteEffects	boolean	false				listed
+85	doDoorSpriteEffects	boolean	true				listed
+86	doContainerOutline	boolean	true				listed
+87	renderPrecipIndoors	boolean	true				listed
+88	precipitationSpeedMultiplier	double	1	0.01	1		listed
+89	autoProneAtk	boolean	true				listed
+90	3DGroundItem	boolean	true				listed
+91	renderPrecipitation	integer	1	1	3		listed
+92	dblTapJogToSprint	boolean	false				listed
+93	meleeOutline	boolean	false				listed
+94	cycleContainerKey	string	shift			control|shift|control+shift|command|command+shift	listed
+95	dropItemsOnSquareCenter	boolean	false				listed
+96	timedActionGameSpeedReset	boolean	true				listed
+97	shoulderButtonContainerSwitch	integer	1	1	3		listed
+98	controllerButtonStyle	integer	1	1	3		listed
+99	gamepadBindingPreset	string	Original				listed
+100	progressBar	boolean	false				listed
+101	language	string					listed
+102	singleContextMenu	array	false,false,false,false				listed
+103	corpseShadows	boolean	true				listed
+104	simpleClothingTextures	integer	1	1	3		listed
+105	simpleWeaponTextures	boolean	false				listed
+106	autoDrink	boolean	true				listed
+107	autoRevealPrintMediaMapLocations	boolean	false				listed
+108	leaveKeyInIgnition	boolean	false				listed
+109	autoWalkContainer	boolean	false				listed
+110	searchModeOverlayEffect	integer	1	1	4		listed
+111	ignoreProneZombieRange	integer	2	1	5		listed
+112	showItemModInfo	boolean	true				listed
+113	showCraftingXP	boolean	true				listed
+114	showSurvivalGuide	boolean	true				listed
+115	showFirstAnimalZoneInfo	boolean	true				listed
+116	enableLeftJoystickRadialMenu	boolean	true				listed
+117	macosIgnoreMouseWheelAcceleration	boolean	true				listed
+118	macosMapHorizontalMouseWheelToVertical	boolean	true				listed
+119	usePhysicsHitReaction	boolean	true				listed
+120	maxActiveRagdolls	integer	20	5	60		listed
+121	worldMapBrightness	double	1	0	1		listed
+122	showWelcomeMessage2	boolean	true				listed
+123	showYourUsername	boolean	true				listed
+124	populateServerListOnStart	boolean	false				listed
+125	mpTextColor	array	1.0,1.0,1.0				listed
+126	seenNews	string					listed
+127	toggleToAim	boolean	false				listed
+128	toggleToRun	boolean	false				listed
+129	toggleToSprint	boolean	true				listed
+130	celsius	boolean	false				listed
+131	perfSkybox	integer	1	0	2		listed
+132	perfPuddles	integer	0	0	3		listed
+133	bPerfReflections	boolean	true				listed
+134	fullScreen	boolean	false				listed
+135	autozoom	array	false,false,false,false				listed
+	fogQuality	integer	0	0	2		file-only
+	frameRate	integer	60	24	244		file-only
+	gotNewBelt	boolean	false				file-only
+	height	integer	720	0	16384		file-only
+	lightFPS	integer	15	5	60		file-only
+	puddles	integer	0	0	2		file-only
+	riversideDone	boolean	false				file-only
+	rosewoodSpawnDone	boolean	false				file-only
+	showFirstTimeSearchTutorial	boolean	true				file-only
+	showFirstTimeSneakTutorial	boolean	true				file-only
+	shownWelcomeMessageVersion	double	0.0	0.0	1000.0		file-only
+	termsOfServiceVersion	integer	-1	-1	1000		file-only
+	tieredZombieUpdates	boolean	true				file-only
+	tutorialDone	boolean	false				file-only
+	uncappedFPS	boolean	false				file-only
+	updateSneakButton	boolean	true				file-only
+	vehiclesWarningShow	boolean	false				file-only
+	viewConeOpacity	integer	3	0	5		file-only
+	water	integer	0	0	2		file-only
+	width	integer	1280	0	16384		file-only
+	controller	array					file-only

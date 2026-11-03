@@ -1,0 +1,39 @@
+/* E24: evolved recipe experiments (invented names, first file). */
+module Base
+{
+    evolvedrecipe ZzEvoFull
+    {
+        BaseItem = Base.Pot,
+        MaxItems = 3,
+        ResultItem = Base.ZzEvoResult,
+        Cookable = false,
+        Name = AddTimerToBomb,
+        Template = ZzTpl,
+        MinimumWater = 0.5,
+        AddIngredientSound = ZzSound,
+        IsHidden = true,
+        AllowFrozenItem = true,
+        AddIngredientIfCooked = true,
+        CanAddSpicesEmpty = true,
+    }
+    evolvedrecipe ZzEvoNoTemplate { BaseItem = Base.Pan, MaxItems = 4, ResultItem = Base.ZzEvoResult, }
+    evolvedrecipe ZzEvoMixedTemplate { BaseItem = Base.Pan, MaxItems = 4, ResultItem = Base.ZzEvoResult, Template = zztpl, Name = Add Timer To Bomb, }
+    evolvedrecipe ZzEvoMerge { BaseItem = Base.Pot, MaxItems = 2, ResultItem = Base.ZzEvoResult, Cookable = true, Name = Zz First Name, }
+    evolvedrecipe ZzEvoMerge { MaxItems = 5, Cookable = false, ResultItem = Base.ZzEvoResult2, Template = ZzMergeTpl, }
+    evolvedrecipe ZzEvoBadMax { BaseItem = Base.Pot, MaxItems = abc, ResultItem = Base.ZzEvoResult, }
+    evolvedrecipe ZzEvoBadWater { BaseItem = Base.Pot, MaxItems = 2, ResultItem = Base.ZzEvoResult, MinimumWater = x, }
+    evolvedrecipe ZzEvoBadBool { BaseItem = Base.Pot, MaxItems = 2, ResultItem = Base.ZzEvoResult, IsHidden = yes, AddIngredientIfCooked = TRUE, }
+    evolvedrecipe ZzEvoDisabled { BaseItem = Base.Pot, MaxItems = 2, ResultItem = Base.ZzEvoResult, Enabled = false, }
+    evolvedrecipe Zzevolvedrecipez { BaseItem = Base.Pot, MaxItems = 2, ResultItem = Base.ZzEvoResult, }
+    evolvedrecipe ZzEvoNoMax { BaseItem = Base.Pot, ResultItem = Base.ZzEvoResult, }
+    evolvedrecipe ZzEvoUnknownKey { BaseItem = Base.Pot, MaxItems = 2, ResultItem = Base.ZzEvoResult, ZzFoo = 1, Cookable = false, }
+    evolvedrecipe ZzEvoCookableWord { BaseItem = Base.Pot, MaxItems = 2, ResultItem = Base.ZzEvoResult, Cookable = no, }
+    evolvedrecipe ZzEvoSoundBlank { BaseItem = Base.Pot, MaxItems = 2, ResultItem = Base.ZzEvoResult, AddIngredientSound =   , }
+    evolvedrecipe ZzEvoModulesResult { BaseItem = Base.Pot, MaxItems = 2, ResultItem = ZzMod.ZzEvoResult, }
+    evolvedrecipe ZzEvoBaseOther { BaseItem = Base.ZzEvoResult, MaxItems = 2, ResultItem = Base.ZzEvoResult2, }
+    evolvedrecipe ZzEvoBaseEqual { BaseItem = Base.ZzEvoResult, MaxItems = 2, ResultItem = Base.ZzEvoResult, }
+    evolvedrecipe ZzEvoRepeatKey { BaseItem = Base.Pan, BaseItem = Base.Pot, MaxItems = 2, MaxItems = 7, ResultItem = Base.ZzEvoResult, }
+    evolvedrecipe ZzEvoLowerKeys { baseitem = Base.Pot, maxitems = 9, resultitem = Base.ZzEvoResult, cookable = true, name = Zz Lower, template = ZzLowTpl, minimumwater = 0.7, ishidden = true, }
+    evolvedrecipe ZzEvoNoComma { BaseItem = Base.Pot, MaxItems = 3, ResultItem = Base.ZzEvoResult }
+    evolvedrecipe ZzEvoNoResult { BaseItem = Base.Pot, MaxItems = 2, }
+}

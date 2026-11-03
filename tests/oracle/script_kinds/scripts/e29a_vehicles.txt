@@ -1,0 +1,309 @@
+/* E29: vehicle script experiments (invented names). */
+module Base
+{
+    vehicle ZzV01Scale
+    {
+        model { file = ZzFile, scale = 2, offset = 1 1 1, rotate = 0 90 0, }
+        extents = 1 2 3, centerOfMassOffset = 0.5 0.25 0.125, physicsChassisShape = 1 2 3,
+        maxSuspensionTravelCm = 10, suspensionRestLength = 0.2,
+        attachment ZzAtt { offset = 1 2 3, rotate = 4 5 6, zoffset = 2, canAttach = a;b, updateconstraint = false, bone = ZzBone, }
+        area ZzArea { xywh = 1 2 3 4, }
+        wheel ZzWheelLeft { front = true, offset = 1 -1 1, radius = 0.5, width = 0.3, }
+        wheel ZzWheelRight { front = true, offset = -1 -1 1, radius = 0.5, width = 0.3, }
+        wheel ZzWheelRearLeft { offset = 1 -1 -1, radius = 0.5, }
+        passenger ZzSeat0 { position inside { offset = 1 2 3, rotate = 7 8 9, } position outside { offset = 4 5 6, area = ZzArea, } }
+        physics box { extents = 1 2 3, offset = 1 1 1, rotate = 10 20 30, }
+        physics sphere { radius = 0.5, offset = 1 0 0, }
+        physics mesh { physicsShapeScript = Base.ZzShape, offset = 0 1 0, extents = 2 2 2, }
+        part ZzPart { model ZzPm { file = ZzPf, offset = 1 1 1, scale = 3, } }
+    }
+    vehicle ZzV02NoModel
+    {
+        extents = 1 2 3, centerOfMassOffset = 0.5 0.25 0.125, maxSuspensionTravelCm = 10, suspensionRestLength = 0.2,
+        wheel ZzWheelLeft { offset = 1 -1 1, radius = 0.5, }
+        area ZzArea { xywh = 1 2 3 4, }
+        attachment ZzAtt { offset = 1 2 3, }
+    }
+    vehicle ZzV02bShadow
+    {
+        model { scale = 2, }
+        extents = 1 2 3, shadowExtents = 4 5, shadowOffset = 6 7,
+    }
+    vehicle ZzV02cShadowDefault
+    {
+        model { scale = 2, }
+        extents = 1 2 3, centerOfMassOffset = 0.5 0.25 0.125,
+    }
+    vehicle ZzV03Case
+    {
+        Mass = 5, OFFROADEFFICIENCY = 2, ANIMALTRAILERSIZE = 3, Seats = 9, engineQuality = 50, ENGINEQUALITY = 60,
+        playerdamageprotection = 0.5, engineRpmType = other, engineRPMType = rpmA,
+    }
+    vehicle ZzV04Unknown
+    {
+        bogus = 5, frontEndHealth = 150, rearEndHealth = 150, brakingForce = 90, recipes = 1,
+        frontEndDurability = 77, rearEndDurability = 78, storageCapacity = 12, hasLighter = false, notKillCrops = true,
+        neverSpawnKey = true, carMechanicsOverlay = ZzOverlay, carModelName = ZzCar, specialLootChance = 3, specialKeyRingChance = 40,
+    }
+    vehicle ZzV05BadNumber { mass = abc, area ZzArea { xywh = 1 2 3 4, } }
+    vehicle ZzV06NoEquals { mass 5, area ZzArea { xywh = 1 2 3 4, } }
+    vehicle ZzV07EmptyValue { seats = , area ZzArea { xywh = 1 2 3 4, } }
+    vehicle ZzV07bEmptyValueSpace { seats =   , area ZzArea { xywh = 1 2 3 4, } }
+    vehicle ZzV08EqualsInValue { mass = 5 = 6, engineForce = 7=, area ZzArea { xywh = 1 2 3 4, } }
+    vehicle ZzV09DoubleEquals { mass==5, area ZzArea { xywh = 1 2 3 4, } }
+    vehicle ZzV10FloatForms { mass = 1.5f, engineForce = .5, steeringIncrement = 1e-2, suspensionStiffness = 0x1p3, wheelFriction = 7d, rollInfluence = +3, }
+    vehicle ZzV11BadInt { seats = 2.5, }
+    vehicle ZzV12ShortVector { extents = 1 2, }
+    vehicle ZzV13DoubleSpaceVector { extents = 1  2 3, }
+    vehicle ZzV13bLongVector { extents = 1 2 3 4, }
+    vehicle ZzV13cTabVector { extents = 1	2	3, }
+    vehicle ZzV13dAreaShort { area ZzArea { xywh = 1 2 3, } }
+    vehicle ZzV13eAreaNoValue { area ZzArea { xywh, } }
+    vehicle ZzV13fNoEqualsInBlock { area ZzArea { xywh = 1 2 3 4, bogus, } wheel ZzWheelLeft { front, offset = 1 2 3, } }
+    vehicle ZzV14TemplateFull
+    {
+        template = ZzTplA,
+        mass = 500,
+    }
+    vehicle ZzV15TemplateBang
+    {
+        template! = ZzTplA,
+    }
+    vehicle ZzV15bBangOrder
+    {
+        mass = 5,
+        template! = ZzTplB,
+        seats = 3,
+    }
+    vehicle ZzV16Partial
+    {
+        template = ZzTplA/part/ZzPartB,
+        template = ZzTplA/area/ZzAreaB,
+        template = ZzTplA/wheel/ZzWheelRight,
+        template = ZzTplA/passenger/ZzSeat0,
+        template = ZzTplA/physics/x,
+    }
+    vehicle ZzV17Errors
+    {
+        template = ZzNoSuchTemplate,
+        template = ZzTplA/part,
+        template = ZzTplA/bogus/x,
+        template = ZzTplA/part/ZzNope,
+        template = ZzTplA/area/ZzNope,
+        template = ZzTplA/wheel/ZzNope,
+        template = ZzTplA/passenger/ZzNope,
+        template = ZzTplA/part/ZzPartB/extra,
+        template = ZzTplA/part/ZzPartB/extra/more,
+        template = ZzTplA//ZzPartB,
+        template = /part/ZzPartB,
+        template = ZzTplA / area / ZzAreaB,
+        template = ZzNoSuch/part/x,
+        template!  = ZzNoSuchBang,
+        area ZzAreaAfter { xywh = 1 1 1 1, }
+    }
+    vehicle ZzV18Replace
+    {
+        template = ZzTplA,
+        template = ZzTplB,
+    }
+    vehicle ZzV18bReplaceOrder
+    {
+        part ZzPartA { category = own, durability = 2, }
+        area ZzAreaA { xywh = 1 1 1 1, }
+        template = ZzTplA,
+    }
+    vehicle ZzV19PartMerge
+    {
+        template = ZzTplA,
+        part ZzPartA
+        {
+            itemType = Base.Replaced,
+            table install { time = 99, extra = yes, items { 2 { count = 2, } } }
+            table other { a = b, }
+            lua { create = Zz.Create2, }
+            anim Open { rate = 3, }
+            anim Close { sound = ZzC, }
+            container { capacity = 50, seat = ZzSeat1, soundMap = ContainerOpen ZzOpen, test = Zz.Test, }
+            model ZzM { scale = 4, }
+            model ZzM2 { file = ZzFile2, }
+            window { openable = true, }
+            door { }
+        }
+    }
+    vehicle ZzV20Glob
+    {
+        template = ZzTplA,
+        part *Part* { category = globbed, }
+        part ZzPart* { durability = 3, }
+        part Nothing* { category = nope, }
+        part * { mechanicArea = Everything, }
+        passenger ZzSeat* { door = ZzDoor, hasRoof = false, }
+    }
+    vehicle ZzV21Remove
+    {
+        template = ZzTplA,
+        passenger ZzSeat0 { position inside { } switchSeat ZzSeat1 { } position extra { offset = 5 5 5, } }
+        passenger ZzSeat1 { position inside { offset = 7 7 7, } position inside { rotate = 1 2 3, } }
+    }
+    vehicle ZzV22Physics
+    {
+        physics box { extents = 0 1 1, }
+        physics box { extents = 1 1 1, }
+        physics sphere { radius = 0, }
+        physics sphere { radius = 1, }
+        physics mesh { offset = 1 1 1, }
+        physics mesh { physicsShapeScript = Base.ZzShape, extents = 0 5 5, }
+        physics mesh { physicsShapeScript = Base.ZzShape2, scale = 3, }
+        physics cylinder { extents = 1 1 1, }
+        physics BOX { extents = 1 1 1, }
+        physics box { EXTENTS = 2 2 2, OFFSET = 1 1 1, Rotate = 5 5 5, }
+        physics box { scale = 2, }
+        physics box { extents = -1 1 1, }
+        physics box { extents = 3 3 3, }
+        physics box { extents = 4 4 4, }
+        physics box { extents = 5 5 5, }
+        physics box { extents = 6 6 6, }
+        physics box { extents = 7 7 7, }
+        physics box { extents = 8 8 8, }
+        physics box { extents = 9 9 9, }
+    }
+    vehicle ZzV22bChassisOff { physicsChassisShape = 1 1 1, useChassisPhysicsCollision = false, template = ZzTplA, }
+    vehicle ZzV23Skins
+    {
+        skin { texture = ZzSkin1, textureMask = ZzMask1, }
+        skin { textureRust = ZzRustOnly, }
+        skin { texture =   , }
+        skin { texture = ZzSkin2, }
+        skin { }
+    }
+    vehicle ZzV24Lightbar
+    {
+        lightbar { soundSiren = ZzSiren, leftCol = 1;0;0, rightCol = 0;0;1, }
+        hasSiren = true,
+    }
+    vehicle ZzV24bLightbarEmpty { lightbar { } }
+    vehicle ZzV24cLightbarExisting { part lightbar { category = own, } lightbar { soundSiren = X, } }
+    vehicle ZzV24dLightbarBadColor { lightbar { leftCol = 1;0, } }
+    vehicle ZzV25Defaults { }
+    vehicle ZzV26Lists
+    {
+        specialKeyRing = Base.KeyRing_Bass;  ;KeyRing_Hotdog;Base.Nonexistent;NoSuchItem,
+        zombieType = A; B ;;C,
+    }
+    vehicle ZzV26bListsEmpty { zombieType = , specialKeyRing = , }
+    vehicle ZzV26cListSpaces { zombieType =   , specialKeyRing = ;;, }
+    vehicle ZzV27Mechanic
+    {
+        part ZzP1 { itemType = Base.A;Base.B, }
+        part ZzP2 { itemType = Base.C, specificItem = false, }
+        part ZzP3 { itemType = Base.D, specificItem = true, }
+        part ZzP4 { }
+        mechanicType = 3,
+        part ZzP5 { itemType = Base.E, }
+    }
+    vehicle ZzV28Merge
+    {
+        model { file = ZzFile, scale = 2, offset = 1 1 1, }
+        mass = 100, seats = 4,
+        area ZzArea { xywh = 1 2 3 4, }
+        area ZzAreaOnlyFirst { xywh = 5 5 5 5, }
+        part ZzPart { category = first, durability = 4, }
+    }
+    vehicle ZzV29Crawl
+    {
+        model { scale = 1, offset = 0 0 0.1, }
+        extents = 1.2 1 5, centerOfMassOffset = 0 0 0.2,
+        wheel ZzFrontLeft { offset = 0.5 0 1.5, radius = 0.3, }
+        wheel ZzFrontRight { offset = -0.5 0 1.5, radius = 0.3, }
+        wheel ZzRearLeft { offset = 0.5 0 -1.5, radius = 0.3, }
+        crawlThroughWheel ZzMidLeft { offset = 0.5 0 0, radius = 0.1, }
+        crawlThroughWheel ZzMidRight { offset = -0.5 0 0, radius = 0.1, }
+    }
+    vehicle ZzV29bCrawlOnlyThrough
+    {
+        extents = 1 1 5,
+        crawlThroughWheel ZzMidLeft { offset = 0.5 0 0, radius = 0.1, }
+    }
+    vehicle ZzV30Forced { forcedColor = 0.1 0.2 0.3, }
+    vehicle ZzV30bForcedShort { forcedColor = 0.1 0.2, }
+    vehicle ZzV31Disabled { enabled = false, mass = 1, }
+    vehicle ZzV31bDebugOnly { debugOnly = true, mass = 1, }
+    vehicle ZzV31cEnabledUpper { Enabled = false, mass = 1, }
+    vehicle ZzV33Parents
+    {
+        part ZzParent { }
+        part ZzChild1 { parent = ZzParent, }
+        part ZzChild2 { parent = ZzParent, }
+        part ZzOrphan { parent = ZzMissing, }
+        part ZzWheelPart { wheel = ZzWheel2, }
+        part ZzWheelMissing { wheel = ZzNoWheel, }
+        wheel ZzWheel1 { offset = 0 0 0, }
+        wheel ZzWheel2 { offset = 0 0 0, }
+    }
+    vehicle ZzV34Container
+    {
+        passenger ZzSeatA { }
+        passenger ZzSeatB { }
+        part ZzC1 { container { capacity = 10, seat = ZzSeatB, } }
+        part ZzC2 { container { capacity = 20, seat = ZzNoSeat, } }
+        part ZzC3 { container { capacity = 30, seat = , } }
+        part ZzC4 { container { capacity = 40, soundMap = ContainerOpen ZzOpen, soundMap = ContainerClose ZzClose, soundMap = ContainerPut, soundMap = ContainerTake A B, soundMap = containerput ZzLower, } }
+        part ZzC5 { container { } }
+        part ZzC6 { container { capacity = 5, contentType = Gas, } }
+    }
+    vehicle ZzV35Tables
+    {
+        part ZzT1
+        {
+            table a { 1 = one, 2 = two, x = y, empty = , nested { k = v, deeper { z = 1, } } 007 = digits, 1x = notnumber, }
+            table a { y = z, x = , nested { k2 = v2, } }
+            table b { }
+        }
+    }
+    vehicle ZzV36LuaNoEquals { part ZzL1 { lua { create, } } }
+    vehicle ZzV36bLuaBlank { part ZzL1 { lua { create = , update = Zz.Upd, } } }
+    vehicle ZzV36cLuaTwice { part ZzL1 { lua { create = A, } lua { update = B, } } }
+    vehicle ZzV37Wheels
+    {
+        wheel ZzW { front = true, offset = 1 1 1, radius = 0.5, }
+        wheel ZzW { offset = 2 2 2, }
+        crawlThroughWheel ZzW { radius = 0.9, }
+        crawlThroughWheel ZzCW { }
+    }
+    vehicle ZzV38Models
+    {
+        model ZzFirst { file = A, scale = 2, offset = 1 1 1, }
+        model ZzSecond { file = B, scale = 3, }
+        model ZzFirst { scale = 4, }
+        model { file = C, }
+        model { scale = 5, }
+        model ZzThird { attachmentParent = ZzPar, attachmentSelf = ZzSelf, }
+        model ZzThird { attachmentParent = , }
+    }
+    vehicle ZzV39Template { template = ZzTplNest, }
+    vehicle ZzV39bTemplateSelf { template = ZzTplSelf, template = ZzTplSpaces, template = ZzTplCase, template! = ZzTplCase, template = ZzTplBad, template! = ZzTplBad, }
+    vehicle ZzV39cTemplateWords { template = Zz Two Words, template = ZzTplEntity, template =  ZzTplSpaces , }
+    vehicle ZzV40Misc
+    {
+        engineForce = 1, GearRatioCount = 5, gearRatioCount = 6, gearRatioR = 1.5, textureMaskEnable = true, isSmallVehicle = false,
+        specialKeyRing = Base.KeyRing_Bass, template = ZzTplA/area/ZzAreaA,
+    }
+    vehicle ZzV41NoSpaceEmpty { zombieType =, }
+    vehicle ZzV41bDoubleComma { mass = 5,, }
+    vehicle ZzV41cCommaAfterBlock { area ZzArea { xywh = 1 2 3 4, }, }
+    vehicle ZzV41dWhitespaceEntry { mass = 5,    , }
+    vehicle ZzV41eEmptyKey { = 5, mass = 6, }
+    vehicle ZzV41fSpacesAround {   mass   =   7   ,   }
+    vehicle ZzV41gNoComma { mass = 8, seats = 3 }
+    vehicle ZzV42WheelDefault { extents = 1 1 4, wheel ZzDefLeft { offset = 0 0 1, } }
+    vehicle ZzV42bWheelNoId { extents = 1 1 4, wheel { offset = 0 0 1, } wheel ZzDefLeft { offset = 0 0 1, } }
+    vehicle ZzV43PartNoId { part { category = x, } }
+    vehicle ZzV44TemplateBangBad { template! = ZzTplA, template = ZzTplB/part/ZzPartA, }
+    vehicle ZzV45AdjacentComma { area ZzArea { xywh = 1 2 3 4, }, mass = 9, seats = 3, }
+    vehicle ZzV45bAdjacentClose { part ZzP { table t { a = b, }} area ZzA { xywh = 1 1 1 1, } mass = 9, }
+    vehicle ZzV45cAdjacentBlocks { area ZzA1 { xywh = 1 1 1 1, }area ZzA2 { xywh = 2 2 2 2, } mass = 9, }
+    vehicle ZzV45dSpaceThenComma { area ZzArea { xywh = 1 2 3 4, } , mass = 9, }
+    vehicle ZzV45eAdjacentOpen { area ZzA1 { xywh = 1 1 1 1, }{ xywh = 2 2 2 2, } mass = 9, }
+    vehicle ZzV39dBadCopy { template = ZzTplBad2, area ZzAreaOwn { xywh = 3 3 3 3, } }
+    vehicle ZzV39eBadBang { template! = ZzTplBad2, }
+}

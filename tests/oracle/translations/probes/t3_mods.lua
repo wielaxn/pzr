@@ -1,0 +1,63 @@
+-- translations probe 3: mod translation files (needs mods TrA then TrB); output lines "label => [value]"
+local emit = ...
+local function enc(v)
+  if v == nil then return "<nil>" end
+  v = tostring(v)
+  v = v:gsub("\\", "\\\\"):gsub("\n", "\\n"):gsub("\r", "\\r"):gsub("\t", "\\t")
+  return v
+end
+local function try(label, f)
+  local ok, r = pcall(f)
+  emit(label .. " => " .. (ok and ("[" .. enc(r) .. "]") or ("ERR " .. enc(r))))
+end
+local function battery(tag)
+  emit("== " .. tag .. " lang=" .. Translator.getLanguage():name())
+  for _, k in ipairs({"UI_ZzCommon", "UI_ZzVersion", "UI_ZzBoth", "UI_ZzBOnly", "UI_ZzFr", "UI_ZzEmptyNew", "UI_mainscreen_exit",
+      "UI_mainscreen_return", "UI_mainscreen_option", "UI_mainscreen_debug", "Zz_NoPrefixInUI", "UI_ZzUnknownFile",
+      "ContextMenu_ZzWrongFile", "Tooltip_ZzT", "MapLabel_Zz"}) do
+    try("T " .. k, function() return getTextOrNull(k) end)
+  end
+  try("item Base.Axe", function() return getItemNameFromFullType("Base.Axe") end)
+  try("item Base.ZzNewItem", function() return getItemNameFromFullType("Base.ZzNewItem") end)
+  try("item Base.ZzEmptyName", function() return getItemNameFromFullType("Base.ZzEmptyName") end)
+  try("item Base.ZzPct", function() return getItemNameFromFullType("Base.ZzPct") end)
+  try("recipe ZzRecipe", function() return getRecipeDisplayName("ZzRecipe") end)
+  try("recipe Make Metal Walls", function() return getRecipeDisplayName("Make Metal Walls") end)
+  try("recipe ZzEmptyRecipe", function() return getRecipeDisplayName("ZzEmptyRecipe") end)
+  try("recipe Zz Spaced", function() return getRecipeDisplayName("Zz Spaced") end)
+  try("recipe Zz_Spaced", function() return getRecipeDisplayName("Zz_Spaced") end)
+  try("itemtext Zz Foo-Bar", function() return getItemText("Zz Foo-Bar") end)
+  try("itemtext Zz_Foo_Bar", function() return getItemText("Zz_Foo_Bar") end)
+  try("moveable Zz Thing-Big", function() return Translator.getMoveableDisplayName("Zz Thing-Big") end)
+  try("moveable Zz Thing-Big OrNull", function() return Translator.getMoveableDisplayNameOrNull("Zz Thing-Big") end)
+  try("moveable Zz Quote's Name", function() return Translator.getMoveableDisplayName("Zz Quote's Name") end)
+  try("moveable Zz Dot.Name", function() return Translator.getMoveableDisplayName("Zz Dot.Name") end)
+  try("moveable nokey", function() return Translator.getMoveableDisplayName("Zz Nokey") end)
+  try("moveable nokey OrNull", function() return Translator.getMoveableDisplayNameOrNull("Zz Nokey") end)
+  try("mapLabel", function() return Translator.getMapLabelText("MapLabel_Zz") end)
+  try("mapLabel miss", function() return Translator.getMapLabelText("MapLabel_Nope") end)
+  try("fluid", function() return Translator.getFluidText("Fluid_Zz") end)
+  try("fluid miss", function() return Translator.getFluidText("Fluid_Nope") end)
+  try("entity", function() return Translator.getEntityText("EC_Zz") end)
+  try("entity miss", function() return Translator.getEntityText("EC_Nope") end)
+  try("attr", function() return Translator.getAttributeText("Attributes_Zz") end)
+  try("attr miss", function() return Translator.getAttributeText("Attributes_Nope") end)
+  try("attr miss OrNull", function() return Translator.getAttributeTextOrNull("Attributes_Nope") end)
+  try("group", function() return Translator.getRecipeGroupName("RecipeGroup_Zz") end)
+  try("group miss", function() return Translator.getRecipeGroupName("RecipeGroup_Nope") end)
+  try("evolved", function() return Translator.getItemEvolvedRecipeName("Base.ZzEvolved") end)
+  try("evolved miss", function() return Translator.getItemEvolvedRecipeName("Base.ZzNoEvolved") end)
+  try("evolved nodot", function() return Translator.getItemEvolvedRecipeName("ZzNoEvolved") end)
+end
+battery("before reload (server start state)")
+try("reload", function() Translator.loadFiles(); return "ok" end)
+battery("after reload EN")
+getCore():setOptionLanguageName("FR")
+try("reload FR", function() Translator.loadFiles(); return "ok" end)
+battery("after reload FR")
+getCore():setOptionLanguageName("EN")
+try("reload EN again", function() Translator.loadFiles(); return "ok" end)
+battery("after reload EN again")
+try("modinfo TrA name", function() return getModInfoByID("TrA"):getName() end)
+try("modids", function() local l = getActivatedMods(); local t = {}; for i = 0, l:size() - 1 do t[#t+1] = l:get(i) end return table.concat(t, ",") end)
+emit("done")

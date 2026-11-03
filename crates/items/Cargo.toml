@@ -1,0 +1,24 @@
+[package]
+name = "pz-items"
+description = "Items, containers, inventory, weight, fluids, food and crafting recipes."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pz-core = { path = "../core" }
+pz-entities = { path = "../entities" }
+pz-data = { path = "../data" }
+
+[dev-dependencies]
+# Option parsing, install paths and JSON line writing shared by every crate's harness probe (examples/probe).
+pz-probe-kit = { path = "../probe-kit" }
+
+# The probe binary has a crate-specific name: every crate's probe lives in `examples/probe/`, and two examples
+# named `probe` would overwrite each other in the shared target folder when harnesses build them in parallel.
+[[example]]
+name = "items_probe"
+path = "examples/probe/main.rs"

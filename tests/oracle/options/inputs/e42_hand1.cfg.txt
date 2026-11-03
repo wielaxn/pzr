@@ -1,0 +1,13 @@
+Version=1
+# comment
+Zombies=2
+WaterShutModifier=5
+ElecShutModifier=6
+Speed=1
+Sight=2
+DayLength=8
+CarSpawnRate=3
+FoodLoot=3
+SprinterPercentage=77
+Rain=abc
+Temperature

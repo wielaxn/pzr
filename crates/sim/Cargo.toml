@@ -1,0 +1,21 @@
+[package]
+name = "pz-sim"
+description = "Composition of the domains: the tick loop, the hand-ordered update phases and events. No Lua, no I/O."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pz-items = { path = "../items" }
+pz-world = { path = "../world" }
+pz-climate = { path = "../climate" }
+pz-light = { path = "../light" }
+pz-nav = { path = "../nav" }
+pz-actors = { path = "../actors" }
+pz-zombies = { path = "../zombies" }
+pz-animals = { path = "../animals" }
+pz-vehicles = { path = "../vehicles" }
+pz-entities = { path = "../entities" }

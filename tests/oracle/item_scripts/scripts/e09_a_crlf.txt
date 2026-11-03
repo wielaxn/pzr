@@ -1,0 +1,13 @@
+module T8
+{
+    item Empty
+    {
+    }
+    item C1
+    {
+        Weight = 11,
+        Icon = CrIcon,
+        Tooltip = line1
+  line2,
+    }
+}

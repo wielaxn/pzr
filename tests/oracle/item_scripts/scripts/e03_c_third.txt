@@ -1,0 +1,7 @@
+module T3
+{
+    item OrderTest
+    {
+        Weight = 33,
+    }
+}

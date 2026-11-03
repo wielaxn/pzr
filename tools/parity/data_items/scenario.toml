@@ -1,0 +1,63 @@
+# Harness scenario: item scripts parse (ledger rows data.items.*). Exact tier.
+# The oracle side needs no per-harness code: the scenario mod's generic "items_dump" scenario writes the golden.
+[harness]
+name = "data_items"
+tier = "exact"
+spec = "spec/data/item-scripts.md"
+
+[oracle]
+scenario = "items_dump"                 # tools/oracle/run.py --scenario items_dump
+golden_dir = ".local/golden/items_dump" # newest valid run is used unless --golden is given
+runs_required = 2                       # two valid runs that compare identical before a golden is trusted
+
+[engine]
+# The engine side is a probe in crates/items/examples/probe/items.rs. It reads the install's scripts and writes
+# JSON lines in the golden format (see README.md): one "item" line per item with "full" and "props".
+install_scripts = "media/scripts"       # relative to the install root in .local/config.toml
+output = ".local/engine/items_dump.jsonl"
+
+# Read by tools/parity.py (docs/parity/runner.md). Backward compatible: compare.py ignores this table.
+[runner]
+crates = ["pz-items"]                   # the engine side exercises this crate and its workspace dependencies (pz-data too)
+inputs = ["spec/data/item-scripts.md", "spec/data/item-derived-properties.md"]   # specs the harness verifies
+# Probe then compare, from the repository root; {golden} is the golden run folder the runner chose, so the
+# compare and the pass cache refer to the same run.
+# The discomfort factor is passed explicitly: 0.8 is the oracle server's value stated by
+# spec/data/item-derived-properties.md "Inputs" (so it is covered by the inputs above, not hidden in a scratch folder).
+probes = ["cargo run -p pz-items --release --example items_probe -- items --discomfort-factor 0.8"]
+compare = "python3 tools/parity/data_items/compare.py --strict --golden {golden}"
+
+[compare]
+# Properties compared. "all" means every property present in the golden dump. A subset (names from the golden
+# meta line) may be listed while the engine is incomplete, but a harness pass for ledger purposes needs "all".
+props = "all"
+# Properties waiting on an open specification question; compare.py skips them unless --strict. Empty since
+# the registry id, script version and display name rules were specified (Q-registry, Q-display).
+ignore_pending = []
+# Numbers compare as parsed 64-bit floats (NaN equals NaN); everything else compares exactly.
+number_compare = "f64"
+
+# Owner decision 2026-11-03: properties the item parser cannot produce yet, closed by later steps
+# (spec/data/item-derived-properties.md, "Deferred"). They are not compared, and every run prints how many golden
+# values each one skipped. Remove an entry when its step lands; a ledger row covering it stays below `verified`
+# until then (data.items.luaflags.001, data.items.recipelists.001).
+[[compare.deferred]]
+property = "canBeForaged"
+reason = "set by the shipped foraging Lua at start-up"
+closes_in = "phase 6 (shipped Lua on our runtime)"
+
+[[compare.deferred]]
+property = "getForageFocusCategories"
+reason = "set by the shipped foraging Lua at start-up"
+closes_in = "phase 6 (shipped Lua on our runtime)"
+
+[[compare.deferred]]
+property = "canSpawnAsLoot"
+reason = "set from the loot distribution tables (shipped Lua) at start-up"
+closes_in = "phase 6 (shipped Lua) plus the loot table reader"
+
+[[compare.known_differences]]
+item = "Base.Antlers_Wall"
+property = "getActualWeight"
+reason = "the moveable instance weight rule (spec D22) is implemented (pz_data::tiles::moveable_instance_weight gives 0.5 for this item from sprite constructedobjects_signs_01_96; probe moveable-weights); the golden value comes from the shipped foraging Lua instancing the item at start-up (D23), which the engine does not run yet"
+closes_in = "phase 6 (shipped foraging Lua on our runtime)"

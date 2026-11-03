@@ -1,0 +1,3 @@
+# id	mods folder (built by the probes of scenario.toml)	folder the OS listed first per repeated id (id=dir,...)	golden explore run (discarded/ by design: the runner treats the provoked warning as a failed check)
+main	.local/scratch/misc_mods	zzm_dupid=zzm_dup2	20261103T202247Z-4d3af1
+edge	.local/scratch/misc_mods_edge		20261103T202812Z-99447c

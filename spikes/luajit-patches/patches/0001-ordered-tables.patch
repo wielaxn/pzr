@@ -1,0 +1,1279 @@
+diff --git a/luajit2/src/lib_jit.c b/luajit2/src/lib_jit.c
+index 6e01e37..98cca35 100644
+--- a/luajit2/src/lib_jit.c
++++ b/luajit2/src/lib_jit.c
+@@ -418,6 +418,20 @@ LJLIB_CF(jit_util_ircalladdr)
+   return 0;
+ }
+ 
++/* local msg = jit.util.tabcheck(t): nil if the insertion order structure of
++** the table is consistent (pzr patch, used by the fuzzer).
++*/
++LJLIB_CF(jit_util_tabcheck)
++{
++  GCtab *t = lj_lib_checktab(L, 1);
++  const char *msg = lj_tab_verify(L, t);
++  if (msg) {
++    setstrV(L, L->top-1, lj_str_newz(L, msg));
++    return 1;
++  }
++  return 0;
++}
++
+ #endif
+ 
+ #include "lj_libdef.h"
+diff --git a/luajit2/src/lj_api.c b/luajit2/src/lj_api.c
+index f972a76..9498748 100644
+--- a/luajit2/src/lj_api.c
++++ b/luajit2/src/lj_api.c
+@@ -953,7 +953,7 @@ LUA_API void lua_settable(lua_State *L, int idx)
+   TValue *o;
+   cTValue *t = index2adr_check(L, idx);
+   lj_checkapi_slot(2);
+-  o = lj_meta_tset(L, t, L->top-2);
++  o = lj_meta_tsetv(L, t, L->top-2, L->top-1);
+   if (o) {
+     /* NOBARRIER: lj_meta_tset ensures the table is not black. */
+     L->top -= 2;
+@@ -974,7 +974,7 @@ LUA_API void lua_setfield(lua_State *L, int idx, const char *k)
+   cTValue *t = index2adr_check(L, idx);
+   lj_checkapi_slot(1);
+   setstrV(L, &key, lj_str_newz(L, k));
+-  o = lj_meta_tset(L, t, &key);
++  o = lj_meta_tsetv(L, t, &key, L->top-1);
+   if (o) {
+     /* NOBARRIER: lj_meta_tset ensures the table is not black. */
+     copyTV(L, o, --L->top);
+@@ -993,6 +993,11 @@ LUA_API void lua_rawset(lua_State *L, int idx)
+   TValue *dst, *key;
+   lj_checkapi_slot(2);
+   key = L->top-2;
++  if (tvisnil(key+1) && !tvisnil(key) && !(tvisnum(key) && tvisnan(key)) &&
++      tvisnil(lj_tab_get(L, t, key))) {  /* Nil into nil: no change (pzr patch). */
++    L->top = key;
++    return;
++  }
+   dst = lj_tab_set(L, t, key);
+   copyTV(L, dst, key+1);
+   lj_gc_anybarriert(L, t);
+@@ -1004,8 +1009,12 @@ LUA_API void lua_rawseti(lua_State *L, int idx, int n)
+   GCtab *t = tabV(index2adr(L, idx));
+   TValue *dst, *src;
+   lj_checkapi_slot(1);
+-  dst = lj_tab_setint(L, t, n);
+   src = L->top-1;
++  if (tvisnil(src)) {  /* Nil into nil: no change (pzr patch). */
++    cTValue *tv = lj_tab_getint(t, n);
++    if (!tv || tvisnil(tv)) { L->top = src; return; }
++  }
++  dst = lj_tab_setint(L, t, n);
+   copyTV(L, dst, src);
+   lj_gc_barriert(L, t, dst);
+   L->top = src;
+diff --git a/luajit2/src/lj_gc.c b/luajit2/src/lj_gc.c
+index 244340c..0c85e98 100644
+--- a/luajit2/src/lj_gc.c
++++ b/luajit2/src/lj_gc.c
+@@ -333,7 +333,7 @@ static size_t propagatemark(global_State *g)
+     if (gc_traverse_tab(g, t) > 0)
+       black2gray(o);  /* Keep weak tables gray. */
+     return sizeof(GCtab) + sizeof(TValue) * t->asize +
+-			   (t->hmask ? sizeof(Node) * (t->hmask + 1) : 0);
++			   (t->hmask ? (sizeof(Node)+sizeof(NodeLink)) * (t->hmask + 1) : 0);
+   } else if (LJ_LIKELY(gct == ~LJ_TFUNC)) {
+     GCfunc *fn = gco2func(o);
+     gc_traverse_func(g, fn);
+diff --git a/luajit2/src/lj_ircall.h b/luajit2/src/lj_ircall.h
+index a79c4b3..2d7e865 100644
+--- a/luajit2/src/lj_ircall.h
++++ b/luajit2/src/lj_ircall.h
+@@ -188,6 +188,8 @@ typedef struct CCallInfo {
+   _(ANY,	lj_tab_clear,		1,  FS, NIL, 0) \
+   _(ANY,	lj_tab_newkey,		3,   S, PGC, CCI_L|CCI_T) \
+   _(ANY,	lj_tab_keyindex,	2,  FL, INT, 0) \
++  _(ANY,	lj_tab_ainsert_ok,	2,  FS, INT, 0) \
++  _(ANY,	lj_tab_hrefill,		2,  FS, NIL, 0) \
+   _(ANY,	lj_vm_next,		2,  FL, PTR, 0) \
+   _(ANY,	lj_tab_len,		1,  FL, INT, 0) \
+   _(ANY,	lj_tab_len_hint,	2,  FL, INT, 0) \
+diff --git a/luajit2/src/lj_meta.c b/luajit2/src/lj_meta.c
+index 5a08cf9..8867c04 100644
+--- a/luajit2/src/lj_meta.c
++++ b/luajit2/src/lj_meta.c
+@@ -164,6 +164,14 @@ cTValue *lj_meta_tget(lua_State *L, cTValue *o, cTValue *k)
+ 
+ /* Helper for TSET*. __newindex chain and metamethod. */
+ TValue *lj_meta_tset(lua_State *L, cTValue *o, cTValue *k)
++{
++  return lj_meta_tsetv(L, o, k, NULL);
++}
++
++/* Same, knowing the value v to be stored (or NULL if unknown). Storing nil
++** into a slot without a value changes nothing, so the order is left alone.
++*/
++TValue *lj_meta_tsetv(lua_State *L, cTValue *o, cTValue *k, cTValue *v)
+ {
+   TValue tmp;
+   int loop;
+@@ -179,8 +187,9 @@ TValue *lj_meta_tset(lua_State *L, cTValue *o, cTValue *k)
+       } else if (!(mo = lj_meta_fast(L, tabref(t->metatable), MM_newindex))) {
+ 	t->nomm = 0;  /* Invalidate negative metamethod cache. */
+ 	lj_gc_anybarriert(L, t);
+-	if (tv != niltv(L))
+-	  return (TValue *)tv;
++	if (tv != niltv(L))  /* Existing slot without a value (pzr patch). */
++	  return (v && tvisnil(v)) ? (TValue *)tv :
++		 lj_tab_fillslot(L, t, (TValue *)tv);
+ 	if (tvisnil(k)) lj_err_msg(L, LJ_ERR_NILIDX);
+ 	else if (tvisint(k)) { setnumV(&tmp, (lua_Number)intV(k)); k = &tmp; }
+ 	else if (tvisnum(k) && tvisnan(k)) lj_err_msg(L, LJ_ERR_NANIDX);
+diff --git a/luajit2/src/lj_meta.h b/luajit2/src/lj_meta.h
+index 28e6c8b..2a2b103 100644
+--- a/luajit2/src/lj_meta.h
++++ b/luajit2/src/lj_meta.h
+@@ -24,6 +24,8 @@ LJ_FUNC int lj_meta_tailcall(lua_State *L, cTValue *tv);
+ /* C helpers for some instructions, called from assembler VM. */
+ LJ_FUNCA cTValue *lj_meta_tget(lua_State *L, cTValue *o, cTValue *k);
+ LJ_FUNCA TValue *lj_meta_tset(lua_State *L, cTValue *o, cTValue *k);
++LJ_FUNCA TValue *lj_meta_tsetv(lua_State *L, cTValue *o, cTValue *k,
++			       cTValue *v);
+ LJ_FUNCA TValue *lj_meta_arith(lua_State *L, TValue *ra, cTValue *rb,
+ 			       cTValue *rc, BCReg op);
+ LJ_FUNCA void lj_meta_bitop(lua_State *L, TValue *ra, cTValue *rb,
+diff --git a/luajit2/src/lj_obj.h b/luajit2/src/lj_obj.h
+index 30991a7..7e7d2d3 100644
+--- a/luajit2/src/lj_obj.h
++++ b/luajit2/src/lj_obj.h
+@@ -496,6 +496,22 @@ typedef struct Node {
+ 
+ LJ_STATIC_ASSERT(offsetof(Node, val) == 0);
+ 
++/* Insertion order of the hash part (pzr patch): one link pair per hash node,
++** stored right after the node array (so the Node layout stays unchanged).
++*/
++typedef struct NodeLink {
++  uint32_t next;	/* Next node in insertion order, or LJ_ORD_NONE. */
++  uint32_t prev;	/* Previous node, LJ_ORD_PNONE at the head, LJ_ORD_PFREE
++			** if not in the list; | LJ_ORD_MARK for a constructor
++			** placeholder (only affects clean-up, see lj_tab.c). */
++} NodeLink;
++
++#define LJ_ORD_NONE	(~(uint32_t)0)
++#define LJ_ORD_PNONE	0x7fffffffu
++#define LJ_ORD_PFREE	0x7ffffffeu
++#define LJ_ORD_MARK	0x80000000u
++#define ordprev(l)	((l).prev & ~LJ_ORD_MARK)
++
+ typedef struct GCtab {
+   GCHeader;
+   uint8_t nomm;		/* Negative cache for fast metamethods. */
+@@ -506,6 +522,10 @@ typedef struct GCtab {
+   MRef node;		/* Hash part. */
+   uint32_t asize;	/* Size of array part (keys [0, asize-1]). */
+   uint32_t hmask;	/* Hash part mask (size of hash part - 1). */
++  uint32_t ohead;	/* First hash node in insertion order (pzr patch). */
++  uint32_t otail;	/* Last hash node in insertion order (pzr patch). */
++  uint32_t amax;	/* Upper bound of the live array keys (pzr patch). */
++  uint32_t opad;
+ #if LJ_GC64
+   MRef freetop;		/* Top of free elements. */
+ #endif
+@@ -514,6 +534,7 @@ typedef struct GCtab {
+ #define sizetabcolo(n)	((n)*sizeof(TValue) + sizeof(GCtab))
+ #define tabref(r)	((GCtab *)gcref((r)))
+ #define noderef(r)	(mref((r), Node))
++#define nodelinks(t)	((NodeLink *)(noderef((t)->node) + (t)->hmask + 1))
+ #define nextnode(n)	(mref((n)->next, Node))
+ #if LJ_GC64
+ #define getfreetop(t, n)	(noderef((t)->freetop))
+@@ -647,6 +668,7 @@ typedef struct global_State {
+   SBuf tmpbuf;		/* Temporary string buffer. */
+   TValue tmptv, tmptv2;	/* Temporary TValues. */
+   Node nilnode;		/* Fallback 1-element hash part (nil key and value). */
++  NodeLink nilnodelink;	/* Its (never written) insertion-order link (pzr patch). */
+   TValue registrytv;	/* Anchor for registry. */
+   GCRef vmthref;	/* Link to VM thread. */
+   GCupval uvhead;	/* Head of double-linked list of all open upvalues. */
+diff --git a/luajit2/src/lj_opt_mem.c b/luajit2/src/lj_opt_mem.c
+index 764cdd8..cc48119 100644
+--- a/luajit2/src/lj_opt_mem.c
++++ b/luajit2/src/lj_opt_mem.c
+@@ -376,7 +376,7 @@ TRef LJ_FASTCALL lj_opt_dse_ahstore(jit_State *J)
+ 	** since they are followed by at least one guarded VLOAD.
+ 	*/
+ 	for (ir = IR(J->cur.nins-1); ir > store; ir--)
+-	  if (irt_isguard(ir->t) || ir->o == IR_ALEN)
++	  if (irt_isguard(ir->t) || ir->o == IR_ALEN || ir->o == IR_CALLS)
+ 	    goto doemit;  /* No elimination possible. */
+ 	/* Remove redundant store from chain and replace with NOP. */
+ 	*refp = store->prev;
+diff --git a/luajit2/src/lj_parse.c b/luajit2/src/lj_parse.c
+index 00a6438..bdbe981 100644
+--- a/luajit2/src/lj_parse.c
++++ b/luajit2/src/lj_parse.c
+@@ -1853,6 +1853,7 @@ static void expr_table(LexState *ls, ExpDesc *e)
+   BCLine line = ls->linenumber;
+   GCtab *t = NULL;
+   int vcall = 0, needarr = 0;
++  int tmark = 0;  /* A field was not a live template entry (pzr patch). */
+   uint32_t narr = 1;  /* First array index. */
+   uint32_t nhash = 0;  /* Number of hash entries. */
+   BCReg freg = fs->freereg;
+@@ -1880,8 +1881,12 @@ static void expr_table(LexState *ls, ExpDesc *e)
+       needarr = vcall = 1;
+     }
+     expr(ls, &val, 0);
++    /* Insertion order (pzr patch): the template holds live entries only up
++    ** to the first field that is stored at run time. After that, string keys
++    ** become nil placeholders filled in field order, other keys are stores.
++    */
+     if (expr_isk(&key) && key.k != VKNIL &&
+-	(key.k == VKSTR || expr_isk_nojump(&val))) {
++	(key.k == VKSTR || (expr_isk_nojump(&val) && !tmark))) {
+       TValue k, *v;
+       if (!t) {  /* Create template table on demand. */
+ 	BCReg kidx;
+@@ -1893,15 +1898,17 @@ static void expr_table(LexState *ls, ExpDesc *e)
+       expr_kvalue(fs, &k, &key);
+       v = lj_tab_set(fs->L, t, &k);
+       lj_gc_anybarriert(fs->L, t);
+-      if (expr_isk_nojump(&val)) {  /* Add const key/value to template table. */
++      if (expr_isk_nojump(&val) && !tmark) {  /* Add const key/value to template table. */
+ 	expr_kvalue(fs, v, &val);
+ 	/* Mark nil value with table value itself to preserve the key. */
+ 	if (key.k == VKSTR && tvisnil(v)) settabV(fs->L, v, t);
+       } else {  /* Preserve the key for the following non-const store.  */
+ 	settabV(fs->L, v, t);
++	tmark = 1;
+ 	goto nonconst;
+       }
+     } else {
++      tmark = 1;
+     nonconst:
+       if (val.k != VCALL) {
+ 	expr_toanyreg(fs, &val);
+diff --git a/luajit2/src/lj_record.c b/luajit2/src/lj_record.c
+index 1f0b8e2..b840e7b 100644
+--- a/luajit2/src/lj_record.c
++++ b/luajit2/src/lj_record.c
+@@ -1527,6 +1527,77 @@ static int nommstr(jit_State *J, TRef key)
+   return 1;  /* CANNOT be a metamethod name. */
+ }
+ 
++/* -- Insertion order of stores (pzr patch) -------------------------------- */
++
++/* Can the order effect of a store into this table be decided now? Yes for a
++** table allocated in this trace whose every access so far uses a constant key:
++** each run of the trace then does the same stores into a table in the same
++** state as during recording, so no runtime bookkeeping is needed.
++** A store into the array part also has to keep the bound of the live array
++** keys (amax) valid, and a store without a call does not move it: it is the
++** initial bound (the whole array) until a new key is added to the table, which
++** may lower it (forarray: no such key so far).
++*/
++static int rec_order_static(jit_State *J, RecordIndex *ix, TRef xref,
++			    int forarray)
++{
++  IRRef tab = tref_ref(ix->tab), ref;
++  IRIns *irt = IR(tab);
++  if (!(irt->o == IR_TNEW || irt->o == IR_TDUP))
++    return 0;
++  if (!irref_isk(IR(tref_ref(xref))->op2) && IR(tref_ref(xref))->o != IR_HREFK)
++    return 0;
++  for (ref = tab+1; ref < J->cur.nins; ref++) {
++    IRIns *ir = IR(ref);
++    int usestab = ir->op1 == tab || ir->op2 == tab;
++    if (ir->o == IR_FLOAD && ir->op1 == tab) continue;
++    if ((ir->o == IR_AREF || ir->o == IR_HREFK) && IR(ir->op1)->o == IR_FLOAD &&
++	IR(ir->op1)->op1 == tab) {
++      if (ir->o == IR_AREF && !irref_isk(ir->op2)) return 0;
++      continue;
++    }
++    if (!usestab) continue;
++    switch (ir->o) {
++    case IR_FREF: case IR_TBAR: case IR_ALEN:
++      if (ir->op1 == tab) continue;
++      return 0;
++    case IR_HREF: case IR_NEWREF:
++      if (forarray && ir->o == IR_NEWREF) return 0;
++      if (ir->op1 == tab && irref_isk(ir->op2)) continue;
++      return 0;
++    default:
++      return 0;  /* Escapes or used in a way not followed here. */
++    }
++  }
++  return 1;
++}
++
++/* Store of a maybe non-nil value into an existing slot that holds nil. */
++static TRef rec_order_fill(jit_State *J, RecordIndex *ix, TRef xref,
++			   IROp *loadop)
++{
++  GCtab *t = tabV(&ix->tabv);
++  IRIns *ir = IR(tref_ref(xref));
++  if (ir->o == IR_AREF) {
++    uint32_t k = (uint32_t)((TValue *)ix->oldv - tvref(t->array));
++    if (lj_tab_ainsert_fits(t, k)) {
++      if (!rec_order_static(J, ix, xref, 1)) {
++	TRef ok = lj_ir_call(J, IRCALL_lj_tab_ainsert_ok, ix->tab, ir->op2);
++	emitir(IRTGI(IR_NE), ok, lj_ir_kint(J, 0));
++      }
++    } else {  /* The keys above it move to the hash part: like a new key. */
++      TRef key = emitir(IRTN(IR_CONV), ir->op2, IRCONV_NUM_INT);
++      xref = emitir(IRT(IR_NEWREF, IRT_PGC), ix->tab, key);
++      *loadop = IR_HLOAD;
++    }
++  } else {
++    if (!(rec_order_static(J, ix, xref, 0) &&
++	  !lj_tab_hrefill_moves(t, ix->oldv)))
++      lj_ir_call(J, IRCALL_lj_tab_hrefill, ix->tab, xref);
++  }
++  return xref;
++}
++
+ /* Record indexed load/store. */
+ TRef lj_record_idx(jit_State *J, RecordIndex *ix)
+ {
+@@ -1636,7 +1707,10 @@ TRef lj_record_idx(jit_State *J, RecordIndex *ix)
+ 	goto handlemm;
+       }
+       lj_assertJ(!hasmm, "inconsistent metamethod handling");
+-      if (oldv == niltvg(J2G(J))) {  /* Need to insert a new key. */
++      if (oldv != niltvg(J2G(J)) && !tref_isnil(ix->val)) {
++	xref = rec_order_fill(J, ix, xref, &loadop);
++	if (IR(tref_ref(xref))->o == IR_NEWREF) keybarrier = 0;
++      } else if (oldv == niltvg(J2G(J))) {  /* Need to insert a new key. */
+ 	TRef key = ix->key;
+ 	if (tref_isinteger(key)) {  /* NEWREF needs a TValue as a key. */
+ 	  key = emitir(IRTN(IR_CONV), key, IRCONV_NUM_INT);
+@@ -1669,6 +1743,9 @@ TRef lj_record_idx(jit_State *J, RecordIndex *ix)
+ 	  emitir(IRTG(loadop, t), xref, 0);  /* Guard for non-nil value. */
+ 	}
+       }
++      /* A slot that is nil at run time would be an insertion (pzr patch). */
++      if (!tref_isnil(ix->val) && !(ix->idxchain && mt))
++	emitir(IRTG(loadop, itype2irt(oldv)), xref, 0);
+     } else {
+       keybarrier = 0;  /* Previous non-nil value kept the key alive. */
+     }
+@@ -1688,17 +1765,21 @@ TRef lj_record_idx(jit_State *J, RecordIndex *ix)
+   }
+ }
+ 
+-/* Determine result type of table traversal. */
++/* Determine result type of table traversal (hash part in insertion order). */
+ static IRType rec_next_types(GCtab *t, uint32_t idx)
+ {
++  NodeLink *lk;
++  uint32_t j;
+   for (; idx < t->asize; idx++) {
+     cTValue *a = arrayslot(t, idx);
+     if (LJ_LIKELY(!tvisnil(a)))
+       return (LJ_DUALNUM ? IRT_INT : IRT_NUM) + (itype2irt(a) << 8);
+   }
+   idx -= t->asize;
+-  for (; idx <= t->hmask; idx++) {
+-    Node *n = &noderef(t->node)[idx];
++  if (idx > t->hmask+1) return IRT_NIL + (IRT_NIL << 8);
++  lk = nodelinks(t);
++  for (j = idx == 0 ? t->ohead : lk[idx-1].next; j != LJ_ORD_NONE; j = lk[j].next) {
++    Node *n = &noderef(t->node)[j];
+     if (!tvisnil(&n->val))
+       return itype2irt(&n->key) + (itype2irt(&n->val) << 8);
+   }
+diff --git a/luajit2/src/lj_state.c b/luajit2/src/lj_state.c
+index db7118e..d677cba 100644
+--- a/luajit2/src/lj_state.c
++++ b/luajit2/src/lj_state.c
+@@ -297,6 +297,8 @@ LUA_API lua_State *lua_newstate(lua_Alloc allocf, void *allocd)
+   setnilV(registry(L));
+   setnilV(&g->nilnode.val);
+   setnilV(&g->nilnode.key);
++  g->nilnodelink.next = LJ_ORD_NONE;
++  g->nilnodelink.prev = LJ_ORD_PFREE;
+ #if !LJ_GC64
+   setmref(g->nilnode.freetop, &g->nilnode);
+ #endif
+diff --git a/luajit2/src/lj_tab.c b/luajit2/src/lj_tab.c
+index f9dd541..ea420da 100644
+--- a/luajit2/src/lj_tab.c
++++ b/luajit2/src/lj_tab.c
+@@ -13,6 +13,7 @@
+ #include "lj_gc.h"
+ #include "lj_err.h"
+ #include "lj_tab.h"
++#include "lj_strfmt.h"
+ 
+ /* -- Object hashing ------------------------------------------------------ */
+ 
+@@ -31,6 +32,187 @@ static Node *hashkey(const GCtab *t, cTValue *key)
+   /* Only hash 32 bits of lightuserdata on a 64 bit CPU. Good enough? */
+ }
+ 
++/* -- Insertion order (pzr patch) ------------------------------------------ */
++
++/* Iteration order is insertion order. The array part comes first, in index
++** order; the live array keys are kept ascending and inserted before every
++** live hash key (otherwise they move to the hash part). The hash part keeps a
++** doubly linked list of nodes in insertion order (NodeLink, after the nodes).
++** A deleted key stays in its node and in the list until the next resize.
++*/
++
++#define nodevecsize(hsize)	((GCSize)(hsize)*(sizeof(Node)+sizeof(NodeLink)))
++
++static void ord_append(GCtab *t, NodeLink *lk, uint32_t i)
++{
++  lk[i].next = LJ_ORD_NONE;
++  lk[i].prev = (t->otail == LJ_ORD_NONE ? LJ_ORD_PNONE : t->otail) |
++	       (lk[i].prev & LJ_ORD_MARK);
++  if (t->otail != LJ_ORD_NONE) lk[t->otail].next = i; else t->ohead = i;
++  t->otail = i;
++}
++
++static void ord_unlink(GCtab *t, NodeLink *lk, uint32_t i)
++{
++  uint32_t p = ordprev(lk[i]), n = lk[i].next;
++  if (p != LJ_ORD_PNONE) lk[p].next = n; else t->ohead = n;
++  if (n != LJ_ORD_NONE)
++    lk[n].prev = (p == LJ_ORD_PNONE ? LJ_ORD_PNONE : p) | (lk[n].prev & LJ_ORD_MARK);
++  else
++    t->otail = (p == LJ_ORD_PNONE ? LJ_ORD_NONE : p);
++  lk[i].next = LJ_ORD_NONE;
++  lk[i].prev = LJ_ORD_PFREE | (lk[i].prev & LJ_ORD_MARK);
++}
++
++/* A node moved from index 'from' to index 'to' takes its place in the list. */
++static void ord_move(GCtab *t, NodeLink *lk, uint32_t from, uint32_t to)
++{
++  NodeLink l = lk[from];
++  uint32_t p = ordprev(l);
++  lk[to] = l;
++  if (p != LJ_ORD_PFREE) {
++    if (p != LJ_ORD_PNONE) lk[p].next = to; else t->ohead = to;
++    if (l.next != LJ_ORD_NONE)
++      lk[l.next].prev = to | (lk[l.next].prev & LJ_ORD_MARK);
++    else
++      t->otail = to;
++  }
++  lk[from].next = LJ_ORD_NONE;
++  lk[from].prev = LJ_ORD_PFREE;
++}
++
++/* Does any live key follow node i in the order? (No side effects.) */
++static int ord_livefollows(const GCtab *t, uint32_t i)
++{
++  NodeLink *lk = nodelinks(t);
++  Node *node = noderef(t->node);
++  uint32_t j;
++  for (j = lk[i].next; j != LJ_ORD_NONE; j = lk[j].next)
++    if (!tvisnil(&node[j].val))
++      return 1;
++  return 0;
++}
++
++/* Node i held no value and is given one: it becomes the last key. When no
++** live key follows it, its place is already equivalent to the end. The dead
++** keys passed on the way leave the list (a later refill appends them), which
++** keeps this amortised O(1); constructor placeholders stay (lj_tab_dup).
++*/
++static void ord_refill(GCtab *t, uint32_t i)
++{
++  NodeLink *lk = nodelinks(t);
++  Node *node = noderef(t->node);
++  uint32_t j, nx;
++  if (ordprev(lk[i]) == LJ_ORD_PFREE) {
++    ord_append(t, lk, i);
++    return;
++  }
++  for (j = lk[i].next; j != LJ_ORD_NONE; j = nx) {
++    nx = lk[j].next;
++    if (!tvisnil(&node[j].val)) {  /* A live key follows: go last. */
++      ord_unlink(t, lk, i);
++      ord_append(t, lk, i);
++      return;
++    }
++    if (!(lk[j].prev & LJ_ORD_MARK))
++      ord_unlink(t, lk, j);
++  }
++}
++
++/* Has the hash part no live key? Drops dead keys from the head of the list. */
++static int ord_hashempty(GCtab *t)
++{
++  NodeLink *lk;
++  Node *node;
++  uint32_t j;
++  if (t->ohead == LJ_ORD_NONE) return 1;
++  lk = nodelinks(t);
++  node = noderef(t->node);
++  while (t->ohead != LJ_ORD_NONE && tvisnil(&node[t->ohead].val) &&
++	 !(lk[t->ohead].prev & LJ_ORD_MARK))
++    ord_unlink(t, lk, t->ohead);
++  for (j = t->ohead; j != LJ_ORD_NONE; j = lk[j].next)
++    if (!tvisnil(&node[j].val)) return 0;
++  return 1;
++}
++
++/* Can array key k (slot currently nil) be added as the last key without
++** changing the layout? Lowers the upper bound of live array keys on the way.
++*/
++static int ord_ainsert(GCtab *t, uint32_t k)
++{
++  TValue *array = tvref(t->array);
++  uint32_t m = t->amax;
++  while (m > k && tvisnil(&array[m])) m--;
++  t->amax = m;
++  if (m > k || !ord_hashempty(t))
++    return 0;
++  t->amax = k;
++  return 1;
++}
++
++/* Integer value of a key that may live in the array part, or -1. */
++static int64_t ord_arraykey(cTValue *key)
++{
++  if (tvisint(key)) {
++    int32_t k = intV(key);
++    return (k >= 0 && (uint32_t)k < LJ_MAX_ASIZE) ? k : -1;
++  } else if (tvisnum(key)) {
++    int64_t i64;
++    int32_t k;
++    if (lj_num2int_cond(numV(key), i64, k, (uint32_t)i64 < LJ_MAX_ASIZE))
++      return k;
++  }
++  return -1;
++}
++
++/* Largest array size that keeps the order: the keys that live in the array
++** part must be an ascending run of integer keys at the start of the order.
++** ek is a key about to be added at the end (or NULL).
++*/
++static uint32_t ord_cap(const GCtab *t, cTValue *ek)
++{
++  NodeLink *lk = nodelinks(t);
++  Node *node = noderef(t->node);
++  uint32_t i, j, cap = LJ_MAX_ASIZE;
++  int64_t last = -1;
++  int run = 1;
++  for (i = t->asize; i > 0; i--)
++    if (!tvisnil(arrayslot(t, i-1))) { last = i-1; break; }
++  for (j = t->ohead; j != LJ_ORD_NONE; j = lk[j].next) {
++    int64_t k;
++    if (tvisnil(&node[j].val)) continue;
++    k = ord_arraykey(&node[j].key);
++    if (run && k > last) { last = k; continue; }
++    run = 0;
++    if (k >= 0 && (uint32_t)k < cap) cap = (uint32_t)k;
++  }
++  if (ek) {
++    int64_t k = ord_arraykey(ek);
++    if (k >= 0 && !(run && k > last) && (uint32_t)k < cap) cap = (uint32_t)k;
++  }
++  return cap;
++}
++
++/* Number of live keys, and of those with an integer value below asize. */
++static uint32_t ord_count(const GCtab *t, uint32_t asize, uint32_t *below)
++{
++  Node *node = noderef(t->node);
++  uint32_t i, n = 0, b = 0;
++  for (i = 0; i < t->asize; i++)
++    if (!tvisnil(arrayslot(t, i))) { n++; if (i < asize) b++; }
++  if (t->hmask > 0) {
++    for (i = 0; i <= t->hmask; i++)
++      if (!tvisnil(&node[i].val)) {
++	int64_t k = ord_arraykey(&node[i].key);
++	n++;
++	if (k >= 0 && (uint32_t)k < asize) b++;
++      }
++  }
++  *below = b;
++  return n;
++}
++
+ /* -- Table creation and destruction -------------------------------------- */
+ 
+ /* Create new hash part for table. */
+@@ -42,7 +224,7 @@ static LJ_AINLINE void newhpart(lua_State *L, GCtab *t, uint32_t hbits)
+   if (hbits > LJ_MAX_HBITS)
+     lj_err_msg(L, LJ_ERR_TABOV);
+   hsize = 1u << hbits;
+-  node = lj_mem_newvec(L, hsize, Node);
++  node = (Node *)lj_mem_new(L, nodevecsize(hsize));
+   setmref(t->node, node);
+   setfreetop(t, node, &node[hsize]);
+   t->hmask = hsize-1;
+@@ -60,12 +242,16 @@ static LJ_AINLINE void clearhpart(GCtab *t)
+   uint32_t i, hmask = t->hmask;
+   Node *node = noderef(t->node);
+   lj_assertX(t->hmask != 0, "empty hash part");
++  NodeLink *lk = nodelinks(t);
+   for (i = 0; i <= hmask; i++) {
+     Node *n = &node[i];
+     setmref(n->next, NULL);
+     setnilV(&n->key);
+     setnilV(&n->val);
++    lk[i].next = LJ_ORD_NONE;
++    lk[i].prev = LJ_ORD_PFREE;
+   }
++  t->ohead = t->otail = LJ_ORD_NONE;
+ }
+ 
+ /* Clear array part of table. */
+@@ -93,6 +279,8 @@ static GCtab *newtab(lua_State *L, uint32_t asize, uint32_t hbits)
+     setgcrefnull(t->metatable);
+     t->asize = asize;
+     t->hmask = 0;
++    t->ohead = t->otail = LJ_ORD_NONE;
++    t->amax = asize - 1;
+     nilnode = &G(L)->nilnode;
+     setmref(t->node, nilnode);
+ #if LJ_GC64
+@@ -108,6 +296,8 @@ static GCtab *newtab(lua_State *L, uint32_t asize, uint32_t hbits)
+     setgcrefnull(t->metatable);
+     t->asize = 0;  /* In case the array allocation fails. */
+     t->hmask = 0;
++    t->ohead = t->otail = LJ_ORD_NONE;
++    t->amax = 0;
+     nilnode = &G(L)->nilnode;
+     setmref(t->node, nilnode);
+ #if LJ_GC64
+@@ -118,6 +308,7 @@ static GCtab *newtab(lua_State *L, uint32_t asize, uint32_t hbits)
+ 	lj_err_msg(L, LJ_ERR_TABOV);
+       setmref(t->array, lj_mem_newvec(L, asize, TValue));
+       t->asize = asize;
++      t->amax = asize - 1;  /* Upper bound; lowered on demand. */
+     }
+   }
+   if (hbits)
+@@ -194,17 +385,62 @@ GCtab * LJ_FASTCALL lj_tab_dup(lua_State *L, const GCtab *kt)
+       Node *next = nextnode(kn);
+       /* Don't use copyTV here, since it asserts on a copy of a dead key. */
+       n->val = kn->val; n->key = kn->key;
+-      if (tvistab(&n->val)) setnilV(&n->val); /* Replace nil value marker. */
+       setmref(n->next, next == NULL? next : (Node *)((char *)next + d));
+     }
++    memcpy(nodelinks(t), nodelinks(kt), (hmask+1)*sizeof(NodeLink));
++    for (i = 0; i <= hmask; i++)
++      if (tvistab(&node[i].val)) {  /* Replace nil value marker. */
++	setnilV(&node[i].val);
++	nodelinks(t)[i].prev |= LJ_ORD_MARK;  /* A placeholder (ord_refill). */
++      }
++    t->ohead = kt->ohead;
++    t->otail = kt->otail;
+   }
++  /* Upper bound: compiled code may fill array slots without updating it. */
++  t->amax = asize ? asize-1 : 0;
+   return t;
+ }
+ 
++/* Consistency check of the insertion order structure, for tests
++** (jit.util.tabcheck). Returns NULL, or a text saying what is wrong.
++*/
++const char *lj_tab_verify(lua_State *L, GCtab *t)
++{
++  Node *node = noderef(t->node);
++  NodeLink *lk;
++  uint32_t i, n, last = LJ_ORD_PNONE, steps = 0;
++  if (t->asize > 0 && t->amax >= t->asize) return "amax out of range";
++  for (i = t->amax + 1; i < t->asize; i++)
++    if (!tvisnil(arrayslot(t, i)))
++      return lj_strfmt_pushf(L, "live array slot %d above amax %d (asize %d)",
++			     (int)i, (int)t->amax, (int)t->asize);
++  if (t->hmask == 0)
++    return (t->ohead == LJ_ORD_NONE && t->otail == LJ_ORD_NONE) ? NULL :
++	   "order list on an empty hash part";
++  lk = nodelinks(t);
++  for (i = 0; i <= t->hmask; i++)
++    if (ordprev(lk[i]) == LJ_ORD_PFREE && !tvisnil(&node[i].val))
++      return "live key not in the order list";
++  for (n = t->ohead; n != LJ_ORD_NONE; last = n, n = lk[n].next) {
++    if (n > t->hmask) return "order link out of range";
++    if (++steps > t->hmask + 1) return "order list is longer than the nodes";
++    if (ordprev(lk[n]) != last) return "order back link is wrong";
++    if (tvisnil(&node[n].key)) return "free node in the order list";
++    if (!tvisnil(&node[n].val)) {
++      int64_t k = ord_arraykey(&node[n].key);
++      if (k >= 0 && (uint32_t)k < t->asize) return "live hash key lies in the array range";
++      if (lj_tab_get(L, t, &node[n].key) != &node[n].val) return "live key is not found by lookup";
++    }
++  }
++  if (t->otail != (last == LJ_ORD_PNONE ? LJ_ORD_NONE : last)) return "order tail is wrong";
++  return NULL;
++}
++
+ /* Clear a table. */
+ void LJ_FASTCALL lj_tab_clear(GCtab *t)
+ {
+   clearapart(t);
++  t->amax = t->asize ? t->asize-1 : 0;
+   if (t->hmask > 0) {
+     Node *node = noderef(t->node);
+     setfreetop(t, node, &node[t->hmask+1]);
+@@ -216,7 +452,7 @@ void LJ_FASTCALL lj_tab_clear(GCtab *t)
+ void LJ_FASTCALL lj_tab_free(global_State *g, GCtab *t)
+ {
+   if (t->hmask > 0)
+-    lj_mem_freevec(g, noderef(t->node), t->hmask+1, Node);
++    lj_mem_free(g, noderef(t->node), nodevecsize(t->hmask+1));
+   if (t->asize > 0 && LJ_MAX_COLOSIZE != 0 && t->colo <= 0)
+     lj_mem_freevec(g, tvref(t->array), t->asize, TValue);
+   if (LJ_MAX_COLOSIZE != 0 && t->colo)
+@@ -227,12 +463,23 @@ void LJ_FASTCALL lj_tab_free(global_State *g, GCtab *t)
+ 
+ /* -- Table resizing ------------------------------------------------------ */
+ 
+-/* Resize a table to fit the new array/hash part sizes. */
++/* Resize a table to fit the new array/hash part sizes. The iteration order
++** is kept (pzr patch): the array size is capped so that the keys in the array
++** part stay an ascending run at the start of the order, keys leaving the array
++** part go to the front of the hash order, and the hash keys are re-inserted in
++** their order. The hash part is grown if the capped array leaves more keys.
++*/
+ void lj_tab_resize(lua_State *L, GCtab *t, uint32_t asize, uint32_t hbits)
+ {
+   Node *oldnode = noderef(t->node);
++  NodeLink *oldlk = nodelinks(t);
+   uint32_t oldasize = t->asize;
+   uint32_t oldhmask = t->hmask;
++  uint32_t oldhead = t->ohead;
++  uint32_t cap = ord_cap(t, NULL), below, nhash;
++  if (asize > cap) asize = cap;
++  nhash = ord_count(t, asize, &below) - below;
++  if (nhash > (hbits ? (1u << hbits) : 0)) hbits = hsize2hbits(nhash);
+   if (asize > oldasize) {  /* Array part grows? */
+     TValue *array;
+     uint32_t i;
+@@ -265,29 +512,43 @@ void lj_tab_resize(lua_State *L, GCtab *t, uint32_t asize, uint32_t hbits)
+     setmref(t->freetop, &g->nilnode);
+ #endif
+     t->hmask = 0;
++    t->ohead = t->otail = LJ_ORD_NONE;
+   }
+   if (asize < oldasize) {  /* Array part shrinks? */
+     TValue *array = tvref(t->array);
+     uint32_t i;
+     t->asize = asize;  /* Note: This 'shrinks' even colocated arrays. */
+     for (i = asize; i < oldasize; i++)  /* Reinsert old array values. */
+-      if (!tvisnil(&array[i]))
+-	copyTV(L, lj_tab_setinth(L, t, (int32_t)i), &array[i]);
++      if (!tvisnil(&array[i])) {
++	TValue k;
++	setnumV(&k, (lua_Number)i);
++	copyTV(L, lj_tab_newkey(L, t, &k), &array[i]);
++      }
+     /* Physically shrink only separated arrays. */
+     if (LJ_MAX_COLOSIZE != 0 && t->colo <= 0)
+       setmref(t->array, lj_mem_realloc(L, array,
+ 	      oldasize*sizeof(TValue), asize*sizeof(TValue)));
+   }
+-  if (oldhmask > 0) {  /* Reinsert pairs from old hash part. */
++  if (oldhmask > 0) {  /* Reinsert pairs from old hash part, oldest first. */
+     global_State *g;
+-    uint32_t i;
+-    for (i = 0; i <= oldhmask; i++) {
+-      Node *n = &oldnode[i];
+-      if (!tvisnil(&n->val))
+-	copyTV(L, lj_tab_set(L, t, &n->key), &n->val);
++    uint32_t j;
++    for (j = oldhead; j != LJ_ORD_NONE; j = oldlk[j].next) {
++      Node *n = &oldnode[j];
++      if (!tvisnil(&n->val)) {
++	int64_t k = ord_arraykey(&n->key);
++	if (k >= 0 && (uint32_t)k < t->asize)
++	  copyTV(L, arrayslot(t, (uint32_t)k), &n->val);
++	else
++	  copyTV(L, lj_tab_newkey(L, t, &n->key), &n->val);
++      }
+     }
+     g = G(L);
+-    lj_mem_freevec(g, oldnode, oldhmask+1, Node);
++    lj_mem_free(g, oldnode, nodevecsize(oldhmask+1));
++  }
++  {  /* Exact upper bound of the live array keys. */
++    uint32_t m = t->asize;
++    while (m > 1 && tvisnil(arrayslot(t, m-1))) m--;
++    t->amax = m ? m-1 : 0;
+   }
+ }
+ 
+@@ -365,6 +626,14 @@ static void rehashtab(lua_State *L, GCtab *t, cTValue *ek)
+   asize += countint(ek, bins);
+   na = bestasize(bins, &asize);
+   total -= na;
++  {  /* Keep the iteration order (pzr patch). */
++    uint32_t cap = ord_cap(t, ek), below;
++    if (asize > cap) {
++      asize = cap;
++      total = ord_count(t, asize, &below) + 1 - below;
++      if (ord_arraykey(ek) >= 0 && (uint32_t)ord_arraykey(ek) < asize) total--;
++    }
++  }
+   lj_tab_resize(L, t, asize, hsize2hbits(total));
+ }
+ 
+@@ -435,7 +704,15 @@ cTValue *lj_tab_get(lua_State *L, GCtab *t, cTValue *key)
+ /* Insert new key. Use Brent's variation to optimize the chain length. */
+ TValue *lj_tab_newkey(lua_State *L, GCtab *t, cTValue *key)
+ {
+-  Node *n = hashkey(t, key);
++  Node *n;
++  {  /* An array key with a nil slot (compiled code asks via NEWREF). */
++    int64_t k = ord_arraykey(key);
++    if (k >= 0 && (uint32_t)k < t->asize) {
++      TValue *slot = arrayslot(t, (uint32_t)k);
++      return tvisnil(slot) ? lj_tab_fillslot(L, t, slot) : slot;
++    }
++  }
++  n = hashkey(t, key);
+   if (!tvisnil(&n->val) || t->hmask == 0) {
+     Node *nodebase = noderef(t->node);
+     Node *collide, *freenode = getfreetop(t, nodebase);
+@@ -460,6 +737,8 @@ TValue *lj_tab_newkey(lua_State *L, GCtab *t, cTValue *key)
+       freenode->next = n->next;
+       setmref(n->next, NULL);
+       setnilV(&n->val);
++      ord_move(t, nodelinks(t), (uint32_t)(n - nodebase),
++	       (uint32_t)(freenode - nodebase));
+       /* Rechain pseudo-resurrected string keys with colliding hashes. */
+       while (nextnode(freenode)) {
+ 	Node *nn = nextnode(freenode);
+@@ -500,6 +779,13 @@ TValue *lj_tab_newkey(lua_State *L, GCtab *t, cTValue *key)
+       n = freenode;
+     }
+   }
++  {  /* The new key goes last; a dead key it replaces leaves the order. */
++    NodeLink *lk = nodelinks(t);
++    uint32_t i = (uint32_t)(n - noderef(t->node));
++    if (ordprev(lk[i]) != LJ_ORD_PFREE) ord_unlink(t, lk, i);
++    lk[i].prev &= ~LJ_ORD_MARK;
++    ord_append(t, lk, i);
++  }
+   n->key.u64 = key->u64;
+   if (LJ_UNLIKELY(tvismzero(&n->key)))
+     n->key.u64 = 0;
+@@ -508,15 +794,21 @@ TValue *lj_tab_newkey(lua_State *L, GCtab *t, cTValue *key)
+   return &n->val;
+ }
+ 
++/* A found slot without a value is about to get one: keep the order. */
++#define ord_found(L, t, tv) \
++  (LJ_UNLIKELY(tvisnil(tv)) ? lj_tab_fillslot((L), (t), (tv)) : (tv))
++
+ TValue *lj_tab_setinth(lua_State *L, GCtab *t, int32_t key)
+ {
+   TValue k;
+   Node *n;
++  if (inarray(t, key))  /* Nil array slot (see lj_tab_setint). */
++    return ord_found(L, t, arrayslot(t, key));
+   k.n = (lua_Number)key;
+   n = hashnum(t, &k);
+   do {
+     if (tvisnum(&n->key) && n->key.n == k.n)
+-      return &n->val;
++      return ord_found(L, t, &n->val);
+   } while ((n = nextnode(n)));
+   return lj_tab_newkey(L, t, &k);
+ }
+@@ -527,7 +819,7 @@ TValue *lj_tab_setstr(lua_State *L, GCtab *t, const GCstr *key)
+   Node *n = hashstr(t, key);
+   do {
+     if (tvisstr(&n->key) && strV(&n->key) == key)
+-      return &n->val;
++      return ord_found(L, t, &n->val);
+   } while ((n = nextnode(n)));
+   setstrV(L, &k, key);
+   return lj_tab_newkey(L, t, &k);
+@@ -555,11 +847,89 @@ TValue *lj_tab_set(lua_State *L, GCtab *t, cTValue *key)
+   n = hashkey(t, key);
+   do {
+     if (lj_obj_equal(&n->key, key))
+-      return &n->val;
++      return ord_found(L, t, &n->val);
+   } while ((n = nextnode(n)));
+   return lj_tab_newkey(L, t, key);
+ }
+ 
++/* An existing slot (array or hash) with a nil value gets a value. Returns
++** the slot to store into, which differs from 'slot' when an array key that
++** arrives out of order moves the keys above it to the hash part.
++*/
++TValue *lj_tab_fillslot(lua_State *L, GCtab *t, TValue *slot)
++{
++  TValue *array = tvref(t->array);
++  if (!tvisnil(slot)) return slot;  /* Live slot: an overwrite. */
++  if (slot >= array && slot < array + t->asize) {
++    uint32_t k = (uint32_t)(slot - array), below, nhash;
++    TValue key;
++    if (ord_ainsert(t, k))
++      return slot;
++    nhash = ord_count(t, k, &below) - below + 1;
++    lj_tab_resize(L, t, k, hsize2hbits(nhash));
++    setnumV(&key, (lua_Number)k);
++    return lj_tab_newkey(L, t, &key);
++  }
++  ord_refill(t, (uint32_t)((Node *)slot - noderef(t->node)));
++  return slot;
++}
++
++#if LJ_HASJIT
++/* For compiled code, before a store of a value into array slot k: add k as
++** the last key if the slot is nil. 0: needs a layout change (trace exit).
++*/
++int32_t LJ_FASTCALL lj_tab_ainsert_ok(GCtab *t, int32_t k)
++{
++  if (!tvisnil(arrayslot(t, k))) return 1;  /* Overwrite at run time. */
++  return ord_ainsert(t, (uint32_t)k);
++}
++
++/* For compiled code, before a store of a value into a hash slot. */
++void LJ_FASTCALL lj_tab_hrefill(GCtab *t, TValue *slot)
++{
++  if (!tvisnil(slot)) return;  /* Overwrite at run time. */
++  ord_refill(t, (uint32_t)((Node *)slot - noderef(t->node)));
++}
++
++/* For the recorder, without side effects: would adding array key k last
++** keep the layout (1), and does refilling hash slot 'slot' change the order?
++*/
++int lj_tab_ainsert_fits(const GCtab *t, uint32_t k)
++{
++  TValue *array = tvref(t->array);
++  Node *node = noderef(t->node);
++  NodeLink *lk = nodelinks(t);
++  uint32_t m = t->amax, j;
++  while (m > k && tvisnil(&array[m])) m--;
++  if (m > k) return 0;
++  for (j = t->ohead; j != LJ_ORD_NONE; j = lk[j].next)
++    if (!tvisnil(&node[j].val)) return 0;
++  return 1;
++}
++
++int lj_tab_hrefill_moves(const GCtab *t, cTValue *slot)
++{
++  uint32_t i = (uint32_t)((const Node *)slot - noderef(t->node));
++  return ordprev(nodelinks(t)[i]) == LJ_ORD_PFREE || ord_livefollows(t, i);
++}
++#endif
++
++/* Table constructor with a multiple-result tail: t[start+i] = src[i] for
++** i < n, where the table is src[-1].
++*/
++void lj_tab_setm(lua_State *L, TValue *src, int32_t start, uint32_t n)
++{
++  GCtab *t = tabV(src-1);
++  uint32_t i;
++  if ((uint32_t)start + n > t->asize)
++    lj_tab_reasize(L, t, (uint32_t)start + n - 1);
++  for (i = 0; i < n; i++) {
++    TValue *o = lj_tab_setint(L, t, start + (int32_t)i);
++    copyTV(L, o, &src[i]);
++  }
++  lj_gc_anybarriert(L, t);
++}
++
+ /* -- Table traversal ----------------------------------------------------- */
+ 
+ /* Table traversal indexes:
+@@ -598,10 +968,16 @@ uint32_t LJ_FASTCALL lj_tab_keyindex(GCtab *t, cTValue *key)
+   return 0;  /* A nil key starts the traversal. */
+ }
+ 
+-/* Get the next key/value pair of a table traversal. */
++/* Get the next key/value pair of a table traversal. The array part comes
++** first, then the hash part in insertion order (pzr patch). Index asize
++** starts the hash part; asize+1+i continues after node i.
++*/
+ int lj_tab_next(GCtab *t, cTValue *key, TValue *o)
+ {
+   uint32_t idx = lj_tab_keyindex(t, key);  /* Find successor index of key. */
++  NodeLink *lk;
++  Node *node;
++  uint32_t j;
+   /* First traverse the array part. */
+   for (; idx < t->asize; idx++) {
+     cTValue *a = arrayslot(t, idx);
+@@ -612,16 +988,19 @@ int lj_tab_next(GCtab *t, cTValue *key, TValue *o)
+     }
+   }
+   idx -= t->asize;
++  if (idx > t->hmask+1) return -1;  /* Invalid key. */
++  lk = nodelinks(t);
++  node = noderef(t->node);
+   /* Then traverse the hash part. */
+-  for (; idx <= t->hmask; idx++) {
+-    Node *n = &noderef(t->node)[idx];
++  for (j = idx == 0 ? t->ohead : lk[idx-1].next; j != LJ_ORD_NONE; j = lk[j].next) {
++    Node *n = &node[j];
+     if (!tvisnil(&n->val)) {
+       o[0] = n->key;
+       o[1] = n->val;
+       return 1;
+     }
+   }
+-  return (int32_t)idx < 0 ? -1 : 0;  /* Invalid key or end of traversal. */
++  return 0;  /* End of traversal. */
+ }
+ 
+ /* -- Table length calculation -------------------------------------------- */
+diff --git a/luajit2/src/lj_tab.h b/luajit2/src/lj_tab.h
+index 9822c32..287c7fc 100644
+--- a/luajit2/src/lj_tab.h
++++ b/luajit2/src/lj_tab.h
+@@ -75,13 +75,24 @@ LJ_FUNCA TValue *lj_tab_newkey(lua_State *L, GCtab *t, cTValue *key);
+ LJ_FUNCA TValue *lj_tab_setinth(lua_State *L, GCtab *t, int32_t key);
+ LJ_FUNC TValue *lj_tab_setstr(lua_State *L, GCtab *t, const GCstr *key);
+ LJ_FUNC TValue *lj_tab_set(lua_State *L, GCtab *t, cTValue *key);
++LJ_FUNCA TValue *lj_tab_fillslot(lua_State *L, GCtab *t, TValue *slot);
++LJ_FUNCA void lj_tab_setm(lua_State *L, TValue *src, int32_t start, uint32_t n);
++LJ_FUNC const char *lj_tab_verify(lua_State *L, GCtab *t);
++#if LJ_HASJIT
++LJ_FUNC int32_t LJ_FASTCALL lj_tab_ainsert_ok(GCtab *t, int32_t k);
++LJ_FUNC void LJ_FASTCALL lj_tab_hrefill(GCtab *t, TValue *slot);
++LJ_FUNC int lj_tab_ainsert_fits(const GCtab *t, uint32_t k);
++LJ_FUNC int lj_tab_hrefill_moves(const GCtab *t, cTValue *slot);
++#endif
+ 
+ #define inarray(t, key)		((MSize)(key) < (MSize)(t)->asize)
+ #define arrayslot(t, i)		(&tvref((t)->array)[(i)])
+ #define lj_tab_getint(t, key) \
+   (inarray((t), (key)) ? arrayslot((t), (key)) : lj_tab_getinth((t), (key)))
++/* A nil array slot goes through lj_tab_setinth to keep the order (pzr patch). */
+ #define lj_tab_setint(L, t, key) \
+-  (inarray((t), (key)) ? arrayslot((t), (key)) : lj_tab_setinth(L, (t), (key)))
++  ((inarray((t), (key)) && !tvisnil(arrayslot((t), (key)))) ? \
++   arrayslot((t), (key)) : lj_tab_setinth(L, (t), (key)))
+ 
+ LJ_FUNC uint32_t LJ_FASTCALL lj_tab_keyindex(GCtab *t, cTValue *key);
+ LJ_FUNCA int lj_tab_next(GCtab *t, cTValue *key, TValue *o);
+diff --git a/luajit2/src/vm_x64.dasc b/luajit2/src/vm_x64.dasc
+index 2c18acd..6c4d91e 100644
+--- a/luajit2/src/vm_x64.dasc
++++ b/luajit2/src/vm_x64.dasc
+@@ -826,9 +826,9 @@ static void build_subroutines(BuildCtx *ctx)
+   |  lea RC, TMP1
+   |  cmp PC_OP, BC_GSET
+   |  jne >1
+-  |  settp TAB:RA, TAB:RB, LJ_TTAB	// TAB:RB = GCtab *
++  |  settp ITYPE, TAB:RB, LJ_TTAB	// TAB:RB = GCtab *
+   |  lea RB, [DISPATCH+DISPATCH_GL(tmptv)]  // Store fn->l.env in g->tmptv.
+-  |  mov [RB], TAB:RA
++  |  mov [RB], ITYPE			// (pzr patch: RA must stay the value slot)
+   |  jmp >2
+   |
+   |->vmeta_tsetb:
+@@ -850,13 +850,14 @@ static void build_subroutines(BuildCtx *ctx)
+   |  movzx RBd, PC_RB			// Reload TValue *t from RB.
+   |  lea RB, [BASE+RB*8]
+   |2:
++  |  lea CARG4, [BASE+RA*8]		// The value (pzr patch). Caveat: CARG4 may be RA.
+   |  mov L:CARG1, SAVE_L
+   |  mov L:CARG1->base, BASE		// Caveat: CARG2/CARG3 may be BASE.
+   |  mov CARG2, RB
+   |  mov CARG3, RC
+   |  mov L:RB, L:CARG1
+   |  mov SAVE_PC, PC
+-  |  call extern lj_meta_tset		// (lua_State *L, TValue *o, TValue *k)
++  |  call extern lj_meta_tsetv	// (lua_State *L, TValue *o, TValue *k, TValue *v)
+   |  // TValue * (finished) or NULL (metamethod) returned in eax (RC).
+   |  mov BASE, L:RB->base
+   |  test RC, RC
+@@ -2767,20 +2768,40 @@ static void build_subroutines(BuildCtx *ctx)
+   |  add NEXT_IDX, 1
+   |  jmp <1
+   |
+-  |5:  // Traverse hash part.
++  |5:  // Traverse hash part in insertion order (pzr patch).
++  |  // idx-asize: 0 starts at the first node, i+1 continues after node i.
++  |  // r10 = order links (stored after the nodes).
+   |  sub NEXT_IDX, NEXT_ASIZE
++  |  mov r10d, NEXT_TAB->hmask
++  |  add r10d, 1
++  |  cmp NEXT_IDX, r10d; ja >8		// Invalid index?
++  |  imul r10d, r10d, #NODE
++  |  add r10, NEXT_TAB->node
++  |  test NEXT_IDX, NEXT_IDX; jz >6
++  |  mov NEXT_IDX, dword [r10+NEXT_IDXa*8-8]	// Link after node idx-1.
++  |  jmp >7
+   |6:
+-  |  cmp NEXT_IDX, NEXT_TAB->hmask; ja >9
++  |  mov NEXT_IDX, NEXT_TAB->ohead
++  |7:
++  |  cmp NEXT_IDX, -1; je >9		// End of the order?
+   |  imul NEXT_PTRd, NEXT_IDX, #NODE
+   |  add NODE:NEXT_PTR, NEXT_TAB->node
+-  |  cmp qword NODE:NEXT_PTR->val, LJ_TNIL; je >7
++  |  cmp qword NODE:NEXT_PTR->val, LJ_TNIL; je >3
+   |  NEXT_RES_IDXL NEXT_ASIZE+1
+   |  ret
+-  |7:  // Skip holes in hash part.
+-  |  add NEXT_IDX, 1
+-  |  jmp <6
++  |3:  // Skip dead keys.
++  |  mov NEXT_IDX, dword [r10+NEXT_IDXa*8]
++  |  jmp <7
++  |
++  |8:  // Invalid index: return -1 as the next index and a nil key.
++  |  mov NEXT_IDX, -1
++  |  NEXT_RES_IDX 0
++  |  lea NEXT_PTR, NEXT_RES_PTR
++  |  mov qword [NEXT_PTR+qword*1], LJ_TNIL
++  |  ret
+   |
+   |9:  // End of iteration. Set the key to nil (not the value).
++  |  mov NEXT_IDX, 0
+   |  NEXT_RES_IDX NEXT_ASIZE
+   |  lea NEXT_PTR, NEXT_RES_PTR
+   |  mov qword [NEXT_PTR+qword*1], LJ_TNIL
+@@ -4027,7 +4048,9 @@ static void build_ins(BuildCtx *ctx, BCOp op, int defop)
+     |  mov [RC], RB
+     |  ins_next
+     |
+-    |3:  // Check for __newindex if previous value is nil.
++    |3:  // Previous value is nil: a value goes the C path to keep the order.
++    |  cmp aword [BASE+RA*8], LJ_TNIL	// (pzr patch)
++    |  jne ->vmeta_tsetv
+     |  mov TAB:TMPR, TAB:RB->metatable
+     |  test TAB:TMPR, TAB:TMPR
+     |  jz <1
+@@ -4071,7 +4094,9 @@ static void build_ins(BuildCtx *ctx, BCOp op, int defop)
+     |  mov [TMPR], ITYPE
+     |  ins_next
+     |
+-    |4:  // Check for __newindex if previous value is nil.
++    |4:  // Previous value is nil: a value goes the C path to keep the order.
++    |  cmp aword [BASE+RA*8], LJ_TNIL	// (pzr patch)
++    |  jne ->vmeta_tsets
+     |  mov TAB:ITYPE, TAB:RB->metatable
+     |  test TAB:ITYPE, TAB:ITYPE
+     |  jz <2
+@@ -4128,7 +4153,9 @@ static void build_ins(BuildCtx *ctx, BCOp op, int defop)
+     |  mov [RC], ITYPE
+     |  ins_next
+     |
+-    |3:  // Check for __newindex if previous value is nil.
++    |3:  // Previous value is nil: a value goes the C path to keep the order.
++    |  cmp aword [BASE+RA*8], LJ_TNIL	// (pzr patch)
++    |  jne ->vmeta_tsetb
+     |  mov TAB:TMPR, TAB:RB->metatable
+     |  test TAB:TMPR, TAB:TMPR
+     |  jz <1
+@@ -4154,8 +4181,14 @@ static void build_ins(BuildCtx *ctx, BCOp op, int defop)
+     |2:
+     |  cmp RCd, TAB:RB->asize
+     |  jae ->vmeta_tsetr
++    |  mov ITYPE, TAB:RB->array
++    |  cmp aword [ITYPE+RC*8], LJ_TNIL
++    |  jne >1
++    |  cmp aword [BASE+RA*8], LJ_TNIL
++    |  jne ->vmeta_tsetr			// Value into a nil slot: C keeps the order.
++    |1:
+     |  shl RCd, 3
+-    |  add RC, TAB:RB->array
++    |  add RC, ITYPE
+     |  // Set array slot.
+     |->BC_TSETR_Z:
+     |  mov ITYPE, [BASE+RA*8]
+@@ -4169,49 +4202,23 @@ static void build_ins(BuildCtx *ctx, BCOp op, int defop)
+ 
+   case BC_TSETM:
+     |  ins_AD	// RA = base (table at base-1), RD = num const (start index)
+-    |1:
+     |  mov TMPRd, dword [KBASE+RD*8]	// Integer constant is in lo-word.
+     |  lea RA, [BASE+RA*8]
+-    |  mov TAB:RB, [RA-8]		// Guaranteed to be a table.
+-    |  cleartp TAB:RB
+-    |  test byte TAB:RB->marked, LJ_GC_BLACK	// isblack(table)
+-    |  jnz >7
+-    |2:
+     |  mov RDd, MULTRES
+     |  sub RDd, 1
+     |  jz >4				// Nothing to copy?
+-    |  add RDd, TMPRd			// Compute needed size.
+-    |  cmp RDd, TAB:RB->asize
+-    |  ja >5				// Doesn't fit into array part?
+-    |  sub RDd, TMPRd
+-    |  shl TMPRd, 3
+-    |  add TMPR, TAB:RB->array
+-    |3:  // Copy result slots to table.
+-    |  mov RB, [RA]
+-    |  add RA, 8
+-    |  mov [TMPR], RB
+-    |  add TMPR, 8
+-    |  sub RDd, 1
+-    |  jnz <3
+-    |4:
+-    |  ins_next
+-    |
+-    |5:  // Need to resize array part.
+-    |  mov L:CARG1, SAVE_L
+-    |  mov L:CARG1->base, BASE		// Caveat: CARG2/CARG3 may be BASE.
+-    |  mov CARG2, TAB:RB
+-    |  mov CARG3d, RDd
+-    |  mov L:RB, L:CARG1
++    |  // The C helper keeps the insertion order (pzr patch).
++    |  mov L:RB, SAVE_L
++    |  mov L:RB->base, BASE
++    |  mov CARG2, RA
++    |  mov CARG3d, TMPRd
++    |  mov CARG4d, RDd
++    |  mov L:CARG1, L:RB
+     |  mov SAVE_PC, PC
+-    |  call extern lj_tab_reasize	// (lua_State *L, GCtab *t, int nasize)
++    |  call extern lj_tab_setm	// (lua_State *L, TValue *src, int32_t start, uint32_t n)
+     |  mov BASE, L:RB->base
+-    |  movzx RAd, PC_RA			// Restore RA.
+-    |  movzx RDd, PC_RD			// Restore RD.
+-    |  jmp <1				// Retry.
+-    |
+-    |7:  // Possible table write barrier for any value. Skip valiswhite check.
+-    |  barrierback TAB:RB, RD
+-    |  jmp <2
++    |4:
++    |  ins_next
+     break;
+ 
+   /* -- Calls and vararg handling ----------------------------------------- */
+@@ -4346,13 +4353,25 @@ static void build_ins(BuildCtx *ctx, BCOp op, int defop)
+     |  add RCd, 1
+     |  jmp <1
+     |
+-    |5:  // Traverse hash part.
++    |5:  // Traverse hash part in insertion order (pzr patch).
++    |  // RC-asize: 0 starts at the first node, i+1 continues after node i.
++    |  // r8 = order links (stored after the nodes).
+     |  sub RCd, TMPRd
++    |  mov r8d, TAB:RB->hmask
++    |  add r8d, 1
++    |  cmp RCd, r8d; ja <3		// Stale index? End of iteration.
++    |  imul r8d, r8d, #NODE
++    |  add r8, TAB:RB->node
++    |  test RCd, RCd; jz >6
++    |  mov RCd, dword [r8+RC*8-8]		// Link after node RC-1.
++    |  jmp >7
+     |6:
+-    |  cmp RCd, TAB:RB->hmask; ja <3	// End of iteration? Branch to ITERL+1.
++    |  mov RCd, TAB:RB->ohead
++    |7:
++    |  cmp RCd, -1; je <3		// End of iteration? Branch to ITERL+1.
+     |  imul ITYPEd, RCd, #NODE
+     |  add NODE:ITYPE, TAB:RB->node
+-    |  cmp aword NODE:ITYPE->val, LJ_TNIL; je >7
++    |  cmp aword NODE:ITYPE->val, LJ_TNIL; je >8
+     |  lea TMPRd, [RCd+TMPRd+1]
+     |  // Copy key and value from hash slot.
+     |  mov RB, NODE:ITYPE->key
+@@ -4362,9 +4381,9 @@ static void build_ins(BuildCtx *ctx, BCOp op, int defop)
+     |  mov [BASE+RA*8-8], TMPRd
+     |  jmp <2
+     |
+-    |7:  // Skip holes in hash part.
+-    |  add RCd, 1
+-    |  jmp <6
++    |8:  // Skip dead keys.
++    |  mov RCd, dword [r8+RC*8]
++    |  jmp <7
+     break;
+ 
+   case BC_ISNEXT:

@@ -1,0 +1,107 @@
+# Harness scenario: the offscreen render against the stock screenshots of controlled scenes, by image difference
+# (ledger rows render.projection.sprite.001, render.order.sametile.001, render.visibility.levels.001,
+# render.visibility.building.001, render.lighting.square.001). Tier "free": the check is a measured limit per scene, not
+# parity. There is no [oracle] section: the goldens are the screenshot runs rend-g1 to rend-g5 under .local/golden/screens.
+[harness]
+name = "render_scene"
+tier = "free"
+spec = "spec/render/draw-order.md"
+
+[runner]
+crates = ["pz-render-vanilla"]
+inputs = ["spec/render/projection.md", "spec/render/draw-order.md", "spec/render/visibility.md", "spec/render/lighting.md",
+          "tools/imgdiff.py", "tools/imgdiff_html.py", "tools/oracle/screen_scenes/*.json",
+          ".local/golden/screens/rend-g1/*", ".local/golden/screens/rend-g2/*", ".local/golden/screens/rend-g3/*",
+          ".local/golden/screens/rend-g4/*", ".local/golden/screens/rend-g5/*"]
+probes = ["cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --scene-list tools/parity/render_scene/scenes.txt --out .local/engine/render_scene --run-id render_scene"]
+compare = "python3 tools/parity/render_scene/compare.py"
+timeout_s = 1800
+
+[compare]
+runs = ["rend-g1", "rend-g2", "rend-g3", "rend-g4", "rend-g5"]
+
+# Limits per scene, from the first measurement (2026-11-03, report-only run of this harness, 93 shots): the largest RMSE
+# of the scene's shots plus 5 percent, the smallest SSIM minus 5 percent, so a later change that makes any scene worse by more
+# than that fails. They are regression guards at the measured level, not parity: the target of spec/render/draw-order.md
+# (Harness 3) is 4 percent over the unmasked pixels and the renderer is far from it for the reasons in README.md.
+# Do not raise a limit to make a change pass; lower them when the renderer improves.
+
+[limits.r_cam]   # 17 shot(s); measured rmse 12.50 to 32.36 percent, ssim 0.213 to 0.557
+max_rmse_percent = 34.0
+min_ssim = 0.202
+
+[limits.r_sprites]   # 26 shot(s); measured rmse 20.85 to 21.24 percent, ssim 0.529 to 0.532
+max_rmse_percent = 22.4
+min_ssim = 0.502
+
+[limits.r_zoom]   # 18 shot(s); measured rmse 12.49 to 21.93 percent, ssim 0.412 to 0.553
+max_rmse_percent = 23.1
+min_ssim = 0.391
+
+[limits.r_order]   # 10 shot(s); measured rmse 31.64 to 31.97 percent, ssim 0.088 to 0.229
+max_rmse_percent = 33.6
+min_ssim = 0.083
+
+[limits.r_order_stack]   # 7 shot(s); measured rmse 31.83 to 31.86 percent, ssim 0.221 to 0.225
+max_rmse_percent = 33.5
+min_ssim = 0.210
+
+[limits.r_doorway]   # 1 shot(s); measured rmse 10.93 to 10.93 percent, ssim 0.746 to 0.746
+max_rmse_percent = 11.5
+min_ssim = 0.709
+
+[limits.r_house_out]   # 1 shot(s); measured rmse 12.75 to 12.75 percent, ssim 0.658 to 0.658
+max_rmse_percent = 13.4
+min_ssim = 0.625
+
+[limits.r_indoor]   # 1 shot(s); measured rmse 37.34 to 37.34 percent, ssim 0.337 to 0.337
+max_rmse_percent = 39.3
+min_ssim = 0.320
+
+[limits.r_indoor_full]   # 1 shot(s); measured rmse 16.88 to 16.88 percent, ssim 0.657 to 0.657
+max_rmse_percent = 17.8
+min_ssim = 0.624
+
+[limits.r_indoor_fullvis]   # 1 shot(s); measured rmse 16.88 to 16.88 percent, ssim 0.657 to 0.657
+max_rmse_percent = 17.8
+min_ssim = 0.624
+
+[limits.r_light_E]   # 1 shot(s); measured rmse 27.33 to 27.33 percent, ssim 0.351 to 0.351
+max_rmse_percent = 28.7
+min_ssim = 0.333
+
+[limits.r_light_N]   # 1 shot(s); measured rmse 33.59 to 33.59 percent, ssim 0.206 to 0.206
+max_rmse_percent = 35.3
+min_ssim = 0.195
+
+[limits.r_light_W]   # 1 shot(s); measured rmse 29.36 to 29.36 percent, ssim 0.304 to 0.304
+max_rmse_percent = 30.9
+min_ssim = 0.289
+
+[limits.r_light_dark]   # 1 shot(s); measured rmse 21.41 to 21.41 percent, ssim 0.486 to 0.486
+max_rmse_percent = 22.5
+min_ssim = 0.462
+
+[limits.r_light_dusk]   # 1 shot(s); measured rmse 24.74 to 24.74 percent, ssim 0.399 to 0.399
+max_rmse_percent = 26.0
+min_ssim = 0.379
+
+[limits.r_light_full]   # 1 shot(s); measured rmse 28.24 to 28.24 percent, ssim 0.280 to 0.280
+max_rmse_percent = 29.7
+min_ssim = 0.266
+
+[limits.r_light_night]   # 1 shot(s); measured rmse 23.82 to 23.82 percent, ssim 0.397 to 0.397
+max_rmse_percent = 25.1
+min_ssim = 0.377
+
+[limits.r_roof_z1]   # 1 shot(s); measured rmse 9.45 to 9.45 percent, ssim 0.766 to 0.766
+max_rmse_percent = 10.0
+min_ssim = 0.727
+
+[limits.r_light_dusk2]   # 1 shot(s); measured rmse 21.42 to 21.42 percent, ssim 0.486 to 0.486
+max_rmse_percent = 22.5
+min_ssim = 0.462
+
+[limits.r_light_night2]   # 1 shot(s); measured rmse 21.42 to 21.42 percent, ssim 0.486 to 0.486
+max_rmse_percent = 22.5
+min_ssim = 0.462

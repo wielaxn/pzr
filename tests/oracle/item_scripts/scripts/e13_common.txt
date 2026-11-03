@@ -1,0 +1,1 @@
+module T22 { item FromCommon { Weight = 1, } }

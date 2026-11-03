@@ -1,0 +1,161 @@
+//! Rendering one shot and writing its picture and sidecar.
+
+use std::path::Path;
+use std::time::Instant;
+
+use pz_render_shared::frame::{FrameStats, build_frame};
+use pz_render_shared::output::{Picture, write_png_file};
+use pz_render_shared::projection::{Camera, FollowedPosition};
+use pz_render_shared::scene::{Shot, unsupported_features};
+use pz_render_shared::sidecar::{RunInfo, SidecarParts, sidecar_json, squares_json};
+use pz_render_shared::sprites::SpriteLibrary;
+use pz_render_shared::world::WorldSource;
+use pz_render_vanilla::TileRenderer;
+
+use crate::options::Options;
+
+/// What happened to one shot.
+pub struct ShotOutcome {
+    pub shot_name: String,
+    pub result: Result<RenderedShot, String>,
+}
+
+/// The numbers kept for the manifest.
+pub struct RenderedShot {
+    pub stats: FrameStats,
+    pub unsupported: Vec<String>,
+    pub checks_ok: bool,
+    pub seconds: f64,
+}
+
+impl ShotOutcome {
+    pub fn passed(&self) -> bool {
+        self.result.as_ref().is_ok_and(|r| r.checks_ok)
+    }
+
+    pub fn summary(&self) -> String {
+        match &self.result {
+            Ok(r) => format!(
+                "{}: {} sprites, {} squares, {:.2} s{}{}",
+                self.shot_name,
+                r.stats.sprites_drawn,
+                r.stats.squares,
+                r.seconds,
+                if r.checks_ok { "" } else { ", a check failed" },
+                if r.unsupported.is_empty() {
+                    String::new()
+                } else {
+                    format!(", unsupported: {}", r.unsupported.len())
+                },
+            ),
+            Err(e) => format!("{}: FAILED: {e}", self.shot_name),
+        }
+    }
+}
+
+/// Renders a shot and writes `<name>.png` and `<name>.json`.
+pub fn render_shot(
+    shot: &Shot,
+    options: &Options,
+    world: &mut WorldSource,
+    library: &mut SpriteLibrary,
+    renderer: &TileRenderer<'_>,
+) -> ShotOutcome {
+    let result = render(shot, options, world, library, renderer);
+    ShotOutcome {
+        shot_name: shot.shot_name.clone(),
+        result,
+    }
+}
+
+fn render(
+    shot: &Shot,
+    options: &Options,
+    world: &mut WorldSource,
+    library: &mut SpriteLibrary,
+    renderer: &TileRenderer<'_>,
+) -> Result<RenderedShot, String> {
+    let started = Instant::now();
+    let camera = camera_of(shot, options.size);
+    let (frame, stats) = build_frame(shot, &camera, world, library).map_err(|e| e.to_string())?;
+    let picture = renderer.render(&frame).map_err(|e| e.to_string())?;
+    let png_name = format!("{}.png", shot.shot_name);
+    let sha = write_picture(&options.out.join(&png_name), &picture)?;
+    let unsupported = unsupported_features(shot);
+    let sidecar = sidecar_json(&SidecarParts {
+        shot,
+        camera: &camera,
+        run: &run_info(options),
+        png_name: &png_name,
+        png_sha256: &sha,
+        png_width: picture.width,
+        png_height: picture.height,
+        png_stddev: picture.grey_stddev(),
+        unsupported: unsupported.clone(),
+        objects_drawn: stats.objects_drawn,
+        visibility: None,
+        grab_ms: (now_ms(), now_ms()),
+    });
+    let checks_ok = all_checks_hold(&sidecar, &unsupported);
+    write_json(
+        &options.out.join(format!("{}.json", shot.shot_name)),
+        &sidecar,
+    )?;
+    if let Some(squares) = squares_json(shot, world) {
+        write_json(
+            &options.out.join(format!("{}.squares.json", shot.shot_name)),
+            &squares,
+        )?;
+    }
+    Ok(RenderedShot {
+        stats,
+        unsupported,
+        checks_ok,
+        seconds: started.elapsed().as_secs_f64(),
+    })
+}
+
+/// The object checks only say that every scene object is in the draw list; they may fail when the sidecar names the
+/// object kinds it does not draw. Every other check must be ok.
+fn all_checks_hold(sidecar: &serde_json::Value, unsupported: &[String]) -> bool {
+    let objects_explained = unsupported.iter().any(|u| u.starts_with("objects:"));
+    let object_checks = ["objects_placed", "objects_seen_by_client"];
+    sidecar["checks"].as_array().is_some_and(|checks| {
+        checks.iter().all(|c| {
+            let name = c["check"].as_str().unwrap_or_default();
+            c["ok"] == true || (objects_explained && object_checks.contains(&name))
+        })
+    })
+}
+
+fn camera_of(shot: &Shot, size: (u32, u32)) -> Camera {
+    let (x, y) = shot.settings.player_position();
+    let at = FollowedPosition {
+        x,
+        y,
+        level: f64::from(shot.settings.z),
+    };
+    Camera::following(at, shot.settings.zoom, size.0, size.1)
+}
+
+fn write_picture(path: &Path, picture: &Picture) -> Result<String, String> {
+    write_png_file(path, &picture.to_png()?)
+}
+
+fn write_json(path: &Path, value: &serde_json::Value) -> Result<(), String> {
+    let text = serde_json::to_string_pretty(value).map_err(|e| e.to_string())?;
+    std::fs::write(path, text + "\n").map_err(|e| format!("cannot write {}: {e}", path.display()))
+}
+
+fn run_info(options: &Options) -> RunInfo {
+    RunInfo {
+        run_id: options.run_id.clone(),
+        jar_sha256: crate::manifest::pinned_jar_sha256(),
+    }
+}
+
+fn now_ms() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as i64)
+}

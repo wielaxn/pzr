@@ -1,0 +1,54 @@
+# Plan: reducing multiplayer desync (far future)
+
+Status: idea only. Not scheduled, not started, and not a commitment. This is very late work, to be considered
+only after the engine reaches parity and multiplayer works with vanilla clients. If the project never gets
+there, this never happens.
+
+## Background
+
+The original's multiplayer is known to desync often: the state different players see (and the server holds)
+drifts apart, for many kinds of state. The owner wants this addressed eventually. This plan records the intent
+so that early design does not make it harder.
+
+## Why it is not part of the parity work
+
+- Parity means matching the original's behaviour, and desync is part of that behaviour today. The parity
+  harnesses must not be tuned to hide or fix it.
+- Vanilla clients must keep working ([native subsystems](../design/native-subsystems.md#networking-compatibility)).
+  A fix cannot change the wire format or the replication contract that vanilla clients rely on.
+- Fixing it before parity exists would make parity results ambiguous: a difference might be a fix or a bug.
+
+## What we do not know yet
+
+Do not assume causes. The causes are not measured. They could lie in how authority is split between clients
+and the server, in the transport, in the order or timing of updates, in the original's frame-rate dependent
+logic, or elsewhere. The first job of this plan, when it starts, is to find out.
+
+## Prerequisites
+
+1. The engine matches the pinned build to the parity bar in [workflow](../parity/workflow.md).
+2. Multiplayer works with vanilla clients, with protocol harnesses passing.
+3. A way to detect desync reliably. Candidates: periodic state hashes compared between server and each client
+   in a test rig, and recorded sessions replayed with divergence checks.
+4. A corpus of real desync cases from the original, recorded as oracle sessions, so fixes are measured against
+   real behaviour and not against guesses.
+
+## Approach (draft)
+
+1. **Measure.** Build the detection tooling. Run the original under load and record where and how often state
+   diverges, by kind of state.
+2. **Classify.** Group the divergences by cause, using spec writers for any rule that needs source reading.
+3. **Fix inside the contract.** Prefer server-side changes that vanilla clients accept without modification:
+   better reconciliation, corrective updates the protocol already allows, tighter ordering on the server, and
+   removing server-side nondeterminism that we introduced or can remove.
+4. **Optional extension.** If some desyncs cannot be fixed without protocol changes, add an opt-in extension
+   that is used only when both sides are this project's builds, negotiated at connection time. Vanilla clients
+   keep the unchanged path.
+5. **Record as deliberate non-parity.** Each fix gets a ledger row marked as an intentional difference, with
+   its evidence, so it is not mistaken for a parity bug.
+
+## Tracking
+
+- Add a ledger area `net-desync` when this starts.
+- Any early design choice that would make state hashing, resync or replay harder is recorded as a risk in
+  [architecture](../design/architecture.md). Nothing is built for this now.

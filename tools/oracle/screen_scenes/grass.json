@@ -1,0 +1,7 @@
+{
+  "description": "Empty grass area at the north edge of Muldraugh, no building within 8 squares, a few natural trees and bushes. Noon, clear, no UI, player hidden, zoom 100 percent.",
+  "x": 10658, "y": 9297, "z": 0,
+  "zoom": 1.0, "hour": 12.0, "weather": "clear", "ui": false, "player": "hidden",
+  "objects": [],
+  "probes": [{"label": "tree", "x": 10652, "y": 9297}]
+}

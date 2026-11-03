@@ -1,0 +1,24 @@
+[package]
+name = "pz-client"
+description = "Client executable; single player talks to an in-process server through the same interface as a remote one."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pz-render-shared = { path = "../render-shared" }
+pz-render-vanilla = { path = "../render-vanilla" }
+pz-render-enhanced = { path = "../render-enhanced", optional = true }
+pz-platform = { path = "../platform" }
+pz-assets = { path = "../assets" }
+pz-net = { path = "../net" }
+pz-server = { path = "../server" }
+pz-lua-api = { path = "../lua-api" }
+
+[features]
+default = []
+# The optional enhanced view; the game runs without it.
+enhanced = ["dep:pz-render-enhanced"]

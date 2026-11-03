@@ -1,0 +1,42 @@
+/* E26: timed action experiments (invented names). */
+module Base
+{
+    timedAction ZzTaFull
+    {
+        metabolics = HeavyWork, time = 120, faceObject = true, cantSit = true, prop1 = Base.Axe, prop2 = Base.Hammer,
+        actionAnim = ZzAnim, animVarKey = ZzKey, animVarVal = ZzVal, sound = ZzSound, soundTime = animation_event,
+        completionSound = ZzDone, muscleStrainFactor = 0.5, muscleStrainSkill = Woodwork, muscleStrainParts = Hand_L;Hand_R,
+    }
+    timedAction ZzTaDefaults { actionAnim = ZzAnimOnly, }
+    timedAction ZzTaEmpty { }
+    timedAction ZzTaBadMetabolics { metabolics = heavywork, actionAnim = X, }
+    timedAction ZzTaBadTime { time = abc, actionAnim = X, }
+    timedAction ZzTaBadSoundTime { soundTime = ACTION_START, actionAnim = X, }
+    timedAction ZzTaSoundTimeStart { soundTime = animation_start, actionAnim = X, }
+    timedAction ZzTaBadFloat { muscleStrainFactor = x, actionAnim = X, }
+    timedAction ZzTaUnknownSkill { muscleStrainSkill = ZzNoSkill, muscleStrainFactor = 1, muscleStrainParts = Hand_L, }
+    timedAction ZzTaUnknownPart { muscleStrainParts = ZzNoPart; Hand_L, muscleStrainFactor = 1, }
+    timedAction ZzTaOnlyUnknownPart { muscleStrainParts = ZzNoPart, muscleStrainFactor = 1, }
+    timedAction ZzTaStrainNoFactor { muscleStrainParts = Hand_L, }
+    timedAction ZzTaStrainZeroFactor { muscleStrainParts = Hand_L, muscleStrainFactor = 0, }
+    timedAction ZzTaStrainNegative { muscleStrainParts = Hand_L, muscleStrainFactor = -1, }
+    timedAction ZzTaStrainNoParts { muscleStrainFactor = 1, }
+    timedAction ZzTaStrainCase { muscleStrainParts = hand_l ; HAND_R, muscleStrainFactor = 1, }
+    timedAction ZzTaStrainPartsReplace { muscleStrainParts = Hand_L, muscleStrainParts = , muscleStrainFactor = 1, }
+    timedAction ZzTaMerge { time = 10, prop1 = Base.Axe, actionAnim = ZzFirst, metabolics = LightWork, faceObject = true, }
+    timedAction ZzTaMerge { time = 20, prop2 = Base.Hammer, actionAnim = ZzSecond, faceObject = false, }
+    timedAction ZzTaUpperKeys { METABOLICS = HeavyWork, Time = 5, FACEOBJECT = true, ActionAnim = ZzUpper, SOUND = ZzS, }
+    timedAction ZzTaDisabled { actionAnim = X, Enabled = false, }
+    timedAction ZzTaNegTime { time = -5, actionAnim = X, }
+    timedAction ZzTaBlankValue { prop1 = , actionAnim = ZzBlank, }
+    timedAction ZzTaBoolWords { faceObject = TRUE, cantSit = yes, actionAnim = X, }
+    timedAction ZzTaRepeat { time = 1, time = 2, actionAnim = X, }
+    timedAction ZzTaEquals { prop1 = a=b, actionAnim = X, }
+    timedAction Zztimedactionz { actionAnim = X, }
+    timedAction ZzTaNoComma { actionAnim = ZzNoComma, time = 33 }
+    timedAction ZzTaMetaAll { metabolics = Sleeping, actionAnim = X, }
+    timedAction ZzTaMetaMax { metabolics = MAX, actionAnim = X, }
+    timedAction ZzTaNoEq { actionAnim = X, orphan, }
+    timedAction ZzTaFloatTime { time = 1.5, actionAnim = X, }
+    timedAction ZzTaSpaceTime { time =  7 , actionAnim = X, }
+}

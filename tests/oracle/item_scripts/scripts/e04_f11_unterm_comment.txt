@@ -1,0 +1,12 @@
+module T4
+{
+    item W1
+    {
+        Weight = 111,
+    }
+    /* never closed
+    item W2
+    {
+        Weight = 112,
+    }
+}

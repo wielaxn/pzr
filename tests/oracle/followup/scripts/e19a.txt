@@ -1,0 +1,37 @@
+/* E19: follow-up experiments (invented names). */
+module Base
+{
+    item ZzT1 { Weight = 1, Tags = 2d6, }
+    item ZzT2 { Weight = 1, Tags = fitsclothingrack, }
+    item ZzT3 { Weight = 1, Tags = helditemmaskbag, }
+    item ZzT4 { Weight = 1, Tags = helditemmasktorch, }
+    item ZzT5 { Weight = 1, Tags = nodetect, }
+    item ZzT6 { Weight = 1, Tags = thermal, }
+    craftRecipe ZzRecSixTags
+    {
+        inputs { item 1 tags[base:thermal;base:2d6;base:nodetect;base:fitsclothingrack;base:helditemmaskbag;base:helditemmasktorch], }
+    }
+    craftRecipe ZzRecPairA { inputs { item 1 tags[base:2d6;base:fitsclothingrack], } }
+    craftRecipe ZzRecPairB { inputs { item 1 tags[base:fitsclothingrack;base:2d6], } }
+
+    item ZzBox
+    {
+        Weight = 1,
+        component FluidContainer
+        {
+            Capacity = 2,
+            whitelist { fluids { Water, Beer, } categories { Fuel, } }
+            blacklist { fluid = Bleach/Acid, }
+        }
+    }
+    item ZzBoxMin { Weight = 1, component FluidContainer { Capacity = 4, InitialPercentMin = 0.25, InitialPercentMax = 0.75, } }
+    item ZzBoxOne { Weight = 1, component FluidContainer { Capacity = 4, InitialPercent = 0.5, } }
+    item ZzBoxNone { Weight = 1, component FluidContainer { Capacity = 4, } }
+    item ZzDur1 { Weight = 1, component Durability { MaxHitPoints = 10, Material = Wood_Solid, } }
+    item ZzDur2 { Weight = 1, component Durability { MaxHitPoints = 10, Material = wood_solid, } }
+    item ZzDur3 { Weight = 1, component Durability { MaxHitPoints = 10, Material = Snow, } }
+
+    energy ZzEnergyNoColour { DisplayName = ZzE1, }
+    energy ZzEnergyTwo { DisplayName = ZzE2, Color = 0.5:0.25, }
+    energy ZzEnergyR { DisplayName = ZzE3, r = 0.25, }
+}

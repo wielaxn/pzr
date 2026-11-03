@@ -1,0 +1,42 @@
+# Harness scenario: clothing items, outfits, decals, the guid table, hair, beard and voice styles, and the random
+# choices made when a character is dressed (ledger rows data.clothing.outfits.001, data.clothing.items.001,
+# data.clothing.decals.001, data.hair.styles.001, data.voice.styles.001). Exact tier for the files, lists, lookups and
+# merge rules; statistical for the draws (5 sigma for dressing, 6 sigma for hair, the spec's tolerances).
+# There is no oracle scenario of its own: the golden is the set of explore runs the spec writer made with
+# tests/oracle/appearance (run ids in tests/oracle/appearance/runs.json), plus one run that dumped the tables the Lua
+# defines and the rules take as input (tests/oracle/appearance/probes/tables.lua; its id is in cases.tsv). The runner has
+# no [oracle] step and lists the runs as inputs of the pass cache. The invented mods are rebuilt by the first probe.
+[harness]
+name = "data_appearance"
+tier = "statistical"
+spec = "spec/data/clothing-outfits.md"
+
+[runner]
+crates = ["pz-data"]
+inputs = ["spec/data/clothing-outfits.md",
+          "spec/data/hair-voice.md",
+          "tests/oracle/appearance/runs.json",
+          "tests/oracle/appearance/build_mods.py",
+          "tests/oracle/appearance/probes",
+          ".local/golden/explore/20261103T203533Z-bb7652",
+          ".local/golden/explore/20261103T203556Z-2ce31b",
+          ".local/golden/explore/20261103T203620Z-72f4ee",
+          ".local/golden/explore/20261103T203646Z-901a88",
+          ".local/golden/explore/20261103T203712Z-3169a2",
+          ".local/golden/explore/20261103T203734Z-9e31ee",
+          ".local/golden/explore/20261103T215546Z-57741a"]
+probes = ["python3 tests/oracle/appearance/build_mods.py",
+          "cargo run -p pz-data --release --example formats_probe -- appearance"]
+compare = "python3 tools/parity/data_appearance/compare.py"
+timeout_s = 1800
+
+[engine]
+output = ".local/engine/data_appearance.jsonl"
+cases = "tools/parity/data_appearance/cases.tsv"
+
+[compare]
+# Lines: every line of the stock, one-mod and four-mod dumps, exactly. Draws: the rates of the spec at 5 sigma
+# (hair: 6 sigma) and agreement with the golden counts (two-sample test at the same sigma). No deferrals.
+tier = "statistical"
+dressing_sigmas = 5
+hair_sigmas = 6

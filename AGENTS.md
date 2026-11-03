@@ -1,0 +1,84 @@
+# pzr: a map for agents
+
+A private, clean-room Rust reimplementation of Project Zomboid, pinned to one game build. The game's own Lua
+(UI, crafting, farming and the rest) runs unmodified from the user's install on a Rust Lua runtime, and Lua mods
+run the same way; the Rust engine provides the API that Lua calls. There is no Java mod support. Read
+[docs/clean-room.md](docs/clean-room.md) before doing anything. It decides what you may read and write.
+
+## Rules that bite
+
+- **Pick a role and a track first** (docs/clean-room.md). One role per session. Skills: `spec-writer`,
+  `implementer`, `harness-author`, `version-port` in `.claude/skills/`.
+  Track C (clean): build from specs and oracle outputs only; do not open the decompiled source in
+  `../pzr-reference/` or the shipped Lua's behaviour for that work. Track P (ported): you may read the
+  decompiled Java and the shipped Lua while writing (owner decision, 2026-11-03), but mark the work
+  `origin: ported` in the ledger and provenance and keep it in its own module, so it can be replaced before any
+  release. A session that read the source for a behaviour must not write Track C code for it.
+- **Write readable code in `crates/`** (docs/dev/conventions.md, "Readability"): plain names in gameplay terms, small
+  functions, one rule per function, named constants. `spikes/` is exempt.
+- **Keep `docs/plans/roadmap.md` current.** Set a step's status when you start and finish it, and add a dated log
+  entry (role, what changed, paths, evidence, what is left). Append only.
+- **Never commit game material**: jars, assets, Lua, scripts, decompiled source, golden oracle outputs, `.local/`.
+- **Specs state behaviour, not structure.** No pasted code, no class or method names from decompiled source.
+  Never copy comments or text from the original's source, on either track.
+  Every constant needs an oracle, data-file or public-doc source.
+- **Parity is statistical where the game is random.** Do not chase random-draw order.
+- **Silence the game.** Xvfb does not mute audio; a game client started by an agent plays on the owner's real
+  speakers unless the launcher silences it (zero volumes, null sink). See docs/parity/oracle.md, "Audio must be
+  silenced". Never touch other apps' streams.
+- **Keep runs away from the real `~/Zomboid`.** Use a scratch directory per run.
+- The project is private. Do not publish, push or share anything outside this machine without the owner asking.
+  The owner asks TIS for permission when the project looks good enough to publicise, not only when it is release
+  ready. If it looks like that point is near, say so.
+- The shell is zsh: an unquoted variable never splits into arguments. Pass flags as an array (`"${F[@]}"`).
+- Never `pkill -f '<pattern>'` with a pattern that appears in your own command line. Use `[P]rojectZomboid64`.
+
+## Layout (planned; create as needed)
+
+| Path | Purpose |
+|---|---|
+| `spec/` | Behavioural specs and `PROVENANCE.md` |
+| `crates/` | Rust code, 28 crates in a one-way dependency graph ([docs/design/architecture.md](docs/design/architecture.md)). Simulation domains first, headless; client last |
+| `tools/` | Harness drivers, oracle runner, similarity gate, public-tree check |
+| `tests/` | Unit tests; harness tests |
+| `docs/` | Process and design docs; `docs/clean-room.md` is the rulebook |
+| `docs/references/` | Other projects, read-only: `horizon/` (Rust Minecraft port), `PZ_Optimization/` (Java mod and benches; its `src/overrides/` is read-denied), `PZO-Launcher/`. The decompiled game is in `../pzr-reference/`, outside this repo |
+| `.local/` | Gitignored: pinned install copy, golden oracle outputs, scratch runs |
+| `research-lock.json` | Pinned game build and checksums |
+
+## Where the models come from
+
+- Process and harness shape: `docs/references/horizon/AGENTS.md`, `docs/parity-workflow.md`, `tools/parity.py`.
+- Oracle game driving and run validity: `docs/references/PZ_Optimization/harness/CLAUDE.md`.
+- Horizon is MIT: ideas first, check licence before copying anything. PZ_Optimization and PZO-Launcher are reference only: read for what changed and why, copy nothing (owner decision, 2026-11-03).
+
+## Docs
+
+- [docs/clean-room.md](docs/clean-room.md): roles, source classes, provenance. Read first.
+- [docs/design/architecture.md](docs/design/architecture.md): decisions, crate layout, entity storage, Lua boundary.
+- [docs/design/lua.md](docs/design/lua.md): Lua runtime, API surface, hooks, compat suite.
+- [docs/design/native-subsystems.md](docs/design/native-subsystems.md): what the original's closed native libraries do and how we specify them.
+- [docs/design/mods.md](docs/design/mods.md): Lua mods supported, Java mods not.
+- [docs/parity/oracle.md](docs/parity/oracle.md): running the real game headless as ground truth.
+- [docs/parity/workflow.md](docs/parity/workflow.md): parity tiers, harness anatomy, runner.
+- [docs/parity/runner.md](docs/parity/runner.md): the parity runner `tools/parity.py`: commands, harness schema, pass cache.
+- [docs/parity/spec-guide.md](docs/parity/spec-guide.md): how to write a behavioural spec.
+- [docs/parity/ledger.md](docs/parity/ledger.md): the behaviour ledger.
+- [docs/design/parity-policy.md](docs/design/parity-policy.md): original bugs (keep or fix behind one switch each), English reference, render similarity floor.
+- [docs/parity/sim-coverage.md](docs/parity/sim-coverage.md): how spot-on simulation parity is checked, about 1,760 cases by area, scenario generator.
+- [docs/parity/fixes.md](docs/parity/fixes.md): fixes to original bugs, one switch each; candidates list (renderer included).
+- [docs/plans/extensions.md](docs/plans/extensions.md): ideas beyond the original (spectator client and others), separate crates, off by default.
+- [docs/design/time-and-determinism.md](docs/design/time-and-determinism.md): fixed tick, RNG policy, parallel rules.
+- [docs/dev/conventions.md](docs/dev/conventions.md): code rules, including no comments citing the original.
+- [docs/dev/tools.md](docs/dev/tools.md): planned dev tools and their models.
+- [docs/dev/tool-formats.md](docs/dev/tool-formats.md): shared formats for the render scene and sidecar, scripted input, world snapshot, debug console and profiler output.
+- [docs/plans/roadmap.md](docs/plans/roadmap.md): project steps, status and progress log. Update it when you start or finish a step.
+- [docs/plans/enhanced-rendering.md](docs/plans/enhanced-rendering.md): late idea for an opt-in enhanced rendering layer over a parity baseline. Not scheduled.
+- [docs/plans/desync.md](docs/plans/desync.md): far-future plan to reduce multiplayer desync. Not scheduled.
+- [docs/performance/approach.md](docs/performance/approach.md): where the speed comes from and the benchmark gate.
+- [docs/versioning.md](docs/versioning.md): the pinned build and how to port to a new one.
+
+## Status
+
+Nothing implemented yet. Pinned build recorded in `research-lock.json`. The decompiled tree is moved out to
+`../pzr-reference/` and read-denied here. Next: make a stock oracle install, build the oracle runner and the first data-parsing harness.

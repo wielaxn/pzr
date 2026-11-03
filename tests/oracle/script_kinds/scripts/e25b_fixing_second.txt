@@ -1,0 +1,5 @@
+/* E25: a later file adds to a fixing. */
+module Base
+{
+    fixing Zz Fix Plain { Fixer = Base.Nails=5, ConditionModifier = 0.75, Require = Base.HandAxe, }
+}

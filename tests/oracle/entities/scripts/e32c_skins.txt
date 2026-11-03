@@ -1,0 +1,68 @@
+/* E32: UI skin experiments. */
+module Base
+{
+    xuiSkin ZzSkin
+    {
+        imports { default, }
+        colors
+        {
+            C_ZzRed = 1 : 0 : 0 : 1,
+            C_ZzShort = 0.5 : 0.25,
+            C_ZzRgb = rgb : 255 : 128 : 64 : 32,
+            C_ZzOne = 0.7,
+            C_ZzBlank = ,
+            C_ZzSpace =   0.1 :  0.2 : 0.3  ,
+            C_ZzRgbLong = rgb : 255 : 255 : 255 : 255 : 255,
+            C_ZzUpperRgb = RGB : 51 : 102 : 153,
+        }
+        entity
+        {
+            LuaWindowClass = ZzWinDefault, Description = Zz Desc Default, BuildDescription = EC_Workstation,
+            DisplayName = EC_Workstation, Icon = Item_Dice, XuiStyle = ZzXui, LuaCanOpenWindow = ZzCan, LuaOpenWindow = ZzOpen,
+        }
+        entity ZzStyleA
+        {
+            DisplayName = Zz Alias A, Description = ,
+            components
+            {
+                CraftBench = ZzPanelA:ZzStyleA,
+                CraftLogic { LuaPanelClass = ZzPanelB, XuiStyle = ZzSx, DisplayName = EC_Workstation, Icon = Item_Dice, ListOrderZ = 7, Enabled = false, }
+            }
+        }
+        entity ZzStyleB
+        {
+            clearComponents = true, luawindowclass = ZzWinB, bogus = 1,
+        }
+        entity ZzStyleC
+        {
+            components { CraftBench { ListOrderZ = 3, } }
+        }
+        ISButton { width = 99, }
+        ISButton ZzBtn { title = "Zz Title", textColor = C_ZzRed, enable = nil, font = UIFont.Large, }
+        ISButton ZzBtn2 { width = 5.5, anchorTop = FALSE, height = null, }
+    }
+    xuiSkin ZzSkin
+    {
+        entity ZzStyleA { Description = Zz Desc From Second, }
+        colors { C_ZzRed = 0 : 1 : 0 : 1, }
+        ISButton ZzBtn { width = 11, }
+    }
+    xuiSkin ZzSkin2
+    {
+        imports { ZzSkin, }
+        entity ZzStyleA { DisplayName = Zz From Skin2, }
+        ISButton ZzBtn3 { width = 33, }
+    }
+    xuiSkin default
+    {
+        entity ZzStyleD { DisplayName = Zz Added To Default, Icon = Item_Dice, }
+        colors { C_ZzDefaultAdded = 0.2 : 0.4 : 0.6 : 0.8, }
+    }
+}
+module ZzSkinMod
+{
+    xuiSkin ZzSkinOther
+    {
+        entity ZzStyleA { DisplayName = Zz Other Module, }
+    }
+}

@@ -1,0 +1,8 @@
+junk before
+module T8
+{
+    item J1
+    {
+        Weight = 13,
+    }
+}

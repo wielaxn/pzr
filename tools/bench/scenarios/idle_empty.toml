@@ -1,0 +1,18 @@
+id = "idle_empty"
+title = "Idle server, no player, no chunks loaded"
+status = "runnable"
+needs = []
+description = """
+The stock dedicated server after start-up with nobody connected and the world not loaded around any point: the cost
+of the server's own fixed update loop plus the Lua event dispatch. The floor every other scenario adds to."""
+
+[run]
+warmup_s = 20
+measure_s = 60
+nominal_tick_hz = 10
+
+[server]
+args = ["-seed=pzr"]
+
+[setup]
+workload = "none"

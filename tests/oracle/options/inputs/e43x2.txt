@@ -1,0 +1,8 @@
+VERSION = 1,
+
+option ZzMod.X
+{
+    type = enum,
+    numValues = 3,
+    default = 5,
+}

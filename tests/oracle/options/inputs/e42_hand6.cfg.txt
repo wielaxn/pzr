@@ -1,0 +1,11 @@
+Version=6
+
+# a comment
+Zombies=5
+ZombieLore.Speed=1
+Speed=2
+DayLength=8
+Farming = 2
+Temperature=4
+FoodLootNew=3.5
+Rain=2.9

@@ -1,0 +1,6 @@
+# id	kind	input (repository relative; ; separates a black list override)	golden explore run
+profanity_main	profanity_index	.local/scratch/prof_tests.lines	20261103T201829Z-ff6da8
+profanity_mod_list	profanity_text	.local/scratch/prof_mod_tests.lines;.local/scratch/misc_mods_prof/zzm_prof/42/media/Profanity/Locales/blacklist_en.txt	20261103T202900Z-1e393a
+workshop_tags	workshop_tags		20261103T203731Z-f36afc
+tracer	tracer		
+sprite_padding	sprite_padding		

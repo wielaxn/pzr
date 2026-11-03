@@ -1,0 +1,19 @@
+module T4
+{
+    /* comment with { brace and , comma */
+    item V1
+    {
+        Weight = 101, /* } */
+        Icon = V1icon,
+    }
+    /* unterminated comment follows? no, closed */
+    item V2
+    {
+        Weight = 102,
+        /* nested /* inner */ Icon = V2icon,
+    }
+    item V3 /* between */
+    {
+        Weight = 103,
+    }
+}

@@ -1,0 +1,21 @@
+# Harness scenario: texture pack container and page decoding (ledger rows assets.texturepacks.*). Exact tier.
+# No oracle run: the game server does not load texture packs and no client may be run, so the reference is a
+# rule-based round trip (spec/data/texture-packs.md, "Harness"): tools/oracle/pzpack.py reads the container by the
+# spec's rules and decodes each page with an independent PNG decoder (Pillow).
+[harness]
+name = "data_texturepacks"
+tier = "exact"
+spec = "spec/data/texture-packs.md"
+
+[runner]
+crates = ["pz-assets"]
+inputs = ["spec/data/texture-packs.md", "tools/oracle/pzpack.py"]
+probes = [
+  "python3 tools/oracle/pzpack.py reference --out .local/golden/texturepacks_ref/reference.jsonl",
+  "cargo run -p pz-assets --release --example assets_probe -- texturepacks",
+]
+compare = "python3 tools/parity/data_texturepacks/compare.py"
+
+[engine]
+install_packs = "media/texturepacks"
+output = ".local/engine/texturepacks.jsonl"

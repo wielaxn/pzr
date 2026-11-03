@@ -1,0 +1,270 @@
+index	name	table	type	default	min	max	values	page	name_key	value_key
+0	Zombies		enum	4	1	6	6	Zombie	Sandbox_ZombieCount	Sandbox_ZombieCount_option
+1	Distribution		enum	1	1	2	2	Zombie	Sandbox_ZombieDistribution	Sandbox_ZombieDistribution_option
+2	ZombieVoronoiNoise		boolean	true				Zombie	Sandbox_ZombieVoronoiNoise	
+3	ZombieRespawn		enum	4	1	4	4	Zombie	Sandbox_ZombieRespawn	Sandbox_ZombieRespawn_option
+4	ZombieMigrate		boolean	true				Zombie	Sandbox_ZombieMigrate	
+5	DayLength		enum	4	1	27	27	TimeOptions	Sandbox_DayLength	Sandbox_DayLength_option
+6	StartYear		enum	1	1	100	100		Sandbox_StartYear	Sandbox_StartYear_option
+7	StartMonth		enum	7	1	12	12	TimeOptions	Sandbox_StartMonth	Sandbox_StartMonth_option
+8	StartDay		enum	9	1	31	31	TimeOptions	Sandbox_StartDay	Sandbox_StartDay_option
+9	StartTime		enum	2	1	9	9	TimeOptions	Sandbox_StartTime	Sandbox_StartTime_option
+10	DayNightCycle		enum	1	1	3	3	Meta	Sandbox_DayNightCycle	Sandbox_DayNightCycle_option
+11	ClimateCycle		enum	1	1	6	6	Meta	Sandbox_ClimateCycle	Sandbox_ClimateCycle_option
+12	FogCycle		enum	1	1	3	3	Meta	Sandbox_FogCycle	Sandbox_FogCycle_option
+13	WaterShut		enum	2	1	9	9	WorldOptions	Sandbox_WaterShut	Sandbox_Shutoff_option
+14	ElecShut		enum	2	1	9	9	WorldOptions	Sandbox_ElecShut	Sandbox_ElecShut_option
+15	AlarmDecay		enum	2	1	6	6	WorldOptions	Sandbox_AlarmDecay	Sandbox_Shutoff_option
+16	WaterShutModifier		integer	14	-1	2147483647		WorldOptions	Sandbox_WaterShut	
+17	ElecShutModifier		integer	14	-1	2147483647		WorldOptions	Sandbox_ElecShut	
+18	AlarmDecayModifier		integer	14	-1	2147483647			Sandbox_AlarmDecay	
+19	FoodLootNew		double	0.8	0	4		Loot	Sandbox_FoodLootNew	
+20	LiteratureLootNew		double	0.6	0	4		Loot	Sandbox_LiteratureLootNew	
+21	SkillBookLoot		double	0.6	0	4		Loot	Sandbox_SkillBookLoot	
+22	RecipeResourceLoot		double	0.6	0	4		Loot	Sandbox_RecipeResourceLoot	
+23	MedicalLootNew		double	0.6	0	4		Loot	Sandbox_MedicalLootNew	
+24	SurvivalGearsLootNew		double	0.6	0	4		Loot	Sandbox_SurvivalGearsLootNew	
+25	CannedFoodLootNew		double	0.6	0	4		Loot	Sandbox_CannedFoodLootNew	
+26	WeaponLootNew		double	0.6	0	4		Loot	Sandbox_WeaponLootNew	
+27	RangedWeaponLootNew		double	1.2	0	4		Loot	Sandbox_RangedWeaponLootNew	
+28	AmmoLootNew		double	0.6	0	4		Loot	Sandbox_AmmoLootNew	
+29	MechanicsLootNew		double	0.6	0	4		Loot	Sandbox_MechanicsLootNew	
+30	OtherLootNew		double	0.8	0	4		Loot	Sandbox_OtherLootNew	
+31	ClothingLootNew		double	0.6	0	4		Loot	Sandbox_ClothingLootNew	
+32	ContainerLootNew		double	0.6	0	4		Loot	Sandbox_ContainerLootNew	
+33	KeyLootNew		double	0.4	0	4		Loot	Sandbox_KeyLootNew	
+34	MediaLootNew		double	0.6	0	4		Loot	Sandbox_MediaLootNew	
+35	MementoLootNew		double	0.6	0	4		Loot	Sandbox_MementoLootNew	
+36	CookwareLootNew		double	0.6	0	4		Loot	Sandbox_CookwareLootNew	
+37	MaterialLootNew		double	0.6	0	4		Loot	Sandbox_MaterialLootNew	
+38	FarmingLootNew		double	0.6	0	4		Loot	Sandbox_FarmingLootNew	
+39	ToolLootNew		double	0.6	0	4		Loot	Sandbox_ToolLootNew	
+40	RollsMultiplier		double	1	0.1	100		Loot	Sandbox_RollsMultiplier	
+41	LootItemRemovalList		string					Loot	Sandbox_LootItemRemovalList	
+42	RemoveStoryLoot		boolean	false				Loot	Sandbox_RemoveStoryLoot	
+43	RemoveZombieLoot		boolean	false				Loot	Sandbox_RemoveZombieLoot	
+44	ZombiePopLootEffect		integer	0	0	20		Loot	Sandbox_ZombiePopLootEffect	
+45	InsaneLootFactor		double	0.05	0	0.2			Sandbox_InsaneLootFactor	
+46	ExtremeLootFactor		double	0.2	0.05	0.6			Sandbox_ExtremeLootFactor	
+47	RareLootFactor		double	0.6	0.2	1			Sandbox_RareLootFactor	
+48	NormalLootFactor		double	1	0.6	2			Sandbox_NormalLootFactor	
+49	CommonLootFactor		double	2	1	3			Sandbox_CommonLootFactor	
+50	AbundantLootFactor		double	3	2	4			Sandbox_AbundantLootFactor	
+51	Temperature		enum	3	1	5	5	NatureOptions	Sandbox_WorldTemperature	Sandbox_WorldTemperature_option
+52	Rain		enum	3	1	5	5	NatureOptions	Sandbox_RainAmount	Sandbox_RainAmount_option
+53	ErosionSpeed		enum	4	1	5	5	NatureOptions	Sandbox_ErosionSpeed	Sandbox_ErosionSpeed_option
+54	ErosionDays		integer	0	-1	36500		NatureOptions	Sandbox_ErosionDays	
+55	Farming		enum	3	1	5	5		Sandbox_FarmingSpeed	Sandbox_FarmingSpeed_option
+56	CompostTime		enum	2	1	8	8	NatureOptions	Sandbox_CompostTime	Sandbox_CompostTime_option
+57	StatsDecrease		enum	3	1	5	5	Character	Sandbox_StatDecrease	Sandbox_StatDecrease_option
+58	NatureAbundance		enum	3	1	5	5	NatureOptions	Sandbox_NatureAmount	Sandbox_NatureAmount_option
+59	Alarm		enum	4	1	6	6	WorldOptions	Sandbox_HouseAlarmFrequency	Sandbox_HouseAlarmFrequency_option
+60	LockedHouses		enum	6	1	6	6	WorldOptions	Sandbox_LockedHouseFrequency	Sandbox_LockedHouseFrequency_option
+61	StarterKit		boolean	false				Character	Sandbox_StarterKit	
+62	Nutrition		boolean	true				Character	Sandbox_Nutrition	
+63	FoodRotSpeed		enum	3	1	5	5	WorldOptions	Sandbox_FoodSpoil	Sandbox_FoodSpoil_option
+64	FridgeFactor		enum	3	1	6	6	WorldOptions	Sandbox_FridgeEffect	Sandbox_FridgeEffect_option
+65	SeenHoursPreventLootRespawn		integer	0	0	2147483647		Loot	Sandbox_SeenHoursPreventLootRespawn	
+66	HoursForLootRespawn		integer	0	0	2147483647		Loot	Sandbox_HoursForLootRespawn	
+67	MaxItemsForLootRespawn		integer	5	0	2147483647		Loot	Sandbox_MaxItemsForLootRespawn	
+68	ConstructionPreventsLootRespawn		boolean	true				Loot	Sandbox_ConstructionPreventsLootRespawn	
+69	WorldItemRemovalList		string	Base.Hat, Base.Glasses, Base.Maggots, Base.Slug, Base.Slug2, Base.Snail, Base.Worm, Base.Dung_Mouse, Base.Dung_Rat				WorldOptions	Sandbox_WorldItemRemovalList	
+70	HoursForWorldItemRemoval		double	24	0	2147483647		WorldOptions	Sandbox_HoursForWorldItemRemoval	
+71	ItemRemovalListBlacklistToggle		boolean	false				WorldOptions	Sandbox_ItemRemovalListBlacklistToggle	
+72	TimeSinceApo		enum	1	1	13	13	TimeOptions	Sandbox_TimeSinceApo	Sandbox_TimeSinceApo_option
+73	PlantResilience		enum	3	1	5	5	NatureOptions	Sandbox_PlantResilience	Sandbox_PlantResilience_option
+74	PlantAbundance		enum	3	1	5	5		Sandbox_PlantAbundance	Sandbox_FarmingAmount_option
+75	EndRegen		enum	3	1	5	5	Character	Sandbox_EnduranceRegen	Sandbox_EnduranceRegen_option
+76	Helicopter		enum	2	1	4	4	Meta	Sandbox_Helicopter	Sandbox_HelicopterFreq_option
+77	MetaEvent		enum	2	1	3	3	Meta	Sandbox_MetaEvent	Sandbox_MetaEventFreq_option
+78	SleepingEvent		enum	1	1	3	3	Meta	Sandbox_SleepingEvent	Sandbox_MetaEventFreq_option
+79	GeneratorFuelConsumption		double	0.1	0	100		Meta	Sandbox_GeneratorFuelConsumption	
+80	GeneratorSpawning		enum	4	1	7	7	Loot	Sandbox_GeneratorSpawning	Sandbox_GeneratorSpawning_option
+81	AnnotatedMapChance		enum	4	1	6	6	Meta	Sandbox_AnnotatedMapChance	Sandbox_AnnotatedMapChance_option
+82	CharacterFreePoints		integer	0	-100	100		Character	Sandbox_CharacterFreePoints	
+83	ConstructionBonusPoints		enum	3	1	5	5	Character	Sandbox_ConstructionBonusPoints	Sandbox_ConstructionBonusPoints_option
+84	NightDarkness		enum	3	1	4	4	NatureOptions	Sandbox_NightDarkness	Sandbox_NightDarkness_option
+85	NightLength		enum	3	1	5	5		Sandbox_NightLength	Sandbox_NightLength_option
+86	BoneFracture		boolean	true				Character	Sandbox_BoneFracture	
+87	InjurySeverity		enum	2	1	3	3	Character	Sandbox_InjurySeverity	Sandbox_InjurySeverity_option
+88	HoursForCorpseRemoval		double	216	-1	2147483647		Meta	Sandbox_HoursForCorpseRemoval	
+89	DecayingCorpseHealthImpact		enum	3	1	5	5	Meta	Sandbox_DecayingCorpseHealthImpact	Sandbox_DecayingCorpseHealthImpact_option
+90	ZombieHealthImpact		boolean	false				Meta	Sandbox_ZombieHealthImpact	
+91	BloodLevel		enum	3	1	5	5	Meta	Sandbox_BloodLevel	Sandbox_BloodLevel_option
+92	ClothingDegradation		enum	3	1	4	4	Character	Sandbox_ClothingDegradation	Sandbox_ClothingDegradation_option
+93	FireSpread		boolean	true				WorldOptions	Sandbox_FireSpread	
+94	DaysForRottenFoodRemoval		integer	-1	-1	2147483647		WorldOptions	Sandbox_DaysForRottenFoodRemoval	
+95	AllowExteriorGenerator		boolean	true				WorldOptions	Sandbox_AllowExteriorGenerator	
+96	MaxFogIntensity		enum	1	1	4	4	NatureOptions	Sandbox_MaxFogIntensity	Sandbox_MaxFogIntensity_option
+97	MaxRainFxIntensity		enum	1	1	3	3	NatureOptions	Sandbox_MaxRainFxIntensity	Sandbox_MaxRainFxIntensity_option
+98	EnableSnowOnGround		boolean	true				NatureOptions	Sandbox_EnableSnowOnGround	
+99	AttackBlockMovements		boolean	true				Character	Sandbox_AttackBlockMovements	
+100	SurvivorHouseChance		enum	3	1	7	7	Meta	Sandbox_SurvivorHouseChance	Sandbox_SurvivorHouseChance_option
+101	VehicleStoryChance		enum	3	1	7	7	Meta	Sandbox_VehicleStoryChance	Sandbox_SurvivorHouseChance_option
+102	ZoneStoryChance		enum	3	1	7	7	Meta	Sandbox_ZoneStoryChance	Sandbox_SurvivorHouseChance_option
+103	AllClothesUnlocked		boolean	false				Character	Sandbox_AllClothesUnlocked	
+104	EnableTaintedWaterText		boolean	true				NatureOptions	Sandbox_EnableTaintedWaterText	
+105	EnableVehicles		boolean	true				Vehicle	Sandbox_EnableVehicles	
+106	CarSpawnRate		enum	3	1	5	5	Vehicle	Sandbox_CarSpawnRate	Sandbox_CarSpawnRate_option
+107	ZombieAttractionMultiplier		double	1	0	100		Vehicle	Sandbox_ZombieAttractionMultiplier	
+108	VehicleEasyUse		boolean	false				Vehicle	Sandbox_VehicleEasyUse	
+109	InitialGas		enum	2	1	6	6	Vehicle	Sandbox_InitialGas	Sandbox_InitialGas_option
+110	FuelStationGasInfinite		boolean	false				WorldOptions	Sandbox_FuelStationGasInfinite	
+111	FuelStationGasMin		double	0	0	1		WorldOptions	Sandbox_FuelStationGasMin	
+112	FuelStationGasMax		double	0.8	0	1		WorldOptions	Sandbox_FuelStationGasMax	
+113	FuelStationGasEmptyChance		integer	20	0	100		WorldOptions	Sandbox_FuelStationGasEmptyChance	
+114	LockedCar		enum	4	1	6	6	Vehicle	Sandbox_LockedCar	Sandbox_LockedCar_option
+115	CarGasConsumption		double	1	0	100		Vehicle	Sandbox_CarGasConsumption	
+116	CarGeneralCondition		enum	3	1	5	5	Vehicle	Sandbox_CarGeneralCondition	Sandbox_CarGeneralCondition_option
+117	CarDamageOnImpact		enum	3	1	5	5	Vehicle	Sandbox_CarDamageOnImpact	Sandbox_CarDamageOnImpact_option
+118	DamageToPlayerFromHitByACar		enum	1	1	5	5	Vehicle	Sandbox_DamageToPlayerFromHitByACar	Sandbox_DamageToPlayerFromHitByACar_option
+119	TrafficJam		boolean	true				Vehicle	Sandbox_TrafficJam	
+120	CarAlarm		enum	3	1	6	6	Vehicle	Sandbox_CarAlarmFrequency	Sandbox_CarAlarmFrequency_option
+121	PlayerDamageFromCrash		boolean	true				Vehicle	Sandbox_PlayerDamageFromCrash	
+122	SirenShutoffHours		double	0	0	168		Vehicle	Sandbox_SirenShutoffHours	
+123	ChanceHasGas		enum	2	1	3	3	Vehicle	Sandbox_ChanceHasGas	Sandbox_ChanceHasGas_option
+124	RecentlySurvivorVehicles		enum	2	1	4	4	Vehicle	Sandbox_RecentlySurvivorVehicles	Sandbox_RecentlySurvivorVehicles_option
+125	MultiHitZombies		boolean	false				Character	Sandbox_MultiHitZombies	
+126	RearVulnerability		enum	3	1	3	3	Character	Sandbox_RearVulnerability	Sandbox_RearVulnerability_option
+127	SirenEffectsZombies		boolean	true				Vehicle	Sandbox_SirenEffectsZombies	
+128	AnimalStatsModifier		enum	4	1	6	6	Animal	Sandbox_AnimalStatsModifier	Sandbox_AnimalSpeed_option
+129	AnimalMetaStatsModifier		enum	4	1	6	6		Sandbox_AnimalMetaStatsModifier	Sandbox_AnimalSpeed_option
+130	AnimalPregnancyTime		enum	4	1	6	6	Animal	Sandbox_AnimalPregnancyTime	Sandbox_AnimalSpeed_option
+131	AnimalAgeModifier		enum	4	1	6	6	Animal	Sandbox_AnimalAgeModifier	Sandbox_AnimalSpeed_option
+132	AnimalMilkIncModifier		enum	4	1	6	6	Animal	Sandbox_AnimalMilkIncModifier	Sandbox_AnimalSpeed_option
+133	AnimalWoolIncModifier		enum	4	1	6	6	Animal	Sandbox_AnimalWoolIncModifier	Sandbox_AnimalSpeed_option
+134	AnimalRanchChance		enum	5	1	7	7	Animal	Sandbox_AnimalRanchChance	Sandbox_AnimalRanchChance_option
+135	AnimalGrassRegrowTime		integer	240	1	9999		Animal	Sandbox_AnimalGrassRegrowTime	
+136	AnimalMetaPredator		boolean	false				Animal	Sandbox_AnimalMetaPredator	
+137	AnimalMatingSeason		boolean	true				Animal	Sandbox_AnimalMatingSeason	
+138	AnimalEggHatch		enum	4	1	6	6	Animal	Sandbox_AnimalEggHatch	Sandbox_AnimalSpeed_option
+139	AnimalSoundAttractZombies		boolean	true				Animal	Sandbox_AnimalSoundAttractZombies	
+140	AnimalTrackChance		enum	4	1	6	6	Animal	Sandbox_AnimalTrackChance	Sandbox_HouseAlarmFrequency_option
+141	AnimalPathChance		enum	4	1	6	6	Animal	Sandbox_AnimalPathChance	Sandbox_HouseAlarmFrequency_option
+142	MaximumRatIndex		integer	25	0	50		NatureOptions	Sandbox_MaximumRatIndex	
+143	DaysUntilMaximumRatIndex		integer	90	0	365		NatureOptions	Sandbox_DaysUntilMaximumRatIndex	
+144	MetaKnowledge		enum	3	1	3	3	Meta	Sandbox_MetaKnowledge	Sandbox_MetaKnowledge_option
+145	SeeNotLearntRecipe		boolean	true				Character	Sandbox_SeeNotLearntRecipe	
+146	MaximumLootedBuildingRooms		integer	50	0	200		Loot	Sandbox_MaximumLootedBuildingRooms	
+147	EnablePoisoning		enum	1	1	3	3	Character	Sandbox_EnablePoisoning	Sandbox_EnablePoisoning_option
+148	MaggotSpawn		enum	1	1	3	3	Meta	Sandbox_MaggotSpawn	Sandbox_MaggotSpawn_option
+149	LightBulbLifespan		double	2	0	1000		WorldOptions	Sandbox_LightBulbLifespan	
+150	FishAbundance		enum	2	1	5	5	NatureOptions	Sandbox_FishAmount	Sandbox_FishAmount_option
+151	LevelForMediaXPCutoff		integer	3	0	10		Character	Sandbox_LevelForMediaXPCutoff	
+152	LevelForDismantleXPCutoff		integer	0	0	10		Character	Sandbox_LevelForDismantleXPCutoff	
+153	BloodSplatLifespanDays		integer	0	0	365		Meta	Sandbox_BloodSplatLifespanDays	
+154	LiteratureCooldown		integer	45	1	365		Character	Sandbox_LiteratureCooldown	
+155	NegativeTraitsPenalty		enum	1	1	4	4	Character	Sandbox_NegativeTraitsPenalty	Sandbox_NegativeTraitsPenalty_option
+156	MinutesPerPage		double	2	0	60		Character	Sandbox_MinutesPerPage	
+157	KillInsideCrops		boolean	true				NatureOptions	Sandbox_KillInsideCrops	
+158	PlantGrowingSeasons		boolean	true				NatureOptions	Sandbox_PlantGrowingSeasons	
+159	PlaceDirtAboveground		boolean	false				NatureOptions	Sandbox_PlaceDirtAboveground	
+160	FarmingSpeedNew		double	1	0.1	100		NatureOptions	Sandbox_FarmingSpeedNew	
+161	FarmingAmountNew		double	1	0.1	10		NatureOptions	Sandbox_FarmingAmountNew	
+162	MaximumLooted		integer	25	0	200		Loot	Sandbox_MaximumLooted	
+163	DaysUntilMaximumLooted		integer	90	0	3650		Loot	Sandbox_DaysUntilMaximumLooted	
+164	RuralLooted		double	0.5	0	2		Loot	Sandbox_RuralLooted	
+165	MaximumDiminishedLoot		integer	20	0	100		Loot	Sandbox_MaximumDiminishedLoot	
+166	DaysUntilMaximumDiminishedLoot		integer	3650	0	3650		Loot	Sandbox_DaysUntilMaximumDiminishedLoot	
+167	MuscleStrainFactor		double	0.7	0	10		Character	Sandbox_MuscleStrainFactor	
+168	DiscomfortFactor		double	0.8	0	10		Character	Sandbox_DiscomfortFactor	
+169	WoundInfectionFactor		double	1	0	10		Character	Sandbox_WoundInfectionFactor	
+170	NoBlackClothes		boolean	true				Character	Sandbox_NoBlackClothes	
+171	EasyClimbing		boolean	false				Character	Sandbox_EasyClimbing	
+172	MaximumFireFuelHours		integer	8	1	168		WorldOptions	Sandbox_MaximumFireFuelHours	
+173	FirearmUseDamageChance		enum	2	1	3	3	Character	Sandbox_FirearmUseDamageChance	Sandbox_FirearmUseDamageChance_option
+174	FirearmNoiseMultiplier		double	1	0.2	2		Character	Sandbox_FirearmNoiseMultiplier	
+175	FirearmJamMultiplier		double	1	0	10		Character	Sandbox_FirearmJamMultiplier	
+176	FirearmMoodleMultiplier		double	1	0	10		Character	Sandbox_FirearmMoodleMultiplier	
+177	FirearmWeatherMultiplier		double	1	0	10		Character	Sandbox_FirearmWeatherMultiplier	
+178	FirearmHeadGearEffect		boolean	true				Character	Sandbox_FirearmHeadGearEffect	
+179	ClayLakeChance		double	0.05	0	1		NatureOptions	Sandbox_ClayLakeChance	
+180	ClayRiverChance		double	0.05	0	1		NatureOptions	Sandbox_ClayRiverChance	
+181	GeneratorTileRange		integer	20	1	100		WorldOptions	Sandbox_GeneratorTileRange	
+182	GeneratorVerticalPowerRange		integer	3	1	15		WorldOptions	Sandbox_GeneratorVerticalPowerRange	
+183	Basement.SpawnFrequency	Basement	enum	4	1	7	7	WorldOptions	Sandbox_BasementSpawnFrequency	Sandbox_BasementSpawnFrequency_option
+184	Map.AllowMiniMap	Map	boolean	false				Meta	Sandbox_AllowMiniMap	
+185	Map.AllowWorldMap	Map	boolean	true				Meta	Sandbox_AllowWorldMap	
+186	Map.MapAllKnown	Map	boolean	false				Meta	Sandbox_MapAllKnown	
+187	Map.MapNeedsLight	Map	boolean	true				Meta	Sandbox_MapNeedsLight	
+188	ZombieLore.Speed	ZombieLore	enum	4	1	4	4	Zombie	Sandbox_ZSpeed	Sandbox_ZSpeed_option
+189	ZombieLore.SprinterPercentage	ZombieLore	integer	0	0	100		Zombie	Sandbox_ZSprinterPercentage	
+190	ZombieLore.Strength	ZombieLore	enum	2	1	4	4	Zombie	Sandbox_ZStrength	Sandbox_ZStrength_option
+191	ZombieLore.Toughness	ZombieLore	enum	4	1	4	4	Zombie	Sandbox_ZToughness	Sandbox_ZToughness_option
+192	ZombieLore.Transmission	ZombieLore	enum	1	1	4	4	Zombie	Sandbox_ZTransmission	Sandbox_ZTransmission_option
+193	ZombieLore.Mortality	ZombieLore	enum	5	1	7	7	Zombie	Sandbox_ZInfectionMortality	Sandbox_ZInfectionMortality_option
+194	ZombieLore.Reanimate	ZombieLore	enum	3	1	6	6	Zombie	Sandbox_ZReanimateTime	Sandbox_ZReanimateTime_option
+195	ZombieLore.Cognition	ZombieLore	enum	3	1	4	4	Zombie	Sandbox_ZCognition	Sandbox_ZCognition_option
+196	ZombieLore.DoorOpeningPercentage	ZombieLore	integer	0	0	100		Zombie	Sandbox_ZDoorOpeningPercentage	
+197	ZombieLore.CrawlUnderVehicle	ZombieLore	enum	5	1	7	7	Zombie	Sandbox_ZCrawlUnderVehicle	Sandbox_ZCrawlUnderVehicle_option
+198	ZombieLore.Memory	ZombieLore	enum	2	1	6	6	Zombie	Sandbox_ZMemory	Sandbox_ZMemory_option
+199	ZombieLore.Sight	ZombieLore	enum	5	1	5	5	Zombie	Sandbox_ZSight	Sandbox_ZSight_option
+200	ZombieLore.Hearing	ZombieLore	enum	5	1	5	5	Zombie	Sandbox_ZHearing	Sandbox_ZHearing_option
+201	ZombieLore.SpottedLogic	ZombieLore	boolean	true				Zombie	Sandbox_SpottedLogic	
+202	ZombieLore.ThumpNoChasing	ZombieLore	boolean	false				Zombie	Sandbox_ThumpNoChasing	
+203	ZombieLore.ThumpOnConstruction	ZombieLore	boolean	true				Zombie	Sandbox_ThumpOnConstruction	
+204	ZombieLore.ActiveOnly	ZombieLore	enum	1	1	3	3	Zombie	Sandbox_ActiveOnly	Sandbox_ActiveOnly_option
+205	ZombieLore.TriggerHouseAlarm	ZombieLore	boolean	true				Zombie	Sandbox_TriggerHouseAlarm	
+206	ZombieLore.ZombiesDragDown	ZombieLore	boolean	true				Zombie	Sandbox_ZombiesDragDown	
+207	ZombieLore.ZombiesCrawlersDragDown	ZombieLore	boolean	false				Zombie	Sandbox_ZombiesCrawlersDragDown	
+208	ZombieLore.ZombiesFenceLunge	ZombieLore	boolean	true				Zombie	Sandbox_ZombiesFenceLunge	
+209	ZombieLore.ZombiesArmorFactor	ZombieLore	double	2	0	100		Zombie	Sandbox_ZombiesArmorFactor	
+210	ZombieLore.ZombiesMaxDefense	ZombieLore	integer	85	0	100		Zombie	Sandbox_ZombiesMaxDefense	
+211	ZombieLore.ChanceOfAttachedWeapon	ZombieLore	integer	6	0	100		Zombie	Sandbox_ChanceOfAttachedWeapon	
+212	ZombieLore.ZombiesFallDamage	ZombieLore	double	1	0	100		Zombie	Sandbox_ZombiesFallDamage	
+213	ZombieLore.DisableFakeDead	ZombieLore	enum	1	1	3	3	Zombie	Sandbox_DisableFakeDead	Sandbox_DisableFakeDead_option
+214	ZombieLore.PlayerSpawnZombieRemoval	ZombieLore	enum	1	1	4	4	Zombie	Sandbox_ZSpawnRemoval	Sandbox_ZSpawnRemoval_option
+215	ZombieLore.FenceThumpersRequired	ZombieLore	integer	25	-1	100		Meta	Sandbox_FenceThumpersRequired	
+216	ZombieLore.FenceDamageMultiplier	ZombieLore	double	1	0.009999999776482582	100		Meta	Sandbox_FenceDamageMultiplier	
+217	ZombieConfig.PopulationMultiplier	ZombieConfig	double	0.65	0	4		Zombie	Sandbox_PopulationMultiplier	
+218	ZombieConfig.PopulationStartMultiplier	ZombieConfig	double	1	0	4		Zombie	Sandbox_PopulationStartMultiplier	
+219	ZombieConfig.PopulationPeakMultiplier	ZombieConfig	double	1.5	0	4		Zombie	Sandbox_PopulationPeakMultiplier	
+220	ZombieConfig.PopulationPeakDay	ZombieConfig	integer	28	1	365		Zombie	Sandbox_PopulationPeakDay	
+221	ZombieConfig.RespawnHours	ZombieConfig	double	0	0	8760		Zombie	Sandbox_RespawnHours	
+222	ZombieConfig.RespawnUnseenHours	ZombieConfig	double	0	0	8760		Zombie	Sandbox_RespawnUnseenHours	
+223	ZombieConfig.RespawnMultiplier	ZombieConfig	double	0	0	1		Zombie	Sandbox_RespawnMultiplier	
+224	ZombieConfig.RedistributeHours	ZombieConfig	double	12	0	8760		Zombie	Sandbox_RedistributeHours	
+225	ZombieConfig.FollowSoundDistance	ZombieConfig	integer	100	10	1000		Zombie	Sandbox_FollowSoundDistance	
+226	ZombieConfig.RallyGroupSize	ZombieConfig	integer	20	0	1000		Zombie	Sandbox_RallyGroupSize	
+227	ZombieConfig.RallyGroupSizeVariance	ZombieConfig	integer	50	0	100		Zombie	Sandbox_RallyGroupSizeVariance	
+228	ZombieConfig.RallyTravelDistance	ZombieConfig	integer	20	5	50		Zombie	Sandbox_RallyTravelDistance	
+229	ZombieConfig.RallyGroupSeparation	ZombieConfig	integer	15	5	25		Zombie	Sandbox_RallyGroupSeparation	
+230	ZombieConfig.RallyGroupRadius	ZombieConfig	integer	3	1	10		Zombie	Sandbox_RallyGroupRadius	
+231	ZombieConfig.ZombiesCountBeforeDelete	ZombieConfig	integer	300	0	5000		Zombie	Sandbox_ZombiesCountBeforeDelete	
+232	MultiplierConfig.Global	MultiplierConfig	double	1	0	1000		Character	Sandbox_Global	
+233	MultiplierConfig.GlobalToggle	MultiplierConfig	boolean	true				Character	Sandbox_GlobalToggle	
+234	MultiplierConfig.Fitness	MultiplierConfig	double	1	0	1000		Character	Sandbox_Fitness	
+235	MultiplierConfig.Strength	MultiplierConfig	double	1	0	1000		Character	Sandbox_Strength	
+236	MultiplierConfig.Sprinting	MultiplierConfig	double	1	0	1000		Character	Sandbox_Sprinting	
+237	MultiplierConfig.Lightfoot	MultiplierConfig	double	1	0	1000		Character	Sandbox_Lightfoot	
+238	MultiplierConfig.Nimble	MultiplierConfig	double	1	0	1000		Character	Sandbox_Nimble	
+239	MultiplierConfig.Sneak	MultiplierConfig	double	1	0	1000		Character	Sandbox_Sneak	
+240	MultiplierConfig.Axe	MultiplierConfig	double	1	0	1000		Character	Sandbox_Axe	
+241	MultiplierConfig.Blunt	MultiplierConfig	double	1	0	1000		Character	Sandbox_Blunt	
+242	MultiplierConfig.SmallBlunt	MultiplierConfig	double	1	0	1000		Character	Sandbox_SmallBlunt	
+243	MultiplierConfig.LongBlade	MultiplierConfig	double	1	0	1000		Character	Sandbox_LongBlade	
+244	MultiplierConfig.SmallBlade	MultiplierConfig	double	1	0	1000		Character	Sandbox_SmallBlade	
+245	MultiplierConfig.Spear	MultiplierConfig	double	1	0	1000		Character	Sandbox_Spear	
+246	MultiplierConfig.Maintenance	MultiplierConfig	double	1	0	1000		Character	Sandbox_Maintenance	
+247	MultiplierConfig.Woodwork	MultiplierConfig	double	1	0	1000		Character	Sandbox_Woodwork	
+248	MultiplierConfig.Cooking	MultiplierConfig	double	1	0	1000		Character	Sandbox_Cooking	
+249	MultiplierConfig.Farming	MultiplierConfig	double	1	0	1000		Character	Sandbox_Farming	
+250	MultiplierConfig.Doctor	MultiplierConfig	double	1	0	1000		Character	Sandbox_Doctor	
+251	MultiplierConfig.Electricity	MultiplierConfig	double	1	0	1000		Character	Sandbox_Electricity	
+252	MultiplierConfig.MetalWelding	MultiplierConfig	double	1	0	1000		Character	Sandbox_MetalWelding	
+253	MultiplierConfig.Mechanics	MultiplierConfig	double	1	0	1000		Character	Sandbox_Mechanics	
+254	MultiplierConfig.Tailoring	MultiplierConfig	double	1	0	1000		Character	Sandbox_Tailoring	
+255	MultiplierConfig.Aiming	MultiplierConfig	double	1	0	1000		Character	Sandbox_Aiming	
+256	MultiplierConfig.Reloading	MultiplierConfig	double	1	0	1000		Character	Sandbox_Reloading	
+257	MultiplierConfig.Fishing	MultiplierConfig	double	1	0	1000		Character	Sandbox_Fishing	
+258	MultiplierConfig.Trapping	MultiplierConfig	double	1	0	1000		Character	Sandbox_Trapping	
+259	MultiplierConfig.PlantScavenging	MultiplierConfig	double	1	0	1000		Character	Sandbox_PlantScavenging	
+260	MultiplierConfig.FlintKnapping	MultiplierConfig	double	1	0	1000		Character	Sandbox_FlintKnapping	
+261	MultiplierConfig.Masonry	MultiplierConfig	double	1	0	1000		Character	Sandbox_Masonry	
+262	MultiplierConfig.Pottery	MultiplierConfig	double	1	0	1000		Character	Sandbox_Pottery	
+263	MultiplierConfig.Carving	MultiplierConfig	double	1	0	1000		Character	Sandbox_Carving	
+264	MultiplierConfig.Husbandry	MultiplierConfig	double	1	0	1000		Character	Sandbox_Husbandry	
+265	MultiplierConfig.Tracking	MultiplierConfig	double	1	0	1000		Character	Sandbox_Tracking	
+266	MultiplierConfig.Blacksmith	MultiplierConfig	double	1	0	1000		Character	Sandbox_Blacksmith	
+267	MultiplierConfig.Butchering	MultiplierConfig	double	1	0	1000		Character	Sandbox_Butchering	
+268	MultiplierConfig.Glassmaking	MultiplierConfig	double	1	0	1000		Character	Sandbox_Glassmaking	

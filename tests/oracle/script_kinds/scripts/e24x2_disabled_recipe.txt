@@ -1,0 +1,6 @@
+/* E24 X2: an item names an evolved recipe that is disabled. */
+module Base
+{
+    evolvedrecipe ZzEvoDisabled { BaseItem = Base.Pot, MaxItems = 2, ResultItem = Base.Apple, Enabled = false, }
+    item ZzFoodDisabled { DisplayCategory = Food, ItemType = base:food, Weight = 0.1, Icon = Apple, HungerChange = -10, EvolvedRecipe = ZzEvoDisabled:1, }
+}

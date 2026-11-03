@@ -1,0 +1,53 @@
+/* E32 X1: entities whose scripts are invalid for the sprite config manager or the bench (the world does not load). */
+module Base
+{
+    entity ZzSpNoFace
+    {
+        component SpriteConfig { health = 50, isProp = true, }
+    }
+    entity ZzSpBadFace
+    {
+        component SpriteConfig
+        {
+            health = 40,
+            face X { layer { row = zz_11_0, } }
+        }
+    }
+    entity ZzSpDuplicateTile
+    {
+        component SpriteConfig
+        {
+            face N { layer { row = zz_13_0, } }
+            face S { layer { row = zz_13_0, } }
+        }
+    }
+    entity ZzSpEmptyFace
+    {
+        component SpriteConfig
+        {
+            face N { }
+        }
+    }
+    entity ZzBenchUnknownTag
+    {
+        component CraftBench { Recipes = zznosuchtag, }
+    }
+    entity ZzSpRowBlank
+    {
+        component SpriteConfig
+        {
+            face N { layer { row = zz_26_0, Row = , } }
+        }
+    }
+    entity ZzSpRowNoValue
+    {
+        component SpriteConfig
+        {
+            face N { layer { row = zz_27_0, row, } }
+        }
+    }
+    entity ZzBenchNoRecipes
+    {
+        component CraftBench { }
+    }
+}

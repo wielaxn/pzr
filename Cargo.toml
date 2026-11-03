@@ -1,0 +1,56 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/core",
+    "crates/entities",
+    "crates/data",
+    "crates/items",
+    "crates/world",
+    "crates/climate",
+    "crates/light",
+    "crates/nav",
+    "crates/actors",
+    "crates/zombies",
+    "crates/animals",
+    "crates/vehicles",
+    "crates/sim",
+    "crates/save",
+    "crates/lua",
+    "crates/lua-api",
+    "crates/lua-ports",
+    "crates/protocol",
+    "crates/net",
+    "crates/server",
+    "crates/assets",
+    "crates/render-shared",
+    "crates/render-vanilla",
+    "crates/render-enhanced",
+    "crates/platform",
+    "crates/client",
+    "crates/harness",
+    "crates/probe-kit",
+    "xtask",
+]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+# Skeleton phase: dependencies are wired ahead of the code that uses them. Remove once crates have code.
+[workspace.lints.cargo]
+unused_dependencies = "allow"
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+[profile.fast]
+inherits = "release"
+lto = false

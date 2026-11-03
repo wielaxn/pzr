@@ -1,0 +1,3 @@
+name=PZR Auto Join
+id=pzr_autojoin
+description=Client-side helper for protocol capture. Joins a server named in Lua/pzr_autojoin.txt and walks the new-character screens. Test use only.

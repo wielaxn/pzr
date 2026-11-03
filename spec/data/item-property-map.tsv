@@ -1,0 +1,317 @@
+key	property	type	default	scale	match	default_share	items	basis
+acceptitemfunction	item:getAcceptItemFunction	string		1.0	1.0	0.0	41	name
+aimingperkcritmodifier	inst:getAimingPerkCritModifier	int	"n:0"	1.0	1.0	1.0	22	name
+aimingperkhitchancemodifier	inst:getAimingPerkHitChanceModifier	float	"n:0"	1.0	1.0	1.0	22	name
+aimingperkminanglemodifier	inst:getAimingPerkMinAngleModifier	float	"n:0"	1.0	1.0	1.0	17	name
+aimingperkrangemodifier	inst:getAimingPerkRangeModifier	float	"n:0"	1.0	1.0	1.0	17	name
+aimingtime	inst:getAimingTime	int	"n:0"	1.0	1.0	0.982	22	name
+aimingtimemodifier	inst:getAimingTime	int	"n:0"	1.0	1.0	0.947	7	name
+aimreleasesound	item:getAimReleaseSound	string		1.0	1.0	0.0	22	name
+alarmsound	inst:getAlarmSound	string		1.0	1.0	0.0	18	name
+alcoholic	item:isAlcoholic	bool	"b:false"	1.0	1.0	1.0	2	name
+alcoholpower	inst:getAlcoholPower	float	"n:0"	1.0	1.0	1.0	2	name
+alwaysknockdown	item:isAlwaysKnockdown	bool	"b:false"	1.0	1.0	1.0	25	name
+alwayswelcomegift	item:isAlwaysWelcomeGift	bool	"b:false"	1.0	1.0	1.0	29	name
+ammobox	inst:getAmmoBox	string		1.0	1.0	0.0	22	name
+ammotype	item:getAmmoType	string		1.0	1.0	0.0	28	name
+anglefalloff	item:isAngleFalloff	bool	"b:false"	1.0	1.0	1.0	5	name
+animalfeedtype	inst:getAnimalFeedType	string		1.0	1.0	0.0	24	name
+attachmentreplacement	inst:getAttachmentReplacement	string		1.0	1.0	0.0	26	name
+attachmentsprovided	inst:getAttachmentsProvided	list		1.0	1.0	0.0	28	name
+attachmenttype	inst:getAttachmentType	string		1.0	1.0	0.0	353	name
+badcold	inst:isBadCold	bool	"b:false"	1.0	1.0	1.0	61	name
+badinmicrowave	inst:isBadInMicrowave	bool	"b:false"	1.0	1.0	1.0	115	name
+bandagepower	inst:getBandagePower	float	"n:0"	1.0	1.0	1.0	11	name
+basespeed	inst:getBaseSpeed	float	"n:1"	1.0	1.0	1.0	264	name
+bitedefense	inst:getBiteDefense	float	"n:0"	1.0	1.0	1.0	421	name
+bloodlocation	item:getBloodClothingType	list		1.0	1.0	0.0	908	value
+bodylocation	item:getBodyLocation	string		1.0	1.0	0.0	1432	name
+book_subject	inst:getBookSubjects	list	[]	1.0	0.967	1.0	122	name
+boredomchange	item:getBoredomChange	int	"n:0"	1.0	1.0	1.0	273	name
+brakeforce	inst:getBrakeForce	int	"n:0"	1.0	1.0	1.0	9	name
+breaksound	item:getBreakSound	string		1.0	1.0	0.0	631	name
+bringtobearsound	item:getBringToBearSound	string		1.0	1.0	0.0	22	name
+bulletdefense	inst:getBulletDefense	float	"n:0"	1.0	1.0	1.0	101	name
+bullethitarmoursound	item:getBulletHitArmourSound	string		1.0	1.0	0.0	213	name
+calories	inst:getCalories	float	"n:0"	1.0	0.966	1.0	601	name
+canbandage	item:isCanBandage	bool	"b:false"	1.0	1.0	1.0	11	name
+canbarricade	item:isCanBarricade	bool	"b:false"	1.0	1.0	1.0	12	name
+canbeequipped	inst:canBeEquipped	string		1.0	1.0	0.0	87	name
+canbeplaced	inst:canBePlaced	bool	"b:false"	1.0	1.0	1.0	27	name
+canberemote	inst:canBeRemote	bool	"b:false"	1.0	1.0	1.0	5	name
+canbereused	inst:canBeReused	bool	"b:false"	1.0	1.0	1.0	6	name
+canbewrite	inst:canBeWrite	bool	"b:false"	1.0	1.0	1.0	19	name
+canhaveholes	inst:getCanHaveHoles	bool	"b:true"	1.0	1.0	1.0	745	name
+cannedfood	inst:isFood	bool	"b:false"	1.0	1.0	0.865	41	name
+cantattackwithlowestendurance	item:isCantAttackWithLowestEndurance	bool	"b:false"	1.0	1.0	1.0	22	name
+cantbefrozen	item:isCantBeFrozen	bool	"b:false"	1.0	1.0	1.0	53	name
+canteat	item:isCantEat	bool	"b:false"	1.0	1.0	1.0	97	name
+capacity	inst:getCapacity	int		1.0	1.0	0.0	308	name
+carbohydrates	inst:getCarbohydrates	float	"n:0"	1.0	0.966	1.0	601	name
+categories	item:getWeaponCategories	list	{"set": []}	1.0	1.0	1.0	354	name
+chancetofall	item:getChanceToFall	int	"n:0"	1.0	1.0	1.0	257	name
+chancetospawndamaged	inst:getChanceToSpawnDamaged	int	"n:0"	1.0	1.0	1.0	79	name
+clicksound	inst:getClickSound	string	"s:Stormy9mmClick"	1.0	1.0	1.0	22	name
+clipsize	inst:getClipSize	int	"n:0"	1.0	1.0	1.0	7	name
+closesound	item:getCloseSound	string		1.0	1.0	0.0	306	name
+clothingextrasubmenu	inst:getClothingExtraSubmenu	string		1.0	1.0	0.0	360	name
+clothingitem	item:getClothingItem	string		1.0	1.0	0.0	1580	name
+clothingitemextra	item:getClothingItemExtra	list		1.0	1.0	0.0	360	name
+clothingitemextraoption	item:getClothingItemExtraOption	list		1.0	1.0	0.0	360	name
+colorblue	item:getColorBlue	int	"n:1"	0.00392156862745098	1.0	1.0	131	name
+colorgreen	item:getColorGreen	int	"n:1"	0.00392156862745098	1.0	1.0	131	name
+colorred	item:getColorRed	int	"n:1"	0.00392156862745098	1.0	1.0	131	name
+combatspeedmodifier	inst:getCombatSpeedModifier	float	"n:1"	1.0	1.0	1.0	172	name
+conditionaffectscapacity	item:isConditionAffectsCapacity	bool	"b:false"	1.0	1.0	1.0	22	name
+conditionlowerchanceonein	item:getConditionLowerChance	int	"n:10"	1.0	1.0	1.0	608	name
+conditionloweroffroad	inst:getConditionLowerOffroad	float	"n:0"	1.0	1.0	1.0	24	name
+conditionlowerstandard	inst:getConditionLowerNormal	float	"n:0"	1.0	1.0	1.0	27	value
+conditionmax	item:getConditionMax	int	"n:10"	1.0	1.0	1.0	815	name
+consolidateoption	inst:getConsolidateOption	string		1.0	1.0	0.0	16	name
+cookingsound	item:getCookingSound	string		1.0	1.0	0.0	203	name
+corpsesicknessdefense	item:getCorpseSicknessDefense	float	"n:0"	1.0	1.0	1.0	17	name
+cosmetic	item:isCosmetic	bool	"b:false"	1.0	1.0	1.0	173	name
+count	item:getCount	int	"n:1"	1.0	1.0	1.0	15	name
+critdmgmultiplier	inst:getCriticalDamageMultiplier	float	"n:0"	1.0	1.0	1.0	352	value
+criticalchance	inst:getCriticalChance	float	"n:20"	1.0	1.0	1.0	367	name
+customcontextmenu	inst:getCustomMenuOption	string		1.0	1.0	0.0	57	value
+customeatsound	item:getCustomEatSound	string		1.0	1.0	0.0	127	name
+cyclicratemultiplier	inst:getCyclicRateMultiplier	float	"n:0"	1.0	1.0	1.0	2	name
+damagecategory	inst:getDamageCategory	string		1.0	1.0	0.0	163	name
+damagemakehole	inst:isDamageMakeHole	bool	"b:false"	1.0	1.0	1.0	193	name
+dangerousuncooked	item:isDangerousUncooked	bool	"b:false"	1.0	1.0	1.0	81	name
+daysfresh	item:getDaysFresh	int	"n:1000000000"	1.0	1.0	1.0	497	name
+daystotallyrotten	item:getDaysTotallyRotten	int	"n:1000000000"	1.0	1.0	1.0	497	name
+digitalpadlock	inst:isDigitalPadlock	bool	"b:false"	1.0	1.0	1.0	1	name
+digtype	item:getDigType	string		1.0	1.0	0.0	16	name
+disappearonuse	item:isDisappearOnUse	bool	"b:true"	1.0	1.0	0.996	36	name
+displaycategory	item:getDisplayCategory	string		1.0	1.0	0.0	5092	name
+doordamage	item:getDoorDamage	int	"n:1"	1.0	1.0	1.0	376	name
+doorhitsound	item:getDoorHitSound	string	"s:BaseballBatHit"	1.0	1.0	1.0	354	name
+doubleclickrecipe	item:getDoubleClickRecipe	string		1.0	1.0	0.0	178	name
+dropsound	item:getDropSound	string		1.0	1.0	0.0	332	name
+eattime	item:getEatTime	int	"n:0"	1.0	1.0	1.0	25	name
+eattype	item:getEatType	string		1.0	1.0	0.0	327	name
+ejectammosound	item:getEjectAmmoSound	string		1.0	1.0	0.0	21	name
+ejectammostartsound	item:getEjectAmmoStartSound	string		1.0	1.0	0.0	21	name
+ejectammostopsound	item:getEjectAmmoStopSound	string		1.0	1.0	0.0	21	name
+endurancechange	item:getEnduranceChange	float	"n:0"	1.0	1.0	1.0	1	name
+endurancemod	item:getEnduranceMod	float	"n:1"	1.0	1.0	1.0	38	name
+engineloudness	inst:getEngineLoudness	float	"n:0"	1.0	1.0	1.0	9	name
+equippednosprint	inst:isEquippedNoSprint	bool	"b:false"	1.0	1.0	1.0	5	name
+equipsound	item:getEquipSound	string		1.0	1.0	0.0	472	name
+evolvedrecipe	item:getEvolvedRecipe	list	[]	1.0	1.0	1.0	374	name
+evolvedrecipename	inst:getEvolvedRecipeName	string		1.0	0.988	0.0	173	name
+explosionduration	inst:getExplosionDuration	int	"n:0"	1.0	1.0	1.0	6	name
+explosionpower	inst:getExplosionPower	int	"n:0"	1.0	1.0	1.0	12	name
+explosionrange	inst:getExplosionRange	int	"n:0"	1.0	1.0	1.0	12	name
+explosionsound	item:getExplosionSound	string		1.0	1.0	0.0	33	name
+explosiontimer	inst:getExplosionTimer	int	"n:0"	1.0	1.0	1.0	20	name
+fabrictype	item:getFabricType	string		1.0	1.0	0.0	417	name
+fatiguechange	inst:getFatigueChange	float	"n:0"	0.01	1.0	1.0	4	name
+fillfromdispensersound	item:getFillFromDispenserSound	string		1.0	1.0	0.0	84	name
+fillfromlakesound	item:getFillFromLakeSound	string		1.0	1.0	0.0	83	name
+fillfromtapsound	item:getFillFromTapSound	string		1.0	1.0	0.0	84	name
+fillfromtoiletsound	item:getFillFromToiletSound	string		1.0	1.0	0.0	71	name
+firefuelratio	item:getFireFuelRatio	float	"n:0"	1.0	1.0	1.0	96	name
+firemode	inst:getFireMode	string		1.0	1.0	0.0	14	name
+firerange	inst:getFireRange	int	"n:0"	1.0	1.0	1.0	9	name
+firestartingchance	inst:getFireStartingChance	int	"n:0"	1.0	1.0	1.0	25	name
+firestartingenergy	inst:getFireStartingEnergy	int	"n:0"	1.0	1.0	1.0	25	name
+fishinglure	inst:isFishingLure	bool	"b:false"	1.0	1.0	1.0	43	name
+flureduction	inst:getFluReduction	int	"n:0"	1.0	1.0	1.0	2	name
+foodsicknesschange	item:getFoodSicknessChange	int	"n:0"	1.0	1.0	1.0	12	name
+foodtype	inst:getFoodType	string		1.0	1.0	0.0	364	name
+goodhot	inst:isGoodHot	bool	"b:false"	1.0	1.0	1.0	148	name
+guntype	inst:getGunType	list		1.0	1.0	0.0	6	name
+headcondition	inst:getHeadCondition	int	"n:0"	1.0	1.0	1.0	57	name
+headconditionlowerchancemultiplier	item:getHeadConditionLowerChanceMultiplier	float	"n:1"	1.0	1.0	1.0	54	name
+headconditionmax	inst:getHeadCondition	int	"n:0"	1.0	1.0	0.991	13	name
+hearingmodifier	item:getHearingModifier	float	"n:1"	1.0	1.0	1.0	36	name
+herbalisttype	item:getHerbalistType	string		1.0	1.0	0.0	18	name
+hidden	item:isHidden	bool	"b:false"	1.0	1.0	1.0	198	name
+hitchance	inst:getHitChance	int	"n:0"	1.0	1.0	0.997	22	name
+hitchancemodifier	inst:getHitChance	int	"n:0"	1.0	1.0	0.952	1	name
+hitfloorsound	inst:getHitFloorSound	string	"s:BatOnFloor"	1.0	1.0	1.0	354	name
+hitsound	inst:getZombieHitSound	string	"s:BaseballBatHit"	1.0	1.0	1.0	375	name
+hungerchange	item:getHungerChange	float	"n:0"	1.0	1.0	1.0	608	name
+icon	item:getIcon	string	"s:None"	1.0	1.0	1.0	4670	name
+iconfluidmask	item:getIconFluidMask	string		1.0	1.0	0.0	73	name
+iconsfortexture	item:getIconsForTexture	list		1.0	1.0	0.0	222	name
+impactsound	item:getImpactSound	string	"s:BaseballBatHit"	1.0	1.0	1.0	129	name
+insertallbulletsreload	inst:isInsertAllBulletsReload	bool	"b:false"	1.0	1.0	1.0	2	name
+insertammosound	item:getInsertAmmoSound	string		1.0	1.0	0.0	22	name
+insertammostartsound	item:getInsertAmmoStartSound	string		1.0	1.0	0.0	21	name
+insertammostopsound	item:getInsertAmmoStopSound	string		1.0	1.0	0.0	21	name
+insulation	item:getInsulation	float	"n:0"	1.0	1.0	1.0	860	name
+inversecoughprobability	inst:getInverseCoughProbability	int	"n:0"	1.0	1.0	1.0	7	name
+inversecoughprobabilitysmoker	inst:getInverseCoughProbabilitySmoker	int	"n:0"	1.0	1.0	1.0	7	name
+isaimedfirearm	inst:isAimed	bool	"b:false"	1.0	1.0	0.835	22	name
+isaimedhandweapon	inst:isAimed	bool	"b:false"	1.0	1.0	0.947	68	name
+iscookable	item:isIsCookable	bool	"b:false"	1.0	1.0	1.0	259	name
+itemaftercleaning	item:getItemAfterCleaning	string		1.0	1.0	0.0	4	name
+itemtype	item:getItemType	string		1.0	1.0	0.0	5092	name
+itemwhendry	inst:getItemWhenDry	string		1.0	1.0	0.0	2	name
+jamgunchance	inst:getJamGunChance	float	"n:1"	1.0	1.0	1.0	22	name
+keepondeplete	item:isKeepOnDeplete	bool	"b:false"	1.0	1.0	0.994	24	name
+knockbackonnodeath	item:isKnockBackOnNoDeath	bool	"b:true"	1.0	1.0	1.0	362	name
+knockdownmod	item:getKnockdownMod	float	"n:1"	1.0	1.0	1.0	381	name
+learnedrecipes	item:getLearnedRecipes	list		1.0	1.0	0.0	197	name
+lightdistance	inst:getLightDistance	int	"n:0"	1.0	1.0	1.0	18	name
+lightstrength	inst:getLightStrength	float	"n:0"	1.0	1.0	1.0	18	name
+lipids	inst:getLipids	float	"n:0"	1.0	0.966	1.0	601	name
+lvlskilltrained	inst:getLvlSkillTrained	int	"n:-1"	1.0	1.0	1.0	120	name
+magazine_subject	inst:getMagazineSubjects	string	[]	1.0	1.0	1.0	48	name
+magazinetype	inst:getMagazineType	string		1.0	1.0	0.0	7	name
+makeuptype	inst:getMakeUpType	string		1.0	1.0	0.0	3	name
+manuallyremovespentrounds	item:isManuallyRemoveSpentRounds	bool	"b:false"	1.0	1.0	1.0	4	name
+map	item:getMapID	string		1.0	1.0	0.0	14	value
+maxammo	inst:getMaxAmmo	int	"n:0"	1.0	1.0	1.0	28	name
+maxcapacity	inst:getMaxCapacity	int	"n:-1"	1.0	1.0	1.0	46	name
+maxdamage	item:getMaxDamage	float	"n:1.5"	1.0	1.0	1.0	409	name
+maxhitcount	item:getMaxHitCount	int	"n:1000"	1.0	1.0	1.0	409	name
+maxitemsize	item:getMaxItemSize	float	"n:0"	1.0	1.0	1.0	49	name
+maxrange	item:getMaxRange	float	"n:1"	1.0	1.0	1.0	409	name
+maxrangemodifier	inst:getMaxRange	float	"n:1.100000023841858"	1.0	1.0	0.146	2	name
+maxsightrange	inst:getMaxSightRange	float	"n:0"	1.0	1.0	1.0	27	name
+mediacategory	item:getRecordedMediaCat	string		1.0	1.0	0.0	3	value
+medical	item:isMedicalLoot	bool	"b:false"	1.0	1.0	0.995	31	name
+metalvalue	inst:getMetalValue	float	"n:0"	1.0	1.0	1.0	391	name
+minangle	item:getMinAngle	float	"n:1"	1.0	1.0	1.0	376	name
+mindamage	item:getMinDamage	float	"n:0"	1.0	1.0	1.0	409	name
+minimumswingtime	item:getMinimumSwingTime	float	"n:0"	1.0	1.0	1.0	405	name
+minrange	inst:getMinRange	float	"n:0"	1.0	1.0	1.0	375	name
+minsightrange	inst:getMinSightRange	float	"n:0"	1.0	1.0	1.0	27	name
+minutestoburn	item:getMinutesToBurn	int	"n:120"	1.0	1.0	1.0	246	name
+minutestocook	item:getMinutesToCook	int	"n:60"	1.0	1.0	1.0	249	name
+mounton	inst:getMountOn	list		1.0	1.0	0.0	11	name
+multiplehitconditionaffected	item:isMultipleHitConditionAffected	bool	"b:true"	1.0	1.0	1.0	22	name
+muzzleflashmodelkey	item:getMuzzleFlashModelKey	string		1.0	1.0	0.0	22	name
+neckprotectionmodifier	inst:getNeckProtectionModifier	float	"n:1"	1.0	1.0	1.0	62	name
+noiseduration	item:getNoiseDuration	int	"n:0"	1.0	1.0	1.0	12	name
+noiserange	inst:getNoiseRange	int	"n:0"	1.0	1.0	1.0	14	name
+npcsoundboost	item:getNPCSoundBoost	float	"n:1"	1.0	1.0	1.0	18	name
+numberofpages	item:getNumberOfPages	int	"n:-1"	1.0	1.0	1.0	120	name
+numlevelstrained	item:getNumLevelsTrained	int	"n:1"	1.0	1.0	1.0	120	name
+onbreak	item:getOnBreak	string		1.0	1.0	0.0	193	name
+oncooked	inst:getOnCooked	string		1.0	1.0	0.0	11	name
+oncreate	item:getLuaCreate	string		1.0	1.0	0.0	367	value
+oneat	inst:getOnEat	string		1.0	1.0	0.0	23	name
+openingrecipe	item:getOpeningRecipe	string		1.0	1.0	0.0	22	name
+opensound	item:getOpenSound	string		1.0	1.0	0.0	306	name
+originx	inst:getOriginX	int	"n:0"	1.0	1.0	1.0	2	name
+originy	inst:getOriginY	int	"n:0"	1.0	1.0	1.0	2	name
+originz	inst:getOriginZ	int	"n:0"	1.0	1.0	1.0	2	name
+otherhandrequire	item:getOtherHandRequire	string		1.0	1.0	0.0	3	name
+otherhanduse	item:isOtherHandUse	bool	"b:false"	1.0	1.0	1.0	3	name
+packaged	inst:isPackaged	bool	"b:false"	1.0	1.0	1.0	144	name
+padlock	inst:isPadlock	bool	"b:false"	1.0	1.0	1.0	1	name
+pagetowrite	inst:getPageToWrite	int	"n:0"	1.0	1.0	1.0	19	name
+painreduction	inst:getPainReduction	int	"n:0"	1.0	1.0	1.0	2	name
+parttype	inst:getPartType	string		1.0	1.0	0.0	11	name
+physicsobject	item:getPhysicsObject	string		1.0	1.0	0.0	33	name
+piercingbullets	inst:isPiercingBullets	bool	"b:false"	1.0	1.0	1.0	13	name
+placedsprite	inst:getPlacedSprite	string		1.0	1.0	0.0	23	name
+placemultiplesound	item:getPlaceMultipleSound	string		1.0	1.0	0.0	18	name
+placeonesound	item:getPlaceOneSound	string		1.0	1.0	0.0	20	name
+poisonpower	item:getPoisonPower	int	"n:0"	1.0	1.0	1.0	4	name
+pourtype	item:getPourType	string		1.0	1.0	0.0	97	name
+projectilecount	inst:getProjectileCount	int	"n:1"	1.0	1.0	1.0	22	name
+projectilespread	inst:getProjectileSpread	float	"n:0"	1.0	1.0	1.0	5	name
+projectilespreadmodifier	inst:getSpreadModifier	float	"n:0"	1.0	1.0	1.0	2	name
+projectileweightcenter	inst:getProjectileWeightCenter	float	"n:1"	1.0	1.0	1.0	5	name
+proteins	inst:getProteins	float	"n:0"	1.0	0.966	1.0	601	name
+pushbackmod	item:getPushBackMod	float	"n:1"	1.0	1.0	1.0	376	name
+putinsound	item:getPutInSound	string		1.0	1.0	0.0	306	name
+rackaftershoot	inst:isRackAfterShoot	bool	"b:false"	1.0	1.0	1.0	11	name
+racksound	inst:getRackSound	string		1.0	1.0	0.0	16	name
+ranged	item:isRanged	bool	"b:false"	1.0	1.0	1.0	22	name
+rangefalloff	item:isRangeFalloff	bool	"b:false"	1.0	1.0	1.0	5	name
+readtype	item:getReadType	string		1.0	1.0	0.0	150	name
+recoildelay	inst:getRecoilDelay	int	"n:0"	1.0	1.0	0.997	22	name
+recoildelaymodifier	inst:getRecoilDelay	float	"n:0"	1.0	1.0	0.947	1	name
+reduceinfectionpower	inst:getReduceInfectionPower	float	"n:0"	1.0	1.0	1.0	3	name
+reloadtime	inst:getReloadTime	int	"n:0"	1.0	1.0	0.997	22	name
+reloadtimemodifier	inst:getReloadTime	int	"n:0"	1.0	1.0	0.947	1	name
+remotecontroller	inst:isRemoteController	bool	"b:false"	1.0	1.0	1.0	3	name
+remoterange	inst:getRemoteRange	int	"n:0"	1.0	1.0	1.0	3	name
+removenegativeeffectoncooked	inst:isRemoveNegativeEffectOnCooked	bool	"b:false"	1.0	1.0	1.0	5	name
+removeonbroken	inst:isBroken	bool	"b:false"	1.0	1.0	1.0	33	name
+replaceondeplete	item:getReplaceOnDeplete	string		1.0	1.0	0.0	42	name
+replaceonextinguish	item:getReplaceOnExtinguish	string		1.0	1.0	0.0	6	name
+replaceonrotten	inst:getReplaceOnRotten	string		1.0	1.0	0.0	8	name
+replaceonuse	item:getReplaceOnUse	string		1.0	1.0	0.0	116	name
+requiresequippedbothhands	inst:isRequiresEquippedBothHands	bool	"b:false"	1.0	1.0	1.0	73	name
+runanim	inst:getRunAnim	string	"s:Run"	1.0	1.0	1.0	294	name
+runspeedmodifier	inst:getRunSpeedModifier	float	"n:1"	1.0	1.0	1.0	434	name
+scratchdefense	inst:getScratchDefense	float	"n:0"	1.0	1.0	1.0	607	name
+sensorrange	inst:getSensorRange	int	"n:0"	1.0	1.0	1.0	15	name
+sharpness	inst:getMaxSharpness	float	"n:1"	1.0	1.0	1.0	112	name
+shellfallsound	item:getShellFallSound	string		1.0	1.0	0.0	20	name
+shoutmultiplier	item:getShoutMultiplier	float	"n:1"	1.0	1.0	1.0	4	name
+shouttype	item:getShoutType	string		1.0	1.0	0.0	4	name
+skilltrained	item:getSkillTrained	string	"s:"	1.0	1.0	1.0	120	name
+smokerange	inst:getSmokeRange	int	"n:0"	1.0	1.0	1.0	6	name
+soundgain	inst:getSoundGain	float	"n:1"	1.0	1.0	1.0	22	name
+soundradius	item:getSoundRadius	int	"n:0"	1.0	1.0	1.0	44	name
+soundvolume	item:getSoundVolume	int	"n:0"	1.0	1.0	1.0	26	name
+spawnwith	item:getSpawnWith	string		1.0	1.0	0.0	48	name
+spice	item:isSpice	bool	"b:false"	1.0	1.0	0.877	111	name
+splatbloodonnodeath	item:isSplatBloodOnNoDeath	bool	"b:false"	1.0	1.0	1.0	338	name
+splatnumber	item:getSplatNumber	int	"n:2"	1.0	1.0	1.0	339	name
+splatsize	inst:getSplatSize	float	"n:1"	1.0	1.0	1.0	42	name
+staticmodel	item:getStaticModel	string		1.0	1.0	0.0	1557	name
+staticmodelon	item:getStaticModelOn	string		1.0	1.0	0.0	12	name
+staticmodelsbyindex	item:getStaticModelsByIndex	list		1.0	1.0	0.0	14	name
+stomppower	inst:getStompPower	float	"n:1"	1.0	1.0	1.0	28	name
+stoppower	inst:getStopPower	float	"n:5"	1.0	1.0	1.0	22	name
+stresschange	item:getStressChange	int	"n:0"	1.0	1.0	1.0	290	name
+subcategory	inst:getSubCategory	string	"s:"	1.0	1.0	1.0	375	name
+survivalgear	item:isSurvivalGearLoot	bool	"b:false"	1.0	1.0	0.988	59	name
+suspensioncompression	inst:getSuspensionCompression	float	"n:0"	1.0	1.0	1.0	6	name
+suspensiondamping	inst:getSuspensionDamping	float	"n:0"	1.0	1.0	1.0	6	name
+swingamountbeforeimpact	item:getSwingAmountBeforeImpact	float	"n:0"	1.0	1.0	1.0	400	name
+swinganim	item:getSwingAnim	string	"s:Rifle"	1.0	1.0	1.0	405	name
+swingsound	item:getSwingSound	string	"s:BaseballBatSwing"	1.0	1.0	1.0	408	name
+swingtime	item:getSwingTime	float	"n:1"	1.0	1.0	1.0	409	name
+tags	item:getTags	list	{"set": []}	1.0	1.0	1.0	3526	name
+thirstchange	item:getThirstChange	float	"n:0"	1.0	1.0	1.0	112	name
+ticksperequipuse	item:getTicksPerEquipUse	int	"n:30"	1.0	1.0	1.0	3	name
+tohitmodifier	item:getToHitModifier	float	"n:1"	1.0	1.0	1.0	18	name
+tooltip	item:getTooltip	string		1.0	1.0	0.0	412	name
+torchcone	inst:isTorchCone	bool	"b:false"	1.0	1.0	1.0	18	name
+torchdot	inst:getTorchDot	float	"n:0.9599999785423279"	1.0	1.0	1.0	7	name
+trap	inst:isTrap	bool	"b:false"	1.0	1.0	1.0	6	name
+treedamage	inst:getTreeDamage	int	"n:0"	1.0	1.0	1.0	354	name
+triggerexplosiontimer	inst:getTriggerExplosionTimer	int	"n:0"	1.0	1.0	1.0	3	name
+twohandweapon	inst:isTwoHandWeapon	bool	"b:false"	1.0	1.0	1.0	165	name
+unequipsound	item:getUnequipSound	string		1.0	1.0	0.0	409	name
+unhappychange	item:getUnhappyChange	int	"n:0"	1.0	1.0	1.0	412	name
+usedelta	item:getUseDelta	float	"n:0.03125"	1.0	1.0	1.0	166	name
+useendurance	item:isUseEndurance	bool	"b:true"	1.0	1.0	1.0	22	name
+useself	item:isUseSelf	bool	"b:false"	1.0	1.0	1.0	33	name
+usewhileequipped	item:isUseWhileEquipped	bool	"b:true"	1.0	1.0	1.0	154	name
+usewhileunequipped	item:isUseWhileUnequipped	bool	"b:false"	1.0	1.0	1.0	1	name
+useworlditem	inst:isUseWorldItem	bool	"b:false"	1.0	1.0	1.0	1	name
+vehicletype	inst:getMechanicType	int	"n:0"	1.0	1.0	1.0	91	value
+visionmodifier	item:getVisionModifier	float	"n:1"	1.0	1.0	1.0	83	name
+visualaid	item:isVisualAid	bool	"b:false"	1.0	1.0	1.0	15	name
+waterresistance	item:getWaterresist	float	"n:0"	1.0	1.0	1.0	186	name
+weaponhitarmoursound	item:getWeaponHitArmourSound	string		1.0	1.0	0.0	213	name
+weaponreloadtype	inst:getWeaponReloadType	string	"o:"	1.0	1.0	1.0	22	name
+weaponsprite	item:getWeaponSprite	string		1.0	1.0	0.0	384	name
+weaponspritesbyindex	item:getWeaponSpritesByIndex	list		1.0	1.0	0.0	25	name
+weaponweight	item:getWeaponWeight	float	"n:1"	1.0	1.0	1.0	3	name
+weight	item:getActualWeight	float	"n:1"	1.0	1.0	1.0	4512	name
+weightempty	item:getWeightEmpty	float	"n:0"	1.0	1.0	1.0	17	name
+weightmodifier	inst:getWeightModifier	float		1.0	1.0	0.0	11	name
+weightreduction	inst:getWeightReduction	int	"n:0"	1.0	1.0	1.0	280	name
+wetcooldown	inst:getWetCooldown	float	"n:0"	1.0	1.0	1.0	2	name
+wheelfriction	inst:getWheelFriction	float	"n:0"	1.0	1.0	1.0	9	name
+windresistance	item:getWindresist	float	"n:0"	1.0	1.0	1.0	762	name
+withdrainable	item:getWithDrainable	string		1.0	1.0	0.0	5	name
+withoutdrainable	item:getWithoutDrainable	string		1.0	1.0	0.0	5	name
+worldobjectsprite	item:getWorldObjectSprite	string		1.0	1.0	0.0	411	name
+worldrender	item:isWorldRender	bool	"b:true"	1.0	1.0	1.0	171	name
+worldstaticmodel	item:getWorldStaticModel	string		1.0	1.0	0.0	3841	name
+worldstaticmodelsbyindex	item:getWorldStaticModelsByIndex	list		1.0	1.0	0.0	34	name

@@ -1,0 +1,17 @@
+[package]
+name = "lua-load-spike"
+version = "0.0.0"
+edition = "2024"
+publish = false
+description = "Roadmap step 2.2: load the shipped Lua on mlua with a universal stub environment."
+
+# Standalone: not a member of the main workspace.
+[workspace]
+
+[features]
+lua51 = ["mlua/lua51", "mlua/vendored"]
+luajit = ["mlua/luajit", "mlua/vendored"]
+luajit52 = ["mlua/luajit52", "mlua/vendored"]
+
+[dependencies]
+mlua = { version = "0.12.2", default-features = false }

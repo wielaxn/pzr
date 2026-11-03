@@ -1,0 +1,30 @@
+# Harness scenario: radio and television data (ledger row data.radio.data.001). Exact tier for the file rules, channel table,
+# scripts, broadcasts and lines; statistical (5 sigma) for the loop counts and the advert segment draws. No oracle scenario
+# of its own: the golden is the explore dumps the spec writer made (tests/oracle/radio, run ids in cases.tsv), kept under
+# .local/golden/explore. The probes first build the invented mods into .local/scratch/tr_mods (the .dat fixture cannot
+# live in the repository), then run the engine.
+[harness]
+name = "data_radio"
+tier = "exact"
+spec = "spec/data/radio-data.md"
+
+[runner]
+crates = ["pz-data"]
+inputs = ["spec/data/radio-data.md", "spec/data/translations.md", "tests/oracle/radio", "tools/parity/data_radio/cases.tsv",
+          ".local/golden/explore/20261103T203656Z-f58ff8", ".local/golden/explore/20261103T204021Z-0a3b70",
+          ".local/golden/explore/20261103T204118Z-85afa1", ".local/golden/explore/20261103T204139Z-b6ba5d",
+          ".local/golden/explore/20261103T204242Z-efb262"]
+probes = ["python3 tests/oracle/radio/make_radio_mod.py RaA tests/oracle/radio/mods/RaA",
+          "python3 tests/oracle/translations/make_tr_mod.py RaX1 tests/oracle/radio/mods/RaX1",
+          "python3 tests/oracle/translations/make_tr_mod.py RaX2 tests/oracle/radio/mods/RaX2",
+          "python3 tests/oracle/translations/make_tr_mod.py RaT tests/oracle/radio/mods/RaT",
+          "cargo run -p pz-data --release --example formats_probe -- radio"]
+compare = "python3 tools/parity/data_radio/compare.py"
+timeout_s = 1800
+
+[engine]
+output = ".local/engine/data_radio.jsonl"
+cases = "tools/parity/data_radio/cases.tsv"
+
+[compare]
+tier = "exact, with a statistical check of the draws at 5 sigma"

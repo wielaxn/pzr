@@ -1,0 +1,8 @@
+# id	kind	mods (repository relative, built by the probes of scenario.toml)	golden explore run
+stock	dump		20261103T203656Z-f58ff8
+raa	dump	.local/scratch/tr_mods/RaA	20261103T204021Z-0a3b70
+rax1	dump	.local/scratch/tr_mods/RaX1	20261103T204118Z-85afa1
+rax2	dump	.local/scratch/tr_mods/RaX2	20261103T204139Z-b6ba5d
+rat	refetch	.local/scratch/tr_mods/RaT	20261103T204242Z-efb262
+draws_stock	draws		
+draws_raa	draws	.local/scratch/tr_mods/RaA	

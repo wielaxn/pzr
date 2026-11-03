@@ -1,0 +1,13 @@
+[package]
+name = "pz-save"
+description = "Reading and writing vanilla saves."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pz-sim = { path = "../sim" }
+pz-data = { path = "../data" }

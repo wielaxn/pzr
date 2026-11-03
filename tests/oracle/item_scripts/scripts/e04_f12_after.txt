@@ -1,0 +1,7 @@
+module T4
+{
+    item Y1
+    {
+        Weight = 121,
+    }
+}

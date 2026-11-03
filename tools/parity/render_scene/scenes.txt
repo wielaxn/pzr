@@ -1,0 +1,26 @@
+# Scenes of the golden screenshot runs rend-g1 to rend-g5 (.local/golden/screens), one per line.
+# Names are files of tools/oracle/screen_scenes/.
+r_cam
+r_zoom
+r_sprites
+r_order
+r_order_zombie
+r_order_stack
+r_doorway
+r_house_out
+r_indoor
+r_indoor_full
+r_indoor_fullvis
+r_light_E
+r_light_N
+r_light_W
+r_light_dark
+r_light_dusk
+r_light_dusk2
+r_light_full
+r_light_night
+r_light_night2
+r_roof_z1
+r_tree_aside
+r_tree_behind
+r_tree_far

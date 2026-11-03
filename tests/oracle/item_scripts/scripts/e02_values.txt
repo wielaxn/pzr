@@ -1,0 +1,307 @@
+module T2
+{
+    item Empty
+    {
+
+    }
+
+    item B01_weight
+    {
+        Weight = .5,
+    }
+
+    item B02_weight
+    {
+        Weight = +3,
+    }
+
+    item B03_weight
+    {
+        Weight = 1e2,
+    }
+
+    item B04_weight
+    {
+        Weight = 0x10,
+    }
+
+    item B05_weight
+    {
+        Weight = abc,
+    }
+
+    item B06_weight
+    {
+        Weight = 1.5f,
+    }
+
+    item B07_weight
+    {
+        Weight = -2,
+    }
+
+    item B09_weight
+    {
+        Weight = 1 2,
+    }
+
+    item B10_weight
+    {
+        Weight = 99999999999,
+    }
+
+    item B11_weight
+    {
+        Weight = 1e40,
+    }
+
+    item B12_weight
+    {
+        Weight = NaN,
+    }
+
+    item B13_weight
+    {
+        Weight =   3  ,
+    }
+
+    item B14_weight
+    {
+        Weight = 1.,
+    }
+
+    item B15_weight
+    {
+        Weight = 3e,
+    }
+
+    item B16_weight
+    {
+        Weight = 0.1234567890123,
+    }
+
+    item B17_weight
+    {
+        Weight = 1_000,
+    }
+
+    item B18_weight
+    {
+        Weight = 1.5.2,
+    }
+
+    item B19_weight
+    {
+        Weight = ,
+    }
+
+    item B20_condmax
+    {
+        ConditionMax = 5.7,
+    }
+
+    item B21_condmax
+    {
+        ConditionMax = 5,
+    }
+
+    item B22_condmax
+    {
+        ConditionMax = 0x10,
+    }
+
+    item B23_condmax
+    {
+        ConditionMax = 99999999999,
+    }
+
+    item B24_condmax
+    {
+        ConditionMax = -3,
+    }
+
+    item B25_condmax
+    {
+        ConditionMax = 1e2,
+    }
+
+    item B26_condmax
+    {
+        ConditionMax = 2147483648,
+    }
+
+    item B27_condmax
+    {
+        ConditionMax = abc,
+    }
+
+    item B28_condmax
+    {
+        ConditionMax = 5.0,
+    }
+
+    item C01_bool
+    {
+        Alcoholic = true,
+    }
+
+    item C02_bool
+    {
+        Alcoholic = True,
+    }
+
+    item C03_bool
+    {
+        Alcoholic = TRUE,
+    }
+
+    item C04_bool
+    {
+        Alcoholic = false,
+    }
+
+    item C05_bool
+    {
+        Alcoholic = 1,
+    }
+
+    item C06_bool
+    {
+        Alcoholic = yes,
+    }
+
+    item C07_bool
+    {
+        Alcoholic = ,
+    }
+
+    item C08_bool
+    {
+        Alcoholic = abc,
+    }
+
+    item C09_bool
+    {
+        Alcoholic = 0,
+    }
+
+    item C10_bool
+    {
+        Alcoholic = tru,
+    }
+
+    item C11_bool
+    {
+        Alcoholic = t,
+    }
+
+    item C12_bool
+    {
+        Alcoholic =  true ,
+    }
+
+    item D01_tags
+    {
+        Tags = base:hasmetal,
+    }
+
+    item D02_tags
+    {
+        Tags = base:hasmetal;base:cutplant,
+    }
+
+    item D03_tags
+    {
+        Tags = base:hasmetal ; base:cutplant,
+    }
+
+    item D04_tags
+    {
+        Tags = base:hasmetal;base:hasmetal,
+    }
+
+    item D05_tags
+    {
+        Tags = base:hasmetal;;base:cutplant,
+    }
+
+    item D06_tags
+    {
+        Tags = BASE:HASMETAL,
+    }
+
+    item D07_tags
+    {
+        Tags = hasmetal,
+    }
+
+    item D08_tags
+    {
+        Tags = base:zzzunknown,
+    }
+
+    item D09_tags
+    {
+        Tags = ,
+    }
+
+    item D10_tags
+    {
+        Tags = base:hasmetal;,
+    }
+
+    item D11_tags
+    {
+        Tags = Base:HasMetal;base:cutplant,
+    }
+
+    item E01_itemtype
+    {
+        ItemType = base:food,
+    }
+
+    item E02_itemtype
+    {
+        ItemType = Base:FOOD,
+    }
+
+    item E03_itemtype
+    {
+        ItemType = food,
+    }
+
+    item E04_itemtype
+    {
+        ItemType = base:zzz,
+    }
+
+    item E05_itemtype
+    {
+        ItemType = base:clothing,
+    }
+
+    item E06_legacytype
+    {
+        Type = Food,
+    }
+
+    item E07_legacytype2
+    {
+        Type = Normal,
+    }
+
+    item E08_displaycat
+    {
+        DisplayCategory = Food,
+    }
+
+    item F01_dup
+    {
+        Weight = 1,
+    }
+
+    item F01_DUP
+    {
+        Weight = 2,
+    }
+}

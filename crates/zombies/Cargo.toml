@@ -1,0 +1,15 @@
+[package]
+name = "pz-zombies"
+description = "Zombie behaviour, perception, attacks and population management."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pz-actors = { path = "../actors" }
+pz-nav = { path = "../nav" }
+pz-light = { path = "../light" }
+pz-world = { path = "../world" }

@@ -1,0 +1,15 @@
+[package]
+name = "pz-render-enhanced"
+description = "The far-future enhanced (3D) view; a placeholder that currently does nothing."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints.rust]
+unsafe_code = "warn"
+
+[lints.cargo]
+unused_dependencies = "allow"
+
+[dependencies]
+pz-render-shared = { path = "../render-shared" }

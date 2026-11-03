@@ -1,0 +1,82 @@
+/* E29: vehicle template experiments (invented names). */
+module Base
+{
+    template vehicle ZzTplA
+    {
+        mass = 999,
+        seats = 7,
+        area ZzAreaA { xywh = 1 2 3 4, }
+        area ZzAreaB { xywh = 5 6 7 8, }
+        part ZzPartA
+        {
+            area = ZzAreaA, itemType = Base.ZzItem;Base.ZzItem2, mechanicArea = Engine, category = engine, durability = 7,
+            table install { time = 10, skills = Mechanics:1, items { 1 { count = 1, } } }
+            lua { create = Zz.Create, update = Zz.Update, }
+            anim Open { sound = ZzS, }
+            container { capacity = 30, contentType = ZzType, }
+            model ZzM { file = ZzFile, scale = 2, }
+        }
+        part ZzPartB { itemType = Base.ZzItemB, specificItem = false, parent = ZzPartA, }
+        wheel ZzWheelLeft { front = true, offset = 1 2 3, radius = 0.5, width = 0.3, }
+        wheel ZzWheelRight { front = false, offset = -1 2 3, radius = 0.25, width = 0.2, }
+        passenger ZzSeat0
+        {
+            position inside { offset = 1 1 1, rotate = 0 0 0, }
+            position outside { offset = 2 2 2, area = ZzAreaA, }
+            switchSeat ZzSeat1 { anim = x, rate = 2, }
+        }
+        passenger ZzSeat1 { position inside { offset = 3 3 3, } }
+        physics box { extents = 1 2 3, offset = 0 1 0, }
+        physics sphere { radius = 0.5, }
+        useChassisPhysicsCollision = false,
+        sound { engine = ZzEngine, horn = ZzHorn, }
+    }
+    template vehicle ZzTplB
+    {
+        part ZzPartA { itemType = Base.Other, }
+        area ZzAreaA { xywh = 9 9 9 9, }
+        wheel ZzWheelLeft { radius = 1, }
+        mass = 111,
+    }
+    template vehicle ZzTplNest
+    {
+        template = ZzTplB,
+        part ZzPartN { category = nested, }
+    }
+    template vehicle ZzTplSelf
+    {
+        part ZzPartS { category = self, }
+    }
+    template vehicle ZzTplSelf
+    {
+        area ZzAreaS { xywh = 1 1 1 1, }
+    }
+    template  vehicle   ZzTplSpaces
+    {
+        area ZzAreaSp { xywh = 2 2 2 2, }
+    }
+    template vehicle Zz Two Words
+    {
+        area ZzAreaTw { xywh = 3 3 3 3, }
+    }
+    template entity ZzTplEntity
+    {
+        area ZzAreaEn { xywh = 4 4 4 4, }
+    }
+    template vehicle ZzTplCase
+    {
+        Mass = 5,
+        area ZzAreaC { xywh = 4 4 4 4, }
+    }
+    template vehicle ZzTplBad
+    {
+        mass = abc,
+        area ZzAreaBad { xywh = 4 4 4 4, }
+    }
+    template vehicle ZzTplBad2
+    {
+        area ZzAreaP1 { xywh = 1 1 1 1, }
+        mass = abc,
+        area ZzAreaP2 { xywh = 2 2 2 2, }
+    }
+}

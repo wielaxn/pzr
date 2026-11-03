@@ -1,0 +1,402 @@
+-- Fake engine for the per-tick benchmark (spike code, written for this project). Runs before the shipped Lua loads,
+-- so the names defined here are real objects, not stubs. Classes are described as data; the host turns each spec
+-- into userdata with plain host-function methods. Methods nobody defined are recorded (see MISSING) and return nil.
+local defclass, new = __defclass, __new
+local cfg = __cfg
+NIL = "\0nil"
+MISSING = {}
+FAKE = { classes = {} }
+
+local function merge(...)
+  local out = { fields = {}, alias = {}, consts = {}, noop = {}, builtin = {}, is = {} }
+  for _, spec in ipairs { ... } do
+    for _, part in ipairs { "fields", "alias", "consts", "builtin" } do
+      for k, v in pairs(spec[part] or {}) do out[part][k] = v end
+    end
+    for _, n in ipairs(spec.noop or {}) do out.noop[#out.noop + 1] = n end
+    for _, n in ipairs(spec.nils or {}) do out.nils = out.nils or {} out.nils[#out.nils + 1] = n end
+    for _, n in ipairs(spec.is or {}) do out.is[#out.is + 1] = n end
+  end
+  return out
+end
+
+local class
+FAKE.merge = merge
+
+function instanceof(o, name)
+  if type(o) == "userdata" then
+    local is = o.__is
+    return is and is[name] or false
+  end
+  return false
+end
+
+local function list(items) return __list(items) end
+ArrayList = { new = function() return __list({}) end }
+FAKE.list = list
+
+-- Events: registered handlers are kept in plain lists so the harness can fire them.
+local handlers, where = {}, {}
+FAKE.handlers, FAKE.where = handlers, where
+local getinfo = __getinfo
+Events = setmetatable({}, { __index = function(t, name)
+  local hs = {}
+  handlers[name] = hs
+  local ev = {}
+  ev.Add = function(f)
+    hs[#hs + 1] = f
+    if getinfo and type(f) == "function" then
+      local i = getinfo(f, "S")
+      where[f] = (i.short_src or "?") .. ":" .. tostring(i.linedefined)
+    end
+  end
+  ev.Remove = function(f)
+    for i = #hs, 1, -1 do if hs[i] == f then table.remove(hs, i) end end
+  end
+  rawset(t, name, ev)
+  return ev
+end })
+LuaEventManager = {
+  AddEvent = function(name) return Events[name] end,
+  triggerEvent = function(name, ...)
+    local hs = handlers[name]
+    if hs then for i = 1, #hs do hs[i](...) end end
+  end,
+}
+triggerEvent = LuaEventManager.triggerEvent
+
+-- Guess for engine methods nobody described: is/has/can -> false, set/add/remove/... -> nothing, number-like
+-- getters -> 0, other getters -> nil. Guessed names are listed in the report so the guess is visible.
+GUESSED = {}
+local NUMERIC = { "Width", "Height", "Count", "Size", "Level", "Weight", "Capacity", "Num", "Index", "Time", "Amount", "Max", "Min", "Scroll", "Angle", "Alpha", "Red", "Green", "Blue", "Hour", "Days", "Day", "Month", "Year", "Condition", "Age", "Speed", "Value", "Percent", "Pos", "Offset", "Step", "Heat", "Power", "Distance", "Length", "Chance", "Rot", "Fresh", "Damage", "Delta", "Radius", "Ratio", "Number", "Total", "Rate", "Cost" }
+local function guess(name, key)
+  local f
+  local p = name:match("^(%l+)")
+  if p == "is" or p == "has" or p == "can" or p == "should" or p == "contains" or p == "need" then
+    f = function() return false end
+  elseif p == "get" then
+    local numeric = name:match("[XYZ]$")
+    for _, n in ipairs(NUMERIC) do if name:find(n, 1, true) then numeric = true end end
+    if numeric then f = function() return 0 end else f = function() return nil end end
+  else
+    f = function() end
+  end
+  GUESSED[key] = (GUESSED[key] or 0) + 1
+  return f
+end
+FAKE.guess = guess
+
+function class(name, spec)
+  for _, n in ipairs(spec.nils or {}) do spec.fields = spec.fields or {} spec.fields[n] = NIL end
+  local methods = defclass(name, spec)
+  local is = {}
+  for _, n in ipairs(spec.is or {}) do is[n] = true end
+  is[name] = true
+  methods.__is = is
+  methods.__cls = name
+  setmetatable(methods, { __index = function(t, k)
+    if type(k) == "string" and k:sub(1, 2) ~= "__" then
+      local key = name .. "." .. k
+      MISSING[key] = (MISSING[key] or 0) + 1
+      local f = guess(k, key)
+      rawset(t, k, f)
+      return f
+    end
+    return nil
+  end })
+  FAKE.classes[name] = methods
+  return methods
+end
+FAKE.class = class
+
+-- Plain engine data -------------------------------------------------------------------------------------------
+UIFont = setmetatable({}, { __index = function(t, k) rawset(t, k, k) return k end })
+local texCache = {}
+class("Texture", { fields = { width = 32, height = 32, widthOrig = 32, heightOrig = 32, name = "tex" },
+  alias = { getWidthOrig = "widthOrig", getHeightOrig = "heightOrig" } })
+function getTexture(path)
+  local t = texCache[path]
+  if not t then t = new("Texture", { name = path }) texCache[path] = t end
+  return t
+end
+getTextureFromSpriteName = getTexture
+getText = function(key) return key end
+getRadioText = getText
+getItemText = function(s) return s end
+
+class("Font", { fields = { lineHeight = 14 }, builtin = { getWidth = "measure" } })
+class("TextManager", { consts = { getFontHeight = 14, getFontFromEnum = new("Font"), getCurrentCodeFont = "Code" },
+  builtin = { MeasureStringX = "measure", MeasureStringY = "measure", MeasureFont = "measure" } })
+local textManager = new("TextManager")
+__gconst("getTextManager", textManager)
+
+class("Core", { fields = { screenWidth = 1920, screenHeight = 1080, optionFontSizeReal = 3, optionInventoryContainerSize = 2,
+    tutorial = false, optionUIRenderFPS = 60, debug = false, optionClockFormat = 1, optionMeasurementFormat = "Imperial",
+    optionClock24Hour = false, optionTemperatureDisplayCelsius = true, optionShowItemModInfo = false,
+    optionAutoDrink = true, optionDoWindSpriteEffects = true, optionEnableContentTranslations = false },
+  consts = { getOptionFontSize = 3, getOptionTooltipsFontSize = 2, getOptionIconSize = 2, getOptionInventoryFontSize = 3,
+    getOptionMedicalSize = 2, getOptionDoContainerSort = true, getOptionTextShadow = true,
+    getOptionMoodleSize = 3, getVersion = "42.0.0", getGameMode = "Sandbox", getOptionTreatTexturesAs = 0, getOptionTimedActionGameSpeedReset = false, getOptionGamepadBindingPreset = "default", getOptionControllerButtonStyleString = "xbox" },
+  alias = { getScreenWidth = "screenWidth", getScreenHeight = "screenHeight", isDebug = "debug" } })
+__gconst("getCore", new("Core"))
+
+class("GameTime", { fields = { hour = 9, minutes = 30, day = 3, month = 6, year = 1993, timeOfDay = 9.5, multiplier = 1, nightsSurvived = 4,
+  worldAgeHours = 100, calender = NIL, tick = 0 },
+  alias = { getTimeOfDay = "timeOfDay", getHour = "hour", getMinutes = "minutes", getMultiplier = "multiplier" } })
+local gameTime = new("GameTime")
+__gconst("getGameTime", gameTime)
+FAKE.gameTime = gameTime
+
+-- Containers and items ----------------------------------------------------------------------------------------
+local ITEMIS = { "InventoryItem" }
+local itemSpec = { fields = { type = "Plank", name = "Plank", displayName = "Plank", category = "Material", weight = 1.0,
+    actualWeight = 1.0, count = 1, condition = 10, conditionMax = 10, equipped = false, favorite = false, container = NIL,
+    texture = NIL, fullType = "Base.Plank", module = "Base", modData = NIL, age = 0, worn = false, broken = false,
+    displayCategory = "Material", tooltip = NIL, cost = 0, id = 0, customName = NIL, extraItems = NIL, attachedSlot = -1,
+    itemHeat = 1, heat = 1, invHeat = 0, keepOnDeath = false, worldItem = NIL, wet = false, inLockedContainer = false },
+  alias = { getUnequippedWeight = "weight", getContentsWeight = "weight", isInPlayerInventory = "equipped",
+    getCountPerUnit = "count", getItemCapacity = "weight", getBodyLocation = "type", getModuleName = "module" },
+  is = ITEMIS, consts = { getUses = 1, getMaxUses = 1, getTags = NIL, isWaterSource = false, isBroken = false } }
+class("InventoryItem", itemSpec)
+class("Food", merge(itemSpec, { fields = { hungChange = -0.3, calories = 200, cooked = false, rotten = false, freshness = 0.5 }, is = { "InventoryItem", "Food" } }))
+class("Clothing", merge(itemSpec, { fields = { insulation = 0.3, wetness = 0, bloodLevel = 0 }, is = { "InventoryItem", "Clothing" } }))
+class("HandWeapon", merge(itemSpec, { fields = { maxDamage = 2, minDamage = 1 }, is = { "InventoryItem", "HandWeapon" } }))
+class("ItemContainer", { fields = { items = NIL, type = "none", parent = NIL, capacity = 50, effectiveCapacity = 50, contentsWeight = 0,
+    equippedWeight = 0, sourceGrid = NIL, containingItem = NIL, onlyAcceptCategory = NIL, explored = true, isoObject = NIL,
+    characterOwner = NIL, playerNum = 0, empty = false, drawDirty = false, dirty = false },
+  alias = { getContainingItem = "containingItem" },
+  consts = { isInCharacterInventory = false, isDrawDirty = true, hasRoomFor = true, isPowered = false, isExplored = true },
+  is = { "ItemContainer" } })
+
+-- Characters and squares ----------------------------------------------------------------------------------------
+class("BodyDamage", { fields = { overallBodyHealth = 100, temperature = 37, wetness = 0, hasInjury = false, isInfected = false, boredomLevel = 0,
+    unhappynessLevel = 0, infectionLevel = 0, health = 100 }, consts = { getParts = NIL } })
+class("Stats", { fields = { hunger = 0.2, thirst = 0.1, fatigue = 0.1, endurance = 1, stress = 0, panic = 0, drunkenness = 0, sickness = 0,
+  fitness = 1, pain = 0, anger = 0, morale = 1, boredom = 0, idleboredom = 0 } })
+class("Xp", { fields = { totalXp = 0 }, consts = { getXP = 0, getPerkBoost = 0, getLevel = 0 } })
+local charSpec = { fields = { x = 100.5, y = 200.5, z = 0, playerNum = 0, dead = false, modData = NIL, inventory = NIL,
+    currentSquare = NIL, primaryHandItem = NIL, secondaryHandItem = NIL, vehicle = NIL, bodyDamage = NIL, stats = NIL,
+    xp = NIL, onlineID = 0, username = "player", forname = "Fake", surname = "Player", asleep = false, sneaking = false, running = false,
+    sprinting = false, aiming = false, invisible = false, godMod = false, ghostMode = false, zombieKills = 0, hoursSurvived = 24,
+    moveSpeed = 0, direction = NIL, lastX = 0, lastY = 0, fallTime = 0, health = 1, fear = 0, alive = true, clothingItem = NIL,
+    wornItems = NIL, attachedItems = NIL, traits = NIL, descriptor = NIL, perks = NIL, knownRecipes = NIL, knownMediaLines = NIL,
+    sleepingTabletEffect = 0, timedActionAnim = NIL, variableString = "", cell = NIL, square = NIL, facingPosition = NIL,
+    isoRoom = NIL, building = NIL, nutrition = NIL, craftRecipeData = NIL, moodles = NIL, safehouse = NIL,
+    emitter = NIL, playerData = NIL },
+  alias = { getCurrentSquare = "currentSquare", isDead = "dead", isAlive = "alive", getPrimaryHandItem = "primaryHandItem",
+    getSecondaryHandItem = "secondaryHandItem", isAsleep = "asleep", isSneaking = "sneaking", getVehicle = "vehicle" },
+  consts = { hasTrait = false, isWearingAwkwardGloves = false, getWornItems = __list({}), getCharacterActions = __list({}), getIndex = 0, getJoypadBind = -1, isSeatedInVehicle = false, isPlayerMoving = false, isDriving = false, isOnFire = false, isInvisible = false,
+    getPerkLevel = 3, isTimedActionInstant = false, isClimbing = false, getTimedActionAnim = NIL, getDescriptor = NIL,
+    isNPC = false, isAttacking = false, isDoingActionThatCanBeCancelled = false, isDeathDragDown = false, hasTimedActions = false,
+    getCurrentState = NIL, isBehaviourDebug = false, isLocalPlayer = true, isZombie = false },
+  is = { "IsoGameCharacter", "IsoMovingObject", "IsoObject" } }
+class("IsoPlayer", merge(charSpec, { is = { "IsoPlayer", "IsoGameCharacter", "IsoMovingObject", "IsoObject" }, consts = { isLocalPlayer = true } }))
+class("IsoZombie", merge(charSpec, { fields = { target = NIL, speedType = 2, crawling = false, onFloor = false, health = 1.5, thumpTimer = 0 },
+  consts = { isZombie = true, isLocalPlayer = false }, is = { "IsoZombie", "IsoGameCharacter", "IsoMovingObject", "IsoObject" } }))
+class("IsoGridSquare", { fields = { x = 0, y = 0, z = 0, objects = NIL, movingObjects = NIL, room = NIL, outside = true, hasFloor = true,
+    modData = NIL, chunk = NIL, cell = NIL, floor = NIL, specialObjects = NIL, worldObjects = NIL, properties = NIL,
+    id = 0, lightLevel = 1, vehicleContainer = NIL, building = NIL },
+  consts = { isOutside = true, isFree = true, TreatAsSolidFloor = true, haveElectricity = false, isSolid = false, isSolidFloor = true,
+    getIsoWorldRegion = NIL, hasWater = false, getPlayerBuiltFloor = NIL },
+  alias = { getModData = "modData" }, is = { "IsoGridSquare" } })
+class("IsoCell", { fields = { gridSquare = NIL }, consts = { getGridSquare = NIL } })
+class("IsoWorld", { fields = { cell = NIL, isoWorldTime = 0 }, consts = { getCell = NIL } })
+class("SandboxOptions", { consts = { getOptionByName = NIL, getFirstOptionByName = NIL } })
+class("Perk", { fields = { id = "Fitness", name = "Fitness", xp = 0 } })
+
+local function build(n)
+  local W = { zombies = {}, players = {}, squares = {} }
+  local c = __cfg
+  local mk = function(cls, init) return new(cls, init) end
+  for i = 1, 16 do
+    for j = 1, 4 do
+      local sq = mk("IsoGridSquare", { x = 100 + i, y = 200 + j, z = 0, objects = list({}), movingObjects = list({}), modData = {} })
+      W.squares[#W.squares + 1] = sq
+    end
+  end
+  local cell = mk("IsoCell")
+  local world = mk("IsoWorld", { cell = cell })
+  W.cell, W.world = cell, world
+  local types = { "Plank", "Nails", "Hammer", "Apple", "Shirt", "Rope", "Saw", "Screwdriver", "Tin", "Bandage", "Axe", "Pen" }
+  local cats = { "Material", "Tool", "Food", "Clothing", "FirstAid", "Weapon" }
+  local classes = { "InventoryItem", "InventoryItem", "InventoryItem", "Food", "Clothing", "InventoryItem" }
+  function W.makeItems(count)
+    local items = {}
+    for k = 1, count do
+      local t = types[(k % #types) + 1]
+      local cat = cats[(k % #cats) + 1]
+      items[k] = mk(classes[(k % #classes) + 1] == "InventoryItem" and "InventoryItem" or classes[(k % #classes) + 1],
+        { type = t, name = t .. " " .. k, displayName = t, category = cat, displayCategory = cat, weight = 0.2 + (k % 5) * 0.3,
+          actualWeight = 0.2 + (k % 5) * 0.3, fullType = "Base." .. t, texture = getTexture("item/" .. t), id = k, modData = {}, count = 1 })
+    end
+    return items
+  end
+  for p = 1, c.players do
+    local items = W.makeItems(c.items)
+    local inv = mk("ItemContainer", { items = list(items), type = "none", capacity = 50, effectiveCapacity = 50 })
+    for _, it in ipairs(items) do it:setContainer(inv) end
+    local pl = mk("IsoPlayer", { playerNum = p - 1, inventory = inv, currentSquare = W.squares[1], modData = {}, bodyDamage = mk("BodyDamage"),
+      stats = mk("Stats"), xp = mk("Xp"), onlineID = p, username = "player" .. p, x = 100.5, y = 200.5 })
+    inv:setCharacterOwner(pl)
+    W.players[p] = pl
+  end
+  local inv0 = W.players[1] and W.players[1]:getInventory()
+  W.playerInv = inv0
+  for z = 1, c.zombies do
+    W.zombies[z] = mk("IsoZombie", { x = 100 + (z % 40), y = 200 + (z % 25), z = 0, onlineID = 1000 + z, currentSquare = W.squares[(z % #W.squares) + 1], modData = {}, health = 1.5 })
+  end
+  W.zlist = list(W.zombies)
+  W.plist = list(W.players)
+  __gconst("getPlayer", W.players[1])
+  __gconst("getCell", cell)
+  __gconst("getWorld", world)
+  __gconst("getNumActivePlayers", c.players)
+  __gconst("getOnlinePlayers", W.plist)
+  __gconst("getSandboxOptions", mk("SandboxOptions"))
+  __gindex("getSpecificPlayer", W.players)
+  getSpecificPlayer = getSpecificPlayer
+  __gconst("getMouseX", 400)
+  __gconst("getMouseY", 300)
+  __gconst("isGamePaused", false)
+  __gconst("isDebugEnabled", false)
+  __gconst("getDebug", false)
+  __gconst("getZombieList", W.zlist)
+  __gconst("isMouseButtonDown", false)
+  __gconst("isKeyDown", false)
+  __gconst("getFrameTimeMs", 16)
+  __gconst("screenToIsoX", 100.3)
+  __gconst("screenToIsoY", 200.7)
+  __gconst("isMouseButtonPressed", false)
+  __gconst("getCurrentState", NIL)
+  __gconst("getGametimeTimestamp", 100000)
+  __gconst("getPerformance", false)
+  __gconst("isClient", false)
+  __gconst("isServer", false)
+  __gconst("isMultiplayer", false)
+  __gconst("getInstance", false)
+  __gconst("isAdmin", false)
+  return W
+end
+FAKE.build = build
+
+Perks = setmetatable({}, { __index = function(t, k) local p = new("Perk", { id = k, name = k }) rawset(t, k, p) return p end })
+
+-- UI: the engine side of every Lua UI element (the object stored in `javaObject`) ---------------------------------
+local DRAWS = { "DrawText", "DrawTextCentre", "DrawTextRight", "DrawTextUntrimmed", "DrawTexture", "DrawTextureScaled",
+  "DrawTextureScaledColor", "DrawTextureScaledAspect", "DrawTextureScaledUniform", "DrawTextureColor", "DrawSubTextureRGBA",
+  "DrawTextureTiled", "DrawTextureTiledX", "DrawTextureTiledY", "DrawTextureTiledYOffset", "DrawTextureAngle", "DrawLine",
+  "DrawPolygon", "DrawItemIcon", "DrawScriptItemIcon", "setStencilRect", "clearStencilRect", "repaintStencilRect", "suspendStencil",
+  "resumeStencil", "setStencilCircle", "StartOutline", "EndOutline", "AddChild", "RemoveChild", "ClearChildren", "bringToTop", "backMost",
+  "setUIName", "onResize", "DrawRect", "DrawRectBorder", "DrawTextureIconCentre" }
+class("UIElement", { fields = { x = 0, y = 0, width = 0, height = 0, xScroll = 0, yScroll = 0, scrollHeight = 0, scrollWidth = 0, visible = true,
+    enabled = true, followGameWorld = false, capture = false, scrollChildren = false, scrollWithParent = true, maxDrawHeight = -1,
+    renderThisPlayerOnly = -1, consumeMouseEvents = true, anchorLeft = true, anchorRight = false, anchorTop = true, anchorBottom = false,
+    uIName = "ui", wantKeyEvents = false, wantExtraMouseEvents = false, forceCursorVisible = false, alwaysOnTop = false },
+  alias = { getAbsoluteX = "x", getAbsoluteY = "y", isReallyVisible = "visible", isPointOver = "capture", isMouseOver = "capture",
+    isConsumeMouseEvents = "consumeMouseEvents", getRenderThisPlayerOnly = "renderThisPlayerOnly", getUIName = "uIName" },
+  noop = DRAWS })
+UIElement = { new = function(lo) return new("UIElement") end }
+FAKE.uiCount = 0
+
+-- What the engine's UI manager does for the Lua toolkit: per frame, each visible element is pre-rendered, rendered, then its
+-- children in order; per UI update, each element's update runs. (Engine-side layout and clipping are not modelled.)
+function FAKE.renderTree(el)
+  if el.javaObject:isVisible() then
+    el:prerender()
+    el:render()
+    local order = el.childrenInOrder
+    if order then for i = 1, #order do FAKE.renderTree(order[i]) end end
+    if el.postrender then el:postrender() end
+  end
+end
+function FAKE.updateTree(el)
+  if el.javaObject:isVisible() then
+    el:update()
+    local order = el.childrenInOrder
+    if order then for i = 1, #order do FAKE.updateTree(order[i]) end end
+  end
+end
+function FAKE.countTree(el)
+  local n = 1
+  local order = el.childrenInOrder
+  if order then for i = 1, #order do n = n + FAKE.countTree(order[i]) end end
+  return n
+end
+
+-- Java-side string member the shim of spike 2.6 does not have (found by this benchmark): ordering test used by inventory sorting.
+function string.sort(a, b) return a < b end
+
+-- Container queries the engine answers (Java side): kept simple, they return shared empty lists or answer from the item list.
+local EMPTY = __list({})
+FAKE.EMPTY = EMPTY
+local IC = FAKE.classes.ItemContainer
+for _, n in ipairs { "getItemsFromCategory", "getItemsFromType", "getAllEval", "getAllCategory", "getAllType", "getAllTag", "getAll", "getAllTypeRecurse", "getAllEvalRecurse", "getAllTagRecurse" } do
+  IC[n] = function(self, a, b) if type(b) == "userdata" then return b end return __list({}) end
+end
+IC.contains = function(self, item) return self:getItems():contains(item) end
+IC.getMaxWeight = function() return 50 end
+IC.isLockedToCharacter = function() return false end
+IC.getCapacityWeight = function() return 12.5 end
+IC.getCountType = function() return 0 end
+IC.getFirstType = function() return nil end
+IC.addItem = function(self, item) self:getItems():add(item) return item end
+IC.AddItem = IC.addItem
+IC.Remove = function(self, item) self:getItems():remove(item) end
+IC.DoRemoveItem = IC.Remove
+IC.getInventoryContainer = function() return nil end
+
+-- Static engine namespaces the toolkit calls (UIManager.x(), Key.x()): numbers where the call answers one, no-ops otherwise.
+local function namespace(values)
+  local t = {}
+  return setmetatable(t, { __index = function(_, k)
+    local v = values[k]
+    local f
+    if v ~= nil then f = function() return v end else f = function() end end
+    rawset(t, k, f)
+    return f
+  end })
+end
+UIManager = namespace { getMillisSinceLastRender = 16, getWidth = 1920, getHeight = 1080, isShowPausedMessage = false, getTickCount = 1,
+  getSpeedControls = NIL, getClock = NIL, isFBOActive = false, getCurrentRenderTime = 16 }
+Key = namespace {}
+Mouse = namespace { getX = 400, getY = 300, getXA = 400, getYA = 300, isLeftDown = false, isRightDown = false }
+Keyboard = namespace { isKeyDown = false }
+getISUIStackTrace = function() return "" end
+ItemType = setmetatable({}, { __index = function(t, k) rawset(t, k, k) return k end })
+ItemTag = setmetatable({}, { __index = function(t, k) rawset(t, k, k) return k end })
+class("UITransition", { consts = { fraction = 1 }, noop = { "update", "setFadeIn", "init", "setIgnoreUpdateTime", "reset" } })
+UITransition = { new = function() return new("UITransition") end }
+
+class("FileReader", { consts = { readLine = NIL }, noop = { "close" } })
+getFileReader = function() return new("FileReader") end
+getPlayerScreenLeft = function() return 0 end
+getPlayerScreenTop = function() return 0 end
+getPlayerScreenWidth = function() return 1920 end
+getPlayerScreenHeight = function() return 1080 end
+getKeyName = function(k) return "K" .. tostring(k) end
+
+-- The engine-side object behind a Lua timed action (LuaTimedActionNew): progress counter and stall flag.
+class("TimedAction", { fields = { jobDelta = 0, time = 100, started = false, stalled = false, currentTime = 0 } })
+LuaTimedActionNew = { new = function(lua, character) return new("TimedAction") end }
+
+local function names() return setmetatable({}, { __index = function(t, k) rawset(t, k, k) return k end }) end
+CharacterTrait, Metabolics, CharacterStat, IsoDirections, KeybindId = names(), names(), names(), names(), names()
+
+-- Global mod data store (the engine's ModData table).
+do
+  local store = {}
+  ModData = {
+    getOrCreate = function(name) local t = store[name] if not t then t = {} store[name] = t end return t end,
+    get = function(name) return store[name] end,
+    exists = function(name) return store[name] ~= nil end,
+    add = function(name, t) store[name] = t return t end,
+    remove = function(name) store[name] = nil end,
+    request = function(name) return store[name] end,
+    transmit = function() end,
+    getTable = function() return store end,
+  }
+end
+
+ItemContainer = { new = function(kind, parent, square)
+  return new("ItemContainer", { items = __list({}), type = kind or "none", parent = parent or NIL })
+end }

@@ -1,0 +1,18 @@
+id = "storm_weather"
+title = "Storm weather with a standing player (client frame time)"
+status = "stub"
+needs = ["client"]
+description = """
+STUB. A player standing in a town during a storm (rain, wind, fog from the weather settings): client frame time and
+server tick time. Needs the client launcher and a weather setter in the scenario mod."""
+
+[spec]
+client = "as dense_horde_city_walk"
+weather = "storm preset held for the whole run; clock held at 22:00"
+run = "60 s warm-up, 120 s measured"
+validity = "weather state equals the preset on the client at the end; audio silent"
+
+[run]
+warmup_s = 60
+measure_s = 120
+nominal_tick_hz = 10

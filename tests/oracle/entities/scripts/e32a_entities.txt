@@ -1,0 +1,435 @@
+/* E32: entity component experiments (invented names, all start with Zz). */
+module Base
+{
+    template entity ZzTplUi
+    {
+        component UiConfig
+        {
+            xuiSkin = default,
+            entityStyle = FromTemplate,
+        }
+    }
+
+    template entity ZzTplSprite
+    {
+        component SpriteConfig
+        {
+            face N { layer { row = zz_tpl_01, } }
+        }
+    }
+
+    entity ZzEntUiFull
+    {
+        component UiConfig { xuiSkin = ZzSkin, entityStyle = ZzStyleA, uiEnabled = false, }
+    }
+    entity ZzEntUiCase
+    {
+        component UiConfig { XUISKIN = ZzSkin, ENTITYSTYLE = ZzStyleB, UIENABLED = TRUE, }
+    }
+    entity ZzEntUiWords
+    {
+        component UiConfig { xuiSkin = ZzSkin, uiEnabled = yes, }
+    }
+    entity ZzEntUiOne
+    {
+        component UiConfig { uiEnabled = 1, }
+    }
+    entity ZzEntUiBlank
+    {
+        component UiConfig { xuiSkin = , entityStyle = , uiEnabled = , }
+    }
+    entity ZzEntUiRepeat
+    {
+        component UiConfig { xuiSkin = ZzSkin, entityStyle = ZzStyleA, uiEnabled = false, }
+        component UiConfig { entityStyle = ZzStyleC, }
+    }
+    entity ZzEntUiUnknownSkin
+    {
+        component UiConfig { xuiSkin = ZzNoSuchSkin, entityStyle = ZzStyleA, }
+    }
+    entity ZzEntUiUnknownStyle
+    {
+        component UiConfig { xuiSkin = ZzSkin, entityStyle = ZzNoSuchStyle, }
+    }
+    entity ZzEntUiSkin2
+    {
+        component UiConfig { xuiSkin = ZzSkin2, entityStyle = ZzStyleA, }
+    }
+    entity ZzEntUiStyleD
+    {
+        component UiConfig { xuiSkin = default, entityStyle = ZzStyleD, }
+    }
+    entity ZzEntUiStyleDSkin
+    {
+        component UiConfig { xuiSkin = ZzSkin, entityStyle = ZzStyleD, }
+    }
+    entity ZzEntUiBadChild
+    {
+        component UiConfig { xuiSkin = default, someChild { }, }
+    }
+    entity ZzEntNone
+    {
+    }
+    entity ZzEntBogus
+    {
+        component Bogus { }
+        component UiConfig { xuiSkin = default, entityStyle = Bogus, }
+    }
+    entity ZzEntScriptComponent
+    {
+        component Script { }
+    }
+    entity ZzEntMetaTag
+    {
+        component MetaTag { }
+    }
+    entity ZzEntUndefined
+    {
+        component Undefined { }
+        component UiConfig { entityStyle = Undef, }
+    }
+    entity ZzEntLowerComponent
+    {
+        component uiconfig { entityStyle = Lower, }
+    }
+    entity ZzEntUnknownBlock
+    {
+        widget { }
+        component UiConfig { entityStyle = AfterWidget, }
+    }
+    entity ZzEntDisabled
+    {
+        enabled = false,
+        component UiConfig { entityStyle = Disabled, }
+    }
+    entity ZzEntTemplateUi
+    {
+        entityTemplate = ZzTplUi,
+        component UiConfig { uiEnabled = false, }
+    }
+    entity ZzEntTemplateUiOnly
+    {
+        entityTemplate = ZzTplUi,
+    }
+    entity ZzEntTemplateSprite
+    {
+        entityTemplate = ZzTplSprite,
+    }
+    entity ZzEntTemplateUnknown
+    {
+        entityTemplate = ZzNoSuchTemplate,
+    }
+    entity ZzEntRecipeUi
+    {
+        component UiConfig { xuiSkin = ZzSkin, entityStyle = ZzStyleA, }
+        component CraftRecipe
+        {
+            timedAction = BuildWoodenStructureMedium,
+            time = 50,
+            category = Farming,
+            inputs { item 1 [Base.Log], }
+        }
+    }
+    entity ZzEntRecipeNoUi
+    {
+        component CraftRecipe
+        {
+            timedAction = BuildWoodenStructureMedium,
+            time = 50,
+            category = Farming,
+            inputs { item 1 [Base.Log], }
+        }
+    }
+
+    /* sprite config */
+    entity ZzSpFull
+    {
+        component SpriteConfig
+        {
+            health = 77, isProp = true, skillBaseHealth = 5, lightRadius = 3,
+            lightsourceItem = Base.Lantern, lightsourceFuel = Base.Kerosene, debugItem = Base.Dbg,
+            OnCreate = Zz.create, OnIsValid = Zz.valid, TimedActionOnIsValid = Zz.timed,
+            isThumpable = false, breakSound = ZzBreak, corner = zz_corner_01, dontNeedFrame = true,
+            needWindowFrame = true, isPole = true, needToBeAgainstWall = true, canBePadlocked = true,
+            previousStage = a;b, bonusHealth = 9,
+            face N { layer { row = zz_01_0 zz_01_1, row = zz_01_2 true, } }
+        }
+    }
+    entity ZzSpTwoFaces
+    {
+        component SpriteConfig
+        {
+            previousStage = x;y,
+            face S { layer { row = zz_02_0, } }
+            face E { layer { row = zz_02_1, } }
+        }
+    }
+    entity ZzSpBadInts
+    {
+        component SpriteConfig
+        {
+            health = abc, skillBaseHealth = abc, lightRadius = abc, bonusHealth = abc,
+            face N { layer { row = zz_03_0, } }
+        }
+    }
+    entity ZzSpIntForms
+    {
+        component SpriteConfig
+        {
+            health = +12, skillBaseHealth = 1.5, lightRadius =  7 , bonusHealth = 99999999999,
+            face N { layer { row = zz_04_0, } }
+        }
+    }
+    entity ZzSpHealthPlain
+    {
+        component SpriteConfig
+        {
+            health = 12,
+            face N { layer { row = zz_05_0, } }
+        }
+    }
+    entity ZzSpLightTags
+    {
+        component SpriteConfig
+        {
+            lightsourceItem = tags[base:lantern;base:torch],
+            face N { layer { row = zz_06_0, } }
+        }
+    }
+    entity ZzSpLightPlain
+    {
+        component SpriteConfig
+        {
+            lightsourceItem = Base.ZzLantern,
+            face N { layer { row = zz_07_0, } }
+        }
+    }
+    entity ZzSpLightWordTags
+    {
+        component SpriteConfig
+        {
+            lightsourceItem = Base.ZzTagsLamp,
+            face N { layer { row = zz_08_0, } }
+        }
+    }
+    entity ZzSpSingleFirst
+    {
+        component SpriteConfig
+        {
+            face single { layer { row = zz_09_0, } }
+            face W { layer { row = zz_09_1, } }
+        }
+    }
+    entity ZzSpSingleLast
+    {
+        component SpriteConfig
+        {
+            face W { layer { row = zz_10_0, } }
+            face N { layer { row = zz_10_1, } }
+            face single { layer { row = zz_10_2, } }
+        }
+    }
+    entity ZzSpBadFaceThenGood
+    {
+        component SpriteConfig
+        {
+            health = 41,
+            face X { layer { row = zz_12_0, } }
+            face N { layer { row = zz_12_1, } }
+        }
+    }
+    entity ZzSpEmptySpaces
+    {
+        component SpriteConfig
+        {
+            face N { layer { row = true zz_14_0 false, row = zz_14_1 TRUE FALSE, } }
+        }
+    }
+    entity ZzSpLayers
+    {
+        component SpriteConfig
+        {
+            face N { layer { row = zz_15_0, } layer { row = zz_15_1, row = zz_15_2, } }
+        }
+    }
+    entity ZzSpDirectAndLayer
+    {
+        component SpriteConfig
+        {
+            face N { row = zz_16_0, layer { row = zz_16_1, } }
+        }
+    }
+    entity ZzSpLightOffsets
+    {
+        component SpriteConfig
+        {
+            face N { lightOffsetX = 1, lightOffsetY = 2, lightOffsetZ = 3, layer { row = zz_17_0, } }
+        }
+    }
+    entity ZzSpLightOffsetsDirect
+    {
+        component SpriteConfig
+        {
+            face N { lightOffsetX = 1, row = zz_18_0, }
+        }
+    }
+    entity ZzSpFaceCase
+    {
+        component SpriteConfig
+        {
+            face e { layer { row = zz_19_0, } }
+            face W { layer { row = zz_19_1, } }
+            face N_OPEN { layer { row = zz_19_2, } }
+            face w_open { layer { row = zz_19_3, } }
+        }
+    }
+    entity ZzSpFaceTwice
+    {
+        component SpriteConfig
+        {
+            face N { layer { row = zz_20_0, } }
+            face N { layer { row = zz_20_1, } }
+        }
+    }
+    entity ZzSpUnknownBlock
+    {
+        component SpriteConfig
+        {
+            health = 33,
+            widget { }
+            face N { layer { row = zz_21_0, } }
+        }
+    }
+    entity ZzSpRowWords
+    {
+        component SpriteConfig
+        {
+            face N { layer { row =   zz_22_0    zz_22_1  , ROW = zz_22_2, } }
+        }
+    }
+    entity ZzSpBool
+    {
+        component SpriteConfig
+        {
+            isThumpable = TRUE, dontNeedFrame = yes, isProp = TRUE, canBePadlocked = Yes, needToBeAgainstWall = 1,
+            face N { layer { row = zz_23_0, } }
+        }
+    }
+    entity ZzSpBlankValues
+    {
+        component SpriteConfig
+        {
+            breakSound = , OnCreate = , corner = , previousStage = ,
+            face N { layer { row = zz_24_0, } }
+        }
+    }
+    entity ZzSpRepeat
+    {
+        component SpriteConfig
+        {
+            health = 10,
+            face N { layer { row = zz_25_0, } }
+        }
+    }
+
+    /* other components */
+    entity ZzBenchOk
+    {
+        component CraftBench { Recipes = Forge;PrimitiveForge, fluidInputChannels = Channel_Red;Channel_Blue, energyInputChannels = Channel_Green, }
+    }
+    entity ZzBenchQuery
+    {
+        component CraftBench { Recipes =  Forge ; primitiveforge ; FORGE ;  advancedforge , }
+    }
+    entity ZzBenchBlacklist
+    {
+        component CraftBench { Recipes = forge-primitiveforge, }
+    }
+    entity ZzBenchBlackOnly
+    {
+        component CraftBench { Recipes = -forge, }
+    }
+    entity ZzBenchBadChannel
+    {
+        component CraftBench { Recipes = forge, fluidInputChannels = Channel_Nope, }
+    }
+    entity ZzBenchLowerChannel
+    {
+        component CraftBench { Recipes = forge, fluidInputChannels = channel_red, }
+    }
+    entity ZzBenchChildBlock
+    {
+        component CraftBench { Recipes = forge, craftProcessor { }, }
+    }
+    entity ZzLogicOk
+    {
+        component CraftLogic { Recipes = Forge, StartMode = Automatic, inputGroup = in_g, outputGroup = out_g, actionAnim = Zz_Anim, }
+    }
+    entity ZzLogicDefaults
+    {
+        component CraftLogic { }
+    }
+    entity ZzLogicBadMode
+    {
+        component CraftLogic { StartMode = manual, }
+    }
+    entity ZzLogicPassive
+    {
+        component DryingCraftLogic { StartMode = Passive, Recipes = forge, }
+    }
+    entity ZzLogicRepeat
+    {
+        component CraftLogic { Recipes = forge, StartMode = Automatic, }
+        component CraftLogic { StartMode = Passive, }
+    }
+    entity ZzWallOk
+    {
+        component WallCoveringConfig { type = PLASTER, name = Zz Name, sign = 35, }
+    }
+    entity ZzWallBadType
+    {
+        component WallCoveringConfig { type = zznosuch, }
+    }
+    entity ZzWallBadSign
+    {
+        component WallCoveringConfig { type = paintSign, sign = 99, }
+    }
+    entity ZzWallNoType
+    {
+        component WallCoveringConfig { name = ZzNoType, }
+    }
+    entity ZzWallSignWord
+    {
+        component WallCoveringConfig { type = paintSign, sign = abc, }
+    }
+    entity ZzMenuOk
+    {
+        component ContextMenuConfig
+        {
+            contextEntry { menu = ZzMenu, icon = Zz_Icon, timedAction = ZzAction, openWindow = ZzWin, customSubmenu = ZzSub, customFunction = Zz.fn, extraParam = zz, allowDistance = true, time = 12, }
+            contextEntry { MENU = ZzMenu2, ALLOWDISTANCE = TRUE, }
+            contextEntry { }
+        }
+    }
+    entity ZzMenuBadTime
+    {
+        component ContextMenuConfig { contextEntry { menu = ZzBad, time = abc, } }
+    }
+    entity ZzMenuUnknownBlock
+    {
+        component ContextMenuConfig { contextEntry { menu = ZzOne, } other { } }
+    }
+    entity ZzMenuDistanceWord
+    {
+        component ContextMenuConfig { contextEntry { menu = ZzWord, allowDistance = yes, } }
+    }
+    entity ZzMenuValues
+    {
+        component ContextMenuConfig { menu = ZzIgnoredKey, }
+    }
+    entity ZzMenuRepeat
+    {
+        component ContextMenuConfig { contextEntry { menu = ZzFirst, } }
+        component ContextMenuConfig { contextEntry { menu = ZzSecond, } }
+    }
+}

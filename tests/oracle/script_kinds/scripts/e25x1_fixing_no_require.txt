@@ -1,0 +1,6 @@
+/* E25 X1: fixings without a Require entry (one with no entries of any kind, one whose keys are in lower case). */
+module Base
+{
+    fixing Zz Fix NoRequire { Fixer = Base.Hammer, }
+    fixing Zz Fix LowerKeys { require = Base.Axe, fixer = Base.Hammer; Woodwork=2, globalitem = Base.Glue, conditionmodifier = 0.1, }
+}

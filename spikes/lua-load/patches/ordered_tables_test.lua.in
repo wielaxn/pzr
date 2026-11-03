@@ -1,0 +1,44 @@
+-- Randomised check of the insertion-order patch (spike code, written for this project).
+-- Model: string-keyed tables iterate in insertion order; assigning nil removes the key; setting it again puts
+-- it at the end; overwriting keeps its place. Integer keys that live in the array part come first (known gap).
+math.randomseed = math.randomseed or function() end
+local seed = 12345
+local function rnd(n) seed = (seed * 1103515245 + 12345) % 2147483648 return seed % n + 1 end
+
+local failures, checks = 0, 0
+for round = 1, 400 do
+  local t, model, pos = {}, {}, {}      -- model: list of keys in order; pos[key] = index into model (lazy)
+  local nkeys = rnd(60)
+  for step = 1, 300 do
+    local key = "k" .. rnd(nkeys)
+    local r = rnd(10)
+    if r <= 6 then
+      if t[key] == nil then model[#model + 1] = key end
+      t[key] = step
+    elseif r <= 9 then
+      if t[key] ~= nil then
+        for i = 1, #model do if model[i] == key then table.remove(model, i) break end end
+      end
+      t[key] = nil
+    else
+      collectgarbage()
+    end
+    if step % 25 == 0 then
+      local got = {}
+      for k in pairs(t) do got[#got + 1] = k end
+      checks = checks + 1
+      if table.concat(got, ",") ~= table.concat(model, ",") then
+        failures = failures + 1
+        if failures <= 3 then print("MISMATCH round " .. round .. " step " .. step) end
+      end
+    end
+  end
+end
+-- clearing every key while traversing, and nested tables inside the traversal
+local t = {}
+for i = 1, 1000 do t["a" .. i] = {i} end
+local n = 0
+for k, v in pairs(t) do t[k] = nil n = n + 1 end
+assert(n == 1000 and next(t) == nil, "clear during traversal")
+print(string.format("ordered-table randomised check: %d comparisons, %d failures", checks, failures))
+assert(failures == 0)

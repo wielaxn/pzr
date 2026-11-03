@@ -1,0 +1,886 @@
+-- Fuzzer for the patched tables, constructors, number text and lexer (step 6.1a; spike code, written for this project).
+-- Meant to run inside the sanitizer build (build.sh with LJP_SANITIZE=1), with the JIT on, with every loop compiled at
+-- once (`--hotloop 1`) and off, but it also runs on a plain build. Five kinds of cases, chosen round robin:
+--   prog   a generated Lua program (random table operations in straight lines, hot loops and functions, constructors,
+--          pairs/next while mutating, metatable chains into empty slots, rawset, coroutines, GC calls, nil/nan key
+--          errors). It runs twice, once with its functions barred from the JIT and once normally; the printed logs must
+--          be identical (differential), and checks written into the program (a stored value reads back) must hold.
+--   model  random operations on plain tables and on tables with __newindex/__index chains, compared after every
+--          operation with a reference model (insertion order, values, `#` of sequences, traversal while deleting).
+--   ctor   random table constructors; content and key order are compared with the rule measured on the game.
+--   conv   number text round trips (tonumber(tostring(x)) == x), run-time text to number, and the same value through
+--          tostring, `..`, string.format("%s") and table.concat.
+--   parse  token soup and mutated generated programs given to the compiler (nothing is run): no crash, no assertion.
+-- Environment: FUZZ_SEED (base seed), FUZZ_SECONDS (wall time, default 20), FUZZ_OUT (directory for failure files),
+-- FUZZ_GC=stress (collector always running), FUZZ_PART (restrict to some kinds, e.g. "prog,ctor"), FUZZ_CASE_SEED (run exactly one case of FUZZ_PART with that seed, to reproduce).
+-- Output: one "CASE part seed" line before each case (so a crash names its case) and a final FUZZ-SUMMARY line.
+local function envnum(name, default)
+  local v = os.getenv and os.getenv(name)
+  return v and tonumber(v) or default
+end
+local BASE = envnum("FUZZ_SEED", 1)
+local SECONDS = envnum("FUZZ_SECONDS", 20)
+local ONE_SEED = envnum("FUZZ_CASE_SEED", nil)
+local ONLY_PART = os.getenv and os.getenv("FUZZ_PART")
+local OUT_DIR = os.getenv and os.getenv("FUZZ_OUT") or "."
+io.stdout:setvbuf("no")
+if os.getenv and os.getenv("FUZZ_GC") == "stress" then  -- collector always running: write barriers, weak tables, traversal
+  collectgarbage("setpause", 1)
+  collectgarbage("setstepmul", 400)
+end
+if os.getenv and os.getenv("FUZZ_JITLOG") and jit and jit.attach then  -- debugging: name each trace as it starts
+  if os.getenv("LJP_JITLIB") then package.path = os.getenv("LJP_JITLIB") .. "/?.lua;" .. package.path end
+  jit.attach(function(what, tr, func, pc, otr, oex)
+    if what == "start" then
+      local info = require("jit.util").funcinfo(func, pc)
+      io.stderr:write(string.format("TRACE-START %d %s:%s pc=%d\n", tr, tostring(info.source), tostring(info.currentline), pc))
+    end
+  end, "trace")
+  if os.getenv("FUZZ_JITLOG") == "record" then
+    local vmdef = require("jit.vmdef")
+    local util = require("jit.util")
+    jit.attach(function(tr, func, pc, depth)
+      local ins = util.funcbc(func, pc)
+      local info = util.funcinfo(func, pc)
+      local op = vmdef.bcnames:sub(6 * (ins % 256) + 1, 6 * (ins % 256) + 6)
+      io.stderr:write(string.format("RECORD %d line %s pc=%d %s a=%d d=%d depth=%d\n", tr, tostring(info.currentline), pc, op, math.floor(ins / 256) % 256, math.floor(ins / 65536), depth))
+    end, "record")
+  end
+end
+
+-- jit.util.tabcheck (patch 0001) verifies the insertion order structure of a table; nil when it is consistent.
+local tabcheck
+do
+  local ok, util = pcall(require, "jit.util")
+  if ok and util.tabcheck then tabcheck = util.tabcheck end
+end
+
+local function save_failure(part, seed, text)
+  local path = string.format("%s/fail-%s-%d.txt", OUT_DIR, part, seed)
+  local f = io.open(path, "w")
+  if f then f:write(text); f:close() end
+end
+
+-- Park-Miller generator, exact in doubles. rng(n) is in 1..n.
+local function new_rng(seed)
+  local s = seed % 2147483646 + 1
+  return function(n)
+    s = (s * 16807) % 2147483647
+    return s % n + 1
+  end
+end
+
+local function pick(rng, list) return list[rng(#list)] end
+
+local stats = { cases = 0, failures = 0, parts = {}, ub_diffs = 0, ops = 0 }
+local function note_failure(part, seed, text)
+  stats.failures = stats.failures + 1
+  print("FUZZ-FAIL " .. part .. " seed=" .. seed)
+  save_failure(part, seed, text)
+end
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- Shared reference model (as in order_model_check.lua.in): insertion-ordered keys, tombstones, no pairs inside.
+-- ---------------------------------------------------------------------------------------------------------------
+local DEAD = {}
+local function model_new() return { order = {}, n = 0, pos = {}, val = {}, count = 0 } end
+local function model_set(m, k, v)
+  if v == nil then
+    local p = m.pos[k]
+    if p then m.order[p] = DEAD; m.pos[k] = nil; m.val[k] = nil; m.count = m.count - 1 end
+  else
+    if m.pos[k] == nil then
+      m.n = m.n + 1; m.order[m.n] = k; m.pos[k] = m.n; m.count = m.count + 1
+    end
+    m.val[k] = v
+  end
+end
+local function model_keys(m)
+  local out, j = {}, 0
+  for i = 1, m.n do
+    local k = m.order[i]
+    if k ~= DEAD then j = j + 1; out[j] = k end
+  end
+  return out, j
+end
+local function model_seqlen(m)
+  local n = 0
+  while m.val[n + 1] ~= nil do n = n + 1 end
+  local ints = 0
+  for i = 1, m.n do
+    local k = m.order[i]
+    if k ~= DEAD and type(k) == "number" and k >= 1 and k == math.floor(k) then ints = ints + 1 end
+  end
+  return (ints == n) and n or nil
+end
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- model: random operations against the reference model, with metatable chains.
+-- ---------------------------------------------------------------------------------------------------------------
+local function run_model_case(seed)
+  local rng = new_rng(seed)
+  local NP, NC = 3, 3
+  local names = {}
+  for i = 1, 30 do names[i] = "s" .. i end
+  names[31] = "1"; names[32] = "10"; names[33] = string.rep("long", 20)
+  local R, M, label = {}, {}, {}      -- real tables, models, printable names
+  local function build(i)
+    R[i] = {}; M[i] = model_new(); label[R[i]] = "T" .. i
+  end
+  for i = 1, NP + NC do build(i) end
+  -- Chain setup: tables NP+1..NP+NC get metatables; targets are always lower indexes, so there are no cycles.
+  for c = NP + 1, NP + NC do
+    local m = M[c]
+    local ni = rng(5)
+    if ni == 1 then
+      m.ni = { kind = "table", target = rng(c - 1) }
+      setmetatable(R[c], { __newindex = R[m.ni.target] })
+    elseif ni == 2 then
+      m.ni = { kind = "raw" }
+      setmetatable(R[c], { __newindex = function(t, k, v) rawset(t, k, v) end })
+    elseif ni == 3 then
+      local target = rng(c - 1)
+      m.ni = { kind = "fwd", target = target }
+      local tt = R[target]
+      setmetatable(R[c], { __newindex = function(t, k, v) tt[k] = v end })
+    end
+    local ix = rng(4)
+    local mt = getmetatable(R[c]) or {}
+    if ix == 1 then
+      m.ix = { kind = "table", target = rng(c - 1) }
+      mt.__index = R[m.ix.target]
+    elseif ix == 2 then
+      m.ix = { kind = "key" }
+      mt.__index = function(t, k) return k end
+    end
+    setmetatable(R[c], mt)
+  end
+  local function msem_set(i, k, v)
+    local m = M[i]
+    if m.pos[k] ~= nil then model_set(m, k, v); return end
+    local ni = m.ni
+    if not ni or ni.kind == "raw" then model_set(m, k, v)
+    else msem_set(ni.target, k, v) end
+  end
+  local function msem_get(i, k)
+    local m = M[i]
+    if m.pos[k] ~= nil then return m.val[k] end
+    local ix = m.ix
+    if not ix then return nil end
+    if ix.kind == "key" then return k end
+    return msem_get(ix.target, k)
+  end
+  local tablekeys = { {}, {}, {} }
+  local function keytext(k)
+    if type(k) == "table" then
+      for i = 1, #tablekeys do if tablekeys[i] == k then return "K" .. i end end
+      return label[k] or "T?"
+    end
+    return type(k):sub(1, 1) .. tostring(k)
+  end
+  local function valtext(v) return type(v) == "table" and (label[v] or "t") or tostring(v) end
+  local function real_snapshot(t)
+    local bad = tabcheck and tabcheck(t)
+    if bad then err = err or ("table structure: " .. bad) end
+    local out, n = {}, 0
+    for k, v in pairs(t) do n = n + 1; out[n] = keytext(k) .. "=" .. valtext(v) end
+    return table.concat(out, ",")
+  end
+  local function model_snapshot(m)
+    local ks, n = model_keys(m)
+    local out = {}
+    for i = 1, n do out[i] = keytext(ks[i]) .. "=" .. valtext(m.val[ks[i]]) end
+    return table.concat(out, ",")
+  end
+  local err
+  local step, lastclass, lastop = 0, 0, ""
+  local function compare_one(i, what)
+    local got, want = real_snapshot(R[i]), model_snapshot(M[i])
+    if got ~= want then
+      err = err or string.format("%s: table %d (op %d, step %d, class %d, last %s)\n  got  %s\n  want %s", what, i, stats.ops, step, lastclass, lastop, got, want)
+    end
+  end
+  local function compare_all(what) for i = 1, NP + NC do compare_one(i, what) end end
+
+  local intbias = pick(rng, { 5, 30, 60, 85 })
+  local function randkey()
+    local r = rng(100)
+    if r <= intbias then return rng(40) - 1
+    elseif r <= intbias + 30 then return names[rng(#names)]
+    elseif r <= intbias + 40 then return pick(rng, { 100, 1000, 77777, -1, -5, 2 ^ 31, 41, 64, 65, 255, 256, 257, 65535, 2 ^ 53 })
+    elseif r <= intbias + 47 then return pick(rng, { 0.5, 2.5, -0.25, 1e300, 3.0, 1 / 3, -0.0 })
+    elseif r <= intbias + 51 then return rng(2) == 1
+    elseif r <= intbias + 56 then return tablekeys[rng(#tablekeys)]
+    else return pick(rng, { R[1], R[2], R[3] }) end
+  end
+  local function randval()
+    local r = rng(6)
+    if r == 1 then return step
+    elseif r == 2 then return "v" .. step
+    elseif r == 3 then return step + 0.5
+    elseif r == 4 then return true
+    elseif r == 5 then return false
+    else return R[rng(NP)] end
+  end
+
+  local nops = rng(300) + 20
+  for s = 1, nops do
+    step = s
+    stats.ops = stats.ops + 1
+    local ti = rng(NP + NC)
+    local t = R[ti]
+    local r = rng(100)
+    lastclass = r
+    if r <= 22 then                                       -- t[k] = v, through the chain
+      local k, v = randkey(), randval()
+      lastop = "set " .. keytext(k) .. "=" .. valtext(v) .. " on " .. ti
+      t[k] = v; msem_set(ti, k, v)
+      compare_all("set")
+    elseif r <= 30 then                                   -- t[k] = nil
+      local k = randkey()
+      t[k] = nil; msem_set(ti, k, nil)
+      compare_all("delete")
+    elseif r <= 38 then                                   -- rawset / rawget
+      local k, v = randkey(), randval()
+      rawset(t, k, v); model_set(M[ti], k, v)
+      if rawget(t, k) ~= v then err = err or "rawget after rawset" end
+      compare_all("rawset")
+    elseif r <= 44 then                                   -- reads through __index chains
+      local k = randkey()
+      local got, want = t[k], msem_get(ti, k)
+      if got ~= want and not (got ~= got and want ~= want) then
+        err = err or string.format("read %s of table %d: got %s want %s", keytext(k), ti, valtext(got), valtext(want))
+      end
+    elseif r <= 47 then                                   -- nil and NaN keys: errors, nothing changes
+      local bad
+      if rng(2) == 1 then bad = 0 / 0 end
+      local ok1 = pcall(function() t[bad] = 1 end)
+      local ok2 = pcall(rawset, t, bad, 1)
+      if ok1 or ok2 then err = err or "nil/nan key was accepted" end
+      if t[nil] ~= nil and ti <= NP then err = err or "read of nil key" end
+      compare_all("bad key")
+    elseif r <= 53 then                                   -- ascending / strided integer runs
+      local from, cnt, stride = rng(30) - 1, rng(80), pick(rng, { 1, 1, 2, 3, 7 })
+      for i = from, from + cnt * stride, stride do t[i] = i; msem_set(ti, i, i) end
+      compare_all("run")
+    elseif r <= 56 then                                   -- descending run
+      local from = rng(60)
+      for i = from, 1, -1 do rawset(t, i, -i); model_set(M[ti], i, -i) end
+      compare_all("descending")
+    elseif r <= 60 then                                   -- many string keys
+      for i = 1, rng(100) do local k = "g" .. rng(300); t[k] = i; msem_set(ti, k, i) end
+      compare_all("strings")
+    elseif r <= 64 then                                   -- delete from the front, append at the back (array demotion)
+      local n = model_seqlen(M[ti])
+      if n and n > 0 then
+        for i = 1, rng(n) do rawset(t, i, nil); model_set(M[ti], i, nil) end
+        rawset(t, n + 1, "back"); model_set(M[ti], n + 1, "back")
+      end
+      compare_all("front delete")
+    elseif r <= 68 then                                   -- table.insert / remove on a proper sequence (raw)
+      local m = M[ti]
+      local n = model_seqlen(m)
+      if n then
+        local what = rng(5)
+        if what == 1 then table.insert(t, "ins" .. s); model_set(m, n + 1, "ins" .. s)
+        elseif what == 2 and n > 0 then
+          local got = table.remove(t)
+          if got ~= m.val[n] then err = err or "table.remove value" end
+          model_set(m, n, nil)
+        elseif what == 3 and n > 0 then
+          local p = rng(n)
+          table.insert(t, p, "mid")
+          for i = n + 1, p + 1, -1 do model_set(m, i, m.val[i - 1]) end
+          model_set(m, p, "mid")
+        elseif what == 4 and n > 0 then
+          local p = rng(n)
+          table.remove(t, p)
+          for i = p, n - 1 do model_set(m, i, m.val[i + 1]) end
+          model_set(m, n, nil)
+        else
+          pcall(table.insert, t, n + 5, "far")  -- no bounds check in Lua 5.1: shifts nothing, stores at the position
+          model_set(m, n + 5, "far")
+        end
+        local sl = model_seqlen(m)
+        if sl and getmetatable(t) == nil and #t ~= sl then err = err or "# of sequence" end
+      end
+      compare_all("insert/remove")
+    elseif r <= 71 then                                   -- table.sort of numbers, comparator, concat, unpack
+      local m = M[ti]
+      local n = model_seqlen(m)
+      if n and n > 1 then
+        local all = true
+        for i = 1, n do if type(m.val[i]) ~= "number" then all = false end end
+        if all then
+          if rng(2) == 1 then table.sort(t) else table.sort(t, function(a, b) return a > b end) end
+          local vals = {}
+          for i = 1, n do vals[i] = m.val[i] end
+          table.sort(vals)
+          local desc = t[1] > t[n]
+          for i = 1, n do model_set(m, i, desc and vals[n - i + 1] or vals[i]) end
+          local u = { unpack(t) }
+          if #u ~= n then err = err or "unpack count" end
+          local s = table.concat(t, ",")
+          local want = {}
+          for i = 1, n do want[i] = tostring(m.val[i]) end
+          if s ~= table.concat(want, ",") then err = err or "concat after sort" end
+        end
+      end
+      compare_all("sort")
+    elseif r <= 76 then                                   -- traversal while deleting / overwriting (allowed)
+      local start, n = model_keys(M[ti])
+      local skipped, seen, visited, nv = {}, {}, {}, 0
+      for k, v in pairs(t) do
+        nv = nv + 1; visited[nv] = keytext(k); seen[k] = true
+        local q = rng(6)
+        if q == 1 then t[k] = nil; msem_set(ti, k, nil)
+        elseif q == 2 and n > 0 then
+          local other = start[rng(n)]
+          if not seen[other] then skipped[other] = true end
+          rawset(t, other, nil); model_set(M[ti], other, nil)
+        elseif q == 3 then rawset(t, k, "w"); model_set(M[ti], k, "w") end
+      end
+      local want, nw = {}, 0
+      for i = 1, n do
+        if not skipped[start[i]] then nw = nw + 1; want[nw] = keytext(start[i]) end
+      end
+      if table.concat(visited, ",") ~= table.concat(want, ",") then
+        err = err or "traversal while deleting\n  got  " .. table.concat(visited, ",") .. "\n  want " .. table.concat(want, ",")
+      end
+      compare_all("traverse")
+    elseif r <= 80 then                                   -- next() by hand, deleting the current key
+      local k, v = next(t)
+      local seen, nseen = {}, 0
+      while k ~= nil do
+        nseen = nseen + 1; seen[nseen] = keytext(k)
+        local nk = k
+        if rng(3) == 1 then rawset(t, nk, nil); model_set(M[ti], nk, nil) end
+        k, v = next(t, nk)
+      end
+      compare_all("next loop")
+    elseif r <= 84 then                                   -- coroutine traversal with deletions between the yields
+      local start, n = model_keys(M[ti])
+      local co = coroutine.wrap(function()
+        for k, v in pairs(t) do coroutine.yield(k) end
+        return nil
+      end)
+      local visited, nv, deleted = {}, 0, {}
+      for _ = 1, n + 2 do
+        local k = co()
+        if k == nil then break end
+        nv = nv + 1; visited[nv] = k
+        local q = rng(4)
+        if q == 1 then rawset(t, k, nil); model_set(M[ti], k, nil); deleted[k] = true
+        elseif q == 2 and n > 0 then
+          local other = start[rng(n)]
+          rawset(t, other, nil); model_set(M[ti], other, nil); deleted[other] = true
+        end
+      end
+      -- visited keys are a subsequence of the start order, with no repeats
+      local at = 0
+      for i = 1, nv do
+        local found = false
+        while at < n do
+          at = at + 1
+          if start[at] == visited[i] then found = true; break end
+        end
+        if not found then err = err or "coroutine traversal: key out of order or repeated" end
+      end
+      compare_all("coroutine")
+    elseif r <= 88 then
+      collectgarbage(pick(rng, { "collect", "step", "collect" }))
+    elseif r <= 90 then                                   -- append loop: t[#t+1], pop loop (hot)
+      local m = M[ti]
+      local n = model_seqlen(m)
+      if n and getmetatable(t) == nil then
+        for i = 1, rng(200) do t[#t + 1] = i; model_set(m, model_seqlen(m) + 1, i) end
+        for i = 1, rng(100) do local len = #t; if len > 0 then t[len] = nil; model_set(m, len, nil) end end
+      end
+      compare_all("append/pop")
+    elseif r <= 92 then                                   -- empty a table in place (chains keep pointing at it)
+      if ti <= NP then
+        for k in pairs(t) do t[k] = nil end
+        M[ti] = model_new()
+        for k = 1, rng(20) do t[k] = k; model_set(M[ti], k, k) end
+      end
+    else
+      compare_all("check")
+    end
+    if err then break end
+  end
+  compare_all("end")
+  return err
+end
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- ctor: random table constructors, expected content and order from the rule (named fields where they appear,
+-- positional items in batches of 50 before the field after a full batch and at the end).
+-- ---------------------------------------------------------------------------------------------------------------
+local function run_ctor_case(seed)
+  local rng = new_rng(seed)
+  local nfields = pick(rng, { 3, 6, 12, 40, 60, 120, 300 })
+  local V = 7                 -- the argument v
+  local varargs = { 11, 12 }
+  local src, model = {}, model_new()
+  local pend, npend, narr = {}, 0, 1
+  local function flush()
+    for i = 1, npend do model_set(model, pend[i].idx, pend[i].val) end
+    npend = 0
+  end
+  local tail
+  local fields = {}
+  local keynames = { "a", "b", "c", "d", "e", "f", "g", "h" }
+  for f = 1, nfields do
+    local kind = rng(100)
+    local last = (f == nfields)
+    if last and rng(4) == 1 then
+      tail = pick(rng, { "f3()", "id(f3())", "...", "id(...)", "(f3())", "id(v)" })
+      fields[#fields + 1] = { kind = "tail", text = tail }
+    elseif kind <= 40 then
+      local c = rng(4)
+      if c == 1 then fields[#fields + 1] = { kind = "pos", text = tostring(f * 10), val = f * 10 }
+      elseif c == 2 then fields[#fields + 1] = { kind = "pos", text = "v", val = V }
+      elseif c == 3 then fields[#fields + 1] = { kind = "pos", text = "v+" .. f, val = V + f }
+      else fields[#fields + 1] = { kind = "pos", text = "'p" .. f .. "'", val = "p" .. f } end
+    elseif kind <= 48 then
+      fields[#fields + 1] = { kind = "pos", text = "nil" }
+    elseif kind <= 70 then
+      local name = pick(rng, keynames)
+      local c = rng(4)
+      if c == 1 then fields[#fields + 1] = { kind = "named", key = name, text = name .. "=" .. f, val = f }
+      elseif c == 2 then fields[#fields + 1] = { kind = "named", key = name, text = name .. "=v", val = V }
+      elseif c == 3 then fields[#fields + 1] = { kind = "named", key = name, text = name .. "=nil" }
+      else fields[#fields + 1] = { kind = "named", key = name, text = name .. "=v+" .. f, val = V + f } end
+    elseif kind <= 85 then
+      local k = pick(rng, { 1, 2, 3, 5, 50, 51, 100, 256, 257, -1, 0 })
+      local c = rng(3)
+      if c == 1 then fields[#fields + 1] = { kind = "named", key = k, text = "[" .. k .. "]=" .. f, val = f }
+      elseif c == 2 then fields[#fields + 1] = { kind = "named", key = k, text = "[" .. k .. "]=v", val = V }
+      else fields[#fields + 1] = { kind = "named", key = k, text = "[" .. k .. "]=nil" } end
+    elseif kind <= 92 then
+      local k = pick(rng, { 1, 2, 7, 8, 9, 300 })
+      fields[#fields + 1] = { kind = "named", key = V + k, text = "[v+" .. k .. "]=" .. f, val = f }
+    else
+      local s = pick(rng, { "x", "y", "10", "key" })
+      fields[#fields + 1] = { kind = "named", key = s, text = "['" .. s .. "']=" .. f, val = f }
+    end
+  end
+  local texts = {}
+  for i, fld in ipairs(fields) do texts[i] = fld.text end
+  local source = "local f3 = function() return 'r1', 'r2', 'r3' end local id = function(...) return ... end " ..
+    "return function(v, ...) return { " .. table.concat(texts, ", ") .. " } end"
+  -- Expected: the model, following the rule.
+  for _, fld in ipairs(fields) do
+    if npend == 50 then flush() end
+    if fld.kind == "pos" then
+      npend = npend + 1; pend[npend] = { idx = narr, val = fld.val }; narr = narr + 1
+    elseif fld.kind == "named" then
+      model_set(model, fld.key, fld.val)
+    else  -- tail: the held items first, then the results from index narr upwards
+      flush()
+      local results
+      if fld.text == "f3()" or fld.text == "id(f3())" then results = { "r1", "r2", "r3" }
+      elseif fld.text == "..." or fld.text == "id(...)" then results = { 11, 12 }
+      elseif fld.text == "(f3())" then results = { "r1" }
+      else results = { V } end
+      for i, val in ipairs(results) do model_set(model, narr + i - 1, val) end
+    end
+  end
+  flush()
+  if os.getenv and os.getenv("FUZZ_PRINT") then print(source) end
+  local chunk, perr = loadstring(source, "=ctor")
+  if not chunk then return "does not compile: " .. tostring(perr) .. "\n" .. source end
+  local mk = chunk()
+  local err
+  for rep = 1, pick(rng, { 1, 3, 70 }) do      -- repeated calls get the function compiled
+    local t = mk(V, 11, 12)
+    local bad = tabcheck and tabcheck(t)
+    if bad then err = "table structure: " .. bad .. "\n" .. source; break end
+    local out, n = {}, 0
+    for k, v in pairs(t) do n = n + 1; out[n] = type(k) .. tostring(k) .. "=" .. tostring(v) end
+    local ks, nk = model_keys(model)
+    local want = {}
+    for i = 1, nk do want[i] = type(ks[i]) .. tostring(ks[i]) .. "=" .. tostring(model.val[ks[i]]) end
+    local got, w = table.concat(out, ","), table.concat(want, ",")
+    if got ~= w then err = "constructor mismatch (call " .. rep .. ")\n  got  " .. got .. "\n  want " .. w .. "\n" .. source; break end
+  end
+  return err
+end
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- conv: number text and text to number.
+-- ---------------------------------------------------------------------------------------------------------------
+local function random_double(rng)
+  local kind = rng(8)
+  if kind == 1 then return (rng(2000000) - 1000000) / (rng(1000) )
+  elseif kind == 2 then return (rng(2147483646) * 2147483648 + rng(2147483646)) / pick(rng, { 1, 10, 1000, 3 })
+  elseif kind == 3 then return math.ldexp(rng(2147483646) * 4194304 + rng(4194304), rng(2200) - 1100)
+  elseif kind == 4 then return pick(rng, { 0.1, 0.2, 0.3, 1 / 3, 2 / 3, 1e14, 1e15, 1e21, 1e22, 1e23, 5e-324, 2.2250738585072014e-308, 1.7976931348623157e308, 123456789012345678, 9007199254740993, 4.35, 0.000123, 9.9e-4, 1e7, 9999999.999999999 })
+  elseif kind == 5 then return rng(1000000) * 1.0
+  elseif kind == 6 then return -rng(1000000) / 8
+  elseif kind == 7 then return math.ldexp(1, rng(2098) - 1074)
+  else return math.ldexp(rng(1000000), rng(80) - 40) end
+end
+local function run_conv_case(seed)
+  local rng = new_rng(seed)
+  local err
+  local buf = {}
+  for i = 1, 400 do
+    local x = random_double(rng)
+    if rng(2) == 1 then x = -x end
+    local s = tostring(x)
+    local back = tonumber(s)
+    if x == x and x ~= math.huge and x ~= -math.huge then
+      if back ~= x then err = err or string.format("round trip: %s -> %s -> %s", string.format("%.17g", x), s, string.format("%.17g", tostring(back) and back or 0)) end
+    end
+    if s ~= ("" .. x) or s ~= string.format("%s", x) or s ~= table.concat({ x }) then
+      err = err or ("tostring / concat / %s / table.concat disagree for " .. string.format("%.17g", x))
+    end
+    buf[#buf + 1] = s
+  end
+  -- run-time text to number: arbitrary short strings, no crash; hex needs a binary exponent; results consistent
+  local alphabet = { "0", "1", "2", "7", "9", ".", "e", "E", "-", "+", " ", "x", "X", "p", "P", "b", "a", "f", "F", "d", "L", "_", "\t", "i", "n", "N", "A" }
+  for i = 1, 300 do
+    local len, parts = rng(12), {}
+    for j = 1, len do parts[j] = pick(rng, alphabet) end
+    local text = table.concat(parts)
+    local n = tonumber(text)
+    local n2 = tonumber(text, 10)
+    local ok, sum = pcall(function() return text + 0 end)
+    if (n == nil) == ok and not (n ~= n) then
+      if ok and sum == sum then err = err or ("tonumber vs arithmetic disagree for '" .. text .. "'") end
+    end
+    if n and n == n and tonumber(tostring(n)) ~= n and n ~= math.huge and n ~= -math.huge then
+      err = err or ("text '" .. text .. "' parsed to a value that does not round trip")
+    end
+    if n2 ~= nil and n == nil then err = err or ("tonumber(text, 10) accepted '" .. text .. "' but tonumber(text) did not") end
+  end
+  -- bases
+  for i = 1, 50 do
+    local base = rng(35) + 1
+    local digits, len = "0123456789abcdefghijklmnopqrstuvwxyz", rng(8)
+    local t = {}
+    for j = 1, len do local d = rng(base); t[j] = digits:sub(d, d) end
+    local text = table.concat(t)
+    tonumber(text, base)
+  end
+  -- Java modulo: sign of the dividend, exact
+  for i = 1, 200 do
+    local a, b = random_double(rng), random_double(rng)
+    if rng(2) == 1 then a = -a end
+    if b ~= 0 and a == a and b == b and a ~= math.huge and a ~= -math.huge and b ~= math.huge and b ~= -math.huge then
+      local m = a % b
+      if m ~= m then err = err or "modulo gave nan for finite operands"
+      elseif m ~= 0 and (m < 0) ~= (a < 0) then err = err or string.format("modulo sign: %.17g %% %.17g = %.17g", a, b, m)
+      elseif math.abs(m) >= math.abs(b) then err = err or string.format("modulo range: %.17g %% %.17g = %.17g", a, b, m) end
+      local want = math.fmod(a, b)
+      if m ~= want then err = err or string.format("modulo vs fmod: %.17g %% %.17g = %.17g, fmod %.17g", a, b, m, want) end
+    end
+  end
+  return err
+end
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- prog: generated programs, run twice (barred from the JIT, and normally), logs must be identical.
+-- ---------------------------------------------------------------------------------------------------------------
+local PRELUDE = [[
+local R = ...
+local r = R % 2147483646 + 1
+local function rn(n) r = (r * 16807) % 2147483647; return r % n end
+local log, nlog = {}, 0
+local function out(s) nlog = nlog + 1; log[nlog] = s end
+local acc = 0
+local A, B, C, D
+local nm = {}
+local function ktext(k)
+  if type(k) == "table" then return nm[k] or "t" end
+  return type(k):sub(1, 1) .. tostring(k)
+end
+local tabcheck
+do
+  local ok, util = pcall(require, "jit.util")
+  if ok and util.tabcheck then tabcheck = util.tabcheck end
+end
+local function dump(t)
+  local bad = tabcheck and tabcheck(t)
+  if bad then error("FUZZ-CHECK table structure: " .. bad) end
+  local parts, n, h = {}, 0, 7
+  for k, v in pairs(t) do
+    n = n + 1
+    local s = ktext(k) .. "=" .. ktext(v)
+    if n <= 40 then parts[n] = s end
+    for j = 1, #s do h = (h * 31 + s:byte(j)) % 2147483647 end
+  end
+  return n .. ":" .. h .. ":" .. table.concat(parts, ",")
+end
+local function snap(tag)
+  out(tag .. " A " .. dump(A)); out(tag .. " B " .. dump(B)); out(tag .. " C " .. dump(C)); out(tag .. " D " .. dump(D))
+end
+local function setkv(t, k, v) t[k] = v end
+local function getk(t, k) return t[k] end
+local function f3() return "r1", "r2", "r3" end
+local function id(...) return ... end
+local function nraw(t, k, v) rawset(t, k, v) end
+local function idxk(t, k) return k end
+local function cmpdesc(a, b) return a > b end
+local function check_store(t, k, v)
+  if v ~= nil and getmetatable(t) == nil and rawget(t, k) ~= v then error("FUZZ-CHECK stored value does not read back: " .. ktext(k)) end
+end
+local function msg(m) return (tostring(m):gsub("^[^:]*:%d+: ", "")) end
+-- Operations that depend on the length operator are only run on proper sequences: a table with holes has several
+-- borders, and the interpreter and compiled code may legitimately return different ones.
+local function seq(t)
+  local n = 0
+  for _ in pairs(t) do n = n + 1 end
+  for i = 1, n do if rawget(t, i) == nil then return false end end
+  return true
+end
+]]
+
+local KEYS = {
+  "i", "N-i+1", "i*2", "(i*3)%M+1", "-i", "i+0.5", "i/2", "'k'..(i%7)", "'s'..i", "K", "'lit'",
+  "(i%2==0) and i or ('x'..i)", "rn(40)", "rn(5000)-100", "2^31+i", "2^53+i", "i%2==0", "A", "B", "(i%3==0) and 1 or 2",
+  "0", "i-1", "1/(i%5)", "i*1e300", "'1'", "'10'", "255+i%3", "-0", "rn(300)",
+}
+local VALS = { "i", "'v'", "i*0.5", "true", "false", "nil", "A", "{i}", "{x=i}", "i..'s'", "i", "i" }
+local CTORS = {
+  "{}", "{1,2,3}", "{x=1,y=2}", "{1,2,3,x=1}", "{x=i,y=i*2,z=i}", "{i,i+1,x=i}", "{[1]=i,[2]=i}", "{[i]=i,[i+1]=i}",
+  "{f3()}", "{i,f3()}", "{x=i,f3()}", "{id(f3())}", "{i,x=i,i+1}", "{i,i,i,i,i,i,i,i,i,i,i,i,i,i,i,i,i,i,i,i,i,i}",
+  "{[1]=1,[3]=3,[2]=2}", "{a=1,[1]=2,b=3,4}", "{nil,nil,i}", "{i,nil,i}", "{x=nil,y=i}", "{[0]=i,i}", "{{i},{i,i},x={i}}",
+}
+
+local function gen_program(rng)
+  local ub = false
+  local parts = {}
+  local function emit(s) parts[#parts + 1] = s end
+  local tnames = { "A", "B", "C", "D" }
+  local function tbl() return tnames[rng(4)] end
+  local function key() return pick(rng, KEYS) end
+  local function val() return pick(rng, VALS) end
+  local function simple_op(in_loop)
+    local t, t2 = tbl(), tbl()
+    local k, v = key(), val()
+    local o = rng(34)
+    if o <= 4 then return string.format("do local kk, vv = %s, %s; setkv(%s, kk, vv); check_store(%s, kk, vv) end", k, v, t, t)
+    elseif o == 5 then return string.format("%s[%s] = %s", t, k, v)
+    elseif o == 6 then return string.format("do local kk, vv = %s, %s; rawset(%s, kk, vv); check_store(%s, kk, vv) end", k, v, t, t)
+    elseif o == 7 then return string.format("%s[%s] = nil", t, k)
+    elseif o == 8 then return string.format("acc = acc + (%s[%s] == nil and 1 or 2)", t, k)
+    elseif o == 9 then return string.format("if rawget(%s, %s) == nil then %s[%s] = %s end", t, k, t, k, v)
+    elseif o == 10 then return string.format("if seq(%s) then local n, vv = #%s, %s; %s[n+1] = vv; if vv ~= nil and getmetatable(%s) == nil and rawget(%s, n+1) ~= vv then error('FUZZ-CHECK append') end end", t, t, v, t, t, t)
+    elseif o == 11 then return string.format("if seq(%s) then table.insert(%s, %s) end", t, t, v == "nil" and "0" or v)
+    elseif o == 12 then return string.format("if seq(%s) then out(tostring(pcall(table.insert, %s, %d, %s))) end", t, t, rng(4), v == "nil" and "1" or v)
+    elseif o == 13 then return string.format("if seq(%s) then out(tostring(pcall(table.remove, %s))) end", t, t)
+    elseif o == 14 then return string.format("if seq(%s) then out(tostring(pcall(table.remove, %s, %d))) end", t, t, rng(4))
+    elseif o == 15 then return string.format("if seq(%s) then out(tostring(pcall(table.sort, %s))) end", t, t)
+    elseif o == 16 then return string.format("if seq(%s) then out(tostring(pcall(table.sort, %s, cmpdesc))) end", t, t)
+    elseif o == 17 then return string.format("if seq(%s) then local ok, s = pcall(table.concat, %s, ','); out(ok and s or msg(s)) end", t, t)
+    elseif o == 18 then return string.format("out(tostring(select('#', pcall(unpack, %s, 1, %d))))", t, rng(12))
+    elseif o == 19 then return string.format("do local ok, e = pcall(%s, %s, %s, 1); out(msg(e)) end", pick(rng, { "rawset", "setkv" }), t, pick(rng, { "nil", "0/0" }))
+    elseif o == 20 then return string.format("do local ok, e = pcall(next, %s, %s); out(ok and 'n' or msg(e)) end", t, pick(rng, { "'zz'", "{}", "nil", "-7.25", "123456.5" }))   -- keys no other operation stores (a key that was assigned nil stays as a dead key until the next rehash, and the collector decides when)
+    elseif o == 21 then return string.format("do local ok, e = pcall(getk, %s, %s); out(tostring(ok)) end", t, pick(rng, { "nil", "0/0", "1", "'x'" }))
+    elseif o == 22 then return string.format("%s[%s] = %s", t, pick(rng, { "'x'", "'y'", "1", "2", "3" }), val())
+    elseif o == 23 then return string.format("acc = acc + select('#', %s)", pick(rng, { "unpack(" .. t .. ", 1, 3)", "nil", "id(f3())" }))
+    elseif o == 24 and in_loop then return "if i % 41 == 0 then collectgarbage('step', 2) end"
+    elseif o == 24 then return "collectgarbage(" .. pick(rng, { "'collect'", "'step'", "'collect'" }) .. ")"
+    elseif o == 25 then return string.format("%s = %s", t, pick(rng, { "{}", "{1,2,3}", "{x=1}", t }))
+    elseif o == 26 then return string.format("out(tostring(i / 7) .. ' ' .. tostring(%s))", pick(rng, { "-i % 7", "i % 3.5", "i * 1.1", "2^i", "1/i", "-i / 3" }))
+    elseif o == 27 then return string.format("%s['key' .. (i %% 13)] = i", t)
+    elseif o == 28 then return string.format("do local o = %s; %s[%s] = o; out(dump(o)) end", pick(rng, CTORS), t, key())
+    elseif o == 29 then
+      local m = pick(rng, { "{__index = B}", "{__newindex = B}", "{__newindex = nraw}", "{__index = idxk}", "{__index = C, __newindex = D}", "{__newindex = function(t, k, v) B[k] = v end}", "nil", "{__index = A}", "{__newindex = A}" })
+      return string.format("setmetatable(%s, %s)", t, m)
+    elseif o == 30 then
+      return string.format("%s[%s] = %s", t, pick(rng, { "A", "B", "i", "'q'" }), t2)
+    elseif o == 31 then return string.format("out(ktext(%s[%s]))", t, key())
+    elseif o == 32 then return string.format("%s[%s] = %s; %s[%s] = nil", t, key(), val(), t, key())
+    elseif o == 33 then return string.format("for j = 1, %d do %s[j] = j end", rng(60), t)
+    else return string.format("for j = %d, 1, -1 do %s[j] = j end", rng(60), t) end
+  end
+  local function traversal_op()
+    local t = tbl()
+    local variants = {
+      "for k, v in pairs(%s) do %s[k] = nil end",
+      "for k, v in pairs(%s) do acc = acc + 1; rawset(%s, k, i) end",
+      "for k, v in pairs(%s) do if type(k) == 'number' and rawget(%s, k+1) ~= nil then %s[k+1] = nil end end",
+      "for k, v in pairs(%s) do local kk = %s; if rawget(%s, kk) ~= nil then rawset(%s, kk, nil) end end",
+      "do local k, v = next(%s); while k ~= nil do local nk = k; if acc %% 3 == 0 then rawset(%s, nk, nil) end; acc = acc + 1; k, v = next(%s, nk) end end",
+      "for j, v in ipairs(%s) do acc = acc + j; if j == 3 then %s[j+1] = nil end end",
+      "do local cnt = 0; for k, v in pairs(%s) do cnt = cnt + 1; if cnt < 4 then %s['n' .. cnt] = cnt end end end",   -- adds keys: undefined
+      "do local co = coroutine.wrap(function() for k, v in pairs(%s) do coroutine.yield(k) end end); for q = 1, 40 do local k = co(); if k == nil then break end; if q %% 3 == 0 then rawset(%s, k, nil) end end end",
+    }
+    local idx = rng(#variants)
+    if idx == 7 then ub = true end
+    local text = variants[idx]
+    if idx == 3 then return string.format(text, t, t, t) end
+    if idx == 4 then return string.format(text, t, key(), t, t) end
+    if idx == 5 then return string.format(text, t, t, t) end
+    return string.format(text, t, t)
+  end
+  -- start tables
+  for _, name in ipairs(tnames) do
+    local c = rng(7)
+    local init
+    if c == 1 then init = "{}" elseif c == 2 then init = "{1,2,3}" elseif c == 3 then init = "{x=1,y=2,z=3}"
+    elseif c == 4 then init = "{1,2,3,x=1}" elseif c == 5 then init = "{}" else init = "{nil, 2, x=1, [10]=5}" end
+    emit(name .. " = " .. init .. "; nm[" .. name .. "] = '" .. name .. "'")
+  end
+  emit("for j = 1, " .. pick(rng, { 0, 5, 40, 300 }) .. " do A[j] = j end")
+  local nblocks = rng(10) + 2
+  for b = 1, nblocks do
+    local kind = rng(100)
+    if kind <= 38 then            -- hot loop
+      local N = pick(rng, { 5, 30, 60, 100, 300, 700 })
+      local M = pick(rng, { 7, 16, 31, 100 })
+      local body = {}
+      for j = 1, rng(3) do body[j] = simple_op(true) end
+      emit(string.format("do local N, M, K = %d, %d, %d\nfor i = 1, N do %s end end", N, M, rng(10), table.concat(body, "; ")))
+    elseif kind <= 55 then        -- function called repeatedly
+      local N = pick(rng, { 30, 100, 200 })
+      local body = {}
+      for j = 1, rng(3) do body[j] = simple_op(true) end
+      emit(string.format("do local N, M, K = %d, %d, %d\nlocal function fn(i) %s end\nfor i = 1, N do fn(i) end end", N, 13, rng(10), table.concat(body, "; ")))
+    elseif kind <= 70 then
+      emit(string.format("do local i, N, M, K = %d, 50, 9, 3; %s end", rng(5), traversal_op()))
+    elseif kind <= 78 then        -- loop containing a traversal over a small table
+      emit(string.format("do local N, M, K = %d, 5, 2\nfor i = 1, N do local small = {x=i, y=2, i}; for k, v in pairs(small) do acc = acc + 1; small[k] = nil end; %s end end",
+        pick(rng, { 30, 100 }), simple_op(true)))
+    elseif kind <= 85 then        -- constructor in a hot loop (allocation sinking), stored sometimes
+      local c = pick(rng, CTORS)
+      emit(string.format("do local N, M, K = %d, 5, 2\nfor i = 1, N do local o = %s; acc = acc + (o[1] or 0) + (o.x or 0); if i %% 17 == 0 then %s[i] = o end end end", pick(rng, { 60, 200 }), c, tbl()))
+    elseif kind <= 90 then        -- weak tables: crash check only
+      ub = true
+      emit(string.format("do local w = setmetatable({}, {__mode = %s}); for j = 1, 100 do w[{}] = j; w[j] = {} end; collectgarbage(); local n = 0; for k, v in pairs(w) do n = n + 1 end; w.x = n end", pick(rng, { "'k'", "'v'", "'kv'" })))
+    else
+      emit(string.format("do local i, N, M, K = %d, 20, 7, 1; %s; %s; %s end", rng(9), simple_op(false), simple_op(false), simple_op(false)))
+    end
+    emit("snap('b" .. b .. "')")
+  end
+  emit("out('acc ' .. acc)")
+  emit("return table.concat(log, '\\n')")
+  return PRELUDE .. table.concat(parts, "\n"), ub
+end
+
+local function first_difference(a, b)
+  local la, lb = {}, {}
+  for l in (a .. "\n"):gmatch("(.-)\n") do la[#la + 1] = l end
+  for l in (b .. "\n"):gmatch("(.-)\n") do lb[#lb + 1] = l end
+  for i = 1, math.max(#la, #lb) do
+    if la[i] ~= lb[i] then return string.format("line %d\n  interpreter: %s\n  jit:         %s", i, tostring(la[i]), tostring(lb[i])) end
+  end
+  return "(equal)"
+end
+
+local function msg_of(m) return (tostring(m):gsub("^[^:]*:%d+: ", "")) end
+
+local function run_prog_case(seed)
+  local rng = new_rng(seed)
+  local src, ub = gen_program(rng)
+  if os.getenv and os.getenv("FUZZ_PRINT") then print(src) end
+  local chunk, perr = loadstring(src, "=prog")
+  if not chunk then return "generated program does not compile: " .. tostring(perr) .. "\n" .. src end
+  -- two instances of the same function: one never compiled, one normal
+  local slow, fast = loadstring(src, "=prog"), loadstring(src, "=prog")
+  if jit and jit.off then jit.off(slow, true) end
+  local reps = pick(rng, { 1, 1, 2, 3 })
+  local argseed = rng(1000000)
+  local log1, log2
+  for rep = 1, reps do
+    local ok1, r1 = pcall(slow, argseed + rep)
+    local ok2, r2 = pcall(fast, argseed + rep)
+    log1 = (ok1 and r1 or "ERROR " .. msg_of(r1))
+    log2 = (ok2 and r2 or "ERROR " .. msg_of(r2))
+    if not ok1 and tostring(r1):find("FUZZ%-CHECK") or not ok2 and tostring(r2):find("FUZZ%-CHECK") then
+      return "check failed inside the program\n  interpreter: " .. tostring(log1):sub(1, 300) .. "\n  jit: " .. tostring(log2):sub(1, 300) .. "\n-----PROGRAM argseed=" .. argseed .. " rep=" .. rep .. "\n" .. src
+    end
+    if log1 ~= log2 then
+      if ub then
+        stats.ub_diffs = stats.ub_diffs + 1
+        save_failure("ubdiff", seed, "(program with undefined behaviour in the Lua sense; differences are expected)\n" .. first_difference(log1, log2) .. "\n" .. src)
+        return nil
+      end
+      return "interpreter and JIT disagree, " .. first_difference(log1, log2) .. "\n-----PROGRAM argseed=" .. argseed .. " rep=" .. rep .. "\n" .. src
+    end
+  end
+  return nil
+end
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- parse: token soup and mutated generated programs; nothing is run.
+-- ---------------------------------------------------------------------------------------------------------------
+local TOKENS = {
+  "local", "function", "end", "if", "then", "else", "elseif", "for", "in", "do", "while", "repeat", "until", "return", "break",
+  "nil", "true", "false", "and", "or", "not", "{", "}", "(", ")", "[", "]", ";", ",", ".", "..", "...", "=", "==", "~=", "<", ">",
+  "<=", ">=", "+", "-", "*", "/", "%", "^", "#", ":", "x", "y", "z", "t", "1", "2.5", "0x10", "1e3", "'s'", '"t"', "[[long]]",
+  "--c\n", "goto", "continue", "!=", "+=", "&", "|", "~", "<<", "1_000", "0b1", "3f", "'\\q'", "'\\x41'", "::", "0x1p4", "1ULL", "{x=1}",
+  "{1,2,3}", "{f()}", "{...}", "f(g())", "t[1]", "t.x", "a.b.c", "\n", "[=[", "]=]", "\\", "0xA.8p1", "1e", "..", "x=", "x,y=",
+}
+local function run_parse_case(seed)
+  local rng = new_rng(seed)
+  local n = 0
+  for round = 1, 150 do
+    local kind = rng(3)
+    local src
+    if kind == 1 then
+      local parts = {}
+      for i = 1, rng(40) do parts[i] = pick(rng, TOKENS) end
+      src = table.concat(parts, " ")
+    else
+      local base, _ = gen_program(rng)
+      local pieces = {}
+      local take = rng(#base)
+      src = base:sub(math.max(1, take - 300), take + rng(600))
+      for m = 1, rng(5) do
+        local at = rng(#src)
+        local op = rng(4)
+        if op == 1 then src = src:sub(1, at - 1) .. src:sub(at + rng(8))
+        elseif op == 2 then src = src:sub(1, at) .. pick(rng, TOKENS) .. src:sub(at + 1)
+        elseif op == 3 then src = src:sub(1, at) .. src:sub(at - rng(math.min(at, 30)), at) .. src:sub(at + 1)
+        else src = src:sub(1, at - 1) .. string.char(rng(255)) .. src:sub(at + 1) end
+      end
+    end
+    local f = loadstring(src, "=parse")
+    if f then n = n + 1 end
+  end
+  return nil
+end
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- driver
+-- ---------------------------------------------------------------------------------------------------------------
+local PARTS = {
+  { "prog", run_prog_case, 5 }, { "model", run_model_case, 3 }, { "ctor", run_ctor_case, 2 },
+  { "conv", run_conv_case, 1 }, { "parse", run_parse_case, 2 },
+}
+local schedule = {}
+for _, p in ipairs(PARTS) do
+  if not ONLY_PART or ONLY_PART:find(p[1], 1, true) then
+    for i = 1, p[3] do schedule[#schedule + 1] = p end
+  end
+end
+
+local function run_case(p, seed)
+  io.stdout:write("CASE ", p[1], " ", seed, "\n")
+  stats.cases = stats.cases + 1
+  stats.parts[p[1]] = (stats.parts[p[1]] or 0) + 1
+  local ok, result = pcall(p[2], seed)
+  if not ok then result = "Lua error: " .. tostring(result) end
+  if result then note_failure(p[1], seed, tostring(result)) end
+end
+
+if ONE_SEED then
+  for _, p in ipairs(schedule) do if p[1] == ONLY_PART then run_case(p, ONE_SEED); break end end
+else
+  local deadline = os.time() + SECONDS
+  local case = 0
+  while os.time() < deadline do
+    case = case + 1
+    local p = schedule[(case - 1) % #schedule + 1]
+    local seed = (BASE * 1000003 + case * 7919) % 2147483646 + 1
+    run_case(p, seed)
+  end
+end
+local summary = {}
+for _, p in ipairs(PARTS) do summary[#summary + 1] = p[1] .. "=" .. (stats.parts[p[1]] or 0) end
+print(string.format("FUZZ-SUMMARY seed=%d cases=%d failures=%d ub_diffs=%d model_ops=%d parts: %s", BASE, stats.cases, stats.failures, stats.ub_diffs, stats.ops, table.concat(summary, " ")))
+if jit and jit.status then print("jit status: " .. tostring((jit.status()))) end

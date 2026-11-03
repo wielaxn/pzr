@@ -1,0 +1,38 @@
+-- Library-surface shim for the patched LuaJIT (spike code, written for this project): makes the standard library
+-- set look like the game's, as measured in the VM probe note. Run after the game's stdlib file, before any other Lua.
+-- The same removals as the step 2.6 shim for Lua 5.1, plus what LuaJIT adds. The engine keeps what it needs (the
+-- `jit` table for JIT control) in the registry before this runs; scripts have no way to reach it.
+io, debug, package, module = nil, nil, nil, nil
+-- The package library's require can load native modules (package.cpath) even with `package` hidden. The engine
+-- installs the game's own require (Lua files only, measured rules in the VM probe note); this stand-in only keeps
+-- the name present.
+require = function(name) error("module '" .. tostring(name) .. "' not found") end
+load, loadfile, dofile, next, xpcall = nil, nil, nil, nil, nil
+for _, name in ipairs { "clock", "getenv", "exit", "remove", "rename", "execute", "tmpname", "setlocale" } do
+  os[name] = nil
+end
+math.random, math.randomseed, math.mod = nil, nil, nil
+for _, name in ipairs { "getn", "maxn", "foreach", "foreachi", "setn" } do table[name] = nil end
+string.gfind, string.dump = nil, nil
+-- LuaJIT extras the game does not have (FFI is not compiled in at all, see patch 0006).
+bit, jit, ffi, newproxy, gcinfo = nil, nil, nil, nil, nil
+table.move, coroutine.isyieldable = nil, nil
+-- The game's math.log takes one argument (a base given as a second argument is ignored).
+do local log = math.log; math.log = function(x) return log(x) end end
+-- Members the game's Java side adds (names from the VM probe note; simple stand-ins so presence checks pass).
+function string.contains(s, sub) return string.find(s, sub, 1, true) ~= nil end
+function string.trim(s) return (string.gsub(s, "^%s*(.-)%s*$", "%1")) end
+function string.split(s, sep)
+  local out, from = {}, 1
+  while true do
+    local a, b = string.find(s, sep, from, true)
+    if not a then out[#out + 1] = string.sub(s, from) return out end
+    out[#out + 1] = string.sub(s, from, a - 1)
+    from = b + 1
+  end
+end
+function table.isempty(t) return rawequal(t, nil) or not pairs(t)(t) end
+function table.newarray() return {} end
+function table.wipe(t) for k in pairs(t) do t[k] = nil end return t end
+function math.clamp(v, lo, hi) if v < lo then return lo elseif v > hi then return hi end return v end
+function math.sign(v) if v > 0 then return 1 elseif v < 0 then return -1 end return 0 end

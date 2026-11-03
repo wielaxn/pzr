@@ -1,0 +1,38 @@
+# Harness scenario: tile definition files, sprite properties and flags as Lua reads them after start-up
+# (ledger rows data.tiles.*). Exact tier. The oracle side is the generic "tiles_dump" scenario of the scenario mod.
+[harness]
+name = "data_tiles"
+tier = "exact"
+spec = "spec/data/tile-definitions.md"
+
+[oracle]
+scenario = "tiles_dump"                    # tools/oracle/run.py --scenario tiles_dump
+golden_dir = ".local/golden/tiles_dump"
+runs_required = 2
+
+[runner]
+crates = ["pz-data"]
+inputs = ["spec/data/tile-definitions.md"]
+probes = ["cargo run -p pz-data --release --example data_probe -- tiles"]
+compare = "python3 tools/parity/data_tiles/compare.py --golden {golden}"
+
+[engine]
+# JSON lines in the golden format (README.md): one "sprite" line per sprite in the name table.
+install_tiles = "media/tile_definitions"
+output = ".local/engine/tiles_dump.jsonl"
+
+[compare]
+number_compare = "f64"
+
+# Deferrals proposed by the spec writer and accepted by the owner (2026-11-03). Each is printed with its count.
+[[compare.deferred]]
+rule = "L3"
+what = "sprites named in the shipped media/lua/shared/Util/CustomTileProps.lua (read at compare time)"
+reason = "the shipped Lua edits them at server start; the engine gets this by running the shipped Lua"
+closes_in = "phase 6 (shipped Lua on our runtime)"
+
+[[compare.deferred]]
+rule = "L4"
+what = "golden sprites with id 20000000, no name, no properties and no flags, other than media/ui/missing-tile.png"
+reason = "added by erosion start-up lookups of names no file defines; which names is erosion behaviour"
+closes_in = "phase 5 (erosion)"

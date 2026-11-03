@@ -1,0 +1,304 @@
+id	label	handled_by	priority	reliability	channel	seen_c2s	seen_s2c	observed_reliability	observed_channel	matches	first_seen_s	body_bytes_c2s	body_bytes_s2c	seen_in_probe	basis
+0	checksum	SCL	1	3	0	1	1	3	0	yes	23.52	104	5	yes	capture+source
+1	login	S	1	3	0	1	0	3	0	yes	0.02	87		yes	capture+source
+2	login queue request	SL	0	3	0	1	1	3	0	yes	22.91	0	1	yes	capture+source
+3	login queue done	SL	0	3	0	1	1	3	0	yes	29.11	8	8		capture+source
+4	load player profile	SC	1	3	0	1	1	3	0	yes	3.25	1	2	yes	capture+source
+5	create player	SCL	1	3	0	1	1	3	0	yes	28.61	704	3659		capture+source
+6	player connect	S	1	3	0	1	0	3	0	yes	30.43	3			capture+source
+7	connected player	C	1	3	0	0	1	3	0	yes	30.44		419		capture+source
+8	connect coop	S	1	2	0	0	0								source only
+9	connected coop	C	1	2	0	0	0								source only
+10	google auth key	SCL	0	2	0	0	0								source only
+11	google auth	S	0	2	0	0	0								source only
+12	google auth request	L	0	2	0	0	0								source only
+13	player update reliable	SC	1	3	5	156	0	3	5	yes	30.58	6634			capture+source
+14	player update unreliable	SC	2	1	5	0	0								source only
+15	player data request	S	1	2	0	0	0								source only
+16	human visual	SC	1	2	0	0	0								source only
+17	sync clothing	SC	1	3	0	0	0								source only
+18	sync visuals	SC	1	3	0	0	0								source only
+19	equip	SC	1	3	0	0	0								source only
+20	add xp multiplier	C	2	2	0	0	0								source only
+21	halo text	C	1	2	0	0	0								source only
+22	player death	C	0	3	0	0	0								source only
+23	change safety	SC	1	2	0	0	0								source only
+24	body damage update	SC	1	2	5	0	0								source only
+25	game character attached item	SC	1	2	0	0	0								source only
+26	variable sync	SCL	1	3	0	0	0								source only
+27	sync player stats	SC	1	2	0	0	0								source only
+28	sync player fields	C	1	2	0	0	0								source only
+29	forage item found	S	1	2	0	0	0								source only
+30	forage request zone	S	1	2	0	0	0								source only
+31	forage pool	C	1	2	0	0	0								source only
+32	forage spot	S	1	2	0	0	0								source only
+33	player drop held items	S	1	3	1	0	0								source only
+34	clothing wetness	C	1	2	0	0	0								source only
+35	request medical check	SC	1	2	0	0	0								source only
+36	accept medical check	SC	1	2	0	0	0								source only
+37	reject medical check	S	1	2	0	0	0								source only
+38	hidden authors	SC	1	3	0	0	0								source only
+39	server map	CL	0	3	4	0	4	3	4	yes	30.44		76		capture+source
+40	sent chunk	-	0	2	4	0	828	2	-	yes	26.61		632665		capture+source
+41	request zip list	S	1	2	4	31	0	2	-	yes	25.36	12044			capture+source
+42	not required in zip	S	0	2	4	0	0								source only
+43	request data	SCL	1	2	4	6	155	2	-	yes	0.06	12	156815	yes	capture+source
+44	chunk not ready	-	1	2	4	0	0								source only
+45	zombie list	C	1	0	0	0	27	0	-	yes	30.51		1342		capture+source
+46	zombie simulation unreliable	S	2	0	0	23	0	0	-	yes	31.7	16060			capture+source
+47	zombie simulation reliable	S	0	2	0	1	0	2	-	yes	89.71	44			capture+source
+48	zombie synchronization unreliable	C	2	0	0	0	14	0	-	yes	31.14		3598		capture+source
+49	zombie synchronization reliable	C	0	2	0	0	15	2	-	yes	30.51		2179		capture+source
+50	zombie delete on client	C	1	2	0	0	0								source only
+51	zombie request	S	1	2	0	16	0	2	-	yes	31.14	208			capture+source
+52	zombie stagger	SC	0	3	0	0	0								source only
+53	zombie death	C	0	3	0	0	0								source only
+54	slow factor	C	1	2	0	0	0								source only
+55	zombie control	C	0	2	0	0	6	2	-	yes	51.27		24		capture+source
+56	thump	SC	1	2	0	0	0								source only
+57	zombie fall	SC	0	3	0	0	0								source only
+58	animal command	SC	1	3	1	0	0								source only
+59	animal ownership	C	0	3	7	0	0								source only
+60	animal packet	SC	2	0	7	0	0								source only
+61	animal update reliable	SC	0	2	7	71	13	2	-	yes	32.6	770	4811		capture+source
+62	animal update unreliable	SC	2	0	7	0	237	0,2	-	yes	32.19		131919		capture+source
+63	animal event	SC	2	2	7	0	0								source only
+64	animal death	C	0	3	0	0	0								source only
+65	animal tracks	SC	1	2	0	0	0								source only
+66	add track	C	1	2	0	0	0								source only
+67	manage animal track on world map	C	2	2	7	0	0								source only
+68	vehicle request	S	1	2	0	0	0								source only
+69	vehicle full update	C	1	3	0	0	0								source only
+70	vehicle update	C	1	3	0	0	0								source only
+71	vehicle physics reliable	SC	1	2	8	0	0								source only
+72	vehicle physics unreliable	SC	2	0	8	0	0								source only
+73	vehicle towing attach	C	1	3	0	0	0								source only
+74	vehicle towing detach	C	1	3	0	0	0								source only
+75	vehicle towing state	C	1	2	0	0	1	2	-	yes	30.45		4		capture+source
+76	vehicle remove	C	1	3	0	0	0								source only
+77	vehicle collide	S	1	2	0	0	0								source only
+78	vehicle passenger position	SC	1	2	0	0	0								source only
+79	vehicle passenger request	S	1	2	0	0	0								source only
+80	vehicle passenger response	C	1	2	0	0	0								source only
+81	vehicle enter	SC	1	3	0	0	0								source only
+82	vehicle exit	SC	1	3	0	0	0								source only
+83	vehicle switch seat	SC	1	3	0	0	0								source only
+84	vehicle sound add vehicle	CL	2	2	8	0	0								source only
+85	vehicle sound remove vehicle	CL	2	2	8	0	0								source only
+86	vehicle sound update vehicle	CL	2	2	8	0	0								source only
+87	state	SC	0	3	0	64	0	3	0	yes	30.59	5114			capture+source
+88	helicopter	C	1	2	0	0	0								source only
+89	smash window	SC	1	2	0	0	0								source only
+90	eat food	SC	1	2	0	0	0								source only
+91	drink	S	1	2	0	0	0								source only
+92	burn corpse	S	2	2	0	0	0								source only
+93	sneeze cough	C	3	0	0	0	0								source only
+94	add blood	C	3	2	0	0	28	2	-	yes	31.02		784		capture+source
+95	remove blood	SC	2	2	0	0	0								source only
+96	wake up player	SC	2	2	0	0	0								source only
+97	eat body	SC	1	2	0	0	0								source only
+98	read annoted map	S	1	2	0	0	0								source only
+99	zombie helmet falling	C	1	2	0	0	0								source only
+100	time sync	SCL	0	2	0	1	1	2	-	yes	30.43	16	16		capture+source
+101	set multiplier	C	2	2	0	0	0								source only
+102	access denied	L	0	2	0	0	0							yes	probe+source
+103	start pause	C	1	3	0	0	0								source only
+104	stop pause	C	1	3	0	0	0								source only
+105	player timeout	CL	1	2	0	0	0								source only
+106	sync clock	CL	1	2	0	0	10	2	-	yes	5.59		90	yes	capture+source
+107	sandbox options	SC	1	2	0	0	0								source only
+108	server quit	C	0	2	0	0	0								source only
+109	message for admin	C	2	2	0	0	0								source only
+110	meta data	CL	1	2	0	0	1	2	-	yes	30.45		16		capture+source
+111	meta grid	C	1	2	0	0	0								source only
+112	world message	S	2	2	0	0	0								source only
+113	receive command	S	2	3	0	0	0								source only
+114	reload options	C	1	2	0	0	0								source only
+115	kicked	CL	0	2	0	0	0								source only
+116	ping	SCL	0	0	0	0	0								source only
+117	spawn region	CL	1	2	0	0	4	2	-	yes	0.06		66976	yes	capture+source
+118	world map player position	SC	1	1	0	0	0								source only
+119	world map	SCL	1	2	0	0	0								source only
+120	item transaction	SC	1	3	1	0	0								source only
+121	general action	S	1	3	1	0	0								source only
+122	net timed action	SC	1	3	1	0	0								source only
+123	build action	SC	1	3	1	0	0								source only
+124	fishing action	SC	1	3	1	0	0								source only
+125	add inventory item to container	C	1	3	1	0	215	3	1	yes	30.92		65177		capture+source
+126	remove inventory item from container	SC	1	3	1	0	0								source only
+127	replace inventory item in container	C	1	3	1	0	0								source only
+128	sync item delete	SC	1	3	1	0	0								source only
+129	add item to map	C	1	3	1	0	54	3	1	yes	31.04		5656		capture+source
+130	add object to map	SC	1	3	1	0	0								source only
+131	add corpse to map	SC	1	3	0	0	0								source only
+132	remove item from square	C	1	3	1	0	14	3	1	yes	31.44		154		capture+source
+133	remove corpse from map	SC	1	2	0	0	0								source only
+134	request items for container	S	1	2	0	1	0	2	-	yes	44.05	16			capture+source
+135	remove contested items from inventory	C	1	2	0	0	0								source only
+136	item stats	SC	1	3	0	0	0								source only
+137	add broken glass	SC	1	2	0	0	0								source only
+138	add explosive trap	C	1	2	0	0	0								source only
+139	sledgehammer destroy	SC	1	2	0	0	0								source only
+140	sync player alarm clock	SC	1	2	0	0	0								source only
+141	sync world alarm clock	SC	1	2	0	0	0								source only
+142	sync extended placement	SC	1	2	0	0	0								source only
+143	sync item activated	SC	1	3	1	0	0								source only
+144	global objects	SC	1	2	0	26	238	2,3	0,-	NO	26.43	1664	6769		capture+source
+145	receive mod data	SC	1	2	0	0	0								source only
+146	receive container mod data	SC	1	2	0	0	0								source only
+147	global mod data	SC	0	2	0	0	0								source only
+148	global mod data request	S	0	2	0	0	0								source only
+149	sync item fields	SC	1	2	1	0	0								source only
+150	sync item mod data	C	2	2	1	0	0								source only
+151	sync hand weapon fields	C	1	2	1	0	0								source only
+152	player hit	SC	0	3	0	0	0								source only
+153	player hit square	-	0	3	0	0	0								source only
+154	player hit object	-	0	3	0	0	0								source only
+155	player hit vehicle	-	0	3	0	0	0								source only
+156	player hit zombie	-	0	3	0	0	0								source only
+157	player hit player	-	0	3	0	0	0								source only
+158	player hit animal	-	0	3	0	0	0								source only
+159	zombie hit player	SC	0	3	0	0	0								source only
+160	animal hit player	C	0	3	0	0	0								source only
+161	animal hit animal	C	0	3	0	0	0								source only
+162	animal hit thumpable	C	0	3	0	0	0								source only
+163	zombie hit thumpable	SC	0	3	0	0	0								source only
+164	vehicle hit zombie	SC	0	3	0	0	0								source only
+165	vehicle hit player	SC	0	3	0	0	0								source only
+166	vehicle hit animal	S	0	3	0	0	0								source only
+167	player damage	C	2	3	10	0	37	3	10	yes	31.58		86950		capture+source
+168	player stats	C	2	3	12	0	73	3	12	yes	31.58		11680		capture+source
+169	player health	C	2	3	14	0	147	3	14	yes	30.82		10290		capture+source
+170	player injuries	C	2	3	9	0	37	3	9	yes	31.58		814		capture+source
+171	player effects	C	2	3	13	0	73	3	13	yes	31.58		2774		capture+source
+172	player xp	SC	2	3	11	0	73	3	11	yes	31.58		6132		capture+source
+173	attack collision check packet	S	0	3	0	0	0								source only
+174	player empty shot	SC	2	0	5	0	0								source only
+175	player stepped on glass	S	2	2	0	0	0								source only
+176	hit statistic	C	2	2	0	0	0								source only
+177	play sound	SC	1	2	0	0	0								source only
+178	ranged weapon sound	SC	1	2	0	0	0								source only
+179	looped ranged weapon sound	SC	1	2	0	0	0								source only
+180	world sound packet	SC	1	2	0	0	0								source only
+181	add ambient	C	1	2	0	0	0								source only
+182	zombie sound	C	1	2	0	0	0								source only
+183	play world sound	SC	1	2	0	0	0								source only
+184	stop sound	SC	1	2	0	0	0								source only
+185	play sound every player	C	1	2	0	0	0								source only
+186	statistics	SC	3	1	0	0	0								source only
+187	scoreboard update	SC	1	2	0	2	2	2	-	yes	30.43	0	34		capture+source
+188	weather	C	1	2	0	0	1	2	-	yes	30.44		48		capture+source
+189	start rain	C	1	2	0	0	0								source only
+190	stop rain	C	1	2	0	0	0								source only
+191	climate manager packet	SC	1	2	0	0	4	2	-	yes	20.3		596	yes	capture+source
+192	sync puddles	C	1	2	0	0	9	2	-	yes	30.45		108		capture+source
+193	iso region server packet	C	1	2	0	0	20	2	-	yes	27.93		10072		capture+source
+194	iso region client request full update	S	1	2	0	1	0	2	-	yes	24.36	0			capture+source
+195	sync non pvp zone	SC	1	2	0	0	0								source only
+196	sync thumpable	SC	1	2	0	0	0								source only
+197	sync iso object	SC	1	2	3	0	159	2	-	yes	26.43		4481		capture+source
+198	client command	SC	1	2	0	2	0	2	-	yes	30.6	660			capture+source
+199	object mod data	SC	2	3	1	0	452	3	1	yes	30.92		217017		capture+source
+200	object change	C	1	3	0	0	432	3	0	yes	30.92		22432		capture+source
+201	blood splatter	C	1	2	0	0	0								source only
+202	zombie descriptors	C	1	2	0	0	0								source only
+203	start fire	C	1	2	0	0	0								source only
+204	stop fire	SC	1	2	0	0	0								source only
+205	update item sprite	SC	1	2	0	0	0								source only
+206	send custom color	C	2	2	0	0	0								source only
+207	sync compost	SC	1	2	0	0	0								source only
+208	get mod data	S	2	2	0	1	0	2	-	yes	30.46	0			capture+source
+209	sync perks	SC	1	2	0	1	0	2	-	yes	30.43	13			capture+source
+210	sync equipped radio freq	SC	1	2	0	1	0	2	-	yes	30.43	5			capture+source
+211	update overlay sprite	SC	1	2	0	0	16	2	-	yes	30.94		730		capture+source
+212	add alarm	C	1	2	0	0	0								source only
+213	change text color	SC	1	2	0	0	0								source only
+214	sync custom light settings	SC	1	2	0	0	0								source only
+215	chunk object state response	C	1	2	3	0	87	2	-	yes	31.58		7172		capture+source
+216	chunk object state request	S	1	2	3	51	0	2	-	yes	30.45	2576			capture+source
+217	start fish splash	SC	1	2	0	0	0								source only
+218	fishing data	SC	1	2	0	1	1	2	-	yes	24.45	0	16		capture+source
+219	toxic building	C	1	2	0	0	0								source only
+220	add item in inventory	C	1	2	0	0	0								source only
+221	player inventory	SC	1	2	0	0	0								source only
+222	extra info	SC	1	2	0	0	1	2	-	yes	30.44		81		capture+source
+223	teleport	SC	0	2	0	0	0								source only
+224	inv mng req item	S	1	2	0	0	0								source only
+225	inv mng remove item	SC	1	2	0	0	0								source only
+226	inv mng update item	S	1	2	0	0	0								source only
+227	change player stats	SC	1	2	0	0	0								source only
+228	network users	C	2	2	0	0	0								source only
+229	pvp events	SC	2	2	0	0	0								source only
+230	request network users	S	2	2	0	0	0								source only
+231	network user action	S	2	2	0	0	0								source only
+232	ban unban user action	S	1	3	0	0	0								source only
+233	teleport user action	S	1	3	0	0	0								source only
+234	teleport to him user action	S	1	3	0	0	0								source only
+235	roles	C	2	2	0	0	0								source only
+236	request roles	S	2	2	0	0	0								source only
+237	roles edit	S	2	2	0	0	0								source only
+238	request user log	SC	2	2	0	0	0								source only
+239	add userlog	S	2	2	0	0	0								source only
+240	remove userlog	S	2	2	0	0	0								source only
+241	add warning point	S	2	2	0	0	0								source only
+242	constructed zone	SC	1	2	0	0	0								source only
+243	register zone	SC	1	2	0	0	0								source only
+244	sync zone	SC	2	2	0	0	3	2	-	yes	31.44		172		capture+source
+245	faction invite	SC	1	2	0	0	0								source only
+246	faction accept	SC	1	2	0	0	0								source only
+247	faction remove member	S	1	2	0	0	0								source only
+248	faction change owner	S	1	2	0	0	0								source only
+249	faction change tag	S	1	2	0	0	0								source only
+250	faction change title	SC	1	2	0	0	0								source only
+251	faction disband	SC	1	2	0	0	0								source only
+252	faction create	S	1	2	0	0	0								source only
+253	faction sync	C	1	2	0	0	0								source only
+254	faction stats	SC	3	2	0	0	0								source only
+255	add ticket	S	2	2	0	0	0								source only
+256	viewed ticket	S	2	2	0	0	0								source only
+257	view tickets	SC	2	2	0	0	0								source only
+258	remove ticket	S	2	2	0	0	0								source only
+259	view banned ips	SC	1	2	0	0	0								source only
+260	view banned steam ids	SC	1	2	0	0	0								source only
+261	request trading	SC	1	2	0	0	0								source only
+262	accept trading	SC	1	2	0	0	0								source only
+263	reject trading	SC	1	2	0	0	0								source only
+264	trading ui add item	SC	1	3	0	0	0								source only
+265	trading ui remove item	SC	1	3	0	0	0								source only
+266	trading ui update state	SC	1	3	0	0	0								source only
+267	war state sync	S	1	2	0	0	0								source only
+268	war sync	C	1	2	0	0	0								source only
+269	init player chat	C	1	2	0	0	1	2	-	yes	30.44		61		capture+source
+270	player join chat	C	1	2	0	0	5	2	-	yes	30.44		273		capture+source
+271	player leave chat	C	1	2	0	0	0								source only
+272	chat message from player	S	1	2	0	0	0								source only
+273	chat message to player	C	1	2	0	0	0								source only
+274	player start private chat	S	1	2	0	0	0								source only
+275	add chat tab	C	1	2	0	0	5	2	-	yes	30.44		10		capture+source
+276	remove chat tab	C	1	2	0	0	0								source only
+277	player connected to chat	C	1	2	0	0	1	2	-	yes	30.44		0		capture+source
+278	player not found	C	1	2	0	0	0								source only
+279	safehouse invite	SC	1	2	0	0	0								source only
+280	safehouse accept	SC	1	2	0	0	0								source only
+281	safehouse change member	S	1	2	0	0	0								source only
+282	safehouse change owner	S	1	2	0	0	0								source only
+283	safehouse change respawn	S	1	2	0	0	0								source only
+284	safehouse change title	S	1	2	0	0	0								source only
+285	safehouse release	SC	1	2	0	0	0								source only
+286	safehouse claim	S	1	2	0	0	0								source only
+287	safezone claim	S	1	2	0	0	0								source only
+288	safehouse sync	C	1	2	0	0	0								source only
+289	popman debug command	SC	1	0	0	0	0								source only
+290	server debug info	SC	1	0	0	0	0								source only
+291	server los	SC	1	0	0	0	0								source only
+292	wave signal	SC	1	2	0	0	0								source only
+293	player listens channel	S	1	2	0	0	0								source only
+294	radio server data	SC	1	2	0	1	1	2	-	yes	24.37	0	436		capture+source
+295	radio device data state	SC	1	2	0	0	1	2	-	yes	67.18		23		capture+source
+296	radio post silence event	C	0	2	0	0	0								source only
+297	sync radio data	SC	0	3	0	25	0	3	0	yes	30.46	525			capture+source
+298	body part sync	C	1	2	0	0	0								source only
+299	debug story	S	2	2	0	0	0								source only
+300	send item list net	SC	1	2	0	0	0								source only
+301	game entity	SC	1	3	0	3	218	3	0	yes	30.29	42	12419		capture+source
+302	sync entity resource	C	1	3	0	0	0								source only

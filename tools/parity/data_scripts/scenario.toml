@@ -1,0 +1,53 @@
+# Harness scenario: evolved recipe, fixing, timed action, model, sound, vehicle, vehicle template, trait, profession,
+# mannequin, sound timeline and the small script kinds (ledger rows data.evolvedrecipes.parse.001,
+# data.fixing.parse.001, data.timedactions.parse.001, data.models.parse.001, data.sounds.parse.001,
+# data.vehicles.parse.001, data.vehicletemplates.parse.001, data.traits.parse.001, data.professions.parse.001,
+# data.scripts.misc.001). Exact tier. The oracle side is the generic "scripts_dump"
+# scenario of the scenario mod (tools/oracle_mod/media/lua/server/PzrScriptsDump.lua); more script kinds join the same
+# scenario and the same harness as their specs are written (add the kind name to [compare] kinds).
+[harness]
+name = "data_scripts"
+tier = "exact"
+spec = "spec/data/evolved-recipes.md"
+
+[oracle]
+scenario = "scripts_dump"                  # tools/oracle/run.py --scenario scripts_dump (about 23 s)
+golden_dir = ".local/golden/scripts_dump"  # newest valid run is used unless --golden is given
+runs_required = 2                          # two valid runs that compare identical before a golden is trusted
+
+[runner]
+crates = ["pz-data"]
+inputs = ["spec/data/evolved-recipes.md", "spec/data/fixing.md", "spec/data/timed-actions.md", "spec/data/models.md",
+          "spec/data/sounds.md", "spec/data/vehicles.md", "spec/data/small-kinds.md", "spec/data/character-definitions.md",
+          "spec/data/perks.tsv", "spec/data/ragdolls.md", "spec/data/entity-components.md", "spec/data/xui-skins.md",
+          "spec/data/system-colors.tsv"]
+probes = ["cargo run -p pz-data --release --example data_probe -- scripts"]
+compare = "python3 tools/parity/data_scripts/compare.py --golden {golden}"
+
+[engine]
+# JSON lines in the golden format (README.md): one line per script object of the kinds below.
+install_scripts = "media/scripts"          # relative to the install root in .local/config.toml
+install_translations = "media/lua/shared/Translate/EN/Recipes.json"   # evolved recipe display names (spec E5)
+install_ui_texts = "media/lua/shared/Translate/EN/UI.json"             # trait and profession names (spec C5)
+install_entity_texts = "media/lua/shared/Translate/EN/Entity.json"     # entity descriptions and names (xui-skins K17)
+output = ".local/engine/scripts_dump.jsonl"
+
+[compare]
+# Every property of every line, including the "extra" fields (compared as "extra:<name>"). Numbers compare as parsed
+# 64-bit floats. One deferral (below). "kinds" lists the line kinds this harness compares.
+kinds = ["evolved_recipe", "fixing", "timed_action", "model", "sound", "sound_category", "vehicle", "vehicle_template",
+         "mannequin", "sound_timeline", "animation_mesh", "physics_shape", "clock", "engine_rpm", "runtime_animation",
+         "trait", "profession", "ragdoll", "physics_hit_reaction", "entity", "xui_skin"]
+# Golden kinds that are specified but not written yet go here; `compare.py --pending` compares them too. None now.
+pending_kinds = []
+props = "all"
+number_compare = "f64"
+
+# The one deferral of this harness (owner-delegated decision of 2026-11-03, spec/QUESTIONS.md): only trait and
+# profession lines carry getDescription. The shipped Lua rewrites it at boot (spec/data/character-definitions.md
+# C10, appends the experience boosts and granted trait labels), so the engine matches it once that Lua runs. The
+# engine writes the text before the rewrite (C5); the compare skips the property on both sides.
+[[compare.deferred]]
+property = "getDescription"
+reason = "the shipped Lua rewrites trait and profession descriptions at boot; the engine's own value is the text before that (character-definitions C5, C10)"
+closes_in = "phase 6 (shipped Lua on our runtime)"

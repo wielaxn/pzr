@@ -1,0 +1,5 @@
+/* E17 X4: a timed action that does not exist. */
+module Base
+{
+    craftRecipe ZzRecBadOut { timedAction = ZzNoSuchAction, inputs { item 1 [Base.Axe], } }
+}

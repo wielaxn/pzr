@@ -1,0 +1,5 @@
+/* E17 X1: an output names an item that does not exist. */
+module Base
+{
+    craftRecipe ZzRecBadOut { inputs { item 1 [Base.Axe], } outputs { item 1 Base.ZzNoSuchItem, } }
+}

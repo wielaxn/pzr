@@ -1,0 +1,308 @@
+{
+ "x": 10690,
+ "y": 9377,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 300,
+ "description": "Draw order of the player against a wall piece: wall-only frames, empty frames with the player hidden and visible, and frames with both. Lighting off.",
+ "phases": [
+  {
+   "name": "wallonly_c1_N_here",
+   "player": "hidden",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    }
+   ]
+  },
+  {
+   "name": "wallonly_c2_N_south1",
+   "player": "hidden",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9378,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    }
+   ]
+  },
+  {
+   "name": "wallonly_c3_W_here",
+   "player": "hidden",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    }
+   ]
+  },
+  {
+   "name": "wallonly_c4_W_east1",
+   "player": "hidden",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    }
+   ]
+  },
+  {
+   "name": "wallonly_c5_N_south2",
+   "player": "hidden",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9379,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    }
+   ]
+  },
+  {
+   "name": "wallonly_c6_N_north1",
+   "player": "hidden",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9376,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    }
+   ]
+  },
+  {
+   "name": "A_empty_hidden",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "A_empty_visible",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "A_c1_N_here",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    }
+   ]
+  },
+  {
+   "name": "A_c2_N_south1",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9378,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    }
+   ]
+  },
+  {
+   "name": "A_c3_W_here",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    }
+   ]
+  },
+  {
+   "name": "A_c4_W_east1",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    }
+   ]
+  },
+  {
+   "name": "A_c5_N_south2",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9379,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    }
+   ]
+  },
+  {
+   "name": "A_c6_N_north1",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9376,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    }
+   ]
+  },
+  {
+   "name": "B_empty_hidden",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.95
+  },
+  {
+   "name": "B_empty_visible",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.95
+  },
+  {
+   "name": "B_c2_N_south1",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.95,
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9378,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    }
+   ]
+  },
+  {
+   "name": "B_c5_N_south2",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.95,
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9379,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    }
+   ]
+  },
+  {
+   "name": "C_empty_hidden",
+   "player": "hidden",
+   "ox": 0.95,
+   "oy": 0.5
+  },
+  {
+   "name": "C_empty_visible",
+   "player": "visible",
+   "ox": 0.95,
+   "oy": 0.5
+  },
+  {
+   "name": "C_c3_W_here",
+   "player": "visible",
+   "ox": 0.95,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    }
+   ]
+  },
+  {
+   "name": "C_c4_W_east1",
+   "player": "visible",
+   "ox": 0.95,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    }
+   ]
+  },
+  {
+   "name": "D_empty_hidden",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.05
+  },
+  {
+   "name": "D_empty_visible",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.05
+  },
+  {
+   "name": "D_c1_N_here",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.05,
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    }
+   ]
+  },
+  {
+   "name": "D_c6_N_north1",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.05,
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9376,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    }
+   ]
+  }
+ ],
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ }
+}

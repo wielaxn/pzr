@@ -1,0 +1,206 @@
+-- Universal stub environment (spike code, written for this project).
+-- Unknown globals and members resolve to stub tables that record how they are used.
+local paths, members, defined = {}, {}, {}
+local pathOf = setmetatable({}, { __mode = "k" })
+local lastOf = setmetatable({}, { __mode = "k" })
+local depthOf = setmetatable({}, { __mode = "k" })
+local MAXDEPTH = 4
+
+-- Trace mode (step 2.6): when the host sets __PZR_TRACE, every observable effect is appended to a list in
+-- order: file starts, global reads and writes, member reads on stubs, calls on stubs with rendered arguments,
+-- and every pairs() call with a digest of the key order it saw. The plain surface counting is unchanged.
+local TRACE = rawget(_G, "__PZR_TRACE")
+local T, nT = {}, 0
+local getinfo = TRACE and debug and debug.getinfo
+local rawpairs, rawnext = pairs, next
+local function emit(line)
+  nT = nT + 1
+  T[nT] = line
+end
+local function clean(str)
+  return (str:gsub("0x%x+", "0xA"):gsub("[^%w%p ]", "?"))
+end
+local function render(v)
+  local tv = type(v)
+  if tv == "nil" or tv == "boolean" then return tostring(v)
+  elseif tv == "number" then
+    if v ~= v then return "nan" end
+    return string.format("%.14g", v)
+  elseif tv == "string" then
+    return string.format("s%d:%s", #v, clean(v:sub(1, 60)))
+  elseif tv == "function" then
+    local i = getinfo and getinfo(v, "S")
+    if not i then return "fn" end
+    if i.what == "C" then return "cfn" end
+    return "fn@" .. tostring(i.source) .. ":" .. tostring(i.linedefined)
+  elseif tv == "table" then
+    local p = pathOf[v]
+    if p ~= nil then return "stub:" .. (p or "anon") end
+    local n = 0
+    for _ in rawpairs(v) do n = n + 1 end
+    return "tbl{" .. n .. (getmetatable(v) and ",mt" or "") .. "}"
+  end
+  return tv
+end
+
+local function bump(t, key, field)
+  local e = t[key]
+  if not e then
+    e = { a = 0, c = 0, i = 0 }
+    t[key] = e
+  end
+  e[field] = e[field] + 1
+end
+
+local stubmt = {}
+
+-- path: dotted name of a namespace-like stub (false for call results);
+-- last: member identifier this stub was reached through (false if none).
+local function make(path, last, depth)
+  local s = setmetatable({}, stubmt)
+  pathOf[s] = path or false
+  lastOf[s] = last or false
+  depthOf[s] = depth or 0
+  return s
+end
+
+-- Members that the game's own class helpers walk until they reach nil: an engine class used as a
+-- Lua base class must not answer them, or the walk never ends.
+local ABSENT = { Type = true, SuperType = true }
+
+stubmt.__index = function(s, k)
+  if type(k) ~= "string" or ABSENT[k] then return nil end
+  if TRACE then emit("I " .. (pathOf[s] or "?") .. "." .. k) end
+  bump(members, k, "a")
+  local p, l = pathOf[s], lastOf[s]
+  if l then bump(members, l, "i") end
+  if p then
+    bump(paths, p, "i")
+    local d = depthOf[s]
+    if d < MAXDEPTH then
+      local cp = p .. "." .. k
+      bump(paths, cp, "a")
+      return make(cp, k, d + 1)
+    end
+  end
+  return make(false, k, 0)
+end
+
+stubmt.__call = function(s, ...)
+  local p, l = pathOf[s], lastOf[s]
+  if TRACE then
+    local parts = {}
+    for i = 1, math.min(select("#", ...), 8) do parts[i] = render((select(i, ...))) end
+    emit("C " .. (p or ("?." .. tostring(l))) .. "(" .. table.concat(parts, ",") .. ")")
+  end
+  if p then bump(paths, p, "c") end
+  if l then bump(members, l, "c") end
+  return make(false, false, 0)
+end
+
+stubmt.__tostring = function(s) return pathOf[s] or "stub" end
+stubmt.__concat = function(a, b) return tostring(a) .. tostring(b) end
+local zero = function() return 0 end
+stubmt.__add, stubmt.__sub, stubmt.__mul, stubmt.__div = zero, zero, zero, zero
+stubmt.__mod, stubmt.__pow, stubmt.__unm = zero, zero, zero
+stubmt.__lt = function() return false end
+stubmt.__le = function() return false end
+
+local gcache = {}
+setmetatable(_G, {
+  __index = function(_, k)
+    if type(k) ~= "string" then return nil end
+    local s = gcache[k]
+    if not s then
+      s = make(k, false, 1)
+      gcache[k] = s
+    end
+    bump(paths, k, "a")
+    if TRACE then emit("G " .. k) end
+    return s
+  end,
+  __newindex = function(t, k, v)
+    defined[k] = true
+    if TRACE then emit("W " .. tostring(k) .. " " .. render(v)) end
+    rawset(t, k, v)
+  end,
+})
+
+if TRACE then
+  local function digest(str)
+    local h = 5381
+    for i = 1, #str do h = (h * 33 + str:byte(i)) % 4294967296 end
+    return string.format("%08x", h)
+  end
+  local realpairs = pairs
+  rawset(_G, "pairs", function(t, ...)
+    if type(t) == "table" and pathOf[t] == nil then
+      local keys, nstr, n = {}, 0, 0
+      for k in rawnext, t do
+        n = n + 1
+        if type(k) == "string" then nstr = nstr + 1 end
+        if n <= 400 then keys[#keys + 1] = type(k) == "table" and "T" or (type(k) == "function" and "F" or tostring(k)) end
+      end
+      if n >= 2 then emit("P " .. n .. " " .. nstr .. " " .. digest(table.concat(keys, "\1"))) end
+    end
+    return realpairs(t, ...)
+  end)
+  rawset(_G, "__pzr_file", function(rel) emit("F " .. rel) end)
+  rawset(_G, "__pzr_trace", function() return T end)
+  -- Final contents of the Lua-defined globals, with keys sorted so that hash or insertion order cannot show.
+  local function dump(v, depth, seen)
+    if type(v) ~= "table" or pathOf[v] ~= nil then return render(v) end
+    if seen[v] then return "<cycle>" end
+    if depth <= 0 then return render(v) end
+    seen[v] = true
+    local keys = {}
+    for k in rawpairs(v) do keys[#keys + 1] = k end
+    local rk = {}
+    for i, k in ipairs(keys) do rk[k] = (type(k) == "number" and string.format("n%020.6f", k + 1e9) or render(k)) end
+    table.sort(keys, function(a, b) if rk[a] ~= rk[b] then return rk[a] < rk[b] end return false end)
+    local parts = {}
+    for _, k in ipairs(keys) do
+      if #parts >= 200 then parts[#parts + 1] = "..." break end
+      parts[#parts + 1] = render(k) .. "=" .. dump(rawget(v, k), depth - 1, seen)
+    end
+    seen[v] = nil
+    return "{" .. table.concat(parts, ";") .. "}"
+  end
+  rawset(_G, "__pzr_dump", function()
+    local names = {}
+    for name in rawpairs(defined) do names[#names + 1] = name end
+    table.sort(names)
+    local out = {}
+    for _, name in ipairs(names) do out[#out + 1] = "D " .. name .. " " .. dump(rawget(_G, name), 4, {}) end
+    return out
+  end)
+  debug = nil
+end
+
+-- Step 2.7: after the load phase the benchmark swaps the bookkeeping stubs for cheap ones: a stub answers every
+-- index and call with itself and only bumps one counter, so a workload that strays into a stub is visible and cheap.
+local stubUses = 0
+local stubKeys = {}
+rawset(_G, "__pzr_lean", function()
+  stubmt.__index = function(s, k)
+    if type(k) ~= "string" or ABSENT[k] then return nil end
+    stubUses = stubUses + 1
+    if rawget(_G, "__pzr_stub_debug") then local p = (pathOf[s] or "?") .. "." .. k stubKeys[p] = (stubKeys[p] or 0) + 1 end
+    return s
+  end
+  stubmt.__call = function(s) stubUses = stubUses + 1 return s end
+  local gm = getmetatable(_G)
+  gm.__newindex = nil
+  gm.__index = function(_, k)
+    if type(k) ~= "string" then return nil end
+    stubUses = stubUses + 1
+    if rawget(_G, "__pzr_stub_debug") then stubKeys["G." .. k] = (stubKeys["G." .. k] or 0) + 1 end
+    local s = gcache[k]
+    if not s then s = make(k, false, 1) gcache[k] = s end
+    return s
+  end
+end)
+rawset(_G, "__pzr_stub_uses", function() return stubUses end)
+rawset(_G, "__pzr_stub_keys", function() return stubKeys end)
+
+return function() return { paths = paths, members = members, defined = defined } end

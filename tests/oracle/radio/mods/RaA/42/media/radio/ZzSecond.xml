@@ -1,0 +1,18 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<RadioData><RootInfo><SourceFile>x</SourceFile><FileGUID>11111111-aaaa-bbbb-cccc-000000000002</FileGUID><Version>0</Version></RootInfo><Channels>  <ChannelEntry ID="zz2-chan" name="ZzSecondFile150000" cat="Radio" freq="150000" startscript="main">
+    <ScriptEntry ID="s-main" name="main" startdelay="0" timestampmode="Static" loopmin="1" loopmax="1">
+      <ExitOptions></ExitOptions>
+      <BroadcastEntry ID="zz2-b" timestamp="0" endstamp="10" type="ActivateBroadcast" day="0" advertCat="none" isSegment="false">
+        <LineEntry ID="zz2-l" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+    </ScriptEntry>
+  </ChannelEntry>
+  <ChannelEntry ID="zz2-chan2" name="ZzSecondFileNew" cat="Radio" freq="150030" startscript="main">
+    <ScriptEntry ID="s-main" name="main" startdelay="0" timestampmode="Static" loopmin="1" loopmax="1">
+      <ExitOptions></ExitOptions>
+      <BroadcastEntry ID="zz2-b2" timestamp="0" endstamp="10" type="ActivateBroadcast" day="0" advertCat="none" isSegment="false">
+        <LineEntry ID="zz2-l2" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+    </ScriptEntry>
+  </ChannelEntry>
+</Channels></RadioData>

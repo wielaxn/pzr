@@ -1,0 +1,456 @@
+/* E12: derived and type-dependent item properties. Invented names only. */
+module T20
+{
+    model TModelA
+    {
+        mesh = NoSuchMesh,
+    }
+    model TModelDup
+    {
+        mesh = NoSuchMesh,
+    }
+    model TModelDup
+    {
+        mesh = NoSuchMesh,
+    }
+    item Empty
+    {
+    }
+    item F01_food
+    {
+        ItemType = base:food,
+    }
+    item F02_food_fresh
+    {
+        ItemType = base:food, DaysFresh = 3,
+    }
+    item F03_food_canned
+    {
+        ItemType = base:food, DaysFresh = 3, CannedFood = true,
+    }
+    item F04_drain_spice
+    {
+        ItemType = base:drainable, Spice = true,
+    }
+    item F05_normal_spice
+    {
+        ItemType = base:normal, Spice = true,
+    }
+    item F06_drain_nospice
+    {
+        ItemType = base:drainable,
+    }
+    item D01_dou_false_kod_false
+    {
+        DisappearOnUse = false, KeepOnDeplete = false,
+    }
+    item D02_kod_true_dou_true
+    {
+        KeepOnDeplete = true, DisappearOnUse = true,
+    }
+    item D03_kod_true
+    {
+        KeepOnDeplete = true,
+    }
+    item D04_dou_false
+    {
+        DisappearOnUse = FALSE,
+    }
+    item L01_camping
+    {
+        DisplayCategory = Camping,
+    }
+    item L02_survivalgear
+    {
+        SurvivalGear = true,
+    }
+    item L03_medical
+    {
+        Medical = true,
+    }
+    item L04_mechanics
+    {
+        MechanicsItem = true,
+    }
+    item L05_memento_cat
+    {
+        DisplayCategory = Memento,
+    }
+    item L06_memento_tag
+    {
+        Tags = base:ismemento,
+    }
+    item L07_farming_tag
+    {
+        Tags = base:farmingloot,
+    }
+    item L08_izd_tag
+    {
+        Tags = base:ignorezombiedensity,
+    }
+    item L09_gardening
+    {
+        DisplayCategory = Gardening,
+    }
+    item L10_cooking
+    {
+        DisplayCategory = CookingWeapon,
+    }
+    item L11_material
+    {
+        DisplayCategory = Material,
+    }
+    item L12_tool
+    {
+        DisplayCategory = Tool,
+    }
+    item L13_medical_tool
+    {
+        Medical = true, DisplayCategory = Tool,
+    }
+    item L14_memento_medical
+    {
+        Medical = true, DisplayCategory = Memento,
+    }
+    item L15_tool_case
+    {
+        DisplayCategory = tool,
+    }
+    item Generator
+    {
+        ItemType = base:normal,
+    }
+    item T01_gen_tag
+    {
+        Tags = base:generator,
+    }
+    item T02_ammo_cat
+    {
+        DisplayCategory = Ammo,
+    }
+    item T03_normal_ammotype
+    {
+        ItemType = base:normal, AmmoType = base:bullets_9mm,
+    }
+    item T04_weapon
+    {
+        ItemType = base:weapon,
+    }
+    item T05_weapon_ranged
+    {
+        ItemType = base:weapon, Ranged = true,
+    }
+    item T06_weaponpart
+    {
+        ItemType = base:weaponpart,
+    }
+    item T07_firearm_tag
+    {
+        Tags = base:firearmloot,
+    }
+    item T08_key
+    {
+        ItemType = base:key,
+    }
+    item T09_keyring
+    {
+        ItemType = base:keyring,
+    }
+    item T10_capacity
+    {
+        ItemType = base:normal, Capacity = 5,
+    }
+    item T11_heavy_then_capacity
+    {
+        ItemType = base:normal, Weight = 60, Capacity = 5,
+    }
+    item T12_capacity_then_heavy
+    {
+        ItemType = base:normal, Capacity = 5, Weight = 60,
+    }
+    item T13_bag
+    {
+        DisplayCategory = Bag,
+    }
+    item T14_skillbook
+    {
+        DisplayCategory = SkillBook,
+    }
+    item T15_reciperes
+    {
+        DisplayCategory = RecipeResource,
+    }
+    item T16_literature
+    {
+        ItemType = base:literature,
+    }
+    item T17_clothing
+    {
+        ItemType = base:clothing,
+    }
+    item T18_media
+    {
+        MediaCategory = CDs,
+    }
+    item T19_food_cat_normal
+    {
+        DisplayCategory = Food,
+    }
+    item T20_container
+    {
+        ItemType = base:container,
+    }
+    item S01_levels
+    {
+        LvlSkillTrained = 3, NumLevelsTrained = 2,
+    }
+    item S02_lvl_only
+    {
+        LvlSkillTrained = 3,
+    }
+    item S03_num_only
+    {
+        NumLevelsTrained = 2,
+    }
+    item S04_discomfort
+    {
+        DiscomfortModifier = 0.5,
+    }
+    item N01_impact_null
+    {
+        ImpactSound = null,
+    }
+    item N02_impact_NULL
+    {
+        ImpactSound = NULL,
+    }
+    item N03_drop_blank
+    {
+        DropSound = ,
+    }
+    item N04_equip_null
+    {
+        EquipSound = null,
+    }
+    item N05_weaponsprite_null
+    {
+        WeaponSprite = null,
+    }
+    item N06_open_blank
+    {
+        OpenSound = ,
+    }
+    item N07_breaksound_blank
+    {
+        BreakSound = ,
+    }
+    item M01_model_local
+    {
+        StaticModel = TModelA,
+    }
+    item M02_model_dup
+    {
+        WorldStaticModel = TModelDup,
+    }
+    item M03_model_dotted
+    {
+        StaticModel = Other.Thing,
+    }
+    item M04_model_missing
+    {
+        StaticModel = NoSuchModelZ,
+    }
+    item M05_model_othermodule
+    {
+        StaticModel = TModelOther,
+    }
+    item M06_model_base
+    {
+        WorldStaticModel = NecklaceLong_Silver_Ground,
+    }
+    item M07_exception_tag
+    {
+        StaticModel = TModelA, WorldStaticModel = NoSuchW, Tags = base:useworldstaticmodel,
+    }
+    item M08_exception_tag_noworld
+    {
+        StaticModel = TModelA, Tags = base:useworldstaticmodel,
+    }
+    item M09_model_blank
+    {
+        StaticModel = ,
+    }
+    item P01_soundparam_two
+    {
+        SoundParameter = Foo 3,
+    }
+    item P02_soundparam_one
+    {
+        SoundParameter = Foo,
+    }
+    item P03_soundparam_three
+    {
+        SoundParameter = Bar 1 extra, SoundParameter = Baz 2,
+    }
+    item P04_soundparam_blank
+    {
+        SoundParameter = ,
+    }
+    item Q01_eq_nothing
+    {
+        Tooltip=,
+    }
+    item Q02_eq_eq
+    {
+        Tooltip==,
+    }
+    item Q03_eq_eq_x
+    {
+        Tooltip==x,
+    }
+    item Q04_unknown_eq_nothing
+    {
+        FooUnknown=,
+    }
+    item Q05_eq_space
+    {
+        Tooltip= ,
+    }
+    item Q06_stray_word
+    {
+        Weight = 2, strayword,
+    }
+    item Q07_last_no_comma
+    {
+        Weight = 3,
+        Tooltip = Last
+    }
+    item Zitemz
+    {
+        Weight = 4,
+    }
+    item V01_vpm
+    {
+        VehiclePartModel = PartA ModelA ModelX, VehiclePartModel = PartB ModelB,
+    }
+    item V02_vpm_bad
+    {
+        VehiclePartModel = OnlyOne,
+    }
+    item A01_attr
+    {
+        Sharpness = 0.5, HeadCondition = 3,
+    }
+    item A02_attr_lower
+    {
+        quality = 2, originX = 1,
+    }
+    item C01_fluid
+    {
+        component FluidContainer
+        {
+            Capacity = 0.01,
+            ContainerName = a b,
+        }
+    }
+    item C02_durability_and_fluid
+    {
+        component Durability
+        {
+            MaxHitPoints = 5,
+        }
+        Sharpness = 1,
+        component FluidContainer
+        {
+            Capacity = 2,
+            Opened = false,
+            RainFactor = 0.5,
+        }
+    }
+    item C03_unknown_component
+    {
+        component NoSuchComponent
+        {
+            Foo = 1,
+        }
+    }
+    item C04_component_case
+    {
+        component fluidcontainer
+        {
+            Capacity = 2,
+        }
+    }
+    item C05_fluid_bad_number
+    {
+        component FluidContainer
+        {
+            Capacity = abc,
+        }
+    }
+    item W01_moveable
+    {
+        ItemType = base:moveable, Weight = 7, WorldObjectSprite = constructedobjects_signs_01_96,
+    }
+    item W02_moveable_nosprite
+    {
+        ItemType = base:moveable, Weight = 7, WorldObjectSprite = no_such_sprite_01_0,
+    }
+    item K01_cloth
+    {
+        ItemType = base:clothing, ClothingItem = NecklaceLong_SilverSapphire,
+    }
+    item K02_cloth_case
+    {
+        ItemType = base:clothing, ClothingItem = necklacelong_silversapphire,
+    }
+    item K03_cloth_missing
+    {
+        ItemType = base:clothing, ClothingItem = NoSuchClothingZ,
+    }
+    item X01_defense
+    {
+        ItemType = base:clothing, BiteDefense = 150, ScratchDefense = 40,
+    }
+    item R01_bad_value
+    {
+        Weight = abc,
+    }
+    item R02_obsolete
+    {
+        Obsolete = true,
+    }
+    item G01_named
+    {
+    }
+    item G02_scriptname
+    {
+        DisplayName = Script Name,
+    }
+    item G03_both
+    {
+        DisplayName = Script Name,
+    }
+    item G04_empty_translation
+    {
+        DisplayName = Script Name,
+    }
+    item G05_percent
+    {
+    }
+    item H01_merge
+    {
+        Palettes = PalA/PalB, VehiclePartModel = P1 M1 X1, ResearchableRecipes = ZRecA, SoundParameter = Foo 1,
+    }
+    item H01_merge
+    {
+        Palettes = PalC, VehiclePartModel = P2 M2 X2, ResearchableRecipes = ZRecB;ZRecA, SoundParameter = Bar 2,
+    }
+}
+module T20b
+{
+    model TModelOther
+    {
+        mesh = NoSuchMesh,
+    }
+}

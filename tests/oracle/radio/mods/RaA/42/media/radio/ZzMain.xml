@@ -1,0 +1,295 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<RadioData><RootInfo><SourceFile>x</SourceFile><FileGUID>11111111-aaaa-bbbb-cccc-000000000001</FileGUID><Version>1</Version></RootInfo><Adverts>
+    <ScriptEntry ID="s-Ads" name="Ads" startdelay="0" timestampmode="Static" loopmin="1" loopmax="1">
+      <ExitOptions></ExitOptions>
+      <BroadcastEntry ID="zz-ad1" timestamp="0" endstamp="0" type="ActivateBroadcast" day="0" advertCat="none" isSegment="true">
+        <LineEntry ID="zz-adl1" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-adl2" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-ad2" timestamp="5" endstamp="1" type="ActivateBroadcast" day="0" advertCat="none" isSegment="false">
+        <LineEntry ID="zz-adl3" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+    </ScriptEntry>
+</Adverts>
+<Channels>
+  <ChannelEntry ID="zz-chan-a" name=" Zz Spaced Name " cat="Radio" freq=" 150000 " startscript="main">
+    <ScriptEntry ID="s-main" name="main" startdelay="0" timestampmode="Static" loopmin="1" loopmax="3">
+      <ExitOptions></ExitOptions>
+      <BroadcastEntry ID="zz-b1" timestamp="0" endstamp="60" type="ActivateBroadcast" day="0" advertCat="none" isSegment="false">
+        <LineEntry ID="zz-l1" r="255" g="0" b="0" codes="ABC+1,DEF-2"/>
+        <LineEntry ID="zz-l2" r="300" g="127.5" b="0"/>
+        <LineEntry ID="zz-l3 spaced" r="1" g="2" b="3" codes=""/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-b2" timestamp="60" endstamp="120" type="ActivateBroadcast" day="0" advertCat="none" isSegment="false">
+        <LineEntry ID="zz-l4" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-b3-overlap" timestamp="100" endstamp="200" type="ActivateBroadcast" day="0" advertCat="none" isSegment="false">
+        <LineEntry ID="zz-l5" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-b4-zero" timestamp="120" endstamp="120" type="ActivateBroadcast" day="0" advertCat="none" isSegment="false">
+        <LineEntry ID="zz-l6" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-b5-neg" timestamp="-5" endstamp="10" type="ActivateBroadcast" day="0" advertCat="none" isSegment="false">
+        <LineEntry ID="zz-l7" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-b6" timestamp="200" endstamp="300" type="ActivateBroadcast" day="0" advertCat="none" isSegment="false">
+        <LineEntry ID="zz-l8" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-b7-seg" timestamp="5" endstamp="1" type="ActivateBroadcast" day="0" advertCat="none" isSegment="true">
+        <LineEntry ID="zz-l9" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-b8-SEG" timestamp="0" endstamp="0" type="ActivateBroadcast" day="0" advertCat="none" isSegment="TRUE">
+        <LineEntry ID="zz-l10" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-b9-yes" timestamp="0" endstamp="0" type="ActivateBroadcast" day="0" advertCat="none" isSegment="yes">
+        <LineEntry ID="zz-l11" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-b10" timestamp="300" endstamp="400" type="ActivateBroadcast" day="0" advertCat="none" isSegment="false">
+      </BroadcastEntry>
+    </ScriptEntry>
+    <ScriptEntry ID="s-second" name="second" startdelay="0" timestampmode="Static" loopmin="1" loopmax="1">
+      <ExitOptions><ExitOption script="main" chance="60" delay="2"/><ExitOption script="main" chance="50" delay="0"/><ExitOption script="main" chance="40" delay="7"/><ExitOption script="main" chance="0" delay="5"/><ExitOption script="other" chance="1" delay="1"/></ExitOptions>
+      <BroadcastEntry ID="zz-s1" timestamp="0" endstamp="10" type="ActivateBroadcast" day="0" advertCat="none" isSegment="false">
+        <LineEntry ID="zz-l12" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+    </ScriptEntry>
+    <ScriptEntry ID="s-minmax" name="minmax" startdelay="0" timestampmode="Static" loopmin="3" loopmax="1">
+      <ExitOptions></ExitOptions>
+      <BroadcastEntry ID="zz-m1" timestamp="0" endstamp="10" type="ActivateBroadcast" day="0" advertCat="none" isSegment="false">
+        <LineEntry ID="zz-l13" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+    </ScriptEntry>
+    <ScriptEntry ID="s-equalloop" name="equalloop" startdelay="0" timestampmode="Static" loopmin="4" loopmax="4">
+      <ExitOptions></ExitOptions>
+      <BroadcastEntry ID="zz-e1" timestamp="0" endstamp="10" type="ActivateBroadcast" day="0" advertCat="none" isSegment="false">
+        <LineEntry ID="zz-l14" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+    </ScriptEntry>
+    <ScriptEntry ID="s-rangeloop" name="rangeloop" startdelay="0" timestampmode="Static" loopmin="2" loopmax="6">
+      <ExitOptions></ExitOptions>
+      <BroadcastEntry ID="zz-r1" timestamp="0" endstamp="10" type="ActivateBroadcast" day="0" advertCat="none" isSegment="false">
+        <LineEntry ID="zz-l15" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+    </ScriptEntry>
+    <ScriptEntry ID="s-dup" name="dup" startdelay="0" timestampmode="Static" loopmin="1" loopmax="1">
+      <ExitOptions></ExitOptions>
+      <BroadcastEntry ID="zz-d1" timestamp="0" endstamp="10" type="ActivateBroadcast" day="0" advertCat="none" isSegment="false">
+        <LineEntry ID="zz-l16" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+    </ScriptEntry>
+    <ScriptEntry ID="s-dup" name="dup" startdelay="0" timestampmode="Static" loopmin="1" loopmax="1">
+      <ExitOptions></ExitOptions>
+      <BroadcastEntry ID="zz-d2" timestamp="0" endstamp="10" type="ActivateBroadcast" day="0" advertCat="none" isSegment="false">
+        <LineEntry ID="zz-l17" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-l18" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+    </ScriptEntry>
+  </ChannelEntry>
+  <ChannelEntry ID="zz-chan-b" name="ZzNoStart" cat="Other" freq="150002" startscript="nonexistent">
+    <ScriptEntry ID="s-main" name="main" startdelay="0" timestampmode="Static" loopmin="1" loopmax="1">
+      <ExitOptions></ExitOptions>
+      <BroadcastEntry ID="zz-n1" timestamp="0" endstamp="10" type="ActivateBroadcast" day="0" advertCat="none" isSegment="false">
+        <LineEntry ID="zz-l19" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+    </ScriptEntry>
+  </ChannelEntry>
+  <ChannelEntry ID="zz-chan-tv" name="ZzTv" cat="Television" freq="151" startscript="main">
+    <ScriptEntry ID="s-main" name="main" startdelay="0" timestampmode="Static" loopmin="1" loopmax="1">
+      <ExitOptions></ExitOptions>
+      <BroadcastEntry ID="zz-t1" timestamp="0" endstamp="10" type="ActivateBroadcast" day="0" advertCat="none" isSegment="false">
+        <LineEntry ID="zz-l20" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+    </ScriptEntry>
+  </ChannelEntry>
+  <ChannelEntry ID="zz-chan-van" name="ZzReplacesVanilla" cat="Amateur" freq="93200" startscript="main">
+    <ScriptEntry ID="s-main" name="main" startdelay="0" timestampmode="Static" loopmin="1" loopmax="1">
+      <ExitOptions></ExitOptions>
+      <BroadcastEntry ID="zz-v1" timestamp="0" endstamp="10" type="ActivateBroadcast" day="0" advertCat="none" isSegment="false">
+        <LineEntry ID="zz-l21" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+    </ScriptEntry>
+  </ChannelEntry>
+  <ChannelEntry ID="zz-chan-dup" name="ZzDupFreqSecond" cat="Radio" freq="150000" startscript="main">
+    <ScriptEntry ID="s-main" name="main" startdelay="0" timestampmode="Static" loopmin="1" loopmax="1">
+      <ExitOptions></ExitOptions>
+      <BroadcastEntry ID="zz-f1" timestamp="0" endstamp="10" type="ActivateBroadcast" day="0" advertCat="none" isSegment="false">
+        <LineEntry ID="zz-l22" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+    </ScriptEntry>
+  </ChannelEntry>
+  <ChannelEntry ID="zz-chan-neg" name="ZzNegFreq" cat="Military" freq="-5" startscript="main">
+    <ScriptEntry ID="s-main" name="main" startdelay="0" timestampmode="Static" loopmin="1" loopmax="1">
+      <ExitOptions></ExitOptions>
+      <BroadcastEntry ID="zz-g1" timestamp="0" endstamp="10" type="ActivateBroadcast" day="0" advertCat="none" isSegment="false">
+        <LineEntry ID="zz-l23" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+    </ScriptEntry>
+  </ChannelEntry>
+  <ChannelEntry ID="zz-chan-empty" name="ZzNoScripts" cat="Bandit" freq="150010" startscript="main">
+  </ChannelEntry>
+  <ChannelEntry ID="zz-chan-ad" name="ZzAdverts" cat="Emergency" freq="150020" startscript="main">
+    <ScriptEntry ID="s-main" name="main" startdelay="0" timestampmode="Static" loopmin="1" loopmax="1">
+      <ExitOptions></ExitOptions>
+      <BroadcastEntry ID="zz-a0" timestamp="0" endstamp="10" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al0a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al0b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a1" timestamp="10" endstamp="20" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al1a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al1b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a2" timestamp="20" endstamp="30" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al2a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al2b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a3" timestamp="30" endstamp="40" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al3a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al3b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a4" timestamp="40" endstamp="50" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al4a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al4b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a5" timestamp="50" endstamp="60" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al5a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al5b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a6" timestamp="60" endstamp="70" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al6a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al6b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a7" timestamp="70" endstamp="80" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al7a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al7b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a8" timestamp="80" endstamp="90" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al8a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al8b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a9" timestamp="90" endstamp="100" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al9a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al9b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a10" timestamp="100" endstamp="110" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al10a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al10b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a11" timestamp="110" endstamp="120" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al11a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al11b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a12" timestamp="120" endstamp="130" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al12a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al12b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a13" timestamp="130" endstamp="140" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al13a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al13b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a14" timestamp="140" endstamp="150" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al14a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al14b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a15" timestamp="150" endstamp="160" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al15a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al15b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a16" timestamp="160" endstamp="170" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al16a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al16b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a17" timestamp="170" endstamp="180" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al17a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al17b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a18" timestamp="180" endstamp="190" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al18a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al18b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a19" timestamp="190" endstamp="200" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al19a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al19b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a20" timestamp="200" endstamp="210" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al20a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al20b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a21" timestamp="210" endstamp="220" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al21a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al21b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a22" timestamp="220" endstamp="230" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al22a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al22b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a23" timestamp="230" endstamp="240" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al23a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al23b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a24" timestamp="240" endstamp="250" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al24a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al24b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a25" timestamp="250" endstamp="260" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al25a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al25b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a26" timestamp="260" endstamp="270" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al26a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al26b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a27" timestamp="270" endstamp="280" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al27a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al27b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a28" timestamp="280" endstamp="290" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al28a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al28b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a29" timestamp="290" endstamp="300" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al29a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al29b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a30" timestamp="300" endstamp="310" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al30a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al30b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a31" timestamp="310" endstamp="320" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al31a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al31b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a32" timestamp="320" endstamp="330" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al32a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al32b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a33" timestamp="330" endstamp="340" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al33a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al33b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a34" timestamp="340" endstamp="350" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al34a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al34b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a35" timestamp="350" endstamp="360" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al35a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al35b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a36" timestamp="360" endstamp="370" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al36a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al36b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a37" timestamp="370" endstamp="380" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al37a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al37b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a38" timestamp="380" endstamp="390" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al38a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al38b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-a39" timestamp="390" endstamp="400" type="ActivateBroadcast" day="0" advertCat="s-Ads" isSegment="false">
+        <LineEntry ID="zz-al39a" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-al39b" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+    </ScriptEntry>
+  </ChannelEntry>
+</Channels></RadioData>

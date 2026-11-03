@@ -1,0 +1,145 @@
+index	name	type	default	min	max	values	page	comment
+0	PVP	boolean	true				PVP	yes
+1	PVPLogToolChat	boolean	true					yes
+2	PVPLogToolFile	boolean	true					yes
+3	PauseEmpty	boolean	true				Details	yes
+4	GlobalChat	boolean	true				Chat	yes
+5	ChatStreams	string	s,r,a,w,y,sh,f,all					no
+6	Open	boolean	true				Players	yes
+7	ServerWelcomeMessage	text	Welcome to Project Zomboid Multiplayer! <LINE> <LINE> To interact with the Chat panel: press Tab, T, or Enter. <LINE> <LINE> The Tab key will change the target stream of the message. <LINE> <LINE> Global Streams: /all <LINE> Local Streams: /say, /yell <LINE> Special Steams: /whisper, /safehouse, /faction. <LINE> <LINE> Press the Up arrow to cycle through your message history. Click the Gear icon to customize chat. <LINE> <LINE> Happy surviving!				Chat	yes
+8	DisplayUserName	boolean	true				Players	yes
+9	ShowFirstAndLastName	boolean	false				Players	yes
+10	UsernameDisguises	boolean	false				Players	no
+11	HideDisguisedUserName	boolean	false				Players	no
+12	SwitchZombiesOwnershipEachUpdate	boolean	false					no
+13	SpawnPoint	string	0,0,0					yes
+14	SafetySystem	boolean	true				PVP	yes
+15	ShowSafety	boolean	true				PVP	yes
+16	SafetyToggleTimer	integer	2	0	1000		PVP	yes
+17	SafetyCooldownTimer	integer	3	0	1000		PVP	yes
+18	SafetyDisconnectDelay	integer	60	0	60			yes
+19	SpawnItems	string					Players	yes
+20	DefaultPort	integer	16261	0	65535		Details	yes
+21	UDPPort	integer	16262	0	65535		Steam	yes
+22	ResetID	integer	<random>	0	2147483647		Details	yes
+23	Mods	string						yes
+24	Map	string	Muldraugh, KY					yes
+25	DoLuaChecksum	boolean	true				Other	yes
+26	DenyLoginOnOverloadedServer	boolean	true					no
+27	Public	boolean	false				Details	yes
+28	PublicName	string	My PZ Server				Details	yes
+29	PublicDescription	text					Details	yes
+30	MaxPlayers	integer	32	1	254		Players	yes
+31	PingLimit	integer	0	0	2147483647		Players	yes
+32	SafehousePreventsLootRespawn	boolean	true				Loot	yes
+33	DropOffWhiteListAfterDeath	boolean	false				Players	yes
+34	NoFire	boolean	false				Fire	yes
+35	AnnounceDeath	boolean	false				Chat	yes
+36	AnnounceAnimalDeath	boolean	false				Chat	yes
+37	SaveWorldEveryMinutes	integer	0	0	2147483647		Other	yes
+38	PlayerSafehouse	boolean	false				Safehouse	yes
+39	AdminSafehouse	boolean	false				Safehouse	yes
+40	SafehouseAllowTrepass	boolean	true				Safehouse	yes
+41	SafehouseAllowFire	boolean	true				Safehouse	yes
+42	SafehouseAllowLoot	boolean	true				Safehouse	yes
+43	SafehouseAllowRespawn	boolean	false				Safehouse	yes
+44	SafehouseDaySurvivedToClaim	integer	0	0	2147483647		Safehouse	yes
+45	SafeHouseRemovalTime	integer	144	0	2147483647		Safehouse	yes
+46	SafehouseAllowNonResidential	boolean	false				Safehouse	yes
+47	SafehouseDisableDisguises	boolean	true				Safehouse	no
+48	MaxSafezoneSize	integer	20000	0	2147483647			yes
+49	AllowDestructionBySledgehammer	boolean	true				Other	yes
+50	SledgehammerOnlyInSafehouse	boolean	false				Other	yes
+51	War	boolean	false				War	no
+52	WarStartDelay	integer	600	60	2147483647		War	yes
+53	WarDuration	integer	3600	60	2147483647		War	yes
+54	WarSafehouseHitPoints	integer	3	0	2147483647		War	yes
+55	ServerPlayerID	string	<random>				Players	yes
+56	RCONPort	integer	27015	0	65535		RCON	yes
+57	RCONPassword	string					RCON	yes
+58	DiscordEnable	boolean	false				Discord	yes
+59	DiscordToken	string					Discord	yes
+60	DiscordChatChannel	string					Discord	yes
+61	DiscordLogChannel	string					Discord	yes
+62	DiscordCommandChannel	string					Discord	yes
+63	WebhookAddress	string						yes
+64	Password	string					Details	yes
+65	MaxAccountsPerUser	integer	0	0	2147483647		Steam	yes
+66	AllowCoop	boolean	true				Players	yes
+67	SleepAllowed	boolean	false				Players	yes
+68	SleepNeeded	boolean	false				Players	yes
+69	KnockedDownAllowed	boolean	false					yes
+70	SneakModeHideFromOtherPlayers	boolean	true					no
+71	UltraSpeedDoesnotAffectToAnimals	boolean	false					no
+72	WorkshopItems	string						yes
+73	SteamScoreboard	boolean	false				Steam	yes
+74	SteamVAC	boolean	true					yes
+75	UPnP	boolean	true				UPnP	yes
+76	VoiceEnable	boolean	true				Voice	yes
+77	VoiceMinDistance	double	10	0	100000		Voice	yes
+78	VoiceMaxDistance	double	100	0	100000		Voice	yes
+79	Voice3D	boolean	true				Voice	yes
+80	SpeedLimit	double	70	10	150		Vehicles	yes
+81	LoginQueueEnabled	boolean	false					no
+82	LoginQueueConnectTimeout	integer	60	20	1200			yes
+83	server_browser_announced_ip	string						yes
+84	PlayerRespawnWithSelf	boolean	false				Players	yes
+85	PlayerRespawnWithOther	boolean	false				Players	yes
+86	FastForwardMultiplier	double	40	1	100		Other	yes
+87	DisableSafehouseWhenOwnerConnected	boolean	false				Safehouse	yes
+88	Faction	boolean	true				Faction	yes
+89	FactionDaySurvivedToCreate	integer	0	0	2147483647		Faction	yes
+90	FactionPlayersRequiredForTag	integer	1	1	2147483647		Faction	yes
+91	DisableRadioStaff	boolean	false				Admin	yes
+92	DisableRadioAdmin	boolean	true				Admin	yes
+93	DisableRadioGM	boolean	true				Admin	yes
+94	DisableRadioOverseer	boolean	false				Admin	yes
+95	DisableRadioModerator	boolean	false				Admin	yes
+96	DisableRadioInvisible	boolean	true				Admin	yes
+97	ClientCommandFilter	string	-vehicle.*;+vehicle.damageWindow;+vehicle.fixPart;+vehicle.installPart;+vehicle.uninstallPart				Admin	yes
+98	ClientActionLogs	string	ISEnterVehicle;ISExitVehicle;ISTakeEngineParts;				Admin	yes
+99	PerkLogs	boolean	true				Admin	yes
+100	ItemNumbersLimitPerContainer	integer	0	0	9000		Loot	yes
+101	BloodSplatLifespanDays	integer	0	0	365			yes
+102	AllowNonAsciiUsername	boolean	false				Other	yes
+103	BanKickGlobalSound	boolean	true					no
+104	RemovePlayerCorpsesOnCorpseRemoval	boolean	false				Players	yes
+105	TrashDeleteAll	boolean	false				Players	yes
+106	PVPMeleeWhileHitReaction	boolean	false				Players	yes
+107	MouseOverToSeeDisplayName	boolean	true				Players	yes
+108	HidePlayersBehindYou	boolean	true				Players	yes
+109	PVPMeleeDamageModifier	double	30	0	500		PVP	yes
+110	PVPFirearmDamageModifier	double	50	0	500		PVP	yes
+111	CarEngineAttractionModifier	double	0.5	0	10			yes
+112	PlayerBumpPlayer	boolean	false				Players	yes
+113	MapRemotePlayerVisibility	integer	1	1	4		Players	yes
+114	BackupsCount	integer	5	1	300		Backups	yes
+115	BackupsOnStart	boolean	true				Backups	no
+116	BackupsOnVersionChange	boolean	true				Backups	no
+117	BackupsPeriod	integer	0	0	1500		Backups	yes
+118	DisableVehicleTowing	boolean	false					yes
+119	DisableTrailerTowing	boolean	false					yes
+120	DisableBurntTowing	boolean	false					yes
+121	BadWordListFile	string						yes
+122	GoodWordListFile	string						yes
+123	BadWordPolicy	enum	3	1	3	3		yes
+124	BadWordReplacement	string	[HIDDEN]					yes
+125	AntiCheatSafety	enum	2	1	4	4		yes
+126	AntiCheatSpeed	enum	2	1	4	4		yes
+127	AntiCheatNoClip	enum	4	1	4	4		yes
+128	AntiCheatHit	enum	2	1	4	4		yes
+129	AntiCheatPacketException	enum	4	1	4	4		yes
+130	AntiCheatPermission	enum	2	1	4	4		yes
+131	AntiCheatXP	enum	2	1	4	4		yes
+132	AntiCheatSafeHouse	enum	2	1	4	4		yes
+133	AntiCheatPlayer	enum	2	1	4	4		yes
+134	AntiCheatChecksum	enum	2	1	4	4		yes
+135	MultiplayerStatisticsPeriod	integer	1	0	10			yes
+136	DisableScoreboard	boolean	false					yes
+137	HideAdminsInPlayerList	boolean	false					yes
+138	MaxPacketsPerSecond	integer	300	100	1000			yes
+139	ShowCoordinates	boolean	false				Players	yes
+140	Seed	string	<random>					yes
+141	UsePhysicsHitReaction	boolean	false					no
+142	ChatMessageCharacterLimit	integer	200	64	1024		Chat	yes
+143	ChatMessageSlowModeTime	integer	3	1	30		Chat	yes

@@ -1,0 +1,46 @@
+# Perk list as Lua sees it (PerkFactory.PerkList, in list order) and the translation key of each perk's display
+# name in the install's media/lua/shared/Translate/EN/IG_UI.json. Oracle explore run 20261103T131147Z-5c2924 (names
+# compared with the table: all 42 equal). Used by spec/data/craft-recipes.md R6 and R7. Columns: index, id, key.
+index	id	name_key
+0	Combat	IGUI_perks_CombatMelee
+1	Axe	IGUI_perks_Axe
+2	Blunt	IGUI_perks_Blunt
+3	SmallBlunt	IGUI_perks_SmallBlunt
+4	LongBlade	IGUI_perks_LongBlade
+5	SmallBlade	IGUI_perks_SmallBlade
+6	Spear	IGUI_perks_Spear
+7	Maintenance	IGUI_perks_Maintenance
+8	Firearm	IGUI_perks_CombatFirearms
+9	Aiming	IGUI_perks_Aiming
+10	Reloading	IGUI_perks_Reloading
+11	Crafting	IGUI_perks_Crafting
+12	Woodwork	IGUI_perks_Carpentry
+13	Carving	IGUI_perks_Carving
+14	Cooking	IGUI_perks_Cooking
+15	Electricity	IGUI_perks_Electricity
+16	Doctor	IGUI_perks_Doctor
+17	Glassmaking	IGUI_perks_Glassmaking
+18	FlintKnapping	IGUI_perks_FlintKnapping
+19	Masonry	IGUI_perks_Masonry
+20	Blacksmith	IGUI_perks_Blacksmith
+21	Mechanics	IGUI_perks_Mechanics
+22	Pottery	IGUI_perks_Pottery
+23	Tailoring	IGUI_perks_Tailoring
+24	MetalWelding	IGUI_perks_MetalWelding
+25	Survivalist	IGUI_perks_Survivalist
+26	Fishing	IGUI_perks_Fishing
+27	PlantScavenging	IGUI_perks_Foraging
+28	Tracking	IGUI_perks_Tracking
+29	Trapping	IGUI_perks_Trapping
+30	PhysicalCategory	IGUI_perks_PhysicalCategory
+31	Fitness	IGUI_perks_Fitness
+32	Strength	IGUI_perks_Strength
+33	Agility	IGUI_perks_Agility
+34	Lightfoot	IGUI_perks_Lightfooted
+35	Nimble	IGUI_perks_Nimble
+36	Sprinting	IGUI_perks_Sprinting
+37	Sneak	IGUI_perks_Sneaking
+38	FarmingCategory	IGUI_perks_FarmingCategory
+39	Farming	IGUI_perks_Farming
+40	Husbandry	IGUI_perks_Husbandry
+41	Butchering	IGUI_perks_Butchering

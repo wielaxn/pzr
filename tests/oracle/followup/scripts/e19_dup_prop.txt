@@ -1,0 +1,5 @@
+/* E19 X5: two inputs with flag Prop1 in one recipe. */
+module Base
+{
+    craftRecipe ZzRecTwoProps { inputs { item 1 [Base.Axe] flags[Prop1], item 1 [Base.Hammer] flags[Prop1], } }
+}

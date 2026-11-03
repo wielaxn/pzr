@@ -1,0 +1,36 @@
+/* E27: model experiments (invented names). */
+module Base
+{
+    model ZzModFull
+    {
+        mesh = ZzMesh, texture = ZzTex, shader = ZzShader, static = false, scale = 2, invertX = true, cullFace = Back,
+        postProcess = ZzPost, undoCoreScale = true, boneWeight = Bip01 0.5, animationsMesh = ZzAnims,
+        attachment ZzA { bone = ZzBone, offset = 1 2 3, rotate = 4 5 6, scale = 0.5, }
+        attachment ZzB { offset = 0.5 0.25 0.125 }
+        attachment ZzA { offset = 9 8 7, }
+    }
+    model ZzModTextureBlank { mesh = ZzMesh2, texture = , }
+    model ZzModTextureSpaces { mesh = ZzMesh2, texture =    , }
+    model ZzModNoMesh { }
+    model ZzModBadScale { mesh = ZzMesh3, scale = x, }
+    model ZzModBadOffset { mesh = ZzMesh4, attachment ZzA { offset = 1 2, } }
+    model ZzModDoubleSpace { mesh = ZzMesh4, attachment ZzA { offset = 1  2 3, } }
+    model ZzModTabs { mesh = ZzMesh4, attachment ZzA { offset = 1	2	3, } }
+    model ZzModBadFloat { mesh = ZzMesh4, attachment ZzA { rotate = 1 2 x, } }
+    model ZzModExtraNumbers { mesh = ZzMesh4, attachment ZzA { offset = 1 2 3 4, } }
+    model ZzModBadAttScale { mesh = ZzMesh5, attachment ZzA { scale = x, } }
+    model ZzModAttNoId { mesh = ZzMesh6, attachment { offset = 1 2 3, } }
+    model ZzModAttCase { mesh = ZzMesh7, attachment ZzA { Offset = 1 2 3, BONE = ZzBone, Scale = 3, } }
+    model ZzModUpper { MESH = ZzMeshU, Scale = 3, STATIC = false, Texture = ZzTexU, Shader = ZzShaderU, }
+    model ZzModDup { mesh = ZzMeshDupA, attachment ZzA { offset = 1 1 1, } }
+    model ZzModDup { mesh = ZzMeshDupB, attachment ZzB { offset = 2 2 2, } }
+    model ZzModStaticWord { mesh = ZzMesh8, static = no, }
+    model ZzModStaticTrue { mesh = ZzMesh8, static = TRUE, }
+    model ZzModEmptyShader { mesh = ZzMesh9, shader = , }
+    model ZzModDisabled { mesh = ZzMeshX, Enabled = false, }
+    model ZzModLast { mesh = ZzMeshL, texture = ZzTexL }
+    model ZzModRepeat { mesh = ZzMeshR1, mesh = ZzMeshR2, }
+    model ZzModAttBoneBlank { mesh = ZzMeshB, attachment ZzA { bone = , offset = 1 2 3, } }
+    model ZzModAttEq { mesh = ZzMeshE, attachment ZzA { offset = 1 2 3=4, } }
+    model Zzmodelz { mesh = ZzMeshT, }
+}

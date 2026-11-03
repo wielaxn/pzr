@@ -1,0 +1,8 @@
+module Base
+{
+    xuiSkin ZzSkinX
+    {
+        imports { default, }
+        ISButton ZzBtnX { zzNotRegisteredVariable = 1, }
+    }
+}

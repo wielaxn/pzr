@@ -1,0 +1,20 @@
+module OX
+{
+    item Shared
+    {
+        Weight = 1,
+        Icon = fromOA,
+    }
+    item OnlyA
+    {
+        Weight = 10,
+    }
+}
+module Base
+{
+    item Axe
+    {
+        Weight = 7,
+        Tooltip = tipOA,
+    }
+}

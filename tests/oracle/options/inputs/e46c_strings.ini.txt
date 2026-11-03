@@ -1,0 +1,17 @@
+version=8
+contextMenuFont=Large
+codeFontSize=Small
+inventoryFont=large
+tooltipFont=Medium
+measurementsFormat=Imperial
+chatFontSize=large
+screenFilter=linear
+cycleContainerKey=control+shift
+vsync=1
+focusloss=FALSE
+zoom=yes
+mapViewPause=0
+seenNews=0123456789012345678901234567890123456789012345678901234567890123456789
+language=ES
+voiceRecordDeviceName=Some Mic Name
+gamepadBindingPreset=Custom

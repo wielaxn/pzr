@@ -1,0 +1,23 @@
+/* E24: items that name evolved recipes (invented names). */
+module Base
+{
+    item ZzEvoResult { DisplayCategory = Food, ItemType = base:food, Weight = 0.1, Icon = Apple, HungerChange = -10, }
+    item ZzEvoResult2 { DisplayCategory = Food, ItemType = base:food, Weight = 0.1, Icon = Apple, HungerChange = -10, }
+    item ZzFoodA
+    {
+        DisplayCategory = Food, ItemType = base:food, Weight = 0.1, Icon = Apple, HungerChange = -10,
+        EvolvedRecipe = ZzTpl:5|Cooked;ZzEvoNoTemplate:3;Soup:7;ZzEvoMerge:2;ZzMergeTpl:9,
+    }
+    item ZzFoodTail
+    {
+        DisplayCategory = Food, ItemType = base:food, Weight = 0.1, Icon = Apple, HungerChange = -10,
+        EvolvedRecipe = ZzTpl:5|Cooked|Other;ZzEvoNoTemplate:-1;ZzTpl:6,
+    }
+    item ZzFoodNoUse { DisplayCategory = Food, ItemType = base:food, Weight = 0.1, Icon = Apple, HungerChange = -10, EvolvedRecipe = ZzTpl;ZzEvoNoTemplate, }
+    item ZzFoodRename { DisplayCategory = Food, ItemType = base:food, Weight = 0.1, Icon = Apple, HungerChange = -10, EvolvedRecipe = RicePot:2;PastaPan:3;Roasted Vegetables:4, }
+    item ZzFoodSpaces { DisplayCategory = Food, ItemType = base:food, Weight = 0.1, Icon = Apple, HungerChange = -10, EvolvedRecipe =  ZzTpl : 8 ; ZzEvoNoTemplate:1 , }
+    item ZzFoodBadUse { DisplayCategory = Food, ItemType = base:food, Weight = 0.1, Icon = Apple, HungerChange = -10, EvolvedRecipe = ZzTpl:abc, }
+    item ZzFoodEmptyUse { DisplayCategory = Food, ItemType = base:food, Weight = 0.1, Icon = Apple, HungerChange = -10, EvolvedRecipe = ZzTpl:, }
+    item ZzFoodCookedFirst { DisplayCategory = Food, ItemType = base:food, Weight = 0.1, Icon = Apple, HungerChange = -10, EvolvedRecipe = ZzTpl:Cooked|5, }
+    item ZzFoodTemplateCase { DisplayCategory = Food, ItemType = base:food, Weight = 0.1, Icon = Apple, HungerChange = -10, EvolvedRecipe = ZZTPL:4, }
+}

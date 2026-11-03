@@ -1,0 +1,18 @@
+/* E29: second file, merges onto E29 vehicles by name. */
+module Base
+{
+    vehicle ZzV28Merge
+    {
+        model { scale = 3, }
+        seats = 6,
+        area ZzArea { xywh = 9 9 9 9, }
+        area ZzAreaSecond { xywh = 7 7 7 7, }
+        part ZzPart { durability = 8, itemType = Base.X, }
+        part ZzPartSecond { category = second, }
+    }
+    vehicle ZzV28bSecondOnly { mass = 77, }
+    template vehicle ZzTplSelf
+    {
+        area ZzAreaS2 { xywh = 2 2 2 2, }
+    }
+}

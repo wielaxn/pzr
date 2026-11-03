@@ -1,0 +1,31 @@
+# Harness scenario: map folders, cell headers and cell squares as the meta grid and newly created chunks show them
+# (ledger rows data.maps.*). Exact tier. The oracle side is the "map_dump" scenario of the scenario mod, recorded
+# with world generation, foraging and attachment passes off, a fixed seed, no basement placement and raw zombie
+# intensity (tools/oracle/run.py applies these for the scenario).
+[harness]
+name = "map_files"
+tier = "exact"
+spec = "spec/data/map-files.md"
+
+[oracle]
+scenario = "map_dump"                      # tools/oracle/run.py --scenario map_dump (about 66 s)
+golden_dir = ".local/golden/map_dump"
+runs_required = 2
+timeout_s = 900
+
+[runner]
+crates = ["pz-data"]
+inputs = ["spec/data/map-files.md"]
+probes = ["cargo run -p pz-data --release --example data_probe -- maps"]
+compare = "python3 tools/parity/map_files/compare.py --golden {golden}"
+
+[engine]
+# JSON lines in the golden format (README.md): meta, cell, building, room, chunk and square lines.
+install_maps = "media/maps"
+map_setting = "Muldraugh, KY"
+tiles_from = "media/tile_definitions"      # the sprites of the data_tiles reader (spec tile-definitions)
+output = ".local/engine/map_dump.jsonl"
+
+[compare]
+# Nothing is deferred: the golden has no placed basements (spec map-extras B9), no world generation and no
+# random value. The building list order is informative (spec R6) and not compared.

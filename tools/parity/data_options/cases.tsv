@@ -1,0 +1,58 @@
+# id	kind	inputs (; separated, install: prefix = below the install)	flags	golden (explore run id, #label, or fatal; scratch path for a file)
+sandbox_table	sandbox:table			20261103T202734Z-d8765b
+sandbox_default	sandbox:file	tests/oracle/options/inputs/e40f_sandbox_empty.lua		20261103T202734Z-d8765b
+e40a	sandbox:file	tests/oracle/options/inputs/e40a_sandbox.lua		20261103T201810Z-ccea80
+e40b	sandbox:file	tests/oracle/options/inputs/e40b_sandbox_v2.lua		20261103T201836Z-77000b
+e40c	sandbox:file	tests/oracle/options/inputs/e40c_sandbox_v3.lua		20261103T201901Z-740f66
+e40d	sandbox:file	tests/oracle/options/inputs/e40d_sandbox_noversion.lua		20261103T201924Z-94ceb9
+e40e	sandbox:file	tests/oracle/options/inputs/e40e_sandbox_badversion.lua		20261103T201948Z-297abf
+e40f	sandbox:file	tests/oracle/options/inputs/e40f_sandbox_empty.lua		20261103T202011Z-9e4cce
+e40i	sandbox:file	tests/oracle/options/inputs/e40i_sandbox_v5.lua		20261103T202058Z-59ed89
+e40k	sandbox:file	tests/oracle/options/inputs/e40k_sandbox_v1_daylength9.lua		20261103T203743Z-f31fd2
+e40g	sandbox:file	tests/oracle/options/inputs/e40g_sandbox_syntax.lua		fatal
+e40h	sandbox:file	tests/oracle/options/inputs/e40h_sandbox_nothing.lua		fatal
+e40j	sandbox:file	tests/oracle/options/inputs/e40j_sandbox_nonstring_key.lua		fatal
+preset_Apocalypse	sandbox:preset	install:media/lua/shared/Sandbox/Apocalypse.lua;install:media/lua/shared/defines.lua		20261103T202759Z-634aee#Apocalypse
+preset_Outbreak	sandbox:preset	install:media/lua/shared/Sandbox/Outbreak.lua;install:media/lua/shared/defines.lua		20261103T202759Z-634aee#Outbreak
+preset_Extinction	sandbox:preset	install:media/lua/shared/Sandbox/Extinction.lua;install:media/lua/shared/defines.lua		20261103T202759Z-634aee#Extinction
+preset_Rising	sandbox:preset	install:media/lua/shared/Sandbox/Rising.lua;install:media/lua/shared/defines.lua		20261103T202759Z-634aee#Rising
+preset_SixMonthsLater	sandbox:preset	install:media/lua/shared/Sandbox/SixMonthsLater.lua;install:media/lua/shared/defines.lua		20261103T202759Z-634aee#SixMonthsLater
+e42_hand	sandbox:saved_preset	tests/oracle/options/inputs/e42_hand.cfg.txt		20261103T202759Z-634aee#user:ZzHand
+e42_hand6	sandbox:saved_preset	tests/oracle/options/inputs/e42_hand6.cfg.txt		20261103T202759Z-634aee#user:ZzHand6
+e42b_hand1	sandbox:saved_preset	tests/oracle/options/inputs/e42_hand1.cfg.txt		20261103T203720Z-974f99#user:ZzHand1
+e43_mod	sandbox:mod	tests/oracle/options/inputs/e43_sandbox_options.txt		20261103T203350Z-5eacf2
+e43x1	sandbox:mod	tests/oracle/options/inputs/e43x1.txt		fatal
+e43x2	sandbox:mod	tests/oracle/options/inputs/e43x2.txt		fatal
+e43x3	sandbox:mod	tests/oracle/options/inputs/e43x3.txt		fatal
+e43x4	sandbox:mod	tests/oracle/options/inputs/e43x4.txt		fatal
+e43x5	sandbox:mod	tests/oracle/options/inputs/e43x5.txt		20261103T203455Z-84fd92
+e43x6	sandbox:mod	tests/oracle/options/inputs/e43x6_noversion.txt		20261103T203521Z-981c96
+e43x7	sandbox:mod	tests/oracle/options/inputs/e43x7_version2.txt		20261103T203545Z-baff14
+e43x8	sandbox:mod	tests/oracle/options/inputs/e43x8_unknownblock.txt		20261103T203607Z-f6fbbc
+e43x9	sandbox:mod	tests/oracle/options/inputs/e43x9_blockcase.txt		20261103T203633Z-79850d
+e48a	sandbox:zombies	tests/oracle/options/inputs/e48_zombies.ini.txt		20261103T203805Z-6fdb6b
+e48b	sandbox:zombies	tests/oracle/options/inputs/e48b_sandbox.lua;tests/oracle/options/inputs/e48_zombies.ini.txt		20261103T203826Z-4d14e6
+e44a_write	sandbox:save_write	tests/oracle/options/inputs/e44a_sandbox.lua		.local/scratch/20261103T202835Z-b1d24e/Saves/Multiplayer/pzr_oracle/map_sand.bin
+e44b	sandbox:world	tests/oracle/options/inputs/e44b_sandbox.lua;.local/scratch/20261103T202835Z-b1d24e/Saves/Multiplayer/pzr_oracle/map_sand.bin		20261103T203848Z-f56689
+e44c	sandbox:world	.local/scratch/20261103T202835Z-b1d24e/Saves/Multiplayer/pzr_oracle/map_sand.bin		20261103T203909Z-1ef659
+server_table	server:table			20261103T201400Z-15ee99
+server_default	server:file	tools/parity/data_options/runner_header.ini		20261103T201400Z-15ee99
+e41a	server:file	tools/parity/data_options/runner_header.ini;tests/oracle/options/inputs/e41a_server.ini.txt		20261103T202603Z-4af3e7
+e41b	server:file	tools/parity/data_options/runner_header.ini;tests/oracle/options/inputs/e41b_crlf.ini.txt		20261103T202509Z-b9cb99
+e41c	server:file	tools/parity/data_options/runner_header.ini;tests/oracle/options/inputs/e41c_emptykey.ini.txt		fatal
+e45_flags	server:file	tools/parity/data_options/runner_header.ini	-port 16495 -udpport 16496 -steamvac false -bogus -seed=ZzSeed	20261103T202858Z-7516b2
+e45b_badport	server:file	tools/parity/data_options/runner_header.ini	-port 70000	20261103T203324Z-6f991e
+server_spawn_files	server:spawn_files			20261103T201400Z-15ee99
+client_table	client:table			20261103T203656Z-c89586
+client_fresh	client:fresh			20261103T201400Z-15ee99
+e46	client:file	tests/oracle/options/inputs/e46_options.ini.txt		20261103T202924Z-be84c9
+e46b	client:file	tests/oracle/options/inputs/e46b_options_v8.ini.txt		20261103T202948Z-b98e17
+e46c	client:file	tests/oracle/options/inputs/e46c_strings.ini.txt		20261103T203124Z-a01674
+e46_bounds_max	client:file	tests/oracle/options/inputs/e46_bounds_max.ini.txt		20261103T203149Z-5c884c
+e46_bounds_maxplus	client:file	tests/oracle/options/inputs/e46_bounds_maxplus.ini.txt		20261103T203213Z-9f6a87
+e46_bounds_min	client:file	tests/oracle/options/inputs/e46_bounds_min.ini.txt		20261103T203237Z-4e0674
+e46_bounds_minminus	client:file	tests/oracle/options/inputs/e46_bounds_minminus.ini.txt		20261103T203300Z-6d9b19
+e46_frame_244	client:file	tests/oracle/options/inputs/e46_frame_244.ini.txt		20261103T204025Z-cec6d6
+e46_frame_245	client:file	tests/oracle/options/inputs/e46_frame_245.ini.txt		20261103T204048Z-a87aa3
+e46_frame_24	client:file	tests/oracle/options/inputs/e46_frame_24.ini.txt		20261103T204111Z-074ac9
+e46_frame_23	client:file	tests/oracle/options/inputs/e46_frame_23.ini.txt		20261103T204133Z-bcf518

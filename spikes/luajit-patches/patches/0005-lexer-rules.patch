@@ -1,0 +1,197 @@
+diff --git a/luajit2/src/lj_lex.c b/luajit2/src/lj_lex.c
+index 4bbe183..d721ad5 100644
+--- a/luajit2/src/lj_lex.c
++++ b/luajit2/src/lj_lex.c
+@@ -99,21 +99,29 @@ static void lex_number(LexState *ls, TValue *tv)
+   lj_assertLS(lj_char_isdigit(ls->c), "bad usage");
+   if ((c = ls->c) == '0') {
+     lex_save(ls, c);
+-    do { c = lex_next(ls); } while (c == '_');
++    c = lex_next(ls);
+     if ((c | 0x20) == 'x') xp = 'p';
+   }
+   while (lj_char_isident(ls->c) || ls->c == '.' ||
+ 	 ((ls->c == '-' || ls->c == '+') && (c | 0x20) == xp)) {
+-    if (LJ_LIKELY(ls->c != '_')) {
+-      c = ls->c;
+-      lex_save(ls, ls->c);
+-    }
++    c = ls->c;
++    lex_save(ls, ls->c);
+     lex_next(ls);
+   }
++  {  /* The game's number rules (pzr patch). */
++    const char *b = ls->sb.b;
++    MSize len = sbuflen(&ls->sb);
++    int hex = len > 1 && b[0] == '0' && (b[1] | 0x20) == 'x';
++    if (len > 1 && b[0] == '0' && (b[1] | 0x20) == 'b')
++      lj_lex_error(ls, TK_number, LJ_ERR_XNUMBER);  /* No binary literals. */
++    if (hex && (memchr(b, '.', len) || memchr(b, 'p', len) || memchr(b, 'P', len)))
++      lj_lex_error(ls, TK_number, LJ_ERR_XNUMBER);  /* No hex fractions. */
++    if (!hex && len > 1 && strchr("fFdD", b[len-1]))
++      ls->sb.w--;  /* A type suffix f, F, d or D is ignored. */
++  }
+   lex_save(ls, '\0');
+   fmt = lj_strscan_scan((const uint8_t *)ls->sb.b, sbuflen(&ls->sb)-1, tv,
+-	  (LJ_DUALNUM ? STRSCAN_OPT_TOINT : STRSCAN_OPT_TONUM) |
+-	  (LJ_HASFFI ? (STRSCAN_OPT_LL|STRSCAN_OPT_IMAG) : 0));
++	  (LJ_DUALNUM ? STRSCAN_OPT_TOINT : STRSCAN_OPT_TONUM));
+   if (LJ_DUALNUM && fmt == STRSCAN_INT) {
+     setitype(tv, LJ_TISNUM);
+   } else if (fmt == STRSCAN_NUM) {
+@@ -212,56 +220,12 @@ static void lex_string(LexState *ls, TValue *tv)
+       case 'r': c = '\r'; break;
+       case 't': c = '\t'; break;
+       case 'v': c = '\v'; break;
+-      case 'x':  /* Hexadecimal escape '\xXX'. */
+-	c = (lex_next(ls) & 15u) << 4;
+-	if (!lj_char_isdigit(ls->c)) {
+-	  if (!lj_char_isxdigit(ls->c)) goto err_xesc;
+-	  c += 9 << 4;
+-	}
+-	c += (lex_next(ls) & 15u);
+-	if (!lj_char_isdigit(ls->c)) {
+-	  if (!lj_char_isxdigit(ls->c)) goto err_xesc;
+-	  c += 9;
+-	}
+-	break;
+-      case 'u':  /* Unicode escape '\u{XX...}'. */
+-	if (lex_next(ls) != '{') goto err_xesc;
+-	lex_next(ls);
+-	c = 0;
+-	do {
+-	  c = (c << 4) | (ls->c & 15u);
+-	  if (!lj_char_isdigit(ls->c)) {
+-	    if (!lj_char_isxdigit(ls->c)) goto err_xesc;
+-	    c += 9;
+-	  }
+-	  if (c >= 0x110000) goto err_xesc;  /* Out of Unicode range. */
+-	} while (lex_next(ls) != '}');
+-	if (c < 0x800) {
+-	  if (c < 0x80) break;
+-	  lex_save(ls, 0xc0 | (c >> 6));
+-	} else {
+-	  if (c >= 0x10000) {
+-	    lex_save(ls, 0xf0 | (c >> 18));
+-	    lex_save(ls, 0x80 | ((c >> 12) & 0x3f));
+-	  } else {
+-	    if (c >= 0xd800 && c < 0xe000) goto err_xesc;  /* No surrogates. */
+-	    lex_save(ls, 0xe0 | (c >> 12));
+-	  }
+-	  lex_save(ls, 0x80 | ((c >> 6) & 0x3f));
+-	}
+-	c = 0x80 | (c & 0x3f);
+-	break;
+-      case 'z':  /* Skip whitespace. */
+-	lex_next(ls);
+-	while (lj_char_isspace(ls->c))
+-	  if (lex_iseol(ls)) lex_newline(ls); else lex_next(ls);
+-	continue;
+       case '\n': case '\r': lex_save(ls, '\n'); lex_newline(ls); continue;
+       case '\\': case '\"': case '\'': break;
+       case LEX_EOF: continue;
+       default:
+ 	if (!lj_char_isdigit(c))
+-	  goto err_xesc;
++	  break;  /* Unknown escape: keeps the character (pzr patch). */
+ 	c -= '0';  /* Decimal escape '\ddd'. */
+ 	if (lj_char_isdigit(lex_next(ls))) {
+ 	  c = c*10 + (ls->c - '0');
+@@ -298,6 +262,8 @@ static LexToken lex_scan(LexState *ls, TValue *tv)
+ {
+   lj_buf_reset(&ls->sb);
+   for (;;) {
++    if (LJ_UNLIKELY(ls->c >= 0x80))  /* ASCII identifiers only (pzr patch). */
++      lj_lex_error(ls, 0, LJ_ERR_XSYMBOL);
+     if (lj_char_isident(ls->c)) {
+       GCstr *s;
+       if (lj_char_isdigit(ls->c)) {  /* Numeric literal. */
+@@ -307,7 +273,7 @@ static LexToken lex_scan(LexState *ls, TValue *tv)
+       /* Identifier or reserved word. */
+       do {
+ 	lex_savenext(ls);
+-      } while (lj_char_isident(ls->c));
++      } while (lj_char_isident(ls->c) && ls->c < 0x80);
+       s = lj_parse_keepstr(ls, ls->sb.b, sbuflen(&ls->sb));
+       setstrV(ls->L, tv, s);
+       if (s->reserved > 0)  /* Reserved word? */
+@@ -328,7 +294,7 @@ static LexToken lex_scan(LexState *ls, TValue *tv)
+     case '-':
+       lex_next(ls);
+       if (ls->c != '-') {
+-	if (ls->c != '>') return '-'; else { lex_next(ls); return TK_arrow; }
++	return '-';  /* No '->' (pzr patch). */
+       }
+       lex_next(ls);
+       if (ls->c == '[') {  /* Long comment "--[=*[...]=*]". */
+@@ -362,40 +328,25 @@ static LexToken lex_scan(LexState *ls, TValue *tv)
+     case '<':
+       lex_next(ls);
+       if (ls->c == '=') { lex_next(ls); return TK_le; }
+-      if (ls->c == '<') { lex_next(ls); return TK_shl; }
+       return '<';
+     case '>':
+       lex_next(ls);
+       if (ls->c == '=') { lex_next(ls); return TK_ge; }
+-      if (ls->c == '>') { lex_next(ls); return TK_shr; }
+       return '>';
+     case '~':
+       lex_next(ls);
+       if (ls->c == '=') { lex_next(ls); return TK_ne; }
+-      if (ls->c == '>') {
+-	lex_next(ls);
+-	if (ls->c != '>') lj_lex_error(ls, '~', LJ_ERR_XSYMBOL);
+-	lex_next(ls);
+-	return TK_sar;
+-      }
++      lj_lex_error(ls, '~', LJ_ERR_XSYMBOL);  /* Only '~=' (pzr patch). */
+       return '~';
+-    case '!':
++    case '!': case '?': case '&': case '|': {  /* Not Lua 5.1 (pzr patch). */
++      LexChar c = ls->c;
+       lex_next(ls);
+-      if (ls->c != '=') return '!'; else { lex_next(ls); return TK_ne_; }
++      lj_lex_error(ls, c, LJ_ERR_XSYMBOL);
++      return c;
++      }
+     case ':':
+       lex_next(ls);
+-      if (ls->c != ':') return ':'; else { lex_next(ls); return TK_label; }
+-    case '?':
+-      lex_next(ls);
+-      if (ls->c == '.') { lex_next(ls); return TK_nav; }
+-      if (ls->c == '?') { lex_next(ls); return TK_coal; }
+-      return '?';
+-    case '&':
+-      lex_next(ls);
+-      if (ls->c != '&') return '&'; else { lex_next(ls); return TK_and_; }
+-    case '|':
+-      lex_next(ls);
+-      if (ls->c != '|') return '|'; else { lex_next(ls); return TK_or_; }
++      return ':';  /* No '::' labels (pzr patch). */
+     case '"':
+     case '\'':
+       lex_string(ls, tv);
+@@ -542,6 +493,9 @@ void lj_lex_init(lua_State *L)
+   for (i = 0; i < TK_RESERVED; i++) {
+     GCstr *s = lj_str_newz(L, tokennames[i]);
+     fixstring(s);  /* Reserved words are never collected. */
++    /* The Lua 5.1 words only: const, continue, goto are names (pzr patch). */
++    if (TK_OFS+i+1 == TK_const || TK_OFS+i+1 == TK_continue || TK_OFS+i+1 == TK_goto)
++      continue;
+     s->reserved = (uint8_t)(i+1);
+   }
+ }
+diff --git a/luajit2/src/lj_parse.c b/luajit2/src/lj_parse.c
+index 1b27dc0..e19b797 100644
+--- a/luajit2/src/lj_parse.c
++++ b/luajit2/src/lj_parse.c
+@@ -2576,7 +2576,7 @@ static int parse_compound(LexState *ls, ExpDesc *e)
+   FuncState *fs;
+   ExpDesc estore, v;
+   BinOpr opr;
+-  if (!(e->k >= VLOCAL && e->k <= VINDEXED)) return 0;
++  if (1 || !(e->k >= VLOCAL && e->k <= VINDEXED)) return 0;  /* No compound assignment (pzr patch). */
+   opr = token2binop(ls->tok);
+   /* '^=' aka exponentiation assignment is deliberately omitted to avoid
+   ** confusion with xor assignment in other computer languages.

@@ -1,0 +1,23 @@
+id = "lua_compute"
+title = "Fixed pure-Lua computation in the tick event"
+status = "runnable"
+needs = []
+description = """
+Every tick runs 20,000 steps of integer table arithmetic and a short string build in a Lua event handler, with no
+engine calls. Measures the Lua runtime's per-tick cost inside the server (the stock game's Kahlua VM now, our Lua
+runtime later), separate from engine work. Same workload shape as the per-tick Lua spike (docs/plans/spikes/lua-pertick.md)."""
+
+[run]
+warmup_s = 20
+measure_s = 60
+nominal_tick_hz = 10
+
+[server]
+args = ["-seed=pzr"]
+
+[setup]
+workload = "compute"
+compute_iterations = 20000
+
+[validity]
+units_per_tick = 20000

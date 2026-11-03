@@ -1,0 +1,37 @@
+/* E28: sound experiments (invented names). */
+module Base
+{
+    sound ZzSndFull
+    {
+        category = ZzCat, is3D = false, loop = true, master = Music, maxInstancesPerEmitter = 3,
+        clip { event = ZzEv1, volume = 0.5, pitch = 1.5, distanceMin = 2, distanceMax = 40, reverbFactor = 0.3, reverbMaxRange = 5, stopImmediate = true, file = ZzFile.ogg, }
+        clip { event = ZzEv2, }
+    }
+    sound ZzSndNoClip { category = ZzCat, }
+    sound ZzSndBadMaster { master = Loud, clip { event = ZzEv, } }
+    sound ZzSndBadDist { clip { distanceMax = 1.5, event = ZzEv, } }
+    sound ZzSndNoEq { category, clip { event = ZzEv, } }
+    sound ZzSndEmptyValue { category = , clip { event = ZzEv, } }
+    sound ZzSndUpper { Category = ZzCat, clip { Event = ZzEv, } }
+    sound ZzSndDup { category = ZzCat1, loop = true, clip { event = ZzDupA, } clip { event = ZzDupA2, } }
+    sound ZzSndDup { clip { event = ZzDupB, } }
+    sound ZzSndBadInst { maxInstancesPerEmitter = x, clip { event = ZzEv, } }
+    sound ZzSndEqIn { clip { event = ZzA=ZzB, } }
+    sound ZzSndStop { clip { event = ZzEv, stopImmediate = false, } }
+    sound ZzSndBadVol { clip { volume = loud, event = ZzEv, } }
+    sound ZzSndNoComma { category = ZzCat2, clip { event = ZzEv } }
+    sound ZzSndLast { category = ZzCat2, clip { event = ZzEvL, }, loop = true }
+    sound ZzSndOrderA { category = ZzCatOrder, clip { event = ZzEv, } }
+    sound ZzSndOrderB { category = ZzCatOrder, clip { event = ZzEv, } }
+    sound ZzSndOrderC { category = ZzCatOrder, clip { event = ZzEv, } }
+    sound ZzSndDisabled { Enabled = false, clip { event = ZzEv, } }
+    sound ZzSndMasters1 { master = Ambient, clip { event = ZzEv, } }
+    sound ZzSndMasters2 { master = VehicleEngine, clip { event = ZzEv, } }
+    sound ZzSndMasters3 { master = primary, clip { event = ZzEv, } }
+    sound ZzSndOnlyMin { clip { distanceMin = 5, event = ZzEv, } }
+    sound ZzSndOnlyMax { clip { distanceMax = 50, event = ZzEv, } }
+    sound ZzSndNonClipBlock { other { event = ZzEv, } clip { event = ZzEvOk, } }
+    sound ZzSndRepeatKey { category = ZzCatA, category = ZzCatB, clip { event = ZzEv, } }
+    sound ZzSndNegDist { clip { distanceMin = -3, distanceMax = -1, event = ZzEv, } }
+    sound ZzSndFileOnly { clip { file = media/sound/ZzFile.wav, } }
+}

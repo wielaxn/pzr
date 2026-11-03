@@ -1,0 +1,59 @@
+/* E33: kinds with no stock block (invented names, all start with Zz). */
+module Base
+{
+    stringList ZzListBasic
+    {
+        alpha, beta, beta,  gamma delta ,
+        key = value,
+        last
+    }
+    stringList ZzListEmpty { }
+    stringList ZzListRepeat { one, two, }
+    stringList ZzListRepeat { three, one, }
+    stringList ZzListDisabled { enabled = false, x, }
+
+    itemFilter ZzFilterItems { items = Base.Axe/Base.Hammer, }
+    itemFilter ZzFilterBlock
+    {
+        items { Base.Axe, Base.Log/Base.Plank, }
+    }
+    itemFilter ZzFilterBlacklist
+    {
+        items = Base.Axe/Base.Hammer/Base.Log,
+        blacklist { items = Base.Hammer, }
+    }
+    itemFilter ZzFilterOnlyBlacklist
+    {
+        blacklist { items = Base.Axe, }
+    }
+    itemFilter ZzFilterEmpty { }
+    itemFilter ZzFilterTags { tags = hammer, }
+    itemFilter ZzFilterTypes { types = Food, }
+    itemFilter ZzFilterCase { ITEMS = Base.Axe, Items = Base.Hammer, }
+    itemFilter ZzFilterSpaces { items =  Base.Axe  /  Base.Log , }
+
+    fluidFilter ZzFluidWater { fluid = Water, }
+    fluidFilter ZzFluidMany { fluid = Water/Bleach, category = Beverage, }
+    fluidFilter ZzFluidBlack { fluid = Water, filterType = blacklist, }
+    fluidFilter ZzFluidBlackBool { fluid = Water, blacklist = true, }
+    fluidFilter ZzFluidWhiteBool { fluid = Water, whitelist = false, }
+    fluidFilter ZzFluidBlock { fluids { Water, Bleach, } categories { Beverage, } }
+    fluidFilter ZzFluidCategory { category = Beverage, }
+
+    uniquerecipe ZzUnique
+    {
+        BaseRecipeItem:Base.Pot, Item:Base.Rice, Item:Base.Egg, Hunger:5, Hapiness:3, Boredom:-1,
+    }
+    uniquerecipe ZzUniqueBad { Hunger:abc, }
+
+    recipe ZzOldRecipe
+    {
+        Base.Plank=2,
+        keep Base.Hammer,
+        destroy Base.Nails;3,
+        Result:Base.Chair,
+        Time:50.0,
+        Category:Carpentry,
+        SkillRequired:Woodwork=2,
+    }
+}

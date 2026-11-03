@@ -1,0 +1,26 @@
+# Harness scenario: fluid and energy definition scripts (ledger rows data.fluids.parse.001, data.energy.parse.001).
+# Exact tier. The oracle side is the generic "fluids_dump" scenario of the scenario mod.
+[harness]
+name = "data_fluids"
+tier = "exact"
+spec = "spec/data/fluids.md"
+
+[oracle]
+scenario = "fluids_dump"                   # tools/oracle/run.py --scenario fluids_dump
+golden_dir = ".local/golden/fluids_dump"
+runs_required = 2
+
+[runner]
+crates = ["pz-data"]
+inputs = ["spec/data/fluids.md", "spec/data/fluid-colors.tsv"]
+probes = ["cargo run -p pz-data --release --example data_probe -- fluids"]
+compare = "python3 tools/parity/data_fluids/compare.py --golden {golden}"
+
+[engine]
+install_scripts = "media/scripts"
+output = ".local/engine/fluids_dump.jsonl"
+
+[compare]
+# Every property of every fluid definition, fluid object and energy definition. No deferrals.
+props = "all"
+number_compare = "f64"

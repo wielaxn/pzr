@@ -1,0 +1,12 @@
+[package]
+name = "pz-lua"
+description = "Lua VM binding, event registry, handle userdata and the compat-suite runner. Knows nothing about game domains."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pz-core = { path = "../core" }

@@ -1,0 +1,14 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<RadioData><RootInfo><SourceFile>x</SourceFile><FileGUID>11111111-aaaa-bbbb-cccc-000000000007</FileGUID><Version>1</Version></RootInfo><Adverts>
+    <ScriptEntry ID="s-Ads" name="Ads" startdelay="0" timestampmode="Static" loopmin="1" loopmax="1">
+      <ExitOptions></ExitOptions>
+      <BroadcastEntry ID="zz-ad1" timestamp="0" endstamp="0" type="ActivateBroadcast" day="0" advertCat="none" isSegment="true">
+        <LineEntry ID="zz-adl1" r="255" g="0" b="0"/>
+        <LineEntry ID="zz-adl2" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+      <BroadcastEntry ID="zz-ad2" timestamp="5" endstamp="1" type="ActivateBroadcast" day="0" advertCat="none" isSegment="false">
+        <LineEntry ID="zz-adl3" r="255" g="0" b="0"/>
+      </BroadcastEntry>
+    </ScriptEntry>
+</Adverts>
+</RadioData>

@@ -1,0 +1,80 @@
+{
+ "x": 10690,
+ "y": 9377,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [
+  {
+   "kind": "item",
+   "x": 10690,
+   "y": 9377,
+   "arg": "Base.Axe@0.25,0.5,0"
+  },
+  {
+   "kind": "item",
+   "x": 10690,
+   "y": 9377,
+   "arg": "Base.Hammer@0.75,0.5,0.45"
+  }
+ ],
+ "probes": [],
+ "settle_frames": 300,
+ "description": "Two floor items on one square (one on the floor, one raised as if on a table) with a table, a chair, a wall in front and a wall behind. Lighting off.",
+ "phases": [
+  {
+   "name": "items_only"
+  },
+  {
+   "name": "table",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_tables_low_01_0"
+    }
+   ]
+  },
+  {
+   "name": "chair",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "wall_in_front",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9378,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    }
+   ]
+  },
+  {
+   "name": "wall_behind",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    }
+   ]
+  }
+ ],
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ }
+}

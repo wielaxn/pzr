@@ -1,0 +1,232 @@
+diff --git a/luajit2/src/lj_asm.c b/luajit2/src/lj_asm.c
+index 4818c68..649e5a4 100644
+--- a/luajit2/src/lj_asm.c
++++ b/luajit2/src/lj_asm.c
+@@ -1753,6 +1753,12 @@ static void asm_div(ASMState *as, IRIns *ir)
+ 
+ static void asm_mod(ASMState *as, IRIns *ir)
+ {
++#if LJ_TARGET_X86ORX64
++  if (irt_isnum(ir->t)) {  /* Java-style FP remainder (pzr patch). */
++    asm_fpmod(as, ir);
++    return;
++  }
++#endif
+ #if LJ_64 && LJ_HASFFI
+   if (!irt_isint(ir->t))
+     asm_callid(as, ir, irt_isi64(ir->t) ? IRCALL_lj_carith_modi64 :
+@@ -2391,6 +2397,10 @@ static void asm_setup_regsp(ASMState *as)
+ 	  as->modset |= (RSET_SCRATCH & RSET_GPR);
+ 	continue;
+       }
++#if LJ_TARGET_X86ORX64
++      if (ir->o == IR_MOD && inloop)  /* x87 status word (pzr patch). */
++	as->modset |= RID2RSET(RID_EAX);
++#endif
+       break;
+ #if LJ_64 && LJ_SOFTFP
+     case IR_ADD: case IR_SUB: case IR_MUL:
+diff --git a/luajit2/src/lj_asm_x86.h b/luajit2/src/lj_asm_x86.h
+index a2cf8fe..287391e 100644
+--- a/luajit2/src/lj_asm_x86.h
++++ b/luajit2/src/lj_asm_x86.h
+@@ -2077,6 +2077,34 @@ static int asm_swapops(ASMState *as, IRIns *ir)
+   return 0;  /* Otherwise don't swap. */
+ }
+ 
++/* FP remainder with the sign of the dividend, as in Java (pzr patch): the
++** exact x87 partial remainder, repeated until complete, as lj_vm_mod does.
++** Emitted backwards; the values pass through the temporary spill slot.
++*/
++static void asm_fpmod(ASMState *as, IRIns *ir)
++{
++  Reg dest, left, right;
++  MCode *p;
++  ra_evictset(as, RID2RSET(RID_EAX));  /* fnstsw ax */
++  dest = ra_dest(as, ir, RSET_FPR);
++  emit_rmro(as, XO_MOVSD, dest, RID_ESP, SPOFS_TMP);
++  emit_x87op(as, XI_FPOP);
++  emit_rmro(as, XO_FSTPq, XOg_FSTPq, RID_ESP, SPOFS_TMP);
++  p = as->mcp;
++  *--p = 0xf7; *--p = 0x75;			/* jnz <fprem> */
++  *--p = 0x04; *--p = 0xc4; *--p = 0xf6;	/* test ah, 4 (C2: not done) */
++  *--p = 0xe0; *--p = 0xdf;			/* fnstsw ax */
++  *--p = 0xf8; *--p = 0xd9;			/* fprem */
++  as->mcp = p;
++  emit_rmro(as, XO_FLDq, XOg_FLDq, RID_ESP, SPOFS_TMP);
++  left = ra_alloc1(as, ir->op1, RSET_FPR);
++  emit_rmro(as, XO_MOVSDto, left, RID_ESP, SPOFS_TMP);
++  emit_rmro(as, XO_FLDq, XOg_FLDq, RID_ESP, SPOFS_TMP);
++  right = ir->op1 == ir->op2 ? left :
++	  ra_alloc1(as, ir->op2, rset_exclude(RSET_FPR, left));
++  emit_rmro(as, XO_MOVSDto, right, RID_ESP, SPOFS_TMP);
++}
++
+ static void asm_fparith(ASMState *as, IRIns *ir, x86Op xo)
+ {
+   IRRef lref = ir->op1;
+diff --git a/luajit2/src/lj_ircall.h b/luajit2/src/lj_ircall.h
+index 2d7e865..000c60e 100644
+--- a/luajit2/src/lj_ircall.h
++++ b/luajit2/src/lj_ircall.h
+@@ -221,6 +221,7 @@ typedef struct CCallInfo {
+   _(ANY,	lj_vm_log2,		1,   N, NUM, XA_FP) \
+   _(ANY,	pow,			2,   N, NUM, XA2_FP) \
+   _(ANY,	atan2,			2,   N, NUM, XA2_FP) \
++  _(ANY,	lj_vm_mod,		2,   N, NUM, XA2_FP) \
+   _(ANY,	ldexp,			2,   N, NUM, XA_FP) \
+   _(SOFTFP,	lj_vm_tobit,		1,   N, INT, XA_FP32) \
+   _(SOFTFP,	softfp_add,		2,   N, NUM, XA2_FP32) \
+diff --git a/luajit2/src/lj_opt_fold.c b/luajit2/src/lj_opt_fold.c
+index 6c9b857..f3e435c 100644
+--- a/luajit2/src/lj_opt_fold.c
++++ b/luajit2/src/lj_opt_fold.c
+@@ -173,6 +173,7 @@ LJFOLD(ADD KNUM KNUM)
+ LJFOLD(SUB KNUM KNUM)
+ LJFOLD(MUL KNUM KNUM)
+ LJFOLD(DIV KNUM KNUM)
++LJFOLD(MOD KNUM KNUM)
+ LJFOLD(LDEXP KNUM KNUM)
+ LJFOLD(MIN KNUM KNUM)
+ LJFOLD(MAX KNUM KNUM)
+@@ -1449,7 +1450,7 @@ LJFOLDF(simplify_intmod_k)
+ {
+   int32_t k = fright->i;
+   lj_assertJ(k != 0, "integer mod 0");
+-  if (k > 0 && (k & (k-1)) == 0) {  /* i % (2^k) ==> i & (2^k-1) */
++  if (0 && k > 0 && (k & (k-1)) == 0) {  /* Not with Java's sign rule (pzr patch). */
+     fins->o = IR_BAND;
+     fins->op2 = lj_ir_kint(J, k-1);
+     return RETRYFOLD;
+diff --git a/luajit2/src/lj_opt_narrow.c b/luajit2/src/lj_opt_narrow.c
+index 593bec3..0331e06 100644
+--- a/luajit2/src/lj_opt_narrow.c
++++ b/luajit2/src/lj_opt_narrow.c
+@@ -18,6 +18,7 @@
+ #include "lj_trace.h"
+ #include "lj_vm.h"
+ #include "lj_strscan.h"
++#include "lj_ircall.h"
+ 
+ /* Rationale for narrowing optimizations:
+ **
+@@ -567,13 +568,13 @@ TRef lj_opt_narrow_mod(jit_State *J, TRef rb, TRef rc, TValue *vb, TValue *vc)
+     emitir(IRTGI(IR_NE), rc, lj_ir_kint(J, 0));
+     return emitir(IRTI(IR_MOD), rb, rc);
+   }
+-  /* b % c ==> b - floor(b/c)*c */
++  /* b % c ==> exact remainder with the sign of b, as in Java (pzr patch).
++  ** A numeric MOD: x86/x64 emit the interpreter's x87 method inline.
++  */
+   rb = lj_ir_tonum(J, rb);
+   rc = lj_ir_tonum(J, rc);
+-  tmp = emitir(IRTN(IR_DIV), rb, rc);
+-  tmp = emitir(IRTN(IR_FPMATH), tmp, IRFPM_FLOOR);
+-  tmp = emitir(IRTN(IR_MUL), tmp, rc);
+-  return emitir(IRTN(IR_SUB), rb, tmp);
++  UNUSED(tmp);
++  return emitir(IRTN(IR_MOD), rb, rc);
+ }
+ 
+ /* -- Predictive narrowing of induction variables ------------------------- */
+diff --git a/luajit2/src/lj_vm.h b/luajit2/src/lj_vm.h
+index b8ac3db..5718b27 100644
+--- a/luajit2/src/lj_vm.h
++++ b/luajit2/src/lj_vm.h
+@@ -82,6 +82,7 @@ LJ_ASMF LJ_CONSTF double lj_vm_log2(double);
+ #endif
+ #if !(defined(_LJ_DISPATCH_H) && LJ_TARGET_MIPS)
+ LJ_ASMF int32_t LJ_FASTCALL lj_vm_modi(int32_t, int32_t);
++LJ_ASMF double lj_vm_mod(double, double);  /* x64: C calling convention (pzr patch). */
+ #endif
+ 
+ #if LJ_HASJIT
+diff --git a/luajit2/src/lj_vmmath.c b/luajit2/src/lj_vmmath.c
+index 603b913..749922a 100644
+--- a/luajit2/src/lj_vmmath.c
++++ b/luajit2/src/lj_vmmath.c
+@@ -47,10 +47,6 @@ LJ_FUNCA double lj_wrap_fmod(double x, double y) { return fmod(x, y); }
+ ** But the current state of C compilers is a mess in this regard.
+ ** Also, this function is not performance sensitive at all.
+ */
+-LJ_NOINLINE static double lj_vm_floormul(double x, double y)
+-{
+-  return lj_vm_floor(x / y) * y;
+-}
+ 
+ double lj_vm_foldarith(double x, double y, int op)
+ {
+@@ -59,7 +55,7 @@ double lj_vm_foldarith(double x, double y, int op)
+   case IR_SUB - IR_ADD: return x-y; break;
+   case IR_MUL - IR_ADD: return x*y; break;
+   case IR_DIV - IR_ADD: return x/y; break;
+-  case IR_MOD - IR_ADD: return x-lj_vm_floormul(x, y); break;
++  case IR_MOD - IR_ADD: return fmod(x, y); break;  /* Java: sign of x (pzr patch). */
+   case IR_POW - IR_ADD: return pow(x, y); break;
+   case IR_NEG - IR_ADD: return -x; break;
+   case IR_ABS - IR_ADD: return fabs(x); break;
+@@ -80,11 +76,11 @@ int32_t LJ_FASTCALL lj_vm_modi(int32_t a, int32_t b)
+   uint32_t y, ua, ub;
+   /* This must be checked before using this function. */
+   lj_assertX(b != 0, "modulo with zero divisor");
++  /* Java: the result has the sign of a (pzr patch). */
+   ua = a < 0 ? ~(uint32_t)a+1u : (uint32_t)a;
+   ub = b < 0 ? ~(uint32_t)b+1u : (uint32_t)b;
+   y = ua % ub;
+-  if (y != 0 && (a^b) < 0) y = y - ub;
+-  if (((int32_t)y^b) < 0) y = ~y+1u;
++  if (a < 0) y = ~y+1u;
+   return (int32_t)y;
+ }
+ #endif
+diff --git a/luajit2/src/vm_x64.dasc b/luajit2/src/vm_x64.dasc
+index 6c4d91e..cb2e4ee 100644
+--- a/luajit2/src/vm_x64.dasc
++++ b/luajit2/src/vm_x64.dasc
+@@ -2638,30 +2638,23 @@ static void build_subroutines(BuildCtx *ctx)
+   |->vm_mod:
+   |// Args in xmm0/xmm1, return value in xmm0.
+   |// Caveat: xmm0-xmm5 and RC (eax) modified!
+-  |  movaps xmm5, xmm0
+-  |  divsd xmm0, xmm1
+-  |  sseconst_abs xmm2, RD
+-  |  sseconst_2p52 xmm3, RD
+-  |  movaps xmm4, xmm0
+-  |  andpd xmm4, xmm2			// |x/y|
+-  |  ucomisd xmm3, xmm4			// No truncation if 2^52 <= |x/y|.
+-  |  jbe >1
+-  |  andnpd xmm2, xmm0			// Isolate sign bit.
+-  |  addsd xmm4, xmm3			// (|x/y| + 2^52) - 2^52
+-  |  subsd xmm4, xmm3
+-  |  orpd xmm4, xmm2			// Merge sign bit back in.
+-  |  sseconst_1 xmm2, RD
+-  |  cmpsd xmm0, xmm4, 1		// x/y < result?
+-  |  andpd xmm0, xmm2
+-  |  subsd xmm4, xmm0			// If yes, subtract 1.0.
+-  |  movaps xmm0, xmm5
+-  |  mulsd xmm1, xmm4
+-  |  subsd xmm0, xmm1
+-  |  ret
++  |// Java's rule (pzr patch): the exact remainder with the sign of x, as C
++  |// fmod. The x87 partial remainder is exact; repeat until it is complete.
++  |// Also called from compiled code as double lj_vm_mod(double, double).
++  |  sub rsp, 16
++  |  movsd qword [rsp], xmm1
++  |  fld qword [rsp]
++  |  movsd qword [rsp], xmm0
++  |  fld qword [rsp]
+   |1:
+-  |  mulsd xmm1, xmm0
+-  |  movaps xmm0, xmm5
+-  |  subsd xmm0, xmm1
++  |  fprem
++  |  fnstsw ax
++  |  test ah, 4				// C2 set: reduction incomplete.
++  |  jnz <1
++  |  fstp qword [rsp]
++  |  fstp st0
++  |  movsd xmm0, qword [rsp]
++  |  add rsp, 16
+   |  ret
+   |
+   |//-----------------------------------------------------------------------

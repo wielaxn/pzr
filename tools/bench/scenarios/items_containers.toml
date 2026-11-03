@@ -1,0 +1,29 @@
+id = "items_containers"
+title = "Many items in many standalone containers, walked every tick"
+status = "runnable"
+needs = []
+description = """
+Builds 500 standalone containers of 100 items each (50,000 items), then every tick walks 50 of them in turn (round
+robin) reading every item's weight and each container's content weight: 5,000 item reads and 50 container reads per
+tick through the public Lua API. Exercises the item and container object model and the Lua bridge, with a large live
+item population. Standalone containers are used because the stock server loads no world without a connected player
+(see PzrBench.lua), so containers on world squares need a bot (scenario items_world, a stub)."""
+
+[run]
+warmup_s = 20
+measure_s = 60
+nominal_tick_hz = 10
+
+[server]
+args = ["-seed=pzr"]
+
+[setup]
+workload = "containers"
+containers = 500
+items_per_container = 100
+item_type = "Base.Nails"
+touch_containers = 50
+setup_timeout_ticks = 600
+
+[validity]
+units_per_tick = 50
