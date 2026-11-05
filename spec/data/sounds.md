@@ -52,7 +52,7 @@ sound <Name>
 
 S1. The block's name is the header text after the word `sound` with every occurrence of that exact lowercase text
     removed, trimmed. The block is identified by module and name; the sound table is keyed by the name alone (S11).
-S2. Entries follow the generic block rules (craft-recipes P1) for where they end: an entry is the text up to a comma and
+S2. (quirk Q028, Q032) Entries follow the generic block rules (craft-recipes P1) for where they end: an entry is the text up to a comma and
     text after the last comma before a closing brace is dropped (E28 `ZzSndNoComma`: the clip's last entry
     `event = ZzEv` without a comma was lost, leaving a clip with every default; E28 `ZzSndLast`: `loop = true` after the
     clip block and without a comma was lost). **But the entry is read differently from other kinds**: it is cut at every
@@ -94,13 +94,13 @@ S6. Reading errors (S2, S3, S4) remove the sound and loading continues (E28: `Zz
 
 ### Defined again (data.sounds.parse.001)
 
-S7. **A sound defined again replaces the earlier definition completely** (unlike items, recipes and models): before the
+S7. (quirk Q012) **A sound defined again replaces the earlier definition completely** (unlike items, recipes and models): before the
     later definition is applied the sound is reset to its defaults (category `General`, not looped, master `Primary`,
     `is3D` true, maxInstancesPerEmitter -1, no clips). E28 `ZzSndDup`: the first block had category `ZzCat1`, `loop` and
     two clips; after the second block (a single clip) the sound is in `General`, not looped, with that one clip. This is
     the same rule for definitions in another file or a mod. `getLoadedScriptBodyCount` counts every definition. Stock: two
     names are defined twice and show only their last definition.
-S8. If the later definition fails to read the sound is removed whole (source only).
+S8. (quirk Q033) If the later definition fails to read the sound is removed whole (source only).
 
 ## Order
 

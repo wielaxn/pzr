@@ -9,7 +9,7 @@
  "player": "hidden",
  "objects": [],
  "probes": [],
- "settle_frames": 300,
+ "settle_frames": 420,
  "description": "Draw order of the player against a wall piece: wall-only frames, empty frames with the player hidden and visible, and frames with both. Lighting off.",
  "phases": [
   {
@@ -304,5 +304,6 @@
  "debug_options": {
   "FBORenderChunk.NoLighting": true,
   "FBORenderChunk.RenderVisionPolygon": false
- }
+ },
+ "look_around": 70
 }

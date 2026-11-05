@@ -5,11 +5,14 @@
 //! projection, sprites and sidecar are in `pz-render-shared`.
 //!
 //! - [`device`]: the GPU device, hardware or software.
-//! - [`renderer`]: the pipelines and the draw of one frame.
+//! - [`renderer`]: the pipelines and the draw of one frame: the world pass, then the final pass.
 
 mod block_on;
 pub mod device;
+mod final_pass;
 pub mod renderer;
+mod targets;
+mod tile_pipelines;
 mod vertices;
 
 pub use device::{AdapterPreference, GpuContext, GpuError};

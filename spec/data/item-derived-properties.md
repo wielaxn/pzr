@@ -139,7 +139,7 @@ D21. `SoundParameter = <name> <value>` (answers the SoundParameter question): th
 
 ### Moveable weight after the first instance
 
-D22. Creating a runtime item from a script item of type moveable (`instanceItem`, or the game doing it) replaces the
+D22. (quirk Q060) Creating a runtime item from a script item of type moveable (`instanceItem`, or the game doing it) replaces the
      script item's `getActualWeight` with the runtime item's weight: 0 when the item has no display name of its own
      (display name equal to the full type, rule N3); otherwise the `PickUpWeight` property of the sprite named by
      `WorldObjectSprite` divided by 10 when that sprite is a known movable sprite (1 when it has no `PickUpWeight`;
@@ -238,7 +238,7 @@ C5. Fluid container (`component FluidContainer`). Keys (case-insensitive) and ge
     Each element is an opaque value whose text is the same for all (copy from the golden). Inside the component an
     entry without `=` is ignored. Source: golden (133 components: every getter of every one matches these rules),
     E12 C01, C02, E15 C08.
-C5a. Fluid container filters (answers Q-comp, container part). A `whitelist { ... }` or `blacklist { ... }` block
+C5a. (quirk Q035) Fluid container filters (answers Q-comp, container part). A `whitelist { ... }` or `blacklist { ... }` block
      inside `component FluidContainer` makes a fluid filter with the contents rules of a fluid blend list
      ([fluids](fluids.md) F9: `fluids { ... }` and `categories { ... }` bare words, `fluid = a/b`, `category = a/b`).
      The item then shows `getWhitelistCopy` or `getBlacklistCopy` with the filter text of fluids.md "Values"

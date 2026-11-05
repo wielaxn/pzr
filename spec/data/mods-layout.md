@@ -37,13 +37,13 @@ D2. The mods folders, in order: the Steam workshop staging folders' `Contents/mo
     only when Steam is enabled. The order can be changed with the start option `-modfolders workshop,steam,mods` (a list of
     those three words). The dedicated-server oracle uses `<cachedir>/mods` only. Source: class E read; measured for
     `<cachedir>/mods`.
-D3. The mod folders found, in the order the operating system lists the folders of each mods folder (not defined by the
+D3. (quirk Q042) The mod folders found, in the order the operating system lists the folders of each mods folder (not defined by the
     game; the table `getModDirectoryTable()` shows it). When two mod folders carry the same `id`, the folder listed
     first is the mod for that id and the later one is hidden from lookups by id (measured: `zzm_dup1` and `zzm_dup2`, both
     `id=zzm_dupid`; `getModInfoByID` gave `zzm_dup2`, which the file system listed first). Do not rely on it.
 D4. `common/` holds files for all game versions; a **version folder** holds files for one game version range. Both
     are read for every mod (rule F2 and the table in section 6). The folder name `42` is the one used in this build.
-V1. **Choosing the version folder.** Each entry of the mod folder (file or folder) gets a number from its name: split at
+V1. (quirk Q042) **Choosing the version folder.** Each entry of the mod folder (file or folder) gets a number from its name: split at
     `.`; one part: that integer times 1000; two or more parts: first part times 1000 plus the second part (at most 999);
     a part that is not an integer counts as 0, so `common` and `v42` give 0. The entry with the largest number that is at
     least 42000 (42.0) and at most the game version 42022 (42.22) is the version folder. When none qualifies the version
@@ -60,7 +60,7 @@ The reader is a chain of "does this line contain ..." tests. Read from the versi
 `common/mod.info` (they are never merged: measured, `zzm_both` took its name from the version folder and nothing from
 common). Read as UTF-8; line breaks `\n` and `\r\n` both work (measured).
 
-I1. **Which key a line is.** Take the line as written (not trimmed) and test, in this order, the first test that is true
+I1. (quirk Q040) **Which key a line is.** Take the line as written (not trimmed) and test, in this order, the first test that is true
     decides: it contains `name=`; contains `poster=`; contains `description=`; contains `require=`; contains `incompatible=`;
     contains `loadModAfter=`; contains `loadModBefore=`; starts with `id=`; contains `author=`; contains `modversion=`;
     contains `icon=`; contains `category=`; contains `url=`; contains `pack=`; contains `tiledef=`; starts with
@@ -69,7 +69,7 @@ I1. **Which key a line is.** Take the line as written (not trimmed) and test, in
     name became `description=has inside`), as is a line `# a comment with name= in it`. A line matching no test is ignored,
     which is how comments, blank lines and unknown keys end up ignored. The value is the whole line with **every
     occurrence** of the key text removed (`name=A name=B` gives `A B`; `id=zzm_id=x` gives `zzm_x`, measured).
-I2. **A leading byte order mark is not removed.** It stays in the first line: a first line `id=...` then does not start with
+I2. (quirk Q030) **A leading byte order mark is not removed.** It stays in the first line: a first line `id=...` then does not start with
     `id=` and the mod keeps the id `undefined_id`; a first line `name=...` gives a name that starts with the mark character
     (both measured, `zzm2_bom`, `zzm2_bom2`).
 I3. **Values by key** (all measured in M1/M2 unless marked):
@@ -140,7 +140,7 @@ E1. **The list asked for.** On a dedicated server the ini key `Mods=` holds ids 
     are trimmed, empty pieces dropped. In the single-player/host client the list comes from the active-mods file (E5).
     The oracle runner writes the dir names of the scratch mods, which equal their ids except where an experiment says otherwise.
     Mods are switched off completely by the game option "mods enabled" (source only).
-E2. **Resolving the list.** For each listed id, in list order: an empty id is skipped; an id equal to `examplemod` in any
+E2. (quirk Q041) **Resolving the list.** For each listed id, in list order: an empty id is skipped; an id equal to `examplemod` in any
     case is skipped with a warning; an id already enabled is skipped; the mod must exist by exact id and be available (A1),
     otherwise it is dropped with the warning `required mod "<id>" not found` (an unavailable mod is reported with that same
     text). Its `require` pieces are then resolved first, in written order, each by this same procedure **but with the piece
@@ -154,11 +154,11 @@ E3. The result is the **enabled list** (`getActivatedMods()`, measured): the ord
     which pulled in `a`; `zzm_inc`, `zzm_after`, `zzm_before` stayed in list order). Every per-mod load below follows this
     list, and a later mod overrides an earlier one. The game's own folder `pzr_oracle` of the experiment was first in the
     list because the runner puts it first.
-E4. **A `require` cycle** (`a` requires `b`, `b` requires `a`) is judged available, then recurses without end while the list
+E4. (quirk Q008) **A `require` cycle** (`a` requires `b`, `b` requires `a`) is judged available, then recurses without end while the list
     is resolved: the Java stack overflows and the server stops at start (measured, run `20261103T203048Z-64766f`: log
     `java.lang.StackOverflowError`, no world). An implementation should reject such a list instead; the original
     behaviour is a crash and is a known difference to avoid copying.
-E5. **Active-mods file** (client and host, source only): `<user data folder>/mods/default.txt`, script-block syntax:
+E5. (quirk Q043) **Active-mods file** (client and host, source only): `<user data folder>/mods/default.txt`, script-block syntax:
     `VERSION = 1,` then `mods { mod = <id>, ... }` and `maps { map = <folder>, ... }`. The reader joins the lines **without
     line breaks** before parsing and strips comments, so a `//` comment hides the rest of the file; `VERSION` must be `1` or
     nothing is read; `mod` keys compare ignoring case, values lose every `\` and are trimmed, blank ones are dropped; `map`

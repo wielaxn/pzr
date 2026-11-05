@@ -25,12 +25,12 @@ pub mod writer;
 
 pub use error::{ProtocolError, Result};
 pub use game::{
-    DecodeStatus, Direction, Envelope, Message, Packet, PacketInfo, Priority, build_envelope,
-    packet_info, split_envelope,
+	DecodeStatus, Direction, Envelope, Message, Packet, PacketInfo, Priority, build_envelope,
+	packet_info, split_envelope,
 };
 pub use raknet::{
-    AckDatagram, AckRecord, Address, ConnectionMessage, DataDatagram, Datagram, Frame,
-    OfflineFields, OfflineMessage, OrderingInfo, Reassembler, Reliability, SplitInfo,
+	AckDatagram, AckRecord, Address, ConnectionMessage, DataDatagram, Datagram, Frame,
+	OfflineFields, OfflineMessage, OrderingInfo, Reassembler, Reliability, SplitInfo,
 };
 pub use reader::Reader;
 pub use writer::Writer;

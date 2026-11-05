@@ -3,7 +3,8 @@
 //!
 //! ```text
 //! vanilla_offscreen --scene NAME_OR_PATH [--scene ...] [--scene-list FILE] [--out DIR] [--size 1280x720] [--install DIR]
-//!                   [--software] [--run-id ID] [--only TEXT]
+//!                   [--software] [--run-id ID] [--only TEXT] [--draw-table FILE] [--start-date [YEAR-]MONTH-DAY]
+//!                   [--erosion-clock N]
 //! ```
 //!
 //! `NAME` is a file of `tools/oracle/screen_scenes/`; anything with a `/` or a `.json` ending is a path;
@@ -13,6 +14,8 @@
 
 mod manifest;
 mod options;
+mod pixel_probe;
+mod seam_checks;
 mod shot_run;
 
 use std::process::ExitCode;
@@ -28,72 +31,79 @@ use options::Options;
 use shot_run::ShotOutcome;
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    match Options::parse(&args).and_then(run) {
-        Ok(true) => ExitCode::SUCCESS,
-        Ok(false) => ExitCode::FAILURE,
-        Err(message) => {
-            eprintln!("vanilla_offscreen: {message}");
-            ExitCode::from(2)
-        }
-    }
+	let args: Vec<String> = std::env::args().skip(1).collect();
+	match Options::parse(&args).and_then(run) {
+		Ok(true) => ExitCode::SUCCESS,
+		Ok(false) => ExitCode::FAILURE,
+		Err(message) => {
+			eprintln!("vanilla_offscreen: {message}");
+			ExitCode::from(2)
+		}
+	}
 }
 
 /// Renders every shot; true when all of them passed.
 fn run(options: Options) -> Result<bool, String> {
-    let started = Instant::now();
-    let scenes = load_scenes(&options)?;
-    std::fs::create_dir_all(&options.out)
-        .map_err(|e| format!("cannot create {}: {e}", options.out.display()))?;
-    let context = GpuContext::open(options.adapter).map_err(|e| e.to_string())?;
-    eprintln!(
-        "adapter: {} ({}){}",
-        context.adapter_name,
-        context.backend,
-        if context.software { ", software" } else { "" }
-    );
-    let load_started = Instant::now();
-    let mut world = WorldSource::open(&options.install)?;
-    let mut library = SpriteLibrary::open(&options.install);
-    eprintln!(
-        "world and packs loaded in {:.1} s",
-        load_started.elapsed().as_secs_f64()
-    );
-    let renderer = TileRenderer::new(&context);
-    let mut outcomes: Vec<ShotOutcome> = Vec::new();
-    for scene in &scenes {
-        for shot in scene.shots().iter().filter(|s| options.wants(&s.shot_name)) {
-            let outcome =
-                shot_run::render_shot(shot, &options, &mut world, &mut library, &renderer);
-            eprintln!("{}", outcome.summary());
-            outcomes.push(outcome);
-        }
-    }
-    let manifest = Manifest::new(
-        &options,
-        &context,
-        &world,
-        &library,
-        &outcomes,
-        started.elapsed(),
-    );
-    manifest.write(&options.out)?;
-    let passed = outcomes.iter().filter(|o| o.passed()).count();
-    eprintln!(
-        "{passed} of {} shots passed; output in {}",
-        outcomes.len(),
-        options.out.display()
-    );
-    Ok(passed == outcomes.len() && !outcomes.is_empty())
+	let started = Instant::now();
+	let scenes = load_scenes(&options)?;
+	std::fs::create_dir_all(&options.out)
+		.map_err(|e| format!("cannot create {}: {e}", options.out.display()))?;
+	let context = GpuContext::open(options.adapter).map_err(|e| e.to_string())?;
+	eprintln!(
+		"adapter: {} ({}){}",
+		context.adapter_name,
+		context.backend,
+		if context.software { ", software" } else { "" }
+	);
+	let load_started = Instant::now();
+	let mut world = WorldSource::open(&options.install, &options.erosion)?;
+	for warning in world
+		.problems
+		.iter()
+		.filter(|p| p.starts_with("erosion is off"))
+	{
+		eprintln!("WARNING: {warning}");
+	}
+	let mut library = SpriteLibrary::open(&options.install);
+	eprintln!(
+		"world and packs loaded in {:.1} s",
+		load_started.elapsed().as_secs_f64()
+	);
+	let renderer = TileRenderer::new(&context);
+	let mut outcomes: Vec<ShotOutcome> = Vec::new();
+	for scene in &scenes {
+		for shot in scene.shots().iter().filter(|s| options.wants(&s.shot_name)) {
+			let outcome =
+				shot_run::render_shot(shot, &options, &mut world, &mut library, &renderer);
+			eprintln!("{}", outcome.summary());
+			outcomes.push(outcome);
+		}
+	}
+	let manifest = Manifest::new(
+		&options,
+		&context,
+		&world,
+		&library,
+		&outcomes,
+		started.elapsed(),
+	);
+	manifest.write(&options.out)?;
+	let passed = outcomes.iter().filter(|o| o.passed()).count();
+	eprintln!(
+		"{passed} of {} shots passed; output in {}",
+		outcomes.len(),
+		options.out.display()
+	);
+	Ok(passed == outcomes.len() && !outcomes.is_empty())
 }
 
 fn load_scenes(options: &Options) -> Result<Vec<SceneFile>, String> {
-    if options.scenes.is_empty() {
-        return Err("give at least one --scene".to_owned());
-    }
-    options
-        .scenes
-        .iter()
-        .map(|path| SceneFile::from_path(path).map_err(|e| e.to_string()))
-        .collect()
+	if options.scenes.is_empty() {
+		return Err("give at least one --scene".to_owned());
+	}
+	options
+		.scenes
+		.iter()
+		.map(|path| SceneFile::from_path(path).map_err(|e| e.to_string()))
+		.collect()
 }

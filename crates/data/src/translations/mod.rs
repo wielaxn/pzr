@@ -19,6 +19,6 @@ pub mod tables;
 pub mod translator;
 
 pub use language::{
-    Language, language_stack, read_language_json, select_language, sorted_languages,
+	Language, language_stack, read_language_json, select_language, sorted_languages,
 };
 pub use translator::{LoadFailure, TextArg, TextError, TranslationSources, Translator};

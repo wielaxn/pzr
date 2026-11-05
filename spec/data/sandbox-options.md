@@ -71,7 +71,7 @@ V5. `resetToDefault()` sets every option back to its default; `copyValuesFrom(ot
 F1. **Server file** `<cachedir>/Server/<servername>_SandboxVars.lua` (default server name `servertest`, source only; the
     oracle always names its server). It is a Lua chunk that sets the global `SandboxVars` to a table. Table keys are
     option short names, tables are the five named tables, plus an optional `VERSION`. Source: E40, first-start file.
-F2. When the server starts it loads this file after the shipped Lua, **if it exists**. Loading runs the file as Lua,
+F2. (quirk Q044) When the server starts it loads this file after the shipped Lua, **if it exists**. Loading runs the file as Lua,
     takes the global `SandboxVars` it assigned, reads and removes its `VERSION`, converts **every value to text**
     (booleans `true`/`false`, numbers in Java double text such as `3.0`, `0.0`), upgrades by version (F5) and sets each
     option by V1/V2. Consequences observed: a boolean option given the number `0` or `1` is **rejected** (text `0.0`
@@ -88,7 +88,7 @@ F3. The load **fails**, and the server stops at start with the message "Exiting 
 F4. When the file does **not** exist the server writes one with the default values (F8) and carries on.
     After a successful load the file is **rewritten** in the canonical form of F8 (all 269 options and the mod
     options, in table order, unknown keys dropped, comments regenerated). Source: E40a and the first-start file.
-F5. `VERSION` (any letter case is **not** accepted: exactly `VERSION`) is a whole number; a non-number value is logged
+F5. (quirk Q045) `VERSION` (any letter case is **not** accepted: exactly `VERSION`) is a whole number; a non-number value is logged
     ("VERSION=...") and treated as 0; absent also means 0. The current version is **6**. Upgrades run on the
     text of a value when the version is below the stated one and the name matches: below 3, `DayLength` 8 becomes 14 and
     9 becomes 26; below 4, `CarSpawnRate` above 1 moves up by one; below 5, `RecentlySurvivorVehicles` above 0 moves
@@ -112,7 +112,7 @@ F7. **Save folder**: `<save>/map_sand.bin` is written when the world is saved. A
     preset name (`Apocalypse` in the oracle). A text is a 16-bit length then the bytes. The same layout is what a
     connecting client receives. Loading from this layout applies the same version upgrades (F5) with the stored
     version. Source: E44a/b/c; the upgrade-on-load is source only.
-F8. **Canonical file written by the server**, as produced by the game (golden scratch of E40a, E44a):
+F8. (quirk Q046) **Canonical file written by the server**, as produced by the game (golden scratch of E40a, E44a):
     first line `SandboxVars = {`, then `    VERSION = 6,`; then each top-level option in table order, each preceded by
     comment lines `    -- <tooltip text>` (the tooltip of T5 with its text breaks as separate comment lines) and, for an
     enum, one comment line `    -- <i> = <value text>` per value; then the line `    <Name> = <value>,`; then each
@@ -148,7 +148,7 @@ F10. **Saved preset** (user presets in `<cachedir>/Sandbox Presets/<name>.cfg`):
 
 ## Mod options
 
-M1. A mod may add options with the file `media/sandbox-options.txt` in its version folder (`42/media/` for the
+M1. (quirk Q047) A mod may add options with the file `media/sandbox-options.txt` in its version folder (`42/media/` for the
     pinned build) or, when that file is absent, in `common/media/`. Every active mod is checked in the mod order
     (the `common/media/` path loaded in run `20261103T203415Z-8a1a87`). The file uses the script block syntax
     ([item-scripts](item-scripts.md) "Grammar"): comments stripped, a top-level entry `VERSION = 1,` and blocks

@@ -16,6 +16,9 @@ pz-assets = { path = "../assets" }
 # The renderer reads the install's map files and tile definitions through the readers (no gameplay rules): the
 # scene builder lives here, so vanilla and enhanced views share one source of squares and sprites.
 pz-data = { path = "../data" }
+# The world source dresses the natural ground of level 0 with the erosion results (grass overlays, plants, bushes, trees)
+# by calling the chunk-load hook once per loaded chunk (spec data.erosion.*, render.erosion.*).
+pz-erosion = { path = "../erosion" }
 pz-items = { path = "../items" }
 pz-world = { path = "../world" }
 pz-climate = { path = "../climate" }

@@ -24,3 +24,6 @@ r_roof_z1
 r_tree_aside
 r_tree_behind
 r_tree_far
+r_ero_a
+r_ero_b
+r_ero_c

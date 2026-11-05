@@ -76,8 +76,9 @@ Z1. The reachable zoom factors in the stock options are 0.25, 0.5, 0.75, 1.0, 1.
     The screens scene sets the zoom with the scroll function until the game reports the wanted value. Source:
     oracle, rend-g1 `r_cam` and `r_zoom`.
 Z2. Everything drawn in the world is scaled by 1/Z about the player's screen point: sprite size, offsets and tile
-    spacing all divide by Z. The picture is not resampled from a zoom-1 picture (edges are drawn at the final
-    resolution), so compare the geometry, not the pixels. Source: oracle, rend-g1 `r_zoom`: the bounding box of a
+    spacing all divide by Z. (Corrected 2026-11-03: the picture IS the zoom-1 picture scaled to the window by a triangle filter,
+    `spec/render/final-pass.md` S2; the bounding-box measurement below cannot tell the two apart, the wall piece's interior pixels
+    can.) So compare the geometry, not the pixels. Source: oracle, rend-g1 `r_zoom`: the bounding box of a
     wall sprite's changed pixels equals the prediction of S1 with 1/Z scaling to within one pixel at all nine factors.
 
 **Sprites**
@@ -97,12 +98,12 @@ S2. Sprites larger than the default frame (the "jumbo" tree packs have 384 by 51
     size is their own pixel size. Source: partial: the measured top edge of both trees' changed pixels equals the
     prediction (`top = -73` and `-184` relative to the corner), their other edges are cut by the tree fade (see
     `spec/render/draw-order.md`, rule A3); open question R-jumbo.
-S3. A sprite's pixels are not resampled or filtered in a way that changes its extents: the sprite's opaque pixels
-    cover the predicted rectangle (colour changes from lighting and blending are in `spec/render/lighting.md`, still
-    to be written). Colours of unlit sprites are close to, but not exactly, the pack's colours (mean absolute
-    difference about 10 of 255 on a wall, per-channel slope 0.99 to 1.17 with an intercept of -13 to +9): the
-    renderer does not draw raw texture colours even with lighting off. Source: oracle (`r_sprites` frames against pack
-    pixels). Open question R-colour.
+S3. A sprite's pixels are not resampled or filtered in a way that changes its extents: the sprite's opaque pixels cover
+    the predicted rectangle (colour changes from lighting and blending are in `spec/render/lighting.md`). The colours on
+    screen are the pack's colours put through the final pass: a one-sixth-pixel blend with the right and upper neighbours and a
+    contrast curve (`spec/render/final-pass.md`, F1 to F3; this answers question R-colour: mean difference about 10 of 255
+    on a wall was that pass, per-channel slope 1.18 to 1.20 with an intercept of -17 to -22). Source: oracle
+    (`r_sprites` frames against pack pixels; `tests/oracle/render/check_final_pass.py`).
 S4. Objects raised above the floor of their tile (an item lying on a table, anything with a height): the screen
     position is that of W1 with z increased by the object's height in levels (one level = 192 units up), and a floor
     item at the fractional position (x + fx, y + fy) uses the fractional position in W1. Source: W1 (the point rule);

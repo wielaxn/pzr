@@ -1,0 +1,36 @@
+# Harness scenario: the exact per-square rules of erosion (draw numbers, noise, soil, records, growth, pictures, calendar,
+# clock). Ledger rows data.erosion.position.001, data.erosion.record.001, data.erosion.growth.001, data.erosion.pictures.001,
+# data.erosion.calendar.001, data.erosion.clock.001, data.erosion.mode.001. Exact tier. There is no oracle scenario of its own: the
+# golden is the set of research dumps the spec writer recorded under .local/golden/erosion (class B, not committed;
+# tests/oracle/erosion has the scripts that make them), so the runner has no [oracle] step and lists the folder as an input.
+# The draw table the engine loads comes from the local prepare step (tools/erosion_prepare.py, check 0 verifies its hash).
+#
+# STATUS: runs in the normal selection since 2026-11-04. The engine side is the crate `pz-erosion`; its probe is the
+# `erosion` command of the example binary `erosion_probe` (crates/erosion/examples/probe).
+[harness]
+name = "data_erosion"
+tier = "exact"
+spec = "spec/data/erosion.md"
+
+[runner]
+crates = ["pz-erosion"]
+inputs = ["spec/data/erosion.md",
+          "spec/data/erosion-calendar.tsv",
+          "spec/data/erosion-chances.tsv",
+          "spec/data/erosion-kinds.tsv",
+          "spec/data/erosion-lists.tsv",
+          "spec/data/erosion-noise.tsv",
+          "spec/data/erosion-permutation.tsv",
+          "spec/data/erosion-soil.tsv",
+          ".local/golden/erosion",
+          ".local/cache/erosion/draw-table.bin"]
+probes = ["python3 tools/parity/data_erosion/compare.py --write-inputs",
+          "cargo run -p pz-erosion --release --example erosion_probe -- erosion --input .local/engine/data_erosion/input.jsonl --out .local/engine/data_erosion/output.jsonl"]
+compare = "python3 tools/parity/data_erosion/compare.py"
+timeout_s = 900
+
+[engine]
+# JSON lines (README.md). The harness writes `input`; the engine probe reads it and writes `output`.
+input = ".local/engine/data_erosion/input.jsonl"
+output = ".local/engine/data_erosion/output.jsonl"
+draw_table = ".local/cache/erosion/draw-table.bin"      # the engine loads this file itself (flag --draw-table overrides)

@@ -130,7 +130,10 @@ frames, writes the PNG and the sidecar, and exits. Rules:
 
 - The offscreen mode is the example `vanilla_offscreen` of `pz-render-vanilla`, not `pz-client` yet:
   `cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --scene NAME ... [--scene-list FILE] [--out DIR]
-  [--size WxH] [--install DIR] [--software] [--run-id ID] [--only TEXT]`. It draws on the GPU through Vulkan with no window; with
+  [--size WxH] [--install DIR] [--software] [--run-id ID] [--only TEXT] [--draw-table FILE] [--start-date [YEAR-]MONTH-DAY]
+  [--erosion-clock N]`. The world's erosion (spec `spec/data/erosion.md`) starts on 9 July 1993 at clock 0 with the draw table of
+  `.local/cache/erosion/draw-table.bin`; without that file no erosion objects are drawn, stderr says `WARNING: erosion is off` and the sidecar's
+  `unsupported` names it. It draws on the GPU through Vulkan with no window; with
   no hardware adapter it falls back to a software one (named in `meta.json`, `adapter`) and fails when there is none.
 - Naming follows the stock runner (`tools/oracle/screens.py`, `shot_name`): a scene with **several** phases gives
   `<scene>__<phase>`, a scene with one phase or none gives `<scene>`. The resolved `scene` replaces `zoom` and `player` by the
@@ -354,6 +357,12 @@ Both exit 0 only when every step finished `ok` and, on stock, the run checks of 
 audio stream, no leftover process, one client at a time under `.local/client.lock`) passed. The stock driver is the
 screenshot oracle's launcher with an input loop in place of the scene loop, so it inherits silenced audio and the scratch
 profile rules.
+
+A third driver needs no screen: the protocol bot (`python3 tools/protocol/bot.py --script script.json`, API in
+`tools/protocol/BOT.md`) runs the steps that make sense without one (`wait`, `wait_for`, `key`, `key_down`, `key_up` for
+`w a s d` and the arrows as movement, `log`, `checkpoint` without screenshot or snapshot) against a dedicated server and
+skips the mouse, scroll and text steps with a warning. Its extra ops `walk_to`, `stand`, `client_command` and
+`wait_chunks` are bot-only and not part of this format; a script that uses them does not run on the other drivers.
 
 ## 3. World snapshot
 

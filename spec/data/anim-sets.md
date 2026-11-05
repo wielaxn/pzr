@@ -4,11 +4,18 @@ Ledger ids: data.animsets.format.001, data.actiongroups.format.001
 Tier: exact (structure); the state machine's behaviour is statistical and belongs to phase 5
 Pinned build: 42.22 (Steam build 26221929; `research-lock.json`)
 
-Status: format survey. The parsed animation sets and action groups are not reachable from Lua on the server (no
-script object or getter exposes them), so no oracle dump confirms these rules; they come from reading the install's
-files as data and, for the inheritance rules X1 to X6, from the decompiled source (class E, no oracle confirmation:
-extra review). How the game evaluates states, conditions and blends while characters move is not specified here; it
-needs behavioural measurements (phase 5). Provenance: `spec/PROVENANCE.md`, entry `spec/data/anim-sets.md`.
+Status: format survey, and the XML inheritance rules (X1 to X6) confirmed by oracle experiment E55 in their general
+form. The parsed animation sets and action groups themselves are not reachable from Lua on the dedicated server (the
+script objects are not exposed; the only visible trace is the action state name of a character, `getActionStateName()`
+and `getCurrentActionContextStateName()`, which a zombie object created in Lua on the server has: `idle`). The
+inheritance routine is one routine that every XML file of the game goes through (animation set nodes, action group
+files, the street file, the world map file and more), and one of those, `streets.xml`, is observable on the server
+(its streets become Nav zones). E55 used it to confirm X1 to X4 exactly; X5 and X6 and the file-id form of a path are
+source only. What stays unconfirmed: that the animation set and action group readers feed their files through that
+routine (source: both do, by the same call), and the evaluation of states, conditions and blends (phase 5). A client
+oracle (`getAnimationDebug()` on a character shows the active node names and track names) could confirm node
+selection with scratch mod animation sets; it was not run in this pass (the client lock was in use). Provenance:
+`spec/PROVENANCE.md`, entry `spec/data/anim-sets.md`.
 
 ## Files
 
@@ -30,22 +37,47 @@ A4. The single `media/animstates` file and the two `testanimstates*.xml` files a
 
 ## XML inheritance (all these files)
 
-X1. A root element with an `x_include` attribute takes, before its own child elements, the child elements of the
-    included file's root, when that root has the same tag (6 stock uses, in action groups). The path is relative to
-    the including file unless it is a file id.
-X2. A root element with an `x_extends` attribute is resolved against the extended file (itself resolved first, so
-    chains work; 1898 stock uses, all in animation sets). The path is relative to the extending file.
-X3. Resolving an element against its parent element: attributes are the parent's, with each attribute the child also
-    has replaced by the child's value, and the child's new attributes added after them.
-X4. Child elements are matched by tag and key: the key is the `x_name` attribute when it is not blank, otherwise the
-    element's position among the parent's children of the same tag (0, 1, 2, ...). A child element with a matching
-    parent element is resolved against it (X3, X4 recursively); one without a match is appended after the parent's
-    elements. Parent elements without a match stay, in their place.
-X5. An element whose content is only text (no child elements, not just white space) replaces the parent's element
-    whole.
+One routine reads every XML file of this kind: it parses the file, applies `x_include`, then `x_extends`, and hands the
+resulting tree to the reader. Source: the routine's behaviour confirmed by E55 for X1 to X4 (run
+`20261104T042833Z-9ad198`, `tests/oracle/maps/check_xml_inherit.py`, reference `tools/oracle/pzxml_inherit.py`: the five
+Nav zones of a street file that uses include, extends of the included file, positional and named matching and appended
+elements equal the prediction in name order, position, length and width), the rest source only.
+
+X1. Path forms. The value of `x_include` or `x_extends` is either a file id (a GUID of `media/fileGuidTable.xml`, the
+    same table that maps clothing files; recognised when the table holds it) or a path relative to the file that names
+    it. A path is never relative to the install root. Source: E55 (relative paths); the file-id form source only.
+X2. Order. The file is parsed; then its root's `x_include` is applied (a); then the root's `x_extends` (b), reading
+    the root as it is after (a). (a) The included file is itself parsed completely first (its own include, its own
+    extends); if its root has the same tag as the including root, its child elements are inserted before the including
+    root's own first child, in their order, as copies; the including root keeps its own attributes. An included root
+    with another tag adds nothing. (b) The extended file is parsed completely first; then the including root is
+    resolved against it by X3 to X5. Both attributes together are allowed: include, then extend. Source: E55 (a file
+    that includes a file that itself extends a third, with its own extends: the included children took part in the
+    positional matching of the extending step, as first elements).
+X3. Resolving an element against its parent element: the result has the child's tag; its attributes are the parent's
+    with every attribute the child also has replaced by the child's value (in place), then the child's new attributes
+    after them. Text of either element is dropped; only child elements are kept. Source: E55.
+X4. Child elements are matched by tag and key. The key of an element is its `x_name` attribute when that is not blank,
+    else its position among the siblings with the same tag, counted from 0 (named siblings count; two siblings with the
+    same `x_name` count once). A child without `x_name` matches the parent's element of the same tag at the same
+    position, whether or not that parent element has an `x_name`; a child with `x_name` matches only the parent's
+    element of the same tag with the same `x_name` (a parent element without one is never found by name). A matched
+    pair is resolved by X3 to X5 and takes the parent's place; a child with no match is appended after all the parent's
+    elements, in the child's order; parent elements without a match stay, in their order. The element a later child
+    finds by name is the one already resolved by an earlier child. Source: E55 (the unnamed included child at position
+    1 replaced the named parent element at position 1; a named child found it afterwards and resolved against the
+    result; unmatched children came last in order).
+X5. An element whose content is only text (it has no child element and its text is not blank) replaces the matched
+    parent element whole: the parent's attributes and children do not carry over, and neither do its own. An element
+    with only blanks, or with no content, is not text only; it is resolved by X3, X4 (an empty element inherits all of
+    its parent's attributes and children). Source only.
 X6. Hence in an extending node, an empty `<m_Transitions />` keeps the parent's first transition unchanged, and later
     `m_Transitions` elements refine the parent's second, third, ... by position (the stock `aim_1handed.xml`
-    pattern).
+    pattern). Source only (the positional rule is E55's).
+
+Edge cases: a parse error in an included or extended file fails the whole file (a logged error, the reader sees
+nothing); a cycle of includes or extends does not end (a crash guard is the reader's concern, mods-layout E4 shows the
+same family). Source only.
 
 ## Animation node fields (identifiers and counts in the stock files, after nothing is resolved)
 
@@ -66,18 +98,40 @@ variable name), `compare` 418 (attributes `a`, `op` = `==` 191 or `!=` 227, `b`)
 145, `conditionPriority` 57, `transitionOut` 44. States: `bounds` (editor only), `isSubState` 26,
 `isSometimesSubState` 3, `isGrapplerState` 2, `variables > var` 14 (attributes `key`, `type`), `tag` 207.
 
-## What is left (proposed)
+## How the action group files are read
 
-- An engine reader for both trees with X1 to X6, checked by a structural harness once a way to observe the resolved
-  tree exists (none on the server; question in `spec/QUESTIONS.md`).
+G1. A group is the folder `actiongroups/<name>`. Its `actionGroup.xml` gives the `initial` state name. Each sub-folder
+    is a state of that name. Every `.xml` file in a state folder (compared ignoring case, sorted by file name with the
+    English collation) is read as one of: root `ActionState` (flags `isGrapplerState`, `variables > var` entries with
+    `key`, a type), root `transitions` or `transition` (the transitions it lists are appended to the state's list; a
+    transition whose target is the state itself is dropped with a warning), root `tags` or `childTags` (tag lists
+    joined to the state's). Another root is ignored with a warning. After all files the state's transitions are
+    sorted by their condition priority (stable). The file names (`to_<target>.xml`, `transitions.xml`) do not matter.
+    The six stock `x_include` uses (group `deerdead`, files `transitions.xml` of six states, each
+    `x_include="../defaultTransitions.xml"`) therefore add the group's default transitions to those states. Source
+    only (state evaluation: phase 5).
+G2. The same read applies to every mod folder at the same relative path; a mod file with the same name replaces the
+    stock file (mods-layout).
+
+## What is left
+
+- An engine reader for both trees with X1 to X6 is checked with the street file the way E55 does (any file that uses
+  `x_include`, `x_extends` and `x_name` resolves to the tree of the reference `tools/oracle/pzxml_inherit.py`); the
+  trees of the animation sets and action groups themselves have no oracle view (no harness): the harness is the
+  structural counts of this spec on the stock files (the reader must resolve all 2,961 node files and 2,511
+  transition files without an error).
 - State machine semantics (which transition fires, substates, condition evaluation, blending): statistical
-  behavioural specs in phase 5, measured on characters through the oracle.
+  behavioural specs in phase 5. The server shows the action state name of a zombie object and, with a scripted client,
+  the active node names (`getAnimationDebug()`); both are the observables for that work.
 
 ## Lua-visible API
 
 None for the parsed data. Characters expose animation variables to Lua (`setVariable`, `getVariableString`,
-`getVariableBoolean`, ...); not specified here.
+`getVariableBoolean`, ...) and the action state name (`getActionStateName()`, `getCurrentActionContextStateName()`,
+`getPreviousActionContextStateName()`); `getAnimationDebug()` returns a text with the animation set and state name,
+the live node names and the track names with their weights. Not specified here.
 
 ## Harness
 
-None yet (see "What is left").
+E55 for the inheritance (`tests/oracle/maps/make_xml_inherit_mod.py`, `e55_streets_probe.lua`,
+`check_xml_inherit.py`). No harness for the trees themselves (see "What is left").

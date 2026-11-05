@@ -20,63 +20,63 @@ pub struct FixingWithoutRequiredItems;
 /// The loaded fixings in list order (F11).
 #[derive(Debug, Clone, Default)]
 pub struct FixingCatalog {
-    pub fixings: Vec<Fixing>,
-    pub problems: Vec<LoadProblem>,
+	pub fixings: Vec<Fixing>,
+	pub problems: Vec<LoadProblem>,
 }
 
 impl FixingCatalog {
-    /// F10: the fixings, in list order, that require this item type. Fails when any loaded fixing has no
-    /// required item list, whatever the item.
-    pub fn fixes_for(
-        &self,
-        item_full_type: &str,
-    ) -> Result<Vec<&Fixing>, FixingWithoutRequiredItems> {
-        if self.fixings.iter().any(|f| f.required_items.is_none()) {
-            return Err(FixingWithoutRequiredItems);
-        }
-        Ok(self
-            .fixings
-            .iter()
-            .filter(|f| f.requires(item_full_type))
-            .collect())
-    }
+	/// F10: the fixings, in list order, that require this item type. Fails when any loaded fixing has no
+	/// required item list, whatever the item.
+	pub fn fixes_for(
+		&self,
+		item_full_type: &str,
+	) -> Result<Vec<&Fixing>, FixingWithoutRequiredItems> {
+		if self.fixings.iter().any(|f| f.required_items.is_none()) {
+			return Err(FixingWithoutRequiredItems);
+		}
+		Ok(self
+			.fixings
+			.iter()
+			.filter(|f| f.requires(item_full_type))
+			.collect())
+	}
 }
 
 /// Collects fixing definitions in load order.
 pub struct FixingReader {
-    registry: ScriptRegistry<Fixing>,
+	registry: ScriptRegistry<Fixing>,
 }
 
 impl Default for FixingReader {
-    fn default() -> Self {
-        FixingReader {
-            registry: ScriptRegistry::new(FIXING_KIND),
-        }
-    }
+	fn default() -> Self {
+		FixingReader {
+			registry: ScriptRegistry::new(FIXING_KIND),
+		}
+	}
 }
 
 impl FixingReader {
-    /// Reads the `fixing` blocks of one module block.
-    pub fn read_module(&mut self, module: &Block<'_>, origin: DefinitionOrigin<'_>) {
-        let module_name = module.name();
-        self.registry.note_module(module_name);
-        for block in module.children().filter(|b| b.kind() == FIXING_KIND) {
-            let name = name_without_kind_word(block.header, FIXING_KIND);
-            self.registry.define(
-                (module_name, &name),
-                block.text,
-                origin,
-                || Fixing::new(module_name, &name),
-                |fixing| fixing.apply_block(block),
-            );
-        }
-    }
+	/// Reads the `fixing` blocks of one module block.
+	pub fn read_module(&mut self, module: &Block<'_>, origin: DefinitionOrigin<'_>) {
+		let module_name = module.name();
+		self.registry.note_module(module_name);
+		for block in module.children().filter(|b| b.kind() == FIXING_KIND) {
+			let name = name_without_kind_word(block.header, FIXING_KIND);
+			self.registry.define(
+				(module_name, &name),
+				block.text,
+				origin,
+				|| Fixing::new(module_name, &name),
+				|fixing| fixing.apply_block(block),
+			);
+		}
+	}
 
-    /// The fixings that loaded, in list order.
-    pub fn finish(self) -> FixingCatalog {
-        let (fixings, problems) = self.registry.finish();
-        FixingCatalog { fixings, problems }
-    }
+	/// The fixings that loaded, in list order.
+	pub fn finish(self) -> FixingCatalog {
+		let (fixings, problems) = self.registry.finish();
+		FixingCatalog { fixings, problems }
+	}
 }
 
 #[cfg(test)]

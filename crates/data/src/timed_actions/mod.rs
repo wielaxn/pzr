@@ -15,52 +15,52 @@ const TIMED_ACTION_KIND: &str = "timedAction";
 /// The loaded timed actions in list order (T8).
 #[derive(Debug, Clone, Default)]
 pub struct TimedActionCatalog {
-    pub actions: Vec<TimedAction>,
-    pub problems: Vec<LoadProblem>,
+	pub actions: Vec<TimedAction>,
+	pub problems: Vec<LoadProblem>,
 }
 
 impl TimedActionCatalog {
-    /// The action of this full type (`Base.CraftWeapon2H`).
-    pub fn get(&self, full_type: &str) -> Option<&TimedAction> {
-        self.actions.iter().find(|a| a.full_type() == full_type)
-    }
+	/// The action of this full type (`Base.CraftWeapon2H`).
+	pub fn get(&self, full_type: &str) -> Option<&TimedAction> {
+		self.actions.iter().find(|a| a.full_type() == full_type)
+	}
 }
 
 /// Collects timed action definitions in load order.
 pub struct TimedActionReader {
-    registry: ScriptRegistry<TimedAction>,
+	registry: ScriptRegistry<TimedAction>,
 }
 
 impl Default for TimedActionReader {
-    fn default() -> Self {
-        TimedActionReader {
-            registry: ScriptRegistry::new(TIMED_ACTION_KIND),
-        }
-    }
+	fn default() -> Self {
+		TimedActionReader {
+			registry: ScriptRegistry::new(TIMED_ACTION_KIND),
+		}
+	}
 }
 
 impl TimedActionReader {
-    /// Reads the `timedAction` blocks of one module block.
-    pub fn read_module(&mut self, module: &Block<'_>, origin: DefinitionOrigin<'_>) {
-        let module_name = module.name();
-        self.registry.note_module(module_name);
-        for block in module.children().filter(|b| b.kind() == TIMED_ACTION_KIND) {
-            let name = name_without_kind_word(block.header, TIMED_ACTION_KIND);
-            self.registry.define(
-                (module_name, &name),
-                block.text,
-                origin,
-                || TimedAction::new(module_name, &name),
-                |action| action.apply_block(block),
-            );
-        }
-    }
+	/// Reads the `timedAction` blocks of one module block.
+	pub fn read_module(&mut self, module: &Block<'_>, origin: DefinitionOrigin<'_>) {
+		let module_name = module.name();
+		self.registry.note_module(module_name);
+		for block in module.children().filter(|b| b.kind() == TIMED_ACTION_KIND) {
+			let name = name_without_kind_word(block.header, TIMED_ACTION_KIND);
+			self.registry.define(
+				(module_name, &name),
+				block.text,
+				origin,
+				|| TimedAction::new(module_name, &name),
+				|action| action.apply_block(block),
+			);
+		}
+	}
 
-    /// The actions that loaded, in list order.
-    pub fn finish(self) -> TimedActionCatalog {
-        let (actions, problems) = self.registry.finish();
-        TimedActionCatalog { actions, problems }
-    }
+	/// The actions that loaded, in list order.
+	pub fn finish(self) -> TimedActionCatalog {
+		let (actions, problems) = self.registry.finish();
+		TimedActionCatalog { actions, problems }
+	}
 }
 
 #[cfg(test)]

@@ -31,6 +31,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(HERE))
 import benchlib as bl  # noqa: E402
+import botfleet  # noqa: E402
 
 SCENARIO_DIR = HERE / "scenarios"
 MOD_FILE = ROOT / "tools" / "oracle_mod" / "media" / "lua" / "server" / "PzrBench.lua"
@@ -42,6 +43,8 @@ MOD_INFO = f"name=PZR Bench Probe\nid={MOD_ID}\ndescription=Tick timeline record
 SAMPLE_EVERY_S = 1.0
 FLUSH_GRACE_S = 4.0            # after the window: let the mod flush its last batch before the server is stopped
 BOOT_TIMEOUT_S = 300
+BOT_SETTLE_TIMEOUT_S = 600          # bots: login, chunks and (players_bots) the walk to their places
+BOT_CPUS = "16-19"                  # bot processes run here, away from the server (8-11,24-27) and the stress
 QUIET_MAX_BACKGROUND_CPUS = 0.5  # other processes' cpu use on the pinned cpus above which a quiet run is unclean
 STRESS_MIN_SHARE = 0.5           # a loaded run is unclean if the stress used less than this share of its cpus
 FATAL_LOG = [re.compile(p) for p in (
@@ -281,6 +284,46 @@ def check(results, name, ok, detail):
     results.append({"check": name, "ok": bool(ok), "detail": detail})
 
 
+def census_in_window(rows, t0_ms, t1_ms):
+    return [r for r in rows if r.get("kind") == "census" and t0_ms <= r["ms"] <= t1_ms]
+
+
+def bots_result(ctx, rows, checks, seconds):
+    """The `bots` block of a result and the validity checks for scenarios with bots: every bot connected and loaded to
+    the end of the window, the server loaded at least the wanted chunks around them, the zombie count is as the scenario says."""
+    fleet, scn = ctx["fleet"], ctx["scn"]
+    want = scn.get("validity", {})
+    finals = [s for s in ctx.get("bot_status_end", [])]
+    census = census_in_window(rows, ctx["t0_ms"], ctx["t1_ms"])
+    per_bot = []
+    for i, pid in enumerate(fleet.pids()):
+        j0, j1 = ctx.get("bot_cpu_start", {}).get(pid), ctx.get("bot_cpu_end", {}).get(pid)
+        st = finals[i] if i < len(finals) and finals[i] else {}
+        per_bot.append({"user": st.get("user"), "pid": pid, "phase": st.get("phase"), "player": st.get("player"),
+                        "spawn": st.get("spawn"), "chunks_loaded": st.get("chunks_loaded"),
+                        "chunk_bytes": st.get("chunk_bytes"), "packets_in": st.get("packets_in"),
+                        "zombie_lists": st.get("zombie_lists"), "link": st.get("link"),
+                        "cpu_s": round((j1 - j0) / bl.CLK_TCK, 3) if j0 is not None and j1 is not None else None})
+    check(checks, "bots_connected_to_the_end", ctx.get("bots_alive_end") == fleet.count and
+          all(b["phase"] == "in_world" for b in per_bot), f"{ctx.get('bots_alive_end')} of {fleet.count} bot processes alive, "
+          f"phases {sorted({str(b['phase']) for b in per_bot})}")
+    min_chunks = want.get("min_loaded_chunks")
+    if min_chunks is not None:
+        low = census[-1]["chunks"] if census else None
+        need = int(min_chunks) * fleet.count
+        check(checks, "server_loaded_chunks_around_bots", low is not None and low >= need,
+              f"census chunks {low} (last in window), need {need} ({min_chunks} per bot)")
+    zombies = want.get("zombies")
+    if zombies is not None and census:
+        got = [r["zombies"] for r in census]
+        ok = (max(got) == 0) if zombies == "none" else (min(got) >= int(zombies))
+        check(checks, "zombie_count_as_scenario_says", ok, f"zombies in the cell over the window: min {min(got)}, max {max(got)}, want {zombies}")
+    cpu = [b["cpu_s"] for b in per_bot if b["cpu_s"] is not None]
+    return {"count": fleet.count, "cpus": ctx["args"].bot_cpus, "stand_at": fleet.stand_at, "per_bot": per_bot,
+            "cpu_s_total": round(sum(cpu), 3) if cpu else None, "cpu_per_bot_cpus_used": round(sum(cpu) / seconds, 3) if cpu else None,
+            "census": [{k: r[k] for k in ("tick", "ms", "players", "zombies", "chunks")} for r in census]}
+
+
 def build_result(ctx):
     """Assemble the result dict (schema pzr-bench-result/1) and its validity checks from a finished run."""
     scn, args, start, end, win = ctx["scn"], ctx["args"], ctx["start"], ctx["end"], ctx["window"]
@@ -319,6 +362,7 @@ def build_result(ctx):
     if want_units is not None:
         check(checks, "workload_ran_every_tick", units_per_tick is not None and abs(units_per_tick - want_units) < 1e-6,
               f"{units_per_tick} units per tick, scenario says {want_units}")
+    bots_block = bots_result(ctx, rows, checks, seconds) if ctx.get("fleet") else None
     lock_ok = ctx["jar_hash"] == ctx["lock"]["jar"]["sha256"]
     ver = re.search(r"version=(\S+)", log_text)
     check(checks, "build_matches_lock", lock_ok and bool(ver) and ver.group(1).startswith(ctx["lock"]["game_version_constant"]),
@@ -353,7 +397,7 @@ def build_result(ctx):
         "checks": checks, "started_utc": ctx["started_utc"],
         "window": {"warmup_s": args.warmup_s, "measure_s": args.measure_s, "seconds": round(seconds, 2),
                    "wall_start_ms": ctx["t0_ms"], "wall_end_ms": ctx["t1_ms"], "nominal_tick_hz": nominal},
-        "setup": ready or {},
+        "setup": ready or {}, "bots": bots_block,
         "ticks": {"count": n_ticks, "per_second": round(n_ticks / seconds, 3) if seconds else None,
                   "interval_ms": intervals, "work_ms": None, "window_cost_ms": window_cost, "workload_units_per_tick": units_per_tick, "workload_checksum": checksum},
         "process": {"cpu_s": round(cpu_s, 3), "cpu_ms_per_tick": round(1000 * cpu_s / n_ticks, 4) if n_ticks else None,
@@ -406,10 +450,12 @@ def run_once(args, scn, oracle, cfg, lock, jar_hash):
     started_utc = datetime.now(timezone.utc).isoformat()
     proc = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=log, stderr=subprocess.STDOUT, start_new_session=True,
                             preexec_fn=pin_and_renice(pinned, args.nice))
+    fleet = (botfleet.BotFleet(scn["bots"], port, cache / "bots", bl.parse_cpus(args.bot_cpus))
+             if scn.get("bots") else None)
     ctx = {"scn": scn, "args": args, "cache": cache, "run_id": run_id, "lock": lock, "jar_hash": jar_hash,
            "pinned": pinned, "started_utc": started_utc, "waited_s": waited, "foreign_at_start": foreign,
            "stress": stress, "stress_pids": stress.pids() if stress else [], "alive_at_end": False,
-           "allowed": None, "java_cmd": "", "rss_peak_kb": None}
+           "allowed": None, "java_cmd": "", "rss_peak_kb": None, "fleet": fleet}
     try:
         t0 = time.time()
         out = cache / "Lua" / OUT_NAME
@@ -432,9 +478,21 @@ def run_once(args, scn, oracle, cfg, lock, jar_hash):
         ctx["allowed"] = bl.allowed_cpus(java)
         ctx["java_cmd"] = bl.process_cmdline(java)
         print(f"  ready after {time.time() - t0:.0f} s; warmup {args.warmup_s} s, measure {args.measure_s} s", flush=True)
+        if fleet:
+            fleet.start()
+            own = own | set(fleet.pids())
+            settled, why = fleet.wait_settled(scn["bots"].get("settle_timeout_s", BOT_SETTLE_TIMEOUT_S))
+            print(f"  {fleet.count} bot(s) {'settled' if settled else 'NOT settled: ' + why}", flush=True)
+            if not settled:
+                ctx.update(alive_at_end=proc.poll() is None, window=Window(pinned, proc.pid, java, stress, own))
+                start = end = ctx["window"].snapshot()
+                ctx.update(start=start, end=end, t0_ms=bl.now_ms(), t1_ms=bl.now_ms())
+                return finish(ctx, proc, log, "bots did not settle: " + why)
         time.sleep(args.warmup_s)
         win = Window(pinned, proc.pid, java, stress, own)
         start = win.snapshot()
+        if fleet:
+            ctx["bot_cpu_start"] = {p: bl.process_jiffies(p) or 0 for p in fleet.pids()}
         ctx["t0_ms"] = bl.now_ms()
         deadline = start["t"] + args.measure_s
         while time.time() < deadline:
@@ -444,12 +502,18 @@ def run_once(args, scn, oracle, cfg, lock, jar_hash):
                 break
         end = win.snapshot()
         ctx["t1_ms"] = bl.now_ms()
+        if fleet:
+            ctx["bot_cpu_end"] = {p: bl.process_jiffies(p) or 0 for p in fleet.pids()}
+            ctx["bot_status_end"] = fleet.statuses()
+            ctx["bots_alive_end"] = fleet.alive()
         ctx["alive_at_end"] = proc.poll() is None
         ctx["rss_peak_kb"] = bl.peak_rss_kb(win.tree())
         time.sleep(FLUSH_GRACE_S)
         ctx.update(start=start, end=end, window=win)
         return finish(ctx, proc, log, None)
     finally:
+        if fleet:
+            fleet.stop()
         if stress:
             stress.stop()
         if proc.poll() is None:
@@ -569,6 +633,7 @@ def main():
     r.add_argument("--nice", type=int, default=0, help="server priority (default 0)")
     r.add_argument("--stress-cpus", default="8-15,24-31", help="loaded condition: cpus that get a busy loop (default: half of the 32)")
     r.add_argument("--stress-nice", type=int, default=19)
+    r.add_argument("--bot-cpus", default=BOT_CPUS, help="cpus the bot processes are pinned to (scenarios with [bots])")
     r.add_argument("--warmup-s", type=float, default=None)
     r.add_argument("--measure-s", type=float, default=None)
     r.add_argument("--flush-every", type=int, default=20, help="ticks per output batch of the mod")

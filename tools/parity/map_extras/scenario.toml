@@ -1,0 +1,37 @@
+# Harness scenario: the extras of a map folder (ledger rows data.maps.zones.001, data.maps.spawnpoints.001,
+# data.maps.streets.001, data.maps.basements.001, data.maps.worldmap.001). Exact tier. No oracle scenario of its own:
+# the golden is the explore runs the spec writer made, kept under .local/golden (run ids in compare.py and README.md),
+# so the runner has no [oracle] step and lists the runs as inputs of the pass cache. It reads goldens only; it starts
+# no game server.
+[harness]
+name = "map_extras"
+tier = "exact"
+spec = "spec/data/map-extras.md"
+
+[runner]
+crates = ["pz-data"]
+inputs = ["spec/data/map-extras.md",
+          "spec/data/server-options.md",
+          "tests/oracle/options/inputs/e47_spawnregions.lua",
+          "tests/oracle/options/inputs/e47_spawnpoints.lua",
+          ".local/golden/explore/20261103T154816Z-9ec50b",
+          ".local/golden/explore/20261103T203101Z-56b563",
+          ".local/golden/explore/20261103T203038Z-ee86bc",
+          ".local/golden/basement_saves",
+          "tools/oracle/pzmap_pzby.py",
+          "tools/oracle/pzmap_zones.py",
+          "tools/oracle/pzmap_worldmap.py",
+          "tools/oracle/pzmap_chunkdata.py",
+          "spec/data/map-files.md"]
+probes = ["cargo run -p pz-data --release --example data_probe -- map-extras --saves .local/golden/basement_saves --spawn-regions tests/oracle/options/inputs/e47_spawnregions.lua --server-file pzr_oracle_spawnpoints.lua=tests/oracle/options/inputs/e47_spawnpoints.lua"]
+compare = "python3 tools/parity/map_extras/compare.py"
+timeout_s = 1800
+
+[engine]
+output = ".local/engine/map_extras.jsonl"
+
+[compare]
+# Nothing is deferred. The vehicle, animal, mannequin, water, basement, world-generation and room tone zone lists are
+# not built (they are filled by the shipped zone Lua); the plain zone list is compared whole. Basement placement is exact
+# and compared with the saved worlds in harness map_basements; here the saved worlds and the engine's own worlds are
+# still checked against the rules (every choice offered, nothing left empty with a choice, a uniform draw at 5 sigma).

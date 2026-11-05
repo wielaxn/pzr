@@ -270,3 +270,5 @@ Overload resolution by argument types, argument and return conversion (numbers, 
 errors raised by Java methods (do they raise a Lua error or return nil), `nil` handling, the contents and
 mutability of `__classmetatables`, `.class` values, method-table sharing between subclass and parent, and
 which Java collections come back as what in Lua.
+
+**Done 2026-11-04:** every item above is specified in [spec/lua-bridge/lua-java-bridge.md](../../spec/lua-bridge/lua-java-bridge.md) from oracle probes (`tests/oracle/bridge/`), including the answers to the reflection-helper question (both fields and methods are debug-only). Open there: the numeric overload order for the game's own classes.

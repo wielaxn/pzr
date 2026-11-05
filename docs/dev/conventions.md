@@ -20,7 +20,8 @@ this page covers how the code is written.
 
 - Edition 2024, set in the workspace `Cargo.toml`. The toolchain is the installed nightly and is not pinned
   yet; pin it in `rust-toolchain.toml` once a feature depends on a specific version. Format with `rustfmt`; lint with
-  `clippy -D warnings`.
+  `clippy -D warnings`. **Tabs, not spaces** (`hard_tabs = true` in `rustfmt.toml`, with `.editorconfig` for editors; owner decision
+  2026-11-04): run `cargo fmt --all` and never hand-indent Rust with spaces. Other languages keep their own style (Python four spaces).
 - Workspace lints in the root `Cargo.toml`. Allow a lint locally with a reason, not workspace-wide.
 - Errors: library crates return `Result` with a crate error type. No `unwrap` or `expect` in simulation code
   except for invariants that cannot fail, with the reason in the message. A panic in the server is a bug.
@@ -44,10 +45,11 @@ Record the reason next to the dependency in `Cargo.toml`, the licence in `THIRD_
 | Crate | Use | Status |
 |---|---|---|
 | `png` | texture pack pages and depth pictures (`pz-assets`), the offscreen PNG (`pz-render-shared`) | in use |
-| `sha2` | probe output hashes (dev), the hash of the offscreen PNG in the sidecar (`pz-render-shared`) | in use |
+| `sha2` | probe output hashes (dev), the hash of the offscreen PNG in the sidecar (`pz-render-shared`), the fingerprint of the erosion draw table file (`pz-erosion`) | in use |
 | `flate2`, `crc32fast` | zlib inflate and CRC-32 of map chunk downloads (`pz-protocol`) | in use |
 | `serde`, `serde_json` | JSON in tools, saves and harness output | in use in `xtask`, and in `pz-render-shared` (scene files, sidecars); add to other `crates/` when the engine reads or writes JSON in volume |
-| `hecs` | entity storage behind the `pz-entities` facade | decided ([architecture](../design/architecture.md)), not yet added |
+| `toml`, `serde` | the settings file `pzr-settings.toml` (reader only, no writer) and the serialisable server-wide switch values (`pz-settings`) | in use (2026-11-04) |
+| `hecs` | entity storage behind the `pz-entities` facade | in use in `pz-entities` only, pinned `=0.11.2` (2026-11-03, milestone M2 foundation; [architecture](../design/architecture.md)) |
 | `wgpu` | renderer (`pz-render-vanilla` so far; Vulkan backend and WGSL only, no window) | in use (2026-11-03, milestone M1 first slice) |
 | `sdl3` | window, input, gamepad, audio (`pz-platform`) | decided, not yet added |
 | `mlua` or direct bindings over the patched LuaJIT | Lua VM (`pz-lua`) | decided, not yet added |

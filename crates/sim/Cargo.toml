@@ -9,6 +9,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+pz-core = { path = "../core" }
 pz-items = { path = "../items" }
 pz-world = { path = "../world" }
 pz-climate = { path = "../climate" }

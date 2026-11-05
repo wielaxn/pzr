@@ -11,6 +11,10 @@ unsafe_code = "warn"
 [lints.cargo]
 unused_dependencies = "allow"
 
+[features]
+# Q063 (docs/parity/fixes.md): draw the final pass without the one-sixth-pixel blend of the original. Off by default.
+fix-final-pass-filter = []
+
 [dependencies]
 pz-render-shared = { path = "../render-shared" }
 # The GPU API for the vanilla view (docs/design/architecture.md: wgpu with WGSL, decided). No other graphics API

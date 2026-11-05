@@ -1,0 +1,19 @@
+# Layers of the erosion noises (spec/data/erosion.md R4 to R7 and R42). Read from the game by oracle explore run 20261104T040833Z-ad4a35.
+# noise: square (position x/10, y/10), moisture and minerals (chunk number / 5), season (calendar, spec/data/erosion.md R42).
+# The fourth noise (kudzu) is listed for completeness; nothing seen uses it.
+noise	layer	seed	frequency	weight
+square	0	16	0.5	3
+square	1	32	2	5
+square	2	64	5	8
+moisture	0	96	2	3
+moisture	1	128	1.6	5
+moisture	2	144	0.6	8
+minerals	0	196	2	3
+minerals	1	255	1.6	5
+minerals	2	0	0.6	8
+kudzu	0	200	6	3
+kudzu	1	125	3	5
+kudzu	2	50	0.5	8
+season	0	64	8	2
+season	1	128	6	4
+season	2	255	4	6

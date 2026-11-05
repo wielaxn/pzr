@@ -88,7 +88,7 @@ G5. A ragdoll block is routed by its **name**, by plain text search, case sensit
     `X_ANCHOR`, `X_Bodydynamics` and `Xanchor` do not; `X_constraint_anchor` is a constraint (the anchor reader never
     sees it), `X_bodypartinfo_anchor` and `X_anchor_bodydynamics` are anchors, `X_bodydynamics_bodypartinfo` is a body part
     info. Source: E31 (14 routing cases, 0 differences, observed through which keys cause a failure).
-G6. Entries are read with the generic block rules (K1): the last entry before the closing brace is lost without its comma
+G6. (quirk Q028) Entries are read with the generic block rules (K1): the last entry before the closing brace is lost without its comma
     (E31: a bad last entry without a comma is harmless in all four routes). **Every other entry is cut at every `=`**
     and the second piece, trimmed, is the value (so `bone = 7 = abc` reads 7 and `bone = abc = 7` fails; a third piece is
     ignored); the key is the first piece, trimmed, **compared exactly, case sensitive** (E31: `Bone = abc` is ignored, `bone =

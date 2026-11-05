@@ -63,14 +63,15 @@ pub mod items;
 mod loaded;
 pub mod maps;
 pub mod misc_formats;
-pub mod mods;
 pub mod model_scripts;
+pub mod mods;
 pub mod options;
 pub mod profanity;
-pub mod ragdolls;
 pub mod radio;
+pub mod ragdolls;
 pub mod recipes;
 pub mod script;
+pub mod seed_random;
 pub mod small_kinds;
 pub mod sound_scripts;
 pub mod tables;
@@ -86,5 +87,5 @@ pub mod xui_skins;
 
 pub use error::DataError;
 pub use loaded::{
-    LoadedScripts, WorldLoadError, load_script_texts, load_scripts, load_world, world_or_refusal,
+	LoadedScripts, WorldLoadError, load_script_texts, load_scripts, load_world, world_or_refusal,
 };

@@ -1,0 +1,23 @@
+# Harness scenario: the tile companion files, read by the engine and compared with experiment E53 (ledger row
+# data.tiles.companion.001; spec tile-definitions.md C1 to C9). Exact tier. No oracle scenario of its own: the golden is
+# an explore run that asked the stock server's five managers for every tile of the stock files (run id in compare.py),
+# so the runner has no [oracle] step and lists the run as an input. It starts no game server.
+[harness]
+name = "tiles_companion"
+tier = "exact"
+spec = "spec/data/tile-definitions.md"
+
+[runner]
+crates = ["pz-data"]
+inputs = ["spec/data/tile-definitions.md",
+          ".local/golden/explore/20261104T041945Z-e72c08"]
+probes = ["cargo run -p pz-data --release --example data_probe -- tile-companion"]
+compare = "python3 tools/parity/tiles_companion/compare.py"
+timeout_s = 900
+
+[engine]
+output = ".local/engine/tile_companion.txt"
+
+[compare]
+# Nothing is deferred. The text of the 8 ERR lines (the original's own error message) is not compared, only that the same
+# 8 calls fail: the second block of a tileset name written twice in seating.txt is not found by a per-source lookup (Q069).

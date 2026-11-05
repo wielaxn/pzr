@@ -1,0 +1,1983 @@
+{
+ "x": 10690,
+ "y": 9377,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "Tile against tile: wall piece A on the reference square, wall piece B or a floor at an offset. Lighting off.",
+ "phases": [
+  {
+   "name": "base"
+  },
+  {
+   "name": "alone_AN",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    }
+   ]
+  },
+  {
+   "name": "alone_AW",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    }
+   ]
+  },
+  {
+   "name": "alone_fBN",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "alone_fBW",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "alone_floor",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "floors_interior_tilesandwood_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_BN_-2_-2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10688,
+     "y": 9375,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AN_BN_-2_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10688,
+     "y": 9376,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AN_BN_-2_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10688,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AN_BN_-2_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10688,
+     "y": 9378,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AN_BN_-2_+2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10688,
+     "y": 9379,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AN_BN_-1_-2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10689,
+     "y": 9375,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AN_BN_-1_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10689,
+     "y": 9376,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AN_BN_-1_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10689,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AN_BN_-1_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10689,
+     "y": 9378,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AN_BN_-1_+2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10689,
+     "y": 9379,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AN_BN_+0_-2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10690,
+     "y": 9375,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AN_BN_+0_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10690,
+     "y": 9376,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AN_BN_+0_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10690,
+     "y": 9378,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AN_BN_+0_+2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10690,
+     "y": 9379,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AN_BN_+1_-2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10691,
+     "y": 9375,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AN_BN_+1_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10691,
+     "y": 9376,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AN_BN_+1_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10691,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AN_BN_+1_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AN_BN_+1_+2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10691,
+     "y": 9379,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AN_BN_+2_-2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10692,
+     "y": 9375,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AN_BN_+2_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10692,
+     "y": 9376,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AN_BN_+2_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10692,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AN_BN_+2_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10692,
+     "y": 9378,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AN_BN_+2_+2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10692,
+     "y": 9379,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AN_BW_-2_-2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10688,
+     "y": 9375,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_BW_-2_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10688,
+     "y": 9376,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_BW_-2_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10688,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_BW_-2_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10688,
+     "y": 9378,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_BW_-2_+2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10688,
+     "y": 9379,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_BW_-1_-2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10689,
+     "y": 9375,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_BW_-1_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10689,
+     "y": 9376,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_BW_-1_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10689,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_BW_-1_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10689,
+     "y": 9378,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_BW_-1_+2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10689,
+     "y": 9379,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_BW_+0_-2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10690,
+     "y": 9375,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_BW_+0_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10690,
+     "y": 9376,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_BW_+0_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10690,
+     "y": 9378,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_BW_+0_+2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10690,
+     "y": 9379,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_BW_+1_-2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10691,
+     "y": 9375,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_BW_+1_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10691,
+     "y": 9376,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_BW_+1_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10691,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_BW_+1_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_BW_+1_+2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10691,
+     "y": 9379,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_BW_+2_-2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10692,
+     "y": 9375,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_BW_+2_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10692,
+     "y": 9376,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_BW_+2_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10692,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_BW_+2_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10692,
+     "y": 9378,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_BW_+2_+2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10692,
+     "y": 9379,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_floor_-1_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10689,
+     "y": 9376,
+     "z": 0,
+     "sprite": "floors_interior_tilesandwood_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_floor_-1_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10689,
+     "y": 9377,
+     "z": 0,
+     "sprite": "floors_interior_tilesandwood_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_floor_-1_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10689,
+     "y": 9378,
+     "z": 0,
+     "sprite": "floors_interior_tilesandwood_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_floor_+0_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10690,
+     "y": 9376,
+     "z": 0,
+     "sprite": "floors_interior_tilesandwood_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_floor_+0_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10690,
+     "y": 9378,
+     "z": 0,
+     "sprite": "floors_interior_tilesandwood_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_floor_+1_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10691,
+     "y": 9376,
+     "z": 0,
+     "sprite": "floors_interior_tilesandwood_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_floor_+1_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10691,
+     "y": 9377,
+     "z": 0,
+     "sprite": "floors_interior_tilesandwood_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AN_floor_+1_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "floors_interior_tilesandwood_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_BN_-2_-2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10688,
+     "y": 9375,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AW_BN_-2_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10688,
+     "y": 9376,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AW_BN_-2_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10688,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AW_BN_-2_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10688,
+     "y": 9378,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AW_BN_-2_+2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10688,
+     "y": 9379,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AW_BN_-1_-2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10689,
+     "y": 9375,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AW_BN_-1_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10689,
+     "y": 9376,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AW_BN_-1_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10689,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AW_BN_-1_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10689,
+     "y": 9378,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AW_BN_-1_+2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10689,
+     "y": 9379,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AW_BN_+0_-2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10690,
+     "y": 9375,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AW_BN_+0_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10690,
+     "y": 9376,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AW_BN_+0_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10690,
+     "y": 9378,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AW_BN_+0_+2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10690,
+     "y": 9379,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AW_BN_+1_-2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10691,
+     "y": 9375,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AW_BN_+1_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10691,
+     "y": 9376,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AW_BN_+1_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10691,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AW_BN_+1_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AW_BN_+1_+2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10691,
+     "y": 9379,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AW_BN_+2_-2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10692,
+     "y": 9375,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AW_BN_+2_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10692,
+     "y": 9376,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AW_BN_+2_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10692,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AW_BN_+2_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10692,
+     "y": 9378,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AW_BN_+2_+2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10692,
+     "y": 9379,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_1"
+    }
+   ]
+  },
+  {
+   "name": "AW_BW_-2_-2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10688,
+     "y": 9375,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_BW_-2_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10688,
+     "y": 9376,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_BW_-2_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10688,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_BW_-2_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10688,
+     "y": 9378,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_BW_-2_+2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10688,
+     "y": 9379,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_BW_-1_-2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10689,
+     "y": 9375,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_BW_-1_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10689,
+     "y": 9376,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_BW_-1_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10689,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_BW_-1_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10689,
+     "y": 9378,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_BW_-1_+2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10689,
+     "y": 9379,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_BW_+0_-2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10690,
+     "y": 9375,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_BW_+0_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10690,
+     "y": 9376,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_BW_+0_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10690,
+     "y": 9378,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_BW_+0_+2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10690,
+     "y": 9379,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_BW_+1_-2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10691,
+     "y": 9375,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_BW_+1_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10691,
+     "y": 9376,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_BW_+1_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10691,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_BW_+1_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_BW_+1_+2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10691,
+     "y": 9379,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_BW_+2_-2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10692,
+     "y": 9375,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_BW_+2_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10692,
+     "y": 9376,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_BW_+2_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10692,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_BW_+2_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10692,
+     "y": 9378,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_BW_+2_+2",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10692,
+     "y": 9379,
+     "z": 0,
+     "sprite": "walls_exterior_wooden_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_floor_-1_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10689,
+     "y": 9376,
+     "z": 0,
+     "sprite": "floors_interior_tilesandwood_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_floor_-1_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10689,
+     "y": 9377,
+     "z": 0,
+     "sprite": "floors_interior_tilesandwood_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_floor_-1_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10689,
+     "y": 9378,
+     "z": 0,
+     "sprite": "floors_interior_tilesandwood_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_floor_+0_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10690,
+     "y": 9376,
+     "z": 0,
+     "sprite": "floors_interior_tilesandwood_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_floor_+0_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10690,
+     "y": 9378,
+     "z": 0,
+     "sprite": "floors_interior_tilesandwood_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_floor_+1_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10691,
+     "y": 9376,
+     "z": 0,
+     "sprite": "floors_interior_tilesandwood_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_floor_+1_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10691,
+     "y": 9377,
+     "z": 0,
+     "sprite": "floors_interior_tilesandwood_01_0"
+    }
+   ]
+  },
+  {
+   "name": "AW_floor_+1_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "floors_interior_tilesandwood_01_0"
+    }
+   ]
+  }
+ ],
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "look_around": 70
+}

@@ -62,9 +62,9 @@ I1. Place `<cachedir>/options.ini`. If it does not exist at start the game write
 I2. A key is matched exactly (`FULLSCREEN` does not match `fullScreen`; ` zoom = false` has the key `zoom `). Unknown keys
     and a line without `=` are ignored. Duplicate keys apply in order. Source: E46 (all of these), no whole-read failure
     case was tried here (it is the same reader as the server file, an empty key fails the read).
-I3. Upgrade: when the file version is below 8, the options `textureCompression` and `doWindSpriteEffects` are read as
+I3. (quirk Q048) Upgrade: when the file version is below 8, the options `textureCompression` and `doWindSpriteEffects` are read as
     `false` whatever the file says (E46: version 7 with both `true` gave `false`; E46b: version 8 kept `true`).
-I4. Side effects of reading that change what is written back (all measured): `uncappedFPS=true` (also the default when the
+I4. (quirk Q048) Side effects of reading that change what is written back (all measured): `uncappedFPS=true` (also the default when the
     key is missing) is turned into `uncappedFPS=false` with `frameRate=60`; `fogQuality`, `viewConeOpacity`, `lightFPS`,
     `frameRate`, `puddles`, `water`, `width`, `height`, `tieredZombieUpdates` are copied into the render and update
     settings and written back from them (the same values for valid input); the `controller` guids are handed to the

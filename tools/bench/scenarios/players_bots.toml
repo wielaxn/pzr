@@ -1,18 +1,40 @@
 id = "players_bots"
 title = "20 connected player bots standing in loaded areas"
-status = "stub"
+status = "runnable"
 needs = ["bot_player", "multi_client"]
 description = """
-STUB. Server cost of 20 connected players (login, chunk streaming, position updates, replication) standing apart in
-Muldraugh. Cheap only once a protocol bot exists (roadmap milestone M3); the stock client is far too heavy for 20."""
-
-[spec]
-bot = "protocol-level headless client (not the game client): login, character creation, chunk requests, position updates at the stock rate, no other input"
-world = "20 players 150 squares apart on a grid around (10640, 9400); zombie population multipliers 0"
-run = "warm-up until every bot has received its chunks, 60 s measured"
-validity = "all 20 bots connected at the end; server tick rate 10 per second held"
+Server cost of 20 connected players (login, chunk streaming, position updates, replication) standing apart in
+Muldraugh. Each bot is a separate protocol-bot process (tools/protocol/bot.py), pinned to cpus away from the server.
+All bots spawn at (10640, 9400) (SpawnPoint option) and walk to places on a 5 by 4 grid 150 tiles apart, so their loaded
+areas do not overlap, then stand still sending the periodic player update. Zombie multipliers are 0. The measured window
+starts after every bot has arrived and its chunks are in. The bots' own cpu is recorded per bot, outside the server's."""
 
 [run]
 warmup_s = 60
 measure_s = 60
 nominal_tick_hz = 10
+
+[server]
+args = ["-seed=pzr"]
+
+[server.ini]
+SpawnPoint = "10640,9400,0"
+MaxPlayers = 32
+
+[server.sandbox]
+Zombies = 6
+ZombieConfig = "{ PopulationMultiplier = 0.0, PopulationStartMultiplier = 0.0, PopulationPeakMultiplier = 0.0 }"
+
+[bots]
+count = 20
+spacing = 150
+min_chunks = 169
+settle_timeout_s = 900
+
+[setup]
+workload = "observe"
+census_every = 100
+
+[validity]
+min_loaded_chunks = 81
+zombies = "none"

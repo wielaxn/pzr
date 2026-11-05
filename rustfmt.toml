@@ -1,0 +1,7 @@
+# Formatting for the whole workspace
+# `cargo fmt --all` formats; `cargo fmt --all -- --check` is what CI and contributors run.
+hard_tabs = true
+# A tab counts as 4 columns when rustfmt measures line width.
+tab_spaces = 4
+max_width = 100
+newline_style = "Unix"

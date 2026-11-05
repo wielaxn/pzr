@@ -1,0 +1,16 @@
+{
+  "format": "pzr-input/1",
+  "name": "walk_square",
+  "description": "Bot example: wait for the world, walk a small square with the movement keys, check the position.",
+  "timeout_s": 120,
+  "steps": [
+    {"op": "wait_for", "cond": {"world_loaded": true}, "timeout_s": 120},
+    {"op": "key", "key": "s", "hold_s": 3.0},
+    {"op": "key", "key": "d", "hold_s": 3.0},
+    {"op": "key", "key": "w", "hold_s": 3.0},
+    {"op": "key", "key": "a", "hold_s": 3.0},
+    {"op": "checkpoint", "name": "after_square"},
+    {"op": "client_command", "module": "PzrBot", "command": "hello", "args": {"n": 1, "who": "bot"}},
+    {"op": "wait", "seconds": 2}
+  ]
+}

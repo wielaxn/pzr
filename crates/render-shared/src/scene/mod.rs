@@ -16,6 +16,6 @@ pub use facing::Facing;
 pub use file::SceneFile;
 pub use objects::{ExtraTile, Probe, SceneObject, SceneObjectKind, VisRequest};
 pub use shot::{
-    DEBUG_NO_LIGHTING, DEBUG_VISION_POLYGON, PhaseInfo, PlayerMode, Shot, ShotSettings,
+	DEBUG_NO_LIGHTING, DEBUG_VISION_POLYGON, PhaseInfo, PlayerMode, Shot, ShotSettings,
 };
 pub use support::unsupported_features;

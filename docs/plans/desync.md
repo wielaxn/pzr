@@ -24,6 +24,17 @@ Do not assume causes. The causes are not measured. They could lie in how authori
 and the server, in the transport, in the order or timing of updates, in the original's frame-rate dependent
 logic, or elsewhere. The first job of this plan, when it starts, is to find out.
 
+## Leads from measurements (2026-11-03; hypotheses, not causes)
+
+The rate measurement (`docs/design/time-and-determinism.md`, "Measured rates") found that the original runs two loops:
+the dedicated server's world at 10 per second, and each client at its own frame rate (60 by default, one update per
+rendered frame, up to about 2,000 uncapped), with a frame-time multiplier. Possible contributions to desync, each to be
+tested, none shown yet: clients stepping the player and zombies at different rates from each other and from the server;
+the server leaving zombie movement to clients (to measure); lost server updates not being caught up; a smoothed
+multiplier that loses game time on a single stall. Test by running several stock clients at different frame caps against
+one server and measuring how far their views drift. Our fixed per-mode tick rates make our own side deterministic, but
+vanilla clients joining our server keep their own frame-rate behaviour.
+
 ## Prerequisites
 
 1. The engine matches the pinned build to the parity bar in [workflow](../parity/workflow.md).

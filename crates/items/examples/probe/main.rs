@@ -17,17 +17,17 @@ use std::process::ExitCode;
 use pz_probe_kit::{dump, json, options};
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    let result = match args.first().map(String::as_str) {
+	let args: Vec<String> = std::env::args().skip(1).collect();
+	let result = match args.first().map(String::as_str) {
         Some("items") => items::run(&args[1..]),
         Some("initial-amounts") => initial_amounts::run(&args[1..]),
         _ => Err("usage: items_probe <items|initial-amounts> [--install DIR] [--out FILE] [--mod ID=MOD_FOLDER ...]".to_owned()),
     };
-    match result {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(message) => {
-            eprintln!("probe: {message}");
-            ExitCode::FAILURE
-        }
-    }
+	match result {
+		Ok(()) => ExitCode::SUCCESS,
+		Err(message) => {
+			eprintln!("probe: {message}");
+			ExitCode::FAILURE
+		}
+	}
 }

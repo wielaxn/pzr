@@ -72,7 +72,7 @@ local function onTickAlways()
     if state.done then return end
     if cfg.id == "luavm" or cfg.id == "items_dump" or cfg.id == "items_dump_inst" or cfg.id == "recipes_dump"
         or cfg.id == "fluids_dump" or cfg.id == "scripts_dump" or cfg.id == "explore" or cfg.id == "tiles_dump" or cfg.id == "map_dump"
-        or cfg.id == "map_dump_basements" or cfg.id == "world_region" then return end
+        or cfg.id == "map_dump_basements" or cfg.id == "map_basements" or cfg.id == "world_region" then return end
     state.ptick = state.ptick + 1
     if state.ptick % cfg.every_ticks == 0 then
         sample("tick")
@@ -243,7 +243,7 @@ Events.OnServerStarted.Add(function()
             sample("end", '"sprites":0')
         end
         state.done = true
-    elseif cfg.id == "map_dump" or cfg.id == "map_dump_basements" then
+    elseif cfg.id == "map_dump" or cfg.id == "map_dump_basements" or cfg.id == "map_basements" then
         local ok, err = pcall(runMapDump)
         if not ok then
             writeLine('{"scenario":"' .. cfg.id .. '","kind":"error","message":' .. PzrItemsDump.jsonString(tostring(err)) .. "}")

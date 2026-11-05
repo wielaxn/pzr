@@ -1,0 +1,47 @@
+//! What a phase or a hook is given to work with.
+
+use pz_core::{GameTime, Tick, TickRate, WorldRng};
+use pz_entities::{Commands, DirtySets, Entities};
+
+/// The parts of the world a phase may use, borrowed for the length of one phase or one hook.
+///
+/// Everything a phase reads or writes comes in through here: no globals, no hidden state. Random numbers come
+/// from [`rng`](PhaseContext::rng) in a sequential phase and from [`worker_rng`](PhaseContext::worker_rng) in
+/// a parallel one.
+pub struct PhaseContext<'w> {
+	/// Every entity and its components.
+	pub entities: &'w mut Entities,
+	/// Structural changes recorded by this phase; applied at the boundary after it.
+	pub commands: &'w mut Commands,
+	/// Which entities changed, per kind, for replication.
+	pub dirty: &'w mut DirtySets,
+	/// The world's own random stream, for sequential phases only.
+	pub rng: &'w mut WorldRng,
+	/// The in-game clock.
+	pub game_time: &'w mut GameTime,
+	/// The tick being run.
+	pub tick: Tick,
+	/// Ticks per wall-clock second in this world. Rules are per second, so a rule that moves something per
+	/// tick divides its per-second amount by this.
+	pub tick_rate: TickRate,
+	pub(crate) world_seed: u64,
+	pub(crate) stream_key: u64,
+}
+
+impl PhaseContext<'_> {
+	/// The generator of one worker of a parallel phase.
+	///
+	/// `stable_index` must not depend on thread scheduling: an entity slot or a chunk id, never a thread
+	/// number. The stream differs from tick to tick and from phase to phase, and the same world seed, tick,
+	/// phase and index always give the same draws.
+	pub fn worker_rng(&self, stable_index: u64) -> WorldRng {
+		let tick_seed = derive_seed(self.world_seed, self.tick.0);
+		let phase_seed = derive_seed(tick_seed, self.stream_key);
+		WorldRng::for_stream(phase_seed, stable_index)
+	}
+}
+
+/// A new seed derived from `seed` and a number, so that neighbouring numbers give unrelated seeds.
+fn derive_seed(seed: u64, number: u64) -> u64 {
+	WorldRng::for_stream(seed, number).next_u64()
+}

@@ -1,22 +1,39 @@
 id = "zombies_walking"
-title = "N zombies placed in a loaded area and walking toward a standing player"
-status = "stub"
+title = "Zombies the server places around one standing bot (population on, nothing placed by the mod)"
+status = "runnable"
 needs = ["bot_player"]
 description = """
-STUB. The stock server loads no chunks and simulates no zombies until a player is connected (measured 2026-11-03:
-getGridSquare stays nil, addZombiesInOutfit places nothing, a player object made in Lua loads nothing, 20,000
-addVirtualZombie calls cost nothing visible). The scenario needs a connected player; see [spec]."""
-
-[spec]
-bot = "one logged-in character standing still at the centre square, no input after login, god mode or invulnerable so the run does not end"
-world = "Muldraugh (10640, 9400); chunk area as the server streams it for the player; fixed seed -seed=pzr; clear weather, noon, clock held"
-population = "zombie population multipliers 0 so only placed zombies exist; place N = 200 and N = 1000 zombies with addZombiesInOutfit across a 150 by 150 square ring, 60 to 80 squares from the player, 25 per tick"
-run = "warm-up until all N are in the cell zombie list, then 60 s measured; zombies must walk (tracked positions move: mean displacement of 8 tracked zombies > 0.5 tiles over the window)"
-validity = "zombie count in the cell equals N at the end of warm-up and at the end of the window (zombies not killed or despawned); player alive; the bot stayed connected"
-extra_series = "per-tick server time; zombies in the cell per batch; packets per second sent to the bot"
-result_fields = "same schema; setup block carries zombies placed and in cell"
+One protocol bot stands at (10640, 9400) with the 13 by 13 chunks around it loaded and the server's own zombie
+population on (the default sandbox multipliers, raised start multiplier so the area fills at once). What the stock server does with
+zombies is recorded: the census counts the zombies in the cell, and the bot counts the zombie packets (type 45 lists,
+48 and 49 synchronisation) it receives. The original plan placed 200 and 1,000 zombies with addZombiesInOutfit; that
+needs a place for them to walk to and a client that simulates them (the stock server leaves the movement of zombies to
+the client that owns them, and a bot does not simulate), so the first version measures the server's own population
+around a standing player instead. Compare with idle_chunks (same bot, no zombies) for the cost of the zombies."""
 
 [run]
-warmup_s = 30
+warmup_s = 40
 measure_s = 60
 nominal_tick_hz = 10
+
+[server]
+args = ["-seed=pzr"]
+
+[server.ini]
+SpawnPoint = "10640,9400,0"
+
+[server.sandbox]
+ZombieConfig = "{ PopulationMultiplier = 2.0, PopulationStartMultiplier = 2.0, PopulationPeakMultiplier = 2.0 }"
+
+[bots]
+count = 1
+min_chunks = 169
+settle_timeout_s = 300
+
+[setup]
+workload = "observe"
+census_every = 100
+
+[validity]
+min_loaded_chunks = 81
+zombies = 1

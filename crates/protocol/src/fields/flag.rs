@@ -6,19 +6,19 @@
 pub struct Flag(pub u8);
 
 impl Flag {
-    /// The canonical byte for a boolean: 1 or 0.
-    pub const fn new(on: bool) -> Self {
-        Self(on as u8)
-    }
+	/// The canonical byte for a boolean: 1 or 0.
+	pub const fn new(on: bool) -> Self {
+		Self(on as u8)
+	}
 
-    /// True for any nonzero byte.
-    pub const fn is_set(self) -> bool {
-        self.0 != 0
-    }
+	/// True for any nonzero byte.
+	pub const fn is_set(self) -> bool {
+		self.0 != 0
+	}
 }
 
 impl From<bool> for Flag {
-    fn from(on: bool) -> Self {
-        Self::new(on)
-    }
+	fn from(on: bool) -> Self {
+		Self::new(on)
+	}
 }

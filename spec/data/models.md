@@ -51,7 +51,7 @@ model <Name>
 
 M1. The block's name is the header text after the word `model` with every occurrence of that exact lowercase text
     removed, trimmed (E27: `Zzmodelz` is `Zzz`). The block is identified by module and name.
-M2. Entries follow the generic block rules (craft-recipes P1): an entry is the text up to a comma; text after the last
+M2. (quirk Q028, Q032) Entries follow the generic block rules (craft-recipes P1): an entry is the text up to a comma; text after the last
     comma before a closing brace is dropped (E27 `ZzModLast`: `texture = ZzTexL` without a comma was lost); an entry
     is cut at its first `=`, key and value the trimmed texts before and after it. **Model-level keys compare ignoring
     case** (E27 `ZzModUpper`: `MESH`, `Scale`, `STATIC`, `Texture`, `Shader`). **Attachment keys are exact lowercase**:
@@ -89,7 +89,7 @@ M6. A model that fails to read (M3 `scale`, M4, M5) is removed and loading conti
 
 ### Defined again (data.models.parse.001)
 
-M7. The same module and name defined again (same file, other files, mods; file order as for items): before the later
+M7. (quirk Q009) The same module and name defined again (same file, other files, mods; file order as for items): before the later
     definition is applied, the model's name, mesh, texture, shader, `static` (back to true), scale, `invertX`, cull
     face and bone weights are reset; the attachments, `postProcess` and `animationsMesh` are not. The later definition
     then applies as in M3 to M5 on top. The visible results (E27 `ZzModFull`, defined in two files, and `ZzModDup`, twice

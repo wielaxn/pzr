@@ -1,0 +1,24 @@
+# Harness scenario: the zombie intensity noise mask (ledger row data.maps.intensity.noise.001; spec map-files Z3).
+# Exact tier. No oracle scenario of its own: the golden is experiment E50, three explore runs that wrote the stored
+# intensity of all 1024 chunks of all 4065 cells with ZombieVoronoiNoise on, for the seed texts pzr, z3alpha and Wq9
+# (run ids in compare.py), so the runner has no [oracle] step and lists the runs as inputs. It starts no game server.
+[harness]
+name = "map_noise"
+tier = "exact"
+spec = "spec/data/map-files.md"
+
+[runner]
+crates = ["pz-data"]
+inputs = ["spec/data/map-files.md",
+          ".local/golden/explore/20261104T040314Z-a06f8a",
+          ".local/golden/explore/20261104T040512Z-6cb4d2",
+          ".local/golden/explore/20261104T040538Z-42d603"]
+probes = ["cargo run -p pz-data --release --example data_probe -- map-noise --seeds pzr,z3alpha,Wq9"]
+compare = "python3 tools/parity/map_noise/compare.py"
+timeout_s = 900
+
+[engine]
+output = ".local/engine/map_noise.jsonl"
+
+[compare]
+# Nothing is deferred: every one of the 4,162,560 values of each seed is compared.

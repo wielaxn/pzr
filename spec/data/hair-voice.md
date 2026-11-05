@@ -58,7 +58,7 @@ H6. Lookup: `FindMaleStyle(name)` / `FindFemaleStyle(name)` return the first sty
     ignoring case, **or** (when the asked name is the empty string) whose name is `bald` ignoring case; nil otherwise. The empty name
     therefore finds Bald in stock, and finds the first of the two if both exist. A blank (spaces) name finds nothing. Source: golden
     (`""`, `bald`, `BALD` find Bald; `" "` nothing; `PICARD` finds `Picard`).
-H7. **Merging** is clothing-outfits L3 with the lookup of H6 as the "same key" test, in each sex list. Quirk (golden): a mod style with
+H7. (quirk Q002) **Merging** is clothing-outfits L3 with the lookup of H6 as the "same key" test, in each sex list. Quirk (golden): a mod style with
     **no `name`** (name empty) is matched by H6 to the stock `Bald` style and **replaces it**: the list then has an unnamed style
     at Bald's position (index 0) and no `Bald`, and `FindMaleStyle("")` finds the mod's style. Likewise, a mod style named `picard`
     replaces `Picard` and the list shows `picard`. Source: golden (ZzAppB).
@@ -104,7 +104,7 @@ V1. A voice style (`style` element) has `name` (text, default empty), `prefix` (
     `getVoiceStylesInstance():getAllStyles()` and `FindStyle(prefix)`; `getAllVoiceStyles()` (H8).
 V2. As for beards, **the list starts with one extra style that is not in the file: empty name and prefix, type 0, body type 1, not
     valid.** `FindStyle(prefix)` compares the **prefix** (not the name) ignoring case and returns the first style with that prefix.
-V3. **Merging is by prefix** (L3, key = prefix): a mod style whose prefix equals the prefix of an existing style replaces **the first
+V3. (quirk Q003) **Merging is by prefix** (L3, key = prefix): a mod style whose prefix equals the prefix of an existing style replaces **the first
     existing style with that prefix** in place. Consequences, all measured (golden): a mod voice with prefix `voicemale` replaced the
     first male voice (`Bob`) and not a new entry; a mod voice with a new prefix is appended; two mod voices with prefixes differing
     only in case replace each other (the later wins, the list keeps one); a mod voice with **no prefix** replaces the extra first
@@ -123,7 +123,7 @@ C1. The dressing draws a hair style name for each sex, a beard name and a hair c
     none**. Golden: after dressing and synching a woman got a female style and no beard; a man got a male style and a beard name;
     hair colour equals beard colour. Hair and beard are unchanged by `dressInNamedOutfit`. Over 200 dressings in one outfit the
     man's hair took 49 different values.
-C2. **Lua tables.** Two tables of the shipped Lua (`Definitions/HairOutfitDefinitions.lua`, global `HairOutfitDefinitions`) are read
+C2. (quirk Q061) **Lua tables.** Two tables of the shipped Lua (`Definitions/HairOutfitDefinitions.lua`, global `HairOutfitDefinitions`) are read
     once (the first time a hair is chosen) and decide the rest; mods change them by editing the table in a shared Lua file before then:
     - `haircutDefinition`: a list of tables `{ name = <hair style name>, onlyFor = "<outfit>,<outfit>,...", minWorldAge = <days> }`
       (`minWorldAge` default 0; `onlyFor` is split at commas, names compared exactly, case-sensitive). Stock: 6 entries (four mohawk

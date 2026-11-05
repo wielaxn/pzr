@@ -9,7 +9,7 @@
  "player": "hidden",
  "objects": [],
  "probes": [],
- "settle_frames": 300,
+ "settle_frames": 420,
  "description": "Player on the flat roof patio at 10628,9385 on level 1, lighting off; levels 0 to 1 listed.",
  "phases": [
   {
@@ -24,5 +24,6 @@
   "radius": 7,
   "zmin": 0,
   "zmax": 1
- }
+ },
+ "look_around": 70
 }

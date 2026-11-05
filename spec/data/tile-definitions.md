@@ -212,8 +212,8 @@ L3. At server start (and game start on a client) the shipped file `media/lua/sha
     reproduces all 47 sprites).
 L4. Other start-up code looks up 90 sprite names that no file defines (erosion snow and roof names). Looking up a
     missing name through `getSprite(name)` adds a new sprite under that name: no properties, no flags, object type
-    none, id 20000000, no name of its own (`getName()` is nil). The stock start leaves 90 such sprites; which names is
-    erosion behaviour (later spec). Source: golden, E20 (`getSprite("zzpzr_missing_0")` adds it).
+    none, id 20000000, no name of its own (`getName()` is nil). The stock start leaves 90 such sprites; which names:
+    `e_roof_snow_30_1_n` for n = 8 r + c (r 0 to 14, c 0 to 5, n not 100) and `e_roof_snow_1_30_100`, see `spec/render/erosion.md` E13. Source: golden, E20 (`getSprite("zzpzr_missing_0")` adds it).
 L5. The name table also holds a sprite under the empty name (id -1, `getName()` empty text, flag `invisible`, no
     properties) and one named `media/ui/missing-tile.png` (as L4). Source: golden.
 L6. Files read during start-up that are not tile definitions (`tileGeometry.txt`, `seams.txt`, `seating.txt`,
@@ -259,19 +259,114 @@ sprite: the `PickUpWeight` value read as a decimal number divided by 10, or 1 wh
 golden, so its weight is 0.5, the value of the items_dump golden. This needs from this spec only the stored
 properties of the named sprite; the instancing that applies it at start-up is shipped Lua (D23, phase 6).
 
-## Companion files (formats only)
+## Companion files
 
-These files use the generic block grammar of the scripts (item-scripts "Grammar": `name { key = value, ... }`,
-`/* */` comments), each with one top-level block named like the file and a `VERSION` key. Their consumers (render
-depth, seams, seating, sprite models, physics geometry) are later steps; nothing here is confirmed by an oracle.
+Ledger id: data.tiles.companion.001. Five text files beside the tile definitions give extra data per tile for
+rendering, sitting and physics. None of them changes a sprite's properties or flags as the tile definitions do (L6).
+They are read and held by manager objects, one per file; each keeps one data set per source: the stock `media/`
+folder (named `game`) and each enabled mod that has the file in its `common` media folder (a mod's file is read from
+`common` only, mods-layout). Provenance: `spec/PROVENANCE.md`, entry `spec/data/tile-definitions.md` (companion files).
 
-| File | VERSION | Shape (counts in the stock file) |
-|---|---|---|
-| `tileGeometry.txt` | 2 | `tileset { name, tile { xy = XxY, box { translate, rotate, min, max } / cylinder { translate, rotate, radius1, radius2, height } / polygon { translate, rotate, plane, points }, properties { Surface, ItemHeight, Translucent, OpaquePixelsOnly, UseObjectDepthTexture, CurtainOffset } } }`: 357 tilesets, 22080 tiles, 9433 boxes, 1503 cylinders, 859 polygons; numbers joined by `x` |
-| `tileDepthTextureAssignments.txt` | 1 | flat `<sprite> = <sprite>` entries (about 31700) |
-| `seams.txt` | 1 | `tileset { name, tile { xy, east/south/belowEast/belowSouth { <sprite> =, ... }, properties } }`: 17 tilesets, 811 tiles |
-| `seating.txt` | 3 | `tileset { name, tile { xy = X Y, position { id, translate = X Y Z }, properties { BlockLeft, BlockRight } } }`: 28 tilesets, 601 tiles, 752 positions |
-| `spriteModels.txt` | 1 | `tileset { name, tile { xy = X Y, modelScript, translate, rotate, scale, runtime?, animation?, animationTime?, texture? } }`: 19 tilesets, 416 tiles |
+C1. Grammar. Each file is one top-level block named like the file, holding `VERSION = n` and then `tileset` blocks
+    (`name = <tileset>` and `tile` blocks). The text is read with the generic block grammar of the scripts (item-scripts
+    "Grammar"): `/* */` comments removed first, entries `key = value,` ended by a comma or the closing brace, blocks
+    `name {`. A tile is addressed by its tileset name and column and row of the tile sheet (8 columns; the sprite
+    name is `<tileset>_<column + 8 row>`). A file with no `VERSION`, or a version outside the range of C2, is not
+    read (a log line, the data set stays empty); any read error ends the reading of that file and keeps what was
+    read before. A missing file gives an empty set without a message. Tiles of a tileset are kept in order of
+    column + 8 row, a later tile that sorts before an earlier one is placed before it. Source: E53 for the stock
+    files; error handling source only.
+C2. Versions and tile addresses.
+
+    | File | Accepted versions | `xy` form | Coordinates |
+    |---|---|---|---|
+    | `seams.txt` | 1 | `CxR` (x between the numbers) | none |
+    | `seating.txt` | 1 to 3 | version 3: `C R` (blank between); versions 1 and 2: `CxR`, and version 1 counts from 1 (column and row are lowered by one) | version 3: whole numbers divided by 10000 (stock 3); versions 1 and 2: decimal numbers, 3 numbers joined by `x` |
+    | `tileGeometry.txt` | 1 and 2 | `CxR` | version 2: whole numbers divided by 10000; version 1: decimal numbers (stock 2); 3 numbers joined by `x` |
+    | `spriteModels.txt` | 1 | `C R` | decimal numbers, 3 numbers separated by blanks |
+    | `tileDepthTextureAssignments.txt` | 1 | none: `<sprite> = <sprite>` entries | none |
+
+    Source: data (stock files: seams 1, seating 3, tileGeometry 2, spriteModels 1, depth assignments 1); E53 for the
+    scaling of version 3 seating (file `988 1351 848` reads 0.0988, 0.1351, 0.0848).
+C3. (quirk Q069) `seating.txt`. A tile holds `position` blocks and an optional `properties` block. A position needs a non-blank
+    `id` (the sit direction word: `S`, `E`, `N`, `W` in stock) and has a `translate` (3 numbers, default 0, 0, 0 when
+    the key is missing) and an optional `properties` block of text pairs. A position block with no `id` is dropped.
+    Tile properties: pairs of text (stock use `BlockLeft`, `BlockRight`: none in the stock file). In versions below 3 a
+    tile `properties` block with `translateX`, `translateY`, `translateZ` makes one position with id `default` and
+    removes those three keys. Stock: 28 tilesets, 601 tiles, 752 positions (positions per tile 1 or 2); one tileset
+    name, `location_restaurant_pileocrepe_01`, is written twice (the second block holds row 3 and later rows).
+    Lookups by one data set find only the first tileset of a name; the merged view (below) holds the tiles of both.
+    The merged view is the one the sitting code asks: it goes through the data sets in the manager's list order (the
+    enabled mods in their order, then the stock set `game` last) and a tile of a later set is added only when the
+    earlier sets have no non-empty tile at that address, so the first set that has the tile wins and a mod beats the
+    stock file. Source: E53: every tile of the file, the
+    position count, ids and translations (to 1e-6), and the tile properties equal the reference reader (593 tiles
+    by data set `game`, the 8 tiles of the second block through the merged count); the merge order source only.
+    Seating is the one companion file the dedicated server reads at start (E53: a position count before any call
+    is 1 for the first tile, so the server initialised it).
+C4. `seams.txt`. A tile holds up to four name lists, `east`, `south`, `belowEast`, `belowSouth` (each a block of
+    `<sprite> =,` entries; the list is the keys, in order; an empty block is no list) and an optional `properties`
+    block of text pairs (stock: `master` = a sprite name, 221 tiles). A tile with no list and no property is dropped.
+    The lists name the sprites that join this roof tile's edge on the same level (east and south neighbours) and
+    on the level below. A tile with a `master` property uses the lists of the master sprite. The tile found for a
+    sprite is the first data set (stock first, then mods in manager order) that has the tile, which is why the file
+    drives roof seam drawing. The list order is mods first, stock last (source only). Stock: 17 tilesets, 811 tiles. Source: E53 (all 811 tiles: the four lists in order and
+    `master` equal the reference reader); mod order source only. Client only (roof seam drawing).
+C5. `tileGeometry.txt`. A tile holds shapes and an optional `properties` block. Shapes: `box` (needs `translate`,
+    `rotate`, `min`, `max`), `cylinder` (needs `translate`, `rotate`, `radius1` above 0, `radius2` above 0, `height`
+    0 or more) and `polygon` (needs `translate`, a `plane` of `XY`, `XZ` or `YZ`, and `points`, a list of
+    `<x>x<y>` pairs separated by blanks; `rotate` is optional and defaults to 0 0 0 for `XY`, 90 0 0 for `XZ` and 0 270
+    0 for `YZ`); a shape missing a required key is dropped. The tile properties are text pairs; the stock keys are
+    `Translucent`, `UseObjectDepthTexture`, `OpaquePixelsOnly` (flags written `true`), `Surface`, `ItemHeight` and
+    `CurtainOffset` (numbers). The geometry is the invisible volume the tile fills for the depth picture the
+    renderer uses to sort sprites in front of and behind each other; the properties set sprite depth flags and the
+    curtain offset on the client when tile definitions are loaded. Stock: 357 tilesets, 22,080 tiles, 9433 boxes, 1503
+    cylinders, 859 polygons; 16,560 tiles `Translucent`, 3957 `UseObjectDepthTexture`, 1267 `OpaquePixelsOnly`, 1176
+    `Surface`, 228 `ItemHeight`, 286 `CurtainOffset`. Source: E53: the number of kept shapes and all six property
+    values of every tile equal the reference reader; the shape values themselves cannot be read from Lua (the shape
+    classes are not exposed), so the scale of version 2 (a tenth of a thousandth) and the polygon defaults are source
+    only. Client only (the dedicated server does not load the file: E53, before its initialiser is called the geometry
+    list of a tile is empty).
+C6. `spriteModels.txt`. A tile holds either explicit values or a `runtime` text. Explicit: `modelScript` (a model
+    script name such as `Base.RadioBlack_Ground`), `translate` (3 numbers), `rotate` (3 numbers, degrees), `scale`
+    (one number), and optionally `texture` (text), `animation` (text) and `animationTime` (number); missing numbers
+    keep 0, 0, 0, 0, 0, 0 and scale 1 and animation time -1. A tile with `runtime` (184 stock tiles) gets its
+    values from the runtime word instead: `standard_door` or `pair_door`, then (pair doors) `left` or `right`, then
+    the edge `w` or `n`, then the state `closed` or `open`. The model script name is `Base.<tileset>_<index>`,
+    the scale is 2/3 (0.666667), the animation `Open` for a closed door and `Close` for an open one, animation time 0, no
+    texture, and these are the measured translations and rotations (degrees):
+
+    | Runtime | Tiles | Translate | Rotate |
+    |---|---|---|---|
+    | standard_door n closed / open | 36 + 36 | -0.383, 0, -0.445 | 0, 0, 0 |
+    | standard_door w closed / open | 36 + 36 | -0.469, 0, -0.375 | 0, 90, 0 |
+    | pair_door left n | 5 + 5 | 0.100, 0, -0.470 | 0, 0, 0 |
+    | pair_door right n | 5 + 5 | -0.117, 0, -0.470 | 0, 0, 0 |
+    | pair_door left w | 5 + 5 | -0.492, 0, -0.100 | 0, 90, 0 |
+    | pair_door right w | 5 + 5 | -0.490, 0, 0.100 | 0, 90, 0 |
+
+    (the two counts are closed and open). A model sprite's values replace the flat picture of the sprite for
+    objects of that sprite when the client draws them (models on the floor and doors). The sprite's model is set only
+    when the sprite exists and has none yet. Stock: 19 tilesets, 416 tiles: 232 explicit (the 184 others runtime), with
+    `texture` on 12, `animation` on 100 and `animationTime` on 28. Source: E53: all 416 tiles (script name,
+    texture, translate, rotate, scale, animation, animation time, runtime text) equal the reference reader, and the 12
+    runtime rows above are the values the game holds for all 184 runtime tiles (the table shows one script name per
+    row). Client only (the server does not hold the data sets until the initialiser is called).
+C7. `tileDepthTextureAssignments.txt`. Flat `<sprite> = <other sprite>` entries: the sprite named on the left uses the
+    depth picture of the one named on the right. Entries where both names are equal, or whose right side is blank,
+    are not stored. Data sets are looked up one at a time (`game` or a mod); a sprite without an entry has none.
+    Stock: 31,709 entries. Source: E53: all 31,709 names give the right side (and a name not in the file gives
+    nothing). Client only (rendering).
+C8. Mods. Each of the five managers reads a mod's file from the mod's `common` media folder when the file exists, as one
+    more data set. List order and winner (source only; no stock mod has these files): seating, seams and depth
+    assignments list the enabled mods first and the stock set last and the first set that has the entry wins; tile
+    geometry and sprite models list the stock set first, then the mods; a sprite's model is taken from the first set
+    that has one for it (stock wins), and the geometry properties are applied set by set so a later (mod) set
+    overrides.
+C9. Harness. `tests/oracle/tiles/make_companion_probe.py` writes the probe, `check_companion.py RUN_DIR` compares it
+    with `tools/oracle/pztilecompanion.py` (run `20261104T041945Z-e72c08`, 55,618 lines: 0 differences; the 8 seating
+    lines that fail are the second `location_restaurant_pileocrepe_01` block, which only the merged view finds). An
+    engine reader is compared the same way by dumping the same keys.
 
 ## Ranges and edge cases
 

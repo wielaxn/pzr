@@ -124,12 +124,13 @@ S2. The region list the shipped Lua builds (`SpawnRegionMgr.getSpawnRegions()`, 
     Duplicates are kept. The entries keep their order. The `points` of a region are returned exactly as the file wrote
     them (a table of profession id -> list of points; entries that are not tables are kept in the Lua table and
     skipped later). Oracle: E47, region order and drops as listed; the stock list at default gave the four regions.
-S3. Points, as the game turns them into world positions (**source only**, the oracle server has no player to spawn):
+S3. Points, as the game turns them into world positions (confirmed 2026-11-04 by a bot player against the stock server, E56: points
+    `posX`, `posY` give the square and the player stands at its centre; the draw and the `SpawnPoint` option are in map-extras S4):
     a point `{ worldX, worldY, posX, posY[, posZ] }` is the square `x = worldX * 300 + posX`, `y = worldY * 300 + posY`
     (with `posZ` default 0) (the default spawn point is x 12067, y 6801); a point without `worldX` is
     the square `posX, posY[, posZ]`; `{ position = "center" }` is a random square near the middle of the map; others
     are skipped; equal positions are kept once. If the server option `SpawnPoint` is `x,y,z` (three whole numbers, x or y
-    not 0) it replaces all regions: every new player spawns there; anything else logs an error and the regions are used.
+    not 0) it replaces all regions: every new player spawns there; anything else logs an error and the player's point is drawn as map-extras S4 describes (E56: a two-number value gave points of several towns).
 S4. The stock map spawn point files (`media/maps/<map>/spawnpoints.lua`, 11 maps) define `SpawnPoints()` returning a table
     whose keys are profession ids (lower case, 25 ids such as `unemployed`, `chef`, `policeofficer`, `fitnessInstructor`)
     and whose values are lists of `{ posX, posY, posZ }` squares. Four maps (Muldraugh, Riverside, Rosewood,

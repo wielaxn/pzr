@@ -150,11 +150,11 @@ R3. A file is a UTF-8 JSON object read in a lenient mode: **accepted** are text 
     array, object, integer beyond 64 bits). A number written as text (`"5"`) is text. Source: T5 (22 forms: `num null
     bool arr obj comma squote unquoted comment dup empty blank bom toparr trunc esc rawnl semi eq trailtext keysonly bigint`;
     runs in `forms_runs.txt`, summary `summarize_forms.py`).
-R4. **Stored form.** While a value is stored, every `%` followed by one digit 1 to 9 becomes `%` digit `$s` (so `%1` is
+R4. (quirk Q050) **Stored form.** While a value is stored, every `%` followed by one digit 1 to 9 becomes `%` digit `$s` (so `%1` is
     stored as `%1$s`, and `%10` as `%1$s0`: only the first digit is read), and `%%` is kept as `%%`. Nothing else is
     changed: `%0`, `%s`, `%d`, `{}` and a lone `%` stay as written. Source: T3b (`Ten`, `Zero`, `S`, `D`, `Brace`), T3
     (`Base.ZzPct` is `100%% %1$s pure`).
-R5. **A load error** (the R3 forms; source only: text that is not valid UTF-8, a file that cannot be read) stops `loadFiles`
+R5. (quirk Q051) **A load error** (the R3 forms; source only: text that is not valid UTF-8, a file that cannot be read) stops `loadFiles`
     at that file with an error that names the file. Effects measured: tables read before the failing table are complete;
     the failing table holds the English game text and, for the mod file that failed, only the entries stored before the
     failing one (their order is not specified); **every table after it stays empty** (Moodles, Sandbox and all later
@@ -179,7 +179,7 @@ K2. **Missing key.** `getText` returns the key text itself (after the formatting
     changed: `UI_Zz%sMiss` with the argument `a` gave `UI_ZzaMiss`); `getTextOrNull` returns nil. In a debug build a log
     line is written once per missing key (source only; the dedicated server logged none). A key that is present with an
     empty text returns the empty text from both functions. Source: T1, T3, T3b.
-K3. **Named lookups** (each works on one table and does **not** convert `<br>` or format (measured for item names, source for the rest); they return the stored text,
+K3. (quirk Q052) **Named lookups** (each works on one table and does **not** convert `<br>` or format (measured for item names, source for the rest); they return the stored text,
     which still has the `%1$s` form of rule R4). The measured behaviours, T3 and T3b with mod tables:
     * `getItemNameFromFullType(fullType)`: the key is the full type (`Base.Axe`), case-sensitive (`base.axe` is returned as
       typed). Without a `.` in the argument it raises an error (nil). A missing key gives the display name from the item
@@ -194,9 +194,10 @@ K3. **Named lookups** (each works on one table and does **not** convert `<br>` o
     * `getItemText(name)` / `Translator.getDisplayItemName(name)`: from the `Items` table (no stock file): the name with every space
       and `-` turned into `_` is the key; missing gives `name` unchanged.
     * `Translator.getMoveableDisplayName(name)` / `getMoveableDisplayNameOrNull(name)`: the key is `name` with each space
-      and `-` turned into `_` and each `'` removed (`Zz Quote's Name` finds `Zz_Quotes_Name`; a `.` is kept, so
-      `Zz Dot.Name` finds `Zz_Dot.Name`; two spaces give two underscores). Missing: the name as given, or nil for the
-      `OrNull` form.
+      and `-` turned into `_` (a `.` is kept, so `Zz Dot.Name` finds `Zz_Dot.Name`; two spaces give two underscores).
+      Only the `OrNull` form also removes each `'` (`Zz Quote's Name` finds `Zz_Quotes_Name` in the `OrNull` form; the
+      other form keeps the `'`) (quirk Q052, measured; this corrects the first version of this rule). Missing: the name as
+      given, or nil for the `OrNull` form.
     * `Translator.getFluidText(key)`, `getEntityText(key)`, `getMapLabelText(key)`: the stored text or the key. 
       `Translator.getAttributeText(key)`: the stored text or the key; `getAttributeTextOrNull`: nil when missing.
     * `getTextMediaEN(key)`: for keys starting `RM_` the **English** media text (a table of its own, English only, mods
@@ -237,7 +238,7 @@ X4. **Failures are not errors.** (a) A needed argument is missing (`a=%1$s b=%2$
     `50% off %1` with the argument 7 gives `50% off 7$s`); if it fails again the text is returned as it was. Measured: `%d`
     with 5 gives the text `n=%d`; `%.2f` with 2.5 gives `%.2f`; `x%0y` stays; `ends with %` stays; `x%10y` with `a` gives `xa0y`.
     Source: T3b (all lines of `getText` with `Arg`, `Pct`, `Lone`, `Ten`, `Zero`, `S`, `D`, `Prec`, `Trail`).
-X5. **Quirk.** If formatting fails while the *key itself* contains a `%` (a missing key such as `UI_Zz%1Miss`, or one ending in
+X5. (quirk Q049) **Quirk.** If formatting fails while the *key itself* contains a `%` (a missing key such as `UI_Zz%1Miss`, or one ending in
     `%`), the call raises an error instead of returning text: Lua gets nothing (T3b: `missing key %1`, `missing key 50%`).
     A missing key with a harmless specifier works (`UI_Zz%sMiss` with `a` gives `UI_ZzaMiss`).
 

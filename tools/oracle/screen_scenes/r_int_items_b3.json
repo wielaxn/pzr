@@ -1,0 +1,30 @@
+{
+ "x": 10696,
+ "y": 9401,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "Table at 10693, 9400 and 9401 with ten and six floor items, and the drawers and beds of the same house. Lighting off; run with --dwell.",
+ "phases": [
+  {
+   "name": "items"
+  }
+ ],
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "vis": {
+  "radius": 8,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "objinfo": true,
+ "look_around": 70
+}

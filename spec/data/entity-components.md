@@ -49,7 +49,7 @@ N4. **Templates.** `template entity <Name> { component ... }` defines a template
 N5. A definition of an existing entity adds to it (N3); `enabled`/`debugOnly` follow the common rules of small-kinds K1. The
     script version is the usual hash of the definitions (item-derived-properties R3). A load error in the entity or any
     component removes the entity, the usual rule, and logs the exception; the world still loads.
-N6. **Errors that stop the world from loading** are raised after the scripts are read, not while reading a block: a `CraftBench`
+N6. (quirk Q018) **Errors that stop the world from loading** are raised after the scripts are read, not while reading a block: a `CraftBench`
     with no `Recipes` (C5: the exception "Recipe tag query null or whitespace" is raised when the scripts are finished
     loading, which marks the script manager as failed), and, when the sprite configs are processed after the tile
     definitions, a `SpriteConfig` that is not valid (no face, an unknown face id as the only child, a duplicate tile name), whose
@@ -96,7 +96,7 @@ C2. Keys (ignoring case, non-empty key and value, else skipped): `xuiSkin` (skin
 
 ### SpriteConfig (C3)
 
-C3. A sprite config lists the tiles of the object in each of its **faces** (directions). Reading:
+C3. (quirk Q054, Q055) A sprite config lists the tiles of the object in each of its **faces** (directions). Reading:
     * Child blocks must be `face <Id>`. The id is compared ignoring case: `n` = 0, `w` = 1, `s` = 2, `e` = 3, `n_open` = 4,
       `w_open` = 5 and `single` = 0 (face numbers; `single` and `n` share 0). An id not in the list logs an error and the block
       is skipped (it does not count as a face; the entries below are then not read for that child, see (b)). Any other kind
@@ -215,7 +215,7 @@ C10. `SpriteOverlayConfig`: `style <Name> { progress <N> { face <Id> { layer { r
     when all styles are. Tiles of overlay styles are not checked against the tile table at start. Stock: 8 components, 45 styles
     (progress 0, 50 and 100 each, the style names are crop or hide names such as `Wheat`, `PigLeather`, plus `default`). Used by
     the client to show a growth or drying stage; no other behaviour here.
-C11. `CraftBenchSounds`: each entry `Name = Sound [p1 [p2 [p3]]]` (non-empty key and value) adds a sound entry with the key as id and the value cut
+C11. (quirk Q053) `CraftBenchSounds`: each entry `Name = Sound [p1 [p2 [p3]]]` (non-empty key and value) adds a sound entry with the key as id and the value cut
     at white space: the first piece is the game sound name, pieces 2 to 4 are parameters (the fourth takes the third piece's text:
     a bug of the game, kept). Stock keys: `AddInput`, `RemoveInput`, `StartCraft`, `AddFuel`, `LightFire`, `Running` (9 components). The
     sound names refer to `sound` scripts ([sounds](sounds.md)).

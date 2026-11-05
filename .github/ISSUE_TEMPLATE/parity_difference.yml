@@ -1,0 +1,73 @@
+name: Difference from the original
+description: pzr behaves, looks or sounds different from Project Zomboid (the pinned build)
+labels: ["parity"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Differences from the original are the project's main work. The best reports show **both** versions of the same situation.
+        Check [docs/parity/fixes.md](../blob/main/docs/parity/fixes.md) first: some differences are deliberate and have a switch.
+  - type: textarea
+    id: difference
+    attributes:
+      label: What differs
+      description: What the original does, what pzr does. One difference per issue.
+    validations:
+      required: true
+  - type: textarea
+    id: scene
+    attributes:
+      label: Where to see it
+      description: World coordinates, building, item, setting, sandbox options, time of day, anything needed to put both games in the same situation. A save or a scene file is ideal.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Screenshots or video of the original and of pzr (same place, same zoom), or logs and numbers. For visual differences, a side-by-side or a heatmap helps a lot.
+  - type: dropdown
+    id: seen
+    attributes:
+      label: How noticeable
+      options:
+        - Anyone would notice
+        - Visible side by side only
+        - Numbers or internals only
+        - Not sure
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: pzr version and Project Zomboid build
+      description: "For example: pzr 0.3.1, Build 42.22."
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System
+      description: "OS, GPU and driver, CPU and thread count, RAM. For example: Linux, RTX 5080 (570), Ryzen 9 9950X3D 32 threads, 64 GB. Needed for visual and performance differences."
+    validations:
+      required: true
+  - type: dropdown
+    id: profile
+    attributes:
+      label: Profile
+      description: The `faithful` profile reproduces the original; the default adds look-only improvements.
+      options:
+        - faithful-cosmetic (default)
+        - faithful
+        - clean
+        - custom (describe in the report)
+    validations:
+      required: true
+  - type: checkboxes
+    id: check
+    attributes:
+      label: Before submitting
+      options:
+        - label: I compared against the pinned build of the original, not memory or the wiki.
+        - label: I did not attach game files or decompiled source.
+          required: true

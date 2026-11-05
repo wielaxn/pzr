@@ -1,0 +1,26 @@
+# Harness scenario: XML inheritance (`x_include`, `x_extends`, `x_name`) of the animation set and action group readers
+# (ledger rows data.animsets.format.001 and data.actiongroups.format.001; spec anim-sets.md X1 to X5). Exact tier. No oracle
+# scenario of its own: the engine is compared with the reference tool tools/oracle/pzxml_inherit.py on the install's own files
+# and on invented ones, and with the stock server's Nav zones of experiment E55 (golden run below). It starts no game server.
+[harness]
+name = "xml_inherit"
+tier = "exact"
+spec = "spec/data/anim-sets.md"
+
+[runner]
+crates = ["pz-data"]
+inputs = ["spec/data/anim-sets.md",
+          "tools/oracle/pzxml_inherit.py",
+          "tests/oracle/maps/make_xml_inherit_mod.py",
+          ".local/golden/explore/20261104T042833Z-9ad198"]
+probes = ["python3 tools/parity/xml_inherit/make_cases.py",
+          "cargo run -p pz-data --release --example data_probe -- xml-inherit --cases .local/engine/xml_inherit_cases"]
+compare = "python3 tools/parity/xml_inherit/compare.py"
+timeout_s = 900
+
+[engine]
+output = ".local/engine/xml_inherit.jsonl"
+
+[compare]
+# Nothing is deferred. Every XML file of the install's AnimSets and actiongroups folders (6231 files) and of the invented
+# cases is compared whole.

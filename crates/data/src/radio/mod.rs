@@ -16,6 +16,6 @@ pub mod types;
 
 pub use reader::{SetupError, SkippedFile, read_radio_file};
 pub use registry::{
-    RadioSource, RadioWorld, build_radio_world, mod_radio_files, radio_files_below,
+	RadioSource, RadioWorld, build_radio_world, mod_radio_files, radio_files_below,
 };
 pub use types::{Broadcast, RadioChannel, RadioFile, RadioLine, RadioScript};

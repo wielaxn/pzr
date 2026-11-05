@@ -65,7 +65,9 @@ Scenario categories:
 
 - Parts of the original scale random rolls by the frame-time multiplier (`Rand.PerThirtiethOfASecond` uses
   `GameTime.getThirtyFPSMultiplier()`), so behaviour depends on frame rate. Pin the server tick rate in every
-  scenario and record it with the output.
+  scenario and record it with the output. Measured 2026-11-04: the dedicated server's loop is 10 updates per second (a ceiling that
+  only falls when a pass costs more than 100 ms); the client's update rate is its frame rate, 60 by default
+  ([time-and-determinism](../design/time-and-determinism.md)).
 - The original's random generator cannot be reliably reseeded for exact replay. Do not expect two oracle runs
   to match exactly. Run each randomised scenario N times and compare distributions.
 

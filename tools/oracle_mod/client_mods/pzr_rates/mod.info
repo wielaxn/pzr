@@ -1,0 +1,3 @@
+name=PZR Rates
+id=pzr_rates
+description=Update and frame rate probe for the pzr oracle: stamps the client's update and render events, samples the game clock and what depends on it, and (server half) places zombies on request. Test use only.

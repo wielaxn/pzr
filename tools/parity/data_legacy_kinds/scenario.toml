@@ -1,0 +1,28 @@
+# Harness scenario: the script kinds with no stock block (ledger row data.scripts.legacy.001; spec
+# spec/data/unused-kinds.md): string lists, item filters, fluid filters, unique recipes and legacy recipes. Exact tier.
+# No oracle scenario of its own: the golden is experiment E33, an explore run with the invented mod T48 (the script file
+# tests/oracle/legacy/scripts/e33_legacy_kinds.txt), kept under .local/golden/explore. The probe step writes the mod into
+# a scratch folder. It reads the golden only; it starts no game server.
+[harness]
+name = "data_legacy_kinds"
+tier = "exact"
+spec = "spec/data/unused-kinds.md"
+
+[runner]
+crates = ["pz-data"]
+inputs = ["spec/data/unused-kinds.md",
+          "tests/oracle/legacy/scripts/e33_legacy_kinds.txt",
+          "tests/oracle/legacy/make_legacy_mod.py",
+          ".local/golden/explore/20261103T204622Z-d68207"]
+probes = ["python3 tests/oracle/legacy/make_legacy_mod.py",
+          "cargo run -p pz-data --release --example data_probe -- legacy-kinds --mod T48=.local/scratch/legacy_mod/T48"]
+compare = "python3 tools/parity/data_legacy_kinds/compare.py"
+timeout_s = 900
+
+[engine]
+output = ".local/engine/data_legacy_kinds.jsonl"
+
+[compare]
+# Every invented script of E33, by kind and name: the values of the lists, the items each filter lets through among
+# nine probe items, the fluid filters' kind, single-fluid flag, categories and fluids, the unique recipes' items and
+# bonuses, the legacy recipes' ingredient lines; scripts the game dropped must be absent in the engine too. No deferral.

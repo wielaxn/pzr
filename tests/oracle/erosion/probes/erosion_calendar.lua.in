@@ -1,0 +1,38 @@
+-- Season calendar of the erosion system for a range of years, from a copy of the game's season object (spec writer research,
+-- R-erosion-calendar). Written for this project. One line per year: runs of equal (season, length) with their first date.
+--   run = [season id, month 0-11, day of month 1-31, season day of the first date, season length, days in run, clean]
+-- clean is true when the season day rose by one on every date of the run.
+local emit = ...
+local FIRST, LAST = {{FIRST}}, {{LAST}}
+local clone = getErosion():getSeasons():clone()
+local MONTH_DAYS = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 }
+local function monthDays(year, m)
+    if m == 2 and (year % 4 == 0 and (year % 100 ~= 0 or year % 400 == 0)) then return 29 end
+    return MONTH_DAYS[m]
+end
+emit('{"kind":"header","first":' .. FIRST .. ',"last":' .. LAST .. ',"lat":' .. clone:getLat() .. ',"tempMax":' .. clone:getTempMax()
+    .. ',"tempMin":' .. clone:getTempMin() .. ',"seasonLag":' .. clone:getSeasonLag() .. '}')
+for year = FIRST, LAST do
+    local runs = {}
+    local cur
+    for m = 1, 12 do
+        for d = 1, monthDays(year, m) do
+            clone:setDay(d, m - 1, year)
+            local s, sd, sdays = clone:getSeason(), clone:getSeasonDay(), clone:getSeasonDays()
+            if cur and cur.s == s and cur.len == sdays then
+                if sd ~= cur.last + 1 then cur.clean = false end
+                cur.last = sd
+                cur.n = cur.n + 1
+            else
+                cur = { s = s, m = m - 1, d = d, first = sd, last = sd, len = sdays, n = 1, clean = true }
+                runs[#runs + 1] = cur
+            end
+        end
+    end
+    local out = {}
+    for _, r in ipairs(runs) do
+        out[#out + 1] = string.format("[%d,%d,%d,%d,%d,%d,%s]", r.s, r.m, r.d, r.first, r.len, r.n, tostring(r.clean))
+    end
+    emit('{"kind":"year","year":' .. year .. ',"runs":[' .. table.concat(out, ",") .. ']}')
+end
+emit('{"kind":"end"}')

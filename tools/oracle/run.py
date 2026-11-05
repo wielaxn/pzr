@@ -33,7 +33,7 @@ BAD_LOG = [re.compile(p) for p in (
 LUAVM_BAD_LOG = [BAD_LOG[0], re.compile(r"OutOfMemoryError|StackOverflowError|Exception in thread")]
 
 
-MAP_SCENARIOS = ("map_dump", "map_dump_basements")
+MAP_SCENARIOS = ("map_dump", "map_dump_basements", "map_basements")
 # With the Java pathfinder (map scenarios) the server's quit handler still stops the native one, which was never
 # started; the resulting exception comes after the scenario's end line and the save, and is not a run fault.
 MAP_QUIT_NOISE = re.compile(r'Exception in thread "Thread-0".*PathfindNativeThread\.instance" is null')
@@ -48,17 +48,18 @@ REGION_KINDS = ("header", "square", "character", "footer")
 # Extra server arguments a scenario always needs. map_dump: no procedural generation, foraging or attachment pass on
 # newly loaded chunks (so squares hold what the map files place) and a fixed world seed.
 MAP_ARGS = ["-no-worldgen", "-no-foraging", "-no-attachment", "-seed=pzr"]
-SCENARIO_SERVER_ARGS = {"map_dump": MAP_ARGS, "map_dump_basements": MAP_ARGS}
+SCENARIO_SERVER_ARGS = {"map_dump": MAP_ARGS, "map_dump_basements": MAP_ARGS, "map_basements": MAP_ARGS}
 # Sandbox settings a scenario needs (written as <servername>_SandboxVars.lua; unnamed settings keep their defaults).
 # map_dump: zombie intensity read as stored in the map files (no seeded noise multiplier).
-SCENARIO_SANDBOX = {"map_dump": {"ZombieVoronoiNoise": "false"}, "map_dump_basements": {"ZombieVoronoiNoise": "false"}}
+SCENARIO_SANDBOX = {"map_dump": {"ZombieVoronoiNoise": "false"}, "map_dump_basements": {"ZombieVoronoiNoise": "false"},
+                    "map_basements": {"ZombieVoronoiNoise": "false"}}
 # Files a scenario puts into the scratch cache folder before the server starts.
 # Both map scenarios: the Java pathfinder instead of the native one (the native one keeps a growing direct buffer per
 # loaded chunk while no player is connected; 2 GB run out after about 120 chunks). map_dump: an empty basement
 # placement file in the new save, so no basement or access stamp is placed (spec B9); map_dump_basements keeps them.
 PATHFIND_JAVA = {"debug-options.ini": "version=1\nPathfind.UseNativeCode=false\n"}
 NO_BASEMENTS = {"Saves/Multiplayer/" + SERVER_NAME + "/map_basements.bin": b"BSMT" + bytes.fromhex("000000fb" "00000001" "00000000" "00000000")}
-SCENARIO_FILES = {"map_dump": {**PATHFIND_JAVA, **NO_BASEMENTS}, "map_dump_basements": PATHFIND_JAVA}
+SCENARIO_FILES = {"map_dump": {**PATHFIND_JAVA, **NO_BASEMENTS}, "map_dump_basements": PATHFIND_JAVA, "map_basements": PATHFIND_JAVA}
 
 
 def sha256(path):
@@ -585,20 +586,32 @@ def one_run(args, cfg, lock, jar_hash):
     (cache / "Lua" / CFG_NAME).write_text(
         f"id={args.scenario}\nevery_ticks={args.every_ticks}\nsamples={args.samples}\n"
         + (f"region={args.region}\n" if args.scenario == REGION_SCENARIO else ""))
-    for rel, content in SCENARIO_FILES.get(setup, {}).items():
+    files = dict(SCENARIO_FILES.get(setup, {}))
+    if args.keep_basements:  # explore with --map-setup: let the world draw its own basement placement
+        files.pop(next(iter(NO_BASEMENTS)), None)
+    if args.basements_file:
+        files[next(iter(NO_BASEMENTS))] = args.basements_file.read_bytes()
+    for rel, content in files.items():
         target = cache / rel
         target.parent.mkdir(parents=True, exist_ok=True)
         if isinstance(content, bytes):
             target.write_bytes(content)
         else:
             target.write_text(content)
-    sandbox = SCENARIO_SANDBOX.get(setup)
+    sandbox = dict(SCENARIO_SANDBOX.get(setup) or {})
+    for assignment in args.sandbox:  # --sandbox Name=value overrides the scenario's sandbox setting
+        key, _, value = assignment.partition("=")
+        sandbox[key] = value
     if sandbox:
         (cache / "Server" / f"{SERVER_NAME}_SandboxVars.lua").write_text(
             "SandboxVars = {\n" + "".join(f"    {k} = {v},\n" for k, v in sandbox.items()) + "}\n")
-    (cache / "Server" / f"{SERVER_NAME}.ini").write_text(INI.format(mods=";".join([MOD_ID] + [m.name for m in args.extra_mod]), map=args.map, port=args.port, udp=args.port + 1))
+    ini_text = INI.format(mods=";".join([MOD_ID] + [m.name for m in args.extra_mod]), map=args.map, port=args.port, udp=args.port + 1)
+    (cache / "Server" / f"{SERVER_NAME}.ini").write_text(ini_text + "".join(f"{line}\n" for line in args.server_ini))
+    scenario_args = SCENARIO_SERVER_ARGS.get(setup, [])
+    if args.seed:  # --seed replaces the scenario's fixed world seed
+        scenario_args = [a for a in scenario_args if not a.startswith("-seed=")] + [f"-seed={args.seed}"]
     argv = ["bash", str(inst / "start-server.sh"), f"-cachedir={cache}", "-servername", SERVER_NAME,
-            "-adminpassword", "pzr-oracle", "-nosteam"] + SCENARIO_SERVER_ARGS.get(setup, []) + args.server_arg
+            "-adminpassword", "pzr-oracle", "-nosteam"] + scenario_args + args.server_arg
     for p in (args.port, args.port + 1):
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
             try:
@@ -664,6 +677,17 @@ def main():
                     help="use the map_dump server arguments, sandbox and files for this scenario (map experiments)")
     ap.add_argument("--region", default=DEFAULT_REGION, metavar="X0,X1,Y0,Y1,Z0,Z1",
                     help="scenario world_region: the box to dump, inclusive (at most 100 chunks)")
+    ap.add_argument("--sandbox", action="append", default=[], metavar="Name=value",
+                    help="sandbox setting written into the server's sandbox file (repeatable; overrides the scenario's)")
+    ap.add_argument("--server-ini", action="append", default=[], metavar="Key=value",
+                    help="extra line for the server's ini file (repeatable), for example SpawnPoint=10700,9400,0")
+    ap.add_argument("--seed", default=None, help="the world seed text (replaces the scenario's fixed seed)")
+    ap.add_argument("--keep-basements", action="store_true",
+                    help="with --map-setup: do not write the empty basement placement file (the world draws its own)")
+    ap.add_argument("--save-file", action="append", default=[], metavar="NAME",
+                    help="copy this file of the run's save folder (for example map_basements.bin, map_worldgen.bin) into the golden folder")
+    ap.add_argument("--basements-file", type=Path, default=None, metavar="PATH",
+                    help="put this file in the new save as map_basements.bin (a world that already has its placement)")
     ap.add_argument("--keep-scratch", action="store_true")
     args = ap.parse_args()
 
@@ -719,6 +743,10 @@ def main():
         (dest / "snapshots.jsonl").write_text("".join(json.dumps(x, separators=(",", ":")) + "\n" for x in rows))
         (dest / "meta.json").write_text(json.dumps(meta, indent=2) + "\n")
         shutil.copy(cache / "server.log", dest / "server.log")
+        for name in args.save_file:
+            saved = cache / "Saves" / "Multiplayer" / SERVER_NAME / name
+            if saved.exists():
+                shutil.copy(saved, dest / name)
         if not args.keep_scratch:
             shutil.rmtree(cache, ignore_errors=True)
         print(f"run {meta['run_id']} attempt {attempt + 1}: {'VALID' if meta['valid'] else 'DISCARDED'} -> {dest}")

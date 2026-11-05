@@ -74,7 +74,7 @@ G2. **`RootInfo`.** Under the root, in every `RootInfo` element, the child eleme
     when it has a `FileGUID` and `Version` is not negative; a missing `Version` counts as 0. Measured: no `FileGUID`,
     `Version` -1 and `Version` `abc` skipped the file; no `Version` loaded it (D2). `SourceFile` is ignored. The GUID is
     used only to match the legacy translation files (F4).
-G3. **`Voices`** (`VoiceEntry` with an `ID` and a `FinalColor` of `r g b`) is **ignored**; the colour of a line is on the
+G3. (quirk Q059) **`Voices`** (`VoiceEntry` with an `ID` and a `FinalColor` of `r g b`) is **ignored**; the colour of a line is on the
     line (G9).
 G4. **Containers.** Under the root: every `Adverts` element (scripts that supply advert segments, G5) and every `Channels`
     element. A file with no `Channels` element is dropped after reading ("failed to load radio scripts"), even if it has adverts

@@ -11,6 +11,46 @@ Format:
 
 ## Open
 
+- [render.objects.translucent.001 / R-translucent-chunks] In what order are the chunks of one level drawn in the late pass of furniture (`spec/render/objects.md` T2)?
+  Inside a chunk the order is y then x; across a chunk border the stock must draw one chunk's whole set before the next. Which chunk first (screen order? by
+  coordinate)? Needs a scene with two table pieces and a chair on both sides of a chunk border (x or y a multiple of 8) and the same pair inside a chunk.
+  (noted by: interior spec writer 2026-11-04)
+- [render.items.position.001 / R-items-order] Where do floor items stand in the late pass against furniture of other squares (`items-on-surfaces.md` I4)? Source says per
+  square after its furniture; not measured (our renderer draws no items yet, the stock frames show items on desks).   (noted by: interior spec writer 2026-11-04)
+- [render.items.height.001 / R-items-height, R-items-model] How is a floor item's height chosen when it is placed (17 of 65 differ from the object's surface; kitchen items 8 units
+  low, items on a fridge top at 0), and what picture does each item get (a lying model, a flat icon; which items)? The positions are specified, the pictures are not.
+  (noted by: interior spec writer 2026-11-04)
+- [render.objects.door.001 / R-doormodel] Why are closed west-edge doors 25 to 28 of 255 brighter than their flat sprite in the stock while north-edge doors equal it
+  (`objects.md` D2)? Needs the model path (mesh, texture, shader inputs with the lighting off) of `standard_door` and `pair_door`; the second step is to measure
+  open doors and doors with the lighting on. Visible in `r_doorway` (the door is 17 percent darker in ours).   (noted by: interior spec writer 2026-11-04)
+- [render.objects.place.001 / R-switchpx] Why is the west-wall light switch `lighting_indoor_01_1` drawn one pixel lower than S1 in the stock (and `industry_01_11` one right
+  and one low)? Maybe the on and off pictures of a switch are different sprites. Low priority, invisible at normal scale.   (noted by: interior spec writer 2026-11-04)
+- [render.overlays.container.001 / R-tv-overlay] Which televisions get an overlay sprite (tile index plus 16: four of eight in seven buildings), and when?   (noted by: interior spec writer 2026-11-04)
+- [render.overlays.order.001 / R-overlay-order] Draw order of the overlay sprite against the first attached sprite, and the alpha factors (V1, V2 of `overlays.md`), are source only:
+  needs a scene with a shelf (overlay sprite) that also has an attached grime sprite, and a faded host.   (noted by: interior spec writer 2026-11-04)
+- [data.maps.spawnpoints.draw.001 / S4] Edges the spawn draw (`crates/data/src/maps/spawn_draw.rs`) had to choose, all unmeasured:
+  (1) which block `{position = "center"}` draws from (the spec says "the 32 by 32 block at the centre cell"; the engine takes the
+  block's south-west square from the caller); (2) whether a `SpawnPoint` option of blanks only, or the default padded with blanks
+  (`" 0,0,0"`), counts as unset (engine: blanks only and exactly `0,0,0` are unset; a padded default is the valid point 0, 0, 0);
+  (3) whether parts such as `1.5`, `+3` or numbers beyond 32 bits are whole numbers (engine: optional sign and digits that fit
+  32 bits); (4) the order of profession lists inside a region for the list of all points (engine: profession names sorted, which
+  decides which single point the quirk leaves out of the fallback draw); (5) what a player gets when no region has a point
+  (engine: square 0, 0, 0 on level 0); (6) whether half of an odd safehouse height or width rounds down (engine: whole division);
+  (7) a drawn point that gives no square (not a table, no `posX`): engine treats it as no point and goes to the fallback list.
+  (noted by: implementer session 2026-11-04)
+- [data.animsets.format.001 / X1 to X5] Edges of the XML inheritance the reader (`crates/data/src/animsets/`) had to choose; the
+  reference tool `tools/oracle/pzxml_inherit.py` and the spec differ or are silent: (1) an element key: the reference names an
+  unnamed element `node_<position>`, so a child named `node_0` finds the parent's unnamed element at position 0, while X4 says a
+  parent element without a name is never found by name; the engine follows the reference; (2) a file named by `x_include` or
+  `x_extends` that is not in the install (27 stock anim set files extend files that do not exist: `player/actions/RackRifle.xml`
+  and others): the engine fails the file like an unreadable one (the reader sees nothing), which is what the reference does; does
+  the original skip the missing parent and keep the file, or fail it?; (3) a ring of files (the original would not end): the engine
+  fails every file of the ring; (4) whether file ids compare ignoring case (engine: exactly) and whether a blank `x_include`
+  or `x_extends` names nothing (engine: yes).   (noted by: implementer session 2026-11-04)
+- [data.maps.zones.001 / Z1a] An entry of `objects.lua` with a missing or non-number field makes the shipped loader raise a Lua
+  error that ends the registration of the rest (source only, unmeasured); the engine skips the entry. Measure with a scratch
+  map folder before the zone harness exists?   (noted by: spec writer session 2026-11-04)
+
 - [render.* / step 8.2 first pass] Open rendering questions the first pass could not settle (spec/render/*.md). Written
   by the spec writer for the next spec writer (not asked by an implementer):
   R-flat: how sprites with no entry in `tileDepthTextureAssignments.txt` (floors, ground cover, vegetation, roofs) are ordered
@@ -19,41 +59,47 @@ Format:
   furniture and characters; a placed item at a height falls to the floor within seconds in the scene, so measure with items at
   rest); R-shadow: the blob shadow's size and alpha, shadows of walls and trees, corpses; R-jumbo: the drawn extents of the
   jumbo tree sprites (384 by 512 and 896 by 1024 frames: top edge matches, other edges are cut by the fade; needs a scene
-  with the player far from the tree); R-colour: why an unlit sprite's colours differ from the pack's (mean difference about
-  10 of 255 on walls; a contrast or tint stage); R-windowalpha: why windows have targets 0.1, 0.308, 0.412; R-fadespeed: a timed
+  with the player far from the tree); R-colour: ANSWERED 2026-11-03 (final pass, `spec/render/final-pass.md`); R-windowalpha: why windows have targets 0.1, 0.308, 0.412; R-fadespeed: a timed
   scene for the fade step constants (0.07 up, 0.02 down per frame, tree 0.045 per 30th second) and the open-door target 0.6;
   R-tree: the tree fade area, with a background frame so the tree's alpha can be solved; R-cutaway: the exact selection of the
   cut-down walls (per wall segment, with the peek-through-window variants and multi-room buildings); R-lightobjects: how dark
   objects are in unseen squares; R-night: night, dusk and light sources (client-side climate overrides do not change the
-  light; the server's clock probably has to); R-fullbright: a way to see the whole scene with lighting (debug options leave
-  never-seen squares black; try marking squares seen from Lua, or a second player's cone); window sizes other than 16 to 9; the
+  light; the server's clock probably has to); R-fullbright: a way to see the whole scene with lighting (answered in part: the scene key `look_around` of the screen oracle
+  leaves only the shadow behind obstacles black, `spec/render/lighting.md` Li5); window sizes other than 16 to 9; the
   hide-roof rules for a player on level 1 inside a building; stairs, water, snow, rain splashes, fog, the world map and the
   mouse-over highlights.   (noted by: spec writer session 2026-11-03)
 
 - [render.* / M1 first slice, implementer] Behaviour questions from the first offscreen renderer (what should happen; the
   numbers are in `tools/parity/render_scene/README.md` and the roadmap log):
-  R-depthmodes: which value of a depth picture is "d" in `draw-order.md` O2. The spec reads the palette index. 187 of the 219
-  pictures are palette pictures whose palette greys fall by about one per index (index 1 is grey 254), 27 are grey-alpha,
-  3 colour and 1 grey. The renderer takes the grey as a graphics card samples it (palette expanded, red or grey channel)
-  and d = grey / 255. Reason: on the floor preset (`preset_depthmaps_01_0`) the grey runs from 254 at the diamond's north
-  corner to 129 at its south corner, so `4 (1 - d)` spans exactly 0 to 2 key units north to south, as a floor must; the index
-  reading spans 4 to 2, which made upper-floor ceiling sprites show through roofs in the golden scenes (r_doorway). The two
-  readings agree on the wall presets the spec measured. Please confirm which is meant, and what a palette whose entry 0 is
-  not black (`DEPTH_furniture_seating_indoor_01`) and the grey-alpha pictures mean (is the alpha a mask?).
+  R-depthmodes: ANSWERED 2026-11-03 for the 187 palette pictures (d is the grey, not the index: `spec/render/draw-order.md` D2). Still open: the
+  27 grey-alpha pictures, the 3 colour pictures and the one grey picture (the renderer takes the red or grey channel and treats alpha 0 as
+  "not drawn"), and what a palette whose entry 0 is not black (`DEPTH_furniture_seating_indoor_01`) means.
   R-flat (provisional rule in use): sprites with no depth picture (and jumbo trees, whose frame is not 128 by 256) are
   placed on the ground plane of their tile: key = x + y + 2 z + (rows below the north corner) / 32, clamped to 0 to 2.
-  R-seen: with lighting off the stock still blacks out squares "never seen", which depends on the session's history (frames of
-  one run show lit squares behind a player who faces away). A scene mechanism that starts every shot from a known seen set (or a
-  rule for what the first frame shows) is needed before the black areas can be compared; until then lighting off lights every
-  square. R-roofhistory: object alpha is per object and per session; the golden listing of r_house_out shows roof sprites at
-  alpha 0.056 with target 1.0, and the g1, g2 and r_light frames draw the same house without a roof. What is the alpha of an
-  object that was never faded (a fresh world), and how fast does a faded one come back (A2 gives 0.07 per frame)? R-erosion:
-  the stock object lists show `e_newgrass_1_N` for the map's `blends_grassoverlays_01_M`, `d_plants_1_N` for
-  `vegetation_groundcover_01_M` (which has no texture in any pack) and `f_bushes_1_N` for `vegetation_foliage_01_M`; the rule
-  and the numbering belong to erosion. R-extrabuilding: the stock listings of `r_doorway` and `r_indoor` hold a wooden
+  R-seen: partly answered 2026-11-03 (`spec/render/lighting.md` Li5): the black is squares never inside the view cone; the scene key `look_around`
+  does not clear the far ones, a long dwell at the place does (old g1 shots); needed: a warm-up that makes every square in the window seen. R-roofhistory: ANSWERED 2026-11-03 (draw-order A1: a never-faded roof is at alpha 1.0; the return speed is still R-fadespeed). R-erosion: ANSWERED 2026-11-03 for the start of a world (`spec/render/erosion.md`).
+  R-extrabuilding: the stock listings of `r_doorway` and `r_indoor` hold a wooden
   structure (floor, `walls_exterior_wooden_01_25`, door and frame) at 10694 to 10698 / 9378 that neither the map files nor the
   `world_region` golden have. R-cutaway-drawing: how a cut wall is drawn (a stub sprite, a clipped sprite, which height), not
   only which walls are cut.   (noted by: implementer session 2026-11-03)
+
+- [render.* / 2026-11-03 spec writer, depth, final pass, erosion, lights] Open points left by the revision (spec/render/*.md):
+  R-chardepth: how a character's depth is formed against tiles (the first rule was withdrawn; with the corrected depth reading no
+  linear key separates the 20,637 overlap pixels of the player and a wall piece; a clean experiment needs the character without
+  its shadow and walls on both sides, or a different object). R-zoomfilter: the sampling of tile sprites at zoom factors other than 1.0
+  (zoomed out a filtered read fits better than nearest, zoomed in no variant fits as well). Implementer 2026-11-03, still open: our choice is
+  premultiplied bilinear with the quad left where projection Z2 puts it; measured on the r_zoom wall piece (interior eroded by 3, pixels both
+  frames show, mean absolute error of 255 against the stock frame): zoom 0.25 / 0.5 / 0.75 / 1.0 / 1.25 / 1.5 / 1.75 / 2.0 / 2.5 is 3.11 / 2.83 /
+  2.02 / 0.30 / 1.83 / 1.83 / 1.96 / 1.20 / 2.26 (nearest: 3.08 / 2.95 / 2.60 / 0.30 / 2.69 / 2.83 / 2.90 / 2.54 / 3.36; bilinear with the corner
+  rounded: 1.41 at 1.25, 1.70 at 1.5, 1.63 at 1.75 but worse at 0.75 and 2.5). A rule that snaps in some zooms and not in others, or the
+  stage that makes the zoomed-in frames differ from every variant, is not known. R-ui: whether the UI is drawn after
+  the final pass. R-erosion-table: the position-fixed numbers of erosion (per-square number, soil class, noise) are tables and noise
+  functions the oracle can only see through their effects; for exact squares the implementer needs them (decision: a Track P
+  module that carries the tables, or statistical parity only). R-erosion-calendar: the season calendar for years other than 1993
+  (boundaries are noise of the year). R-erosion-clock: the client's season object reads different days in different runs of the same
+  default world (128 of 139 against 86 of 142) while the pictures always match 86 of 142. R-erosion-walls: wall cracks, vines, street
+  cracks, flower beds and the growth after the start beyond one point (clock 90). R-fadespeed and the others of the first
+  entry are unchanged.   (noted by: spec writer session 2026-11-03)
 
 - [data.evolvedrecipes.parse.001 / data.fixing.parse.001 / data.timedactions.parse.001 / data.models.parse.001 /
   data.sounds.parse.001] Engine probe `scripts` for harness `data_scripts` (format in
@@ -75,35 +121,14 @@ Format:
 - [data.texturepacks.format.001] 143 sub-texture names occur in more than one stock texture pack (spec
   texture-packs C8). Which one does a lookup by name give the client? Needs a client oracle or a decision to read
   the source only.   (noted by: spec writer session 2026-11-03)
-- [data.animsets.format.001 / data.actiongroups.format.001] The resolved animation sets and action groups are not
-  reachable from Lua on the dedicated server. What observation could confirm the inheritance rules X1 to X6 (a debug
-  getter on a client, character variables during scripted actions, or a decision to accept a source-only
-  structural harness)?   (noted by: spec writer session 2026-11-03)
 - [data.tiles.props.001] Deferrals L3 (47 sprites edited by the shipped start-up Lua) and L4 (90 sprites added by
   erosion lookups) in tools/parity/data_tiles/scenario.toml need the owner's acceptance.   (noted by: spec writer
   session 2026-11-03)
 
-- [data.animsets.format.001 / X1] X1 says an `x_include` path is relative to the including file "unless it is a file
-  id". What does a file id look like, and what does it resolve to? The engine treats every include and extends path as
-  relative to the file that names it.   (asked by: implementer session 2026-11-03)
-- [data.animsets.format.001 / X1, X2] Does an included file's own `x_include` or `x_extends` apply before its
-  children are taken (X1), and is a root's `x_include` applied before or after its `x_extends` (X2)? The engine applies
-  the include first on the file's own root, takes the included root's children unresolved, then resolves the extends
-  chain.   (asked by: implementer session 2026-11-03)
-- [data.animsets.format.001 / X3, X5] When an element has child elements, what happens to its text, and does a
-  child element with only white space count as text-only? The engine keeps the child's text when it is not blank,
-  else the parent's, and treats white space as no text.   (asked by: implementer session 2026-11-03)
 
 - [data.maps.lotpack.001 / P8] Mod maps whose `map.info` lacks `fixed2x=true` get their tile names renamed through a
   fixed table of old to new names. No stock folder needs it; specifying the table needs a measured list (an
   experiment with an old-format mod map) or a decision to leave such maps unsupported.   (noted by: spec writer
-  session 2026-11-03)
-- [data.maps.intensity.001 / Z3] The seeded zombie intensity noise masks (sandbox `ZombieVoronoiNoise`, on by
-  default) are not specified; the map_dump goldens turn them off. A dump with the setting on, over all cells, for
-  two seeds, would let a spec state the mask from measurements.   (noted by: spec writer session 2026-11-03)
-- [data.maps.basements.001 / B6] Basement placement draws in an order that depends on the game's internal table of
-  map definitions. A measured placement list (the save's `map_basements.bin` for a few seeds) is needed before an
-  implementer can reproduce placements exactly; otherwise accept placement as statistical.   (noted by: spec writer
   session 2026-11-03)
 - [data.maps.folders.001 / D5] When a map folder name exists both in the install's `media/maps` and in an enabled
   mod's (or in two mods), which one does the `Map` setting load? The engine looks in the mods first, later-loaded
@@ -226,7 +251,6 @@ Format:
   (9) which of `mannequin`, `soundTimeline` and the other seven kinds take `Enabled`/`DebugOnly` [all seven do, K1].
   (asked by: implementer session 2026-11-03)
 - [data.options.sandbox.001] Do you want the load-bearing bugs kept bug-compatible? Three measured behaviours look like mistakes of the original: a sandbox file value that is a Lua number 0 or 1 is rejected for boolean options (all values go through text); the VERSION-below-6 day length upgrade has no effect; a mod option whose name has two dots makes the saved server file unloadable. The spec states them as the rules; an engine author may want a decision on whether to match them.   (asked by: spec writer session 2026-11-03)
-- [data.options.server.001] The conversion of spawn points to world squares (spec S3) and the `SpawnPoint` option can only be observed with a joining client or a world-creation packet capture; needs a harness on the protocol side (`CreatePlayer` exchange).   (asked by: spec writer session 2026-11-03)
 - [data.options.client.001] The `language` default on a real client, the macOS-only options and the real client's first `width`/`height` need a graphical client run; only the dedicated server's file was measured.   (asked by: spec writer session 2026-11-03)
 
 - [data.clothing.outfits.001 / O13] Zombie outfit choice and appearance seeding are not in the appearance specs: how a zombie in a
@@ -295,19 +319,34 @@ Format:
 - `LearnedRecipes` lowercasing: item-scripts.md I9 (kept as written; the scripts differ).
 - The 25 properties not produced: item-derived-properties (D1 to D22, C1 to C7) and its "Deferred" table.
 
+## Answered (2026-11-04, spec writer, render pass: cut-away walls, vision)
+
+- R-cutaway (which walls are cut), R-roofhistory (why the house south of the player has no roof in old and fresh runs), R-windowalpha (0.1, 0.308, 0.412 and the rest are
+  the distance formula), R-cutaway-drawing (the stub is a mask block of `wallcutaways.png`), the door target 0.4 or 0 and the other targets on cut squares: spec/render/cutaway.md C1 to C14
+  (flags exact, 356 of 356 inside and 540 of 540 outside). R-fadespeed: C16 (windows 0.07 m up and 0.02 m down per frame, roofs; trees source only). R-ui: the user interface is drawn after the
+  final pass (source order of the frame: world, final pass, floating text, UI; the 204 of the error box equals 0.8 times 255, which the pass would have made 205).
+- data.texturepacks.format.001: ANSWERED (texture-packs C8: the pack loaded first wins; 119 of 143 decided by the client's lookup). The 209 unresolved `textureChoices`: 8 hair names with a `bk\` prefix that the lookup never finds (clothing-outfits I7).
+- Still open from that pass: R-cutaway-pixels (the picture of the cut stub to the pixel: the colour test cannot separate mask blocks on busy backgrounds), R-cutaway-outline
+  (the dark outline of the stub), R-cutaway-peek (the player at a window or in a doorway: C8 is source only), R-los-state (the open or closed state of doors and curtains is not in the
+  object listing; add per object `isOpen` to the client mod to finish the model of vision.md), R-los-native (the native line test and the cone), R-tree (stencil area of the tree fade),
+  R-chardepth (characters.md CH2 formula untested), R-shadow (CH3 untested), R-zoomfilter and night (not touched in this pass).
+
 ## Owner decisions (2026-11-03; recorded by assistant; the questions above stay open until a spec answers them)
 
 - data.tiles.props.001, L3 and L4: deferrals stay accepted (the scenario file already records the acceptance). L3
   closes when the shipped Lua runs on our runtime (phase 6); L4 closes with erosion (phase 5). Re-run the harness
   with the deferrals removed at that point.
 - data.maps.zones.001: no harness now. Write `zones_dump` when the shipped Lua runs on our runtime (phase 6).
-- data.animsets.format.001 / data.actiongroups.format.001: try the client oracle first (screenshot oracle, step 8.2a)
-  for a getter or an observable result. If none exists, accept a source-only structural harness, marked
-  unconfirmed in the spec.
+- data.animsets.format.001 / data.actiongroups.format.001: ANSWERED 2026-11-04 (spec writer): the inheritance rules
+  X1 to X4 are confirmed through the street file, which goes through the same routine (E55); the trees themselves have
+  no oracle view; the harness is structural (spec/data/anim-sets.md, "What is left"). A client run with
+  `getAnimationDebug()` could still confirm node selection; not run.
 - data.maps.lotpack.001 / P8: old-format mod maps (no `fixed2x=true`) unsupported until a mod needs them. Known
   difference, to list in the release notes. Revisit if the mod compatibility run (step 6.4) finds one.
-- data.maps.basements.001 / B6: new-world basement placement is statistical, not the same list for the same seed.
-  Saves made by the original keep their own placement (read from the save), so no existing world changes.
+- data.maps.basements.001 / B6: SUPERSEDED 2026-11-04 (spec writer): placement is exact, a function of the seed text
+  (55 saved worlds and E52 reproduced); the engine can place exactly the original's basements for a seed. The
+  owner's earlier decision (statistical) may now be changed to exact (map-extras B6, tools/oracle/pzmap_basements.py).
+  Saves made by the original keep their own placement (read from the save).
 - Decision (2026-11-03, assistant under the owner's standing "whatever you think is best if parity holds" delegation;
   owner may overrule): trait and profession `getDescription` is deferred in the `data_scripts` harness, same class
   as the accepted tile deferral L3. The shipped Lua rewrites it at boot, so the engine matches it when the Lua runs
@@ -337,3 +376,62 @@ Format:
 - [data.entities.components.001 / C9] A `Resources` blueprint line with a bad piece count or word: the spec says both "fails the entity" (C9) and "a failure there stops the world" (N6, lines turned into blueprints after all scripts are read). The engine reports it as a world-start error and keeps the entity. A fifth piece other than `StackAny` is accepted. (asked by: implementer 2026-11-03)
 - [data.entities.components.001 / N4] An entity naming a template that is defined later in the files (or in a later mod): is it found? The engine finds only templates read before the entity. (asked by: implementer 2026-11-03)
 - [data.xui.skins.001 / K14] A `Double` style variable with a value that is not a number: `isValueSet` and the shown string? The engine keeps the text and shows `0.0`. A system colour name is looked up in the `color` rows of system-colors.tsv only (not the colour-blind palette `cb` rows). (asked by: implementer 2026-11-03)
+- [protocol.login.charcreate.001] The create-player request (packet 5, client to server) holds three saved structures that the spec leaves open; the bot (`tools/protocol/charcreate.py`) writes them from the three stock requests (cap10, cap11, cap12; byte exact) and the stock server accepts the result with other names and professions. Please specify, with oracle evidence: (1) the description part after the profession: 8 zero bytes, the voice, then 4 zero bytes and an i32 that was 0, 2 and 3 in the three requests (what is it?); (2) the worn-item record: location, clothing asset, item type, a tint, two i32 (-1, 0 or 1: base texture and texture choice?) and the tint again; (3) the visual part: a 4-byte head (`2c 95 40 40` for the two women, `3c 95 40 40` for the man), -1, a byte 2 or 3 (skin texture?), 0xff, the style strings (a man has two, "Full" then "GrungeyBehindEars": which is the beard and which the hair?), three 18-byte tables of zeros, the 4-byte mark `00 00 00 06`, and `95 40 40` twice (hair and beard colour?); (4) which trait and profession names are valid and how the server reacts to an unknown one; (5) the answer's 10 bytes before the position (`01 01` and 8 zeros) and the rest of the 3,6xx-byte saved player. Also: the server let a bot reach "fully connected" without ever sending the checksum packet (packet 0) although `DoLuaChecksum` was true; is the check only run when the client sends it?   (asked by: harness author 2026-11-03)
+
+- [data.system.colors.001] The game's colour count function reports 142 while its name list holds 144 colours (explore run `20261103T204312Z-f129c4`, `tests/oracle/entities/probes/colors.lua`). Which two names does the count leave out, and does any Lua read the count? The engine returns the measured 142 and lists all 144 names.   (asked by: implementer session 2026-11-03)
+
+- [data.maps.spawnpoints.001 / S1] The helper `mergeTable` that the stock point files call is run as "a new list with the items of each list in turn" (the result for the four stock maps equals E47 line for line). Its behaviour for arguments that are not lists, and for tables with text keys, is not measured; the engine refuses a non-list argument.   (asked by: implementer session 2026-11-03)
+- [time.rates.001] (harness author, 2026-11-04) The game scales its per-update time step by a frame-time multiplier that is smoothed: after a lasting change of the update duration it equals 30 x the duration in seconds (4.5 at 150 ms, 9.0 at 300 ms, 0.5 at 60 frames per second), but one 1 s stall moves it only from 3.0 to 3.14, so the world clock loses the stall (15.5 game seconds per wall second with a 1 s stall every 30 s, against 16.0). Needed from a spec: the exact smoothing (how many updates it averages, any clamp), what the game clock, thirst, hunger and zombie walking multiply by, and the cases where the multiplier jumps (sleep: 120 x). Observations: `docs/design/time-and-determinism.md`, "Measured rates" (server runs `stall1000`, `burn150`, `burn300`, `bot1_sleep`).
+- [time.rates.002] (harness author, 2026-11-04) Which client-side rules run once per frame with the multiplier and which per game time; observed: zombie walking distance per wall second and thirst per game hour did not change between 30 and about 2,000 frames per second beyond 2%, while the solo game clock moved 16.07 game seconds per wall second at 60 frames per second and 15.8 at 144 (about 1.5%). Needed: the intended time unit of each client-side rule (combat, vehicles, animation events) so our client step (60 Hz default) and the server's 10 Hz can be chosen per rule.
+
+- [render.erosion.* / 2026-11-04 spec writer research] Status of the erosion open points after `spec/render/erosion-research.md`. R-erosion-table: ANSWERED. The draw table (8,100 numbers), soil table, noise seeds and layers are code constants, readable by the oracle with the debug reflection helpers (server started with `-Ddebug=true`); an independent noise model reproduces 34,176 squares bit for bit and 544 soil classes; the growth decision of plain natural squares matches on 8,647 of 8,648. Recommendation: Track C by extracted tables plus the noise function, no Track P crate; owner decisions open: (a) whether the 90 by 90 table is committed under `spec/data/` or generated from `.local/golden/erosion/`, (b) the engine's solo mode uses the static table (recommended). R-erosion-calendar: ANSWERED (season starts are noise of the year; the model equals the oracle on every date of 1970 to 2060 at all five Temperature settings; `spec/data/erosion-calendar.tsv`). R-erosion-clock: ANSWERED (the client's season object keeps the pre-sync default date, 22 August 2012, which is exactly 128 of 139; the pictures use the server's object). R-erosion-walls: SCOPED, not measured (overlays are invisible in the sprite lists and a fresh chunk has no neighbours; harness steps in the research note, section 5). New: R-erosion-solo (single player draws from a per-world generator, source only, no solo oracle run), R-erosion-zone (season day counts follow the host time zone's spring-forward change; dates do not; Q064), R-erosion-reload (a saved square keeps noise and draw number as bytes; source only; needs a save and load run).   (noted by: spec writer session 2026-11-04)
+
+- [data.erosion.* / 2026-11-04 spec writer, table freeze] R-erosion-table: CLOSED by `spec/data/erosion.md` (engine-facing, exact tier). The draw table of 8,100 numbers is a
+  literal list, not the output of any generator (searched: Java's generator over all 2^48 states in three readings, five 32-bit generators over all 2^32 seeds; no hit);
+  it is NOT committed (owner decision 2026-11-03): the engine makes it with a local prepare step from the user's own install (stock dedicated server in debug mode,
+  one scratch save, 25 seconds), checks its SHA-256, and refuses to run erosion without it. Everything else is algorithmic or a small committed table: the noise
+  (public permutation `erosion-permutation.tsv`, layer settings `erosion-noise.tsv`, algorithm R4), the soil table `erosion-soil.tsv`, the choice lists `erosion-lists.tsv`,
+  the kinds `erosion-kinds.tsv`, the chances (cosine ramps R21, table kept `erosion-chances.tsv`), the calendar (R42, `erosion-calendar.tsv` as a test aid). Soil classes 0 and
+  9 and every choice list are confirmed by 2,900 more chunks (29 server runs; 0 disagreements; all tree and bush slots sampled; plant slots 2 and up are unreachable). The single
+  miss of the first report is a natural floor that is not exterior (R11). Clock rule corrected: the time unit is a whole number (28, 72, 144, 288, 720). Registry: Q064 kept-gap,
+  Q065 introduced, Q066 kept-gap (`docs/parity/fixes.md`). Still open: R-erosion-solo (needs a solo oracle run), R-erosion-reload (needs a save and load run),
+  R-erosion-walls (walls, street cracks, flower beds, wall vines, snow; the harness drops wall vine records and counts them), the `d_generic` category, and an owner decision
+  whether a route that reads the draw table without starting the game (the jar's class file) may be used for the prepare step (not specified; opens the jar's code). Next: harness author
+  `data_erosion`, then the implementer (order in the spec).   (noted by: spec writer session 2026-11-04)
+
+- [data.erosion.* / harness author 2026-11-04] Cosmetic: the Constants table of `spec/data/erosion.md` counts 464 rows for `erosion-lists.tsv`; the file has 459 data rows (464 lines including the comment lines and the header). All 36 lists equal `rules.json`, so the harness gates on the lists. Please correct the number when the spec is next edited.   (asked by: harness author 2026-11-04)
+
+- [lua.bridge.overload-order.001] (spec writer, 2026-11-04) Which signature runs for the game's own overloaded methods whose candidates differ only in numeric parameter width (int, long, float, double)? The choice is the Java runtime's method listing order (spec/lua-bridge/lua-java-bridge.md O6), measured only for `java.lang.Math`, `Integer`, `Long`, `Float` and `Double`. To measure the rest, a debug-mode server must list the signatures of each exposed class with `getNumClassFunctions`/`getClassFunction`, which need an instance, so a scratch scenario would construct or fetch one instance per class (about 1,000 classes, many constructible only through the world) and then call each ambiguous method with width-revealing numbers. Not done; the shipped Lua uses almost none of these overloads, so it matters for mods.  (noted by: spec writer session 2026-11-04)
+
+- [data.erosion.* / implementer 2026-11-04] Cosmetic wording in `spec/data/erosion.md` R42: "ends N days after 22 December" and "between the end of winter and the start of summer it is spring" leave open whether the following season starts on 22 December + N or on the day after. The calendar dumps decide it: the next season (spring after winter, autumn after summer) begins on the date the count ends on (22 December + N, 22 June + N), and the season before that date still has the winter or summer (check D, 166,190 dates, 0 differences). Please state it in R42. The engine follows the dumps. Also noted, no action needed: the spec's noise cell rule says "integer part taken modulo 255" and a negative coordinate is not covered; the engine wraps it (euclidean remainder) instead of failing; the stock map has none.   (noted by: implementer session 2026-11-04)
+
+- [render.order.ties.001 / R-tieorder, implementer 2026-11-04] Which of two opaque sprite pixels of ground-level tiles one step apart
+  in y (north tile and the tile south of it) shows when their depths are exactly equal, for sprite pairs other than a roof-edge sprite
+  against a wall? In four scenes 23 of 27 sampled exact ties showed the northern tile's pixel, but the same kind of tie on the upper
+  level (roofs) shows the southern one; what decides it (kind of object, level, position in the tile's list)? Also: does the larger-x
+  tile win over its west neighbour for sprites two tiles apart, and is the x rule one of equal depth planes or of the draw order?
+- [time.rates.001] ANSWERED in part by spec/time/frame-time-multiplier.md (spec writer, 2026-11-04): the server's multiplier is 30 / a rate smoothed by 5 percent per update with a +1 rise cap (verified on stored series); the client's is 30 times the frame time (mean verified at 12 caps; single-frame form and the 2.5 clamp are source only). Still open: the exact first updates of a server run (0.5 then 3.1), the client clamp (needs a starved client), and the hosted (listen) server rate (needs the stock client's host menu and the client lock).
+- [net.own.* / 2026-11-04 spec writer] Ownership of zombies, player position, health and world items is specified in spec/protocol/simulation-ownership.md. Open: what a real client reports and the server accepts for zombies (46 client to server), hits (152 to 162), body damage (24), item transactions (120) and vehicles (68 to 86): needs layouts decoded from stock-client captures (item 3 of the same task) and a stock client for driving and fighting; the bots cannot produce them.
+
+- [render.erosion.* / R-flat, implementer 2026-11-04] The bare winter bush pictures `f_bushes_1_0` to `f_bushes_1_63` (and the flower pictures from 80 up) have a depth cell with no depth at all (every index 0), and the stock draws them (winter bushes in the January survey ero-e1, r_ero_b). Rule in use until a spec answers: a sprite whose depth cell holds no depth at all is drawn like a sprite with no depth picture (R-flat's provisional rule), not discarded pixel by pixel. Please say what the stock does for such sprites and whether pixels with depth 0 inside a cell that has other depth are drawn.
+- [render.erosion.* / R-treebush, implementer 2026-11-04] In `r_tree_far` (scene of fresh-tree-far) a bush on a square in front of a tree draws over the tree's crown in our frame; the stock's crown covers it. The object lists of the 121 listed squares are equal, so it is draw order (trees are in the translucent pass without depth writes, draw-order O1): what exactly decides it for a bush on a tile east or south of a tree?
+- [render.erosion.* / R-seasonlight, implementer 2026-11-04] In January and October the stock frame of the same world is tinted by the season's light (mean RGB of r_ero_b in January: stock 88, 92, 56; ours 91, 98, 39 with the same objects), so the changed share is about 80 percent at an RMSE under 6. What colour or factor does the season add to the lighting-off frame (the sidecar's `daylight` is 0.8494 at the default start, 0.9375 in January, 0.8783 in April and 0.8986 in October, and `globalLight` 0.3533, 0.3538, 0.3605 and 0.8)?
+
+- [render.erosion.* / R-treebush, owner and assistant 2026-11-04] Second case besides `r_tree_far`: in `r_ero_b` (reference run `ero-e0`) the small
+  spruce near x 1085, y 125 (frame 1280 by 720) is visibly narrower in ours: the sprite top, trunk and foot are at the same pixels, but the
+  stock's lower-right branches reach about 25 pixels further right over the flowering bush (stock branch tips at crop x about 111, ours
+  about 86; crop origin 1020, 0), and in ours pale green bush foliage is drawn over the upper left of the crown. Cause: the tree against bush
+  sprite order (the bush wins in ours, the tree wins in stock). What is needed: the rule for which sprite wins between a tree and a bush on
+  neighbouring squares (list place, depth key, a late pass for foliage like the Translucent late pass for furniture?). Crops:
+  `.local/renders/notes/spruce_stock_vs_ours_r_ero_b_5x.png` (stock left, ours right). Regression check to add when fixed: stock-branch pixels
+  over the right bush present, no bush pixels over the crown top left.   (noted by: owner and assistant)
+  Owner observation (2026-11-04): the tip of the spruce is still visible in ours but not its sides, which fits a draw-order cause: the tree is
+  drawn before (under) bush sprites that sit at or below its crown height, so only the part of the crown above them shows; the bush
+  winning against the tree's sides but not the tip suggests the rule depends on the vertical position (rows) of the overlap, as a
+  per-pixel depth key would (the tree's depth picture says the sides are nearer than the bush on the squares behind and beside it, or the
+  tree's squares are drawn earlier in y then x order with no depth between kinds). To test first: the depth keys of the tree and bush sprites
+  at the covered pixels, and whether stock draws trees in a later pass like the Translucent furniture pass.
+  Owner doubts the alternative (2026-11-04): that the "missing sides" are a second tree behind the spruce whose trunk and branches line up with it
+  exactly; unlikely. Test to rule it out: list every object with a tree sprite on the squares around the spruce (stock listing in the `ero-e0`
+  sidecar for `r_ero_b`, our `r_ero_b.squares.json`) and compare the counts per square between stock and ours; if the tree objects are equal,
+  the cause is draw order.

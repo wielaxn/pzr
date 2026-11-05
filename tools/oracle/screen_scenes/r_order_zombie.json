@@ -16,7 +16,7 @@
   }
  ],
  "probes": [],
- "settle_frames": 300,
+ "settle_frames": 420,
  "description": "Draw order of a standing zombie (placed at the middle of the player's square) against the same wall pieces. Lighting off.",
  "phases": [
   {
@@ -92,5 +92,6 @@
  "debug_options": {
   "FBORenderChunk.NoLighting": true,
   "FBORenderChunk.RenderVisionPolygon": false
- }
+ },
+ "look_around": 70
 }

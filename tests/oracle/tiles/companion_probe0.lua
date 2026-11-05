@@ -1,0 +1,27 @@
+-- Experiment E53 first probe (explore): do the companion file managers exist on the dedicated server, are they loaded
+-- before init(), and what do their getters return for a few known tiles? Our own code.
+local emit = ...
+local function try(label, fn)
+    local ok, r = pcall(fn)
+    emit(label .. " => " .. (ok and tostring(r) or ("ERROR " .. tostring(r))))
+end
+try("SeatingManager type", function() return type(SeatingManager) end)
+try("seating count before init", function() return SeatingManager.getInstance():getTilePositionCount("furniture_seating_indoor_02", 0, 0) end)
+try("seating init", function() SeatingManager.getInstance():init() return "ok" end)
+try("seating count after init", function() return SeatingManager.getInstance():getTilePositionCount("furniture_seating_indoor_02", 0, 0) end)
+try("seating id", function() return SeatingManager.getInstance():getTilePositionID("game", "furniture_seating_indoor_02", 0, 0, 0) end)
+try("seating translate", function() local v = SeatingManager.getInstance():getTilePositionTranslate("game", "furniture_seating_indoor_02", 0, 0, 0) return v:x() .. " " .. v:y() .. " " .. v:z() end)
+try("seating modIDs", function() local l = SeatingManager.getInstance():getModIDs() return l:size() .. " " .. tostring(l:get(0)) end)
+try("SeamManager before init", function() return tostring(SeamManager.getInstance():getTileJoinE("game", "roofs_01", 0, 0, false)) end)
+try("seam init", function() SeamManager.getInstance():init() return "ok" end)
+try("seam east of roofs_01 0x0", function() local l = SeamManager.getInstance():getTileJoinE("game", "roofs_01", 0, 0, false) local t = {} for i = 0, l:size() - 1 do t[#t + 1] = l:get(i) end return table.concat(t, ",") end)
+try("seam below south of roofs_01 0x0", function() local l = SeamManager.getInstance():getTileJoinBelowS("game", "roofs_01", 0, 0, false) local t = {} for i = 0, l:size() - 1 do t[#t + 1] = l:get(i) end return table.concat(t, ",") end)
+try("TileGeometryManager init", function() TileGeometryManager.getInstance():init() return "ok" end)
+try("geometry count", function() return TileGeometryManager.getInstance():getGeometry("game", "furniture_bedding_01", 0, 0):size() end)
+try("geometry 1", function() local g = TileGeometryManager.getInstance():getGeometry("game", "furniture_bedding_01", 0, 0):get(0) return tostring(g) end)
+try("geometry prop", function() return tostring(TileGeometryManager.getInstance():getTileProperty("game", "furniture_bedding_01", 0, 0, "Surface")) end)
+try("depth init", function() TileDepthTextureAssignmentManager.getInstance():init() return "ok" end)
+try("depth assigned", function() return tostring(TileDepthTextureAssignmentManager.getInstance():getAssignedTileName("game", "walls_commercial_01_0")) end)
+try("spritemodel init", function() SpriteModelManager.getInstance():init() return "ok" end)
+try("spritemodel tile", function() local m = SpriteModelManager.getInstance():getTileProperties("game", "appliances_radio_01", 0, 0) return tostring(m) end)
+try("spritemodel script", function() local m = SpriteModelManager.getInstance():getTileProperties("game", "appliances_radio_01", 0, 0) return m:getModelScriptName() .. " " .. tostring(m:getScale()) end)

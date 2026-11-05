@@ -6,6 +6,19 @@
 --   obj|kind|x|y|z|arg                 belongs to the last scene (kinds: zombie, item, tile)
 --   probe|label|x|y|z                  extra square whose screen position is dumped, last scene
 --   opt|ox|0.5, opt|oy|0.5             player position inside the scene square (default 0.5, 0.5)
+--   opt|look|frames                    while the scene settles the (hidden) player turns to face N, E, S, W for this many frames each (70 or more,
+--                                      the settle must be longer than four times this), so every square around it has been in the view cone
+--                                      (a fresh world otherwise shows black squares behind the player, also with the lighting off)
+--   opt|warm|zoom|maxFrames|loopRadius|plateauFrames
+--                                      warm-up before the scene settles: the hidden player dwells at the scene position (zoomed out to `zoom`, turning
+--                                      through N, E, S, W every `look` frames, optionally walking a circle of loopRadius squares) until every existing
+--                                      square of the window has been seen (the game's seen flag, readable per square), the count of unseen squares has not
+--                                      fallen for plateauFrames, or maxFrames passed; one `warm` line records the dwell (see tools/oracle/README.md)
+--   opt|seasons|year                   once per scene: the erosion season of every day of that year (a clone of the game's season object is set to each day):
+--                                      [month 0-11, day 1-31, season id, day inside the season, season length]
+--   opt|objinfo|1                      with vis: every object also lists, after a "#", its render height offset (ry), overlay sprite (ov), attached
+--                                      sprites (at), the surface and item height of its sprite properties (sf, ih) and, for a floor item, its item type
+--                                      and its position in the square (it, wx, wy, wz)
 --   opt|vis|radius|zmin|zmax           after each phase is ready, list every square within radius of the player, levels zmin..zmax
 --                                      (can see, could see, seen, light colour, objects with alpha), and every character
 --   opt|dbg|<debug option name>|0/1    set a debug option of the game (needs the client started with -debug)
@@ -35,6 +48,15 @@ local serverReady = nil
 local holdFrames = 0
 local phaseIndex = 1
 local PHASE_SETTLE_FRAMES = 120
+local WARM_CHECK_FRAMES = 20          -- how often the warm-up counts unseen squares
+local WARM_LOOP_PERIOD_FRAMES = 360   -- one lap of the optional walk around the scene position
+local WARM_LOOK_FRAMES = 70           -- frames per facing while warming, when the scene gives no look_around
+local WARM_WINDOW_MARGIN_TILES = 1
+-- opt wiggle: the cut-away walls of the stock client are worked out when the player's square changes, from what the player could see
+-- then; a player who stayed on one square while the view filled in holds stale cut-aways. During the settle the player steps one
+-- square aside for a while and back so the cut-aways are worked out again with the view complete.
+local WIGGLE_START_FRAMES = 120
+local WIGGLE_FRAMES = 60
 
 local function say(msg) print("[pzr_screens] f=" .. frame .. " " .. msg) end
 
@@ -118,12 +140,21 @@ local function readConfig()
 		elseif f[1] == "opt" and last then
 			if f[2] == "ox" then last.ox = tonumber(f[3]) last.baseOx = last.ox
 			elseif f[2] == "oy" then last.oy = tonumber(f[3]) last.baseOy = last.oy
+			elseif f[2] == "seasons" then last.seasonYear = tonumber(f[3])
+			elseif f[2] == "look" then last.lookFrames = tonumber(f[3])
+			elseif f[2] == "warm" then last.warm = { zoom = tonumber(f[3]), maxFrames = tonumber(f[4]) or 3600, loop = tonumber(f[5]) or 0,
+				plateau = tonumber(f[6]) or 600 }
+			elseif f[2] == "objinfo" then last.objinfo = (f[3] == "1")
+			elseif f[2] == "wiggle" then last.wiggle = { dx = tonumber(f[3]) or -1, dy = tonumber(f[4]) or 0 }
 			elseif f[2] == "vis" then last.vis = { radius = tonumber(f[3]), zmin = tonumber(f[4]), zmax = tonumber(f[5]) }
 			elseif f[2] == "dbg" then last.dbg[#last.dbg + 1] = { name = f[3], value = f[4] == "1" }
 			elseif f[2] == "clim" then last.clim[#last.clim + 1] = { name = f[3], value = tonumber(f[4]) }
 			end
 		elseif f[1] == "phase" and last then last.phases[#last.phases + 1] = { name = f[2], zoom = tonumber(f[3]), ox = tonumber(f[4]), oy = tonumber(f[5]),
-			player = (f[6] ~= "" and f[6]) or nil, tiles = {} }
+			player = (f[6] ~= "" and f[6]) or nil, px = tonumber(f[7]), py = tonumber(f[8]), watch = {}, tiles = {} }
+		elseif f[1] == "pwatch" and last and #last.phases > 0 then
+			local ph = last.phases[#last.phases]
+			ph.watch[#ph.watch + 1] = { x = tonumber(f[2]), y = tonumber(f[3]), z = tonumber(f[4]) }
 		elseif f[1] == "ptile" and last and #last.phases > 0 then
 			local ph = last.phases[#last.phases]
 			ph.tiles[#ph.tiles + 1] = { kind = "tile", x = tonumber(f[2]), y = tonumber(f[3]), z = tonumber(f[4]), arg = f[5] or "" }
@@ -219,8 +250,31 @@ local function teleport(p, x, y, z)
 	pcall(function() p:setLastX(cx) p:setLastY(cy) p:setLastZ(z) end)
 end
 
+local LOOK_ORDER = { "N", "E", "S", "W" }
+-- While the scene settles the player may turn through all four directions (opt look), then it faces the scene's own facing.
+local function currentFacing()
+	if state == "warm" then
+		local step = math.floor((frame - stateFrame) / (scene.lookFrames or WARM_LOOK_FRAMES))
+		return LOOK_ORDER[step % #LOOK_ORDER + 1]
+	end
+	local frames = scene.lookFrames
+	if frames and state == "settle" then
+		local step = math.floor((frame - stateFrame) / frames)
+		if step < #LOOK_ORDER then return LOOK_ORDER[step + 1] end
+	end
+	return scene.facing
+end
+
+-- While warming, the player may walk a circle around the scene position (opt warm, loopRadius).
+local function warmLoopOffset()
+	local w = scene.warm
+	if state ~= "warm" or not w or w.loop <= 0 then return 0, 0 end
+	local angle = 2 * math.pi * ((frame - stateFrame) % WARM_LOOP_PERIOD_FRAMES) / WARM_LOOP_PERIOD_FRAMES
+	return w.loop * math.cos(angle), w.loop * math.sin(angle)
+end
+
 local function freezePlayer(p)
-	pcall(function() p:setDir(IsoDirections[scene.facing]) end)
+	pcall(function() p:setDir(IsoDirections[currentFacing()]) end)
 	pcall(function() getCore():setShowYourUsername(false) end)
 	pcall(function() p:setGodMod(true) end)
 	pcall(function() p:setNoClip(true) end)
@@ -236,7 +290,12 @@ local function freezePlayer(p)
 		pcall(function() p:setAlphaAndTarget(1.0) end)
 		pcall(function() p:setAlphaAndTarget(0, 1.0) end)
 	end
-	pcall(function() p:setX(scene.x + scene.ox) p:setY(scene.y + scene.oy) end)
+	local dx, dy = warmLoopOffset()
+	if scene.wiggle and state == "settle" then
+		local t = frame - stateFrame
+		if t >= WIGGLE_START_FRAMES and t < WIGGLE_START_FRAMES + WIGGLE_FRAMES then dx, dy = scene.wiggle.dx, scene.wiggle.dy end
+	end
+	pcall(function() p:setX((scene.curX or scene.x) + scene.ox + dx) p:setY((scene.curY or scene.y) + scene.oy + dy) end)
 end
 
 local function applyClock()
@@ -278,8 +337,8 @@ local function currentZoom() return getCore():getZoom(0) end
 -- cannot run past the wanted level.
 local lastZoomSeen, lastScrollFrame = nil, -100
 local ZOOM_SCROLL_COOLDOWN_FRAMES = 15
-local function applyZoom()
-	local want = scene.zoom
+local function applyZoom(target)
+	local want = target or scene.zoom
 	if want == nil or frame - lastScrollFrame < ZOOM_SCROLL_COOLDOWN_FRAMES then return end
 	local now = currentZoom()
 	local moving = lastZoomSeen ~= nil and math.abs(now - lastZoomSeen) > 0.0001
@@ -321,6 +380,7 @@ local function placePhaseTiles(index)
 	scene.ox = ph.ox or scene.baseOx
 	scene.oy = ph.oy or scene.baseOy
 	scene.player = ph.player or scene.basePlayer
+	scene.curX, scene.curY = ph.px, ph.py
 	for _, o in ipairs(ph.tiles) do
 		if addLocalTile(o) then
 			localTiles[#localTiles].phase = true
@@ -373,12 +433,33 @@ local function climateValue(getter)
 	return ok and v or -1
 end
 
+-- The game's erosion clock and season (Lua-visible: getErosion(), its getSeasons()): ticks since the world started, season
+-- id (1 spring, 2 early summer, 3 late summer, 4 autumn, 5 winter), the day inside the season and the season's length.
+local function erosionInfo()
+	local info = {}
+	local ok, er = pcall(getErosion)
+	if not ok or not er then return info end
+	local function get(name, fn) local o, v = pcall(fn) if o and v ~= nil then info[name] = v end end
+	get("eTicks", function() return er:getEtick() end)
+	local ok2, se = pcall(function() return er:getSeasons() end)
+	if ok2 and se then
+		get("season", function() return se:getSeason() end)
+		get("seasonDay", function() return se:getSeasonDay() end)
+		get("seasonDays", function() return se:getSeasonDays() end)
+		get("seasonStrength", function() return se:getSeasonStrength() end)
+		get("dayMeanTemperature", function() return se:getDayMeanTemperature() end)
+	end
+	local t = getGameTime()
+	info.year, info.month, info.day = t:getYear(), t:getMonth(), t:getDay()
+	return info
+end
+
 local function cameraInfo(p)
 	local t = getGameTime()
 	return { offX = getCameraOffX(), offY = getCameraOffY(), zoom = currentZoom(), screenW = getCore():getScreenWidth(),
 		screenH = getCore():getScreenHeight(), left = getPlayerScreenLeft(0), top = getPlayerScreenTop(0),
 		width = getPlayerScreenWidth(0), height = getPlayerScreenHeight(0), hour = t:getTimeOfDay(),
-		px = p:getX(), py = p:getY(), pz = p:getZ(), playerAlpha = playerAlpha(p), daylight = climateValue("getDayLightStrength"),
+		erosion = erosionInfo(), px = p:getX(), py = p:getY(), pz = p:getZ(), playerAlpha = playerAlpha(p), daylight = climateValue("getDayLightStrength"),
 		night = climateValue("getNightStrength"), globalLight = climateValue("getGlobalLightIntensity"),
 		fog = climateValue("getFogIntensity"), cloud = climateValue("getCloudIntensity"),
 		precipitation = climateValue("getPrecipitationIntensity"), wind = climateValue("getWindIntensity") }
@@ -451,6 +532,30 @@ local function colorOf(sq)
 	return { -1, -1, -1 }
 end
 
+local function objectExtras(o)
+	local parts = {}
+	local function add(key, fn)
+		local ok, v = pcall(fn)
+		if ok and v ~= nil and tostring(v) ~= "" then parts[#parts + 1] = key .. "=" .. tostring(v) end
+	end
+	add("ry", function() local v = o:getRenderYOffset(); if v ~= 0 then return v end end)
+	add("ov", function() local sp = o:getOverlaySprite(); if sp then return sp:getName() end end)
+	add("at", function()
+		local list = o:getAttachedAnimSprite()
+		if not list or list:size() == 0 then return nil end
+		local names = {}
+		for i = 0, list:size() - 1 do names[#names + 1] = list:get(i):getName() end
+		return table.concat(names, ",")
+	end)
+	add("sf", function() local v = o:getSprite():getProperties():getSurface(); if v ~= 0 then return v end end)
+	add("ih", function() local v = o:getSprite():getProperties():getItemHeight(); if v ~= 0 then return v end end)
+	add("it", function() return o:getItem():getFullType() end)
+	add("wx", function() return string.format("%.3f", o:getWorldPosX() - o:getSquare():getX()) end)
+	add("wy", function() return string.format("%.3f", o:getWorldPosY() - o:getSquare():getY()) end)
+	add("wz", function() return string.format("%.3f", o:getWorldPosZ() - o:getSquare():getZ()) end)
+	return table.concat(parts, ";")
+end
+
 local function objectsWithAlpha(sq)
 	local list = {}
 	local objs = sq:getObjects()
@@ -461,7 +566,8 @@ local function objectsWithAlpha(sq)
 		local a, t = -1, -1
 		pcall(function() a = o:getAlpha(0) end)
 		pcall(function() t = o:getTargetAlpha(0) end)
-		list[#list + 1] = string.format("%s:%.3f:%.3f", tostring(name or o:getObjectName()), a, t)
+		local extra = scene and scene.objinfo and objectExtras(o) or ""
+		list[#list + 1] = string.format("%s:%.3f:%.3f", tostring(name or o:getObjectName()), a, t) .. (extra ~= "" and ("#" .. extra) or "")
 	end
 	return table.concat(list, "|")
 end
@@ -494,7 +600,107 @@ local function charactersRows()
 	return rows
 end
 
+local DAYS_IN_MONTH = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 }
+local function emitSeasonTable()
+	if not scene.seasonYear or scene.seasonTableDone then return end
+	scene.seasonTableDone = true
+	local ok, err = pcall(function()
+		local clone = getErosion():getSeasons():clone()
+		local rows = {}
+		for m = 1, 12 do
+			for d = 1, DAYS_IN_MONTH[m] do
+				clone:setDay(d, m - 1, scene.seasonYear)
+				rows[#rows + 1] = { m - 1, d, clone:getSeason(), clone:getSeasonDay(), clone:getSeasonDays() }
+			end
+		end
+		emit({ kind = "seasons", scene = scene.name, year = scene.seasonYear, days = rows })
+		-- the live season object (its start-of-world parameters may differ from a clone's); the day is put back afterwards
+		local live, liveRows = getErosion():getSeasons(), {}
+		for m = 1, 12 do
+			for d = 1, DAYS_IN_MONTH[m] do
+				live:setDay(d, m - 1, scene.seasonYear)
+				liveRows[#liveRows + 1] = { m - 1, d, live:getSeason(), live:getSeasonDay(), live:getSeasonDays() }
+			end
+		end
+		local t = getGameTime()
+		live:setDay(t:getDay(), t:getMonth(), t:getYear())
+		emit({ kind = "seasons_live", scene = scene.name, year = scene.seasonYear, days = liveRows })
+	end)
+	if not ok then emit({ kind = "seasons_error", scene = scene.name, msg = tostring(err) }) end
+end
+
+-- Every light switch object (lamps, ceiling lights, street lights) within the radius on the levels asked for: whether it is switched
+-- on and whether the game draws its "_on" overlay sprite (needs power around it; street lights only at night).
+local function lightSwitchRows(px, py, r)
+	local rows = {}
+	for z = scene.vis.zmin, scene.vis.zmax do
+		for dx = -r, r do
+			for dy = -r, r do
+				local sq = getCell():getGridSquare(px + dx, py + dy, z)
+				if sq then
+					local objs = sq:getObjects()
+					for i = 0, objs:size() - 1 do
+						local o = objs:get(i)
+						local ok, is = pcall(instanceof, o, "IsoLightSwitch")
+						if ok and is then
+							local sprite, act, shows = nil, nil, nil
+							pcall(function() sprite = o:getSprite():getName() end)
+							pcall(function() act = o:isActivated() end)
+							pcall(function() shows = o:shouldShowOnOverlay() end)
+							rows[#rows + 1] = { px + dx, py + dy, z, sprite or "", act and 1 or 0, shows and 1 or 0 }
+						end
+					end
+				end
+			end
+		end
+	end
+	return rows
+end
+
+-- Per square: the cut-away flags the game holds for the player (1 north wall cut, 2 west wall cut; spec/render/cutaway.md), the room id (-1 none),
+-- the building definition's origin (bx, by; -1 none) and the sprite flags cutN / cutW of its objects (bits 1 and 2 of cutprops).
+local function squareCutRow(x, y, z)
+	local sq = getCell():getGridSquare(x, y, z)
+	if not sq then return nil end
+	local cut, room, bx, by, bw, bh, cp = 0, -1, -1, -1, 0, 0, 0
+	pcall(function() cut = sq:getPlayerCutawayFlag(0, 0) end)
+	pcall(function() room = sq:getRoomID() end)
+	-- the room id is a 64 bit number that a Lua number cannot hold exactly (neighbouring rooms collide), so the room is named by its rectangle
+	pcall(function()
+		local def = sq:getRoom():getRoomDef()
+		room = string.format("%d,%d,%d,%d,%d,%s", def:getX(), def:getY(), def:getW(), def:getH(), def:getZ(), tostring(def:getName()))
+	end)
+	pcall(function()
+		local b = sq:getBuilding()
+		if b then bx, by, bw, bh = b:getDef():getX(), b:getDef():getY(), b:getDef():getW(), b:getDef():getH() end
+	end)
+	local objs = sq:getObjects()
+	for i = 0, objs:size() - 1 do
+		pcall(function()
+			local pr = objs:get(i):getSprite():getProperties()
+			if pr:Is(IsoFlagType.cutN) and cp % 2 == 0 then cp = cp + 1 end
+			if pr:Is(IsoFlagType.cutW) and cp < 2 then cp = cp + 2 end
+		end)
+	end
+	if cut == 0 and room == -1 and cp == 0 then return nil end
+	return { x, y, z, cut, room, bx, by, bw, bh, cp }
+end
+
+local function cutRows(px, py, r)
+	local rows = {}
+	for z = scene.vis.zmin, scene.vis.zmax do
+		for dx = -r, r do
+			for dy = -r, r do
+				local row = squareCutRow(px + dx, py + dy, z)
+				if row then rows[#rows + 1] = row end
+			end
+		end
+	end
+	return rows
+end
+
 local function emitVisibility(p)
+	emitSeasonTable()
 	if not scene.vis then return end
 	local px, py = math.floor(p:getX()), math.floor(p:getY())
 	local r = scene.vis.radius
@@ -504,8 +710,14 @@ local function emitVisibility(p)
 			for dy = -r, r do rows[#rows + 1] = squareRow(px + dx, py + dy, z) end
 		end
 	end
+	local pdir = ""
+	pcall(function() pdir = tostring(p:getDir()) end)
 	emit({ kind = "vis", scene = scene.name, phase = phaseIndex, squares = rows, characters = charactersRows(),
-		fields = { "x", "y", "z", "flags", "r", "g", "b", "objects" } })
+		cuts = cutRows(px, py, r), cut_fields = { "x", "y", "z", "cutflag", "room_id", "building_x", "building_y", "building_w", "building_h", "cutprops" },
+		player_dir = pdir,
+		lights = lightSwitchRows(px, py, r),
+		fields = { "x", "y", "z", "flags", "r", "g", "b", "objects" },
+		light_fields = { "x", "y", "z", "sprite", "activated", "shows_on_overlay" } })
 end
 
 local function applyDebugOptions()
@@ -549,6 +761,82 @@ local function nextScene()
 	setState("wait_square")
 end
 
+-- ---------------------------------------------------------------- warm-up (opt warm)
+-- A fresh world draws the squares the player has not had in view black, also with the lighting off, and the game's per-square flags
+-- (seen, darkness) do not tell which ones: they read the same in a frame that is black and in one that is not. What changes the
+-- frame is a dwell with the camera zoomed out (the zoom list's 1.5 and above): the squares of the whole window light up and stay lit
+-- when the zoom comes back. So the warm-up measures the frame itself: every WARM_PROBE_FRAMES frames it asks the driver for the share
+-- of black pixels of the game's frame (a "warm_probe" line; the driver answers "warm|scene|n|share" in the ack file) and stops when the
+-- share is at most WARM_BLACK_DONE, has not fallen by WARM_MIN_GAIN for `plateau` frames, or maxFrames passed. The hidden player turns
+-- through N, E, S, W while it waits (and walks a circle of `loop` squares when the scene asks for it).
+local WARM_PROBE_FRAMES = 60
+local WARM_BLACK_DONE = 0.005
+local WARM_MIN_GAIN = 0.002
+local WARM_ANSWER_TIMEOUT_FRAMES = 600
+
+local function windowZoom()
+	local z = scene.baseZoom or 1.0
+	for _, ph in ipairs(scene.phases) do if ph.zoom and ph.zoom > z then z = ph.zoom end end
+	return z
+end
+
+local function warmAnswer(n)
+	local lines = readLines(ACK)
+	if not lines then return nil end
+	local prefix = "warm|" .. scene.name .. "|" .. n .. "|"
+	for _, l in ipairs(lines) do
+		if l:sub(1, #prefix) == prefix then return tonumber(l:sub(#prefix + 1)) end
+	end
+	return nil
+end
+
+local warmN, warmAsked, warmBest, warmBestFrame, warmFirst, warmZoomAt = 0, nil, 1, 0, nil, nil
+local function startWarm()
+	warmN, warmAsked, warmBest, warmFirst, warmZoomAt = 0, nil, 1, nil, nil
+	warmBestFrame = frame
+	emit({ kind = "warm_start", scene = scene.name, window_zoom = windowZoom(), warm_zoom = scene.warm.zoom, loop = scene.warm.loop })
+	setState("warm")
+end
+
+local function finishWarm(reason, share)
+	emit({ kind = "warm", scene = scene.name, reason = reason, frames = frame - stateFrame, frames_at_zoom = warmZoomAt and (frame - warmZoomAt) or -1,
+		window_zoom = windowZoom(), black_first = warmFirst, black_end = share, probes = warmN, loop = scene.warm.loop })
+	setState("settle")
+end
+
+local function noteShare(share)
+	warmAsked = nil
+	warmFirst = warmFirst or share
+	if share < warmBest - WARM_MIN_GAIN then warmBest, warmBestFrame = share, frame end
+	emit({ kind = "warm_share", scene = scene.name, n = warmN, elapsed = frame - stateFrame, share = share, zoom = currentZoom() })
+end
+
+local function onWarm(p)
+	purgeStrayZombies()
+	freezePlayer(p)
+	applyClock()
+	applyWeather()
+	applyUi()
+	applyDebugOptions()
+	local target = scene.warm.zoom or scene.zoom
+	applyZoom(target)
+	if not warmZoomAt and math.abs(currentZoom() - target) < 0.001 then warmZoomAt = frame end
+	local elapsed = frame - stateFrame
+	if warmAsked then
+		local share = warmAnswer(warmAsked.n)
+		if share then noteShare(share)
+		elseif frame - warmAsked.frame > WARM_ANSWER_TIMEOUT_FRAMES then finishWarm("no_answer", -1) return end
+		if share and share <= WARM_BLACK_DONE and warmZoomAt then finishWarm("black_gone", share) return end
+		if share and frame - warmBestFrame >= scene.warm.plateau and warmZoomAt then finishWarm("plateau", share) return end
+	end
+	if elapsed >= scene.warm.maxFrames then finishWarm("time_limit", warmFirst and warmBest or -1) return end
+	if not warmAsked and elapsed % WARM_PROBE_FRAMES == 0 and warmZoomAt then
+		warmN = warmN + 1
+		warmAsked = { n = warmN, frame = frame }
+		emit({ kind = "warm_probe", scene = scene.name, n = warmN })
+	end
+end
+
 local function onWaitSquare(p)
 	teleport(p, scene.x, scene.y, standingLevel())
 	if getCell():getGridSquare(scene.x, scene.y, standingLevel()) and frame - stateFrame > 60 then
@@ -560,13 +848,64 @@ local function onWaitSquare(p)
 	end
 end
 
+
+-- Texture lookup probe: for every name of <cachedir>/Lua/pzr_screens_textures.txt (one per line) call the game's texture lookup and write the
+-- size, trimmed offsets, frame size and the place in the page (normalised start and end) of the answer (sidecar line kind "textures").
+local texturesDone = false
+local function numberOf(fn)
+	local ok, v = pcall(fn)
+	if ok and type(v) == "number" then return v end
+	return nil
+end
+local function textureProbe()
+	if texturesDone then return end
+	texturesDone = true
+	local names = readLines("pzr_screens_textures.txt")
+	if not names then return end
+	local rows, batch = {}, 0
+	for _, name in ipairs(names) do
+		if name ~= "" then
+			local ok, t = pcall(getTexture, name)
+			local row = { name = name }
+			if ok and t then
+				row.found = 1
+				row.w = numberOf(function() return t:getWidth() end)
+				row.h = numberOf(function() return t:getHeight() end)
+				row.wo = numberOf(function() return t:getWidthOrig() end)
+				row.ho = numberOf(function() return t:getHeightOrig() end)
+				row.ox = numberOf(function() return t:getOffsetX() end)
+				row.oy = numberOf(function() return t:getOffsetY() end)
+				row.xs = numberOf(function() return t:getXStart() end)
+				row.ys = numberOf(function() return t:getYStart() end)
+				row.xe = numberOf(function() return t:getXEnd() end)
+				row.ye = numberOf(function() return t:getYEnd() end)
+				local nm = nil
+				pcall(function() nm = t:getName() end)
+				row.tname = nm and tostring(nm) or nil
+				local pg = nil
+				pcall(function() pg = t:getTextureId():getName() end)
+				row.page = pg and tostring(pg) or nil
+				row.pw = numberOf(function() return t:getTextureId():getWidth() end)
+				row.ph = numberOf(function() return t:getTextureId():getHeight() end)
+			else
+				row.found = 0
+			end
+			rows[#rows + 1] = row
+			if #rows >= 40 then emit({ kind = "textures", batch = batch, rows = rows }) rows = {} batch = batch + 1 end
+		end
+	end
+	if #rows > 0 then emit({ kind = "textures", batch = batch, rows = rows }) end
+	emit({ kind = "textures_done", names = #names })
+end
+
 local function onWaitServer(p)
 	teleport(p, scene.x, scene.y, standingLevel())
 	applyClock()
 	if serverReady then
+		textureProbe()
 		placeLocalTiles()
 		applyUi()
-		setState("settle")
+		if scene.warm then startWarm() else setState("settle") end
 	elseif frame - stateFrame > WAIT_SERVER_FRAMES then
 		emit({ kind = "error", scene = scene.name, msg = "server never answered" })
 		setState("done")
@@ -601,9 +940,32 @@ local function keepSceneStill(p)
 end
 
 -- After the phase's tiles are placed the world needs a few frames to draw them before the phase is announced.
+-- opt: a phase may name watched squares (pwatch lines); while the phase settles, every frame lists the alpha and target alpha of their objects
+-- (fade speed measurements: the phase before puts the player elsewhere, so the targets change when the phase starts).
+local function emitFadeFrame(ph)
+	if #ph.watch == 0 then return end
+	local rows = {}
+	for _, w in ipairs(ph.watch) do
+		local sq = getCell():getGridSquare(w.x, w.y, w.z)
+		if sq then
+			local objs = sq:getObjects()
+			for i = 0, objs:size() - 1 do
+				local o = objs:get(i)
+				local name, a, t = "?", -1, -1
+				pcall(function() name = o:getSprite():getName() end)
+				pcall(function() a = o:getAlpha(0) end)
+				pcall(function() t = o:getTargetAlpha(0) end)
+				rows[#rows + 1] = { w.x, w.y, w.z, i, tostring(name), a, t }
+			end
+		end
+	end
+	emit({ kind = "fade", scene = scene.name, phase = phaseIndex, n = frame - stateFrame, frame = frame, objs = rows })
+end
+
 local function onPhaseSettle(p)
 	keepSceneStill(p)
 	applyZoom()
+	emitFadeFrame(scene.phases[phaseIndex])
 	if frame - stateFrame >= PHASE_SETTLE_FRAMES then
 		local ph = scene.phases[phaseIndex]
 		emitVisibility(p)
@@ -644,7 +1006,7 @@ local function onBoot()
 end
 
 local HANDLERS = { boot = onBoot, wait_square = onWaitSquare, wait_server = onWaitServer, settle = onSettle,
-	phase_settle = onPhaseSettle, hold = onHold }
+	phase_settle = onPhaseSettle, hold = onHold, warm = onWarm }
 
 -- Joining a server reloads the client's Lua with the server's mod list, so pzr_autojoin is gone after the connect and this
 -- mod (which the server lists) presses Next on the screens that follow: spawn location, occupation, appearance.

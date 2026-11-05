@@ -1,0 +1,1075 @@
+{
+ "x": 10690,
+ "y": 9377,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "Furniture against furniture and walls on neighbouring squares, both orders of position. Lighting off.",
+ "phases": [
+  {
+   "name": "base"
+  },
+  {
+   "name": "alone_furniture_tables_high_01_46",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_tables_high_01_46"
+    }
+   ]
+  },
+  {
+   "name": "alone_furniture_seating_outdoor_01_17",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_17"
+    }
+   ]
+  },
+  {
+   "name": "alone_furniture_tables_high_01_47",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_tables_high_01_47"
+    }
+   ]
+  },
+  {
+   "name": "alone_appliances_cooking_01_45",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "appliances_cooking_01_45"
+    }
+   ]
+  },
+  {
+   "name": "alone_furniture_seating_outdoor_01_16",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "alone_furniture_bedding_01_0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_bedding_01_0"
+    }
+   ]
+  },
+  {
+   "name": "alone_furniture_tables_low_01_0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_tables_low_01_0"
+    }
+   ]
+  },
+  {
+   "name": "alone_walls_exterior_house_01_1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    }
+   ]
+  },
+  {
+   "name": "alone_walls_exterior_house_01_0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    }
+   ]
+  },
+  {
+   "name": "tbl_chair_-1_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_tables_high_01_46"
+    },
+    {
+     "x": 10689,
+     "y": 9376,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_17"
+    }
+   ]
+  },
+  {
+   "name": "tbl_chair_-1_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_tables_high_01_46"
+    },
+    {
+     "x": 10689,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_17"
+    }
+   ]
+  },
+  {
+   "name": "tbl_chair_-1_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_tables_high_01_46"
+    },
+    {
+     "x": 10689,
+     "y": 9378,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_17"
+    }
+   ]
+  },
+  {
+   "name": "tbl_chair_+0_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_tables_high_01_46"
+    },
+    {
+     "x": 10690,
+     "y": 9376,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_17"
+    }
+   ]
+  },
+  {
+   "name": "tbl_chair_+0_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_tables_high_01_46"
+    },
+    {
+     "x": 10690,
+     "y": 9378,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_17"
+    }
+   ]
+  },
+  {
+   "name": "tbl_chair_+1_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_tables_high_01_46"
+    },
+    {
+     "x": 10691,
+     "y": 9376,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_17"
+    }
+   ]
+  },
+  {
+   "name": "tbl_chair_+1_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_tables_high_01_46"
+    },
+    {
+     "x": 10691,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_17"
+    }
+   ]
+  },
+  {
+   "name": "tbl_chair_+1_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_tables_high_01_46"
+    },
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_17"
+    }
+   ]
+  },
+  {
+   "name": "chair_tbl_-1_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_17"
+    },
+    {
+     "x": 10689,
+     "y": 9376,
+     "z": 0,
+     "sprite": "furniture_tables_high_01_47"
+    }
+   ]
+  },
+  {
+   "name": "chair_tbl_-1_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_17"
+    },
+    {
+     "x": 10689,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_tables_high_01_47"
+    }
+   ]
+  },
+  {
+   "name": "chair_tbl_-1_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_17"
+    },
+    {
+     "x": 10689,
+     "y": 9378,
+     "z": 0,
+     "sprite": "furniture_tables_high_01_47"
+    }
+   ]
+  },
+  {
+   "name": "chair_tbl_+0_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_17"
+    },
+    {
+     "x": 10690,
+     "y": 9376,
+     "z": 0,
+     "sprite": "furniture_tables_high_01_47"
+    }
+   ]
+  },
+  {
+   "name": "chair_tbl_+0_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_17"
+    },
+    {
+     "x": 10690,
+     "y": 9378,
+     "z": 0,
+     "sprite": "furniture_tables_high_01_47"
+    }
+   ]
+  },
+  {
+   "name": "chair_tbl_+1_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_17"
+    },
+    {
+     "x": 10691,
+     "y": 9376,
+     "z": 0,
+     "sprite": "furniture_tables_high_01_47"
+    }
+   ]
+  },
+  {
+   "name": "chair_tbl_+1_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_17"
+    },
+    {
+     "x": 10691,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_tables_high_01_47"
+    }
+   ]
+  },
+  {
+   "name": "chair_tbl_+1_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_17"
+    },
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "furniture_tables_high_01_47"
+    }
+   ]
+  },
+  {
+   "name": "bbq_chair_-1_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "appliances_cooking_01_45"
+    },
+    {
+     "x": 10689,
+     "y": 9376,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "bbq_chair_-1_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "appliances_cooking_01_45"
+    },
+    {
+     "x": 10689,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "bbq_chair_-1_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "appliances_cooking_01_45"
+    },
+    {
+     "x": 10689,
+     "y": 9378,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "bbq_chair_+0_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "appliances_cooking_01_45"
+    },
+    {
+     "x": 10690,
+     "y": 9376,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "bbq_chair_+0_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "appliances_cooking_01_45"
+    },
+    {
+     "x": 10690,
+     "y": 9378,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "bbq_chair_+1_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "appliances_cooking_01_45"
+    },
+    {
+     "x": 10691,
+     "y": 9376,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "bbq_chair_+1_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "appliances_cooking_01_45"
+    },
+    {
+     "x": 10691,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "bbq_chair_+1_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "appliances_cooking_01_45"
+    },
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "bed_chair_-1_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_bedding_01_0"
+    },
+    {
+     "x": 10689,
+     "y": 9376,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "bed_chair_-1_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_bedding_01_0"
+    },
+    {
+     "x": 10689,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "bed_chair_-1_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_bedding_01_0"
+    },
+    {
+     "x": 10689,
+     "y": 9378,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "bed_chair_+0_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_bedding_01_0"
+    },
+    {
+     "x": 10690,
+     "y": 9376,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "bed_chair_+0_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_bedding_01_0"
+    },
+    {
+     "x": 10690,
+     "y": 9378,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "bed_chair_+1_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_bedding_01_0"
+    },
+    {
+     "x": 10691,
+     "y": 9376,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "bed_chair_+1_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_bedding_01_0"
+    },
+    {
+     "x": 10691,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "bed_chair_+1_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_bedding_01_0"
+    },
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "low_chair_-1_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_tables_low_01_0"
+    },
+    {
+     "x": 10689,
+     "y": 9376,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "low_chair_-1_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_tables_low_01_0"
+    },
+    {
+     "x": 10689,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "low_chair_-1_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_tables_low_01_0"
+    },
+    {
+     "x": 10689,
+     "y": 9378,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "low_chair_+0_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_tables_low_01_0"
+    },
+    {
+     "x": 10690,
+     "y": 9376,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "low_chair_+0_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_tables_low_01_0"
+    },
+    {
+     "x": 10690,
+     "y": 9378,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "low_chair_+1_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_tables_low_01_0"
+    },
+    {
+     "x": 10691,
+     "y": 9376,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "low_chair_+1_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_tables_low_01_0"
+    },
+    {
+     "x": 10691,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "low_chair_+1_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_tables_low_01_0"
+    },
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "wall_chair_-1_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10689,
+     "y": 9376,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "wall_chair_-1_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10689,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "wall_chair_-1_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10689,
+     "y": 9378,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "wall_chair_+0_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10690,
+     "y": 9376,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "wall_chair_+0_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10690,
+     "y": 9378,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "wall_chair_+1_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10691,
+     "y": 9376,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "wall_chair_+1_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10691,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "wall_chair_+1_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_1"
+    },
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "wallw_chair_-1_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10689,
+     "y": 9376,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "wallw_chair_-1_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10689,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "wallw_chair_-1_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10689,
+     "y": 9378,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "wallw_chair_+0_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10690,
+     "y": 9376,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "wallw_chair_+0_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10690,
+     "y": 9378,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "wallw_chair_+1_-1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10691,
+     "y": 9376,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "wallw_chair_+1_+0",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10691,
+     "y": 9377,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  },
+  {
+   "name": "wallw_chair_+1_+1",
+   "tiles": [
+    {
+     "x": 10690,
+     "y": 9377,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "furniture_seating_outdoor_01_16"
+    }
+   ]
+  }
+ ],
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "look_around": 70
+}

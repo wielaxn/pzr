@@ -1,0 +1,30 @@
+{
+ "x": 10635,
+ "y": 9383,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "Desk at 10635, 9382 with two items, a desk at 10632, 9384 with three, computers on the desks. Lighting off; run with --dwell.",
+ "phases": [
+  {
+   "name": "items"
+  }
+ ],
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "vis": {
+  "radius": 8,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "objinfo": true,
+ "look_around": 70
+}

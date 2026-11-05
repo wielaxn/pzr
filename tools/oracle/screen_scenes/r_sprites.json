@@ -9,7 +9,7 @@
  "player": "hidden",
  "objects": [],
  "probes": [],
- "settle_frames": 300,
+ "settle_frames": 420,
  "description": "One sprite at a time on the square diagonally below the player, after an empty frame. Lighting off.",
  "phases": [
   {
@@ -294,5 +294,6 @@
  "debug_options": {
   "FBORenderChunk.NoLighting": true,
   "FBORenderChunk.RenderVisionPolygon": false
- }
+ },
+ "look_around": 70
 }

@@ -19,9 +19,16 @@ BASE = {"x": PX, "y": PY, "z": 0, "zoom": 1.0, "hour": 12.0, "weather": "clear",
         "objects": [], "probes": [], "settle_frames": 300}
 
 
+LOOK_FRAMES = 70   # scenes with the lighting off turn the player through N, E, S, W this many frames each before the shot, so no square
+                   # is black from never having been in the view cone (a fresh world; spec/render/lighting.md Li5)
+
+
 def scene(name, description, phases, **extra):
     s = dict(BASE, description=description, phases=phases)
     s.update(extra)
+    if s.get("debug_options") == FULLBRIGHT and "look_around" not in s and name != "r_light_full":
+        s["look_around"] = LOOK_FRAMES
+        s["settle_frames"] = max(s["settle_frames"], 4 * LOOK_FRAMES + 140)
     (HERE / f"{name}.json").write_text(json.dumps(s, indent=1) + "\n")
 
 
@@ -187,7 +194,191 @@ def places():
           debug_options=FULLBRIGHT, vis={"radius": 7, "zmin": 0, "zmax": 1}, x=10628, y=9385, z=1)
 
 
+DEPTH_A = {"N": "walls_exterior_house_01_1", "W": "walls_exterior_house_01_0"}      # grey-blue wall pieces, depth presets 5 and 4
+DEPTH_B = {"N": "walls_exterior_wooden_01_1", "W": "walls_exterior_wooden_01_0"}    # brown wall pieces, the same presets
+DEPTH_FLOOR = "floors_interior_tilesandwood_01_0"                                   # floor diamond, depth preset 0
+DEPTH_RANGE = 2
+
+
+def depth_pairs():
+    """Two tile sprites on different squares, drawn in the same frame: the nearer pixel wins (spec/render/draw-order.md D1, O2).
+
+    Single frames (base, A alone, B alone, floor alone, all at the reference square) give the sprites' own pixels; the pair
+    frames put A on the reference square and B (or the floor) at offset (dx, dy). Lighting off, player hidden."""
+    phases = [{"name": "base"}]
+    for kind, sprite in list(DEPTH_A.items()) + [("fB" + k, v) for k, v in DEPTH_B.items()] + [("floor", DEPTH_FLOOR)]:
+        name = f"alone_A{kind}" if kind in DEPTH_A else f"alone_{kind}"
+        phases.append({"name": name, "tiles": [tile(0, 0, sprite)]})
+    for ka, a in DEPTH_A.items():
+        for kb, b in DEPTH_B.items():
+            for dx in range(-DEPTH_RANGE, DEPTH_RANGE + 1):
+                for dy in range(-DEPTH_RANGE, DEPTH_RANGE + 1):
+                    if (dx, dy) != (0, 0):
+                        phases.append({"name": f"A{ka}_B{kb}_{dx:+d}_{dy:+d}", "tiles": [tile(0, 0, a), tile(dx, dy, b)]})
+        for dx in range(-1, 2):
+            for dy in range(-1, 2):
+                if (dx, dy) != (0, 0):
+                    phases.append({"name": f"A{ka}_floor_{dx:+d}_{dy:+d}", "tiles": [tile(0, 0, a), tile(dx, dy, DEPTH_FLOOR)]})
+    scene("r_depth_pairs", "Tile against tile: wall piece A on the reference square, wall piece B or a floor at an offset. Lighting off.",
+          phases, debug_options=FULLBRIGHT)
+
+
+EROSION_PLACES = {"a": (10690, 9377), "b": (10657, 9300), "c": (10650, 9400)}
+EROSION_RADIUS = 28
+
+
+def erosion():
+    """Every square within 28 tiles listed with its objects, on a fresh world; the sandbox and seed come from the run (screens.py --sandbox, --seed)."""
+    for n, (x, y) in EROSION_PLACES.items():
+        scene(f"r_ero_{n}", f"Erosion survey around {x},{y}: all squares within {EROSION_RADIUS} tiles on level 0 with their objects, lighting off, no black squares.",
+              [{"name": "survey"}], debug_options=FULLBRIGHT, vis={"radius": EROSION_RADIUS, "zmin": 0, "zmax": 0}, x=x, y=y,
+              season_table=1993)
+
+INTERIORS = {   # name: (player square, description); every player stands on a bare floor square at the south-east side of the building
+    "office": ((10634, 9386), "Office block 10624..10635, 9375..9386: desks with computers, shelves, posters, sinks and counters."),
+    "house_b2": ((10698, 9361), "House 10690..10702, 9351..9362: beds with items, kitchen counters with sinks, drawers with lamps, TV table, bathrooms, curtains."),
+    "house_b3": ((10699, 9405), "House 10692..10699, 9391..9405: table with ten floor items, beds with items, stove, TV table, bathrooms."),
+    "house_b4": ((10658, 9393), "House 10649..10659, 9387..9394: radio on drawers, lamps on tables, TV table, kitchen, bathroom, beds."),
+    "house_b5": ((10657, 9421), "House 10652..10659, 9413..9422: kitchen counters with four items, beds with items, TV table, bathrooms."),
+    "house_b6": ((10652, 9379), "House 10648..10657, 9372..9380: beds, computers, shelves, wall hangings, curtains."),
+    "house_a": ((10698, 9385), "House 10692..10699, 9378..9386 (r_indoor): phone on drawers, clock and notices on walls, plant on a table, TV table, kitchen."),
+}
+
+
+ITEM_SCENES = {   # name: (player square, description); the player stands south-east of the items so they are behind him (not faded)
+    "b3": ((10696, 9401), "Table at 10693, 9400 and 9401 with ten and six floor items, and the drawers and beds of the same house."),
+    "b5": ((10655, 9415), "Kitchen counters at 10653, 9413 and 9414 with four items each, a fridge with items at 10656, 9413."),
+    "office": ((10635, 9383), "Desk at 10635, 9382 with two items, a desk at 10632, 9384 with three, computers on the desks."),
+}
+
+
+def interiors():
+    """Whole buildings seen from inside with the building collapsed to the player's level (visibility.md B1, B2), lighting off, with the
+    dwell warm-up of screens.py (--dwell) so every square of the window has been seen. The sidecar lists every square within 14 tiles."""
+    for name, ((x, y), text) in INTERIORS.items():
+        scene(f"r_int_{name}", text + " Lighting off; run with --dwell.", [{"name": "inside"}], debug_options=FULLBRIGHT,
+              vis={"radius": 14, "zmin": 0, "zmax": 1}, x=x, y=y, objinfo=True)
+
+
+def item_scenes():
+    """Floor items on tables, counters and beds as the map places them; the sidecar lists each item's type and its place in the square (objinfo)."""
+    for name, ((x, y), text) in ITEM_SCENES.items():
+        scene(f"r_int_items_{name}", text + " Lighting off; run with --dwell.", [{"name": "items"}], debug_options=FULLBRIGHT,
+              vis={"radius": 8, "zmin": 0, "zmax": 0}, x=x, y=y, objinfo=True)
+
+
+CUT_PLACES = {   # name: (x, y, facing, description); the player stands inside the building (visibility.md B2, cutaway.md): rooms and facings
+    "a_n": (10698, 9385, "N", "house_a south-east room, facing north"),
+    "a_e": (10698, 9385, "E", "house_a south-east room, facing east"),
+    "a_w": (10698, 9385, "W", "house_a south-east room, facing west"),
+    "a_1": (10694, 9380, "S", "house_a north-west room"),
+    "a_2": (10697, 9380, "S", "house_a north-east room"),
+    "a_3": (10694, 9385, "S", "house_a south-west room"),
+    "b2_1": (10694, 9354, "S", "house_b2 north-west room"),
+    "b2_2": (10699, 9354, "S", "house_b2 north-east room"),
+    "b2_3": (10695, 9359, "S", "house_b2 south room"),
+    "b3_1": (10696, 9393, "S", "house_b3 north annex"),
+    "b3_2": (10694, 9398, "S", "house_b3 middle west"),
+    "b3_3": (10697, 9400, "S", "house_b3 middle east"),
+    "b4_1": (10652, 9390, "S", "house_b4 west part"),
+    "b4_2": (10656, 9392, "S", "house_b4 east part"),
+    "b5_1": (10655, 9417, "S", "house_b5 middle"),
+    "b5_2": (10654, 9421, "S", "house_b5 south"),
+    "b6_1": (10650, 9374, "S", "house_b6 west"),
+    "b6_2": (10654, 9374, "S", "house_b6 east"),
+    "off_1": (10630, 9378, "S", "office north"),
+    "off_2": (10627, 9383, "S", "office west"),
+    "off_3": (10633, 9381, "S", "office east"),
+}
+
+
+def cut_scenes():
+    """The cut-away wall oracle (spec/render/cutaway.md): the player stands in several rooms and faces; the sidecar lists the cut-away flags and
+    room ids of every square within 14 tiles (scene key vis; cuts). Lighting off; run with --dwell."""
+    for name, (x, y, facing, text) in CUT_PLACES.items():
+        scene(f"r_cut_{name}", text + ". Lighting off; run with --dwell.", [{"name": "inside"}], debug_options=FULLBRIGHT,
+              vis={"radius": 14, "zmin": 0, "zmax": 1}, x=x, y=y, facing=facing, wiggle={"dx": -1, "dy": 0})
+
+
+CUT_OUT = {   # name: (x, y, ox, oy, description); the player stands outside house_a (10692..10699, 9378..9386): which buildings and walls are cut
+    "n1": (10695, 9375, 0.5, 0.5, "3 squares north of house_a"),
+    "n2": (10695, 9372, 0.5, 0.5, "6 squares north of house_a"),
+    "e1": (10702, 9382, 0.5, 0.5, "east of house_a"),
+    "e2": (10705, 9382, 0.5, 0.5, "6 squares east of house_a"),
+    "s1": (10695, 9389, 0.5, 0.5, "3 squares south of house_a"),
+    "s2": (10695, 9392, 0.5, 0.5, "6 squares south of house_a"),
+    "s3": (10699, 9389, 0.5, 0.5, "south-east of house_a"),
+    "s1r": (10695, 9389, 0.9, 0.1, "3 squares south of house_a, in the right half of the square"),
+    "s1l": (10695, 9389, 0.1, 0.9, "3 squares south of house_a, in the left half of the square"),
+    "w1": (10689, 9382, 0.5, 0.5, "west of house_a"),
+    "w2": (10686, 9382, 0.5, 0.5, "6 squares west of house_a"),
+    "nw": (10689, 9375, 0.5, 0.5, "north-west of house_a"),
+    "ne": (10702, 9375, 0.5, 0.5, "north-east of house_a"),
+}
+
+
+def cut_out_scenes():
+    """The player outside a building (spec/render/cutaway.md C6 to C8): buildings in front of the player collapse and all their walls are cut."""
+    for name, (x, y, ox, oy, text) in CUT_OUT.items():
+        scene(f"r_cutout_{name}", text + ". Lighting off.", [{"name": "outside"}], debug_options=FULLBRIGHT,
+              vis={"radius": 14, "zmin": 0, "zmax": 1}, x=x, y=y, ox=ox, oy=oy)
+
+
+FADE_WATCH = [(10700, 9383, 0), (10700, 9385, 0), (10700, 9380, 0), (10700, 9384, 0), (10697, 9382, 1), (10694, 9380, 1), (10699, 9384, 1),
+              (10696, 9386, 1), (10695, 9381, 0), (10696, 9381, 0)]
+
+
+def fade_scenes():
+    """Fade speed (spec/render/cutaway.md C12): the hidden player stands outside house_a, walks in through the east door square (the scene moves it at
+    once), and out again; each frame of the two later phases lists the alpha and target alpha of the watched squares' objects."""
+    watch = [{"x": x, "y": y, "z": z} for x, y, z in FADE_WATCH]
+    phases = [{"name": "outside", "px": 10702, "py": 9383},
+              {"name": "inside", "px": 10698, "py": 9385, "watch": watch},
+              {"name": "outside_again", "px": 10702, "py": 9383, "watch": watch}]
+    scene("r_fade_house_a", "Player outside, inside, outside house_a; per-frame alpha of door, windows, wall and roof objects. Lighting off.", phases,
+          debug_options=FULLBRIGHT, x=10702, y=9383, vis={"radius": 6, "zmin": 0, "zmax": 1})
+
+
+FURN_PAIRS = {   # key: (sprite at the reference square, sprite at the offset square, why)
+    "tbl_chair": ("furniture_tables_high_01_46", "furniture_seating_outdoor_01_17", "white table piece and white chair (the r_doorway case)"),
+    "chair_tbl": ("furniture_seating_outdoor_01_17", "furniture_tables_high_01_47", "the same pair with the roles swapped"),
+    "bbq_chair": ("appliances_cooking_01_45", "furniture_seating_outdoor_01_16", "black barbecue and white chair"),
+    "bed_chair": ("furniture_bedding_01_0", "furniture_seating_outdoor_01_16", "bed and white chair"),
+    "low_chair": ("furniture_tables_low_01_0", "furniture_seating_outdoor_01_16", "wooden low table and white chair"),
+    "wall_chair": ("walls_exterior_house_01_1", "furniture_seating_outdoor_01_16", "an opaque wall piece (north edge) and white chair"),
+    "wallw_chair": ("walls_exterior_house_01_0", "furniture_seating_outdoor_01_16", "an opaque wall piece (west edge) and white chair"),
+}
+FURN_RANGE = 1
+
+
+def furn_pairs():
+    """Two furniture pieces on neighbouring squares drawn in one frame: which one is on top where their pictures overlap
+    (spec/render/objects.md D1 to D4). Single frames give each sprite's own pixels at both squares."""
+    phases = [{"name": "base"}]
+    seen = set()
+    for key, (a, b, _) in FURN_PAIRS.items():
+        for sprite in (a, b):
+            if sprite not in seen:
+                seen.add(sprite)
+                phases.append({"name": f"alone_{sprite}", "tiles": [tile(0, 0, sprite)]})
+    for key, (a, b, _) in FURN_PAIRS.items():
+        for dx in range(-FURN_RANGE, FURN_RANGE + 1):
+            for dy in range(-FURN_RANGE, FURN_RANGE + 1):
+                if (dx, dy) != (0, 0):
+                    phases.append({"name": f"{key}_{dx:+d}_{dy:+d}", "tiles": [tile(0, 0, a), tile(dx, dy, b)]})
+    scene("r_furn_pairs", "Furniture against furniture and walls on neighbouring squares, both orders of position. Lighting off.", phases,
+          debug_options=FULLBRIGHT)
+
+
 def main():
+    erosion()
+    interiors()
+    item_scenes()
+    cut_scenes()
+    cut_out_scenes()
+    fade_scenes()
+    furn_pairs()
+    depth_pairs()
     places()
     camera()
     zoom_pairs()

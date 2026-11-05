@@ -7,6 +7,7 @@ members = [
     "crates/items",
     "crates/world",
     "crates/climate",
+    "crates/erosion",
     "crates/light",
     "crates/nav",
     "crates/actors",
@@ -29,6 +30,7 @@ members = [
     "crates/client",
     "crates/harness",
     "crates/probe-kit",
+    "crates/settings",
     "xtask",
 ]
 

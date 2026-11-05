@@ -36,12 +36,12 @@ pub use evolved_entry::{EvolvedRecipeEntry, parse_evolved_recipe_entry};
 pub use fluid_container::FluidContainerSettings;
 pub use item::{ItemScript, MODULE_SEPARATOR, PropertyValue, RecipeValues};
 pub use keys::{
-    ITEM_KEY_COUNT, ItemKey, ItemKeyId, ItemProperty, KeyKind, PropertyDefault, Scale,
-    all_item_keys, find_item_key, item_key,
+	ITEM_KEY_COUNT, ItemKey, ItemKeyId, ItemProperty, KeyKind, PropertyDefault, Scale,
+	all_item_keys, find_item_key, item_key,
 };
 pub use load::{ItemReader, item_name_of_header, load_items};
 pub use models::ModelIndex;
 pub use tags::{RegisteredTag, is_registered_tag, registered_tag_hash, registered_tags};
 pub use values::{
-    DEFAULT_NAMESPACE, normalise_identifier, read_boolean, read_integer, read_number,
+	DEFAULT_NAMESPACE, normalise_identifier, read_boolean, read_integer, read_number,
 };

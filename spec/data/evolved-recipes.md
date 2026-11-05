@@ -64,7 +64,7 @@ E1. The block's name is the header text after the word `evolvedrecipe` with ever
     text removed and the rest trimmed (E24: `Zzevolvedrecipez` is the recipe `Zzz`). Names may hold spaces (stock
     `Stir fry`, `Roasted Vegetables`). A recipe is identified by its module and name (`Base.Soup`); the name alone is
     used in the lists below.
-E2. The entries are the comma-separated pieces of the text between the block's opening brace and the first following
+E2. (quirk Q010, Q032) The entries are the comma-separated pieces of the text between the block's opening brace and the first following
     brace of either kind (a nested block ends the entries; no stock recipe nests a block). A piece without `=` is
     ignored. The others are cut at the first `=`: the key is the text before it, trimmed; the value is all the text
     after it, trimmed (so `Name = a=b` gives `a=b`). **Keys are case-sensitive**: `baseitem = ...`, `maxitems`, `name`,
@@ -81,7 +81,7 @@ E3. The keys, exact spelling, what they set and what the Lua view shows:
 | `Name` | text | the name shown: `getName` is the value of the key with this exact text in the install's English `Recipes.json`, else the text itself (E5); `getOriginalname` is the text |
 | `MaxItems` | integer (signed 32-bit) | `getMaxItems`; default 0 (E24 `ZzEvoNoMax`); text that is not an integer removes the recipe (E24 `ZzEvoBadMax`) |
 | `MinimumWater` | decimal (32-bit float) | `getMinimumWater`; default 0; text that is not a number removes the recipe (E24 `ZzEvoBadWater`). Stock `0.9` reads back as 0.8999999761581421 |
-| `Cookable` | any value | the recipe is cookable (`isCookable` true): the value is not read, so `Cookable = false` also makes it cookable (E24 `ZzEvoFull`, `ZzEvoUnknownKey`, `ZzEvoCookableWord`, `ZzEvoMerge` second block). Without the key, false |
+| `Cookable` | any value | (quirk Q014) the recipe is cookable (`isCookable` true): the value is not read, so `Cookable = false` also makes it cookable (E24 `ZzEvoFull`, `ZzEvoUnknownKey`, `ZzEvoCookableWord`, `ZzEvoMerge` second block). Without the key, false |
 | `AddIngredientIfCooked`, `CanAddSpicesEmpty`, `IsHidden`, `AllowFrozenItem` | boolean | true exactly when the text equals `true` ignoring case; anything else (`yes`) is false; default false. `IsHidden` and `AllowFrozenItem` show as `isHidden` and `isAllowFrozenItem` (E24 `ZzEvoFull` true, `ZzEvoBadBool` `yes` false). The other two have no getter (E7) |
 | `AddIngredientSound` | text | `getAddIngredientSound`; blank text gives none (E24 `ZzEvoSoundBlank`) |
 | `Template` | text | the template name items may use (L5); without the key the template is the recipe's own block name |
@@ -112,7 +112,7 @@ E8. The same module and name defined again (same file, other files, mods; file o
     (`getLoadedScriptBodyCount`, two entries per definition: source id and text) and the script version follow
     item-derived-properties R3 and R4 (the same hash over the full type and the bodies; reproduced for all 63 recipes,
     29 fixings and 118 timed actions of the golden by the rule checker).
-E9. A recipe whose later definition fails to read is removed whole, earlier definitions included (source only; the
+E9. (quirk Q033) A recipe whose later definition fails to read is removed whole, earlier definitions included (source only; the
     same rule as for items and craft recipes).
 
 ## Items join recipes (L rules)
@@ -148,7 +148,7 @@ L7. When two keys of one item reach the same recipe (by name and by template) th
     are put in hash order of the key texts (O1 with N the number of keys of that item), items in all-items order
     (craft-recipes O4). E24 `ZzFoodA` with `ZzEvoMerge:2;ZzMergeTpl:9` and a later `ZzEvoMerge:12` reached `ZzEvoMerge`
     with use 12 (bucket order puts `ZzMergeTpl` before `ZzEvoMerge`).
-L8. An entry whose key reaches no recipe stops the world from loading: the server logs that the evolved recipe or
+L8. (quirk Q013) An entry whose key reaches no recipe stops the world from loading: the server logs that the evolved recipe or
     template could not be found, naming the key and the item, and does not start (E24 X1: key `ZzNoSuchRecipe`; X2: key
     of a recipe that is disabled, so it is not in the list). An engine must refuse to start the world likewise
     (as craft-recipes V7). A recipe that was removed by E6 is equally missing.

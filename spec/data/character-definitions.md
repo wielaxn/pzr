@@ -63,7 +63,7 @@ character_trait_definition <Name>               character_profession_definition 
 C1. The block's name is the header text after the kind word with every occurrence of the exact kind word removed
     (script-kinds S6), trimmed; stock names equal the registered identifier. The name only keys the block (V7); the
     definition's type comes from the `CharacterTrait` (or `CharacterProfession`) entry.
-C2. Entries are read with the generic block rules (craft-recipes P1): an entry is the text up to a comma; the last entry
+C2. (quirk Q028) Entries are read with the generic block rules (craft-recipes P1): an entry is the text up to a comma; the last entry
     without a comma is lost. An entry is cut at its **first** `=`; the key and the value are trimmed; an entry with an
     empty key or an empty value (including an entry without `=`) is ignored without error. **Keys compare ignoring
     case.** A key that the kind does not know is logged as an error and ignored (a debug build stops loading the

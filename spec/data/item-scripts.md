@@ -54,7 +54,7 @@ component := "component" SPACE name "{" ( entry "," )* "}"        (nested blocks
 
 Rules:
 
-1. A script file is text. Line ends may be LF or CRLF (a CR is ignored); a UTF-8 byte order mark is not skipped: it
+1. (quirk Q030) A script file is text. Line ends may be LF or CRLF (a CR is ignored); a UTF-8 byte order mark is not skipped: it
    becomes part of the first header, so a file starting with one has its first block unrecognised (rule 6).
    Shipped files are ASCII, without one. A last line without a line end is fine. Source: E9, shipped files.
    The file is read line by line and the lines are joined with one LF each (also after the last line), so a CR
@@ -65,7 +65,7 @@ Rules:
    removal pairs each `*/` with the nearest preceding `/*`; an opener that is never closed stays in the text as
    ordinary characters and is then read as part of the surrounding header or entry. A closer with no opener is
    ordinary text. Source: E1 (A03), E4 (f10, f11).
-3. `//` is NOT a comment. The text from `//` up to the next comma becomes part of the next entry (usually making an
+3. (quirk Q029) `//` is NOT a comment. The text from `//` up to the next comma becomes part of the next entry (usually making an
    unknown key, which is ignored, so the real entry after it is lost). A line comment must therefore be written
    as a block comment. Source: E1 (A02).
 4. Whitespace (space, tab, newline) is insignificant around keys, values, headers and braces, except that interior
@@ -88,7 +88,7 @@ Rules:
 8. Inside a module, blocks of other kinds are skipped by the item reader (they belong to other readers), an
    `imports { ... }` block is accepted and has no effect on items (the entries in it are not read), and an
    unknown kind is skipped. Source: E4 (f08, f09).
-9. Inside an `item` body, an entry is the text up to a comma. Text after the last comma before the closing brace is
+9. (quirk Q028) Inside an `item` body, an entry is the text up to a comma. Text after the last comma before the closing brace is
    NOT an entry: it is dropped without a message, so the last entry must end with a comma (`Weight = 6, Icon = L6 }`
    loses the icon; E1 A06, E12 Q07; correction of the first version of this rule). Several entries may share a line.
    A missing comma between two entries merges them into one entry, which then usually fails value parsing (rule
@@ -106,7 +106,7 @@ Rules:
 11. A repeated key in one block: the last occurrence wins (for keys whose merge rule is "replace", rule M2).
     Source: E1 (A08). Quote characters are ordinary characters: `"Foo"` is the five-character text including quotes.
     Source: E1 (A09).
-12. A block (of any kind) that is not closed before the end of the file raises an error in the loader; no item of
+12. (quirk Q031) A block (of any kind) that is not closed before the end of the file raises an error in the loader; no item of
     that file is defined (measured for the unclosed item; items before it in the same file: source only) and no file that comes after it in the load order is read, whichever mod it belongs to
     (E14: a file of an earlier-enabled mod that sorts after the broken file is lost too; files sorting before it are
     read). An extra `}` at module level is ignored. Source: E4 (f06, f07), E14.

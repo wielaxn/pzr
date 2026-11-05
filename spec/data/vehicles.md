@@ -61,7 +61,7 @@ template vehicle <Name> { ...same content as a vehicle... }
 G1. Blocks are read with the generic block rules (craft-recipes P1) and a header's first word is the block kind and its
     second word the block's id (`part Door Front {` has the id `Door`); a header with one word has no id. Block kinds
     and keys compare **case-sensitively** unless a rule says otherwise. Source: E29.
-G2. **The character right after a closing brace is not looked at** by the block reader (it can be neither `,` nor `{`
+G2. (quirk Q016) **The character right after a closing brace is not looked at** by the block reader (it can be neither `,` nor `{`
     nor `}`). In ordinary files it is a line end and nothing changes. Written `}, key = v,` the comma is lost and the
     next entry reads as `, key = v`, whose key is `, key` and is ignored (E29 `ZzV45AdjacentComma`: `seats = 3` after it
     still worked, `mass = 9` was ignored); `}}` leaves the inner block open so the next entries and blocks join it
@@ -70,7 +70,7 @@ G2. **The character right after a closing brace is not looked at** by the block 
     model scripts too (E29 `ZzMdAdjacentComma`: after `attachment ... },` the entry `texture = ZzTexLost` was lost and
     the texture fell back to the mesh name, `shader` after it was kept). Stock files never do this. Source: E29 (V45
     family, model run `20261103T185234Z-83600d`).
-G3. **Top level entries** (directly in the `vehicle` block or a template): an entry is the text up to a comma. It is cut at
+G3. (quirk Q015) **Top level entries** (directly in the `vehicle` block or a template): an entry is the text up to a comma. It is cut at
     **every** `=`; the key is the first piece, the value is the second piece, both trimmed (`mass = 5 = 6` gives 5,
     `engineForce = 7=` gives 7, E29 `ZzV08EqualsInValue`). The entry is an **error that removes the whole vehicle**
     when it has no `=` (`mass 5`), when nothing at all follows the `=` (`zombieType =,`), when the second piece is
@@ -133,7 +133,7 @@ R7. Every vehicle has `getScriptVersion` = MurmurHash64A over the full type and 
 
 ## Top level keys (V8)
 
-V8. Keys compare case-sensitively except `animalTrailerSize` and `offroadEfficiency` (any case). Unknown keys are ignored.
+V8. (quirk Q017) Keys compare case-sensitively except `animalTrailerSize` and `offroadEfficiency` (any case). Unknown keys are ignored.
     The stock scripts use four keys the game does not read, so they have no effect: `brakingForce` (120 uses),
     `frontEndHealth` and `rearEndHealth` (122 each: every stock vehicle's front and rear end health therefore reads
     100; the keys the game reads are `frontEndDurability` and `rearEndDurability`) and `seatNumber` (1). Source: stock
@@ -397,7 +397,7 @@ V30. Script getters read in the dump (all with zero arguments): `getName`, `getF
     chassis vector's squared length is above 0), `hasSpecialKeyRing`, `notKillCrops`, `neverSpawnKey`,
     `useChassisPhysicsCollision`, `getZombieType`, `getSpecialKeyRing`, `getCrawlOffsets`, and the base getters
     (`getScriptObjectName` and the rest, R7). A getter whose value is nil is left out of the dump.
-V31. Indexed getters (index from 0): `getModelByIndex`, `getAttachment`, `getArea`, `getWheel`, `getPassenger`,
+V31. (quirk Q019) Indexed getters (index from 0): `getModelByIndex`, `getAttachment`, `getArea`, `getWheel`, `getPassenger`,
     `getPhysicsShape`, `getPart`; by id: `getAreaById`, `getPartById`, `getWheelById`, `getPassengerById`,
     `getAttachmentById`, `getModelById`, `getIndexOfAreaById/PartById/WheelById`, `getPassengerIndex`. Called without
     their argument these raise an error that the Lua `pcall` cannot catch, so a generic reader must not call them (the

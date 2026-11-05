@@ -53,15 +53,15 @@ Registered by the game, zero stock blocks, so no oracle data other than invented
 
 | Group (path under `media/`) | Count | Format | Reader | Priority | Spec / status |
 |---|---|---|---|---|---|
-| `AnimSets/`, `actiongroups/`, `animstates/` | 2973 + 3258 + 3 xml | XML state machines, includes/extends | engine | P1 | anim-sets: partial (inheritance rules X1 to X6 need a confirming observation; QUESTIONS) |
+| `AnimSets/`, `actiongroups/`, `animstates/` | 2973 + 3258 + 3 xml | XML state machines, includes/extends | engine | P1 | anim-sets: specified (2026-11-04): inheritance X1 to X4 confirmed by oracle E55 through the street file (same routine); X5, X6, file ids and the trees themselves source only (no oracle view of the trees); state evaluation is phase 5 |
 | `animscript/combat.xml`, `animstates/*`, `animsold/*.txt` (400), `Bob_Sprint.txt` | 1 + 3 + 400 + 1 | legacy text animation/state data | **unused** (nothing loads them) | P3 | [misc-formats](misc-formats.md): inventory only |
 | `clothing/clothing.xml`, `clothing/clothingItems/*.xml`, `clothingDecals*` | 1 + 1795 + 60 + 1 | XML outfits, clothing item assets, decals | engine (outfit manager, clothing items, decals) | P1 | done: [clothing-outfits](clothing-outfits.md) (27,108 + 751 expectations, dressing distributions at 5 sigma); engine side and harness `data_appearance` done (20,177 expectations, 0 differences); zombie outfit pickers and mask folders source only |
 | `hairStyles/hairStyles.xml`, `beardStyles.xml`, `voiceStyles/voiceStyles.xml` | 3 | XML | engine | P1 | done: [hair-voice](hair-voice.md) (91 hair, 10 beard, 9 voice styles reproduced); engine side and harness `data_appearance` done |
 | `fileGuidTable.xml` | 1 (7182 lines) | XML path to GUID table | engine | P1 | done (item-derived-properties) |
 | `lua/shared/Translate/<lang>/*.json` and `language.json`, `glossary.tbx` | 29 languages, 1279 files, 44 in EN | JSON key to text tables, per-prefix table routing | engine (translator) | P1 | done: [translations](translations.md) (98,965 lookups in 7 languages equal to a reference reader; lenient JSON forms; mod override order) |
 | `radio/RadioData.xml` | 1 (15455 lines) | XML channels, broadcasts, lines | engine (radio) | P2 | done: [radio-data](radio-data.md) (18 stock channels, 12,518 lines equal to the XML; 226-channel fixture; failure and draw rules); airing and effect codes not specified |
-| `maps/<map>/` (map.info, objects.lua, spawnpoints.lua, ...), `binmap/*.pzby`, `basement_access/*.pzby` | 17169 files | mixed: text, Lua tables, binary | engine + Lua | P1 | map-files, map-extras: done |
-| `tile_definitions/*.tiles` + `.txt`, `texturepacks/*.pack`, `seams.txt`, `seating.txt`, `spriteModels.txt`, `tileGeometry.txt`, `tileDepthTextureAssignments.txt` | 7 + 7, 15, 4 text files | binary tile definitions, texture packs, text tables with `VERSION` | engine | P1 | tile-definitions, texture-packs: done |
+| `maps/<map>/` (map.info, objects.lua, spawnpoints.lua, ...), `binmap/*.pzby`, `basement_access/*.pzby` | 17169 files | mixed: text, Lua tables, binary | engine + Lua | P1 | map-files: done and verified (harness `map_files`). map-extras: engine side and harness `map_extras` done for the zone tables and the plain zone list, streets, spawn points and regions, stamps, `basements.lua`, placement rules and the saved placement file, the world map vector files and the collision summaries; 2026-11-04 spec pass: basement placement, merging and stamping (B6 to B9) are exact and oracle-confirmed (E51, E52; engine to follow the spec), the SpawnPoint option and the spawn draw (S4, E56), world map XML form, pyramids and annotations (V3 to V5) and biome images and the generation override (G1, G2) are written from source (client or later-spec items); open: zone routing into the world's other lists (Lua runtime) |
+| `tile_definitions/*.tiles` + `.txt`, `texturepacks/*.pack`, `seams.txt`, `seating.txt`, `spriteModels.txt`, `tileGeometry.txt`, `tileDepthTextureAssignments.txt` | 7 + 7, 15, 4 text files | binary tile definitions, texture packs, text tables with `VERSION` | engine | P1 | tile-definitions, texture-packs: done; the five companion files: specified 2026-11-04 (tile-definitions C1 to C9; E53 compares every tile of the stock files; seating is read by the server, the other four by the client) |
 | `scripts/` (all kinds) | 1004 | script blocks | engine | P1 | section 1 |
 | mods: `mod.info`, `Mod.json`, `workshop.txt`, `42/` and `common/` folders, Lua file order | n/a | key=value lines (substring tests), JSON, folder layout | engine (mod manager) | P1 | done: [mods-layout](mods-layout.md) (mod.info quirks, version folder choice, require order, Lua override position; reference reader equals the game on 56 checks) |
 | `effects/bullet_tracer_effect_*.txt` | 8 | `Key=Value` with `# value` comment lines, `Version=1` | engine (bullet tracer effects; server reads them while resolving item scripts) | P2 | done: [misc-formats](misc-formats.md) (24 keys; defaults for ammo without a file source only) |
@@ -89,7 +89,7 @@ belongs to gameplay specs. None is specified yet; the reader list comes from the
 | `SuburbsDistributions`, `ProceduralDistributions`, `VehicleDistributions`, `Distributions` | server/Items/Distribution*.lua, ProceduralDistributions.lua, SuburbsDistributions.lua, shared/Vehicles | item picker (loot) | P1 (loot) | todo (gameplay.loot spec) |
 | `SandboxVars` presets, `Apocalypse` ... `SixMonthsLater` | shared/Sandbox/*.lua | sandbox options | P1 | done: [sandbox-options](sandbox-options.md) + tsv (269 options, 5 presets reproduced), data.options.sandbox.001 |
 | `SpawnRegions` | shared/SpawnRegions.lua | server settings / spawn regions | P1 | done: [server-options](server-options.md) (generated spawnregions/spawnpoints files, loader result) |
-| `ZombiesZoneDefinition`, `VehicleZoneDistribution`, `RanchZoneDefinitions`, `MigrationGroupDefinitions`, `HutchDefinitions` | shared/..., server/... (zone definitions) | zone and population code | P1 | todo (zone spec: map-extras covers the map files, not these tables) |
+| `ZombiesZoneDefinition`, `VehicleZoneDistribution`, `RanchZoneDefinitions`, `MigrationGroupDefinitions`, `HutchDefinitions` | shared/..., server/... (zone definitions) | zone and population code | P1 | waits on the Lua runtime (phase 6): the tables are Lua data run unmodified; map-extras and harness `map_extras` cover the map files and the plain zone list, not these tables or the zone routing |
 | `HairOutfitDefinitions`, `UnderwearDefinition`, `ClothingSelectionDefinitions`, `DefaultClothing`, `MakeUpDefinitions` | shared/Definitions | outfit code | P1 | read by the dressing rules of clothing-outfits (the engine reads `DefaultClothing`, `HairOutfitDefinitions`, `BodyLocations`; the tables themselves are Lua data run unmodified) |
 | `SmashedCarDefinitions`, `StashDescriptions`, `ContainerButtonIcons`, `NoContainerFillRooms`, `WeaponUpgrades` | shared/Definitions, shared/StashDescriptions | various | P2 | todo |
 | Foraging (`forageDefinitions`, categories, skills, zones), erosion (`client/erosion`), farming, fishing | shared/Foraging, client/erosion, shared/Farming, shared/Fishing | Lua only (the Java side exposes the API) | P2 | none needed for the data (Lua runs it); behaviours via the Lua API specs |
@@ -127,3 +127,81 @@ the small formats (misc-formats), system colours. Still open, highest value firs
 3. The registered kinds `itemConfig`, `spriteModel` (script) and the xui layout family: unused in stock, named only.
 4. External formats: decide the importer crates (meshes `.X`/FBX/glTF, AngelCode fonts, FMOD banks, Bink video).
 5. The FMOD event list inside the sound banks (no server view; needs extraction tooling).
+
+## Final inventory of the data track (2026-11-03, implementer after the map extras and the extra harness cases)
+
+Ledger area `data`: 59 rows verified, 8 implemented, 1 specified, 8 unspecified (of 76). The engine side of every format
+and table the game reads from files is done and compared by an exact harness (19 harnesses in `tools/parity`, all
+passing with no deferral except the three accepted ones recorded in `spec/QUESTIONS.md`: tile properties L3 and L4, trait
+and profession descriptions). What remains is listed here; nothing else in the data track is open.
+
+### Done on the engine side, with a harness
+
+Script kinds (`data_items`, `data_fluids`, `data_recipes`, `data_scripts`, `data_legacy_kinds`), tile definitions and
+texture packs (`data_tiles`, `data_texturepacks`), maps: folders, headers, squares, rooms and buildings, objects of new
+chunks (`map_files`); map extras: zone tables and the plain zone list, street zones, spawn points and regions, basement
+stamps, definitions, locations, placement rules and the saved placement file, world map vector files, collision
+summaries (`map_extras`); options (`data_options`), translations, radio, mods, small formats, appearance, system colours
+(`data_translations`, `data_radio`, `data_mods`, `data_misc_formats`, `data_appearance`, `data_colors`).
+
+### Rows that stay at `implemented` (engine code exists; the rest needs something else)
+
+| Row | What is left | What it waits for |
+|---|---|---|
+| data.maps.zones.001 | Routing of entries into the vehicle, animal, mannequin, water, basement, world-generation and room tone lists; cutting earlier folders' zones (Z9); repeated vehicle zones (Z10); `getVehicleZoneAt` | Lua runtime (phase 6): the routing is the shipped zone Lua; the owner decided not to invent a routing table (QUESTIONS, 2026-11-03). A `zones_dump` harness over every list runs then |
+| data.maps.spawnpoints.001 | Point to square forms and the `unemployed` fallback are unit-tested only; the `SpawnPoint` server option override; the random draw of a player's point | A client or a join packet capture (server-options S3) and the server crate |
+| data.maps.basements.001 | Merge of access stamp buildings into the meta grid with cell renumbering (B7); stamping tiles into new chunks (B8) | A saved placement beside an E22-style dump (QUESTIONS), so the merge can be reproduced exactly; B8 needs the same plus the chunk object rules in `pz-world` |
+| data.maps.worldmap.001 | Reading the XML form of the world map, folder combination (V4), image pyramids (zip with `pyramid.txt`) and annotations (V5) | The client (no oracle for the in-game map) and a zip reader |
+| data.items.api.001 | Lookups by name are unit-tested only (the harness compares the whole list) | The Lua API crate (`pz-lua-api`), where the script manager functions live |
+| data.scripts.misc.001 | Ragdoll and physics hit reaction values have no Lua view | Nothing to compare against; source-only values stay as specified |
+| data.tiles.lua.001 | Lua-side `set`/`unset` of sprite properties and `getSprite` side effects | `pz-lua-api` |
+| data.misc.formats.001 | Fonts, shaders, gamepad database, legacy text meshes, `workshop.txt` | The client crates (renderer, platform); the FMOD event list needs an FMOD view |
+
+### Rows still `unspecified` or `specified`
+
+`data.items.luaflags.001` (flags set by shipped Lua at start-up: Lua runtime), `data.scripts.kinds.001` (block kind
+survey, specified), `data.characters.parse.001` (superseded by the verified character-definition rows),
+(2026-11-04: `data.tiles.companion.001`, `data.animsets.format.001` and `data.actiongroups.format.001` are now `specified`; see the end of this file)
+`gameplay.cooking.evolved.001`, `gameplay.fixing.repair.001`, `gameplay.muscle.strain.001` (gameplay specs, not data).
+
+### Waits for the Lua runtime (phase 6)
+
+- The Lua tables of section 3 that the engine reads: loot distributions, zone and population definitions, stash
+  descriptions, smashed car definitions, weapon upgrades, the tables behind `SpawnRegions` helpers and the other shipped
+  helpers (`mergeTable` is replicated from observation for the stock point files).
+- Zone registration: the routing of `objects.lua`, `regions.lua` and `roomtones.lua` entries into the world's lists,
+  the `OnLoadMapZones` order across folders, `registerNavZones`, `registerWorldGenZone` and the other registration
+  functions (they are the shipped Lua's; the engine keeps the file readers and the plain list).
+- `Basements.getAPIv1()` and its registration calls are run by the small Lua reader of `pz-data` for the stock file; a
+  mod's `basements.lua` that uses other shipped functions needs the runtime.
+- Trait and profession `getDescription` (tracked as an accepted deferral), tile property `set`/`unset` (L3).
+
+### Open without a runtime dependency (needs a spec or an oracle run, not code)
+
+QUESTIONS.md lists them with the engine's choice: the street zone rules and polyline bounds fitted to E23, the Z5
+limits and Z1 entry validity, basement placement rules fitted to 60 saves, the merge and stamping needing a saved
+draw, the colour count of 142, old-format map tiles (P8), zombie intensity noise (Z3), animation set inheritance.
+
+## Update 2026-11-04 (spec writer pass on the non-Lua items of the data track)
+
+Specified, with oracle evidence (the implementer builds the engine side and the harness cases named in the specs):
+
+- Basements (data.maps.basements.001, map-extras B4 to B9, quirks Q064 to Q066): placement is exact (a function of the seed
+  text, 55 saved worlds and the synthetic run E52 reproduced), the building list and room ids after the merge
+  (E51: 9976 building lines, 91,694 room lines, 4065 cell lines, 0 differences), and stamping into new chunks (2217 and
+  2423 chunks, 0 differences). The earlier statistical decision can be replaced by exact placement. The engine's fitted
+  rules (stair direction, offsets, level count, overlap, access placement) were all right; the level range and the
+  one-square location case are now explained (Q064, Q065).
+- Zombie intensity noise (data.maps.intensity.noise.001, map-files Z3): exact for three seeds; a function of the seed
+  text and the chunk's position and the shipped `zombie_voronoi` table.
+- Tile companion files (data.tiles.companion.001, tile-definitions C1 to C9).
+- Animation sets and action groups (X1 to X6 refined; X1 to X4 confirmed through the street file by E55).
+- Spawn draw and the `SpawnPoint` option (data.maps.spawnpoints.draw.001, map-extras S4; Q067).
+- World map XML form, folder combination, pyramids and annotations (V3 to V5), biome images and generation override
+  (G1, G2): from source, client or later-spec items; no oracle (no client was run).
+- Answers to the engine's fitted street and zone rules (N1, N2, Z1a, Z5, Z7a).
+
+Two corrections to object creation found on the way (map-files O6, O8; Q068). Open after this pass: the shipped Lua
+tables and zone routing (phase 6), world generation itself, a client oracle for node selection (`getAnimationDebug()`),
+old-format mod map tiles (P8), the colour count of 142.
+

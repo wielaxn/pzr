@@ -101,9 +101,9 @@ P2. The keys and what they set (stock use counts in [script-kinds](script-kinds.
 | `overlayStyle` | text | default overlay style (not visible to the dump) |
 | `Animation` | text | animation name (no stock use) |
 | `Enabled`, `DebugOnly` | boolean | `Enabled = false` or `DebugOnly = true` leaves the recipe out of the list (E16 `ZzRecDisabled`; debug only: source only) |
-| `consumeOnFinish`, `requiresPlayer` | any | ignored |
+| `consumeOnFinish`, `requiresPlayer` | any | ignored (quirk Q036) |
 
-P3. Skill lists. Each element of `SkillRequired`, `AutoLearnAny`, `AutoLearnAll` and `xpAward` is `<perk id>:<level>`;
+P3. (quirk Q037) Skill lists. Each element of `SkillRequired`, `AutoLearnAny`, `AutoLearnAll` and `xpAward` is `<perk id>:<level>`;
     the perk id compares exactly with the perk list's ids (R7; `Woodwork`, not `Carpentry`). An unknown perk id
     skips that element (warning only). A level that is not an integer counts as 1 (`Tailoring:x` gives 1). In
     `SkillRequired` an element with level 0 or less is left out; in the other three lists it is kept (E16
@@ -239,7 +239,7 @@ O6. Recipes are linked at world start in this order: all entity recipes (O3 orde
 V1. Reading errors remove the recipe and loading continues (the world loads): every "removes the recipe" in P1 to
     P9. The removed recipe is not listed and links nothing (E16: 7 removed recipes, none listed, their only item
     `ZzPzrM` shows no recipe).
-V2. Linking errors stop the world from loading (the server logs that world loading could not proceed and stops):
+V2. (quirk Q034) Linking errors stop the world from loading (the server logs that world loading could not proceed and stops):
     an output item that does not exist (E17 `20261103T125252Z-db8c0b`), a mapper result or pattern item that does
     not exist (source only), an input tag that no item carries (E17 `20261103T125852Z-f567e7`), a fluid, fluid
     category or energy name that does not exist (source only), an input with both a `-` and a `+` line of the same
@@ -252,7 +252,7 @@ V4. Two inputs with flag `Prop1` (or `Prop2`, `ToolLeft`, `ToolRight`) in one re
     E19 X5 `20261103T140354Z-5b72ed` for `Prop1`; the other three flags source only).
 V5. Mod replacement of a base file by path (item-scripts Files and order 4) drops that file's recipes; a recipe that
     named an item only defined there makes linking fail (V2).
-V6. A `timedAction` name that names no timed action block, and the duplicate flags of V4, are found after all
+V6. (quirk Q034) A `timedAction` name that names no timed action block, and the duplicate flags of V4, are found after all
     scripts are read and stop the world from loading like V2 (E17 `20261103T130529Z-8b5da5`: an unknown timed
     action; E19 X5: two `Prop1` inputs).
 V7. What an engine does with V2, V4 and V6 (answers the implementer's question): it must refuse to start the world,

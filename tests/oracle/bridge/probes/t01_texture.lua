@@ -1,0 +1,5 @@
+T("getTexture", function() return getTexture end)
+T("getTexture('Item_AC_HAM_1_stnd')", function() return getTexture("Item_AC_HAM_1_stnd") end)
+T("Texture global", function() return Texture end)
+T("Texture.getSharedTexture", function() return Texture.getSharedTexture("Item_AC_HAM_1_stnd") end)
+T("getTextManager", function() return getTextManager end)

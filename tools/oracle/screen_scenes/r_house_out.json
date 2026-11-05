@@ -9,7 +9,7 @@
  "player": "hidden",
  "objects": [],
  "probes": [],
- "settle_frames": 300,
+ "settle_frames": 420,
  "description": "Player outside the house to the east of it, lighting off.",
  "phases": [
   {
@@ -25,5 +25,6 @@
   "zmin": 0,
   "zmax": 1
  },
- "facing": "W"
+ "facing": "W",
+ "look_around": 70
 }

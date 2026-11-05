@@ -1,0 +1,17 @@
+# Cases of the data_erosion harness (spec/data/erosion.md, Harness: check A and the case table of check C).
+# group: a name; dumps: space separated names (globs) of the dumps under .local/golden/erosion; checks: A (position numbers
+# of every square, soil of every chunk) and/or C (the square step for the squares in scope).
+# squares: A = squares of the dumps, C = squares in scope compared; out_of_scope: C squares the scope rule leaves out
+# (counted only); chunks: A = chunks that hold data. All are the spec's counts; the harness fails when the dumps disagree.
+group	dumps	checks	squares	out_of_scope	chunks
+soil_samples_position	u_b*	A	179040		2798
+first_dumps_position	a_default b_default far_* mid_*	A	38272		608
+default_start	h_a_default h_b_default h_far_77_62 h_mid_60_50	C	13718	3114	
+clocks	h_a_c20 h_a_c45 h_a_c70 h_a_c105 h_mid_40_30_c110	C	16054	6730	
+start_months	h_a_m1 h_a_m4 h_a_m10	C	7506	4782	
+season_days_bloom	h_a_c100_* h_mid_60_50_d4 h_mid_60_50_d8	C	40322	17534	
+soil_samples_b1	u_b1_*	C	57274	4646	
+soil_samples_b2	u_b2_*	C	57739	3957	
+soil_samples_b3	u_b3_*	C	51352	4072	
+injected_objects	inject1	C	57	7	
+kinds_and_bloom	k1_* k2_*	C	896	0	

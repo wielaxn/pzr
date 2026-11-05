@@ -9,7 +9,7 @@
  "player": "hidden",
  "objects": [],
  "probes": [],
- "settle_frames": 300,
+ "settle_frames": 420,
  "description": "A wall piece placed one square diagonally below the player, with and without, at every zoom. Lighting off.",
  "phases": [
   {
@@ -160,5 +160,6 @@
  "debug_options": {
   "FBORenderChunk.NoLighting": true,
   "FBORenderChunk.RenderVisionPolygon": false
- }
+ },
+ "look_around": 70
 }

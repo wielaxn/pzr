@@ -34,7 +34,7 @@ entry `spec/data/map-files.md`.
 - The server setting `Map` (default `Muldraugh, KY`).
 - The sprites of the tile definitions ([tile-definitions](tile-definitions.md)): every rule in "From tiles to
   objects" reads a sprite's object type, flags and properties as that spec gives them.
-- The sandbox setting `ZombieVoronoiNoise` (rule Z3).
+- The sandbox setting `ZombieVoronoiNoise` and the server option `Seed` (rule Z3).
 
 ## Coordinates and sizes
 
@@ -199,7 +199,7 @@ R8. Random values given when the headers are read, not in the dump: each room's 
 
 W1. Folders are read in priority order. A cell may be in several folders; the meta grid has one cell, which gets the
     rooms of every folder that has it (R1).
-W2. A folder "has" legacy cell (ax, ay) when it holds both cell (floor(300 ax / 256), floor(300 ay / 256)) and the
+W2. (quirk Q057) A folder "has" legacy cell (ax, ay) when it holds both cell (floor(300 ax / 256), floor(300 ay / 256)) and the
     cell one further in x and y. A building of a folder is dropped when a folder of higher priority has the legacy
     cell (floor(x / 300), floor(y / 300)) of the building's lowest corner; its rooms stay in the cell's room list and
     count (R7) but belong to no kept building, so no square finds them (R4). Source: golden (single folder: all 9545
@@ -229,9 +229,49 @@ Z2. The intensity of a chunk (Lua: the meta grid's chunk data `getUnadjustedZomb
     the file says. Source: golden (all 4,162,560 chunks of the 4065 cells); E21 (cell 4,28: the test folder's values
     where its legacy cell 4,24 holds the chunk corner, the stock values elsewhere; cell 4,29, not in the test
     folder, keeps the stock values).
-Z3. With the sandbox setting `ZombieVoronoiNoise` on (the default) the stored value is multiplied by seeded noise
-    masks (0 or 1 per chunk) from the shipped `zombie_voronoi` table; the golden runs turn it off, so Z2 is the file
-    value. The masks are not specified (source only; map-extras lists the open question).
+Z3. With the sandbox setting `ZombieVoronoiNoise` on (the default) the stored value of every chunk of every cell
+    read from the files is multiplied, when the cell is read at world start, by 1 or 0 from a noise mask. The
+    stored values of Z1, Z2 are the file values; the golden runs of `map_dump` turn the setting off. The mask is
+    exact, a function of the world seed text, the chunk's position and the layer table; the sub-rules give it.
+    Zero stored values stay zero whatever the mask says. Lua reads the result with
+    `getUnadjustedZombieIntensity()`. (The same rule gives a chunk's value in every folder that has the cell: the mask
+    depends on the cell's position only.)
+Z3a. The layer table is the shipped Lua global `zombie_voronoi` (`media/lua/server/Zombies/VoronoiNoise.lua`, run
+     unmodified by the Lua runtime): a list of layers, each a table with optional keys `points` (whole number,
+     default 1), `closest` (`FIRST`, `SECOND` or `SECOND_MINUS_FIRST`, default `SECOND_MINUS_FIRST`), `scale`
+     (default 16.0) and `cutoff` (default 0.2). Stock: two layers, (`points` 1, `SECOND_MINUS_FIRST`, `scale` 12.0,
+     `cutoff` 0.15) and (1, `SECOND_MINUS_FIRST`, 55.0, 0.08). Source: data (the file); the defaults and the other
+     two `closest` values: source only (no stock use).
+Z3b. The seed number n is the 32-bit signed number that Java's `String.hashCode` gives the world seed text (31 h + c
+     over the UTF-16 code units; [public documentation](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/lang/String.html#hashCode())).
+     Layer number i (0 for the first) uses the 64-bit number n + i. The seed text is the server option `Seed` (the
+     command line `-seed=` of the oracle server).
+Z3c. A layer gives a chunk its value from the chunk's world position (cx, cy) = (32 times the cell's x plus the
+     chunk's x in the cell, likewise y): u = cx / scale and v = cy / scale as 64-bit floating point numbers. For each
+     of the nine unit squares (a, b) with a from floor(u) - 1 to floor(u) + 1 and b from floor(v) - 1 to floor(v) + 1
+     the layer has `points` points. The points of the square (a, b) are drawn from the generator of Java's
+     `java.util.Random` ([public documentation](https://docs.oracle.com/en/java/javase/21/docs/api/java.base/java/util/Random.html))
+     seeded with H(a, b), taking for each point two `nextDouble()` values d1, d2 in turn: the point is (a + d1,
+     b + d2). H is the signed 32-bit number made like this, with 64-bit wrapping arithmetic: h = s XOR (1619 a) XOR
+     (31337 b), where s is the layer's 64-bit number; then h = h x h x h x 60493; then H = the low 32 bits of
+     ((h shifted right by 13, keeping the sign) XOR h). The seed passed to the generator is H sign-extended to 64
+     bits. The squared distances from (u, v) to all the points of the nine squares are sorted ascending (d0, d1,
+     ...); the layer's value is d1 - d0 for `SECOND_MINUS_FIRST`, d0 for `FIRST`, d1 for `SECOND`.
+Z3d. A chunk is cut (mask 0) by a layer when the layer's value is below the layer's `cutoff`; the chunk's mask is
+     1 only when no layer cuts it. New value = old value x mask (0 or the old value). Source: E50 (below): the
+     constants 1619, 31337, 60493, 13 and the draw order are not guessable, and the stored values agree exactly.
+     With the setting off every cutoff is 0 and nothing is cut.
+Z3e. Evidence, experiment E50: `tests/oracle/maps/z3_intensity_probe.lua` writes the stored value of all 1024 chunks
+     of all 4065 cells with the setting on for the seeds `pzr` (run `20261104T040314Z-a06f8a`), `z3alpha`
+     (`20261104T040512Z-6cb4d2`) and `Wq9` (`20261104T040538Z-42d603`); with the setting off (`map_dump` golden
+     `20261103T153734Z-99fbfd`) 143,061 values are non-zero; the mask of Z3c to Z3d predicts every one of the
+     4,162,560 values of each seed exactly (63,461, 65,758 and 65,840 non-zero values cut), 0 differences
+     (`tests/oracle/maps/check_z3.py`, reference `tools/oracle/pzmap_noise.py`). A run that names a second seed on the
+     command line after the scenario's fixed one keeps the first, so seeds are passed with `run.py --seed`. Not
+     measured: seed texts with characters outside the Basic Latin block (the hash rule is the documented one), a mod
+     that changes `zombie_voronoi` (the keys of Z3a), and worlds loaded from a save (the saved meta cell files).
+     Cost note for the implementer: a layer touches nine squares per chunk; the points of a unit square are drawn
+     once and can be kept (the 4065 stock cells touch 29,668 unit squares for layer 0 and 1,605 for layer 1).
 Z4. How intensity becomes zombie counts (sandbox population settings) is population behaviour, not part of this
     spec.
 
@@ -261,7 +301,7 @@ O4. Object kinds, first match wins (Lua `getObjectName()` in brackets): type `do
     (`ClothingDryer`), `clothingwasher` (`ClothingWasher`), `woodstove` (`Fireplace`); `container` = `stove`,
     `toaster`, `coffeemaker` or `microwave` (`Stove`); type `jukebox` (`Jukebox`); type `radio` (`Radio`); property
     `signal` = `radio` (`Radio`) or `tv` (`Television`), any other `signal` value adds nothing; property
-    `CounterTop` (O8); flag `WallOverlay` (O10); flag `FloorOverlay` (O11); property `CustomName` = `Mannequin`
+    `Countertop` (O8; the property is spelt with a small t, as in the tile definitions); flag `WallOverlay` (O10); flag `FloorOverlay` (O11); property `CustomName` = `Mannequin`
     (`Mannequin`); type `tree` (O12); otherwise a plain object (`IsoObject`). Source: golden for `Door`,
     `LightSwitch`, `Curtain`, `Window`, `IsoWindowFrame`, `Fireplace`, `Stove`, `ClothingWasher`, `ClothingDryer`,
     `Radio`, `Television`, `Tree`, `IsoObject`; the rest source only (no sampled square has them).
@@ -270,16 +310,23 @@ O5. Making a window changes the sprite definitions for the rest of the run: the 
     its `OpenTileOffset`, `SmashedTileOffset` and `GlassRemovedOffset` (the smashed one when there is no
     `GlassRemovedOffset`) get every property, flag and the object type of the window sprite. Later rules (O6, O7,
     O10) see the changed sprites. Source: golden (wall overlays attach to windows by their new `cutN`).
-O6. Position: an object whose sprite has `cutW` or `cutN`, or whose type is `doorFrN` or `doorFrW`, or that has the
-    property `TreatAsWallOrder`, and is not a door, goes just before the last door already on the square; any other
-    object goes at the end. Doors, windows and curtains placed at the end also enter the square's special list
-    (`getSpecialObjects()`); placed before a door they do not. Source: golden (special flags of every sampled
-    object), source only for the before-a-door case.
+O6. (quirk Q068) Position: an object whose sprite has `cutW` or `cutN` **as written in the tile definitions**, or whose type is
+    `doorFrN` or `doorFrW`, or that has the property `TreatAsWallOrder`, and is not a door, goes just before the last
+    door already on the square; any other object goes at the end. The flags that making a window adds to a sprite (O5)
+    do not count here: a window placed after a door on the same square stays after it (found by experiment E51, two
+    chunks of the basement run, `20261104T035616Z-d8d6c8`; the base golden has no such square). Doors, windows and
+    curtains placed at the end also enter the square's special list (`getSpecialObjects()`); placed before a door
+    they do not. Source: golden (special flags of every sampled object) and E51 (the window-after-door case); the
+    before-a-door case for walls and door frames: source only.
 O7. Window frame: when an object of type `wall` with `cutW` (frame flag `WindowW`) or `cutN` (frame flag `WindowN`)
     is already on the square (the last such), the frame sprite is attached to it; otherwise a window frame object is
     added (`IsoWindowFrame`). Source: golden.
-O8. Countertop: attached to the last object on the square with the property `CountertopAttach`; otherwise a plain
-    object. Source only.
+O8. Countertop: a sprite with the property `Countertop` (56 stock sprites, all spelt so) is attached to the last
+    object on the square that has the property `CountertopAttach`; with no such object it becomes a plain object.
+    Source: E51 (chunk 851,650 of the basement run: `fixtures_counters_01_125` attached to
+    `location_hospitality_sunstarmotel_02_42`, which holds a `counter` container). An earlier version of this spec
+    and of the reference reader spelt the property `CounterTop`, which matches no sprite; the base golden has no square
+    where the difference shows.
 O9. Curtains start open: a curtain tile whose tile index modulo 8 is 0 to 3 is a closed curtain and shows the
     sprite four indices later; others show their own sprite (the tile name stays the placed one, `getTile()`).
     Source: golden (`fixtures_windows_curtains_01_90` shows `_94`).

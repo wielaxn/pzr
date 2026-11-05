@@ -1,0 +1,57 @@
+# Erosion kinds of trees, bushes and plants: the object name (what the object list shows after the `~`), the picture sheet of a tree,
+# whether a tree changes with the season (`seasonal`) or a bush / plant can flower (`flower`), the flowering window as fractions of the
+# summer (spec/data/erosion.md R37), and the cycle length of the growth in erosion-clock units (`cycle`, trees and bushes; a plant has one step).
+# Names and sheets are what oracle dumps show (spec/data/erosion.md R14 to R16); the windows are checked by the bloom runs of the Evidence section (bloom), rule R37.
+# Kind numbers are the values of the lists in spec/data/erosion-lists.tsv minus one (0-based).
+category	kind	name	sheet	seasonal	flower	bloom_start	bloom_end	cycle
+tree	0	American Holly	e_americanholly_1	0	0	0	0	60
+tree	1	Canadian Hemlock	e_canadianhemlock_1	0	0	0	0	60
+tree	2	Virginia Pine	e_virginiapine_1	0	0	0	0	60
+tree	3	Riverbirch	e_riverbirch_1	1	0	0	0	60
+tree	4	Cockspur Hawthorn	e_cockspurhawthorn_1	1	0	0	0	60
+tree	5	Dogwood	e_dogwood_1	1	0	0	0	60
+tree	6	Carolina Silverbell	e_carolinasilverbell_1	1	0	0	0	60
+tree	7	Yellowwood	e_yellowwood_1	1	0	0	0	60
+tree	8	Eastern Redbud	e_easternredbud_1	1	0	0	0	60
+tree	9	Redmaple	e_redmaple_1	1	0	0	0	60
+tree	10	American Linden	e_americanlinden_1	1	0	0	0	60
+bush	0	Spicebush		0	0	0	0	60
+bush	1	Ninebark		0	1	0.65	0.75	60
+bush	2	Ninebark		0	1	0.65	0.75	60
+bush	3	Blueberry		0	1	0.4	0.5	60
+bush	4	Blackberry		0	1	0.4	0.5	60
+bush	5	Piedmont azalea		0	1	0.0	0.15	60
+bush	6	Piedmont azalea		0	1	0.0	0.15	60
+bush	7	Arrowwood viburnum		0	1	0.3	0.8	60
+bush	8	Red chokeberry		0	1	0.9	1.0	60
+bush	9	Red chokeberry		0	1	0.9	1.0	60
+bush	10	Beautyberry		0	1	0.7	0.85	60
+bush	11	New jersey tea		0	1	0.4	0.8	60
+bush	12	New jersey tea		0	1	0.4	0.8	60
+bush	13	Wild hydrangea		0	1	0.2	0.35	60
+bush	14	Wild hydrangea		0	1	0.2	0.35	60
+bush	15	Shrubby St. John's wort		0	1	0.35	0.75	60
+plant	0	Butterfly Weed		0	1	0.05	0.25	30
+plant	1	Butterfly Weed		0	1	0.05	0.25	30
+plant	2	Swamp Sunflower		0	1	0.2	0.45	30
+plant	3	Swamp Sunflower		0	1	0.2	0.45	30
+plant	4	Purple Coneflower		0	1	0.1	0.35	30
+plant	5	Purple Coneflower		0	1	0.1	0.35	30
+plant	6	Joe-Pye Weed		0	1	0.8	1.0	30
+plant	7	Blazing Star		0	1	0.25	0.65	30
+plant	8	Wild Bergamot		0	1	0.45	0.6	30
+plant	9	Wild Bergamot		0	1	0.45	0.6	30
+plant	10	White Beard-tongue		0	1	0.2	0.65	30
+plant	11	White Beard-tongue		0	1	0.2	0.65	30
+plant	12	Ironweed		0	1	0.75	0.85	30
+plant	13	White Baneberry		0	1	0.4	0.8	30
+plant	14	Wild Columbine		0	1	0.85	1.0	30
+plant	15	Wild Columbine		0	1	0.85	1.0	30
+plant	16	Jack-in-the-pulpit		0	0	0	0	30
+plant	17	Wild Ginger		0	1	0.1	0.9	30
+plant	18	Wild Ginger		0	1	0.1	0.9	30
+plant	19	Wild Geranium		0	1	0.65	0.9	30
+plant	20	Alumroot		0	1	0.35	0.75	30
+plant	21	Wild Blue Phlox		0	1	0.15	0.55	30
+plant	22	Polemonium Reptans		0	1	0.4	0.6	30
+plant	23	Foamflower		0	1	0.45	1.0	30

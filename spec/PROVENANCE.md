@@ -384,6 +384,20 @@ spec/render/draw-order.md
     (26,349 of 27,418 pixels, 96.1 percent, and 6 same-tile pairs at 96 to 100 percent) and for the targets 0.4 and 0.05; **source
     only (no oracle)**: the layer sequence names, the open-door target 0.6, the not-seen target 0, the fade step sizes, the tree
     stencil rule, the pass that draws the translucent objects. No code or comments are in the spec.
+  2026-11-03 revision (spec writer, Track C output, depth reading corrected): further oracle runs rend-h1 (scene `r_depth_pairs`: base,
+    single wall pieces and floor, 42 pair frames of two wall pieces or a wall and a floor on different squares; checker
+    `tests/oracle/render/check_depth_pairs.py`) and class A files read as data: `media/shaders/chunkShader.frag`, `tileWithDepth.frag`,
+    `floorTile.frag` (the picture's red channel is added to a chunk depth; the nearer, smaller value wins) and the depth pictures
+    themselves (palette greys against the planes they depict). class E read in this revision: no (the correction came from the
+    oracle and the shaders). Numbers: grey reading rms 0.02 to 0.16 against the geometry, 99.4 percent of 126,381 tile pixels; the
+    index reading, which the first pass used, 93.7 percent. The first pass's character rule O3 is withdrawn; its agreement
+    number was the share of overlap pixels in which the wall wins (98.9 percent). Still source only: the layer sequence names, the
+    fade constants (unchanged from the first pass).
+
+  2026-11-04 revision (implementer measurement, Track C; class E not read): rule O4b (west neighbour, roof-edge and level ties) from
+    pixel pairs of `fresh-doorway`, `fresh-house-out`, `rend-g3`, `fresh-indoor-full`, `fresh-light-full` against our frames (the
+    `--probe` and `--ties` options of the offscreen example), class A depth pictures read as data. Oracle confirmation: yes for the
+    outcomes listed; open: R-tieorder.
 
 spec/render/visibility.md
   sources: oracle runs rend-g3 (r_indoor, r_indoor_full, r_indoor_fullvis, r_doorway, r_house_out, r_roof_z1: pictures and per-square
@@ -398,6 +412,93 @@ spec/render/lighting.md
   sources: oracle runs rend-g3 (r_light_*), rend-g5 (r_light_night2, r_light_dusk2); pictures and per-square light colours
   class E read: yes (only to find the names of the debug options NoLighting and RenderVisionPolygon and the flag that makes
     unseen squares dark). Oracle confirmation: yes for every number in the spec. Night and light sources are not specified (limit recorded).
+  2026-11-03 revision (spec writer): Li4 answered by `spec/render/final-pass.md`; Li5 note (look-around) from run fresh-doorway; Li7
+    (lit light switches) from oracle frames rend-g3 `r_doorway` against the first renderer's frame and the pack's `lighting_outdoor_01_on_41`
+    sub-texture (`tools/oracle/pzpack.py`), the `visibility.lights` rows of fresh-doorway (listing from the client mod: type, activated,
+    shows-overlay). class E read: yes, only for the condition under which a light switch shows its on-sprite (marked source only in
+    the spec; the sprite, its placement and the blending are oracle numbers).
+
+spec/render/final-pass.md
+  sources: oracle runs rend-g1 (`r_sprites`: 18 sprites against pack pixels; `r_zoom`: the wall piece at nine zoom factors) and rend-h1
+    (`r_depth_pairs`: the wall piece at 24 places of the window); checker `tests/oracle/render/check_final_pass.py`, helpers in
+    `tests/oracle/render/common.py`; class A files read as data: `media/shaders/screen.frag` and `media/shaders/util/math` (the contrast
+    value 1.2, the desaturation 0.1, the grey 0.4, the luminance weights, the shape of the four-read filter), the client options
+    file written by the game (`screenFilter=nearest`)
+  class E read: no. Oracle confirmation: yes for every number (mean absolute error 0.84 of 255 over 18 sprites with F1 and F2, 2.50
+    with F1 alone; kernel weights 0.694, 0.138, 0.138, 0.029 with residual 0.0008 over 16 placements). Not confirmed: the sampling
+    at zoom factors other than 1.0 (best fits only), the pass with night vision, blur and drunkenness (not run), UI drawing.
+
+  2026-11-04 revision (implementer measurement, Track C; class E not read): "Sharpness against the stock" added from oracle frames
+    `fresh-doorway`, `fresh-house-out`, `rend-g3`, `fresh-cam` and the other `fresh-*` runs against our offscreen frames, through
+    `tools/sharpness.py`; the install's shader texts were not reread (class A, already read for F1 and F2). F2 unchanged, confirmed by a
+    weight sweep on our renderer. Oracle confirmation: yes (ratios in the spec).
+
+spec/render/erosion.md
+  sources: oracle runs ero-e0 to ero-e6 and ero-m1, ero-m4, ero-m7, ero-m10, ero-m12 (screen runs of `r_ero_a`, `r_ero_b`, `r_ero_c`: every
+    square within 28 tiles with its objects; sandbox variations StartMonth, seed, TimeSinceApo, ErosionDays; the erosion clock and the
+    season object read from Lua, the season calendar of 1993 for every day), the map-only listings `tools/oracle/run.py --scenario
+    world_region` for the two boxes (20261104T011127Z-1120ec, 20261104T012321Z-600a1e), checker `tests/oracle/render/check_erosion.py`;
+    tile definitions as data (`spec/data/tile-definitions.md` L4)
+  class E read: yes (spec writer session): the erosion classes were read for the structure of the system (the replacement rules,
+    the category tables, the formula of the display season and the position-fixed numbers) so that the oracle surveys could be
+    analysed; every outcome in the spec is an oracle count (484 of 484 and 914 of 914 grass overlays, the ground cover, bush and tree
+    shares, four start months, one growth point). **Source only (no oracle)**: the formula of the start clock for other sandbox
+    values, the soil lists, the noise function, the table of per-square numbers, bloom windows, the numbers of the growth after the
+    start (steps of 20, chances), the plant number 21 for ground cover 16 and 17, the other categories (cracks, vines, flower beds).
+    No code, comments or names of the original's classes are in the spec; the Lua-visible names are class D.
+
+spec/render/erosion-research.md
+  sources: oracle server runs in debug mode (`-Ddebug=true`) of `tests/oracle/erosion/` (scenario `explore`, probes under
+    `tests/oracle/erosion/probes/`): the table dump (run 20261104T040833Z-ad4a35: draw table, soil table, seeds, noise layers,
+    season layers), the per-square dumps of seven boxes (a_default 20261104T035952Z-0d8195, far_77_62, far_0_62, far_77_0, mid_40_30,
+    mid_60_50, mid_10_55: 34,176 squares, 544 chunks), the survey box B (b_default), four start months (a_m1, a_m4, a_m7, a_m10), the
+    growth dumps at clocks 20 to 200 (g_c*, m_c110, m_c160), the season calendars of 1970 to 2060 at Temperature 1 to 5 and in the
+    zones UTC, Europe/Berlin, Australia/Sydney (cal_t*), the neighbour probe, the stock client surveys ero-e0, ero-m1, ero-m4, ero-m7,
+    ero-m10 (compared square by square), the scratch save's `erosion.ini` (class B file), the public Perlin permutation (class C,
+    Ken Perlin, "Improving Noise", 2002, public domain reference code); goldens under `.local/golden/erosion/` (not committed);
+    committed data: `spec/data/erosion-calendar.tsv` (oracle, default Temperature)
+  class E read: yes (spec writer session). Read for: where the draw table, noise, soil and lists live and which mode uses them
+    (the dedicated server and client use the static table, single player a per-world generator), the structure of the noise and of
+    the season boundaries (to write the reference models), the category rules for trees, bushes, plants, street cracks and walls, the
+    day count by millisecond division, the client-side season object, the byte packing of saved squares. Oracle confirmation: yes
+    for the table, soil table, seeds, layers, noise (34,176 squares), soil (544 chunks), draw rule, calendar (166,190 dates), the
+    new-growth decision (8,647 of 8,648), the growth step by clock (all records, nine clocks, cycle 60 identified), the end of
+    growth (identical from clock 110), the time zone effect, the client reading (128 of 139 equals 22 August 2012 in the 2012
+    calendar), the server dump against the client surveys. **Source only (no oracle)**: single player's generator and seed use
+    (R-erosion-solo), the effect of save and load on bytes (R-erosion-reload), wall crack and vine rules, flower beds, the thresholds
+    of cracks and vines, kudzu noise (unused by anything seen), the lists of soil classes 0 and 9 (no sample). The reference models
+    (`tests/oracle/erosion/noise_model.py`, `check_spawn_model.py`) were written after reading class E; they hold the public
+    permutation and formulas, take every seed, frequency, weight and table from oracle files, and keep the choice lists in
+    `.local/golden/erosion/rules.json` (not committed). No code, comments or class names of the original are in the spec.
+
+spec/data/erosion.md (with spec/data/erosion-soil.tsv, erosion-noise.tsv, erosion-permutation.tsv, erosion-lists.tsv, erosion-kinds.tsv, erosion-chances.tsv, erosion-calendar.tsv)
+  sources: oracle server runs of `tests/oracle/erosion/` (scenario `explore`, debug mode `-Ddebug=true`): the table dump (20261104T040833Z-ad4a35: draw
+    table, soil table, seeds, layers), the first research dumps (a_default, b_default, far_*, mid_*, a_m*, g_c*, m_c*; version 1), and for this
+    spec the version 2 dumps (they add the object list before erosion, the exterior flag and the attached pictures): soil sample runs `u_b1_*` (10 runs,
+    1,000 chunks of soil classes 0, 3, 6, 9), `u_b2_*` (10 runs, 1,000 chunks of the other eight classes), `u_b3_*` (9 runs, 900 chunks of classes 1, 7, 10
+    to close the last list slots), box runs `h_*` (25 runs: boxes A and B at the default start, three start months, five clocks, nine summer dates at
+    clock 100, spring and autumn at clock 100, three far and middle boxes), the injection run `inject1` (hand-made squares, 20261104T050008Z-5d9136),
+    the bloom runs `k1_*`, `k2_*` (14 runs, one plant or bush of each kind), the square 2618, 14082 run (20261104T043749Z-7c1a88), the clock probe (8 sandbox
+    combinations), the day-number-0 probe, the calendar dumps of 1970 to 2060 (`cal_t1` to `cal_t5`, `cal_t3_UTC`, `_Europe_Berlin`, `_Australia_Sydney`); checkers
+    `check_model.py` (with `erosion_model.py`, the reference model built from the committed tables), `coverage2.py`, `check_plant_cycle.py`,
+    `check_calendar.py`, `check_calendar_days.py`, `check_noise.py`; the install's tile definitions through `tools/oracle/pztiles.py` (which sprites have the
+    object type `wall`); the public permutation (class C, Ken Perlin, "Improving Noise", 2002, public domain); goldens under `.local/golden/erosion/` (not
+    committed). Brute-force generator searches for the draw table: C programs in the session scratch folder (not kept), results in the spec's Evidence.
+    Committed data: the six `erosion-*.tsv` tables and the calendar (small measured and public tables, as `item-tag-hashes.tsv`); the 8,100 number draw table is
+    NOT committed (owner decision 2026-11-03): only its SHA-256 is in the spec, the engine builds it locally by a prepare step. The street crack chance column
+    that an earlier draft of `erosion-chances.tsv` carried came from source only and is removed.
+  class E read: yes (spec writer sessions 2026-11-04, Track C output). Read for: whether the 8,100 number table is a literal or generated (a literal list in the
+    source, confirmed equal to the oracle's values, then searched against standard generators by brute force: no generator); the order in which the
+    categories and regions are tried and which map objects each re-dress rule reads; the new-growth conditions (object count, wall threshold, exterior); the
+    stage, appearance, season-split and bloom formulas; the sprite layouts of the categories; the clock start formula and the advance rule; the plant picture
+    position kept in the picture lists; the day-number handling of the season object; the per-save file keys. Every rule was then checked square by square
+    by the reference model against the oracle dumps (244,918 square comparisons, the only differences 5 wall vine records of walls, which the spec leaves
+    out) and the position numbers on 217,312 squares; the clock rule, the time unit as a whole number (speed 1 gives 28), the calendar (166,190 dates) and the
+    bloom windows (560 evaluations) by their own runs. **Source only (no oracle)**: the saved-byte effects after reload (R-erosion-reload), the `d_generic`
+    category, street cracks, wall vines and cracks, flower beds and snow (outside this spec), the `erosion.ini` read-back (the file's content is class B; that
+    the server reads it back is source only), the wall and door placement check of the original's tile-adding call (R35 note), solo mode's generator
+    (Q066), the remark in R21 on unreachable list slots (follows from the formulas and the tables). No code, comments or class names of the original are in
+    the spec; the record categories named in the harness section are keys of the oracle's own dump (class B).
 
 spec/data/xui-skins.md
   sources: golden scripts_dump 20261103T205152Z-50b729 and 20261103T205224Z-1df9a0 (identical; kind xui_skin: 4 skins, 239 entity
@@ -581,3 +682,176 @@ spec/data/mods-layout.md
     mod file functions, pack flags, source/workshop id getters, cycle handling in the availability check, behaviour of an error in a mod's Lua
     file. File-system order dependent facts (duplicate ids, equal version numbers) were observed once and are marked as
     undefined.
+
+## 2026-11-04 spec pass: map extras (basements, spawn draw, world map files, biome images), zombie intensity noise, tile companion files, XML inheritance
+
+spec/data/map-extras.md (update: B4 to B10, S2 to S4, V3 to V5, G1, G2, Harness)
+  sources: experiment E51 (scenario map_basements, runs 20261104T035616Z-d8d6c8 [seed pzr, 785 placements, 665
+    buildings, 2217 chunks] and 20261104T040143Z-d27917 [the saved file given to a new world with another seed text];
+    both keep map_basements.bin and map_worldgen.bin beside the dump), experiment E52 (a scratch mod, zzpzrbase,
+    registering 19 extra basement locations; run 20261104T041108Z-2a0b7c, 801 placements, 2423 chunks), the 55 saved
+    placement files of the original with their seeds (.local/scratch/*/Saves/Multiplayer/pzr_oracle: map_basements.bin and
+    map_worldgen.bin), the basement-free golden map_dump 20261103T153734Z-99fbfd, the tiles_dump golden, reference
+    code tools/oracle/pzmap_basements.py (B6), pzmap_basement_world.py (B7), pzmap_basement_chunk.py (B8) and the
+    checkers tests/oracle/maps/check_b7.py, check_b8.py, check_e52.py (0 differences on every line), experiment E56
+    (602 character creations of a bot with the region Muldraugh, KY and the profession unemployed, plus the SpawnPoint
+    option cases; tools/protocol/bot.py, scratch driver spawn_draw.py), the install's data files (basements.lua, objects.lua,
+    spawnpoints.lua, pyramid.txt of the three zip archives, BiomeMapConfig.lua, WorldGenOverride.lua,
+    worldmap-annotations.lua), all class A or B; public documentation: java.util.Random and String.hashCode (class C)
+  class E read: yes (spec writer session 2026-11-04; the basement placement, building creation, merge into the meta
+    grid, chunk stamping, the saved placement file, the player-creation spawn choice, the world map XML reader, the
+    image pyramid info reader, the biome map and world generation override readers). Questions answered: the
+    QUESTIONS entries data.maps.basements.001 B6 (both), B7 and B8, data.maps.spawnpoints.001 S1/S2/S3,
+    data.maps.worldmap.001 V3/V5, G1, G2. oracle confirmation: B6 (55 saved worlds and E52), B7 (E51, E52), B8 (E51,
+    E52), B9 (E51, E51b), S4 and the SpawnPoint option (E56); the world map XML form, folder combination, pyramid use,
+    annotations, biome images and the world generation override are client or later-spec items and source only
+    (no client oracle was run)
+
+spec/data/map-files.md (update: O4, O6, O8 corrected; Z3 specified)
+  sources: experiment E51 (two corrections of the object rules found by comparing 2217 chunks), experiment E50
+    (runs 20261104T040314Z-a06f8a [seed pzr], 20261104T040512Z-6cb4d2 [z3alpha], 20261104T040538Z-42d603 [Wq9]: the
+    stored intensity of all 1024 chunks of all 4065 cells with the noise on; the map_dump golden 20261103T153734Z-99fbfd
+    with it off), probe tests/oracle/maps/z3_intensity_probe.lua, checker check_z3.py, reference
+    tools/oracle/pzmap_noise.py, the shipped Lua media/lua/server/Zombies/VoronoiNoise.lua (data)
+  class E read: yes (the noise layer reader, the point hash and the draw order, the zombie intensity application at map
+    load). Question answered: data.maps.intensity.001 / Z3. oracle confirmation: yes, exact for 3 seeds (4,162,560
+    values each, 0 differences); the constants of the hash are reproduced by the oracle; seeds with non-ASCII text, a
+    mod that changes the layer table, and loaded saves not measured
+
+spec/data/tile-definitions.md (update: Companion files C1 to C9)
+  sources: experiment E53 (run 20261104T041945Z-e72c08: the five managers' values for every tile of the stock files,
+    55,618 lines; probe tests/oracle/tiles/make_companion_probe.py, first probes companion_probe0.lua and
+    companion_probe1.lua), checker tests/oracle/tiles/check_companion.py, reference tools/oracle/pztilecompanion.py,
+    the install's seams.txt, seating.txt, spriteModels.txt, tileGeometry.txt, tileDepthTextureAssignments.txt (data)
+  class E read: yes (the five readers, their version handling, the merge and priority of data sets, the runtime door
+    model values come from the oracle). Question answered: data.tiles.companion.001. oracle confirmation: yes for the
+    values of every stock tile; the shape values of tile geometry (classes not exposed to Lua), the multi-source order
+    and the load on the server of the managers other than seating are source only or measured only as "empty before the
+    initialiser is called"
+
+spec/data/anim-sets.md (update: X1 to X6, G1, G2)
+  sources: experiment E55 (run 20261104T042833Z-9ad198: a scratch map folder with street files that use x_include,
+    x_extends and x_name; probe tests/oracle/maps/e55_streets_probe.lua; generator make_xml_inherit_mod.py; checker
+    check_xml_inherit.py; reference tools/oracle/pzxml_inherit.py), explore runs 20261104T042313Z-770af0 (a zombie
+    object on the server: action state, animation debug text), the install's media/AnimSets and media/actiongroups (data)
+  class E read: yes (the XML inheritance routine, the action state folder reader, the animation node reader's use of
+    the routine). Questions answered: the three open implementer questions on X1/X2/X3/X5 and the observation question.
+    oracle confirmation: X1 to X4 (by the street file, which goes through the same routine); X5, X6, the file-id form
+    of paths, and the claim that the animation set and action group readers use the routine are source only
+
+spec/lua-bridge/lua-java-bridge.md
+  sources: oracle probes b01 to b13 in tests/oracle/bridge/probes/ (explore scenario on the stock dedicated server, runs
+    20261104T060535Z-2852bc, 20261104T060709Z-97ff27, 20261104T060926Z-dd8e35, 20261104T062319Z-5c4f89,
+    20261104T062437Z-90c50f, 20261104T062635Z-89c822, 20261104T062733Z-893888, 20261104T062906Z-cfa45d,
+    20261104T062944Z-1f49a2 [plain] and the debug-mode rerun, 20261104T063046Z-b9ff6d, 20261104T063131Z-00c207,
+    20261104T063223Z-1e04ac, 20261104T063341Z-237929; outputs in .local/golden/bridge/), public page
+    https://pzwiki.net/wiki/Lua_(API) (already recorded in docs/design/lua.md)
+  class E read: yes (spec writer session 2026-11-04; the Lua-Java exposure layer: the overload invoker, the single
+    invoker's argument preparation, the method caller's exception handling, the argument and return value pools,
+    the number and array converters; paths: se/krka/kahlua/integration/expose/{MultiLuaJavaInvoker,LuaJavaInvoker,
+    MethodArguments,ReturnValues}.java, caller/MethodCaller.java, zombie/Lua/{KahluaNumberConverter,
+    KahluaArrayConverter}.java). Questions answered: why pass 1 never matches primitives (O1/O5), why one extra argument
+    is ignored by zero-parameter functions (C5), why Java exceptions do not surface (E3), the cause of the stale
+    failure messages (E8), the number and array conversions (V5, V11). oracle confirmation: yes for every rule; the
+    passes were derived from the source and then reproduced by probes (`remove(1)`, `Math.max`, `Vector2.new(5)`,
+    `al:get(99)`, b05). Source only: the `char` and `short`/`byte` parameter conversions (V5 lists them; not probed),
+    LinkedHashMap and EnumMap exposure (K1), the thread-sharing remark in "Ranges and edge cases".
+
+spec/render/objects.md
+  sources: oracle runs int-g1, int-g2 (seven buildings, scenes r_int_house_a, r_int_house_b2 to b6, r_int_office; int-g2 with the scene key objinfo), int-g3
+    (r_int_items_*), pairs-g2 (r_furn_pairs), fresh-doorway and fresh-house-out (r_doorway, r_house_out), all under .local/golden/screens/; the install's
+    tileGeometry.txt, spriteModels.txt, depthmaps and the sprite properties (tiles_dump golden); checkers tests/oracle/render/check_object_placement.py,
+    check_stack_offsets.py, check_translucent_order.py, check_furn_pairs.py
+  class E read: yes (spec writer session 2026-11-04). Questions answered: how stacked objects are lifted (the table-top rule and the companion file's Surface
+    override; confirmed exactly by the oracle: 16,568 of 16,568), which pass draws furniture (the depth flag of the companion data puts a tile in a late pass
+    without depth writes; the effect confirmed by the oracle on 18 of 18 pixels and 99.8 percent of the pair pixels; the pass's square order y then x and the
+    item position are source only), how a depth picture hole shows (Q070, confirmed), that doors with a sprite model are drawn by a model shader (the
+    brightness difference is measured; its cause is not known). Paths read (paths only): zombie/iso/IsoObject.java, IsoGridSquare.java, sprite/IsoSprite.java,
+    fboRenderChunk/FBORenderCell.java, tileDepth/{TileDepthModifier,TileGeometryFile,TileDepthTexture}.java, IsoDepthHelper.java, SpriteModel.java, the door
+    shader of media/shaders (data). Source only: T2 order across chunks, P4, D1 to D3 causes.
+
+spec/render/overlays.md
+  sources: oracle runs int-g2 (objinfo listings of 1814 objects with a tile overlay entry and 34 container overlays), our frames of the same scenes; the install's
+    media/lua/server/Items/*Overlays.lua and WorldFiller.lua (class A data, read by regex in tests/oracle/render/check_tile_overlays.py; also shipped Lua behaviour
+    code in the sense of the clean-room rules: only the tables, not function bodies, were read); public algorithms SplitMix64 and xoroshiro128+ (Steele, Lea,
+    Flood 2014; Blackman and Vigna 2018)
+  class E read: yes (spec writer session 2026-11-04): the overlay tables' reader and chooser (entry, chance, tile draws, usage, table top removal), the container
+    overlay chooser, the coordinate generator, the order in which an object's sprite, overlay, attached sprites and blood splats are drawn. Oracle confirmation:
+    the choice rules 1814 of 1814 and 34 of 34 (exact); draw order, alpha factors and the signed against absolute coordinates are source only.
+
+spec/render/items-on-surfaces.md
+  sources: oracle runs int-g2 and int-g3 (objinfo: floor item type, fractions and height for 65 items), the stock frames of r_int_items_office
+  class E read: yes (spec writer session 2026-11-04): the floor item's draw (model or icon, offsets, surface alpha), the item height snapping when a square is
+    made, the late-pass position. Oracle confirmation: positions to 2 pixels by eye (two items), heights 48 of 65 by the rule I3, the rest open; the draw order,
+    alpha and the icon placement are source only.
+
+
+spec/time/frame-time-multiplier.md
+  sources: stored server rate runs (.local/rates/20261104T032014Z-da9f41 stall1000, 20261104T031314Z-452860 burn150,
+    20261104T031645Z-b2d5c5 burn300, 20261104T031156Z-77f6d1 empty; per-update series `tf` and `stamps`) and the stored client
+    run .local/rates/client-20261104T020854Z-f227d7 (mod_output.jsonl), analysed with throw-away scripts (regression of the
+    per-update rate change on the update interval, 44,361 client updates against stamp intervals); no new game run
+  class E read: yes (spec writer session 2026-11-04; the server main loop's frame-rate smoothing and the client frame step's
+    frame-time computation, the game time class's multiplier getters; paths: zombie/network/GameServer.java, zombie/FPSTracking.java,
+    zombie/GameTime.java). Question answered: time.rates.001 (the exact smoothing). oracle confirmation: yes for the
+    server formula (steady values, 0.05 weight, the +1 cap, the stall transient); the client's single-frame form and the client
+    clamp are source only (stated in M3 and M4)
+
+spec/protocol/simulation-ownership.md
+  sources: oracle runs of tests/oracle/ownership/own_run.py (stock dedicated server, debug off, mod PzrOwn.lua, protocol bots from
+    tools/protocol/bot.py): 20261104T065621Z-f4eb35 (zombies), 20261104T065811Z-e32881 (range, two), 20261104T070153Z-e6cb7f
+    (range2), 20261104T065204Z-219ac2 (player position, first zombies run before the owner method was used),
+    20261104T070314Z-7e2214 and 20261104T070508Z-7ccdc3 (health, items, zombie removal and kill); stored rate runs
+    (`zombie_motion` max displacement 0.0 in 21 runs); outputs in .local/golden/ownership/
+  class E read: yes (spec writer session 2026-11-04; the zombie ownership manager: the choice of owner, the 2 s interval, the
+    1.618 factor, the range test; paths: zombie/popman/NetworkZombieManager.java). Questions answered: the hysteresis factor and
+    interval (Z4, interval source only), the vehicle and target rules (Z4 source only). oracle confirmation: yes for Z1 to Z4
+    (owner by distance, 1.618, box range), Z2 (no server movement), P1, H1, I1; source only: the 2 s interval, target/grapple/
+    vehicle/rotation rules, Z7 virtual zombies, H2, I1 transactions, V1
+
+spec/protocol/checksum-and-loss.md
+  sources: capture cap12 (the digests the stock client sent), the install's media tree (class A) read as data with
+    tests/oracle/protocol/checksum_digest.py (all three digests reproduced), oracle runs of tests/oracle/protocol/loss_run.py
+    (under .local/golden/ownership/: silence 20261104T071047Z-f43bb9, deaf 20261104T071152Z-9fe1e8, random 20261104T071302Z-dee0a7;
+    the `loss_result` events)
+  class E read: yes (spec writer session 2026-11-04; the checksum classes: which files, in which order, which bytes, the
+    group sizes; paths: zombie/network/NetChecksum.java, zombie/Lua/LuaManager.java, zombie/scripting/ScriptManager.java,
+    zombie/core/skinnedmodel/advancedanimation/AdvancedAnimator.java). Question answered: the digest algorithm (C1 to C3).
+    oracle confirmation: yes for C1 to C3 (exact digest equality on all three); C4, the mod-file order and the NAK/timer rules
+    beyond the measured loopback numbers are source only or not measured
+
+spec/render/cutaway.md
+  sources: oracle runs cut-g1 (7 interior scenes, room ids as numbers), cut-g3a (11), cut-g5a (11 interior scenes, rooms named by rectangle), cut-g5b (10),
+    cut-g4 (13 scenes outside house_a: collapsed buildings and fences), fade-g1 (per-frame alpha of door, window, wall and roof objects), earlier
+    goldens fresh-cam (the roofless house) and fresh-doorway (`.local/golden/screens/`); the install's `media/wallcutaways.png` (data file, class A) and the
+    tile properties of the newest tiles_dump golden; checker tests/oracle/render/check_cutaway.py; scenes `r_cut_*`, `r_cutout_*`, `r_fade_house_a` of
+    tools/oracle/screen_scenes/make_render_scenes.py; mod additions in tools/oracle_mod/client_mods/pzr_screens (per-square cut flags, room, building;
+    phase position and per-frame watch; wiggle)
+  class E read: yes (spec writer session 2026-11-04; paths: zombie/iso/fboRenderChunk/FBORenderCutaways.java, FBORenderCell.java, zombie/iso/IsoGridSquare.java (wall
+    drawing and cut shapes), zombie/iso/IsoCell.java (cut-away rooms, buildings in front, squares around the player), zombie/iso/IsoGridOcclusionData.java,
+    zombie/iso/IsoObject.java (alpha steps), zombie/iso/objects/IsoTree.java). Questions answered: which wall squares are cut (R-cutaway), why the house south of the
+    player has no roof (R-roofhistory), the door and window targets (R-windowalpha), the fade steps (R-fadespeed, windows and roofs measured), the mask choice.
+    Oracle confirmation: yes, exact per-square flags for C1 to C7 (inside 356 of 356, outside 540 of 540 with 2 extra), door targets 24 of 24, window
+    targets by the formula in every window, other objects 60 of 62; the mask block choice C9 is confirmed by picture only partly (48 of 59 best fit, none contradicted);
+    source only: C8 (peeking), C14's exact overlap test, trees, garage doors, levels above 0.
+
+spec/render/vision.md
+  sources: oracle listings cut-g1, cut-g3a, cut-g4 (flags 2, 4, 8 per square, tile properties), rend-g3 r_light_* (light values against flags); model script
+    in the roadmap log (not committed beyond check_cutaway.py's reader)
+  class E read: yes (spec writer session 2026-11-04; zombie/iso/IsoGridSquare.java (edge blocking, special object vision), zombie/iso/LosUtil.java (line stepping),
+    zombie/iso/objects/IsoWindow.java, IsoDoor.java, IsoCurtain.java). Question answered: what blocks vision (R-seen in part). Oracle confirmation: model agreement 91 to 95
+    percent per run; the native line test and the cone are not exposed and not derived; the open or closed state of doors and curtains is not in the listings.
+
+spec/render/characters.md
+  sources: none new (source only); existing frames rend-g2, fresh-order named as the next test
+  class E read: yes (spec writer session 2026-11-04; zombie/iso/IsoDepthHelper.java, zombie/iso/fboRenderChunk/FBORenderCell.java (moving objects pass),
+    FBORenderShadows.java, zombie/characters/IsoGameCharacter.java (shadow size and alpha)). Question: character depth and shadows. No oracle confirmation (marked
+    source only in the spec); R-chardepth stays open.
+
+spec/data/texture-packs.md (addition 2026-11-04, C8) and spec/data/clothing-outfits.md (addition I7)
+  sources: oracle run tex-g1 (client mod texture lookup for 191 names, `mod_output.jsonl` kind textures) compared with .local/golden/texturepacks_ref/reference.jsonl by
+    tests/oracle/render/check_texture_lookup.py; list of unresolved textureChoices by tests/oracle/appearance/check_links.py logic
+  class E read: yes (spec writer session 2026-11-04; zombie/GameWindow.java: the order of the texture pack loads). Question answered: which duplicated name wins and why 209
+    textureChoices do not resolve. Oracle confirmation: yes, 119 of 143 duplicated names decided by the client's own answer, all consistent with the first-loaded-wins order; the
+    other 24 are identical in both packs.
+

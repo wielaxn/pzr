@@ -38,7 +38,7 @@ run the same way; the Rust engine provides the API that Lua calls. There is no J
 | Path | Purpose |
 |---|---|
 | `spec/` | Behavioural specs and `PROVENANCE.md` |
-| `crates/` | Rust code, 28 crates in a one-way dependency graph ([docs/design/architecture.md](docs/design/architecture.md)). Simulation domains first, headless; client last |
+| `crates/` | Rust code, 30 crates in a one-way dependency graph ([docs/design/architecture.md](docs/design/architecture.md)). Simulation domains first, headless; client last |
 | `tools/` | Harness drivers, oracle runner, similarity gate, public-tree check |
 | `tests/` | Unit tests; harness tests |
 | `docs/` | Process and design docs; `docs/clean-room.md` is the rulebook |
@@ -65,8 +65,12 @@ run the same way; the Rust engine provides the API that Lua calls. There is no J
 - [docs/parity/spec-guide.md](docs/parity/spec-guide.md): how to write a behavioural spec.
 - [docs/parity/ledger.md](docs/parity/ledger.md): the behaviour ledger.
 - [docs/design/parity-policy.md](docs/design/parity-policy.md): original bugs (keep or fix behind one switch each), English reference, render similarity floor.
+- [docs/plans/agent-queue.md](docs/plans/agent-queue.md): the queue of agent tasks for the restart after a pause: state check first, ready tasks, later research.
 - [docs/parity/sim-coverage.md](docs/parity/sim-coverage.md): how spot-on simulation parity is checked, about 1,760 cases by area, scenario generator.
+- [docs/design/engine-settings.md](docs/design/engine-settings.md): run-time switches for fixes and extras, who decides (server or client), settings file and menu.
 - [docs/parity/fixes.md](docs/parity/fixes.md): fixes to original bugs, one switch each; candidates list (renderer included).
+- [docs/legal-notes.md](docs/legal-notes.md): how the project reads The Indie Stone's terms (not legal advice), risks, what to ask before release.
+- [docs/plans/platforms.md](docs/plans/platforms.md): far-future Xbox and mobile idea, what to keep portable now. Not scheduled.
 - [docs/plans/extensions.md](docs/plans/extensions.md): ideas beyond the original (spectator client and others), separate crates, off by default.
 - [docs/design/time-and-determinism.md](docs/design/time-and-determinism.md): fixed tick, RNG policy, parallel rules.
 - [docs/dev/conventions.md](docs/dev/conventions.md): code rules, including no comments citing the original.

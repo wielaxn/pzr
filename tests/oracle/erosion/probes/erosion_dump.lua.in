@@ -1,0 +1,107 @@
+-- Per-square erosion data of whole chunks, read through the game's debug reflection helpers (needs -Ddebug=true), after the
+-- game's own per-square erosion call has run on each square of a freshly loaded chunk. Spec writer research (R-erosion-table).
+-- Written for this project. Placeholders in double braces are filled by tests/oracle/erosion/dump_region.py.
+-- Output: one `chunk` line per chunk: the chunk's erosion numbers and a row per square on level 0 that holds objects:
+--   [x, y, noiseInt, noise, soil, magic, doNothing, init, "region records", "sprite names"]
+-- region record = class|field=value;field=value (the subclass's own fields), records joined by "/"; sprite names joined by "|"
+-- (an object whose name is set, as the erosion objects are, is written sprite~name).
+local emit = ...
+
+local CHUNKS = {{CHUNKS}}
+local SET_DATE = {{DATE}}      -- nil or {day, month0, year} given to the live season object before the squares are loaded
+local DEBUG_FIELDS = {{DEBUG_FIELDS}}
+local CLOCK_STEPS = {{CLOCK_STEPS}}   -- number of ten-minute timer calls to make before loading (see the driver)
+
+local fieldCache = {}
+local function fieldsOf(o)
+    local t = {}
+    local n = getNumClassFields(o)
+    for i = 0, n - 1 do
+        local f = getClassField(o, i)
+        local name = tostring(f):match("([%w_]+)$")
+        t[name] = getClassFieldVal(o, f)
+    end
+    return t
+end
+
+local function num(v)
+    if v == nil then return "null" end
+    if type(v) == "number" then
+        if v == math.floor(v) then return string.format("%d", v) end
+        return string.format("%.9g", v)
+    end
+    return '"' .. tostring(v) .. '"'
+end
+
+local function regionText(regions)
+    local parts = {}
+    for i = 0, regions:size() - 1 do
+        local r = regions:get(i)
+        local cls = tostring(r):match("categories%.([%w_]+)") or tostring(r)
+        local f = fieldsOf(r)
+        local names = {}
+        for k, v in pairs(f) do names[#names + 1] = k end
+        table.sort(names)
+        local kv = {}
+        for _, k in ipairs(names) do kv[#kv + 1] = k .. "=" .. tostring(f[k]) end
+        parts[#parts + 1] = cls .. "|" .. table.concat(kv, ";")
+    end
+    return table.concat(parts, "/")
+end
+
+local function spriteText(sq)
+    local parts = {}
+    local objs = sq:getObjects()
+    for i = 0, objs:size() - 1 do
+        local o = objs:get(i)
+        local spr = o:getSprite()
+        local s = spr and spr:getName() or "nil"
+        local nm = o:getName()
+        if nm then s = s .. "~" .. tostring(nm) end
+        parts[#parts + 1] = s
+    end
+    return table.concat(parts, "|")
+end
+
+local main = getErosion()
+if SET_DATE then main:getSeasons():setDay(SET_DATE[1], SET_DATE[2], SET_DATE[3]) end
+for _ = 1, CLOCK_STEPS do main:mainTimer() end
+
+emit('{"kind":"header","etick":' .. main:getEtick() .. ',"season":' .. main:getSeasons():getSeason() .. ',"seasonDay":'
+    .. main:getSeasons():getSeasonDay() .. ',"seasonDays":' .. main:getSeasons():getSeasonDays() .. ',"chunks":' .. #CHUNKS .. '}')
+
+for _, c in ipairs(CHUNKS) do
+    local ch = IsoChunk.new(getCell())
+    ch:assignLoadID()
+    local ok = pcall(function() return ch:LoadChunk(c[1], c[2], nil) end)
+    local rows = {}
+    if ok then
+        for y = 0, 7 do
+            for x = 0, 7 do
+                local sq = ch:getGridSquare(x, y, 0)
+                if sq and sq:getObjects():size() > 0 then
+                    pcall(function() sq:RecalcProperties() end)
+                    ErosionMain.LoadGridsquare(sq)
+                    local ed = sq:getErosionData()
+                    local row
+                    if DEBUG_FIELDS then
+                        local f = fieldsOf(ed)
+                        row = '[' .. sq:getX() .. ',' .. sq:getY() .. ',' .. num(f.noiseMainInt) .. ',' .. num(f.noiseMain) .. ',' .. num(f.soil)
+                            .. ',' .. num(f.magicNum) .. ',' .. tostring(f.doNothing) .. ',' .. tostring(f.init) .. ',"' .. regionText(f.regions)
+                            .. '","' .. spriteText(sq) .. '"]'
+                    else
+                        row = '[' .. sq:getX() .. ',' .. sq:getY() .. ',"' .. spriteText(sq) .. '"]'
+                    end
+                    rows[#rows + 1] = row
+                end
+            end
+        end
+    end
+    local head = '{"kind":"chunk","wx":' .. c[1] .. ',"wy":' .. c[2] .. ',"loaded":' .. tostring(ok)
+    if DEBUG_FIELDS then
+        local cf = fieldsOf(ch:getErosionData())
+        head = head .. ',"moisture":' .. num(cf.moisture) .. ',"minerals":' .. num(cf.minerals) .. ',"soil":' .. num(cf.soil) .. ',"init":' .. tostring(cf.init)
+    end
+    emit(head .. ',"sq":[' .. table.concat(rows, ",") .. ']}')
+end
+emit('{"kind":"end"}')

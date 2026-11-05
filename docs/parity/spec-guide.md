@@ -24,6 +24,13 @@ What changes, and what a Lua script can observe.
 ## Rules
 Numbered, testable statements. Each with its source: oracle run id, data file, or public document.
 
+## Quirks
+
+A rule that looks like a defect or an oddity of the original is written like any other rule, with one added line citing
+its id in the single registry, [fixes](fixes.md) (`Q###`). Add the registry row when you find it (area, what the
+original does, status, spec rule, test). Do not explain the quirk, the fix or its switch in the spec; the registry holds
+that.
+
 ## Ranges and edge cases
 Limits, zero, maximum, empty, simultaneous events, save and load.
 

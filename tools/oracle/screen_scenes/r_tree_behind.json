@@ -9,7 +9,7 @@
  "player": "visible",
  "objects": [],
  "probes": [],
- "settle_frames": 300,
+ "settle_frames": 420,
  "description": "Natural tree at 10657,9293; the visible player stands at 10656,9292 (behind). Lighting off.",
  "phases": [
   {
@@ -25,5 +25,6 @@
   "radius": 5,
   "zmin": 0,
   "zmax": 0
- }
+ },
+ "look_around": 70
 }

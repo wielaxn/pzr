@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Tests the depth rule of spec/render/draw-order.md (rules O2 to O5) against golden frames of a wall piece and a character.
+"""WITHDRAWN 2026-11-03: tests the first-pass depth rule (the palette INDEX read as d, a character key) of spec/render/draw-order.md; the rule was
+corrected (D2, O2: d = grey / 255) and the character key withdrawn (O3). Use check_depth_pairs.py. Kept only to reproduce the old numbers.
+
+Tests the depth rule of spec/render/draw-order.md (rules O2 to O5) against golden frames of a wall piece and a character.
 
     python3 tests/oracle/render/check_depth.py RUN_ID            # r_order (player) and r_order_zombie in that run
 

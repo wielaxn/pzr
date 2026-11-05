@@ -1,0 +1,11 @@
+# Every file is reviewed by the maintainer unless a later line says otherwise.
+*                     @wielaxn
+
+# Rules that decide what may be read and written; changes need the maintainer's eye.
+/docs/clean-room.md   @wielaxn
+/docs/legal-notes.md  @wielaxn
+/LICENSE              @wielaxn
+/THIRD_PARTY_NOTICES.md @wielaxn
+/.github/             @wielaxn
+/research-lock.json   @wielaxn
+/xtask/               @wielaxn

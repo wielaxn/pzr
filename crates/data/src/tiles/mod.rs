@@ -5,6 +5,7 @@
 //! name, and [`load_sprite_table`] builds the table: the value registry, every tile's pairs, the rules over each
 //! tileset, then the start-up changes. [`view`] gives the values Lua reads (G1 to G6).
 
+pub mod companion;
 mod entities;
 mod file;
 mod load;
@@ -21,8 +22,8 @@ mod tests;
 pub use entities::{entities_of_module, read_entity_sprites};
 pub use file::{TileFile, TilesetRecord, read_tile_file};
 pub use load::{
-    EntitySprites, STOCK_TILE_FILES, STOCK_TILE_FOLDER, SpriteTable, TileFileInput,
-    load_sprite_table, mod_tile_files, stock_tile_files,
+	EntitySprites, STOCK_TILE_FILES, STOCK_TILE_FOLDER, SpriteTable, TileFileInput,
+	load_sprite_table, mod_tile_files, stock_tile_files,
 };
 pub use moveables::moveable_instance_weight;
 pub use names::{FLAG_TYPES, OBJECT_TYPES, flag_index, object_type_index};

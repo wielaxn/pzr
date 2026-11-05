@@ -153,3 +153,12 @@ every commit and before any publication. It reads the corpora locally and stores
    again, with TIS's answer in hand, whether they stay, are regenerated from the user's install at build time, or
    are removed.
 5. Confirm third-party code carries its licence and an entry in a notices file.
+
+
+## Research grain and assumptions (owner, 2026-11-04)
+
+Specs state facts about the pinned build. Knowledge from memory, wikis, older builds or other projects is only a pointer until
+checked: measure with the oracle, read the pinned install's data, and, as a spec writer or Track P author, read the pinned
+decompiled source (class E) to find the actual rule. Research in small questions with one recorded answer and one source each;
+mark a rule `unconfirmed` when its provenance is only a belief. See `docs/plans/agent-queue.md`, "Research rules for every future
+agent".

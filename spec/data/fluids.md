@@ -67,7 +67,7 @@ F3. Keys: `DisplayName` (text; the display name is the value of that text in `Fl
     `ColorReference` (a colour name, F4), `color` (`<r>:<g>:<b>`, three floats; another number of parts is ignored),
     `r`, `g`, `b` (one float each); an unknown key logs an error and is ignored (E18). A float that does not read
     removes the fluid (source only for these keys).
-F4. Colour: a `ColorReference` name is looked up in the game's colour table (the names stock fluids use and their
+F4. (quirk Q035) Colour: a `ColorReference` name is looked up in the game's colour table (the names stock fluids use and their
     colours are in `spec/data/fluid-colors.tsv`; a name used twice gives the same colour). Without it the colour is
     built from `color`, `r`, `g`, `b` over the default (0, 0, 1) (E18 `ZzFluidRGB`, `ZzFluidKeys`, `ZzFluidNoColour`).
     A reference to an unknown colour name fails when the fluid list is built (source only; expected to stop the world
@@ -85,12 +85,12 @@ F6. `Properties`: keys `fatigueChange`, `hungerChange`, `stressChange`, `thirstC
     golden, E18.
 F7. "Has properties": at least one property differs from 0. Only then the fluid object has a properties object
     (F11).
-F8. `Poison`: `maxEffect` one of None, Mild, Medium, Severe, Extreme, Deadly (exact case; another removes the fluid,
+F8. (quirk Q035) `Poison`: `maxEffect` one of None, Mild, Medium, Severe, Extreme, Deadly (exact case; another removes the fluid,
     source only), `minAmount` float (default 1), `diluteRatio` float (default 0). A `Poison` block with at least one
     non-empty entry whose effect stays None stops the world from loading (source only). The effect levels are None 0,
     Mild 1, Medium 2, Severe 3, Extreme 4, Deadly 100; the poison value the properties object shows is 7 times the
     level (golden: Medium 14, Deadly 700; E18 Mild 7; Severe and Extreme source only).
-F9. Blend lists: `BlendWhiteList` and `BlendBlackList` each make a filter. Inside: `whitelist = <bool>` or
+F9. (quirk Q035) Blend lists: `BlendWhiteList` and `BlendBlackList` each make a filter. Inside: `whitelist = <bool>` or
     `blacklist = <bool>` or `filterType = whitelist|blacklist` set the filter's kind (not visible to the dump);
     `fluid = <a/b/...>` and `category = <a/b/...>` add names split at `/`; nested `fluids { ... }` and
     `categories { ... }` blocks add their bare words (each also split at `/`), repeats dropped. Each fluid name must

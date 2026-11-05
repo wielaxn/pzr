@@ -52,14 +52,14 @@ timedAction <Name>
 T1. The block's name is the header text after the word `timedAction` with every occurrence of that exact text
     (capital A) removed, trimmed. The match is case-sensitive: `Zztimedactionz` keeps its name (E26), `ZztimedActionz`
     would become `Zzz` (source only). The block is identified by module and name (`Base.CraftWeapon2H`; `getFullType`).
-T2. Entries follow the generic block rules (craft-recipes P1): an entry is the text up to a comma; text after the
+T2. (quirk Q010) Entries follow the generic block rules (craft-recipes P1): an entry is the text up to a comma; text after the
     last comma before the closing brace is dropped (E26 `ZzTaNoComma`: `time = 33` without a comma was lost, the entry
     before it was kept); an entry is cut at its first `=`, key and value are the trimmed texts before and after it
     (`prop1 = a=b` gives `a=b`, E26 `ZzTaEquals`); an entry with an empty key or an empty value is ignored (E26
     `ZzTaBlankValue`: `prop1 = ` left the value unset), as is an entry without `=` (E26 `ZzTaNoEq`). **Keys compare
     ignoring case** (E26 `ZzTaUpperKeys`: `METABOLICS`, `Time`, `FACEOBJECT`, `ActionAnim`, `SOUND`). An unknown key is
     ignored. Values keep their case. A repeated key in one block: the last wins (E26 `ZzTaRepeat`: time 2).
-T3. The keys, what they set and when a bad value removes the action:
+T3. (quirk Q056) The keys, what they set and when a bad value removes the action:
 
 | Key | Value | Effect |
 |---|---|---|
@@ -93,7 +93,7 @@ T4. `hasMuscleStrain` is true exactly when the parts list is not empty and the f
     Which body part an unknown or lowercase name maps to is not observable from Lua; only that the list is not empty.
 T5. Defaults of a block that sets nothing (E26 `ZzTaEmpty`): metabolics `Default`, time -1, no face object, may sit,
     no props, animation, variable, sound or completion sound, sound time `action_start`, no strain.
-T6. Merging. The same module and name defined again (same file, other files, mods; file order as for items) is
+T6. (quirk Q033) Merging. The same module and name defined again (same file, other files, mods; file order as for items) is
     applied after the earlier definition onto the same action: each key that appears (with a non-empty value) sets its
     value, other keys keep theirs (E26 `ZzTaMerge`: metabolics `LightWork` and `prop1` from the first block, `time` 20,
     `prop2`, animation `ZzSecond` and `faceObject` false from the second, `sound` from the file read last; `ZzTaFull`

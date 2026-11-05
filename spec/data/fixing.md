@@ -54,7 +54,7 @@ fixing <Name>
 F1. The block's name is the header text after the word `fixing` with every occurrence of that exact lowercase text
     removed, trimmed (E25: `Zzfixingz` is `Zzz`). The name keeps spaces (all 29 stock names have two or more words:
     `Fix Assault Rifle`). The block is identified by module and name.
-F2. Entries are read as for evolved recipes (evolved-recipes E2): the pieces between the opening brace and the first
+F2. (quirk Q010, Q032) Entries are read as for evolved recipes (evolved-recipes E2): the pieces between the opening brace and the first
     following brace of either kind, split at commas; a piece without `=` is ignored; a piece is cut at the first `=`,
     key and value trimmed; **keys are case-sensitive** and spelled exactly as above (E25 `LowerKeys`: a block of
     `require`, `fixer`, `globalitem`, `conditionmodifier` read as empty: no required item, no fixer, no global item,
@@ -62,7 +62,7 @@ F2. Entries are read as for evolved recipes (evolved-recipes E2): the pieces bet
     kept its `Require` and its last `Fixer`).
 F3. `Enabled` and `DebugOnly` are not read for fixings: a block with `Enabled = false` is loaded and listed
     (E25 `Zz Fix Disabled`).
-F4. `Require`: the value is cut at every `;` and each piece trimmed and appended to the fixing's required item list, as
+F4. (quirk Q011) `Require`: the value is cut at every `;` and each piece trimmed and appended to the fixing's required item list, as
     written (no check that the item exists: E25 `Zz Fix NoItemExists`). A repeated `Require` entry or definition
     appends again (E25 `RequireTwice`: `Base.Axe`, then `Base.HandAxe; Base.Crowbar`, giving three items). A fixing
     with no `Require` entry has no required item list at all (`getRequiredItem` shows nothing, E25 X1), which is not
@@ -101,7 +101,7 @@ fixer, no `Require`, or items that do not exist (E25 `NoFixer`, `NoItemExists`).
 
 ## Lua view
 
-F10. `FixingManager.getFixes(item)` returns the fixings, in list order (F11), whose required item list contains the
+F10. (quirk Q011) `FixingManager.getFixes(item)` returns the fixings, in list order (F11), whose required item list contains the
      item's full type (an exact, case-sensitive text comparison; a fixing lists an item once however often its
      `Require` text repeats it). If any loaded fixing has no required item list the call fails for every item (E25 X1:
      the call raised an error for every item tried, whichever item it was; an engine must keep that behaviour or at least never

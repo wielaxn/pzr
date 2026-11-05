@@ -187,7 +187,7 @@ without the slot. 2 packets in cap12, both from the game's own log module: modul
 args `loggerName` ("PerkLog") and `logText` ("[pzrcapture][10776,9764,0][Login][Hours Survived: 0]" and a longer skill line).
 Mods use the same packet for `sendClientCommand` / `sendServerCommand`.
 
-**P4.4 Object mod data (type 199, server to client, reliable ordered, channel 1).** Object reference (E4.5), has-data bool,
+**P4.4 Object mod data (type 199, server to client, reliable ordered, channel 1).** (quirk Q062) Object reference (E4.5), has-data bool,
 and when set an E4.1 table (the object's mod data). 452 packets, all with data, all kind-1 objects (farming plants:
 `state`, `nbOfGrow`, `typeOfSeed`, `fertilizer`, `mildewLvl`, `aphidLvl`, `fliesLvl`, `slugsLvl`, `hasWeeds`, `waterLvl`,
 `waterNeeded`, ... 23 entries); 467 to 508 bytes each. The client in cap12 logged

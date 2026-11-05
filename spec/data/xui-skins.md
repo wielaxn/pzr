@@ -39,7 +39,7 @@ K2. **Several definitions of one skin name merge by accumulation**: every defini
     name, style tables by class and alias, colours by name) and a later value for the same key replaces an earlier one. A
     skin named in a mod's file extends the stock skin of that name, e.g. a mod can add `xuiSkin default { entity MyStyle { ... } }`.
     Source: stock (`default` is 250 definitions), E32 (a mod body added to `default`, and a second body of a mod skin).
-K3. Reading one definition: the entries of the skin block itself are ignored (a warning is logged for each non-empty one).
+K3. (quirk Q018) Reading one definition: the entries of the skin block itself are ignored (a warning is logged for each non-empty one).
     The child blocks are read in order by their kind word, **compared ignoring case** for the three kinds: `imports`,
     `entity` and `colors`; **every other child block is a style block** and its kind word, compared exactly, is the Lua
     class name. A block that makes the reading throw (K5, K6, K7, K8) removes the whole skin script, all its definitions,

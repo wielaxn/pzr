@@ -1,0 +1,42 @@
+# Harness scenario: basement placement from the seed text, the buildings the placed stamps make and the chunks they are
+# stamped into (ledger row data.maps.basements.001; spec map-extras B6 to B9). Exact tier. The oracle side is the
+# "map_basements" scenario (tools/oracle/run.py), which keeps the world's seed text and placement file beside the dump.
+# Three engine cases, each compared with the full dump of a golden run:
+#   file   the runner's golden, the world built from its saved placement file (a world that has its file, B9)
+#   e51    run 20261104T035616Z-d8d6c8, the world drawn from the seed text; the 55 saved worlds of basement_saves
+#          are drawn from their seed texts too and must equal their files
+#   e52    run 20261104T041108Z-2a0b7c (stored under discarded/ because its repeat check against another chunk list
+#          failed, not its content), the scratch mod zzpzrbase adds 19 locations (size 1, named choices, level overlap,
+#          access stamps touching one, none and two buildings)
+[harness]
+name = "map_basements"
+tier = "exact"
+spec = "spec/data/map-extras.md"
+
+[oracle]
+scenario = "map_basements"
+golden_dir = ".local/golden/map_basements"
+runs_required = 2
+timeout_s = 900
+
+[runner]
+crates = ["pz-data"]
+inputs = ["spec/data/map-extras.md",
+          "spec/data/map-files.md",
+          ".local/golden/map_basements/20261104T035616Z-d8d6c8",
+          ".local/golden/map_basements/discarded/20261104T041108Z-2a0b7c",
+          ".local/golden/basement_saves",
+          ".local/scratch/map_mods/zzpzrbase/42/media/lua/server/PzrBasementTest.lua",
+          "tools/parity/map_files/compare.py"]
+probes = ["cargo run -p pz-data --release --example data_probe -- map-basements --golden {golden} --placements file --out .local/engine/map_basements_file.jsonl",
+          "cargo run -p pz-data --release --example data_probe -- map-basements --golden .local/golden/map_basements/20261104T035616Z-d8d6c8 --saves .local/golden/basement_saves --out .local/engine/map_basements_e51.jsonl",
+          "cargo run -p pz-data --release --example data_probe -- map-basements --golden .local/golden/map_basements/discarded/20261104T041108Z-2a0b7c --locations-lua .local/scratch/map_mods/zzpzrbase/42/media/lua/server/PzrBasementTest.lua --out .local/engine/map_basements_e52.jsonl"]
+compare = "python3 tools/parity/map_basements/run_cases.py --golden {golden}"
+timeout_s = 1800
+
+[engine]
+outputs = [".local/engine/map_basements_file.jsonl", ".local/engine/map_basements_e51.jsonl", ".local/engine/map_basements_e52.jsonl"]
+
+[compare]
+# Nothing is deferred. The order of the map files' own buildings in the building list is informative (spec R6) and not
+# compared; the added buildings must end the list in the golden's order.

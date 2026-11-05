@@ -20,8 +20,8 @@ use std::process::ExitCode;
 use pz_probe_kit::{dump, json, options as probe_options};
 
 fn main() -> ExitCode {
-    let args: Vec<String> = std::env::args().skip(1).collect();
-    let result = match args.first().map(String::as_str) {
+	let args: Vec<String> = std::env::args().skip(1).collect();
+	let result = match args.first().map(String::as_str) {
         Some("appearance") => appearance::run(&args[1..]),
         Some("options") => options::run(&args[1..]),
         Some("translations") => translations::run(&args[1..]),
@@ -32,11 +32,11 @@ fn main() -> ExitCode {
             "usage: formats_probe <options|translations|radio|mods|misc|appearance> [--install DIR] [--out FILE] [--cases FILE]".to_owned(),
         ),
     };
-    match result {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(message) => {
-            eprintln!("formats_probe: {message}");
-            ExitCode::FAILURE
-        }
-    }
+	match result {
+		Ok(()) => ExitCode::SUCCESS,
+		Err(message) => {
+			eprintln!("formats_probe: {message}");
+			ExitCode::FAILURE
+		}
+	}
 }

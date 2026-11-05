@@ -155,6 +155,57 @@ local function sampleChunks(mg, cells)
     return list
 end
 
+-- Scenario map_basements: the chunks a placed basement or access stamp can change. Every chunk that overlaps a
+-- basement building (all its levels are below 0), and every chunk near the top stair square
+-- of each Basement zone of the map folder (where the access stamp goes). Returns the same list form as sampleChunks.
+local STAIR_BEFORE, STAIR_AFTER = 2, 5   -- an access stamp is at most 5 squares wide and starts at most 1 before the stair
+local BASEMENT_CHUNK_KEEP = 3   -- one of every this many basement chunks (by position) is kept: the server's memory is limited
+local function basementChunks(mg, cells)
+    local wanted, list = {}, {}
+    local function want(wx, wy, why)
+        local key = wx .. "," .. wy
+        if not wanted[key] then
+            wanted[key] = true
+            list[#list + 1] = { wx = wx, wy = wy, why = why }
+        end
+    end
+    local buildings = mg:getBuildings()
+    for i = 0, buildings:size() - 1 do
+        local b = buildings:get(i)
+        if b:isBasement() then
+            for wy = math.floor(b:getY() / 8), math.floor((b:getY2() - 1) / 8) do
+                for wx = math.floor(b:getX() / 8), math.floor((b:getX2() - 1) / 8) do
+                    if (wx + 3 * wy) % BASEMENT_CHUNK_KEEP == 0 then want(wx, wy, "basement") end
+                end
+            end
+        end
+    end
+    local savedObjects = objects
+    objects = {}
+    local ok = pcall(reloadLuaFile, "media/maps/Muldraugh, KY/objects.lua")
+    if ok then
+        for _, v in ipairs(objects) do
+            if v.type == "Basement" then
+                local props = v.properties or {}
+                local sx, sy = v.x + (props.StairX or 0), v.y + (props.StairY or 0)
+                for wy = math.floor((sy - STAIR_BEFORE) / 8), math.floor((sy + STAIR_AFTER) / 8) do
+                    for wx = math.floor((sx - STAIR_BEFORE) / 8), math.floor((sx + STAIR_AFTER) / 8) do
+                        want(wx, wy, "access")
+                    end
+                end
+            end
+        end
+    end
+    objects = savedObjects
+    -- chunks a scratch experiment mod asks for (experiment E52 defines this global list of {wx, wy})
+    if PzrBasementTestChunks then
+        for _, c in ipairs(PzrBasementTestChunks) do want(c[1], c[2], "test") end
+    end
+    table.sort(list, function(a, b) if a.wy ~= b.wy then return a.wy < b.wy end return a.wx < b.wx end)
+    return list
+end
+PzrMapDump.basementChunks = basementChunks
+
 function PzrMapDump.start(write, scenario)
     local mg = getWorld():getMetaGrid()
     local dirs = getLotDirectories()
@@ -200,7 +251,8 @@ function PzrMapDump.start(write, scenario)
             end
         end
     end
-    local state = { counts = counts, out = out, chunks = sampleChunks(mg, cells), next = 1, scenario = scenario,
+    local chooser = scenario == "map_basements" and basementChunks or sampleChunks
+    local state = { counts = counts, out = out, chunks = chooser(mg, cells), next = 1, scenario = scenario,
                     flush = function() if #batch > 0 then write(table.concat(batch, "\n")); batch = {} end end }
     state.flush()
     return state

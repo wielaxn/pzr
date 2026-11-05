@@ -1,0 +1,31 @@
+name: Idea, feature or extra
+description: Suggest something pzr does not do (an extra is project-only and off by default)
+labels: ["feature"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Parity with the original comes first. Ideas that change the original's behaviour or look are welcome as **extras**: their own
+        switch, off in the `faithful` profile. See [docs/plans/extensions.md](../blob/main/docs/plans/extensions.md).
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What it is and why it helps players.
+    validations:
+      required: true
+  - type: dropdown
+    id: changes
+    attributes:
+      label: Does it change what the original does?
+      options:
+        - No (new tooling, platform or UI outside gameplay)
+        - Yes, look only
+        - Yes, gameplay
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives and mods
+      description: Can a Lua mod do it today? Anything similar elsewhere?

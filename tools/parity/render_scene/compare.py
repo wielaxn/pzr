@@ -7,10 +7,20 @@
 For every shot of the golden runs listed in scenario.toml ([compare] runs) whose scene has no zombie and a hidden player
 (characters are not drawn yet) and was not re-recorded since, `imgdiff.compare` scores our PNG against the stock PNG
 (RMSE, SSIM, changed share, grid regions, sidecar positions) and writes its report under
-`.local/reports/imgdiff/render_scene/`. Each scene has limits in scenario.toml `[limits.<scene>]`; a shot passes when it is
+`.local/reports/imgdiff/render_scene/`. `[compare.golden_for]` names the golden run that is the reference of a scene (the fresh-state runs for object state, the older runs for the scenes with little black); other runs' shots of that scene are not compared. Each scene has limits in scenario.toml `[limits.<scene>]`; a shot passes when it is
 within them and its sidecar positions equal the stock's (0 px). `--report-only` prints the measurements and applies no
 limits (the way the limits were first measured). Exit status 0 only when every selected shot passes. Python 3.11+,
 Pillow and numpy (imgdiff's own needs).
+
+Three more checks (extra_checks.py: sharpness of same-content regions and frames, roof edge specks, small patches) answer
+for the sharpness of our picture against the stock's and for the depth ties of draw-order.md O4b.
+
+Three seam checks sit beside the global scores, because RMSE and SSIM do not see a one pixel wide structure
+(`seams.py`, `[limits.<scene>]` keys `max_seam_score`, `max_partly_covered_px`, `max_lamp_glow_under_roof_px`, and `min_lamp_glow_px` for the lamp that must still show):
+the thin-line score against the stock picture (pixels per 10,000 whose difference is a 1 to 2 pixel wide line on ground
+where the pictures agree), and two checks our renderer makes on its own frame and writes to `meta.json` (pixels no
+sprite covers completely, found by drawing over two backgrounds; pixels of a lit lamp's glow that show where a roof
+covers the picture).
 """
 import argparse
 import collections
@@ -22,13 +32,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(HERE))
 import imgdiff  # noqa: E402
+import extra_checks  # noqa: E402
+import seams  # noqa: E402
 
 GOLDEN_ROOT = ROOT / ".local" / "golden" / "screens"
 ENGINE_DIR = ROOT / ".local" / "engine" / "render_scene"
 REPORT_ROOT = ROOT / ".local" / "reports" / "imgdiff" / "render_scene"
 STALE_KEYS = ("name", "x", "y", "z")
 POSITION_LIMIT_PX = 0
+SEAM_LIMIT_KEYS = ("max_seam_score", "max_partly_covered_px", "max_lamp_glow_under_roof_px", "min_lamp_glow_px",
+                   "min_sharp_ratio", "max_sharp_ratio", "max_roof_edge_specks", "roof_edge_bands")
 
 
 def load_sidecars(folder):
@@ -37,6 +52,26 @@ def load_sidecars(folder):
         if path.name != "meta.json" and not path.name.endswith(".squares.json"):
             found[path.stem] = json.loads(path.read_text())
     return found
+
+
+def load_seam_stats(folder):
+    """The engine's own seam checks per shot, from the run's meta.json (empty when it has none)."""
+    meta = Path(folder) / "meta.json"
+    if not meta.exists():
+        return {}
+    return {s["shot"]: s for s in json.loads(meta.read_text()).get("shots", []) if "shot" in s}
+
+
+def seam_failures(limits, row):
+    """The seam limits of a scene that this shot breaks, as text."""
+    checks = (("seam_score", "max_seam_score"), ("partly_covered_px", "max_partly_covered_px"),
+              ("lamp_glow_under_roof_px", "max_lamp_glow_under_roof_px"))
+    too_big = [f"{key} {row[key]:.4g} (limit {limits[limit]})" for key, limit in checks
+               if limit in limits and row.get(key) is not None and row[key] > limits[limit]]
+    shown = row.get("lamp_glow_px")
+    if "min_lamp_glow_px" in limits and shown is not None and shown < limits["min_lamp_glow_px"]:
+        too_big.append(f"lamp_glow_px {shown} (at least {limits['min_lamp_glow_px']}: the lit lamp beside the door must still show)")
+    return too_big
 
 
 def scene_of(shot):
@@ -61,12 +96,22 @@ def limits_for(table, scene):
     return dict(table.get(scene) or {})
 
 
-def run(golden_root, engine, runs, limits, report_only):
+def run(golden_root, engine, runs, limits, report_only, golden_for=None, skip=None, only_scenes=None):
+    """Scores every shot of the golden runs. `skip` maps a scene to the reason its picture is not compared; `only_scenes`
+    keeps just those scenes (a variant run holds more scenes than it compares)."""
     engine_shots = load_sidecars(engine)
+    seam_stats = load_seam_stats(engine)
     rows, skipped, failures = [], collections.Counter(), []
     for run_id in runs:
         for shot, gold in load_sidecars(Path(golden_root) / run_id).items():
+            if only_scenes is not None and scene_of(shot) not in only_scenes:
+                continue
             reason = why_not_compared(gold, engine_shots.get(shot))
+            if reason is None and (skip or {}).get(scene_of(shot)):
+                reason = skip[scene_of(shot)]
+            preferred = (golden_for or {}).get(scene_of(shot))
+            if reason is None and preferred and preferred != run_id:
+                reason = "another golden run is the reference for this scene"
             if reason:
                 skipped[reason] += 1
                 if reason == "no render from our side":
@@ -79,28 +124,58 @@ def run(golden_root, engine, runs, limits, report_only):
                 continue
             if thresholds:
                 thresholds["max_position_delta_px"] = POSITION_LIMIT_PX
+            image_thresholds = {k: v for k, v in thresholds.items() if k not in SEAM_LIMIT_KEYS}
             verdict = imgdiff.compare(Path(golden_root) / run_id / f"{shot}.png", Path(engine) / f"{shot}.png",
-                                      out_root=REPORT_ROOT, run_id=f"{run_id}_{shot}", thresholds=thresholds)
+                                      out_root=REPORT_ROOT, run_id=f"{run_id}_{shot}", thresholds=image_thresholds)
             if verdict.get("pass_") is False:
                 bad = [f"{c['name']} {c['value']:.4g} (limit {c['limit']})" for c in verdict["checks"] if not c["pass"]]
                 failures.append((f"{run_id}/{shot}", "; ".join(bad)))
             metrics = verdict["metrics"] or {}
-            rows.append({"run": run_id, "shot": shot, "scene": scene, "rmse": metrics.get("rmse_percent"),
-                         "ssim": metrics.get("ssim"), "changed": metrics.get("changed_percent"),
-                         "positions_max_px": ((verdict.get("positions") or {}).get("max_distance_px")),
-                         "report": verdict.get("report")})
+            engine_seams = seam_stats.get(shot) or {}
+            row = {"run": run_id, "shot": shot, "scene": scene, "rmse": metrics.get("rmse_percent"),
+                   "ssim": metrics.get("ssim"), "changed": metrics.get("changed_percent"),
+                   "positions_max_px": ((verdict.get("positions") or {}).get("max_distance_px")),
+                   "seam_score": seams.seam_score(seams.luma_of(Path(engine) / f"{shot}.png"),
+                                                  seams.luma_of(Path(golden_root) / run_id / f"{shot}.png")),
+                   "partly_covered_px": engine_seams.get("partly_covered_pixels"),
+                   "lamp_glow_under_roof_px": engine_seams.get("lamp_glow_under_upper_level_pixels"),
+                   "lamp_glow_px": engine_seams.get("lamp_glow_pixels"),
+                   "report": verdict.get("report")}
+            bad_seams = [] if report_only else seam_failures(thresholds, row)
+            if bad_seams:
+                failures.append((f"{run_id}/{shot}", "; ".join(bad_seams)))
+            rows.append(row)
     return rows, skipped, failures
+
+
+def run_variants(table, args):
+    """The worlds that start on another date or clock (`[compare.variants.<name>]`): the same scenes, rendered into a folder
+    next to the main one by an extra probe, against the golden run of that start. A variant's limits are
+    `[limits.<scene>_<name>]`."""
+    rows, failures = [], []
+    engine_root = Path(args.engine).parent
+    for name, spec in (table["compare"].get("variants") or {}).items():
+        scenes = spec["scenes"]
+        limits = {scene: table.get("limits", {}).get(f"{scene}_{name}", {}) for scene in scenes}
+        got, _skipped, bad = run(args.golden_root, engine_root / spec["engine"], [spec["golden"]], limits,
+                                 args.report_only, {scene: spec["golden"] for scene in scenes}, None, set(scenes))
+        for row in got:
+            row["variant"] = name
+        rows += got
+        failures += [(f"{name}:{label}", why) for label, why in bad]
+    return rows, failures
 
 
 def summarize(rows):
     by_scene = collections.OrderedDict()
     for r in rows:
-        by_scene.setdefault((r["run"], r["scene"]), []).append(r)
+        by_scene.setdefault((r["run"], r["scene"] + (f"@{r['variant']}" if r.get("variant") else "")), []).append(r)
     lines = []
     for (run_id, scene), group in by_scene.items():
         rmse, ssim = [g["rmse"] for g in group], [g["ssim"] for g in group]
+        seam = [g["seam_score"] for g in group]
         lines.append(f"{run_id}/{scene:18s} {len(group):3d} shots  rmse {min(rmse):5.2f}..{max(rmse):5.2f} %  "
-                     f"ssim {min(ssim):.3f}..{max(ssim):.3f}")
+                     f"ssim {min(ssim):.3f}..{max(ssim):.3f}  seam {min(seam):5.1f}..{max(seam):5.1f}")
     return lines
 
 
@@ -129,8 +204,21 @@ def main(argv=None):
         return self_test()
     table = tomllib.loads((HERE / "scenario.toml").read_text())
     rows, skipped, failures = run(args.golden_root, args.engine, table["compare"]["runs"], table.get("limits", {}),
-                                  args.report_only)
+                                  args.report_only, table["compare"].get("golden_for"), table["compare"].get("skip"))
+    variant_rows, variant_failures = run_variants(table, args)
+    rows += variant_rows
+    failures += variant_failures
     print("\n".join(summarize(rows)))
+    shots_by_scene = collections.defaultdict(list)
+    for row in rows:
+        if not row.get("variant"):
+            shots_by_scene[row["scene"]].append(row["shot"])
+    extra_lines, extra_failures = extra_checks.run(table, args.golden_root, args.engine, shots_by_scene, args.report_only)
+    survey_lines, survey_failures = extra_checks.erosion_survey_failures(table, args.golden_root, args.engine)
+    extra_lines += survey_lines
+    extra_failures += [] if args.report_only else survey_failures
+    print("\n".join(extra_lines))
+    failures += extra_failures
     print(f"{len(rows)} shots compared; not compared: {dict(skipped)}; reports in {REPORT_ROOT}")
     for label, why in failures[:20]:
         print(f"FAIL {label}: {why}")

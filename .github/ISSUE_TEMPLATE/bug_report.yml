@@ -1,0 +1,87 @@
+name: Bug report
+description: Something crashes, hangs or breaks in pzr
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. If the game works but behaves differently from the original, use **Difference from the original** instead.
+        Never attach game files. Logs are fine; check them for personal paths first.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, what happened. Add the exact error text if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The shortest way to make it happen again (save, mod list, settings, command).
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: pzr version
+      description: The release, or the commit hash if you built from source.
+    validations:
+      required: true
+  - type: input
+    id: build
+    attributes:
+      label: Project Zomboid build
+      description: The game build your copy has (Steam build id or the version in the main menu).
+    validations:
+      required: true
+  - type: dropdown
+    id: profile
+    attributes:
+      label: Profile
+      options:
+        - faithful-cosmetic (default)
+        - faithful
+        - clean
+        - custom (describe in the report)
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Operating system
+      description: "Name and version, for example: Linux 6.12 (Arch), Windows 11 23H2."
+    validations:
+      required: true
+  - type: input
+    id: gpu
+    attributes:
+      label: GPU and driver
+      description: "For example: RTX 5080, driver 570.86; or Radeon 890M, Mesa 25.1."
+    validations:
+      required: true
+  - type: input
+    id: cpu
+    attributes:
+      label: CPU
+      description: "Model and thread count, for example: Ryzen 9 9950X3D, 16 cores 32 threads."
+    validations:
+      required: true
+  - type: input
+    id: memory
+    attributes:
+      label: Memory
+      description: "System RAM and, if it matters, the GPU's video memory, for example: 64 GB RAM, 16 GB VRAM."
+    validations:
+      required: true
+  - type: textarea
+    id: mods
+    attributes:
+      label: Mods and settings
+      description: Enabled mods (Workshop ids), and any changes in pzr-settings.toml.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Relevant lines from the console or the log file.
+      render: text

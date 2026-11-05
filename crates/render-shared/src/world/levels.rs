@@ -10,50 +10,50 @@ use super::WorldSource;
 /// What is drawn above the player's level.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LevelPlan {
-    pub player_level: i32,
-    /// B1: the building (index in the grid's buildings) the player is inside, which draws nothing above the
-    /// player's level.
-    pub collapsed_building: Option<usize>,
+	pub player_level: i32,
+	/// B1: the building (index in the grid's buildings) the player is inside, which draws nothing above the
+	/// player's level.
+	pub collapsed_building: Option<usize>,
 }
 
 /// The plan for a player on a square.
 pub fn plan_levels(world: &WorldSource, x: i32, y: i32, level: i32) -> LevelPlan {
-    LevelPlan {
-        player_level: level,
-        collapsed_building: building_of_room_at(world, x, y, level),
-    }
+	LevelPlan {
+		player_level: level,
+		collapsed_building: building_of_room_at(world, x, y, level),
+	}
 }
 
 impl LevelPlan {
-    /// Whether the square at (x, y) on `level` is drawn.
-    pub fn draws(&self, world: &WorldSource, x: i32, y: i32, level: i32) -> bool {
-        if level <= self.player_level {
-            return true;
-        }
-        match self.collapsed_building {
-            Some(building) => !building_covers(world, building, x, y),
-            None => true,
-        }
-    }
+	/// Whether the square at (x, y) on `level` is drawn.
+	pub fn draws(&self, world: &WorldSource, x: i32, y: i32, level: i32) -> bool {
+		if level <= self.player_level {
+			return true;
+		}
+		match self.collapsed_building {
+			Some(building) => !building_covers(world, building, x, y),
+			None => true,
+		}
+	}
 }
 
 /// The building whose room holds the square on that level.
 fn building_of_room_at(world: &WorldSource, x: i32, y: i32, level: i32) -> Option<usize> {
-    let grid = world.grid();
-    let room = grid.room_at(x, y, level)?;
-    grid.buildings.iter().position(|building| {
-        building
-            .rooms
-            .iter()
-            .any(|&index| grid.rooms[index].id == room.id)
-    })
+	let grid = world.grid();
+	let room = grid.room_at(x, y, level)?;
+	grid.buildings.iter().position(|building| {
+		building
+			.rooms
+			.iter()
+			.any(|&index| grid.rooms[index].id == room.id)
+	})
 }
 
 /// Whether any room of the building, on any level, has a rectangle over the square's column.
 fn building_covers(world: &WorldSource, building: usize, x: i32, y: i32) -> bool {
-    let grid = world.grid();
-    grid.buildings[building]
-        .rooms
-        .iter()
-        .any(|&index| grid.rooms[index].holds(x, y))
+	let grid = world.grid();
+	grid.buildings[building]
+		.rooms
+		.iter()
+		.any(|&index| grid.rooms[index].holds(x, y))
 }

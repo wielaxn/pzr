@@ -9,7 +9,7 @@
  "player": "hidden",
  "objects": [],
  "probes": [],
- "settle_frames": 300,
+ "settle_frames": 420,
  "description": "Camera centring: the player stands at several places inside the square and the zoom takes every value of the zoom list. Lighting off.",
  "phases": [
   {
@@ -98,5 +98,6 @@
   "radius": 2,
   "zmin": 0,
   "zmax": 0
- }
+ },
+ "look_around": 70
 }

@@ -45,8 +45,15 @@ C7. Stock counts (pages, sub-textures): ApComUI 1, 51; B42ChunkCaching2x.floor 1
     Overlays2x 9, 1347; RadioIcons 1, 39; Tiles2x.floor 11, 2372; Tiles2x 367, 35591; UI 8, 972; UI2 15, 4981;
     WeatherFx 1, 18. Total 576 pages, 46221 sub-textures. Source: `tools/oracle/pzpack.py survey`.
 C8. Names: sub-texture names are unique within a pack; 143 names occur in more than one pack (for example ramp
-    tiles in `Tiles2x` and `Tiles2x.floor`), and 12 page names repeat across packs. Which pack's sub-texture a name
-    lookup returns when several have it is not specified (question in `spec/QUESTIONS.md`).
+    tiles in `Tiles2x` and `Tiles2x.floor`), and 12 page names repeat across packs. **Which entry a lookup by name returns (client oracle `tex-g1`, 2026-11-04): the pack that is loaded first wins** and
+    the later entry is ignored. The load order is UI, UI2, IconsMoveables, RadioIcons, ApComUI, Mechanics, WeatherFx, then Tiles2x, Overlays2x,
+    JumboTrees2x, JumboTreesBigs2x, Tiles2x.floor, B42ChunkCaching2x, B42ChunkCaching2x.floor, Clock2x (mod packs after them).
+    Measured by calling the game's texture lookup from a client script for all 143 duplicated names and finding the entry whose place in its page
+    (the page padded to a power of two: 453 x 447 is 512 x 512) equals the answer: Overlays2x against Tiles2x: Tiles2x (62 names); UI against UI2:
+    UI (23); RadioIcons against UI2: UI2 (12); Tiles2x against UI2: UI2 (5); ApComUI, RadioIcons and UI2: UI2 (1); B42ChunkCaching2x against its
+    `.floor` pack: B42ChunkCaching2x (16 by place; the other 24 have the same place in both packs, so the picture is the same). 119 of 143 decided,
+    all as first-loaded-wins, none against. Source of the order: class E read (the pack list of the start-up code), consistent with every
+    measured case. Checker: `tests/oracle/render/check_texture_lookup.py tex-g1`.
 
 ## Pixels
 

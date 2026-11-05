@@ -54,10 +54,13 @@ B2. Cut-away walls. When a building is collapsed and the player is inside a room
     room stay at full height too (the siding wall of the next room to the east in the picture). A door or a window in a cut wall is drawn at target alpha 0.4, or 0 if the player has not seen that door
     or window (the squares next to it were never in view). Measured: picture `r_indoor_full` (lighting off, so the
     cutaway shows in every wall) and the target 0.4 on the door and door frame of the east wall in `r_indoor`.
-    Source for which walls: class E (rule names: walls cut when they occlude a seen room of the player's building);
-    see question R-cutaway for the exact selection.
+    **Superseded for the selection and the drawing by `spec/render/cutaway.md` (C1 to C14: exact per-square flags, 356 of 356 inside and 540 of 540 outside in the oracle).**
+    The sentence above states the picture only: the cut wall is a low band with end posts, the walls on the north and west sides of the seen rooms
+    stay whole because the rule cuts walls whose six squares behind them hold a seen room, i.e. the walls that stand between the camera and the room.
 B3. Standing on a square outside the building next to its wall (the doorway) does not cut any wall; the interior stays
     hidden from outside by the walls and roof as for any outside view. Source: oracle, `r_doorway`.
+    Refined by `cutaway.md` C6, C7: a player outside every room collapses the buildings in front of him (south and east) and every wall of them is cut;
+    a building behind or beside him stays whole with its roof (the doorway of `r_doorway`: no building is in front).
 
 **Field of view (the black and dark areas)**
 
@@ -109,4 +112,4 @@ Our renderer's version: the same scene files (`r_indoor_full`, `r_house_out`, `r
 lighting off, compared with the golden screenshots by the tolerance metric of `draw-order.md` Harness 3 over the mask of
 pixels outside the cutaway area; the per-square flags (cone) compared exactly with the golden `visibility` listing for
 `r_light_*` (squares in the open). The cutaway region is compared as a set of cut walls (which wall sprites are drawn low),
-once the question R-cutaway is answered.
+as in `cutaway.md` (Harness).

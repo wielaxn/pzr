@@ -1,0 +1,23 @@
+# Harness scenario: the game's system colour table and colour-blind palette (ledger row data.system.colors.001; spec
+# spec/data/system-colors.tsv and xui-skins K14). Exact tier. No oracle scenario of its own: the golden is the explore
+# run that printed the tables (tests/oracle/entities/probes/colors.lua), kept under .local/golden/explore. It reads the
+# golden only; it starts no game server.
+[harness]
+name = "data_colors"
+tier = "exact"
+spec = "spec/data/xui-skins.md"
+
+[runner]
+crates = ["pz-data"]
+inputs = ["spec/data/system-colors.tsv",
+          "tests/oracle/entities/probes/colors.lua",
+          ".local/golden/explore/20261103T204312Z-f129c4"]
+probes = ["cargo run -p pz-data --release --example data_probe -- colors"]
+compare = "python3 tools/parity/data_colors/compare.py"
+timeout_s = 900
+
+[engine]
+output = ".local/engine/data_colors.jsonl"
+
+[compare]
+# Every name, in the game's list order, with its four components printed to six decimals, and both counts. No deferral.

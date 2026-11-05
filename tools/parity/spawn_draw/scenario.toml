@@ -1,0 +1,28 @@
+# Harness scenario: a new player's spawn point (ledger row data.maps.spawnpoints.draw.001; spec map-extras S4, quirk Q067).
+# Statistical tier for the draw (the original's generator is not reproduced) with exact option cases. No oracle scenario of
+# its own: the golden is experiment E56, 602 bot logins against the stock server plus the SpawnPoint option cases, kept in
+# .local/golden/spawn_draw (README.txt there says where it came from), so the runner has no [oracle] step and lists the
+# golden files as inputs. It starts no game server.
+[harness]
+name = "spawn_draw"
+tier = "statistical"
+spec = "spec/data/map-extras.md"
+
+[runner]
+crates = ["pz-data"]
+inputs = ["spec/data/map-extras.md",
+          ".local/golden/spawn_draw/draw.jsonl",
+          ".local/golden/spawn_draw/option_A.jsonl",
+          ".local/golden/spawn_draw/option_C.jsonl",
+          ".local/golden/spawn_draw/option_D.jsonl",
+          ".local/golden/spawn_draw/option_C_server_log.txt"]
+probes = ["cargo run -p pz-data --release --example data_probe -- spawn-draw"]
+compare = "python3 tools/parity/spawn_draw/compare.py"
+timeout_s = 600
+
+[engine]
+output = ".local/engine/spawn_draw.jsonl"
+
+[compare]
+# Nothing is deferred. The option cases are compared exactly; the draws by the set of points that can be drawn (equal) and
+# their shares (chi-square at p = 0.001, and 5 sigma on the long runs).

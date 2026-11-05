@@ -73,6 +73,11 @@ HOUR_TOLERANCE = 0.05          # game hours
 ALPHA_HIDDEN = 0.02            # a hidden player must be at least this transparent
 ZOOM_TOLERANCE = 0.011
 MIN_STDDEV = 0.02              # a screenshot flatter than this is blank
+# --dwell: the warm-up that gives every scene a frame without never-seen black squares (README, "Dwell warm-up")
+DWELL_ZOOM = 2.5               # the dwell is at the largest zoom factor of the zoom list: the whole window lights up and stays lit after the zoom returns
+DWELL_MAX_FRAMES = 1800        # time limit of one dwell (30 s of frames at 60 per second)
+DWELL_PLATEAU_FRAMES = 180     # the dwell ends when the black share of the frame has not fallen by 0.002 for this many frames
+DWELL_MIN_SETTLE_FRAMES = 420  # the zoom comes back from 2.5 to the scene's zoom in steps while the scene settles
 ERROR_LOG = [re.compile(p) for p in (r"attempt to (index|call|perform|compare|concatenate)", r"LuaException",
                                      r"Exception in thread", r"OutOfMemoryError", r"required mod .* not found")]
 
@@ -198,6 +203,14 @@ def load_scenes(names, size):
     return scenes
 
 
+def apply_dwell(scenes):
+    """--dwell: every scene that has no warm key gets the default dwell, and its look_around turn is dropped (the dwell turns the player itself)."""
+    for s in scenes:
+        s.setdefault("warm", {"zoom": DWELL_ZOOM, "max_frames": DWELL_MAX_FRAMES, "loop": 0, "plateau_frames": DWELL_PLATEAU_FRAMES})
+        s.pop("look_around", None)
+        s["settle_frames"] = max(s["settle_frames"], DWELL_MIN_SETTLE_FRAMES)
+
+
 def scout_scenes(specs, size):
     """Scenes that only visit a place and list its tiles (no screenshot): used to choose where to shoot."""
     out = []
@@ -219,6 +232,17 @@ def scenes_file(scenes, mode, discover):
             lines.append("|".join(["probe", pr["label"], str(pr["x"]), str(pr["y"]), str(pr.get("z", s["z"]))]))
         lines.append(f"opt|ox|{s.get('ox', 0.5)}")
         lines.append(f"opt|oy|{s.get('oy', 0.5)}")
+        if s.get("season_table"):
+            lines.append(f"opt|seasons|{s['season_table']}")
+        if s.get("look_around"):
+            lines.append(f"opt|look|{s['look_around']}")
+        if s.get("warm"):
+            w = s["warm"]
+            lines.append(f"opt|warm|{w.get('zoom', '')}|{w.get('max_frames', 3600)}|{w.get('loop', 0)}|{w.get('plateau_frames', 600)}")
+        if s.get("objinfo"):
+            lines.append("opt|objinfo|1")
+        if s.get("wiggle"):
+            lines.append(f"opt|wiggle|{s['wiggle'].get('dx', -1)}|{s['wiggle'].get('dy', 0)}")
         if "vis" in s:
             v = s["vis"]
             lines.append(f"opt|vis|{v['radius']}|{v.get('zmin', s['z'])}|{v.get('zmax', s['z'])}")
@@ -227,7 +251,9 @@ def scenes_file(scenes, mode, discover):
         for name, value in s.get("climate", {}).items():
             lines.append(f"opt|clim|{name}|{value}")
         for ph in s.get("phases", []):
-            lines.append("|".join(["phase", ph["name"]] + [str(ph.get(k, "")) for k in ("zoom", "ox", "oy", "player")]))
+            lines.append("|".join(["phase", ph["name"]] + [str(ph.get(k, "")) for k in ("zoom", "ox", "oy", "player", "px", "py")]))
+            for w in ph.get("watch", []):
+                lines.append("|".join(["pwatch", str(w["x"]), str(w["y"]), str(w.get("z", s["z"]))]))
             for t in ph.get("tiles", []):
                 lines.append("|".join(["ptile", str(t["x"]), str(t["y"]), str(t.get("z", s["z"])), t["sprite"]]))
         if "radius" in s:
@@ -289,6 +315,11 @@ def parse_args():
     ap.add_argument("--mode", default="run", choices=("run", "scout"))
     ap.add_argument("--discover", action="store_true", help="also list the API names the mod can see (pzr_screens_api.txt)")
     ap.add_argument("--scout", action="append", help="x,y,z,radius: list the tiles there (implies --mode scout)")
+    ap.add_argument("--texture-names", help="file of texture names, one per line: the client mod calls the game's texture lookup for each and writes the answers "
+                    "(mod_output.jsonl lines of kind textures)")
+    ap.add_argument("--dwell", action="store_true",
+                    help="warm up every scene first: the hidden player dwells at the scene position with the camera zoomed out to 2.5 until the black "
+                         "share of the frame stops falling (so no square is black from never having been in view); a scene's own `warm` key wins")
     ap.add_argument("--hold-s", type=float, default=2.0, help="seconds the scene stays still before the screenshot")
     ap.add_argument("--port", type=int, default=18261, help="server UDP port (the capture runner uses 16261)")
     ap.add_argument("--timeout", type=int, default=1500, help="whole-run limit in seconds")
@@ -296,6 +327,9 @@ def parse_args():
     ap.add_argument("--wait-foreign", type=int, default=0, metavar="S",
                     help="also wait up to S seconds for game clients that do not use the lock (default: only note them)")
     ap.add_argument("--run-id")
+    ap.add_argument("--sandbox", action="append", default=[], metavar="KEY=VALUE",
+                    help="extra sandbox variable of the scratch server (for example StartMonth=1, ErosionDays=-1); repeatable")
+    ap.add_argument("--seed", default="pzr", help="world seed of the scratch server (default pzr)")
     route = ap.add_mutually_exclusive_group()
     route.add_argument("--gpu", dest="route", action="store_const", const="gpu",
                        help="default: the client renders on the GPU inside a headless gamescope compositor (nothing on the desktop)")
@@ -309,10 +343,16 @@ def parse_args():
     return ap.parse_args()
 
 
-def prepare_server(srv, port):
+def sandbox_text(extra):
+    """The scratch server's sandbox file: the empty-world defaults plus the KEY=VALUE pairs of --sandbox."""
+    lines = "".join(f"    {k.strip()} = {v.strip()},\n" for k, v in (e.split("=", 1) for e in extra))
+    return SANDBOX.replace("SandboxVars = {\n", "SandboxVars = {\n" + lines, 1)
+
+
+def prepare_server(srv, args, port):
     (srv / "Server").mkdir(parents=True, exist_ok=True)
     (srv / "Server" / f"{SERVER_NAME}.ini").write_text(SERVER_INI.format(port=port, udp=port + 1))
-    (srv / "Server" / f"{SERVER_NAME}_SandboxVars.lua").write_text(SANDBOX)
+    (srv / "Server" / f"{SERVER_NAME}_SandboxVars.lua").write_text(sandbox_text(args.sandbox))
     install_mod(srv / "mods", "pzr_screens")
 
 
@@ -340,6 +380,8 @@ def prepare_client(cli, args, port, scenes):
     (cli / "mods" / "default.txt").write_text("VERSION = 1,\n\nmods\n{\n" + mods + "}\n\nmaps\n{\n}\n")
     (cli / "Lua" / "pzr_autojoin.txt").write_text(f"ip=127.0.0.1\nport={port}\nuser={CLIENT_USER}\npassword={SERVER_PASSWORD}\n")
     (cli / "Lua" / "pzr_screens_scenes.txt").write_text(scenes_file(scenes, args.mode, args.discover))
+    if getattr(args, "texture_names", None):
+        (cli / "Lua" / "pzr_screens_textures.txt").write_text(Path(args.texture_names).read_text())
 
 
 def client_argv(inst, cli, debug=False):
@@ -531,12 +573,18 @@ def finish_scene(scene, rows, ready, shot, span, out_dir, args, meta):
     phase = ready.get("phase", 1) if ready else 1
     if scene.get("phases"):
         own = {k: v for k, v in scene["phases"][phase - 1].items() if k in ("zoom", "player")}
+        ph = scene["phases"][phase - 1]
+        if "px" in ph:
+            own["x"] = ph["px"]
+        if "py" in ph:
+            own["y"] = ph["py"]
         scene = dict(scene, **own)
     frames = frames_between(rows, scene["name"], t0, t1, phase)
     proj, stable = projection_summary(frames)
     checks = sidecar_checks(scene, ready, proj, stable, shot, args.size, frames)
     vis = visibility_rows(rows, scene["name"], phase)
-    sidecar = {"scene": scene, "phase": ready and {k: ready.get(k) for k in ("phase", "phase_name", "phase_count", "phase_tiles")},
+    warm = [r for r in rows if r.get("kind") == "warm" and r.get("scene") == scene["name"]]
+    sidecar = {"warm": warm[-1] if warm else None, "scene": scene, "phase": ready and {k: ready.get(k) for k in ("phase", "phase_name", "phase_count", "phase_tiles")},
                "visibility": vis[-1] if vis else None, "resolution": args.size, "screenshot": shot.name, "debug_options_active": bool(args.use_debug), "screenshot_sha256": sha256(shot),
                "game_time": {"hour": proj["camera"]["hour"], "start_month": 7, "start_day": 9} if proj else None,
                "zoom": proj["camera"]["zoom"] if proj else None, "zombies_in_world": frames[-1]["zombies"] if frames else None, "strays_removed": frames[-1].get("strays_removed") if frames else None,
@@ -551,6 +599,23 @@ def watch_audio(client_proc, audio_seen):
         audio_seen.add((kind, sid))
         cap.kill_group(client_proc, signal.SIGKILL, 5)
         raise RuntimeError(f"client opened an audio {kind} #{sid} (target {tgt}) on the real sound server; client killed")
+
+
+def black_share(png):
+    """Share of pixels of the frame whose three channels are all at most 2 of 255 (what the stock draws for a never-seen square)."""
+    r = subprocess.run(["convert", str(png), "-channel", "RGB", "-separate", "-evaluate-sequence", "max", "-threshold", "1%",
+                        "-negate", "-format", "%[fx:mean]", "info:"], capture_output=True, text=True)
+    return float(r.stdout.strip())
+
+
+def answer_warm_probe(row, grab, out_dir, ack, event):
+    """The warm-up of a scene asks how black the frame is (scene key warm); the answer decides when the dwell ends."""
+    probe = out_dir / f"warm_probe_{row['scene']}.png"
+    ok = grab(probe)
+    share = black_share(probe) if ok and probe.exists() else -1.0
+    with open(ack, "a") as f:
+        f.write(f"warm|{row['scene']}|{row['n']}|{share:.5f}\n")
+    event(f"warm probe {row['scene']} #{row['n']}: black {share:.4f}")
 
 
 def drive_client(args, scenes, grab_and_click, cli, out_dir, event, client_proc, run_meta):
@@ -584,6 +649,8 @@ def drive_client(args, scenes, grab_and_click, cli, out_dir, event, client_proc,
             elif kind == "ready":
                 pending_ready[shot_name(row["scene"], row)] = (row, time.time())
                 event(f"scene {shot_name(row['scene'], row)} ready")
+            elif kind == "warm_probe":
+                answer_warm_probe(row, grab, out_dir, ack, event)
             elif kind == "error":
                 errors.append(row)
                 event(f"mod error: {row}")
@@ -651,7 +718,7 @@ def stop_everything(procs):
 
 def start_server(inst, srv, args, run_log):
     argv = ["bash", str(inst / "start-server.sh"), f"-cachedir={srv}", "-servername", SERVER_NAME,
-            "-adminpassword", SERVER_PASSWORD, "-nosteam"] + SERVER_ARGS
+            "-adminpassword", SERVER_PASSWORD, "-nosteam"] + [a if not a.startswith("-seed=") else f"-seed={args.seed}" for a in SERVER_ARGS]
     proc = cap.spawn(argv, run_log, stdin=True)
     if not cap.wait_for(run_log, r"\*\*\* SERVER STARTED", 180, proc):
         raise RuntimeError("server did not start; see " + str(run_log))
@@ -672,6 +739,8 @@ def main():
         raise SystemExit("--mode scout needs --scout x,y,z,radius")
     else:
         scenes = load_scenes(args.scene or list(DEFAULT_SCENES), args.size)
+        if args.dwell:
+            apply_dwell(scenes)
     run_id = args.run_id or datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + os.urandom(3).hex()
     scratch = Path(cfg["scratch"]["runs"]) / f"screens-{run_id}"
     srv, cli, out_dir = scratch / "server", scratch / "client", golden / run_id
@@ -692,7 +761,7 @@ def main():
         wait_for_foreign_clients(args.wait_foreign, event)
         cap.check_udp_free(args.port)
         cap.check_udp_free(args.port + 1)
-        prepare_server(srv, args.port)
+        prepare_server(srv, args, args.port)
         prepare_client(cli, args, args.port, scenes)
         procs["server"] = start_server(inst, srv, args, out_dir / "server.log")
         event("server started")

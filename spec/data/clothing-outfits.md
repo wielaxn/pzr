@@ -49,11 +49,11 @@ X3. **Text** is kept exactly: not trimmed, newlines kept (`<m_BaseTextures>` wit
     that starts and ends with a newline and tabs), character entities and CDATA are decoded, a byte order mark is accepted. An
     empty element gives the empty string (not "none"); in a list it adds one empty entry. A missing element leaves the
     field at its default (none, unless a rule below gives another). Source: golden (ZzP_Order, ZzP_Empty with list sizes of 1).
-X4. **Booleans** are read from the trimmed text: `true` and `1` are true; **everything else is false**, including `TRUE`,
+X4. (quirk Q006) **Booleans** are read from the trimmed text: `true` and `1` are true; **everything else is false**, including `TRUE`,
     `True`, `yes`, `on`, `0`, `false`, a blank element, and text that is not a boolean, **even when the field's default is
     true** (`m_Top` etc. read as `FALSE`, `yes`, or blank are false). A missing element keeps the default. Source: golden
     (ZzP_B1 to B6, ZzO_Bools, ZzO_Bools2, ZzO_Bools3).
-X5. **Integers** are read from the trimmed text: an optional sign and decimal digits only. Anything else (`3.0`, `0x10`, `1e2`,
+X5. (quirk Q006) **Integers** are read from the trimmed text: an optional sign and decimal digits only. Anything else (`3.0`, `0x10`, `1e2`,
     a blank, non-ASCII digits, junk) gives **0**, not the default. A value above 2,147,483,647 wraps modulo 2^32
     (`2147483648` reads as -2,147,483,648). The element after a bad integer is read normally (a bad `m_Masks` value did not
     stop the file). Source: golden (ZzHairLvlA to K, ZzP_BadInt, voice `bodyTypeDefault` `abc` gives 0 where the default is 1).
@@ -65,7 +65,7 @@ X6. **Floats** (the `probability` element) are read from the trimmed text: `NaN`
 X7. **A file the reader cannot parse is dropped as a whole**: malformed XML, an empty (zero byte) file, or a wrong root. For
     the mod files of a kind that have a version folder and a `common/` folder (below), a dropped version file lets the
     `common/` file be tried. An error is logged; nothing else happens. Source: golden (ZzAppC).
-X8. The binding of `x_include` and `x_extends` (root attributes) applies to the **outfit file and the clothing item files**
+X8. (quirk Q005) The binding of `x_include` and `x_extends` (root attributes) applies to the **outfit file and the clothing item files**
     (read through the shared XML loader), with the meaning of [anim-sets](anim-sets.md) X1 to X4: a root `x_include` puts the other
     file's child elements first; `x_extends` takes the extended file and overrides child elements matched by tag and index (or
     `x_name`). The extended value can be a relative path or a guid. Measured: an item file extending another by file name and by
@@ -101,12 +101,12 @@ L4. A mod file at the same relative path as a **clothing item file** of the game
 G1. A guid is a string. The table maps guid to path and path to guid. Both lookups compare ignoring case (golden: an outfit
     naming a guid in capital letters found the item; a guid with spaces around it, and a guid already written with the mod
     prefix in a mod file, were not found).
-G2. A mod's `fileGuidTable.xml` (in its version folder and its `common/` folder, both are read, `common/` first; the `common/` table is source only) adds pairs.
+G2. (quirk Q004) A mod's `fileGuidTable.xml` (in its version folder and its `common/` folder, both are read, `common/` first; the `common/` table is source only) adds pairs.
     Every guid of a mod's table, and every `itemGUID` and `subItems` guid of a mod's outfit file, gets the prefix `<mod id>-`
     when the file is read; the game's own table gets `game-`. A mod's outfit therefore names the mod's own guids unprefixed
     in both files. The `m_SpawnWith` guids are prefixed with `game-` at use, whatever mod wrote them (rule O9). Source:
     golden (asset guid text `ZzApp-...`; ZzO_GuidMod, ZzO_Spawn).
-G3. When a guid or a path occurs twice in the merged table, **the later pair wins for both lookups**. Measured: a mod table
+G3. (quirk Q038) When a guid or a path occurs twice in the merged table, **the later pair wins for both lookups**. Measured: a mod table
     that lists a game path (`Shirt_Denim.xml`) under a new guid makes that guid the asset's guid, and an outfit of the mod can
     name it (golden: outfit `police` of ZzAppB); two files listed under one guid: the later file is used for both items
     (ZzDupGuidX shows ZzDupGuidY's content). The guid written inside a clothing item file (`m_GUID`) is **ignored**; the table's
@@ -165,7 +165,11 @@ I6. The masks: `m_Masks` lists body areas this item hides on the character (inte
 I7. Linkage to rendering data (source only for how they are drawn, data-checked for how they resolve): a texture name `t` means
     the image `media/textures/<t>.png` (a loose file or a sub-texture of a texture pack, [texture-packs](texture-packs.md)); all 689
     stock `m_BaseTextures` names and all 60 decal textures resolve; 1,603 of 1,812 stock `textureChoices` names resolve by file
-    name (`check_links.py`; the others are not explained). A model name `m` is lowercased and its backslashes replaced, then
+    name (`check_links.py`); **the other 209 uses are 8 distinct names, `bk\f_hair_black`, `_blonde`, `_brown`, `_browndark`, `_brownlight`, `_grey`, `_red`, `_white`**
+    (hair textures with a `bk\` folder prefix): the client's texture lookup (`getTexture`) returns nothing for any spelling of them (as written, with `/`,
+    as `media/textures/<name>.png`, with the prefix cut off and no folder), and finds `media/textures/f_hair_<colour>.png` (the file `F_Hair_<Colour>.png`, case
+    ignored) for seven of them with the prefix cut off (not for `browndark`: the install has no `F_Hair_BrownDark.png`); there is no `bk` folder in `media/textures`
+    (oracle `tex-g1`, 2026-11-04). So these names never resolve by the lookup; what the game does with them (hair drawn by its own rule) is not covered. A model name `m` is lowercased and its backslashes replaced, then
     looked up as a model by the model manager ([models](models.md)). A clothing item shows its `textureChoices` entry on a
     model, or its `m_BaseTextures` entry painted onto the body texture when it has no model (stock: `m_BaseTextures` items
     have no model).
@@ -181,7 +185,7 @@ I8. Lua view of an asset (`Item:getClothingItemAsset()`): `getBaseTextures`, `ge
 D1. `clothingDecals` holds `group` elements, each with a `name`, any number of `decal` texts and any number of `group` texts
     (names of other groups). Stock: 21 groups, 88 `decal` entries, 3 `group` entries (the group `TShirtAll`). A decal text names a
     file `media/clothing/clothingDecals/<decal>.xml`. Merging is L3 with the group name as key.
-D2. **Expanding a group** into the list of decals: first all of the group's own `decal` texts in order (even when written after a
+D2. (quirk Q007) **Expanding a group** into the list of decals: first all of the group's own `decal` texts in order (even when written after a
     `group` element), then, for each `group` text in order, the expansion of the named group (compared ignoring case; a name
     that does not exist adds nothing). Repeats are kept and blank decal texts are kept. A group that refers back to itself
     (directly or through others) is not guarded against (source only; not tested because it would not end). Source: golden
@@ -212,7 +216,7 @@ O1. An outfit element (`m_FemaleOutfits` for the female list, `m_MaleOutfits` fo
     | `m_AllowPantsTint` | boolean | false | default pants may be the tint form (when hue is not allowed) |
     | `m_AllowTopTint` | boolean | true | default top may be the tint form |
     | `m_AllowTShirtDecal` | boolean | true | default top may be the decal T-shirt |
-    | `m_TopTextures`, `m_PantsTextures` | lists of text | empty | read and kept; **no effect found** (an outfit that lists them dressed like one that does not) |
+    | `m_TopTextures`, `m_PantsTextures` | lists of text | empty | (quirk Q039) read and kept; **no effect found** (an outfit that lists them dressed like one that does not) |
     | `m_items` | list of item references | empty | the listed clothing (O2) |
 
     A mod outfit with no `m_Name` is named `Outfit`. Stock: `m_Top` is present only as `false` (196 outfits), `m_Pants` only as
@@ -268,7 +272,7 @@ O7. **Default clothing.** When `m_Pants` is true, one default pants item is adde
 O8. The worn items are exposed to Lua as an `ItemVisuals` list; for each, `getItemType()` is the full item type, `getHue()`,
     `getTint()`, `getBaseTexture()`, `getTextureChoice()` (positions, -1 for none), `getClothingItemName()` (the asset's name),
     `getDecal(ClothingItem)`; the visual's other fields (blood, dirt, holes, patches) belong to the character spec.
-O9. **`m_SpawnWith`.** After an item is worn, each guid in its `m_SpawnWith` list is looked up as `game-<guid>` (the prefix is
+O9. (quirk Q001) **`m_SpawnWith`.** After an item is worn, each guid in its `m_SpawnWith` list is looked up as `game-<guid>` (the prefix is
     `game-` for every outfit, also for a mod's outfit), and when that clothing item exists, is ready and has a script item
     with a location, it is worn too (the copy of the first item's hue, tint, texture positions and decal is source only). Spawned items do not
     spawn further items. Measured: a mod item naming a game elbow pad guid gave both items; the mod's own unprefixed guid gave

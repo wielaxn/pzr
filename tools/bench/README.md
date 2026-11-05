@@ -32,13 +32,19 @@ needs (a bot, a client) and how it will be checked.
 | `idle_empty` | runnable | idle server, nobody connected, no workload: the floor |
 | `items_containers` | runnable | 500 standalone containers x 100 items; each tick walks 50 of them (5,000 item reads) |
 | `lua_compute` | runnable | each tick runs 20,000 steps of table arithmetic and a string build in Lua, no engine calls |
-| `idle_chunks` | stub, needs a bot player | 9 x 9 chunks loaded, no zombies |
-| `zombies_walking` | stub, needs a bot player | 200 and 1,000 zombies placed and walking toward a standing player |
-| `items_world` | stub, needs a bot player | 50,000 world items and 500 containers on loaded squares |
-| `players_bots` | stub, needs a protocol bot (M3) | 20 connected bots |
+| `idle_chunks` | runnable, one bot | the 13 x 13 chunks around one standing bot loaded (the census counts at least the 9 x 9 around it), zombie multipliers 0 |
+| `zombies_walking` | runnable, one bot | the same bot with the server's own zombie population on (multipliers 2); records zombies in the cell and the zombie packets the bot gets. The zombies stand where the server put them (the bot does not simulate them) |
+| `items_world` | stub, needs a bot and a bots-before-setup start | 50,000 world items and 500 containers on loaded squares |
+| `players_bots` | runnable, 20 bots | 20 bot processes standing 150 tiles apart on a 5 x 4 grid, zombie multipliers 0 |
 | `dense_horde_city_walk`, `storm_weather`, `vehicle_drive` | stub, need the client | the approach document's frame-time scenarios |
 
-**Why the runnable ones are Lua-driven.** The stock server loads no chunk until a player is connected. Measured on
+## Scenarios with bots
+
+A `[bots]` table (`count`, `spacing`, `min_chunks`, `settle_timeout_s`, optional `center`, `user_prefix`) makes the runner start `count` processes of `tools/protocol/bot.py` (via `botfleet.py`) once the mod reports `ready`, pinned to `--bot-cpus` (default 16-19, away from the server's and the stress cpus), at the server's port. The server ini of such a scenario sets `SpawnPoint = "10640,9400,0"` (the server places new players there), so one bot stands at the centre; with more than one bot each walks to its place on a grid `spacing` tiles apart. The runner waits until every bot has its chunks and stands still (`settle_timeout_s`), then warm-up and measurement as usual. `[server.sandbox]` entries are written raw into the SandboxVars file (`ZombieConfig` takes a Lua table text). `[setup] workload = "observe"` with `census_every = 100` makes the mod write a `census` line every 100 ticks (online players, zombies in the cell, chunks loaded around the players), and `[validity]` can ask `min_loaded_chunks` (per bot, of the 81 the census looks at) and `zombies` (`"none"` or a minimum).
+
+The result gains a `bots` block: count, cpus, per-bot final phase, position, chunks, bytes, packets, zombie lists, link counters and the cpu seconds the bot process used in the window, the total, and the census series. Bot cpu is never part of the server's figures and is excluded from the background-load listing. Checks added: `bots_connected_to_the_end`, `server_loaded_chunks_around_bots`, `zombie_count_as_scenario_says`. Bots are stopped by exact pid. Guide to the bot: [BOT.md](../protocol/BOT.md).
+
+**Why the Lua-only scenarios are Lua-driven.** The stock server loads no chunk until a player is connected. Measured on
 2026-11-03 with nobody connected: `getGridSquare` stays nil after any attempt (moving the chunk map of slot 0,
 `getOrCreateGridSquare`, a player object made in Lua), `addZombiesInOutfit` places nothing, and 20,000
 `addVirtualZombie` calls cost nothing visible. So zombies, loaded chunks and world items need a connected player (a
@@ -152,3 +158,23 @@ The loaded condition is the realistic gate; the quiet one is for comparing desig
 - The JVM compiles and collects garbage in its own threads; `cpu_ms_per_tick` includes them. Warm-up (default 20 s)
   covers most compilation; runs differ in when the compiler and the garbage collector happen to run.
 - Server start-up is not benchmarked (about 20 s to ready).
+
+
+## Update-rate measurement `rates.py` (2026-11-04)
+
+`python3 tools/bench/rates.py run --label NAME [options]` measures how many world updates the stock dedicated server runs per
+wall second and how steady they are, with the probe mod `tools/oracle_mod/media/lua/server/PzrRate.lua` (inert unless
+`Lua/pzr_rate_scenario.txt` exists). It stamps every call of `OnTickEvenPaused` (always fires), `OnTick` (does not fire on an
+empty server with `PauseEmpty=true`), `EveryOneMinute`, `EveryTenMinutes`, `EveryHours` with the wall clock (1 ms resolution),
+logs the game's own frame-time multiplier and the world age in game hours at every update, samples the game clock once a wall
+second, and prints a counter line into the server log every 100 updates so the log's frame counter (`f:`) can be compared.
+Options: `--pause-empty true|false`, `--bots N` (with `--spacing`, `--no-spread`), `--zombies N` (placed by the mod on a ring
+of 8 tiles around each player), `--population` (the server's own zombies), `--sleep 1|hold` (asks the server's player objects
+to sleep once or on every update), `--stress-cpus LIST --stress-nice N` (busy loops), `--cpus LIST` (server affinity, default
+`4-7,20-23`), `--bot-cpus`, `--burn-ms N` (busy wait in every update), `--stall-ms N --stall-every K`, `--warmup-s`, `--measure-s`,
+`--repeat`. `matrix CASE...` runs the named cases of `CASES` (`--repeat`, `--prefix`, `--extra ...`); `table [LABEL...]` prints a
+markdown row per label with one value per run; `report` prints one line per result file. Results: `.local/rates/<run-id>/`
+(`result.json`, `rate_out.jsonl`, `server.log`), gitignored. Bots settle by their own rule (`Fleet` in `rates.py`: at their
+place with at least `--min-chunks` chunks; a few chunks beyond the map edge stay pending). Ten bots 150 tiles apart ran the
+stock 3 GB server out of heap in 2.5 minutes (`OutOfMemoryError` in the chunk loader thread), so the `bots10` case puts them
+24 tiles apart. The client counterpart is `tools/oracle/client_rates.py` ([oracle README](../oracle/README.md)).

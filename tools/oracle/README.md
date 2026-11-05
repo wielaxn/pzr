@@ -135,6 +135,14 @@ of the same jar. About 66 s. `map_dump_basements` is the same with the stock bas
 Harness: `tools/parity/map_files/`; reference reader `tools/oracle/pzmap.py` (cell files; `dump` predicts the whole
 golden), `pzmap_chunkdata.py`, `pzmap_zones.py`, `pzmap_pzby.py`, `pzmap_worldmap.py` (the other map folder files).
 
+`map_basements` (2026-11-04) is `map_dump_basements` with a sampler for the chunks a placed basement or an access stamp can
+change (every third chunk of each basement building, the chunks near the stair of each `Basement` zone, and the list a scratch
+mod gives in the global `PzrBasementTestChunks`). Options added to `run.py` for map experiments: `--save-file NAME` (copy a
+file of the run's save folder, for example `map_basements.bin` and `map_worldgen.bin`, into the golden folder), `--seed TEXT`
+(the world seed; a second `-seed=` on `--server-arg` is ignored by the server), `--sandbox Name=value`, `--basements-file PATH`
+(give the new world that placement file), `--keep-basements` and `--server-ini Key=value`. Memory: about 3100 sampled chunks
+exhaust the server's 2 GB heap; keep a sampled list below 2700 chunks. Checkers: tests/oracle/maps/README.md (E50 to E56).
+
 ## Scenario `world_region` (format: docs/dev/tool-formats.md, section 3)
 
 `python3 tools/oracle/run.py --scenario world_region --region X0,X1,Y0,Y1,Z0,Z1` (mod file `PzrRegionDump.lua`; default region
@@ -252,13 +260,106 @@ night and dusk; the light does not follow the override). Checkers under `tests/o
 quoted in `spec/render/`). Limits: lighting off still leaves never-seen squares black; item heights fall; a standing zombie's pose
 changes from frame to frame.
 
+### Fresh-state goldens, erosion surveys and the depth pairs (roadmap step 8.2, 2026-11-03, second pass)
+
+New scene keys (all optional): `look_around` (frames per direction: while the scene settles the hidden player turns through N, E, S
+and W; this clears black squares near the player only, see the list of stale goldens below; the settle must be
+longer than four times the number, `make_render_scenes.py` uses 70 and a settle of 420 for every scene with the lighting off except
+`r_light_full`), `season_table` (a year: the mod writes the erosion season of every day of it, from a copy of the game's season object and
+from the live one, as `seasons` and `seasons_live` lines of `mod_output.jsonl`), and in the sidecar `projection.camera.erosion` (the
+erosion clock, season id, day in the season, season length, date) and `visibility.lights` (every light switch object in range: x, y, z,
+sprite, activated, shows its on-sprite). New runner options: `--sandbox KEY=VALUE` (repeatable; extra sandbox variables of the scratch
+server, for example `StartMonth=1`, `TimeSinceApo=7`, `ErosionDays=-1`) and `--seed NAME` (world seed). New scenes: `r_depth_pairs`
+(two wall pieces, or a wall piece and a floor, on squares at offsets from -2 to 2: the tile-against-tile depth test), `r_ero_a`,
+`r_ero_b`, `r_ero_c` (every square within 28 tiles of 10690, 9377 / 10657, 9300 / 10650, 9400 with its objects, `visibility.squares`).
+Checkers under `tests/oracle/render/`: `check_depth_pairs.py RUN` (D2: the grey reading, geometry of the pictures, 99.4 percent),
+`check_final_pass.py RUN [RUN2]` (final-pass.md F1 to F3), `check_erosion.py RUN SCENE [world_region dump]` (erosion.md).
+
+Runs (golden under `.local/golden/screens/`): `rend-h1` (r_depth_pairs, 118 frames), `ero-e0` (default world, three surveys), `ero-e1` to
+`ero-e6` (month 1, 4, 10, seed `other`, `TimeSinceApo=7`, `ErosionDays=-1`), `ero-m1`, `-m4`, `-m7`, `-m10`, `-m12` (one survey per
+start month, with the erosion clock and the season table), and the fresh-state set `fresh-*` (one client run per scene or small group of
+scenes of one place, started from the world's spawn and teleported once; `look_around` on; roofs are in the state of a world nobody has
+walked in; black squares are not removed, see below). Map-only listings for the surveys: `python3 tools/oracle/run.py --scenario world_region --region 10662,10718,9349,9405,0,0`
+and `--region 10629,10685,9272,9328,0,0`.
+
+**Which older goldens are stale, and for what.** Fresh state fixes object history: the roof sprites of the house south of the player are
+at alpha 1.0 in the `fresh-*` runs (65 of 65 in `fresh-doorway`), where `rend-g3` `r_doorway` has 24 of 65 left at 0.06, and the g1 to g3
+shots of r_house_out, r_indoor and r_doorway show the faded roof. It does **not** fix black squares: they are squares never inside the
+view cone, which the old runs had seen through minutes at the same place. Black share old / fresh: r_doorway 0.107 / 0.033, r_house_out
+0.133 / 0.224, r_roof_z1 0.001 / 0.651, r_indoor_full 0.054 / 0.137, r_indoor 0.054 / 0.390, r_sprites 0.004 / 0.348, r_zoom 0.002 / 0.117,
+r_cam, r_order, r_light_dark, r_tree_behind equal. Stale for object state (roofs, doors; use the fresh run): `rend-g1` shots that include
+the house (r_cam, r_zoom, r_sprites, r_order*: the house south of the player has no roof, the fresh ones have it), `rend-g2`, and `rend-g3`
+r_house_out, r_indoor, r_indoor_full, r_doorway, r_light_*. Better in the old run for black squares (little black): r_sprites, r_zoom,
+r_roof_z1 of `rend-g1` and `rend-g3`. Kept: all projection numbers (identical in old and fresh: maximum position difference 0 over every
+probed square of 109 compared shots), `rend-g5`, `rend-h1`, the `ero-*` runs. Fresh runs: fresh-doorway, -house-out, -roof, -indoor-full, -indoor,
+-light-dark, -cam, -sprites, -zoom, -order (r_order, r_order_zombie, r_order_stack), -tree-behind, -tree-aside, -tree-far, -light-n, -light-e,
+-light-w, -light-full. The checkers of the first pass read both old and fresh runs.
+
+## Interior scenes, furniture pairs and object listings (2026-11-04, interior spec writer)
+
+New scenes in `make_render_scenes.py` (re-run it after editing): `r_int_house_a`, `r_int_house_b2` to `b6`, `r_int_office` (seven whole buildings seen from a bare floor square at their
+south-east side, so the building is collapsed to the player's level and cut away, lighting off), `r_int_items_b3`, `_b5`, `_office` (floor items on tables, counters and beds) and
+`r_furn_pairs` (two furniture pieces, or a wall piece and a chair, on neighbouring squares, 66 frames). Run them with `--dwell` (the dwell warm-up above) so no square is black.
+New scene key `objinfo` (with `vis`): after a `#` each object in `visibility.squares[].objects` lists, separated by `;`, `ry` (the game's render height offset, `getRenderYOffset`),
+`ov` (overlay sprite), `at` (attached sprite names in list order), `sf` and `ih` (the Surface and ItemHeight the client holds for its sprite, which include the companion file's
+override) and, for a floor item (`WorldInventoryItem`), `it` (full type), `wx`, `wy`, `wz` (place in the square, height in levels). Format `name:alpha:target#key=value;key=value`;
+readers split on `#` first. Runs (golden, `.local/golden/screens/`): `int-g1` (r_int_*, no objinfo), `int-g2` (r_int_*, objinfo), `int-g3` (r_int_items_*), `pairs-g2` (r_furn_pairs; `pairs-g1` was
+discarded for one frame that failed `camera_still`, its other frames are consistent). Checkers in `tests/oracle/render/`: `check_object_placement.py RUN SHOT [--other OURS.png]` (best whole-pixel shift
+of every object's sprite, stock and ours), `check_stack_offsets.py RUN`, `check_tile_overlays.py RUN`, `check_translucent_order.py RUN SHOT X0 Y0 X1 Y1`, `check_furn_pairs.py RUN --ours DIR`;
+`interior_scenes.tsv` lists scenes, measured state of ours and limits. Findings: `spec/render/objects.md`, `overlays.md`, `items-on-surfaces.md`.
+
+## Erosion numbers by debug reflection (2026-11-04, spec research)
+
+The server oracle can read the per-square erosion record, the draw table, the soil table and the noise layers: the dedicated server
+started with `-Ddebug=true` (the tools pass it through `JAVA_TOOL_OPTIONS`) lets the Lua helpers `getNumClassFields`, `getClassField` and
+`getClassFieldVal` read every field of a Java object. Tools live in `tests/oracle/erosion/` (Python 3.11+, numpy; Lua probes in
+`probes/`), output in `.local/golden/erosion/` (not committed). `run_probe.py PROBE.lua` runs a probe in the `explore` scenario in debug
+mode; `dump_region.py NAME X0 X1 Y0 Y1 [--date D,M0,Y] [--sandbox K=V] [--clock-steps N] [--jopt=-Duser.timezone=UTC]` dumps the squares
+of a box (at most 100 chunks) after the game's own per-square erosion call; `dump_calendar.py NAME FIRST LAST` dumps the season
+calendar of a year range; `compare_client.py DUMP RUN SCENE` compares a dump with a client survey. Reference models and checks
+(`noise_model.py`, `check_noise.py`, `check_calendar.py`, `check_spawn_model.py`, `check_growth_model.py`) are spec-writer checks, not
+engine code. Clock above 100: sandbox `ErosionDays=1` and `--clock-steps` (144 timer calls are 100 erosion ticks). A fresh chunk has
+no neighbours, so wall overlays cannot be dumped this way. Findings: `spec/render/erosion-research.md`.
+
+## Client update and frame rate `client_rates.py` (2026-11-04)
+
+`python3 tools/oracle/client_rates.py --accept-tos --label NAME --phase NAME:SECONDS[:ZOMBIES[:CAP[:VSYNC[:RING[:SPEED]]]]] ...`
+runs the stock client (GPU route, silenced, scratch profile, the same launcher and `.local/client.lock` as `screens.py`, which
+it imports) against a scratch dedicated server (`--mode server`, default) or on its own world (`--mode solo`: the client mod
+presses Play on the Solo screen and Next on the creation screens, no server), with the client mod
+`tools/oracle_mod/client_mods/pzr_rates` (a server half places and removes zombies; `PzrRate.lua` runs in the same server).
+Each phase sets the frame cap and vertical sync through the options object at its start (`CAP` is the index the game's own
+frame-rate list uses, not frames per second: 1 unlimited, 2 244, 3 240, 4 165, 5 144, 6 120, 7 95, 8 90, 9 75, 10 60, 11 55, 12
+45, 13 30, 14 and up 24; measured, see time-and-determinism), removes the zombies and, after 3 s, places `ZOMBIES` of them on a ring
+of `RING` tiles around the player, then measures for `SECONDS`. Per phase (the first 12 s are left out): stamps of the client's
+update (`OnTick`), render (`OnRenderTick`, `OnPreUIDraw`, `OnPostRender`) events, the game's frame-time multiplier at each update,
+game clock, thirst, hunger and fatigue per game hour, tracked zombies' path length per wall second, and the server's update rate
+during the same time. `--option KEY=VALUE` lines go into the profile's `options.ini` (written before the start), `--sandbox`,
+`--ini` and `--zombie-speed N` into the server (solo: the sandbox object). `--discover` lists API names (`pzr_rates_api.txt`).
+`client_rates.py table [LABEL...]` prints the results. Results: `.local/rates/client-<run-id>/` (gitignored).
+
 ## Known limits
 
-- The server runs one fixed update loop; the rate cannot be pinned, only measured. With no player connected and
-  `PauseEmpty=false` it measured 10.00 updates/s (see the roadmap log). Load behaviour is unmeasured.
+- The server runs one update loop paced at 10 passes per second at most; the rate cannot be pinned, only measured. It measured
+  10.00 updates/s empty, with bots, zombies and cpu load, and drops only when a pass itself takes more than 100 ms
+  (`tools/bench/rates.py`, [time-and-determinism](../../docs/design/time-and-determinism.md)). The client's update rate is its
+  frame rate (default cap 60).
 - `PauseEmpty=false` is required: with the default the normal tick event never fires on an empty server.
 - No player or zombie population yet, so `zombies` is 0. Scenario steps beyond "sample every N updates" are not
   implemented; the scenario file only carries id, spacing and count.
 - Stock `ERROR` lines (missing icons, thump sounds) are normal and only counted (`stock_error_lines`).
 - The retry is manual (`--retry-once`); nothing is retried silently.
 - Mod files are not checked for the Build 42 `common/` + `42/` layout beyond what the game accepts.
+
+## Cut-away, vision and texture probes (2026-11-04, spec writer)
+
+New scene keys and options of `screens.py` and the client mod `pzr_screens`: the sidecar `visibility` now also holds `cuts` (per square with a room, a
+cut flag or a wall property: x, y, z, cut flag 1 north / 2 west, room named by its rectangle `x,y,w,h,level,name`, building x, y, w, h, wall flags
+`cutprops`) and `player_dir`; `wiggle` (`{dx, dy}`: the player steps aside for 60 frames in the settle and back); per phase `px`, `py` (the player's square in
+that phase; the `player_at_scene` check follows it) and `watch` (a list of `{x, y, z}`: while the phase settles every frame writes a `fade` line of
+`mod_output.jsonl` with alpha and target alpha of every object of those squares); `--texture-names FILE` (the client mod calls the game's texture lookup for
+each name, `textures` lines: found, size, trimmed offsets, frame size, place in the page as fractions, page size). New scenes in `make_render_scenes.py`:
+`r_cut_*` (21 places inside the seven buildings of `r_int_*`, with facings), `r_cutout_*` (13 places outside house_a), `r_fade_house_a`. Runs: `cut-g1`
+(first inside runs, room as a 64 bit number: neighbouring rooms collide, use only for squares), `cut-g3a`, `cut-g5a`, `cut-g5b` (inside, rooms named by
+rectangle; run with `--dwell`), `cut-g4` (outside), `fade-g1`, `tex-g1`. Checker: `tests/oracle/render/check_cutaway.py RUN` (flags), `check_texture_lookup.py RUN`.
+Findings: `spec/render/cutaway.md`, `vision.md`.

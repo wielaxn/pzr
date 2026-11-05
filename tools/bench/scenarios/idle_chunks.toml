@@ -1,19 +1,38 @@
 id = "idle_chunks"
-title = "Idle server with a 9 by 9 block of chunks loaded, no zombies"
-status = "stub"
+title = "Idle server with a 13 by 13 block of chunks loaded around one bot, no zombies"
+status = "runnable"
 needs = ["bot_player"]
 description = """
-STUB. The idle server with the map around one point loaded and nothing else in it: the cost of keeping loaded map
-alive. The stock server loads chunks only for a connected player (see zombies_walking)."""
-
-[spec]
-bot = "one logged-in character standing still at (10640, 9400), invulnerable"
-world = "Muldraugh; fixed seed -seed=pzr; zombie population multipliers 0; no vehicles; clear weather; clock held"
-run = "warm-up until the server stops sending chunks to the bot (packet rate under 1 per second for 10 s), then 60 s measured"
-validity = "loaded chunk count at least 81 around the player; no zombies; the bot stayed connected"
-note = "A caution from the oracle runner: the native pathfinder keeps a growing buffer per created chunk while no player is connected; with a connected player this should not apply, check memory growth in the window."
+The idle server with the map around one point loaded and nothing else in it: the cost of keeping loaded map alive.
+The stock server loads chunks only for a connected player, so one protocol bot (tools/protocol/bot.py) logs in, is
+placed at (10640, 9400) by the SpawnPoint server option, asks for the 13 by 13 chunks around it as the stock client does,
+and then stands still sending its periodic player update. Zombie population multipliers are 0, so the loaded map holds
+no zombies. The scenario mod only records the tick timeline and a census (online players, zombies, loaded chunks)."""
 
 [run]
 warmup_s = 30
 measure_s = 60
 nominal_tick_hz = 10
+
+[server]
+args = ["-seed=pzr"]
+
+[server.ini]
+SpawnPoint = "10640,9400,0"
+
+[server.sandbox]
+Zombies = 6
+ZombieConfig = "{ PopulationMultiplier = 0.0, PopulationStartMultiplier = 0.0, PopulationPeakMultiplier = 0.0 }"
+
+[bots]
+count = 1
+min_chunks = 169
+settle_timeout_s = 300
+
+[setup]
+workload = "observe"
+census_every = 100
+
+[validity]
+min_loaded_chunks = 81
+zombies = "none"

@@ -4,9 +4,13 @@ Owner decisions, 2026-11-03. They apply to every area. The goal stays near 1:1 w
 
 ## Original bugs and quirks
 
+Owner rule (2026-11-03): the core is built correctly so the original's accidents cannot occur in it; emergent quirks
+are patches on top behind one switch each, with `faithful` and `clean` profiles. Details in
+[fixes](../parity/fixes.md), "Architecture rule".
+
 - **Side effects that players or mods rely on are kept.** Do not fix them. Record them in the spec as quirks.
-- **Anything else may be fixed, but never silently.** Every fix is documented in `docs/parity/fixes.md` (id, what the
-  original does, what we do, why, the spec rule and the harness case that shows it) and is its own switch.
+- **Anything else may be fixed, but never silently.** Every quirk and fix lives in one registry, `docs/parity/fixes.md` (id `Q###`, what the
+  original does, status kept, fixed or deviation, switch, spec rule, test), and each fix is its own switch.
 - **One switch per fix, not one global switch.** Each fix is a separate cargo feature (compile time) and, where it
   makes sense, a settings key (run time), so a player can turn on exactly the faithful behaviour they want. Default:
   faithful for anything a player could notice or a mod could depend on; fixed for crashes and memory problems (for

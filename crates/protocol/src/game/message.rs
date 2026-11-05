@@ -3,28 +3,28 @@
 use crate::error::Result;
 use crate::game::direction::Direction;
 use crate::messages::character::{
-    CreatePlayerReply, CreatePlayerRequest, LoadProfileReply, LoadProfileRequest, PlayerConnect,
-    PlayerConnected,
+	CreatePlayerReply, CreatePlayerRequest, LoadProfileReply, LoadProfileRequest, PlayerConnect,
+	PlayerConnected,
 };
 use crate::messages::checksum::{ChecksumReport, ChecksumVerdict};
 use crate::messages::chunks::{ChunkObjectStateRequest, ChunkPiece, ChunkRequestList};
 use crate::messages::commands::{
-    ClientCommand, GlobalObjectCommand, GlobalObjectEvent, ObjectChange, ObjectModData,
-    ServerCommand,
+	ClientCommand, GlobalObjectCommand, GlobalObjectEvent, ObjectChange, ObjectModData,
+	ServerCommand,
 };
 use crate::messages::downloads::{DataDownload, DataRequest};
 use crate::messages::login::{AccessDenied, Login, LoginQueueDone, LoginQueueReply};
 use crate::messages::player::{
-    AnimalRequest, CharacterState, PlayerUpdate, RadioFrequencies, SkillLevels, ZombieControl,
-    ZombieRequest,
+	AnimalRequest, CharacterState, PlayerUpdate, RadioFrequencies, SkillLevels, ZombieControl,
+	ZombieRequest,
 };
 use crate::messages::vitals::{
-    PlayerDamage, PlayerEffects, PlayerHealth, PlayerInjuries, PlayerStatsHead,
+	PlayerDamage, PlayerEffects, PlayerHealth, PlayerInjuries, PlayerStatsHead,
 };
 use crate::messages::world::{
-    AddBlood, ClimateUpdate, ClockSync, ExtraInfo, GameEntityHead, OverlaySprite, Puddles,
-    RemoveItemFromSquare, Scoreboard, ServerMapCells, SpawnRegion, TileObjectSync, TimeSync,
-    VehicleTowingState,
+	AddBlood, ClimateUpdate, ClockSync, ExtraInfo, GameEntityHead, OverlaySprite, Puddles,
+	RemoveItemFromSquare, Scoreboard, ServerMapCells, SpawnRegion, TileObjectSync, TimeSync,
+	VehicleTowingState,
 };
 use crate::reader::Reader;
 use crate::writer::Writer;
@@ -37,238 +37,238 @@ const BODYLESS_REQUEST_IDS: [u16; 6] = [2, 187, 194, 208, 218, 294];
 /// [`crate::game::Packet`] as its tail.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Message {
-    /// A request whose body is empty.
-    BodylessRequest,
-    /// Id 0, client to server.
-    ChecksumReport(ChecksumReport),
-    /// Id 0, server to client.
-    ChecksumVerdict(ChecksumVerdict),
-    /// Id 1.
-    Login(Login),
-    /// Id 2, server to client.
-    LoginQueueReply(LoginQueueReply),
-    /// Id 3, both ways.
-    LoginQueueDone(LoginQueueDone),
-    /// Id 4, client to server.
-    LoadProfileRequest(LoadProfileRequest),
-    /// Id 4, server to client.
-    LoadProfileReply(LoadProfileReply),
-    /// Id 5, client to server.
-    CreatePlayerRequest(CreatePlayerRequest),
-    /// Id 5, server to client.
-    CreatePlayerReply(CreatePlayerReply),
-    /// Id 6.
-    PlayerConnect(PlayerConnect),
-    /// Id 7.
-    PlayerConnected(PlayerConnected),
-    /// Ids 13 and 14, both ways.
-    PlayerUpdate(PlayerUpdate),
-    /// Id 39.
-    ServerMapCells(ServerMapCells),
-    /// Id 40.
-    ChunkPiece(ChunkPiece),
-    /// Id 41.
-    ChunkRequestList(ChunkRequestList),
-    /// Id 43, client to server.
-    DataRequest(DataRequest),
-    /// Id 43, server to client.
-    DataDownload(DataDownload),
-    /// Id 51.
-    ZombieRequest(ZombieRequest),
-    /// Id 55.
-    ZombieControl(ZombieControl),
-    /// Id 61, client to server.
-    AnimalRequest(AnimalRequest),
-    /// Id 75.
-    VehicleTowingState(VehicleTowingState),
-    /// Id 87, both ways.
-    CharacterState(CharacterState),
-    /// Id 94.
-    AddBlood(AddBlood),
-    /// Id 100, both ways.
-    TimeSync(TimeSync),
-    /// Id 102.
-    AccessDenied(AccessDenied),
-    /// Id 106.
-    ClockSync(ClockSync),
-    /// Id 117.
-    SpawnRegion(SpawnRegion),
-    /// Id 132.
-    RemoveItemFromSquare(RemoveItemFromSquare),
-    /// Id 144, client to server.
-    GlobalObjectCommand(GlobalObjectCommand),
-    /// Id 144, server to client.
-    GlobalObjectEvent(GlobalObjectEvent),
-    /// Id 167.
-    PlayerDamage(PlayerDamage),
-    /// Id 168.
-    PlayerStatsHead(PlayerStatsHead),
-    /// Id 169.
-    PlayerHealth(PlayerHealth),
-    /// Id 170.
-    PlayerInjuries(PlayerInjuries),
-    /// Id 171.
-    PlayerEffects(PlayerEffects),
-    /// Id 187, server to client.
-    Scoreboard(Scoreboard),
-    /// Id 191.
-    ClimateUpdate(ClimateUpdate),
-    /// Id 192.
-    Puddles(Puddles),
-    /// Id 197.
-    TileObjectSync(TileObjectSync),
-    /// Id 198, client to server.
-    ClientCommand(ClientCommand),
-    /// Id 198, server to client.
-    ServerCommand(ServerCommand),
-    /// Id 199.
-    ObjectModData(ObjectModData),
-    /// Id 200.
-    ObjectChange(ObjectChange),
-    /// Id 209.
-    SkillLevels(SkillLevels),
-    /// Id 210.
-    RadioFrequencies(RadioFrequencies),
-    /// Id 211.
-    OverlaySprite(OverlaySprite),
-    /// Id 216.
-    ChunkObjectStateRequest(ChunkObjectStateRequest),
-    /// Id 222.
-    ExtraInfo(ExtraInfo),
-    /// Id 301, both ways.
-    GameEntityHead(GameEntityHead),
+	/// A request whose body is empty.
+	BodylessRequest,
+	/// Id 0, client to server.
+	ChecksumReport(ChecksumReport),
+	/// Id 0, server to client.
+	ChecksumVerdict(ChecksumVerdict),
+	/// Id 1.
+	Login(Login),
+	/// Id 2, server to client.
+	LoginQueueReply(LoginQueueReply),
+	/// Id 3, both ways.
+	LoginQueueDone(LoginQueueDone),
+	/// Id 4, client to server.
+	LoadProfileRequest(LoadProfileRequest),
+	/// Id 4, server to client.
+	LoadProfileReply(LoadProfileReply),
+	/// Id 5, client to server.
+	CreatePlayerRequest(CreatePlayerRequest),
+	/// Id 5, server to client.
+	CreatePlayerReply(CreatePlayerReply),
+	/// Id 6.
+	PlayerConnect(PlayerConnect),
+	/// Id 7.
+	PlayerConnected(PlayerConnected),
+	/// Ids 13 and 14, both ways.
+	PlayerUpdate(PlayerUpdate),
+	/// Id 39.
+	ServerMapCells(ServerMapCells),
+	/// Id 40.
+	ChunkPiece(ChunkPiece),
+	/// Id 41.
+	ChunkRequestList(ChunkRequestList),
+	/// Id 43, client to server.
+	DataRequest(DataRequest),
+	/// Id 43, server to client.
+	DataDownload(DataDownload),
+	/// Id 51.
+	ZombieRequest(ZombieRequest),
+	/// Id 55.
+	ZombieControl(ZombieControl),
+	/// Id 61, client to server.
+	AnimalRequest(AnimalRequest),
+	/// Id 75.
+	VehicleTowingState(VehicleTowingState),
+	/// Id 87, both ways.
+	CharacterState(CharacterState),
+	/// Id 94.
+	AddBlood(AddBlood),
+	/// Id 100, both ways.
+	TimeSync(TimeSync),
+	/// Id 102.
+	AccessDenied(AccessDenied),
+	/// Id 106.
+	ClockSync(ClockSync),
+	/// Id 117.
+	SpawnRegion(SpawnRegion),
+	/// Id 132.
+	RemoveItemFromSquare(RemoveItemFromSquare),
+	/// Id 144, client to server.
+	GlobalObjectCommand(GlobalObjectCommand),
+	/// Id 144, server to client.
+	GlobalObjectEvent(GlobalObjectEvent),
+	/// Id 167.
+	PlayerDamage(PlayerDamage),
+	/// Id 168.
+	PlayerStatsHead(PlayerStatsHead),
+	/// Id 169.
+	PlayerHealth(PlayerHealth),
+	/// Id 170.
+	PlayerInjuries(PlayerInjuries),
+	/// Id 171.
+	PlayerEffects(PlayerEffects),
+	/// Id 187, server to client.
+	Scoreboard(Scoreboard),
+	/// Id 191.
+	ClimateUpdate(ClimateUpdate),
+	/// Id 192.
+	Puddles(Puddles),
+	/// Id 197.
+	TileObjectSync(TileObjectSync),
+	/// Id 198, client to server.
+	ClientCommand(ClientCommand),
+	/// Id 198, server to client.
+	ServerCommand(ServerCommand),
+	/// Id 199.
+	ObjectModData(ObjectModData),
+	/// Id 200.
+	ObjectChange(ObjectChange),
+	/// Id 209.
+	SkillLevels(SkillLevels),
+	/// Id 210.
+	RadioFrequencies(RadioFrequencies),
+	/// Id 211.
+	OverlaySprite(OverlaySprite),
+	/// Id 216.
+	ChunkObjectStateRequest(ChunkObjectStateRequest),
+	/// Id 222.
+	ExtraInfo(ExtraInfo),
+	/// Id 301, both ways.
+	GameEntityHead(GameEntityHead),
 }
 
 impl Message {
-    /// Decodes the head of a body. `Ok(None)` means the spec has no layout for this (direction, type id). The reader
-    /// is left after the decoded fields; the caller keeps the rest as the tail.
-    pub fn read(direction: Direction, type_id: u16, r: &mut Reader) -> Result<Option<Self>> {
-        match direction {
-            Direction::ClientToServer => Self::read_from_client(type_id, r),
-            Direction::ServerToClient => Self::read_from_server(type_id, r),
-        }
-    }
+	/// Decodes the head of a body. `Ok(None)` means the spec has no layout for this (direction, type id). The reader
+	/// is left after the decoded fields; the caller keeps the rest as the tail.
+	pub fn read(direction: Direction, type_id: u16, r: &mut Reader) -> Result<Option<Self>> {
+		match direction {
+			Direction::ClientToServer => Self::read_from_client(type_id, r),
+			Direction::ServerToClient => Self::read_from_server(type_id, r),
+		}
+	}
 
-    fn read_from_client(type_id: u16, r: &mut Reader) -> Result<Option<Self>> {
-        Ok(Some(match type_id {
-            id if BODYLESS_REQUEST_IDS.contains(&id) => Self::BodylessRequest,
-            0 => Self::ChecksumReport(ChecksumReport::read(r)?),
-            1 => Self::Login(Login::read(r)?),
-            3 => Self::LoginQueueDone(LoginQueueDone::read(r)?),
-            4 => Self::LoadProfileRequest(LoadProfileRequest::read(r)?),
-            5 => Self::CreatePlayerRequest(CreatePlayerRequest::read(r)?),
-            6 => Self::PlayerConnect(PlayerConnect::read(r)?),
-            13 | 14 => Self::PlayerUpdate(PlayerUpdate::read(r)?),
-            41 => Self::ChunkRequestList(ChunkRequestList::read(r)?),
-            43 => Self::DataRequest(DataRequest::read(r)?),
-            51 => Self::ZombieRequest(ZombieRequest::read(r)?),
-            61 => Self::AnimalRequest(AnimalRequest::read(r)?),
-            87 => Self::CharacterState(CharacterState::read(r)?),
-            100 => Self::TimeSync(TimeSync::read(r)?),
-            144 => Self::GlobalObjectCommand(GlobalObjectCommand::read(r)?),
-            198 => Self::ClientCommand(ClientCommand::read(r)?),
-            209 => Self::SkillLevels(SkillLevels::read(r)?),
-            210 => Self::RadioFrequencies(RadioFrequencies::read(r)?),
-            216 => Self::ChunkObjectStateRequest(ChunkObjectStateRequest::read(r)?),
-            301 => Self::GameEntityHead(GameEntityHead::read(r)?),
-            _ => return Ok(None),
-        }))
-    }
+	fn read_from_client(type_id: u16, r: &mut Reader) -> Result<Option<Self>> {
+		Ok(Some(match type_id {
+			id if BODYLESS_REQUEST_IDS.contains(&id) => Self::BodylessRequest,
+			0 => Self::ChecksumReport(ChecksumReport::read(r)?),
+			1 => Self::Login(Login::read(r)?),
+			3 => Self::LoginQueueDone(LoginQueueDone::read(r)?),
+			4 => Self::LoadProfileRequest(LoadProfileRequest::read(r)?),
+			5 => Self::CreatePlayerRequest(CreatePlayerRequest::read(r)?),
+			6 => Self::PlayerConnect(PlayerConnect::read(r)?),
+			13 | 14 => Self::PlayerUpdate(PlayerUpdate::read(r)?),
+			41 => Self::ChunkRequestList(ChunkRequestList::read(r)?),
+			43 => Self::DataRequest(DataRequest::read(r)?),
+			51 => Self::ZombieRequest(ZombieRequest::read(r)?),
+			61 => Self::AnimalRequest(AnimalRequest::read(r)?),
+			87 => Self::CharacterState(CharacterState::read(r)?),
+			100 => Self::TimeSync(TimeSync::read(r)?),
+			144 => Self::GlobalObjectCommand(GlobalObjectCommand::read(r)?),
+			198 => Self::ClientCommand(ClientCommand::read(r)?),
+			209 => Self::SkillLevels(SkillLevels::read(r)?),
+			210 => Self::RadioFrequencies(RadioFrequencies::read(r)?),
+			216 => Self::ChunkObjectStateRequest(ChunkObjectStateRequest::read(r)?),
+			301 => Self::GameEntityHead(GameEntityHead::read(r)?),
+			_ => return Ok(None),
+		}))
+	}
 
-    fn read_from_server(type_id: u16, r: &mut Reader) -> Result<Option<Self>> {
-        Ok(Some(match type_id {
-            0 => Self::ChecksumVerdict(ChecksumVerdict::read(r)?),
-            2 => Self::LoginQueueReply(LoginQueueReply::read(r)?),
-            3 => Self::LoginQueueDone(LoginQueueDone::read(r)?),
-            4 => Self::LoadProfileReply(LoadProfileReply::read(r)?),
-            5 => Self::CreatePlayerReply(CreatePlayerReply::read(r)?),
-            7 => Self::PlayerConnected(PlayerConnected::read(r)?),
-            13 | 14 => Self::PlayerUpdate(PlayerUpdate::read(r)?),
-            39 => Self::ServerMapCells(ServerMapCells::read(r)?),
-            40 => Self::ChunkPiece(ChunkPiece::read(r)?),
-            43 => Self::DataDownload(DataDownload::read(r)?),
-            55 => Self::ZombieControl(ZombieControl::read(r)?),
-            75 => Self::VehicleTowingState(VehicleTowingState::read(r)?),
-            87 => Self::CharacterState(CharacterState::read(r)?),
-            94 => Self::AddBlood(AddBlood::read(r)?),
-            100 => Self::TimeSync(TimeSync::read(r)?),
-            102 => Self::AccessDenied(AccessDenied::read(r)?),
-            106 => Self::ClockSync(ClockSync::read(r)?),
-            117 => Self::SpawnRegion(SpawnRegion::read(r)?),
-            132 => Self::RemoveItemFromSquare(RemoveItemFromSquare::read(r)?),
-            144 => Self::GlobalObjectEvent(GlobalObjectEvent::read(r)?),
-            167 => Self::PlayerDamage(PlayerDamage::read(r)?),
-            168 => Self::PlayerStatsHead(PlayerStatsHead::read(r)?),
-            169 => Self::PlayerHealth(PlayerHealth::read(r)?),
-            170 => Self::PlayerInjuries(PlayerInjuries::read(r)?),
-            171 => Self::PlayerEffects(PlayerEffects::read(r)?),
-            187 => Self::Scoreboard(Scoreboard::read(r)?),
-            191 => Self::ClimateUpdate(ClimateUpdate::read(r)?),
-            192 => Self::Puddles(Puddles::read(r)?),
-            197 => Self::TileObjectSync(TileObjectSync::read(r)?),
-            198 => Self::ServerCommand(ServerCommand::read(r)?),
-            199 => Self::ObjectModData(ObjectModData::read(r)?),
-            200 => Self::ObjectChange(ObjectChange::read(r)?),
-            211 => Self::OverlaySprite(OverlaySprite::read(r)?),
-            222 => Self::ExtraInfo(ExtraInfo::read(r)?),
-            301 => Self::GameEntityHead(GameEntityHead::read(r)?),
-            _ => return Ok(None),
-        }))
-    }
+	fn read_from_server(type_id: u16, r: &mut Reader) -> Result<Option<Self>> {
+		Ok(Some(match type_id {
+			0 => Self::ChecksumVerdict(ChecksumVerdict::read(r)?),
+			2 => Self::LoginQueueReply(LoginQueueReply::read(r)?),
+			3 => Self::LoginQueueDone(LoginQueueDone::read(r)?),
+			4 => Self::LoadProfileReply(LoadProfileReply::read(r)?),
+			5 => Self::CreatePlayerReply(CreatePlayerReply::read(r)?),
+			7 => Self::PlayerConnected(PlayerConnected::read(r)?),
+			13 | 14 => Self::PlayerUpdate(PlayerUpdate::read(r)?),
+			39 => Self::ServerMapCells(ServerMapCells::read(r)?),
+			40 => Self::ChunkPiece(ChunkPiece::read(r)?),
+			43 => Self::DataDownload(DataDownload::read(r)?),
+			55 => Self::ZombieControl(ZombieControl::read(r)?),
+			75 => Self::VehicleTowingState(VehicleTowingState::read(r)?),
+			87 => Self::CharacterState(CharacterState::read(r)?),
+			94 => Self::AddBlood(AddBlood::read(r)?),
+			100 => Self::TimeSync(TimeSync::read(r)?),
+			102 => Self::AccessDenied(AccessDenied::read(r)?),
+			106 => Self::ClockSync(ClockSync::read(r)?),
+			117 => Self::SpawnRegion(SpawnRegion::read(r)?),
+			132 => Self::RemoveItemFromSquare(RemoveItemFromSquare::read(r)?),
+			144 => Self::GlobalObjectEvent(GlobalObjectEvent::read(r)?),
+			167 => Self::PlayerDamage(PlayerDamage::read(r)?),
+			168 => Self::PlayerStatsHead(PlayerStatsHead::read(r)?),
+			169 => Self::PlayerHealth(PlayerHealth::read(r)?),
+			170 => Self::PlayerInjuries(PlayerInjuries::read(r)?),
+			171 => Self::PlayerEffects(PlayerEffects::read(r)?),
+			187 => Self::Scoreboard(Scoreboard::read(r)?),
+			191 => Self::ClimateUpdate(ClimateUpdate::read(r)?),
+			192 => Self::Puddles(Puddles::read(r)?),
+			197 => Self::TileObjectSync(TileObjectSync::read(r)?),
+			198 => Self::ServerCommand(ServerCommand::read(r)?),
+			199 => Self::ObjectModData(ObjectModData::read(r)?),
+			200 => Self::ObjectChange(ObjectChange::read(r)?),
+			211 => Self::OverlaySprite(OverlaySprite::read(r)?),
+			222 => Self::ExtraInfo(ExtraInfo::read(r)?),
+			301 => Self::GameEntityHead(GameEntityHead::read(r)?),
+			_ => return Ok(None),
+		}))
+	}
 
-    /// Writes the head of the body (the tail is the packet's business).
-    pub fn write(&self, w: &mut Writer) {
-        match self {
-            Self::BodylessRequest => {}
-            Self::ChecksumReport(m) => m.write(w),
-            Self::ChecksumVerdict(m) => m.write(w),
-            Self::Login(m) => m.write(w),
-            Self::LoginQueueReply(m) => m.write(w),
-            Self::LoginQueueDone(m) => m.write(w),
-            Self::LoadProfileRequest(m) => m.write(w),
-            Self::LoadProfileReply(m) => m.write(w),
-            Self::CreatePlayerRequest(m) => m.write(w),
-            Self::CreatePlayerReply(m) => m.write(w),
-            Self::PlayerConnect(m) => m.write(w),
-            Self::PlayerConnected(m) => m.write(w),
-            Self::PlayerUpdate(m) => m.write(w),
-            Self::ServerMapCells(m) => m.write(w),
-            Self::ChunkPiece(m) => m.write(w),
-            Self::ChunkRequestList(m) => m.write(w),
-            Self::DataRequest(m) => m.write(w),
-            Self::DataDownload(m) => m.write(w),
-            Self::ZombieRequest(m) => m.write(w),
-            Self::ZombieControl(m) => m.write(w),
-            Self::AnimalRequest(m) => m.write(w),
-            Self::VehicleTowingState(m) => m.write(w),
-            Self::CharacterState(m) => m.write(w),
-            Self::AddBlood(m) => m.write(w),
-            Self::TimeSync(m) => m.write(w),
-            Self::AccessDenied(m) => m.write(w),
-            Self::ClockSync(m) => m.write(w),
-            Self::SpawnRegion(m) => m.write(w),
-            Self::RemoveItemFromSquare(m) => m.write(w),
-            Self::GlobalObjectCommand(m) => m.write(w),
-            Self::GlobalObjectEvent(m) => m.write(w),
-            Self::PlayerDamage(m) => m.write(w),
-            Self::PlayerStatsHead(m) => m.write(w),
-            Self::PlayerHealth(m) => m.write(w),
-            Self::PlayerInjuries(m) => m.write(w),
-            Self::PlayerEffects(m) => m.write(w),
-            Self::Scoreboard(m) => m.write(w),
-            Self::ClimateUpdate(m) => m.write(w),
-            Self::Puddles(m) => m.write(w),
-            Self::TileObjectSync(m) => m.write(w),
-            Self::ClientCommand(m) => m.write(w),
-            Self::ServerCommand(m) => m.write(w),
-            Self::ObjectModData(m) => m.write(w),
-            Self::ObjectChange(m) => m.write(w),
-            Self::SkillLevels(m) => m.write(w),
-            Self::RadioFrequencies(m) => m.write(w),
-            Self::OverlaySprite(m) => m.write(w),
-            Self::ChunkObjectStateRequest(m) => m.write(w),
-            Self::ExtraInfo(m) => m.write(w),
-            Self::GameEntityHead(m) => m.write(w),
-        }
-    }
+	/// Writes the head of the body (the tail is the packet's business).
+	pub fn write(&self, w: &mut Writer) {
+		match self {
+			Self::BodylessRequest => {}
+			Self::ChecksumReport(m) => m.write(w),
+			Self::ChecksumVerdict(m) => m.write(w),
+			Self::Login(m) => m.write(w),
+			Self::LoginQueueReply(m) => m.write(w),
+			Self::LoginQueueDone(m) => m.write(w),
+			Self::LoadProfileRequest(m) => m.write(w),
+			Self::LoadProfileReply(m) => m.write(w),
+			Self::CreatePlayerRequest(m) => m.write(w),
+			Self::CreatePlayerReply(m) => m.write(w),
+			Self::PlayerConnect(m) => m.write(w),
+			Self::PlayerConnected(m) => m.write(w),
+			Self::PlayerUpdate(m) => m.write(w),
+			Self::ServerMapCells(m) => m.write(w),
+			Self::ChunkPiece(m) => m.write(w),
+			Self::ChunkRequestList(m) => m.write(w),
+			Self::DataRequest(m) => m.write(w),
+			Self::DataDownload(m) => m.write(w),
+			Self::ZombieRequest(m) => m.write(w),
+			Self::ZombieControl(m) => m.write(w),
+			Self::AnimalRequest(m) => m.write(w),
+			Self::VehicleTowingState(m) => m.write(w),
+			Self::CharacterState(m) => m.write(w),
+			Self::AddBlood(m) => m.write(w),
+			Self::TimeSync(m) => m.write(w),
+			Self::AccessDenied(m) => m.write(w),
+			Self::ClockSync(m) => m.write(w),
+			Self::SpawnRegion(m) => m.write(w),
+			Self::RemoveItemFromSquare(m) => m.write(w),
+			Self::GlobalObjectCommand(m) => m.write(w),
+			Self::GlobalObjectEvent(m) => m.write(w),
+			Self::PlayerDamage(m) => m.write(w),
+			Self::PlayerStatsHead(m) => m.write(w),
+			Self::PlayerHealth(m) => m.write(w),
+			Self::PlayerInjuries(m) => m.write(w),
+			Self::PlayerEffects(m) => m.write(w),
+			Self::Scoreboard(m) => m.write(w),
+			Self::ClimateUpdate(m) => m.write(w),
+			Self::Puddles(m) => m.write(w),
+			Self::TileObjectSync(m) => m.write(w),
+			Self::ClientCommand(m) => m.write(w),
+			Self::ServerCommand(m) => m.write(w),
+			Self::ObjectModData(m) => m.write(w),
+			Self::ObjectChange(m) => m.write(w),
+			Self::SkillLevels(m) => m.write(w),
+			Self::RadioFrequencies(m) => m.write(w),
+			Self::OverlaySprite(m) => m.write(w),
+			Self::ChunkObjectStateRequest(m) => m.write(w),
+			Self::ExtraInfo(m) => m.write(w),
+			Self::GameEntityHead(m) => m.write(w),
+		}
+	}
 }

@@ -14,13 +14,18 @@
 --                                       robin), summing each item's weight and the container's content weight
 --   workload = compute                  every tick run `compute_iterations` steps of integer table arithmetic and a
 --                                       short string build (pure Lua, no engine calls)
+--   workload = observe                  no work: only the census below (scenarios that run with connected bots)
 --   setup_timeout_ticks                 give up on the setup after this many ticks
+--   census_every                        every this many ticks write a `census` line (0 or absent: none)
 -- Output (<cachedir>/Lua/pzr_bench_out.txt, JSON lines):
 --   start   server started, config seen
 --   ready   setup finished: what exists now
 --   ticks   a batch: first (tick number of the first entry), t (wall ms of each tick, taken at the start of the
 --           tick's Lua event), units (workload units done so far), checksum (sum of what the workload computed,
 --           to show the work ran identically)
+--   census  what the world holds now: players (online players), zombies (the cell's zombie list), chunks (of the 9 by 9
+--           chunk block around each online player, how many have a square at their middle tile: the loaded ones),
+--           player positions
 --   error   a Lua error in the mod
 local OUT = "pzr_bench_out.txt"
 local CFG = "pzr_bench_scenario.txt"
@@ -115,6 +120,36 @@ local function tickWorkload()
     elseif cfg.workload == "compute" then computeWorkload() end
 end
 
+-- ---------------------------------------------------------------- census (for scenarios with bots)
+
+local CENSUS_RADIUS_CHUNKS = 4
+local CHUNK_TILES = 8
+
+local function loadedChunksAround(x, y)
+    local cx, cy = math.floor(x / CHUNK_TILES), math.floor(y / CHUNK_TILES)
+    local cell, n = getCell(), 0
+    for dx = -CENSUS_RADIUS_CHUNKS, CENSUS_RADIUS_CHUNKS do
+        for dy = -CENSUS_RADIUS_CHUNKS, CENSUS_RADIUS_CHUNKS do
+            local sq = cell:getGridSquare((cx + dx) * CHUNK_TILES + CHUNK_TILES / 2, (cy + dy) * CHUNK_TILES + CHUNK_TILES / 2, 0)
+            if sq then n = n + 1 end
+        end
+    end
+    return n
+end
+
+local function census()
+    local players = getOnlinePlayers()
+    local chunks, where = 0, {}
+    for i = 0, players:size() - 1 do
+        local p = players:get(i)
+        chunks = chunks + loadedChunksAround(p:getX(), p:getY())
+        where[#where + 1] = string.format("[%.1f,%.1f]", p:getX(), p:getY())
+    end
+    writeLine('{"kind":"census","tick":' .. state.n .. ',"ms":' .. tostring(getTimestampMs()) .. ',"players":' .. players:size()
+        .. ',"zombies":' .. getCell():getZombieList():size() .. ',"chunks":' .. chunks
+        .. ',"positions":[' .. table.concat(where, ",") .. "]}")
+end
+
 -- ---------------------------------------------------------------- tick recording
 
 local function flush()
@@ -150,6 +185,11 @@ local function onTickAlways()
     record()
     local ok, err = pcall(tickWorkload)
     if not ok then fail("workload", err) return end
+    local every = num("census_every", 0)
+    if every > 0 and state.n % every == 0 then
+        local okc, errc = pcall(census)
+        if not okc then fail("census", errc) return end
+    end
     if #buf.t >= num("flush_every", 20) then flush() end
 end
 

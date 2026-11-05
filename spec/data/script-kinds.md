@@ -182,7 +182,7 @@ S9. Keys and entries are read in three ways. Evolved recipes and fixings: case-s
     vehicle templates: case-sensitive keys (two exceptions), top level entries cut at every `=` (an entry without a
     value removes the vehicle), nested block entries cut at the first `=` (vehicles G3, G4). Mannequins, sound timelines,
     traits, professions, clocks, shapes, meshes: case-insensitive keys (sound timeline positions exact case).
-S10. **The block reader skips the character right after a nested block's closing brace** (a comma there is lost, `}}`
+S10. (quirk Q016) **The block reader skips the character right after a nested block's closing brace** (a comma there is lost, `}}`
     leaves the inner block open): every kind read with the generic block rules (vehicles G2; checked on vehicles and
     models). Not the old reader of items, evolved recipes and fixings.
 

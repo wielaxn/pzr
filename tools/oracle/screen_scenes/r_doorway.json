@@ -9,7 +9,7 @@
  "player": "hidden",
  "objects": [],
  "probes": [],
- "settle_frames": 300,
+ "settle_frames": 420,
  "description": "Player on the doorway square of the house, lighting off.",
  "phases": [
   {
@@ -24,5 +24,6 @@
   "radius": 9,
   "zmin": 0,
   "zmax": 1
- }
+ },
+ "look_around": 70
 }

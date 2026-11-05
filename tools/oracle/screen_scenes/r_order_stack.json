@@ -9,7 +9,7 @@
  "player": "hidden",
  "objects": [],
  "probes": [],
- "settle_frames": 300,
+ "settle_frames": 420,
  "description": "Several objects on the same square, added in both orders. Lighting off.",
  "phases": [
   {
@@ -121,5 +121,6 @@
  "debug_options": {
   "FBORenderChunk.NoLighting": true,
   "FBORenderChunk.RenderVisionPolygon": false
- }
+ },
+ "look_around": 70
 }

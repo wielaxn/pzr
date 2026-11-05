@@ -1,0 +1,30 @@
+{
+ "x": 10699,
+ "y": 9405,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "House 10692..10699, 9391..9405: table with ten floor items, beds with items, stove, TV table, bathrooms. Lighting off; run with --dwell.",
+ "phases": [
+  {
+   "name": "inside"
+  }
+ ],
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "vis": {
+  "radius": 14,
+  "zmin": 0,
+  "zmax": 1
+ },
+ "objinfo": true,
+ "look_around": 70
+}

@@ -15,7 +15,7 @@ CELL_SQUARES = pzmap.CELL_SQUARES
 # ------------------------------------------------------------------------------------------------- sprite database
 
 class Sprite:
-    __slots__ = ("name", "id", "type", "props", "flags")
+    __slots__ = ("name", "id", "type", "props", "flags", "placement_cut")
 
     def __init__(self, line):
         self.name = line["name"]
@@ -24,11 +24,12 @@ class Sprite:
         self.type = t[2:]
         self.props = dict(line["props"])
         self.flags = set(line["flags"])
+        self.placement_cut = "cutW" in self.flags or "cutN" in self.flags   # rule O6: read from the definition, never updated
 
     @staticmethod
     def missing():
         m = Sprite.__new__(Sprite)
-        m.name, m.id, m.type, m.props, m.flags = None, -1, "MAX", {}, set()
+        m.name, m.id, m.type, m.props, m.flags, m.placement_cut = None, -1, "MAX", {}, set(), False
         return m
 
     def has(self, flag):
@@ -190,7 +191,7 @@ def object_kind(sprite):
         return "Radio"
     if "signal" in sprite.props:
         return {"radio": "Radio", "tv": "Television"}.get(sprite.prop("signal"), "none")
-    if "CounterTop" in sprite.props:
+    if "Countertop" in sprite.props:
         return "attach-countertop"
     if sprite.has("WallOverlay"):
         return "attach-wall"
@@ -228,7 +229,7 @@ class Square:
         s = obj.sprite
         index = len(self.objects)
         is_door = s.type in ("doorN", "doorW")
-        wall_like = (not is_door) and (s.has("cutW") or s.has("cutN") or s.type in ("doorFrN", "doorFrW")
+        wall_like = (not is_door) and (s.placement_cut or s.type in ("doorFrN", "doorFrW")
                                        or "TreatAsWallOrder" in s.props)
         if wall_like:
             doors = [i for i, o in enumerate(self.objects) if o.sprite and o.sprite.type in ("doorN", "doorW")]
