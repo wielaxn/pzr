@@ -1,0 +1,1731 @@
+{
+ "x": 10652,
+ "y": 9311,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "facing": "N",
+ "vis": {
+  "radius": 14,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "debug_options": {
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "description": "Direct measure of the cone darkness brightness weights.",
+ "phases": [
+  {
+   "name": "rb_R100_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1,
+      1,
+      1
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_R100_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0,
+      1.0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rb_G100_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1,
+      1,
+      1
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_G100_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      1.0,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rb_B100_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1,
+      1,
+      1
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_B100_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1.0,
+      0,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rb_W100_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1,
+      1,
+      1
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_W100_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rb_R80_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1,
+      1,
+      1
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_R80_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0,
+      0.8
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rb_G80_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1,
+      1,
+      1
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_G80_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0.8,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rb_B80_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1,
+      1,
+      1
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_B80_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.8,
+      0,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rb_W80_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1,
+      1,
+      1
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_W80_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rb_R60_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1,
+      1,
+      1
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_R60_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0,
+      0.6
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rb_G60_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1,
+      1,
+      1
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_G60_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0.6,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rb_B60_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1,
+      1,
+      1
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_B60_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.6,
+      0,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rb_W60_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1,
+      1,
+      1
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_W60_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.6,
+      0.6,
+      0.6
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rb_R40_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1,
+      1,
+      1
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_R40_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0,
+      0.4
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rb_G40_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1,
+      1,
+      1
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_G40_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0.4,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rb_B40_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1,
+      1,
+      1
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_B40_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.4,
+      0,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rb_W40_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1,
+      1,
+      1
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_W40_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.4,
+      0.4,
+      0.4
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rb_RG100_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1,
+      1,
+      1
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_RG100_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      1,
+      1
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rb_RG60_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1,
+      1,
+      1
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_RG60_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0.6,
+      0.6
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rb_GB100_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1,
+      1,
+      1
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_GB100_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1,
+      1,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rb_RB100_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1,
+      1,
+      1
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_RB100_up",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1,
+      0,
+      1
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rd_R100_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_R100_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0,
+      1.0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rd_G100_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_G100_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      1.0,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rd_B100_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_B100_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1.0,
+      0,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rd_W100_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_W100_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rd_R80_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_R80_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0,
+      0.8
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rd_G80_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_G80_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0.8,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rd_B80_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_B80_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.8,
+      0,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rd_W80_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_W80_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rd_R60_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_R60_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0,
+      0.6
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rd_G60_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_G60_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0.6,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rd_B60_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_B60_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.6,
+      0,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rd_W60_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_W60_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.6,
+      0.6,
+      0.6
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rd_R40_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_R40_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0,
+      0.4
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rd_G40_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_G40_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0.4,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rd_B40_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_B40_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.4,
+      0,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rd_W40_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_W40_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.4,
+      0.4,
+      0.4
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rd_RG100_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_RG100_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      1,
+      1
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rd_RG60_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_RG60_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0.6,
+      0.6
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rd_GB100_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_GB100_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1,
+      1,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "rd_RB100_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0,
+      0,
+      0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "t_RB100_down",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1,
+      0,
+      1
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  }
+ ],
+ "stats": {},
+ "traits": [],
+ "dark": true,
+ "black_ok": true,
+ "climate": {
+  "FLOAT_AMBIENT": 0.4,
+  "FLOAT_NIGHT_STRENGTH": 0.0,
+  "FLOAT_DAYLIGHT_STRENGTH": 0.0,
+  "FLOAT_GLOBAL_LIGHT_INTENSITY": 0.5,
+  "FLOAT_DESATURATION": 0.0
+ },
+ "phase_settle": 240,
+ "climate_colours": {
+  "COLOR_GLOBAL_LIGHT": {
+   "ext": [
+    1,
+    1,
+    1
+   ],
+   "int": [
+    1,
+    1,
+    1
+   ]
+  }
+ }
+}

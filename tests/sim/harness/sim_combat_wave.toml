@@ -1,0 +1,18 @@
+# Harness definition of the oracle side of the combat wave. Ledger rows sim.combat.hit.002, sim.combat.level.001, sim.combat.crit.002, sim.combat.jam.003, sim.combat.swing.001,
+# sim.zombies.hearing.weather.002, sim.movement.edges.001, sim.traits.phobias.002, sim.body.nutrition.001; spec spec/sim/combat-hit.md. Exact tier except the body part and the jam term (statistical).
+[harness]
+name = "sim_combat_wave"
+tier = "exact"
+spec = "spec/sim/combat-hit.md"
+
+[oracle]
+runner = "bash tests/oracle/sim/run_combat_wave.sh {wave}"        # waves 1 to 6 (hit weaponlevel hitpart critranged jam2 | combatspeed combatspeedall | combatspeed2 weather | hit2 | phobia nutrition | hit3); edges: tools/oracle/sim.py --script .../probes/m7_edges_list.lua --id combatw_b2
+files = ["combat/hit", "combat/hit2", "combat/hit3", "combat/hitpart", "combat/weaponlevel", "combat/critranged", "combat/jam2", "combat/combatspeed", "combat/combatspeed2", "combat/combatspeedall", "combat/weather", "combat/phobia", "combat/nutrition"]
+golden_dir = ".local/golden/sim"
+runs_required = 1
+
+[model]
+checker = "python3 tests/oracle/sim/check_hit.py; python3 tests/oracle/sim/check_swing.py; python3 tests/oracle/sim/check_edges.py; python3 tests/oracle/sim/check_wave_body.py"     # 0 differ (2026-11-06)
+
+[engine]
+output = ".local/engine/sim"

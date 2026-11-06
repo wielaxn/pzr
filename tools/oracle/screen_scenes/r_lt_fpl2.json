@@ -1,0 +1,157 @@
+{
+ "phase_settle": 240,
+ "x": 10652,
+ "y": 9311,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "facing": "E",
+ "look_around": 70,
+ "vis": {
+  "radius": 10,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "description": "Fireplace fuel sweep at night on the empty field.",
+ "phases": [
+  {
+   "name": "fuel100",
+   "acts": [
+    {
+     "kind": "fireplace",
+     "x": 10655,
+     "y": 9311,
+     "arg": "fixtures_fireplaces_01_0;100;1"
+    }
+   ]
+  },
+  {
+   "name": "fuel080",
+   "acts": [
+    {
+     "kind": "fireplace",
+     "x": 10655,
+     "y": 9311,
+     "arg": "fixtures_fireplaces_01_0;80;1"
+    }
+   ]
+  },
+  {
+   "name": "fuel060",
+   "acts": [
+    {
+     "kind": "fireplace",
+     "x": 10655,
+     "y": 9311,
+     "arg": "fixtures_fireplaces_01_0;60;1"
+    }
+   ]
+  },
+  {
+   "name": "fuel040",
+   "acts": [
+    {
+     "kind": "fireplace",
+     "x": 10655,
+     "y": 9311,
+     "arg": "fixtures_fireplaces_01_0;40;1"
+    }
+   ]
+  },
+  {
+   "name": "fuel030",
+   "acts": [
+    {
+     "kind": "fireplace",
+     "x": 10655,
+     "y": 9311,
+     "arg": "fixtures_fireplaces_01_0;30;1"
+    }
+   ]
+  },
+  {
+   "name": "fuel020",
+   "acts": [
+    {
+     "kind": "fireplace",
+     "x": 10655,
+     "y": 9311,
+     "arg": "fixtures_fireplaces_01_0;20;1"
+    }
+   ]
+  },
+  {
+   "name": "fuel010",
+   "acts": [
+    {
+     "kind": "fireplace",
+     "x": 10655,
+     "y": 9311,
+     "arg": "fixtures_fireplaces_01_0;10;1"
+    }
+   ]
+  },
+  {
+   "name": "fuel005",
+   "acts": [
+    {
+     "kind": "fireplace",
+     "x": 10655,
+     "y": 9311,
+     "arg": "fixtures_fireplaces_01_0;5;1"
+    }
+   ]
+  },
+  {
+   "name": "fuel001",
+   "acts": [
+    {
+     "kind": "fireplace",
+     "x": 10655,
+     "y": 9311,
+     "arg": "fixtures_fireplaces_01_0;1;1"
+    }
+   ]
+  },
+  {
+   "name": "fuel000",
+   "acts": [
+    {
+     "kind": "fireplace",
+     "x": 10655,
+     "y": 9311,
+     "arg": "fixtures_fireplaces_01_0;0;1"
+    }
+   ]
+  }
+ ],
+ "climate": {
+  "FLOAT_AMBIENT": 0.0,
+  "FLOAT_NIGHT_STRENGTH": 1.0,
+  "FLOAT_DAYLIGHT_STRENGTH": 0.0,
+  "FLOAT_GLOBAL_LIGHT_INTENSITY": 0.4,
+  "FLOAT_DESATURATION": 0.0394
+ },
+ "climate_colours": {
+  "COLOR_GLOBAL_LIGHT": {
+   "ext": [
+    0.31,
+    0.31,
+    0.31
+   ],
+   "int": [
+    0.105,
+    0.1125,
+    0.3875
+   ]
+  }
+ },
+ "dark": true,
+ "black_ok": true
+}

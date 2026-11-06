@@ -18,6 +18,7 @@ inputs = ["spec/data/map-extras.md",
           ".local/golden/spawn_draw/option_C_server_log.txt"]
 probes = ["cargo run -p pz-world --release --example world_map_probe -- spawn-draw"]
 compare = "python3 tools/parity/spawn_draw/compare.py"
+outputs = ["spawn_draw.jsonl"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 600
 
 [engine]

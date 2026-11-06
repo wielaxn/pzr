@@ -1,9 +1,8 @@
 //! Small value types of the world's reading and loading calls.
 
-use crate::objects::ObjectKind;
-
 use super::area::ChunkPos;
 use crate::erosion::{ErosionSetup, ErosionSwitches, StartDate};
+pub use crate::object_state::ObjectState;
 
 /// How the world was set up: what a save or a sidecar records about it.
 #[derive(Debug, Clone)]
@@ -23,28 +22,6 @@ pub enum ErosionStatus {
 	},
 	/// It cannot start (the draw table is missing): the world carries no erosion objects and says why.
 	Unavailable { reason: String },
-}
-
-/// What an object is doing, for the rules that need it (doors and curtains for sight, vision.md V2).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ObjectState {
-	Plain,
-	Door { open: bool },
-	Window,
-	Curtain { open: bool },
-}
-
-impl ObjectState {
-	/// The state of an object nobody has touched: the map holds every door closed, and curtains start open
-	/// (spec `spec/data/map-files.md` O9, `spec/render/objects.md` R-dooropen).
-	pub fn default_of(kind: ObjectKind) -> ObjectState {
-		match kind {
-			ObjectKind::Door => ObjectState::Door { open: false },
-			ObjectKind::Curtain => ObjectState::Curtain { open: true },
-			ObjectKind::Window => ObjectState::Window,
-			_ => ObjectState::Plain,
-		}
-	}
 }
 
 /// A cell of the map, as far as the folders say.

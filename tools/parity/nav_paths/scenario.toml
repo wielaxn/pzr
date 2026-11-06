@@ -1,0 +1,41 @@
+# Harness scenario: the routes the path finder (`pz-nav`) gives, against the stock game's own routes (ledger row
+# sim.pathfinding.paths.001, spec spec/sim/navigation.md rules N1 to N15). Exact tier for the route rules; the choice among routes of
+# equal length (N10, N11) and the named open items are listed in the compare script (KNOWN_DIFFERENCES and LENGTH_GATES), each with its
+# reason.
+#
+# No [oracle] table: the goldens are the navigation case-file runs `.local/golden/zombies/NAV2_*` (and `NAV_*` for the first-pass files),
+# written by `tests/oracle/zombies/navgolden.py` (oracle side defined in spec/sim/navigation.md "Harness"). The engine side is the probe
+# `crates/nav/examples/nav_probe`, which reads the generated case lines (`python3 tools/regen_tables.py` makes them), builds each arena with
+# the crate's hand-built arena and writes one `NAV2_<case file>-rust/lines.jsonl` per case file under `.local/engine/nav_paths/`. The compare
+# script runs the research checker `tests/oracle/sim/check_paths.py` on those rows (comparison A: the same sections and counts as the Python
+# model has on the oracle) and compares the rows with the oracle's rows one by one (comparison B). It exits 3 (BLOCKED) when the goldens are
+# missing.
+[harness]
+name = "nav_paths"
+tier = "exact"
+spec = "spec/sim/navigation.md"
+
+[runner]
+crates = ["pz-nav"]
+inputs = [
+    "spec/sim/navigation.md",
+    "tests/oracle/sim/check_paths.py",
+    "tests/oracle/sim/model_paths.py",
+    "tests/oracle/sim/path_expectations.py",
+    "tests/oracle/sim/path_tables.json",
+    "tests/sim/cases/navigation",
+    ".local/golden/zombies/NAV2_*",
+    ".local/golden/zombies/NAV_open-*",
+    ".local/golden/zombies/NAV_walls-*",
+    ".local/golden/zombies/NAV_blocks-*",
+    ".local/golden/zombies/NAV_rooms-*",
+]
+probes = ["cargo run -p pz-nav --release --example nav_probe -- --out {engine_out}/nav_paths"]
+compare = "python3 tools/parity/nav_paths/compare.py"
+outputs = ["nav_paths"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
+tree_aware = true
+timeout_s = 1800
+
+[compare]
+# Comparison A: every section of check_paths.py has 0 differing routes on the engine's rows, except the named ones (KNOWN_DIFFERENCES).
+# Comparison B: result and updates until the answer agree on every row; lengths agree on all but the named misses (LENGTH_GATES).

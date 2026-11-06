@@ -103,18 +103,21 @@ pub struct EdgeContents {
 	pub wall_piece: bool,
 	/// A window.
 	pub window: bool,
-	/// A door that is shut.
+	/// A window with an opening (open, smashed or with its glass out) and no barricade across it: a character walks through it.
+	pub window_passable: bool,
+	/// A door that is shut, or open with a barricade across it.
 	pub closed_door: bool,
-	/// A door that is open.
+	/// A door that is open and free of any barricade.
 	pub open_door: bool,
 	/// A wall piece on the edge is a low wall or fence that can be climbed over.
 	pub hoppable_wall: bool,
 }
 
 impl EdgeContents {
-	/// W1: the edge stops walking.
+	/// W1 (movement-combat), W1 and D1 (doors-windows): the edge stops walking when it carries a wall piece, a window that nobody can
+	/// walk through (shut, or barricaded however it stands) or a door that is shut or barricaded.
 	pub fn blocks_walking(&self) -> bool {
-		self.wall_piece || self.window || self.closed_door
+		self.wall_piece || (self.window && !self.window_passable) || self.closed_door
 	}
 }
 
@@ -153,13 +156,19 @@ fn add_object(
 		ObjectKind::Door => {
 			if collides || sprite_has_flag(world, sprite, line.door_flag()) {
 				match world.object_state(object) {
-					ObjectState::Door { open: true } => contents.open_door = true,
+					ObjectState::Door(door) if !door.blocks_walking() => contents.open_door = true,
 					_ => contents.closed_door = true,
 				}
 			}
 		}
 		ObjectKind::Window => {
-			contents.window |= sprite_has_name(world, sprite, line.window_name());
+			if sprite_has_name(world, sprite, line.window_name()) {
+				contents.window = true;
+				contents.window_passable |= matches!(
+					world.object_state(object),
+					ObjectState::Window(window) if window.is_passable()
+				);
+			}
 		}
 		ObjectKind::WindowFrame if collides => {
 			contents.wall_piece = true;
@@ -206,6 +215,15 @@ pub fn can_hop(world: &dyn WorldView, from: SquarePos, to: SquarePos) -> bool {
 	}
 	let contents = edge_contents(world, from, to);
 	contents.window || (contents.wall_piece && contents.hoppable_wall)
+}
+
+/// W1 (doors-windows): whether a character can climb through the window on the edge: it has an opening and nothing is barricaded
+/// across it. A shut window can be hopped (`can_hop`) but not climbed through.
+pub fn can_climb_through(world: &dyn WorldView, from: SquarePos, to: SquarePos) -> bool {
+	if world.square(from).is_none() || world.square(to).is_none() {
+		return false;
+	}
+	edge_contents(world, from, to).window_passable
 }
 
 /// W2: whether the square is free for a character to stand in: it exists and has no solid object (a tree, a piece of

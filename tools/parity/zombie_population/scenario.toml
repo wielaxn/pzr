@@ -1,0 +1,52 @@
+# Harness scenario: the Rust zombie population (`pz-zombies::population` over the real map of `pz-world`) against the stock server's
+# population runs (ledger rows sim.population.spawn.001, sim.population.outfits.001, sim.population.respawn.001,
+# sim.population.virtual.001, sim.population.events.001; spec spec/sim/zombie-population.md P1 to P22). Statistical tier; the rules that
+# are exact in the spec (outfit and sex kept, removed zombies stay gone, watched area static, one area for two players on a square, the
+# horde count, the console events at the north row) are held to 100 percent.
+#
+# No [oracle] table: the goldens are the population census runs under `.local/golden/zombies/` (labels B_, M_, R_, H_, T_, PM_, PQ_, PR_,
+# PC_, PP_, PT_, HORDE_30), read through the research checker `tests/oracle/sim/check_population.py` and `model_population.py`
+# (imported, not copied). `compare.py --prepare` turns each golden run into a replay (the ages and the loaded chunks of its censuses, the
+# options of its case line, the clear and modify steps); the probe `crates/zombies/examples/population_probe` replays them on the Rust
+# population over the real map, five times each with other random streams, and writes the censuses in the oracle's own line format; the
+# compare script runs the checker on each replicate and adds the 5-sigma tests of the statistical rules. It exits 3 (BLOCKED) when the
+# goldens are missing.
+[harness]
+name = "zombie_population"
+tier = "statistical"
+spec = "spec/sim/zombie-population.md"
+
+[runner]
+crates = ["pz-zombies", "pz-world"]
+inputs = [
+    "spec/sim/zombie-population.md",
+    "tests/oracle/sim/check_population.py",
+    "tests/oracle/sim/model_population.py",
+    "tests/sim/cases/population",
+    "tests/sim/cases/zombies/population.jsonl",
+    ".local/golden/zombies/B_*",
+    ".local/golden/zombies/M_*",
+    ".local/golden/zombies/R_*",
+    ".local/golden/zombies/H_*",
+    ".local/golden/zombies/T_*",
+    ".local/golden/zombies/PM_*",
+    ".local/golden/zombies/PQ_*",
+    ".local/golden/zombies/PR_*",
+    ".local/golden/zombies/PC_*",
+    ".local/golden/zombies/PP_*",
+    ".local/golden/zombies/PT_*",
+    ".local/golden/zombies/HORDE_30*",
+]
+probes = [
+    "python3 tools/parity/zombie_population/compare.py --prepare",
+    "cargo run -p pz-zombies --release --example population_probe -- --scenarios {engine_out}/zombie_population/scenarios.jsonl --out {engine_out}/zombie_population --replicates 5",
+]
+compare = "python3 tools/parity/zombie_population/compare.py"
+outputs = ["zombie_population"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
+tree_aware = true
+timeout_s = 3600
+
+[compare]
+# Exact (100 percent of the replicates): P13b, P14, P15, P20, P21 (same square), P22 and the horde count of P10. Statistical (at least 4 of 5
+# replicates for each checker verdict, and 5 sigma on the pooled replicates): P1 to P5, P12, P16 to P19 and P21's rate. The rules the
+# spec leaves open are named in the compare script (OPEN), each with its question id.

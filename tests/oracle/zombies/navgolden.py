@@ -21,8 +21,9 @@ QUEUE = ROOT / ".local" / "nav" / "queue"
 RESULTS = ROOT / ".local" / "nav" / "results"
 FIELD = (10628.5, 9278.5)          # the open field where arenas of 14 squares fit
 SPAWN = (10640.5, 9400.5)
-BOT_AT = {"map_openings": SPAWN, "map_levels": (10870.5, 9780.5), "map_distance": (10896.5, 10050.5)}
-WAIT = {"arena_random": 900, "arena_los_wall": 2400, "arena_los_square": 1200, "arena_corner": 900, "arena_lines": 1500, "arena_loops": 1200}
+BOT_AT = {"map_openings": SPAWN, "map_levels": (10870.5, 9780.5), "map_distance": (10896.5, 10050.5),
+          "arena_window_hook": (10628.5, 9416.5), "arena_window_pocket": (10592.5, 9406.5), "arena_stairs": (10628.5, 9416.5), "arena_tie_hook": SPAWN, "arena_stairs_flights": SPAWN, "arena_chunk_scan": SPAWN}   # the two window files name absolute squares (origin in the case)
+WAIT = {"arena_tie_hook": 1500, "arena_chunk_scan": 3000, "arena_stairs": 1500, "arena_ties": 1500, "arena_diag_pieces": 1200, "arena_vehicle_hulls": 1500, "arena_cost_series": 2400, "arena_animals": 2400, "arena_window_hook": 2400, "arena_window_pocket": 3000, "arena_random": 900, "arena_los_wall": 2400, "arena_los_square": 1200, "arena_corner": 900, "arena_lines": 1500, "arena_loops": 1200}
 
 
 def start_server():

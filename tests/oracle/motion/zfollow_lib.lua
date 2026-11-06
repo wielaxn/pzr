@@ -94,20 +94,25 @@ local function trial(spec)
     Pz.log({ ev = "options", tag = spec.tag, speed = option("ZombieLore.Speed"), cognition = option("ZombieLore.Cognition") })
     local z = M.zombie(ox + spec.zombie[1] + 0.5, oy + spec.zombie[2] + 0.5, px, py, spec.crawler)
     if not z then Pz.log({ ev = "no_zombie", tag = spec.tag }) cleanup(added) return end
-    Pz.track({ z })
+    local all = { z }
+    for _, e in ipairs(spec.extra or {}) do          -- more zombies of the same trial (spec.extra = { {x, y}, ... }), all made to notice the player; all are tracked
+        local z2 = M.zombie(ox + e[1] + 0.5, oy + e[2] + 0.5, px, py, spec.crawler)
+        if z2 then all[#all + 1] = z2 end
+    end
+    Pz.track(all)
     Pz.rec(spec.tag)
     Pz.log({ ev = "trial_start", tag = spec.tag, zx = z:getX(), zy = z:getY(), px = px, py = py })
     Pz.wait(20)
-    Pz.call(z, "spotted", p, true)
+    for _, zz in ipairs(all) do Pz.call(zz, "spotted", p, true) end
     local n0 = Pz.n()
     local arrived
     while Pz.n() - n0 < (spec.seconds or 60) * 60 do
         Pz.wait(1)
         local k = Pz.n() - n0
-        if k % 90 == 0 and not Pz.call(z, "getTarget") then Pz.call(z, "spotted", p, true) end
+        if k % 90 == 0 then for _, zz in ipairs(all) do if not Pz.call(zz, "getTarget") then Pz.call(zz, "spotted", p, true) end end end
         if spec.mover then spec.mover(k, p, ox, oy) end
         if spec.watch and k % (spec.every or 15) == 0 then
-            local w = spec.watch(z)
+            local w = spec.watch(z, all)
             if w then w.ev = "watch" w.tag = spec.tag w.k = k Pz.log(w) end
         end
         local passed = (not spec.noarrive) and (spec.barrier and (z:getX() > ox + 7.2) or (not spec.barrier and dist(z, p) < 4))
@@ -122,7 +127,7 @@ local function trial(spec)
     Pz.log({ ev = "trial_end", tag = spec.tag, k = Pz.n() - n0, arrived = arrived, zx = z:getX(), zy = z:getY(), dist = dist(z, p) })
     Pz.rec(nil)
     Pz.track({})
-    M.removeZombie(z)
+    for _, zz in ipairs(all) do M.removeZombie(zz) end
     cleanup(added)
     Pz.wait(60)
 end

@@ -12,6 +12,7 @@ use crate::objects::TileSprites;
 use pz_data_tiles::Sprite;
 
 use super::facts::SpriteFacts;
+use super::walk_facts::WalkFacts;
 use crate::view::SpriteId;
 
 /// All sprite names of a world and what their definitions say.
@@ -19,12 +20,14 @@ use crate::view::SpriteId;
 /// The facts of every defined sprite are worked out once and kept by sprite id (reading them out of the definition costs about
 /// 144 ns a call, and every square built or edited asks for those of each of its objects). The definitions change in one
 /// place only, when a window is made (O5): [`TileCatalog::table_mut`] hands out a guard that works the facts of the sprites
-/// that were changed out again when it goes away, so a cached fact is never older than the definition it came from.
+/// that were changed out again when it goes away, so a cached fact is never older than the definition it came from. The walking
+/// facts a path finder reads ([`WalkFacts`]) are kept the same way.
 #[derive(Debug, Clone)]
 pub struct TileCatalog {
 	table: TileSprites,
 	table_len: u32,
 	facts: Vec<SpriteFacts>,
+	walk_facts: Vec<WalkFacts>,
 	extra_names: Vec<String>,
 	extra_ids: HashMap<String, SpriteId>,
 }
@@ -35,9 +38,13 @@ impl TileCatalog {
 		let facts = (0..table.len() as u32)
 			.map(|key| SpriteFacts::of_sprite(table.sprite(key)))
 			.collect();
+		let walk_facts = (0..table.len() as u32)
+			.map(|key| WalkFacts::of_sprite(table.sprite(key)))
+			.collect();
 		TileCatalog {
 			table_len: table.len() as u32,
 			facts,
+			walk_facts,
 			table,
 			extra_names: Vec::new(),
 			extra_ids: HashMap::new(),
@@ -89,6 +96,14 @@ impl TileCatalog {
 			.unwrap_or(SpriteFacts::NONE)
 	}
 
+	/// The walking facts of a sprite's definition (none for a name without one).
+	pub fn walk_facts(&self, id: SpriteId) -> WalkFacts {
+		self.walk_facts
+			.get(id.0 as usize)
+			.copied()
+			.unwrap_or_default()
+	}
+
 	/// The sprite table in the form the map rules take.
 	pub fn table(&self) -> &TileSprites {
 		&self.table
@@ -103,6 +118,7 @@ impl TileCatalog {
 	fn refresh_changed_facts(&mut self) {
 		for key in self.table.take_changed() {
 			self.facts[key as usize] = SpriteFacts::of_sprite(self.table.sprite(key));
+			self.walk_facts[key as usize] = WalkFacts::of_sprite(self.table.sprite(key));
 		}
 	}
 }
@@ -195,6 +211,9 @@ mod tests {
 		for id in [window, smashed] {
 			let defined = SpriteFacts::of_sprite(catalog.sprite(id).unwrap());
 			assert_eq!(catalog.facts(id), defined, "{}", catalog.name(id));
+			let walking = WalkFacts::of_sprite(catalog.sprite(id).unwrap());
+			assert_eq!(catalog.walk_facts(id), walking, "{}", catalog.name(id));
 		}
+		assert!(catalog.walk_facts(smashed).west.window);
 	}
 }

@@ -2,7 +2,7 @@
 
 use std::fmt;
 
-use pz_entities::EntityError;
+use pz_entities::{EntityError, EntityKind};
 
 /// A request the simulation cannot carry out.
 #[derive(Debug, Clone, PartialEq)]
@@ -19,6 +19,8 @@ pub enum SimError {
 	NoWeapon,
 	/// The item is not a weapon (it has no weapon numbers in its script).
 	NotAWeapon,
+	/// A route was asked for by a character of a kind whose routes are not measured (only zombies and players are).
+	NoRouteRules(EntityKind),
 }
 
 impl fmt::Display for SimError {
@@ -32,6 +34,7 @@ impl fmt::Display for SimError {
 			SimError::Item(reason) => write!(f, "{reason}"),
 			SimError::NoWeapon => write!(f, "the character holds no weapon"),
 			SimError::NotAWeapon => write!(f, "the item is not a weapon"),
+			SimError::NoRouteRules(kind) => write!(f, "routes of a {kind:?} are not measured"),
 		}
 	}
 }

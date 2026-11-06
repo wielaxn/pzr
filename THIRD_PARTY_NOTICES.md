@@ -8,6 +8,25 @@ scripts on a developer machine, are not linked and are not listed.
 The table was last checked on 2026-11-03 with `cargo tree -p pz-assets -e normal,dev`; the wgpu rows (added the same day with the first renderer slice) come from `cargo tree -p pz-render-vanilla -p pz-render-shared -e normal --target x86_64-unknown-linux-gnu`. The sdl3 rows (and the build-time pkg-config and vcpkg rows) were added 2026-11-04 from `cargo tree -p pz-platform -e normal,build --target x86_64-unknown-linux-gnu`; sdl3 also has macOS-only dependencies (`objc2`) that Linux builds do not link. The hecs and spin rows (and the hecs mention on foldhash and hashbrown) were added 2026-11-03 from `cargo tree -p pz-entities -e normal`. The rayon rows were added 2026-11-04 from `cargo tree -p pz-entities -e normal,dev`. Crates used only by
 `xtask` and the spikes are not listed yet.
 
+## The ECS core: a port of the author's own engine (planned: `crates1/core`, from 2026-11)
+
+The entity store, scheduler, plugin model, events, resources, command buffer, window and input plugins and (later) the network
+plugin of the new engine tree are a Rust port of **eldritch engine**, the author's own C++ engine
+(<https://git.desp.lol/desp/el>, Copyright 2026 eldritch engine contributors, licensed under the Apache License 2.0). The
+design and the code structure come from that engine because pzr is architected on it and is a test of its core ideas; the port is
+written for pzr, keeps el's folder and plugin layout, and uses Rust idioms. Each ported file carries a header saying so, and each
+plugin folder has a `REFERENCE.md` naming what it was derived from.
+
+The engine's own third-party credits apply to the parts that are ported:
+
+- **lightyear** and **replicon** (Bevy plugins; the networking design that el's net plugin is based on): licensed MIT or Apache-2.0
+  by their authors; their copyright and licence notices travel with any code or structure taken from them.
+- Any other third-party component of el that a ported part depends on (listed in el's `NOTICE` and `LICENSE-THIRD`: for example the
+  SDL3 window layer) keeps the notice el gives it.
+
+The author may release the engine as a project of its own, in this and in other languages; the pzr-specific game code stays out
+of the core so that the core can be extracted.
+
 ## FMOD (not distributed, not linked)
 
 FMOD Studio by Firelight Technologies Pty Ltd. The client plays sound through the FMOD core and Studio libraries (2.03.09) that are already in the user's own

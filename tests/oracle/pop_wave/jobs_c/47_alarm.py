@@ -1,0 +1,20 @@
+import time
+ALARM = ("local n = 0 local f f = function() n = n + 1 addSound(nil, {x}, {y}, 0, 600, 600) if n >= 200 then Events.OnTickEvenPaused.Remove(f) end end "
+         "Events.OnTickEvenPaused.Add(f) emit('alarm started')")
+def job(S):
+    S.go(10940.5, 9400.5, settle=4)
+    S.census("e0")
+    S.go(10640.5, 9400.5, settle=3)
+    S.census("h0")
+    S.lua(ALARM.format(x=10940, y=9400))
+    S.log("alarm_at_e", age=S.age())
+    time.sleep(30)
+    S.census("h_during")
+    time.sleep(60)
+    S.census("h_after")
+    S.go(10940.5, 9400.5, settle=4)
+    S.census("e1")
+    S.go(11300.5, 9400.5)
+    S.stay(14)
+    S.go(10940.5, 9400.5, settle=4)
+    S.census("e2")

@@ -20,6 +20,7 @@ probes = ["python3 tests/oracle/radio/make_radio_mod.py RaA tests/oracle/radio/m
           "python3 tests/oracle/translations/make_tr_mod.py RaT tests/oracle/radio/mods/RaT",
           "cargo run -p pz-data-text --release --example data_text_probe -- radio"]
 compare = "python3 tools/parity/data_radio/compare.py"
+outputs = ["data_radio.jsonl"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 1800
 
 [engine]

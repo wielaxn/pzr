@@ -1,0 +1,26 @@
+import time
+def count_back(S, tag, H):
+    S.go(10640.5, 9400.5, settle=3)
+    back = S.trip(tag, H, away=(250, 0), clear="true", pre=False, cleared=False, again=0)
+    zs = back[0]
+    S.log("return_count", tag=tag, n=len(zs), age=S.age())
+    return len(zs)
+
+def job(S):
+    ms = S.lua("local o = getSandboxOptions() local t = {} local mt = getmetatable(o) local idx = mt and mt.__index "
+               "if type(idx) == 'table' then for k, v in pairs(idx) do if type(v) == 'function' then t[#t+1] = k end end end table.sort(t) emit(table.concat(t, ','))")
+    S.log("sandbox_methods", out=ms)
+    sandbox = S.run.cache / "Server" / "pzr_zed_SandboxVars.lua"
+    S.log("sandbox_file", exists=sandbox.exists(), text=sandbox.read_text()[:600] if sandbox.exists() else None)
+    # A: setValue + applySettings
+    for n, v in (("RedistributeHours", 0), ("RespawnHours", 1), ("RespawnUnseenHours", 0), ("RespawnMultiplier", 1)):
+        S.opt("ZombieConfig." + n, v)
+    S.lua("getSandboxOptions():applySettings() emit('applied')")
+    n_a = count_back(S, "A_apply", 6)
+    # B: write the sandbox file and reload the options from the console
+    if sandbox.exists():
+        sandbox.write_text("SandboxVars = {\n    ZombieConfig = { RedistributeHours = 0, RespawnHours = 2, RespawnUnseenHours = 0, RespawnMultiplier = 1 },\n}\n")
+        S.console("reloadoptions", wait=6)
+        S.log("after_reload", respawn=S.get_opt("ZombieConfig.RespawnHours"))
+        n_b = count_back(S, "B_reload", 6)
+    S.console("help", wait=4)

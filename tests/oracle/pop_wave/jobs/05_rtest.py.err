@@ -1,0 +1,11 @@
+def job(S):
+    S.opt("ZombieConfig.RedistributeHours", 0)
+    S.opt("ZombieConfig.RespawnHours", 12)
+    S.opt("ZombieConfig.RespawnUnseenHours", 6)
+    S.opt("ZombieConfig.RespawnMultiplier", 1)
+    S.go(10640.5, 9400.5, settle=3)
+    S.log("trial", R=12, U=6, M=1, H=49)
+    S.trip("T1_R12_H49", 49, away=(250, 0), clear="true", pre=True, cleared=False)
+    S.opt("ZombieConfig.RespawnHours", 24)
+    S.log("trial", R=24, U=6, M=1, H=49)
+    S.trip("T2_R24_H49", 49, away=(250, 0), clear="true", pre=True, cleared=False)

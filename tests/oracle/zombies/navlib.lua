@@ -32,6 +32,8 @@ local function sq(x, y, z) return cell:getGridSquare(x, y, z or 0) end
 
 -- plain grass drawn over the ground: it changes nothing for walking
 function Nav.groundCover(o)
+    -- a dropped item (left by a removed zombie) does not touch walking or routes
+    if tostring(o):find("IsoWorldInventoryObject", 1, true) then return true end
     local sp = o:getSprite()
     local nm = sp and sp:getName() or ""
     if nm:sub(1, 13) ~= "e_newgrass_1_" then return false end
@@ -95,6 +97,9 @@ Nav.KINDS = {
     mapwindow = { N = "walls_exterior_house_01_9", W = "walls_exterior_house_01_8" }, -- a window frame tile of the map
     mapdoorframe = { N = "walls_exterior_house_01_15", W = "walls_exterior_house_01_14" },
     water = { floor = "blends_natural_02_0" },
+    -- the six kinds of stairs (bottom, middle, top; going up to the west "W" or the north "N"): the tiles that carry them
+    stairsBW = { sprite = "fixtures_stairs_01_64" }, stairsMW = { sprite = "fixtures_stairs_01_65" }, stairsTW = { sprite = "fixtures_stairs_01_66" },
+    stairsBN = { sprite = "fixtures_stairs_01_72" }, stairsMN = { sprite = "fixtures_stairs_01_73" }, stairsTN = { sprite = "fixtures_stairs_01_74" },
     bigtree = { tree = "e_redmapleJUMBOXXL_1_0" },
 }
 
@@ -110,6 +115,14 @@ function Nav.add(case, ox, oy, t, added)
             u.kind = kind
             Nav.add(case, ox, oy, u, added)
         end
+        return
+    end
+    if t.kind == "upperfloor" then
+        -- a floor on an upper level (the square is made if it does not exist): the places a route can arrive on after a stairs
+        local us = cell:getOrCreateGridSquare(ox + t.x, oy + t.y, t.z or 1)
+        local fl = us:addFloor(t.sprite or "floors_interior_tilesandwood_01_40")
+        added[#added + 1] = { us, nil, function() pcall(function() fl:removeFromSquare() end) Nav.refresh(us) end }
+        us:RecalcAllWithNeighbours(true)
         return
     end
     local k = Nav.KINDS[t.kind]
@@ -134,6 +147,8 @@ function Nav.add(case, ox, oy, t, added)
     if t.kind == "wall" then
         o = IsoThumpable.new(cell, s, Nav.WALL[t.dir], t.dir == "N", {})
         o:setCanBarricade(false)
+        if t.thumpable ~= nil then o:setIsThumpable(t.thumpable) end          -- the piece's own "can be hit" flag (research on the client's zombie)
+        if t.health then o:setMaxHealth(t.health) o:setHealth(t.health) end
         s:AddSpecialObject(o)
     elseif t.kind == "block" then
         o = IsoThumpable.new(cell, s, "walls_exterior_wooden_01_27", t.north or false, {})

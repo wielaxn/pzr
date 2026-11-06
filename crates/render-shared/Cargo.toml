@@ -44,3 +44,5 @@ png = "0.18"
 [dev-dependencies]
 # Tests draw from a hand-built world (`FlatWorld`) instead of the install.
 pz-world = { path = "../world", features = ["testing"] }
+# The tests of object states change them with the world editor, which needs an entity store.
+pz-entities = { path = "../entities" }

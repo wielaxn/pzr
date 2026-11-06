@@ -15,6 +15,7 @@ probes = [
   "cargo run -p pz-assets --release --example assets_probe -- texturepacks",
 ]
 compare = "python3 tools/parity/data_texturepacks/compare.py"
+outputs = ["texturepacks.jsonl"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 
 [engine]
 install_packs = "media/texturepacks"

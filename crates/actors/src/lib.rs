@@ -16,6 +16,8 @@
 //! The traits a trait excludes once granted traits are counted ([`trait_exclusions`]) are worked out here from the
 //! trait definitions `pz-data-characters` reads (spec `spec/data/character-definitions.md` C7).
 //!
+//! Where a character stands and which way it faces ([`placement`]).
+//!
 //! Not specified yet and so not here: temperature and clothing, sleep, the Bad Smell moodle, endurance recovery,
 //! the pain, hypothermia, heavy load and windchill moodles.
 
@@ -28,6 +30,7 @@ pub mod looks;
 pub mod moodles;
 pub mod movement;
 pub mod perks;
+pub mod placement;
 pub mod stats;
 pub mod trait_exclusions;
 pub mod traits;

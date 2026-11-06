@@ -1,0 +1,26 @@
+import time
+PLACES = [("P1", 10640.5, 9600.5), ("P2", 10900.5, 9600.5), ("P3", 10640.5, 9850.5), ("P4", 10900.5, 9850.5),
+          ("P5", 10640.5, 10100.5), ("P6", 10900.5, 10100.5), ("P7", 10640.5, 10350.5), ("P8", 10900.5, 10350.5)]
+# (place, label, dx, dy, radius, volume): dx, dy relative to the bot; None = no sound (control)
+TRIALS = [("P1", "E", 85, 0, 100, 100), ("P2", "W", -85, 0, 100, 100), ("P3", "N", 0, -55, 100, 100), ("P4", "S", 0, 55, 100, 100),
+          ("P5", "ctl", None, None, 0, 0), ("P6", "Esmall", 85, 0, 30, 30), ("P7", "Ebig", 85, 0, 300, 300), ("P8", "C", 0, 0, 100, 100)]
+TIMES = (2, 4, 6, 8, 12, 16, 24, 36, 60)
+
+def job(S):
+    S.lua("local ok, e = pcall(function() Events.OnWorldSound.Add(function(x, y, z, r, v, src) local w = getFileWriter('pzr_sound.txt', true, true) "
+          "w:write(string.format('%.3f %d %d %d %d %d\\n', getGameTime():getWorldAgeHours(), x, y, z, r, v)) w:close() end) end) emit(tostring(ok))")
+    pl = {n: (x, y) for n, x, y in PLACES}
+    for place, label, dx, dy, rad, vol in TRIALS:
+        x, y = pl[place]
+        S.go(x, y, settle=4)
+        S.census(f"{place}{label}_pre")
+        S.intensity(f"{place}{label}_int", x, y, 45)
+        t0 = time.time()
+        if dx is not None:
+            S.sound(x + dx, y + dy, rad, vol)
+        S.log("sound_trial", place=place, label=label, x=x, y=y, dx=dx, dy=dy, radius=rad, volume=vol, age=S.age())
+        for t in TIMES:
+            time.sleep(max(0.0, t - (time.time() - t0)))
+            S.census(f"{place}{label}_t{t}")
+    snd = S.run.cache / "Lua" / "pzr_sound.txt"
+    S.log("sound_file", text=snd.read_text()[-3000:] if snd.exists() else None)

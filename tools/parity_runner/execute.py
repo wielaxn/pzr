@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .processes import run_logged
+from .tree import OLD, engine_out_dir, environment, with_manifest_path
 
 
 @dataclass
@@ -17,10 +18,10 @@ class Outcome:
     log: Path | None = None
 
 
-def fill_placeholders(argv, root, golden_run):
-    """Replaces {golden}, {golden_id} and {root} in one command line."""
+def fill_placeholders(argv, root, golden_run, tree=OLD):
+    """Replaces {golden}, {golden_id}, {root} and {engine_out} (the tree's engine output folder) in one command line."""
     values = {"{root}": str(root), "{golden}": str(golden_run.path) if golden_run else "",
-              "{golden_id}": golden_run.run_id if golden_run else ""}
+              "{golden_id}": golden_run.run_id if golden_run else "", "{engine_out}": str(engine_out_dir(root, tree))}
     filled = []
     for word in argv:
         for placeholder, value in values.items():
@@ -52,9 +53,11 @@ def run_once(context, harness, golden_run, log_path, append):
 
     Only the compare command can block (exit 3); any non-zero exit of a probe is a failure."""
     first = True
+    tree, root = context.tree, context.repo.root
+    env = environment(root, tree)
     for label, argv in _steps(harness):
-        filled = fill_placeholders(argv, context.repo.root, golden_run)
-        code = run_logged(filled, context.repo.root, log_path, harness.timeout_s, append=append or not first)
+        filled = with_manifest_path(fill_placeholders(argv, root, golden_run, tree), tree)
+        code = run_logged(filled, root, log_path, harness.timeout_s, append=append or not first, env=env)
         first = False
         if label == "compare" and code == BLOCKED_EXIT:
             return "blocked", result_line(log_path) or "the compare command reported it cannot run here (exit 3)"

@@ -11,14 +11,14 @@ use crate::view::{ObjectRef, ObjectState, SquarePos};
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PlacedAt(pub SquarePos);
 
-/// What the object is doing: a door open or closed, a curtain drawn or not.
+/// What the object is doing: a door open or closed, a curtain drawn or not. The editor writes it with the state its chunk keeps.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CurrentState(pub ObjectState);
 
-/// The state of an object: its entity's when it has a live one, else the state of an untouched object of its kind.
-pub fn object_state_of(entities: &Entities, object: ObjectRef<'_>) -> ObjectState {
-	object
-		.entity()
-		.and_then(|handle| entities.get_by_handle::<CurrentState>(handle).ok())
-		.map_or_else(|| ObjectState::default_of(object.kind()), |state| state.0)
+/// The state an object's entity holds, `None` for an object with no live entity. It equals what `WorldView::object_state` reads from the
+/// chunk whenever the editor made the change.
+pub fn entity_state_of(entities: &Entities, object: ObjectRef<'_>) -> Option<ObjectState> {
+	let handle = object.entity()?;
+	let state = entities.get_by_handle::<CurrentState>(handle).ok()?;
+	Some(state.0)
 }

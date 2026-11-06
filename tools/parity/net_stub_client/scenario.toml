@@ -23,6 +23,7 @@ probes = [
   "python3 tools/parity/net_stub_client/drive.py --out .local/engine/net_stub_client",
 ]
 compare = "python3 tools/parity/net_stub_client/compare.py"
+outputs = ["net_stub_client"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 1800
 
 [engine]

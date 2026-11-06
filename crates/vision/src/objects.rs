@@ -2,9 +2,10 @@
 //! the player-built doors and windows (spec `spec/render/vision.md` V2, V10, V11, V23).
 //!
 //! [`SightSquare::of_square`] reads a square of the world once into the form the line rules use; [`EdgeObject::effect`] says
-//! what one object does to one step. Door and curtain state is read from the sprite (an open door is a door sprite with the tile
-//! flag `open`, a closed curtain a sprite with the property `IsClosedState`, V10) together with the state the world view holds
-//! for the object, so both the stock map (state in the picture) and a later entity-held state work.
+//! what one object does to one step. Door, window and curtain state is the world's `object_state`: for an untouched object it comes
+//! from the picture (the tile flag `open` of an open door, the property `IsClosedState` of a drawn curtain, V10), for one the game has
+//! changed from what the world keeps. A barricade that stops sight (3 planks or a sheet, doors-windows D1b and W1) is a second edge
+//! object on its door's or window's edge.
 
 use pz_world::{ObjectKind, ObjectRef, ObjectState, SquareFlags, SquarePos, SquareRef, WorldView};
 use sprite_names::*;
@@ -15,14 +16,12 @@ use crate::step::LineResult;
 mod sprite_names {
 	pub const DOOR_NORTH_FLAG: &str = "doorN";
 	pub const DOOR_WEST_FLAG: &str = "doorW";
-	pub const OPEN_FLAG: &str = "open";
 	pub const WINDOW_NORTH_FLAG: &str = "windowN";
 	pub const NO_START_FLAG: &str = "noStart";
 	/// A door-wall piece is a wall with a door opening, not a door (V11).
 	pub const DOOR_WALL_PROPERTIES: [&str; 2] = ["DoorWallN", "DoorWallW"];
 	/// A glass door lets sight through in either state (V23).
 	pub const GLASS_DOOR_PROPERTY: &str = "doorTrans";
-	pub const CLOSED_CURTAIN_PROPERTY: &str = "IsClosedState";
 	/// A window sprite that is a wall piece is handled as a wall (the tile definition made it a wall, V12 model).
 	pub const WALL_PIECE_PROPERTIES: [&str; 6] = [
 		"WallN",
@@ -169,10 +168,7 @@ impl SightSquare {
 			pos: square.pos(),
 			flags: square.flags(),
 			no_start,
-			objects: square
-				.special_objects()
-				.filter_map(|object| edge_object_of(world, object))
-				.collect(),
+			objects: edge_objects_of_square(world, square),
 		}
 	}
 
@@ -187,57 +183,84 @@ impl SightSquare {
 	}
 }
 
-/// The edge object an object of the world makes, if it makes one.
-fn edge_object_of(world: &dyn WorldView, object: ObjectRef<'_>) -> Option<EdgeObject> {
-	let sprite = world.tiles().sprite(object.sprite())?;
+fn edge_objects_of_square(world: &dyn WorldView, square: SquareRef<'_>) -> Vec<EdgeObject> {
+	let mut objects = Vec::new();
+	for object in square.special_objects() {
+		edge_objects_of(world, object, &mut objects);
+	}
+	objects
+}
+
+/// The edge objects an object of the world makes: none for most objects, one for a door, window or curtain, and a second, the barricade,
+/// for a door or window whose barricade stops sight (spec doors-windows D1b, W1).
+fn edge_objects_of(world: &dyn WorldView, object: ObjectRef<'_>, out: &mut Vec<EdgeObject>) {
+	let Some(sprite) = world.tiles().sprite(object.sprite()) else {
+		return;
+	};
 	let state = world.object_state(object);
-	match object.kind() {
-		ObjectKind::Door => {
+	match (object.kind(), state) {
+		(ObjectKind::Door, ObjectState::Door(door)) => {
 			if DOOR_WALL_PROPERTIES
 				.iter()
 				.any(|key| sprite.property(key).is_some())
 			{
-				return None;
+				return;
 			}
 			let north = sprite.has_flag(DOOR_NORTH_FLAG);
 			if !north && !sprite.has_flag(DOOR_WEST_FLAG) {
-				return None;
+				return;
 			}
-			let state_open = matches!(state, ObjectState::Door { open: true });
-			Some(EdgeObject {
+			out.push(EdgeObject {
 				kind: EdgeObjectKind::Door {
-					open: sprite.has_flag(OPEN_FLAG) || state_open,
+					open: door.open,
 					glass: sprite.property(GLASS_DOOR_PROPERTY).is_some(),
 				},
 				north,
-			})
+			});
+			if door.barricade_blocks_sight() {
+				out.push(barricade_on(north));
+			}
 		}
-		ObjectKind::Window => {
+		(ObjectKind::Window, ObjectState::Window(window)) => {
 			if WALL_PIECE_PROPERTIES
 				.iter()
 				.any(|key| sprite.property(key).is_some())
 			{
-				return None;
+				return;
 			}
-			Some(EdgeObject {
+			let north = sprite.has_flag(WINDOW_NORTH_FLAG);
+			out.push(EdgeObject {
 				kind: EdgeObjectKind::Window,
-				north: sprite.has_flag(WINDOW_NORTH_FLAG),
-			})
+				north,
+			});
+			if window.barricade_blocks_sight() {
+				out.push(barricade_on(north));
+			}
 		}
-		ObjectKind::Curtain => {
-			let (_, north, far_side) = CURTAIN_SIDE_FLAGS
+		(ObjectKind::Curtain, ObjectState::Curtain { open }) => {
+			let Some((_, north, far_side)) = CURTAIN_SIDE_FLAGS
 				.iter()
-				.find(|(flag, _, _)| sprite.has_flag(flag))?;
-			let state_closed = matches!(state, ObjectState::Curtain { open: false });
-			Some(EdgeObject {
+				.find(|(flag, _, _)| sprite.has_flag(flag))
+			else {
+				return;
+			};
+			out.push(EdgeObject {
 				kind: EdgeObjectKind::Curtain {
-					closed: sprite.property(CLOSED_CURTAIN_PROPERTY).is_some() || state_closed,
+					closed: !open,
 					far_side: *far_side,
 				},
 				north: *north,
-			})
+			});
 		}
-		_ => None,
+		_ => {}
+	}
+}
+
+/// A barricade across the edge a door or window stands on.
+fn barricade_on(north: bool) -> EdgeObject {
+	EdgeObject {
+		kind: EdgeObjectKind::Barricade,
+		north,
 	}
 }
 

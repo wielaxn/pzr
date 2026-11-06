@@ -1,0 +1,74 @@
+{
+ "phase_settle": 240,
+ "x": 10640,
+ "y": 9311,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "facing": "E",
+ "look_around": 70,
+ "vis": {
+  "radius": 14,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "description": "Street lamp at night with the grid on, off and a generator.",
+ "phases": [
+  {
+   "name": "grid_on"
+  },
+  {
+   "name": "grid_off",
+   "acts": [
+    {
+     "kind": "power",
+     "arg": "off"
+    }
+   ]
+  },
+  {
+   "name": "grid_off_gen",
+   "acts": [
+    {
+     "kind": "power",
+     "arg": "off"
+    },
+    {
+     "kind": "generator",
+     "x": 10642,
+     "y": 9311,
+     "arg": "on"
+    }
+   ]
+  }
+ ],
+ "climate": {
+  "FLOAT_AMBIENT": 0.0,
+  "FLOAT_NIGHT_STRENGTH": 1.0,
+  "FLOAT_DAYLIGHT_STRENGTH": 0.0,
+  "FLOAT_GLOBAL_LIGHT_INTENSITY": 0.4,
+  "FLOAT_DESATURATION": 0.0394
+ },
+ "climate_colours": {
+  "COLOR_GLOBAL_LIGHT": {
+   "ext": [
+    0.31,
+    0.31,
+    0.31
+   ],
+   "int": [
+    0.105,
+    0.1125,
+    0.3875
+   ]
+  }
+ },
+ "dark": true,
+ "black_ok": true
+}

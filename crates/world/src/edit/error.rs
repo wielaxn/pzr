@@ -4,6 +4,7 @@ use std::fmt;
 
 use pz_entities::EntityError;
 
+use crate::object_state::ChangeRefused;
 use crate::view::{ChunkPos, SquarePos};
 
 /// An edit that changed nothing, and why.
@@ -23,6 +24,12 @@ pub enum WorldEditError {
 	TooManyAttached {
 		pos: SquarePos,
 		index: usize,
+	},
+	/// The rules refused a change of an object's state (a locked door without its key, a plank on a garage door).
+	StateRefused {
+		pos: SquarePos,
+		index: usize,
+		reason: ChangeRefused,
 	},
 	/// The entity of a promoted object could not be reached.
 	Entity(EntityError),
@@ -45,6 +52,9 @@ impl fmt::Display for WorldEditError {
 					f,
 					"object {index} at {pos} has no room for another attached sprite"
 				)
+			}
+			WorldEditError::StateRefused { pos, index, reason } => {
+				write!(f, "object {index} at {pos} refused the change: {reason:?}")
 			}
 			WorldEditError::Entity(error) => write!(f, "{error}"),
 		}

@@ -85,6 +85,26 @@ steady noise.
   reads at 1 minute per day, 1.2 game hours apart); they also reported that they could not be switched, because the grid was off for the test. The drain rule is
   open: question sim.power.battery.001.
 
+## World wave additions (2026-11-05, spec writer and harness author, Track C, oracle only; runs `ww1`, `ww2`, `ww3`)
+
+The earlier blocker (appliances could not be made on the server) is gone: the loaded world holds real ones. A scan of the 113 by 113 squares around the connected character (Muldraugh) found 12 stoves and microwaves, 7 televisions, 2 radios, 4 barbecues, 104 light switches (three levels), 14
+compost bins, 6 hutches and 2 feeding troughs, and they answer the same calls as in play. Probes `wp1_power.lua`, `wp2_power.lua`, `wp3_range.lua`, `wp4_gametime.lua`; checker `python3 tests/oracle/sim/check_wave.py power ww3`.
+
+- **E13 Generator consumption per object (sim.power.appliances.001; about 18,000 objects of the area read).** Only a few kinds report a consumption: a light switch that is on 0.002 (off 0), a fridge or freezer 0.13, a television that is on 0.03 (off 0), a stove or microwave that is on 0.09 (off 0;
+  4 of 4). Radios, barbecues, mannequins and the other objects report 0. The generator's total is the E9 formula over these. A stove or microwave can be switched on only when the square has electricity: with the grid on it switched on and reported 0.09; with the grid off and no generator the
+  toggle did nothing (3 of 3 stoves); with a generator in range the toggle switched it on and switching the generator off switched the stove off.
+- **E14 Televisions and radios (device data).** A television is mains-only: it can be switched on with the grid on (3 of 3) and not with the grid off (the `getIsTurnedOn` read false after the attempt), and its battery value does not move. A radio has a battery: it can be switched on with the grid off and its battery fell
+  by its use delta every 50 updates (1.0, 0.99988, 0.99977, 0.99953, 0.99942 for a use delta of 0.000117; the second radio 0.00015); with the grid on the radio ran and its battery did not move (2 of 2). The use deltas are item data (0.000117 to 0.00023 seen). This answers sim.power.battery.001 for world radios and televisions;
+  a battery in a light switch could not be given (`setHasBattery` left it off) and a carried torch or portable radio is still the character's job.
+- **E15 Stove and microwave heat on the server (partial).** After switching on, a stove's temperature read 1.1, 1.3, ... 2.1 over 120 updates and 1.0 to 1.2 over 3 game hours: the server does not heat it in any useful way (maximum 200 for a stove, 100 for a microwave); the heat the player feels and the oven's cooking are client/Lua business. New question
+  sim.power.appliances.002 (stove heat and cooking on the client).
+- **E16 A barbecue burns one fuel unit per game minute (4 of 4).** With 100 units and the barbecue lit it read 80, 60, 40, 20, 0 at 20-minute steps of the clock and went out at 0 (a lit propane barbecue the same). Setting the fuel amount by script worked (100 read back). This is the first measured fuel rate of a fire appliance
+  (sim.fire.campfire.001, first part); campfires and fireplaces were not in the area (the campfire system exists in the server Lua: it has functions to add, light, feed and put out a campfire, so a campfire can be driven from a script; not measured here).
+- **E17 The range options are read when the generator is made (sim.power.range.001; 5 options).** A generator made after the tile range option was set to 5, 10, 20 or 35 powered squares out to exactly 5, 10, 20 and 35 on the east axis (the next square was dark), at level 0 and one above; changing the option afterwards, and switching
+  the generator off and on, did not move the circle of the existing generator (4 of 4). The vertical limit of a new generator is plus and minus the vertical option (1, 2 and 5 read -1..1, -2..2, -5..5; the option 0 read -3..3). Q154 is confirmed.
+- **E18 The shut-off draw (sim.power.draw.001) stays open.** The draw call left the modifier alone again for all nine choices (a modifier set to -999 first was refused: the options keep their allowed range, so the read always gave 14). The mapping needs worlds created with each choice: a new-game screen or a first server start per choice (new
+  question note below). Indoor temperature does not follow the grid in anything the server showed (sim.power.temperature.001 stays a client question).
+
 ## Ranges and edge cases
 
 A modifier of 0 or less is off at all ages above the exact start; the clock's day counter steps at 07:00 so a script that sets the clock to exactly 07:00 sees the counter step at

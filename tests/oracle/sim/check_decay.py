@@ -83,7 +83,7 @@ def main():
     of, mf = check_fridge_options()
     print(f"steady food, clock jumps of 2 days with a power cut between: {ok1} of {n1} samples within {TOL} days")
     print(f"steady food, jumps of 6, 6, 24, 24 hours: {ok2} of {n2} samples within {TOL} days")
-    print(f"foods updated once only: {o2} of {m2} sequences constant after the first update")
+    print(f"non-cookable foods in a plain container, constant after their first update (rule D1.3 of the revised part 2): {o2} of {m2} sequences")
     print(f"fridge factor options: {of} of {mf} scored options within 0.01 day")
     shirts = [r["wet"] for r in rows("decay_d3") if r.get("kind") == "shirt"]
     drops = [a - b for a, b in zip([100.0] + shirts, shirts)]

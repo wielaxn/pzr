@@ -7,9 +7,13 @@ use pz_entities::{Commands, DirtySets, Entities};
 use pz_items::inventory::ItemStore;
 use pz_world::WorldView;
 use pz_world::edit::WorldCommands;
+use pz_zombies::ZombieSystem;
 
 use crate::clock::WorldClock;
+use crate::noise::NoiseQueue;
 use crate::options::SimOptions;
+use crate::paths::PathService;
+use crate::population::PopulationService;
 use crate::tunables::SimTunables;
 
 /// The parts of the world a phase may use, borrowed for the length of one phase or one hook.
@@ -29,6 +33,15 @@ pub struct PhaseContext<'w> {
 	/// Edits of the squares recorded by this phase; applied at the boundary after it, in the order recorded. A parallel phase
 	/// gives each worker its own list and joins them with `WorldCommands::merge_workers`.
 	pub world_commands: &'w mut WorldCommands,
+	/// Route requests of the characters and their answers. A phase asks with `paths.request(world_view, tick, ...)`; the Nav phase
+	/// hands the answers back.
+	pub paths: &'w mut PathService,
+	/// The sounds posted and not yet heard. Anything that makes a noise posts here; the Zombies phase takes them.
+	pub noise: &'w mut NoiseQueue,
+	/// The zombie rules and their numbers.
+	pub zombies: &'w ZombieSystem,
+	/// The zombie population, when the world has one (see `World::enable_population`).
+	pub population: &'w mut Option<PopulationService>,
 	/// The world's own random stream, for sequential phases only.
 	pub rng: &'w mut WorldRng,
 	/// Every item and container, including the characters' inventories.
@@ -62,9 +75,14 @@ impl PhaseContext<'_> {
 	/// number. The stream differs from tick to tick and from phase to phase, and the same world seed, tick,
 	/// phase and index always give the same draws.
 	pub fn worker_rng(&self, stable_index: u64) -> WorldRng {
+		WorldRng::for_stream(self.phase_seed(), stable_index)
+	}
+
+	/// The seed that [`worker_rng`](PhaseContext::worker_rng) derives its streams from: one per tick and phase. A phase that needs a
+	/// stream for each of many things while it borrows the context for something else takes the seed first.
+	pub fn phase_seed(&self) -> u64 {
 		let tick_seed = derive_seed(self.world_seed, self.tick.0);
-		let phase_seed = derive_seed(tick_seed, self.stream_key);
-		WorldRng::for_stream(phase_seed, stable_index)
+		derive_seed(tick_seed, self.stream_key)
 	}
 }
 

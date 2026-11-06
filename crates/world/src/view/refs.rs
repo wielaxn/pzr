@@ -8,7 +8,9 @@ use std::collections::btree_map;
 use std::ops::RangeInclusive;
 use std::slice;
 
+use crate::object_state::ObjectState;
 use crate::objects::ObjectKind;
+use crate::tiles::TileCatalog;
 use pz_entities::Handle;
 
 use super::area::{ChunkPos, Level, LocalPos, RoomId, SpriteId, SquarePos};
@@ -247,9 +249,19 @@ impl<'a> ObjectRef<'a> {
 		self.element.flags()
 	}
 
-	/// The entity of the object, once it has been promoted. The state of an object that has one is read through it
-	/// (`crate::edit::object_state_of`).
+	/// The entity of the object, once it has been promoted.
 	pub fn entity(&self) -> Option<Handle> {
 		self.chunk.entity_of(self.element)
+	}
+
+	/// The state the chunk keeps for the object, once it has been promoted and its state set.
+	pub fn kept_state(&self) -> Option<ObjectState> {
+		self.chunk.state_of(self.element)
+	}
+
+	/// The state of the object: the kept one, else that of an untouched object of its kind and picture.
+	pub fn state(&self, tiles: &TileCatalog) -> ObjectState {
+		self.kept_state()
+			.unwrap_or_else(|| ObjectState::initial_of(tiles, self.kind(), self.sprite()))
 	}
 }

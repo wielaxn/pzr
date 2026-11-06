@@ -9,6 +9,7 @@ use pz_entities::Handle;
 
 use super::chunk::Chunk;
 use super::element::{AttachedRun, Element};
+use crate::object_state::ObjectState;
 use crate::view::{Level, LocalPos};
 
 /// What a promoted object keeps in the chunk instead of in its element.
@@ -16,6 +17,9 @@ use crate::view::{Level, LocalPos};
 struct PromotedRecord {
 	handle: Handle,
 	attached: Option<AttachedRun>,
+	/// What the object is doing. The entity holds a copy for the code that reaches it by handle; readers of the world use this one, so
+	/// they need no entity store and a phase can read the world while it changes entities.
+	state: ObjectState,
 }
 
 /// The promoted objects of one chunk.
@@ -27,8 +31,12 @@ pub(super) struct PromotedTable {
 }
 
 impl PromotedTable {
-	fn add(&mut self, handle: Handle, attached: Option<AttachedRun>) -> u32 {
-		let record = Some(PromotedRecord { handle, attached });
+	fn add(&mut self, handle: Handle, attached: Option<AttachedRun>, state: ObjectState) -> u32 {
+		let record = Some(PromotedRecord {
+			handle,
+			attached,
+			state,
+		});
 		match self.free_places.pop() {
 			Some(place) => {
 				self.records[place as usize] = record;
@@ -60,6 +68,20 @@ impl PromotedTable {
 		Some(self.get(place)?.handle)
 	}
 
+	pub(super) fn state_of(&self, place: u32) -> Option<ObjectState> {
+		Some(self.get(place)?.state)
+	}
+
+	fn set_state(&mut self, place: u32, state: ObjectState) -> bool {
+		match self.records.get_mut(place as usize) {
+			Some(Some(record)) => {
+				record.state = state;
+				true
+			}
+			_ => false,
+		}
+	}
+
 	/// Frees the record of a promoted element that left the list.
 	pub(super) fn release(&mut self, element: Element) {
 		let Some(place) = element.entity_place() else {
@@ -77,14 +99,15 @@ impl PromotedTable {
 }
 
 impl Chunk {
-	/// Ties the object at `index` of a square to the entity `handle`. False when there is no such object or it already has an
-	/// entity. The object keeps its place in the list and everything a reader sees of it.
+	/// Ties the object at `index` of a square to the entity `handle`, starting in `state`. False when there is no such object or it
+	/// already has an entity. The object keeps its place in the list and everything a reader sees of it.
 	pub fn promote_object(
 		&mut self,
 		local: LocalPos,
 		z: Level,
 		index: usize,
 		handle: Handle,
+		state: ObjectState,
 	) -> bool {
 		let Some(range) = self.range_of(local, z).filter(|range| index < range.len()) else {
 			return false;
@@ -93,7 +116,7 @@ impl Chunk {
 		if element.entity_place().is_some() {
 			return false;
 		}
-		let place = self.promoted.add(handle, element.attached_run());
+		let place = self.promoted.add(handle, element.attached_run(), state);
 		self.arena.list_mut(range)[index] = element.with_entity(place);
 		self.mark_edited();
 		true
@@ -108,6 +131,40 @@ impl Chunk {
 
 	pub(crate) fn entity_of(&self, element: Element) -> Option<Handle> {
 		self.promoted.handle_of(element.entity_place()?)
+	}
+
+	/// The state kept for the object at `index` of a square, `None` when it has no entity or there is no such object.
+	pub fn object_state_at(&self, local: LocalPos, z: Level, index: usize) -> Option<ObjectState> {
+		let range = self.range_of(local, z)?;
+		let element = *self.arena.list(range).get(index)?;
+		self.state_of(element)
+	}
+
+	pub(crate) fn state_of(&self, element: Element) -> Option<ObjectState> {
+		self.promoted.state_of(element.entity_place()?)
+	}
+
+	/// Keeps a new state for the promoted object at `index` of a square and raises the chunk's revision. False when the object has no
+	/// entity or there is no such object.
+	pub fn set_object_state(
+		&mut self,
+		local: LocalPos,
+		z: Level,
+		index: usize,
+		state: ObjectState,
+	) -> bool {
+		let Some(range) = self.range_of(local, z).filter(|range| index < range.len()) else {
+			return false;
+		};
+		let element = self.arena.list(range)[index];
+		let Some(place) = element.entity_place() else {
+			return false;
+		};
+		let kept = self.promoted.set_state(place, state);
+		if kept {
+			self.mark_edited();
+		}
+		kept
 	}
 
 	/// How many objects of the chunk have an entity.
@@ -146,13 +203,13 @@ mod tests {
 		chunk.insert_square(at(1, 1), 0, None, &[object.clone(), object.clone()], &tiles);
 		let mut entities = Entities::new();
 		let (first, second) = (entity(&mut entities), entity(&mut entities));
-		assert!(chunk.promote_object(at(1, 1), 0, 0, first));
+		assert!(chunk.promote_object(at(1, 1), 0, 0, first, ObjectState::Plain));
 		assert!(
-			!chunk.promote_object(at(1, 1), 0, 0, second),
+			!chunk.promote_object(at(1, 1), 0, 0, second, ObjectState::Plain),
 			"an object has one entity"
 		);
 		assert!(
-			!chunk.promote_object(at(1, 1), 0, 5, second),
+			!chunk.promote_object(at(1, 1), 0, 5, second, ObjectState::Plain),
 			"no such object"
 		);
 		assert!(!chunk.can_be_released());
@@ -162,7 +219,7 @@ mod tests {
 		);
 		assert!(chunk.remove_object(at(1, 1), 0, 0, &tiles).is_some());
 		assert_eq!(chunk.promoted_count(), 0);
-		assert!(chunk.promote_object(at(1, 1), 0, 0, second));
+		assert!(chunk.promote_object(at(1, 1), 0, 0, second, ObjectState::Plain));
 		assert_eq!(
 			chunk.promoted.records.len(),
 			1,

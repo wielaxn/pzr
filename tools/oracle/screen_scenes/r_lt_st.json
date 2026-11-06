@@ -1,0 +1,148 @@
+{
+ "x": 10652,
+ "y": 9311,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "facing": "N",
+ "vis": {
+  "radius": 14,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "debug_options": {
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "description": "Stale cone readings: repeated transitions.",
+ "phases": [
+  {
+   "name": "p00_a040_n000",
+   "climate": {
+    "FLOAT_AMBIENT": 0.4,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "p01_a000_n100",
+   "climate": {
+    "FLOAT_AMBIENT": 0.0,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "p02_a000_n100",
+   "climate": {
+    "FLOAT_AMBIENT": 0.0,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "p03_a000_n100",
+   "climate": {
+    "FLOAT_AMBIENT": 0.0,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "p04_a040_n000",
+   "climate": {
+    "FLOAT_AMBIENT": 0.4,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "p05_a000_n000",
+   "climate": {
+    "FLOAT_AMBIENT": 0.0,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "p06_a000_n000",
+   "climate": {
+    "FLOAT_AMBIENT": 0.0,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "p07_a030_n100",
+   "climate": {
+    "FLOAT_AMBIENT": 0.3,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "p08_a000_n050",
+   "climate": {
+    "FLOAT_AMBIENT": 0.0,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "p09_a000_n050",
+   "climate": {
+    "FLOAT_AMBIENT": 0.0,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "p10_a000_n050",
+   "climate": {
+    "FLOAT_AMBIENT": 0.0,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "p11_a020_n050",
+   "climate": {
+    "FLOAT_AMBIENT": 0.2,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "p12_a000_n025",
+   "climate": {
+    "FLOAT_AMBIENT": 0.0,
+    "FLOAT_NIGHT_STRENGTH": 0.25
+   }
+  },
+  {
+   "name": "p13_a000_n025",
+   "climate": {
+    "FLOAT_AMBIENT": 0.0,
+    "FLOAT_NIGHT_STRENGTH": 0.25
+   }
+  }
+ ],
+ "stats": {},
+ "traits": [],
+ "dark": true,
+ "climate": {
+  "FLOAT_AMBIENT": 0.5,
+  "FLOAT_NIGHT_STRENGTH": 0.0,
+  "FLOAT_DAYLIGHT_STRENGTH": 0.5,
+  "FLOAT_GLOBAL_LIGHT_INTENSITY": 0.5,
+  "FLOAT_DESATURATION": 0.0
+ },
+ "climate_colours": {
+  "COLOR_GLOBAL_LIGHT": {
+   "ext": [
+    1,
+    1,
+    1
+   ],
+   "int": [
+    1,
+    1,
+    1
+   ]
+  }
+ },
+ "phase_settle": 240
+}

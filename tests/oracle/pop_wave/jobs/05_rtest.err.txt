@@ -1,0 +1,18 @@
+Traceback (most recent call last):
+  File "/home/user/Desktop/horse/pzr/tests/oracle/pop_wave/pw.py", line 219, in run_jobs
+    env["job"](S)
+    ~~~~~~~~~~^^^
+  File "/home/user/Desktop/horse/pzr/tests/oracle/pop_wave/jobs/05_rtest.py", line 11, in job
+    S.trip("T2_R24_H49", 49, away=(250, 0), clear="true", pre=True, cleared=False)
+    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Desktop/horse/pzr/tests/oracle/pop_wave/pw.py", line 144, in trip
+    self.go(hx, hy, settle=warm, bot=b)
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/user/Desktop/horse/pzr/tests/oracle/pop_wave/pw.py", line 109, in go
+    ok = self.walk(x, y, bot=bot)
+  File "/home/user/Desktop/horse/pzr/tests/oracle/pop_wave/pw.py", line 83, in walk
+    self.check_abort()
+    ~~~~~~~~~~~~~~~~^^
+  File "/home/user/Desktop/horse/pzr/tests/oracle/pop_wave/pw.py", line 80, in check_abort
+    raise Abort("ABORT file")
+Abort: ABORT file

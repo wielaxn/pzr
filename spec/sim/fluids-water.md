@@ -71,7 +71,10 @@ the rain fills with tainted water at a rate set by its item data. A building's p
   Tainted Water, Carbonated Water), *water only* when all are; *mixture* is more than one kind. The poison ratio does not depend on the minimum amount or dilute
   ratio of the poison block: 1 % tainted water in 1 litre is still poisonous with ratio 0.01 and effect Medium. Petrol and rubbing alcohol refuse to join water
   (blend rule), so the container stays pure water and none of these flags show them. The "filled with clean water" question answered no in every case, also
-  for a full container of water (not understood; open question sim.fluids.read.002).
+  for a full container of water. Re-measured 2026-11-06 over 30 states (run `r3_fl1`, with the true answer separated from a failed call): six item kinds (a water bottle that starts full, a
+  bottle, a bucket, a pot, a mug, a teacup and a forged bucket) new, filled and half full, and free containers with water (full, half), water with a hundredth of tainted water, water with
+  bleach, carbonated water, tainted water, water and beer, and empty: the answer is false in all 30. Pure full water included, so it is not a function of what is inside; an engine
+  answers false (no stock rule or shipped item reads it as true on the server).
 
 ### Rain collection
 
@@ -88,13 +91,27 @@ the rain fills with tainted water at a rate set by its item data. A building's p
   its capacity and the tainted share grows (a full 20 litre bucket of clean water: after 200 updates at rain 0.5, 0.8186 litre of tainted water and 19.18 of
   water, where 0.84 was added; the slightly smaller number is each step trimming the others in proportion). So clean water left out in rain becomes tainted
   gradually even when full.
-- **W4 Not reached.** Collection by built rain barrels and tarps (they are entities with their own data), by a plant, by a vehicle, rain through a window, snow.
-  Question sim.fluids.rain.002.
+- **W4 Built collectors (measured 2026-11-06, run `r3_fl1`).** The wooden rain collector (`RainCollector`, rain factor 0.4, capacity 400), the round collector (`RainCollectorRound`, 0.25, 600), their tarp
+  versions (0.4 and 0.25), the amphora (0.4, 300) and the well (0.1, 10,000) were made on outdoor squares by a script (an object with the tile of the entity's sprite given the entity's data) and
+  filled by the same rule as W1: `rain factor x intensity x 0.012` litres of tainted water per world update (0.0048, 0.0030, 0.0048, 0.0030, 0.0048 at intensity 1; at 0.25 and 0.5 the
+  100-update gains were 0.1188 and 0.2376 for the 0.4 collectors, 0.0743 and 0.1485 for the 0.25 ones, the 99 steps of 100 of W1); the closed amphora (rain factor 0) and a
+  closed collector gain nothing. The well started with 7,617 litres of clean water and gained no more than the 32-bit float step of that amount (0.00098 per update), so its rule is not
+  separated from W1. Rain through a window, snow, and collection by a plant or a vehicle were not run.
 
 - **W5 The item-derived container values (survey, agrees with the data side).** Of the stock items, 133 make a fluid container (probe: every item of the script manager made once).
   Capacities run from 0.1 (teacup) to 100 (debug container), the player-visible transfer rate is 1 for 118 of them, 5 for 12 and 2 for 3, 45 have a rain factor (W1), 72
   start with fluid inside (some at a random amount: a hydration backpack 1.23, a sports bottle 0.56) and 5 cannot be emptied by the player (three wines and two beer bottles). The values
   are item data (item-derived-properties C5a and C5b); nothing in this file adds to them.
+
+### Heating water (answers sim.fluids.boil.001)
+
+- **B1 Boiling in an oven (measured 2026-11-06, runs `r3_fl1`, `r5_boil3`; the oven is a kitchen stove from the map switched on by a script, see [loot-decay](loot-decay.md) D5).** A pot holding **tainted
+  water** inside a lit oven holds **water** about one to two world updates later (52, 58, 73, 79, 87, 95 updates after switching on or putting it in, in six trials; amounts 0.1 and 1 litre; the
+  amount does not change, the poison flags go false, the pot's primary fluid reads Water). With the oven off nothing changes in 300 updates. Other fluids in the oven (beer, 1 litre next to
+  the tainted pot) and a pot of clean water are unchanged; two pots in one oven both behave this way. A run with nine pots at once (water, tainted, mixed, beer, bleach, milk and petrol in different
+  pots) did not convert anything in 600 updates and the oven number stayed 1; the cause was not isolated (more pots than the oven takes, or the petrol). The conversion is not reversed by
+  cooling. Not measured: a mixture of water and tainted water in the oven, a campfire or a stove top, how hot the water gets (the pot's heat is not readable through the container), whether
+  boiling takes longer for more water.
 
 ### Water supply
 
@@ -129,7 +146,5 @@ litre, `r1_rain`, `r2_rain`, `f1_drink`). Model `tests/oracle/sim/model_fpf.py`,
 
 ## Answered and open
 
-Answered: share, per-litre effects, no-effect fluids, alcohol and the stomach factor, poison with taint and traits, container readings, rain per update, what rain
-joins, roofed and carried containers. Open (spec/QUESTIONS.md): sim.fluids.read.002 (clean water flag), sim.fluids.watershut.002 (plumbing and the shut-off
-day), sim.fluids.rain.002 (barrels, tarps), sim.fluids.boil.001 (boiling and cooking with water: no heated container reaches the server), sim.fluids.pour.001
-(pouring onto the ground, filling from a plumbed fixture).
+Answered: share, per-litre effects, no-effect fluids, alcohol and the stomach factor, poison with taint and traits, container readings (the clean-water answer is always false), rain per update, what rain
+joins, roofed and carried containers, built collectors, boiling tainted water in an oven. Open (spec/QUESTIONS.md): sim.fluids.watershut.002 (plumbing and the shut-off day: client interaction code) and sim.fluids.pour.001 (pouring onto the ground, filling from a plumbed fixture, the transfer rate per action: shipped client Lua).

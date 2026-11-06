@@ -7,6 +7,7 @@ use pz_entities::{Entities, Handle};
 
 use super::*;
 use crate::fake::{FlatObject, FlatWorld, flat_catalog};
+use crate::object_state::DoorState;
 use crate::objects::ObjectKind;
 use crate::terrain::{ObjectData, ObjectFlags};
 use crate::view::{ChunkPos, ObjectState, SpriteId, SquarePos, WorldView};
@@ -26,8 +27,8 @@ const KINDS: [ObjectKind; 4] = [
 ];
 const STATES: [ObjectState; 4] = [
 	ObjectState::Plain,
-	ObjectState::Door { open: true },
-	ObjectState::Door { open: false },
+	ObjectState::Door(DoorState::unlocked(true)),
+	ObjectState::Door(DoorState::unlocked(false)),
 	ObjectState::Curtain { open: false },
 ];
 const LOWEST: i32 = -1;
@@ -241,6 +242,8 @@ impl Check {
 		let index = self.pick(len);
 		let handle = self.edit(pos, |e| e.promote(pos, index)).expect("promoted");
 		let object = &mut self.model.get_mut(&pos).expect("the square")[index];
+		let (kind, sprite) = (object.data.kind, object.data.sprite);
+		let initial = ObjectState::initial_of(self.world.tiles(), kind, sprite);
 		match object.entity {
 			Some(known) => {
 				assert_eq!(handle, known, "promoting twice gives the same entity");
@@ -249,6 +252,7 @@ impl Check {
 			None => {
 				assert_eq!(self.last_raised, 1);
 				object.entity = Some(handle);
+				object.state = Some(initial);
 			}
 		}
 	}
@@ -296,9 +300,15 @@ impl Check {
 					"{pos} object {index}"
 				);
 				assert_eq!(got.entity(), want.entity);
-				let state = object_state_of(&self.entities, got);
-				let default = ObjectState::default_of(want.data.kind);
-				assert_eq!(state, want.state.unwrap_or(default), "{pos} object {index}");
+				let tiles = self.world.tiles();
+				let initial = ObjectState::initial_of(tiles, want.data.kind, want.data.sprite);
+				let wanted = want.state.unwrap_or(initial);
+				assert_eq!(self.world.object_state(got), wanted, "{pos} object {index}");
+				assert_eq!(
+					entity_state_of(&self.entities, got),
+					want.state,
+					"the entity's copy of {pos} object {index}"
+				);
 				if let Some(handle) = want.entity {
 					promoted += 1;
 					assert_eq!(
@@ -503,8 +513,12 @@ fn a_promoted_object_keeps_its_place_and_its_sprites_and_its_record_is_used_agai
 		"the sprites attached before and after the promotion"
 	);
 	assert_eq!(
-		object_state_of(&entities, moved),
-		ObjectState::Door { open: false }
+		world.object_state(moved),
+		ObjectState::Door(DoorState::unlocked(false))
+	);
+	assert_eq!(
+		entity_state_of(&entities, moved),
+		Some(ObjectState::Door(DoorState::unlocked(false)))
 	);
 	let mut editor = world.editor(&mut entities);
 	let removed = editor.remove_object(pos, 2).expect("remove the door");
@@ -536,7 +550,7 @@ fn recorded_edits_apply_in_order_and_a_refused_one_does_not_stop_the_rest() {
 	commands.record(WorldEdit::SetObjectState {
 		pos,
 		index: 1,
-		state: ObjectState::Door { open: true },
+		state: ObjectState::Door(DoorState::unlocked(true)),
 	});
 	let done = world.apply(&mut commands, &mut entities);
 	assert_eq!(done.applied, 3);
@@ -552,8 +566,8 @@ fn recorded_edits_apply_in_order_and_a_refused_one_does_not_stop_the_rest() {
 		.and_then(|s| s.object(1))
 		.expect("the second object");
 	assert_eq!(
-		object_state_of(&entities, object),
-		ObjectState::Door { open: true }
+		world.object_state(object),
+		ObjectState::Door(DoorState::unlocked(true))
 	);
 	let log = world.take_changes();
 	let kinds: Vec<ChangeKind> = log.iter().map(|change| change.kind).collect();

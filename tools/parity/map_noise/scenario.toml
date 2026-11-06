@@ -15,6 +15,7 @@ inputs = ["spec/data/map-files.md",
           ".local/golden/explore/20261104T040538Z-42d603"]
 probes = ["cargo run -p pz-world --release --example world_map_probe -- map-noise --seeds pzr,z3alpha,Wq9"]
 compare = "python3 tools/parity/map_noise/compare.py"
+outputs = ["map_noise.jsonl"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 900
 
 [engine]

@@ -16,6 +16,8 @@ cannot change vanilla behaviour. Owner idea list, started 2026-11-03.
 Rules: an extension depends on baseline crates, never the other way; it adds no code to the baseline crates beyond
 documented hook points; it ships with its own tests and is off by default.
 
+Plugins as the form of an extension (and of a possible Rust-side mod): see [ecs](../design/ecs.md), section 13.
+
 ## Local splitscreen idea (owner, 2026-11-04)
 
 Status: idea only, not scheduled. Modelled on Horizon's splitscreen extra (MIT; ideas only,

@@ -27,6 +27,7 @@ inputs = ["spec/data/erosion.md",
 probes = ["python3 tools/parity/data_erosion/compare.py --write-inputs",
           "cargo run -p pz-erosion --release --example erosion_probe -- erosion --input .local/engine/data_erosion/input.jsonl --out .local/engine/data_erosion/output.jsonl"]
 compare = "python3 tools/parity/data_erosion/compare.py"
+outputs = ["data_erosion/input.jsonl", "data_erosion/output.jsonl"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 900
 
 [engine]

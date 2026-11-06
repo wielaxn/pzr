@@ -16,6 +16,7 @@ inputs = ["spec/data/anim-sets.md",
 probes = ["python3 tools/parity/xml_inherit/make_cases.py",
           "cargo run -p pz-data-characters --release --example data_characters_probe -- xml-inherit --cases .local/engine/xml_inherit_cases"]
 compare = "python3 tools/parity/xml_inherit/compare.py"
+outputs = ["xml_inherit.jsonl", "xml_inherit_cases"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 900
 
 [engine]

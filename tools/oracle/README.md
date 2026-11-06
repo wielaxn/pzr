@@ -593,6 +593,12 @@ New runner and mod features, all optional scene keys:
 - Server probes (no client, no lock): `tests/oracle/sim/probes/l1_light_climate.lua` (a day per month), `l2_light_weather.lua` (forced rain, snow, fog, cloud), `l3_light_colours.lua` (the
   named colours), `l4_light_moon.lua`, `l5_colour_alpha.lua`, run with `python3 tools/oracle/sim.py --script ... --id ... --bot --fast-stop [--sandbox ClimateCycle=2]`.
 
+Third pass (2026-11-06) additions: phase key `climate_colours` (a climate colour set for that phase and the later ones: mod line `pcolour|COLOR|er|eg|eb|ea|ir|ig|ib|ia`), scene key `black_ok` (a scene about the cone or an unlit field may be a black picture), phase act `light`
+(a held light item: `Item;hand;charge;state`, for example `Base.Torch;primary;0.5;on`; one `lightitem` row at the start and the end of the phase holds the item's strength, distance, cone dot, emitting flag and charge), the generator act takes `on;fuel;condition`, and the sidecar camera
+holds `moon` ([float, phase]), `day` and `month`. Held-light scenes need `zoom` 2 or 2.5 (squares outside the window read -1). Scene generators added: `cone_darkness_scenes`, `cone_darkness_scenes2`, `cone_colour_scene`, `cone_history_scene`,
+`cone_trigger_scene`, `cone_adapt_scene`, `torch_law_scenes`, `torch_drain_scene`, `generator_range_scene(2)`, `level_scenes`, `night_darkness_scene`, `history_scenes` in `make_light_scenes.py`. Client-motion scripts: `tests/oracle/render/vehicle_lights.lua` (with `vlights_suite.lua`
+and `--extra-lua tests/oracle/physics/plib.lua`) and `senses_light.lua` (with `senses_light_suite.lua`). Analysis: `tests/oracle/render/{cone_darkness,torch_lobe,torch_fit,flow_light,vehicle_lightmap,vehicle_fit,sight_by_light}.py`.
+
 Runs (golden, `.local/golden/screens/`): `lt-c1` colours, `lt-e5` natural night and overrides, `lt-e6` places, alpha, windows, objects, weather floats, `lt-e8` lamps, sweep, rooms,
 torch, sources, switches, `lt-e9` night cone, `lt-day4` whole day, `lt-e11` final pass and machines, `lt-e12` natural weather, `lt-e13` Eagle Eyed.
 
@@ -606,3 +612,10 @@ run each test in its own thread so that a script error loses one test, not the r
 Things learned: a script's speed or angle setter changes nothing on the client; the debug spawn leaves a random yaw of up to 11.4 degrees (respawn until it is near zero, or aim obstacles along the measured heading after boarding); a car drifts across a 5-tile street within 60 tiles with a yaw of 4 degrees;
 a zombie made `setUseless(true)` is driven through without a reaction (no collision), so hits need an ordinary zombie; `getCell():getVehicles()` looped from a script threw "tried to call nil" (own list of spawned vehicles instead); the engine start takes about 100 updates; a vehicle left in the world stays and blocks the next test (remove with `permanentlyRemove` after `exit`).
 Analysis: `tests/oracle/physics/readers.py`, `golden.py`, `make_cases.py`; checker `python3 tests/oracle/sim/check_physics.py`; script numbers of the install `python3 tests/oracle/physics/script_params.py` (into `.local/golden/physics/`).
+
+## World wave runner (2026-11-05)
+
+`tests/oracle/world_wave/run.sh RUN PORT LIB.lua PROBE.lua ... -- [sim.py options]` joins a library file (raw) and probe files (each in a do-block, so the many locals stay under Lua's limit) into `.local/scratch/RUN.lua` and runs
+them in one stock server session behind the guard (role `worldwave`, bot, fast stop). Use `--sandbox Zombies=3` when a probe makes zombies (`addZombiesInOutfit` returns an empty list at the runner's default 6), and `--data alib.lua=tests/oracle/animals/probes/alib.lua` for the
+animal probes. A script cannot yield inside `pcall` in this driver ("Can not yield outside of a coroutine"): probes call `section(name, fn)` of `probes/wlib.lua`, which runs unprotected, so check every file with `luac5.1 -p` first. The `SpawnPoint` ini line does not move the bot
+(four runs, four places). Notes, results per item and traps: `tests/oracle/world_wave/NOTES.md`.

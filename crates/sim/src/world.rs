@@ -23,6 +23,7 @@ use pz_items::quirks::Quirks;
 use pz_world::WorldView;
 use pz_world::edit::{ChangeLog, EditableWorld, RefusedEdit, WorldCommands};
 use pz_world::fake::{FlatWorld, flat_catalog};
+use pz_zombies::ZombieSystem;
 
 use crate::clock::WorldClock;
 use crate::context::PhaseContext;
@@ -31,7 +32,10 @@ use crate::fluids::FluidTanks;
 use crate::hooks::{Hook, HookPoint, Hooks};
 use crate::mode::SimMode;
 use crate::multiplier::UpdatePacing;
+use crate::noise::NoiseQueue;
 use crate::options::SimOptions;
+use crate::paths::PathService;
+use crate::population::PopulationService;
 use crate::phases::{self, Phase};
 use crate::tunables::SimTunables;
 
@@ -39,6 +43,8 @@ mod characters;
 pub mod combat;
 mod items;
 mod movement;
+mod paths;
+pub(crate) mod zombies;
 
 /// What a world starts from.
 #[derive(Clone, Copy, Debug)]
@@ -78,6 +84,10 @@ struct WorldState {
 	terrain_commands: WorldCommands,
 	/// Edits of the squares that a phase boundary could not apply, oldest first, until someone takes them.
 	refused_terrain_edits: Vec<RefusedEdit>,
+	paths: PathService,
+	noise: NoiseQueue,
+	zombies: ZombieSystem,
+	population: Option<PopulationService>,
 	rng: WorldRng,
 	clock: WorldClock,
 	pacing: UpdatePacing,
@@ -102,6 +112,10 @@ impl WorldState {
 			dirty: &mut self.dirty,
 			world_view: self.terrain.as_ref(),
 			world_commands: &mut self.terrain_commands,
+			paths: &mut self.paths,
+			noise: &mut self.noise,
+			zombies: &self.zombies,
+			population: &mut self.population,
 			rng: &mut self.rng,
 			items: &mut self.items,
 			clock: &mut self.clock,
@@ -162,6 +176,10 @@ impl World {
 					.unwrap_or_else(|| Box::new(FlatWorld::new(flat_catalog(&[])))),
 				terrain_commands: WorldCommands::new(),
 				refused_terrain_edits: Vec::new(),
+				paths: PathService::new(),
+				noise: NoiseQueue::new(),
+				zombies: ZombieSystem::default(),
+				population: None,
 				rng: WorldRng::from_seed(config.seed),
 				clock,
 				pacing: UpdatePacing::new(config.mode, tick_rate),

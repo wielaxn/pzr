@@ -18,12 +18,14 @@ inputs = ["spec/render/vision.md", "spec/sim/vision.md", "tests/oracle/vision/*.
           ".local/golden/screens/cut-g5b/mod_output.jsonl", ".local/golden/screens/rend-g3/mod_output.jsonl",
           ".local/golden/screens/vis-g1/mod_output.jsonl", ".local/golden/screens/vis-g4/mod_output.jsonl",
           ".local/golden/screens/vis-g8/mod_output.jsonl", ".local/golden/tiles_dump/*/snapshots.jsonl"]
-probes = ["cargo run -p pz-vision --release --example vision_probe -- --out .local/engine/vision/old",
-          "cargo run -p pz-vision --release --example vision_probe -- --runs vis-g1 --out .local/engine/vision/vis-g1",
-          "cargo run -p pz-vision --release --example vision_probe -- --runs vis-g4 --out .local/engine/vision/vis-g4",
-          "cargo run -p pz-vision --release --example vision_probe -- --runs vis-g8 --out .local/engine/vision/vis-g8",
-          "cargo run -p pz-vision --release --example vision_probe -- --server --runs vis-g4 --out .local/engine/vision/server-vis-g4"]
+probes = ["cargo run -p pz-vision --release --example vision_probe -- --out {engine_out}/vision/old",
+          "cargo run -p pz-vision --release --example vision_probe -- --runs vis-g1 --out {engine_out}/vision/vis-g1",
+          "cargo run -p pz-vision --release --example vision_probe -- --runs vis-g4 --out {engine_out}/vision/vis-g4",
+          "cargo run -p pz-vision --release --example vision_probe -- --runs vis-g8 --out {engine_out}/vision/vis-g8",
+          "cargo run -p pz-vision --release --example vision_probe -- --server --runs vis-g4 --out {engine_out}/vision/server-vis-g4"]
 compare = "python3 tools/parity/vision/compare.py"
+outputs = ["vision"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
+tree_aware = true
 timeout_s = 1800
 
 [engine]

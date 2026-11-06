@@ -1,0 +1,224 @@
+run 3 of bench_sched, started 2026-11-06T02:27:37-05:00, load 15.62 15.57 15.78, stock game processes 0
+bench_sched: rayon 1.12, logical cores 32, load average at start: 15.62 15.57 15.78 2/5839 2391333
+
+### (s) startup: planning every stage, per run
+
+| case | median ms | p95 | min | max | note |
+|---|---:|---:|---:|---:|---|
+| single planner, real 13 stages, 25 plugins, 500 systems | 0.32 | 0.36 | 0.30 | 0.39 | all stages |
+| federated: all local compiles, real 13 stages, 25 plugins, 500 systems | 0.12 | 0.16 | 0.11 | 0.21 |  |
+| federated: stitch only, real 13 stages, 25 plugins, 500 systems | 0.22 | 0.25 | 0.20 | 0.29 | master, all stages |
+| federated: compiles + stitch, real 13 stages, 25 plugins, 500 systems | 0.35 | 0.36 | 0.35 | 0.42 | gate 1: at most 50 ms |
+| federated: recompile of one plugin (local only), real 13 stages, 25 plugins, 500 systems | 0.01 | 0.01 | 0.00 | 0.01 | gate 1: at most 5 ms |
+| federated: re-stitch of the stages one plugin is in, real 13 stages, 25 plugins, 500 systems | 0.15 | 0.17 | 0.11 | 0.18 | master part of a plugin change |
+| single: re-plan of the stages one plugin is in, real 13 stages, 25 plugins, 500 systems | 0.24 | 0.27 | 0.18 | 0.28 |  |
+|  (shape, real 13 stages, 25 plugins, 500 systems) | systems 500 | edges 1218 | tasks 466 | waves in all stages 111 | |
+| single planner, stress 50 stages, 100 plugins, 2,000 systems | 1.39 | 1.47 | 1.38 | 1.47 | all stages |
+| federated: all local compiles, stress 50 stages, 100 plugins, 2,000 systems | 0.78 | 1.03 | 0.76 | 1.03 |  |
+| federated: stitch only, stress 50 stages, 100 plugins, 2,000 systems | 1.31 | 1.37 | 1.30 | 1.37 | master, all stages |
+| federated: compiles + stitch, stress 50 stages, 100 plugins, 2,000 systems | 2.00 | 2.34 | 1.98 | 2.34 | gate 1: at most 50 ms |
+| federated: recompile of one plugin (local only), stress 50 stages, 100 plugins, 2,000 systems | 0.01 | 0.01 | 0.01 | 0.01 | gate 1: at most 5 ms |
+| federated: re-stitch of the stages one plugin is in, stress 50 stages, 100 plugins, 2,000 systems | 0.41 | 0.56 | 0.24 | 0.56 | master part of a plugin change |
+| single: re-plan of the stages one plugin is in, stress 50 stages, 100 plugins, 2,000 systems | 0.43 | 0.62 | 0.27 | 0.62 |  |
+|  (shape, stress 50 stages, 100 plugins, 2,000 systems) | systems 2000 | edges 3302 | tasks 1870 | waves in all stages 296 | |
+
+(group s finished at +0 s)
+
+### (c) equality: single planner against federated, and the state hash at 1, 2 and 8 threads
+
+| size | seeds | plans equal (R, edges, tasks, waves) | state hash equal at 1/2/8 threads, both modes (100 ticks) |
+|---|---:|---|---|
+| real | 5 | true | true |
+| stress | 2 | true | true |
+
+(group c finished at +2 s)
+
+### (d) per-tick overhead with empty systems
+
+| case | median us per tick | p95 | min | max | note |
+|---|---:|---:|---:|---:|---|
+| real, 1 threads, single | 4.46 | 4.47 | 4.43 | 5.43 | break-even rule on; 124 sync points if every stage were parallel |
+| real, 1 threads, federated | 4.37 | 4.39 | 4.35 | 7.07 | break-even rule on; 124 sync points if every stage were parallel |
+| real, 2 threads, single | 4.47 | 4.49 | 4.45 | 6.24 | break-even rule on; 124 sync points if every stage were parallel |
+| real, 2 threads, single, every stage forced onto the pool | 191.75 | 289.02 | 164.30 | 708.50 | prices the pool: not a gate |
+| real, 2 threads, federated | 4.32 | 4.37 | 4.29 | 5.65 | break-even rule on; 124 sync points if every stage were parallel |
+| real, 2 threads, federated, every stage forced onto the pool | 261.24 | 280.50 | 205.80 | 309.74 | prices the pool: not a gate |
+| real, 8 threads, single | 4.46 | 4.48 | 4.44 | 6.10 | break-even rule on; 124 sync points if every stage were parallel |
+| real, 8 threads, single, every stage forced onto the pool | 428.92 | 630.54 | 338.23 | 1335.82 | prices the pool: not a gate |
+| real, 8 threads, federated | 4.43 | 4.45 | 4.39 | 5.63 | break-even rule on; 124 sync points if every stage were parallel |
+| real, 8 threads, federated, every stage forced onto the pool | 289.97 | 446.74 | 251.61 | 1139.54 | prices the pool: not a gate |
+| stress, 1 threads, single | 18.70 | 19.20 | 18.61 | 21.16 | break-even rule on; 346 sync points if every stage were parallel |
+| stress, 1 threads, federated | 18.36 | 18.50 | 18.27 | 20.88 | break-even rule on; 346 sync points if every stage were parallel |
+| stress, 2 threads, single | 18.57 | 19.09 | 18.52 | 21.75 | break-even rule on; 346 sync points if every stage were parallel |
+| stress, 2 threads, single, every stage forced onto the pool | 553.00 | 752.40 | 503.56 | 914.90 | prices the pool: not a gate |
+| stress, 2 threads, federated | 18.36 | 18.55 | 18.27 | 20.90 | break-even rule on; 346 sync points if every stage were parallel |
+| stress, 2 threads, federated, every stage forced onto the pool | 553.02 | 675.24 | 503.87 | 784.86 | prices the pool: not a gate |
+| stress, 8 threads, single | 18.45 | 18.66 | 18.17 | 32.31 | break-even rule on; 346 sync points if every stage were parallel |
+| stress, 8 threads, single, every stage forced onto the pool | 984.09 | 1349.35 | 720.44 | 2167.07 | prices the pool: not a gate |
+| stress, 8 threads, federated | 18.55 | 19.02 | 18.41 | 20.99 | break-even rule on; 346 sync points if every stage were parallel |
+| stress, 8 threads, federated, every stage forced onto the pool | 1627.51 | 2698.53 | 744.72 | 39176.04 | prices the pool: not a gate |
+| 500 function systems with Res/ResMut/Query parameters, 1 threads, single | 20.34 | 20.60 | 20.13 | 34.19 | 13 stages |
+| 500 function systems with Res/ResMut/Query parameters, 1 threads, federated | 20.37 | 20.54 | 20.22 | 24.36 | 13 stages |
+| 500 function systems with Res/ResMut/Query parameters, 8 threads, single | 20.25 | 20.48 | 19.90 | 37.86 | 13 stages |
+| 500 function systems with Res/ResMut/Query parameters, 8 threads, federated | 20.37 | 20.56 | 20.05 | 23.10 | 13 stages |
+| 13 empty stages (13 boundaries, no systems) | 0.05 | 0.05 | 0.04 | 0.57 | 3 ns per boundary at the median |
+
+(group d finished at +3 s)
+
+### (h) 20 inactive plugin schedules, per tick
+
+| case | median us per tick | p95 | min | max | note |
+|---|---:|---:|---:|---:|---|
+| real, single: 20 plugins present but inactive | 1.74 | 1.75 | 1.71 | 1.75 | median of 7 rounds of median ticks |
+| real, single: the same 20 plugins absent | 0.98 | 0.98 | 0.97 | 0.98 |  |
+|  (cost of the inactive schedules, real, single) | 0.76 | | | | gate 3: at most 5 us |
+| real, federated: 20 plugins present but inactive | 1.73 | 1.76 | 1.73 | 1.76 | median of 7 rounds of median ticks |
+| real, federated: the same 20 plugins absent | 1.10 | 1.11 | 0.98 | 1.11 |  |
+|  (cost of the inactive schedules, real, federated) | 0.63 | | | | gate 3: at most 5 us |
+| stress, single: 20 plugins present but inactive | 16.81 | 16.87 | 16.39 | 16.87 | median of 7 rounds of median ticks |
+| stress, single: the same 20 plugins absent | 15.72 | 15.76 | 15.30 | 15.76 |  |
+|  (cost of the inactive schedules, stress, single) | 1.09 | | | | gate 3: at most 5 us |
+| stress, federated: 20 plugins present but inactive | 16.49 | 16.63 | 16.09 | 16.63 | median of 7 rounds of median ticks |
+| stress, federated: the same 20 plugins absent | 15.32 | 15.38 | 14.75 | 15.38 |  |
+|  (cost of the inactive schedules, stress, federated) | 1.17 | | | | gate 3: at most 5 us |
+
+(group h finished at +3 s)
+
+### (z) the zombie rule at 5,000 zombies: merged loop, four handoff systems, batched pipeline
+
+| case | median us per tick | p95 | min | max | note |
+|---|---:|---:|---:|---:|---|
+| 1 threads, merged loop | 150.72 | 152.84 | 150.06 | 154.22 | hash 1f6e451944384a1b |
+| 1 threads, four systems, handoff by slots (whole-set passes) | 120.06 | 121.56 | 118.94 | 243.83 | hash 1f6e451944384a1b |
+| 1 threads, batched pipeline (four kernels per 256 rows) | 91.44 | 92.90 | 91.18 | 93.62 | hash 1f6e451944384a1b |
+| 2 threads, merged loop | 151.37 | 152.87 | 149.55 | 301.73 | hash 1f6e451944384a1b |
+| 2 threads, four systems, handoff by slots (whole-set passes) | 94.63 | 136.21 | 91.59 | 159.95 | hash 1f6e451944384a1b |
+| 2 threads, batched pipeline (four kernels per 256 rows) | 50.10 | 51.28 | 49.20 | 57.76 | hash 1f6e451944384a1b |
+| 8 threads, merged loop | 151.64 | 153.96 | 150.07 | 307.42 | hash 1f6e451944384a1b |
+| 8 threads, four systems, handoff by slots (whole-set passes) | 98.69 | 122.29 | 96.72 | 164.90 | hash 1f6e451944384a1b |
+| 8 threads, batched pipeline (four kernels per 256 rows) | 21.67 | 24.50 | 19.43 | 27.98 | hash 1f6e451944384a1b |
+
+(group z finished at +3 s)
+
+### (p1) many tiny systems: chains of k systems, a handoff of m records, per tick
+
+| case | median us per tick | p95 | min | max | note |
+|---|---:|---:|---:|---:|---|
+| k=1, m=0: one merged function | 0.03 | 0.03 | 0.02 | 0.08 |  |
+| k=1, m=0: separate systems, serial executor (fused chain) | 0.04 | 0.04 | 0.03 | 0.08 | 10 ns per system over merged |
+| k=1, m=0: waves without fusion, 2 threads (pool forced) | 0.04 | 0.04 | 0.03 | 0.09 | 1 waves |
+| k=1, m=0: waves with fusion, 2 threads (pool forced) | 0.04 | 0.04 | 0.03 | 0.06 | 1 task |
+| k=1, m=0: waves without fusion, 8 threads (pool forced) | 0.04 | 0.04 | 0.03 | 0.06 | 1 waves |
+| k=1, m=0: waves with fusion, 8 threads (pool forced) | 0.04 | 0.04 | 0.03 | 0.06 | 1 task |
+| k=4, m=0: one merged function | 0.03 | 0.03 | 0.02 | 0.63 |  |
+| k=4, m=0: separate systems, serial executor (fused chain) | 0.11 | 0.11 | 0.10 | 0.16 | 20 ns per system over merged |
+| k=4, m=0: waves without fusion, 2 threads (pool forced) | 0.11 | 0.11 | 0.10 | 0.12 | 4 waves |
+| k=4, m=0: waves with fusion, 2 threads (pool forced) | 0.11 | 0.11 | 0.10 | 0.11 | 1 task |
+| k=4, m=0: waves without fusion, 8 threads (pool forced) | 0.11 | 0.11 | 0.10 | 0.29 | 4 waves |
+| k=4, m=0: waves with fusion, 8 threads (pool forced) | 0.11 | 0.11 | 0.10 | 0.11 | 1 task |
+| k=16, m=0: one merged function | 0.03 | 0.04 | 0.02 | 0.74 |  |
+| k=16, m=0: separate systems, serial executor (fused chain) | 0.39 | 0.39 | 0.38 | 0.44 | 23 ns per system over merged |
+| k=16, m=0: waves without fusion, 2 threads (pool forced) | 0.41 | 0.41 | 0.40 | 0.42 | 16 waves |
+| k=16, m=0: waves with fusion, 2 threads (pool forced) | 0.39 | 0.39 | 0.38 | 0.40 | 1 task |
+| k=16, m=0: waves without fusion, 8 threads (pool forced) | 0.40 | 0.41 | 0.39 | 0.41 | 16 waves |
+| k=16, m=0: waves with fusion, 8 threads (pool forced) | 0.39 | 0.39 | 0.38 | 0.40 | 1 task |
+| k=64, m=0: one merged function | 0.03 | 0.03 | 0.02 | 0.08 |  |
+| k=64, m=0: separate systems, serial executor (fused chain) | 1.52 | 1.53 | 1.51 | 2.52 | 23 ns per system over merged |
+| k=64, m=0: waves without fusion, 2 threads (pool forced) | 1.57 | 1.58 | 1.56 | 1.58 | 64 waves |
+| k=64, m=0: waves with fusion, 2 threads (pool forced) | 1.52 | 1.53 | 1.51 | 3.23 | 1 task |
+| k=64, m=0: waves without fusion, 8 threads (pool forced) | 1.57 | 1.58 | 1.56 | 1.58 | 64 waves |
+| k=64, m=0: waves with fusion, 8 threads (pool forced) | 1.52 | 1.52 | 1.51 | 3.00 | 1 task |
+| k=1, m=100: one merged function | 0.03 | 0.04 | 0.03 | 0.10 |  |
+| k=1, m=100: separate systems, serial executor (fused chain) | 0.04 | 0.05 | 0.04 | 0.09 | 10 ns per system over merged |
+| k=1, m=100: waves without fusion, 2 threads (pool forced) | 0.04 | 0.05 | 0.04 | 0.07 | 1 waves |
+| k=1, m=100: waves with fusion, 2 threads (pool forced) | 0.04 | 0.05 | 0.04 | 0.05 | 1 task |
+| k=1, m=100: waves without fusion, 8 threads (pool forced) | 0.04 | 0.05 | 0.04 | 0.08 | 1 waves |
+| k=1, m=100: waves with fusion, 8 threads (pool forced) | 0.04 | 0.05 | 0.04 | 0.07 | 1 task |
+| k=4, m=100: one merged function | 0.05 | 0.06 | 0.04 | 0.77 |  |
+| k=4, m=100: separate systems, serial executor (fused chain) | 0.12 | 0.13 | 0.11 | 0.75 | 18 ns per system over merged |
+| k=4, m=100: waves without fusion, 2 threads (pool forced) | 0.12 | 0.13 | 0.12 | 0.13 | 4 waves |
+| k=4, m=100: waves with fusion, 2 threads (pool forced) | 0.12 | 0.12 | 0.11 | 0.13 | 1 task |
+| k=4, m=100: waves without fusion, 8 threads (pool forced) | 0.12 | 0.13 | 0.12 | 0.14 | 4 waves |
+| k=4, m=100: waves with fusion, 8 threads (pool forced) | 0.12 | 0.13 | 0.11 | 0.13 | 1 task |
+| k=16, m=100: one merged function | 0.09 | 0.09 | 0.08 | 0.81 |  |
+| k=16, m=100: separate systems, serial executor (fused chain) | 0.43 | 0.44 | 0.42 | 1.59 | 21 ns per system over merged |
+| k=16, m=100: waves without fusion, 2 threads (pool forced) | 0.44 | 0.45 | 0.43 | 0.46 | 16 waves |
+| k=16, m=100: waves with fusion, 2 threads (pool forced) | 0.43 | 0.43 | 0.42 | 0.44 | 1 task |
+| k=16, m=100: waves without fusion, 8 threads (pool forced) | 0.44 | 0.44 | 0.43 | 0.45 | 16 waves |
+| k=16, m=100: waves with fusion, 8 threads (pool forced) | 0.43 | 0.44 | 0.42 | 0.44 | 1 task |
+| k=64, m=100: one merged function | 0.27 | 0.34 | 0.26 | 2.90 |  |
+| k=64, m=100: separate systems, serial executor (fused chain) | 1.67 | 1.68 | 1.66 | 3.36 | 22 ns per system over merged |
+| k=64, m=100: waves without fusion, 2 threads (pool forced) | 1.69 | 1.70 | 1.67 | 2.90 | 64 waves |
+| k=64, m=100: waves with fusion, 2 threads (pool forced) | 1.68 | 1.69 | 1.67 | 2.51 | 1 task |
+| k=64, m=100: waves without fusion, 8 threads (pool forced) | 1.69 | 1.70 | 1.68 | 1.71 | 64 waves |
+| k=64, m=100: waves with fusion, 8 threads (pool forced) | 1.69 | 1.69 | 1.67 | 2.44 | 1 task |
+| k=1, m=5000: one merged function | 0.20 | 0.21 | 0.20 | 0.26 |  |
+| k=1, m=5000: separate systems, serial executor (fused chain) | 0.30 | 0.31 | 0.29 | 0.34 | 100 ns per system over merged |
+| k=1, m=5000: waves without fusion, 2 threads (pool forced) | 0.30 | 0.30 | 0.29 | 0.34 | 1 waves |
+| k=1, m=5000: waves with fusion, 2 threads (pool forced) | 0.30 | 0.31 | 0.29 | 0.31 | 1 task |
+| k=1, m=5000: waves without fusion, 8 threads (pool forced) | 0.29 | 0.30 | 0.29 | 0.30 | 1 waves |
+| k=1, m=5000: waves with fusion, 8 threads (pool forced) | 0.30 | 0.31 | 0.29 | 0.31 | 1 task |
+| k=4, m=5000: one merged function | 0.75 | 0.82 | 0.71 | 1.70 |  |
+| k=4, m=5000: separate systems, serial executor (fused chain) | 0.87 | 0.88 | 0.86 | 1.63 | 30 ns per system over merged |
+| k=4, m=5000: waves without fusion, 2 threads (pool forced) | 0.90 | 0.91 | 0.88 | 0.92 | 4 waves |
+| k=4, m=5000: waves with fusion, 2 threads (pool forced) | 0.87 | 0.88 | 0.86 | 0.90 | 1 task |
+| k=4, m=5000: waves without fusion, 8 threads (pool forced) | 0.89 | 0.90 | 0.88 | 1.88 | 4 waves |
+| k=4, m=5000: waves with fusion, 8 threads (pool forced) | 0.87 | 0.88 | 0.86 | 0.89 | 1 task |
+| k=16, m=5000: one merged function | 2.81 | 3.00 | 2.79 | 4.92 |  |
+| k=16, m=5000: separate systems, serial executor (fused chain) | 3.22 | 3.26 | 3.19 | 5.51 | 26 ns per system over merged |
+| k=16, m=5000: waves without fusion, 2 threads (pool forced) | 3.35 | 3.39 | 3.32 | 5.64 | 16 waves |
+| k=16, m=5000: waves with fusion, 2 threads (pool forced) | 3.26 | 3.27 | 3.22 | 4.44 | 1 task |
+| k=16, m=5000: waves without fusion, 8 threads (pool forced) | 3.38 | 3.40 | 3.34 | 5.07 | 16 waves |
+| k=16, m=5000: waves with fusion, 8 threads (pool forced) | 3.25 | 3.27 | 3.22 | 4.70 | 1 task |
+| k=64, m=5000: one merged function | 11.18 | 11.22 | 11.13 | 14.34 |  |
+| k=64, m=5000: separate systems, serial executor (fused chain) | 12.47 | 12.76 | 12.39 | 21.06 | 20 ns per system over merged |
+| k=64, m=5000: waves without fusion, 2 threads (pool forced) | 13.38 | 13.44 | 13.26 | 17.74 | 64 waves |
+| k=64, m=5000: waves with fusion, 2 threads (pool forced) | 12.65 | 12.72 | 12.60 | 19.05 | 1 task |
+| k=64, m=5000: waves without fusion, 8 threads (pool forced) | 13.38 | 13.43 | 13.27 | 18.82 | 64 waves |
+| k=64, m=5000: waves with fusion, 8 threads (pool forced) | 12.72 | 25.59 | 12.36 | 31.47 | 1 task |
+
+(group p finished at +3 s)
+
+### (p2) a dead chain of 11 systems (empty first handoff, skip_if_empty), per tick
+
+| case | median us per tick | p95 | min | max | note |
+|---|---:|---:|---:|---:|---|
+| 11 systems, all but the first skipped | 0.28 | 0.56 | 0.27 | 2.40 | gate: at most 0.5 us |
+| 1 system (the head only) | 0.04 | 0.05 | 0.04 | 0.09 |  |
+|  (cost of the 10 skipped systems) | 0.24 | | | | per system 24 ns |
+
+(group q finished at +3 s)
+
+### (p4) two independent chains of 11 systems side by side (pool forced), per tick
+
+| case | median us per tick | p95 | min | max | note |
+|---|---:|---:|---:|---:|---|
+| serial executor | 0.53 | 0.53 | 0.52 | 0.88 |  |
+| 2 threads, no fusion | 18.65 | 25.79 | 17.73 | 45.87 | 11 waves |
+| 2 threads, with fusion | 2.27 | 2.95 | 1.69 | 4.96 | 1 wave, 2 tasks |
+| 8 threads, no fusion | 75.53 | 117.79 | 25.20 | 212.99 | 11 waves |
+| 8 threads, with fusion | 3.29 | 5.90 | 1.96 | 9.69 | 1 wave, 2 tasks |
+
+(group y finished at +3 s)
+
+### (p3) waking the pool: one run_tasks call of n empty tasks
+
+| case | median us per call | p95 | min | max | note |
+|---|---:|---:|---:|---:|---|
+| 2 threads, 2 tasks, hot (back to back) | 2.46 | 2.92 | 0.31 | 32.20 |  |
+| 2 threads, 2 tasks, cold (16 ms sleep before) | 20.84 | 24.15 | 8.81 | 25.08 |  |
+| 2 threads, 2 tasks, hot (back to back) | 1.99 | 3.02 | 0.27 | 8.23 |  |
+| 2 threads, 2 tasks, cold (16 ms sleep before) | 20.24 | 27.46 | 6.94 | 30.72 |  |
+| 2 threads, 8 tasks, hot (back to back) | 2.18 | 3.57 | 1.01 | 11.76 |  |
+| 2 threads, 8 tasks, cold (16 ms sleep before) | 23.29 | 30.49 | 10.16 | 35.72 |  |
+| 8 threads, 2 tasks, hot (back to back) | 2.92 | 5.56 | 0.29 | 13.79 |  |
+| 8 threads, 2 tasks, cold (16 ms sleep before) | 9.47 | 15.23 | 7.40 | 25.19 |  |
+| 8 threads, 8 tasks, hot (back to back) | 3.32 | 5.36 | 2.33 | 49.20 |  |
+| 8 threads, 8 tasks, cold (16 ms sleep before) | 39.22 | 57.64 | 30.16 | 62.03 |  |
+| 8 threads, 32 tasks, hot (back to back) | 4.74 | 6.22 | 2.48 | 40.51 |  |
+| 8 threads, 32 tasks, cold (16 ms sleep before) | 21.15 | 62.69 | 12.10 | 66.11 |  |
+
+(group w finished at +6 s)
+
+load average at end: 15.97 15.64 15.81 5/5857 2391931; stock game processes running: 0
+finished 2026-11-06T02:27:43-05:00, load 15.97 15.64 15.81, stock game processes 0

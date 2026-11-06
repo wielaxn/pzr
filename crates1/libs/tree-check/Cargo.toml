@@ -1,0 +1,12 @@
+[package]
+name = "pz-tree-check"
+description = "Placeholder of the new tree: proves a package of crates1 can depend by path on a shared crate of crates (the libraries of group A, docs/design/ecs.md 12.3a). Removed with the first real crate."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pz-core = { path = "../../../crates/core" }

@@ -1,0 +1,35 @@
+import time
+def job(S):
+    b = S.ensure_bot()
+    S.log("pos", x=b.x, y=b.y, chunks=len(b.chunks_loaded))
+    S.census("h0")
+    for n in ("RespawnHours", "RespawnUnseenHours", "RespawnMultiplier", "RedistributeHours", "PopulationPeakMultiplier", "PopulationPeakDay", "PopulationStartMultiplier", "PopulationMultiplier", "RallyGroupSize"):
+        S.log("optval", name=n, value=S.get_opt("ZombieConfig." + n))
+    for n in ("ZombieMigrate", "Helicopter", "MetaEvent", "ZombieRespawn", "Zombies"):
+        S.log("optval", name=n, value=S.get_opt(n))
+    # runtime option set
+    S.opt("ZombieConfig.RespawnHours", 12)
+    S.log("optval_after", value=S.get_opt("ZombieConfig.RespawnHours"))
+    S.opt("ZombieConfig.RespawnHours", 0)
+    # the world sound hook
+    out = S.lua("local ok, e = pcall(function() Events.OnWorldSound.Add(function(x, y, z, r, v, src) local w = getFileWriter('pzr_sound.txt', true, true) "
+                "w:write(string.format('%.3f %d %d %d %d %d\\n', getGameTime():getWorldAgeHours(), x, y, z, r, v)) w:close() end) end) emit(tostring(ok) .. ' ' .. tostring(e))")
+    S.log("sound_hook", out=out)
+    S.sound(b.x + 20, b.y, 30, 50)
+    time.sleep(2)
+    snd = S.run.cache / "Lua" / "pzr_sound.txt"
+    S.log("sound_file", text=snd.read_text()[-400:] if snd.exists() else None)
+    # day length lower bounds
+    for m in (0.5, 0.25):
+        a0 = S.age(); t0 = time.time(); S.mpd(m); time.sleep(10); a1 = S.age(); S.mpd(90)
+        S.log("mpd_rate", mpd=m, game_hours=round(a1 - a0, 3), seconds=round(time.time() - t0, 1))
+    # faster walk
+    for sp in (16.0, 32.0):
+        S.walk_speed = sp
+        x0 = b.x; t0 = time.time()
+        ok = S.go(x0 + 200, b.y, settle=3)
+        S.log("walk_speed", speed=sp, ok=ok, seconds=round(time.time() - t0, 1), phase=b.phase, x=b.x, kicked=b.kicked)
+        S.census("w%d" % int(sp))
+        S.go(x0, b.y, settle=3)
+        S.log("walk_speed_back", speed=sp, phase=b.phase, x=b.x)
+    S.walk_speed = 8.0

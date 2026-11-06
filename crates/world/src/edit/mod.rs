@@ -16,6 +16,8 @@ mod editor;
 mod entity;
 mod error;
 #[cfg(test)]
+mod state_tests;
+#[cfg(test)]
 mod tests;
 
 pub(crate) use changes::EditTrail;
@@ -23,5 +25,5 @@ pub use changes::{Change, ChangeKind, ChangeLog};
 pub use commands::{AppliedEdits, ListPlace, RefusedEdit, RemovedObject, WorldCommands, WorldEdit};
 pub use editable::EditableWorld;
 pub use editor::WorldEditor;
-pub use entity::{CurrentState, PlacedAt, object_state_of};
+pub use entity::{CurrentState, PlacedAt, entity_state_of};
 pub use error::WorldEditError;

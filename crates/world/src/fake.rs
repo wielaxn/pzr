@@ -28,11 +28,24 @@ const FLAT_MAP_SETTING: &str = "FlatWorld";
 
 /// A tile for a test: its name, the flags and the properties its definition sets. Ids are given in the order of the list.
 pub fn flat_catalog(tiles: &[(&str, &[&str], &[&str])]) -> TileCatalog {
+	let typed: Vec<_> = tiles
+		.iter()
+		.map(|(name, flags, properties)| (*name, None, *flags, *properties))
+		.collect();
+	flat_catalog_with_types(&typed)
+}
+
+/// A tile for a test with its object type: name, object type name (`Some("stairsTW")`; `None` for no type), flags, properties.
+pub type TypedTile<'a> = (&'a str, Option<&'a str>, &'a [&'a str], &'a [&'a str]);
+
+/// Like [`flat_catalog`], with the object type name of each tile.
+pub fn flat_catalog_with_types(tiles: &[TypedTile<'_>]) -> TileCatalog {
 	let definitions: HashMap<String, Sprite> = tiles
 		.iter()
 		.zip(1..)
-		.map(|((name, flags, properties), id)| {
+		.map(|((name, object_type, flags, properties), id)| {
 			let mut sprite = Sprite::for_tile(name, id);
+			sprite.object_type = object_type.and_then(pz_data_tiles::object_type_index);
 			for flag in *flags {
 				sprite.set_flag(flag);
 			}
@@ -458,7 +471,7 @@ mod tests {
 		assert_eq!(
 			states,
 			[
-				ObjectState::Door { open: false },
+				ObjectState::Door(crate::object_state::DoorState::unlocked(false)),
 				ObjectState::Curtain { open: true },
 				ObjectState::Plain
 			]

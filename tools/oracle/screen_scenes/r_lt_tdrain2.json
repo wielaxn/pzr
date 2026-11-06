@@ -1,0 +1,108 @@
+{
+ "phase_settle": 3000,
+ "x": 10652,
+ "y": 9311,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "visible",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "facing": "E",
+ "look_around": 70,
+ "clock": "free",
+ "vis": {
+  "radius": 4,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "description": "Charge of held light items over 3000 frames with a free clock.",
+ "phases": [
+  {
+   "name": "handtorch",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.HandTorch;primary;1.0"
+    }
+   ]
+  },
+  {
+   "name": "torch",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.Torch;primary;1.0"
+    }
+   ]
+  },
+  {
+   "name": "penlight",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.PenLight;primary;1.0"
+    }
+   ]
+  },
+  {
+   "name": "flashlight_anglehead",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.FlashLight_AngleHead;primary;1.0"
+    }
+   ]
+  },
+  {
+   "name": "lighter",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.Lighter;primary;1.0"
+    }
+   ]
+  },
+  {
+   "name": "candlelit",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.CandleLit;primary;1.0"
+    }
+   ]
+  },
+  {
+   "name": "lantern_propane",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.Lantern_Propane;primary;1.0"
+    }
+   ]
+  },
+  {
+   "name": "lantern_hurricanelit",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.Lantern_HurricaneLit;primary;1.0"
+    }
+   ]
+  },
+  {
+   "name": "flashlight_crafted",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.Flashlight_Crafted;primary;1.0"
+    }
+   ]
+  }
+ ],
+ "dark": true,
+ "black_ok": true
+}

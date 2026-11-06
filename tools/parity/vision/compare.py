@@ -21,10 +21,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools"))
+from parity_runner.tree import engine_out  # noqa: E402
 GOLDEN = ROOT / ".local" / "golden" / "screens"
 CHECKER = ROOT / "tests" / "oracle" / "vision" / "check_vision.py"
 SCENE_FILES = ROOT / "tools" / "oracle" / "screen_scenes"
-ENGINE = ROOT / ".local" / "engine" / "vision"
+ENGINE = engine_out(ROOT) / "vision"
 
 RUNS_NEEDED = ["cut-g4", "cut-g5a", "cut-g5b", "rend-g3", "vis-g1", "vis-g4", "vis-g8"]
 

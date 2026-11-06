@@ -27,3 +27,11 @@ pz-entities = { path = "../entities" }
 serde_json = "1"
 # The case runner finds the repository root and the oracle install and writes its report with the probe kit.
 pz-probe-kit = { path = "../probe-kit" }
+
+# The doors and windows probe asks the vision rules what a line sees across an edge.
+pz-vision = { path = "../vision" }
+
+# The zombie probe is the harness of the zombie rules (it runs a world; `pz-zombies` itself cannot depend on this crate).
+[[example]]
+name = "zombie_probe"
+path = "examples/zombie_probe/main.rs"

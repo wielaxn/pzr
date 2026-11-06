@@ -9,7 +9,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use pz_data_tiles::Sprite;
-use pz_world::{ObjectFlags, ObjectKind, ObjectRef, SquarePos, WorldView};
+use pz_world::{ObjectFlags, ObjectKind, ObjectRef, ObjectState, SquarePos, WorldView};
 
 use super::contents::{ObjectSprites, SquareContents};
 use super::door_skins::DoorSkins;
@@ -181,8 +181,10 @@ impl<'a> RenderWorld<'a> {
 		let from_map = !object.flags().has(ObjectFlags::FROM_EROSION);
 		let kind = from_map.then(|| object.kind());
 		let shown = tiles.name(object.sprite()).to_owned();
-		let lamp_overlay = kind.and_then(|kind| lit_lamp_overlay(tiles, kind, object.sprite()));
-		ObjectSprites {
+		let state = self.view.object_state(object);
+		let lamp_overlay =
+			kind.and_then(|kind| lit_lamp_overlay(tiles, kind, object.sprite(), state));
+		let mut sprites = ObjectSprites {
 			role: self.role_of_sprite(kind, &shown),
 			shown,
 			attached: object
@@ -197,7 +199,11 @@ impl<'a> RenderWorld<'a> {
 			near_fade: false,
 			grid_offset: None,
 			door_open: false,
+		};
+		if kind == Some(ObjectKind::Door) && matches!(state, ObjectState::Door(door) if door.open) {
+			self.show_open_picture(&mut sprites);
 		}
+		sprites
 	}
 
 	/// objects.md D4: a door that is open shows the open picture of its sheet (when the sheet has one: the picture carries the flag `open`).
@@ -210,20 +216,30 @@ impl<'a> RenderWorld<'a> {
 			return objects;
 		}
 		for object in &mut objects {
-			if !matches!(object.kind, Some(ObjectKind::Door)) {
-				continue;
-			}
-			let open_picture = open_picture_of(&object.shown).filter(|name| {
-				self.sprite_named(name)
-					.is_some_and(|sprite| sprite.has_flag(OPEN_DOOR_FLAG))
-			});
-			if let Some(name) = open_picture {
-				object.role = self.role_of_sprite(object.kind, &name);
-				object.shown = name;
-				object.door_open = true;
+			if matches!(object.kind, Some(ObjectKind::Door)) {
+				self.show_open_picture(object);
 			}
 		}
 		objects
+	}
+
+	/// Makes a door object show the open picture of its sheet, when it has one and is not showing it already.
+	fn show_open_picture(&self, object: &mut ObjectSprites) {
+		if self.is_open_picture(&object.shown) {
+			return;
+		}
+		let open_picture = open_picture_of(&object.shown).filter(|name| self.is_open_picture(name));
+		if let Some(name) = open_picture {
+			object.role = self.role_of_sprite(object.kind, &name);
+			object.shown = name;
+			object.door_open = true;
+		}
+	}
+
+	/// Whether the sprite with this name is the picture of an open door.
+	fn is_open_picture(&self, name: &str) -> bool {
+		self.sprite_named(name)
+			.is_some_and(|sprite| sprite.has_flag(OPEN_DOOR_FLAG))
 	}
 
 	/// overlays.md V3 to V6: the overlay sprite the tables choose for an object goes to the front of its attached sprites; one that

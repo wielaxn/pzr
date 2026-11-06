@@ -43,7 +43,7 @@ def rows(run_id, prefix=""):
         lo, hi, n_seen, n_unseen = cone_angle.bracket(grid, player, facing)
         half = (lo + hi) / 2
         value = value_from_half(half)
-        squares = {(s[0], s[1]): s for s in side["visibility"]["squares"]}
+        squares = {(s[0], s[1]): s for s in side["visibility"]["squares"] if s[2] == int(player[3])}      # the player's level only (a listing of two levels repeats x, y)
         ground = squares.get((int(player[1]), int(player[2])))
         ext = cam["colours"]["globalColour"]["ext"]
         out.append(dict(name=name, ambient=cam["ambient"], night=cam["night"], daylight=cam["daylight"], glob=cam["globalLight"], colour=ext[:3], alpha=ext[3],

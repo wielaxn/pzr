@@ -15,6 +15,8 @@ pz-world = { path = "../world" }
 [dev-dependencies]
 # `FlatWorld`, the hand-built world of the rule tests, sits behind the `testing` feature of the world crate.
 pz-world = { path = "../world", features = ["testing"] }
+# The tests of sight through doors change object states with the world editor, which needs an entity store.
+pz-entities = { path = "../entities" }
 # The probe finds the repository and writes its files with the probe kit (conventions: no duplicated helpers).
 pz-probe-kit = { path = "../probe-kit" }
 serde_json = "1"

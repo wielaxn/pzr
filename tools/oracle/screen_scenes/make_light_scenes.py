@@ -672,6 +672,169 @@ def cone_history_scene():
     (HERE / "r_lt_ch.json").write_text(json.dumps(dict(base, phases=phases, description="Cone darkness term after different histories."), indent=1) + "\n")
 
 
+def cone_trigger_scene():
+    """What makes the cone's darkness term change its reading? After a jump from bright to ambient 0.2 the term sat at 0.172 (steady value 0.358) through identical phases: a tiny change of the
+    ambient value, a move of the player by one square, a change of the colour's alpha, and a change of the night strength are tried one at a time from that state."""
+    base = json.loads((HERE / "r_vis_night_full.json").read_text())
+    base.pop("climate", None)
+    base.update(hour=12.0, dark=True, black_ok=True, climate=dict(D_BASE), phase_settle=240, settle_frames=420, climate_colours=WHITE)
+    x, y = base["x"], base["y"]
+
+    def ph(name, a, n=0.0, **extra):
+        d = {"name": name, "climate": {"FLOAT_AMBIENT": a, "FLOAT_NIGHT_STRENGTH": n}}
+        d.update(extra)
+        return d
+    wh = lambda al: {"COLOR_GLOBAL_LIGHT": {"ext": (1, 1, 1), "int": (1, 1, 1), "alpha": (al, 1.0)}}
+    phases = [ph("t00_bright", 0.5), ph("t01_a200", 0.2), ph("t02_a200", 0.2), ph("t03_a2001", 0.2001), ph("t04_a200", 0.2), ph("t05_a202", 0.202), ph("t06_a190", 0.19),
+              ph("t07_a200", 0.2), ph("t08_a300", 0.3), ph("t09_a200", 0.2), ph("t10_bright", 0.5), ph("t11_a200", 0.2), ph("t12_bright", 0.5), ph("t13_a200_moved", 0.2, px=x + 1, py=y),
+              ph("t14_a200_back", 0.2, px=x, py=y), ph("t15_bright", 0.5), ph("t16_a200", 0.2), ph("t17_a200_alpha9", 0.2, climate_colours=wh(0.9)), ph("t18_a200_alpha10", 0.2, climate_colours=wh(1.0)),
+              ph("t19_bright", 0.5), ph("t20_a200", 0.2), ph("t21_a200_n10", 0.2, n=1.0), ph("t22_a200_n0", 0.2, n=0.0), ph("t23_bright", 0.5), ph("t24_a200", 0.2)]
+    (HERE / "r_lt_ct.json").write_text(json.dumps(dict(base, phases=phases, description="What changes the cone's darkness reading."), indent=1) + "\n")
+
+
+def night_darkness_scene():
+    """The ground law under the sandbox option 'darkness during night' (1 to 4, default 3; run with --sandbox NightDarkness=K): ambient 0 to 0.5 in steps of 0.05 at night strength 0
+    and 1, white colour, the empty field."""
+    phases = [{"name": f"n{int(n)}_a{int(round(a * 100)):02d}", "climate": {"FLOAT_AMBIENT": a, "FLOAT_NIGHT_STRENGTH": n}} for n in (0.0, 1.0) for a in [i * 0.05 for i in range(0, 11)]]
+    d = dict(BASE, description="Ground light law sweep for a sandbox night darkness.", phases=phases, x=FIELD[0], y=FIELD[1], facing="N", hour=12.0,
+             climate=dict(D_BASE), climate_colours=WHITE, settle_frames=420, vis={"radius": 4, "zmin": 0, "zmax": 0}, dark=True, black_ok=True)
+    d.pop("clock")
+    (HERE / "r_lt_ndw.json").write_text(json.dumps(d, indent=1) + "\n")
+
+
+def torch_drain_scene():
+    """The charge of held light items over a long hold with the clock FREE (the held clock stops the drain): each item for 3000 frames, the charge read at the start and the end of the phase
+    (`lightitem` rows). Run it with --sandbox DayLength=27 and again with DayLength=1 to see whether the drain follows game time."""
+    def ph(name, arg):
+        return {"name": name, "acts": [{"kind": "light", "arg": arg}]}
+    items = ["Base.HandTorch", "Base.Torch", "Base.PenLight", "Base.FlashLight_AngleHead", "Base.Lighter", "Base.CandleLit", "Base.Lantern_Propane", "Base.Lantern_HurricaneLit", "Base.Flashlight_Crafted"]
+    phases = [ph(i.split(".")[1].lower(), f"{i};primary;1.0") for i in items]
+    d = dict(BASE, description="Charge of held light items over 3000 frames with a free clock.", phases=phases, x=FIELD[0], y=FIELD[1], facing="E", player="visible", hour=12.0,
+             settle_frames=420, phase_settle=3000, vis={"radius": 4, "zmin": 0, "zmax": 0}, dark=True, black_ok=True)
+    (HERE / "r_lt_tdrain2.json").write_text(json.dumps(d, indent=1) + "\n")
+
+
+def cone_adapt_scene():
+    """Does the cone's darkness term adapt with game time? The clock runs (free) here; the held-clock runs left the term at a value fixed by the jump from bright light. A bright phase,
+    then twelve identical phases at ambient 0.2 (ground 163), the same at ambient 0, then bright again and ambient 0.2 once."""
+    base = json.loads((HERE / "r_vis_night_full.json").read_text())
+    base.pop("climate", None)
+    base.update(hour=12.0, dark=True, black_ok=True, clock="free", climate=dict(D_BASE), phase_settle=240, settle_frames=420, climate_colours=WHITE)
+    seq = [0.5] + [0.2] * 12 + [0.5] + [0.0] * 8 + [0.5, 0.2]
+    phases = [{"name": f"s{i:02d}_a{int(round(a * 1000)):04d}", "climate": {"FLOAT_AMBIENT": a, "FLOAT_NIGHT_STRENGTH": 0.0}} for i, a in enumerate(seq)]
+    (HERE / "r_lt_ad.json").write_text(json.dumps(dict(base, phases=phases, description="Cone darkness term with a free clock."), indent=1) + "\n")
+
+
+def cone_stale_scenes():
+    """Why do the phases `a000_n100`, `a000_n050` and `a000_n025` of r_lt_vc_plain print the previous phase's cone? The same transitions repeated (identical phases after them, the ambient
+    change without a night strength change, a long phase), the square in front and the player's square listed every phase."""
+    base = json.loads((HERE / "r_lt_vc_plain.json").read_text())
+    seq = [(0.4, 0.0), (0.0, 1.0), (0.0, 1.0), (0.0, 1.0), (0.4, 0.0), (0.0, 0.0), (0.0, 0.0), (0.3, 1.0), (0.0, 0.5), (0.0, 0.5), (0.0, 0.5), (0.2, 0.5), (0.0, 0.25), (0.0, 0.25)]
+    phases = [{"name": f"p{i:02d}_a{int(round(a * 100)):03d}_n{int(round(n * 100)):03d}", "climate": {"FLOAT_AMBIENT": a, "FLOAT_NIGHT_STRENGTH": n}} for i, (a, n) in enumerate(seq)]
+    for tag, settle in (("", 240), ("long", 900)):
+        (HERE / f"r_lt_st{tag}.json").write_text(json.dumps(dict(base, phases=phases, phase_settle=settle, description="Stale cone readings: repeated transitions."), indent=1) + "\n")
+
+
+def cone_weights_scene():
+    """The brightness weights of the cone's darkness term, measured directly (vision.md V16b): the daylight strength 0 (no cap), ambient 0.4 (white ground 249), and a test light
+    (a single channel or a grey at levels 1.0, 0.8, 0.6, 0.4) preceded by a bright reset (white: S falls to its rest value) and, in a second pass, by a dark reset (black: S climbs to
+    near 1), so the dead band leaves S 0.09 to 0.1 below the target in one pass and above it in the other. The channel of the colour that reaches the listing's red is the colour's blue."""
+    base = json.loads((HERE / "r_vis_night_full.json").read_text())
+    base.pop("climate", None)
+    base.update(hour=12.0, dark=True, black_ok=True, climate=dict(D_BASE, FLOAT_AMBIENT=0.4, FLOAT_DAYLIGHT_STRENGTH=0.0), phase_settle=240, settle_frames=420, climate_colours=WHITE)
+
+    def col(name, ext):
+        return {"name": name, "climate_colours": {"COLOR_GLOBAL_LIGHT": {"ext": ext, "int": (1, 1, 1), "alpha": (1.0, 1.0)}}}
+    tests = []
+    for level in (1.0, 0.8, 0.6, 0.4):
+        lv = int(level * 100)
+        # listing red = colour blue, listing green = colour green, listing blue = colour red
+        tests += [(f"R{lv}", (0, 0, level)), (f"G{lv}", (0, level, 0)), (f"B{lv}", (level, 0, 0)), (f"W{lv}", (level, level, level))]
+    tests += [("RG100", (0, 1, 1)), ("RG60", (0, 0.6, 0.6)), ("GB100", (1, 1, 0)), ("RB100", (1, 0, 1))]
+    phases = []
+    for name, ext in tests:
+        phases += [col(f"rb_{name}_up", (1, 1, 1)), col(f"t_{name}_up", ext)]
+    for name, ext in tests:
+        phases += [col(f"rd_{name}_down", (0, 0, 0)), col(f"t_{name}_down", ext)]
+    (HERE / "r_lt_cw.json").write_text(json.dumps(dict(base, phases=phases, description="Direct measure of the cone darkness brightness weights."), indent=1) + "\n")
+
+
+def cone_cadence_scene():
+    """How fast does the smoothed darkness move (V16c: a tenth of the gap per update)? The listing of the 25 by 25 squares round the player is written every 3 frames (trace), so the
+    cone boundary can be read as a time series next to the ground light of the player's square: white light (ambient 0.4) and black light (the exterior colour black), alternating,
+    daylight strength 0 (no cap). Run with --hold-s 4."""
+    base = json.loads((HERE / "r_vis_night_full.json").read_text())
+    base.pop("climate", None)
+    base.update(hour=12.0, dark=True, black_ok=True, climate=dict(D_BASE, FLOAT_AMBIENT=0.4, FLOAT_DAYLIGHT_STRENGTH=0.0), phase_settle=300, settle_frames=420, climate_colours=WHITE,
+                trace=3, trace_box={"radius": 12, "z": 0})
+    white = {"COLOR_GLOBAL_LIGHT": {"ext": (1, 1, 1), "int": (1, 1, 1), "alpha": (1.0, 1.0)}}
+    black = {"COLOR_GLOBAL_LIGHT": {"ext": (0, 0, 0), "int": (1, 1, 1), "alpha": (1.0, 1.0)}}
+    phases = [{"name": f"c{i}_{tag}", "climate_colours": col} for i, (tag, col) in enumerate([("white", white), ("black", black), ("white", white), ("black", black), ("white", white)])]
+    (HERE / "r_lt_cad.json").write_text(json.dumps(dict(base, phases=phases, description="The smoothed darkness as a time series."), indent=1) + "\n")
+
+
+def cone_trait_scenes():
+    """What the Night Vision and Eagle Eyed traits add to the cone value (V16d): daylight strength 0, 0.25, 0.5, 0.75, 1 against night strength 0, 0.5, 1 at ambient 0, each test phase after a
+    bright reset phase of the same daylight strength (so the smoothed darkness starts from its rest value). r_lt_tn_nv, r_lt_tn_ee and r_lt_tn_p (no trait, the same states)."""
+    base = json.loads((HERE / "r_vis_night_full.json").read_text())
+    base.pop("climate", None)
+    base.update(hour=12.0, dark=True, black_ok=True, climate=dict(D_BASE), phase_settle=240, settle_frames=420, climate_colours=WHITE)
+    phases = []
+    for d in (0.0, 0.25, 0.5, 0.75, 1.0):
+        for n in (0.0, 0.5, 1.0):
+            tag = f"d{int(d * 100):03d}_n{int(n * 100):03d}"
+            phases.append({"name": f"rb_{tag}", "climate": {"FLOAT_AMBIENT": 0.5, "FLOAT_NIGHT_STRENGTH": 0.0, "FLOAT_DAYLIGHT_STRENGTH": d}})
+            phases.append({"name": f"t_{tag}", "climate": {"FLOAT_AMBIENT": 0.0, "FLOAT_NIGHT_STRENGTH": n, "FLOAT_DAYLIGHT_STRENGTH": d}})
+    for tag, traits in (("nv", ["NIGHT_VISION"]), ("ee", ["EAGLE_EYED"]), ("p", [])):
+        (HERE / f"r_lt_tn_{tag}.json").write_text(json.dumps(dict(base, phases=phases, traits=traits, description=f"Cone value against daylight and night strength, traits {traits}."), indent=1) + "\n")
+
+
+def street_scenes():
+    """Street lamps (map objects, lit at night with grid power), the fireplace object and a two-storey stair tower. r_lt_street: the player at 10640, 9311 beside the street lamp west of the
+    empty field, at night (ground 32): the grid on, the grid off, a generator beside; r_lt_fpl: a fireplace with a lit fire on the empty field (fuel 100, 20, 0); r_lt_up2: the stair tower of
+    r_vis_levels (12113, 1445): the player on levels 0 and 1, both listed, ground states and the room lights."""
+    phases = [{"name": "grid_on"}, {"name": "grid_off", "acts": [{"kind": "power", "arg": "off"}]},
+              {"name": "grid_off_gen", "acts": [{"kind": "power", "arg": "off"}, {"kind": "generator", "x": 10642, "y": 9311, "arg": "on"}]}]
+    d = dict(BASE, description="Street lamp at night with the grid on, off and a generator.", phases=phases, x=10640, y=9311, facing="E", climate=dict(NIGHT_CLIMATE), climate_colours=NIGHT_COLOURS,
+             settle_frames=420, dark=True, black_ok=True, vis={"radius": 14, "zmin": 0, "zmax": 0})
+    d.pop("clock")
+    (HERE / "r_lt_street.json").write_text(json.dumps(d, indent=1) + "\n")
+    spots = []
+    phases = [{"name": f"fuel{f:03d}", "acts": [{"kind": "fireplace", "x": FIELD[0] + 3, "y": FIELD[1], "arg": f"fixtures_fireplaces_01_0;{f};1"}]} for f in (100, 20, 0)]
+    d = dict(BASE, description="A fireplace object with a fire on the empty field at night.", phases=phases, x=FIELD[0], y=FIELD[1], facing="E", climate=dict(NIGHT_CLIMATE),
+             climate_colours=NIGHT_COLOURS, settle_frames=420, dark=True, black_ok=True, vis={"radius": 10, "zmin": 0, "zmax": 0})
+    d.pop("clock")
+    (HERE / "r_lt_fpl.json").write_text(json.dumps(d, indent=1) + "\n")
+    phases = [{"name": f"a{k}", "climate": {"FLOAT_AMBIENT": k / 10}} for k in (0, 2, 4)]
+    for z, (x, y) in ((1, (12118, 1441)), (0, (12113, 1445))):
+        d = dict(BASE, description=f"The stair tower, player on level {z}, ground states.", phases=phases, x=x, y=y, z=z, facing="N", climate=dict(D_BASE), climate_colours=WHITE,
+                 settle_frames=420, dark=True, black_ok=True, vis={"radius": 14, "zmin": 0, "zmax": 3})
+        d.pop("clock")
+        (HERE / f"r_lt_up2_{z}.json").write_text(json.dumps(d, indent=1) + "\n")
+
+
+def generator_fuel_scene():
+    """A generator with little fuel, with none and with no condition over a long hold with the clock FREE (the generator burns fuel with game time; run with --sandbox DayLength=1: 3,000 frames
+    are about 85 game minutes). The room light of the first room is on, the grid off; the room light's square and the generator's own state are read at the end of every phase."""
+    sw = [{"kind": "switch", "x": 10694, "y": 9382, "arg": "on"}, {"kind": "power", "arg": "off"}]
+    phases = [{"name": name, "acts": sw + [{"kind": "generator", "x": 10702, "y": 9383, "arg": arg}]} for name, arg in
+              (("full", "on;100;100"), ("fuel3", "on;3;100"), ("fuel0", "on;0;100"), ("cond0", "on;100;0"), ("full_again", "on;100;100"))]
+    d = dict(BASE, description="Generator fuel and condition over a long hold, free clock.", phases=phases, climate=dict(NIGHT_CLIMATE), climate_colours=NIGHT_COLOURS, settle_frames=420,
+             phase_settle=3000, dark=True, vis={"radius": 9, "zmin": 0, "zmax": 0})
+    d.update(DAY_BOX)
+    d["vis"] = {"radius": 9, "zmin": 0, "zmax": 0}
+    (HERE / "r_lt_gen4.json").write_text(json.dumps(d, indent=1) + "\n")
+
+
+def fireplace_fuel_scene():
+    """The fireplace object's light against its fuel (0 to 100): fuel 100, 80, 60, 40, 30, 20, 10, 5, 1, 0."""
+    phases = [{"name": f"fuel{f:03d}", "acts": [{"kind": "fireplace", "x": FIELD[0] + 3, "y": FIELD[1], "arg": f"fixtures_fireplaces_01_0;{f};1"}]} for f in (100, 80, 60, 40, 30, 20, 10, 5, 1, 0)]
+    d = dict(BASE, description="Fireplace fuel sweep at night on the empty field.", phases=phases, x=FIELD[0], y=FIELD[1], facing="E", climate=dict(NIGHT_CLIMATE),
+             climate_colours=NIGHT_COLOURS, settle_frames=420, dark=True, black_ok=True, vis={"radius": 10, "zmin": 0, "zmax": 0})
+    d.pop("clock")
+    (HERE / "r_lt_fpl2.json").write_text(json.dumps(d, indent=1) + "\n")
+
+
 def cone_dynamics_scene():
     """How fast the cone follows the darkness: one bright phase, ten identical dark phases (ambient 0, night 1, ground 105), four bright phases; the cone is read from the can-see flags of each."""
     base = json.loads((HERE / "r_vis_night_full.json").read_text())
@@ -729,6 +892,17 @@ def final_pass_scenes():
 
 
 if __name__ == "__main__":
+    fireplace_fuel_scene()
+    generator_fuel_scene()
+    street_scenes()
+    cone_trait_scenes()
+    cone_cadence_scene()
+    cone_weights_scene()
+    cone_stale_scenes()
+    cone_adapt_scene()
+    torch_drain_scene()
+    night_darkness_scene()
+    cone_trigger_scene()
     generator_range_scene2()
     cone_history_scene()
     cone_colour_scene()

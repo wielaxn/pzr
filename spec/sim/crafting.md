@@ -103,7 +103,9 @@ Rules K1 to K8 and S1 to S2, T1, X1 of the checker are the numbers quoted.
   the first attempt), reports a duration of 1150 for `SawLogs` at skill 0 and 820 at Woodwork 6, which is **5 times the recipe's time for the
   character** (230 and 164 from R12; run `craft_f4`, probe `followup4.lua`). The factor 5 is measured on these two points; the case of a
   character with instant timed actions switched on was not measured. Running the action's own perform step from a script left the inventory
-  and experience unchanged (its executor was not matched first: open, QUESTIONS sim.crafting.duration.001).
+  and experience unchanged because its executor had no inputs: after the action is built, its start call made and `autoPopulateInputs` called on its executor, the action's perform
+  call does the whole craft in one step (a log and a saw: the log is consumed, three planks appear in the inventory; the used-items step is part of it; the completion call
+  answers true; the experience of a script-made character stays 0; the action's finishing call needs the client's interface tables and errors on the server). Run `r3_cr1`.
 - **R14 Recipes that must be learned** (`needToBeLearn`): the runner taught them before performing; whether the executor refuses an unlearned
   recipe was not measured (open).
 
@@ -142,10 +144,13 @@ base type (0 days old, uncooked) unless a state is named.
 - **E0 Outcome.** Of 315 single additions 309 gave a changed dish or a new item; 229 produced a **new item** of another type (the call returns
   it and the base is unchanged, for example a tortilla and corn give a `BurritoRecipe`), 86 changed the base itself (a pot or bait keeps its type);
   124 + 53 added a food and 105 + 27 a spice. Six additions of the first run left everything unchanged (`BerryGeneric4` to the two fruit salads,
-  `MushroomGeneric2` to roasted vegetables and the three stir fries). **They did not reproduce**: the same pairs were accepted 36 of 36 times in
-  12 repeats each (fresh player each time), with cooked and uncooked ingredient and base, after reading every value of the ingredient first, and
-  in the first run's order with one player (`craft_f2`, `craft_f3`). The cause of the first run's six refusals is unknown (open, QUESTIONS
-  sim.crafting.evolved.refuse.001); treat refusal by an ingredient as unmeasured.
+  `MushroomGeneric2` to roasted vegetables and the three stir fries). **Explained (2026-11-06, runs `r6_ev1`, `r6_ev3a`, `r6_ev3b`, `r6_ev4a`; checker section `evolved`, 827 of 827):** in the world of the first run those two
+  were the world's *poisonous* wild berry (poison power 5) and mushroom (power 10); each world has exactly one of each (eating E7), drawn when the world is made, so in later worlds `BerryGeneric4` and
+  `MushroomGeneric2` were harmless and were accepted. The rule: **a harmless ingredient is always taken** (124 of 124 over 63 recipes; the recipe's list of ingredients only shapes the menu of the interface);
+  **an ingredient with poison power above 0 is taken only into a dish that already is the recipe's result item and only if the recipe lists it**, and is refused (dish and ingredient unchanged, the call returns
+  nothing) otherwise (124 of 124 pairs: oatmeal takes the poisonous berry, soup, hotdog, burger, pizza and omelette bases take the poisonous mushroom; a bowl, pan or pot that starts a fruit salad, stir-fry, stew or
+  pasta refuses it, and so does a dish whose recipe does not list that kind). The player's foraging level (0 to 10) changes nothing (572 of 572 over four worlds). Only the poison power on the ingredient decides (the caterpillars with power 1
+  were not tried).
 - **E1 Hunger.** The dish's hunger falls by `use / 100` hundredths, where `use` is the ingredient's amount from the item entry, but not by more
   than the ingredient has: the used amount is `min(use, floor(100 x |hunger of the ingredient|))` (131 of 131 fresh additions; with the
   ingredient's own hunger changed to -0.05, -0.1, -0.2 and -0.4 under a use of 10, the dish fell by 0.05, 0.1, 0.1 and 0.1).
@@ -178,14 +183,88 @@ base type (0 days old, uncooked) unless a state is named.
   change the base itself) and every later addition lowers hunger by the same step as the single addition (64 of 64 steps); the dish's
   extra-item list grows by one entry per accepted addition.
 
+## Rules: tool wear, drainable inputs and repairing (items wave, 2026-11-06)
+
+Measured on the stock server with scripts that perform a recipe or a repair many times; checker `tests/oracle/sim/check_items_wave.py` (sections wear, fixing, fixgain), model
+`tests/oracle/sim/model_items_wave.py`. Runs: `r2_craft` (cw1, fx1), `r3_cw` (cw2), `r3_fx2` (fx2) under `.local/golden/sim/`.
+
+### Tool wear (answers sim.crafting.wear.001)
+
+- **U1 Chance.** A tool input marked `MayDegradeVeryLight`, `MayDegradeLight`, `MayDegrade` or `MayDegradeHeavy` loses one point of condition in a craft with the chance
+  `1 / (L x m + M)`, where `L` is the tool's `ConditionLowerChanceOneIn`, `m` is 6, 3, 2 and 1 for the four flags in that order, and `M` is the crafter's Maintenance level
+  (0 to 10). At level 0 the chances are one sixth, one third, one half and 1 of `1/L`; each Maintenance level adds one to the divisor. The tool's current condition does not matter (a
+  tool at half condition wore as often as a new one, 4 pairs). A craft takes at most one point from one tool. Measured: 47 series of 300 to 1,500 crafts (11 tools, 12
+  recipes, all four flags, `L` from 1 to 30, Maintenance 0, 3, 6 and 10), every count within 5 sigma of the model. Tools with a head condition (the hammers) lose the point from the head, not
+  from the condition, in the one series per tool that showed a hit (not confirmed). Tool inputs without a flag did not wear (cw1: 2 recipes). Not measured: a tool at condition 1 (whether it
+  breaks), the crafter's skill in the recipe's own skill, several flagged tools in one recipe.
+- **U2 Drainable inputs.** An item input of amount `N` that a drainable item satisfies takes `N` uses in total (a use is the item's `UseDelta`): two uses off a roll of tape of 4, five off
+  a wire of 10, one off a lighter of 32 (an input with a fire-starting tag). The uses come from the matching items one after another, and an item left with no uses is removed (400 units of
+  thread took twenty reels of twenty uses). With the flag `ItemCount` the amount counts whole items (ten cigarette packs of twenty cigarettes each are all consumed); in mode `destroy` the
+  whole item goes whatever it still held (a spray can with 10 uses), in mode `keep` the item stays untouched. Measured over the 130 performed recipes with a drainable input: 99 of the 101 recipes in the default mode take exactly `N`
+  uses; the other two are the `ItemCount` recipe and a recipe whose input names an alternative with its own amount (`25:Base.Thread_Sinew`, data), which the runner did not match.
+
+### Repairing with a fixer (answers sim.crafting.fixing.run.001)
+
+A fixing (data: [fixing](../data/fixing.md)) names the items it repairs, its fixers in order (each with the skills that make the repair better), an optional global item and a
+condition modifier `c`. The game's repair has two numbers a script can read before it repairs and one action.
+
+- **X1 Chance of failure** (percent) for a fixer whose skills are `s_i` at the levels `r_i` required, a character at levels `l_i`, and an item repaired `n` times before:
+  `clamp(5 + 30 x sum(r_i - l_i for shortages) - 5 x sum(l_i - r_i for surpluses) + 2 n, 0, 100)`. Every skill in the fixer's list counts, so a fixer needing two skills adds the
+  shortages of both. The item's condition and the fixer's place in the list do not matter. 2,520 of 2,520 reads agree (29 fixings, 68 fixers, levels 0, 2, 5, 8, 10, `n` 0, 1, 2, 4).
+- **X2 Share repaired** (percent of the condition missing): `clamp(c x (g + b_p / (n + 1)), 0, 100)` where `g` is the sum over the fixer's skills of `15 x (l_i - r_i)` for a
+  shortage and `min(25, 5 x (l_i - r_i))` for a surplus, and `b_p` is 50, 20 and 10 for the fixer in place 0, 1 and 2 of the fixing's list (a value below 0 counts as 0). 2,520 of 2,520
+  reads agree. A fixer later in the list repairs less and a repeated repair repairs less (share 50 percent, then 25, 16.7, 12.5, 10 at the requirement).
+- **X3 The repair.** The action fails with the chance of X1. On success the item gains `max(1, round(share / 100 x (maximum condition - condition)))` points of condition (round half up, not
+  past the maximum) and its times-repaired counter rises by one; on failure it loses one point of condition (none at 0) and the counter does not change. It returns the item. The action
+  takes the fixer's number of uses of the fixer item and the global item's number of uses from the character's inventory (a sheet of metal and two uses of a blowtorch); a separate use
+  call takes one more fixer item. Measured: 91 series of 25 to 200 repairs over conditions 0 to 95 of 10 and 100 (success gain and count 91 of 91, failure rate 91 of 91), 36 series
+  at levels 0, 5 and 10 (rate 36 of 36, gain 28 of 28). The experience of a repair is awarded by the shipped timed action (a script-made character received none).
+
+## Rules: resource kinds, inherited state, wild foods (items wave, 2026-11-06)
+
+- **K9 Resource kinds in the recipes of this build (answers sim.crafting.fluids.001).** A census of all 965 craft recipes through the script manager (run `r3_cr1`) found only item inputs
+  (3,348) and item outputs (984): **no fluid or energy line exists in any craft recipe or buildable of build 42.22** (the earlier runner skipped fluid inputs that are not in the data), and no output
+  has a chance below 1. The only variable amounts are 33 input lines and 33 output lines of the drying recipes (`item variable[1:20] [Base.X] flags[ItemCount] mode:destroy` with `item variable[1:20] Base.XDried`):
+  the amount is chosen at craft time, between 1 and 20. Flags that copy state from an input to the output: condition (87 inputs), food age (46), colour (33), favourite (54), food values (17), cooked
+  (11), uses (9), sharpness (14), freezing time (3), head condition (3). The mappers (218 inputs, 227 outputs) pick the item by the input; see R5 for their presence in the created list.
+- **K10 State of an evolved dish that becomes a new item (answers part of sim.crafting.evolved.state.001; run `r4_ev2`, 47 pairs x 8 states).** When the addition makes a new item type, the new item
+  is **not cooked, not burnt and not frozen** whatever the base was (cooked, burnt, frozen and cooked-rotten bases: 0 of 188 inherited), and its age is the base's age times the ratio of the
+  new item's rotten age to the base's (Burger to the burger recipe item: rotten ages 6 and 5, ages 2.5, 3.1 and 7 became 2.08, 2.58 and 5.83; equal rotten ages leave the age as it
+  was: burrito, cake, cone; a rotten base stays rotten). A base that cannot rot (hot drinks, fruit salads: rotten age 1,000,000,000) gives age 0. The minimum water, the limit on ingredients and the usable-ingredient query are K12.
+- **K11 State a craft recipe passes from an input to its outputs (answers sim.crafting.fluids.001; run `r6_ev1`, 199 recipes of the 311 that carry an inherit flag or a variable amount, performed with each input
+  in a set state; checker section `inherit`, 78 of 78 comparisons).** An input line with a flag passes the named part of its state to the new items; without the flag the new item starts fresh (full
+  condition, age 0, not cooked). The flags measured:
+  - *Condition*: the output keeps the same **share** of its own maximum, rounded down (3 of 5 into an item with maximum 7 gives 4; 2 of 5 into maximum 3 gives 1; 1 of 3 into maximum 5 gives 1; equal maxima keep the number: 17 of 17).
+    Several outputs of one recipe each take it (the two stick halves of a sawn stick), and an output that has no condition flag is full.
+  - *Cooked* (the food flag or the cooked flag): the new foods have the input's cooked state (14 of 14); the age flag alone does **not** pass it (14 of 14 uncooked, also from cooked input).
+  - *Food age* (the age flag or the food flag): the new food's age is the input's age times the ratio of the two items' fresh ages (`DaysFresh`): ham sliced (fresh 5 to 3) 3.5 becomes 2.1; roe in a jar (14 to 30) 5.5 becomes 11.79;
+    a fried onion ring (14 to 4) 1.57; equal fresh ages keep the age (26 of 26). This differs from the evolved-dish rule of K10, which scales by the rotten ages. With two flagged inputs (a hot dog: bun and sausage) the result is not the first input's scaled
+    age (3.5 from 2.5 and 3.5) and is not modelled. A pizza (15 cheese, 15 sauce, flagged) starts at age 8e-8, not at an input's age.
+  - *Uses* (drainable inputs): the share of uses left carries over, whatever the two maxima (a lighter with 10 of 20 uses becomes a battery with 71 of 142; a candle 166 of 333 stays 166 of 333; a propane lantern 71 of 142
+    becomes a refill bottle with 50,000 of 100,000; 7 of 7). Rounding of other shares was not measured (all seven were halves).
+  - *Sharpness*: the sharpness of the input is the new item's (a crude knife 0.5, a small knife 0.4, 3 of 3); an axe with 0.46 gave an axe head 0.4, so the item's own maximum may cap it.
+  - *Head condition*: the head condition of a tool becomes the condition of the head that comes off it, as a share of the head's own maximum (a hammer with head 5 gives a head with condition 5 of 10; an old axe with head 6 gives
+    6 of 15; a spear with head 5 gives its knife 4 of 8). Three cases: the exact rule for other maxima is open.
+  - *Variable amounts* (the drying recipes): with 3, 7, 20 or 25 pieces on hand the executor created 20 outputs every time, whatever the number on hand (what stays in the inventory afterwards depends on the line's mode and was not tied to a rule); the amount a player chooses is
+    set by the interface, which the executor alone does not do, so the choice itself is not measured (open).
+  Not measured: colour, favourite, model variation, name, equipped and ammunition inheritance (single recipes each).
+- **K12 Minimum water and the limit on ingredients (answers the rest of sim.crafting.evolved.state.001; runs `r6_ev5`, `r6_ev6`, checker section `evolved`).** The recipes of the soups, stews and hot drinks (20 of the 63)
+  name a *minimum water* (0.9 for pots and buckets, 1.0 for cups) and every recipe a *maximum number of ingredients* (2 to 6 in the cases). Neither is enforced by the addition: adding a harmless ingredient to a pot with
+  no water at all was accepted (14 of 14 recipes) and 9 ingredients were added in turn where the limit is 6 and 7 where it is 4 (14 of 14). The two numbers are for the interface, which asks
+  the query below before it offers an ingredient. The minimum-water query answers yes when the base has a fluid container, every fluid inside is a water kind (Water, Tainted Water, Carbonated Water; one drop of beer
+  or any other fluid says no) and the amount inside is at least `minimum x capacity` (a pot of capacity 1.5 and minimum 0.9: 1.34 no, 1.35 yes; a bucket of 10: 8.9 no, 9 yes; a cup of 0.2 and minimum 1: 0.19 no, 0.2 yes);
+  with a minimum of 0 an empty container says yes. A base without a fluid container says no (164 of 164). Measured with Water, Tainted Water, Carbonated Water, Beer and mixes of them. Two spice
+  additions (pepper to a made soup or hotdog) were refused once and then accepted in turn (the first addition to a dish of 0 ingredients; not tied to a rule). Not measured because the query
+  that asks whether an ingredient is usable answered no for every call of the script (its third argument was not identified): the sound, the herbal-tea and poison-level fields (they read 0 on made dishes).
+
 ## Quirks
 
 No quirk was registered. Candidate, not yet in [fixes](../parity/fixes.md): the executor performs recipes that the "can this recipe be performed
-now" check refuses, 88 of 161 (R3, R4); and the first run's six unexplained refusals (E0).
+now" check refuses, 88 of 161 (R3, R4); and the first run's six refusals (explained in E0 by the poisonous wild foods of that world).
 
 ## Ranges and edge cases
 
-Not measured: variable-amount inputs, fluid and energy inputs, chance outputs, multicraft (several crafts at once), a recipe item held in the
+Not measured: variable-amount inputs, fluid and energy inputs (see "Resource kinds" below), chance outputs, multicraft (several crafts at once), a recipe item held in the
 hand, manual input selection, frozen or rotten craft inputs, inputs inside bags, a full inventory, the save and load of a half-finished craft,
 unlearned recipes, a skill above the requirement for the lists, and the multiplier of experience with professions or traits.
 

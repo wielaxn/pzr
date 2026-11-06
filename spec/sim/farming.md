@@ -63,6 +63,28 @@ grows one stage; water is lowered every few hours, health is changed every secon
   server's weather had rained between the runs while the weather word read "sunny" at the sample; the effect of the `PlantResilience` option on water loss was therefore not isolated (options 2 to 5 read 100
   throughout) and rain-watering is a seen fact, not a measured rule (open: sim.farming.rain.001, needs a forced weather). Inside plants and the `KillInsideCrops` option: not measured.
 
+## World wave additions (2026-11-05, spec writer and harness author, Track C, oracle only; run `ww1`)
+
+Measured on the stock dedicated server with the same Lua system calls as the earlier probes (`tests/oracle/world_wave/probes/wf1_farm.lua`); checker `python3 tests/oracle/sim/check_wave.py farming`
+(model `tests/oracle/sim/model_wave.py`). The crop logic is still the shipped Lua, so these are targets for the differential run, not engine rules.
+
+- **F8 Sowing luck for all twelve months and for the farming skill (sim.farming.months.001 and .skill.001; 55 crops x 12 months x 3 skills x 8 sowings = 15,840 sowings).** The sowing health is the plain draw (a whole number from 47 to 53) **plus the sowing
+  skill level, one point per level** (skill 5: 52 to 58; skill 10: 57 to 63; 2,448 of 2,448 readings of uncursed plain sowings). Counts of crops by what the 8 sowings of the month gave at skill 0 (never cursed / sometimes / always):
+  January 0 / 0 / 55, February 18 / 0 / 37, March 40 / 1 / 14, April 35 / 9 / 11, May 24 / 11 / 20, June 14 / 8 / 33, July 8 / 13 / 34, August 17 / 3 / 35, September 10 / 3 / 42, October 0 / 7 / 48, November 0 / 0 / 55, December 0 / 0 / 55.
+  Crops with a bonus-yield start (health above the plain range) in 8 sowings: 0, 2, 20, 18, 6, 6, 3, 2, 7, 0, 0, 0 for the same months. The skill also lowers the chance of a curse in the risky months (the "sometimes" crops fall from 9 to 1 in April and from 13 to 5 in July
+  at skill 10; the "always" crops stay). The per-crop table is the Lua's own data and is read from the running game; the per-month counts are the differential target.
+- **F9 Water falls 5 points a day outdoors, at every PlantResilience (sim.farming.water.001, first part).** Plants left alone in sunny weather (rain forced to zero) lost water at 5 points a day (100, 99, 98, 96, 95 at 3, 6, 12, 18, 24 hours; 90 at 48, 85 at 72), the same at
+  PlantResilience 1, 2, 3, 4 and 5 (5 options x 24 hours x 12 plants; the readings are whole numbers and agree to one point). The option had no visible effect on water; its effect on health was not separated. Pests (mildew, aphids, flies, slugs) did not appear in 200
+  hours at any option. What a plant with less water than its need does to its stage hours was not measured here (new question sim.farming.water.002).
+- **F10 Rain adds 180 times the intensity points an hour to plants outdoors (sim.farming.rain.001).** With the climate's precipitation intensity forced to 0.1 the water of plants set to 0 rose 18 points an hour (17, 35, 53, 71, 89, 100); at 0.3 54 in the first hour and 100 in the second; at
+  1.0 it was 100 in the first hour (3 intensities x 12 hours x 12 plants). Health rose at the usual rate while watered (0.9 per two hours for carrots and tomatoes, 1.4 for kale).
+- **F11 Plants indoors (sim.farming.rain.001, second part).** On six squares inside a building the plants lost 0.2 water an hour (50 to 43 in 36 hours) and **1 health an hour** (50 to 14 in 36 hours; kale 0.75), rain forced to 1.0 added no water, and the sandbox option
+  `KillInsideCrops` switched on for the last 12 hours changed nothing in those 12 hours (no plant reached health 0; the kill threshold is not measured).
+
+- **F12 Water below the need (sim.farming.water.001 second part and .water.002; run `ww6`: water 0, 20, 40, 60, 70, 100 for a carrot (need 70) and a tomato (need 80), 48 hours, rain forced to zero).** The stage clock does not depend on the water: the hours to the next stage fell one per hour at every level, also at water 0, and no plant lost health or died in 48 hours.
+  Health follows the water against the need: at or above the need the plant gains 0.45 an hour (50 to 71.6 in 48 hours, carrot at 70 and 100, tomato at 100); at 0.85 to 0.88 of the need (carrot 60, tomato 70) it gained 0.15 an hour while the water stayed in that band (carrot to 55.7, then nothing; tomato to 57.2); at 0.75 of the need or less (water 0, 20, 40 of both; tomato at 60) it gained nothing. The
+  water itself fell 5 a day in all of them. `PlantResilience` was not varied in this run (F9: it had no visible effect on water). 12 of 12 plants agree with the three bands.
+
 ## Ranges and edge cases
 
 Water 0 to 100; health 0 to 100; stage counter 1 to the number of stages; a clock jump of a whole number of hours fires no growth; the crop list and all numbers are for this build only.

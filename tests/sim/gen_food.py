@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Writes tests/sim/cases/items/food_*.jsonl for the food rules of spec/sim/items-containers.md (F rules).
 Script values (days fresh, days rotten) are from the install's item scripts and the golden item dump (class A and B)."""
+import json
+from pathlib import Path
 from gen_items import call, ref, case, n, write
 
 # full type: (days fresh, days totally rotten)
@@ -37,6 +39,37 @@ def state_cases():
                     steps += [call("food", fn, read=True) for fn in READS]
                     out.append(case(f"items.food.state.{full[5:].lower()}.age{n(round(age, 4))}.c{int(cooked)}b{int(burnt)}", "F2", steps))
     return write("food_state.jsonl", out)
+
+
+def all_foods():
+    """Every food of the item dump with its days fresh and days totally rotten (class A/B data, the local golden dump)."""
+    import glob
+    root = Path(__file__).resolve().parents[2]
+    run = sorted(glob.glob(str(root / ".local" / "golden" / "items_dump" / "2026*")))[-1]
+    out = {}
+    for line in open(Path(run) / "snapshots.jsonl"):
+        d = json.loads(line)
+        if d.get("kind") == "item" and d["props"].get("getItemType") == "o:base:food":
+            p = d["props"]
+            out[d["full"]] = (float(p["getDaysFresh"][2:]), float(p["getDaysTotallyRotten"][2:]))
+    return out
+
+
+READS_ALL = ["getAge", "isFresh", "isRotten", "getHungerChange", "getThirstChange", "getStressChange", "getBoredomChange", "getUnhappyChange", "getEnduranceChange",
+             "isCooked", "isBurnt"]
+
+
+def state_all_cases():
+    """The state rules F1 and F2 over every food of the build (answers sim.items.spoil.001 and the state part of sim.items.cook.001): four ages around the thresholds, three cooking states."""
+    out = []
+    for full, (fresh, rotten) in sorted(all_foods().items()):
+        ages = [0, 100, 100000] if fresh >= 1000000 else sorted({0, fresh, (fresh + rotten) / 2, rotten})
+        for age in ages:
+            for cooked, burnt in ((False, False), (True, False), (False, True)):
+                steps = [call("@", "instanceItem", [full], as_="food"), call("food", "setAge", [age]), call("food", "setCooked", [cooked]), call("food", "setBurnt", [burnt])]
+                steps += [call("food", fn, read=True) for fn in READS_ALL]
+                out.append(case(f"items.food.stateall.{full[5:].lower()}.age{n(round(age, 4))}.c{int(cooked)}b{int(burnt)}", "F2", steps))
+    return write("food_state_all.jsonl", out)
 
 
 def weight_cases():
@@ -93,4 +126,4 @@ def fridge_cases():
 
 
 if __name__ == "__main__":
-    print("state", state_cases(), "weight", weight_cases(), "aging", aging_cases(), "fridge", fridge_cases())
+    print("state", state_cases(), "weight", weight_cases(), "aging", aging_cases(), "fridge", fridge_cases(), "state_all", state_all_cases())

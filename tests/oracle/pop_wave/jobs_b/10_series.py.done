@@ -1,0 +1,7 @@
+HOME = (10640.5, 9400.5)
+def job(S):
+    S.go(*HOME, settle=4)
+    S.census("start")
+    for i, H in enumerate((49, 13, 25, 7, 37, 19, 31, 5, 61, 73)):
+        S.log("trial", H=H, i=i)
+        S.trip(f"H{H}", H, away=(250, 0), clear="true", pre=False, cleared=False, again=(6 if i == 0 else 0))

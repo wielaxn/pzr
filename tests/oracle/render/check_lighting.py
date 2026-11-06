@@ -25,7 +25,7 @@ from common import Run    # noqa: E402
 RUNS = {
     "lamps": "lt-e8", "sweep": "lt-e8", "interior": "lt-e8", "torch": "lt-e8", "source": "lt-e8", "switch": "lt-e8",
     "colours": "lt-c1", "place": "lt-e6", "alpha": "lt-e6", "objects": "lt-e6", "weather": "lt-e6", "windows": "lt-e6",
-    "natural": "lt-e5", "day": "lt-day4,lt-e19,lt-w3,lt-w5", "season": "lt-p1b,lt-p10,lt-q4,lt-q7,lt-q10", "finalpass": "lt-e11", "sprites": "lt-e11", "generator": "lt-e11", "nightvision": "lt-e12", "vision": "lt-e9", "rain": "lt-e12", "flow": "lt-e6", "moon": "lt-e6",
+    "natural": "lt-e5", "day": "lt-day4,lt-e19,lt-w3,lt-w5", "season": "lt-p1b,lt-p10,lt-q4,lt-q7,lt-q10", "finalpass": "lt-e11", "sprites": "lt-e11", "generator": "lt-e11", "nightvision": "lt-e12", "vision": "lt-e9", "rain": "lt-e12", "flow": "lt-e6", "moon": "lt-e6", "heldlight": "lt-r7", "nightdark": "lt-ndw1", "conemodel": "lt-r5",
 }
 FIELD = (10652, 9311)
 DOORWAY = (10700, 9383)
@@ -452,6 +452,91 @@ def sec_windows(run):
                note="four phases of the doorway house at ambient 0.4")
 
 
+def sec_heldlight(run):
+    """Li18: held light items. Over a black ground (the exterior colour black) every listed square of the 11 items equals the law of model_light.held_light_bytes within two bytes
+    (lt-r7 scene r_lt_tl, zoomed out so the whole lobe is in the picture); over the lit ground (ambient 0 to 0.4, white colour) the hand torch adds to the ground per channel."""
+    items = [s for s in sorted(run.sidecars) if s.startswith("r_lt_tl__") and not s.endswith(("_off", "_both", "_secondary", "_c000", "plain"))]
+    seen_items, ok, n = set(), 0, 0
+    for shot in items:
+        item = shot.split("__")[1].split("_c0")[0].split("_c1")[0]
+        if item not in M.HELD_LIGHT_ITEMS or item in seen_items:
+            continue
+        seen_items.add(item)
+        sq = L.squares(run, shot)
+        for i in range(len(sq.x)):
+            if sq.rgb[i, 0] < 0 or not sq.flags[i] & L.CAN_SEE:      # a held light lights only the squares the player can see now
+                continue
+            ahead, side = int(sq.x[i] - FIELD[0]), int(sq.y[i] - FIELD[1])
+            if (ahead, side) == (0, 0) and M.HELD_LIGHT_ITEMS[item][3]:
+                continue
+            have = np.rint(sq.rgb[i] * 255).astype(int)
+            want = np.array(M.held_light_bytes(item, ahead, side))
+            n += 1
+            ok += int(np.abs(have - want).max() <= 2)
+    report("Li18 held light items over a black ground: the squares equal the law within two bytes (11 items)", ok, n, note=f"{len(seen_items)} items")
+    ok = n = 0
+    for k in range(5):
+        shot = f"r_lt_tlg__a{k}"
+        sq = L.squares(run, shot)
+        ground = outdoor_ground(sq)
+        for i in range(len(sq.x)):
+            f = sq.flags[i]
+            ahead, side = int(sq.x[i] - FIELD[0]), int(sq.y[i] - FIELD[1])
+            if sq.rgb[i, 0] < 0 or (f & 12) != 12 or not f & 16 or (ahead, side) == (0, 0):
+                continue
+            have = np.rint(sq.rgb[i] * 255).astype(int)
+            want = np.array(M.held_light_bytes("handtorch", ahead, side, tuple(int(g) for g in ground)))
+            n += 1
+            ok += int(np.abs(have - want).max() <= 2)
+    report("Li18 the hand torch over lit ground adds its light to the ground (five ground levels)", ok, n)
+
+
+def sec_nightdark(_run):
+    """Li10 extended: the ground law under the sandbox option 'darkness during night' 1, 2 and 4 (the default 3 is the sweep): 22 states each (ambient 0 to 0.5, night strength 0 and 1),
+    white colour, with the moon float the client reports for the date (runs lt-ndw1, lt-ndw2, lt-ndw4)."""
+    ok = n = exact = 0
+    for nd, rid in ((1, "lt-ndw1"), (2, "lt-ndw2"), (4, "lt-ndw4")):
+        r = Run(rid)
+        for shot in sorted(x for x in r.sidecars if x.startswith("r_lt_ndw__") and r.sidecars[x].get("projection")):
+            amb, night, _, _ = climate_of(r, shot)
+            moon = L.camera(r, shot)["moon"][0]
+            got = int(outdoor_ground(L.squares(r, shot))[0])
+            want = int(np.floor(min(np.float32(1.0), M.ground_gain_for(amb, night, nd, moon)) * np.float32(255.0)))
+            n += 1
+            ok += int(abs(got - want) <= 1)
+            exact += int(got == want)
+    report("Li10 ground law with the sandbox night darkness 1, 2, 4 and the moon float of the date (66 states, within one byte)", ok, n)
+    report("Li10 the same, to the byte (the three misses are the ambient values 0.1 and 0.2, one byte low: the 32-bit order of operations differs from the default option's)", exact, n, info=True)
+
+
+CUT_SHORT_PHASES = {"r_lt_tn_ee__t_d050_n000"}      # read at 240 frames while the smoothed darkness was still moving (reading -0.023, a half-way value between the rest and the target)
+
+
+def sec_conemodel(_run):
+    """Li22: the smoothed-darkness model of vision.md V16b to V16g (tests/oracle/render/cone_darkness_model.py) against the cone read from the can-see flags. Hard: the white-light runs
+    without a trait (lt-r5, lt-r8, lt-r14, lt-r17, lt-e16) and the Night Vision and Eagle Eyed grids with a known history (lt-r20, lt-r21) within one degree of the bracket; info: the
+    counts of every run (the misses are phases cut short, coloured light of lt-r6, and scenes whose history before the first phase is unknown)."""
+    import cone_darkness_model as CM
+    ok = n = 0
+    for rid in ("lt-r5", "lt-r8", "lt-r14", "lt-r17", "lt-e16", "lt-r20", "lt-r21"):
+        for r, _ in CM.run_model(rid):
+            if CM.informative(r) and r["name"] not in CUT_SHORT_PHASES:
+                n += 1
+                ok += int(CM.inside_bracket(r, 1.0))
+    report("Li22 smoothed-darkness model: white light, jumps, grids and traits of 7 runs, half angle within a degree of the bracket", ok, n,
+           note=f"{len(CUT_SHORT_PHASES)} phase read before the swing had finished: left out")
+    ok = n = 0
+    for rid in CM.RUNS:
+        try:
+            for r, _ in CM.run_model(rid):
+                if CM.informative(r):
+                    n += 1
+                    ok += int(CM.inside_bracket(r, 0.0))
+        except Exception:
+            continue
+    report("Li22 smoothed-darkness model, every run on disk, half angle inside the bracket", ok, n, info=True)
+
+
 def sec_flow(run):
     """Li19: daylight and sources flow into buildings: the value-flood model of flow_light.py (outdoor squares carry the ground, 16 bytes lost per orthogonal step, walls and doors block,
     open windows pass, a shut curtain lets a third through) against every seen room square of the window phases (lt-e6, curtains, inner doors, front door, room lights off) and of
@@ -524,7 +609,7 @@ def main():
         "lamps": lambda r: sec_lamps(r), "sweep": lambda r: sec_sweep(r), "colours": lambda r: sec_colours(r), "place": lambda r: sec_place(r),
         "alpha": lambda r: sec_alpha(r), "natural": lambda r: sec_natural(r), "day": lambda r: sec_day(r), "objects": lambda r: sec_objects(r),
         "finalpass": lambda r: sec_finalpass(r), "weather": lambda r: sec_weather(r), "source": lambda r: sec_source(r), "switch": lambda r: sec_switch(r),
-        "torch": lambda r: sec_torch(r), "generator": lambda r: sec_generator(r), "nightvision": lambda r: sec_nightvision(r), "interior": lambda r: sec_interior(r), "windows": lambda r: sec_windows(r), "flow": lambda r: sec_flow(r), "moon": lambda r: sec_moon(r), "sprites": lambda r: sec_sprites(r), "season": None,
+        "torch": lambda r: sec_torch(r), "generator": lambda r: sec_generator(r), "nightvision": lambda r: sec_nightvision(r), "interior": lambda r: sec_interior(r), "windows": lambda r: sec_windows(r), "flow": lambda r: sec_flow(r), "heldlight": lambda r: sec_heldlight(r), "nightdark": lambda r: sec_nightdark(r), "conemodel": lambda r: sec_conemodel(r), "moon": lambda r: sec_moon(r), "sprites": lambda r: sec_sprites(r), "season": None,
     }
     for name, fn in sections.items():
         if args.only and name not in args.only:

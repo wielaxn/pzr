@@ -13,6 +13,7 @@ use super::commands::{
 };
 use super::entity::{CurrentState, PlacedAt};
 use super::error::WorldEditError;
+use crate::object_state::{StateChange, barricade_is_allowed};
 use crate::terrain::{Chunk, ChunkStore, ObjectData};
 use crate::tiles::TileCatalog;
 use crate::view::{ObjectState, SpriteId, SquarePos, WorldRevision};
@@ -138,16 +139,17 @@ impl<'a> WorldEditor<'a> {
 		let Some(element) = chunk.element_at(pos.local(), pos.z, index) else {
 			return Err(missing_object(chunk, pos, index));
 		};
-		let state = CurrentState(ObjectState::default_of(element.kind()));
+		let state = ObjectState::initial_of(self.tiles, element.kind(), element.sprite());
 		let handle = self
 			.entities
-			.spawn::<WorldObjectKind, _>((PlacedAt(pos), state));
-		chunk.promote_object(pos.local(), pos.z, index, handle);
+			.spawn::<WorldObjectKind, _>((PlacedAt(pos), CurrentState(state)));
+		chunk.promote_object(pos.local(), pos.z, index, handle, state);
 		self.trail.record(pos, ChangeKind::ObjectPromoted);
 		Ok(handle)
 	}
 
-	/// Sets the state of an object, giving it an entity first if it has none.
+	/// Sets the state of an object, giving it an entity first if it has none. The chunk keeps the state readers see and the entity a
+	/// copy for the code that reaches it by handle; this is the only place either is written.
 	pub fn set_object_state(
 		&mut self,
 		pos: SquarePos,
@@ -160,9 +162,37 @@ impl<'a> WorldEditor<'a> {
 			.get_mut_by_handle::<CurrentState>(handle)
 			.map_err(|error: EntityError| WorldEditError::Entity(error))?;
 		*current = CurrentState(state);
-		loaded_chunk(self.chunks, pos)?.mark_edited();
+		let kept =
+			loaded_chunk(self.chunks, pos)?.set_object_state(pos.local(), pos.z, index, state);
+		debug_assert!(kept, "a promoted object keeps a state");
 		self.trail.record(pos, ChangeKind::StateChanged);
 		Ok(())
+	}
+
+	/// Makes a change to an object's state under the rules of `ObjectState::after`: a door opens for the right key, a plank goes on
+	/// unless the sprite takes none. A refused change leaves the object as it was, entity and all. A change that would leave the state
+	/// as it is (a fifth plank) succeeds and does not touch the world.
+	pub fn change_object(
+		&mut self,
+		pos: SquarePos,
+		index: usize,
+		change: &StateChange,
+	) -> EditResult<()> {
+		let chunk = loaded_chunk(self.chunks, pos)?;
+		let Some(element) = chunk.element_at(pos.local(), pos.z, index) else {
+			return Err(missing_object(chunk, pos, index));
+		};
+		let current = chunk.state_of(element).unwrap_or_else(|| {
+			ObjectState::initial_of(self.tiles, element.kind(), element.sprite())
+		});
+		let allowed = barricade_is_allowed(self.tiles, element.sprite());
+		let next = current
+			.after(change, allowed)
+			.map_err(|reason| WorldEditError::StateRefused { pos, index, reason })?;
+		if next == current {
+			return Ok(());
+		}
+		self.set_object_state(pos, index, next)
 	}
 
 	/// Applies one recorded edit.
@@ -182,6 +212,9 @@ impl<'a> WorldEditor<'a> {
 			WorldEdit::Promote { pos, index } => self.promote(*pos, *index).map(drop),
 			WorldEdit::SetObjectState { pos, index, state } => {
 				self.set_object_state(*pos, *index, *state)
+			}
+			WorldEdit::ChangeObject { pos, index, change } => {
+				self.change_object(*pos, *index, change)
 			}
 		}
 	}

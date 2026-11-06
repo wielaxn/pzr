@@ -19,6 +19,7 @@ crates = ["pz-lua-api", "pz-audio"]
 inputs = ["spec/audio/lua-audio-api.md", "tools/parity/lua_api_surface/compare.py", ".local/golden/api_signatures", ".local/lua-api/surface.txt", ".local/oracle-install/stdlib.lua", ".local/oracle-install/media/lua"]
 probes = ["cargo run -p pz-lua-api --release --example lua_audio_probe"]
 compare = "python3 tools/parity/lua_audio_surface/compare.py --golden {golden}"
+outputs = ["lua_audio_surface.jsonl"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 900
 
 [engine]

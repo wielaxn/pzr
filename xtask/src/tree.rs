@@ -23,6 +23,9 @@ const BANNED_EXTENSIONS: &[&str] = &[
 	"lotpack",
 ];
 
+/// The new tree (`crates1/`, docs/design/ecs.md 12.2) lays its crates out in groups; its engine Lua sits in a crate's `lua/` folder.
+const NEW_TREE_ROOT: &str = "crates1";
+
 /// Directories where Lua files are allowed.
 const LUA_ALLOWED_PREFIXES: &[&str] = &["tools/oracle_mod/", "tests/"];
 
@@ -63,18 +66,40 @@ fn lua_is_allowed_at(path: &str) -> bool {
 	LUA_ALLOWED_PREFIXES.iter().any(|p| path.starts_with(p)) || is_engine_lua_path(path)
 }
 
-/// True for a path of the engine's own Lua: a `.lua` file below `crates/<crate>/lua/`. Such a file is allowed only
-/// when [`check_engine_script`] accepts its content.
+/// True for a path of the engine's own Lua: a `.lua` file below `crates/<crate>/lua/` (old tree) or below the `lua/` folder
+/// of a crate of the new tree. Such a file is allowed only when [`check_engine_script`] accepts its content.
 pub fn is_engine_lua_path(path: &str) -> bool {
 	let parts: Vec<&str> = path.split('/').collect();
 	let is_lua_file = parts
 		.last()
 		.and_then(|file| file.rsplit_once('.'))
 		.is_some_and(|(_, ext)| ext.eq_ignore_ascii_case("lua"));
-	is_lua_file
-		&& parts.len() >= ENGINE_LUA_MIN_PARTS
+	is_lua_file && (is_old_tree_lua_folder(&parts) || is_new_tree_lua_folder(&parts))
+}
+
+fn is_old_tree_lua_folder(parts: &[&str]) -> bool {
+	parts.len() >= ENGINE_LUA_MIN_PARTS
 		&& parts[0] == ENGINE_LUA_ROOT
 		&& parts[2] == ENGINE_LUA_FOLDER
+}
+
+/// The position of a crate's `lua` folder in the new tree: the crate folders are `crates1/core`, `crates1/store`,
+/// `crates1/{libs,apps}/<crate>` and `crates1/plugins/<group>/<crate>`.
+fn new_tree_lua_folder_index(group: &str) -> Option<usize> {
+	match group {
+		"core" | "store" => Some(2),
+		"libs" | "apps" => Some(3),
+		"plugins" => Some(4),
+		_ => None,
+	}
+}
+
+fn is_new_tree_lua_folder(parts: &[&str]) -> bool {
+	if parts.len() < 3 || parts[0] != NEW_TREE_ROOT {
+		return false;
+	}
+	new_tree_lua_folder_index(parts[1])
+		.is_some_and(|index| parts.len() > index + 1 && parts[index] == ENGINE_LUA_FOLDER)
 }
 
 /// Checks the content of an engine script file: its first line must be exactly [`ENGINE_SCRIPT_MARKER`].
@@ -155,6 +180,37 @@ mod tests {
 		assert!(check_path("lua/lua/a.lua").is_some());
 		assert!(check_path("xtask/lua/a.lua").is_some());
 		assert!(check_path("spikes/lua-load/lua/a.lua").is_some());
+	}
+
+	#[test]
+	fn lua_is_allowed_below_a_new_tree_crates_lua_folder() {
+		assert!(check_path("crates1/core/lua/a.lua").is_none());
+		assert!(check_path("crates1/libs/lua/lua/boot/a.lua").is_none());
+		assert!(check_path("crates1/plugins/core/lua/lua/a.lua").is_none());
+		assert!(check_path("crates1/plugins/simulation/zombies/lua/tests/a.lua").is_none());
+		assert!(check_path("crates1/apps/client/lua/a.lua").is_none());
+	}
+
+	#[test]
+	fn lua_is_rejected_elsewhere_in_the_new_tree() {
+		assert!(check_path("crates1/libs/lua/a.lua").is_some());
+		assert!(check_path("crates1/libs/lua/src/a.lua").is_some());
+		assert!(check_path("crates1/plugins/core/lua/a.lua").is_some());
+		assert!(check_path("crates1/plugins/lua/a.lua").is_some());
+		assert!(check_path("crates1/other/lua/a.lua").is_some());
+		assert!(check_path("crates1/a.lua").is_some());
+		assert!(check_path("crates1/core/src/lua/a.lua").is_some());
+		assert!(check_path("crates1/xtask/lua/a.lua").is_some());
+	}
+
+	#[test]
+	fn new_tree_engine_lua_paths_are_found_by_folder_and_extension() {
+		assert!(is_engine_lua_path("crates1/core/lua/a.lua"));
+		assert!(is_engine_lua_path(
+			"crates1/plugins/core/lua/lua/deep/a.lua"
+		));
+		assert!(!is_engine_lua_path("crates1/plugins/core/lua/a.lua"));
+		assert!(!is_engine_lua_path("crates1/core/lua/a.txt"));
 	}
 
 	#[test]

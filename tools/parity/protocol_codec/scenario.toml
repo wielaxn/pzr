@@ -27,6 +27,7 @@ probes = [
   "cargo run -p pz-protocol --release --example protocol_probe -- .local/captures/probe-login --json .local/engine/protocol_codec/probe-login.rust.json",
 ]
 compare = "python3 tools/parity/protocol_codec/compare.py"
+outputs = ["protocol_codec"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 600
 
 [engine]

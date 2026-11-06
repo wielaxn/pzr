@@ -87,9 +87,14 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 	("pz-light", &["pz-core", "pz-world", "pz-climate"]),
 	(
 		"pz-vision",
-		&["pz-core", "pz-world", "pz-probe-kit"], // pz-probe-kit: dev only (the probe)
+		// pz-probe-kit: dev only (the probe); pz-entities: dev only (the tests of sight through doors edit the world)
+		&["pz-core", "pz-world", "pz-probe-kit", "pz-entities"],
 	),
-	("pz-nav", &["pz-core", "pz-world"]),
+	(
+		"pz-nav",
+		// pz-probe-kit: dev only (the probes); pz-entities: dev only (the real-map probe and tests edit the world)
+		&["pz-core", "pz-world", "pz-probe-kit", "pz-entities"],
+	),
 	(
 		"pz-actors",
 		&[
@@ -108,7 +113,16 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 	),
 	(
 		"pz-zombies",
-		&["pz-actors", "pz-nav", "pz-light", "pz-world", "pz-vision"],
+		&[
+			"pz-core", // the tick, the random streams
+			"pz-entities", // the components are entity components; pz-actors already depends on it
+			"pz-actors",
+			"pz-nav",
+			"pz-light",
+			"pz-world",
+			"pz-vision",
+			"pz-probe-kit", // dev only (the case probe)
+		],
 	),
 	("pz-animals", &["pz-actors", "pz-nav", "pz-world"]),
 	(
@@ -201,6 +215,7 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-animals",
 			"pz-vehicles",
 			"pz-settings", // declares the render switches, builds `RenderRules` from the resolved values
+			"pz-entities", // dev only (the tests of object states edit the world)
 		],
 	),
 	("pz-render-vanilla", &["pz-render-shared", "pz-core"]), // pz-core: dev only (the offscreen example)

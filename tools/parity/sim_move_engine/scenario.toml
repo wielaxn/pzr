@@ -27,6 +27,7 @@ probes = [
     "env PZR_SIM_REPORT={root}/.local/engine/sim/sim_move_engine_report cargo test -p pz-sim --test sim_move_cases -- --nocapture",
 ]
 compare = "python3 tools/parity/sim_move_engine/compare.py"
+outputs = ["sim/sim_move_engine_report"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 1800
 
 [compare]

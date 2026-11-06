@@ -104,3 +104,13 @@ its licence is unchecked, so no code is copied from it.
 When this starts: choose a first small set of enhancements, write a visual spec for each, add a "loaded" and a
 "quiet" benchmark for each ([performance](../performance/approach.md)), and record each as an intentional
 non-parity feature in the ledger.
+
+## Door shading by side (owner, 2026-11-06; documentation only)
+
+Today a door is shaded as one piece (objects.md D2a, D3, registry Q076). The wanted look, to build only after the ECS rewrite is finished and passing:
+
+- The face of a door seen from outside a building is the darker door. The face seen from inside is the bright door. A door is not required to be wholly bright or wholly dark.
+- The sides of the door, where the two faces meet, carry a gradient between the two.
+- An open door seen from inside a building is all bright.
+- What it needs: a rule for which side the viewer is on (the room and building facts the renderer already reads for the cut-away: the door's square, its edge and the viewer's room), a shading input per door face, and a look that has to be tried by eye. Compare with the stock picture so the faithful profile stays pixel-identical; this is a cosmetic switch, off in `faithful`, proposed on in `clean` (registry Q181, `extra.render.door-sides-shaded`).
+- Not before the rewrite: the renderer is moving into the new tree as a pz-specific plugin; build this there.

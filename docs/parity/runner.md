@@ -10,11 +10,12 @@ python3 tools/parity.py list [--changed-files FILE]     harnesses (and, with the
 python3 tools/parity.py status                          up to date, stale (and why) or blocked, plus the last result
 python3 tools/parity.py run [names...]                  probes, then compare; PASS/FAIL per harness and a summary
 python3 tools/parity.py --changed-files FILE --list     same as `list --changed-files FILE` (`--status` likewise)
+python3 tools/parity.py run NAMES --tree old|new|both   pick the source tree (default old; see "Two trees" below)
 ```
 
 `run` options: `--all` (every harness, `named_only` ones too, ignoring passes), `--failed` (only those whose last run
 failed), `--fresh` (run the selected harnesses even if up to date), `--changed-files FILE` (only the harnesses the
-listed paths can affect), `--oracle` (see below), `-j N` / `--jobs N` (default 4). Without names, `run` takes every
+listed paths can affect), `--oracle` (see below), `-j N` / `--jobs N` (default 4), `--tree old|new|both` (see "Two trees"). Without names, `run` takes every
 harness except `named_only`; up-to-date ones print `SKIP name: up to date, skipped`. Exit status 0 only when every
 selected harness passed or was skipped; 1 for any FAIL or BLOCKED; 2 for a usage error (unknown name, no cargo).
 A broken `scenario.toml` is printed as `problem: ...` on stderr and makes the exit status non-zero.
@@ -46,7 +47,8 @@ timeout_s = 1800           # optional, per command
 ```
 
 Command lines are split like a shell would (no shell is involved). `{golden}` is the golden run folder the runner
-chose, `{golden_id}` its id, `{root}` the repository root. Passing `{golden}` to the compare script is what makes the
+chose, `{golden_id}` its id, `{root}` the repository root, `{engine_out}` the folder the engine side writes under
+(`<root>/.local/engine` on the old tree, `<root>/.local/engine/new` on the new one; see "Two trees"). Passing `{golden}` to the compare script is what makes the
 pass cache and the comparison refer to the same run. Engine probes are `crates/<crate>/examples/probe` binaries.
 Each command's output goes to `.local/parity-runner/logs/<name>.log`; the first probe or compare that exits non-zero
 fails the harness, with one exception: a compare command that exits **3** says it cannot run here (its golden runs,
@@ -72,6 +74,51 @@ reason = "..."
 
 Fix the cause of a flaky harness, then remove its entry ([workflow](workflow.md)). The summary prints a
 `RETRIED name: ...` line for each retry. A harness not listed is never retried.
+
+## Two trees (`--tree`, ECS port)
+
+[ECS design](../design/ecs.md) section 12 builds a second Cargo workspace, `crates1/`, beside `crates/`. `--tree old|new|both`
+(environment `PZR_TREE`, default `old`) says which tree a command acts on. With no flag nothing differs from before: no new
+state folder, no new output folder, the same cache keys.
+
+| | old (`crates/`) | new (`crates1/`) |
+|---|---|---|
+| Cargo workspace | the root manifest | `crates1/Cargo.toml`: every `cargo` command of a scenario (also behind `env VAR=x cargo ...`) gets `--manifest-path crates1/Cargo.toml` after its subcommand |
+| `{engine_out}` | `.local/engine` | `.local/engine/new` |
+| runner state and logs | `.local/parity-runner/` | `.local/parity-runner/new/` |
+| cache key, crate graph | the root workspace | `crates1/` plus the crates of the old tree it depends on by path (the shared libraries of group A, ecs.md 12.3a), so a change to a shared crate stales both trees |
+| harnesses | all | those with `tree_aware = true` |
+
+Every probe and compare command also gets the environment variables `PZR_TREE` (`old` or `new`) and `PZR_ENGINE_OUT` (the
+absolute `{engine_out}`); a compare script that reads engine files imports `engine_out` from `parity_runner.tree` and does not
+spell `.local/engine` (the five freeze harnesses `nav_paths`, `nav_map_paths`, `zombie_senses`, `world_doors` and
+`zombie_population` do so already; the rest follow when their plugin is ported, then their `tree_aware` line is added).
+
+Scenario fields (all optional):
+
+```toml
+[runner]
+tree_aware = true                  # the harness also runs on the new tree: commands use {engine_out}, the compare script reads PZR_ENGINE_OUT
+outputs = ["nav_paths"]            # files, folders or globs under {engine_out} that the probes write (all harnesses declare them; used by --tree both and by tools/l0_verify.py)
+
+[runner.new]                       # replaces the same-named [runner] fields on the new tree; needs tree_aware = true
+crates = ["pz-zombies"]            # e.g. `pz-sim` disappears into plugins: the probe moves to another package
+probes = ["cargo run -p pz-zombies --release --example zombie_probe -- --scenarios {engine_out}/zombie_senses/scenarios.jsonl --out {engine_out}/zombie_senses/rows.jsonl"]
+```
+
+`[runner.new]` may hold `crates`, `inputs`, `probes`, `compare`, `timeout_s` and `outputs`. Package names are the same in both
+trees, so most harnesses need no table. A harness that is not `tree_aware` runs on the old tree only: `--tree new` leaves it
+out, naming it there is a usage error (exit 2), and `--tree both` prints `NEW-SKIP name` and runs it on the old tree.
+
+`--tree both` runs the selected harnesses on the old tree, then on the new one (`== tree old`, `== tree new` headings), then
+compares, for every harness that passed or was up to date on both, the files its `outputs` name: the same relative path under
+`.local/engine` and `.local/engine/new` must hold the same bytes. The report is `SAME name (N files)`, `DIFFERENT name: k of N
+files differ` with the first differing file and line (up to five files), or `NOCOMPARE name` when no `outputs` are declared.
+A difference makes the exit status 1; an accepted one needs a line in the roadmap with the reason (ecs.md 12.5). Statistical
+harnesses are compared the same way (the new tree keeps the old random streams, so equal seeds give equal rows).
+
+The data gate and the world gate still read `scenario.toml` as the old tree runs it; a `--tree` option for them is added with the
+step that needs it (the world plugin's step for the data gate, the renderer's for the world gate).
 
 ## Pass cache
 

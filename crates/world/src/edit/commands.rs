@@ -10,6 +10,7 @@
 use pz_entities::Handle;
 
 use super::error::WorldEditError;
+use crate::object_state::StateChange;
 use crate::terrain::ObjectData;
 use crate::view::ObjectState;
 use crate::view::{SpriteId, SquarePos};
@@ -56,6 +57,13 @@ pub enum WorldEdit {
 		pos: SquarePos,
 		index: usize,
 		state: ObjectState,
+	},
+	/// A character, script or rule changes a door, window, curtain or switch under the rules of `ObjectState::after` (a key opens a
+	/// locked door, a window smashes, a plank goes on).
+	ChangeObject {
+		pos: SquarePos,
+		index: usize,
+		change: StateChange,
 	},
 }
 

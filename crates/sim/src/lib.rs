@@ -12,6 +12,12 @@
 //! - [`Phase`] lists the update phases in the order a tick runs them. Each is a plain function over a
 //!   [`PhaseContext`]; there is no scheduler.
 //! - Deferred structural changes are applied at the boundary after every phase.
+//! - [`PathService`]: characters ask for routes and get the answer a few updates later ([`World::request_path`]; the Nav phase hands the
+//!   answers back).
+//! - [`NoiseQueue`]: the sounds posted and not yet heard; the Zombies phase hands them to the zombies ([`World::post_sound`]). The Zombies
+//!   phase runs the zombie rules of `pz-zombies` over every zombie entity ([`World::spawn_zombie`]).
+//! - [`PopulationService`]: the zombie population of the world (spec `sim/zombie-population.md`), set with [`World::enable_population`]; the
+//!   Zombies phase gives it the players' loaded areas and the world age before the zombies move.
 //! - [`HookPoint`] names the places where Lua callbacks will run. Each is a sync point.
 //!
 //! Done so far: the clock, the characters phase (body statistics, moodles, carrying capacity of an idle awake
@@ -30,11 +36,15 @@ mod fluids;
 mod hooks;
 mod mode;
 pub mod multiplier;
+mod noise;
 mod options;
+mod paths;
+mod population;
 mod phases;
 pub mod shutoff;
 mod tunables;
 mod world;
+mod zombie_desk;
 
 // The date a clock holds and the fields of its calendar object are named in the clock's methods.
 pub use clock::{ClockStart, DEFAULT_DAY_LENGTH_MINUTES, WorldClock};
@@ -44,7 +54,10 @@ pub use fluids::{FluidTankId, FluidTanks};
 pub use hooks::{Hook, HookPoint};
 pub use mode::SimMode;
 pub use multiplier::{FrameTimeMultiplier, SmoothedUpdateRate, UpdatePacing};
+pub use noise::NoiseQueue;
 pub use options::{OptionSource, SimOptions};
+pub use paths::{PathAnswered, PathService, PathTicket};
+pub use population::PopulationService;
 pub use phases::{PHASE_COUNT, Phase};
 pub use pz_core::{CalendarDate, CalendarFields};
 pub use tunables::{SimTunables, TableLookup, TunablesError};

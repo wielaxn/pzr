@@ -1,0 +1,3 @@
+# Files taken over from the old tree into the new one (docs/design/ecs.md 12.3a, group B). `cargo xtask check-shared` fails when the old file changed and its row was not updated.
+# Columns, tab separated: old_path, new_path, old_sha256 (of the old file when the row was last checked), mode (identical or edited), reason (one line; required for edited).
+# Paths are relative to the repository root. Group A crates (shared by path dependency) are not listed here.

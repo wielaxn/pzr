@@ -32,6 +32,7 @@ probes = ["cargo run -p pz-world --release --example world_map_probe -- map-base
           "cargo run -p pz-world --release --example world_map_probe -- map-basements --golden .local/golden/map_basements/20261104T035616Z-d8d6c8 --saves .local/golden/basement_saves --out .local/engine/map_basements_e51.jsonl",
           "cargo run -p pz-world --release --example world_map_probe -- map-basements --golden .local/golden/map_basements/discarded/20261104T041108Z-2a0b7c --locations-lua .local/scratch/map_mods/zzpzrbase/42/media/lua/server/PzrBasementTest.lua --out .local/engine/map_basements_e52.jsonl"]
 compare = "python3 tools/parity/map_basements/run_cases.py --golden {golden}"
+outputs = ["map_basements_file.jsonl", "map_basements_e51.jsonl", "map_basements_e52.jsonl"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 1800
 
 [engine]

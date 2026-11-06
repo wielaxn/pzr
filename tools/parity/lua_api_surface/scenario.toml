@@ -25,6 +25,7 @@ crates = ["pz-lua-api"]
 inputs = ["spec/lua-api/surface.md", "tools/oracle_mod/media/lua/server/PzrApiDump.lua", ".local/golden/api_signatures", ".local/lua-api/surface.txt", ".local/oracle-install/stdlib.lua", ".local/oracle-install/media/lua"]
 probes = ["cargo run -p pz-lua-api --release --example lua_api_probe -- surface"]
 compare = "python3 tools/parity/lua_api_surface/compare.py --golden {golden}"
+outputs = ["lua_api_surface.jsonl", "lua_api_signatures.jsonl"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 600
 
 [engine]

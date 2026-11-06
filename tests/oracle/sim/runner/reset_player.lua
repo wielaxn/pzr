@@ -27,7 +27,24 @@ local function find_spots(env)
     return found
 end
 
+-- A case that never names the player, its inventory, statistics, experience or the square, and uses only plain calls and control steps, gets no player object
+-- (a player object is heavy: thousands of cases without this check ran the server out of memory).
+local PLAIN_OPS = { call = true, ["repeat"] = true, set_clock = true, set_multiplier = true, set_table = true, scale_table = true, read_table = true }
+local function needs_player(case)
+    for _, s in ipairs(case.steps or {}) do
+        if not PLAIN_OPS[s.op] then return true end
+    end
+    for _, name in ipairs({ "player", "inventory", "stats", "xp", "square" }) do
+        if case_refers_to(case, name) then return true end
+    end
+    return false
+end
+
 table.insert(RESET, function(env, case)
+    if not needs_player(case) then
+        env.named.player, env.named.square, env.named.inventory, env.named.stats, env.named.xp = nil, nil, nil, nil, nil
+        return
+    end
     spots = spots or find_spots(env)
     local sq = spots[(case.setup and case.setup.place) or "indoors"]
     local p = IsoPlayer.new(getCell(), SurvivorFactory.CreateSurvivor(), sq:getX() + 0.5, sq:getY() + 0.5, 0)

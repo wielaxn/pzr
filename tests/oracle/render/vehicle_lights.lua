@@ -79,17 +79,21 @@ local function report(tag, veh)
 end
 
 -- states at rest on the street: the car is made facing each direction in turn (the debug spawn leaves a few degrees of yaw; the row has the measured forward vector)
-local function at_rest(name, dirs)
+local STREET = { x = R.x0 + 30, y = R.y }
+local FIELD_EAST = { x = 10666, y = 9311 }      -- the empty 29 by 29 field of the vision scenes, east edge: a car facing west has the field ahead
+local FIELD_WEST = { x = 10638, y = 9311 }
+local function at_rest(name, dirs, site, label)
+    site = site or STREET
     for _, dirName in ipairs(dirs) do
-        Pz.tpHold(R.x0 + 30, R.y - 4, 0, 20, 14)
+        Pz.tpHold(site.x, site.y - 4, 0, 20, 14)
         P.clearVehicles(nil)
         Pz.wait(10)
-        local veh = P.spawn(name, R.x0 + 30, R.y, IsoDirections[dirName])
+        local veh = P.spawn(name, site.x, site.y, IsoDirections[dirName])
         Pz.wait(90)
         P.board(veh, p)
         zoomOut()
         report(name .. "_" .. dirName, veh)
-        local tag = name .. "_" .. dirName
+        local tag = (label or "") .. name .. "_" .. dirName
         lights(veh, false, false)
         settle(SETTLE_UPDATES)
         lightmap("off_" .. tag, veh)
@@ -168,6 +172,9 @@ end
 
 local tests = {
     { "rest CarNormal", function() at_rest("Base.CarNormal", { "E", "S", "N", "SE" }) end },
+    { "field CarNormal W", function() at_rest("Base.CarNormal", { "W" }, FIELD_EAST, "field_") end },
+    { "field CarNormal E", function() at_rest("Base.CarNormal", { "E" }, FIELD_WEST, "field_") end },
+    { "field SportsCar W", function() at_rest("Base.SportsCar", { "W" }, FIELD_EAST, "field_") end },
     { "rest SmallCar", function() at_rest("Base.SmallCar", { "E" }) end },
     { "rest StepVan", function() at_rest("Base.StepVan", { "E" }) end },
     { "rest SportsCar", function() at_rest("Base.SportsCar", { "E" }) end },

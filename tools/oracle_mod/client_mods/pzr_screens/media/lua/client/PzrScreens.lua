@@ -599,6 +599,22 @@ local function actGenerator(a)
 	if not ok then say("generator not placed: " .. tostring(err)) end
 end
 
+-- fireplace: an IsoFireplace object of the sprite named by arg ("sprite;fuel;lit") on the square, fuel 0 to 100, lit 1 or 0; one `fireplace` row says what the object reports.
+local function actFireplace(a)
+	local sq = getCell():getGridSquare(a.x, a.y, a.z)
+	if not sq then emit({ kind = "fireplace", ok = false, msg = "no square" }) return end
+	local sprite, fuel, lit = a.arg:match("^([^;]*);?([^;]*);?([^;]*)$")
+	local ok, err = pcall(function()
+		local fp = IsoFireplace.new(getCell(), sq, getSprite(sprite))
+		sq:AddSpecialObject(fp)
+		if fp.setFuelAmount then fp:setFuelAmount(tonumber(fuel) or 100) end
+		if fp.setLit and lit ~= "0" then fp:setLit(true) end
+		emit({ kind = "fireplace", ok = true, sprite = sprite, fuel = fp.getFuelAmount and fp:getFuelAmount() or -1, lit = fp.isLit and fp:isLit() or false })
+		phaseUndo[#phaseUndo + 1] = function() sq:RemoveTileObject(fp) end
+	end)
+	if not ok then emit({ kind = "fireplace", ok = false, msg = tostring(err) }) end
+end
+
 local function vehicleNear(x, y)
 	for dx = -3, 3 do
 		for dy = -3, 3 do
@@ -661,7 +677,7 @@ local function actOpenable(class)
 	end
 end
 
-local ACTIONS = { generator = actGenerator, vehicle = actVehicle, switch = actSwitch, fire = actFire, torch = actTorch, light = actLightItem, power = actPower, door = actOpenable("IsoDoor"), curtain = actOpenable("IsoCurtain"),
+local ACTIONS = { generator = actGenerator, vehicle = actVehicle, switch = actSwitch, fire = actFire, torch = actTorch, light = actLightItem, fireplace = actFireplace, power = actPower, door = actOpenable("IsoDoor"), curtain = actOpenable("IsoCurtain"),
 	window = actOpenable("IsoWindow") }
 local function doActions(ph)
 	undoActions()
@@ -817,6 +833,14 @@ local function climateColours()
 	return out
 end
 
+local function moonInfo()
+	local ok, m = pcall(function() return getClimateMoon() end)
+	if not ok or not m then return { -1, -1 } end
+	local ok1, f = pcall(function() return m:getMoonFloat() end)
+	local ok2, ph = pcall(function() return m:getCurrentMoonPhase() end)
+	return { ok1 and f or -1, ok2 and ph or -1 }
+end
+
 local function cameraInfo(p)
 	local t = getGameTime()
 	return { offX = getCameraOffX(), offY = getCameraOffY(), zoom = currentZoom(), screenW = getCore():getScreenWidth(),
@@ -826,7 +850,7 @@ local function cameraInfo(p)
 		night = climateValue("getNightStrength"), globalLight = climateValue("getGlobalLightIntensity"),
 		colours = climateColours(), ambient = climateValue("getAmbient"), desaturation = climateValue("getDesaturation"), temperature = climateValue("getTemperature"),
 		fog = climateValue("getFogIntensity"), cloud = climateValue("getCloudIntensity"),
-		precipitation = climateValue("getPrecipitationIntensity"), wind = climateValue("getWindIntensity") }
+		precipitation = climateValue("getPrecipitationIntensity"), wind = climateValue("getWindIntensity"), moon = moonInfo(), day = t:getDay(), month = t:getMonth() }
 end
 
 local function zombieNearObject(o)

@@ -15,6 +15,7 @@ inputs = ["spec/render/projection.md", "docs/dev/tool-formats.md", "tools/oracle
           ".local/golden/screens/rend-g5/*.json"]
 probes = ["cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --profile faithful --scene-list tools/parity/render_projection/scenes.txt --out .local/engine/render_projection --run-id render_projection"]
 compare = "python3 tools/parity/render_projection/compare.py"
+outputs = ["render_projection/**/*.png"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 1800
 
 [compare]

@@ -1,0 +1,12 @@
+import time
+PROTECT = ("local p = getOnlinePlayers():get(0) local r = {} for _, f in ipairs({'setGodMod', 'setInvincible', 'setZombiesDontAttack'}) do "
+           "local ok, e = pcall(function() p[f](p, true) end) r[#r + 1] = f .. '=' .. tostring(ok) end emit(table.concat(r, ' '))")
+def job(S):
+    try:
+        S.bot.close()
+    except Exception:
+        pass
+    S.bot = None
+    b = S.ensure_bot()
+    time.sleep(3)
+    S.log("revived", x=b.x, y=b.y, protect=S.lua(PROTECT))

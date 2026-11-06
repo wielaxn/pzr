@@ -136,6 +136,7 @@ inputs = ["spec/data/sandbox-options.md",
           ".local/scratch/20261103T202835Z-b1d24e/Saves/Multiplayer/pzr_oracle/map_sand.bin"]
 probes = ["cargo run -p pz-data-options --release --example data_options_probe -- options"]
 compare = "python3 tools/parity/data_options/compare.py"
+outputs = ["data_options.jsonl"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 1800
 
 [engine]

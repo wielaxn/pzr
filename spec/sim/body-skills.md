@@ -61,6 +61,14 @@ the scenario player is (oracle-capabilities O6). One update means one call of th
 - **B7 Order within one update** (needed for multi-update cases): boredom first (with the idleness of the previous update), then thirst, then the
   server's fatigue reset, stress, fatigue, hunger, idleness. Cases with 10 and 100 updates equal the model update by update.
 
+- **B8 Nutrition per update (2026-11-06, combat wave; cases `combat.nutrition.*`, 20 weights and multipliers, `tests/oracle/sim/check_wave_body.py`, 0 differ).** For the standing script-made character (server sleep options on), per update and per unit of the raw multiplier `m` (the day length changes nothing):
+  the weight rises by **8.667e-7 kg while it is below 75 kg** (the state "increasing weight" is true; at 75 kg and above it stays and neither state is set); the calories fall by **weight / 15,000** (a 100 kg character: 0.00667 from 800; read to single precision, so a one-update step is only good to two digits); proteins fall by 2.867e-4, carbohydrates by
+  1.1667e-3, lipids by 3.767e-4. The rise below 75 kg is independent of the weight and of the calories read (35 to 74.9 kg: the same). Answers QUESTIONS sim.body.nutrition.weight.001 (which rule moves it: the threshold is 75 kg exactly, tried at 74.9 and 75.1). What the nutrients do to the weight over days was not run.
+
+- **B9 A new character, and one asleep (2026-11-06, probe `tests/oracle/combat_wave/probes/b4.lua`, run combatw_b4; raw multiplier 5.047, 90 minute day, server sleep options on; one character per row, ten updates).** A character made by a script starts with **endurance 1** (the 0.5 of B6 was a value the earlier probe set), Fitness statistic -1, 0, 1 at Fitness level 0, 5, 10, and endurance stays 1 after updates.
+  With the asleep flag set by a script (`setAsleep(true)`): **endurance rises by 2.19e-4 per update** (from 0.5; awake: 0); **fatigue falls by 2.0e-5 per update at 0.2 and by 6.5e-5 at 0.5 and at 0.9** (awake it rises by 2.9e-5 per update at all three); **hunger rises by 1.0e-6 and thirst by 2.0e-6 per update** (awake 1.1e-5 and 1.3e-5, about a tenth to a sixth).
+  The Tired moodle read 3 at fatigue 0.9 asleep and 3 then 4 awake. The "no sleeping with a bad-smell moodle" rule and the bad-smell moodle (NOXIOUS_SMELL: read 0 for a fresh character indoors) were not reached (no corpse near); the fatigue law against the level (why 0.2 falls slower) is not fitted from three points. Partly answers QUESTIONS sim.skills.sleep.001 and sim.body.details.001 item 1.
+
 ### Moodle levels
 
 - **M1 A moodle level is the number of thresholds the driving statistic is strictly above**, for the four thresholds low, moderate, high, maximum

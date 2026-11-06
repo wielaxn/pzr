@@ -8,6 +8,19 @@ import re
 import sys
 from pathlib import Path
 
+TIE_MIN_SHARE = 0.91                       # small fields: the model reproduces the corner list of at least 91 percent of the zombie routes (golden `arena_ties`: 1,371 of 1,500 = 91.4 percent; the research run `ties2` on other fields: 1,384 of 1,500)
+TIE_HOOK_MIN_SHARE = 0.89                  # designed tie arenas: the model reproduces the corner list of at least 89 percent (measured 360 of 400)
+WINDOW_MIN_SHARE = 0.97                    # window files (N25): the unrestricted shortest route has the oracle's length in at least 97 percent (research runs: 98.0 percent of 3,031)
+# N28 series test: the cost of the piece in the shortcut (None: never crossed) and of the pieces in the corridor (per piece or per square)
+SERIES_X_COST = {("zombie", "thump_wall"): 20, ("zombie", "tall_fence"): None, ("player", "window_frame"): 200, ("player", "sash_closed"): 200, ("player", "sash_locked"): 200,
+                 ("player", "tall_fence"): None, ("player", "sash_open"): 20}
+SERIES_Y_COST = {"open_window": 20, "thump_wall": 20, "bush": 5}
+# N26 animals: route length past a line of one piece across the way (half length 0 and 3) between (3, 5) and (9, 5)
+ANIMAL_LINES = {("lowfence", 0): 6.828, ("lowfence", 3): 11.071, ("tallfence", 0): 6.828, ("tallfence", 3): 11.071, ("door_closed", 0): 6.828, ("door_closed", 3): 11.071,
+                ("window_closed", 0): 6.828, ("window_closed", 3): 11.071, ("window_open", 0): 6.828, ("window_open", 3): 11.071, ("thump_wall", 0): 6.828, ("thump_wall", 3): 11.071,
+                ("bush", 0): 6.828, ("bush", 3): 10.485, ("map_wall", 0): 6.828, ("map_wall", 3): 11.071, ("thump_block", 0): 6.828, ("thump_block", 3): 11.657,
+                ("water", 0): 6.0, ("water", 3): 6.0, ("plant", 0): 6.0, ("plant", 3): 6.0}
+ANIMAL_PASSABLE_OPENINGS = ("gap", "door_frame")
 PLAYER_RANDOM_MAX_DIFFER_SHARE = 0.03      # random fields: up to 3 percent of the player's routes differ (ties of the grid route); measured 5 of 360
 SEQUENCE_STEMS = ("arena_lines", "arena_loops", "arena_hairpin", "arena_farroom", "arena_spiral", "arena_characters")
 

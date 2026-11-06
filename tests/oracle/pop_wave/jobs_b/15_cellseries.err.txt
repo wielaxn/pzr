@@ -1,0 +1,17 @@
+Traceback (most recent call last):
+  File "/home/user/Desktop/horse/pzr/tests/oracle/pop_wave/pw.py", line 237, in run_jobs
+    "local d = mg:getChunkDataFromTile(cx * 8, cy * 8) if d then local v = d:getUnadjustedZombieIntensity() if v ~= 0 then "
+    ^^
+  File "tests/oracle/pop_wave/jobs_b/15_cellseries.py", line 25, in job
+    tile(S, f"H{H}", "CBAD")
+    ~~~~^^^^^^^^^^^^^^^^^^^^
+  File "tests/oracle/pop_wave/jobs_b/15_cellseries.py", line 9, in tile
+    S.census(f"{tag}_{name}")
+    ~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/user/Desktop/horse/pzr/tests/oracle/pop_wave/pw.py", line 90, in census
+    return self.p.set_mpd(minutes)
+    ^^^^^^^^^^^^^^^^^^
+  File "/home/user/Desktop/horse/pzr/tests/oracle/pop_wave/pw.py", line 98, in check_abort
+    return out
+        ^^^^^^
+Abort: ABORT file

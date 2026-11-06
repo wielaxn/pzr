@@ -35,7 +35,7 @@ CASES = "tests/sim/cases"
 # Files inside an ignored directory that are written by hand and stay committed.
 HAND_WRITTEN = (f"{CASES}/items/_smoke.jsonl", f"{CASES}/navigation/_probe.jsonl")
 # Repo files the generators read besides their own scripts (copied into the temporary tree by --check).
-SUPPORT_FILES = ("tests/sim/combat_keys.txt", f"{CASES}/skills/trait_names.json")
+SUPPORT_FILES = ("tests/sim/combat_keys.txt", f"{CASES}/skills/trait_names.json", "tests/oracle/sim/model_paths.py")   # model_paths: gen_navigation.py picks tie routes with it
 SUPPORT_GLOBS = ("tests/sim/*.py",)
 
 
@@ -60,21 +60,26 @@ GROUPS = (
           False, ("tiles_dump",), why="local sprite lists for the door and container probes (under .local, never committed)"),
     Group("body", "tests/sim/gen_body.py", {_cases("body"): "moodles.jsonl rates.jsonl", _cases("skills"): "strength.jsonl xp.jsonl"}, True),
     Group("combat", "tests/sim/gen_combat.py", {_cases("combat"): "config.jsonl crit.jsonl jam.jsonl"}, True),
+    Group("combat-wave", "tests/sim/gen_combat_wave.py", {_cases("combat"): "combatspeed.jsonl combatspeed2.jsonl combatspeedall.jsonl critranged.jsonl hit.jsonl hit2.jsonl hit3.jsonl hitpart.jsonl jam2.jsonl nutrition.jsonl phobia.jsonl weaponlevel.jsonl weather.jsonl"}, True,
+          reads=("items_dump",), why="reads the weapon scripts from the newest item dump"),
     Group("fire-power-fluids", "tests/sim/gen_fire_power_fluids.py",
           {_cases("fire_power_fluids"): "all.jsonl drink.jsonl grid.jsonl reading.jsonl"}, True),
     Group("items", "tests/sim/gen_items.py", {_cases("items"): "capacity.jsonl room.jsonl transfer.jsonl weights.jsonl"}, True),
     Group("fluids", "tests/sim/gen_fluids.py", {_cases("items"): "fluids.jsonl"}, True),
-    Group("food", "tests/sim/gen_food.py", {_cases("items"): "food_aging.jsonl food_fridge.jsonl food_state.jsonl food_weight.jsonl"}, True),
+    Group("food", "tests/sim/gen_food.py", {_cases("items"): "food_aging.jsonl food_fridge.jsonl food_state.jsonl food_state_all.jsonl food_weight.jsonl"}, True, ("items_dump",)),
     Group("wear", "tests/sim/gen_wear.py", {_cases("items"): "condition.jsonl drainable.jsonl"}, True),
+    Group("floor", "tests/sim/gen_floor.py", {_cases("items"): "floor_room.jsonl"}, True),
+    Group("eat", "tests/sim/gen_eat.py", {_cases("items"): "eat_base.jsonl eat_edges.jsonl eat_rot.jsonl eat_state.jsonl eat_traits.jsonl"}, True, ("items_dump",)),
     Group("injury", "tests/sim/gen_injury.py", {_cases("injury"): (
         "all.jsonl bandage.jsonl bandlife.jsonl bleeding.jsonl death.jsonl decay.jsonl elsewhere.jsonl first.jsonl general.jsonl "
         "injured.jsonl neck.jsonl painmood.jsonl rate.jsonl regen.jsonl regenbeside.jsonl weight.jsonl woundinf.jsonl")}, True),
     Group("move", "tests/sim/gen_move.py", {_cases("move"): (
         "adrenaline.jsonl bags.jsonl combined.jsonl endurance.jsonl legs.jsonl load.jsonl pain.jsonl shoes.jsonl sprint.jsonl torso.jsonl")}, True),
     Group("navigation", "tests/sim/gen_navigation.py", {_cases("navigation"): (
-        "arena_blocks.jsonl arena_characters.jsonl arena_corner.jsonl arena_corner_solid.jsonl arena_failures.jsonl arena_farroom.jsonl "
+        "arena_animals.jsonl arena_blocks.jsonl arena_chunk_scan.jsonl arena_characters.jsonl arena_corner.jsonl arena_corner_solid.jsonl arena_cost_series.jsonl arena_diag_pieces.jsonl arena_failures.jsonl arena_farroom.jsonl "
         "arena_hairpin.jsonl arena_lines.jsonl arena_loops.jsonl arena_los_square.jsonl arena_los_tight.jsonl arena_los_wall.jsonl "
-        "arena_open.jsonl arena_openings.jsonl arena_random.jsonl arena_rooms.jsonl arena_spiral.jsonl arena_vehicles.jsonl arena_walls.jsonl "
+        "arena_open.jsonl arena_openings.jsonl arena_random.jsonl arena_rooms.jsonl arena_spiral.jsonl arena_stairs.jsonl arena_stairs_flights.jsonl arena_tie_hook.jsonl arena_ties.jsonl arena_vehicle_hulls.jsonl arena_vehicles.jsonl arena_walls.jsonl "
+        "arena_window_hook.jsonl arena_window_pocket.jsonl "
         "map_distance.jsonl map_levels.jsonl map_openings.jsonl")}, True),
     Group("population", "tests/sim/gen_population.py", {_cases("population"): "dynamic.jsonl"}, True),
     Group("skills", "tests/sim/gen_skills.py", {_cases("skills"): (

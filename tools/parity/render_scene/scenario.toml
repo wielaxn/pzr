@@ -35,6 +35,7 @@ probes = ["python3 tools/parity/render_scene/door_states.py",
           "cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --profile faithful --seed pzr --scene r_ero_a --scene r_ero_b --erosion-clock 90 --out .local/engine/render_scene_clock90 --run-id render_scene_clock90 --door-states-dir .local/engine/door_states/clock90",
           "cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --profile faithful --seed other --scene r_ero_a --scene r_ero_b --out .local/engine/render_scene_seed_other --run-id render_scene_seed_other --door-states-dir .local/engine/door_states/seed_other"]
 compare = "python3 tools/parity/render_scene/compare.py"
+outputs = ["render_scene/**/*.png", "render_scene_cut/**/*.png", "render_scene_furniture/**/*.png", "render_scene_cut_furniture/**/*.png", "render_scene_jan/**/*.png", "render_scene_apr/**/*.png", "render_scene_oct/**/*.png", "render_scene_clock90/**/*.png", "render_scene_seed_other/**/*.png"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 1800
 
 [compare]

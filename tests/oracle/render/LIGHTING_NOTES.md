@@ -2,7 +2,7 @@
 
 Role: spec writer and harness author, Track C (the decompiled source, the shaders and the shipped Lua's behaviour were not read; numbers come from the oracle). Started 2026-11-05.
 These notes let a fresh agent continue without the conversation. Refresh them after each round. Nothing here is committed; goldens and `.local/` stay local.
-Last refreshed: 2026-11-05 late (interim; rounds lt-e11 and lt-day4 analysed, lt-e12, lt-e16 and the month runs lt-m1, lt-m10 queued).
+Last refreshed: 2026-11-06 (third pass, rounds 1 and 2 analysed: runs lt-r1 to lt-r14, lt-r17, lt-nd*, lt-ndw*; runs lt-r15, lt-r16 (torch drain) and `vlights3` (vehicle on the empty field) were queued and may be on disk).
 
 ## Files
 
@@ -92,7 +92,30 @@ Covers (0 differ): Li8, Li9 (18,224 squares + 119 edge squares), Li10 sweep (87)
 Informational (counts only): Li13 final pass, Li14 cloud slope, Li15 blocked squares (78 of 101), Li18 torch lobe, Li19 daylight steps (112 of 132; 411 of 495), Li21 day trace (once `lt-day4` exists).
 Not covered: cone value against ground light (Li22, 23), natural rain and snow, machines, the colour tables by month, the picture-level fog, any level above 0.
 
-## Remaining rounds (order)
+## Third pass (2026-11-06): what was answered and where the data is
+
+Answered (spec rule, checker section): R-torch (Li18, `heldlight`: 5,659 + 6,495 squares), daylight/curtain flow (Li19, `flow`, model `flow_light.py`), R-history (the moon's float: lift = 0.15 x moon x N x (1-A), Li10; the sidecar camera now holds `moon` [float, phase], `day`, `month`),
+sandbox night darkness (Li10, `nightdark`: base b = 0, 0.14, 0.30, 0.50 for options 1 to 4, rise (2-b) A), moon colour (Li21, `moon` info: grey = 0.25 + 0.08 moon), generator range 20 (Li24), vehicle lights with a seated driver (Li25, beam not closed),
+zombie sight by light (Li26: no effect found), levels (Li27 partly), darkness term (Li22: steady law min(1-b, 0.9-D) + history, mechanism not found).
+New runs (all `.local/golden/screens/`; `lt-r2` and `lt-r12`/`lt-r13` are not valid for numbers): lt-r1 (cone grids `r_lt_cd_g/f/c`, one phase with no frames: run in `discarded/`), lt-r5 (`r_lt_ce_d/n/g/a`), lt-r6 (`r_lt_cc`), lt-r8 (`r_lt_ch` history),
+lt-r14 (`r_lt_ct` triggers), lt-r17 (`r_lt_ad` free clock), lt-r7 (torch: `r_lt_tl`, `r_lt_tlf`, `r_lt_tlg`, `r_lt_tdrain`; zoom 2/2.5), lt-r9/lt-r11 (R-history), lt-nd1/2/4 and lt-ndw1/2/4 (night darkness), lt-r10 (`r_lt_gen3`, `r_lt_gen3f`), lt-r4
+(`r_lt_gen2`, `r_lt_up`), lt-r15/lt-r16 (`r_lt_tdrain2`, clock free, DayLength 27 and 1: read the `lightitem` rows: charge at the start and the end of each 3,000-frame phase), motion runs `.local/motion/vlights*` (`tests/oracle/render/vehicle_lights.lua` through
+`vlights_suite.lua`), `slight*` (`senses_light_suite.lua`). Server probes: `l6_light_moon2` (moon by date, 1993 and 1994), `l1_nd1/nd4/nl1/nl5` (sandbox options; no change of the server's numbers).
+New tools: `cone_darkness.py` (cone term per phase), `torch_lobe.py`, `torch_fit.py`, `flow_light.py`, `vehicle_lightmap.py`, `vehicle_fit.py`, `sight_by_light.py`; scene keys `pcolour` (phase colour override), `black_ok`, act `light` (arg `Item;hand;charge;state`), act `generator` (arg `on;fuel;condition`).
+
+Traps learned this pass:
+- **The picture's edge:** squares outside the window have no light reading (-1): the held-light lobe looked cut at 12 squares east until the scenes zoomed out (zoom factor 2 or 2.5 widens the window). Vehicle scripts zoom out with `doZoomScroll`.
+- **Action arguments are split at `|`** by the scene file reader: arguments with several fields use `;` (the first light run lost its hand, charge and state fields that way).
+- **A hung client holds the lock** (run lt-r12 sat 32 minutes at "client started" while other agents queued): kill that runner by pid.
+- **Held clock = no drain:** a held clock stops the item charge; use a free clock for drain runs.
+- **Run order matters for the cone term** (history, Li22): put one jump per series and repeat; never read a cone state right after a bright phase unless that is the question.
+- Queue scripts: write `S=...` into them (a quoted heredoc leaves `$S` empty and the redirect fails silently).
+
+Still to do (in order): analyse lt-r15/lt-r16 (drain per game minute: UseDelta of the item scripts is 0.006 for the hand torch; a candle lost 0.03 in 400 frames with the clock held), analyse `vlights3` (field runs: fit the beam), find what latches the cone's darkness
+reading (ideas: a read of the lighting engine's player light that only updates on some events; try a player move through the real input, a door, a vehicle; read the term at several frames after a jump with a finer phase length), the north-east room gradient of Li19,
+the wall lamp's lit set (Li15), upper floors with stairs (a house with a second floor, the player inside), street lamps and the campfire object, the effect of worn items on the picture.
+
+## Remaining rounds before the third pass (kept for the record)
 
 Done: `lt-e11` (constant 0.1 of F1 holds at d=0: total desaturation 1 - 0.9 (1 - d/2); Eagle Eyed leaves the ground unchanged; the cone follows one minus the ground light at settled states and is slow/stuck at dark states; a started generator restores the room
 light with the grid off, 346 of 346 squares; the scripted vehicle lights nothing) and `lt-day4` (checker section day: 276 of 276 within 3 bytes of the law at the frame or the frame before, 226 exact; alpha 0.75 to 0.80 through the day).
@@ -102,3 +125,13 @@ To do when they arrive: (a) natural rain and snow: compare the ground at the ope
 Open questions that could still be attacked (see the spec's Open section): R-lightflow (an isolated test room of placed walls/windows/doors; many toggles of the doorway house), R-torch (other torch items), R-lightcolours (the weather period's cloud colours), vehicle headlights (needs a driven vehicle),
 street lamps and the campfire object, levels above 0, the sandbox night options (`--sandbox NightDarkness=..`), R-history (alternate a free-clock scene and a held scene).
 After each round: rerun `check_lighting.py`, refresh the Li numbers and counts in the spec, this file, the ledger notes, QUESTIONS, PROVENANCE, and append a roadmap entry. End: `cargo xtask check-tree`, `check-silence`, grep the spec for method-style names.
+
+
+## Fourth pass (2026-11-06, after the spec writer's V16b to V16g)
+
+The cone's darkness term is settled by `spec/render/vision.md` V16b to V16g and `tests/oracle/render/cone_darkness_model.py` (S, dead band, luma weights, min(S, 1 - D) outdoors). The oracle's part, all done and in the spec: stale reads were reads cut short (lt-r20 `r_lt_st`, `r_lt_stlong`; the front square is equal to the own square in the listings),
+brightness weights confirmed directly (lt-r20 `r_lt_cw`), Night Vision = 36 x (1 - D) (lt-r21 `r_lt_tn_nv`; Eagle Eyed 36 x D, lt-r20 `r_lt_tn_ee`, no trait `r_lt_tn_p`), cadence one update in about 7 frames (lt-r22 `r_lt_cad`, `cone_cadence.py`), torch drain per 10 game minutes (lt-r15, lt-r16), fireplace object (lt-r23, lt-r25), tower levels (lt-r23), generator with the free clock (lt-r24),
+vehicle beam on the empty field (`vlights4`, queued by `qr.sh` with `--lock-wait 21600`: analyse with `vehicle_fit.py` on the `field_*` states and fit the cone-light law of Li18 with two lamps; the street runs are cut by buildings).
+Checker: section `conemodel` (hard: 391 of 392 with one phase listed as cut short; info: 422 of 478 over every run). Traps: a client run that waits for the lock longer than its `--lock-wait` gives up (client_motion default 1800 s); the oracle's `cone_darkness.rows` once took the player's square from the wrong level in two-level listings (fixed);
+action arguments with several fields use `;`; the stored light of a square follows a climate change up to ~100 frames late and the swing takes up to ~190 frames more, so a cone phase must be at least 400 frames long (or repeated) to be a rest value.
+Still open: the 7 phases of lt-r6, the first-phase history of lt-e9 and lt-e12, a server-made generator without fuel, a free-standing street lamp, the campfire object, closed upper floors.

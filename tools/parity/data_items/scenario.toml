@@ -26,6 +26,7 @@ inputs = ["spec/data/item-scripts.md", "spec/data/item-derived-properties.md"]  
 # spec/data/item-derived-properties.md "Inputs" (so it is covered by the inputs above, not hidden in a scratch folder).
 probes = ["cargo run -p pz-items --release --example items_probe -- items --discomfort-factor 0.8"]
 compare = "python3 tools/parity/data_items/compare.py --strict --golden {golden}"
+outputs = ["items_dump.jsonl"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 
 [compare]
 # Properties compared. "all" means every property present in the golden dump. A subset (names from the golden

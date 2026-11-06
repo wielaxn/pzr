@@ -1,6 +1,6 @@
 # Fire: lighting, burning time, spreading, what burns, characters on fire
 
-Ledger ids: sim.fire.start.001, sim.fire.life.001, sim.fire.spread.001, sim.fire.indoor.001, sim.fire.rain.001, sim.fire.character.001, sim.fire.campfire.001
+Ledger ids: sim.fire.start.001, sim.fire.life.001, sim.fire.spread.001, sim.fire.indoor.001, sim.fire.rain.001, sim.fire.character.001, sim.fire.campfire.001, sim.fire.spread.002, sim.fire.start.002
 Tier: exact (start numbers, burning time), statistical (spreading)
 Pinned build: 42.22 (Steam build 26221929; `research-lock.json`)
 Provenance: `spec/PROVENANCE.md`, entry "spec/sim/fire-power-fluids.md". Index: [fire-power-fluids](fire-power-fluids.md). Companions:
@@ -57,6 +57,40 @@ follows the update multiplier.
   player is not part of the world update. Questions sim.fire.zombie.001, sim.fire.character.002.
 - **FI7 Smoke (not measured).** The smoke-lighting call placed nothing readable and a burnt fence tile appeared on the square from the earlier fires: nothing can be said.
 
+## World wave additions (2026-11-05, spec writer and harness author, Track C, oracle only; runs `ww1`, `ww2`)
+
+Measured on the stock dedicated server with up to 282 clean grass squares and 100 street squares at a spacing of 5 (fires cannot reach each other), 60 to 380 fires per rule. The checker is
+`python3 tests/oracle/sim/check_wave.py fire` (model `tests/oracle/sim/model_wave.py`); probes `tests/oracle/world_wave/probes/w1_fire.lua`, `wf2_fire.lua`.
+
+- **FI8 What adds 50 to the start energy (FI1 follow-up, 160 squares of runs `fpf_r7` and `ww1`).** A square that carries an object with the tile flag *vegetation* (the tall grass overlays and
+  most wild plants) starts its fire with 50 more energy (65 becomes 115): 50 of 55 such squares. The five that did not were wild flower sprites (`d_plants_1_*`), probably objects whose flower was
+  out of season at the clock's month; none of the 106 squares without a vegetation flag had the bonus. The bare squares of other natural floors that read 100 (offset 0) instead of 65 are floors of the
+  sandy or bare kind (`blends_natural_01_64`, `_69`, `_70`, `_71`, `_86`): see FI10. This answers sim.fire.start.002.
+- **FI9 When a fire first lights a neighbour (statistical in the draw, exact in the rule; 156 first spreads of 3 runs, 0 earlier than the rule).** At lighting every fire gets a spread delay, a whole number
+  drawn uniformly from 0 to 249 (380 of 380 inside, flat in bins of 25). The first neighbour is lit at the first update where the sum of the 30 fps multipliers since lighting reaches delay + 100, that is
+  at update `ceil((delay + 100) / 3)` at the server's multiplier of 3 (never earlier in 156 of 156; the median lateness is 0 to 1 update; 6 of 35 later first spreads were a failed first
+  attempt followed by a second). The neighbour is one of the eight squares around (1 of 76 first spreads was at distance 2, probably a second generation). A fire that never lit a neighbour had ended
+  by the first attempt plus 20 updates in 69 of 70 (the other burned 49 updates past its first attempt, so an attempt can light nothing; run `ww5`, a third place, gave 60 more fires with the same rules: 0 earlier than the rule). The delay is the number the game reports for the fire (its spread delay); it does not change while the fire burns.
+- **FI10 Cost of a spread depends on the ground of the square being lit (49 single spreads onto plain squares, 0 differ).** Let c be the ground offset of the new fire's square (FI1: 35 on grass, 80 on street, 0 on burnt,
+  indoor and paved ground, and 0 on the sandy or bare natural tiles listed in FI8). The spreader's energy falls from e to e - c. The new fire starts with max(5, e - 2c) (plus FI8's 50 when its square carries
+  a vegetation object). With c = 0 neither changes: the new fire starts with e. Two neighbours lit in one update each cost the spreader c. This refines FI3 (its three "costs" were the three grounds)
+  and answers the second half of sim.fire.start.002 (the r6 squares of offset 0 were sandy natural tiles). A fire of energy 5 never spread; energy 20 (a street fire lit with 100) lit a neighbour in 1 of 62;
+  energies 65, 120 and 220 lit one in 80 percent, 74 percent and 88 percent of fires (45 of 56, 37 of 50, 54 of 61).
+- **FI11 No spreading with FireSpread off or in any rain (600 fires, 0 spread).** With the sandbox option `FireSpread` off no fire lit a neighbour (56 grass + 27 street fires, the same fires with the option on:
+  45 of 56 and 37 of 50). With the climate's precipitation intensity forced to 0.01, 0.02, 0.05, 0.1, 0.3, 0.5 or 1.0 no fire lit a neighbour (25 + 25 + 25 + 56 + 56 + 56 + 50 fires), so any rain at all is a full stop,
+  not a lower chance. Rain starting after the fire had burned 40 updates also left no neighbour lit (5 of 5). Rain does not shorten a fire (all 167 updates in all rain groups).
+  This answers sim.fire.spreadoption.001 and sim.fire.rain.002.
+- **FI12 A dry grass fire may go out before its life is over (open cause).** With spreading on and no rain 21 of 56 fires (run `ww1`) and 8 of 60 (run `ww2`, another place) lasted the full 167 updates; the others ended
+  between update 40 and 164 (median about 85) with their life still counting down at the normal rate, with or without having lit a neighbour. With FireSpread off or in rain every fire lasted 167 updates (56 of 56 in each group).
+  The cause is not found (new question sim.fire.life.002): FI2's "all fires last 167 updates" holds only for fires that cannot spread.
+- **FI13 Standing in a fire (the connected character, run `ww1`).** A character on a square where a fire is lit loses 0.34 health per update at the multiplier of 3 from the first update and is set alight after 4
+  updates (0.13 per unit of multiplier, the same rate as FI6); the loss goes on while the fire burns (50 health in 120 updates) and falls to 0.006 per update after the fire is gone. Zombies made on the server do not burn:
+  a zombie on a lit square and a zombie set alight by script kept health 1.0 and stayed alive for 360 updates (the server does not run their health). Burning zombies need the client (sim.fire.zombie.001).
+- **FI14 What burns indoors (ww1: 49 squares, 171 objects, one 500-life fire each; sim.fire.materials.001, partly).** After 230 updates 151 of 171 objects had gone: floors of carpet and wood tile (41 of 41), counters,
+  shelves, storage, seating, beds, tables, doors with frames, curtains, windows, light switches, a radio, the interior and wooden exterior walls. These stayed: street floor tiles (5), floor rugs (6 of 6 in this run; the
+  earlier run's rug that burnt is not explained), indoor plants (2), bathroom fixtures (2 of 4 stayed), a paper notice, an office machine, a farm plant. The engine runs the tile properties it loads; the
+  split follows no single tile flag in the dump (the best separators are the `exterior` floor flag and the rug move type).
+
 ## Not reached by the stock server
 
 - Campfires, fireplaces, braziers and wood stoves: no object of these kinds could be made from a tile on the server (the plain object made from the sprite lacks the
@@ -81,6 +115,7 @@ engine need only match the distributions once they are measured with a larger sa
 
 - Q155: the offset taken off a fire's start energy depends on the ground (35 natural, 80 asphalt, none on burnt, indoor or paved floors; some plants add 50), so the same lighting action makes a weaker fire on asphalt (FI1).
 - Q156: the new fire from a spread does not inherit the parent's life; it gets a random one (357 to 560 mostly, up to 3,000 seen against a parent's 500) (FI3).
+- Q179: any rain, even 0.01, is a full stop for spreading, and a dry fire may go out early (FI11, FI12).
 
 ## Harness
 

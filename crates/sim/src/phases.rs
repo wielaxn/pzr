@@ -98,8 +98,10 @@ pub fn world(_ctx: &mut PhaseContext<'_>) {}
 /// Light phase. Empty until the light spec is implemented.
 pub fn light(_ctx: &mut PhaseContext<'_>) {}
 
-/// Navigation phase. Empty until the navigation spec is implemented.
-pub fn nav(_ctx: &mut PhaseContext<'_>) {}
+/// Navigation phase: the route answers that are due this update are handed back (spec navigation N2 and N15).
+pub fn nav(ctx: &mut PhaseContext<'_>) {
+	ctx.paths.deliver_due(ctx.tick, ctx.entities);
+}
 
 /// Items phase. Empty until the item spec is implemented.
 pub fn items(_ctx: &mut PhaseContext<'_>) {}
@@ -114,8 +116,10 @@ pub fn movement(ctx: &mut PhaseContext<'_>) {
 	crate::character::movement_update::movement_phase(ctx);
 }
 
-/// Zombies phase. Empty until the zombie spec is implemented.
-pub fn zombies(_ctx: &mut PhaseContext<'_>) {}
+/// Zombies phase: every zombie notices, hears, follows and walks (`pz-zombies`); the sounds posted since the last run are heard.
+pub fn zombies(ctx: &mut PhaseContext<'_>) {
+	crate::world::zombies::zombies_phase(ctx);
+}
 
 /// Animals phase. Empty until the animal spec is implemented.
 pub fn animals(_ctx: &mut PhaseContext<'_>) {}

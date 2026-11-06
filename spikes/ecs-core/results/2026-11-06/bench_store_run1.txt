@@ -1,0 +1,186 @@
+run 1 of bench_store, started 2026-11-06T02:23:09-05:00, load 15.11 15.24 15.78, stock game processes 0
+bench_store: hecs 0.11.2 against the ported store, rayon 1.12, logical cores 32, load average at start: 15.11 15.24 15.78 1/5819 2380866
+
+### (a) sequential iteration, per tick
+
+| case | median us | min | max | note |
+|---|---:|---:|---:|---|
+| hecs  light, query_mut, 5k zombies + 300 others | 2.50 | 2.46 | 2.52 | 5 layouts |
+| port  light, query_mut, 5k zombies + 300 others | 2.85 | 2.76 | 3.08 | 5 layouts |
+| port  light, query_mut + for_each, 5k zombies + 300 others | 1.86 | 1.86 | 1.88 |  |
+| port  light, query_mut + nested chunk loops, 5k zombies + 300 others | 1.86 | 1.86 | 1.87 |  |
+| port  light, query_mut + chunks().flatten(), 5k zombies + 300 others | 4.25 | 4.17 | 4.80 |  |
+| hecs  light, query (runtime borrow), 5k zombies + 300 others | 2.55 | 2.54 | 2.59 |  |
+| port  light, query (column flags), 5k zombies + 300 others | 3.27 | 3.26 | 3.33 |  |
+| hecs  light, PreparedQuery, 5k zombies + 300 others | 2.50 | 2.49 | 2.50 |  |
+| port  light, prepared state, 5k zombies + 300 others | 3.14 | 3.12 | 3.22 |  |
+| hecs  heavy think, query_mut, 5k zombies + 300 others | 269.17 | 265.19 | 275.28 | 54 ns per zombie |
+| port  heavy think, query_mut, 5k zombies + 300 others | 267.60 | 265.81 | 270.93 | 54 ns per zombie |
+| hecs  light, query_mut, 5k zombies + 300 others, tag combinations | 2.54 | 2.49 | 2.58 | 20 layouts |
+| port  light, query_mut, 5k zombies + 300 others, tag combinations | 3.24 | 3.18 | 3.48 | 20 layouts |
+| port  light, query_mut + for_each, 5k zombies + 300 others, tag combinations | 2.14 | 2.13 | 2.16 |  |
+| port  light, query_mut + nested chunk loops, 5k zombies + 300 others, tag combinations | 2.16 | 2.16 | 2.19 |  |
+| port  light, query_mut + chunks().flatten(), 5k zombies + 300 others, tag combinations | 4.64 | 4.62 | 5.36 |  |
+| hecs  light, query (runtime borrow), 5k zombies + 300 others, tag combinations | 2.85 | 2.84 | 2.90 |  |
+| port  light, query (column flags), 5k zombies + 300 others, tag combinations | 3.84 | 3.82 | 3.86 |  |
+| hecs  light, PreparedQuery, 5k zombies + 300 others, tag combinations | 2.54 | 2.53 | 2.55 |  |
+| port  light, prepared state, 5k zombies + 300 others, tag combinations | 3.38 | 3.31 | 4.00 |  |
+| hecs  heavy think, query_mut, 5k zombies + 300 others, tag combinations | 266.99 | 266.26 | 271.59 | 53 ns per zombie |
+| port  heavy think, query_mut, 5k zombies + 300 others, tag combinations | 278.23 | 269.82 | 285.47 | 56 ns per zombie |
+| hecs  light, query_mut, 50k zombies + 300 others | 24.06 | 23.97 | 24.20 | 5 layouts |
+| port  light, query_mut, 50k zombies + 300 others | 26.83 | 26.09 | 29.21 | 5 layouts |
+| port  light, query_mut + for_each, 50k zombies + 300 others | 16.94 | 16.82 | 16.99 |  |
+| port  light, query_mut + nested chunk loops, 50k zombies + 300 others | 17.10 | 16.94 | 17.28 |  |
+| port  light, query_mut + chunks().flatten(), 50k zombies + 300 others | 38.88 | 38.36 | 42.23 |  |
+| hecs  light, query (runtime borrow), 50k zombies + 300 others | 23.80 | 23.75 | 24.50 |  |
+| port  light, query (column flags), 50k zombies + 300 others | 29.94 | 29.72 | 30.09 |  |
+| hecs  light, PreparedQuery, 50k zombies + 300 others | 23.83 | 23.69 | 25.02 |  |
+| port  light, prepared state, 50k zombies + 300 others | 29.75 | 29.69 | 32.06 |  |
+| hecs  heavy think, query_mut, 50k zombies + 300 others | 2675.60 | 2663.16 | 2706.86 | 54 ns per zombie |
+| port  heavy think, query_mut, 50k zombies + 300 others | 2681.69 | 2677.71 | 2795.62 | 54 ns per zombie |
+| reference: light over two Vecs, 5.3k | 1.50 | 1.47 | 1.52 | no ECS |
+
+(group a finished at +8 s)
+
+### (b) parallel batched iteration (rayon), per tick
+
+| case | median us | min | max | note |
+|---|---:|---:|---:|---|
+| hecs  light 5k: 1 threads, batch 256 | 3.99 | 3.20 | 4.15 |  |
+| port  light 5k: 1 threads, batch 256 | 4.39 | 3.80 | 4.58 |  |
+| hecs  light 5k: 2 threads, batch 256 | 4.09 | 3.83 | 4.19 |  |
+| port  light 5k: 2 threads, batch 256 | 4.54 | 4.32 | 4.73 |  |
+| hecs  light 5k: 4 threads, batch 256 | 3.86 | 3.74 | 4.05 |  |
+| port  light 5k: 4 threads, batch 256 | 7.54 | 4.19 | 7.74 |  |
+| hecs  light 5k: 8 threads, batch 256 | 8.16 | 4.26 | 8.79 |  |
+| port  light 5k: 8 threads, batch 256 | 9.42 | 8.90 | 11.22 |  |
+| hecs  heavy 5k: 1 threads, batch 256 | 288.07 | 274.42 | 300.78 |  |
+| port  heavy 5k: 1 threads, batch 256 | 290.00 | 272.80 | 303.56 |  |
+| hecs  heavy 5k: 2 threads, batch 256 | 157.29 | 156.71 | 158.87 |  |
+| port  heavy 5k: 2 threads, batch 256 | 158.71 | 157.32 | 187.81 |  |
+| hecs  heavy 5k: 4 threads, batch 256 | 82.63 | 81.84 | 90.95 |  |
+| port  heavy 5k: 4 threads, batch 256 | 83.00 | 82.24 | 92.74 |  |
+| hecs  heavy 5k: 8 threads, batch 256 | 63.63 | 59.84 | 95.08 |  |
+| port  heavy 5k: 8 threads, batch 256 | 63.53 | 57.90 | 68.19 |  |
+| hecs  light 5k tag combinations: 1 threads, batch 256 | 4.43 | 3.60 | 5.49 |  |
+| port  light 5k tag combinations: 1 threads, batch 256 | 5.19 | 4.38 | 5.41 |  |
+| hecs  light 5k tag combinations: 2 threads, batch 256 | 3.66 | 3.37 | 3.86 |  |
+| port  light 5k tag combinations: 2 threads, batch 256 | 4.45 | 4.09 | 5.50 |  |
+| hecs  light 5k tag combinations: 4 threads, batch 256 | 9.41 | 4.72 | 9.87 |  |
+| port  light 5k tag combinations: 4 threads, batch 256 | 12.57 | 11.90 | 14.34 |  |
+| hecs  light 5k tag combinations: 8 threads, batch 256 | 7.52 | 6.84 | 9.20 |  |
+| port  light 5k tag combinations: 8 threads, batch 256 | 10.96 | 10.16 | 12.00 |  |
+| hecs  heavy 5k tag combinations: 1 threads, batch 256 | 292.74 | 281.67 | 312.95 |  |
+| port  heavy 5k tag combinations: 1 threads, batch 256 | 292.85 | 277.55 | 303.66 |  |
+| hecs  heavy 5k tag combinations: 2 threads, batch 256 | 155.05 | 151.36 | 159.01 |  |
+| port  heavy 5k tag combinations: 2 threads, batch 256 | 155.27 | 153.25 | 157.50 |  |
+| hecs  heavy 5k tag combinations: 4 threads, batch 256 | 99.51 | 85.91 | 104.87 |  |
+| port  heavy 5k tag combinations: 4 threads, batch 256 | 109.13 | 102.52 | 113.47 |  |
+| hecs  heavy 5k tag combinations: 8 threads, batch 256 | 75.65 | 64.01 | 86.04 |  |
+| port  heavy 5k tag combinations: 8 threads, batch 256 | 71.23 | 63.10 | 80.49 |  |
+| hecs  light 50k: 1 threads, batch 1024 | 19.71 | 19.02 | 21.63 |  |
+| port  light 50k: 1 threads, batch 1024 | 21.96 | 21.53 | 24.98 |  |
+| hecs  light 50k: 2 threads, batch 1024 | 15.06 | 12.58 | 24.18 |  |
+| port  light 50k: 2 threads, batch 1024 | 15.01 | 12.83 | 16.80 |  |
+| hecs  light 50k: 4 threads, batch 1024 | 15.27 | 14.21 | 16.43 |  |
+| port  light 50k: 4 threads, batch 1024 | 10.71 | 9.10 | 13.59 |  |
+| hecs  light 50k: 8 threads, batch 1024 | 14.70 | 13.63 | 16.44 |  |
+| port  light 50k: 8 threads, batch 1024 | 18.96 | 17.85 | 21.97 |  |
+| hecs  heavy 50k: 1 threads, batch 1024 | 2901.27 | 2774.83 | 3080.68 |  |
+| port  heavy 50k: 1 threads, batch 1024 | 2856.11 | 2716.02 | 2974.99 |  |
+| hecs  heavy 50k: 2 threads, batch 1024 | 1527.10 | 1512.48 | 1533.65 |  |
+| port  heavy 50k: 2 threads, batch 1024 | 1526.67 | 1512.66 | 1575.47 |  |
+| hecs  heavy 50k: 4 threads, batch 1024 | 829.45 | 783.22 | 856.92 |  |
+| port  heavy 50k: 4 threads, batch 1024 | 836.93 | 811.53 | 1032.38 |  |
+| hecs  heavy 50k: 8 threads, batch 1024 | 441.10 | 433.15 | 463.09 |  |
+| port  heavy 50k: 8 threads, batch 1024 | 463.04 | 454.71 | 477.82 |  |
+| hecs  heavy 5k, one tick every 20 ms: 8 threads (cold) | 137.66 | 125.85 | 156.02 | cold |
+| port  heavy 5k, one tick every 20 ms: 8 threads (cold) | 140.34 | 114.96 | 154.76 | cold |
+
+(group b finished at +48 s)
+
+### (c) tag toggling, per tick (decide phase + apply)
+
+| case | median us | min | max | note |
+|---|---:|---:|---:|---|
+| hecs  0% (~0/tick): deferred CommandBuffer | 9.70 | 9.67 | 9.72 |  |
+| port  0% (~0/tick): deferred CommandBuffer | 8.30 | 8.28 | 8.32 |  |
+| hecs  0%: inline between phases | 8.25 | 7.18 | 8.68 |  |
+| port  0%: inline between phases | 6.23 | 6.21 | 6.63 |  |
+| hecs  5% (~250/tick): deferred CommandBuffer | 56.82 | 56.29 | 57.63 |  |
+| port  5% (~250/tick): deferred CommandBuffer | 38.26 | 37.90 | 41.44 |  |
+| hecs  5%: inline between phases | 30.72 | 30.66 | 31.10 |  |
+| port  5%: inline between phases | 36.86 | 36.72 | 37.12 |  |
+| hecs  20% (~1000/tick): deferred CommandBuffer | 186.32 | 183.97 | 196.31 |  |
+| port  20% (~1000/tick): deferred CommandBuffer | 134.80 | 134.16 | 136.89 |  |
+| hecs  20%: inline between phases | 99.73 | 99.22 | 101.99 |  |
+| port  20%: inline between phases | 128.46 | 127.57 | 134.29 |  |
+
+(group c finished at +50 s)
+
+### (d) spawn and despawn churn, 2% of 5,000 zombies per tick (100 out, 100 in)
+
+| case | median us | min | max | note |
+|---|---:|---:|---:|---|
+| hecs  deferred: Commands spawn + despawn | 18.78 | 18.72 | 19.05 |  |
+| port  deferred: CommandBuffer spawn + despawn | 15.09 | 15.05 | 15.28 |  |
+| hecs  inline: despawn then spawn | 13.00 | 12.96 | 13.09 |  |
+| port  inline: despawn then spawn | 14.53 | 14.45 | 14.56 |  |
+| hecs  baseline: selection query only | 7.90 | 7.80 | 11.99 | subtract |
+| port  baseline: selection query only | 7.39 | 7.32 | 7.66 | subtract |
+
+(group d finished at +50 s)
+
+### (e) random access by handle, 100,000 lookups
+
+| case | median ns per lookup | min | max | note |
+|---|---:|---:|---:|---|
+| hecs  get_mut::<Health> (5.3k world) | 5.65 | 5.52 | 5.68 |  |
+| port  get_mut::<Health> (5.3k world) | 4.43 | 4.39 | 4.46 |  |
+| hecs  get_mut, handles sorted by slot (5.3k world) | 5.28 | 5.27 | 5.33 |  |
+| port  get_mut, handles sorted by slot (5.3k world) | 4.15 | 4.13 | 4.19 |  |
+| hecs  get::<Health> (runtime borrow guard) (5.3k world) | 9.26 | 9.25 | 9.44 |  |
+| port  get::<Health> (column flag guard) (5.3k world) | 8.46 | 8.33 | 8.48 |  |
+| port  u64 -> Entity::from_bits -> get_mut (5.3k world) | 4.07 | 4.03 | 4.24 |  |
+| hecs  u64 -> EntityId::from_raw -> get_mut (5.3k world) | 5.64 | 5.62 | 5.66 |  |
+| hecs  get_mut::<Health> (50k world) | 6.83 | 6.68 | 7.09 |  |
+| port  get_mut::<Health> (50k world) | 5.19 | 5.14 | 5.24 |  |
+| hecs  get_mut, handles sorted by slot (50k world) | 5.22 | 5.19 | 5.29 |  |
+| port  get_mut, handles sorted by slot (50k world) | 4.14 | 4.11 | 4.17 |  |
+| hecs  get::<Health> (runtime borrow guard) (50k world) | 9.01 | 9.00 | 9.53 |  |
+| port  get::<Health> (column flag guard) (50k world) | 8.42 | 8.39 | 8.53 |  |
+| port  u64 -> Entity::from_bits -> get_mut (50k world) | 4.79 | 4.74 | 5.32 |  |
+| hecs  u64 -> EntityId::from_raw -> get_mut (50k world) | 6.79 | 6.76 | 7.83 |  |
+
+(group e finished at +51 s)
+
+(f) hecs  to_raw + from_raw round trip: 0.16 ns per round trip
+(f) port  to_bits + from_bits round trip: 0.09 ns per round trip
+
+(group f finished at +51 s)
+
+### (g) change reporting, 5% of 5.3k entities change per tick (change + report)
+
+| case | median us | min | max | note |
+|---|---:|---:|---:|---|
+| hecs  no reporting (change step only) | 8.97 | 8.95 | 9.03 | baseline |
+| hecs  DirtySet (the current design) | 10.50 | 10.45 | 10.55 | mark in the change step, drain at send |
+| port  no reporting (change step only) | 8.08 | 8.04 | 8.28 | baseline |
+| port  mark_mutated + Mutated<Position> query + cycle | 12.67 | 12.57 | 12.81 | native change cursor (explicit marks) |
+| port  idle cost of a change query + cycle (no marks) | 8.87 | 8.61 | 9.06 | cursor overhead with nothing changed |
+
+(group g finished at +51 s)
+
+### (k) memory for the 5.3k world (bytes in use after building, counting allocator)
+
+| store | bytes | bytes per entity |
+|---|---:|---:|
+| hecs | 419440 | 79.1 |
+| port | 707688 | 133.5 |
+
+The port keeps 2 readers x (added + mutated) masks per column, so its row is larger by the masks and the 64 KiB page granularity.
+
+(group k finished at +51 s)
+
+load average at end: 15.09 15.23 15.75 1/5855 2381625; stock game processes running: 0
+finished 2026-11-06T02:24:00-05:00, load 15.09 15.23 15.75, stock game processes 0

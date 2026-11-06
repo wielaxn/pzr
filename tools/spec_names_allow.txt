@@ -777,3 +777,17 @@ Base.* item, recipe or model full type (module.name); data id
 ClimateManager.FLOAT_* Lua-visible constants of the climate manager
 camelCase the plain word for the naming style
 se.krka.kahlua public name of the Lua runtime library in observed error texts; kept by owner decision 2026-11-05 (spec-guide, Names that stay)
+
+# docs/design/ecs.md (2026-11-06): names of the planned Rust API of pz-entities and names from the owner's own engine (eldritch), not the original game's code
+App::add_plugin planned Rust API of pz-entities (docs/design/ecs.md), our own type
+PartOf planned example relationship component of pz-entities (docs/design/ecs.md), our own name
+Plugin::build planned Rust API of pz-entities and the owner's own engine (docs/design/ecs.md), not the original game
+ViewOptions.at_tick a name in the owner's own engine eldritch (docs/design/ecs.md), not the original game
+ResourceTimeline.playback_speed a name in the owner's own engine eldritch (docs/design/ecs.md), not the original game
+ClientChannel::MutationAcks a name in the owner's own engine eldritch (docs/design/ecs.md), not the original game
+OwnedBy planned example component of pz-entities (docs/design/ecs.md), our own name
+SystemBase.Dependency a public name of Unity DOTS (prior art in docs/design/ecs.md), not the original game
+ZombieSet::AfterHear planned example set label of pz-zombies (docs/design/ecs.md), our own name
+ZombieSet::Decide planned example set label of pz-zombies (docs/design/ecs.md), our own name
+Plugin::dependencies planned Rust API of pz-entities (docs/design/ecs.md), our own method
+MasterScheduler::link_cross_plugin_dependencies a name in the owner's own engine eldritch (docs/design/ecs.md), not the original game

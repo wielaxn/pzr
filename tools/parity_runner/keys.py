@@ -3,7 +3,8 @@
 The key hashes five groups of files and facts:
     harness   every file in tools/parity/<name>/
     inputs    the files its declared inputs name
-    crates    the root build files, plus every file of the crates it declares and their workspace dependencies
+    crates    the tree's build files (the root ones for the old tree, crates1/'s for the new), plus every file of the crates it
+              declares and their workspace dependencies (for the new tree also the shared crates it names by path)
     pinned    the pinned game build (research-lock.json: build id, jar hash, version)
     golden    the id of the golden run it compares
 A recorded pass stands until the key changes.
@@ -16,7 +17,6 @@ from .hashing import digest_map, expand_input, files_under
 
 KEY_VERSION = 1
 GROUPS = ("harness", "inputs", "crates", "pinned", "golden")
-ROOT_BUILD_FILES = ("Cargo.toml", "Cargo.lock", ".cargo/config.toml", "rust-toolchain.toml")
 MAX_REASON_FILES = 3
 
 
@@ -28,7 +28,7 @@ class Key:
 
 def rust_inputs(repo, graph, crate_names):
     """Files of the crates and of the workspace build setup that a Rust probe's result depends on."""
-    files = [repo.root / f for f in ROOT_BUILD_FILES if (repo.root / f).is_file()]
+    files = [repo.root / f for f in repo.tree.build_files if (repo.root / f).is_file()]
     for name in sorted(graph.closure(crate_names)):
         files.extend(graph.source_files(name))
     return files

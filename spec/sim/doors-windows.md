@@ -158,6 +158,17 @@ second; times below are in updates).
   closed window with no barricade is Z1: 11 thumps in 1,800 updates took it from 50 to 17 (3 each, one sound every 147 updates on average).
 
 
+## World wave additions (2026-11-05, spec writer and harness author, Track C, oracle only; runs `ww1`, `ww3`; probes `wd1_doors.lua`, `wd2_doors.lua`)
+
+- **D-T1 A script's door toggle fails about one call in four, and double and garage leaves are independent (sim.doors.multi.002).** 56 toggles of a freshly placed single door by a made character, at 1, 2, 4 and 6 squares, with 0 or 2 updates of rest, and on the north and south leaf of a double door: 41 opened the door (73 percent;
+  two blocks of five gave 5 of 5 and 0 of 5 with nothing else differing, so the failures cluster in time). Toggling the same door twice with 0, 1, 3 or 10 updates between gave a first toggle that did nothing 7 times in 20 and a second toggle that always closed an open door. Toggling one leaf of a double door (sprites 104 and 105) changed only that leaf's
+  state and sprite (104 to 108 for the north leaf, 105 to 109 for the south leaf: 41 of 41 successful toggles), never the partner's; the three leaves of a garage door opened and closed one by one the same way. So the earlier "the second leaf did nothing after the first leaf's toggle" was one of these random failures
+  of the toggle call, not a pairing or rate rule. Whether a real player's open of one leaf of a double door moves its partner is the client's (shipped Lua's) behaviour and was not reachable (sim.doors.zombie.client.001 and the player path).
+- **D-P1 Zombie routes past doors and windows (sim.doors.zombie.path.001) are answered by navigation N12** (door in any state, window closed, locked, smashed or barricaded, open window, window frame: free for a zombie; for a player doors are free, a window is a last resort, an open window costs 20) measured with
+  the path finder on made zombies and 22 real openings. A made zombie can be had on the server by running with the sandbox option Zombies at 3 or lower (at 6 the spawn call returns an empty list); the server does not move or damage it (D-Z1 below).
+- **D-Z1 What the server does not do with zombies.** A zombie made by script keeps its place, its health 1.0 and its state for hundreds of updates whatever is done to it by the world (fire, 360 updates: fire.md FI13); the thumping of doors and windows, the opening of doors and the breaking of barricades by zombies is therefore only reachable with the client
+  (sim.doors.zombie.client.001 stays open, with the client lock).
+
 ## Agreement (2026-11-05)
 
 `python3 tests/oracle/sim/check_doors_containers.py` runs the models (`model_doors.py`, `model_containers.py`, written from the rules above) against the golden runs: **7,404 comparisons agree, 0 differ** (of which 2,152

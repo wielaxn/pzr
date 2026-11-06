@@ -15,6 +15,7 @@ inputs = ["spec/data/misc-formats.md", "tests/oracle/misc/profanity_ref.py", "te
 probes = ["python3 tools/parity/data_misc_formats/gen_inputs.py",
           "cargo run -p pz-data --release --example formats_probe -- misc"]
 compare = "python3 tools/parity/data_misc_formats/compare.py"
+outputs = ["data_misc_formats.jsonl"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 1800
 
 [engine]

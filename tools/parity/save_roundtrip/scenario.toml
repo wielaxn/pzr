@@ -28,6 +28,7 @@ probes = [
     "env PZR_SAVE_REPORT={root}/.local/engine/save/save_roundtrip_report.json cargo test -p pz-save --test golden_roundtrip -- --nocapture",
 ]
 compare = "python3 tools/parity/save_roundtrip/compare.py"
+outputs = ["save/save_roundtrip_report.json"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 1800
 
 [compare]

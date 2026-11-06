@@ -10,7 +10,7 @@ use pz_sim::{HookPoint, Phase, PhaseContext, SimMode, World, WorldConfig, WorldS
 use pz_world::edit::{ListPlace, WorldCommands, WorldEdit};
 use pz_world::fake::{FlatObject, FlatWorld, flat_catalog};
 use pz_world::terrain::{ObjectData, ObjectFlags};
-use pz_world::{ChunkPos, ObjectKind, ObjectState, SquarePos, WorldView};
+use pz_world::{ChunkPos, DoorState, ObjectKind, ObjectState, SquarePos, WorldView};
 
 const CHUNKS_PER_SIDE: i32 = 8;
 const SQUARES_PER_CHUNK: [(i32, i32); 3] = [(0, 0), (3, 2), (7, 7)];
@@ -70,9 +70,7 @@ fn edits_for_chunk(
 			3 if count > 0 => out.record(WorldEdit::SetObjectState {
 				pos,
 				index: rng.below(count as u64) as usize,
-				state: ObjectState::Door {
-					open: rng.below(2) == 0,
-				},
+				state: ObjectState::Door(DoorState::unlocked(rng.below(2) == 0)),
 			}),
 			_ => {}
 		}

@@ -1,7 +1,7 @@
 //! The world: tile catalog, rooms and buildings, the chunks made so far, and the source that makes more.
 
 use pz_core::WorldSeed;
-use pz_data_maps::{Building, Room};
+use pz_data_maps::{Building, MetaGrid, Room};
 use pz_entities::Entities;
 
 use crate::build::{ChunkSource, PlacedBasements, SaveOverlay};
@@ -57,6 +57,11 @@ impl WorldMap {
 	/// What the pictures of this world leave out because of erosion, for the render sidecar's `unsupported` list.
 	pub fn erosion_unsupported(&self) -> Vec<String> {
 		self.source.erosion().unsupported()
+	}
+
+	/// The rooms and buildings of the map folders, with the intensity of every chunk.
+	pub fn meta_grid(&self) -> &MetaGrid {
+		self.rooms.grid()
 	}
 
 	/// The basements and access stamps this world placed, and the buildings they made.

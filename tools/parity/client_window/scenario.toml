@@ -15,4 +15,5 @@ crates = ["pz-client", "pz-platform", "pz-render-vanilla"]
 inputs = ["spec/render/projection.md", "spec/render/final-pass.md", "tools/oracle/screen_scenes/r_cam.json"]
 probes = ["python3 tools/parity/client_window/run_client.py"]
 compare = "python3 tools/parity/client_window/compare.py"
+outputs = ["client_window"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 900

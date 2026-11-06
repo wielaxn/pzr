@@ -362,7 +362,7 @@ def make_stepper(walls, solids, size):
     return can_step
 
 
-def astar(start, goal, can_step, order, heur, tie, reverse_prefer, single=False, relax_eq=False):
+def astar(start, goal, can_step, order, heur, tie, reverse_prefer, single=False, relax_eq=False, round_key=False):
     def h(p):
         dx, dy = abs(p[0] - goal[0]), abs(p[1] - goal[1])
         if heur == "octile":
@@ -396,7 +396,7 @@ def astar(start, goal, can_step, order, heur, tie, reverse_prefer, single=False,
                     g[n] = ng
                     prev[n] = c
                     key2 = {"h": h(n), "g": -ng, "-g": ng, "fifo": 0, "lifo": 0}[tie]
-                    fv = f32(ng + h(n)) if single else ng + h(n)
+                    fv = f32(ng + h(n)) if (single or round_key) else ng + h(n)
                     heapq.heappush(heap, (fv, key2, next(cnt) if tie != "lifo" else -next(cnt), n))
     if goal not in prev and goal != start:
         return None
@@ -422,9 +422,11 @@ ROW_MAJOR = [(-1, -1), (0, -1), (1, -1), (-1, 0), (1, 0), (-1, 1), (0, 1), (1, 1
 
 
 def grid_route(start_sq, goal_sq, walls, solids, size):
-    """The neighbour-step route the fitted A* returns (corner squares only, collinear steps merged), or None."""
+    """The neighbour-step route the fitted A* returns (corner squares only, collinear steps merged), or None. The queue key (cost so far plus the straight
+    distance to the goal) is rounded to single precision, which makes near-equal keys equal and so lets the first-found rule decide them; it reproduces
+    the corner list of 1,684 of the 1,817 measured zombie routes that are not a single straight run (92.7 percent; the others are other routes of the same length)."""
     cs = make_stepper(walls, solids, size)
-    path = astar(start_sq, goal_sq, cs, ROW_MAJOR, "euclid", "fifo", False)
+    path = astar(start_sq, goal_sq, cs, ROW_MAJOR, "euclid", "fifo", False, round_key=True)
     return merge_collinear(path) if path else None
 
 
@@ -454,3 +456,137 @@ def player_route_length(start_sq, goal_sq, walls, solids, size):
         return math.dist(pts[0], pts[-1])
     kept = smooth_once(pts, lambda a, b: run_is_clear(a, b, walls, solids))
     return sum(math.dist(a, b) for a, b in zip(kept, kept[1:]))
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------
+# Vehicles (navigation rule N27): a parked vehicle is an oriented rectangle; routes either keep 0.3 clear of it (box rule) or run along its outline.
+
+VEHICLE_MODEL_SCALE = 1.82          # the vehicle scripts' extents times the model scale of the vehicle models (all 11 scripts measured)
+VEHICLE_OUTLINE_MARGIN = 0.15       # the outline a route follows lies this far outside the hull, all round
+
+
+def vehicle_hull(pose, margin=0.0):
+    """The four corners of the vehicle's hull rectangle grown by `margin` on every side. `pose` has the vehicle's position x, y (square units),
+    the forward vector fx, fz (in the plane: x east, y south), the script extents `ext` (width, height, length) and the centre of mass offset `com`
+    (its length component moves the rectangle along the forward vector)."""
+    fx, fy = pose["fx"], pose["fz"]
+    norm = math.hypot(fx, fy)
+    fx, fy = fx / norm, fy / norm
+    rx, ry = -fy, fx
+    cx, cy = pose["x"] + fx * pose["com"][2], pose["y"] + fy * pose["com"][2]
+    half_w = pose["ext"][0] / 2 + margin
+    half_l = pose["ext"][2] / 2 + margin
+    return [(cx + sw * rx * half_w + sl * fx * half_l, cy + sw * ry * half_w + sl * fy * half_l) for sw, sl in ((1, 1), (1, -1), (-1, -1), (-1, 1))]
+
+
+def convex_hull(points):
+    """Monotone chain convex hull of a point list (counter-clockwise, no repeated points)."""
+    pts = sorted(set(points))
+
+    def cross(o, a, b):
+        return (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0])
+    lower, upper = [], []
+    for p in pts:
+        while len(lower) >= 2 and cross(lower[-2], lower[-1], p) <= 0:
+            lower.pop()
+        lower.append(p)
+    for p in reversed(pts):
+        while len(upper) >= 2 and cross(upper[-2], upper[-1], p) <= 0:
+            upper.pop()
+        upper.append(p)
+    return lower[:-1] + upper[:-1]
+
+
+def segment_enters_convex(a, b, poly, eps=1e-9):
+    """Does the open segment ab pass through the interior of the convex polygon (Cyrus-Beck clipping)?"""
+    n = len(poly)
+    area = sum(poly[i][0] * poly[(i + 1) % n][1] - poly[(i + 1) % n][0] * poly[i][1] for i in range(n))
+    sign = 1 if area > 0 else -1
+    t_in, t_out = 0.0, 1.0
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    for i in range(n):
+        p, q = poly[i], poly[(i + 1) % n]
+        nx, ny = -(q[1] - p[1]) * sign, (q[0] - p[0]) * sign          # inward normal
+        side = (a[0] - p[0]) * nx + (a[1] - p[1]) * ny
+        rate = dx * nx + dy * ny
+        if abs(rate) < 1e-12:
+            if side <= eps:
+                return False
+            continue
+        t = -side / rate
+        if rate > 0:
+            t_in = max(t_in, t)
+        else:
+            t_out = min(t_out, t)
+        if t_in >= t_out - 1e-12:
+            return False
+    return t_out - t_in > 1e-9
+
+
+def vehicle_run_is_clear(a, b, pose, half=BODY_HALF_WIDTH):
+    """A straight run is clear of a vehicle when the box of half width 0.3 swept along it does not enter the hull (the hull grown by that box)."""
+    raw = vehicle_hull(pose, 0.0)
+    grown = convex_hull([(x + sx * half, y + sy * half) for x, y in raw for sx in (-1, 1) for sy in (-1, 1)])
+    return not segment_enters_convex(a, b, grown)
+
+
+def vehicle_route_length(start_sq, goal_sq, pose, size=14):
+    """Length of the zombie's route past one vehicle on open ground: the straight run when it is clear (box rule), otherwise the shortest route in a graph of
+    free squares (those that do not overlap the bounding box of the outline) joined by the usual steps, with the four outline corners linked to each other
+    and to every free square that touches a blocked one, wherever the segment stays outside the outline."""
+    a = (start_sq[0] + 0.5, start_sq[1] + 0.5)
+    b = (goal_sq[0] + 0.5, goal_sq[1] + 0.5)
+    if vehicle_run_is_clear(a, b, pose):
+        return math.dist(a, b)
+    outline = vehicle_hull(pose, VEHICLE_OUTLINE_MARGIN)
+    x0, x1 = min(p[0] for p in outline), max(p[0] for p in outline)
+    y0, y1 = min(p[1] for p in outline), max(p[1] for p in outline)
+    squares = [(x, y) for x in range(-OUTSIDE, size + OUTSIDE) for y in range(-OUTSIDE, size + OUTSIDE)]
+    free = {s for s in squares if s[0] + 1 <= x0 or s[0] >= x1 or s[1] + 1 <= y0 or s[1] >= y1}
+    centre = lambda s: (s[0] + 0.5, s[1] + 0.5)
+    edges = {}
+
+    def link(u, v, p, q):
+        w = math.dist(p, q)
+        edges.setdefault(u, []).append((v, w))
+        edges.setdefault(v, []).append((u, w))
+    for (x, y) in free:
+        for dx, dy in DIRS:
+            n = (x + dx, y + dy)
+            if n in free and not (dx and dy and ((x + dx, y) not in free or (x, y + dy) not in free)):
+                if not segment_enters_convex(centre((x, y)), centre(n), outline):
+                    edges.setdefault(("s", (x, y)), []).append((("s", n), math.dist(centre((x, y)), centre(n))))
+    inside_arena = set(squares)
+    touching = {s for s in free if any((s[0] + dx, s[1] + dy) in inside_arena and (s[0] + dx, s[1] + dy) not in free for dx, dy in DIRS)}
+    for i, corner in enumerate(outline):
+        for j in range(i + 1, len(outline)):
+            if not segment_enters_convex(corner, outline[j], outline):
+                link(("c", i), ("c", j), corner, outline[j])
+        for s in touching:
+            if not segment_enters_convex(centre(s), corner, outline):
+                link(("c", i), ("s", s), corner, centre(s))
+    start, goal = ("s", start_sq), ("s", goal_sq)
+    best = {start: 0.0}
+    heap = [(0.0, start)]
+    done = set()
+    while heap:
+        d, node = heapq.heappop(heap)
+        if node in done:
+            continue
+        done.add(node)
+        if node == goal:
+            return d
+        for other, w in edges.get(node, []):
+            if other not in done and d + w < best.get(other, 1e18):
+                best[other] = d + w
+                heapq.heappush(heap, (d + w, other))
+    return None
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------
+# A player-built full-square thumpable piece beside a diagonal step (navigation rule N24).
+
+def thump_block_allows_diagonal(dx, dy, side):
+    """May a zombie step diagonally (dx, dy are -1 or 1) from a square when one player-built full-square thumpable stands on the square beside the start along x
+    (side "H") or along y (side "V")? Only when the step passes the piece's north-west corner: north-east past the east neighbour, south-west past the south neighbour."""
+    return (dx, dy, side) in ((1, -1, "H"), (-1, 1, "V"))

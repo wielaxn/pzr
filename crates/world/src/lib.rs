@@ -5,6 +5,8 @@
 //!   [`WorldView`] (reading) and [`WorldLoad`] (making chunks). Reading never loads.
 //! - [`terrain`]: what a chunk holds (level slabs and one object arena of 12-byte elements per chunk), and [`SquareFlags`], the
 //!   facts worked out once from a square's objects.
+//! - [`object_state`]: the state of doors, windows, curtains and light switches ([`ObjectState`]), the changes that rules make to it
+//!   and the barricade rules.
 //! - [`objects`]: the objects a newly created chunk gets from its tile names, with the sprite definitions as the world
 //!   changes them ([`objects::TileSprites`]).
 //! - [`basements`]: the rules for basements and access stamps: placement for a seed, the buildings placed stamps make, the
@@ -20,6 +22,7 @@
 //! - [`build`]: [`WorldBuilder`] and [`WorldRecipe`]; [`WorldMap`] is the world they make. The seed enters here: basement
 //!   placement and the access stamps ([`BasementPlan`], [`PlacedBasements`]), and a save read only ([`SaveOverlay`]: its chunk
 //!   files replace making those chunks, its placement file replaces drawing the basements).
+//! - [`zombie_map`]: the intensity of a chunk through the noise mask, as the zombie population reads it.
 //! - `fake` (feature `testing`): `FlatWorld`, a hand-built world for tests of the rules that read it.
 
 pub mod basements;
@@ -30,12 +33,14 @@ pub mod erosion;
 pub mod fake;
 pub mod intensity_noise;
 mod map;
+pub mod object_state;
 pub mod objects;
 pub mod rooms;
 pub mod spawn_draw;
 pub mod terrain;
 pub mod tiles;
 pub mod view;
+pub mod zombie_map;
 
 pub use build::{
 	BasementPlan, BasementSource, PlacedBasements, SaveOverlay, WorldBuildError, WorldBuilder,
@@ -45,11 +50,14 @@ pub use erosion::{ErosionSetup, ErosionSwitches, StartDate, tree_picture_prefixe
 #[cfg(any(test, feature = "testing"))]
 pub use fake::FlatWorld;
 pub use map::WorldMap;
+pub use object_state::{Barricade, ChangeRefused, DoorLock, DoorState, StateChange, WindowState};
 pub use objects::ObjectKind;
 pub use pz_core::WorldSeed;
 pub use pz_data_maps::basements::Placement;
 pub use terrain::{ObjectFlags, SquareFlags};
-pub use tiles::{EdgeFacts, SpriteFacts, TileCatalog};
+pub use tiles::{
+	EdgeFacts, EdgeWalk, SpriteFacts, StairsFacing, StairsPart, StairsTile, TileCatalog, WalkFacts,
+};
 pub use view::{
 	BuildingId, CellInfo, CellPos, CellRect, ChunkIter, ChunkPos, ChunkRef, ErosionStatus, Level,
 	LoadReport, LocalPos, ObjectRef, ObjectState, ReleaseReport, RoomId, SpriteId, SquareArea,

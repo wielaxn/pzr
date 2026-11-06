@@ -39,6 +39,7 @@ run the same way; the Rust engine provides the API that Lua calls. There is no J
 |---|---|
 | `spec/` | Behavioural specs and `PROVENANCE.md` |
 | `crates/` | Rust code, 43 crates plus `xtask` (44 workspace members) in a one-way dependency graph ([docs/design/architecture.md](docs/design/architecture.md)). Simulation domains first, headless; client last |
+| `crates1/` | The ECS port's second Cargo workspace (new tree, same package names, own lock file and `target/`), empty but for a placeholder until step K1; `TAKEN_OVER.tsv` is the sync guard. [docs/design/ecs.md](docs/design/ecs.md) section 12; tools take `--tree old\|new` |
 | `tools/` | Harness drivers, oracle runner, similarity gate, public-tree check |
 | `tests/` | Unit tests; harness tests |
 | `docs/` | Process and design docs; `docs/clean-room.md` is the rulebook |
@@ -57,8 +58,10 @@ run the same way; the Rust engine provides the API that Lua calls. There is no J
 - [docs/clean-room.md](docs/clean-room.md): roles, source classes, provenance. Read first.
 - [docs/design/architecture.md](docs/design/architecture.md): decisions, crate layout, entity storage, Lua boundary.
 - [docs/design/data-split.md](docs/design/data-split.md): how `pz-data` was split into the thin core plus the `pz-data-*` kind crates and `pz-content` (done 2026-11-05): crate list, what each holds, corrections found by each step.
+- [docs/design/ecs.md](docs/design/ecs.md): proposal (owner decides): the ECS port from the owner's eldritch engine into a second tree `crates1/` (plugins, stages, systems with declared access, single-purpose systems with typed handoff, window and input plugins, networking, cutover plan, storage `hecs` versus an own port, Rust-side modding).
 - [docs/design/world.md](docs/design/world.md): `pz-world`, the `WorldView` trait, how a world is built for a seed (map files, basement placement, erosion, saves), migration from the render loader.
 - [docs/design/vision.md](docs/design/vision.md): `pz-vision`, the one shared vision implementation (line of sight, cone and circle, seen memory, the server's block): API, measured agreement, what is modelled.
+- [docs/design/nav.md](docs/design/nav.md): `pz-nav`, the path finder: API (pure query over a read-only view, costs as data, the answer-delay queue), how a route is made, open extension points, timing.
 - [docs/design/lua.md](docs/design/lua.md): Lua runtime, API surface, hooks, compat suite.
 - [docs/design/native-subsystems.md](docs/design/native-subsystems.md): what the original's closed native libraries do and how we specify them.
 - [docs/design/audio.md](docs/design/audio.md): audio: the user's installed FMOD loaded at run time, `pz-audio`, silent default, call-trace parity, fallback, task list. Specs in `spec/audio/`.

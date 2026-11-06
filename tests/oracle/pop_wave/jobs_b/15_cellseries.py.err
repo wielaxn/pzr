@@ -1,0 +1,25 @@
+# Respawn over a whole 256 by 256 cell: four windows tile the cell (41, 36); every window is emptied before the trip and counted after it.
+WIN = [("A", 10580.5, 9276.5), ("B", 10644.5, 9276.5), ("C", 10644.5, 9404.5), ("D", 10580.5, 9404.5)]
+EAST = (10894.5, 9404.5)
+
+def tile(S, tag, order):
+    for name in order:
+        _, x, y = [w for w in WIN if w[0] == name][0]
+        S.go(x, y, settle=3)
+        S.census(f"{tag}_{name}")
+
+def clear_all(S, tag):
+    for name in "CBAD":
+        _, x, y = [w for w in WIN if w[0] == name][0]
+        S.go(x, y, settle=2)
+        S.clear("true")
+    S.log("cleared_cell", tag=tag, age=S.age())
+
+def job(S):
+    tile(S, "t0", "CBAD")
+    for H in (5, 13, 7, 19, 11, 25, 17, 31, 37, 49):
+        S.log("trial", H=H)
+        clear_all(S, f"H{H}")
+        S.go(*EAST)
+        S.stay(H)
+        tile(S, f"H{H}", "CBAD")

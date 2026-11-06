@@ -9,8 +9,20 @@ from model_items import java_int
 FRIDGE_FACTOR = {1: 0.4, 2: 0.3, 3: 0.2, 4: 0.1, 5: 0.03, 6: 0.0}       # sandbox FridgeFactor option
 ROT_SPEED = {1: 1.7, 2: 1.4, 3: 1.0, 4: 0.7, 5: 0.4}        # sandbox FoodRotSpeed -> days of age per day (default option 3)
 REPLACE_ON_USE_EMPTY_WEIGHT = {"Base.RemouladeFull": 0.1}      # weight of the item ReplaceOnUse names (Base.RemouladeEmpty, normal.txt)
-FLAGS = {"Base.Steak": {"bad_cold": True, "good_hot": True, "cookable": True}, "Base.Acorn": {"cookable": True}}
 _script = {}
+_flags = {}
+
+
+def script_flags(full):
+    """BadCold, GoodHot and IsCookable of a food as the install's item scripts write them (class A data, read through the reference reader)."""
+    if not _flags:
+        import sys
+        sys.path.insert(0, str(ROOT / "tools" / "oracle"))
+        import pzscript
+        for name, block in pzscript.item_definitions(str(ROOT / ".local" / "oracle-install" / "media" / "scripts")).items():
+            m = pzscript.merged_entries(block)
+            _flags[name] = {"bad_cold": m.get("badcold", "").lower() == "true", "good_hot": m.get("goodhot", "").lower() == "true", "cookable": m.get("iscookable", "").lower() == "true"}
+    return _flags.get(full, {})
 
 
 def script(full):
@@ -21,6 +33,20 @@ def script(full):
             if x.get("full"):
                 _script[x["full"]] = {k: float(v[2:]) for k, v in x["props"].items() if isinstance(v, str) and v.startswith("n:")}
     return _script[full]
+
+
+_food_names = set()
+
+
+def is_food(full):
+    """True for every item of script type base:food (the golden item dump lists them)."""
+    if not _food_names:
+        d = sorted(glob.glob(str(ROOT / ".local" / "golden" / "items_dump" / "2026*")))[-1]
+        for line in open(d + "/snapshots.jsonl"):
+            x = json.loads(line)
+            if x.get("kind") == "item" and x["props"].get("getItemType") == "o:base:food":
+                _food_names.add(x["full"])
+    return full in _food_names
 
 
 class Clock:
@@ -38,7 +64,7 @@ class Food(model_items.Item):
         self.is_bag = False
         self.actual = self.weight = f32(s["getActualWeight"])
         self.s = s
-        self.flags = FLAGS.get(full, {})
+        self.flags = script_flags(full)
         self.hung, self.thirst = f32(s["getHungerChange"] / f32(100.0)), f32(s["getThirstChange"] / f32(100.0))
         self.stress, self.endurance = f32(s["getStressChange"] / f32(100.0)), f32(s["getEnduranceChange"] / f32(100.0))
         self.boredom, self.unhappy = f32(s["getBoredomChange"]), f32(s["getUnhappyChange"])

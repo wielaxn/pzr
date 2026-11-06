@@ -270,3 +270,61 @@ first try; runs `030445-c001d0`, `032650-5f8918`):
 - The server's behaviour with a real client's sleep control, and a hosted (listen) server.
 
 - **Answered 2026-11-04** ([frame-time multiplier](../../spec/time/frame-time-multiplier.md), [simulation ownership](../../spec/protocol/simulation-ownership.md)): the server's multiplier is smoothed (5 percent per update, rise cap 1), the client's is the frame time; zombies near a player are simulated by that player's client and never by the server, and the client's position is accepted unchecked. Still open: the hosted (listen) server rate (needs the stock client), the client clamp, vehicles and combat ownership.
+
+## Delta time and configurable tick rates (owner, 2026-11-06; built during the ECS rewrite)
+
+Goal: the simulation, the client and the server can run at a higher tick rate when players want it, game-minute timers and
+every other time-related rule use delta time instead of counting frames, and two pzr peers can use a higher network rate. A
+vanilla peer keeps the original's rates; nothing here is promised to vanilla.
+
+**Three clocks, kept apart.**
+
+| Clock | What it is | Used for |
+|---|---|---|
+| Wall clock | real time since the start | the render loop, profiling, network timeouts; never simulation rules |
+| Simulation time | tick index and `dt` of the fixed tick; the tick rate is a setting | movement, timers, rules, the scheduler's fixed stage |
+| Game time | the calendar (world age, day length option, season) driven by simulation time | game-minute timers, day and night, climate, decay, growth |
+
+**Rule categories.** Each spec rule that depends on updates gets one of these tags (the specs state the rule at the oracle's rate:
+10 updates a second for the dedicated server's world, one per frame, 60 by default, for what the client simulates). The first job of
+the time work is a census that tags every rule; the models already simulate per update, so the tag is a reading task.
+
+| Tag | Example | At another tick rate |
+|---|---|---|
+| Rate | a statistic that changes by an amount per game second (temperature, hunger, regeneration) | scale by `dt`; at the oracle's rate the result is identical |
+| Hazard | a chance rolled once per update (wound infection, Q164) | convert: `p_dt = 1 - (1 - p)^(dt / dt_ref)`; statistically equal, not bit equal |
+| Count | a delay counted in updates (the path answer after 3 updates, a sound's 16-update life, update-count windows) | convert to time with `dt_ref`: `n * dt_ref`; rounded up to a whole tick |
+| First-update special | a rule that behaves differently on the first update (temperature and indoor/wind chill start on the second update) | keep as a rule on the character's first simulated step, independent of rate |
+| Fixed-rate | work that must stay at the original's rate (vehicle physics at 60, anything pinned in the spec) | run at its own rate with an accumulator; interpolate for the rest |
+
+**Modes.**
+
+- **Faithful** (default): the rules run at the oracle's reference rate through accumulators, so a higher render or network rate
+  never changes outcomes. At 1x, the output is byte-identical to the frozen state traces (docs/plans/l0-freeze.md).
+- **Smooth** (an `Extra` switch, off in faithful): rules run every simulation tick with delta time and the conversions above, so a
+  higher tick rate gives finer movement, quicker reactions and timers, and smoother time. Hazard and Count rules change
+  statistically only (never mean); quirks that depend on the update rate (Q164, Q089 and similar) are the visible cases and are
+  listed in the registry as rate-dependent.
+
+**Timers.** Game-minute timers are scheduled by game time, not by counting frames: a timer plugin fires at calendar boundaries
+(the ten-minute clock event, hourly steps, day steps; Q124 says the original fires the ten-minute event only at ten-minute
+boundaries and not on whole-hour jumps). A timer survives a changed tick rate and a changed day length. A fast-forward (the oracle's
+1 minute per day clocks, tests) is a change of the game-time scale, not of the tick.
+
+**The fixed-step driver.** An accumulator of wall time yields whole ticks of `dt`, with a cap on catch-up ticks per frame, and the
+render loop interpolates the last two states by the leftover fraction. The tick rate is a setting; the server and the client choose
+theirs; the loop control resource of the scheduler owns it.
+
+**Networking.** In vanilla-compatible mode the rates are the original's and a higher local tick only changes local simulation (movement
+and prediction at the higher rate, messages at the vanilla rate). Between two pzr peers (native mode) the state send rate is
+negotiated up to the lower of the two limits, with the same conversions applied to anything the wire counts in updates. A mixed
+session uses the vanilla rate. The server never accepts a client rate that would make a rule run faster than its own tick.
+
+**Verification.** (1) The state traces of the frozen sim at 1x are byte-identical in faithful mode. (2) A harness runs the
+statistical sections of zombie_senses, zombie_population, nav_paths timing and the temperature and injury models at 1x, 2x and 4x
+and requires agreement with the oracle at 5 sigma for Hazard and Count rules. (3) A property test: game-minute timers fire at the
+same game times at every tick rate and every day length. (4) The determinism harness (1, 2 and 8 threads) runs at each rate.
+
+**Where it lands in the rewrite.** The `Time` resource (`dt`, tick index, game time), the fixed-step driver, the timer plugin and the
+rate-scaling helpers belong to the core steps K1 to K3 and the core plugin set; each ported plugin tags its rules and uses the helpers
+from its first version. Not part of the old tree.

@@ -1,0 +1,16 @@
+def job(S):
+    b = S.ensure_bot()
+    for n in ("ZombieConfig.RedistributeHours", "ZombieConfig.RespawnHours"):
+        S.log("optval", name=n, value=S.get_opt(n))
+    S.go(10640.5, 9400.5, settle=4)
+    S.census("home0")
+    S.indoor("home0")
+    for k in range(8):
+        S.trip(f"rl{k}", 0.3, away=(250, 0), clear=None, pre=False, again=0)
+        S.indoor(f"rl{k}_back")
+    S.go(10890.5, 9400.5, settle=4)
+    S.census("e0")
+    S.indoor("e0")
+    for k in range(5):
+        S.trip(f"er{k}", 0.3, away=(250, 0), clear=None, pre=False, again=0)
+        S.indoor(f"er{k}_back")

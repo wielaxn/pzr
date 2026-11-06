@@ -61,8 +61,8 @@ Not compared by the model (measured and written in the specs): the sink and swit
 | Area | Answered (rule ids) | Open (QUESTIONS ids) |
 |---|---|---|
 | Fluids | drink share, per-litre effects, no-effect fluids, alcohol, poison, container readings, rain per update and what it joins, item survey (F1 to F7, W1 to W5) | sim.fluids.read.002, .watershut.002, .rain.002, .boil.001, .pour.001 |
-| Electricity | shut-off day, generator reach, fuel per hour, use per object, noise, empty tank, torch charge (E1 to E11, B1) | sim.power.draw.001, .appliances.001, .range.001, .battery.001, .generator.fail.001, .temperature.001 |
-| Fire | start numbers, burning time, spread cost, indoor damage, rain and life, health lost while burning (FI1 to FI6) | sim.fire.spread.002, .spreadoption.001, .materials.001, .rain.002, .zombie.001, .character.002, .campfire.001, .smoke.001 |
+| Electricity | shut-off day, generator reach, fuel per hour, use per object, noise, empty tank, torch charge (E1 to E11, B1); appliances of the world, mains-only televisions, battery radios, barbecue fuel, range read at creation (E13 to E18) | sim.power.draw.001, .appliances.002 (stove heat), .generator.fail.001, .temperature.001 |
+| Fire | start numbers, burning time, spread cost, indoor damage, rain and life, health lost while burning (FI1 to FI6); vegetation bonus, spread delay and first spread, cost by ground, option and rain stops, standing in fire, materials (FI8 to FI14) | sim.fire.life.002 (early end), .materials.001 (rest), .zombie.001 (client), .campfire.001 (heat, fuel values), .smoke.001 |
 
 Client-only behaviour (the rendering of fire, smoke and lights going out, the sounds of generators, fires and fridges, the interaction menus and their timed actions) is not an engine
 rule and is listed as open in the questions above, not specified here.

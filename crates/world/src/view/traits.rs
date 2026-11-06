@@ -55,9 +55,10 @@ pub trait WorldView {
 	fn cell(&self, pos: CellPos) -> Option<CellInfo>;
 	fn map_bounds(&self) -> CellRect;
 
-	/// The state of an object. Objects have no entity yet, so this is the kind's default.
+	/// The state of an object: the state its chunk keeps once the object has been promoted and changed, else the state of an untouched
+	/// object of its kind and picture (`ObjectState::initial_of`).
 	fn object_state(&self, object: ObjectRef<'_>) -> ObjectState {
-		ObjectState::default_of(object.kind())
+		object.state(self.tiles())
 	}
 
 	// Erosion and diagnostics

@@ -1,0 +1,19 @@
+# Redistribution over eight places in different cells: four passes through the same places with stays between the passes.
+PLACES = [("P1", 10640.5, 9600.5), ("P2", 10900.5, 9600.5), ("P4", 10900.5, 9850.5), ("P3", 10640.5, 9850.5),
+          ("P5", 10640.5, 10100.5), ("P6", 10900.5, 10100.5), ("P8", 10900.5, 10350.5), ("P7", 10640.5, 10350.5)]
+AWAY = (11300.5, 9400.5)
+
+def job(S):
+    S.opt("ZombieConfig.RedistributeHours", 12)
+    S.opt("ZombieConfig.RespawnHours", 0)
+    S.opt("ZombieConfig.RespawnUnseenHours", 0)
+    S.opt("ZombieConfig.RespawnMultiplier", 0)
+    S.log("config", redistribute=S.get_opt("ZombieConfig.RedistributeHours"), migrate=S.get_opt("ZombieMigrate"))
+    stays = [None, 6, 18, 40]
+    for k, h in enumerate(stays):
+        if h:
+            S.go(*AWAY)
+            S.stay(h)
+        for name, x, y in PLACES:
+            S.go(x, y, settle=3)
+            S.census(f"p{k}_{name}")

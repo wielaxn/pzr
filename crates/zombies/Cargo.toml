@@ -9,7 +9,21 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+pz-core = { path = "../core" }
+pz-entities = { path = "../entities" }
 pz-actors = { path = "../actors" }
 pz-nav = { path = "../nav" }
 pz-light = { path = "../light" }
 pz-world = { path = "../world" }
+pz-vision = { path = "../vision" }
+
+[dev-dependencies]
+# The tests build small worlds with the hand-made test double and the case probe writes JSON lines.
+pz-world = { path = "../world", features = ["testing"] }
+pz-probe-kit = { path = "../probe-kit" }
+serde_json = "1"
+
+# The probe replays the stock server's population runs on the Rust population over the real map.
+[[example]]
+name = "population_probe"
+path = "examples/population_probe/main.rs"

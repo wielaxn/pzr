@@ -81,9 +81,11 @@ variable is read as it is computed for running; the sprint state uses the same r
   not below 0. 130 leg cases (7 parts x 16 injury kinds, bandaged and splinted variants, two-part combinations), 0 differ.
 - **V7 Added pain falls by 0.005 times the update multiplier at every update** (0.0225 at 4.5: 3 updates took 0.0675; the variables are computed
   before the decrease of the update that sets them, the later read of the base speed sees one more). 30 cases.
-- **V8 Adrenaline junkie** with panic moodle level 3 or higher (panic statistic above 30): `B` gains `(P + 1) / 20` before the factor, `P` the panic
-  level (panic 31 and 66 give +0.2 and +0.25 ... 20 cases: trait on and off x panic 0 to 95). Panic level 4 also raises a separate `getMoveSpeed`
-  value (source only). Panic without the trait changes nothing here.
+- **V8 Adrenaline junkie** with panic moodle level 3 or higher (panic statistic above 65, the level thresholds of body-skills M1 being 6, 30, 65 and 80):
+  `B` gains `(P + 1) / 20` before the factor, `P` the panic level: no gain at panic 31 and 50 (level 2), +0.2 at panic 66 and 70 (level 3) and +0.25 at
+  panic 85 and 95 (level 4); 20 cases: trait on and off x panic 0 to 95, 0 differ. (Corrected 2026-11-06: the first text of this rule said "above 30" and
+  gave panic 31 and 66 as the examples of +0.2 and +0.25; the cases show level 3 begins above 65, QUESTIONS sim.movement.adrenaline.002.) Panic level 4 also
+  raises a separate `getMoveSpeed` value (source only). Panic without the trait changes nothing here.
 - **V9 Combinations** (4 cases) equal the product of the single rules.
 - **V10 Thermoregulator and trees.** The movement modifier of the body's thermoregulator is exactly 1 for the scenario player (read once); wet ground
   (outdoors, `0.25 * wetness`), sand (-0.05) and standing in a tree (a factor on both variables) are source only. In a tutorial the run variable is at
@@ -159,6 +161,9 @@ Counts from one scan of 21,526 edges between neighbouring squares on level 0 aro
 - **W3 Climbable edges.** Every window edge is hoppable (58 of 58: the character can climb through the window frame, open or not blocked by a barricade
   being a separate matter, source only); 610 of the 1,004 wall edges are hoppable (low walls and fences: climb over), 394 are not; closed doors alone are not
   hoppable (42 of 42 edges with no wall piece). Climbing mechanics (time, fail chance, animation) and what blocks a climb are client-side (QUESTIONS sim.movement.collision.001).
+- **W5 Per-edge check (2026-11-06; probe `tests/oracle/combat_wave/probes/m7_edges_list.lua`, run combatw_b2: 1,936 edges of two 22 x 22 squares areas, east and south neighbours, checker `tests/oracle/sim/check_edges.py`, 0 differ).** Blocked is exactly `wall or window or closed door`, and it is symmetric (the back query gives the same); an open door
+  edge is not blocked (3 edges); reachability is the exact inverse of blocked; every window edge (23) is hoppable and a closed door alone is not (15 closed doors; those with a wall piece are listed as walls); 68 of 194 wall edges are hoppable. A square is **not free exactly when it is solid or holds an object with the tile property
+  `BlocksPlacement`** (all 156 of those squares also have `IsMoveAble`: furniture, counters, sinks, cookers, tables, shelves, seating; 24 solid squares; 1,756 free); this is the "not free but no solid object" group of W2, answering QUESTIONS sim.movement.collision.002.
 - **W4 Not covered:** other characters and vehicles as obstacles, pushable furniture, stairs (none in the scanned area), levels above 0, sloped surfaces,
   and how a moving character slides along an edge. The server has no collision for a player's own walk (the client decides, the server checks only the
   20 tiles per second speed limit).
@@ -175,11 +180,12 @@ Counts from one scan of 21,526 edges between neighbouring squares on level 0 aro
      kitchen knife 0.476 (19 of 30 swings were relayed; the other 11 were rejected by the attack-rate check, see C5). The
      source's chain (uniform in the range, times 2 for the first hit of a swing, times 0.3 + 0.1 per weapon level, times 1.5 for a non-player target) predicts
      0.855, 1.26, 2.25, 2.25 and 0.45; the measured means are 1.11, 1.28, 1.12, 1.12 and 1.06 times those, and the spread is wider than the chain gives
-     (standard deviation 0.31 for the bat against 0.16 predicted): **open** (QUESTIONS sim.combat.melee.002).
+     (standard deviation 0.31 for the bat against 0.16 predicted): **explained 2026-11-06** ([combat-hit](combat-hit.md) H1 and "The damage a hit report carries": the relayed number is
+     exactly `D x (2 x distance / reach) x (0.3 + 0.1 x weapon level) x 1.5 x F`, with `F` 1 when the zombie faces the attacker and 1.5 otherwise, so the constant 1.5 of this chain was a mean that hid a two-valued factor; 1,417 relayed hits, ratio 1.0000, spread 0).
   2. **Weapon skill.** With all weapon skills at level L the mean for the bat is 0.947, 1.737, 3.264 and 4.391 at L 0, 3, 7, 10 (30 swings each): ratios 1.83,
      3.45, 4.64 against the source's `(0.3 + 0.1 * weapon level) * weapon damage modifier` with weapon level = skill - 1 for one skill (0.3, 0.5, 0.9, 1.2) and damage mod
      1.1 for levels 3 to 6, 1.2 from 7 (1.83, 3.6, 4.8). The weapon skill used is the one of the weapon's category (axe, blunt, long blade, small blade,
-     small blunt, spear); `getWeaponLevel()` reads skill - 1 in this build (cases crit: level 2 at skill 3), 0 at skill 0.
+     small blunt, spear); `getWeaponLevel()` reads skill - 1 for every melee category but the axe, which reads the skill itself ([combat-hit](combat-hit.md) W1: 408 weapons, 0 differ; answers QUESTIONS sim.combat.melee.003), 0 at skill 0.
   3. **Strength** multiplies by 0.75 at 0, 0.8, 0.85, 0.9, 0.95, 1.0, 1.05, 1.1, 1.15, 1.2, 1.25 at 1 to 10 (source). Measured bat means 0.675, 0.853, 0.947,
      1.079, 1.165 at Strength 1, 3, 5, 8, 10: ratios to 5 are 0.71, 0.90, 1, 1.14, 1.23 (expected 0.8, 0.9, 1, 1.15, 1.25).
   4. **Distance factor** `2 * distance / reach` (reach is the weapon's MaxRange: bat 1.25, axe 1.2, machete 1.23, knife 0.9, sledgehammer 1.35), replaced by 1
@@ -242,6 +248,8 @@ Counts from one scan of 21,526 edges between neighbouring squares on level 0 aro
   (`time spent moving * (1 - (Aiming + Nimble)/40)`, scaled by distance) are subtracted; the sum is truncated and clamped to 5 through 100. All the named numbers are in the
   combat configuration (spec/data/combat-config.tsv). The ammunition use (one round per shot, the server spends it: anti-cheat H3, 6 rounds became 5) and the noise radius
   of a shot (weapon `SoundRadius`, sandbox `FirearmNoiseMultiplier`) were not measured.
+- **F1b Which guns lose the clumsy term (2026-11-06, [combat-hit](combat-hit.md)).** The 0.5 percent does not apply to a firearm whose script has `ManuallyRemoveSpentRounds = true` (the revolvers), nor when racking; 7 cases of 25,000 draws, 0 differ at 5 sigma.
+- **F3b Ranged critical chance (2026-11-06, [combat-hit](combat-hit.md) "Ranged critical chance")**: the full formula by distance, Aiming, Marksman and panic (382 cases, 0 differ) replaces the linear point-blank reading below.
 - **F3 Live configuration** (2 cases): setting the configuration key `POINT_BLANK_TO_HIT_MAXIMUM_BONUS` from 40 to 10 or 0 lowers a pistol's critical chance at once
   and restoring it restores the value: the rules read the configuration object each time.
 

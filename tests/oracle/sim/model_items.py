@@ -185,8 +185,8 @@ class Globals:
         if full in CONDITION_TYPES:
             import model_wear
             return model_wear.ConditionItem(full)
-        if full in FOOD_TYPES:
-            import model_food
+        import model_food
+        if full in FOOD_TYPES or model_food.is_food(full):
             return model_food.Food(full)
         return Item(full)
 

@@ -1,0 +1,5 @@
+def job(S):
+    for n in ("ZombieConfig.RedistributeHours", "ZombieConfig.RespawnHours", "ZombieConfig.RespawnUnseenHours", "ZombieConfig.RespawnMultiplier", "Alarm", "MetaEvent", "Helicopter", "ZombieLore.TriggerHouseAlarm", "ZombieMigrate"):
+        S.log("optval", name=n, value=S.get_opt(n))
+    S.lua("local ok, e = pcall(function() Events.OnWorldSound.Add(function(x, y, z, r, v, src) if r >= 20 then local w = getFileWriter('pzr_sound.txt', true, true) "
+          "w:write(string.format('%.3f %d %d %d %d %d\\n', getGameTime():getWorldAgeHours(), x, y, z, r, v)) w:close() end end) end) emit(tostring(ok))")

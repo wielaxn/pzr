@@ -6,6 +6,7 @@ PARITY_PREFIX = "tools/parity/"
 RUNNER_PATHS = ("tools/parity.py", "tools/parity_runner/")
 ORACLE_PATHS = ("tools/oracle/", "tools/oracle_mod/")
 WORKSPACE_BUILD_FILES = ("Cargo.toml", "Cargo.lock", ".cargo/", "rust-toolchain.toml")
+NEW_TREE_BUILD_FILES = ("crates1/Cargo.toml", "crates1/Cargo.lock", "crates1/.cargo/", ".cargo/", "rust-toolchain.toml")
 PINNED_BUILD_FILE = "research-lock.json"
 
 
@@ -39,10 +40,14 @@ def _reason_for_path(harness, path, graph):
     return _reason_for_crates(harness, path, graph)
 
 
+def _build_files(graph):
+    return NEW_TREE_BUILD_FILES if getattr(graph, "workspace", ".") != "." else WORKSPACE_BUILD_FILES
+
+
 def _reason_for_crates(harness, path, graph):
     if not harness.crates or graph is None:
         return None
-    if any(_under(path, p) for p in WORKSPACE_BUILD_FILES):
+    if any(_under(path, p) for p in _build_files(graph)):
         return f"{path} is a workspace build file"
     package = graph.package_of(path)
     if package and package in graph.closure(harness.crates):

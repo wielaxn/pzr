@@ -27,6 +27,7 @@ probes = ["cargo run -p pz-actors --release --example actors_probe -- trait-excl
           "cargo run -p pz-vehicles --release --example vehicles_probe -- crawl-offsets",
           "cargo run -p pz-content --release --example content_probe -- scripts"]
 compare = "python3 tools/parity/data_scripts/compare.py --golden {golden}"
+outputs = ["scripts_dump.jsonl", "scripts_crawl_offsets.tsv", "scripts_trait_exclusions.tsv"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 
 [engine]
 # JSON lines in the golden format (README.md): one line per script object of the kinds below.

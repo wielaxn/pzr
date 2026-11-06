@@ -51,14 +51,25 @@ double. "Reads" are Lua API calls (class D names).
   (weight 1, reduction 70) holding 3 items of 2.5 (case items.weight.bag.r70.n3.w2p5): contents 7.5, unequipped 8.5, equipped
   `1 * 0.3 + 7.5 * 0.3 = 2.55` (read 2.5499999523).
 - **W5 Hotbar weight** (`getHotbarEquippedWeight`) is `(actual + contents) * 0.7`, or `* 0.3` for items with the tag
-  `LIGHT_WHEN_ATTACHED` (tag part source only).
+  `LIGHT_WHEN_ATTACHED` (measured 2026-11-06: an item given an attached slot by a script, `setAttachedSlot(1)` and `setAttachedSlotType`, and the tag added at run time through the
+  item's tag list, on a hammer, an axe, a pan, a torch and a schoolbag: 0.7 and 0.3 of the weight in 5 of 5 items and both tag states; run `r3_ms`). 21 stock items
+  carry the tag (run `r4_misc`, a scan of all 5,092 items): 11 packed sleeping bags, 6 packed tents and tent kits, and the 4 canteens (`Canteen`, `CanteenClay`, `CanteenMilitary`,
+  `CanteenMilitaryFull`).
 - **W6 Carried weight of a character** (`getInventory():getCapacityWeight`, `getInventoryWeight`) is the sum, in inventory order, over
   the items directly in the inventory: the equipped weight for an item held in either hand or worn, the hotbar weight for an item
-  attached to a hotbar slot and not equipped (source only), otherwise the unequipped weight. Items inside a bag are counted through
+  attached to a hotbar slot and not equipped (source only), otherwise the unequipped weight (measured: an attached item adds 0.7 of its weight to the carried weight, 0.3 when it is also held in a hand, and its full weight again when
+  the slot is cleared; 5 of 5 items; the character's `getInventoryWeight` gives the same sum). Items inside a bag are counted through
   the bag's weight only. Cases: items.weight.character.* (7). A bag held in a hand counts as equipped.
+  **W6b Weight of a bag's contents** (`getInventoryWeight` on a bag item, 30 cases items.weight.bag.*): the sum, in list order, of the items inside, each by its equipped weight when the
+  bag is held in a hand or worn and by its unequipped weight otherwise (float sum); an empty bag gives 0.
 - **W7 Encumbrance.** `isOverEncumbered` is carried weight divided by the character's maximum weight greater than 1. The maximum is 8
   for a new character before any body update (probe C5, C6); the body spec gives its dependence on Strength.
 - **W8 Food and drainable weight** follow F5 and D3.
+- **W9 Custom weight of a food** (answers sim.items.food.handweight.001, run `r3_ms`). `setActualWeight(w)` on a food stores `w` but the food keeps reporting its computed weight (F5)
+  until the custom-weight flag is set (`setCustomWeight(true)`; `isCustomWeight` is false for a new item). With the flag set `getActualWeight` returns the stored value whatever the hunger
+  left (an apple with weight set to 2, then half its hunger removed: 2; the stored value changes again with `setActualWeight(1)`: 1); clearing the flag returns to the computed weight (0.1 for
+  half an apple). `getWeight` keeps the script weight for an ordinary food (0.2) and equals `getActualWeight` for a food with `ReplaceOnUse` (a remoulade jar of 0.5 set to 3: both 3). Eating half
+  of a custom-weight food leaves its weight at the stored value (2) and eating all of it removes the item.
 
 ### Capacity and effective capacity
 
@@ -106,6 +117,12 @@ double. "Reads" are Lua API calls (class D names).
   a key (category `Key`) is accepted, nails and an apple are refused. The function itself is shipped Lua (the engine owes the call and
   `getCategory`). Other refusals read in the source and not measured: vehicle seats, floor weight above 50, heavy items for a
   character in a vehicle, clothing racks, toasters and coffee makers (source only).
+- **R7b Category of an item** (`getCategory`, answers sim.items.category.001; all 5,092 items of the build, run `r1_a`, `check_items_wave.py` categories). The category follows the script's item
+  type: `base:food` gives "Food" (722 items), `base:clothing` "Clothing" (1,395), `base:weapon` "Weapon" (409), `base:container` "Container" (308), `base:literature` "Literature" (559),
+  `base:weaponpart` "WeaponPart" (11), `base:key` "Key" (6), animals "Animal" (1), `base:alarmclock` and `base:alarmclockclothing` "AlarmClock" (2 and 16), and the types `base:normal`
+  (1,098), `base:drainable` (150), `base:moveable` (383), `base:radio` (17) and `base:map` (15) all "Item". The category is not the display category of the script (a bag of the type
+  container reads "Container" whatever its display category says). Accept functions that compare the category (the key ring accepts "Key") therefore accept every item whose type
+  is `base:key` and nothing else.
 - **R8 Stacking.** The engine has no stacking rule for item lists. Stacks shown in the inventory pane are grouped by shipped Lua. The only
   engine "can stack" test is for clothing (equal mod data and palette) and is used by merging code (source only).
 

@@ -88,6 +88,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 cargo xtask check-deps        # the crate dependency graph stays one-way
 cargo xtask check-tree        # no game material in the repository
+cargo xtask check-shared      # files copied into crates1/ (the ECS port's second tree) still match their old originals
 python3 tools/parity.py run   # the harnesses your change affects (needs your own install)
 ```
 

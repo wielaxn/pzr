@@ -17,6 +17,7 @@
   versus approved native code), the mod API shape, how a mod declares engine-version compatibility.
 - Do not start this until the Lua path works. A Rust mod API should be built on the same engine API that the
   Lua bindings use.
+- Options for Rust-side plugins (compiled in, C ABI, WASM, Lua only) and the plugin API a mod would use: [ecs](ecs.md), section 13 (research, not a decision).
 
 ## Mod shaders (measured 2026-11-04, not yet designed)
 

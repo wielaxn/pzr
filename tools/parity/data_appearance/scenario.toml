@@ -29,6 +29,7 @@ probes = ["python3 tests/oracle/appearance/build_mods.py",
           "cargo run -p pz-data-appearance --release --example data_appearance_probe -- appearance",
           "cargo run -p pz-actors --release --example actors_probe -- looks --append"]
 compare = "python3 tools/parity/data_appearance/compare.py"
+outputs = ["data_appearance.jsonl"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 1800
 
 [engine]

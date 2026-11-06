@@ -1033,7 +1033,10 @@ name = "pz-nav"
 version = "0.0.0"
 dependencies = [
  "pz-core",
+ "pz-entities",
+ "pz-probe-kit",
  "pz-world",
+ "serde_json",
 ]
 
 [[package]]
@@ -1093,6 +1096,7 @@ dependencies = [
  "pz-climate",
  "pz-core",
  "pz-data-tiles",
+ "pz-entities",
  "pz-items",
  "pz-light",
  "pz-nav",
@@ -1157,6 +1161,7 @@ dependencies = [
  "pz-nav",
  "pz-probe-kit",
  "pz-vehicles",
+ "pz-vision",
  "pz-world",
  "pz-zombies",
  "serde_json",
@@ -1181,6 +1186,7 @@ name = "pz-vision"
 version = "0.0.0"
 dependencies = [
  "pz-core",
+ "pz-entities",
  "pz-probe-kit",
  "pz-world",
  "serde_json",
@@ -1209,9 +1215,14 @@ name = "pz-zombies"
 version = "0.0.0"
 dependencies = [
  "pz-actors",
+ "pz-core",
+ "pz-entities",
  "pz-light",
  "pz-nav",
+ "pz-probe-kit",
+ "pz-vision",
  "pz-world",
+ "serde_json",
 ]
 
 [[package]]

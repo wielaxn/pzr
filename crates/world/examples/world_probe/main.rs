@@ -26,8 +26,9 @@ use pz_probe_kit::{config, files, options};
 use pz_world::edit::{EditableWorld, ListPlace, WorldCommands, WorldEdit};
 use pz_world::terrain::ObjectData;
 use pz_world::{
-	BasementPlan, BasementSource, ChunkPos, ErosionSetup, LocalPos, ObjectFlags, ObjectState,
-	Placement, SquareArea, SquarePos, WorldBuilder, WorldLoad, WorldMap, WorldRecipe, WorldView,
+	BasementPlan, BasementSource, ChunkPos, DoorState, ErosionSetup, LocalPos, ObjectFlags,
+	ObjectState, Placement, SquareArea, SquarePos, WorldBuilder, WorldLoad, WorldMap, WorldRecipe,
+	WorldView,
 };
 use serde_json::{Value, json};
 
@@ -445,7 +446,7 @@ fn time_editing(world: &mut WorldMap) -> Value {
 	let mut editor = world.editor(&mut entities);
 	for &pos in &squares {
 		editor
-			.set_object_state(pos, 0, ObjectState::Door { open: true })
+			.set_object_state(pos, 0, ObjectState::Door(DoorState::unlocked(true)))
 			.expect("promoted");
 	}
 	let set_state = per_edit(started.elapsed().as_secs_f64(), squares.len());

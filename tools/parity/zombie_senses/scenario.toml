@@ -1,0 +1,46 @@
+# Harness scenario: the Rust zombie rules (`pz-zombies` in a `pz-sim` world) against the stock client's zombies (ledger rows
+# sim.zombies.hearing.001, sim.zombies.hearing.002, sim.noise.spread.001, sim.zombies.senses.002, sim.zombies.speed.002,
+# sim.pathfinding.follow.001; specs spec/sim/noise-hearing.md N3 to N9, spec/sim/client-rates.md Z1 and S1 to S8,
+# spec/sim/navigation.md N16 to N22). Statistical tier; the spread law and the speeds are exact.
+#
+# No [oracle] table: the goldens are the client noise and motion runs under `.local/golden/noise/` and `.local/golden/motion/`, read through
+# the research checkers `tests/oracle/sim/check_noise.py` and `check_motion.py` (imported, not copied). The compare script first writes the
+# scenes (`--prepare`: the zombies' places and the sounds of every golden trial, the sight cells, the speed and follow scenes) to
+# `.local/engine/zombie_senses/scenarios.jsonl`; the probe `crates/sim/examples/zombie_probe` runs them in a world and writes the rows; the
+# compare script then holds the rows to the checkers and to the spec's numbers. It exits 3 (BLOCKED) when the goldens are missing.
+[harness]
+name = "zombie_senses"
+tier = "statistical"
+spec = "spec/sim/noise-hearing.md"
+
+[runner]
+crates = ["pz-zombies", "pz-sim"]
+inputs = [
+    "spec/sim/noise-hearing.md",
+    "spec/sim/client-rates.md",
+    "spec/sim/navigation.md",
+    "tests/oracle/sim/check_noise.py",
+    "tests/oracle/sim/model_noise.py",
+    "tests/oracle/sim/check_motion.py",
+    "tests/oracle/sim/model_motion.py",
+    "tests/sim/cases/noise",
+    "tests/sim/cases/motion",
+    ".local/golden/noise/react",
+    ".local/golden/noise/attract",
+    ".local/golden/noise/actions",
+    ".local/golden/motion/sight",
+    ".local/golden/motion/sight2",
+]
+probes = [
+    "python3 tools/parity/zombie_senses/compare.py --prepare",
+    "cargo run -p pz-sim --release --example zombie_probe -- --scenarios {engine_out}/zombie_senses/scenarios.jsonl --out {engine_out}/zombie_senses/rows.jsonl",
+]
+compare = "python3 tools/parity/zombie_senses/compare.py"
+outputs = ["zombie_senses"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
+tree_aware = true
+timeout_s = 1800
+
+[compare]
+# Exact: the worth of every sound manager row within 0.001. Statistical (5 sigma): who hears and the reaction timing (checker bounds and a two-sample
+# test of the distributions), the sight cells (checker intervals and a two-sample test per cell), the speed kinds, the follow numbers within the
+# ranges the spec measured. The cases the rules do not cover are named in the compare script (KNOWN_NOT_MODELLED), each with its reason.

@@ -15,6 +15,7 @@ crates = ["pz-data-items"]
 inputs = ["spec/data/fluids.md", "spec/data/fluid-colors.tsv"]
 probes = ["cargo run -p pz-data-items --release --example data_items_probe -- fluids"]
 compare = "python3 tools/parity/data_fluids/compare.py --golden {golden}"
+outputs = ["fluids_dump.jsonl"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 
 [engine]
 install_scripts = "media/scripts"
