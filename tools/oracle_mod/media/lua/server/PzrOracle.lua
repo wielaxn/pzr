@@ -72,7 +72,8 @@ local function onTickAlways()
     if state.done then return end
     if cfg.id == "luavm" or cfg.id == "items_dump" or cfg.id == "items_dump_inst" or cfg.id == "recipes_dump"
         or cfg.id == "fluids_dump" or cfg.id == "scripts_dump" or cfg.id == "explore" or cfg.id == "tiles_dump" or cfg.id == "map_dump"
-        or cfg.id == "map_dump_basements" or cfg.id == "map_basements" or cfg.id == "world_region" then return end
+        or cfg.id == "map_dump_basements" or cfg.id == "map_basements" or cfg.id == "world_region"
+        or cfg.id == "api_dump" or cfg.id == "api_signatures" or cfg.id == "lua_globals" or cfg.id == "lua_values" then return end
     state.ptick = state.ptick + 1
     if state.ptick % cfg.every_ticks == 0 then
         sample("tick")
@@ -205,9 +206,24 @@ local function runExplore()
     sample("end")
 end
 
+-- Scenarios "api_dump", "api_signatures" and "lua_globals": the Lua-visible API and the Lua globals (PzrApiDump.lua).
+local API_RUNNERS = { api_dump = "runSurface", api_signatures = "runSignatures", lua_globals = "runGlobals", lua_values = "runValues" }
+local function runApiDump()
+    local extra = PzrApiDump[API_RUNNERS[cfg.id]](function(line) writeLine(line) end, cfg.id)
+    sample("end", extra)
+end
+
 Events.OnServerStarted.Add(function()
     readConfig()
     sample("start")
+    if API_RUNNERS[cfg.id] then
+        local ok, err = pcall(runApiDump)
+        if not ok then
+            writeLine('{"scenario":"' .. cfg.id .. '","kind":"error","message":' .. PzrItemsDump.jsonString(tostring(err)) .. "}")
+            sample("end", '"failed":true')
+        end
+        state.done = true
+    end
     if cfg.id == "items_dump" or cfg.id == "items_dump_inst" then
         local ok, err = pcall(runItemsDump)
         if not ok then

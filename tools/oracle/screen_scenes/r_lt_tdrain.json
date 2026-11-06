@@ -1,0 +1,87 @@
+{
+ "phase_settle": 3000,
+ "x": 10652,
+ "y": 9311,
+ "z": 0,
+ "zoom": 2.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "visible",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "facing": "E",
+ "look_around": 70,
+ "vis": {
+  "radius": 4,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "climate": {
+  "FLOAT_AMBIENT": 0.5,
+  "FLOAT_NIGHT_STRENGTH": 0.0,
+  "FLOAT_DAYLIGHT_STRENGTH": 0.5,
+  "FLOAT_GLOBAL_LIGHT_INTENSITY": 0.5,
+  "FLOAT_DESATURATION": 0.0
+ },
+ "climate_colours": {
+  "COLOR_GLOBAL_LIGHT": {
+   "ext": [
+    0,
+    0,
+    0
+   ],
+   "int": [
+    1,
+    1,
+    1
+   ],
+   "alpha": [
+    1.0,
+    1.0
+   ]
+  }
+ },
+ "dark": true,
+ "black_ok": true,
+ "phases": [
+  {
+   "name": "handtorch",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.HandTorch;primary"
+    }
+   ]
+  },
+  {
+   "name": "torch",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.Torch;primary"
+    }
+   ]
+  },
+  {
+   "name": "penlight",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.PenLight;primary"
+    }
+   ]
+  },
+  {
+   "name": "lighter",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.Lighter;primary"
+    }
+   ]
+  }
+ ],
+ "description": "Charge of held light items over 3000 frames."
+}

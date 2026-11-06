@@ -1,8 +1,7 @@
 //! Install data files that script values look up: the English translation tables (item, fluid, entity, recipe
-//! and perk names) and the clothing file table (spec item-derived-properties.md N1 to N3, D19; fluids.md F3, E1;
-//! craft-recipes.md R7, R9).
+//! and perk names; spec item-derived-properties.md N1 to N3; fluids.md F3, E1; craft-recipes.md R7, R9).
 //!
-//! Both readers are small and forgiving: they take what they can recognise and skip the rest, and never panic.
+//! The reader is small and forgiving: it takes what it can recognise and skips the rest, and never panics.
 
 use std::collections::HashMap;
 
@@ -18,13 +17,6 @@ pub const RECIPE_NAME_TABLE_PATH: &str = "media/lua/shared/Translate/EN/Recipes.
 pub const INTERFACE_TEXT_TABLE_PATH: &str = "media/lua/shared/Translate/EN/IG_UI.json";
 /// Trait and profession names and descriptions (character-definitions.md C5).
 pub const UI_TEXT_TABLE_PATH: &str = "media/lua/shared/Translate/EN/UI.json";
-/// Where the clothing file table is, below the install root (D19).
-pub const FILE_GUID_TABLE_PATH: &str = "media/fileGuidTable.xml";
-/// Folder and extension of clothing item files in the file table (D19).
-const CLOTHING_FILE_PREFIX: &str = "media/clothing/clothingItems/";
-const CLOTHING_FILE_EXTENSION: &str = ".xml";
-/// The prefix the base game's table entries get (D19).
-const BASE_GAME_GUID_PREFIX: &str = "game-";
 
 /// A translation table: texts by key (an item's full type, a fluid's name key, ...).
 #[derive(Debug, Clone, Default)]
@@ -80,72 +72,6 @@ fn with_positional_arguments(name: &str) -> String {
 		}
 	}
 	out
-}
-
-/// A clothing item file listed in the file table (D19).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ClothingAsset {
-	/// The file name without `.xml`, spelled as the table spells it.
-	pub name: String,
-	/// The guid with its source prefix (`game-` for the base game).
-	pub guid: String,
-}
-
-/// The clothing file table: clothing item files by lowercase path (D19).
-#[derive(Debug, Clone, Default)]
-pub struct ClothingTable {
-	by_path: HashMap<String, ClothingAsset>,
-}
-
-impl ClothingTable {
-	/// Reads the base game's `fileGuidTable.xml`: each `<files>` entry pairs a `<path>` with a `<guid>`.
-	pub fn from_base_game_xml(text: &str) -> ClothingTable {
-		let mut by_path = HashMap::new();
-		for entry in text.split("<files>").skip(1) {
-			let (Some(path), Some(guid)) =
-				(element_text(entry, "path"), element_text(entry, "guid"))
-			else {
-				continue;
-			};
-			let Some(name) = clothing_file_name(path) else {
-				continue;
-			};
-			let asset = ClothingAsset {
-				name: name.to_owned(),
-				guid: format!("{BASE_GAME_GUID_PREFIX}{guid}"),
-			};
-			by_path.insert(path.to_lowercase(), asset);
-		}
-		ClothingTable { by_path }
-	}
-
-	/// D19: the asset of a `ClothingItem` value, the path compared ignoring case.
-	pub fn asset_for(&self, clothing_item: &str) -> Option<&ClothingAsset> {
-		let path = format!("{CLOTHING_FILE_PREFIX}{clothing_item}{CLOTHING_FILE_EXTENSION}");
-		self.by_path.get(&path.to_lowercase())
-	}
-}
-
-fn clothing_file_name(path: &str) -> Option<&str> {
-	let prefix = path.get(..CLOTHING_FILE_PREFIX.len())?;
-	if !prefix.eq_ignore_ascii_case(CLOTHING_FILE_PREFIX) {
-		return None;
-	}
-	let file = &path[CLOTHING_FILE_PREFIX.len()..];
-	let stem_end = file.len().checked_sub(CLOTHING_FILE_EXTENSION.len())?;
-	let extension = file.get(stem_end..)?;
-	extension
-		.eq_ignore_ascii_case(CLOTHING_FILE_EXTENSION)
-		.then(|| &file[..stem_end])
-}
-
-/// The trimmed text between `<tag>` and `</tag>`.
-fn element_text<'t>(text: &'t str, tag: &str) -> Option<&'t str> {
-	let open = format!("<{tag}>");
-	let close = format!("</{tag}>");
-	let start = text.find(&open)? + open.len();
-	let end = start + text[start..].find(&close)?;
-	Some(text[start..end].trim())
 }
 
 /// The `"key": "value"` pairs of a flat JSON object, with string escapes decoded.
@@ -257,18 +183,5 @@ mod tests {
 		}
 		let table = ItemNameTable::from_json("{\"a\": 3, \"b\": \"x\"}");
 		assert_eq!(table.display_name("b", None), "x");
-	}
-
-	#[test]
-	fn clothing_assets_are_found_ignoring_case() {
-		let xml = "<fileGuidTable><files><path>media/clothing/clothingItems/Hat_Red.xml</path>\
-                   <guid>1234</guid></files><files><path>media/other/x.xml</path><guid>9</guid></files>";
-		let table = ClothingTable::from_base_game_xml(xml);
-		let asset = table.asset_for("hat_red").unwrap();
-		assert_eq!(
-			(asset.name.as_str(), asset.guid.as_str()),
-			("Hat_Red", "game-1234")
-		);
-		assert!(table.asset_for("x").is_none());
 	}
 }

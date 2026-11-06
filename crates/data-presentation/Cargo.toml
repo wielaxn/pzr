@@ -1,0 +1,16 @@
+[package]
+name = "pz-data-presentation"
+description = "Readers for the script kinds the renderer and the audio read: models and their attachments, sounds and clips, mannequins, sound timelines, clocks, physics shapes, animation meshes, engine RPM tables and runtime animations."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pz-data = { path = "../data" }
+
+[dev-dependencies]
+# The tests read invented scripts with the shared helpers of `pz_data::test_support`.
+pz-data = { path = "../data", features = ["testing"] }

@@ -45,7 +45,14 @@ def parse_game_version(s):
 
 
 def split_list(v):
-    return v.replace("\\", "").split(",")
+    """Cut at commas like a text split: empty pieces at the end are dropped ("a," and "a,," give a; "," gives nothing),
+    an empty value gives one empty piece, empty and blank pieces elsewhere stay (experiment M7, spec/mods/load-rules.md R1)."""
+    pieces = v.replace("\\", "").split(",")
+    while len(pieces) > 1 and pieces[-1] == "":
+        pieces.pop()
+    if pieces == [""] and "," in v:
+        return []
+    return pieces
 
 
 def read_mod(mod_dir):

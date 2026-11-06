@@ -8,16 +8,16 @@
 //! Parallel phases must not share a set. Each worker marks into its own [`WorkerMarks`], and the join step merges
 //! them in worker order into the sets, so the result does not depend on thread timing.
 
-use crate::handle::{EntityId, Handle, generation_of, slot_of};
+use crate::handle::Handle;
 use crate::kind::{EntityKind, PerKind};
 use crate::store::Entities;
 
 /// The entities of one kind whose state changed since the last send.
 #[derive(Debug, Default)]
 pub struct DirtySet {
-	/// For each slot, the newest generation marked since the last drain; 0 when none is.
+	/// For each handle slot, the newest generation marked since the last drain; 0 when none is.
 	newest_generation_by_slot: Vec<u32>,
-	marked: Vec<EntityId>,
+	marked: Vec<Handle>,
 }
 
 impl DirtySet {
@@ -27,18 +27,18 @@ impl DirtySet {
 	}
 
 	/// Marks an entity. Marking the same entity again before the next drain changes nothing. A mark for an
-	/// older occupant of a slot than one already marked is ignored: that occupant is certainly gone.
-	pub fn mark(&mut self, id: EntityId) {
-		let slot = slot_of(id);
-		let generation = generation_of(id);
+	/// older occupant of a slot than one already marked is ignored: that occupant is certainly gone. A mark
+	/// stays right when the entity migrates to another shard, because a handle does not name a shard.
+	pub fn mark(&mut self, handle: Handle) {
+		let slot = handle.slot() as usize;
 		if slot >= self.newest_generation_by_slot.len() {
 			self.newest_generation_by_slot.resize(slot + 1, 0);
 		}
-		if self.newest_generation_by_slot[slot] >= generation {
+		if self.newest_generation_by_slot[slot] >= handle.generation() {
 			return;
 		}
-		self.newest_generation_by_slot[slot] = generation;
-		self.marked.push(id);
+		self.newest_generation_by_slot[slot] = handle.generation();
+		self.marked.push(handle);
 	}
 
 	/// How many marks are waiting, including entities despawned since they were marked.
@@ -53,12 +53,12 @@ impl DirtySet {
 
 	/// Takes the marked entities that are still alive, in the order they were first marked, and empties the set.
 	/// Entities despawned since they were marked are dropped, even when a new entity now uses their slot.
-	pub fn take_live(&mut self, entities: &Entities) -> Vec<EntityId> {
+	pub fn take_live(&mut self, entities: &Entities) -> Vec<Handle> {
 		let mut taken = std::mem::take(&mut self.marked);
-		for id in &taken {
-			self.newest_generation_by_slot[slot_of(*id)] = 0;
+		for handle in &taken {
+			self.newest_generation_by_slot[handle.slot() as usize] = 0;
 		}
-		taken.retain(|id| entities.contains(*id));
+		taken.retain(|handle| entities.is_alive(*handle));
 		taken
 	}
 }
@@ -105,7 +105,7 @@ impl DirtySets {
 
 	/// Marks an entity in the set of its kind.
 	pub fn mark(&mut self, handle: Handle) {
-		self.sets[handle.kind()].mark(handle.id());
+		self.sets[handle.kind()].mark(handle);
 	}
 
 	/// The set of one kind.
@@ -125,7 +125,7 @@ impl DirtySets {
 	}
 
 	/// Takes the live marked entities of one kind. See [`DirtySet::take_live`].
-	pub fn take_live(&mut self, kind: EntityKind, entities: &Entities) -> Vec<EntityId> {
+	pub fn take_live(&mut self, kind: EntityKind, entities: &Entities) -> Vec<Handle> {
 		self.sets[kind].take_live(entities)
 	}
 }

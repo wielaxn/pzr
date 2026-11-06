@@ -558,7 +558,7 @@ fn world_object_packets() {
 // Ids with no codec, and ids above 302, keep their bytes.
 #[test]
 fn undecoded_types_keep_their_bytes() {
-	for (direction, id) in [(S2C, 62u16), (C2S, 134), (S2C, 303), (C2S, 65535)] {
+	for (direction, id) in [(S2C, 62u16), (C2S, 125), (S2C, 303), (C2S, 65535)] {
 		let packet = round_trip(direction, id, &hex("0102 03"));
 		assert_eq!(packet.status(), DecodeStatus::NoCodec);
 	}

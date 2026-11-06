@@ -1,0 +1,36 @@
+# Harness scenario: the calendar and the night count through the Lua API (`pz-lua-api`). The cases (tests/sim/cases/time/) and goldens
+# (.local/golden/sim/time_*) are those of the Python model check (tests/oracle/sim/check_time.py); the engine side runs them the way the
+# other `sim_*_lua` harnesses do: the SAME runner Lua the stock server runs (tests/oracle/sim/runner/) calls the game's Lua API on our
+# engine (`GameTime`, `SandboxOptions:applySettings`, the clock's calendar object), backed by the `pz-sim` clock.
+# Exact tier, spec spec/sim/calendar-climate.md part 1 (K1 to K7).
+#
+# No [oracle] table: the goldens are case-file runs under .local/golden/sim/. The engine side is the Rust test
+# crates/lua-api/tests/sim_time_lua.rs, which writes one report file per case file into .local/engine/sim/sim_time_lua_report/
+# when PZR_SIM_REPORT names that folder. The climate manager is not built, so the climate and temperature cases are not here.
+[harness]
+name = "sim_time_lua"
+tier = "exact"
+spec = "spec/sim/calendar-climate.md"
+
+[runner]
+crates = ["pz-lua-api", "pz-sim", "pz-core"]
+inputs = [
+    "spec/sim/calendar-climate.md",
+    "spec/sim/scenario-format.md",
+    "spec/lua-bridge/lua-java-bridge.md",
+    "tests/sim/cases/time",
+    "tests/oracle/sim/runner",
+    "tools/parity/sim_report.py",
+    ".local/golden/sim/time_*",
+]
+probes = [
+    "python3 tools/parity/sim_time_lua/compare.py --clear",
+    "env PZR_SIM_REPORT={root}/.local/engine/sim/sim_time_lua_report cargo test -p pz-lua-api --test sim_time_lua -- --nocapture",
+]
+compare = "python3 tools/parity/sim_time_lua/compare.py"
+timeout_s = 1800
+
+[compare]
+tier = "exact"
+# Numbers compare as 32-bit floats unless the case gives a tolerance (the step cases carry 2e-5 hours).
+# Expected: 466 cases in 7 files.

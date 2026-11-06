@@ -5,13 +5,13 @@
 //! draw range and `N` draws from the world generator seeded with `S`.
 
 use pz_core::WorldRng;
-use pz_data::items::ComponentKind;
-use pz_data::load_world;
 use pz_data::script::script_sources;
+use pz_data_items::item_world::load_item_world;
+use pz_data_items::items::ComponentKind;
 use pz_items::fluid_spawn::initial_amount_range;
 
 use crate::dump::write_lines;
-use crate::{json, options};
+use crate::{Json, options};
 
 const DEFAULT_OUTPUT: &str = ".local/engine/initial_amounts.jsonl";
 const DEFAULT_DRAWS: usize = 4000;
@@ -30,8 +30,8 @@ pub fn run(args: &[String]) -> Result<(), String> {
 		.map_or(Ok(DEFAULT_SEED), |s| s.parse())
 		.map_err(|e| format!("--seed: {e}"))?;
 	let wanted = options.extra.get("--items").ok_or("--items is required")?;
-	let loaded =
-		load_world(&script_sources(&options.install, &options.mods)).map_err(|e| e.to_string())?;
+	let loaded = load_item_world(&script_sources(&options.install, &options.mods))
+		.map_err(|e| e.to_string())?;
 	let mut rng = WorldRng::from_seed(seed);
 	let mut lines = Vec::new();
 	for full_type in wanted.split(',') {
@@ -46,15 +46,14 @@ pub fn run(args: &[String]) -> Result<(), String> {
 			.find(|c| c.kind == ComponentKind::FluidContainer)
 			.ok_or(format!("{full_type} has no fluid container"))?;
 		let range = initial_amount_range(container);
-		let values: Vec<String> = (0..draws)
-			.map(|_| f64::from(range.draw(&mut rng)).to_string())
-			.collect();
-		lines.push(json::object(&[
-			("full".to_owned(), json::string(full_type)),
-			("min".to_owned(), f64::from(range.min).to_string()),
-			("max".to_owned(), f64::from(range.max).to_string()),
-			("draws".to_owned(), format!("[{}]", values.join(","))),
-		]));
+		let values = (0..draws).map(|_| Json::from(f64::from(range.draw(&mut rng))));
+		let line = Json::object([
+			("full", Json::text(full_type)),
+			("min", f64::from(range.min).into()),
+			("max", f64::from(range.max).into()),
+			("draws", Json::array(values)),
+		]);
+		lines.push(line.line());
 	}
 	write_lines(&options.output, lines.iter().map(String::as_str))?;
 	eprintln!(

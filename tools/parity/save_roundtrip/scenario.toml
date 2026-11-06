@@ -1,0 +1,37 @@
+# Harness scenario: the Rust save codecs re-encode the stock server's save files byte for byte (ledger rows
+# save.files.roundtrip.001, save.chunks.container.001, save.chunks.squares.001, save.chunks.objects.001,
+# save.chunks.erosion.001, save.items.record.001, save.items.container.001, save.dictionary.001,
+# save.small.files.001, save.corpse.001, save.mannequin.001, save.objects.classes.001, save.empty.blocks.001,
+# save.bool.bytes.001, save.player.tail.001, save.animal.001, save.db.players.001, save.db.vehicles.001). Exact tier, specs spec/save/.
+#
+# No [oracle] table on purpose: the golden worlds are copies of ten stock-server scratch worlds
+# (.local/golden/save/{s1,s2,s2a,s3,s4,s5,s5b,s6,s7,s8}/world, see tools/save/README.md), not a snapshots file. The compare script checks
+# they exist and exits 3 (BLOCKED) when they do not. The engine side is the Rust test
+# crates/save/tests/golden_roundtrip, which writes .local/engine/save/save_roundtrip_report.json when
+# PZR_SAVE_REPORT names it. Small files and dictionaries are also counted over the oracle scratch worlds
+# (.local/scratch/*/Saves/Multiplayer/pzr_oracle), which are not hashed into the pass key.
+[harness]
+name = "save_roundtrip"
+tier = "exact"
+spec = "spec/save/layout.md"
+
+[runner]
+crates = ["pz-save"]
+inputs = [
+    "spec/save",
+    "tools/save",
+    "tools/parity/save_roundtrip/compare.py",
+    ".local/golden/save",
+]
+probes = [
+    "python3 tools/parity/save_roundtrip/compare.py --clear",
+    "env PZR_SAVE_REPORT={root}/.local/engine/save/save_roundtrip_report.json cargo test -p pz-save --test golden_roundtrip -- --nocapture",
+]
+compare = "python3 tools/parity/save_roundtrip/compare.py"
+timeout_s = 1800
+
+[compare]
+tier = "exact"
+# Every file of every counted kind must re-encode identically, and at least these many files must have been counted
+# (the spec's numbers): 4,416 chunk files, 10 player rows, 71 vehicle rows, 69 world dictionaries, 310 gos files, 62
+# global mod data files, 60 id manager files. Fewer files than that means the worlds are missing here, which blocks rather than fails.

@@ -3,36 +3,34 @@
 use std::io::Write;
 use std::path::Path;
 
-use crate::json;
+use crate::files::create_parent_folder;
+use crate::ordered::Json;
 
 /// `"<tag><body>"`.
-pub fn tagged(tag: &str, body: &str) -> String {
-	json::string(&format!("{tag}{body}"))
+pub fn tagged(tag: &str, body: &str) -> Json {
+	Json::text(format!("{tag}{body}"))
 }
 
-pub fn flag(value: bool) -> String {
+pub fn flag(value: bool) -> Json {
 	tagged("b:", &value.to_string())
 }
 
-pub fn number(value: f64) -> String {
+pub fn number(value: f64) -> Json {
 	tagged("n:", &value.to_string())
 }
 
-pub fn text(value: &str) -> String {
+pub fn text(value: &str) -> Json {
 	tagged("s:", value)
 }
 
-pub fn object_text(value: &str) -> String {
+pub fn object_text(value: &str) -> Json {
 	tagged("o:", value)
 }
 
 /// A nested `{"class":..., "props":{...}}` object, props sorted by name.
-pub fn nested(class: &str, mut props: Vec<(String, String)>) -> String {
-	props.sort();
-	json::object(&[
-		("class".to_owned(), json::string(class)),
-		("props".to_owned(), json::object(&props)),
-	])
+pub fn nested(class: &str, mut props: Vec<(String, Json)>) -> Json {
+	props.sort_by(|a, b| a.0.cmp(&b.0));
+	Json::object([("class", Json::text(class)), ("props", Json::object(props))])
 }
 
 /// A 32-bit float as the platform prints it: shortest text that reads back, at least one digit after the point.
@@ -52,8 +50,8 @@ pub fn recipe_value_props(
 	used_in: &[String],
 	product: bool,
 	used_in_build: bool,
-) -> Vec<(String, String)> {
-	let names = |list: &[String]| json::array(&list.iter().map(|n| text(n)).collect::<Vec<_>>());
+) -> Vec<(String, Json)> {
+	let names = |list: &[String]| Json::array(list.iter().map(|n| text(n)));
 	vec![
 		("getResearchableRecipes".to_owned(), names(researchable)),
 		("getUsedInRecipes".to_owned(), names(used_in)),
@@ -78,10 +76,7 @@ pub fn write_lines_to<'a>(
 	append: bool,
 	lines: impl Iterator<Item = &'a str>,
 ) -> Result<(), String> {
-	if let Some(folder) = path.parent() {
-		std::fs::create_dir_all(folder)
-			.map_err(|e| format!("cannot create {}: {e}", folder.display()))?;
-	}
+	create_parent_folder(path)?;
 	let file = std::fs::OpenOptions::new()
 		.write(true)
 		.create(true)

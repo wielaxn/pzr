@@ -1,0 +1,97 @@
+pzr LuaJIT patch 0008: Table length by a binary search over the whole array part
+================================================================================
+
+WHY      The probe battery measured on the game's VM that # on a table with holes is a binary search
+         over the whole index range of the array part (lo=0, hi=asize-1, upper half when the middle
+         element is present, lower half when it is not), continuing into the hash part only if every
+         probe up to the top found an element. {1,2,nil,4} is 2, {nil,nil,3} is 0, a three-element
+         table after t[2]=nil is 1, a 10-element table after t[5]=nil and t[10]=nil is 9. unpack and
+         table.sort use the same length. Stock LuaJIT returns the last element of the array part
+         when it is filled, or its own border.
+
+WHAT     lj_tab.c: lj_tab_len is the game's search (the stock fast path that trusted a nil in the
+         last slot is gone); lj_tab_len_hint ignores the hint and calls lj_tab_len.
+
+EFFECTS  # and everything built on it (unpack, table.insert(t, x), table.sort, ipairs-free loops
+         over #t) report the game's border on tables with holes. Compiled code uses the same C
+         function, so JIT on or off agree. Appending to very big arrays costs what the interpreter's
+         search costs until patch 0020 adds a shortcut for dense arrays.
+
+RISKS    The hint of IR_ALEN is ignored on purpose: a hint could name another border of a table with
+         holes. Costs: t[#t+1] = v on big arrays is much slower than stock until patch 0020.
+         Interpreter and compiled agree because both call lj_tab_len.
+
+ORIGIN   clean
+
+IDS      ledger lua.vm.table.length.001; probes #{1,2,nil,4} (sample 284), #{nil,nil,3} (285), #
+         after t[1],t[2],t[4] assigned (289), # after removing middle (293), # of 10 then holes
+         (294); spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1d, 0008
+
+TESTS    patch_length.lua.in; patch_rules.lua.in (0008 to 0016); jit_sanity.lua.in; probe battery
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lj_tab.c b/luajit2/src/lj_tab.c
+index fb78a2c..7e6db1d 100644
+--- a/luajit2/src/lj_tab.c
++++ b/luajit2/src/lj_tab.c
+@@ -1075,36 +1075,37 @@ LJ_NOINLINE static MSize tab_len_slow(GCtab *t, size_t hi)
+   return (MSize)lo;
+ }
+ 
+-/* Compute table length. Fast path. */
++/* Compute table length. The game's rule: a binary search over the whole
++** index range of the array part (1 .. asize-1), taking the upper half when
++** the middle element is present and the lower half when it is not. A table
++** with holes therefore reports the border this search lands on, which is not
++** always the first one nor the last one. When every probe finds an element
++** up to the top of the array part, the search goes on in the hash part.
++*/
++/* pzr: length: the game's binary search over the whole array part; patch 0008 */
+ MSize LJ_FASTCALL lj_tab_len(GCtab *t)
+ {
+-  size_t hi = (size_t)t->asize;
+-  if (hi) hi--;
+-  /* In a growing array the last array element is very likely nil. */
+-  if (hi > 0 && LJ_LIKELY(tvisnil(arrayslot(t, hi)))) {
+-    /* Binary search to find a non-nil to nil transition in the array. */
+-    size_t lo = 0;
+-    while (hi - lo > 1) {
+-      size_t mid = (lo+hi) >> 1;
+-      if (tvisnil(arrayslot(t, mid))) hi = mid; else lo = mid;
+-    }
+-    return (MSize)lo;
++  size_t top = (size_t)t->asize;
++  size_t lo = 0, hi;
++  if (top) top--;
++  hi = top;
++  while (lo < hi) {
++    size_t mid = (lo+hi+1) >> 1;
++    if (tvisnil(arrayslot(t, mid))) hi = mid - 1; else lo = mid;
+   }
+   /* Without a hash part, there's an implicit nil after the last element. */
+-  return t->hmask ? tab_len_slow(t, hi) : (MSize)hi;
++  return (lo == top && t->hmask) ? tab_len_slow(t, lo) : (MSize)lo;
+ }
+ 
+ #if LJ_HASJIT
+-/* Verify hinted table length or compute it. */
++/* Hinted table length. The hint is ignored: on a table with holes it may name
++** a border other than the one the game's search lands on, and compiled code
++** must give the interpreter's answer.
++*/
++/* pzr: length hint ignored: it could name another border; patch 0008 */
+ MSize LJ_FASTCALL lj_tab_len_hint(GCtab *t, size_t hint)
+ {
+-  size_t asize = (size_t)t->asize;
+-  cTValue *tv = arrayslot(t, hint);
+-  if (LJ_LIKELY(hint+1 < asize)) {
+-    if (LJ_LIKELY(!tvisnil(tv) && tvisnil(tv+1))) return (MSize)hint;
+-  } else if (hint+1 <= asize && LJ_LIKELY(t->hmask == 0) && !tvisnil(tv)) {
+-    return (MSize)hint;
+-  }
++  UNUSED(hint);
+   return lj_tab_len(t);
+ }
+ #endif

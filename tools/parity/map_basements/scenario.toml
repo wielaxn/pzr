@@ -20,7 +20,7 @@ runs_required = 2
 timeout_s = 900
 
 [runner]
-crates = ["pz-data"]
+crates = ["pz-data-maps", "pz-world"]
 inputs = ["spec/data/map-extras.md",
           "spec/data/map-files.md",
           ".local/golden/map_basements/20261104T035616Z-d8d6c8",
@@ -28,9 +28,9 @@ inputs = ["spec/data/map-extras.md",
           ".local/golden/basement_saves",
           ".local/scratch/map_mods/zzpzrbase/42/media/lua/server/PzrBasementTest.lua",
           "tools/parity/map_files/compare.py"]
-probes = ["cargo run -p pz-data --release --example data_probe -- map-basements --golden {golden} --placements file --out .local/engine/map_basements_file.jsonl",
-          "cargo run -p pz-data --release --example data_probe -- map-basements --golden .local/golden/map_basements/20261104T035616Z-d8d6c8 --saves .local/golden/basement_saves --out .local/engine/map_basements_e51.jsonl",
-          "cargo run -p pz-data --release --example data_probe -- map-basements --golden .local/golden/map_basements/discarded/20261104T041108Z-2a0b7c --locations-lua .local/scratch/map_mods/zzpzrbase/42/media/lua/server/PzrBasementTest.lua --out .local/engine/map_basements_e52.jsonl"]
+probes = ["cargo run -p pz-world --release --example world_map_probe -- map-basements --golden {golden} --placements file --out .local/engine/map_basements_file.jsonl",
+          "cargo run -p pz-world --release --example world_map_probe -- map-basements --golden .local/golden/map_basements/20261104T035616Z-d8d6c8 --saves .local/golden/basement_saves --out .local/engine/map_basements_e51.jsonl",
+          "cargo run -p pz-world --release --example world_map_probe -- map-basements --golden .local/golden/map_basements/discarded/20261104T041108Z-2a0b7c --locations-lua .local/scratch/map_mods/zzpzrbase/42/media/lua/server/PzrBasementTest.lua --out .local/engine/map_basements_e52.jsonl"]
 compare = "python3 tools/parity/map_basements/run_cases.py --golden {golden}"
 timeout_s = 1800
 

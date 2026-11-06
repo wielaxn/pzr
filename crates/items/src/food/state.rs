@@ -1,0 +1,44 @@
+//! F1: fresh, stale and rotten by age against the script's days.
+
+use super::Food;
+
+impl Food {
+	/// `isFresh`: younger than `DaysFresh`.
+	pub fn is_fresh(&self) -> bool {
+		self.age < self.script.days_fresh
+	}
+
+	/// Stale: at least `DaysFresh` old and not yet `DaysTotallyRotten` (neither fresh nor rotten).
+	pub fn is_stale(&self) -> bool {
+		self.script.days_fresh <= self.age && self.age < self.script.days_totally_rotten
+	}
+
+	/// `isRotten`: at least `DaysTotallyRotten` old.
+	pub fn is_rotten(&self) -> bool {
+		self.age >= self.script.days_totally_rotten
+	}
+}
+
+#[cfg(test)]
+mod tests {
+	use super::super::{Food, FoodScript, WorldAgeHours};
+
+	#[test]
+	fn states_change_at_the_two_thresholds() {
+		let mut food = Food::new(FoodScript::sample_apple(), WorldAgeHours(0.0));
+		for (age, fresh, stale, rotten) in [
+			(0.0, true, false, false),
+			(4.99, true, false, false),
+			(5.0, false, true, false),
+			(7.99, false, true, false),
+			(8.0, false, false, true),
+		] {
+			food.set_age(age);
+			assert_eq!(
+				(food.is_fresh(), food.is_stale(), food.is_rotten()),
+				(fresh, stale, rotten),
+				"age {age}"
+			);
+		}
+	}
+}

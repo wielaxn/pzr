@@ -1,0 +1,138 @@
+[header]
+title = "Order block layout (no change of behaviour)"
+summary = "keeps the table header at stock size: head and tail of the insertion order live after the hash nodes, so an array costs what it does in stock LuaJIT"
+ids = [
+  "ledger: no row (behaviour-neutral memory layout)",
+  "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1e, patches 0018 to 0023",
+]
+origin = "clean"
+why = "Patch 0001 made every table 16 bytes bigger than stock for the order head and tail. The game's VM has no such constraint to match, but the project's memory budget does: with this patch a table is 64 bytes again and a table without a hash part costs what it does in stock LuaJIT. This is not a game behaviour: nothing a script can observe changes."
+what = "lj_obj.h: ohead, otail and opad leave the table header, the bound of the live array keys (amax) moves into the 4-byte gap of the header, nodeorder(t) names the order block (one NodeLink holding head in next and tail in prev, then one link per node), ordhead and ordtail read it, and the global state gets nilorder for the shared empty hash part. lj_tab.c, lj_gc.c, lj_record.c, lj_state.c: every use of the head and tail goes through ordhead/ordtail and the node vector grows by one link. vm_x64.dasc: vm_next and ITERN read the head at [block] and the link of node i at [block+8*(i+1)]."
+effects = "None for scripts. A table with a hash part has the order block of 8 bytes after its node vector; a table without one shares the block in the global state, which is never written. Compiled code and the interpreter read the same layout."
+risks = "x86-64 only (the dasc offsets). The shared block of the empty hash part must never be written; the sanitizer build and the order model check guard it."
+tests = ["order_model_check.lua.in", "constructor_order.lua.in", "jit_sanity.lua.in", "fuzz_tables.lua.in (run_fuzz.sh)", "patch_hardening.lua.in"]
+
+[[drop]]
+file = "luajit2/src/lj_gc.c"
+contains = "node vector now includes the order links"
+
+[[drop]]
+file = "luajit2/src/lj_obj.h"
+contains = "header: head and tail of hash order"
+
+[[drop]]
+file = "luajit2/src/lj_obj.h"
+contains = "the links sit right after the hash nodes"
+
+[[drop]]
+file = "luajit2/src/lj_obj.h"
+contains = "link for the shared empty hash part"
+
+[[drop]]
+file = "luajit2/src/lj_state.c"
+contains = "the shared empty hash part has an empty order link"
+
+[[drop]]
+file = "luajit2/src/lj_tab.c"
+contains = "node vector plus order links in one allocation"
+
+[[drop]]
+file = "luajit2/src/lj_tab.c"
+contains = "put node i last in the insertion order"
+
+[[comment]]
+file = "luajit2/src/lj_gc.c"
+anchor = "+ sizeof(NodeLink) : 0);"
+text = "the node vector has one more link, the order block (head and tail)"
+style = "trail"
+
+[[comment]]
+file = "luajit2/src/lj_obj.h"
+anchor = "uint32_t amax;"
+text = "amax moves into the header gap; ohead, otail leave (nodeorder)"
+
+[[comment]]
+file = "luajit2/src/lj_obj.h"
+anchor = "#define nodeorder(t)"
+text = "order block after the nodes: head in next, tail in prev"
+
+[[comment]]
+file = "luajit2/src/lj_obj.h"
+anchor = "NodeLink nilorder;"
+text = "head and tail for the shared empty hash part (never written)"
+
+[[comment]]
+file = "luajit2/src/lj_state.c"
+anchor = "g->nilorder.next = LJ_ORD_NONE;"
+text = "empty order block of the shared empty hash part"
+
+[[comment]]
+file = "luajit2/src/lj_record.c"
+anchor = "for (j = idx == 0 ? ordhead(t) : lk[idx-1].next;"
+text = "head now read from the order block"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "#define nodevecsize(hsize) \\"
+text = "node vector, one link per node, plus the order block"
+style = "trail"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "if (ordtail(t) != LJ_ORD_NONE) lk[ordtail(t)].next = i; else ordhead(t) = i;"
+text = "head and tail are read and written through the order block"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "ordhead(t) = ordtail(t) = LJ_ORD_NONE;"
+text = "cleared hash part: empty order"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "ordhead(t) = ordhead(kt);"
+text = "the duplicate copies head and tail into its own order block"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "uint32_t oldhead = ordhead(t);"
+text = "resize remembers the head from the old block before it is freed"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "|  // r10 = order block (head and tail, then the links; stored after the nodes)."
+text = "lj_vm_next: head at [r10], link of node i at [r10+8*(i+1)]"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "|  // r8 = order block (head and tail, then the links; stored after the nodes)."
+text = "ITERN: head at [r8], link of node i at [r8+8*(i+1)]"
+
+[[drop]]
+file = "luajit2/src/lj_tab.c"
+contains = "new table: empty hash order, amax is the whole array"
+
+[[drop]]
+file = "luajit2/src/lj_tab.c"
+contains = "same initialisation on the path with a separate array allocation"
+
+[[drop]]
+file = "luajit2/src/lj_tab.c"
+contains = "no hash part any more: the order list is empty"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "t->amax = asize - 1;"
+nth = 1
+text = "new table: nothing to init for head and tail; amax is the array"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "t->amax = 0;"
+text = "same on the path with a separate array allocation"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "t->hmask = 0;"
+after = "setmref(t->freetop, &g->nilnode);"
+nth = 1
+text = "no hash part: shared order block, nothing to reset"

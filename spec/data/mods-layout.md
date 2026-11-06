@@ -94,7 +94,7 @@ I3. **Values by key** (all measured in M1/M2 unless marked):
       first poster is the picture shown by the mod selector (client; white when it fails to load); the game never
       requires the file.
     - `require`, `incompatible`, `loadModAfter`, `loadModBefore`: remove every `\` (a line continuation habit), cut at `,`;
-      the pieces are kept **as they are, not trimmed, empty pieces kept** (`a,,b` gives `a`, empty, `b`; an empty value
+      the pieces are kept **as they are, not trimmed, empty pieces kept** (correction 2026-11-05, [load-rules](../mods/load-rules.md) R1: empty pieces at the *end* of the list are dropped, so `a,` is `a` and `,` is an empty list) (`a,,b` gives `a`, empty, `b`; an empty value
       gives one empty piece, measured); a later line of the same key replaces the earlier list; nil when no such line.
     - `pack=<file> [type=ui]`: the value is trimmed; empty makes the mod invalid (I5); a value containing `type=` takes the text
       after it as the pack kind: `ui` gives a user-interface pack, any other kind logs `unknown pack type` and counts as a

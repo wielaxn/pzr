@@ -59,3 +59,46 @@ limits for that area (what the dedicated server can and cannot observe).
 
 One area per spec-writer run, with at most the agent count the owner allows ([usage](../plans/roadmap.md)). The
 generator and the harness runner are shared tools, built once.
+
+## Counts found from the data (2026-11-05, spec writer; full backlog in [harness-backlog](harness-backlog.md))
+
+The case counts below come from the pinned install's scripts and shipped Lua, the golden dumps and three oracle counting probes (runs 20261105T001059Z-a0ef46,
+20261105T001140Z-6ff1e0, 20261105T001821Z-1c1cc5), not from memory. Section 4 of the backlog has the sources. "First wave" = what a first campaign should record.
+
+| Area | Target above | Entity cases in the data (full) | First wave | Verdict |
+|---|---|---|---|---|
+| Combat | 200 | 409 weapons (387 melee, 22 firearms) | 250 | right; feasibility without a client unknown |
+| Zombie behaviour | 250 | 29 ZombieLore options (about 120 values), 79 state classes (source count) | 200 | right in size; needs the stock client in solo mode (bot-world zombies do not move) |
+| Population | 120 | 75 zone definitions, about 137 story classes (source count), option mixes | 220 | too low |
+| Player body | 200 | 29 stats, 26 moodles, 17 body parts, 97 traits, 25 professions | 450 | too low |
+| Skills and XP | 80 | 42 perks, 97 traits, 25 professions, 144 skill books, 199 recipe-teaching items | 400 | too low (5x) |
+| Items and containers | 150 | 722 foods, 497 perishable, 256 cookable, 1,395 clothing, 308 containers, 150 drainables, 61 fluids, 144 fluid containers | 2,950 | far too low if entity cases count; keep 150 for hand rules, track entity cases separately |
+| Crafting and timed actions | 150 | 965 + 202 recipes, 6,881 evolved entries, 68 fixers, 118 timed-action scripts | 681 | too low; durations are shipped client Lua, not an engine case |
+| Farming, foraging, fishing, trapping | 100 | 55 plants, 1,678 forage definitions, 41 lures, 6 traps | 200 | about right; shipped Lua, checked by differential runs |
+| Vehicles | 120 | 241 scripts, 69 part ids | 340 | right for static rules; driving physics 20, not 100, until a driver exists |
+| Animals | 60 | 10 species, 21 breeds, 30 stages | 120 | slightly low |
+| World systems | 150 | 16 climate channels, 5 time options, 63 container types | 230 | about right |
+| Navigation | 80 | not enumerable from data | 40 | too high until feasibility is known |
+| Sandbox options | 100 | 269 options (87 enums, 601 enum values) | 400 | too low (4x) |
+| Sum | 1,760 | | 6,481 | 3.7 times the target |
+
+Areas missing from the catalogue: loot (2,241 room/container pairs, 325 vehicle distributions, 1,420 lists), the Lua API surface (1,044 classes, 850 global functions, 267 events),
+mods (233 Workshop items), server console commands (76 names, source count), save files (30 kinds), movement speeds (client). With them the first wave is about 9,700.
+Reading: 1,760 is a sound budget for hand-designed rule cases and far too small if every item, recipe and trait is a case. Entity cases are one table line each once the
+area's generator exists, so budget them by oracle run time and report them as their own counter next to the hand-designed ones.
+
+"To confirm with the oracle" at the top of this file: answered by `spec/sim/oracle-capabilities.md` (the Lua random functions can be forced; the Java generators cannot be pinned).
+
+## Status of the sim specs (2026-11-05, spec writer)
+
+Written and checked against the oracle (spec model versus golden runs, 0 differences): [oracle-capabilities](../../spec/sim/oracle-capabilities.md),
+[scenario-format](../../spec/sim/scenario-format.md), [items-containers](../../spec/sim/items-containers.md) (1,199 cases), [body-skills](../../spec/sim/body-skills.md)
+(670 cases), [skills-traits](../../spec/sim/skills-traits.md) (2026-11-05: skill levels and events, perk-level figures, trait effects, server-side creation; about 3,400 case lines and 31 creation sets, 0 differences), [scenario-generator](../../spec/sim/scenario-generator.md) (prototype, 1,500 random scenarios over the three areas). Case files are
+`tests/sim/cases/<area>/*.jsonl`, one scenario per line, run by `tools/oracle/sim.py`. Not started: temperature and clothing, sleep, cooking, and all areas from
+climate and combat onward. Engine side: the same case files run on the engine once the Lua binding exists (roadmap 6.1).
+
+Engine side, 2026-11-05 (harness author): the item and body case files now run through the parity runner on the Rust rules, without Lua.
+`python3 tools/parity.py run sim_items sim_body` passes with 1,199 of 1,199 item cases (capacity 145, weights 46, room 95, transfer 47, food 540, fluids 194,
+drainables 80, condition 52) and 670 of 670 body cases (rates 186, moodles 110, xp 324, strength 50) agreeing with the golden runs; the ledger rows `sim.items.*`,
+`sim.body.*` and `sim.skills.*` that these cover are `verified`. Missing goldens or install make the harness BLOCKED, never a pass. The run through the Lua binding
+(the same case files on the engine's Lua API) is still to come with roadmap 6.1; the random scenarios and `b3`/temperature areas are not part of these harnesses.

@@ -1,0 +1,102 @@
+# World noise and hearing: how a sound is made, how far it counts for a zombie, which zombies walk to it and what they do
+
+Ledger ids: sim.noise.footsteps.001, sim.noise.makers.001, sim.noise.spread.001, sim.zombies.hearing.001, sim.zombies.hearing.002, sim.noise.ownership.001 (`spec/ledger/gameplay.tsv`)          Tier: exact for the spread law and which zombie hears (a deterministic value, then a threshold); statistical for the footstep rate and the reaction timing
+Pinned build: 42.22 (Steam build 26221929; `research-lock.json`)
+Provenance: `spec/PROVENANCE.md`, entry "spec/sim/noise-hearing.md". Companions: [zombie-behaviour](zombie-behaviour.md) (the hearing option per zombie: B4; the sound radius multipliers: B7, now measured here), [client-rates](client-rates.md) (the client oracle, zombie states, walking speeds), [movement-combat](movement-combat.md), [navigation](navigation.md), [simulation-ownership](../protocol/simulation-ownership.md) (Z1 to Z7), [oracle-capabilities](oracle-capabilities.md).
+
+Oracle first: every number marked "oracle" was measured in the stock client in its own solo world (`tools/oracle/client_motion.py`, client mod `tools/oracle_mod/client_mods/pzr_motion`, scripts `tests/oracle/noise/*.lua`; GPU route on hidden gamescope, audio silenced, scratch profile, client lock, 0 audio streams in every run). Rules marked "source only" were read from the decompiled game after the oracle had shown the behaviour, to learn what to vary and to fill what a solo client cannot show (the other makers of noise, the multiplayer split); they are not oracle facts and each says what would confirm it. No code, names or comments of the original are reproduced.
+
+## Behaviour
+
+Anything that makes noise in the world tells the world about it as one **sound**: a whole-number square (x, y, level), a **radius** and a **volume**, a source that made it, and a few flags (does it stress players, may zombies near it ignore it). A sound is not heard by position alone: a zombie that is not busy with a target hears it when the sound is worth more than nothing to that zombie. The worth falls with the square of the distance from a full volume at the sound to nothing at the zombie's hearing reach, which is the sound's radius times a number set by the zombie's own hearing statistic (the `ZombieLore.Hearing` option), and it falls faster when a room wall or the front door is between them. A zombie that hears it turns to the sound for about 2.7 seconds, then walks toward a spot near the place of the sound and, when it gets there, stands idle again. The player's own sounds measured here are footsteps (radius = volume 4 sneaking, 7 walking, 11 running, 14 sprinting; less barefoot, in a room and with skills), a shout (30 / 30) and a shot (the firearm's own pair, 100 / 30 for the pistol); a zombie's thump on a door makes 20 / 20 and a smashed window 10 / 20. Standing still, a player makes none.
+
+The zombie's reaction is simulated by the client that owns the zombie (the server never moves a zombie: Z2); the sound is made by the client of the player who made it and told to the others through the server (open, source only: N12).
+
+## Inputs
+
+The sound (square, level, radius, volume, source), the zombie (position, hearing statistic 1 to 3 from `ZombieLore.Hearing` 1 to 5 as in zombie-behaviour B4, what it wears and the weather: both factors read 1.0 for the generic outfit and the clear weather of the oracle; hats and rain were not varied), the rooms of the two squares, and whether the zombie has a target.
+
+## Outputs
+
+For a sound and a zombie: a number (the "worth", 0 up to the volume) that a script can read from the running game. What the world is told: an event fired once for every sound made, carrying its square, level, radius, volume and a source. What the zombie does: its state names (`ZombieIdleState`, `ZombieTurnAlerted`, `PathFindState`, `WalkTowardState`, as the game reports them) and its position.
+
+## Rules
+
+Evidence: run `noise-a` (steps and open-field values; the script stopped in its building part, so the run is flagged invalid but its two finished parts are complete), `noise-react` (valid), `noise-all` (valid: rooms and levels, footstep variants, shouting, busy zombies, actions); golden summaries in `.local/golden/noise/`, checker `python3 tests/oracle/sim/check_noise.py` with the cases `tests/sim/cases/noise/`.
+
+- **N1 Footsteps (oracle, 10 repetitions of 6 s per gait, grass, healthy shod character, no skills).** While the player moves on foot it announces a sound at its own square with **radius = volume** of **7 when walking, 11 when running, 14 when sprinting and 4 when sneaking (sneak walk and sneak run alike)**; standing makes none (10 runs of 8 s, 0 sounds; moving players had 12 other sounds elsewhere, see N2). The radius follows the gait of the animation being played, not the key held: while a run speeds up its first sounds are walk sounds (run: 95 of 110 sounds are 11, 15 are 7; sprint: 63 of 133 are 14, 54 are 11, 16 are 7).
+
+  | Gait | radius = volume | sounds per second moving | per tile | gap between sounds: median, 90th percentile |
+  |---|---|---|---|---|
+  | walk | 7 | 1.64 (99 in 60 s) | 0.78 | 0.37 s, 1.00 s |
+  | run | 11 (7 while starting) | 1.82 (110 in 61 s) | 0.45 | 0.35 s, 1.28 s |
+  | sprint | 14 (7, 11 while starting) | 2.20 (133 in 61 s) | 0.54 | 0.35 s, 1.00 s |
+  | sneak walk | 4 | 0.83 (50 in 60 s) | 0.51 | 0.97 s, 1.70 s |
+  | sneak run | 4 | 0.98 (60 in 61 s) | 0.34 | 0.73 s, 2.20 s |
+
+  The sounds come in bursts 0.3 s apart with gaps of one second and more between them: not every step is announced (statistical; the checker uses the rates above with 15 percent around them).
+
+  **What changes the walking radius (oracle, `steps_extra.lua`, 4 runs of 6 s each, walking; the character wears shoes, socks, a belt, a shirt and shorts):**
+
+  | Condition | radius = volume | sounds | per second moving |
+  |---|---|---|---|
+  | shod, on grass (the baseline) | 7 | 44 | 1.83 |
+  | barefoot | 4 | 38 | 1.58 |
+  | Lightfoot level 5 | 5 | 41 | 1.70 |
+  | Nimble level 5 | 6 | 45 | 1.87 |
+  | walking inside a room (shod) | 3 | 299 (3 runs of 67 s) | 1.49 |
+
+  So the radius is **ceil(10 x volume)** with the walking volume 0.5 x 1.4 = 0.7 and factors (barefoot x 0.5, Lightfoot, Nimble: less than 1 each), **halved and rounded down inside a room** (7 to 3; barefoot would give 3.5 to 3 too). The gaits' volumes in the source are walk 0.5, run 1.3, sprint 1.8 and sneaking 0.2 (source only; the oracle radii 11 and 14 for run and sprint do not equal 10 x 1.4 x those, so the run and sprint factors differ from the source's and the oracle values rule), and a step is announced with chance one in two (sneaking one in `min(12, 4 + Lightfoot level)`; source only, consistent with the bursts above and the lower sneak rates). Not measured: Graceful, Clumsy, Light Footed traits, strafing, other shoes, the sneak speed variants, other surfaces than grass and a room floor.
+- **N2 Sounds not made by the player (oracle).** In every run the event also reported sounds with a radius of 6 to 9 and a volume of 50 to 90 (never equal), 2 to 70 tiles from the player, about one per 5 seconds. The event's source field names them: a television or a radio standing in a house, switched on by the world (radius 6 to 9, volume 50 to 81, e.g. 9 / 81 for a television, 6 / 68, 7 / 55 for radios). A zombie hears them like any other sound. The checker ignores sounds more than 3 tiles from the player when it looks for footsteps. (The first reading, "unknown source", was wrong: the source field was added to the mod line in the last run.)
+- **N3 The hearing statistic is a radius multiplier (oracle, 200 values + 396 zombies).** The distance at which a sound stops counting for a zombie is the sound's radius times **3.0 (statistic 1), 1.0 (2) or 0.45 (3)**; the sound manager returns exactly these as the zombie's hearing multiplier (read for each zombie), times two more factors that were 1.0 for every zombie measured (worn items, weather). Zombie-behaviour B7's multipliers are therefore oracle facts. Statistic 4 and 5 of the option are drawn per zombie to one of the three (B4).
+- **N4 The worth of a sound to a zombie (oracle, 336 open-field values, 11 inside/outside values, rooms and levels below).**
+
+  `worth = volume * (1 - k * d^2 / reach^2)`, 0 when negative, `reach = radius * hearing multiplier`, `d` the distance from the sound's whole-number square (x, y as given, **not** the middle of the square) to the zombie's exact position, with the level difference counted as 3 tiles per level (oracle, table below), and `k` the factor for the places: 1 when both are outdoors or in the same room, **1.2 when they are in different rooms, and 1.2 x 1.4 = 1.68 when exactly one of them is in a room** (an outdoor square counts as "no room"). The open-field law reproduced all 293 values of 8 radius/volume pairs x 3 options to 0.00001; the 11 values with the zombie in a bathroom and the sound outdoors gave k = 1.6800 every time. The volume only scales the worth: with a volume of 2 a zombie 12 tiles away still responded (50 zombies, 27 of 27 within reach, none beyond).
+
+  | Place of the zombie against the sound | values | k |
+  |---|---|---|
+  | both outdoors | 293 | 1.0000 (0.9999 to 1.0045: float noise at the edge) |
+  | sound outdoors, zombie in a room | 11 | 1.6800 |
+  | same room | 7 | 1.0000 |
+  | different rooms of one building | 18 | 1.2000 |
+  | sound in a room, zombie outdoors (or on an upper level without a room) | 394 | 1.6800 |
+  | one level up (zombie one level above the sound), distance counted as above | 366 | the distance is `sqrt(d_xy^2 + 3.000^2)`: the extra squared distance divided by the level difference squared is 3.000 every time (3 tiles per level, 366 values; levels down and more than one level were not made) |
+
+- **N5 Who hears (oracle, 346 zombies in 35 trials: 10 trials per option plus 5 low-volume trials; `react.lua`).** A zombie that is idle responds to a sound exactly when the worth is above zero; to decide, the game uses the zombie's whole-number square (the floor of its position), not its exact position. With the radius (taken as a whole number) 4 for statistic 1, 13 for 2 and 30 for 3 (reach 12, 13, 13.5; the low-volume trials had radius 13 and volume 2, which does not change who hears): of the zombies the model says hear it, 55 of 55 (statistic 1), 97 of 97 (2) and 68 of 68 (3) left the idle state within 1.3 s; of those it says do not hear it, 41, 53 and 29 did not, except 3 zombies of statistic 3 just beyond the reach (14.0, 14.0 and 15.0 tiles) that left idle at once, which is the idle wandering of N7 (silent control: 6 percent leave idle within 1.3 s).
+- **N6 The reaction (oracle, 180 zombies that heard, started within 12 tiles and left idle within 1.3 s).** (a) The zombie leaves the idle state **0 to 0.80 s after the sound** (median 0.55; the same for every distance and option). (b) It then plays the alerted-turn state (`ZombieTurnAlerted`), which starts 0.05 to 1.05 s after the sound (median 0.60) and lasts **2.1 to 3.75 s (median 2.65)**. (c) It then walks toward the place (`WalkTowardState`), starting **0.1 to 4.55 s after the sound, median 3.15 s** (median 3.0 within 4 tiles, 3.15 at 4 to 8, 3.3 at 8 to 12: the turn dominates, not the distance). (d) Zombies more than about 6 tiles away go through `PathFindState` (0 of 14 within 3 tiles and 0 of 51 at 3 to 6; 21 of 64 at 6 to 9; 39 of 51 at 9 to 12), and a walking zombie can be idle for 0.2 to 0.3 s between two stretches. (e) The speed of the walk is the zombie's own (client-rates Z1).
+- **N7 Idle wandering without a sound (oracle, 50 zombies in 5 silent control trials of 20 s, option 2).** A zombie made at rest and left alone starts to move on its own: 6 percent have left the idle state at 1.3 s (they never were quite idle), 8 at 5 s, 14 at 8 s, 22 at 12 s, 40 at 16 s, 50 at 20 s (46 percent end up walking toward a spot). This is the floor under every reaction count: a count of zombies that moved is only a sound response in the first second.
+- **N8 Where the zombie goes (oracle consistent, form source only).** It does not go to the exact square: the spot is the sound's square moved by a random amount in each direction whose size grows with the zombie's distance (source: up to the Manhattan distance divided by 2.5 tiles, so 8 tiles away gives up to about 3, 20 tiles away up to 8; an obstructed line of sight to the spot instead gives a random spot within 2 tiles, 5 when it rains hard, 2 less for statistic 1, 2 more for 3, never above 10). Measured stopping squares after the walk: median offset from the sound 0.6, 1.2, 3.3, 7.7 and 8.1 tiles for starting Manhattan distances of 0 to 4, 4 to 8, 8 to 12, 12 to 16 and 16 to 20 (165 zombies). **Giving up:** when it reaches the spot it goes idle again and is a wanderer again (N7); there was no other timeout inside 20 s.
+- **N9 Several sounds, repeated sounds, a busy zombie (source only, except the busy zombie: oracle).** A responding zombie is deaf to a new sound for about 2 seconds after it started toward the last one, unless it is already walking and the new sound is in a clearly different direction (then it turns and paths again, with a 4-second hold-off on further re-pathing); the zombie keeps its attention on a sound from the same source unless another sound is worth more than twice as much; a zombie that has seen its target in the last 8 seconds ignores sounds (**oracle:** 30 zombies, 3 per trial, made to notice the player 8 tiles away and then given a sound of radius 40 and volume 40 at 25 tiles on the other side of the player, 10 trials, shamblers: 27 of 30 still had the player as target after 5 s, the other 3 were still next to the player; none walked toward the sound); a sound made by a zombie never attracts a zombie; a sound's life is 16 updates; a repeating sound (alarm, generator, radio, vehicle siren) re-announces itself and a zombie within 5 tiles with a clear line stops being drawn to it.
+- **N10 What counts as made.** Oracle (`actions.lua`, `senses_extra.lua`, in `noise-all`; sound = radius / volume, made at the square of the maker):
+
+  | Maker | radius / volume | evidence |
+  |---|---|---|
+  | the player shouting (call out key or call, 3 + 3 trials, also 10 shouts with zombies listening) | 30 / 30 | oracle, 6 of 6 sounds, event source the player; zombies facing away from the player at night: 54 of 55 that the worth rule says hear it reacted within 1.3 s (nearest 10 tiles, farthest 29), 25 of 25 that it says do not (30 tiles and more) did not |
+  | a pistol shot (15-round magazine, 5 shots) | 100 / 30 | oracle, 5 of 5; equal to the item's `SoundRadius` and `SoundVolume` in the item scripts; the other firearms are in the table below (data file values, not fired) |
+  | a window smashed by a script | 10 / 20 | oracle, 3 of 3, source none |
+  | a zombie thumping a locked door | 20 / 20 per thump, at the door's square, source the zombie | oracle: 8 and 16 sounds in 2 trials; thump period per zombie 2.67 s (160 updates at 60 per second; 3 thumpers mixed 1.07 to 2.67 s); the door (health 500) lost 3 per thump (2 thumpers: 24 in 10 s, 3 thumpers: 48 in 10 s) |
+  | a melee swing at nothing (baseball bat, aim and left button, 5 tries) | none seen | oracle: no sound; melee items have no `SoundRadius` in the item scripts, and a radius of 0 makes no sound; whether the swing animation really ran was not checked (open) |
+  | opening a locked door, toggling a locked window | none seen | oracle: no sound (all three doors tried were locked) |
+  | a television or radio switched on in a house | 6 to 9 / 50 to 81, repeating | oracle, N2 |
+
+  Firearms (class A: `SoundRadius` / `SoundVolume` of the item scripts; only the Pistol was fired): assault rifles 150 / 35 (AssaultRifle, JS14_Rifle) and 170 / 30 (AssaultRifle2); shotguns 200 / 200 (Shotgun, DoubleBarrelShotgun and its sawn-off, JS3T) and 200 / 250 (ShotgunSawnoff); hunting rifles 170 / 200 (HuntingRifle, MSR7T), 150 / 200 (VarmintRifle), 160 / 200 (L94); pistols 100 / 30 (Pistol), 70 / 50 (Pistol2, TrapperCarbine), 120 / 75 (Pistol3, Revolver_Long, L92_Carbine); revolvers 100 / 65 (Revolver) and 60 / 25 (Revolver_Short); cap guns 30 / 15. Generators 20 to 25 / 1 (item scripts), alarm clocks 7 to 15 (`SoundRadius` of the item, volume 3 in the source).
+
+  Source only (read after the oracle; each is a candidate for a case when a driver can reach it): a melee hit on a zombie adds 8 / 8 and then either (chance 1 in 3, always for a shove at a lying zombie) 10 / 10 or (chance 2 in 3) with chance 1 in 7 another 16 / 16 (a knife kill from behind makes 4 / 4 instead of all of these); a weapon hit on any character adds 5 / 1; a zombie thumping a window, a door, a barricade, a thumpable wall or a compost bin 20 / 20 (with `zombieIgnoreDist` 4: zombies within 4 tiles on the same level ignore it) and the destruction of a window or fence 10 / 20, the bending of a fence 40 / 40; a player hitting a door or a barricade with a weapon 20 / 20; a tree being cut 20 / 20; coughing or a strong sneeze 35 / 40 (a lighter sneeze has a smaller pair); a vehicle's siren or alarm 150 / 150 (repeating), a running car engine 100 / 60 (repeating); a generator 40 / 60 (repeating); a jukebox 70 / 70; a lit fire 20 / 20; a helicopter event 500 / 500; the ambient world events 600 / 600 and 5,000 / 5,000 and a ball landing 600 / 600; a sound added by a script at a chosen square. Phone and radio devices add a sound with radius equal to their range and volume by loudness.
+- **N11 The server's share (source only).** A sound with a radius of 50 or more, not made by a zombie, that stresses zombies is also handed to the population library by the server (and by a solo game) with the radius times 3, 1 or 0.45 by the world's hearing option (options 4 and 5 count as 1), so that zombies that exist only as records far from every player move toward it; real zombies never use this path.
+- **N12 Server or owner client: OPEN, source only, not tested.** What the source says, in words: a sound is added to the list of the game that makes it; a client tells the server, the server tells every other connected client whose loaded area holds the sound's square, and each adds it to its own list without telling anyone further; the reaction of a real zombie runs only in the game that owns that zombie, never on the dedicated server. So the owner's client would decide who hears, with the law of N4, and a zombie owned by a client outside the area the sound was told to would not hear it. No oracle run could check this: a solo game has no server and one client. It needs a server and two clients (QUESTIONS sim.noise.ownership.001). Do not build on it as a measured rule.
+
+## Quirks
+
+None registered. Candidates for `docs/parity/fixes.md`: the open-field law uses the sound's whole-number square, so a sound made at x = 10628.9 counts as made at 10628 (up to 1 tile of bias toward lower coordinates); a repeated footstep does not announce every step (rate N1).
+
+## Ranges and edge cases
+
+Radius 0 or below makes no sound at all. A zombie exactly at the reach hears nothing (worth 0). A sound is audible to zombies on other levels only through the 3 tiles per level (source); a zombie in a sealed room next to the sound is `k` = 1.2 (other room) or 1.68 (outdoor against indoor) like any other pair. Ghost-mode and invisible players make no footstep or hit sounds (source only; the oracle player was never in ghost mode).
+
+## Randomness
+
+N1 (which steps are announced), N6 (the delay and the turn duration), N7 (wandering) and N8 (the spot) are random; N3, N4 and N5 are deterministic given the zombie's statistic. Test: every N5 mismatch must be explained by N7 (the checker allows 4 percent), reaction delays inside the ranges of N6, the rates of N1 within 15 percent.
+
+## Harness
+
+`tools/oracle/client_motion.py` with `tests/oracle/noise/`: `steps.lua` (N1), `steps_extra.lua`, `attract.lua` and `attract_rooms.lua` (N3, N4: values read from the sound manager, one zombie per square), `react.lua` (N5 to N8), `actions.lua`, `senses_extra.lua`; `noise_a.lua` and `noise_c.lua` are the suites; analysis `noise_lib.py` and the `*_report.py` scripts, `golden.py`; model `tests/oracle/sim/model_noise.py`, checker `tests/oracle/sim/check_noise.py`, cases `tests/sim/cases/noise/*.jsonl` (made by `tests/oracle/noise/make_cases.py`).

@@ -1,0 +1,19 @@
+[header]
+title = "Resume of a running or normal coroutine raises"
+summary = "resume (and wrap) of a coroutine that is running or has resumed another raises 'Can not resume coroutine that is in status: normal', like a dead one"
+ids = ["spec/lua-vm/coroutines.md Y12", "ledger lua.vm.coroutine.breaking.001", "oracle probe tests/oracle/lua_vm/probes/c02_coerror.lua", "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1h"]
+origin = "clean"
+why = "Rule Y12, measured on the game's VM: resume of a coroutine that is running (resume of itself) or normal (the coroutine that resumed this one) raises 'Can not resume coroutine that is in status: normal' plus the Java exception class instead of returning false; the visible effect then follows Y10 because the error is raised inside a coroutine."
+what = "lib_base.c: ffh_resume() raises the 'normal' text for a coroutine with a C frame and the 'dead' text otherwise, for resume as for wrap, instead of returning false and a message."
+effects = "Scripts that test the result of resume on a running coroutine see an error instead of false."
+risks = "Interpreter and library function only: nothing for the JIT (resume is never recorded). The dead-coroutine raise was patch 0014."
+tests = ["patch_coroutines.lua.in (Y12 cases)", "crates/lua/tests/coroutines.rs", "probe battery"]
+
+[[drop]]
+file = "luajit2/src/lib_base.c"
+contains = "resume and wrap of a dead coroutine raise instead of returning"
+
+[[comment]]
+file = "luajit2/src/lib_base.c"
+anchor = "The game raises an error for a dead coroutine and for one that runs or"
+text = "Y12: resume of a running or normal coroutine raises (same as dead), for resume as for wrap"

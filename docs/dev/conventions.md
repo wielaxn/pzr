@@ -27,7 +27,7 @@ this page covers how the code is written.
   except for invariants that cannot fail, with the reason in the message. A panic in the server is a bug.
 - No global mutable state. World state is passed in. No `static mut`. No hidden singletons; the original is full
   of them and the design deliberately is not.
-- `unsafe` only in FFI and platform code (`pz-platform`, `pz-net` Steam loading, `pz-render-*`), each block with a
+- `unsafe` only in FFI and platform code (`pz-platform`, `pz-net` Steam loading, `pz-render-*`, and `pz-audio` in its one module `fmod::sys`, which calls the user's installed FMOD), each block with a
   comment on why it is sound. Simulation and domain crates use no `unsafe`.
 - Third-party crates: few, well-tested, added with a reason in the PR or commit. Check the licence of each. No
   crate that needs the game's files to build.
@@ -45,14 +45,17 @@ Record the reason next to the dependency in `Cargo.toml`, the licence in `THIRD_
 | Crate | Use | Status |
 |---|---|---|
 | `png` | texture pack pages and depth pictures (`pz-assets`), the offscreen PNG (`pz-render-shared`) | in use |
-| `sha2` | probe output hashes (dev), the hash of the offscreen PNG in the sidecar (`pz-render-shared`), the fingerprint of the erosion draw table file (`pz-erosion`) | in use |
+| `sha2` | the one hash helper `pz_core::hash::sha256_hex` (probe output hashes, the fingerprint of the erosion draw table file), and the hash of the offscreen PNG in the sidecar (`pz-render-shared`, own copy for now) | in use |
 | `flate2`, `crc32fast` | zlib inflate and CRC-32 of map chunk downloads (`pz-protocol`) | in use |
-| `serde`, `serde_json` | JSON in tools, saves and harness output | in use in `xtask`, and in `pz-render-shared` (scene files, sidecars); add to other `crates/` when the engine reads or writes JSON in volume |
+| `bcrypt`, `md-5` | the login password field: bcrypt (cost 12, fixed salt) of the lowercase hex MD5 (`pz-net`, `session::password`). Blowfish's constant tables are not worth retyping | in use (2026-11-05, roadmap step 7.1) |
+| `socket2` | the UDP receive buffer size (`pz-net`, `socket`); the only call `std::net::UdpSocket` lacks | in use (2026-11-05, roadmap step 7.1) |
+| `serde`, `serde_json` | JSON in tools, saves and harness output | in use in `xtask`, `pz-render-shared` (scene files, sidecars), `pz-probe-kit` (probe lines and JSON files for every probe), `pz-lua-api` (probe lines, boot report); add to other `crates/` when the engine reads or writes JSON in volume |
 | `toml`, `serde` | the settings file `pzr-settings.toml` (reader only, no writer) and the serialisable server-wide switch values (`pz-settings`) | in use (2026-11-04) |
 | `hecs` | entity storage behind the `pz-entities` facade | in use in `pz-entities` only, pinned `=0.11.2` (2026-11-03, milestone M2 foundation; [architecture](../design/architecture.md)) |
 | `wgpu` | renderer (`pz-render-vanilla` so far; Vulkan backend and WGSL only, no window) | in use (2026-11-03, milestone M1 first slice) |
-| `sdl3` | window, input, gamepad, audio (`pz-platform`) | decided, not yet added |
-| `mlua` or direct bindings over the patched LuaJIT | Lua VM (`pz-lua`) | decided, not yet added |
+| `sdl3` (with `raw-window-handle`) | window, input, gamepad (`pz-platform`; audio later) | in use (2026-11-04, roadmap step 8.1): version 0.22, links the system SDL3 library through pkg-config (no network or C build at build time; the SDL library itself must ship with a release, Zlib licence), features `raw-window-handle` only |
+| `libloading` | opens the user's installed FMOD libraries at run time and resolves their functions by name (`pz-audio`, `fmod::sys`); ISC licence; nothing of FMOD is linked at build time or shipped | in use (2026-11-05, roadmap step 8.1, task A3; [audio](../design/audio.md) section 5). Already in the build through `wgpu` |
+| `luajit-src` (source only, build dependency) and `cc` | the patched LuaJIT built by `pz-lua`'s build script; direct bindings, no `mlua` (2026-11-05) | in use |
 | An XML crate (`quick-xml`, `roxmltree`, `xmlparser`) | animation sets, action groups, mod XML | measured 2026-11-03 and not added: on the 6231 install files (3.03 MB) the in-house reader in `pz-data` takes 8.1 ms, quick-xml 9.2, xmlparser 9.5, roxmltree 12.1 (with the same `Element` tree built), and all four give equal trees. Reopen only if mod XML needs namespaces or DTD entities, or the in-house reader fails a robustness case. [Numbers](../plans/spikes/xml-crates.md); rerun with `cargo run --release -p pz-data --example xml_bench` |
 
 Benchmark a crate against our own code before adding it for speed alone, and keep a parity test that does not
@@ -113,6 +116,19 @@ Adapted from Horizon's rules:
 - Do not pin implementation details; a harmless refactor must not break a behaviour test.
 - Never delete a harness or loosen its tolerance to make a change pass ([workflow](../parity/workflow.md)).
 
+Where tests live (owner request 2026-11-05; new code follows it, older crates are converted crate by crate):
+
+- **Small module, small tests: inline.** When the module and its tests together stay under about 400 lines, the tests sit
+  at the bottom of the module file in `#[cfg(test)] mod tests { ... }`.
+- **Large tests: a sibling file, no folder for it.** When they would not stay under that, the tests go in a file next to
+  the module, `square_tests.rs` beside `square.rs`, declared with
+  `#[cfg(test)] #[path = "square_tests.rs"] mod tests;` (the `path` is needed because `square.rs` is not a `mod.rs`).
+  The tests stay a child module (`super::*` reaches private items) and keep the name `tests`.
+- **A folder only for real submodules.** `foo/` exists when it holds submodules of `foo` (`decision/` with `redress.rs`
+  and `new_growth.rs`); then `mod.rs` or `foo.rs` declares a `tests.rs` inside it for large tests. Never a folder whose
+  only file is `tests.rs`.
+- Tests that need several modules at once, or the public API only, go in the crate's `tests/` folder.
+
 ## Repository hygiene
 
 - Game material (jars, assets, Lua, scripts, decompiled source, golden outputs, `.local/`) is never committed.
@@ -120,3 +136,83 @@ Adapted from Horizon's rules:
 - Runs use scratch directories for the game's user data. Never touch the real `~/Zomboid`.
 - Commit messages say what changed and which ledger rows or specs it relates to.
 - The project is private. Do not publish or push anywhere without the owner asking.
+
+## Lua the engine ships (owner, 2026-11-05)
+
+- **Engine Lua is a file, never a long string.** The shims, rule scripts and helper chunks that the engine itself runs
+  live in `crates/<crate>/lua/*.lua` (for example `crates/lua/lua/failure_report.lua`). Rust embeds them at compile time
+  with `include_str!` through `pz_lua::engine_script`, so the Lua is in the binary and no file is read at run time.
+  Never write such a script as a raw string in a `.rs` file; a one-line helper such as `"return t[k]"` may stay inline.
+- **The first line is the marker** `-- pzr engine script (written for this project; not game material)`.
+  `cargo xtask check-tree` allows a `.lua` file under `crates/*/lua/` only when its first line is exactly that, and
+  rejects `.lua` anywhere else under `crates/`. `engine_script` drops the marker line when it embeds the file, so a line
+  `n` of the chunk is line `n + 1` of the file and the line numbers in messages do not change. A file without the marker
+  fails the build.
+- **Test snippets.** A Lua snippet of up to about 10 lines may stay in the test. A longer one goes in
+  `crates/<crate>/lua/tests/*.lua` with the same marker, included with a plain `include_str!` (the marker is a comment,
+  so the chunk runs unchanged). Game Lua is never copied into any of these files.
+
+## LuaJIT patches (owner, 2026-11-05)
+
+Every patch in `crates/lua/luajit-patches/` says in its own text that it is ours and why it exists (the full rule and the table of
+patches: that folder's `README.md`, "Marking convention"). In short: (1) a header block in the patch's preface, before the first
+`diff --git` line (`patch` ignores it), with TITLE, WHY (the observed behaviour of the game's Lua VM, with the spec rule ids, probe ids
+and ledger or QUESTIONS ids that measured it), WHAT, EFFECTS, RISKS, ORIGIN (`clean` or `ported`, as in the ledger) and TESTS;
+(2) every logical change in the patched C, assembler and `.dasc` code carries a short `pzr:` comment naming the patch
+(`/* pzr: what and why in a few words; patch 0007 */`, `|// pzr: ...` in `.dasc`), so `grep -rn 'pzr:'` over a patched tree lists them
+all; (3) a file the patch adds starts with a header that says it is a pzr addition, its origin and its licence (a third-party licence
+notice stays intact). The reasons use observed behaviour and spec ids only: no text of the game, no decompiled names. A reason that is
+not recorded is written `reason not recorded`, never guessed. `spikes/luajit-patches/annotate/` regenerates the series from the pinned
+tree; new patches follow the same rule from the start.
+
+## Gameplay constants (owner, 2026-11-04)
+
+The original has a lot of constants, in three places: values in shipped Lua tables (a mod can change them), values in the engine's
+code (a mod cannot), and sandbox or server options (the server owner can). Which one decides parity, because a mod that changes a
+Lua table value must change it here too (compatibility rule, [parity-policy](../design/parity-policy.md)).
+
+- **One place per crate.** A crate keeps its gameplay constants in one `Tunables` struct (a `tunables.rs` module), with a
+  `Default` that holds the vanilla values, each field documented with its unit and where the value comes from (oracle, data file or
+  public doc, as for any constant). Rule code reads the struct, not a scattered `const`. Formulas stay named functions.
+- **Where the original reads the value from a Lua table, ours does too.** The field is filled from that table at the same time the
+  original reads it (once at start or every update; the oracle says which, see `spec/sim/tunable-constants.md` when it exists), by
+  a loader in the crate that owns the Lua boundary, not by the rule crate. Until that is measured, the field is plain vanilla data.
+- **Engine-side constants** (not mod-changeable) are the candidates for the engine's own tuning settings
+  ([engine-settings](../design/engine-settings.md), "Tuning constants"): a field can be overridden by a server setting, and the
+  parity harnesses always run the defaults.
+- **Ledger and census.** Every constant a spec states gets its place recorded (Lua table and key, code, or option) in the spec,
+  next to the value. The constants census (agent queue) lists the shipped Lua tables of numbers the engine may read, so the
+  list is complete before the rules are built on it.
+- Existing code that has plain `const` values for gameplay rules (`pz-actors` body rates and trait factors, `pz-items` rule
+  numbers) is moved into `Tunables` structs after the probe of `sim.body.constants.001` says which are Lua-backed.
+  Done 2026-11-04 for `pz-actors` (`tunables.rs`: the seven base rates) and `pz-items` (`tunables.rs`: the equipped or
+  worn weight factor); the constants that are not in a Lua table stay engine constants. The Lua-boundary loader is
+  still to come: each struct has `from_table` over a small `TableLookup` trait, which the Lua crate implements.
+
+## No duplicated helpers (owner, 2026-11-04)
+
+One implementation of each small utility, in one shared place. Do not write a local copy because the shared one is a crate away.
+
+- **Rust, JSON:** write and read JSON with `serde_json`. No hand-rolled writers or string escapers (`format!` with braces, a local
+  `quote` or `json::string`). A probe line whose fields must keep their order is a `pz_probe_kit::ordered::Json` (`serde_json`
+  writes it; the workspace does not turn on `preserve_order`, which would also reorder the renderer's sidecars) or a struct with
+  `#[derive(Serialize)]` (`pz-lua-api`'s `probe/lines.rs`, which is library code and so does not use the dev-only kit). The one exception is a reader that must accept more than JSON does because the game does
+  (`crates/data/src/json.rs`, the lenient translation reader, spec data.translations.001 R3); its module comment says
+  why it exists, and it is not a general JSON reader.
+- **Rust, helpers for probes and harness binaries** (repository root, `.local/config.toml`, install path, hashes, JSON lines):
+  the repository root and the oracle install of `.local/config.toml` are `pz_core::local_config::{repo_root, oracle_install}`
+  (the owner allowed one small module in `pz-core` for them, 2026-11-05); `pz-probe-kit::config` re-exports them, and the
+  client (`src/options.rs`) and the offscreen example of `pz-render-vanilla` call them directly (`pz-core` is in their rows of
+  `xtask/src/allowed.rs`; the example's use is dev-only). The rest is one copy in `pz-probe-kit` (`options::parse`,
+  `files::read_json_lines` and `files::write_json_pretty`, `dump::write_lines`); examples and tests use it. Hashes use one
+  helper, `pz_core::hash::sha256_hex`. A crate that has a probe or case runner lists `pz-probe-kit` as a dev-dependency and in
+  its row of `xtask/src/allowed.rs`. Kept on purpose: `xtask` has its own `repo_root` (it may depend on no workspace crate),
+  and `pz-render-vanilla`'s `examples/offscreen/shot_run.rs` keeps a three-line `write_json` over `serde_json` (its row allows
+  `pz-render-shared` and `pz-core` only, not the kit). `pz-render-shared` re-exports `pz_core::hash::sha256_hex` from
+  `output.rs` (its row lists `pz-core`).
+- **Python:** shared helpers live in `tools/pzlib/` (repository root, `.local/config.toml`, JSON and JSON lines reading and writing,
+  SHA-256, golden run lookup, subprocess helpers). A tool imports them; it does not define its own `ROOT`, `read_jsonl` or hash
+  function.
+- **Before adding a helper,** search for an existing one (`grep` the name and the behaviour). Review rejects a second copy.
+- Existing duplicates are tracked in `docs/plans/agent-queue.md` ("Remove duplicated helpers"); fix them when the files are free
+  of other agents' edits.

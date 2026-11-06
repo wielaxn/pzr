@@ -3,7 +3,8 @@
 
 Expected text follows the game's style measured by the probe battery: integral values below 1e14 as integers;
 otherwise the shortest digits that round-trip (Python's repr gives them), in decimal notation for
-1e-3 <= |x| < 1e7 and as d.dddE<exp> otherwise; nan, inf, -inf; -0 as 0.
+1e-3 <= |x| < 1e7 and as d.dddE<exp> otherwise; nan, inf, -inf; -0 as 0. The smallest denormal is the
+one exception: the game prints 4.9E-324 (measured, an old JDK form; patch 0012).
 Usage: python3 -I gen_numtext_cases.py <out.lua> [count]
 The Lua file reads each number back with tonumber() from a 17-digit decimal string and compares tostring().
 """
@@ -22,6 +23,8 @@ def java_text(x):
         return "0"
     sign = "-" if x < 0 else ""
     a = abs(x)
+    if a == 5e-324:
+        return sign + "4.9E-324"
     if a < 1e14 and a == int(a):
         return sign + str(int(a))
     t = Decimal(repr(a)).as_tuple()

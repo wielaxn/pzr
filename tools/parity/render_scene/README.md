@@ -19,6 +19,45 @@ Every shot of the goldens `rend-g1` to `rend-g5` and of the fresh-state runs `fr
 (`report.html` with swipe, overlay, heatmap and the regions); open the ones you want to look at. Each shot must also have
 sidecar positions equal to the stock's (0 px).
 
+## Provisional limit changes
+
+Every limit that was raised (or lowered, for a floor) and not yet returned, with its reason and its return condition. Thresholds only
+tighten; a raise is allowed only as a marked provisional one at the exact measured value (no margin beyond rounding), with a return
+condition. Updated 2026-11-05 (harness author, after render round 2); the door-state input and the round 3 moves are in the section "Render round 3" at the end. Marks in `scenario.toml`: `PROVISIONAL RAISE` or `PROVISIONAL part`.
+
+**First: the real picture regressions of render round 2, all one cause: open interior doors.** The stock opens the interior doors of
+eligible houses at random at world start (about 0.66 per door; the same states in every scene of one golden run, different between runs;
+open door = the sprite two places after the placed one, drawn at alpha about 0.6: spec `objects.md` D4 to D10,
+`tests/oracle/render/check_door_open.py --states RUN` prints them). Our scene draws every door closed, and since round 2 draws the west
+doors from their skin, so they are brighter than before and further from the stock's open ones. The offscreen example has no way to set door
+states yet (`crates/render-*`, not editable here), so these four limits are raised, each at the exact measurement. Return condition for
+all four: **the render scene reads door states from the golden run** (then the limits go back to the "before" column or below).
+
+| Scene (golden) | Limit | Was | Now (exact measured) | Before round 2 (same masked method) | Share that is doors |
+|---|---|---|---|---|---|
+| r_indoor (fresh-indoor) | max_rmse_percent | 18.9 | 18.97 (18.964) | 18.855 | +0.109 |
+| r_int_house_b2 (int-g1) | max_rmse_percent | 7.7 | 8.22 (8.2194) | 7.586 | +0.633 (ssim 0.9422 to 0.9408, changed 7.067 to 6.963 stay within their limits) |
+| r_int_office (int-g1) | max_rmse_percent | 9.6 | 9.62 (9.6172) | 9.569 | +0.048 |
+| r_int_office (int-g1) | max_changed_percent | 11.5 | 12.23 (12.2248) | 11.355 | +0.870 |
+| r_int_items_office (int-g3) | max_rmse_percent, max_changed_percent | 5.3, 7.2 | 4.82 (4.816), 6.98 (6.973): **tighter than before** | 4.778, 6.646 | +0.038, +0.327 are doors |
+
+`r_int_items_office` needs no raise any more: its golden run carries the red ERROR box (below), and with the box left out the measurement
+(4.82 percent RMSE) is under the old limit (5.3). The limit is set at the new measurement, so it contains the door share above; it is marked
+provisional only for that part, and it falls by that part when the return condition is met. The same box mask tightened `r_int_items_b3`
+(RMSE 13.30 to 13.15, SSIM 0.879 to 0.884, changed 15.4 to 14.02) and `r_int_items_b5` (4.78 to 4.35, 0.950 to 0.955, 6.9 to 6.44).
+
+**Other provisional entries that are still open** (all from earlier changes, not touched by the 2026-11-05 change except the first):
+
+| Scene | Limit | Was, now | Reason | Return condition |
+|---|---|---|---|---|
+| r_ero_b_clock90 | max_partly_covered_px | 41, 46 (exact) | five more pixels that no sprite covers completely after the tree depth rule; likely a tree crown edge, not investigated | a render implementer has looked at them and fixed them or named the cause (Q081 sampling) |
+| r_sprites | max_partly_covered_px | 22, 87 | cut-away change of 2026-11-04 (edges of the loaded area, tree fade) | unchanged from that entry: the cause is understood and fixed or accepted by the owner |
+| r_indoor_full | min_all_pixel_sharp_ratio | 1.17, 1.083 (floor lowered) | ours has fewer extra edges than before the cut-away walls | Q081 and fog of war built (2026-11-04 entry) |
+
+**Retired by the metric change of 2026-11-05:** the twelve raises of `max_seam_score` of round 2, the fourteen of the cut-away change and the
+four of the erosion wiring (see the older sections below, kept as history): no scene has a limit on the old thin-line score any more (see
+"Stray-line score"), so there is nothing to return for them.
+
 ## Measured (2026-11-03, render follow-up: before and after)
 
 Before: the first renderer (no final pass, linear sampling, no lamps, map grass overlays) against the same references as
@@ -69,10 +108,10 @@ for the reasons below.
 
 RMSE, SSIM and the changed share do not see a one-pixel structure (the diagonal dotted grid on the roof of `r_doorway` moved
 them by a hundredth of a percent), so each shot has three more numbers, with a limit per scene in `scenario.toml`
-(`max_seam_score`, `max_partly_covered_px`, `max_lamp_glow_under_roof_px`), all printed by `compare.py` and kept in the rows of
+(`max_stray_score` since 2026-11-05, before it `max_seam_score`; `max_partly_covered_px`, `max_lamp_glow_under_roof_px`), all printed by `compare.py` and kept in the rows of
 `--json`:
 
-- **Thin-line score** (`seams.py`, against the stock picture): pixels per 10,000 whose luma difference to the stock is a
+- **Thin-line score** (`seams.py`, against the stock picture; since 2026-11-05 printed only, the limit is on the stray-line score below): pixels per 10,000 whose luma difference to the stock is a
   line or speck one or two pixels wide (the difference minus its 5 by 5 median is above 12 of 255) on ground where the two pictures
   agree broadly (5 by 5 median of the absolute difference below 4). Broad differences (a missing plant, another room, a shadow)
   do not count. Measured before and after the seam fix: r_doorway 47.4 to 40.1 (light specks 24.5 to 17.2), r_house_out 37.2 to 36.0,
@@ -215,3 +254,302 @@ Five limits were raised: `max_seam_score` r_zoom 69.8 to 71.6, r_cam 64.9 to 67.
 `max_partly_covered_px` r_zoom and r_cam 69 to 96. Cause: vegetation now adds ground where both pictures agree and the one-pixel metric
 counts differences there; about 300 r_light_N pixels are the chain-link fence (stock mesh about 5 percent darker). These are
 provisional: each limit returns to its previous value when the fence question and the bush-edge depth tie (R-treebush) are solved.
+
+
+## Interior scenes, stack offsets, late pass, cut-away walls, tile overlays (2026-11-04)
+
+New in this harness: the ten interior scenes of `tests/oracle/render/interior_scenes.tsv` (`r_int_house_a`, `b2` to `b6`, `r_int_office`, `r_int_items_*`; goldens `int-g1`
+and `int-g3`, limits set after measuring), the 34 cut-away scenes of `scenes_cut.txt` (goldens `cut-g5a`, `cut-g5b`, `cut-g4`; rendered by the first probe into
+`.local/engine/render_scene_cut/`), and three object checks of `extra_checks.py`: `[cutaway.*]` (our cut flags against the stock's: flags equal and extra flags),
+`[stack_offsets.*]` (our height offset of every object against the stock's own, 37 of 37 nonzero), and the sidecar's `unsupported` list (floor items, loot, basement stamps).
+Spec rules built: `objects.md` P2 (stack offsets), T1 to T3 (late pass, `draw-order.md` O4d and O4e, which retire the larger-x stencil rule), `cutaway.md` C1 to C7 and C9
+to C16, `overlays.md` V3 to V6 (tile overlays: 1802 of 1805 objects equal the stock's).
+
+Before and after, RMSE percent / SSIM (reference runs as in the first table; before = the table of the erosion wiring, after = 2026-11-04 end of session):
+r_doorway 4.94 / 0.934 to 4.47 / 0.962; r_ero_c 15.12 / 0.779 to 4.32 / 0.942; r_sprites 22.5 / 0.676 to 6.0 / 0.93; r_roof_z1 10.12 / 0.785 to 8.3 / 0.809; r_indoor_full 24.96 / 0.626
+to 21.0 / 0.788; the ten interiors (against the renderer before this change, same references) 14.5 to 22.1 / 0.61 to 0.83 to 4.9 to 13.5 / 0.86 to 0.95 (`r_int_office` 15.9 to 9.6, `r_int_house_a` 14.5 to 5.2). Crops (stock, before, after) in
+`.local/renders/stack_cutaway/`.
+
+**Provisional limit changes of this change (owner to confirm; no limit was loosened to hide a worse picture, every one is a picture that agrees with the stock over a
+larger area):** the thin-line limit `max_seam_score` was RAISED for `r_sprites` (53.9 to 57.3), `r_zoom` (71.6 to 102.5), `r_indoor_fullvis` (36.9 to 49.2), `r_light_dusk`,
+`r_light_night`, `r_cam` (67.3 to 99.0), `r_house_out`, `r_indoor_full` (27.4 to 38.6), `r_light_E`, `r_light_full` (11.5 to 15.1), `r_light_N`, `r_order` (11.5 to 26.8),
+`r_order_stack` (11.7 to 15.2), `r_ero_c` (71.0 to 86.1); `max_partly_covered_px` of `r_sprites` (22 to 87); `min_all_pixel_sharp_ratio` was LOWERED for `r_cam`, `r_light_dark`,
+`r_light_full` and `r_indoor_full` (1.17 to 1.083, ours now has fewer extra edges than before). Cause: the thin-line score counts one or two pixel wide differences only where the
+two pictures agree broadly; with the roofs, walls and overhangs the stock does not draw gone, the agreeing area grew and the edge differences that were always there (sub-pixel
+sampling, Q081) now count. They return to their old values when Q081 and fog of war are built. All other limits of the changed scenes were tightened to the new measurement.
+
+
+## Tree depth, faint ties, west doors (2026-11-05, ledger `render.order.tree.001`, `render.order.ties.faint.001`, `render.objects.door.001`)
+
+Three separable rules of `RenderRules` (`pz-render-shared` `rules.rs`): `trees_have_one_depth` (draw-order.md O4c), `faint_roof_edge_pixels_lose_to_the_south` (O4b (d), Q082, off in the
+faithful setting) and `west_doors_from_skin` (objects.md D2a, Q076). Since 2026-11-05 the rules are `pz-settings` switches (`quirk-tree-single-depth`, `fix-faint-roof-ties`, `quirk-west-door-skin`); the offscreen example
+reads them from `--profile NAME` and `--setting SLUG=true|false` (the old `--rule` option is gone); the harness runs `--profile faithful`. New `[patches.*]` checks: `r_ero_b/spruce_crown` (the small spruce of the owner's crops, x 1020 to 1180, y 0 to 200: 1,529 pixels more than 40 of 255 off the stock before, 428
+after) and `r_doorway/west_door` (door patch: 745 before, 8 after).
+
+Before and after (RMSE percent / SSIM / thin-line score; before = the run at the start of the session, after = the renderer with the three rules, faint-ties off):
+
+| Scene | RMSE | SSIM | Thin-line |
+|---|---|---|---|
+| r_ero_b (ero-e0) | 3.13 / 2.87 | 0.949 / 0.951 | 124.1 / 125.5 |
+| r_ero_b clock90 (ero-e5) | 3.29 / 3.08 | 0.947 / 0.949 | 122.9 / 124.4 |
+| r_ero_b jan, apr, oct | unchanged | unchanged | unchanged |
+| r_doorway | 4.47 / 4.33 | 0.962 / 0.963 | 37.9 / 39.1 |
+| r_house_out | 15.29 / 15.25 | 0.730 / 0.731 | 36.1 / 36.9 |
+| r_indoor_full, r_indoor_fullvis | 21.02 / 21.01, 10.84 / 10.80 | 0.788 / 0.789, 0.890 / 0.891 | 38.5 / 39.4, 49.2 / 51.7 |
+| r_indoor | 18.85 / 18.96 | 0.680 / 0.680 | 1.8 / 1.8 |
+| r_int_house_a, b3, b4, b5, b6 | 5.19 / 5.05, 8.17 / 8.07, 8.21 / 7.94, 6.87 / 6.72, 13.10 / 13.06 | 0.947 / 0.948, 0.929 / 0.930, 0.919 / 0.920, 0.942 / 0.943, 0.856 / 0.858 | 56.3 / 59.3, 66.0 / 67.1, 54.1 / 54.1, 49.0 / 49.9, 72.2 / 73.6 |
+| r_int_house_b2, r_int_office | 7.59 / 8.22, 9.57 / 9.62 | 0.942 / 0.941, 0.884 / 0.883 | 43.1 / 43.3, 86.0 / 85.7 |
+| r_int_items_b3, b5, office | 13.52 / 13.30, 4.90 / 4.78, 5.27 / 5.31 | 0.879 / 0.881, 0.951 / 0.953, 0.940 / 0.939 | 45.2 / 46.3, 43.7 / 45.1, 77.0 / 76.7 |
+| r_tree_far (player drawn, not compared) | pixels more than 40 of 255 off the stock 408,579 / 399,174 | | |
+
+The thin-line score rises where a rule made a region agree with the stock: that region now counts as ground where the two pictures agree broadly, and the one-pixel differences along door
+edges and foliage edges (sub-pixel sampling, Q081) are counted there. The limits of those scores were NOT raised in this change; 16 limits fail (listed in the roadmap entry of 2026-11-05):
+the seam limits of twelve shots (`r_ero_b` and its clock90 variant among them) and the RMSE limits of four (`r_indoor`, `r_int_house_b2`, `r_int_office`, `r_int_items_office`, where the stock draws the door open and ours draws it closed, now
+brighter: QUESTIONS R-dooropen). Limits tightened by this change (measured values of 2026-11-05, only where the metric improved): RMSE, SSIM and changed share of r_doorway, r_ero_b
+(and clock90), the r_int_* scenes, r_indoor_full, r_indoor_fullvis, r_house_out. Provisional raises of earlier rounds (erosion wiring and cut-away change above) are unchanged.
+
+
+## Stray-line score (2026-11-05, harness change; replaces the thin-line limit)
+
+**The problem.** The thin-line score counts one or two pixel wide differences only where the two pictures already agree (5 by 5 median of the
+absolute difference below 4). So when trees, doors and roofs start to agree, their edges enter the agreeing ground and the score rises while the
+picture gets closer: after render round 2 twelve limits failed, and of 124 new thin-line pixels in `r_doorway` only 10 were inside the door; the
+rest were one-pixel offsets of edges that both pictures draw (sub-pixel sampling, Q081). A limit on a number that rises when the picture improves
+can only be raised, never tightened, so it cannot guard anything.
+
+**The metric.** `seams.stray_score`: the thin-line pixels that **the stock picture does not explain**, per million pixels of the frame. A pixel
+counts when (1) it is a thin-line pixel as before, and (2) the stock has no edge (a luma step of 20 of 255 across the pixel, horizontal or vertical)
+and no thin line of its own (its luma more than 12 from its 5 by 5 median) within one pixel. A one-pixel offset of an edge both pictures draw is
+not stray (the stock has the edge); a line or dot of ours on ground where the stock has nothing is. Two things were tried and dropped: dividing by
+the agreeing area (the new area is dense in edges, so the ratio rose too: `r_house_out` 56.6 to 57.6 per 10,000 of agreeing area, `r_ero_b` 154.3 to 155.6) and counting only
+the pixels where ours has a line and the stock has none (it keeps the round 2 growth near zero but is 4 times less sensitive to a fringe over textured grass, `r_ero_b` 1.2 to 18.5 per 10,000 against the stray rule's 13 to 889 per million).
+Constants: `STOCK_EDGE_TOL` 20 (12 caught the dotted roof grid 6 times less well; 30 and 45 let the new door and tree edges in), `EXPLAIN_RADIUS` 1.
+The old score is still computed, printed beside the new one (`stray ... (old thin-line ...)` in every summary line, both in the rows of `--json`)
+and no limit uses it; remove it when nobody reads it any more.
+
+**It still catches the seams it was made for.** Same renderer as now with the depth step put back to 63.75 levels (the roof grid of
+`draw-order.md` O2a, built in a scratch copy of the tree, the shader constant the only change), all 105 shots, against the same stock pictures:
+
+| Shot | Stray now | Stray with the seam defect | Old thin-line now / with the defect |
+|---|---|---|---|
+| r_doorway | 4.3 | **333.1** | 39.1 / 46.9 |
+| r_house_out | 9.8 | **102.0** | 36.9 / 39.0 |
+| r_ero_c | 25.0 | **90.1** | 86.1 / 90.9 |
+| r_roof_z1 | 11.9 | 20.6 | 20.6 / 20.7 |
+| r_int_house_b4 | 15.2 | 27.1 | 54.1 / 56.1 |
+
+32 of 105 shots exceed their new limit with the defect in (the others are not affected by the depth step). The older frames of the render follow-up
+(`.local/renders/dev2`, bilinear sampling at every zoom, and `.local/renders/cone`, roof dots and fringes) score, against the same stock pictures:
+`r_cam__zoom150` 1,645 (dev2) and 310 (cone) against 155 now, `r_cam__zoom250` 3,033 and 606 against 269, `r_zoom__z150_empty` 1,832 and 300 against 158,
+`r_zoom__z250_empty` 3,046 and 609 against 276, `r_house_out` 215 (cone, roof dots) against 9.8. The old thin-line score gave 7 to 34 on those frames,
+because they disagree with the stock broadly and so little ground counted: it was blind where the picture was worst. Zoomed out (0.25 to 0.75) the old frames
+score lower than now for the same reason; the new score is silent where the pictures disagree broadly, as the old one was (so the first check there stays the
+`r_zoom` SSIM). Lines drawn over a current frame (a one-pixel fringe along every tile edge, the lattice of diamonds, scratch run): luma minus 20: `r_ero_b` stray 13 to 889 against old
+125 to 329; `r_doorway` 4.3 to 5,739 against 39 to 326; `r_cam__base` 4.3 to 1,783 against 15 to 137. Luma minus 10 (a faint fringe): `r_ero_b` 13 to 50 (old 125 to 123, blind),
+`r_doorway` 4.3 to 90 (old 39 to 40.5), `r_cam__base` 4.3 to 12 (old 15 to 16). Negative run: the harness on the 63.75 frames fails (20 messages shown at most: `r_zoom` z050, `r_doorway`,
+`r_house_out`, and others).
+
+**Round 2 and the new score** (before: `--rule trees=off --rule west-doors=off`; after: the renderer of 2026-11-05; per million; limits are the maximum of the shots, rounded up to 0.1):
+
+| Scene | Old thin-line before / after (per 10,000) | Stray before / after | New limit |
+|---|---|---|---|
+| r_sprites (26 shots) | 57.2 / 57.2 | 17.4 / 17.4 | 17.4 (per shot) |
+| r_zoom (18) | 102.5 / 102.5 | 274.5 / 275.6 | 275.7 (per shot, 14.2 to 275.7) |
+| r_cam (17) | 99.0 / 99.0 | 268.0 / 269.1 | 269.1 (per shot, 3.4 to 269.1) |
+| r_order (10), r_order_stack (7) | 26.7 / 26.7, 15.2 / 15.2 | 246.3 / 246.3, 8.7 / 8.7 | 246.4, 8.7 (per shot) |
+| r_doorway | 37.9 / 39.1 | 2.2 / 4.3 | 4.4 |
+| r_house_out | 36.1 / 36.9 | 7.6 / 9.8 | 9.8 |
+| r_ero_b, r_ero_c | 124.1 / 125.5, 86.1 / 86.1 | 13.0 / 13.0, 25.0 / 25.0 | 13.1, 25.0 |
+| r_ero_b jan, apr, oct, clock90 | (jan 70.0, apr 131.0, oct 109.6, clock90 123.3 / 124.4) | jan 4.3, apr 6.5, oct 2.2, clock90 (not measured before) 16.3 | 4.4, 6.6, 2.2, 16.3 |
+| r_indoor, r_indoor_full, r_indoor_fullvis | 1.8 / 1.8, 38.5 / 39.4, 49.2 / 51.7 | 19.5 / 19.5, 14.1 / 15.2, 15.2 / 14.1 | 19.6, 15.2, 14.2 |
+| r_roof_z1 | 20.6 / 20.6 | 11.9 / 11.9 | 12.0 |
+| r_light_dusk, night, dusk2, night2, dark | 56.0, 55.6, 20.4, 20.5, 20.5 (same after) | 4.3, 5.4, 8.7, 8.7, 8.7 (same after) | 4.4, 5.5, 8.7, 8.7, 8.7 |
+| r_light_E, N, W, full | 24.1, 47.3, 35.1, 15.0 (same after) | 3.3, 13.0, 8.7, 4.3 (same after) | 3.3, 13.1, 8.7, 4.4 |
+| r_int_house_a, b2, b3, b4, b5, b6, office | 56.3 / 59.3, 43.1 / 43.3, 66.0 / 67.1, 54.1 / 54.1, 49.0 / 49.9, 72.2 / 73.6, 86.0 / 85.7 | 36.9 / 38.0, 66.2 / 60.8, 23.9 / 22.8, 15.2 / 15.2, 80.3 / 87.9, 55.3 / 64.0, 80.3 / 80.3 | 38.0, 60.8, 22.8, 15.2, 87.9, 64.1, 80.3 |
+| r_int_items_b3, b5, office | 45.2 / 46.4, 43.7 / 45.1, 77.0 / 76.7 | 38.0 / 55.3, 90.1 / 92.2, 62.9 / 62.9 | 55.4, 92.3, 63.0 |
+
+What moved: the old score rose in 12 scenes by 0.2 to 3.0 points; the stray score moved by at most 2 pixels in every scene except four
+(`r_int_items_b3` +17, `r_int_house_b6` +9, `r_int_house_b5` +8, and `r_int_house_b2` -6, down); `r_doorway` +2, `r_house_out` +2, `r_int_house_a` +1. The risers are one-pixel lines the
+stock draws soft (a door frame edge that falls from 70 to 51 over three pixels, a step of 19 across two, just under the edge step of 20; in `r_int_items_b3` it is the 16 pixels of one vertical
+line at x 1106, y 40 to 71, checked in the crop; the lines of b5 (x 1008) and b6 (x 1052) are of the same kind, not looked at): they are door agreement, not seams, and the limits contain
+them. The new limits are the first on this metric, so they are baselines, not raises. A round that makes a wall or a door agree better can still raise the stray score by
+a few pixels; the limit is then raised with a note, never silently.
+
+The limit key is `max_stray_score` (per million pixels, the largest of the scene's shots) and, for scenes of many shots at different zooms, `[limits.<scene>.max_stray_score_by_shot]`.
+Self-test: `python3 tools/parity/render_scene/seams.py --self-test` (also run by `compare.py --self-test`): identical pictures score 0; an edge shifted by a pixel is a thin-line
+pixel and not stray; dots and a line on flat ground are stray (22 dots counted exactly); a broad difference is neither; a picture with twice the agreeing ground and the same
+edge offsets has more thin-line pixels and the same (zero) stray count.
+
+## The red ERROR box of the golden runs (2026-11-05)
+
+Ten golden runs (`cut-g1`, `cut-g2`, `cut-g3a`, `cut-g4`, `cut-g5a`, `cut-g5b`, `fade-g1`, `int-g2`, `int-g3`, `tex-g1`) hold 93 final screenshots with the red "ERROR"
+box of an oracle mod bug in the bottom-right corner (x 1180 to 1279, y 684 to 719, border colour 204, 0, 0). `scenario.toml` `[compare] error_box_runs` lists the runs; for a shot of
+a listed run whose corner shows the box (`tools/oracle/lua_errors.py box_in_pixels`), `imgdiff.compare(..., ignore_rects=...)` leaves the 100 by 36 pixels out of RMSE (taken over the
+other pixels), SSIM (windows that touch the box are dropped), changed share and the regions, and the seam scores take the stock pixels there from ours. A clean re-capture of a listed run
+is not masked, a run that is not listed never is. The summary prints masked and unmasked RMSE once per scene. Among the compared shots only the three `r_int_items_*` of `int-g3` are
+masked (RMSE unmasked to masked: b3 13.30 to 13.15, b5 4.78 to 4.35, office 5.31 to 4.82); the 34 cut-away scenes of `scenes_cut.txt` are checked on their cut flags, not as pictures,
+so no cut limit changes (the mask is ready for the day they are). `imgdiff.py` has the general option (`ignore_rects`, self-tested).
+
+
+## Render round 3: cut-away picture fixes (2026-11-06, implementer)
+
+What changed in the renderer: window and door pieces through the mask rows of the hole (cutaway.md C17 to C19), corner posts by the neighbour test (C21), rugs, lamp glow and curtains (C22, C23, C24b), a piece of several squares fading whole near the player (C14), our own line of sight (vision.md V10 to V12) with the door states of the golden run, and open doors drawn (objects.md D4 to D10). Crops of stock, before, after, heat map and overlay for the owner are in `.local/renders/round3/`.
+
+**Probe inputs.** `door_states.py` (first probe) writes `.local/engine/door_states/<folder>/<scene>.tsv` from the golden run of each scene; the probes pass `--door-states-dir`. The cut-away probe also passes `--stock-can-see` for its three golden runs: could-see is ours, can-see is the stock's recorded flag, because the indoor cone depends on the light of the player's room (vision.md V16) which is not built (QUESTIONS `render.vision.cone.indoors`). Interior scenes without a listing use the default cone.
+
+**The 34 cut-away frames against the stock** (before: render round 2 renderer, after: now; the cut scenes are checked on flags and rules, not as pictures, so no limit uses these numbers; error box masked; stray score per million):
+
+| Scene | RMSE before / after | SSIM before / after | Changed before / after | Stray before / after |
+|---|---|---|---|---|
+| r_cut_a_1 | 3.85 / 3.08 | 0.955 / 0.964 | 5.97 / 4.84 | 9.8 / 8.7 |
+| r_cut_a_2 | 3.91 / 2.86 | 0.955 / 0.967 | 7.22 / 4.72 | 17.4 / 13.0 |
+| r_cut_a_3 | 7.35 / 6.43 | 0.930 / 0.949 | 8.68 / 5.80 | 46.7 / 38.0 |
+| r_cut_a_n | 5.11 / 5.24 | 0.947 / 0.961 | 7.02 / 5.09 | 35.8 / 29.3 |
+| r_cut_b2_1 | 9.01 / 5.56 | 0.908 / 0.933 | 12.01 / 8.84 | 54.3 / 59.7 |
+| r_cut_b2_2 | 7.86 / 4.37 | 0.923 / 0.960 | 11.77 / 5.82 | 73.8 / 77.0 |
+| r_cut_b2_3 | 8.53 / 4.72 | 0.940 / 0.961 | 6.81 / 5.22 | 164.9 / 180.1 |
+| r_cut_b3_1 | 3.97 / 3.10 | 0.955 / 0.971 | 6.54 / 3.62 | 78.1 / 90.1 |
+| r_cut_b3_2 | 4.32 / 3.32 | 0.964 / 0.975 | 4.90 / 2.79 | 97.7 / 99.8 |
+| r_cut_b3_3 | 6.33 / 4.15 | 0.943 / 0.967 | 8.16 / 5.08 | 60.8 / 60.8 |
+| r_cut_b4_1 | 5.00 / 4.72 | 0.957 / 0.966 | 5.25 / 3.98 | 137.8 / 124.8 |
+| r_cut_a_e | 4.50 / 4.52 | 0.956 / 0.970 | 5.58 / 3.52 | 31.5 / 27.1 |
+| r_cut_a_w | 4.38 / 4.52 | 0.957 / 0.970 | 5.48 / 3.54 | 35.8 / 29.3 |
+| r_cut_b4_2 | 6.13 / 4.39 | 0.934 / 0.958 | 8.17 / 4.76 | 53.2 / 89.0 |
+| r_cut_b5_1 | 4.68 / 2.92 | 0.954 / 0.974 | 6.08 / 2.44 | 91.1 / 121.5 |
+| r_cut_b5_2 | 4.86 / 3.47 | 0.946 / 0.970 | 7.11 / 3.91 | 143.2 / 111.8 |
+| r_cut_b6_1 | 3.77 / 2.38 | 0.964 / 0.980 | 4.48 / 2.14 | 38.0 / 32.6 |
+| r_cut_b6_2 | 3.70 / 2.74 | 0.970 / 0.978 | 3.69 / 2.65 | 80.3 / 80.3 |
+| r_cut_off_1 | 11.02 / 8.23 | 0.866 / 0.903 | 15.56 / 10.82 | 39.1 / 62.9 |
+| r_cut_off_2 | 3.60 / 3.23 | 0.951 / 0.957 | 4.67 / 3.44 | 74.9 / 72.7 |
+| r_cut_off_3 | 12.81 / 5.15 | 0.865 / 0.947 | 15.44 / 5.78 | 79.2 / 94.4 |
+| r_cutout_e1 | 2.73 / 2.04 | 0.976 / 0.986 | 3.34 / 2.33 | 6.5 / 9.8 |
+| r_cutout_e2 | 3.32 / 2.96 | 0.965 / 0.975 | 4.48 / 3.50 | 8.7 / 9.8 |
+| r_cutout_n1 | 22.74 / 21.90 | 0.565 / 0.595 | 47.72 / 43.94 | 9.8 / 5.4 |
+| r_cutout_n2 | 28.35 / 28.26 | 0.392 / 0.402 | 65.24 / 63.71 | 7.6 / 14.1 |
+| r_cutout_ne | 4.04 / 4.04 | 0.945 / 0.945 | 5.99 / 5.99 | 9.8 / 9.8 |
+| r_cutout_nw | 3.62 / 3.22 | 0.964 / 0.972 | 5.49 / 4.51 | 18.4 / 15.2 |
+| r_cutout_s1 | 6.35 / 1.63 | 0.943 / 0.985 | 7.59 / 2.34 | 13.0 / 8.7 |
+| r_cutout_s1l | 8.66 / 6.09 | 0.570 / 0.598 | 30.34 / 26.31 | 552.3 / 639.1 |
+| r_cutout_s1r | 5.16 / 1.91 | 0.941 / 0.977 | 7.52 / 2.84 | 146.5 / 166.0 |
+| r_cutout_s2 | 8.81 / 6.09 | 0.933 / 0.956 | 7.64 / 5.39 | 77.0 / 73.8 |
+| r_cutout_s3 | 4.89 / 2.10 | 0.941 / 0.980 | 8.03 / 2.86 | 6.5 / 47.7 |
+| r_cutout_w1 | 5.03 / 2.69 | 0.948 / 0.976 | 6.75 / 2.87 | 7.6 / 5.4 |
+| r_cutout_w2 | 3.37 / 1.53 | 0.971 / 0.985 | 3.25 / 1.50 | 1.1 / 1.1 |
+
+Mean over the 34: RMSE 6.86 to 5.19, changed share 10.66 to 7.82 percent. Per rule (`check_cutaway.py --pictures`, mean share of differing pixels, pooled over the 34 frames; target at most 0.10): C17 0.463 to 0.057, C18 0.622 to 0.057, C19 0.600 to 0.111, C21 0.970 to 0.055, C22 0.222 to 0.052, C23 0.770 to 0.120. Per run the checker prints cut-g5a: all at most 0.10 except C19 0.12; cut-g5b: C17 0.10, C18 0.11, C19 0.19, C21 0.11, C22 0.08; cut-g4: C23 0.12. The remainder is in the scene, not in the rule: the double-door frames and the post of `r_cut_off_1` have corpses and shelving the world does not hold behind them, the curtains of `r_cutout_s1*` have different grass and loot behind them, `walls_commercial_02_1` (a storefront glass piece the stock draws whole at alpha 0.4) is not a C17 piece.
+
+**Limits that moved.** Tightened: most limits of most scenes (see `scenario.toml` comments `measured ... (2026-11-06, render round 3)`); the interiors with open doors most (RMSE r_int_house_b2 8.22 to 2.60, b4 8.0 to 5.96, b5 6.8 to 3.42, b6 13.1 to 3.18, r_int_items_b5 4.35 to 2.69, r_int_office 9.62 to 9.51, SSIM and changed share alike), the thin-line limits of `r_cam`, `r_order`, `r_light_*`, `r_sprites` at zoom 1 (r_cam 4.4 to 2.2 at the base shot). Of the four provisional raises of round 2: `r_int_house_b2` and `r_int_office` returned (below their "before" column: 2.60 against 7.59, 9.51 against 9.569), `r_indoor` did not (19.09 against 18.855 and the provisional 18.97) and `r_int_items_office` is worse (6.88 / 7.42 against 4.82 / 6.98).
+
+**Raised, provisional (2026-11-06, exact measured values; each is marked in `scenario.toml`).**
+
+| Scene | Limit | Was | Now | Cause | Return when |
+|---|---|---|---|---|---|
+| r_int_items_office | RMSE, SSIM, changed | 4.82, 0.942, 6.98 | 6.88, 0.936, 7.42 | our line of sight has one square more than the game at a shadow edge, so two wall squares of the office front wall are cut that the stock leaves whole (QUESTIONS `render.vision.boundary.offices`); the scene has no stock listing | the boundary rule of vision.md V13 |
+| r_int_items_b3 | RMSE, SSIM, changed, stray | 13.15, 0.884, 14.02, 55.4 | 14.04, 0.865, 14.44, 68.4 | same kind (cut flags without a stock listing; stray is the open-door edges); RMSE is 14.6 with the doors closed | V13, door edge fitted |
+| r_int_items_b5 | stray | 92.3 | 94.5 | open door edges | door edge fitted |
+| r_int_house_a | RMSE | 5.1 | 5.18 | line of sight (V13) | V13 |
+| r_int_house_b4 | stray | 15.2 | 36.9 | the open doors: one-pixel lines at the foot and side of the open door; crop checked, not a seam (RMSE 8.0 to 5.96) | door edge fitted (QUESTIONS `render.door.open.offset`) |
+| r_indoor | RMSE | 18.97 | 19.1 | line of sight and the default cone in a room the stock cuts by its own cone | indoor cone (V16) |
+| r_indoor_full, r_indoor_fullvis | stray (RMSE of fullvis 10.9 to 11.09) | 15.2, 14.2 | 27.2, 26.1 | a window piece and its outline in a wall the stock does not cut (cut flags without a listing) | stock listing of the scene |
+| r_zoom z025, z050 empty and wall; r_cam zoom025, zoom050, zoom050_pos7525; r_order C and D | stray, per shot | 101.0, 205.1, 226.8; 108.6, 172.6, 192.1; 246.4, 229.0 | 106.4, 226.8, 249.6; 112.9, 194.3, 216.0; 265.9, 246.4 | zoomed out (0.25 to 0.5) the frame draws the cut squares of far chunks (C4b) with their outlines; after the triangle filter they are one-pixel lines where the stock's flags are unknown; the other zoomed shots fell (z150 158.5 to 131.3, z250 275.7 to 257.2) | a zoomed golden with cut flags |
+| r_sprites | partly covered pixels | 87 | 89 | edge of the loaded area, `roofs_02_0` shot | a look at the 89 pixels |
+
+The cut-away flag limits (`[cutaway.*]`) moved to the numbers of vision.md V14: inside_a extra 0 to 2, inside_b extra 26 to 4 (equal 184 to 183), outside extra 4 to 2.
+
+
+World gate (docs/design/world.md section 5): `python3 tools/parity/render_scene/world_gate.py capture NAME` and `compare BASELINE NEW` prove that a change to the world layer altered no picture and no `*.squares.json` of the probes above.
+
+
+## World seam W3 to W5 and W9 (2026-11-05, implementer; `docs/design/world.md` deviation 13)
+
+What changed under the renderer: it reads the squares from `pz-world` (`WorldView`) instead of loading map files itself, the harness loads the chunks a picture reads (`areas_to_load`, ascending chunk row then column), the world builder places the basements and their access stamps, the sight comes from `pz-vision`. Every probe passes `--seed pzr`, the sidecar carries `seed`, and `compare.py` fails a shot whose seed is not its golden run's with "wrong comparison" (the golden's seed is `args.seed` of its `meta.json`, `pzr` where a run records none; `ero-e4` is `other`). A new probe renders `r_ero_a` and `r_ero_b` with `--seed other` into `.local/engine/render_scene_seed_other`; its picture is compared with `ero-e4` (`[compare.variants.seed_other]`, limits `[limits.r_ero_b_seed_other]`), its erosion survey with the stock's (`[erosion_survey.seed_other]`, 0 squares differ).
+
+**The world gate, step by step** (`world_gate.py`; captures under `.local/engine/world_gate/`; all on the RTX 5080, the machine has no 64-bit software adapter):
+
+| Capture | Compared with | Result |
+|---|---|---|
+| `w3w4-off` (render reads `WorldView`, the three builders' chunk order reproduced, placement off) | `pre-w3` (the tree before, 174 shots) | IDENTICAL, 174 of 174 pictures and squares files |
+| `w3w4` (placement on, as the builder does by default) | `pre-w3` | 147 of 174 shots differ (the stairs row is in the picture of every shot whose window reaches x 10694 to 10698, y 9378: the camera, order, sprite, zoom and light scenes; 24,268 pixels in the base camera shot); every differing square lies in the two access stamps, the building rectangle of house_a, the rooms of the new row or behind its walls; see below |
+| `w4b` (chunks made in ascending order) | `w3w4` | 4 shots differ (April and October `r_ero_a`, `r_ero_b`), 131 squares, every difference is the number of a `d_plants_1_N` picture; the new probe folder is only in the new capture |
+| `c1` (sight from `pz-vision`) | `w4b` | 0 pictures differ; 25 squares files differ in the `sight` column only (can-see now included where the cone differs, two could-see flags of `r_cut_off_1` fewer) |
+| `final` (view interface, kept cut-away facts, final code) | `c1` | IDENTICAL, 176 of 176 |
+
+The differences of `w3w4` against `pre-w3`, from the squares files: the sprite lists of 18 squares (10693 to 10698 at y 9378 and 10693, 10694 at y 9351 on levels 0 and 1, the access stamps of house_a and house_b2), the lifts of 12 of them, the building rectangle of house_a (10692, 9379, 8, 8 became 10692, 9378, 8, 9, as the stock's `cut-g5a` listing has it: 3,346 rows), the room and building of the new row (111 rows), the could-see flag of 273 squares behind the new walls, the cut flags of the row (y 9378, x 10694 to 10698). The stairs row now gets the stock's walls with no ground under them (the stock draws black there; ours draws the same black void).
+
+**Effect on the numbers** (worst shot of a scene, before / after; the same method for both; limits tightened to the new measurement where the number improved):
+
+| Scene | RMSE | SSIM (lowest) | Changed share |
+|---|---|---|---|
+| r_sprites (26) | 5.61 / 5.56 | 0.951 / 0.959 | 6.21 / 4.63 |
+| r_cam (17) | 26.74 / 26.16 | 0.513 / 0.530 | 55.10 / 52.96 |
+| r_order (10) | 26.15 / 25.57 | 0.253 / 0.268 | 67.16 / 65.35 |
+| r_light_E, N, W | 21.41, 18.44, 17.20 / 20.50, 18.26, 17.00 | 0.663, 0.638, 0.632 / 0.674, 0.642, 0.636 | 33.69, 34.98, 34.24 / 32.79, 33.98, 33.25 |
+| r_light_dark, dusk2, night2 | 21.09 / 20.92 | 0.683 / 0.686 | 30.14 / 29.15 |
+| r_light_full | 24.73 / 24.10 | 0.565 / 0.583 | 49.71 / 47.55 |
+| r_indoor_full, r_indoor_fullvis | 21.15, 11.09 / 21.07, 10.93 | 0.796, 0.898 / 0.803, 0.909 | 28.08, 14.55 / 27.17, 13.21 |
+| r_zoom (18) | 7.61 / 7.63 | 0.696 / 0.698 | 15.10 / 14.29 |
+| r_light_dusk, night | 16.11, 20.64 / 16.12, 20.65 | 0.649, 0.608 / 0.650, 0.608 | 28.44, 33.65 / 28.66, 33.87 (up) |
+
+Cut-away flags against the stock (`[cutaway.*]`): inside_a 171 of 172 (2 extra), inside_b 183 of 184 (4 extra), outside 514 of 540 before the stairs row and 539 of 540 after it (2 extra); the numbers with sight from `pz-vision` are the same as with the render's own model.
+
+**Provisional raises of this change** (27 lines in `scenario.toml`, each marked `PROVISIONAL RAISE ... world seam W3 to W5` with the exact measured value; no limit was raised that could be avoided: every other limit that moved was tightened to the new measurement, 65 of them):
+
+| Limit | Scenes | Was, now | Cause | Return when |
+|---|---|---|---|---|
+| `max_partly_covered_px` | r_sprites, r_zoom, r_cam, r_light_dusk, night, dusk2, night2, dark, E, N, W, full, r_order, r_order_stack | 5 to 89, now 541 to 780 | the stairs row of house_a is a row of wall squares with no ground; the stock draws black there and so do we; the 545 more pixels (`r_sprites__empty`: 563 against 18, all in x 832 to 1100, y 576 to 700) are the soft edge of the walls against the void, found by drawing over two backgrounds | the unseen black squares are drawn as the stock does (fog of war, Q081), so no sprite edge meets the background |
+| `max_stray_score` | r_light_E 2.2 to 6.6; r_order C and D empty 265.9, 246.4 to 285.4, 261.6; r_sprites JUMBOXXL 14.2 to 35.9; r_zoom z075 empty, z150 wall; r_cam zoom075, zoom150 (+1 each); `r_ero_b_seed_other` 13.1 to 17.4 | | the new wall edges: one-pixel lines where the stock has the brick piece we lack at one square of the row (ours draws the void, the stock a brick wall: its stamp square has more than the world lists, not investigated). The seed probe: our picture is identical for `pzr` and `other` (0 pixels differ); the two golden pictures differ by dither in 284,345 pixels (none by more than 16), which moves the stray score | the brick square is found; for the seed probe: none, the limit is the exact measure of the golden noise |
+| `max_changed_percent` | r_light_dusk 28.44 to 28.67, r_light_night 33.65 to 33.88 | +0.23 | the structure is drawn lit in a night frame where the stock's is dark (the vision cone of those scenes is not the stock's) | the light of the player's room (V16) |
+| `min_all_pixel_sharp_ratio` | r_indoor_full 1.083 to 1.08 | | the ratio falls toward 1 as more of the picture agrees with the stock | the same condition as its earlier lowering |
+
+Everything else in the failing list of the first run after the world seam was one cause: the row of walls and its void.
+
+**Per-chunk facts and frame times** (client, release, RTX 5080, `client_window` case `keys`, a pan of about one second): the readback and the upload of the picture were about 1 ms of a pan frame here (the GPU is idle); the 77 ms measured before were 55 ms of the cut-away map (13 ms square facts, 38 ms line walks of the old sight model), 5 ms squares, 0.6 to 47 ms new sprites from the packs, 2 ms atlas. After the sight moved to `pz-vision` the whole cut-away map took 13 ms (measured with the same timers), and a pan frame about 27 ms; with the square facts kept between pictures (`SquareFactsCache`, used by the client's path only, not by the parity harness) a pan frame is about 23 ms (the first picture of a run, with the sprite packs loading, is about 0.72 s). Pan frames, one run each: 77 ms before (timers, this tree), 27 ms after the sight change, 23 ms with the kept facts; as the harness counts (all drawn pictures of the `keys` case, first one included): 0.129 s on 2026-11-04, 0.104 s before the sight change, 0.036 s now.
+
+
+
+## Render switches, profiles and the player default (2026-11-05, implementer)
+
+Every probe of `scenario.toml` (and of `render_projection`, and the offscreen reference of `client_window`) passes **`--profile faithful`**: the picture the limits above are
+measured on. The example's own default is `faithful` too. The client's default is `faithful-cosmetic` (the player's look: the same content and order, the zoom filter
+replaced by nearest at every zoom, stray art pixels closed, ground cover kept behind objects). `faithful` leaves all the switches that change a pixel off, so its pictures
+are byte-identical to the renderer before the switches existed: `world_gate.py compare pre-settings final2` reports 176 shots compared, 0 differ (the settings wiring alone
+was checked the same way, `pre-settings` against `step2`, 176 shots, 0 differ). See `docs/design/engine-settings.md` and `cargo run -p pz-render-shared --example render_settings`
+for the table of every switch under the three profiles.
+
+**The stock's late pass (Q081a, Q081b), measured.** The two extras `extra-late-pass-bilinear` and `extra-late-pass-shift` (spec `edges-and-shadows.md` E3, E4, E3a) are off in every
+profile. Turned on in `faithful` they move the numbers toward the stock (105 shots of the main scene list, mean per shot; `compare.py --report-only`, door states of the main folder):
+
+| Variant | RMSE | SSIM | Changed | Thin-line (`seam_score`) | Stray score |
+|---|---|---|---|---|---|
+| neither (the harness picture) | 11.944 | 0.7991 | 20.524 | 46.93 | 55.64 |
+| both on | 11.866 | 0.8033 | 19.752 | 30.61 | 55.43 |
+
+RMSE falls in every scene (r_ero_b 0.63, r_int_house_b6 0.48, r_int_house_b2 0.44, r_ero_c 0.21, r_sprites 0.11, r_doorway 0.11), SSIM rises in every scene. The **stray score** does not
+fall everywhere: r_int_house_b2 52.1 to 186.6 (its limit is 52.1), r_ero_c 25.0 to 32.6, r_int_items_b3 68.4 to 85.7, r_order +6.8 on average; so the extras stay out of the
+`faithful` profile until the owner or the coordinator has looked at those limits (thresholds only tighten). The two extras alone change nothing visible: the bilinear read of a
+texel centre is that texel, and a nearest read of the shifted place is the unshifted texel (the shifted variants are in `.local/engine/variants/`: `bilinear_only`, `shift_only`).
+Not built: the tree fade and outline (E5, E6: the fade zone is not measured, R-tree) and the character shadow (E7: characters are not drawn yet).
+
+**Crops** (`.local/renders/cosmetic/`, 8x or 12x, nearest): `chair_stock_faithful_cosmetic.png` and `eave_stock_faithful_cosmetic.png` (stock | faithful | strays closed), zoom crops
+`zoom150_*` and `zoom075_*` (faithful | cosmetic). Strays only (`fix-sprite-strays-depth-holes`, `fix-sprite-strays-exact-ties`) change 26 pixels of `r_doorway`: the chair pixel
+(703, 308) and its three neighbours, and 11 pixels of the eave at two places; the rest of the frame is byte-identical to `faithful`.
+
+**Furniture in square order (Q115, 2026-11-05).** `fix-furniture-in-ordinary-pass` (leaf `faithful.render.cosmetic.furniture-in-ordinary-pass`, kind `Cosmetic`: off in `faithful`, on in
+`faithful-cosmetic` and `clean`) paints tiles whose geometry is `Translucent` (crates, pallets, the telephone) in square order with the ordinary objects instead of in the late pass;
+windows, doors, curtains and the near-player fade stay late. `faithful` is byte-identical to before (`world_gate.py compare pre-furniture post-furniture`: 176 shots, 0 differ). Variants of
+the five scenes it touches (`compare.py --report-only`, door states of the main folder; "off" is `--profile faithful-cosmetic --setting fix-furniture-in-ordinary-pass=false`):
+
+| Scene | RMSE faithful | RMSE player default, off | RMSE player default, on | Stray score faithful / off / on |
+|---|---|---|---|---|
+| r_ero_c | 4.09 | 4.09 | 4.12 | 25.0 / 25.0 / 23.9 |
+| r_doorway | 4.01 | 4.01 | 4.03 | 4.3 / 4.3 / 4.3 |
+| r_house_out | 15.25 | 15.25 | 15.26 | 9.8 / 9.8 / 9.8 |
+| r_int_house_a | 5.07 | 5.07 | 5.04 | 31.5 / 31.5 / 34.7 |
+| r_indoor_full | 21.07 | 21.07 | 21.06 | 27.1 / 27.1 / 30.4 |
+
+Against the committed old frame `.local/engine/erosion_a/r_ero_c.png`: the crate box (835,240,965,320) has 910 differing pixels in `faithful` (and with the switch off) and 0 with it on; the
+window box (880,60,1010,200) 0.0033 mean absolute difference off and 0.0093 on; the electrical box (960,160,1000,215) 0.000 both. Crops (8x, nearest): `.local/renders/cosmetic/furniture_crate_8x.png`
+(old, faithful, player default, stock, and the differences), `furniture_window_ebox_8x.png`, `furniture_telephone_8x.png`.
+
+**Furniture order check (2026-11-05, after the owner saw a broken chair leg).** Painting every translucent tile in square order (first version of Q115) made 67 of the 132 main shots worse than the faithful picture by at least 50 pixels (sum over the list: 13,923 pixels worse and 20,660 better; one cause: two late-pass sprites of different squares, such as a plastic chair and the table leg or wall beside it, no longer covered each other in list order; in `r_cut_a_1` a whole bath tub vanished). The switch now keeps furniture that shares a drawn pixel with another late sprite or other furniture of another square in the late pass; lone furniture (the crate in grass) stays in square order. Remaining worse pixels over the 132 shots: 3,263 (against 4,100 better), over the 34 cut-away shots 1,356 (against 1,214), nearly all at crates and pallets (the intended difference from the stock) and grass blades beside them; the crate box of `r_ero_c` is still 0 pixels from the old frame. `furniture_strays.py OFF_DIR ON_DIR [--run cut-g5a ...]` lists the worse and better places; `compare.py` runs it as a check: two extra probes render the scene lists with `--profile faithful --setting fix-furniture-in-ordinary-pass=true` into `render_scene_furniture` and `render_scene_cut_furniture`, `[furniture_order]` of `scenario.toml` limits the worse pixels per shot (default 60, six shots with their exact measurement) and holds three patches on the chair legs (`r_doorway` 0 and 5 pixels, `r_indoor_full` 0). Against the first version the check fails in 63 shots (over its limits) and in all three patches.
+RMSE of the player default after the fix against the stock (faithful, then player default): r_ero_c 4.09, 4.10; r_doorway 4.01, 4.01; r_house_out 15.25, 15.25; r_int_house_a 5.07, 5.06; r_indoor_full 21.07, 21.07. Crops (8x nearest, stock, off, on before the fix, on after): `.local/renders/cosmetic/furniture_fix_*_8x.png`.

@@ -9,7 +9,7 @@ tier = "exact"
 spec = "spec/data/radio-data.md"
 
 [runner]
-crates = ["pz-data"]
+crates = ["pz-data-text"]
 inputs = ["spec/data/radio-data.md", "spec/data/translations.md", "tests/oracle/radio", "tools/parity/data_radio/cases.tsv",
           ".local/golden/explore/20261103T203656Z-f58ff8", ".local/golden/explore/20261103T204021Z-0a3b70",
           ".local/golden/explore/20261103T204118Z-85afa1", ".local/golden/explore/20261103T204139Z-b6ba5d",
@@ -18,7 +18,7 @@ probes = ["python3 tests/oracle/radio/make_radio_mod.py RaA tests/oracle/radio/m
           "python3 tests/oracle/translations/make_tr_mod.py RaX1 tests/oracle/radio/mods/RaX1",
           "python3 tests/oracle/translations/make_tr_mod.py RaX2 tests/oracle/radio/mods/RaX2",
           "python3 tests/oracle/translations/make_tr_mod.py RaT tests/oracle/radio/mods/RaT",
-          "cargo run -p pz-data --release --example formats_probe -- radio"]
+          "cargo run -p pz-data-text --release --example data_text_probe -- radio"]
 compare = "python3 tools/parity/data_radio/compare.py"
 timeout_s = 1800
 

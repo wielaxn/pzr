@@ -1,0 +1,131 @@
+[header]
+title = "Constructor field order"
+summary = "a table written {10, 20, x = 1} inserts named fields where they appear and positional items in batches of 50, so literals iterate in the game's order"
+ids = [
+  "spec/lua-vm/table-keys.md K7",
+  "ledger lua.vm.table.keys.001",
+  "probes pairs order mixed keys (sample 263), pairs order constructor vs assignment (267)",
+  "spike notes: docs/plans/spikes/luajit-patches.md, 0002",
+]
+origin = "clean"
+why = "The probe battery measured that {10, 20, 30, x = 1, y = 2, [100] = 5, [-1] = 6, [2.5] = 7} iterates x,y,100,-1,2.5,1,2,3 on the game's VM: named and bracketed fields are inserted as they appear, positional items are held and inserted in batches of 50 (before the field that follows a full batch and at the end). Patch 0001 gives tables an insertion order, so the constructor has to produce that order for the many data tables written as literals; stock LuaJIT stores positional items in the order its bytecode happens to run."
+what = "lj_parse.c: expr_table is rewritten around a TabCtor state: positional items stay in registers (constants need none) until ctor_flush stores them, named fields are stored where they appear, constants enter the template table only while no field has been stored at run time, a multiple-result tail ({..., f()}) is kept next to its TSETM by emitting the held stores after the tail expression and rotating them below it (bcins_rotate). It replaces the temporary tmark code of patch 0001. lj_tab.c: lj_tab_setm only grows the array when the hash part is empty."
+effects = "Tables built by constructors iterate in the game's order and so match tables built by assignment. The bytecode emitted is ordinary (TSETB, TSETV, TSETM, TDUP), so the JIT is not involved. A positional nil is stored at run time when a named field was seen (it removes an explicit key of that index). Mixed tables get no array-part size hint because their positional keys follow hash keys."
+risks = "Register handling for held items and for the call tail is delicate (step 6.1a changed the tail from moving only the call chain, which wrote registers out of order and limited the chain to 63 instructions). Parser only, so not architecture specific. The rule for batches of 50 and for placeholders is derived from the probe above and the documented Lua 5.1 constructor code; other shapes are covered by the model in constructor_order.lua.in rather than by individual oracle probes."
+tests = ["constructor_order.lua.in", "fuzz_tables.lua.in (constructor cases)", "order_model_check.lua.in", "probe battery"]
+
+[[drop]]
+file = "luajit2/src/lj_parse.c"
+contains = "set once a field is stored at run time"
+
+[[drop]]
+file = "luajit2/src/lj_parse.c"
+contains = "template holds live constants only before the first run-time store"
+
+[[drop]]
+file = "luajit2/src/lj_parse.c"
+contains = "constants enter the template only while tmark is clear"
+
+[[drop]]
+file = "luajit2/src/lj_parse.c"
+contains = "non-constant value: later fields are stores"
+
+[[drop]]
+file = "luajit2/src/lj_parse.c"
+contains = "a non-constant key also ends the live template"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "/* Table constructor field order (pzr patch): as in the game's compiler, named"
+text = "constructor order: named fields in place, positional items in batches"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "typedef struct TabPend {"
+text = "a positional item held until its batch is inserted"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "typedef struct TabCtor {"
+text = "constructor state; replaces the tmark flag of patch 0001"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "static GCtab *ctor_template(FuncState *fs, TabCtor *c)"
+text = "template table made on demand"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "static void ctor_store_held(FuncState *fs, TabCtor *c, uint32_t idx, BCReg ra)"
+text = "store of a held item from its own register"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "static void ctor_store(FuncState *fs, TabCtor *c, uint32_t idx, ExpDesc *v)"
+text = "run-time store; ends the live part of the template (tmark)"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "static void ctor_flush(FuncState *fs, TabCtor *c)"
+text = "insert pending positional items in index order"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "static void bcins_reverse(FuncState *fs, BCPos from, BCPos to)"
+text = "helper for bcins_rotate"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "static void bcins_rotate(FuncState *fs, BCPos from, BCPos mid, BCPos end)"
+text = "rotate held stores below a multi-result tail (TSETM after call)"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "TabCtor ctor, *c = &ctor;"
+text = "expr_table keeps its state in TabCtor now"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "if (c->npend == TAB_FLUSH) ctor_flush(fs, c);"
+text = "a full batch of 50 is inserted before the next field"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "if (positional) {  /* Held until the batch is inserted. */"
+text = "positional items are held, not stored at once"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "c->hashseen = 1;"
+text = "named field: stored where it appears (template or run time)"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "!(tvistab(v) && tabV(v) == t)) {  /* Const key/value. */"
+text = "no constant into a placeholder: a nil field reserves no place"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "if (tvisnil(v)) settabV(fs->L, v, t);"
+text = "key stays a placeholder; an earlier live constant is overwritten"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "if (vcallpc != NO_JMP && vcallpc == fs->pc-1) {"
+text = "last item is a call or vararg: results via TSETM"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "if (!c->needarr || c->mixed) narr = 0;"
+text = "mixed tables get no array-part hint (keys follow hash keys)"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "if ((uint32_t)start + n > t->asize && ord_hashempty(t))"
+text = "growing the array would break the order if hash keys are live"
+style = "trail"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "done:"
+text = "common exit: the table stays in its register and the TNEW stays relocable"

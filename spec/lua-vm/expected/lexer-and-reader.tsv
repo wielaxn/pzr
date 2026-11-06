@@ -1,0 +1,162 @@
+# Probes u01_reader and u06_surrogate_src as measured (strings as unit codes; "src chars" lines give the source characters of the literal; READ lines are file-reader results)
+## u01_reader.txt
+src chars 195 169 in literal => ok n=1 string len=1 [233]
+src char 233 in literal => ok n=1 string len=1 [65533]
+src char 8364 in literal => ok n=1 string len=1 [65533]
+src chars 55357 56832 in literal => ok n=1 string len=2 [61,0]
+src chars 226 130 172 => ok n=1 string len=1 [8364]
+src chars 240 159 152 128 => ok n=1 string len=2 [55357,56832]
+src char 256 in literal => ok n=1 string len=1 [0]
+src char 65 + 256+66 => ok n=1 S(2)"AB"
+src char 0 in literal => ok n=1 string len=1 [0]
+src char 65533 => ok n=1 string len=1 [65533]
+src chars 195 only => ok n=1 string len=1 [65533]
+src chars 195 65 => ok n=1 string len=2 [65533,65]
+src chars 226 130 only => ok n=1 string len=1 [65533]
+src 192 128 => ok n=1 string len=2 [65533,65533]
+src 237 160 128 => ok n=1 string len=1 [65533]
+src 244 144 128 128 => ok n=1 string len=4 [65533,65533,65533,65533]
+src 255 254 => ok n=1 string len=2 [65533,65533]
+src 128 => ok n=1 string len=1 [65533]
+src 248 136 128 128 128 => ok n=1 string len=5 [65533,65533,65533,65533,65533]
+src 224 128 128 => ok n=1 string len=3 [65533,65533,65533]
+src 240 128 128 128 => ok n=1 string len=4 [65533,65533,65533,65533]
+src 226 130 65 => ok n=1 string len=2 [65533,65]
+src 240 159 152 65 => ok n=1 string len=2 [65533,65]
+src 195 195 169 => ok n=1 string len=2 [65533,233]
+src 169 195 => ok n=1 string len=2 [65533,65533]
+escape dec 195 169 => ok n=1 string len=1 [233]
+escape dec 226 130 172 => ok n=1 string len=1 [8364]
+escape dec 240 159 152 128 => ok n=1 string len=2 [55357,56832]
+escape dec 233 => ok n=1 string len=1 [65533]
+escape dec 255 => ok n=1 string len=1 [65533]
+escape dec 0 => ok n=1 string len=1 [0]
+escape dec 300 => ok n=1 S(70)"COMPILE [string "return "\300""]:1: escape sequence too large near `"`"
+escape dec 256 => ok n=1 S(70)"COMPILE [string "return "\256""]:1: escape sequence too large near `"`"
+escape dec 195 then 169 separate literals concat => ok n=1 string len=2 [65533,65533]
+escape single-quote 195 169 => ok n=1 string len=1 [233]
+long string source 195 169 => ok n=1 string len=1 [233]
+long string source 233 => ok n=1 string len=1 [65533]
+comment skip => ok n=1 number:7
+identifier with 233 => ERR n=3 S(27)" java.lang.RuntimeException" | S(26)"at identifier with 233:75\n" | userdata
+name with 8364 as global => ERR n=3 S(27)" java.lang.RuntimeException" | S(31)"at name with 8364 as global:76\n" | userdata
+tostring of char 233 => ok n=1 string len=1 [233]
+concat of chars => ok n=1 string len=2 [233,8364]
+READ len=84 [32,32,32,32,32,32,32,32,105,102,32,115,116,114,105,110,103,46,102,105,110,100,40,108,105,110,101,44,32,34,45,45,32,70,73,88,34,44,32,49,44,32,116,114,117,101,41,32,116,104,101,110,32,111,117,116,40,34,82,69,65,68,32,34,32,46,46,32,99,111,100,101,115,40,108,105,110,101,41,41,32,101,110,100]
+READ len=16 [45,45,32,70,73,88,49,32,233,8364,55357,56832,32,101,110,100]
+READ len=13 [45,45,32,70,73,88,50,32,65533,32,101,110,100]
+READ len=13 [45,45,32,70,73,88,51,32,65533,32,101,110,100]
+READ len=13 [45,45,32,70,73,88,52,32,65533,32,101,110,100]
+READ len=14 [45,45,32,70,73,88,53,32,65533,65533,32,101,110,100]
+READ len=13 [45,45,32,70,73,88,54,32,65533,32,101,110,100]
+READ len=16 [45,45,32,70,73,88,55,32,65533,65533,65533,65533,32,101,110,100]
+READ len=14 [45,45,32,70,73,88,56,32,65533,65533,32,101,110,100]
+READ len=15 [45,45,32,70,73,88,57,32,97,9,98,32,101,110,100]
+READ len=14 [45,45,32,70,73,88,49,48,32,65279,32,101,110,100]
+READ len=10 [45,45,32,70,73,88,49,49,32,120]
+READ len=14 [45,45,32,70,73,88,49,50,32,121,32,101,110,100]
+## u06_surrogate_src.txt
+lone high => ok n=1 S(1)"?"
+lone low => ok n=1 S(1)"?"
+pair high low => ok n=1 string len=2 [61,0]
+pair low high => ok n=1 S(2)"??"
+high high low => ok n=1 string len=3 [63,61,0]
+high low low => ok n=1 string len=3 [61,0,63]
+a high b => ok n=1 S(3)"a?b"
+a low b => ok n=1 S(3)"a?b"
+high a low => ok n=1 S(3)"?a?"
+low high pair => ok n=1 string len=3 [63,61,0]
+U+10000 pair d800 dc00 => ok n=1 string len=2 [0,0]
+U+10FFFF pair dbff dfff => ok n=1 string len=2 [65533,65533]
+d7ff => ok n=1 string len=1 [65533]
+e000 => ok n=1 string len=1 [0]
+high then 233 => ok n=1 string len=2 [63,65533]
+233 then low => ok n=1 string len=2 [65533,63]
+src lone high after number => ok n=1 string len=49 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,55357,34,93,58,49,58,32,39,60,101,111,102,62,39,32,101,120,112,101,99,116,101,100,32,110,101,97,114,32,96,63,96]
+src pair after number => ok n=1 S(39)"Index 55100 out of bounds for length 31"
+src 256 after number => ok n=1 string len=49 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,256,34,93,58,49,58,32,39,60,101,111,102,62,39,32,101,120,112,101,99,116,101,100,32,110,101,97,114,32,96,256,96]
+src char 256 after number => ok n=1 string len=49 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,256,34,93,58,49,58,32,39,60,101,111,102,62,39,32,101,120,112,101,99,116,101,100,32,110,101,97,114,32,96,256,96]
+src char 257 after number => ok n=1 string len=54 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,257,34,93,58,49,58,32,117,110,101,120,112,101,99,116,101,100,32,115,121,109,98,111,108,32,110,101,97,114,32,96,60,101,111,102,62,96]
+src char 258 after number => ok n=1 string len=53 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,258,34,93,58,49,58,32,39,60,101,111,102,62,39,32,101,120,112,101,99,116,101,100,32,110,101,97,114,32,96,98,114,101,97,107,96]
+src char 259 after number => ok n=1 string len=50 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,259,34,93,58,49,58,32,39,60,101,111,102,62,39,32,101,120,112,101,99,116,101,100,32,110,101,97,114,32,96,100,111,96]
+src char 260 after number => ok n=1 string len=52 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,260,34,93,58,49,58,32,39,60,101,111,102,62,39,32,101,120,112,101,99,116,101,100,32,110,101,97,114,32,96,101,108,115,101,96]
+src char 261 after number => ok n=1 string len=54 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,261,34,93,58,49,58,32,39,60,101,111,102,62,39,32,101,120,112,101,99,116,101,100,32,110,101,97,114,32,96,101,108,115,101,105,102,96]
+src char 262 after number => ok n=1 string len=51 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,262,34,93,58,49,58,32,39,60,101,111,102,62,39,32,101,120,112,101,99,116,101,100,32,110,101,97,114,32,96,101,110,100,96]
+src char 263 after number => ok n=1 string len=53 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,263,34,93,58,49,58,32,39,60,101,111,102,62,39,32,101,120,112,101,99,116,101,100,32,110,101,97,114,32,96,102,97,108,115,101,96]
+src char 264 after number => ok n=1 string len=51 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,264,34,93,58,49,58,32,39,60,101,111,102,62,39,32,101,120,112,101,99,116,101,100,32,110,101,97,114,32,96,102,111,114,96]
+src char 265 after number => ok n=1 string len=56 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,265,34,93,58,49,58,32,39,60,101,111,102,62,39,32,101,120,112,101,99,116,101,100,32,110,101,97,114,32,96,102,117,110,99,116,105,111,110,96]
+src char 266 after number => ok n=1 string len=50 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,266,34,93,58,49,58,32,39,60,101,111,102,62,39,32,101,120,112,101,99,116,101,100,32,110,101,97,114,32,96,105,102,96]
+src char 267 after number => ok n=1 string len=50 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,267,34,93,58,49,58,32,39,60,101,111,102,62,39,32,101,120,112,101,99,116,101,100,32,110,101,97,114,32,96,105,110,96]
+src char 268 after number => ok n=1 string len=53 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,268,34,93,58,49,58,32,39,60,101,111,102,62,39,32,101,120,112,101,99,116,101,100,32,110,101,97,114,32,96,108,111,99,97,108,96]
+src char 269 after number => ok n=1 string len=51 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,269,34,93,58,49,58,32,39,60,101,111,102,62,39,32,101,120,112,101,99,116,101,100,32,110,101,97,114,32,96,110,105,108,96]
+src char 270 after number => ok n=1 string len=51 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,270,34,93,58,49,58,32,39,60,101,111,102,62,39,32,101,120,112,101,99,116,101,100,32,110,101,97,114,32,96,110,111,116,96]
+src char 271 after number => ok n=1 string len=54 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,271,34,93,58,49,58,32,117,110,101,120,112,101,99,116,101,100,32,115,121,109,98,111,108,32,110,101,97,114,32,96,60,101,111,102,62,96]
+src char 272 after number => ok n=1 string len=54 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,272,34,93,58,49,58,32,39,60,101,111,102,62,39,32,101,120,112,101,99,116,101,100,32,110,101,97,114,32,96,114,101,112,101,97,116,96]
+src char 273 after number => ok n=1 string len=54 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,273,34,93,58,49,58,32,39,60,101,111,102,62,39,32,101,120,112,101,99,116,101,100,32,110,101,97,114,32,96,114,101,116,117,114,110,96]
+src char 274 after number => ok n=1 string len=52 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,274,34,93,58,49,58,32,39,60,101,111,102,62,39,32,101,120,112,101,99,116,101,100,32,110,101,97,114,32,96,116,104,101,110,96]
+src char 275 after number => ok n=1 string len=52 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,275,34,93,58,49,58,32,39,60,101,111,102,62,39,32,101,120,112,101,99,116,101,100,32,110,101,97,114,32,96,116,114,117,101,96]
+src char 276 after number => ok n=1 string len=53 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,276,34,93,58,49,58,32,39,60,101,111,102,62,39,32,101,120,112,101,99,116,101,100,32,110,101,97,114,32,96,117,110,116,105,108,96]
+src char 277 after number => ok n=1 string len=53 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,277,34,93,58,49,58,32,39,60,101,111,102,62,39,32,101,120,112,101,99,116,101,100,32,110,101,97,114,32,96,119,104,105,108,101,96]
+src char 278 after number => ok n=1 string len=54 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,278,34,93,58,49,58,32,117,110,101,120,112,101,99,116,101,100,32,115,121,109,98,111,108,32,110,101,97,114,32,96,60,101,111,102,62,96]
+src char 279 after number => ok n=1 string len=51 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,279,34,93,58,49,58,32,39,60,101,111,102,62,39,32,101,120,112,101,99,116,101,100,32,110,101,97,114,32,96,46,46,46,96]
+src char 280 after number => ok n=1 string len=54 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,280,34,93,58,49,58,32,117,110,101,120,112,101,99,116,101,100,32,115,121,109,98,111,108,32,110,101,97,114,32,96,60,101,111,102,62,96]
+src char 281 after number => ok n=1 string len=54 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,281,34,93,58,49,58,32,117,110,101,120,112,101,99,116,101,100,32,115,121,109,98,111,108,32,110,101,97,114,32,96,60,101,111,102,62,96]
+src char 282 after number => ok n=1 string len=54 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,282,34,93,58,49,58,32,117,110,101,120,112,101,99,116,101,100,32,115,121,109,98,111,108,32,110,101,97,114,32,96,60,101,111,102,62,96]
+src char 283 after number => ok n=1 string len=54 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,283,34,93,58,49,58,32,117,110,101,120,112,101,99,116,101,100,32,115,121,109,98,111,108,32,110,101,97,114,32,96,60,101,111,102,62,96]
+src char 284 after number => ok n=1 string len=48 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,284,34,93,58,49,58,32,39,60,101,111,102,62,39,32,101,120,112,101,99,116,101,100,32,110,101,97,114,32,96,96]
+src char 285 after number => ok n=1 string len=48 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,285,34,93,58,49,58,32,39,60,101,111,102,62,39,32,101,120,112,101,99,116,101,100,32,110,101,97,114,32,96,96]
+src char 286 after number => ok n=1 string len=48 [91,115,116,114,105,110,103,32,34,114,101,116,117,114,110,32,49,286,34,93,58,49,58,32,39,60,101,111,102,62,39,32,101,120,112,101,99,116,101,100,32,110,101,97,114,32,96,96]
+src char 287 after number => ok n=1 S(2)"ok"
+src char 288 after number => ok n=1 S(36)"Index 31 out of bounds for length 31"
+src char 289 after number => ok n=1 S(36)"Index 32 out of bounds for length 31"
+src char 290 after number => ok n=1 S(36)"Index 33 out of bounds for length 31"
+src char 291 after number => ok n=1 S(36)"Index 34 out of bounds for length 31"
+src char 292 after number => ok n=1 S(36)"Index 35 out of bounds for length 31"
+src char 293 after number => ok n=1 S(36)"Index 36 out of bounds for length 31"
+src char 294 after number => ok n=1 S(36)"Index 37 out of bounds for length 31"
+src char 295 after number => ok n=1 S(36)"Index 38 out of bounds for length 31"
+src char 296 after number => ok n=1 S(36)"Index 39 out of bounds for length 31"
+src char 297 after number => ok n=1 S(36)"Index 40 out of bounds for length 31"
+src char 298 after number => ok n=1 S(36)"Index 41 out of bounds for length 31"
+src char 299 after number => ok n=1 S(36)"Index 42 out of bounds for length 31"
+src char 300 after number => ok n=1 S(36)"Index 43 out of bounds for length 31"
+src 1000 => ok n=1 S(37)"Index 743 out of bounds for length 31"
+src 20000 => ok n=1 S(39)"Index 19743 out of bounds for length 31"
+src 65535 => ok n=1 S(39)"Index 65278 out of bounds for length 31"
+long string lone high => ok n=1 S(1)"?"
+long string pair => ok n=1 string len=2 [61,0]
+single-quote lone high => ok n=1 S(1)"?"
+lone high concat => ok n=1 string len=2 [55357,120]
+lone high len => ok n=1 number:1
+chunkname with pair => ok n=1 string len=34 [61,55357,56832,110,58,49,58,32,117,110,101,120,112,101,99,116,101,100,32,115,121,109,98,111,108,32,110,101,97,114,32,96,43,96]
+chunkname with lone => ok n=1 string len=33 [61,55357,110,58,49,58,32,117,110,101,120,112,101,99,116,101,100,32,115,121,109,98,111,108,32,110,101,97,114,32,96,43,96]
+chunkname 8364 => ok n=1 string len=33 [61,8364,110,58,49,58,32,117,110,101,120,112,101,99,116,101,100,32,115,121,109,98,111,108,32,110,101,97,114,32,96,43,96]
+## u02_modfile.txt
+eacute => len=1 [65533]
+euro => len=1 [65533]
+emoji => len=2 [61,0]
+mixed => len=5 [97,65533,61,0,122]
+latin1 => len=1 [65533]
+single => len=1 [65533]
+long => len=1 [65533]
+escaped => len=1 [233]
+number-valued key => len=2 [107,65533]
+comment_ok => true
+## u07_modfile2.txt
+BOM file defined global => ok n=1 nil:nil
+CRLF file global => ok n=2 number:7 | S(3)"a\nb"
+file after BOM file => ok n=1 number:1
+global Character => ok n=1 S(3)"nil"
+global String => ok n=1 S(5)"table"
+global StringBuilder => ok n=1 S(3)"nil"
+global StrictMath => ok n=1 S(3)"nil"
+global Math => ok n=1 S(5)"table"
+global Translator => ok n=1 S(5)"table"
+global Locale => ok n=1 S(5)"table"
+global TimeZone => ok n=1 S(3)"nil"
+global System => ok n=1 S(3)"nil"
+global Integer => ok n=1 S(5)"table"
+global Long => ok n=1 S(5)"table"
+global Double => ok n=1 S(5)"table"
+getText ASCII => ok n=1 S(10)"UI_Welcome"
+Translator keys => ok n=1 S(609)"BY_NAME,LOOKALIKE_CHARS,class,debug,debugItemEvolvedRecipeNames,debugItemNames,debugMultiStageBuildNames,debugRecipeGroupNames,debugRecipeNames,forLanguageStack,getAttributeText,getAttributeTextOrNull,getAvailableLanguage,getAzertyMap,getDefaultLanguage,getDisplayItemName,getEntityText,getFluidText,getItemEvolvedRecipeName,getItemNameFromFullType,getLanguage,getMap

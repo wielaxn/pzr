@@ -1,0 +1,15 @@
+[header]
+title = "A number may end in NUL characters"
+summary = "tonumber('12\\0') and '12\\0' + 1 accept trailing NUL characters in the game"
+ids = ["spec/lua-vm/unicode-strings.md U18", "ledger lua.vm.string.rules-ascii.001", "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1e, 0023"]
+origin = "clean"
+why = "Rule U18, measured by the probe battery on the game's VM for tonumber: text that ends in NUL characters after a number is still a number (tonumber('12' .. NUL) is 12). Stock LuaJIT rejects it. Arithmetic on text uses the same conversion and follows, but was not measured separately."
+what = "lj_strscan.c: lj_strscan_scan() skips NUL characters before it checks for trailing text."
+effects = "Strings that come from files or Java can end in NUL; they convert as in the game. The same C function serves the interpreter, the recorder and folding."
+risks = "Applies to the arithmetic path by construction, not by measurement (see WHY). Lexer literals use the same scanner; a NUL cannot occur in a source literal."
+tests = ["patch_rules.lua.in (a number may end in NUL units)"]
+
+[[comment]]
+file = "luajit2/src/lj_strscan.c"
+anchor = "while (p < pe && *p == '\\0') p++;"
+text = "trailing NUL characters after a number are accepted (rule U18)"

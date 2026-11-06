@@ -229,6 +229,33 @@ def report(res):
         print("error:", e)
 
 
+EXPECT_FIELDS = ("packets", "full", "partial", "error", "none")
+
+
+def coverage_counts(res) -> dict:
+    """Per (direction, type id) packet counts of a run: the target a codec implementation has to reach on the same capture."""
+    return {f"{d} {i}": {k: c[k] for k in EXPECT_FIELDS} for (d, i), c in sorted(res["coverage"].items(), key=lambda kv: (kv[0][1], kv[0][0]))}
+
+
+def check_expected(res, expected: dict) -> list:
+    """Compare a run with a stored expectation file: a type must decode at least as many packets completely, and a
+    partial decode may not turn into an error or a miss. Returns the list of differences (empty = target reached)."""
+    got = coverage_counts(res)
+    problems = []
+    for key, want in expected["types"].items():
+        have = got.get(key)
+        if have is None:
+            problems.append(f"{key}: not in the capture (expected {want['packets']} packets)")
+            continue
+        if have["packets"] != want["packets"]:
+            problems.append(f"{key}: {have['packets']} packets, expected {want['packets']}")
+        if have["full"] < want["full"]:
+            problems.append(f"{key}: {have['full']} fully decoded, expected at least {want['full']}")
+        if have["full"] + have["partial"] < want["full"] + want["partial"]:
+            problems.append(f"{key}: {have['full'] + have['partial']} decoded, expected at least {want['full'] + want['partial']}")
+    return problems
+
+
 def jsonable(o):
     if isinstance(o, dict):
         return {(f"{k[0]}:{k[1]}" if isinstance(k, tuple) else k): jsonable(v) for k, v in o.items()}
@@ -244,13 +271,28 @@ def main():
     ap.add_argument("capture_dir")
     ap.add_argument("--json")
     ap.add_argument("--show-errors", action="store_true")
+    ap.add_argument("--expect", metavar="FILE", help="expected per-type counts (tools/protocol/expected/*.json); exit 1 if not reached")
+    ap.add_argument("--write-expect", metavar="FILE", help="write the per-type counts of this run as an expectation file")
+    ap.add_argument("--codecs", choices=("all", "first"), default="all",
+                    help="all: every codec (default); first: only the first-set codecs the Rust crate implements (harness protocol_codec)")
     a = ap.parse_args()
+    if a.codecs == "first":
+        P.CODECS.clear()
+        P.CODECS.update(P.FIRST_SET_CODECS)
     rows = W.load_capture(a.capture_dir)
     res = run(rows, a.show_errors)
     report(res)
     if a.json:
         Path(a.json).write_text(json.dumps(jsonable(res), indent=1) + "\n")
-    bad = (len(res["datagram_mismatches"]) + len(res["internal_mismatches"])
+    if a.write_expect:
+        Path(a.write_expect).write_text(json.dumps({"capture": Path(a.capture_dir).name, "types": coverage_counts(res)}, indent=1) + "\n")
+    missed = []
+    if a.expect:
+        missed = check_expected(res, json.loads(Path(a.expect).read_text()))
+        print(f"expectation {a.expect}: {'reached' if not missed else str(len(missed)) + ' differences'}")
+        for m in missed:
+            print("  expected:", m)
+    bad = len(missed) + (len(res["datagram_mismatches"]) + len(res["internal_mismatches"])
            + sum(c["mismatch"] for c in res["coverage"].values()))
     sys.exit(1 if bad else 0)
 

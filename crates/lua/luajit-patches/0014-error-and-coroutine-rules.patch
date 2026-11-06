@@ -1,0 +1,105 @@
+pzr LuaJIT patch 0014: error and coroutine rules: error and assert raise the value unchanged, dead coroutines raise, status of the running coroutine raises
+===========================================================================================================================================================
+
+WHY      Measured by the probe battery on the game's VM (rules X8 and Y4): error(v) raises v
+         unchanged for any level and type, with no position prefix; error() with no argument raises
+         nothing (pcall returns true); assert(false, v) raises v unchanged and assert(false) raises
+         'assertion failed'; resume or wrap of a dead coroutine raises 'Can not resume coroutine
+         that is in status: dead' plus the exception class; coroutine.status of the running
+         coroutine raised a Java null-pointer text (a defect of the game; patch 0039 later changes
+         it to answer running, because the probe was a tail call). Stock LuaJIT prefixes string
+         errors with file:line, raises nil for error(), says 'assertion failed!' and returns false
+         plus a message from resume.
+
+WHAT     lib_base.c: assert raises its message as it is or 'assertion failed'; error raises the
+         value as it is and nothing without an argument; coroutine_status raises for the running
+         coroutine; ffh_resume() raises for a dead coroutine, for resume and wrap alike.
+
+EFFECTS  Scripts that match error text or catch errors with pcall see the game's values. The
+         recorder is not involved (assert and error are not compiled on these paths).
+
+RISKS    The status rule is superseded by patch 0039 (probe 755 was a native tail call). The dead-
+         coroutine text carries the exception class name as the oracle printed it.
+
+ORIGIN   clean
+
+IDS      spec/lua-vm/error-texts.md X8; spec/lua-vm/coroutines.md Y4; ledger lua.vm.assert.001
+         (amended 2026-11-04), lua.vm.coroutine.working.001; probes error with string (sample 716),
+         error level 0 (717), error with nil (720), assert false message (728), assert false no
+         message (729), coroutine resume dead (747), coroutine status values (755); spike notes:
+         docs/plans/spikes/luajit-patches.md, Step 6.1d, 0014 (amended in 6.1e)
+
+TESTS    patch_rules.lua.in (0014 cases); patch_coroutines.lua.in; patch_errors.lua.in; probe
+         battery
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lib_base.c b/luajit2/src/lib_base.c
+index 367b33c..8f0b3a7 100644
+--- a/luajit2/src/lib_base.c
++++ b/luajit2/src/lib_base.c
+@@ -44,12 +44,16 @@
+ LJLIB_ASM(assert)		LJLIB_REC(.)
+ {
+   lj_lib_checkany(L, 1);
++  /* The game raises the message as it is (no "file:line:" prefix, any type);
++  ** without one the text is "assertion failed". */
++  /* pzr: assert raises its message unchanged (any type, no position); no message gives 'assertion
++  ** failed' (X8); patch 0014
++  */
+   if (L->top == L->base+1)
+-    lj_err_caller(L, LJ_ERR_ASSERT);
+-  else if (tvisstr(L->base+1) || tvisnumber(L->base+1))
+-    lj_err_callermsg(L, strdata(lj_lib_checkstr(L, 2)));
++    lua_pushliteral(L, "assertion failed");
+   else
+-    lj_err_run(L);
++    lua_pushvalue(L, 2);
++  lua_error(L);
+   return FFH_UNREACHABLE;
+ }
+ 
+@@ -355,13 +359,13 @@ LJLIB_ASM(tostring)		LJLIB_REC(.)
+ 
+ LJLIB_CF(error)
+ {
+-  int32_t level = lj_lib_optint(L, 2, 1);
++  /* The game raises the value as it is: no "file:line:" prefix, any level.
++  ** Without an argument it raises nothing. */
++  /* pzr: error raises the value unchanged, no file:line prefix, any level; error() raises nothing (X8);
++  ** patch 0014
++  */
++  if (L->top == L->base) return 0;
+   lua_settop(L, 1);
+-  if (lua_isstring(L, 1) && level > 0) {
+-    luaL_where(L, level);
+-    lua_pushvalue(L, 1);
+-    lua_concat(L, 2);
+-  }
+   return lua_error(L);
+ }
+ 
+@@ -583,6 +587,9 @@ LJLIB_CF(coroutine_status)
+   if (!(L->top > L->base && tvisthread(L->base)))
+     lj_err_arg(L, 1, LJ_ERR_NOCORO);
+   co = threadV(L->base);
++  /* pzr: status of the running coroutine raised in the game (replaced by patch 0039); patch 0014 */
++  if (co == L)  /* A defect of the game, kept: it raises a Java null-pointer text. */
++    lj_err_callermsg(L, "Cannot read field \"restoreTop\" because \"callFrame\" is null");
+   if (co == L) s = "running";
+   else if (co->status == LUA_YIELD) s = "suspended";
+   else if (co->status != LUA_OK) s = "dead";
+@@ -633,6 +640,12 @@ static int ffh_resume(lua_State *L, lua_State *co, int wrap)
+   if (co->cframe != NULL || co->status > LUA_YIELD ||
+       (co->status == LUA_OK && co->top == co->base)) {
+     ErrMsg em = co->cframe ? LJ_ERR_CORUN : LJ_ERR_CODEAD;
++    /* The game raises an error for a dead coroutine, for resume as for wrap. */
++    /* pzr: resume and wrap of a dead coroutine raise instead of returning false (Y4, probe sample 747);
++    ** patch 0014
++    */
++    if (em == LJ_ERR_CODEAD)
++      lj_err_callermsg(L, "Can not resume coroutine that is in status: dead java.lang.RuntimeException");
+     if (wrap) lj_err_caller(L, em);
+     setboolV(L->base-1-LJ_FR2, 0);
+     setstrV(L, L->base-LJ_FR2, lj_err_str(L, em));

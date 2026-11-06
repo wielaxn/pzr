@@ -1,0 +1,25 @@
+# Harness scenario: the Lua-visible sound surface (ledger rows audio.lua.surface.001, audio.lua.soundbank.001; spec
+# spec/audio/lua-audio-api.md). Exact tier on names and signatures. The golden is the `api_dump` oracle scenario already
+# used by lua_api_surface (class, class-table, global-function and event names; two identical valid runs) and the
+# `api_signatures` run for the parameter lists. The engine side installs the surface list with the sim API's hand-written
+# sound classes over it, boots the install's shipped Lua over the silent recording backend, runs the sound bank loader and
+# lists what the VM holds (the probe never opens a sound device: the backend is `Recording`).
+[harness]
+name = "lua_audio_surface"
+tier = "exact"
+spec = "spec/audio/lua-audio-api.md"
+
+[oracle]
+scenario = "api_dump"
+runs_required = 2
+timeout_s = 300
+
+[runner]
+crates = ["pz-lua-api", "pz-audio"]
+inputs = ["spec/audio/lua-audio-api.md", "tools/parity/lua_api_surface/compare.py", ".local/golden/api_signatures", ".local/lua-api/surface.txt", ".local/oracle-install/stdlib.lua", ".local/oracle-install/media/lua"]
+probes = ["cargo run -p pz-lua-api --release --example lua_audio_probe"]
+compare = "python3 tools/parity/lua_audio_surface/compare.py --golden {golden}"
+timeout_s = 900
+
+[engine]
+output = ".local/engine/lua_audio_surface.jsonl"

@@ -1,0 +1,32 @@
+[package]
+name = "pz-content"
+description = "What the install and its mods hold, put together: mod folders, availability, the enabled list, the Lua file order, and every script kind read once and linked."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pz-data = { path = "../data" }
+pz-data-characters = { path = "../data-characters" }
+pz-data-entity-scripts = { path = "../data-entity-scripts" }
+pz-data-items = { path = "../data-items" }
+pz-data-presentation = { path = "../data-presentation" }
+pz-data-vehicles = { path = "../data-vehicles" }
+
+[dev-dependencies]
+# The tests read invented scripts with the shared helpers of `pz_data::test_support` and the invented skin config of
+# `pz_data_entity_scripts::xui_skins::testing`.
+pz-data = { path = "../data", features = ["testing"] }
+pz-data-entity-scripts = { path = "../data-entity-scripts", features = ["testing"] }
+# The random recipe script test draws from the world generator.
+pz-core = { path = "../core" }
+# Option parsing, install paths and JSON line writing shared by every crate's harness probe (examples/content_probe).
+pz-probe-kit = { path = "../probe-kit" }
+
+# The probe binary has a crate-specific name, as every crate's probe has (two examples named `probe` would overwrite each other).
+[[example]]
+name = "content_probe"
+path = "examples/content_probe/main.rs"

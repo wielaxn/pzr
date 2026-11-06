@@ -1,0 +1,30 @@
+[header]
+title = "A yield inside a protected call does not suspend"
+summary = "A coroutine.yield called inside a function that pcall called raises the yield-outside-a-coroutine error, which that pcall returns; the coroutine goes on"
+ids = ["spec/lua-vm/coroutines.md Y7", "ledger lua.vm.coroutine.working.001", "oracle probe tests/oracle/lua_vm/probes/c01_coroutine.lua", "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1h"]
+origin = "clean"
+why = "Rule Y7, measured on the game's VM by probe c01_coroutine (3 cases): a yield inside a function called with pcall, anywhere in the coroutine's own call chain, does not suspend. It raises 'Can not yield outside of a coroutine' inside the protected call, pcall returns false and that text, and the coroutine runs on to its end (resume then returns true and the status is dead)."
+what = "lib_base.c: new lj_ffh_yield_verdict() walks the coroutine's frames and says whether the yield must not suspend. lj_dispatch.h: registers it as an external call of the assembler VM. vm_x64.dasc: the fast yield calls it and takes the ordinary fallback (which raises the error) when it says no."
+effects = "A script that wraps a yield in pcall and expects the coroutine to pause sees it finish instead, as in the game. Costs a walk over the coroutine's frames at each yield (+35 ns at depth 20, +4 percent for a shallow generator)."
+risks = "x86-64 assembler path only (other vm_*.dasc files are not patched). A yield is not recorded by the JIT (it is stitched), so interpreter and compiled code agree. Yield through xpcall is not measured (the spec says not testable)."
+tests = ["patch_coroutines.lua.in (Y7 cases)", "crates/lua/tests/coroutines.rs", "probe battery"]
+
+[[comment]]
+file = "luajit2/src/lib_base.c"
+anchor = "int LJ_FASTCALL lj_ffh_yield_verdict(lua_State *L)"
+text = "Y7: a yield inside a pcall'd function must not suspend; the fast yield and the fallback ask this"
+
+[[comment]]
+file = "luajit2/src/lj_dispatch.h"
+anchor = "#define GOTDEF(_) \\"
+text = "external calls of the assembler VM: lj_ffh_yield_verdict (yield, Y7) is added to this list"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "call extern lj_ffh_yield_verdict"
+text = "Y7: ask whether this yield may suspend; if not, take the fallback that raises the error"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "|1:  // Take the fallback with the registers as the fast function got them."
+text = "Y7: re-create the fallback's register state, then raise the yield-outside-a-coroutine error"

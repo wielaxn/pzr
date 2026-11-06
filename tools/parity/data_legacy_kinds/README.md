@@ -5,7 +5,7 @@ recipes and the legacy `recipe` (ledger row `data.scripts.legacy.001`; spec `spe
 
 ```
 engine:   python3 tests/oracle/legacy/make_legacy_mod.py
-          cargo run -p pz-data --release --example data_probe -- legacy-kinds --mod T48=.local/scratch/legacy_mod/T48
+          cargo run -p pz-content --release --example content_probe -- legacy-kinds --mod T48=.local/scratch/legacy_mod/T48
           (writes .local/engine/data_legacy_kinds.jsonl)
 compare:  python3 tools/parity/data_legacy_kinds/compare.py [--engine FILE] [--golden RUN_DIR]
 check:    python3 tools/parity/data_legacy_kinds/compare.py --self-test

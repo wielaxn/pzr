@@ -16,11 +16,16 @@ Three more checks (extra_checks.py: sharpness of same-content regions and frames
 for the sharpness of our picture against the stock's and for the depth ties of draw-order.md O4b.
 
 Three seam checks sit beside the global scores, because RMSE and SSIM do not see a one pixel wide structure
-(`seams.py`, `[limits.<scene>]` keys `max_seam_score`, `max_partly_covered_px`, `max_lamp_glow_under_roof_px`, and `min_lamp_glow_px` for the lamp that must still show):
-the thin-line score against the stock picture (pixels per 10,000 whose difference is a 1 to 2 pixel wide line on ground
-where the pictures agree), and two checks our renderer makes on its own frame and writes to `meta.json` (pixels no
-sprite covers completely, found by drawing over two backgrounds; pixels of a lit lamp's glow that show where a roof
-covers the picture).
+(`seams.py`, `[limits.<scene>]` keys `max_stray_score`, `max_partly_covered_px`, `max_lamp_glow_under_roof_px`, and `min_lamp_glow_px` for the lamp that must still show):
+the stray-line score against the stock picture (thin-line pixels, a 1 to 2 pixel wide difference on ground where the pictures
+agree, that the stock's own edges and lines do not explain; per million pixels), and two checks our renderer makes on its own frame
+and writes to `meta.json` (pixels no sprite covers completely, found by drawing over two backgrounds; pixels of a lit lamp's glow
+that show where a roof covers the picture). The older thin-line score (`seam_score`, per 10,000, limit key `max_seam_score`) is
+still computed and printed beside the new one; it grows when more of the picture agrees, so no scene gates on it any more.
+
+Golden runs that carry the red ERROR box of the oracle screenshot mod bug (`[compare] error_box_runs`) are compared with the
+box's corner left out of every score (`imgdiff.compare(ignore_rects=...)`, and the seam scores), only for a shot where the box is
+really there (tools/oracle/lua_errors.py `box_in_pixels`); the masked and unmasked RMSE are printed once per such scene.
 """
 import argparse
 import collections
@@ -29,12 +34,17 @@ import sys
 import tomllib
 from pathlib import Path
 
+from PIL import Image
+
 ROOT = Path(__file__).resolve().parents[3]
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(ROOT / "tools" / "oracle"))
 import imgdiff  # noqa: E402
 import extra_checks  # noqa: E402
+import furniture_strays  # noqa: E402
+import lua_errors  # noqa: E402
 import seams  # noqa: E402
 
 GOLDEN_ROOT = ROOT / ".local" / "golden" / "screens"
@@ -42,7 +52,7 @@ ENGINE_DIR = ROOT / ".local" / "engine" / "render_scene"
 REPORT_ROOT = ROOT / ".local" / "reports" / "imgdiff" / "render_scene"
 STALE_KEYS = ("name", "x", "y", "z")
 POSITION_LIMIT_PX = 0
-SEAM_LIMIT_KEYS = ("max_seam_score", "max_partly_covered_px", "max_lamp_glow_under_roof_px", "min_lamp_glow_px",
+SEAM_LIMIT_KEYS = ("max_seam_score", "max_stray_score", "max_stray_score_by_shot", "max_partly_covered_px", "max_lamp_glow_under_roof_px", "min_lamp_glow_px",
                    "min_sharp_ratio", "max_sharp_ratio", "max_roof_edge_specks", "roof_edge_bands")
 
 
@@ -54,6 +64,28 @@ def load_sidecars(folder):
     return found
 
 
+GOLDEN_DEFAULT_SEED = "pzr"  # the seed of every golden run that does not record one (tools/oracle/screens.py --seed default)
+
+
+def golden_seed_of(run_folder):
+    """The seed text a golden run used: `args.seed` of its meta.json, else the oracle's default, `pzr`."""
+    meta = Path(run_folder) / "meta.json"
+    if not meta.exists():
+        return GOLDEN_DEFAULT_SEED
+    return (json.loads(meta.read_text()).get("args") or {}).get("seed") or GOLDEN_DEFAULT_SEED
+
+
+def seed_mismatch(golden_seed, ours):
+    """None when our sidecar was made for the golden run's seed, else the sentence that says why the comparison is wrong.
+
+    Basement placement (the stairs of house_a and the other access stamps) depends on the seed, so a picture of another seed
+    scores as a pixel miss that is no miss of the renderer."""
+    our_seed = (ours or {}).get("seed")
+    if our_seed == golden_seed:
+        return None
+    return f"wrong comparison: our seed is {our_seed!r}, the golden run's is {golden_seed!r}"
+
+
 def load_seam_stats(folder):
     """The engine's own seam checks per shot, from the run's meta.json (empty when it has none)."""
     meta = Path(folder) / "meta.json"
@@ -62,16 +94,47 @@ def load_seam_stats(folder):
     return {s["shot"]: s for s in json.loads(meta.read_text()).get("shots", []) if "shot" in s}
 
 
+def stray_limit_for(limits, shot):
+    """The stray-line limit of one shot: its own entry in `max_stray_score_by_shot` (scenes of many shots at different zooms), else
+    the scene's `max_stray_score`, else None."""
+    return (limits.get("max_stray_score_by_shot") or {}).get(shot, limits.get("max_stray_score"))
+
+
 def seam_failures(limits, row):
     """The seam limits of a scene that this shot breaks, as text."""
-    checks = (("seam_score", "max_seam_score"), ("partly_covered_px", "max_partly_covered_px"),
+    limits = {**limits, "max_stray_score": stray_limit_for(limits, row["shot"])}
+    checks = (("stray_score", "max_stray_score"), ("seam_score", "max_seam_score"), ("partly_covered_px", "max_partly_covered_px"),
               ("lamp_glow_under_roof_px", "max_lamp_glow_under_roof_px"))
     too_big = [f"{key} {row[key]:.4g} (limit {limits[limit]})" for key, limit in checks
-               if limit in limits and row.get(key) is not None and row[key] > limits[limit]]
+               if limits.get(limit) is not None and row.get(key) is not None and row[key] > limits[limit]]
     shown = row.get("lamp_glow_px")
     if "min_lamp_glow_px" in limits and shown is not None and shown < limits["min_lamp_glow_px"]:
         too_big.append(f"lamp_glow_px {shown} (at least {limits['min_lamp_glow_px']}: the lit lamp beside the door must still show)")
     return too_big
+
+
+def error_box_rects(golden_png, run_id, box_runs):
+    """[(x, y, w, h)] of the red ERROR box in the golden shot's corner when the run is one of `box_runs` and the box is really
+    there (border colour check), else []. A clean re-capture of a listed run is not masked."""
+    if run_id not in (box_runs or ()):
+        return []
+    with Image.open(golden_png) as image:
+        rgb = image.convert("RGB")
+    width, height = rgb.size
+    corner = rgb.crop((width - lua_errors.BOX_WIDTH, height - lua_errors.BOX_HEIGHT, width, height))
+    if not lua_errors.box_in_pixels(corner.tobytes(), lua_errors.BOX_WIDTH, lua_errors.BOX_HEIGHT):
+        return []
+    return [(width - lua_errors.BOX_WIDTH, height - lua_errors.BOX_HEIGHT, lua_errors.BOX_WIDTH, lua_errors.BOX_HEIGHT)]
+
+
+def with_box_replaced(stock_luma, our_luma, rects):
+    """The stock luma with the ignored rectangles copied from ours, so that they hold no difference for the seam scores."""
+    if not rects:
+        return stock_luma
+    patched = stock_luma.copy()
+    for x, y, w, h in rects:
+        patched[y:y + h, x:x + w] = our_luma[y:y + h, x:x + w]
+    return patched
 
 
 def scene_of(shot):
@@ -96,7 +159,7 @@ def limits_for(table, scene):
     return dict(table.get(scene) or {})
 
 
-def run(golden_root, engine, runs, limits, report_only, golden_for=None, skip=None, only_scenes=None):
+def run(golden_root, engine, runs, limits, report_only, golden_for=None, skip=None, only_scenes=None, box_runs=None):
     """Scores every shot of the golden runs. `skip` maps a scene to the reason its picture is not compared; `only_scenes`
     keeps just those scenes (a variant run holds more scenes than it compares)."""
     engine_shots = load_sidecars(engine)
@@ -107,6 +170,12 @@ def run(golden_root, engine, runs, limits, report_only, golden_for=None, skip=No
             if only_scenes is not None and scene_of(shot) not in only_scenes:
                 continue
             reason = why_not_compared(gold, engine_shots.get(shot))
+            reference = (golden_for or {}).get(scene_of(shot)) in (None, run_id)
+            wrong = None if reason or not reference else seed_mismatch(
+                golden_seed_of(Path(golden_root) / run_id), engine_shots.get(shot))
+            if wrong:
+                failures.append((f"{run_id}/{shot}", wrong))
+                continue
             if reason is None and (skip or {}).get(scene_of(shot)):
                 reason = skip[scene_of(shot)]
             preferred = (golden_for or {}).get(scene_of(shot))
@@ -125,18 +194,23 @@ def run(golden_root, engine, runs, limits, report_only, golden_for=None, skip=No
             if thresholds:
                 thresholds["max_position_delta_px"] = POSITION_LIMIT_PX
             image_thresholds = {k: v for k, v in thresholds.items() if k not in SEAM_LIMIT_KEYS}
-            verdict = imgdiff.compare(Path(golden_root) / run_id / f"{shot}.png", Path(engine) / f"{shot}.png",
-                                      out_root=REPORT_ROOT, run_id=f"{run_id}_{shot}", thresholds=image_thresholds)
+            golden_png, our_png = Path(golden_root) / run_id / f"{shot}.png", Path(engine) / f"{shot}.png"
+            box = error_box_rects(golden_png, run_id, box_runs)
+            verdict = imgdiff.compare(golden_png, our_png, out_root=REPORT_ROOT, run_id=f"{run_id}_{shot}",
+                                      thresholds=image_thresholds, ignore_rects=box)
             if verdict.get("pass_") is False:
                 bad = [f"{c['name']} {c['value']:.4g} (limit {c['limit']})" for c in verdict["checks"] if not c["pass"]]
                 failures.append((f"{run_id}/{shot}", "; ".join(bad)))
             metrics = verdict["metrics"] or {}
             engine_seams = seam_stats.get(shot) or {}
+            ours_luma = seams.luma_of(our_png)
+            stock_luma = with_box_replaced(seams.luma_of(golden_png), ours_luma, box)
             row = {"run": run_id, "shot": shot, "scene": scene, "rmse": metrics.get("rmse_percent"),
+                   "rmse_unmasked": metrics.get("rmse_percent_unmasked"),
                    "ssim": metrics.get("ssim"), "changed": metrics.get("changed_percent"),
                    "positions_max_px": ((verdict.get("positions") or {}).get("max_distance_px")),
-                   "seam_score": seams.seam_score(seams.luma_of(Path(engine) / f"{shot}.png"),
-                                                  seams.luma_of(Path(golden_root) / run_id / f"{shot}.png")),
+                   "seam_score": seams.seam_score(ours_luma, stock_luma),
+                   "stray_score": seams.stray_score(ours_luma, stock_luma),
                    "partly_covered_px": engine_seams.get("partly_covered_pixels"),
                    "lamp_glow_under_roof_px": engine_seams.get("lamp_glow_under_upper_level_pixels"),
                    "lamp_glow_px": engine_seams.get("lamp_glow_pixels"),
@@ -158,7 +232,8 @@ def run_variants(table, args):
         scenes = spec["scenes"]
         limits = {scene: table.get("limits", {}).get(f"{scene}_{name}", {}) for scene in scenes}
         got, _skipped, bad = run(args.golden_root, engine_root / spec["engine"], [spec["golden"]], limits,
-                                 args.report_only, {scene: spec["golden"] for scene in scenes}, None, set(scenes))
+                                 args.report_only, {scene: spec["golden"] for scene in scenes}, None, set(scenes),
+                                 table["compare"].get("error_box_runs"))
         for row in got:
             row["variant"] = name
         rows += got
@@ -173,9 +248,15 @@ def summarize(rows):
     lines = []
     for (run_id, scene), group in by_scene.items():
         rmse, ssim = [g["rmse"] for g in group], [g["ssim"] for g in group]
-        seam = [g["seam_score"] for g in group]
+        seam, stray = [g["seam_score"] for g in group], [g["stray_score"] for g in group]
         lines.append(f"{run_id}/{scene:18s} {len(group):3d} shots  rmse {min(rmse):5.2f}..{max(rmse):5.2f} %  "
-                     f"ssim {min(ssim):.3f}..{max(ssim):.3f}  seam {min(seam):5.1f}..{max(seam):5.1f}")
+                     f"ssim {min(ssim):.3f}..{max(ssim):.3f}  stray {min(stray):5.1f}..{max(stray):5.1f}  "
+                     f"(old thin-line {min(seam):5.1f}..{max(seam):5.1f})")
+        masked = [g for g in group if g.get("rmse_unmasked") is not None]
+        if masked:
+            lines.append(f"    ERROR box left out of the score in {len(masked)} shot(s): rmse unmasked "
+                         f"{min(g['rmse_unmasked'] for g in masked):.2f}..{max(g['rmse_unmasked'] for g in masked):.2f} % "
+                         f"-> masked {min(g['rmse'] for g in masked):.2f}..{max(g['rmse'] for g in masked):.2f} %")
     return lines
 
 
@@ -188,8 +269,41 @@ def self_test():
     assert why_not_compared({**gold, "zombies_in_world": 1}, ours) == "zombies in the scene"
     assert why_not_compared({"scene": {**gold["scene"], "player": "visible"}}, ours) == "player drawn"
     assert scene_of("r_cam__base") == "r_cam" and scene_of("r_doorway") == "r_doorway"
+    assert seed_mismatch("pzr", {"seed": "pzr"}) is None
+    assert "wrong comparison" in seed_mismatch("pzr", {"seed": "other"}), "another seed is a wrong comparison"
+    assert "wrong comparison" in seed_mismatch("other", {"seed": "pzr"})
+    assert "wrong comparison" in seed_mismatch("pzr", {}), "a sidecar that does not say its seed cannot be scored"
+    assert "wrong comparison" in seed_mismatch("pzr", None)
+    assert not error_box_rects(Path("/nonexistent.png"), "fresh-cam", ["int-g3"]), "an unlisted run is not looked at"
+    with_box_replaced_test()
+    error_box_rects_test()
+    assert seams.self_test() == 0
     print("self-test ok")
     return 0
+
+
+def error_box_rects_test():
+    import tempfile
+    with tempfile.TemporaryDirectory() as folder:
+        clean, boxed = Path(folder) / "clean.png", Path(folder) / "boxed.png"
+        Image.new("RGB", (240, 120), (30, 90, 30)).save(clean)
+        picture = Image.new("RGB", (240, 120), (30, 90, 30))
+        picture.paste(Image.new("RGB", (lua_errors.BOX_WIDTH, lua_errors.BOX_HEIGHT), lua_errors.BOX_RGB),
+                      (240 - lua_errors.BOX_WIDTH, 120 - lua_errors.BOX_HEIGHT))
+        picture.save(boxed)
+        corner = [(140, 84, 100, 36)]
+        assert error_box_rects(boxed, "int-g3", ["int-g3"]) == corner, "a listed run with the box is masked"
+        assert error_box_rects(clean, "int-g3", ["int-g3"]) == [], "a clean re-capture of a listed run is not masked"
+        assert error_box_rects(boxed, "fresh-cam", ["int-g3"]) == [], "a run that is not listed is not masked"
+        assert error_box_rects(boxed, "int-g3", None) == []
+
+
+def with_box_replaced_test():
+    import numpy as np
+    stock, ours = np.zeros((6, 8), dtype=np.float32), np.full((6, 8), 7.0, dtype=np.float32)
+    patched = with_box_replaced(stock, ours, [(4, 2, 4, 4)])
+    assert patched[2:, 4:].min() == 7.0 and patched[:2].max() == 0.0 and patched[:, :4].max() == 0.0
+    assert with_box_replaced(stock, ours, []) is stock
 
 
 def main(argv=None):
@@ -204,7 +318,8 @@ def main(argv=None):
         return self_test()
     table = tomllib.loads((HERE / "scenario.toml").read_text())
     rows, skipped, failures = run(args.golden_root, args.engine, table["compare"]["runs"], table.get("limits", {}),
-                                  args.report_only, table["compare"].get("golden_for"), table["compare"].get("skip"))
+                                  args.report_only, table["compare"].get("golden_for"), table["compare"].get("skip"),
+                                  box_runs=table["compare"].get("error_box_runs"))
     variant_rows, variant_failures = run_variants(table, args)
     rows += variant_rows
     failures += variant_failures
@@ -217,6 +332,10 @@ def main(argv=None):
     survey_lines, survey_failures = extra_checks.erosion_survey_failures(table, args.golden_root, args.engine)
     extra_lines += survey_lines
     extra_failures += [] if args.report_only else survey_failures
+    for checks in (extra_checks.cutaway_failures, extra_checks.stack_offset_failures, furniture_strays.check):
+        lines, failed = checks(table, args.golden_root, args.engine)
+        extra_lines += lines
+        extra_failures += [] if args.report_only else failed
     print("\n".join(extra_lines))
     failures += extra_failures
     print(f"{len(rows)} shots compared; not compared: {dict(skipped)}; reports in {REPORT_ROOT}")

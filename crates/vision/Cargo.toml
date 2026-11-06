@@ -1,0 +1,25 @@
+[package]
+name = "pz-vision"
+description = "What a viewer can see: the line of sight between squares, the view cone and near circle, the seen memory. One shared implementation for fog of war, the cut-away flags, the server's player visibility and zombie senses."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pz-core = { path = "../core" }
+pz-world = { path = "../world" }
+
+[dev-dependencies]
+# `FlatWorld`, the hand-built world of the rule tests, sits behind the `testing` feature of the world crate.
+pz-world = { path = "../world", features = ["testing"] }
+# The probe finds the repository and writes its files with the probe kit (conventions: no duplicated helpers).
+pz-probe-kit = { path = "../probe-kit" }
+serde_json = "1"
+
+# The probe binary has a crate-specific name, as every crate's probe has.
+[[example]]
+name = "vision_probe"
+path = "examples/vision_probe/main.rs"

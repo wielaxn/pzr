@@ -1,0 +1,21 @@
+[header]
+title = "Syntax error text: chunk names as given, backquoted tokens"
+summary = "a syntax error names an =name or @name chunk as given, any other chunk as [string \"...\"], and quotes the token with backquotes"
+ids = ["spec/lua-vm/error-texts.md X13, X14", "ledger lua.vm.loadstring.chunkname.001 (amended 2026-11-04)", "probes loadstring syntax message shape (goto) (sample 764), loadstring with chunkname (761)", "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1d, 0017 (amended in 6.1e)"]
+origin = "clean"
+why = "Measured by the probe battery on the game's VM (rules X13, X14): a syntax error names a chunk given as =name or @name as given (=c:1:), any other chunk, and a chunk loaded without a name, as [string \"...\"]; the offending token is quoted with backquotes (near `x`), where stock LuaJIT drops the = or @ and quotes with single quotes."
+what = "lj_err.c: lj_err_lex() prints a chunk name starting with = or @ as given. lj_errmsg.h: the XNEAR message quotes the token with backquotes."
+effects = "Tools that parse load errors see the game's text. No JIT involvement."
+risks = "Chunk names are truncated to the buffer size LUA_IDSIZE."
+tests = ["patch_errors.lua.in", "probe battery", "crates/lua/tests/vm.rs"]
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "if (strdata(src)[0] == '=' || strdata(src)[0] == '@') {"
+text = "syntax error names an =name or @name chunk as given (X14); other names as [string \"...\"]"
+
+[[comment]]
+file = "luajit2/src/lj_errmsg.h"
+anchor = "ERRDEF(XNEAR,"
+text = "token quoted with backquotes in syntax errors (X13)"
+style = "trail"

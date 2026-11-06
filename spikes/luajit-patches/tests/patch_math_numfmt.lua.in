@@ -1,0 +1,36 @@
+-- Patches 0045 (fdlibm math functions) and 0046 (the game's digits of %e, %f, %g): spot checks against the recorded
+-- rows of spec/lua-vm/expected/{math-results,number-format,format-grid}.tsv. The full tables are checked by
+-- crates/lua/tests/math_results.rs and number_format.rs. Same results in the interpreter and in compiled code.
+local bad = 0
+local function check(name, got, want)
+  for rep = 1, 100 do  -- repeated, so the hot-loop modes run it compiled
+    if got() ~= want then
+      bad = bad + 1
+      print("MATHFMT FAIL", name, got(), want)
+      return
+    end
+  end
+end
+local function t(x) return tostring(x) end
+local function fmt(f, x) return function() return string.format(f, x) end end
+-- fdlibm results the game's routine also returns
+check("sin(1)", function() return t(math.sin(1)) end, "0.8414709848078965")
+check("sinh(2)", function() return t(math.sinh(2)) end, "3.626860407847019")
+check("atan2(1, 10)", function() return t(math.atan2(1, 10)) end, "0.09966865249116204")
+check("2 ^ 0.5", function() return t(2 ^ 0.5) end, "1.4142135623730951")
+-- number format digits (the recorded strings)
+check("%.17g sin(1)", fmt("%.17g", 0.8414709848078965), "0.84147098480789650")
+check("%.16g sin(1)", fmt("%.16g", 0.8414709848078965), "0.8414709848078966")
+check("%.17g pi", fmt("%.17g", math.pi), "3.1415926535897931")
+check("%.17f sin(1)", fmt("%.17f", 0.8414709848078965), "0.84147098480789650")
+check("%.20f 0.1", fmt("%.20f", 0.1), "0.10000000000000000000")
+check("%e 123.456", fmt("%e", 123.456), "1.234560e+02")
+check("%G 1234567.891", fmt("%G", 1234567.891), "1.23457E+06")
+check("%10.3f", fmt("%10.3f", 3.14159), "     3.142")
+check("%#g 0.05", fmt("%#g", 0.05), "0.0500000")
+-- the case that never returns in the original is an exact-digits limit here
+check("%g 1e-300", fmt("%g", 1e-300), "1e-300")
+local ok, e = pcall(string.format, "%.17f", 1.0506882097005864e+22)
+check("index error", function() return tostring(not ok and e:sub(1, 40)) end, "java.lang.ArrayIndexOutOfBoundsException")
+print(string.format("MATHFMT bad=%d", bad))
+assert(bad == 0)

@@ -1,0 +1,799 @@
+pzr LuaJIT patch 0025: Runtime error texts in the game's wording
+================================================================
+
+WHY      Mods compare and print the text of pcall errors (1,745 pcall sites counted in the Workshop
+         mods on the oracle machine, spec error-texts.md). The game's texts differ from LuaJIT's in
+         every case the oracle recorded for 208 failures: no 'chunk:line:' prefix (X1); calling nil
+         is 'Object tried to call nil in <name>' (X2); indexing a non-table is 'attempted index:
+         <key> of non-table: <value>' (X3); arithmetic, concatenation, length and comparison have
+         their own '__add not defined for operands in <name>' style texts (X4 to X6); a text for a
+         for-loop bound, argument errors by function ('missing argument #N to', 'bad argument #N to
+         ... (double expected, got nil)', 'Not enough arguments', 'Expected a table', class-cast and
+         null-pointer texts: X7, X9, X10), pattern errors with the exception class (X11), and 'Can
+         not yield outside of a coroutine'. Many texts end in the name of the Java exception class,
+         which is part of the text a script can read.
+
+WHAT     lj_err.c: the old operand/comparison type-check helpers are replaced by one function per
+         kind of error (lj_err_index, lj_err_newindex, lj_err_arith, lj_err_concat, lj_err_len,
+         lj_err_comp, lj_err_fornum, lj_err_call, lj_err_optype_call) on top of err_game(), which
+         formats a text and raises it with no position; err_libarg() and lj_err_funcname() make the
+         argument-error texts; err_castmsg() builds the class-cast sentence. lj_meta.c calls the new
+         functions. lj_errmsg.h: texts of existing messages are replaced by the game's. lib_base.c:
+         coroutine.create takes Lua functions only. lib_string.c: back reference error text.
+         lj_strfmt.c: incomplete format option. lj_carith.c: the FFI operand check calls the new
+         arithmetic error.
+
+EFFECTS  Scripts: pcall error values and tracebacks have the game's text. The success path costs
+         nothing. JIT: errors raised from compiled code first exit to the interpreter; err_prepare()
+         sets the stack base the same way before any text is made.
+
+RISKS    Function names in 'bad argument' texts are found by searching the globals and the loaded
+         libraries for the function value, so a library function stored under another name is shown
+         under the first name found. Not done (ledger notes for lua.vm.errors.text.001):
+         string.len(number) and string.len(table), pattern functions that return nil where the game
+         errors, the names and lines of functions the game defines in its own Lua (string.rep,
+         table.sort, assert), the argument types of loadstring (X13), host-run names of main chunks.
+         Some texts were inferred from one probe each; texts for situations the oracle did not
+         record keep LuaJIT's wording.
+
+ORIGIN   clean
+
+IDS      spec/lua-vm/error-texts.md X1 to X13; ledger lua.vm.errors.text.001; probes 'call nil
+         global' (sample 732), 'index nil local' (734), 'index number' (736), '{} .. ' (155), '#nil'
+         (157), 'pcall non-function' (723), 'find %1 backref' (349), 'gsub bad %2 in repl' (362),
+         'string.find(nil)' (393), 'format #65' (225), 'format #66' (226); spike notes:
+         docs/plans/spikes/luajit-patches.md, Step 6.1f
+
+TESTS    patch_errors.lua.in; crates/lua/tests/pcall.rs; probe battery (67 lenient-only probes now
+         strict, ledger note)
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lib_base.c b/luajit2/src/lib_base.c
+index 5cefb92..e5d7b16 100644
+--- a/luajit2/src/lib_base.c
++++ b/luajit2/src/lib_base.c
+@@ -621,11 +621,12 @@ LJLIB_CF(coroutine_isyieldable)
+   return 1;
+ }
+ 
++/* pzr: coroutine.create takes Lua functions only (the game refuses native ones); patch 0025 */
+ LJLIB_CF(coroutine_create)
+ {
+   lua_State *L1;
+-  if (!(L->base < L->top && tvisfunc(L->base)))
+-    lj_err_argt(L, 1, LUA_TFUNCTION);
++  if (!(L->base < L->top && tvisfunc(L->base) && isluafunc(funcV(L->base))))
++    lj_err_arg(L, 1, LJ_ERR_NOLFUNC);  /* The game takes Lua functions only. */
+   L1 = lua_newthread(L);
+   setfuncV(L, L1->top++, funcV(L->base));
+   return 1;
+diff --git a/luajit2/src/lib_string.c b/luajit2/src/lib_string.c
+index 0b9c5f3..3e0454a 100644
+--- a/luajit2/src/lib_string.c
++++ b/luajit2/src/lib_string.c
+@@ -427,7 +427,8 @@ static void push_onecapture(MatchState *ms, int i, const char *s, const char *e)
+     if (i == 0)  /* ms->level == 0, too */
+       lua_pushlstring(ms->L, s, (size_t)(e - s));  /* add whole match */
+     else
+-      lj_err_caller(ms->L, LJ_ERR_STRCAPI);
++      /* pzr: back reference %n: the game's own text, not the pattern-capture one; patch 0025 */
++      lj_err_caller(ms->L, LJ_ERR_STRCAPR);
+   } else {
+     ptrdiff_t l = ms->capture[i].len;
+     if (l == CAP_UNFINISHED) lj_err_caller(ms->L, LJ_ERR_STRCAPU);
+diff --git a/luajit2/src/lj_carith.c b/luajit2/src/lj_carith.c
+index 10f4615..ada911c 100644
+--- a/luajit2/src/lj_carith.c
++++ b/luajit2/src/lj_carith.c
+@@ -379,7 +379,8 @@ uint64_t lj_carith_checkbit64(lua_State *L, cTValue *o, CTypeID *id)
+   } else if (LJ_LIKELY(tvisint(o))) {
+     return (uint64_t)intV(o);  /* Sign-extended. */
+   } else {
+-    if (!tvisnum(o)) lj_err_optype(L, o, LJ_ERR_OPARITH);
++    /* pzr: operand error in the game's arithmetic wording; patch 0025 */
++    if (!tvisnum(o)) lj_err_arith(L, MM_add);
+     return (uint64_t)lj_num2bit(numV(o));  /* Sign-extended. */
+   }
+ }
+diff --git a/luajit2/src/lj_err.c b/luajit2/src/lj_err.c
+index f7a8a5a..fa2aaaa 100644
+--- a/luajit2/src/lj_err.c
++++ b/luajit2/src/lj_err.c
+@@ -6,10 +6,15 @@
+ #define lj_err_c
+ #define LUA_CORE
+ 
++/* pzr: headers for the game-wording error code below; patch 0025 */
++#include <string.h>
++
+ #include "lj_obj.h"
+ #include "lj_err.h"
+ #include "lj_debug.h"
+ #include "lj_str.h"
++#include "lj_tab.h"
++#include "lj_bc.h"
+ #include "lj_func.h"
+ #include "lj_state.h"
+ #include "lj_frame.h"
+@@ -912,7 +917,8 @@ void LJ_FASTCALL lj_err_stkov(lua_State *L)
+ {
+   if (L->status == LUA_ERRERR)
+     lj_err_err(L);
+-  lj_debug_addloc(L, err2msg(LJ_ERR_STKOV), L->base-1, NULL);
++  /* pzr: stack overflow text without position (game adds none); patch 0025 */
++  lj_strfmt_pushf(L, "%s", err2msg(LJ_ERR_STKOV));  /* The game adds no position. */
+   lj_err_run(L);
+ }
+ 
+@@ -940,7 +946,8 @@ LJ_NORET LJ_NOINLINE static void err_msgv(lua_State *L, ErrMsg em, ...)
+   if (curr_funcisL(L)) L->top = curr_topL(L);
+   msg = lj_strfmt_pushvf(L, err2msg(em), argp);
+   va_end(argp);
+-  lj_debug_addloc(L, msg, L->base-1, NULL);
++  /* pzr: no position in front of VM error texts (X1); patch 0025 */
++  UNUSED(msg);  /* The game adds no position; the message is on the stack. */
+   lj_err_run(L);
+ }
+ 
+@@ -974,33 +981,230 @@ LJ_NOINLINE void lj_err_lex(lua_State *L, GCstr *src, const char *tok,
+   lj_err_throw(L, LUA_ERRSYNTAX);
+ }
+ 
+-/* Typecheck error for operands. */
+-LJ_NOINLINE void lj_err_optype(lua_State *L, cTValue *o, ErrMsg opm)
++/* -- Texts of runtime errors in the game's wording ----------------------- */
++
++/* pzr: most game error texts end with the name of its exception class; patch 0025 */
++#define JAVA_RTE	" java.lang.RuntimeException"
++
++/* Name of a library function, found by looking for the function value in the
++** globals and in the loaded libraries; NULL if it has none. *lib is the name
++** of the library it was found in ("_G" for the globals). */
++/* pzr: find a library function's name by its value; error texts name the function; patch 0025 */
++static const char *err_findname(GCtab *t, GCfunc *fn)
+ {
+-  const char *tname = lj_typename(o);
+-  const char *opname = err2msg(opm);
+-  if (curr_funcisL(L)) {
+-    GCproto *pt = curr_proto(L);
+-    const BCIns *pc = cframe_Lpc(L) - 1;
+-    const char *oname = NULL;
+-    const char *kind = lj_debug_slotname(pt, pc, (BCReg)(o-L->base), &oname);
+-    if (kind)
+-      err_msgv(L, LJ_ERR_BADOPRT, opname, kind, oname, tname);
++  TValue key, kv[2];
++  setnilV(&key);
++  while (lj_tab_next(t, &key, kv) > 0) {
++    if (tvisstr(&kv[0]) && tvisfunc(&kv[1]) && funcV(&kv[1]) == fn)
++      return strdata(strV(&kv[0]));
++    key = kv[0];
+   }
+-  err_msgv(L, LJ_ERR_BADOPRV, opname, tname);
++  return NULL;
+ }
+ 
+-/* Typecheck error for ordered comparisons. */
+-LJ_NOINLINE void lj_err_comp(lua_State *L, cTValue *o1, cTValue *o2)
++/* pzr: native function name for argument errors (globals, then libraries); patch 0025 */
++const char *lj_err_funcname(lua_State *L, GCfunc *fn, const char **lib)
+ {
+-  const char *t1 = lj_typename(o1);
+-  const char *t2 = lj_typename(o2);
+-  err_msgv(L, t1 == t2 ? LJ_ERR_BADCMPV : LJ_ERR_BADCMPT, t1, t2);
+-  /* This assumes the two "boolean" entries are commoned by the C compiler. */
++  const char *name = err_findname(tabref(L->env), fn);
++  cTValue *loaded;
++  if (lib) *lib = "_G";
++  if (name) return name;
++  loaded = lj_tab_getstr(tabV(registry(L)), lj_str_newlit(L, "_LOADED"));
++  if (loaded && tvistab(loaded)) {
++    TValue key, kv[2];
++    setnilV(&key);
++    while (lj_tab_next(tabV(loaded), &key, kv) > 0) {
++      if (tvistab(&kv[1]) && (name = err_findname(tabV(&kv[1]), fn)) != NULL) {
++	if (lib) *lib = tvisstr(&kv[0]) ? strdata(strV(&kv[0])) : "?";
++	return name;
++      }
++      key = kv[0];
++    }
++  }
++  return NULL;
+ }
+ 
+-/* Typecheck error for __call. */
+-LJ_NOINLINE void lj_err_optype_call(lua_State *L, TValue *o)
++/* How the game writes a value into an error text: null for nil, the number
++** text of Java, the name of a library function. */
++/* pzr: operand as the game prints it: null, Java number text, function name; patch 0025 */
++static const char *err_valuetext(lua_State *L, cTValue *o)
++{
++  if (tvisnil(o)) return "null";
++  if (tvisfunc(o) && !isluafunc(funcV(o))) {
++    const char *name = lj_err_funcname(L, funcV(o), NULL);
++    if (name) return name;
++  }
++  return strdata(lj_strfmt_gametext(L, o));
++}
++
++/* Name of the Lua function that is running, as the game shows it. */
++/* pzr: game name of the running Lua function, for the 'in <name>' texts (patch 0024); patch 0025 */
++static const char *err_runningname(lua_State *L)
++{
++  const char *name = NULL;
++  if (curr_funcisL(L)) name = lj_debug_gamename(curr_proto(L));
++  return name ? name : "null";
++}
++
++/* Make the stack usable for building the text of an error: compiled code
++** runs with its own base, and a Lua function needs its whole frame. */
++/* pzr: stack base and top usable for building a text, also from compiled code; patch 0025 */
++static void err_prepare(lua_State *L)
++{
++  if (LJ_HASJIT) {
++    TValue *base = tvref(G(L)->jit_base);
++    if (base) L->base = base;
++  }
++  if (curr_funcisL(L)) L->top = curr_topL(L);
++}
++
++/* Raise a runtime error with the game's text, which ends in the class of the
++** exception the game throws. */
++/* pzr: raise a text as given, no position (X1); patch 0025 */
++LJ_NORET LJ_NOINLINE static void err_game(lua_State *L, const char *fmt, ...)
++{
++  va_list argp;
++  va_start(argp, fmt);
++  err_prepare(L);
++  lj_strfmt_pushvf(L, fmt, argp);
++  va_end(argp);
++  lj_err_run(L);
++}
++
++/* Reading a field of a value that is not a table. */
++/* pzr: X3: 'attempted index: <key> of non-table: <value>'; patch 0025 */
++LJ_NOINLINE void lj_err_index(lua_State *L, cTValue *o, cTValue *k)
++{
++  err_prepare(L);
++  const char *ktext = err_valuetext(L, k);
++  const char *otext = err_valuetext(L, o);
++  err_game(L, "attempted index: %s of non-table: %s" JAVA_RTE, ktext, otext);
++}
++
++/* Writing a field of a value that is not a table. */
++/* pzr: X3: store into a non-table has no key or value in the text; patch 0025 */
++LJ_NOINLINE void lj_err_newindex(lua_State *L)
++{
++  err_game(L, "attempted index of non-table" JAVA_RTE);
++}
++
++/* Arithmetic on values that have no metamethod for the operator. */
++/* pzr: X4: '__add not defined for operands in <name>'; unary minus: 'tried to call nil'; patch 0025 */
++LJ_NOINLINE void lj_err_arith(lua_State *L, MMS mm)
++{
++  if (mm == MM_unm)  /* The game tries to call a missing negation. */
++    err_game(L, "tried to call nil" JAVA_RTE);
++  err_game(L, "%s not defined for operands in %s" JAVA_RTE,
++	   strdata(mmname_str(G(L), mm)), err_runningname(L));
++}
++
++/* Concatenation of two values that cannot be joined. */
++/* pzr: X5: '__concat not defined for operands: <left> and <right>'; patch 0025 */
++LJ_NOINLINE void lj_err_concat(lua_State *L, cTValue *o1, cTValue *o2)
++{
++  err_prepare(L);
++  const char *t1 = err_valuetext(L, o1);
++  const char *t2 = err_valuetext(L, o2);
++  err_game(L, "__concat not defined for operands: %s and %s" JAVA_RTE, t1, t2);
++}
++
++/* Length of a value that has none. */
++/* pzr: X6: length of a value that has none; patch 0025 */
++LJ_NOINLINE void lj_err_len(lua_State *L)
++{
++  err_game(L, "__len not defined for operand" JAVA_RTE);
++}
++
++/* Ordered comparison of values that cannot be compared. */
++/* pzr: X6: comparison error names the operator written (__lt, __le), no types; patch 0025 */
++LJ_NOINLINE void lj_err_comp(lua_State *L, int isle)
++{
++  err_game(L, isle ? "__le not defined for operand" JAVA_RTE :
++		     "__lt not defined for operand" JAVA_RTE);
++}
++
++/* Java class the game's VM uses for a value. */
++/* pzr: class the game's VM uses for each kind of value, for class-cast texts; patch 0025 */
++static const char *err_javaclass(cTValue *o)
++{
++  if (tvisstr(o)) return "java.lang.String";
++  if (tvisnum(o)) return "java.lang.Double";
++  if (tvisbool(o)) return "java.lang.Boolean";
++  if (tvistab(o)) return "se.krka.kahlua.j2se.KahluaTableImpl";
++  if (tvisthread(o)) return "se.krka.kahlua.vm.Coroutine";
++  if (tvisfunc(o) && isluafunc(funcV(o))) return "se.krka.kahlua.vm.LuaClosure";
++  return "se.krka.kahlua.vm.JavaFunction";
++}
++
++/* pzr: module names in the class-cast sentence (JRE classes versus the game's own); patch 0025 */
++#define JAVA_BASE_MODULE	"module java.base of loader 'bootstrap'"
++#define JAVA_APP_MODULE		"unnamed module of loader 'app'"
++
++/* The class cast message of the game for a value used where `target` is
++** needed, ending in the class of the exception. */
++/* pzr: class-cast text for a value of the wrong type (X7, X9); patch 0025 */
++static const char *err_castmsg(lua_State *L, cTValue *o, const char *target)
++{
++  const char *cls = err_javaclass(o);
++  int fromjre = cls[0] == 'j', tojre = target[0] == 'j';
++  const char *where;
++  if (fromjre == tojre)
++    where = lj_strfmt_pushf(L, "%s and %s are in %s", cls, target,
++			    fromjre ? JAVA_BASE_MODULE : JAVA_APP_MODULE);
++  else
++    where = lj_strfmt_pushf(L, "%s is in %s; %s is in %s", cls,
++			    fromjre ? JAVA_BASE_MODULE : JAVA_APP_MODULE, target,
++			    tojre ? JAVA_BASE_MODULE : JAVA_APP_MODULE);
++  return lj_strfmt_pushf(L, "class %s cannot be cast to class %s (%s)"
++			 " java.lang.ClassCastException", cls, target, where);
++}
++
++/* pzr: class names and the null-pointer text for a missing number; patch 0025 */
++#define JAVA_DOUBLE	"java.lang.Double"
++#define JAVA_TABLE	"se.krka.kahlua.vm.KahluaTable"
++#define NPE_DOUBLE \
++  "Cannot invoke \"java.lang.Double.doubleValue()\" because \"o\" is null" \
++  " java.lang.NullPointerException"
++
++/* The message of the game for a missing or mistyped number. */
++/* pzr: missing number is a null-pointer text, a mistyped one a class-cast text; patch 0025 */
++static const char *err_numbermsg(lua_State *L, cTValue *o)
++{
++  if (o == NULL || tvisnil(o)) return NPE_DOUBLE;
++  return err_castmsg(L, o, JAVA_DOUBLE);
++}
++
++/* A value in a numeric for loop that is not a number. */
++/* pzr: X7: for-loop bound that is not a number (the game does not convert text); patch 0025 */
++LJ_NOINLINE void lj_err_fornum(lua_State *L, cTValue *o)
++{
++  err_prepare(L);
++  err_game(L, "%s", err_numbermsg(L, o));
++}
++
++/* Call of a value that is not a function. `kind` is the bytecode that made
++** the call. */
++/* pzr: X2: call of a non-function; text depends on the bytecode that called; patch 0025 */
++LJ_NOINLINE void lj_err_call(lua_State *L, cTValue *o, cTValue *mo, int kind)
++{
++  err_prepare(L);
++  if (kind == BC_ITERC)  /* The generic for calls its iterator. */
++    err_game(L, tvisnil(o) ? "tried to call nil" JAVA_RTE :
++				"tried to call a non-function" JAVA_RTE);
++  if (!tvisnil(mo))  /* A __call metamethod that is not a function. */
++    err_game(L, "Tried to call a non-function: %s" JAVA_RTE, err_valuetext(L, mo));
++  if (tvisnil(o)) {
++    if (kind == BC_CALLT || kind == BC_CALLMT)  /* A tail call has no message. */
++      err_game(L, "" JAVA_RTE);
++    err_game(L, "Object tried to call nil in %s" JAVA_RTE, err_runningname(L));
++  }
++  err_game(L, "Object %s did not have __call metatable set" JAVA_RTE,
++	   err_valuetext(L, o));
++}
++
++/* Typecheck error for __call, from the call helper. */
++/* pzr: call helper passes the __call metamethod value too; patch 0025 */
++LJ_NOINLINE void lj_err_optype_call(lua_State *L, TValue *o, cTValue *mo)
+ {
+   /* Gross hack if lua_[p]call or pcall/xpcall fail for a non-callable object:
+   ** L->base still points to the caller. So add a dummy frame with L instead
+@@ -1008,14 +1212,17 @@ LJ_NOINLINE void lj_err_optype_call(lua_State *L, TValue *o)
+   */
+   const BCIns *pc = cframe_Lpc(L);
+   if (((ptrdiff_t)pc & FRAME_TYPE) != FRAME_LUA) {
+-    const char *tname = lj_typename(o);
++    /* pzr: call from the host or pcall of a non-function: the game's short texts; patch 0025 */
++    int isnil = tvisnil(o);
+     setframe_gc(o, obj2gco(L), LJ_TTHREAD);
+     if (LJ_FR2) o++;
+     setframe_pc(o, pc);
+     L->top = L->base = o+1;
+-    err_msgv(L, LJ_ERR_BADCALL, tname);
++    err_game(L, isnil ? "tried to call nil" JAVA_RTE :
++			  "tried to call a non-function" JAVA_RTE);
+   }
+-  lj_err_optype(L, o, LJ_ERR_OPCALL);
++  /* pzr: call from Lua code: text chosen by the calling bytecode; patch 0025 */
++  lj_err_call(L, o, mo, bc_op(pc[-1]));
+ }
+ 
+ /* Error in context of caller. */
+@@ -1044,7 +1251,9 @@ LJ_NOINLINE void lj_err_callermsg(lua_State *L, const char *msg)
+       }
+     }
+   }
+-  lj_debug_addloc(L, msg, pframe, frame);
++  /* pzr: caller-context errors carry no position either (X1); patch 0025 */
++  UNUSED(pframe); UNUSED(frame);  /* The game adds no position. */
++  lj_strfmt_pushf(L, "%s", msg);
+   lj_err_run(L);
+ }
+ 
+@@ -1065,19 +1274,93 @@ LJ_NOINLINE void lj_err_caller(lua_State *L, ErrMsg em)
+   lj_err_callermsg(L, err2msg(em));
+ }
+ 
++/* -- Argument errors in the game's wording -------------------------------- */
++
++/* Functions that count their arguments before they look at them. */
++/* pzr: functions that report 'Not enough arguments' when called with none (X9, X10); patch 0025 */
++static const char *const err_countfirst[] = {
++  "tostring", "tonumber", "getmetatable", "rawequal", "type", "ipairs", "pairs",
++  NULL
++};
++/* Functions of the pattern library whose texts carry the exception class. */
++/* pzr: pattern functions: argument errors start with the exception class (X11); patch 0025 */
++static const char *const err_patternfns[] = { "find", "match", "gsub", "gmatch", NULL };
++
++static int err_isoneof(const char *name, const char *const *names)
++{
++  for (; *names; names++) if (strcmp(name, *names) == 0) return 1;
++  return 0;
++}
++
++/* The argument number as a position from 1 (stack-relative numbers counted). */
++/* pzr: argument number counted from 1, as the texts print it; patch 0025 */
++static int err_argnum(lua_State *L, int narg)
++{
++  if (narg < 0 && narg > LUA_REGISTRYINDEX)
++    narg = (int)(L->top - L->base) + narg + 1;
++  return narg;
++}
++
++/* The argument at position `narg`, or NULL if the call did not pass it. */
++/* pzr: the argument value, or NULL when the call did not pass it (missing versus nil); patch 0025 */
++static cTValue *err_argvalue(lua_State *L, int narg)
++{
++  if (narg <= 0 || narg > (int)(L->top - L->base)) return NULL;
++  return L->base + narg - 1;
++}
++
++/* A table was needed: the game's text depends on the function. */
++/* pzr: wrong or missing table argument: text depends on the function (X9); patch 0025 */
++static void err_tablemsg(lua_State *L, const char *name, int narg, cTValue *o)
++{
++  int isnil = o == NULL || tvisnil(o);
++  if (!strcmp(name, "pairs") || !strcmp(name, "ipairs"))
++    err_game(L, "Expected a table" JAVA_RTE);
++  if (!strcmp(name, "setmetatable") && narg == 1)
++    err_game(L, "Could not set metatable for object" JAVA_RTE);
++  if (!strcmp(name, "sort"))
++    lj_err_len(L);
++  if (isnil)
++    err_game(L, "Cannot invoke \"se.krka.kahlua.vm.KahluaTable.len()\" because \"%s\" is null"
++		" java.lang.NullPointerException",
++	     !strcmp(name, "concat") ? "table" : "t");
++  err_game(L, "%s", err_castmsg(L, o, JAVA_TABLE));
++}
++
++/* A mistyped or missing argument (xname is the type the function wanted). */
++/* pzr: argument errors by function: missing, bad, Not enough arguments (X9); patch 0025 */
++LJ_NORET LJ_NOINLINE static void err_libarg(lua_State *L, int narg, const char *xname)
++{
++  const char *lib = NULL;
++  const char *name = lj_err_funcname(L, curr_func(L), &lib);
++  const char *prefix = "";
++  cTValue *o;
++  int isnumber = !strcmp(xname, "number");
++  err_prepare(L);
++  if (name == NULL) name = "?";
++  narg = err_argnum(L, narg);
++  o = err_argvalue(L, narg);
++  if (o == NULL && (err_isoneof(name, err_countfirst) || !strcmp(lib, "math")))
++    err_game(L, "Not enough arguments" JAVA_RTE);
++  if (!strcmp(xname, "table"))
++    err_tablemsg(L, name, narg, o);
++  if (!strcmp(name, "rep") || !strcmp(name, "select"))
++    err_game(L, "%s", err_numbermsg(L, o));
++  if (err_isoneof(name, err_patternfns)) prefix = "java.lang.RuntimeException: ";
++  if (o == NULL || tvisnil(o))
++    err_game(L, "%smissing argument #%d to '%s'" JAVA_RTE, prefix, narg, name);
++  err_game(L, "%sbad argument #%d to '%s' (%s expected, got nil)" JAVA_RTE,
++	   prefix, narg, name, isnumber ? "double" : xname);
++}
++
+ /* Argument error message. */
+ LJ_NORET LJ_NOINLINE static void err_argmsg(lua_State *L, int narg,
+ 					    const char *msg)
+ {
+-  const char *fname = "?";
+-  const char *ftype = lj_debug_funcname(L, L->base - 1, &fname);
+-  if (narg < 0 && narg > LUA_REGISTRYINDEX)
+-    narg = (int)(L->top - L->base) + narg + 1;
+-  if (ftype && ftype[3] == 'h' && --narg == 0)  /* Check for "method". */
+-    msg = lj_strfmt_pushf(L, err2msg(LJ_ERR_BADSELF), fname, msg);
+-  else
+-    msg = lj_strfmt_pushf(L, err2msg(LJ_ERR_BADARG), narg, fname, msg);
+-  lj_err_callermsg(L, msg);
++  /* pzr: argument error text in the game's wording; patch 0025 */
++  const char *name = lj_err_funcname(L, curr_func(L), NULL);
++  err_game(L, "bad argument #%d to '%s' (%s)" JAVA_RTE,
++	   err_argnum(L, narg), name ? name : "?", msg);
+ }
+ 
+ /* Formatted argument error. */
+@@ -1094,30 +1377,38 @@ LJ_NOINLINE void lj_err_argv(lua_State *L, int narg, ErrMsg em, ...)
+ /* Argument error. */
+ LJ_NOINLINE void lj_err_arg(lua_State *L, int narg, ErrMsg em)
+ {
++  /* pzr: argument errors that need the game's per-function text; patch 0025 */
++  if (em == LJ_ERR_NOVAL) err_libarg(L, narg, "value");
++  if (em == LJ_ERR_NOTABN) err_libarg(L, narg, "table");
++  /* pzr: gsub replacement of a wrong type: game text with the exception class; patch 0025 */
++  if (em == LJ_ERR_NOSFT) {
++    cTValue *o = err_argvalue(L, err_argnum(L, narg));
++    err_game(L, "java.lang.RuntimeException: string/function/table expected, got %s"
++		JAVA_RTE, o ? err_valuetext(L, o) : "null");
++  }
++  /* pzr: coroutine functions name the kind of argument they want; patch 0025 */
++  if (em == LJ_ERR_NOCORO || em == LJ_ERR_NOLFUNC) {  /* The game names the kind of argument. */
++    const char *name = lj_err_funcname(L, curr_func(L), NULL);
++    narg = err_argnum(L, narg);
++    if (err_argvalue(L, narg) == NULL)
++      err_game(L, "missing argument #%d to '%s'" JAVA_RTE, narg, name ? name : "?");
++    err_game(L, em == LJ_ERR_NOCORO ? "argument must be a coroutine" JAVA_RTE :
++				       "argument must be a lua function" JAVA_RTE);
++  }
++  /* pzr: fixed game texts for a base and a level out of range; patch 0025 */
++  if (em == LJ_ERR_BASERNG) err_game(L, "base out of range" JAVA_RTE);
++  if (em == LJ_ERR_INVLVL) err_game(L, "Level too high" JAVA_RTE);
+   err_argmsg(L, narg, err2msg(em));
+ }
+ 
+ /* Typecheck error for arguments. */
+ LJ_NOINLINE void lj_err_argtype(lua_State *L, int narg, const char *xname)
+ {
+-  const char *tname, *msg;
+-  if (narg <= LUA_REGISTRYINDEX) {
+-    if (narg >= LUA_GLOBALSINDEX) {
+-      tname = lj_obj_itypename[~LJ_TTAB];
+-    } else {
+-      GCfunc *fn = curr_func(L);
+-      int idx = LUA_GLOBALSINDEX - narg;
+-      if (idx <= fn->c.nupvalues)
+-	tname = lj_typename(&fn->c.upvalue[idx-1]);
+-      else
+-	tname = lj_obj_typename[0];
+-    }
+-  } else {
+-    TValue *o = narg < 0 ? L->top + narg : L->base + narg-1;
+-    tname = o < L->top ? lj_typename(o) : lj_obj_typename[0];
++  /* pzr: every typed-argument error goes to the per-function texts; patch 0025 */
++  if (narg <= LUA_REGISTRYINDEX) {  /* Not an argument: a pseudo-index. */
++    err_argmsg(L, narg, xname);
+   }
+-  msg = lj_strfmt_pushf(L, err2msg(LJ_ERR_BADTYPE), xname, tname);
+-  err_argmsg(L, narg, msg);
++  err_libarg(L, narg, xname);
+ }
+ 
+ /* Typecheck error for arguments. */
+diff --git a/luajit2/src/lj_err.h b/luajit2/src/lj_err.h
+index 9b8fc8d..e714820 100644
+--- a/luajit2/src/lj_err.h
++++ b/luajit2/src/lj_err.h
+@@ -31,9 +31,17 @@ LJ_FUNCA_NORET void LJ_FASTCALL lj_err_trace(lua_State *L, int errcode);
+ LJ_FUNC_NORET void lj_err_msg(lua_State *L, ErrMsg em);
+ LJ_FUNC_NORET void lj_err_lex(lua_State *L, GCstr *src, const char *tok,
+ 			      BCLine line, ErrMsg em, va_list argp);
+-LJ_FUNC_NORET void lj_err_optype(lua_State *L, cTValue *o, ErrMsg opm);
+-LJ_FUNC_NORET void lj_err_comp(lua_State *L, cTValue *o1, cTValue *o2);
+-LJ_FUNC_NORET void lj_err_optype_call(lua_State *L, TValue *o);
++/* pzr: one entry per kind of runtime error; replaces lj_err_optype, old lj_err_comp; patch 0025 */
++LJ_FUNC const char *lj_err_funcname(lua_State *L, GCfunc *fn, const char **lib);
++LJ_FUNC_NORET void lj_err_index(lua_State *L, cTValue *o, cTValue *k);
++LJ_FUNC_NORET void lj_err_newindex(lua_State *L);
++LJ_FUNC_NORET void lj_err_arith(lua_State *L, MMS mm);
++LJ_FUNC_NORET void lj_err_concat(lua_State *L, cTValue *o1, cTValue *o2);
++LJ_FUNC_NORET void lj_err_len(lua_State *L);
++LJ_FUNC_NORET void lj_err_comp(lua_State *L, int isle);
++LJ_FUNC_NORET void lj_err_fornum(lua_State *L, cTValue *o);
++LJ_FUNC_NORET void lj_err_call(lua_State *L, cTValue *o, cTValue *mo, int kind);
++LJ_FUNC_NORET void lj_err_optype_call(lua_State *L, TValue *o, cTValue *mo);
+ LJ_FUNC_NORET void lj_err_callermsg(lua_State *L, const char *msg);
+ LJ_FUNC_NORET void lj_err_callerv(lua_State *L, ErrMsg em, ...);
+ LJ_FUNC_NORET void lj_err_caller(lua_State *L, ErrMsg em);
+diff --git a/luajit2/src/lj_errmsg.h b/luajit2/src/lj_errmsg.h
+index 18d776b..d830789 100644
+--- a/luajit2/src/lj_errmsg.h
++++ b/luajit2/src/lj_errmsg.h
+@@ -28,8 +28,9 @@ ERRDEF(BADOPRT,	"attempt to %s %s " LUA_QS " (a %s value)")
+ ERRDEF(BADOPRV,	"attempt to %s a %s value")
+ ERRDEF(BADCMPT,	"attempt to compare %s with %s")
+ ERRDEF(BADCMPV,	"attempt to compare two %s values")
+-ERRDEF(GETLOOP,	"loop in gettable")
+-ERRDEF(SETLOOP,	"loop in settable")
++/* pzr: metatable loops: the game's text ends in its exception class; patch 0025 */
++ERRDEF(GETLOOP,	"loop in gettable java.lang.RuntimeException")
++ERRDEF(SETLOOP,	"loop in settable java.lang.RuntimeException")
+ ERRDEF(OPCALL,	"call")
+ ERRDEF(OPINDEX,	"index")
+ ERRDEF(OPARITH,	"perform arithmetic on")
+@@ -54,7 +55,8 @@ ERRDEF(FORSTEP,	LUA_QL("for") " step must be a number")
+ 
+ /* C API checks. */
+ ERRDEF(NOENV,	"no calling environment")
+-ERRDEF(CYIELD,	"attempt to yield across C-call boundary")
++/* pzr: yield outside a coroutine: the game's text (Y6); patch 0025 */
++ERRDEF(CYIELD,	"Can not yield outside of a coroutine java.lang.RuntimeException")
+ ERRDEF(BADLU,	"bad light userdata pointer")
+ ERRDEF(NOGCMM,	"bad action while in __gc metamethod")
+ #if LJ_TARGET_WINDOWS
+@@ -63,7 +65,8 @@ ERRDEF(BADFPU,	"bad FPU precision (use D3DCREATE_FPU_PRESERVE with DirectX)")
+ 
+ /* Standard library function errors. */
+ ERRDEF(ASSERT,	"assertion failed!")
+-ERRDEF(PROTMT,	"cannot change a protected metatable")
++/* pzr: protected metatable: the game's text ends in its exception class; patch 0025 */
++ERRDEF(PROTMT,	"cannot change a protected metatable java.lang.RuntimeException")
+ ERRDEF(UNPACK,	"too many results to unpack")
+ ERRDEF(RDRSTR,	"reader function must return a string")
+ ERRDEF(PRTOSTR,	LUA_QL("tostring") " must return a string to " LUA_QL("print"))
+@@ -89,17 +92,23 @@ ERRDEF(OSUNIQF,	"unable to generate a unique filename")
+ ERRDEF(OSDATEF,	"field " LUA_QS " missing in date table")
+ ERRDEF(STRDUMP,	"unable to dump given function")
+ ERRDEF(STRSLC,	"string slice too long")
+-ERRDEF(STRPATB,	"missing " LUA_QL("[") " after " LUA_QL("%f") " in pattern")
+-ERRDEF(STRPATC,	"invalid pattern capture")
+-ERRDEF(STRPATE,	"malformed pattern (ends with " LUA_QL("%") ")")
+-ERRDEF(STRPATM,	"malformed pattern (missing " LUA_QL("]") ")")
+-ERRDEF(STRPATU,	"unbalanced pattern")
+-ERRDEF(STRPATX,	"pattern too complex")
+-ERRDEF(STRCAPI,	"invalid capture index")
+-ERRDEF(STRCAPN,	"too many captures")
+-ERRDEF(STRCAPU,	"unfinished capture")
+-ERRDEF(STRFMT,	"invalid option " LUA_QS " to " LUA_QL("format"))
+-ERRDEF(STRGSRV,	"invalid replacement value (a %s)")
++/* pzr: pattern errors (X11): class name in front and at the end; patch 0025 */
++ERRDEF(STRPATB,	"java.lang.RuntimeException: missing '[' after '%f' in pattern java.lang.RuntimeException")
++ERRDEF(STRPATC,	"java.lang.RuntimeException: invalid pattern capture java.lang.RuntimeException")
++ERRDEF(STRPATE,	"java.lang.RuntimeException: malformed pattern (ends with '%') java.lang.RuntimeException")
++ERRDEF(STRPATM,	"java.lang.RuntimeException: malformed pattern (missing ']') java.lang.RuntimeException")
++ERRDEF(STRPATU,	"java.lang.RuntimeException: unbalanced pattern java.lang.RuntimeException")
++ERRDEF(STRPATX,	"java.lang.RuntimeException: pattern too complex java.lang.RuntimeException")
++ERRDEF(STRCAPI,	"java.lang.RuntimeException: invalid capture index java.lang.RuntimeException")
++/* pzr: bad capture in a replacement or back reference: other class (probe 362); patch 0025 */
++ERRDEF(STRCAPR,	"se.krka.kahlua.vm.KahluaException: invalid capture index java.lang.RuntimeException")
++ERRDEF(STRCAPN,	"java.lang.RuntimeException: too many captures java.lang.RuntimeException")
++ERRDEF(STRCAPU,	"java.lang.RuntimeException: unfinished capture java.lang.RuntimeException")
++/* pzr: string.format option errors, plain and incomplete (probes 225, 226); patch 0025 */
++ERRDEF(STRFMT,	"invalid option '%s' to 'format' java.lang.RuntimeException")
++ERRDEF(STRFMTINC,	"incomplete option to 'format' java.lang.RuntimeException")
++/* pzr: gsub replacement of a wrong type; patch 0025 */
++ERRDEF(STRGSRV,	"java.lang.RuntimeException: string/function/table expected, got %s java.lang.RuntimeException")
+ ERRDEF(BADMODN,	"name conflict for module " LUA_QS)
+ #if LJ_HASJIT
+ ERRDEF(JITPROT,	"runtime code generation failed, restricted kernel?")
+diff --git a/luajit2/src/lj_meta.c b/luajit2/src/lj_meta.c
+index 90e5ace..7b00d6c 100644
+--- a/luajit2/src/lj_meta.c
++++ b/luajit2/src/lj_meta.c
+@@ -149,7 +149,8 @@ cTValue *lj_meta_tget(lua_State *L, cTValue *o, cTValue *k)
+ 	  !(mo = lj_meta_fast(L, tabref(t->metatable), MM_index)))
+ 	return tv;
+     } else if (tvisnil(mo = lj_meta_lookup(L, o, MM_index))) {
+-      lj_err_optype(L, o, LJ_ERR_OPINDEX);
++      /* pzr: X3: index error names key and value; patch 0025 */
++      lj_err_index(L, o, k);
+       return NULL;  /* unreachable */
+     }
+     if (tvisfunc(mo)) {
+@@ -201,7 +202,8 @@ TValue *lj_meta_tsetv(lua_State *L, cTValue *o, cTValue *k, cTValue *v)
+ 	return lj_tab_newkey(L, t, k);
+       }
+     } else if (tvisnil(mo = lj_meta_lookup(L, o, MM_newindex))) {
+-      lj_err_optype(L, o, LJ_ERR_OPINDEX);
++      /* pzr: X3: store error has no operands; patch 0025 */
++      lj_err_newindex(L);
+       return NULL;  /* unreachable */
+     }
+     if (tvisfunc(mo)) {
+@@ -244,8 +246,8 @@ TValue *lj_meta_arith(lua_State *L, TValue *ra, cTValue *rb, cTValue *rc,
+     if (tvisnil(mo)) {
+       mo = lj_meta_lookup(L, rc, mm);
+       if (tvisnil(mo)) {
+-	if (str2num(rb, &tempb) == NULL) rc = rb;
+-	lj_err_optype(L, rc, LJ_ERR_OPARITH);
++	/* pzr: X4: arithmetic error names only the operator; patch 0025 */
++	lj_err_arith(L, mm);
+ 	return NULL;  /* unreachable */
+       }
+     }
+@@ -319,7 +321,8 @@ void lj_meta_bitop(lua_State *L, TValue *ra, cTValue *rb, cTValue *rc, BCReg op)
+ err:
+ #endif
+   UNUSED(ra); UNUSED(op);
+-  lj_err_optype(L, tvisnumber(rb) ? rc : rb, LJ_ERR_OPARITH);
++  /* pzr: bit operations report as an addition (bit library is hidden from scripts); patch 0025 */
++  lj_err_arith(L, MM_add);
+ #endif
+ }
+ 
+@@ -335,8 +338,8 @@ TValue *lj_meta_cat(lua_State *L, TValue *top, int left)
+       if (tvisnil(mo)) {
+ 	mo = lj_meta_lookup(L, top, MM_concat);
+ 	if (tvisnil(mo)) {
+-	  if (tvisstr(top-1) || tvisnumber(top-1)) top++;
+-	  lj_err_optype(L, top-1, LJ_ERR_OPCAT);
++	  /* pzr: X5: concatenation error names both operands; patch 0025 */
++	  lj_err_concat(L, top-1, top);
+ 	  return NULL;  /* unreachable */
+ 	}
+       }
+@@ -408,7 +411,8 @@ TValue * LJ_FASTCALL lj_meta_len(lua_State *L, cTValue *o)
+     if (LJ_52 && tvistab(o))
+       tabref(tabV(o)->metatable)->nomm |= (uint8_t)(1u<<MM_len);
+     else
+-      lj_err_optype(L, o, LJ_ERR_OPLEN);
++      /* pzr: X6: length error; patch 0025 */
++      lj_err_len(L);
+     return NULL;
+   }
+   return mmcall(L, lj_cont_ra, mo, o, LJ_52 ? o : niltv(L));
+@@ -472,6 +476,8 @@ TValue * LJ_FASTCALL lj_meta_equal_cd(lua_State *L, BCIns ins)
+ /* Helper for ordered comparisons. String compare, __lt/__le metamethods. */
+ TValue *lj_meta_comp(lua_State *L, cTValue *o1, cTValue *o2, int op)
+ {
++  /* pzr: comparison error names the operator written; patch 0025 */
++  int isle = (op & 2) != 0;  /* The error names the operator that was written. */
+   if (LJ_HASFFI && (tviscdata(o1) || tviscdata(o2))) {
+     ASMFunction cont = (op & 1) ? lj_cont_condf : lj_cont_condt;
+     MMS mm = (op & 2) ? MM_le : MM_lt;
+@@ -510,7 +516,8 @@ TValue *lj_meta_comp(lua_State *L, cTValue *o1, cTValue *o2, int op)
+     goto trymt;
+   } else {
+   err:
+-    lj_err_comp(L, o1, o2);
++    /* pzr: X6: comparison error; patch 0025 */
++    lj_err_comp(L, isle);
+     return NULL;
+   }
+ }
+@@ -533,7 +540,8 @@ void lj_meta_call(lua_State *L, TValue *func, TValue *top)
+   cTValue *mo = lj_meta_lookup(L, func, MM_call);
+   TValue *p;
+   if (!tvisfunc(mo))
+-    lj_err_optype_call(L, func);
++    /* pzr: pass the __call value so the text can say what was tried; patch 0025 */
++    lj_err_optype_call(L, func, mo);
+   for (p = top; p > func+2*LJ_FR2; p--) copyTV(L, p, p-1);
+   if (LJ_FR2) copyTV(L, func+2, func);
+   copyTV(L, func, mo);
+@@ -545,9 +553,10 @@ void LJ_FASTCALL lj_meta_for(lua_State *L, TValue *o)
+   /* The game does not convert text to a number here: it raises an error. */
+   /* pzr: for loop: no text-to-number conversion of start, limit or step (probe sample 111); patch 0012
+   */
+-  if (!tvisnumber(o)) lj_err_msg(L, LJ_ERR_FORINIT);
+-  if (!tvisnumber(o+1)) lj_err_msg(L, LJ_ERR_FORLIM);
+-  if (!tvisnumber(o+2)) lj_err_msg(L, LJ_ERR_FORSTEP);
++  /* pzr: X7: for-loop bound errors, class-cast or null-pointer text; patch 0025 */
++  if (!tvisnumber(o)) lj_err_fornum(L, o);
++  if (!tvisnumber(o+1)) lj_err_fornum(L, o+1);
++  if (!tvisnumber(o+2)) lj_err_fornum(L, o+2);
+   if (LJ_DUALNUM) {
+     /* Ensure all slots are integers or all slots are numbers. */
+     int32_t k[3];
+diff --git a/luajit2/src/lj_strfmt.c b/luajit2/src/lj_strfmt.c
+index 2d9cc52..15947c7 100644
+--- a/luajit2/src/lj_strfmt.c
++++ b/luajit2/src/lj_strfmt.c
+@@ -400,6 +400,8 @@ int lj_strfmt_putarg(lua_State *L, SBuf *sb, int arg, int retry)
+     if (sf == STRFMT_LIT) {
+       lj_buf_putmem(sb, fs.str, fs.len);
+     } else if (sf == STRFMT_ERR) {
++      /* pzr: a lone % at the end of the format is 'incomplete option' (probe 226); patch 0025 */
++      if (fs.len <= 1) lj_err_caller(L, LJ_ERR_STRFMTINC);
+       lj_err_callerv(L, LJ_ERR_STRFMT,
+ 		     strdata(lj_str_new(L, fs.str, fs.len)));
+     } else {

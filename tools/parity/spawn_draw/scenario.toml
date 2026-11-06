@@ -9,14 +9,14 @@ tier = "statistical"
 spec = "spec/data/map-extras.md"
 
 [runner]
-crates = ["pz-data"]
+crates = ["pz-data-maps", "pz-world"]
 inputs = ["spec/data/map-extras.md",
           ".local/golden/spawn_draw/draw.jsonl",
           ".local/golden/spawn_draw/option_A.jsonl",
           ".local/golden/spawn_draw/option_C.jsonl",
           ".local/golden/spawn_draw/option_D.jsonl",
           ".local/golden/spawn_draw/option_C_server_log.txt"]
-probes = ["cargo run -p pz-data --release --example data_probe -- spawn-draw"]
+probes = ["cargo run -p pz-world --release --example world_map_probe -- spawn-draw"]
 compare = "python3 tools/parity/spawn_draw/compare.py"
 timeout_s = 600
 

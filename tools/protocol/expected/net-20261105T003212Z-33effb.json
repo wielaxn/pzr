@@ -1,0 +1,558 @@
+{
+ "capture": "net-20261105T003212Z-33effb",
+ "types": {
+  "c2s 1": {
+   "packets": 2,
+   "full": 2,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 2": {
+   "packets": 2,
+   "full": 2,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 2": {
+   "packets": 2,
+   "full": 2,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 3": {
+   "packets": 2,
+   "full": 2,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 3": {
+   "packets": 2,
+   "full": 2,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 4": {
+   "packets": 2,
+   "full": 2,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 4": {
+   "packets": 2,
+   "full": 2,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 5": {
+   "packets": 2,
+   "full": 0,
+   "partial": 2,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 5": {
+   "packets": 2,
+   "full": 0,
+   "partial": 2,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 6": {
+   "packets": 2,
+   "full": 2,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 7": {
+   "packets": 4,
+   "full": 0,
+   "partial": 4,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 13": {
+   "packets": 223,
+   "full": 223,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 13": {
+   "packets": 181,
+   "full": 181,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 19": {
+   "packets": 8,
+   "full": 8,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 39": {
+   "packets": 5,
+   "full": 5,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 40": {
+   "packets": 605,
+   "full": 605,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 41": {
+   "packets": 13,
+   "full": 13,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 43": {
+   "packets": 12,
+   "full": 12,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 43": {
+   "packets": 312,
+   "full": 312,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 45": {
+   "packets": 21,
+   "full": 21,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 48": {
+   "packets": 18,
+   "full": 18,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 49": {
+   "packets": 9,
+   "full": 9,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 62": {
+   "packets": 3,
+   "full": 0,
+   "partial": 0,
+   "error": 0,
+   "none": 3
+  },
+  "s2c 70": {
+   "packets": 79,
+   "full": 0,
+   "partial": 0,
+   "error": 0,
+   "none": 79
+  },
+  "s2c 75": {
+   "packets": 2,
+   "full": 2,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 81": {
+   "packets": 7,
+   "full": 7,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 81": {
+   "packets": 8,
+   "full": 8,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 82": {
+   "packets": 6,
+   "full": 6,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 82": {
+   "packets": 15,
+   "full": 15,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 87": {
+   "packets": 2,
+   "full": 2,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 87": {
+   "packets": 1,
+   "full": 1,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 100": {
+   "packets": 2,
+   "full": 2,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 100": {
+   "packets": 2,
+   "full": 2,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 105": {
+   "packets": 1,
+   "full": 1,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 106": {
+   "packets": 8,
+   "full": 8,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 110": {
+   "packets": 2,
+   "full": 1,
+   "partial": 1,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 117": {
+   "packets": 8,
+   "full": 8,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 125": {
+   "packets": 342,
+   "full": 0,
+   "partial": 342,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 126": {
+   "packets": 17,
+   "full": 17,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 129": {
+   "packets": 38,
+   "full": 0,
+   "partial": 0,
+   "error": 0,
+   "none": 38
+  },
+  "s2c 131": {
+   "packets": 1,
+   "full": 0,
+   "partial": 0,
+   "error": 0,
+   "none": 1
+  },
+  "s2c 144": {
+   "packets": 44,
+   "full": 44,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 167": {
+   "packets": 45,
+   "full": 0,
+   "partial": 45,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 168": {
+   "packets": 90,
+   "full": 0,
+   "partial": 90,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 169": {
+   "packets": 180,
+   "full": 180,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 170": {
+   "packets": 46,
+   "full": 46,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 171": {
+   "packets": 90,
+   "full": 90,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 172": {
+   "packets": 90,
+   "full": 0,
+   "partial": 90,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 187": {
+   "packets": 2,
+   "full": 2,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 187": {
+   "packets": 2,
+   "full": 2,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 188": {
+   "packets": 2,
+   "full": 2,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 191": {
+   "packets": 6,
+   "full": 0,
+   "partial": 6,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 192": {
+   "packets": 12,
+   "full": 12,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 193": {
+   "packets": 38,
+   "full": 0,
+   "partial": 0,
+   "error": 0,
+   "none": 38
+  },
+  "c2s 194": {
+   "packets": 2,
+   "full": 2,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 197": {
+   "packets": 79,
+   "full": 3,
+   "partial": 76,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 199": {
+   "packets": 74,
+   "full": 74,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 200": {
+   "packets": 36,
+   "full": 36,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 205": {
+   "packets": 1,
+   "full": 0,
+   "partial": 0,
+   "error": 0,
+   "none": 1
+  },
+  "c2s 208": {
+   "packets": 2,
+   "full": 2,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 209": {
+   "packets": 2,
+   "full": 2,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 209": {
+   "packets": 1,
+   "full": 0,
+   "partial": 0,
+   "error": 0,
+   "none": 1
+  },
+  "c2s 210": {
+   "packets": 2,
+   "full": 2,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 210": {
+   "packets": 1,
+   "full": 0,
+   "partial": 0,
+   "error": 0,
+   "none": 1
+  },
+  "s2c 211": {
+   "packets": 62,
+   "full": 62,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 215": {
+   "packets": 124,
+   "full": 0,
+   "partial": 0,
+   "error": 0,
+   "none": 124
+  },
+  "c2s 216": {
+   "packets": 178,
+   "full": 178,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 218": {
+   "packets": 2,
+   "full": 2,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 218": {
+   "packets": 2,
+   "full": 0,
+   "partial": 0,
+   "error": 0,
+   "none": 2
+  },
+  "s2c 222": {
+   "packets": 5,
+   "full": 5,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 244": {
+   "packets": 2,
+   "full": 0,
+   "partial": 0,
+   "error": 0,
+   "none": 2
+  },
+  "s2c 269": {
+   "packets": 2,
+   "full": 2,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 270": {
+   "packets": 10,
+   "full": 10,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 275": {
+   "packets": 10,
+   "full": 10,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 277": {
+   "packets": 2,
+   "full": 2,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 294": {
+   "packets": 2,
+   "full": 2,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 294": {
+   "packets": 2,
+   "full": 0,
+   "partial": 0,
+   "error": 0,
+   "none": 2
+  },
+  "s2c 295": {
+   "packets": 4,
+   "full": 0,
+   "partial": 0,
+   "error": 0,
+   "none": 4
+  },
+  "s2c 301": {
+   "packets": 163,
+   "full": 0,
+   "partial": 163,
+   "error": 0,
+   "none": 0
+  }
+ }
+}

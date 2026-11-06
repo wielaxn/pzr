@@ -12,15 +12,14 @@ unsafe_code = "warn"
 unused_dependencies = "allow"
 
 [dependencies]
+pz-core = { path = "../core" }
 pz-assets = { path = "../assets" }
-# The renderer reads the install's map files and tile definitions through the readers (no gameplay rules): the
-# scene builder lives here, so vanilla and enhanced views share one source of squares and sprites.
-pz-data = { path = "../data" }
-# The world source dresses the natural ground of level 0 with the erosion results (grass overlays, plants, bushes, trees)
-# by calling the chunk-load hook once per loaded chunk (spec data.erosion.*, render.erosion.*).
-pz-erosion = { path = "../erosion" }
+# The renderer reads tile definitions and the client files of the install (geometry, door skins, overlay tables) through the
+# readers (no gameplay rules); the squares come from `pz-world`.
+pz-data-tiles = { path = "../data-tiles" }
 pz-items = { path = "../items" }
 pz-world = { path = "../world" }
+pz-vision = { path = "../vision" }
 pz-climate = { path = "../climate" }
 pz-light = { path = "../light" }
 pz-nav = { path = "../nav" }
@@ -28,6 +27,12 @@ pz-actors = { path = "../actors" }
 pz-zombies = { path = "../zombies" }
 pz-animals = { path = "../animals" }
 pz-vehicles = { path = "../vehicles" }
+# The render switches are declared to the settings registry here and the resolved values become `RenderRules` (src/switches.rs).
+pz-settings = { path = "../settings" }
+
+# The GPU API: the device every view draws on lives here (`gpu`), so the client can open its own device and hand it to any view.
+# Only the Vulkan backend and the WGSL front end, as in `pz-render-vanilla`. Licence MIT OR Apache-2.0 (THIRD_PARTY_NOTICES.md).
+wgpu = { version = "30", default-features = false, features = ["std", "parking_lot", "vulkan", "wgsl"] }
 
 # Scene files, sidecars and the render manifest are JSON (docs/dev/tool-formats.md section 1). serde_json is the
 # standard reader and writer; licence MIT OR Apache-2.0 (THIRD_PARTY_NOTICES.md).
@@ -35,5 +40,7 @@ serde_json = "1"
 # Writes the offscreen PNG (the `png` encoder is the same crate pz-assets decodes with) and reads depth pictures
 # with their palettes; licence MIT OR Apache-2.0.
 png = "0.18"
-# SHA-256 of our own PNG for the sidecar's `screenshot_sha256`; licence MIT OR Apache-2.0.
-sha2 = "0.10"
+
+[dev-dependencies]
+# Tests draw from a hand-built world (`FlatWorld`) instead of the install.
+pz-world = { path = "../world", features = ["testing"] }

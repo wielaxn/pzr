@@ -1,44 +1,34 @@
 //! Probe `texturepacks`: every sub-texture of every pack with a SHA-256 of its decoded pixels (spec
 //! texture-packs.md; format: `tools/parity/data_texturepacks/README.md`).
 
-use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use pz_assets::{decode_png, read_texture_pack, sub_texture_pixels};
-use sha2::{Digest, Sha256};
+use pz_assets::{
+	PackPage, RgbaImage, SubTexture, decode_png, read_texture_pack, sub_texture_pixels,
+};
+use pz_core::hash::sha256_hex;
+use pz_probe_kit::ordered::Json;
+use pz_probe_kit::{dump, options};
 
 const DEFAULT_OUTPUT: &str = ".local/engine/texturepacks.jsonl";
 const PACK_FOLDER: &str = "media/texturepacks";
 const PACK_EXTENSION: &str = ".pack";
 
 pub fn run(args: &[String]) -> Result<(), String> {
-	let mut install = None;
-	let mut output = super::repo_root().join(DEFAULT_OUTPUT);
-	let mut rest = args.iter();
-	while let Some(flag) = rest.next() {
-		let value = rest
-			.next()
-			.cloned()
-			.ok_or(format!("{flag} needs a value"))?;
-		match flag.as_str() {
-			"--install" => install = Some(PathBuf::from(value)),
-			"--out" => output = PathBuf::from(value),
-			other => return Err(format!("unknown option {other}")),
-		}
-	}
-	let install = match install {
-		Some(path) => path,
-		None => super::oracle_install()?,
-	};
+	let options = options::parse(args, DEFAULT_OUTPUT, &[])?;
 	let mut lines = Vec::new();
-	for (pack, path) in pack_files(&install.join(PACK_FOLDER))? {
+	for (pack, path) in pack_files(&options.install.join(PACK_FOLDER))? {
 		lines.extend(pack_lines(&pack, &path)?);
 	}
-	write_lines(&output, &lines)?;
+	dump::write_lines_to(
+		&options.output,
+		options.append,
+		lines.iter().map(String::as_str),
+	)?;
 	eprintln!(
 		"probe texturepacks: {} sub-textures written to {}",
 		lines.len(),
-		output.display()
+		options.output.display()
 	);
 	Ok(())
 }
@@ -67,59 +57,42 @@ fn pack_lines(pack: &str, path: &Path) -> Result<Vec<String>, String> {
 		for sub in &page.sub_textures {
 			let pixels =
 				sub_texture_pixels(&image, sub).map_err(|e| format!("{pack}/{}: {e}", sub.name))?;
-			let hash: String = Sha256::digest(&pixels)
-				.iter()
-				.map(|b| format!("{b:02x}"))
-				.collect();
-			lines.push(format!(
-                "{{\"kind\":\"subtexture\",\"pack\":{},\"page\":{},\"name\":{},\"page_w\":{},\"page_h\":{},\
-                 \"page_alpha\":{},\"x\":{},\"y\":{},\"w\":{},\"h\":{},\"ox\":{},\"oy\":{},\"fw\":{},\"fh\":{},\
-                 \"rgba_sha256\":\"{hash}\"}}",
-                quoted(pack),
-                quoted(&page.name),
-                quoted(&sub.name),
-                image.width,
-                image.height,
-                page.alpha,
-                sub.x,
-                sub.y,
-                sub.width,
-                sub.height,
-                sub.offset_x,
-                sub.offset_y,
-                sub.frame_width,
-                sub.frame_height
-            ));
+			lines.push(sub_texture_line(
+				pack,
+				page,
+				&image,
+				sub,
+				&sha256_hex(&pixels),
+			));
 		}
 	}
 	Ok(lines)
 }
 
-/// A JSON string literal.
-fn quoted(text: &str) -> String {
-	let mut out = String::from("\"");
-	for c in text.chars() {
-		match c {
-			'"' => out.push_str("\\\""),
-			'\\' => out.push_str("\\\\"),
-			c if u32::from(c) < 0x20 => out.push_str(&format!("\\u{:04x}", u32::from(c))),
-			c => out.push(c),
-		}
-	}
-	out.push('"');
-	out
-}
-
-fn write_lines(path: &Path, lines: &[String]) -> Result<(), String> {
-	if let Some(folder) = path.parent() {
-		std::fs::create_dir_all(folder)
-			.map_err(|e| format!("cannot create {}: {e}", folder.display()))?;
-	}
-	let file =
-		std::fs::File::create(path).map_err(|e| format!("cannot write {}: {e}", path.display()))?;
-	let mut out = std::io::BufWriter::new(file);
-	for line in lines {
-		writeln!(out, "{line}").map_err(|e| e.to_string())?;
-	}
-	out.flush().map_err(|e| e.to_string())
+fn sub_texture_line(
+	pack: &str,
+	page: &PackPage,
+	image: &RgbaImage,
+	sub: &SubTexture,
+	pixel_hash: &str,
+) -> String {
+	Json::object([
+		("kind", Json::text("subtexture")),
+		("pack", Json::text(pack)),
+		("page", Json::text(&page.name)),
+		("name", Json::text(&sub.name)),
+		("page_w", image.width.into()),
+		("page_h", image.height.into()),
+		("page_alpha", page.alpha.into()),
+		("x", sub.x.into()),
+		("y", sub.y.into()),
+		("w", sub.width.into()),
+		("h", sub.height.into()),
+		("ox", sub.offset_x.into()),
+		("oy", sub.offset_y.into()),
+		("fw", sub.frame_width.into()),
+		("fh", sub.frame_height.into()),
+		("rgba_sha256", Json::text(pixel_hash)),
+	])
+	.line()
 }

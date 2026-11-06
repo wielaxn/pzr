@@ -13,7 +13,7 @@ inputs = ["spec/render/projection.md", "docs/dev/tool-formats.md", "tools/oracle
           ".local/golden/screens/rend-g1/*.json", ".local/golden/screens/rend-g2/*.json",
           ".local/golden/screens/rend-g3/*.json", ".local/golden/screens/rend-g4/*.json",
           ".local/golden/screens/rend-g5/*.json"]
-probes = ["cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --scene-list tools/parity/render_projection/scenes.txt --out .local/engine/render_projection --run-id render_projection"]
+probes = ["cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --profile faithful --scene-list tools/parity/render_projection/scenes.txt --out .local/engine/render_projection --run-id render_projection"]
 compare = "python3 tools/parity/render_projection/compare.py"
 timeout_s = 1800
 

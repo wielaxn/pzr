@@ -1,0 +1,79 @@
+pzr LuaJIT patch 0044: Engine functions are native to coroutine.create
+======================================================================
+
+WHY      Rule Y4 (a native function is refused by coroutine.create: 'argument must be a lua
+         function'): pcall, error and coroutine.resume are native in the game but Lua functions of
+         the engine's chunk '=pzr-engine' here, so coroutine.create(error) must be refused as it is
+         in the game.
+
+WHAT     lj_err.c: err_isengine() becomes the exported lj_err_isengine(). lj_err.h: declaration.
+         lib_base.c: coroutine.create also refuses engine functions.
+
+EFFECTS  coroutine.create(error) raises 'argument must be a lua function' as in the game.
+
+RISKS    Depends on the engine loading its wrapper chunk under the name '=pzr-engine' (crates/lua,
+         engine_script).
+
+ORIGIN   clean
+
+IDS      spec/lua-vm/coroutines.md Y4; spec/lua-bridge/lua-java-bridge.md; ledger
+         lua.vm.coroutine.working.001; spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1h
+
+TESTS    crates/lua/tests/coroutines.rs; patch_coroutines.lua.in; probe battery
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lib_base.c b/luajit2/src/lib_base.c
+index 3c14082..71b87bc 100644
+--- a/luajit2/src/lib_base.c
++++ b/luajit2/src/lib_base.c
+@@ -625,7 +625,11 @@ LJLIB_CF(coroutine_isyieldable)
+ LJLIB_CF(coroutine_create)
+ {
+   lua_State *L1;
+-  if (!(L->base < L->top && tvisfunc(L->base) && isluafunc(funcV(L->base))))
++  if (!(L->base < L->top && tvisfunc(L->base) && isluafunc(funcV(L->base)) &&
++	/* pzr: Y4: functions of the engine's chunk are native in the game, so create refuses them;
++	** patch 0044
++	*/
++	!lj_err_isengine(funcV(L->base))))
+     lj_err_arg(L, 1, LJ_ERR_NOLFUNC);  /* The game takes Lua functions only. */
+   L1 = lua_newthread(L);
+   setfuncV(L, L1->top++, funcV(L->base));
+diff --git a/luajit2/src/lj_err.c b/luajit2/src/lj_err.c
+index 14c745c..dd7b275 100644
+--- a/luajit2/src/lj_err.c
++++ b/luajit2/src/lj_err.c
+@@ -147,7 +147,8 @@ static void err_poison_unwound(lua_State *L, TValue *frame)
+ #define ENGINE_CHUNK "=pzr-engine"
+ 
+ /* pzr: is this function from the engine's Lua chunk?; patch 0043 */
+-static int err_isengine(GCfunc *fn)
++/* pzr: Y4: exported for coroutine.create (was static in patch 0043); patch 0044 */
++int lj_err_isengine(GCfunc *fn)
+ {
+   return isluafunc(fn) &&
+ 	 !strncmp(strdata(proto_chunkname(funcproto(fn))), ENGINE_CHUNK,
+@@ -166,7 +167,7 @@ static int err_resume_ends_call(TValue *res, TValue *frame)
+   if (res == frame) return 1;
+   if (!frame_islua(res)) return 0;
+   wrapper = frame_prevl(res);
+-  if (!err_isengine(frame_func(wrapper))) return 0;
++  if (!lj_err_isengine(frame_func(wrapper))) return 0;
+   return wrapper == frame || (frame_isvarg(wrapper) && frame_prevd(wrapper) == frame);
+ }
+ 
+diff --git a/luajit2/src/lj_err.h b/luajit2/src/lj_err.h
+index 885912a..9cecbd7 100644
+--- a/luajit2/src/lj_err.h
++++ b/luajit2/src/lj_err.h
+@@ -46,6 +46,8 @@ LJ_FUNC_NORET void lj_err_callermsg(lua_State *L, const char *msg);
+ /* pzr: Y14: stop the script (see lj_err.c); patch 0036 */
+ LJ_FUNC_NORET void lj_err_halt(lua_State *L);
+ LJ_FUNC int lj_err_ishalt(lua_State *L, cTValue *o);
++/* pzr: Y4: see lj_err.c; patch 0044 */
++LJ_FUNC int lj_err_isengine(GCfunc *fn);
+ /* pzr: Y10: spoiled-call functions (see lj_err.c); patch 0037 */
+ LJ_FUNC void lj_err_poison(lua_State *L);
+ LJ_FUNCA_NORET void LJ_FASTCALL lj_err_poisoned_return(lua_State *L, TValue *base,

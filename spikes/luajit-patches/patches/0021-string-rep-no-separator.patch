@@ -1,0 +1,84 @@
+pzr LuaJIT patch 0021: string.rep ignores a third argument
+==========================================================
+
+WHY      Rule U5, measured by the probe battery on the game's VM: string.rep(s, n) repeats s n times
+         and a third argument is ignored whatever it is, so a script copied from newer Lua code gets
+         'ababab' instead of 'ab-ab-ab'.
+
+WHAT     lib_string.c: string_rep no longer reads or uses the separator argument. lj_ffrecord.c:
+         recff_string_rep drops the separator branch.
+
+EFFECTS  A script that passes a third argument gets the game's result in the interpreter and in
+         compiled code.
+
+RISKS    None known beyond the code removed from upstream: the patch deletes lines, so it needs a
+         look when upstream changes string.rep.
+
+ORIGIN   clean
+
+IDS      spec/lua-vm/unicode-strings.md U5; ledger lua.vm.string.rules-ascii.001; probe string.rep
+         with sep (sample 372); spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1e, 0021
+
+TESTS    patch_rules.lua.in; probe battery
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lib_string.c b/luajit2/src/lib_string.c
+index 40e6139..2b4073d 100644
+--- a/luajit2/src/lib_string.c
++++ b/luajit2/src/lib_string.c
+@@ -88,20 +88,13 @@ LJLIB_CF(string_rep)		LJLIB_REC(.)
+ {
+   GCstr *s = lj_lib_checkstr(L, 1);
+   int32_t rep;
+-  GCstr *sep;
+   /* pzr: a text count for rep is an error, no conversion (probe sample 392); patch 0013 */
+   if (L->base+1 < L->top && tvisstr(L->base+1))
+     lj_err_argt(L, 2, LUA_TNUMBER);  /* The game does not convert text to a count. */
+   rep = lj_lib_checkint(L, 2);
+-  sep = lj_lib_optstr(L, 3);
++  /* pzr: separator argument of rep removed (rule U5): the third argument is ignored; patch 0021 */
++  /* A third argument (a separator in Lua 5.2) is ignored by the game. */
+   SBuf *sb = lj_buf_tmp_(L);
+-  if (sep && rep > 1) {
+-    GCstr *s2 = lj_buf_cat2str(L, sep, s);
+-    lj_buf_reset(sb);
+-    lj_buf_putstr(sb, s);
+-    s = s2;
+-    rep--;
+-  }
+   sb = lj_buf_putstr_rep(sb, s, rep);
+   setstrV(L, L->top-1, lj_buf_str(L, sb));
+   lj_gc_check(L);
+diff --git a/luajit2/src/lj_ffrecord.c b/luajit2/src/lj_ffrecord.c
+index bfc2633..891ce5c 100644
+--- a/luajit2/src/lj_ffrecord.c
++++ b/luajit2/src/lj_ffrecord.c
+@@ -1003,24 +1003,9 @@ static void LJ_FASTCALL recff_string_rep(jit_State *J, RecordFFData *rd)
+   }
+   TRef str = lj_ir_tostr(J, J->base[0]);
+   TRef rep = lj_opt_narrow_toint(J, J->base[1]);
+-  TRef hdr, tr, str2 = 0;
+-  if (!tref_isnil(J->base[2])) {
+-    TRef sep = lj_ir_tostr(J, J->base[2]);
+-    int32_t vrep = argv2int(J, &rd->argv[1]);
+-    emitir(IRTGI(vrep > 1 ? IR_GT : IR_LE), rep, lj_ir_kint(J, 1));
+-    if (vrep > 1) {
+-      TRef hdr2 = recff_bufhdr(J);
+-      TRef tr2 = emitir(IRTG(IR_BUFPUT, IRT_PGC), hdr2, sep);
+-      tr2 = emitir(IRTG(IR_BUFPUT, IRT_PGC), tr2, str);
+-      str2 = emitir(IRTG(IR_BUFSTR, IRT_STR), tr2, hdr2);
+-    }
+-  }
++  /* pzr: recorder: separator branch of rep removed to match the interpreter (rule U5); patch 0021 */
++  TRef hdr, tr;
+   tr = hdr = recff_bufhdr(J);
+-  if (str2) {
+-    tr = emitir(IRTG(IR_BUFPUT, IRT_PGC), tr, str);
+-    str = str2;
+-    rep = emitir(IRTI(IR_ADD), rep, lj_ir_kint(J, -1));
+-  }
+   tr = lj_ir_call(J, IRCALL_lj_buf_putstr_rep, tr, str, rep);
+   J->base[0] = emitir(IRTG(IR_BUFSTR, IRT_STR), tr, hdr);
+ }

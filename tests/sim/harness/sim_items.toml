@@ -1,0 +1,20 @@
+# Harness definition of the oracle side. The parity harness is tools/parity/sim_items/ (2026-11-05): it runs the Rust case runner and compares per case file; this file keeps the oracle commands.
+# Ledger rows sim.items.*; spec spec/sim/items-containers.md. Exact tier.
+[harness]
+name = "sim_items"
+tier = "exact"
+spec = "spec/sim/items-containers.md"
+
+[oracle]
+runner = "python3 tools/oracle/sim.py --cases tests/sim/cases/items/{file}.jsonl --id items_{file} --bot"
+files = ["capacity", "weights", "room", "transfer", "food_state", "food_weight", "food_aging", "food_fridge", "fluids", "drainable", "condition"]
+golden_dir = ".local/golden/sim"
+runs_required = 1
+
+[model]
+checker = "python3 tests/oracle/sim/check_items.py"    # spec model against the golden runs: 0 differ at 1,199 cases (2026-11-05)
+
+[engine]
+# when pz-lua exists: the same runner (tests/oracle/sim/runner/*.lua) runs the case files on the engine and writes
+# .local/engine/sim/items_<file>/out.jsonl; compare with the golden by read, exact after the f32 rule of scenario-format.md.
+output = ".local/engine/sim"

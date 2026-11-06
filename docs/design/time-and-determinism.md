@@ -79,6 +79,21 @@ world's own generator; a parallel phase calls `PhaseContext::worker_rng(stable_i
 seed, the tick, the phase or hook point and the index, so the draws differ every tick and never depend on thread
 scheduling.
 
+Changed 2026-11-04 (implementer, steps 5.1, 5.2, 5.5): the phase list is now **clock, climate, world, light, nav, items, characters, zombies, animals,
+vehicles** (ten). `Clock` is new and first: the game clock moves by the update's share (`m / (2 * minutes per day)` game minutes, spec body-skills
+B0) before anything reads it. `Characters` is the old `Actors` phase and now does work: each character's maximum carried weight, moodles and body
+statistics in the order of spec body-skills B7, in entity order, marking changed characters for replication. The tick's multiplier comes from
+`UpdatePacing` ([frame-time multiplier](../../spec/time/frame-time-multiplier.md)): a server smooths it (M1, 3.0 at a steady 10 per second), a
+client or solo world uses the update time as it is (M3, 0.5 at 60 per second); the raw multiplier the rules use is 1.6 times that. A normal run feeds
+the nominal interval, so the clock still moves 16 game seconds per wall second at the default day length in every mode, and a shorter or longer day
+moves it faster or slower (`World::step_after_interval` feeds a longer interval to reproduce a stall; the tick still runs once and is not caught up).
+Open: M4 (the client clamp) and M6 (the sleeping multiplier) are not built.
+
+Changed 2026-11-05 (implementer, step 5.2): a **movement** phase follows `characters` (eleven phases: clock, climate, world, light, nav, items,
+characters, movement, zombies, animals, vehicles). It sets each character's walk, run, walk-injury and idle variables from the moodle levels the
+characters phase has just refreshed, then lets the added pain fall (spec movement-combat V1 to V12), in entity order, no random numbers.
+`World::update_character` runs the same two steps for one character.
+
 ## Measured rates
 
 ### 2026-11-03: empty server (first measurement, kept as written)

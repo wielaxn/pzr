@@ -1,0 +1,67 @@
+[header]
+title = "String units: sub, byte and char"
+summary = "string.sub and string.byte take and count units and can cut a pair in half; string.char makes one unit with Java's (char)(int) cast"
+ids = [
+  "spec/lua-vm/unicode-strings.md U2, U3, U4",
+  "ledger lua.vm.string.units.001",
+  "probes 'string.byte/char' (sample 375), 'string.char' (377), 'string.char 256' (378), 'string.byte of e acute bytes' (384)",
+  "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1g",
+]
+origin = "clean"
+why = "In the game string.char(n) makes one UTF-16 unit from a number with Java's (char)(int) cast: the fraction is cut, values beyond the 32-bit range saturate, NaN is 0, and the low 16 bits are kept, so char(256) is the unit 256, char(-1) is 65535 and char(65536) is 0, and no argument raises an error (U2). string.byte returns unit values 0 to 65535 and string.sub follows the Lua 5.1 index rules on units; a pair can be cut in half (U3, U4). Stock LuaJIT works on bytes and raises an error for char above 255."
+what = "lib_string.c: str_unit_range() applies the 5.1 index rules to a unit count; string_byte returns unit values for non-ASCII strings (the ASCII path is unchanged); char_unit() and string_char write one unit per argument; string_sub cuts at unit offsets for non-ASCII strings and keeps the stock fast path for ASCII. lj_ffrecord.c: the recorders guard on the ASCII flag (string.byte and string.sub, via lj_record_asciistr) and allow char only up to 127. vm_x64.dasc: the interpreter's fast functions for string.byte, string.char and string.sub leave non-ASCII strings and units above 127 to the library functions."
+effects = "Scripts that cut or measure text with accents or other letters, and those that build text from unit numbers, see the game's results. ASCII text keeps the fast paths. JIT: compiled code handles only the ASCII case and exits otherwise."
+risks = "x86-64 only for the interpreter fast paths (vm_x64.dasc). The fast functions and the recorders deal with ASCII only; every other case goes through the library functions, which are exercised in all three JIT modes by the spike suite. The cut of a surrogate pair relies on the in-memory form of patch 0029."
+tests = ["patch_units.lua.in", "crates/lua/tests/unicode.rs", "jit_sanity.lua.in", "probe battery"]
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "static void str_unit_range("
+text = "Lua 5.1 index rules (negative from the end, clamped) on a count of units (U4)"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "int32_t len = (int32_t)lj_str_units(s);"
+text = "string.byte counts units and returns unit values (U3)"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "static uint32_t char_unit(double d)"
+text = "(char)(int) cast of the game: fraction cut, saturate, NaN 0, low 16 bits (U2)"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "char *buf = lj_buf_tmp(L, (MSize)nargs * 3);"
+text = "string.char makes one unit per argument, 1 to 3 bytes each; no error above 255"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "int32_t start = lj_lib_checkint(L, 2);"
+text = "string.sub on non-ASCII text cuts at unit offsets (U4); ASCII keeps the fast retry"
+
+[[comment]]
+file = "luajit2/src/lj_ffrecord.c"
+anchor = "lj_record_asciistr(J, trstr, str);"
+text = "positions count units: record only for ASCII text"
+
+[[comment]]
+file = "luajit2/src/lj_ffrecord.c"
+anchor = "TRef k127 = lj_ir_kint(J, 127);"
+text = "a unit above 127 takes more than one byte: guard at 127, not 255"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "test byte STR:RB->reserved, LJ_STR_NONASCII"
+nth = 1
+text = "fast function: non-ASCII text goes to the library function (units)"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "cmp RBd, 127;  ja ->fff_fallback"
+text = "string.char fast path only up to 127 (one byte per unit)"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "test byte STR:RB->reserved, LJ_STR_NONASCII"
+nth = 2
+text = "fast function: non-ASCII text goes to the library function (units)"

@@ -1,0 +1,31 @@
+-- c1: first survey of the clothing API on a scenario player
+local p = newp(3)
+try("bodypart types", function()
+  local t = {}
+  local vals = BodyPartType.values()
+  for i = 0, vals:size() - 1 do t[#t + 1] = i .. "=" .. tostring(vals:get(i)) end
+  return table.concat(t, " ")
+end)
+local jk = instanceItem("Base.Jacket_Padded")
+try("loc", function() return tostring(jk:getBodyLocation()) end)
+try("loc type", function() return type(jk:getBodyLocation()) end)
+try("covered parts", function() return list_names(jk:getCoveredParts()) end)
+try("covertype", function() return tostring(jk:getCoverType()) end)
+try("setWornItem", function() p:getInventory():AddItem(jk) p:setWornItem(jk:getBodyLocation(), jk) return p:getWornItems():size() end)
+try("worn loc", function() return tostring(p:getWornItems():getItemByIndex(0):getLocation()) end)
+for i = 0, 17 do
+  try("def part " .. i, function()
+    return p:getBodyPartClothingDefense(i, true, false) .. "|" .. p:getBodyPartClothingDefense(i, false, false) .. "|" .. p:getBodyPartClothingDefense(i, false, true)
+  end)
+end
+try("item defs", function() return jk:getBiteDefense() .. "|" .. jk:getScratchDefense() .. "|" .. jk:getBulletDefense() .. "|" .. jk:getNeckProtectionModifier() end)
+try("cond", function() return jk:getCondition() .. "|" .. jk:getConditionMax() .. "|" .. jk:getCurrentCondition() .. "|" .. jk:getConditionLowerChance() end)
+try("holes", function() return jk:getHolesNumber() .. "|" .. tostring(jk:getCanHaveHoles()) .. "|" .. jk:getPatchesNumber() end)
+try("misc", function() return jk:getInsulation() .. "|" .. jk:getWindresistance() .. "|" .. jk:getWaterResistance() .. "|" .. jk:getRunSpeedModifier() .. "|" .. jk:getCombatSpeedModifier() .. "|" .. jk:getStompPower() .. "|" .. jk:getChanceToFall() .. "|" .. jk:getDiscomfortModifier() .. "|" .. jk:getWeightWet() .. "|" .. jk:getWetCooldown() end)
+try("visual", function() local v = jk:getVisual() return tostring(v) end)
+try("hole", function() local v = jk:getVisual() return tostring(v:getHole(BloodBodyPartType.Torso_Upper)) end)
+try("bbpt", function() local t = {} local vals = BloodBodyPartType.values() for i = 0, vals:size() - 1 do t[#t + 1] = i .. "=" .. tostring(vals:get(i)) end return table.concat(t, " ") end)
+try("player clothing insulation", function() return p:getPlayerClothingInsulation() end)
+try("player clothing temp", function() return p:getPlayerClothingTemperature() end)
+try("group size", function() return p:getBodyLocationGroup():size() end)
+try("group locs", function() local g = p:getBodyLocationGroup() local t = {} for i = 0, g:size() - 1 do t[#t + 1] = tostring(g:getLocationByIndex(i):getId()) end return table.concat(t, " ") end)

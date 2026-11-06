@@ -1,0 +1,21 @@
+# Harness sim_items_lua
+
+The Lua path of [sim_items](../sim_items/README.md) and [sim_items_engine](../sim_items_engine/README.md): the same 1,199 cases (`tests/sim/cases/items/`), the same
+golden results and the same compare logic, but the cases run through the game's Lua API.
+
+The runner Lua is the one the stock server runs (`tests/oracle/sim/runner/sim_core.lua`, `reset_player.lua`, `run_main.lua`, joined as
+`tools/oracle/sim.py` joins them), unchanged; a small driver (`tests/oracle/sim/engine_driver.lua`) stands in for the oracle's
+driver mod and gives it `ctx`. The case files are turned into the Lua table the runner loads exactly as `sim.py` does. Every step of a
+case is a call of the Lua API on a class of `pz-lua-api` backed by a real `pz-sim` world: `IsoPlayer.new`, `getStats`, `getMoodles`,
+`getXp`, `ItemContainer`, `InventoryItem` and its kinds, `FluidContainer`, `GameTime`, `getSandboxOptions():getOptionByName`,
+`getCombatConfig`, the stub cell and `ZombRand`. Arguments are converted by the bridge rules (`spec/lua-bridge/lua-java-bridge.md`).
+Reads are the runner's own (`tostring` of an object read), compared with the oracle's by the scenario format's rule.
+
+```
+python3 tools/parity.py run sim_items_lua
+```
+
+Runs `cargo test -p pz-lua-api --test sim_items_lua` with `PZR_SIM_REPORT` naming `.local/engine/sim/sim_items_lua_report/`, then `compare.py`
+(the definition of the older harness under another name; see `engine_variant` in `tools/parity/sim_report.py`). Exit status and
+BLOCKED rules are those of the engine path. The test support is `crates/lua-api/tests/sim_lua/`; the classes it checks are
+`crates/lua-api/src/sim_api/`.

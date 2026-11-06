@@ -2,7 +2,7 @@
 
 use pz_render_shared::output::Picture;
 
-use crate::device::{GpuContext, GpuError};
+use pz_render_shared::gpu::{GpuContext, GpuError};
 
 /// The format of every picture: 8 bits per channel, as the screen shows them.
 pub const COLOUR_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;

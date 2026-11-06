@@ -8,11 +8,13 @@ placements are checked against the rules and a uniform draw, not for equal lists
 It reads goldens and the install only; it starts no game server.
 
 ```
-engine:   cargo run -p pz-data --release --example data_probe -- map-extras --saves .local/golden/basement_saves \
+engine:   cargo run -p pz-world --release --example world_map_probe -- map-extras \
               --spawn-regions tests/oracle/options/inputs/e47_spawnregions.lua \
               --server-file pzr_oracle_spawnpoints.lua=tests/oracle/options/inputs/e47_spawnpoints.lua
           (writes .local/engine/map_extras.jsonl)
-compare:  python3 tools/parity/map_extras/compare.py [--engine FILE] [--only zones,streets,spawn,stamps,definitions,saves,worlds,worldmap,chunkdata] [--show N]
+          cargo run -p pz-world --release --example world_map_probe -- map-extras-basements --saves .local/golden/basement_saves
+          (writes .local/engine/map_extras_basements.jsonl: the stamp, definition, location, catalog, save and world lines)
+compare:  python3 tools/parity/map_extras/compare.py [--engine FILE ...] [--only zones,streets,spawn,stamps,definitions,saves,worlds,worldmap,chunkdata] [--show N]
 check:    python3 tools/parity/map_extras/compare.py --self-test
 runner:   python3 tools/parity.py run map_extras
 ```

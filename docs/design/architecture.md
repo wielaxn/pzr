@@ -9,12 +9,12 @@ running faster. Private project; see [clean-room](../clean-room.md) for what eac
 |---|---|---|
 | Language | Rust for the engine | decided |
 | Game scripts | The game's shipped Lua runs unmodified from the user's install on a Rust Lua runtime ([lua](lua.md)) | decided |
-| Lua VM | `mlua` over a **patched LuaJIT with the JIT on** (owner wants JIT; spike 2.8): a seven-patch series against a pinned `luajit-src` (insertion-ordered tables with the game's constructor order, Java-style number text, Java `%`, lexer rules, library surface with FFI compiled out, text-to-number), plus the game's own `stdlib.lua` and a library-surface shim at VM start. Probe battery: 680 of 751 (patched 5.1: 665), identical with the JIT on, off and at `hotloop=1`; a randomised table-order model check passes (700k comparisons, 0 failures); compiled code beats the same build interpreted on all 12 per-tick workloads (0.38 to 0.92). Patched stock Lua 5.1.5 (4 small patches) stays as the reference baseline and fallback. The game's shipped Lua and mods are never modified. 5.2-compat mode not used | decided (2026-11-03) |
+| Lua VM | Direct bindings (no `mlua`; owner accepted 2026-11-04, step 6.1) to a **patched LuaJIT with the JIT on** (owner wants JIT; spike 2.8): a seven-patch series against a pinned `luajit-src` (insertion-ordered tables with the game's constructor order, Java-style number text, Java `%`, lexer rules, library surface with FFI compiled out, text-to-number), plus the game's own `stdlib.lua` and a library-surface shim at VM start. Probe battery: 680 of 751 (patched 5.1: 665), identical with the JIT on, off and at `hotloop=1`; a randomised table-order model check passes (700k comparisons, 0 failures); compiled code beats the same build interpreted on all 12 per-tick workloads (0.38 to 0.92). Patched stock Lua 5.1.5 (4 small patches) stays as the reference baseline and fallback. The game's shipped Lua and mods are never modified. 5.2-compat mode not used | decided (2026-11-03) |
 | Simulation storage | Entities and components in packed storage, with no scheduler ("EC without the S"). `hecs` behind an internal facade (owner's decision, 2026-11-03). `bevy_ecs` was considered and not chosen | decided |
 | Custom storage backend | A port of a custom archetype backend with fused components is a possible later swap behind the facade, only if profiling justifies it | deferred |
 | Rendering | `wgpu` with WGSL; shaders written from a visual spec, not translated from the game's GLSL | decided |
 | Window, input, gamepad | SDL3 or winit with gilrs | open |
-| Audio | Load the user's installed FMOD libraries at runtime instead of writing a decoder | to verify |
+| Audio | Load the user's installed FMOD libraries (2.03.09 core and Studio, measured) at runtime through our own declarations of 159 functions; never shipped. New crate `pz-audio` (trait, silent default, FMOD loader, minimal fallback mixer); SDL3 stays window, input and the fallback output device. Design: [audio](audio.md). Licence reading and open questions for FMOD and TIS: [legal notes](../legal-notes.md) | decided 2026-11-04 (assistant, on the owner's rule "SDL3 unless replicating FMOD is impossible or very hard"); licence answer pending |
 | Video | Skip Bink playback | decided |
 | Steam | Load the user's installed `libsteam_api.so` at runtime | to verify |
 | Multiplayer | In scope, with full wire compatibility: vanilla clients join our server and our client joins vanilla servers. Same protocol, same replication behaviour | decided |
@@ -24,7 +24,7 @@ running faster. Private project; see [clean-room](../clean-room.md) for what eac
 
 ## Crate layout (planned)
 
-30 crates in a one-way dependency graph, split by gameplay domain. Domain names are our own gameplay terms, not
+44 workspace crates (43 under `crates/` plus `xtask`) in a one-way dependency graph, split by gameplay domain. Domain names are our own gameplay terms, not
 the original's package names ([clean-room](../clean-room.md): copying its structure is a derivation).
 Horizon's layout (38 crates, one 510k-line gameplay crate, late splits re-exported under old paths) is the
 cautionary reference: draw the boundaries now.
@@ -33,33 +33,45 @@ cautionary reference: draw the boundaries now.
 
 | Crate | Owns | May depend on |
 |---|---|---|
-| `pz-core` | IDs, math, time and tick types (including the tick rate, a parameter of the world), RNG types, error types | nothing |
+| `pz-core` | IDs, math, time and tick types (including the tick rate, a parameter of the world), RNG types (`WorldRng`, and `rng::SeedRandom`, the generator that reproduces the original's worlds from a seed text; moved from `pz-data` 2026-11-05, data-split step A1), the world seed (`WorldSeed`: the text and the number derived from it), error types, the one SHA-256 helper (`hash::sha256_hex`; third-party: `sha2`), the repository root and the install named in `.local/config.toml` (`local_config`) | nothing |
 | `pz-entities` | Facade over the component store: spawn and despawn, typed queries, tags, generational handles, event queues, deferred commands, dirty flags | core (and `probe-kit`, dev only) |
-| `pz-data` | **Readers only** for the user's install data: item, recipe, vehicle and other scripts, tile definitions, animation sets, map files. Turns files into plain data records, with the normalisation the loaders apply (defaults, merging, name and id rules). No gameplay rules, no world building, no random draws. Read-only. Also the `pz-prepare` binary (below) | core (and `probe-kit`, dev only) |
+| `pz-data` | **The core of the readers** of the user's install data: the script text format, the order of the script files and the registry (`script`), the value readers and the shared kind reader every script kind uses, the small XML reader and its inheritance (`xml`), the hash orders, the name tables, the lenient JSON reader, the number text, `profanity` and the small file formats (`misc_formats`), the error type, and the `testing` feature with the helpers for the tests of the kind crates (`test_support`). Every reader crate below depends on it. No gameplay rules, no world building, no random draws. Read-only. | core (an optional dependency, switched on by the `testing` feature for `test_support`, and a dev dependency for the tests; `probe-kit`, dev only) |
+| `pz-data-items` | Readers for the script kinds that describe items and what is made of them, above `pz-data`: items merged into typed properties with the key tables, tags and components (`items`), fluids and energies with the blend filters (`fluids`), craft recipes and entity recipes with their links, the world-start checks and the values that follow from settings (`recipes`), evolved recipes, fixings, and the unused kinds (string lists, item and fluid filters, unique and legacy recipes); and `item_world`, the item side of the world read at once (items, fluids, recipes, evolved recipes, linked). One crate because these kinds import each other. Readers only: the weights and ranges worked out from an item are `pz-items`. Added 2026-11-05, data-split step C11 (see [data-split](data-split.md)); read by `pz-items`, `pz-content`, `pz-world`, `pz-actors`, `pz-data-vehicles`, `pz-data-characters` and `pz-data-entity-scripts`; the probe `data_items_probe` writes the `data_fluids` dump | core, data (and `probe-kit`, dev only) |
+| `pz-content` | What the install and its mods hold, put together, above the readers of `pz-data`: mod folders, `mod.info`, the version folder, availability, the enabled list and the order the Lua files run in (`mods`; `pz-lua-api` runs the files in that order), and every script kind read once, the recipes linked to the items and the errors that refuse the world collected (`LoadedScripts`, `load_scripts`, `load_world`, `world_or_refusal`). Reads only through `pz-data` and the kind crates above it (`pz-data-items`, `pz-data-presentation`, `pz-data-vehicles`, `pz-data-characters`, `pz-data-entity-scripts`): no rules, no random draws, read-only. Added 2026-11-05, data-split step C1 (see [data-split](data-split.md)); the engine callers are `pz-lua-api` and `pz-server` later, the probes of `pz-actors` and `pz-vehicles` now; the appearance file-reading probe moved to `pz-data-appearance` in step C4 | data, data-items, data-presentation, data-vehicles, data-characters, data-entity-scripts (core and `probe-kit`, dev only) |
 
 ### Simulation domains (headless)
 
 | Crate | Owns | May depend on |
 |---|---|---|
-| `pz-items` | Items, containers, inventory, weight, fluids, food, and crafting recipes | core, entities, data |
-| `pz-world` | Squares, chunks, cells, objects on squares, rooms and buildings, map loading from the local cache | core, entities, data, items |
+| `pz-data-text` | Readers for the texts the game shows, above `pz-data`: language folders, the 30 translation tables, `getText`, the named lookups and argument formatting (`translations`), and radio and television channels, scripts, broadcasts and lines (`radio`). Readers only: the lenient JSON reader, the number text helper and the small XML reader they use stay in `pz-data`. The advert segment draws of the radio registry use the world generator of `pz-core`. Added 2026-11-05, data-split step C2 (see [data-split](data-split.md)); no engine caller yet (server boot and the client's language choice will be the first) | core, data (and `probe-kit`, dev only) |
+| `pz-data-options` | Readers for the option files the player and the server owner edit, above `pz-data`: the sandbox options and presets (tables, files, the world's saved copy, derived values), the server options with `<server>.ini`, start-up flags and the spawn files a new server gets, the client `options.ini`, and options declared by mods. Readers only: the script text format and the number text helper they use stay in `pz-data`. Added 2026-11-05, data-split step C3 (see [data-split](data-split.md)); no engine caller yet except the probes of `pz-world` (dev only); server boot and the client menu will be the first | core, data (and `probe-kit`, dev only) |
+| `pz-data-appearance` | Readers for the files that decide how a person looks, above `pz-data`: clothing items, outfits, decals, the file guid table, the base game's clothing file table, hair, beard and voice styles, and the game, mod and `common/` folders they are read from (`AppearanceData`, `AppearanceSource`). Readers only: the small XML reader they use stays in `pz-data`; the choices made when a character is dressed are `pz-actors` (`looks`). Its `testing` feature gives the tests of `pz-actors` invented appearance files. Added 2026-11-05, data-split step C4 (see [data-split](data-split.md)); engine callers: `pz-actors` | data (and `data-items`, `data-text`, `probe-kit`, dev only: the probe reads the item scripts and the translation tables) |
+| `pz-data-presentation` | Readers for the script kinds that describe how things look and sound, above `pz-data`: models and their attachments (`model_scripts`), sounds and their clips (`sound_scripts`), and the small kinds (`small_kinds`: mannequins, sound timelines, clocks, physics shapes, animation meshes, engine RPM tables, runtime animations). Readers only: the script text format and the shared kind reader they use stay in `pz-data`. Added 2026-11-05, data-split step C5 (see [data-split](data-split.md)); read by `pz-content` now, the renderer and `pz-audio` later | data |
+| `pz-data-vehicles` | Readers for vehicle scripts and vehicle templates, above `pz-data`: `vehicle` and `template vehicle` blocks merged and finished into vehicles with parts, areas, wheels, seats, containers and physics shapes (`VehicleCatalog`, `VehicleScript`). Readers only: the crawl-in offsets worked out from them are `pz-vehicles` (`crawl`). Its finish step looks key ring items up in the item catalog, so it reads the item catalog of `pz-data-items`. Added 2026-11-05, data-split step C6 (see [data-split](data-split.md)); read by `pz-content` and `pz-vehicles` | data, data-items |
+| `pz-data-characters` | Readers for the script kinds and files that describe characters, above `pz-data`: traits and professions (`character_definitions`), timed actions (`timed_actions`), ragdoll and physics hit reaction lists (`ragdolls`), and animation set and action group XML with its inheritance (`animsets`). Readers only: the trait exclusion closure is `pz-actors` (`trait_exclusions`). Hit reactions look item names up in the item catalog and trait experience boosts use the perk list, so it reads `pz-data-items` (items, recipes). Added 2026-11-05, data-split step C7 (see [data-split](data-split.md)); read by `pz-content` and `pz-actors`; the probe `data_characters_probe` writes the `xml_inherit` dump | data, data-items (and `probe-kit`, dev only) |
+| `pz-data-entity-scripts` | Readers for entity scripts and UI skin scripts, above `pz-data`: entities with their components, sprite and UI configuration and crafting menus (`entities`), and skins built from `xuiSkin` scripts and their imports, the style variables and the system colours (`xui_skins`; the two import each other, so they share a crate). Readers only: the script format, the value readers and the number text (`text_number`, which the skin colour texts share with the option files) stay in `pz-data`. They look at item components and craft recipes, which are `pz-data-items`. Its `testing` feature gives the tests of `pz-content` an invented skin config. Added 2026-11-05, data-split step C8 (see [data-split](data-split.md)); read by `pz-content`; the probe `data_entity_scripts_probe` writes the `data_colors` dump | data, data-items (and `probe-kit`, dev only) |
+| `pz-data-maps` | Readers for the map files, above `pz-data`: the `Map` setting and map folders (`map.info`, lot directories), cell headers, squares files, rooms and buildings combined over folders into the meta grid, chunk zombie intensity and collision summaries, the zone tables and street zones, spawn point files and spawn regions, the world map file, the small Lua data reader these files need (`lua_tables`), and the basement files (stamps, `basements.lua` definitions and locations, the saved placement file). Readers only: the rules that build a world from them (spawn draw, zombie-free noise, basement placement, stamping, the objects of a new chunk) are in `pz-world`. Its `testing` feature gives the tests of `pz-world` invented map folders. Added 2026-11-05, data-split step C10 (see [data-split](data-split.md)); read by `pz-world`; the probe `data_maps_probe` is the load-time survey `map-survey`, and the map dumps of the harnesses are written by `pz-world`'s `world_map_probe` | data (and `probe-kit`, dev only) |
+| `pz-data-tiles` | Readers for the tile definition files and the sprite name table, above `pz-data`: the binary tile files of the install and of mods (`stock_tile_files`, `mod_tile_files`), the entity scripts' sprites, the sprite table with each sprite's id, object type, properties and flags (`SpriteTable`, `Sprite`, `load_sprite_table`), the rules over each tileset that the table stores (open doors, car stoppers, moveable groups, offsets and sprite grids: `rules`, kept whole), the values Lua reads from a sprite (`view`), and the companion files of the renderer (`companion`: seating, seams, geometry, sprite models, depth). Readers only: the weight of a moveable item is `pz-items`. Added 2026-11-05, data-split step C9 (see [data-split](data-split.md)); read by `pz-world`, `pz-erosion`, `pz-items` and `pz-render-shared`; the probe `data_tiles_probe` writes the dumps of the harnesses `data_tiles` and `tiles_companion` | data (and `probe-kit`, dev only) |
+| `pz-items` | Items, containers, inventory, weight, fluids, food, and crafting recipes; also the weight a moveable item takes from its world sprite (`moveable_weight`, moved from `pz-data` 2026-11-05, data-split step A3) | core, entities, data, data-items, data-tiles (and `data-appearance`, `probe-kit`, dev only: the probes) |
+| `pz-world` | Squares, chunks, cells, objects on squares, rooms and buildings. Builds the world for a seed from `pz-data` and `pz-erosion` (`WorldBuilder`, `WorldMap`, since 2026-11-04 step W2) and exposes it through the `WorldView` and `WorldLoad` traits; `FlatWorld`, the hand-built test double, sits behind the `testing` feature ([world](world.md)). Saves overlay the world through `pz-save` (step W11, read only: chunk files replace making a chunk; writing is later). Also the spawn draw (`spawn_draw`: where a new player starts) and the zombie-free noise mask (`intensity_noise`), moved from `pz-data` 2026-11-05 (data-split step A1) | core, entities, data, data-items, data-maps, data-tiles, items, erosion, save (and `probe-kit`, `data-options`, dev only) |
 | `pz-climate` | Time of day, seasons, weather, temperature | core, entities, world |
-| `pz-erosion` | Erosion: how the natural ground gets its grass, plants, bushes and trees by position, clock and date ([spec](../../spec/data/erosion.md)): the draw table loader (prepare-step file, hash checked, refused when missing), the noise lattice, soil class, record decision, growth by the clock, pictures, the calendar of seasons and the clock, and the chunk-load hook as a plain function. Added 2026-11-04 as its own crate because the rules need only numbers and sprite names, not the world, so they can run in the harness without the world crate; the world loader and the renderer call it (the render world source since 2026-11-04). Third-party: `sha2` (fingerprint of the draw table); the probe uses `serde_json` | core (`pz-data` for tile definitions and `probe-kit`, dev only) |
+| `pz-erosion` | Erosion: how the natural ground gets its grass, plants, bushes and trees by position, clock and date ([spec](../../spec/data/erosion.md)): the draw table loader (prepare-step file, hash checked, refused when missing), the noise lattice, soil class, record decision, growth by the clock, pictures, the calendar of seasons and the clock, and the chunk-load hook as a plain function. Added 2026-11-04 as its own crate because the rules need only numbers and sprite names, not the world, so they can run in the harness without the world crate; the world loader and the renderer call it (the render world source since 2026-11-04). Third-party: `sha2` (fingerprint of the draw table); the probe uses `serde_json` | core (`pz-data`, `data-tiles` for tile definitions and `probe-kit`, dev only) |
 | `pz-light` | Light propagation and per-square light (a native subsystem) | core, world, climate |
+| `pz-vision` | What a viewer can see, one shared implementation (owner decision 2026-11-04): the line of sight between squares (`line_clear`, could-see per level, the dedicated server's variant), the view cone with the cosine law and the near circle, the cone value and its smoothing, the seen memory per local player, level and chunk. Reads the world only through `WorldView`; the brightness of the viewer's square is a parameter, not a dependency. Fog of war, the cut-away flags, the server's player visibility and zombie senses read its results, render only draws ([vision](vision.md)). Added 2026-11-05 | core, world (and `probe-kit`, dev only) |
 | `pz-nav` | Pathfinding, collision queries, polygon clipping (native subsystems) | core, world |
-| `pz-actors` | What every character shares: body and injuries, moodles, skills and traits, state machines, animation state | core, entities, data, items, world, climate |
-| `pz-zombies` | Zombie behaviour, perception, attacks, and population management (a native subsystem) | actors, nav, light, world |
+| `pz-actors` | What every character shares: body and injuries, moodles, skills and traits, state machines, animation state, and how a character looks when created (`looks`: the clothes of an outfit, the hair, beard and hair colour drawn for it; reads the appearance files of `pz-data-appearance`; and `trait_exclusions`, the traits a trait excludes once granted traits are counted, moved from `pz-data` 2026-11-05, step A3) | core, entities, data, data-appearance, data-characters, data-items, items, world, climate (and `probe-kit`, `content`, dev only) |
+| `pz-zombies` | Zombie behaviour, perception, attacks, and population management (a native subsystem) | actors, nav, light, world, vision |
 | `pz-animals` | Animals and their care | actors, nav, world |
-| `pz-vehicles` | Vehicles, parts, physics (a native subsystem), seating | actors, items, world, nav |
-| `pz-sim` | Composition: the tick loop (rate set by the mode: server 10, client and solo 60 per second) and the hand-ordered update phases, events. No Lua, no I/O | core, entities, all domain crates |
-| `pz-save` | Reading and writing vanilla saves | sim, data |
+| `pz-vehicles` | Vehicles, parts, physics (a native subsystem), seating; so far the crawl offsets worked out from a vehicle script (`crawl`, moved from `pz-data` 2026-11-05, data-split step A3) | actors, items, world, nav, data, data-vehicles (and `probe-kit`, `content`, dev only) |
+| `pz-sim` | Composition: the tick loop (rate set by the mode: server 10, client and solo 60 per second) and the hand-ordered update phases, events. No Lua, no I/O. Also the day the public water, electricity and alarm batteries stop, drawn when a world begins (`shutoff`, moved from `pz-data`'s sandbox option values 2026-11-05, step A3; it needs no `pz-data` edge) | core, entities, items, world, climate, light, nav, actors, zombies, animals, vehicles; vision (allowed in `allowed.rs`, no manifest edge yet) (and `probe-kit`, dev only: the engine-path case runner, 2026-11-04). Table matched to `allowed.rs` and the manifests 2026-11-05: the shorthand "all domain crates" is the explicit list |
+| `pz-save` | Reading and writing vanilla saves: codecs with no engine state (dropped `pz-sim` on 2026-11-04, `pz-world -> pz-save -> pz-sim -> pz-world` was a cycle; applying a save to the engine belongs to the domain crates and `pz-server`; the unused `pz-data` edge was dropped by data-split step D1, 2026-11-05) | core (and `probe-kit`, dev only) |
 
 ### Scripting
 
 | Crate | Owns | May depend on |
 |---|---|---|
-| `pz-lua` | Lua VM binding, event registry, handle userdata, the compat-suite runner. Knows nothing about game domains | core |
-| `pz-lua-api` | The Lua-visible API: generated glue from the API surface list (`spec/lua-api/`) plus hand-written implementations | lua, sim, and all domains |
+| `pz-lua` | Lua VM binding, event registry, handle userdata, the compat-suite runner. Knows nothing about game domains. Its own Lua (the failure rules) is a `.lua` file in `crates/lua/lua/`, embedded with `include_str!` through `engine_script` (2026-11-05) | core |
+| `pz-lua-api` | The Lua-visible API: the run-time API surface list installed as placeholders (`spec/lua-api/`) plus hand-written implementations; the stale-handle check over the entity store; the boot shims as `.lua` files in `crates/lua-api/lua/`, embedded at compile time (2026-11-05) | lua, sim, entities, items, world, climate, light, nav, actors, zombies, animals, vehicles; vision (allowed in `allowed.rs`, no manifest edge yet); audio (the sound trait and request types only) (and `probe-kit`, dev only). The shorthand "all domains" is the explicit list (2026-11-05) |
 | `pz-lua-ports` | Rust ports of built-in gameplay Lua (Track P, `origin: ported`, step 6.5), each behind a run-time toggle; its own crate so the release gate can replace or drop it | core, lua, lua-api, sim |
 
 ### Network
@@ -68,25 +80,48 @@ cautionary reference: draw the boundaries now.
 |---|---|---|
 | `pz-protocol` | The vanilla wire protocol: packet types and codecs, handshake, version checks. Pure data, no I/O. Specified from packet captures and oracle sessions | core |
 | `pz-net` | Transport compatible with the original's (reliability, ordering, channels), connection handling, replication to and from vanilla clients, Steam integration (loads the user's installed library) | core, entities, protocol, sim |
-| `pz-server` | Headless dedicated server library and binary: sim, Lua, net, save | sim, lua, lua-api, net, save |
+| `pz-server` | Headless dedicated server library and binary: sim, Lua, net, save | sim, lua, lua-api, net, save. `lua-ports` was allowed in `allowed.rs` but never a dependency; removed from the allowed row 2026-11-05 (add it back with the first port that the server runs, step 6.5) |
+
+**`pz-net` shape (2026-11-05, roadmap 7.1).** The transport and the sessions are pure state machines: received datagrams and a
+clock in (`handle_datagram(now, bytes)`, `update(now)`), datagrams to send (`pop_datagram`) and typed events (`pop_event`) out,
+plus `next_wake` for a socket loop. Only `socket` touches `std::net::UdpSocket`. Layers, bottom up:
+`transport::Connection` (reliable, ordered and split delivery, delayed acknowledgements, resends, NAK, pings, the silence
+timeout; it does not know which side it is on), `transport::ClientTransport` (the client's offline and connected handshake around
+a `Connection`), `session::ClientSession` (the login script and the first seconds in the world, the same steps as the Python bot).
+Settings (`transport::Settings`) hold every timer with its source; `Settings::server()` already carries the server's measured
+values (40 ms resend, 10 s silence). **Server role (built 2026-11-05, step 7.2 first slice):** `transport::ServerTransport` answers the offline handshake for any
+number of clients (replies 1 and 2, the unconnected pong, the incompatible-protocol reply) and keeps one `Connection` per client
+address with `Settings::server()`; `server::Server` ties it to one `ServerSession` per client (the server half of the login
+script `spec/protocol/login-handshake.md` L1 to L12, the answers in the world, and the packets the server repeats on its own:
+clock sync every 10 s, health every 0.5 s and so on). Everything is a pure state machine; `socket::ServerEndpoint` is the
+socket adapter, sharing `socket::UdpSocketHandle` with the client's `UdpEndpoint`. What the server sends that comes from a world
+is asked of a `server::ServerContent`, the seam where the world and the simulation plug in. Today its only implementation is
+`replay_content::ReplayContent`, a **replay stub**: recorded stock-server traffic (cap12 and two more captures, prepared by
+`tools/protocol/replay_content.py` under `.local/golden/net_replay/`, never committed) played back byte for byte, with no game
+logic (owner decision 2026-11-05: test a vanilla client against a server of ours early). The replay tests in `crates/net/tests/`
+(recorded server traffic into the client) have their mirror in `server_link.rs` (the client session against the server through a
+lossy link) and `server_session.rs` (the server session on its own). Harnesses: `net_stub_bot` (Python bot and Rust client over
+UDP) and `net_stub_client` (the stock client). The example binary is `crates/net/examples/stub_server`.
+`pz-net` currently depends on `pz-protocol` only; `pz-entities` and `pz-sim` come back with replication.
 
 ### Client
 
 | Crate | Owns | May depend on |
 |---|---|---|
-| `pz-assets` | Runtime decoding of textures, texture packs, models, animations, fonts | core, data |
-| `pz-render-shared` | The renderer core: `gfx` (device, resources, render graph), `scene` (the snapshot read from the sim), `overlay` (the 2D drawing layer the Lua UI calls, used by every view), and the pass and buffer interfaces that views plug into. **Built so far (M1 first slice, 2026-11-03), pure CPU with no GPU dependency:** the scene file and its shots, the projection, the render sidecar, sprite images with their depth levels, the squares of the world as the map files place them, the field of view and level rules, and the `Frame` (atlas plus sprites in drawing order) that a view draws. The `gfx` layer stays in the view crate until a second view needs it | assets, data (the readers the scene builder uses), erosion (the world source dresses level 0 with the erosion results at chunk load; added 2026-11-04), domain crates (read-only state), wgpu (when `gfx` moves here) |
-| `pz-render-vanilla` | The isometric view that reproduces the vanilla look. The parity target; built first. Holds the wgpu device (hardware, or a software adapter when there is no GPU), the WGSL tile shader and the offscreen draw; `examples/offscreen` is the offscreen render mode | render-shared |
+| `pz-assets` | Runtime decoding of textures, texture packs, models, animations, fonts (the unused `pz-data` edge was dropped by data-split step D1, 2026-11-05) | core (and `probe-kit`, dev only) |
+| `pz-render-shared` | The renderer core: `gfx` (device, resources, render graph), `scene` (the snapshot read from the sim), `overlay` (the 2D drawing layer the Lua UI calls, used by every view), and the pass and buffer interfaces that views plug into. **Built so far (M1 first slice, 2026-11-03), pure CPU except the `gpu` and `view` modules (2026-11-05: `GpuContext`, the `RenderView` trait, `ViewDescription`, `RenderTarget`, `FrameMaker`):** the scene file and its shots, the projection, the render sidecar, sprite images with their depth levels, the squares of the world as the map files place them, the field of view and level rules, and the `Frame` (atlas plus sprites in drawing order) that a view draws. The `gfx` layer stays in the view crate until a second view needs it | core (the one hash helper, `pz_core::hash::sha256_hex`), assets, data-tiles (tile definitions and the client files: geometry, door skins, overlay tables; no `maps` readers since W9; `pz-data` itself no longer since C9), world (reads squares through `WorldView`; since W3), vision (could-see and can-see for the cut-away flags; since W9), domain crates (read-only state), settings (since 2026-11-05: `switches.rs` declares the render switches and builds `RenderRules` from the resolved values; no profile logic in the render crates), wgpu (the `gpu` device and the `view` interface, 2026-11-05; no `pz-erosion` since W9) |
+| `pz-render-vanilla` | The isometric view that reproduces the vanilla look. The parity target; built first. Holds the wgpu device (hardware, or a software adapter when there is no GPU), the WGSL tile shader and the offscreen draw; `examples/offscreen` is the offscreen render mode | render-shared (and `core`, dev only: the offscreen example) |
 | `pz-render-enhanced` | Far future: the 3D first/third-person view and visual effects, plugged into the render graph through shared's interfaces ([plan](../plans/enhanced-rendering.md)). The crate exists from day one as an empty no-op placeholder and stays empty until that plan starts. Never required to run the game | render-shared |
-| `pz-platform` | Window, input, gamepad, audio (loads the user's installed FMOD) | core, SDL3 or winit |
-| `pz-client` | Client executable. Single player talks to an in-process `pz-server` through the same interface as a remote one | render-shared, render-vanilla, render-enhanced (optional, behind the `enhanced` cargo feature, default off), platform, assets, net, server, lua-api |
+| `pz-platform` | Window, input, gamepad, and the audio output device for the fallback mixer (SDL3 audio stream). Audio logic does not live here | core, SDL3 (the `sdl3` crate, in use since 2026-11-04) |
+| `pz-audio` | Created 2026-11-05 (tasks A2 and A3 of [audio](audio.md)). The sound backend trait `SoundBackend` (`backend`), generation-safe `SoundId`s, the `Silent` and `Recording` backends, `SoundTable` (the sound scripts' view) and `Emitter` (the Lua-visible emitter model), `EventCatalogue` (what the loaded banks hold), `AudioMode` and `open_backend` (`audio.mode` and `PZR_AUDIO`, silent by default), and the `Fmod` backend (`fmod`): the dynamic loader for the user's installed FMOD, 159 declared functions, one audio thread with a bounded command queue. `unsafe` lives in `fmod::sys` only. **Still to build:** the fallback mixer (task A10). Knows no window library | core (third party: `libloading`; `serde_json` for the probe example, dev only) |
+| `pz-client` | Client executable. Single player talks to an in-process `pz-server` through the same interface as a remote one | core (the repository root and the install of `.local/config.toml`), render-shared, render-vanilla, render-enhanced (optional, behind the `enhanced` cargo feature, default off), platform, audio, settings, assets, net, server, lua-api. `lua-ports` was allowed in `allowed.rs` but never a dependency; removed from the allowed row 2026-11-05 |
 
 ### Tools
 
 | Crate | Owns | May depend on |
 |---|---|---|
 | `pz-harness` | Scenario types shared with the oracle runner, snapshot encoding, comparison helpers | core, sim, lua-api |
-| `pz-probe-kit` | Created in step 4.4 (2026-11-03). What every crate's harness probe (`examples/probe`) shares: install paths, common command-line options, JSON text and the dump line encodings of the harness format. A dev dependency of the crates that have probes (`pz-data`, `pz-items`, and the others as their rules move); no game logic | nothing |
+| `pz-probe-kit` | Created in step 4.4 (2026-11-03). What every crate's harness probe (`examples/probe`) shares: install paths (`repo_root`, the oracle install of `.local/config.toml`), common command-line options, JSON lines (an ordered JSON value that `serde_json` writes), JSON file helpers, the value files with which a domain crate's probe hands a moved rule's result to a `pz-data` dump line (`rule_values`) and the dump line encodings of the harness format. A dev dependency of the crates that have probes (`pz-data`, `pz-data-items`, `pz-content`, `pz-data-appearance`, `pz-items`, `pz-erosion`, `pz-entities`, `pz-assets`, `pz-actors`, `pz-vehicles`, `pz-save`, `pz-world`, `pz-lua-api`; not `pz-render-vanilla`, whose rule is to depend on `pz-render-shared` only); no game logic | core (matched to `allowed.rs` 2026-11-05) |
 | `pz-settings` | Created 2026-11-04. Engine settings ([engine settings](engine-settings.md)): the switch registry (id, slug, leaf namespace, kind, scope, restart flag, description, declared as plain constants by the owning crates and passed in at start-up), namespace-tree profiles resolved to a boolean per switch with the reason, the `pzr-settings.toml` loader, the default < file < command-line chain, `explain` and `list`, and the server-wide values sent to joining clients. No domain crate and no game logic. Third-party: `toml`, `serde` | nothing (`core` allowed, not used yet) |
 | `xtask` | Repository tasks, the dependency-rule check, the public-tree check | nothing in the game |
 
@@ -102,7 +137,17 @@ cautionary reference: draw the boundaries now.
   so the game builds and runs without it. The enhanced crate is an empty placeholder until the far-future plan
   starts.
 - Server state and client presentation state are separate types. There is no single type that holds both.
-- Only the `pz-render-*` crates, `pz-platform` and `pz-client` depend on `wgpu`, the window library or audio.
+- Only the `pz-render-*` crates, `pz-platform`, `pz-client` and `pz-audio` depend on `wgpu`, the window library or audio; `pz-lua-api` also depends on `pz-audio`, for its trait and request types only. `pz-audio` itself knows no window library.
+- **The world is built by `pz-world` and read through the `WorldView` trait** (owner decisions 2026-11-04; design in
+  [world](world.md)). Render, the shared vision crate, zombies and the Lua API read squares, objects, rooms and buildings through the
+  view and never load map files; the sim writes through `WorldEditor` and deferred `WorldCommands`. Rows edited 2026-11-04 with
+  `xtask/src/allowed.rs` (steps W0 to W2): `pz-world` gains `pz-erosion`, `pz-save` and `probe-kit` (dev), `pz-save` lost `pz-sim` (a cycle
+  otherwise) and is now core, data, probe-kit, and `pz-zombies`, `pz-sim` and `pz-lua-api` may depend on the vision crate `pz-vision`.
+  The `pz-vision` row (core, world, probe-kit dev) was added with the crate on 2026-11-05 (owner approval 2026-11-04) and the crate count is 31 here and in `CLAUDE.md`.
+  The edge `pz-light` to `pz-vision` is not approved (the brightness of the viewer's square is passed in as a parameter). Still to come:
+  `pz-render-shared` lost `pz-erosion` and gained `pz-vision` on 2026-11-05 (step W9, first half: the cut-away flags read the vision crate); it
+  already had the `pz-world` row. `pz-client` and `pz-render-vanilla` rows are unchanged: the client reaches the world and the GPU device
+  through `pz-render-shared` types (the `view` and `gpu` modules, `world::open_world`) and names a renderer in one place, `views.rs`.
 
 ### What belongs in `pz-data` (owner decision, 2026-11-03)
 
@@ -114,10 +159,14 @@ declares the crate its probe lives in, so this costs nothing in the runner):
 
 | Now in `pz-data` | Moves to | Why |
 |---|---|---|
-| `maps/objects/` (placing tiles into squares, floors, trees, windows, curtains when a chunk is created) | `pz-world` | World building, not file reading. The file readers (`maps/` headers, squares, rooms) stay |
-| `vehicle_scripts/crawl.rs` (crawl offsets from wheel geometry) | `pz-vehicles` | Vehicle geometry rule. Script parsing stays; the derived offsets are computed by the vehicle crate from the parsed script |
-| `tiles/rules.rs` multi-tile grid solving (`apply_sprite_grid` and its facings) | `pz-world` (the tile registry's derived rules) | Spatial placement rule. Reading the tile files stays |
-| `character_definitions/exclusion.rs` (transitive trait exclusion closure) | `pz-actors` | Character rule. Reading the definitions stays |
+| `maps/objects/` (placing tiles into squares, floors, trees, windows, curtains when a chunk is created) and the basement rules `maps/basements/{placement,merge,world,chunk}.rs` | `pz-world` | World building, not file reading. The file readers (`maps/` headers, squares, rooms, stamp files, `basements.lua`, the saved placement file) stay (since step C10 in `pz-data-maps`). **Done 2026-11-05** (`pz_world::objects`, `pz_world::basements`) |
+| `maps/spawn_draw.rs` (a new player's spawn draw), `maps/intensity_noise.rs` (the zombie-free noise mask) and `seed_random.rs` (the seed-text generator) | `pz-world` (`spawn_draw`, `intensity_noise`) and `pz-core` (`rng::SeedRandom`) | World rules and the one RNG home. **Done 2026-11-05** ([data-split](data-split.md) step A1) |
+| `appearance/dressing/` (wearing an outfit) and `appearance/hair_choice/` (the hair, beard and hair colour drawn for an outfit) | `pz-actors` (`looks`) | Character rules with random draws. The appearance file readers stay (step C4 moved them to `pz-data-appearance`). **Done 2026-11-05** ([data-split](data-split.md) step A2); the probe lines are `pz-actors`' `actors_probe looks` |
+| `vehicle_scripts/crawl.rs` (crawl offsets from wheel geometry) | `pz-vehicles` (`crawl`) | Vehicle geometry rule. Script parsing stays; the derived offsets are computed by the vehicle crate from the parsed script. **Done 2026-11-05** ([data-split](data-split.md) step A3); the script no longer stores them |
+| `tiles/rules.rs` multi-tile grid solving (`apply_sprite_grid` and its facings) | stays whole in `pz-data-tiles` (moved with `tiles`, step C9) | Not moved (step A4 dropped 2026-11-05, [data-split](data-split.md)): it runs inside the sprite table build, below `pz-world`, and writes stored sprite properties, so it is tile-file normalisation, not a placement rule |
+| `character_definitions/exclusion.rs` (transitive trait exclusion closure) | `pz-actors` (`trait_exclusions`) | Character rule. Reading the definitions stays. **Done 2026-11-05** (step A3); the catalog lists each trait's own exclusions and the owner applies the closure |
+| `tiles/moveables.rs` (the weight of a moveable item from its sprite) | `pz-items` (`moveable_weight`) | Item rule. **Done 2026-11-05** (step A3); the edges are to `pz-data` (`items`) and, since step C9, `pz-data-tiles` |
+| `options/sandbox/derived.rs`, the shutoff-day draw only | `pz-sim` (`shutoff`) | A random draw at world start; `pz-sim` owns the clock and the world's random streams. The tables of derived values (day length, start hour, compost hours) stay. **Done 2026-11-05** (step A3) |
 | `items/derived.rs` (weapon ranges, discomfort, defence caps, spice, loot category) and `items/fluid_container.rs` random draw | `pz-items` | Gameplay rules and spawn-time randomness. The parsed item record keeps the raw values. **Done 2026-11-03**: `pz-items` `loot`, `use_rules`, `fluid_spawn`; the typed key reads stay in `pz-data` (`items/accessors.rs`) |
 
 New crates are allowed where a rule has no good home in the existing ones (owner, 2026-11-03): for example a
@@ -132,15 +181,16 @@ value, the probe lives in the crate that owns the rule. Tracked as roadmap step 
 
 ### Ideas taken from Horizon
 
-- **Local prepare step.** The `pz-prepare` binary (in `pz-data`) converts the user's install data into a local
+- **Local prepare step.** The `pz-prepare` binary (not built yet; it will live in `pz-content`) converts the user's install data into a local
   cache under `.local/` (parsed scripts and tiles, a map index). The engine loads the cache, so it does not parse
   1.8 GB of maps on every start. The cache is never shipped and is rebuilt from the install.
 - **One probe binary per substantial crate.** Each domain crate has `examples/probe/` with one binary and a
   module per probe, as `horizon-world` does. Harness selection can then follow compile dependency info, which
   works only because the boundaries above are fine-grained.
-- **Generated Lua glue.** A tool in `tools/gen_lua_api` reads `spec/lua-api/*.toml` (the API surface list) and
-  writes the glue into `pz-lua-api/src/generated/`, as `horizon-mod-api-gen` does for mods. Hand-written
-  behaviour lives in separate files, so regenerating never touches it.
+- **The Lua API list is run-time data, not generated source** (decision 2026-11-05, [lua](lua.md), "Where the API list
+  lives"). `tools/gen_lua_api` writes `.local/lua-api/surface.txt` from the oracle runs; `pz-lua-api` reads it at start and
+  installs a placeholder for every name. Nothing generated is committed and the crate builds without the file.
+  Hand-written behaviour lives in ordinary modules and replaces placeholders by name.
 - **Small crates, few of them.** Merge pairs if one never changes without the other. Do not split further
   without a build-time or harness-selection reason; measure with a build-times script like Horizon's.
 
@@ -183,8 +233,7 @@ value, the probe lives in the crate that owns the rule. Tracked as roadmap step 
   entity into its full record. Reading decides per record: if it carries only what the packed record holds it is packed,
   otherwise it becomes an entity or keeps its extra bytes attached unparsed; nothing is ever silently dropped. The
   square list order is saved as it is. Every save we can make must load and save back unchanged (the step 9.1 gate).
-  The save format is not specified yet: a spec writer measures the object and chunk part with the oracle (load a world,
-  save, diff the files) before `pz-world`'s layout is final; players, vehicles, zombies and world data follow later.
+  The save format is specified for the server world folder (`spec/save/`, version 251: layout, chunk files, item records, vehicles, player head, world dictionary; 1,344 of 1,344 chunk files round-trip byte for byte in `tools/save/`). Still open: corpses, the player's stats and body-damage tail, about 14 world-level files, single-player layout (`spec/QUESTIONS.md`, `save.*`).
   **Layout decision (owner delegated, 2026-11-03; edit-rate benchmark, `docs/plans/spikes/entity-store.md`, "Packed-store
   edit rate"):** `pz-world` stores square object lists in a chunk arena: per-square ranges inside one allocation per chunk,
   rooms starting at 4 elements, intrusive free lists, 12-byte list elements (a packed record, or an entity id marked by a
@@ -211,7 +260,10 @@ value, the probe lives in the crate that owns the rule. Tracked as roadmap step 
 - Parallelism is manual: crowd updates run over query batches on worker threads, joined before any Lua callback.
 - Entities are exposed to Lua as userdata (or a table/pair), never as a bare number: the raw handle bits
   (`generation << 32 | slot`) stop fitting a Lua 5.1 double once a slot's generation reaches 2^21 (spike 2.4).
-  Handles are generational ids plus a kind tag, never raw pointers. A Lua method
+  A handle is a directory slot, a generation and a kind (12 bytes), never a raw pointer and never a place: the directory (one 16-byte
+  slot per handle) says which shard stores the entity and its id there, so the handle stays valid when the entity migrates between
+  shards (built and measured 2026-11-04, `docs/plans/spikes/entity-store.md`, "Region sharding and the migration-safe handle"). Queries
+  and deferred commands use the quick shard-local `EntityId`, which is valid only until the entity despawns or migrates. A Lua method
   checks the components it needs, and a stale handle raises a Lua error.
 - Use a fixed timestep. No global singletons: world state is passed in.
 
@@ -235,6 +287,7 @@ layout is needed.
   delivered by name at sync points.
 - **Hot path.** Instance calls (tens of thousands of call sites) go from the userdata to its class method table to
   a Rust function, with one component lookup. Keep that path allocation-free.
+- **Engine Lua is a file.** The Lua the engine ships (shims, rule scripts) lives in `crates/<crate>/lua/*.lua`, starts with a marker line that `cargo xtask check-tree` requires, and is compiled in with `include_str!` (`pz_lua::engine_script`); never a long string in Rust ([conventions](../dev/conventions.md), "Lua the engine ships").
 - **Rebuild cost.** `pz-lua-api` depends on every domain crate, so any domain change rebuilds it. Split the generated
   glue by area into modules, and keep behaviour in the domain crates, not in `pz-lua-api`.
 - **Ports of built-in Lua (Track P, roadmap 6.5).** They live in their own crate, `pz-lua-ports` (above
@@ -333,11 +386,12 @@ without giving up determinism or the Lua contract:
   that crossed a border, update halos. (3) Serial lane: Lua callbacks and events, global systems (climate, time, sandbox rules), the
   network send. Lua stays single-threaded and always sees a consistent world, as the shipped Lua requires; the Rust ports of hot Lua
   shrink this lane. The tick is still one ordered list of lanes ([time and determinism](time-and-determinism.md)).
-- **Storage consequence (decide now, because `pz-entities` is new).** One `hecs` World cannot be mutated by many threads. Region
-  sharding means one World per region (or a few per worker) and **handles that survive migration**: a handle is (shard, slot,
-  generation, kind) behind a small indirection table, so Lua's userdata handle and the dirty sets stay valid when an entity moves
-  between regions. The facade already hides `hecs`, so this is a change inside `pz-entities`, but it must be settled before `pz-world`
-  and the Lua bridge depend on the handle shape.
+- **Storage consequence (decided and built 2026-11-04, because `pz-entities` is new).** One `hecs` World cannot be mutated by many
+  threads. Region sharding means one World per region (or a few per worker) and **handles that survive migration**: a handle is
+  (slot, generation, kind), and a small directory maps the slot to (shard, shard-local id), so Lua's userdata handle and the dirty sets
+  stay valid when an entity moves between regions (`Entities::migrate`, 80 ns per entity). The shard is in the directory, not in the
+  handle, because a shard number in the handle would go stale on migration. The facade hides `hecs`, so this is a change inside
+  `pz-entities` that `pz-world` and the Lua bridge can now depend on.
 - **What stays serial:** anything the original does in a strict order that a spec marks ordered; the cutaway and fog-of-war flags of the
   local player (small); saving and replication assembly (done per chunk in parallel, then ordered).
 - **Costs and risks.** Cross-border cases are where bugs hide (hordes crossing, vehicles, line of sight and light spanning regions);
@@ -345,12 +399,31 @@ without giving up determinism or the Lua contract:
   that read fresh values mid-tick would see last-tick halo values: acceptable under the statistical tier, to be checked per rule.
   The earlier spike found one World with a parallel phase paying only above 50 ns per entity and slowing at 32 threads (cause
   unknown); sharding is expected to fix contention but is not proven.
-- **Decision spike (small, before `pz-world`):** benchmark, on a zombie-like workload (movement, perception reading neighbours, a few
-  cross-region messages, 100k to 1M entities), (A) one World with parallel phases against (B) region-sharded Worlds with mailboxes, at
-  1, 4, 8, 16 and 32 threads, quiet and loaded, on both chiplets of the development CPU; also measure the migration cost and the
-  handle indirection cost. Pick the design from the numbers and record it here. Also confirm by oracle which of the original's
-  native subsystems (pathfinding, lighting, population) already run on their own threads, so the port does not serialise what the
-  original parallelises.
+- **Decision (spike done 2026-11-04; numbers and conditions in `docs/plans/spikes/entity-store.md`, "Region sharding and the
+  migration-safe handle"; the machine was busy for every run, so the ranking is firm and the absolute figures are pessimistic).**
+  Workload: movement, perception of neighbours within a radius read from the previous tick, a few cross-region messages per tick, 100,000
+  and 1,000,000 entities, 8 to 64 regions, 1 to 32 threads, both chiplets. Results:
+  1. **The extension's executor is one World with parallel phases, not region-sharded Worlds.** One World (design A) scales to an
+     efficiency of 0.87 to 0.93 at 8 threads and keeps gaining up to 32 hardware threads (about 1.0 per physical core); the earlier
+     slowdown at 32 threads did not reproduce with 200 ns of work per entity. Region-sharded Worlds with mailboxes and halos (design B)
+     were 1.04 to 1.38 times faster than a single World at 8 threads, but all of that is cache locality: the same single World with its
+     entities stored in spatial order (A2) was 1.08 to 1.10 times faster than B at 8 threads and 1.12 to 1.5 times at 32, and 1.4 to 1.5
+     times faster than the unsorted single World at 1,000,000 entities. B also needs at least about 2 regions per thread (efficiency 0.4 at
+     16 threads with 8 regions) and adds halos, mailboxes, migration, six barriers a tick and a directory.
+  2. **So keep one `hecs` World per simulation (the baseline's layout), parallelise phases over query batches or chunk bands, and keep
+     storage in spatial order** (spawn in chunk order; re-sort rarely, for example when a chunk loads). Expected speed-up of the extension
+     on a crowd phase of about 200 ns per entity: about 7 times at 8 threads, 12 to 14 times at 16 (eight cores with both hardware
+     threads, or sixteen cores) and 16 to 17 times at 32 hardware threads on this CPU, before the serial lane (Lua, ordered rules, structural changes) is
+     counted. Results are bit-identical for any worker count (tested at 1, 4 and 8 workers) when rules read the previous tick's snapshot and
+     cross-entity effects commute.
+  3. **The migration-safe handle is built anyway** (cheap insurance; the Lua path got faster: 21.7 to 17.5 ns at 1,000,000 entities, limit
+     30). `Entities::with_shards`, `spawn_in`, `migrate` and the handle-based accessors exist and are tested, but the baseline uses one shard.
+  4. **Revisit sharding only for structural changes:** the single World applies spawns, despawns and component changes serially at the
+     boundary (about 120 to 130 ns per deferred spawn). A phase limited by that, or a NUMA machine, would justify shards as the unit of
+     structural change. Not measured; the handle and directory already allow it. Registering deferred spawns walks the main shard (0.78 ms
+     at 1,000,000 entities per boundary that applied a spawn); optimise when a profile shows it.
+  Still open: confirm by oracle which of the original's native subsystems (pathfinding, lighting, population) already run on their own
+  threads, so the port does not serialise what the original parallelises (a spec-writer item).
 
 ### What goes on threads, and how to keep parity (owner question 2026-11-04; assistant plan, to confirm with measurements)
 
@@ -362,7 +435,7 @@ cannot change a result first, then the sim work that is independent by construct
 | Presentation only (client) | character animation and bone math, mesh and draw-list building, chunk texture baking and caching, culling and sorting for the depth rules, shadow quads, particles and weather, sound mixing and world sound mixing | No sim state is written; a render thread reads a snapshot of the last tick; pipelining lets tick N+1 simulate while N is prepared | None for the simulation; the render parity harnesses compare pixels, which must not depend on thread count (test it) | 1 |
 | I/O and codecs | chunk and map file reading and inflating, texture and model loading, saving each chunk, backup creation, packet encode and compress per client, packet receive | Independent, per chunk or per client; the server pause the original's backups cause goes away | None if outputs are assembled in a fixed order | 1 |
 | Native-replacement subsystems | pathfinding queries, lighting and visibility propagation, population (spawn and migration per cell), sound propagation | The original runs them as separate native libraries behind simple requests; requests and regions are independent | Statistical or exact per spec; they already return through asynchronous results in the original (to confirm with the oracle) | 2 |
-| Crowd simulation | zombie perception, target choice, movement and steering; animals; vehicles' non-physics updates | Many similar entities, disjoint writes (region sharding, mailboxes across borders) | Statistical tier; border cases; order-dependent rules stay serial. In multiplayer the dedicated server does not move zombies (clients do), so the gain is largest in single player and on clients | 3 |
+| Crowd simulation | zombie perception, target choice, movement and steering; animals; vehicles' non-physics updates | Many similar entities, disjoint writes (one World, parallel phases over spatially ordered storage; region sharding was measured 2026-11-04 and is not needed) | Statistical tier; border cases; order-dependent rules stay serial. In multiplayer the dedicated server does not move zombies (clients do), so the gain is largest in single player and on clients | 3 |
 | Serial lane | Lua callbacks and events, the order of those events, global systems (climate and time), rules a spec marks ordered, replication ordering | Lua needs one consistent world and ordered events | n/a | stays serial |
 
 Rules that maximise compatibility and parity while still getting the speed:

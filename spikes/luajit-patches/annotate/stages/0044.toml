@@ -1,0 +1,25 @@
+[header]
+title = "Engine functions are native to coroutine.create"
+summary = "coroutine.create refuses the Lua functions of the engine's own chunk, which stand for native functions in the game"
+ids = ["spec/lua-vm/coroutines.md Y4", "spec/lua-bridge/lua-java-bridge.md", "ledger lua.vm.coroutine.working.001", "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1h"]
+origin = "clean"
+why = "Rule Y4 (a native function is refused by coroutine.create: 'argument must be a lua function'): pcall, error and coroutine.resume are native in the game but Lua functions of the engine's chunk '=pzr-engine' here, so coroutine.create(error) must be refused as it is in the game."
+what = "lj_err.c: err_isengine() becomes the exported lj_err_isengine(). lj_err.h: declaration. lib_base.c: coroutine.create also refuses engine functions."
+effects = "coroutine.create(error) raises 'argument must be a lua function' as in the game."
+risks = "Depends on the engine loading its wrapper chunk under the name '=pzr-engine' (crates/lua, engine_script)."
+tests = ["crates/lua/tests/coroutines.rs", "patch_coroutines.lua.in", "probe battery"]
+
+[[comment]]
+file = "luajit2/src/lib_base.c"
+anchor = "!lj_err_isengine(funcV(L->base))))"
+text = "Y4: functions of the engine's chunk are native in the game, so create refuses them"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "int lj_err_isengine(GCfunc *fn)"
+text = "Y4: exported for coroutine.create (was static in patch 0043)"
+
+[[comment]]
+file = "luajit2/src/lj_err.h"
+anchor = "int lj_err_isengine(GCfunc *fn);"
+text = "Y4: see lj_err.c"

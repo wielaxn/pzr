@@ -1,0 +1,352 @@
+-- Regression tests for the length of tables (patch 0008) and for what keeps it cheap (patch 0019, the dense flag of
+-- the array bound). Spike code, written for this project.
+-- Part 1: operations that never leave a hole; the length must always equal a counter kept in Lua.
+-- Part 2: operations that do leave holes; compiled and interpreted code must report the same lengths.
+-- Part 3: single cases that go through each place a dense table can stop being dense.
+-- Run with the JIT on, hot (`--hotloop 1`) and off.
+local failures = 0
+local function check(name, ok, detail)
+  if not ok then
+    failures = failures + 1
+    print("FAIL\t" .. name .. (detail and ("\t" .. tostring(detail)) or ""))
+  end
+end
+_G.lcg = function(seed)
+  local r = seed % 2147483646 + 1
+  return function(n) r = (r * 16807) % 2147483647 return r % n end
+end
+
+-- Part 1: the model. Returns nil when all lengths agree, else a text.
+local function model_run(seed, steps)
+  local rn = lcg(seed)
+  local t, n = {}, 0
+  if rn(3) == 0 then t = { 1, 2, 3, 4, 5 } n = 5 end
+  if rn(5) == 0 then t = { n = 0, name = "x" } n = 0 end
+  for step = 1, steps do
+    local op = rn(14)
+    if op <= 3 then t[#t + 1] = step n = n + 1
+    elseif op == 4 then table.insert(t, step) n = n + 1
+    elseif op == 5 then if n > 0 then t[#t] = nil n = n - 1 end
+    elseif op == 6 then if n > 0 then table.remove(t) n = n - 1 end
+    elseif op == 7 then if n > 0 then table.insert(t, 1 + rn(n), step) n = n + 1 end
+    elseif op == 8 then if n > 0 then table.remove(t, 1 + rn(n)) n = n - 1 end
+    elseif op == 9 then t[n + 1] = step n = n + 1
+    elseif op == 10 then t.field = step t["k" .. rn(7)] = step
+    elseif op == 11 then if n > 1 then t[1 + rn(n)] = step end
+    elseif op == 12 then
+      if n > 0 and rn(8) == 0 then for i = n, 1, -1 do t[i] = nil end n = 0 end
+    else
+      if n > 1 and rn(6) == 0 then table.sort(t) end
+    end
+    if #t ~= n then return "step " .. step .. " op " .. op .. ": #t=" .. #t .. " counter=" .. n end
+  end
+  return nil
+end
+for seed = 1, 300 do
+  local bad = model_run(seed, 40 + seed % 200)
+  check("model seed " .. seed, bad == nil, bad)
+  if bad then break end
+end
+-- A longer run per size class so that the array part passes through many sizes, compiled and not.
+for seed = 1001, 1010 do
+  local bad = model_run(seed, 3000)
+  check("long model seed " .. seed, bad == nil, bad)
+end
+
+-- Part 2: holes (no string keys: with those the capacity history depends on the string ids, which depend on what
+-- was interned before). The same source, interpreted and compiled, must report the same lengths.
+local digest = 7
+local function mix(text) for i = 1, #text do digest = (digest * 31 + text:byte(i)) % 2147483629 end end
+local function differential(name, src)
+  local interpreted = assert(load("return " .. src))()
+  local compiled = assert(load("return " .. src))()
+  if jit and jit.off then jit.off(interpreted, true) end
+  local a, b = {}, {}
+  for seed = 1, 300 do a[#a + 1] = interpreted(seed) end
+  for seed = 1, 300 do b[#b + 1] = compiled(seed) end
+  local ta, tb = table.concat(a, ";"), table.concat(b, ";")
+  check("differential " .. name, ta == tb, ta:sub(1, 80) .. " / " .. tb:sub(1, 80))
+  check("differential " .. name .. " (not empty)", #ta > 100)
+  mix(ta)
+end
+differential("holes made and filled", [[function(seed)
+  local rn = lcg(seed)
+  local t, out = {}, {}
+  for step = 1, 60 + rn(200) do
+    local op = rn(10)
+    if op <= 2 then t[#t + 1] = step
+    elseif op == 3 then t[1 + rn(40)] = step
+    elseif op == 4 then t[1 + rn(40)] = nil
+    elseif op == 5 then t[#t] = nil
+    elseif op == 6 then table.insert(t, step)
+    elseif op == 7 then table.remove(t)
+    elseif op == 8 then t[#t + 1 + rn(2)] = step
+    else t[#t + 2 + rn(3)] = step end
+    out[#out + 1] = #t
+  end
+  out[#out + 1] = select("#", unpack(t))
+  return table.concat(out, " ")
+end]])
+differential("constructors and growth", [[function(seed)
+  local rn = lcg(seed)
+  local t
+  local k = rn(4)
+  if k == 0 then t = { 1, 2, nil, 4 } elseif k == 1 then t = { nil, nil, 3 } elseif k == 2 then t = {} else t = { 1, 2, 3 } end
+  local out = {}
+  for step = 1, 20 + rn(100) do
+    if rn(5) == 0 then t[rn(12)] = nil else t[#t + 1] = step end
+    out[#out + 1] = #t
+  end
+  return table.concat(out, " ")
+end]])
+-- The length is always a border, whatever the history: element n is there (or n is 0) and element n+1 is not.
+local function border_run(seed)
+  local rn = lcg(seed)
+  local t = {}
+  for step = 1, 80 + rn(200) do
+    local op = rn(9)
+    if op <= 2 then t[#t + 1] = step
+    elseif op == 3 then t[1 + rn(40)] = step
+    elseif op == 4 then t[1 + rn(40)] = nil
+    elseif op == 5 then t[#t] = nil
+    elseif op == 6 then table.insert(t, step)
+    elseif op == 7 then table.remove(t)
+    else t[#t + 2 + rn(3)] = step end
+    local n = #t
+    if (n ~= 0 and t[n] == nil) or t[n + 1] ~= nil then return "step " .. step .. " length " .. n end
+  end
+  return nil
+end
+for seed = 1, 300 do
+  local bad = border_run(seed)
+  check("border seed " .. seed, bad == nil, bad)
+  if bad then break end
+end
+-- Weak values: the collector empties slots, and the length stays a border.
+for seed = 1, 20 do
+  local rn = lcg(seed)
+  local t = setmetatable({}, { __mode = "v" })
+  local keep = {}
+  local function make(i) local o = {} t[#t + 1] = o if rn(2) == 0 then keep[#keep + 1] = o end end
+  for i = 1, 8 + rn(30) do make(i) end
+  collectgarbage("collect") collectgarbage("collect")
+  local n = #t
+  check("weak border " .. seed, (n == 0 or t[n] ~= nil) and t[n + 1] == nil, n)
+  t[#t + 1] = keep
+  n = #t
+  check("weak border after append " .. seed, (n == 0 or t[n] ~= nil) and t[n + 1] == nil, n)
+end
+
+-- Part 3: single cases that go through each place a dense table can stop being dense.
+-- Run with the JIT on, hot (`--hotloop 1`) and off.
+local failures = 0
+local function check(name, ok, detail)
+  if not ok then
+    failures = failures + 1
+    print("FAIL\t" .. name .. (detail and ("\t" .. tostring(detail)) or ""))
+  end
+end
+_G.lcg = function(seed)
+  local r = seed % 2147483646 + 1
+  return function(n) r = (r * 16807) % 2147483647 return r % n end
+end
+
+-- Part 1: the model. Returns nil when all lengths agree, else a text.
+local function model_run(seed, steps)
+  local rn = lcg(seed)
+  local t, n = {}, 0
+  if rn(3) == 0 then t = { 1, 2, 3, 4, 5 } n = 5 end
+  if rn(5) == 0 then t = { n = 0, name = "x" } n = 0 end
+  for step = 1, steps do
+    local op = rn(14)
+    if op <= 3 then t[#t + 1] = step n = n + 1
+    elseif op == 4 then table.insert(t, step) n = n + 1
+    elseif op == 5 then if n > 0 then t[#t] = nil n = n - 1 end
+    elseif op == 6 then if n > 0 then table.remove(t) n = n - 1 end
+    elseif op == 7 then if n > 0 then table.insert(t, 1 + rn(n), step) n = n + 1 end
+    elseif op == 8 then if n > 0 then table.remove(t, 1 + rn(n)) n = n - 1 end
+    elseif op == 9 then t[n + 1] = step n = n + 1
+    elseif op == 10 then t.field = step t["k" .. rn(7)] = step
+    elseif op == 11 then if n > 1 then t[1 + rn(n)] = step end
+    elseif op == 12 then
+      if n > 0 and rn(8) == 0 then for i = n, 1, -1 do t[i] = nil end n = 0 end
+    else
+      if n > 1 and rn(6) == 0 then table.sort(t) end
+    end
+    if #t ~= n then return "step " .. step .. " op " .. op .. ": #t=" .. #t .. " counter=" .. n end
+  end
+  return nil
+end
+for seed = 1, 300 do
+  local bad = model_run(seed, 40 + seed % 200)
+  check("model seed " .. seed, bad == nil, bad)
+  if bad then break end
+end
+-- A longer run per size class so that the array part passes through many sizes, compiled and not.
+for seed = 1001, 1010 do
+  local bad = model_run(seed, 3000)
+  check("long model seed " .. seed, bad == nil, bad)
+end
+
+-- Part 2: holes (no string keys: with those the capacity history depends on the string ids, which depend on what
+-- was interned before). The same source, interpreted and compiled, must report the same lengths.
+local digest = 7
+local function mix(text) for i = 1, #text do digest = (digest * 31 + text:byte(i)) % 2147483629 end end
+local function differential(name, src)
+  local interpreted = assert(load("return " .. src))()
+  local compiled = assert(load("return " .. src))()
+  if jit and jit.off then jit.off(interpreted, true) end
+  local a, b = {}, {}
+  for seed = 1, 300 do a[#a + 1] = interpreted(seed) end
+  for seed = 1, 300 do b[#b + 1] = compiled(seed) end
+  local ta, tb = table.concat(a, ";"), table.concat(b, ";")
+  check("differential " .. name, ta == tb, ta:sub(1, 80) .. " / " .. tb:sub(1, 80))
+  check("differential " .. name .. " (not empty)", #ta > 100)
+  mix(ta)
+end
+differential("holes made and filled", [[function(seed)
+  local rn = lcg(seed)
+  local t, out = {}, {}
+  for step = 1, 60 + rn(200) do
+    local op = rn(10)
+    if op <= 2 then t[#t + 1] = step
+    elseif op == 3 then t[1 + rn(40)] = step
+    elseif op == 4 then t[1 + rn(40)] = nil
+    elseif op == 5 then t[#t] = nil
+    elseif op == 6 then table.insert(t, step)
+    elseif op == 7 then table.remove(t)
+    elseif op == 8 then t[#t + 1 + rn(2)] = step
+    else t[#t + 2 + rn(3)] = step end
+    out[#out + 1] = #t
+  end
+  out[#out + 1] = select("#", unpack(t))
+  return table.concat(out, " ")
+end]])
+differential("constructors and growth", [[function(seed)
+  local rn = lcg(seed)
+  local t
+  local k = rn(4)
+  if k == 0 then t = { 1, 2, nil, 4 } elseif k == 1 then t = { nil, nil, 3 } elseif k == 2 then t = {} else t = { 1, 2, 3 } end
+  local out = {}
+  for step = 1, 20 + rn(100) do
+    if rn(5) == 0 then t[rn(12)] = nil else t[#t + 1] = step end
+    out[#out + 1] = #t
+  end
+  return table.concat(out, " ")
+end]])
+differential("weak values", [[function(seed)
+  local rn = lcg(seed)
+  local t = setmetatable({}, { __mode = "v" })
+  local keep = {}
+  for i = 1, 8 + rn(20) do
+    local o = {}
+    t[#t + 1] = o
+    if rn(2) == 0 then keep[#keep + 1] = o end
+  end
+  local before = #t
+  collectgarbage("collect")
+  collectgarbage("collect")
+  return before .. "," .. #t .. "," .. #keep
+end]])
+
+-- Part 3: single cases (each one is run many times so that compiled code takes part).
+local function same(name, expected, fn)
+  local bad
+  for i = 1, 300 do
+    local got = fn(i)
+    if got ~= expected then bad = got break end
+  end
+  check(name, bad == nil, tostring(bad) .. " (expected " .. expected .. ")")
+end
+same("push then pop to empty", "0", function()
+  local t = {}
+  for i = 1, 40 do t[#t + 1] = i end
+  for i = 1, 40 do t[#t] = nil end
+  return tostring(#t)
+end)
+same("pop then push", "41", function()
+  local t = {}
+  for i = 1, 40 do t[#t + 1] = i end
+  for i = 1, 5 do table.remove(t) end
+  for i = 1, 6 do t[#t + 1] = i end
+  return tostring(#t)
+end)
+same("nil stored last, then append", "2", function()
+  local t = {}
+  t[#t + 1] = 1
+  t[#t + 1] = nil
+  t[#t + 1] = 2
+  return tostring(#t)
+end)
+same("rawset nil in the middle of a dense table", "3", function()
+  local t = {}
+  for i = 1, 7 do t[#t + 1] = i end
+  rawset(t, 4, nil)
+  return tostring(#t)
+end)
+same("table.insert in the middle keeps the length", "9", function()
+  local t = {}
+  for i = 1, 8 do table.insert(t, i) end
+  table.insert(t, 2, 99)
+  return tostring(#t)
+end)
+same("string keys do not disturb the array length", "8", function()
+  local t = {}
+  for i = 1, 8 do t[#t + 1] = i t["k" .. i] = i end
+  return tostring(#t)
+end)
+same("set from the C library keeps the length", "6", function()
+  local t = { 1, 2, 3, 4, 5 }
+  table.insert(t, 6)
+  table.sort(t, function(a, b) return a > b end)
+  return tostring(#t)
+end)
+same("hole in a grown table", "7", function()
+  local t = {}
+  for i = 1, 16 do t[#t + 1] = i end
+  t[16] = nil t[8] = nil
+  return tostring(#t)
+end)
+
+-- Part 4: a long mixed run (inserts, removes, rawset, sort, weak-free) whose lengths are summed into a digest. The two expected
+-- values were recorded with the build before the dense flag (patch 0008 alone), so they pin the rule itself.
+local digest2 = 7
+local function mix2(v) digest2 = (digest2 * 31 + v) % 2147483629 end
+local function mixed_run(seed)
+  local rn = lcg(seed)
+  local k = rn(6)
+  local t
+  if k == 0 then t = { 1, 2, nil, 4 } elseif k == 1 then t = { nil, nil, 3 } elseif k == 2 then t = { 1, 2, 3, 4, 5, 6, 7 } else t = {} end
+  for step = 1, 30 + rn(250) do
+    local op = rn(20)
+    if op <= 3 then t[#t + 1] = step
+    elseif op == 4 then t[1 + rn(30)] = step
+    elseif op == 5 then t[1 + rn(30)] = nil
+    elseif op == 6 then t[#t] = nil
+    elseif op == 7 then table.insert(t, step)
+    elseif op == 8 then table.remove(t)
+    elseif op == 9 then table.insert(t, 1 + rn(#t + 1), step)
+    elseif op == 10 then table.remove(t, rn(#t + 2))
+    elseif op == 11 then rawset(t, #t + 1, step)
+    elseif op == 12 then rawset(t, 1 + rn(20), nil)
+    elseif op == 13 then t[#t + 2 + rn(3)] = step
+    elseif op == 14 then if rn(10) == 0 then for i = #t, 1, -1 do t[i] = nil end end
+    elseif op == 15 then if rn(8) == 0 then table.sort(t, function(a, b) return (a or 0) < (b or 0) end) end
+    elseif op == 16 then t[0] = step
+    elseif op == 17 then t[-1 + rn(3)] = step
+    elseif op == 18 then local m = rn(5) local u = { unpack(t, 1, m) } for i = 1, #u do t[i] = u[i] end
+    else if rn(30) == 0 then t = { unpack(t) } end end
+    mix2(#t)
+    if rn(4) == 0 then mix2(select("#", unpack(t))) end
+  end
+end
+for seed = 1, 6000 do mixed_run(seed) end
+-- repeat so that the functions get compiled
+for seed = 1, 6000 do mixed_run(seed + 100000) end
+
+check("hole cases digest", digest == 1559608992, digest)
+check("mixed run digest", digest2 == 811813107, digest2)
+
+-- The digest covers every length the hole cases report; it is the same for any build that follows the rule.
+print("LENGTH failures=" .. failures .. " digest=" .. digest)
+assert(failures == 0)

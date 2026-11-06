@@ -1,6 +1,6 @@
 //! New growth on a square with nothing but its floor (spec R20 to R22). One number serves all three tries.
 
-use super::{Decision, SquareInput, SquareNumbers, kind_from_list, replacing};
+use super::{BUSH_NOISE_PER_STEP, Decision, SquareInput, SquareNumbers, kind_from_list, replacing};
 use crate::category::Category;
 use crate::position::pick;
 use crate::record::Record;
@@ -14,8 +14,6 @@ const BUSH_PLANT_APPEARANCE_BASE: i32 = 100;
 /// R20: tree steps start at the noise value 50 and rise by one for every 17 noise values.
 const TREE_STEP_START_NOISE: i32 = 50;
 const TREE_NOISE_PER_STEP: i32 = 17;
-/// R20: bush steps rise by one for every 60 noise values.
-const BUSH_NOISE_PER_STEP: i32 = 60;
 /// R20: a wall-type object may share the square with at most this many objects, floor included.
 const OBJECTS_WITH_WALL: usize = 2;
 

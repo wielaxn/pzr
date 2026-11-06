@@ -1,19 +1,53 @@
 //! The squares of the world as the map files place them, and what the player sees of them.
 //!
-//! - [`WorldSource`] loads map folders and tile definitions from an install and makes chunks on demand.
+//! - [`RenderWorld`] reads the squares of a `pz-world` world through its `WorldView` and applies the rules only the picture needs;
+//!   [`open_world`] builds a world from an install. The world is loaded by its owner (the harness or the client), never here.
 //! - [`vision`] is the field of view: which squares are lit for the player (spec `spec/render/visibility.md` F1).
-//! - [`erosion`] dresses the natural ground of level 0 with the exact erosion results (`pz-erosion`), and
-//!   [`exterior`] finds the squares that are outdoors and open to the sky for it.
 //! - [`lamps`] finds the lit lamps whose second sprite is drawn over the square (lighting.md Li7).
+//! - [`stacking`] and [`tile_facts`] lift objects that stand on tables (objects.md P2) and find the tiles of the late
+//!   furniture pass (T1).
 //! - [`levels`] decides which levels and buildings are drawn (visibility.md L1, B1).
 
-mod erosion;
-mod exterior;
+mod contents;
+pub mod cutaway;
+mod cutaway_facts;
+mod cutaway_map;
+mod door_skins;
+pub mod door_states;
 mod lamps;
 mod levels;
-mod source;
+mod neutral_lists;
+mod open;
+mod overlays;
+mod passes;
+mod player_sight;
+mod render_world;
+mod roles;
+mod sight_cache;
+mod square_cache;
+mod stacking;
+mod tile_facts;
 pub mod vision;
 
-pub use erosion::{ErosionSetup, ErosionSwitches, StartDate};
+pub use contents::{
+	DrawnOverlay, DrawnSprite, ObjectLook, ObjectSprites, SquareContents,
+	keep_list_order_after_late_sprites,
+};
+pub use cutaway_facts::WorldSquare;
+pub use cutaway_map::{
+	Area, GivenSight, ModelledSight, ModelledSightWithGivenCanSee, SightSource, build_square_map,
+};
+pub use door_skins::DoorSkins;
 pub use levels::{LevelPlan, plan_levels};
-pub use source::{ObjectSprites, SquareContents, WorldSource};
+pub use neutral_lists::{ListRules, NeutralChunk, NeutralLists, NeutralSlot, SquareSprites};
+pub use open::{WorldOpenError, open_recipe, open_world};
+pub use passes::DrawPass;
+pub use pz_world::{
+	BasementSource, ErosionSetup, ErosionSwitches, SquareArea, StartDate, WorldLoad, WorldMap,
+	WorldRecipe, WorldSeed, WorldView,
+};
+pub use render_world::{OpenDoors, RenderTables, RenderWorld};
+pub use roles::{Edge, ObjectRole, Opening};
+pub use square_cache::SquareFactsCache;
+pub use stacking::height_offsets;
+pub use tile_facts::{StackFacts, TileGeometry};

@@ -1,0 +1,23 @@
+[package]
+name = "pz-data-text"
+description = "Readers for the texts the game shows: translation tables and getText, radio and television channels and broadcasts."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The advert segment draws of the radio registry use the world generator.
+pz-core = { path = "../core" }
+pz-data = { path = "../data" }
+
+[dev-dependencies]
+# Option parsing, install paths and JSON line writing shared by every crate's harness probe (examples/data_text_probe).
+pz-probe-kit = { path = "../probe-kit" }
+
+# The probe binary has a crate-specific name, as every crate's probe has (two examples named `probe` would overwrite each other).
+[[example]]
+name = "data_text_probe"
+path = "examples/data_text_probe/main.rs"

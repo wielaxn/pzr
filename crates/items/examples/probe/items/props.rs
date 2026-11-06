@@ -3,8 +3,8 @@
 
 use std::collections::BTreeMap;
 
-use pz_data::items::{ItemScript, PropertyValue, find_item_key};
 use pz_data::script::BASE_GAME_SOURCE_ID;
+use pz_data_items::items::{ItemScript, PropertyValue, find_item_key};
 use pz_items::loot::{ignores_zombie_density, loot_flags, loot_type};
 use pz_items::use_rules::{
 	disappears_on_use, discomfort_modifier, is_spice, max_skill_level_trained, skill_level_trained,
@@ -13,7 +13,8 @@ use pz_items::use_rules::{
 use super::components::{component_list, vehicle_part_models};
 use super::getters::KEY_GETTERS;
 use super::inputs::ItemInputs;
-use crate::json;
+use crate::Json;
+use crate::dump::{flag, number, tagged};
 
 /// Getters whose values are identifier objects rather than strings in Lua (encoded `o:`), from the golden
 /// `items_dump`.
@@ -57,29 +58,17 @@ const DISPLAY_NAME_DEBUG: &str = "EC_Entity_DisplayName_Default";
 /// Text sources each definition contributes to the loaded body count (rule M7: two per definition).
 const BODY_COUNT_PER_DEFINITION: u32 = 2;
 
-type Props = BTreeMap<String, String>;
-
-fn tagged(tag: &str, body: &str) -> String {
-	json::string(&format!("{tag}{body}"))
-}
-
-fn flag(value: bool) -> String {
-	tagged("b:", &value.to_string())
-}
-
-fn number(value: f64) -> String {
-	tagged("n:", &value.to_string())
-}
+type Props = BTreeMap<String, Json>;
 
 /// Every property the engine produces for an item, by getter name.
-pub fn item_props(item: &ItemScript, inputs: &ItemInputs) -> Vec<(String, String)> {
+pub fn item_props(item: &ItemScript, inputs: &ItemInputs) -> Vec<(String, Json)> {
 	let mut props = Props::new();
 	add_key_props(&mut props, item);
 	add_identity(&mut props, item, inputs);
 	add_loot(&mut props, item);
 	add_other_derived(&mut props, item, inputs);
 	for (getter, value) in MEASURED_CONSTANTS {
-		props.insert(getter.to_owned(), json::string(value));
+		props.insert(getter.to_owned(), Json::text(value));
 	}
 	props.into_iter().collect()
 }
@@ -199,7 +188,7 @@ fn add_other_derived(props: &mut Props, item: &ItemScript, inputs: &ItemInputs) 
 	props.extend(crate::items::recipe_value_props(item.recipe_values()));
 }
 
-fn encoded_property(item: &ItemScript, key: &str, getter: &str) -> Option<String> {
+fn encoded_property(item: &ItemScript, key: &str, getter: &str) -> Option<Json> {
 	let value = item.property(find_item_key(key)?)?;
 	let prefix = if IDENTIFIER_GETTERS.contains(&getter) {
 		"o:"
@@ -209,22 +198,16 @@ fn encoded_property(item: &ItemScript, key: &str, getter: &str) -> Option<String
 	Some(encode(&value, prefix))
 }
 
-fn encode(value: &PropertyValue<'_>, text_prefix: &str) -> String {
+fn encode(value: &PropertyValue<'_>, text_prefix: &str) -> Json {
 	match value {
 		PropertyValue::Boolean(b) => flag(*b),
 		PropertyValue::Integer(i) => tagged("n:", &i.to_string()),
 		PropertyValue::Number(n) => number(*n),
 		PropertyValue::Text(t) => tagged(text_prefix, t),
 		PropertyValue::Identifier(id) => tagged("o:", id),
-		PropertyValue::List(list) => json::array(
-			&list
-				.iter()
-				.map(|e| tagged(text_prefix, e))
-				.collect::<Vec<_>>(),
-		),
+		PropertyValue::List(list) => Json::array(list.iter().map(|e| tagged(text_prefix, e))),
 		PropertyValue::IdentifierSet(set) => {
-			let elements: Vec<String> = set.iter().map(|e| tagged("o:", e)).collect();
-			json::object(&[("set".to_owned(), json::array(&elements))])
+			Json::object([("set", Json::array(set.iter().map(|e| tagged("o:", e))))])
 		}
 	}
 }

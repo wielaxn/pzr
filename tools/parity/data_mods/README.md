@@ -6,7 +6,7 @@ enabled list (requirements first, in order), and the order of the mods' Lua file
 relative path).
 
 ```
-engine:  cargo run -p pz-data --release --example formats_probe -- mods   (.local/engine/data_mods.jsonl)
+engine:  cargo run -p pz-content --release --example content_probe -- mods   (.local/engine/data_mods.jsonl)
 compare: python3 tools/parity/data_mods/compare.py [--only ID,ID]
 check:   python3 tools/parity/data_mods/compare.py --self-test
 runner:  python3 tools/parity.py run data_mods

@@ -1,0 +1,115 @@
+{
+ "none": [],
+ "athletic": [
+  "base:athletic"
+ ],
+ "strong": [
+  "base:strong"
+ ],
+ "stout": [
+  "base:stout"
+ ],
+ "fit": [
+  "base:fit"
+ ],
+ "feeble": [
+  "base:feeble"
+ ],
+ "weak": [
+  "base:weak"
+ ],
+ "unfit": [
+  "base:unfit"
+ ],
+ "outofshape": [
+  "base:out of shape"
+ ],
+ "obese": [
+  "base:obese"
+ ],
+ "overweight": [
+  "base:overweight"
+ ],
+ "underweight": [
+  "base:underweight"
+ ],
+ "veryunderweight": [
+  "base:very underweight"
+ ],
+ "big3": [
+  "base:athletic",
+  "base:strong",
+  "base:fit"
+ ],
+ "low3": [
+  "base:unfit",
+  "base:weak",
+  "base:obese"
+ ],
+ "mixed": [
+  "base:strong",
+  "base:feeble"
+ ],
+ "others": [
+  "base:handy",
+  "base:hunter",
+  "base:jogger",
+  "base:gymnast"
+ ],
+ "uw_fit": [
+  "base:underweight",
+  "base:fit"
+ ],
+ "ow_ath": [
+  "base:overweight",
+  "base:athletic"
+ ],
+ "unf_str_weak": [
+  "base:unfit",
+  "base:strong",
+  "base:weak"
+ ],
+ "strong_stout": [
+  "base:strong",
+  "base:stout"
+ ],
+ "ob_uw": [
+  "base:obese",
+  "base:underweight"
+ ],
+ "wg": [
+  "base:weightgain"
+ ],
+ "strong_weak": [
+  "base:strong",
+  "base:weak"
+ ],
+ "stout_feeble": [
+  "base:stout",
+  "base:feeble"
+ ],
+ "stout_weak": [
+  "base:stout",
+  "base:weak"
+ ],
+ "strong_stout_weak": [
+  "base:strong",
+  "base:stout",
+  "base:weak"
+ ],
+ "ath_unfit": [
+  "base:athletic",
+  "base:unfit"
+ ],
+ "fit_unfit": [
+  "base:fit",
+  "base:unfit"
+ ],
+ "cook": [
+  "base:cook"
+ ],
+ "handy_whittler": [
+  "base:handy",
+  "base:whittler"
+ ]
+}

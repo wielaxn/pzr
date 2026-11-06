@@ -1,0 +1,116 @@
+-- Lua-Java bridge probe 17: which message a failed conversion gives on overloaded and single-signature names.
+-- Written for this project. Every case is a call that must fail; the line gives the class of the message:
+--   NOIMPL = "No implementation found for function", CONV = "expected argument of type", COUNT = "expected N argument(s)",
+--   SELF = "Expected a method call", EMPTY, OTHER. A drain between cases uses up the argument bookkeeping bug (Q071).
+local rawemit = emit
+local function emit(line)
+    for _ = 1, 8 do if pcall(rawemit, line) then return end end
+end
+local al = ArrayList.new()
+al:add("a")
+local ll = LinkedList.new()
+local hm = HashMap.new()
+local function drain()
+    local function ok(f) for _ = 1, 40 do if pcall(f) then return end end end
+    ok(function() return al:size() end)
+    ok(function() return al:get(0) end)
+    ok(function() return al:set(0, "a") end)
+    ok(function() return PZMath.clamp(1, 0, 2) end)
+    ok(function() return PZMath.max(1, 2, 3, 4) end)
+end
+local function classify(msg)
+    msg = tostring(msg)
+    if msg:find("No implementation found", 1, true) then return "NOIMPL" end
+    if msg:find("expected argument of type", 1, true) then return "CONV" end
+    if msg:find("^expected %d+ argument") or msg:find("^java.lang.RuntimeException expected %d+ argument") then return "COUNT" end
+    if msg:find("Expected a method call", 1, true) then return "SELF" end
+    if msg:gsub("%s", "") == "java.lang.RuntimeException" then return "EMPTY" end
+    return "OTHER"
+end
+local function C(label, kind, fn)
+    drain()
+    local ok, msg = pcall(fn)
+    local cls = ok and "NOFAIL" or classify(msg)
+    local text = ok and "" or tostring(msg):gsub("\n", "\\n")
+    emit(string.format("%-8s %-44s [%s] %s", cls, label, kind, string.sub(text, 1, 140)))
+    drain()
+end
+-- kind: S single signature, O overloaded name; c<n> = candidates with the right argument count
+-- A. instance methods
+C("al:get('1')", "S c1", function() return al:get("1") end)
+C("al:set('a','b')", "S c1", function() return al:set("a", "b") end)
+C("al:add('a','b') add(int,Object)", "O c1", function() return al:add("a", "b") end)
+C("al:add(true,'b')", "O c1", function() return al:add(true, "b") end)
+C("al:add({},'b')", "O c1", function() return al:add({}, "b") end)
+C("al:add(ll,'b')", "O c1", function() return al:add(ll, "b") end)
+C("al:add(nil,'b')", "O c1", function() return al:add(nil, "b") end)
+C("al:add(1,2,3)", "O c0", function() return al:add(1, 2, 3) end)
+C("al:add()", "O c0", function() return al:add() end)
+C("al:addAll('x')", "O c2", function() return al:addAll("x") end)
+C("al:addAll(5)", "O c2", function() return al:addAll(5) end)
+C("al:addAll(hm)", "O c2", function() return al:addAll(hm) end)
+C("al:addAll({1,2})", "O c2", function() return al:addAll({ 1, 2 }) end)
+C("al:addAll('x',ll)", "O c1", function() return al:addAll("x", ll) end)
+C("al:addAll(0,'x')", "O c1", function() return al:addAll(0, "x") end)
+C("al:toArray(5)", "O c1", function() return al:toArray(5) end)
+C("al:toArray('x')", "O c1", function() return al:toArray("x") end)
+C("al:remove(true)", "O c2", function() return al:remove(true) end)
+C("al:subList('a',1)", "S c1", function() return al:subList("a", 1) end)
+C("al:subList(0,ll)", "S c1", function() return al:subList(0, ll) end)
+C("hm:put() ", "S c0", function() return hm:put() end)
+C("al:indexOf()", "S c0", function() return al:indexOf() end)
+C("al:sort(5)", "S c1", function() return al:sort(5) end)
+-- B. static methods
+C("Math.abs('x')", "O c4", function() return Math.abs("x") end)
+C("Math.abs(true)", "O c4", function() return Math.abs(true) end)
+C("Math.abs(al)", "O c4", function() return Math.abs(al) end)
+C("Math.abs({})", "O c4", function() return Math.abs({}) end)
+C("Math.max('a',1)", "O c4", function() return Math.max("a", 1) end)
+C("Math.pow('a',1)", "S c1", function() return Math.pow("a", 1) end)
+C("Math.sqrt('a')", "S c1", function() return Math.sqrt("a") end)
+C("Integer.parseInt(5)", "O c1", function() return Integer.parseInt(5) end)
+C("Integer.parseInt(true)", "O c1", function() return Integer.parseInt(true) end)
+C("Integer.parseInt('1','x')", "O c1", function() return Integer.parseInt("1", "x") end)
+C("Integer.parseInt(al)", "O c1", function() return Integer.parseInt(al) end)
+C("Integer.toString('5')", "O c2", function() return Integer.toString("5") end)
+C("Integer.valueOf(true)", "O c2", function() return Integer.valueOf(true) end)
+C("Integer.valueOf({})", "O c2", function() return Integer.valueOf({}) end)
+C("Integer.toString(5,'x')", "O c1", function() return Integer.toString(5, "x") end)
+C("Boolean.toString(1)", "O c1", function() return Boolean.toString(1) end)
+C("Boolean.parseBoolean(1)", "S c1", function() return Boolean.parseBoolean(1) end)
+C("Long.parseLong(1)", "O c1", function() return Long.parseLong(1) end)
+C("List.of() bad", "O", function() return List.copyOf(5) end)
+-- C. constructors
+C("ArrayList.new('x')", "O c3", function() return ArrayList.new("x") end)
+C("ArrayList.new(true)", "O c3", function() return ArrayList.new(true) end)
+C("ArrayList.new(hm)", "O c3", function() return ArrayList.new(hm) end)
+C("ArrayList.new(1,2)", "O c0", function() return ArrayList.new(1, 2) end)
+C("HashMap.new('x')", "O c2", function() return HashMap.new("x") end)
+C("HashMap.new('x','y')", "O c1", function() return HashMap.new("x", "y") end)
+C("Vector2.new('a','b')", "S c1", function() return Vector2.new("a", "b") end)
+C("Vector2.new(1,'b')", "S c1", function() return Vector2.new(1, "b") end)
+C("Vector2.new(al,al)", "S c1", function() return Vector2.new(al, al) end)
+C("Vector2.new(1,2,3)", "S c0", function() return Vector2.new(1, 2, 3) end)
+-- D. the game's own classes
+C("PZMath.clamp('a',0,1)", "O c4", function() return PZMath.clamp("a", 0, 1) end)
+C("PZMath.clamp(1,'a',1)", "O c4", function() return PZMath.clamp(1, "a", 1) end)
+C("PZMath.clamp(1,0)", "O c0", function() return PZMath.clamp(1, 0) end)
+C("PZMath.abs('x')", "O c2", function() return PZMath.abs("x") end)
+C("PZMath.abs(al)", "O c2", function() return PZMath.abs(al) end)
+C("PZMath.max('a','b')", "O c2", function() return PZMath.max("a", "b") end)
+C("PZMath.sqrt('x') ", "S c1", function() return PZMath.sqrt("x") end)
+C("TemplateText.RandNext('a')", "O c2", function() return TemplateText.RandNext("a") end)
+C("TemplateText.RandNext('a','b')", "O c2", function() return TemplateText.RandNext("a", "b") end)
+C("DebugType.General:println({})", "O c5+", function() return DebugType.General:println({}) end)
+C("DebugType.General:println(nil)", "O c5+", function() return DebugType.General:println(nil) end)
+C("getTexture(5)", "? global", function() return getTexture(5) end)
+C("getText(5)", "? global", function() return getText(5) end)
+C("getText({})", "? global", function() return getText({}) end)
+C("getSpecificPlayer('a')", "? global", function() return getSpecificPlayer("a") end)
+C("ZombRand('5')", "O global", function() return ZombRand("5") end)
+C("ZombRand('a','b')", "O global", function() return ZombRand("a", "b") end)
+C("ZombRand(al)", "O global", function() return ZombRand(al) end)
+C("instanceItem(5)", "O global", function() return instanceItem(5) end)
+C("instanceItem({})", "O global", function() return instanceItem({}) end)
+C("getTimestamp('x')", "? global", function() return getTimestamp("x") end)
+C("addXp via getPlayer nil", "? global", function() return getPlayer():getX() end)

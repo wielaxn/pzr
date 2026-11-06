@@ -1,0 +1,58 @@
+-- Regression test for patch 0026 (step 6.1f; spike code, written for this project): the call depth limit and its error.
+-- Spec: spec/lua-vm/call-depth.md. A chain of calls is cut at about 1,000 frames with the text
+-- "Stack overflow java.lang.RuntimeException", a protected call counts as a frame of its own, tail calls do not
+-- count, and the script goes on after the error. The exact edge depends on the JIT (compiled code checks the stack
+-- once per trace), so it is only pinned with the interpreter; the JIT must stay within a few frames of it.
+local failures = 0
+local function check(name, ok, detail)
+  if not ok then
+    failures = failures + 1
+    print("FAIL\t" .. name .. (detail and ("\t" .. tostring(detail)) or ""))
+  end
+end
+local TEXT = "Stack overflow java.lang.RuntimeException"
+local function plain(n) if n == 0 then return 0 end return 1 + plain(n - 1) end
+local function through_pcall(n)
+  if n == 0 then return 0 end
+  local ok, v = pcall(through_pcall, n - 1)
+  if not ok then error(v, 0) end
+  return v + 1
+end
+local function tail(n, acc) if n == 0 then return acc end return tail(n - 1, acc + 1) end
+local function edge(f)  -- the largest n for which f(n) completes
+  local lo, hi = 0, 4000
+  while lo < hi do
+    local mid = math.floor((lo + hi + 1) / 2)
+    if pcall(f, mid) then lo = mid else hi = mid - 1 end
+  end
+  return lo
+end
+local interpreted = not (jit and jit.status and jit.status())
+local plain_edge, pcall_edge = edge(plain), edge(through_pcall)
+if interpreted then
+  check("plain edge", plain_edge == 992, plain_edge)
+  check("pcall edge (two frames per level)", pcall_edge == 496, pcall_edge)
+else
+  check("plain edge near 992", plain_edge >= 990 and plain_edge <= 1000, plain_edge)
+  check("pcall edge near 496", pcall_edge >= 494 and pcall_edge <= 502, pcall_edge)
+end
+local ok, err = pcall(plain, 5000)
+check("overflow text", not ok and err == TEXT, err)
+check("script goes on", select(2, pcall(plain, 100)) == 100)
+for i = 1, 5 do  -- repeated overflows leave the stack usable
+  local ok2, err2 = pcall(plain, 1500)
+  check("repeated overflow " .. i, not ok2 and err2 == TEXT, err2)
+end
+check("tail calls do not count", select(2, pcall(tail, 200000, 0)) == 200000)
+check("a coroutine has its own budget", coroutine.wrap(function() local ok, v = pcall(plain, 900) return v end)() == 900)
+local inner = coroutine.wrap(function() local ok, v = pcall(plain, 5000) return ok, v end)  -- (a native function called last would end the coroutine, patch 0039)
+local ok3, err3 = inner()
+check("overflow inside a coroutine", ok3 == false and err3 == TEXT, err3)
+-- Deep but legal recursion with big frames stays legal (the limit counts frames, not slots).
+local function wide(n, a, b, c, d, e, f, g, h)
+  if n == 0 then return 0 end
+  local x1, x2, x3, x4, x5, x6, x7, x8, x9, x10 = a, b, c, d, e, f, g, h, n, n
+  return 1 + wide(n - 1, x1, x2, x3, x4, x5, x6, x7, x8) + (x9 - x10)
+end
+check("wide frames at 900", select(2, pcall(wide, 900, 1, 2, 3, 4, 5, 6, 7, 8)) == 900)
+print(string.format("CALL-DEPTH failures=%d", failures))

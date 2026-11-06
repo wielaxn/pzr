@@ -1,0 +1,36 @@
+# Harness scenario: the 233 installed Steam Workshop items against the stock server (ledger rows lua.mods.load.001 and
+# data.mods.real.001; spec spec/mods/load-rules.md; roadmap step 6.4, backlog HB-06 and HB-50). Exact tier for the mod manager's
+# facts (which mod folders are found, ids, version folder, availability, the enabled list and its order); the Lua error counts
+# of the oracle table are recorded for HB-50 (engine run against the baseline) and are not compared here.
+#
+# BLOCKED until the Lua runtime and the mod manager exist (pz-lua, step 6.1 and 6.4): there is no engine side yet, so the
+# compare script exits 3 without an engine dump. The harness is named_only in tools/parity/runner.toml so a plain `run` does not
+# count it as a failure. What works today is the oracle side: `compare.py --self-test` checks the Python reference reader of the
+# rules against the stock server on the real mods.
+#
+# The golden is not made by `tools/oracle/run.py --scenario` but by tools/oracle/mods_load.py (a symlink farm of the Workshop
+# folder, many mods per server start) followed by `analyze.py --golden`, which writes the consolidated run folder
+# .local/golden/mods_load/<run id>/ (meta.json valid, snapshots.jsonl one line per mod). Everything is under .local/, never committed.
+[harness]
+name = "mods_load_baseline"
+tier = "exact"
+spec = "spec/mods/load-rules.md"
+
+[oracle]
+scenario = "mods_load"
+runs_required = 1
+
+[runner]
+crates = ["pz-lua", "pz-content"]
+inputs = ["spec/mods/load-rules.md", "tests/oracle/mods", "tests/oracle/misc/mod_ref.py", "tools/oracle/mods_load.py",
+          "tools/parity/mods_load_baseline/survey.py", "tools/parity/mods_load_baseline/analyze.py"]
+probes = []
+compare = "python3 tools/parity/mods_load_baseline/compare.py --golden {golden}"
+timeout_s = 1800
+
+[engine]
+output = ".local/engine/mods_load.jsonl"
+cases = "233 Workshop items (288 mod folders, 275 with a mod.info the game accepts), batches in .local/golden/mods_load/batches"
+
+[compare]
+tier = "exact"

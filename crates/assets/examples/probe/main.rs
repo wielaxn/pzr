@@ -9,7 +9,6 @@
 
 mod texturepacks;
 
-use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
 fn main() -> ExitCode {
@@ -25,28 +24,4 @@ fn main() -> ExitCode {
 			ExitCode::FAILURE
 		}
 	}
-}
-
-/// The repository root (two levels above this crate's manifest).
-fn repo_root() -> PathBuf {
-	Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
-}
-
-/// The `oracle` path of the `[install]` table in `.local/config.toml` (simple `key = "value"` lines only).
-fn oracle_install() -> Result<PathBuf, String> {
-	let path = repo_root().join(".local/config.toml");
-	let text = std::fs::read_to_string(&path)
-		.map_err(|e| format!("cannot read {}: {e}", path.display()))?;
-	let mut in_install = false;
-	for line in text.lines().map(str::trim) {
-		if line.starts_with('[') {
-			in_install = line == "[install]";
-		} else if let Some((key, value)) = line.split_once('=')
-			&& in_install
-			&& key.trim() == "oracle"
-		{
-			return Ok(PathBuf::from(value.trim().trim_matches('"')));
-		}
-	}
-	Err(format!("{} has no [install] oracle", path.display()))
 }

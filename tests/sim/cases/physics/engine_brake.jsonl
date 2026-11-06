@@ -1,0 +1,5 @@
+{"format": "pzr-physics-case/1", "id": "physics.engine_brake.hit_CarNormal_CarNormal_30", "rule": "E1", "tier": "statistical", "model": "engine_brake", "golden": "drive", "tag": "hit_CarNormal_CarNormal_30", "vehicle": "CarNormal"}
+{"format": "pzr-physics-case/1", "id": "physics.engine_brake.hit_SmallCar_StepVan_30", "rule": "E1", "tier": "statistical", "model": "engine_brake", "golden": "drive", "tag": "hit_SmallCar_StepVan_30", "vehicle": "SmallCar"}
+{"format": "pzr-physics-case/1", "id": "physics.engine_brake.hit_StepVan_SmallCar_30", "rule": "E1", "tier": "statistical", "model": "engine_brake", "golden": "drive", "tag": "hit_StepVan_SmallCar_30", "vehicle": "StepVan"}
+{"format": "pzr-physics-case/1", "id": "physics.engine_brake.zhit_30_1", "rule": "E1", "tier": "statistical", "model": "engine_brake", "golden": "drive", "tag": "zhit_30_1", "vehicle": "CarNormal"}
+{"format": "pzr-physics-case/1", "id": "physics.engine_brake.zhit_30_2", "rule": "E1", "tier": "statistical", "model": "engine_brake", "golden": "drive", "tag": "zhit_30_2", "vehicle": "CarNormal"}

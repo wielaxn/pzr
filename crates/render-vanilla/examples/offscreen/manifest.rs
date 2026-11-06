@@ -3,13 +3,13 @@
 use std::path::Path;
 use std::time::Duration;
 
+use pz_core::local_config::repo_root;
 use pz_render_shared::sidecar::PRODUCER;
-use pz_render_shared::sprites::SpriteLibrary;
-use pz_render_shared::world::WorldSource;
+use pz_render_shared::world::{WorldMap, WorldView};
 use pz_render_vanilla::GpuContext;
 use serde_json::{Value, json};
 
-use crate::options::{Options, repo_root};
+use crate::options::Options;
 use crate::shot_run::ShotOutcome;
 
 /// What the renderer does not do yet, for every shot (the sidecars name the scene features that were asked for).
@@ -31,14 +31,14 @@ impl Manifest {
 	pub fn new(
 		options: &Options,
 		context: &GpuContext,
-		world: &WorldSource,
-		library: &SpriteLibrary,
+		world: &WorldMap,
+		library_problems: &[String],
 		outcomes: &[ShotOutcome],
 		elapsed: Duration,
 	) -> Manifest {
 		let shots: Vec<Value> = outcomes.iter().map(shot_entry).collect();
-		let mut problems: Vec<String> = library.problems.clone();
-		problems.extend(world.problems.iter().take(20).cloned());
+		let mut problems: Vec<String> = library_problems.to_vec();
+		problems.extend(world.problems().iter().take(20).cloned());
 		Manifest(json!({
 			"format": "pzr-render-run/1",
 			"producer": PRODUCER,
@@ -46,6 +46,7 @@ impl Manifest {
 			"build_id": pinned_value("steam_build_id"),
 			"jar_sha256": pinned_jar_sha256(),
 			"command_line": options.command_line,
+			"profile": options.profile,
 			"resolution": format!("{}x{}", options.size.0, options.size.1),
 			"adapter": {"name": context.adapter_name, "backend": context.backend, "software": context.software},
 			"seconds": elapsed.as_secs_f64(),

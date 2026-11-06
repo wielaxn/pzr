@@ -1,0 +1,875 @@
+{
+ "phase_settle": 240,
+ "x": 10700,
+ "y": 9383,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "facing": "W",
+ "look_around": 70,
+ "vis": {
+  "radius": 9,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "description": "The house at night: curtains, inner doors, the front door and the room lights.",
+ "phases": [
+  {
+   "name": "dark_rooms",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9380,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10699,
+     "y": 9381,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9378,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9391,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10697,
+     "y": 9379,
+     "arg": "off"
+    }
+   ]
+  },
+  {
+   "name": "curtain_closed_10692_9384",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9380,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10699,
+     "y": 9381,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9378,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9391,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10697,
+     "y": 9379,
+     "arg": "off"
+    },
+    {
+     "kind": "curtain",
+     "x": 10692,
+     "y": 9384,
+     "arg": "closed"
+    }
+   ]
+  },
+  {
+   "name": "curtain_closed_10693_9386",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9380,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10699,
+     "y": 9381,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9378,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9391,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10697,
+     "y": 9379,
+     "arg": "off"
+    },
+    {
+     "kind": "curtain",
+     "x": 10693,
+     "y": 9386,
+     "arg": "closed"
+    }
+   ]
+  },
+  {
+   "name": "curtain_closed_10694_9380",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9380,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10699,
+     "y": 9381,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9378,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9391,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10697,
+     "y": 9379,
+     "arg": "off"
+    },
+    {
+     "kind": "curtain",
+     "x": 10694,
+     "y": 9380,
+     "arg": "closed"
+    }
+   ]
+  },
+  {
+   "name": "curtain_closed_10696_9391",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9380,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10699,
+     "y": 9381,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9378,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9391,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10697,
+     "y": 9379,
+     "arg": "off"
+    },
+    {
+     "kind": "curtain",
+     "x": 10696,
+     "y": 9391,
+     "arg": "closed"
+    }
+   ]
+  },
+  {
+   "name": "curtain_closed_10697_9391",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9380,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10699,
+     "y": 9381,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9378,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9391,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10697,
+     "y": 9379,
+     "arg": "off"
+    },
+    {
+     "kind": "curtain",
+     "x": 10697,
+     "y": 9391,
+     "arg": "closed"
+    }
+   ]
+  },
+  {
+   "name": "curtain_closed_10698_9386",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9380,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10699,
+     "y": 9381,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9378,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9391,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10697,
+     "y": 9379,
+     "arg": "off"
+    },
+    {
+     "kind": "curtain",
+     "x": 10698,
+     "y": 9386,
+     "arg": "closed"
+    }
+   ]
+  },
+  {
+   "name": "curtain_closed_10699_9380",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9380,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10699,
+     "y": 9381,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9378,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9391,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10697,
+     "y": 9379,
+     "arg": "off"
+    },
+    {
+     "kind": "curtain",
+     "x": 10699,
+     "y": 9380,
+     "arg": "closed"
+    }
+   ]
+  },
+  {
+   "name": "curtain_closed_10699_9385",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9380,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10699,
+     "y": 9381,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9378,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9391,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10697,
+     "y": 9379,
+     "arg": "off"
+    },
+    {
+     "kind": "curtain",
+     "x": 10699,
+     "y": 9385,
+     "arg": "closed"
+    }
+   ]
+  },
+  {
+   "name": "curtains_all_closed",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9380,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10699,
+     "y": 9381,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9378,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9391,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10697,
+     "y": 9379,
+     "arg": "off"
+    },
+    {
+     "kind": "curtain",
+     "x": 10692,
+     "y": 9384,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10693,
+     "y": 9386,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10694,
+     "y": 9380,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10696,
+     "y": 9391,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10697,
+     "y": 9391,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10698,
+     "y": 9386,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10699,
+     "y": 9380,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10699,
+     "y": 9385,
+     "arg": "closed"
+    }
+   ]
+  },
+  {
+   "name": "door_open_10694_9378",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9380,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10699,
+     "y": 9381,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9378,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9391,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10697,
+     "y": 9379,
+     "arg": "off"
+    },
+    {
+     "kind": "door",
+     "x": 10694,
+     "y": 9378,
+     "arg": "open"
+    }
+   ]
+  },
+  {
+   "name": "door_open_10694_9381",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9380,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10699,
+     "y": 9381,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9378,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9391,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10697,
+     "y": 9379,
+     "arg": "off"
+    },
+    {
+     "kind": "door",
+     "x": 10694,
+     "y": 9381,
+     "arg": "open"
+    }
+   ]
+  },
+  {
+   "name": "door_open_10695_9381",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9380,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10699,
+     "y": 9381,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9378,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9391,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10697,
+     "y": 9379,
+     "arg": "off"
+    },
+    {
+     "kind": "door",
+     "x": 10695,
+     "y": 9381,
+     "arg": "open"
+    }
+   ]
+  },
+  {
+   "name": "door_open_10698_9382",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9380,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10699,
+     "y": 9381,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9378,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9391,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10697,
+     "y": 9379,
+     "arg": "off"
+    },
+    {
+     "kind": "door",
+     "x": 10698,
+     "y": 9382,
+     "arg": "open"
+    }
+   ]
+  },
+  {
+   "name": "front_door_open",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9380,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10699,
+     "y": 9381,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9378,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9391,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10697,
+     "y": 9379,
+     "arg": "off"
+    },
+    {
+     "kind": "door",
+     "x": 10700,
+     "y": 9383,
+     "arg": "open"
+    }
+   ]
+  },
+  {
+   "name": "front_door_closed",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9380,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10699,
+     "y": 9381,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9378,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9391,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10697,
+     "y": 9379,
+     "arg": "off"
+    },
+    {
+     "kind": "door",
+     "x": 10700,
+     "y": 9383,
+     "arg": "closed"
+    }
+   ]
+  },
+  {
+   "name": "lights_on",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "on"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9380,
+     "arg": "on"
+    },
+    {
+     "kind": "switch",
+     "x": 10699,
+     "y": 9381,
+     "arg": "on"
+    },
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9378,
+     "arg": "on"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9391,
+     "arg": "on"
+    },
+    {
+     "kind": "switch",
+     "x": 10697,
+     "y": 9379,
+     "arg": "on"
+    }
+   ]
+  }
+ ],
+ "climate": {
+  "FLOAT_AMBIENT": 0.0,
+  "FLOAT_NIGHT_STRENGTH": 1.0,
+  "FLOAT_DAYLIGHT_STRENGTH": 0.0,
+  "FLOAT_GLOBAL_LIGHT_INTENSITY": 0.4,
+  "FLOAT_DESATURATION": 0.0394
+ },
+ "climate_colours": {
+  "COLOR_GLOBAL_LIGHT": {
+   "ext": [
+    0.31,
+    0.31,
+    0.31
+   ],
+   "int": [
+    0.105,
+    0.1125,
+    0.3875
+   ]
+  }
+ },
+ "dark": true
+}

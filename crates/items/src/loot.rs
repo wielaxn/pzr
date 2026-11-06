@@ -4,8 +4,8 @@
 //! Display categories compare case-sensitively as written; tags and item types in their stored lowercase
 //! `base:` form.
 
-use pz_data::items::ItemScript;
-use pz_data::items::PropertyValue;
+use pz_data_items::items::ItemScript;
+use pz_data_items::items::PropertyValue;
 
 const FOOD_TYPE: &str = "base:food";
 const NORMAL_TYPE: &str = "base:normal";

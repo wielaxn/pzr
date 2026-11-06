@@ -12,7 +12,7 @@ tier = "statistical"
 spec = "spec/data/clothing-outfits.md"
 
 [runner]
-crates = ["pz-data"]
+crates = ["pz-data-appearance", "pz-actors"]
 inputs = ["spec/data/clothing-outfits.md",
           "spec/data/hair-voice.md",
           "tests/oracle/appearance/runs.json",
@@ -26,11 +26,14 @@ inputs = ["spec/data/clothing-outfits.md",
           ".local/golden/explore/20261103T203734Z-9e31ee",
           ".local/golden/explore/20261103T215546Z-57741a"]
 probes = ["python3 tests/oracle/appearance/build_mods.py",
-          "cargo run -p pz-data --release --example formats_probe -- appearance"]
+          "cargo run -p pz-data-appearance --release --example data_appearance_probe -- appearance",
+          "cargo run -p pz-actors --release --example actors_probe -- looks --append"]
 compare = "python3 tools/parity/data_appearance/compare.py"
 timeout_s = 1800
 
 [engine]
+# One dump: the file readers' lines from pz-data-appearance (written first), then the dressing and hair draw lines from pz-actors
+# (appended).
 output = ".local/engine/data_appearance.jsonl"
 cases = "tools/parity/data_appearance/cases.tsv"
 

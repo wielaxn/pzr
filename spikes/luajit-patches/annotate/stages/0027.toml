@@ -1,0 +1,120 @@
+[header]
+title = "Negative zero and NaN are table keys"
+summary = "0 and -0 are two table keys, a literal -0 is minus zero, NaN is an ordinary key (stored, found, visited by pairs, every NaN the same key)"
+ids = ["spec/lua-vm/table-keys.md K1, K3, K4", "ledger lua.vm.table.negzero.001, lua.vm.table.keys.001", "oracle probes tests/oracle/lua_vm/probes/k01_keys.lua (56 cases), k02_negzero.lua (20 key cases)", "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1f"]
+origin = "clean"
+why = "Rules K3 and K4, measured by probes k01_keys and k02_negzero: as table keys +0 and -0 are different keys (t[0] = 'zero' then t[-0] is nil); NaN is an ordinary key (t[0/0] = 1 stores it, t[0/0] reads it back, every NaN is the same key whatever its sign, pairs visits it). Number keys are the double's exact bits (Java's boxed-double equality). A literal -0 is minus zero (rule K1's compile-time part)."
+what = "lj_tab.c: number keys are compared by their bits (tab_keyequal) and a NaN key is replaced by one canonical NaN (tab_canonkey) in lookup, set, new-key and key-index; a -0 key is stored as -0. lj_obj.h: lj_num2int_cond() says a -0 is not an integer index. lj_meta.c: storing a NaN key no longer raises. lj_asm_x86.h: the compiled hash lookup compares 64 bits, and the guarded number-to-integer conversion of an index refuses -0. lj_record.c: the recorder guards number keys against NaN and leaves NaN keys to the interpreter; the -0 canonicalisation is gone. lj_parse.c: a literal -0 is kept. vm_x64.dasc: TGETV and TSETV test the sign of a zero index and leave -0 to the fallback."
+effects = "t[0] and t[-0] do not meet; a table with a NaN key keeps it. Interpreter, compiled code and the C table code agree on all of this. Costs one extra test when the index is 0."
+risks = "x86-64 only (assembler and x86 backend). The recorder sends NaN keys to the interpreter by aborting the trace. Rule K1's run-time part (no -0 from arithmetic) is patch 0028; K5 (nil key) is patch 0015."
+tests = ["patch_keys.lua.in", "patch_negzero.lua.in", "order_model_check.lua.in", "probe battery"]
+
+[[comment]]
+file = "luajit2/src/lj_asm_x86.h"
+anchor = "Reg bits = ra_scratch(as, rset_exclude(RSET_GPR, dest));"
+text = "K3: an index that converts to integer 0 must not be -0 (another key): guard on the sign bit"
+
+[[comment]]
+file = "luajit2/src/lj_asm_x86.h"
+anchor = "Compare the bits (pzr patch): -0 is not 0"
+text = "K3, K4: compiled hash lookup of a number key compares 64 bits instead of the double value"
+
+[[comment]]
+file = "luajit2/src/lj_meta.c"
+anchor = "return lj_tab_newkey(L, t, k);"
+after = "lj_tab_dummyslot();  /* The game ignores the store. */"
+text = "K4: storing a NaN key no longer raises; the key is stored (see lj_tab.c)"
+
+[[comment]]
+file = "luajit2/src/lj_obj.h"
+anchor = "#define lj_num2int_cond(x, i64, i, cond) \\"
+text = "K3: -0 is not an integer index (it is another key than 0)"
+
+[[comment]]
+file = "luajit2/src/lj_obj.h"
+anchor = "static LJ_AINLINE int lj_num_isnegzero(lua_Number x)"
+text = "K3: test for the bits of -0"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "if (expr_isnumk(e)) {  /* The game keeps a literal -0 as -0. */"
+text = "K1: a literal -0 is minus zero (the fold of unary minus on 0 is allowed again)"
+
+[[comment]]
+file = "luajit2/src/lj_record.c"
+anchor = "Number keys are compared by their"
+text = "K3, K4: guard a variable number key against NaN so that the bit comparison of HREF is exact"
+
+[[comment]]
+file = "luajit2/src/lj_record.c"
+anchor = "NaN is an ordinary key for the game; the interpreter handles it."
+text = "K4: a NaN key is stored and read as an ordinary key; the interpreter does it, the trace aborts"
+
+[[comment]]
+file = "luajit2/src/lj_record.c"
+anchor = "} else if (tref_isnum(key) && !tref_isk(key)) {"
+text = "K3: a constant -0 key is no longer canonicalised to +0"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "Number keys as the game compares them"
+text = "K3, K4: number keys by their bits, one canonical NaN"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "if (n->key.u64 == k.u64)  /* A -0 key is another key. */"
+text = "K3: integer-index lookup compares bits so that a -0 key is not found by 0"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "key = tab_canonkey(key, &canon);"
+nth = 1
+text = "K4: any NaN looks up the canonical NaN key"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "if (tab_keyequal(&n->key, key))"
+nth = 1
+text = "K3, K4: key equality by bits for numbers"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "key = tab_canonkey(key, &canon);"
+nth = 2
+text = "K4: a NaN key is stored as the canonical NaN"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "n->key.u64 = key->u64;  /* A -0 key stays -0"
+text = "K3: the -0 to 0 canonicalisation of the original is gone"
+style = "trail"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "if (n->key.u64 == k.u64)"
+nth = 2
+text = "K3: same bit comparison for the integer-index store"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "key = tab_canonkey(key, &canon);"
+nth = 3
+text = "K4: lj_tab_set no longer raises for a NaN key; it uses the canonical NaN"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "key = tab_canonkey(key, &canon);"
+nth = 4
+text = "K4: next() and pairs find a NaN key by its canonical form"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "(pzr patch) -0 is another key than 0."
+nth = 1
+text = "K3: TGETV: an index equal to integer 0 with the sign bit set (-0) takes the fallback"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "(pzr patch) -0 is another key than 0."
+nth = 2
+text = "K3: TSETV: same test for stores"

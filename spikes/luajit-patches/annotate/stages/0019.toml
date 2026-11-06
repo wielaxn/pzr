@@ -1,0 +1,19 @@
+[header]
+title = "rawset of nil is left to the interpreter when recording"
+summary = "rawset(t, k, nil) on a key without a value changes nothing, interpreted or compiled, so the length of a table with holes never depends on the JIT"
+ids = [
+  "ledger lua.vm.rawset.nil.001",
+  "spec/lua-vm/table-keys.md K5, K8",
+  "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1e (finding: the JIT changed #t of tables with holes)",
+]
+origin = "clean"
+why = "In the game rawset(t, k, nil) on a key that has no value changes nothing. The interpreter (lua_rawset, patch 0001) already did that, but the recorder emitted a store that added the key, which could start a rehash and change the array size, so #t of a table with holes depended on whether the loop was compiled. Found by the differential test that runs the same operations compiled and interpreted (ledger lua.vm.rawset.nil.001)."
+what = "lj_ffrecord.c: recff_rawset refuses to record a rawset of nil into a key that has no value (recff_nyiu), so the interpreter's no-op runs."
+effects = "The length of a table with holes now never depends on the JIT. A trace that reaches such a rawset stops there and continues in the interpreter."
+risks = "Compiled code only. Costs a trace exit for the rare rawset(t, k, nil) of a missing key. x86-64 independent (recorder)."
+tests = ["patch_length.lua.in (compiled against interpreted lengths)", "jit_sanity.lua.in", "order_model_check.lua.in"]
+
+[[comment]]
+file = "luajit2/src/lj_ffrecord.c"
+anchor = "if (tref_isnil(ix.val) &&"
+text = "rawset of nil into a missing key: do not record (no-op)"

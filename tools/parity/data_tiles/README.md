@@ -12,7 +12,7 @@ flags (in flag index order), and the sprite grid it belongs to. The engine reads
 
 ```
 oracle:  python3 tools/oracle/run.py --scenario tiles_dump        (twice; sprite lines must be identical)
-engine:  cargo run -p pz-data --release --example data_probe -- tiles  (writes .local/engine/tiles_dump.jsonl)
+engine:  cargo run -p pz-data-tiles --release --example data_tiles_probe -- tiles  (writes .local/engine/tiles_dump.jsonl)
 compare: python3 tools/parity/data_tiles/compare.py [--golden RUN] [--engine FILE] [--show N] [--json OUT]
 check:   python3 tools/parity/data_tiles/compare.py --self-test
 runner:  python3 tools/parity.py run data_tiles

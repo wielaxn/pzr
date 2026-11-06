@@ -1,0 +1,155 @@
+{
+ "x": 10652,
+ "y": 9311,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "facing": "N",
+ "vis": {
+  "radius": 14,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "debug_options": {
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "description": "Cone value over time after a switch to darkness and back.",
+ "phases": [
+  {
+   "name": "b00",
+   "climate": {
+    "FLOAT_AMBIENT": 0.5,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "d01",
+   "climate": {
+    "FLOAT_AMBIENT": 0.0,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "d02",
+   "climate": {
+    "FLOAT_AMBIENT": 0.0,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "d03",
+   "climate": {
+    "FLOAT_AMBIENT": 0.0,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "d04",
+   "climate": {
+    "FLOAT_AMBIENT": 0.0,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "d05",
+   "climate": {
+    "FLOAT_AMBIENT": 0.0,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "d06",
+   "climate": {
+    "FLOAT_AMBIENT": 0.0,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "d07",
+   "climate": {
+    "FLOAT_AMBIENT": 0.0,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "d08",
+   "climate": {
+    "FLOAT_AMBIENT": 0.0,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "d09",
+   "climate": {
+    "FLOAT_AMBIENT": 0.0,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "d10",
+   "climate": {
+    "FLOAT_AMBIENT": 0.0,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "b01",
+   "climate": {
+    "FLOAT_AMBIENT": 0.5,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "b02",
+   "climate": {
+    "FLOAT_AMBIENT": 0.5,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "b03",
+   "climate": {
+    "FLOAT_AMBIENT": 0.5,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "b04",
+   "climate": {
+    "FLOAT_AMBIENT": 0.5,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  }
+ ],
+ "stats": {},
+ "traits": [],
+ "dark": true,
+ "climate": {
+  "FLOAT_AMBIENT": 0.5,
+  "FLOAT_NIGHT_STRENGTH": 0.0,
+  "FLOAT_DAYLIGHT_STRENGTH": 0.5,
+  "FLOAT_GLOBAL_LIGHT_INTENSITY": 0.5,
+  "FLOAT_DESATURATION": 0.0
+ },
+ "climate_colours": {
+  "COLOR_GLOBAL_LIGHT": {
+   "ext": [
+    1,
+    1,
+    1
+   ],
+   "int": [
+    1,
+    1,
+    1
+   ]
+  }
+ },
+ "phase_settle": 240
+}

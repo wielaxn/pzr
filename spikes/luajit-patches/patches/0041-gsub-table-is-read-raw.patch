@@ -1,0 +1,41 @@
+pzr LuaJIT patch 0041: gsub with a table reads it raw
+=====================================================
+
+WHY      Measured with the Y14 probes (c03_yield_meta, 'not applicable (no handler runs)'): the
+         __index of a table given to gsub as the replacement is not called in the game, so the table
+         is read raw. No ledger row of its own: ledger lua.vm.coroutine.breaking.001 covers the
+         probe.
+
+WHAT     lib_string.c: add_value() uses lua_rawget instead of lua_gettable for a table replacement.
+
+EFFECTS  A table with an __index metamethod used as a gsub replacement no longer calls the handler.
+
+RISKS    Library function only; gsub is not recorded by the JIT.
+
+ORIGIN   clean
+
+IDS      spec/lua-vm/coroutines.md Y14, last paragraph (the __index of a table given to gsub is not
+         called); ledger lua.vm.coroutine.breaking.001; spike notes: docs/plans/spikes/luajit-
+         patches.md, Step 6.1h (0041 and 0042)
+
+TESTS    patch_coroutines.lua.in; probe battery
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lib_string.c b/luajit2/src/lib_string.c
+index e0a22c4..68f6bf1 100644
+--- a/luajit2/src/lib_string.c
++++ b/luajit2/src/lib_string.c
+@@ -756,7 +756,10 @@ static void add_value(MatchState *ms, luaL_Buffer *b,
+     }
+     case LUA_TTABLE: {
+       push_onecapture(ms, 0, s, e);
+-      lua_gettable(L, 3);
++      /* pzr: gsub with a table replacement reads it raw: no __index handler runs (Y14 probe outcome);
++      ** patch 0041
++      */
++      lua_rawget(L, 3);  /* The game reads the table raw: no __index handler runs. */
+       break;
+     }
+   }

@@ -15,6 +15,7 @@ pub const FILE_ORIGIN: &str = "settings file";
 pub const COMMAND_LINE_ORIGIN: &str = "command line";
 
 const PROFILE_KEY: &str = "profile";
+const AUDIO_KEY_PREFIX: &str = "audio.";
 const INCLUDE_KEY: &str = "include";
 const EXCLUDE_KEY: &str = "exclude";
 
@@ -80,6 +81,8 @@ fn apply_pair(layer: &mut Layer, text: &str) -> Result<(), SettingsError> {
 		.ok_or_else(|| bad("expected key=value"))?;
 	let (key, value) = (key.trim(), value.trim());
 	match key {
+		// The `audio.*` pairs are read by `audio::parse_audio_overrides`.
+		audio_key if audio_key.starts_with(AUDIO_KEY_PREFIX) => {}
 		PROFILE_KEY if is_well_formed_word(value) => layer.profile = Some(value.to_owned()),
 		PROFILE_KEY => return Err(bad("a profile name is lowercase words joined by hyphens")),
 		INCLUDE_KEY => layer.include.extend(split_list(value)),

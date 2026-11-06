@@ -1,0 +1,320 @@
+pzr LuaJIT patch 0039: A native function called last by a coroutine's first function ends the coroutine badly
+=============================================================================================================
+
+WHY      Rule Y11, measured on the game's VM (9 cases, also after a yield): a coroutine body that
+         ends with a native function called as a tail call (return select('#', ...), return
+         tostring(x), return coroutine.status(c)) runs it, and when it returns resume gets the error
+         text 'Cannot read field "restoreTop" because "callFrame" is null' like a VM error, and the
+         status is dead. The same calls in non-tail position work. A tail-called coroutine.yield
+         ends the coroutine at once (resume returns the values, status dead). coroutine.status of
+         the running coroutine answers running (patch 0014 had wrongly made it raise: the old probe
+         result was this rule seen in a tail call).
+
+WHAT     vm_x64.dasc: new macro tail_from_first_frame, used by CALLT (also from a vararg body), sets
+         the thread flag tailnative when a native function replaces the first function of a
+         coroutine; the return from the first frame checks the flag and jumps to vm_tailnative; the
+         fast yield treats a tail call from the first frame as the return. lj_err.c:
+         lj_err_tailnative() makes the coroutine die with the null-pointer text. lj_record.c: the
+         recorder refuses a native tail call from a trace's root frame. lj_obj.h, lj_state.c: the
+         per-thread flag. lj_errmsg.h: the three texts used by 0037 to 0043. lib_base.c:
+         coroutine.status. lj_api.c, lj_dispatch.h: registration and text moved to lj_errmsg.h.
+
+EFFECTS  The documented defect is visible to scripts. The JIT refuses to compile a native tail call
+         at the first frame of a trace (it cannot see the frame below): function-entry traces that
+         end with one and start at the root frame are blacklisted.
+
+RISKS    x86-64 assembler only. The recorder refusal is a conservative abort, so compiled and
+         interpreted code agree. Behaviour of a coroutine whose first function is a native function
+         directly is unaffected (refused at create, Y4).
+
+ORIGIN   clean
+
+IDS      spec/lua-vm/coroutines.md Y11; ledger lua.vm.coroutine.breaking.001; oracle probes
+         tests/oracle/lua_vm/probes/c01_coroutine.lua, c02_coerror.lua; spike notes:
+         docs/plans/spikes/luajit-patches.md, Step 6.1h
+
+TESTS    patch_coroutines.lua.in (Y11 cases); crates/lua/tests/coroutines.rs; probe battery
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lib_base.c b/luajit2/src/lib_base.c
+index 4827855..db4efd6 100644
+--- a/luajit2/src/lib_base.c
++++ b/luajit2/src/lib_base.c
+@@ -590,13 +590,12 @@ LJLIB_CF(coroutine_status)
+   if (!(L->top > L->base && tvisthread(L->base)))
+     lj_err_arg(L, 1, LJ_ERR_NOCORO);
+   co = threadV(L->base);
+-  /* pzr: status of the running coroutine raised in the game (replaced by patch 0039); patch 0014 */
+-  if (co == L)  /* A defect of the game, kept: it raises a Java null-pointer text. */
+-    lj_err_callermsg(L, "Cannot read field \"restoreTop\" because \"callFrame\" is null");
+   if (co == L) s = "running";
+   else if (co->status == LUA_YIELD) s = "suspended";
+   else if (co->status != LUA_OK) s = "dead";
+-  else if (co->base > tvref(co->stack)+1+LJ_FR2) s = "normal";
++  /* pzr: Y11: status of the running coroutine is running; 'normal' means it resumed another; patch 0039
++  */
++  else if (co->cframe != NULL) s = "normal";
+   else if (co->top == co->base) s = "dead";
+   else s = "suspended";
+   lua_pushstring(L, s);
+diff --git a/luajit2/src/lj_api.c b/luajit2/src/lj_api.c
+index 869bdd6..6b66040 100644
+--- a/luajit2/src/lj_api.c
++++ b/luajit2/src/lj_api.c
+@@ -1173,7 +1173,8 @@ LUA_API int lua_pcall(lua_State *L, int nargs, int nresults, int errfunc)
+   if (status == LUA_OK && g->poison_L == L &&
+       lj_err_poisoned_call(L, restorestack(L, base)-1)) {
+     TValue *top = restorestack(L, base)-1-LJ_FR2;
+-    setstrV(L, top, lj_str_newz(L, "error - call stack depth changed. java.lang.RuntimeException"));
++    /* pzr: Y10: the text lives in lj_errmsg.h now; patch 0039 */
++    setstrV(L, top, lj_err_str(L, LJ_ERR_DEPTHCHANGED));
+     L->top = top+1;
+     return LUA_ERRRUN;
+   }
+diff --git a/luajit2/src/lj_dispatch.h b/luajit2/src/lj_dispatch.h
+index 038068d..a1d25ad 100644
+--- a/luajit2/src/lj_dispatch.h
++++ b/luajit2/src/lj_dispatch.h
+@@ -50,13 +50,16 @@ extern double __divdf3(double a, double b);
+ /* pzr: external calls of the assembler VM: lj_err_poisoned_return (pcall return, Y10) is added to this
+ ** list; patch 0037
+ */
++/* pzr: external calls of the assembler VM: lj_err_tailnative (return of a native tail call, Y11) is
++** added to this list; patch 0039
++*/
+ #define GOTDEF(_) \
+   _(floor) _(ceil) _(trunc) _(log) _(log10) _(exp) _(sin) _(cos) _(tan) \
+   _(asin) _(acos) _(atan) _(sinh) _(cosh) _(tanh) _(frexp) _(modf) _(atan2) \
+   _(pow) _(fmod) _(ldexp) _(lj_vm_modi) \
+   _(lj_dispatch_call) _(lj_dispatch_ins) _(lj_dispatch_stitch) \
+   _(lj_dispatch_profile) _(lj_err_throw) \
+-  _(lj_ffh_coroutine_wrap_err) _(lj_ffh_yield_verdict) _(lj_ffh_coroutine_died) _(lj_err_poisoned_return) _(lj_func_closeuv) _(lj_func_newL_gc) \
++  _(lj_ffh_coroutine_wrap_err) _(lj_ffh_yield_verdict) _(lj_ffh_coroutine_died) _(lj_err_poisoned_return) _(lj_err_tailnative) _(lj_func_closeuv) _(lj_func_newL_gc) \
+   _(lj_gc_barrieruv) _(lj_gc_step) _(lj_gc_step_fixtop) _(lj_meta_arith) \
+   _(lj_meta_bitop) \
+   _(lj_meta_call) _(lj_meta_cat) _(lj_meta_comp) _(lj_meta_equal) \
+diff --git a/luajit2/src/lj_err.c b/luajit2/src/lj_err.c
+index a7d4de0..82d40a0 100644
+--- a/luajit2/src/lj_err.c
++++ b/luajit2/src/lj_err.c
+@@ -123,13 +123,6 @@ LJ_NOINLINE static void unwindstack(lua_State *L, TValue *top)
+ ** frame; the catching rules above (err_unwind, finderrfunc) skip it.
+ */
+ 
+-/* pzr: Y10: the two error texts a spoiled call raises; patch 0037 */
+-#define POISON_DEPTH_TEXT \
+-  "error - call stack depth changed. java.lang.RuntimeException"
+-#define POISON_NULL_TEXT \
+-  "Cannot read field \"prototype\" because \"closure\" is null " \
+-  "java.lang.NullPointerException"
+-
+ /* pzr: Y10: is this protected-call frame the spoiled one?; patch 0037 */
+ static int err_poisoned(lua_State *L, TValue *frame)
+ {
+@@ -190,7 +183,25 @@ LJ_NOINLINE void LJ_FASTCALL lj_err_poisoned_return(lua_State *L, TValue *base,
+   G(L)->poison_L = NULL;  /* The call's frame is gone with the new base. */
+   L->base = (TValue *)((char *)frame - (ftsz & ~(ptrdiff_t)FRAME_TYPEP)) + 1;
+   L->top = L->base;
+-  lj_err_callermsg(L, native ? POISON_NULL_TEXT : POISON_DEPTH_TEXT);
++  lj_err_caller(L, native ? LJ_ERR_NULLCLOSURE : LJ_ERR_DEPTHCHANGED);
++}
++
++/* The first function of a coroutine was replaced by a native function (a
++** tail call) and that returned: the coroutine dies of a null-pointer error
++** that resume returns like a VM error. Called by the VM at the return; it
++** then leaves the thread as an error would.
++*/
++/* pzr: Y11: a native function replaced the coroutine's first function and returned: die with the null-
++** pointer text; patch 0039
++*/
++void LJ_FASTCALL lj_err_tailnative(lua_State *L)
++{
++  L->tailnative = 0;
++  L->cframe = NULL;
++  L->status = LUA_ERRRUN;
++  L->base = tvref(L->stack)+1+LJ_FR2;  /* No frames: the native took the first one. */
++  L->top = L->base;
++  setstrV(L, L->top++, lj_err_str(L, LJ_ERR_NULLCALLFRAME));
+ }
+ 
+ /* The host's protected call `frame` returned; non-zero when it must fail. */
+diff --git a/luajit2/src/lj_err.h b/luajit2/src/lj_err.h
+index 0c63eeb..885912a 100644
+--- a/luajit2/src/lj_err.h
++++ b/luajit2/src/lj_err.h
+@@ -51,6 +51,8 @@ LJ_FUNC void lj_err_poison(lua_State *L);
+ LJ_FUNCA_NORET void LJ_FASTCALL lj_err_poisoned_return(lua_State *L, TValue *base,
+ 						    ptrdiff_t ftsz);
+ LJ_FUNC int lj_err_poisoned_call(lua_State *L, TValue *frame);
++/* pzr: Y11: see lj_err.c; patch 0039 */
++LJ_FUNCA void LJ_FASTCALL lj_err_tailnative(lua_State *L);
+ LJ_FUNC_NORET void lj_err_callerv(lua_State *L, ErrMsg em, ...);
+ LJ_FUNC_NORET void lj_err_caller(lua_State *L, ErrMsg em);
+ LJ_FUNC_NORET void lj_err_arg(lua_State *L, int narg, ErrMsg em);
+diff --git a/luajit2/src/lj_errmsg.h b/luajit2/src/lj_errmsg.h
+index 135982d..ac92359 100644
+--- a/luajit2/src/lj_errmsg.h
++++ b/luajit2/src/lj_errmsg.h
+@@ -206,6 +206,12 @@ ERRDEF(BUFFER_DEPTH,	"too deep to serialize")
+ ERRDEF(BUFFER_DUPKEY,	"duplicate table key")
+ ERRDEF(BUFFER_EOB,	"unexpected end of buffer")
+ ERRDEF(BUFFER_LEFTOV,	"left-over data in buffer")
++
++/* pzr: Y10, Y11: the texts of a coroutine that ended badly; moved here from lj_err.c; patch 0039 */
++/* The game's texts for a coroutine that ended badly (see lj_err_poison). */
++ERRDEF(DEPTHCHANGED,	"error - call stack depth changed. java.lang.RuntimeException")
++ERRDEF(NULLCALLFRAME,	"Cannot read field \"restoreTop\" because \"callFrame\" is null")
++ERRDEF(NULLCLOSURE,	"Cannot read field \"prototype\" because \"closure\" is null java.lang.NullPointerException")
+ #endif
+ 
+ #undef ERRDEF
+diff --git a/luajit2/src/lj_obj.h b/luajit2/src/lj_obj.h
+index df89bf7..09bb1ea 100644
+--- a/luajit2/src/lj_obj.h
++++ b/luajit2/src/lj_obj.h
+@@ -760,6 +760,8 @@ struct lua_State {
+   GCRef env;		/* Thread environment (table of globals). */
+   void *cframe;		/* End of C stack frame chain. */
+   MSize stacksize;	/* True stack size (incl. LJ_STACK_EXTRA). */
++  /* pzr: Y11: set when a native function replaced this thread's first function; patch 0039 */
++  uint8_t tailnative;	/* A native function replaced the thread's first function. */
+ };
+ 
+ #define G(L)			(mref(L->glref, global_State))
+diff --git a/luajit2/src/lj_record.c b/luajit2/src/lj_record.c
+index 7bc3f51..630e4ab 100644
+--- a/luajit2/src/lj_record.c
++++ b/luajit2/src/lj_record.c
+@@ -892,6 +892,12 @@ void lj_record_call(jit_State *J, BCReg func, ptrdiff_t nargs)
+ void lj_record_tailcall(jit_State *J, BCReg func, ptrdiff_t nargs)
+ {
+   rec_call_setup(J, func, nargs);
++  /* pzr: Y11: do not compile a native tail call from the root frame of a trace; patch 0039 */
++  /* A native function called last from the first function of a coroutine ends
++  ** it badly (the interpreter sees the frame below; a trace cannot). */
++  if (J->framedepth <= 0 && tvisfunc(&J->L->base[func]) &&
++      !isluafunc(funcV(&J->L->base[func])))
++    lj_trace_err(J, LJ_TRERR_NYIRETL);
+   if (frame_isvarg(J->L->base - 1)) {
+     BCReg cbase = (BCReg)frame_delta(J->L->base - 1);
+     if (--J->framedepth < 0)
+diff --git a/luajit2/src/lj_state.c b/luajit2/src/lj_state.c
+index ad5f0d7..f21ce43 100644
+--- a/luajit2/src/lj_state.c
++++ b/luajit2/src/lj_state.c
+@@ -443,6 +443,8 @@ lua_State *lj_state_new(lua_State *L)
+   L1->gct = ~LJ_TTHREAD;
+   L1->dummy_ffid = FF_C;
+   L1->status = LUA_OK;
++  /* pzr: Y11: initial value of the per-thread flag; patch 0039 */
++  L1->tailnative = 0;
+   L1->stacksize = 0;
+   setmref(L1->stack, NULL);
+   L1->cframe = NULL;
+diff --git a/luajit2/src/vm_x64.dasc b/luajit2/src/vm_x64.dasc
+index 12ec322..c40d810 100644
+--- a/luajit2/src/vm_x64.dasc
++++ b/luajit2/src/vm_x64.dasc
+@@ -237,6 +237,28 @@
+ |.endif
+ |
+ |// Call decode and dispatch.
++|// pzr: Y11: remember a native tail call from a coroutine's first frame (see lj_err_tailnative);
++|// pzr: patch 0039
++|// A tail call from the first function of a thread (PC = its link, LFUNC:RB = the
++|// callee, tagged): when the callee is a native function and the thread is a
++|// coroutine, remember it; the return of the native function ends the coroutine
++|// badly (see lj_err_tailnative).
++|.macro tail_from_first_frame, skip
++|  mov TMPRd, PCd
++|  and TMPRd, FRAME_TYPEP
++|  cmp TMPRd, FRAME_CP
++|  jne skip
++|  mov ITYPE, LFUNC:RB
++|  cleartp ITYPE
++|  cmp byte LFUNC:ITYPE->ffid, FF_LUA
++|  je skip
++|  mov L:ITYPE, SAVE_L
++|  mov TMPR, [DISPATCH+DISPATCH_GL(mainthref)]
++|  cmp L:ITYPE, TMPR
++|  je skip
++|  mov byte L:ITYPE->tailnative, 1
++|.endmacro
++|
+ |.macro ins_callt
+ |  // BASE = new base, RB = LFUNC, RD = nargs+1, [BASE-8] = PC
+ |  mov PC, LFUNC:RB->pc
+@@ -441,6 +463,14 @@ static void build_subroutines(BuildCtx *ctx)
+   |  jnz ->vm_returnp
+   |
+   |  // Return to C.
++  |// pzr: Y11: if the flag is set, the return of the native tail call ends the coroutine badly;
++  |// pzr: patch 0039
++  |  test PCd, 4			// FRAME_CP: a thread's first function returns.
++  |  jz >9
++  |  mov L:RB, SAVE_L
++  |  cmp byte L:RB->tailnative, 0
++  |  jne ->vm_tailnative
++  |9:
+   |  set_vmstate C
+   |  and PC, -8
+   |  sub PC, BASE
+@@ -506,6 +536,13 @@ static void build_subroutines(BuildCtx *ctx)
+   |  mov BASE, L:RB->top		// Need the (realloced) L->top in BASE.
+   |  jmp <3
+   |
++  |// pzr: Y11: die with the null-pointer text, as a VM error; patch 0039
++  |->vm_tailnative:			// A native function that replaced the first function returned.
++  |  mov CARG1, L:RB
++  |  call extern lj_err_tailnative	// (lua_State *L)
++  |  mov eax, LUA_ERRRUN
++  |  jmp ->vm_unwind_c_eh
++  |
+   |->vm_unwind_yield:
+   |  mov al, LUA_YIELD
+   |  jmp ->vm_unwind_c_eh
+@@ -1769,9 +1806,21 @@ static void build_subroutines(BuildCtx *ctx)
+   |  call extern lj_ffh_yield_verdict	// (lua_State *L)
+   |  test eax, eax
+   |  jnz >1				// The game does not let this yield suspend.
++  |  mov BASE, L:RB->base
++  |  mov PC, [BASE-8]
++  |  and PCd, FRAME_TYPEP
++  |// pzr: Y11: a tail-called yield acts as the return of the coroutine's function; patch 0039
++  |  mov byte L:RB->tailnative, 0
+   |  xor RDd, RDd
+   |  mov aword L:RB->cframe, RD
+   |  mov al, LUA_YIELD
++  |  cmp PCd, FRAME_CP			// Tail call from the first function:
++  |  jne >2
++  |  xor RDd, RDd			// ... the yield acts as the return.
++  |  mov byte L:RB->status, RDL
++  |  mov al, LUA_YIELD
++  |  jmp ->vm_leave_unw
++  |2:
+   |  mov byte L:RB->status, al
+   |  jmp ->vm_leave_unw
+   |// pzr: Y7: re-create the fallback's register state, then raise the yield-outside-a-coroutine error;
+@@ -4445,13 +4494,19 @@ static void build_ins(BuildCtx *ctx, BCOp op, int defop)
+     |  mov KBASE, [KBASE+PC2PROTO(k)]
+     |  jmp <4
+     |
+-    |7:  // Tailcall from a vararg function.
++    |// pzr: Y11: set the flag for a native callee called from a first frame (plain and vararg);
++    |// pzr: patch 0039
++    |7:  // Tailcall from a non-Lua frame.
++    |  tail_from_first_frame >6
++    |6:  // Tailcall from a vararg function.
+     |  sub PC, FRAME_VARG
+     |  test PCd, FRAME_TYPEP
+     |  jnz >8				// Vararg frame below?
+     |  sub BASE, PC			// Need to relocate BASE/KBASE down.
+     |  mov KBASE, BASE
+     |  mov PC, [BASE-8]
++    |  tail_from_first_frame >9
++    |9:
+     |  jmp <1
+     |8:
+     |  add PCd, FRAME_VARG

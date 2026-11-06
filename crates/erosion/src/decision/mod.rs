@@ -12,6 +12,8 @@ use crate::category::Category;
 use crate::record::Record;
 use crate::tables::SpecTables;
 
+/// R15, R20: bush steps rise by one for every 60 noise values.
+const BUSH_NOISE_PER_STEP: i32 = 60;
 /// Only a floor picture of this tile set is dressed (R11).
 const NATURAL_FLOOR_PREFIX: &str = "blends_natural_01";
 

@@ -22,9 +22,10 @@ ROOT = Path(__file__).resolve().parents[3]
 REFERENCE_DIR = ROOT / ".local" / "golden" / "protocol_codec"
 ENGINE_DIR = ROOT / ".local" / "engine" / "protocol_codec"
 
-# spec/protocol/packets-first-set.md "Coverage over cap12" and raknet-transport.md header, game-packet-envelope.md.
+# spec/protocol/packets-second-set.md "Coverage" (cap12 with all codecs; the first set alone gave 2,909 full, 488 partial,
+# 825 envelope only), raknet-transport.md header, game-packet-envelope.md.
 SPEC_HEADLINES = {
-    "cap12": {"packets": 4222, "full": 2909, "partial": 488, "envelope_only": 825, "pairs": 80,
+    "cap12": {"packets": 4222, "full": 3004, "partial": 776, "envelope_only": 442, "pairs": 80,
               "chunks_complete": 596, "chunks_inflate_ok": 596, "download_0_bytes": 133350},
 }
 

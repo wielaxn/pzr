@@ -1,0 +1,34 @@
+# Harness scenario: movement speed variables through the engine (`pz-sim`): a real `World` with the scenario player, its
+# injuries, shoes and bags, the Characters update and the Movement update (ledger rows sim.movement.speedvars.001,
+# sim.movement.speeds.001). Exact tier (tolerance 3e-5 for single precision, the case key `tol`), spec
+# spec/sim/movement-combat.md rules V1 to V9.
+#
+# No [oracle] table: the goldens are ten case-file runs under .local/golden/sim/move_* (oracle side defined in
+# tests/sim/harness/sim_move_combat.toml). The engine side is the Rust test crates/sim/tests/sim_move_cases.rs, which
+# writes one report file per case file into .local/engine/sim/sim_move_engine_report/ when PZR_SIM_REPORT names that
+# folder. It needs the install's item scripts (shoes, bags, load items: the oracle copy named in .local/config.toml);
+# without them the compare script exits 3 (BLOCKED).
+[harness]
+name = "sim_move_engine"
+tier = "exact"
+spec = "spec/sim/movement-combat.md"
+
+[runner]
+crates = ["pz-sim"]
+inputs = [
+    "spec/sim/movement-combat.md",
+    "spec/sim/scenario-format.md",
+    "tests/sim/cases/move",
+    "tools/parity/sim_report.py",
+    ".local/golden/sim/move_*",
+]
+probes = [
+    "python3 tools/parity/sim_move_engine/compare.py --clear",
+    "env PZR_SIM_REPORT={root}/.local/engine/sim/sim_move_engine_report cargo test -p pz-sim --test sim_move_cases -- --nocapture",
+]
+compare = "python3 tools/parity/sim_move_engine/compare.py"
+timeout_s = 1800
+
+[compare]
+tier = "exact"
+# Numbers compare within the case's own tolerance (`tol` 3e-5). Expected: 374 cases in 10 files.

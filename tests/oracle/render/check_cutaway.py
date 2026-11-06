@@ -2,11 +2,18 @@
 """Cut-away wall selection (spec/render/cutaway.md C1 to C9): predict which squares have their north or west wall cut for the player and
 compare with the flags the stock client holds (sidecar `visibility.cuts`, scene key `vis`).
 
-    python3 tests/oracle/render/check_cutaway.py RUN [SCENE ...] [--show] [--rule-set interior|all]
+    python3 tests/oracle/render/check_cutaway.py RUN [SCENE ...] [--show] [--rule-set interior|all] [--ours DIR]
+
+With `--ours DIR` the flags are those our renderer wrote (`<scene>.squares.json`, key `cuts`, from `vanilla_offscreen`, with or without its
+`--stock-sight RUN`), compared with the stock's flags square by square; nothing is predicted by this script.
 
 The model below is the reference version of the rules in the spec (it is a spec-writer check, not engine code). Inputs per scene: the square
 listing (`visibility.squares`: flags, objects), `visibility.cuts` (room id, building origin and size, measured cut flags), the player's square,
 place in the square and facing (the scene file), the tile properties of the install (newest `tiles_dump` golden).
+Two more modes (rules C17 to C24, 2026-11-04 picture analysis):
+    --pieces            the listing alpha of the cut wall pieces that hold a window or a door (C18), per piece kind, stock only
+    --pictures OURS_DIR per rule, how far our frames (`<scene>.png`, `<scene>.squares.json`) are from the stock's over the pixels the rule decides
+                        (share of pixels differing by more than 24 of 255; target in PICTURE_TARGETS); add --strict to exit 1 when a target is missed
 Prints, per scene, the number of squares with a measured flag, the number predicted, the exact matches and every difference (with --show).
 """
 import argparse
@@ -378,15 +385,264 @@ def on_screen_only(flags, cam):
     return {k: v for k, v in flags.items() if chunk_on_screen(k[0] // CHUNK, k[1] // CHUNK, k[2], cam)}
 
 
+def compare_ours(run, scenes, ours_dir):
+    """(measured, predicted, equal, in ours only) flag counts of our renderer's flags (`<scene>.squares.json` in `ours_dir`) against the stock's
+    over the scenes of a golden run; the harness render_scene calls this."""
+    rdir = GOLDEN / run
+    totals = [0, 0, 0, 0]
+    for name in scenes:
+        side = json.loads((rdir / f"{name}.json").read_text())
+        mine = json.loads((Path(ours_dir) / f"{name}.squares.json").read_text())
+        pred = {(row[0], row[1], row[2]): row[3] for row in mine["cuts"] if row[3]}
+        meas = {(r[0], r[1], r[2]): r[3] for r in side["visibility"]["cuts"] if r[3]}
+        equal = sum(1 for k, v in meas.items() if pred.get(k) == v)
+        totals[0] += len(meas)
+        totals[1] += len(pred)
+        totals[2] += equal
+        totals[3] += sum(1 for k, v in pred.items() if meas.get(k) != v)
+    return tuple(totals)
+
+
+# ---------------------------------------------------------------------------------------------------------------------------------
+# C17 to C24: alpha of the cut pieces that hold a window or a door, and the picture checks per rule
+# ---------------------------------------------------------------------------------------------------------------------------------
+WINDOW_PIECE_KEYS = ("WindowN", "WindowW")
+DOOR_PIECE_KEYS = ("DoorWallN", "DoorWallNTrans", "DoorWallW", "DoorWallWTrans")
+OUTLINE_ALPHA_MAX = 0.35       # C18: the outline of a seen door, and of a seen window that is nearly see-through
+PIXEL_TOLERANCE = 24           # of 255, the largest channel difference that still counts as the same pixel
+POST_HEAD_ROWS = 175           # C21: rows 0 to 174 of a corner post are hidden by the short-foot mask, rows 175 to 195 stay
+PICTURE_TARGETS = {            # largest acceptable mean share of differing pixels per rule (uncut wall pieces measure 0.02 to 0.05)
+    "C17_window_piece": 0.10, "C18_door_piece": 0.10, "C19_double_door_frame": 0.10,
+    "C21_corner_post": 0.10, "C22_alpha0_object": 0.10, "C23_curtain": 0.10,
+}
+
+
+def listing(sidecar, props):
+    """{(x, y, z): {"cut": flags, "flags": square flags, "objects": [(name, alpha, target)]}} from the stock sidecar."""
+    vis = sidecar["visibility"]
+    out = {}
+    for x, y, z, flags, r, g, b, objects in vis["squares"]:
+        objs = []
+        for o in objects.split("|") if objects else []:
+            p = o.split(":")
+            objs.append((p[0], float(p[1]) if len(p) > 1 else 1.0, float(p[2]) if len(p) > 2 else 1.0))
+        out[(x, y, z)] = {"cut": 0, "flags": flags, "objects": objs}
+    fields = vis.get("cut_fields")
+    for row in vis["cuts"]:
+        d = dict(zip(fields, row))
+        key = (d["x"], d["y"], d["z"])
+        if key in out:
+            out[key]["cut"] = int(d["cutflag"])
+    return out
+
+
+def edge_bit(name, props):
+    p = props.get(name, {})
+    if any(k in p for k in ("WallNW", "WallNWTrans")):
+        return 3
+    if any(k in p for k in ("WallN", "WallNTrans", "DoorWallN", "DoorWallNTrans", "WindowN")):
+        return 1
+    if any(k in p for k in ("WallW", "WallWTrans", "DoorWallW", "DoorWallWTrans", "WindowW")):
+        return 2
+    return 0
+
+
+def piece_alpha_rule(squares, key, name, props):
+    """C18: the alpha a cut window or door piece lists: 1.0 while the window or door cannot be seen, otherwise the outline alpha
+    (0.35 for a door, clamp(1 - 2 x window target, 0, 0.35) for a window on the same edge). Returns None when the object is not such a piece."""
+    p = props.get(name, {})
+    is_window = any(k in p for k in WINDOW_PIECE_KEYS) and name.startswith("walls_")
+    is_door = any(k in p for k in DOOR_PIECE_KEYS)
+    if not (is_window or is_door):
+        return None
+    bit = edge_bit(name, props)
+    sq = squares[key]
+    if not sq["cut"] & bit:
+        return None
+    x, y, z = key
+    beyond = squares.get((x, y - 1, z) if bit == 1 else (x - 1, y, z))
+    seen = bool(sq["flags"] & 4) or bool(beyond and beyond["flags"] & 4)
+    if not seen:
+        return 1.0
+    windows = [t for n, a, t in sq["objects"] if n.startswith("fixtures_windows_0") and "curtains" not in n]
+    if is_window and windows:
+        return max(0.0, min(OUTLINE_ALPHA_MAX, 1.0 - min(1.0, 2.0 * windows[0])))
+    return OUTLINE_ALPHA_MAX
+
+
+def pieces_main(run, scenes, props):
+    """--pieces: C18 against the stock listing."""
+    rdir = GOLDEN / run
+    tally = {}
+    misses = []
+    for name in scenes:
+        side = json.loads((rdir / f"{name}.json").read_text())
+        squares = listing(side, props)
+        for key, sq in squares.items():
+            if key[2] != 0:
+                continue
+            for obj, alpha, target in sq["objects"]:
+                want = piece_alpha_rule(squares, key, obj, props)
+                if want is None:
+                    continue
+                kind = "window piece" if any(k in props.get(obj, {}) for k in WINDOW_PIECE_KEYS) else "door piece"
+                ok = abs(want - alpha) < 0.006
+                tally.setdefault(kind, [0, 0])
+                tally[kind][0] += 1
+                tally[kind][1] += ok
+                if not ok:
+                    misses.append((name, key, obj, alpha, want))
+    for kind, (n, ok) in sorted(tally.items()):
+        print(f"{kind:<14} listed alpha equals C18 in {ok} of {n}")
+    for m in misses:
+        print("   differs:", *m)
+
+
+class Frame:
+    """One stock or our frame and what the picture checks need of it."""
+    def __init__(self, path):
+        from PIL import Image
+        import numpy as np
+        self.px = np.asarray(Image.open(path).convert("RGB")).astype(int)
+
+
+def exposed_pixels(sprites, cam, key, squares, name, rows=None, exclude=True):
+    """Screen pixels (xs, ys) where the sprite `name` of square `key` is opaque and no other object of the square (floors left out) has a pixel."""
+    import numpy as np
+    def box(n):
+        t = sprites.get(n)
+        if t is None:
+            return None
+        img, ox, oy, fw, fh = t
+        x, y, z = key
+        left = 64 * (x - y) - cam["offX"] - 64 + ox
+        top = 32 * (x + y) - 192 * z - cam["offY"] - 192 + oy
+        return int(left), int(top), img
+    mine = box(name)
+    if mine is None:
+        return None
+    left, top, img = mine
+    mask = img[..., 3] > 200
+    if rows is not None:
+        mask[: rows[0]] = False
+        mask[rows[1]:] = False
+    for n, a, t in (squares[key]["objects"] if exclude else []):
+        if n == name or n.startswith(("floors", "blends")):
+            continue
+        other = box(n)
+        if other is None:
+            continue
+        l2, t2, im2 = other
+        ys, xs = np.nonzero(mask)
+        px, py = xs + left - l2, ys + top - t2
+        ok = (px >= 0) & (px < im2.shape[1]) & (py >= 0) & (py < im2.shape[0])
+        hit = np.zeros_like(mask)
+        sel = np.nonzero(ok)[0]
+        covered = im2[py[sel], px[sel], 3] > 0
+        hit[ys[sel[covered]], xs[sel[covered]]] = True
+        mask &= ~hit
+    ys, xs = np.nonzero(mask)
+    return xs + left, ys + top
+
+
+def picture_main(run, scenes, props, ours_dir, strict):
+    """--pictures: share of pixels that differ from the stock over the pixels each rule decides."""
+    import numpy as np
+    from common import Sprites
+    sprites = Sprites()
+    shares = {k: [] for k in PICTURE_TARGETS}
+    rdir = GOLDEN / run
+    for name in scenes:
+        side = json.loads((rdir / f"{name}.json").read_text())
+        squares = listing(side, props)
+        cam = side["projection"]["camera"]
+        stock = Frame(rdir / f"{name}.png").px
+        ours = Frame(Path(ours_dir) / f"{name}.png").px
+        mine = json.loads((Path(ours_dir) / f"{name}.squares.json").read_text())
+        ours_names = {}
+        for x, y, z, objs in mine["squares"]:
+            ours_names[(x, y, z)] = {p for part in (objs.split("|") if objs else []) for p in part.split("+")}
+        for key, sq in squares.items():
+            if key[2] != 0 or key not in ours_names:
+                continue
+            door_here = any(n.startswith("fixtures_doors_0") for n, a, t in sq["objects"])
+            for obj, alpha, target in sq["objects"]:
+                if obj not in ours_names[key]:
+                    continue                      # the object is missing from our world: not a cut-away question
+                p = props.get(obj, {})
+                rule, rows = None, None
+                bit = edge_bit(obj, props)
+                if any(k in p for k in WINDOW_PIECE_KEYS) and obj.startswith("walls_") and sq["cut"] & bit:
+                    rule = "C17_window_piece"
+                elif any(k in p for k in DOOR_PIECE_KEYS) and sq["cut"] & bit:
+                    rule = "C19_double_door_frame" if p.get("CutawayHint", "").startswith("DoubleDoor") else ("C18_door_piece" if door_here else None)
+                elif obj.startswith("walls_") and is_corner_post(obj):
+                    west, north = squares.get((key[0] - 1, key[1], 0)), squares.get((key[0], key[1] - 1, 0))
+                    if sq["cut"] == 0 and ((west and west["cut"] & 1) and (north and north["cut"] & 2)):
+                        rule, rows = "C21_corner_post", (0, POST_HEAD_ROWS)
+                elif "curtains" in obj and sq["cut"] and alpha < 0.99:
+                    rule = "C23_curtain"
+                elif sq["cut"] and alpha == 0.0 and not obj.startswith(("walls_", "roofs_", "fixtures_doors", "fixtures_windows")):
+                    rule = "C22_alpha0_object"
+                if rule is None:
+                    continue
+                pts = exposed_pixels(sprites, cam, key, squares, obj, rows, exclude=rule != "C23_curtain")
+                if pts is None:
+                    continue
+                xs, ys = pts
+                ok = (xs >= 0) & (xs < stock.shape[1]) & (ys >= 0) & (ys < stock.shape[0])
+                xs, ys = xs[ok], ys[ok]
+                if len(xs) < (20 if rule == "C23_curtain" else 60):
+                    continue
+                diff = np.abs(stock[ys, xs] - ours[ys, xs]).max(axis=1)
+                shares[rule].append(float((diff > PIXEL_TOLERANCE).mean()))
+    failed = False
+    for rule, target in PICTURE_TARGETS.items():
+        vals = shares[rule]
+        mean = sum(vals) / len(vals) if vals else float("nan")
+        status = "ok" if vals and mean <= target else "MISSED"
+        failed |= status == "MISSED"
+        print(f"{rule:<24} objects {len(vals):>4}  mean share differing {mean:5.2f}  target <= {target:.2f}  {status}")
+    if strict and failed:
+        sys.exit(1)
+
+
+def replace_sight(world, side, variant):
+    """Swap the stock's could-see flags of level 0 for those of the reference line rule (vision spec V1 to V6), to see what our own sight does to the cut flags."""
+    sys.path.insert(0, str(ROOT / "tests" / "oracle" / "vision"))
+    import model
+    grid = model.Grid(side["visibility"], model.load_sprites())
+    px, py = (int(c) for c in [side["visibility"]["characters"][-1][1], side["visibility"]["characters"][-1][2]])
+    mine = model.could_see_set(grid, px, py, 0, variant)
+    for s in world.sq.values():
+        if s.z != 0:
+            continue
+        could = (s.x, s.y, s.z) in mine
+        s.flags = (s.flags & ~6) | (4 if could else 0) | (2 if could and s.can_see else 0)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("run")
     ap.add_argument("scenes", nargs="*")
     ap.add_argument("--show", action="store_true")
+    ap.add_argument("--ours", help="a folder of vanilla_offscreen output: compare its cut flags instead of the reference model's")
+    ap.add_argument("--pieces", action="store_true", help="C18: the listing alpha of cut window and door pieces, stock only")
+    ap.add_argument("--pictures", metavar="OURS_DIR", help="C17 to C23: picture distance of our frames per rule (frames and squares.json in OURS_DIR)")
+    ap.add_argument("--strict", action="store_true", help="with --pictures: exit 1 when a target is missed")
+    ap.add_argument("--sight", choices=["stock", "java", "corner_low"], default="stock",
+                    help="where the could-see flags come from: the stock's own (default) or the reference line rule of tests/oracle/vision/model.py "
+                         "(level 0; the can-see flag is kept only where the rule also says could-see)")
     args = ap.parse_args()
     props = tile_props()
     rdir = GOLDEN / args.run
     names = args.scenes or sorted(p.stem for p in rdir.glob("r_cut*.json") if p.stem != "meta")
+    if args.pieces:
+        pieces_main(args.run, names, props)
+        return
+    if args.pictures:
+        picture_main(args.run, names, props, args.pictures, args.strict)
+        return
     tot = [0, 0, 0, 0]
     for name in names:
         side = json.loads((rdir / f"{name}.json").read_text())
@@ -394,8 +650,15 @@ def main():
         scene.setdefault("ox", 0.5)
         scene.setdefault("oy", 0.5)
         world = World(side, props)
-        rooms, pred, collapsed = predict(world, scene)
-        pred = on_screen_only(pred, side['projection']['camera'])
+        if args.sight != "stock":
+            replace_sight(world, side, args.sight)
+        if args.ours:
+            mine = json.loads((Path(args.ours) / f"{name}.squares.json").read_text())
+            pred = {(row[0], row[1], row[2]): row[3] for row in mine["cuts"] if row[3]}
+            rooms, collapsed = [], []
+        else:
+            rooms, pred, collapsed = predict(world, scene)
+            pred = on_screen_only(pred, side['projection']['camera'])
         meas = {(s.x, s.y, s.z): s.cut for s in world.sq.values() if s.cut}
         same = sum(1 for k, v in meas.items() if pred.get(k) == v)
         extra = {k: v for k, v in pred.items() if meas.get(k) != v}

@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use sha2::{Digest, Sha256};
+pub use pz_core::hash::sha256_hex;
 
 const RGBA_BYTES: usize = 4;
 const RGB_BYTES: usize = 3;
@@ -66,14 +66,6 @@ pub fn write_png_file(path: &Path, png_bytes: &[u8]) -> Result<String, String> {
 	Ok(sha256_hex(png_bytes))
 }
 
-/// SHA-256 as lower-case hex.
-pub fn sha256_hex(bytes: &[u8]) -> String {
-	Sha256::digest(bytes)
-		.iter()
-		.map(|b| format!("{b:02x}"))
-		.collect()
-}
-
 #[cfg(test)]
 mod tests {
 	use super::*;
@@ -104,13 +96,5 @@ mod tests {
 		let bytes = picture.to_png().unwrap();
 		let decoded = pz_assets::decode_png(&bytes).unwrap();
 		assert_eq!(decoded.pixels, picture.rgba);
-	}
-
-	#[test]
-	fn sha256_of_abc_is_the_known_digest() {
-		assert_eq!(
-			sha256_hex(b"abc"),
-			"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
-		);
 	}
 }

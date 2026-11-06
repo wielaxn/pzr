@@ -2,3 +2,28 @@ docs/references/
 target/
 .local/
 __pycache__/
+/fail-*.txt
+# BEGIN generated tables (managed by tools/regen_tables.py --write-gitignore; make them with: python3 tools/regen_tables.py)
+/tests/sim/cases/body/*.jsonl
+/tests/sim/cases/clothing/*.jsonl
+/tests/sim/cases/combat/*.jsonl
+/tests/sim/cases/crafting/*.tsv
+/tests/sim/cases/doors_containers/*.jsonl
+/tests/sim/cases/fire_power_fluids/*.jsonl
+/tests/sim/cases/injury/*.jsonl
+/tests/sim/cases/items/*.jsonl
+/tests/sim/cases/motion/*.jsonl
+/tests/sim/cases/move/*.jsonl
+/tests/sim/cases/navigation/*.jsonl
+/tests/sim/cases/noise/*.jsonl
+/tests/sim/cases/population/*.jsonl
+/tests/sim/cases/skills/*.jsonl
+/tests/sim/cases/temperature/*.jsonl
+/tests/sim/cases/time/*.jsonl
+/tests/sim/cases/tunables/*.jsonl
+/tests/sim/cases/vehicles/*.tsv
+/tests/sim/cases/zombies/*.jsonl
+/spec/data/traits-professions.tsv
+!/tests/sim/cases/items/_smoke.jsonl
+!/tests/sim/cases/navigation/_probe.jsonl
+# END generated tables

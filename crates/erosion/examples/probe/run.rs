@@ -3,8 +3,9 @@
 use std::io::{BufRead, BufReader, BufWriter, Write};
 use std::path::PathBuf;
 
+use pz_core::CalendarDate;
 use pz_data::script::script_sources;
-use pz_data::tiles::{
+use pz_data_tiles::{
 	OBJECT_TYPES, SpriteTable, load_sprite_table, read_entity_sprites, stock_tile_files,
 };
 use pz_erosion::calendar::{GameDate, SeasonCalendar};
@@ -15,8 +16,8 @@ use pz_erosion::plant_pictures::{ErosionSwitches, PlantPictures};
 use pz_erosion::position::{ErosionTables, magic_number};
 use pz_erosion::season::{Season, SeasonOnDate};
 use pz_erosion::square::{ErosionEnv, SquareErosion};
-use pz_probe_kit::json;
 use pz_probe_kit::options::ProbeOptions;
+use pz_probe_kit::ordered::Json;
 use serde_json::Value;
 
 use crate::lines;
@@ -153,11 +154,11 @@ impl Probe<'_> {
 		let (chunk_x, chunk_y) = (whole(value, "cx")? as i32, whole(value, "cy")? as i32);
 		let soil = self.tables.chunk_soil(chunk_x, chunk_y);
 		let mut answers = vec![lines::object(vec![
-			("kind", json::string("chunk")),
-			("case", json::string(&self.case.name)),
-			("cx", chunk_x.to_string()),
-			("cy", chunk_y.to_string()),
-			("soil", soil.class.to_string()),
+			("kind", Json::text("chunk")),
+			("case", Json::text(&self.case.name)),
+			("cx", chunk_x.into()),
+			("cy", chunk_y.into()),
+			("soil", soil.class.into()),
 			("moisture", lines::float(soil.moisture)),
 			("minerals", lines::float(soil.minerals)),
 		])];
@@ -173,15 +174,15 @@ impl Probe<'_> {
 		let draw = self.tables.draw_number(x, y);
 		let own_soil = self.tables.soil_class_at(x, y);
 		let mut fields = vec![
-			("kind", json::string("square")),
-			("case", json::string(&self.case.name)),
-			("x", x.to_string()),
-			("y", y.to_string()),
-			("e", noise.value.to_string()),
+			("kind", Json::text("square")),
+			("case", Json::text(&self.case.name)),
+			("x", x.into()),
+			("y", y.into()),
+			("e", noise.value.into()),
 			("noise", lines::float(noise.float)),
-			("soil", own_soil.to_string()),
+			("soil", own_soil.into()),
 			("magic", lines::float(magic_number(draw))),
-			("r", draw.to_string()),
+			("r", draw.into()),
 		];
 		if let Some(before) = value["pre"].as_array() {
 			fields.extend(self.step(value, before, x, y)?);
@@ -196,7 +197,7 @@ impl Probe<'_> {
 		before: &[Value],
 		x: i32,
 		y: i32,
-	) -> Result<Vec<(&'static str, String)>, String> {
+	) -> Result<Vec<(&'static str, Json)>, String> {
 		let objects: Vec<String> = before
 			.iter()
 			.map(|name| name.as_str().unwrap_or_default().to_owned())
@@ -219,17 +220,17 @@ impl Probe<'_> {
 			date: self.case.date,
 		};
 		let eroded = SquareErosion::first_visit(&env, &mut self.case.plants, &input, &numbers);
-		let records: Vec<String> = eroded.record.iter().map(lines::record).collect();
+		let records: Vec<Json> = eroded.record.iter().map(lines::record).collect();
 		let texts: Vec<String> = eroded.objects.iter().map(lines::object_text).collect();
-		let attached: Vec<String> = eroded
+		let attached: Vec<Json> = eroded
 			.objects
 			.iter()
 			.map(|object| lines::strings(&lines::attached(object)))
 			.collect();
 		Ok(vec![
-			("records", json::array(&records)),
+			("records", Json::array(records)),
 			("objects", lines::strings(&texts)),
-			("attached", json::array(&attached)),
+			("attached", Json::array(attached)),
 		])
 	}
 
@@ -263,14 +264,14 @@ impl Probe<'_> {
 			*read = clock.value();
 		}
 		Ok(vec![lines::object(vec![
-			("kind", json::string("clock")),
+			("kind", Json::text("clock")),
 			(
 				"combo",
-				json::string(value["combo"].as_str().unwrap_or_default()),
+				Json::text(value["combo"].as_str().unwrap_or_default()),
 			),
-			("start", start.to_string()),
-			("after1", reads[0].to_string()),
-			("after288", reads[1].to_string()),
+			("start", start.into()),
+			("after1", reads[0].into()),
+			("after288", reads[1].into()),
 		])])
 	}
 }
@@ -280,9 +281,9 @@ fn calendar_year_line(calendar: &SeasonCalendar<'_>, setting: u8, year: i32) -> 
 	let dates = dates_of_year(year);
 	let seasons: Vec<SeasonOnDate> = dates.iter().map(|&date| calendar.season_on(date)).collect();
 	lines::object(vec![
-		("kind", json::string("calendar")),
-		("temperature", setting.to_string()),
-		("year", year.to_string()),
+		("kind", Json::text("calendar")),
+		("temperature", setting.into()),
+		("year", year.into()),
 		(
 			"season",
 			lines::numbers(seasons.iter().map(|s| s.season.id())),
@@ -296,17 +297,16 @@ fn calendar_year_line(calendar: &SeasonCalendar<'_>, setting: u8, year: i32) -> 
 fn dates_of_year(year: i32) -> Vec<GameDate> {
 	let mut dates = Vec::new();
 	for month in 0..12u32 {
-		for day in 1..=days_in_month(year, month) {
+		let month_start = CalendarDate {
+			year,
+			month: month as i32,
+			day: 0,
+		};
+		for day in 1..=month_start.days_in_month() {
 			dates.push(GameDate { year, month, day });
 		}
 	}
 	dates
-}
-
-fn days_in_month(year: i32, month: u32) -> i32 {
-	const DAYS: [i32; 12] = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
-	let leap = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
-	DAYS[month as usize] + i32::from(month == 1 && leap)
 }
 
 /// A whole number field of an input line.

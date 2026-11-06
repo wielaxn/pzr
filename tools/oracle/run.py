@@ -4,11 +4,13 @@
 Usage: python3 tools/oracle/run.py [--scenario ID] [--samples N] [--every-ticks N] [--timeout S]
 See tools/oracle/README.md. Standard library only.
 """
-import argparse, hashlib, json, os, re, shutil, signal, socket, subprocess, sys, time, tomllib
+import argparse, hashlib, json, os, re, resource, shutil, signal, socket, subprocess, sys, time, tomllib
 from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import resource_guard as guard  # noqa: E402  (server slots, memory guard, bounded readers, kill-by-pid; see its docstring)
 MOD_SRC = ROOT / "tools" / "oracle_mod"
 MOD_ID = "pzr_oracle"
 SERVER_NAME = "pzr_oracle"
@@ -38,7 +40,13 @@ MAP_SCENARIOS = ("map_dump", "map_dump_basements", "map_basements")
 # started; the resulting exception comes after the scenario's end line and the save, and is not a run fault.
 MAP_QUIT_NOISE = re.compile(r'Exception in thread "Thread-0".*PathfindNativeThread\.instance" is null')
 # Scenarios whose lines (other than start and end) carry no clock fields.
-NO_CLOCK = ("luavm", "items_dump", "items_dump_inst", "recipes_dump", "fluids_dump", "scripts_dump", "tiles_dump", *MAP_SCENARIOS, "world_region", "explore")
+# api_dump (names of the Lua-visible classes and global functions), api_signatures (the same classes with parameter lists, needs
+# the reflection helpers that only work in debug mode, so the server starts with -Ddebug=true) and lua_globals (every Lua
+# global after the shipped Lua has loaded, and the data-script callback names): see tools/oracle_mod PzrApiDump.lua.
+API_SCENARIOS = ("api_dump", "api_signatures", "lua_globals", "lua_values")
+DEBUG_SCENARIOS = ("api_signatures",)
+NO_CLOCK = ("luavm", "items_dump", "items_dump_inst", "recipes_dump", "fluids_dump", "scripts_dump", "tiles_dump", *MAP_SCENARIOS, "world_region", "explore",
+            *API_SCENARIOS)
 ITEMS_SCENARIOS = ("items_dump", "items_dump_inst")
 # world_region: a box of the map in the world snapshot format (docs/dev/tool-formats.md, section 3). It runs with the
 # map_dump server arguments, sandbox and files; the box comes from --region.
@@ -71,18 +79,84 @@ def sha256(path):
 
 
 def read_snapshots(path):
-    rows, bad = [], 0
-    if path.exists():
-        for line in path.read_text(errors="replace").splitlines():
-            try:
-                rows.append(json.loads(line))
-            except ValueError:
-                bad += 1
-    return rows, bad
+    """(rows, unparseable lines). Read as a stream with caps (resource_guard.read_snapshots_bounded): `rows.truncation`
+    is None, or says that a line or the file was too big to read, which also counts as an unparseable line."""
+    return guard.read_snapshots_bounded(path)
+
+
+# Guards for probes that can make the server log without end (deep recursion logs a stack trace per overflow):
+# the wait loop stops the server when server.log passes LOG_CAP_BYTES, and the log is read back as head and tail only.
+LOG_CAP_BYTES = 256 * 1024 * 1024
+LOG_READ_BYTES = 4 * 1024 * 1024
+
+
+# Lines the validity checks look for. A long log is read as a stream: its head, its tail and every middle line that
+# matches one of these are kept (resource_guard.digest_log), so no check loses a line it needs.
+LOG_INTERESTING = [*BAD_LOG, MAP_QUIT_NOISE, re.compile(r"\*\*\* SERVER STARTED \*\*\*\*"), re.compile(r"version=(\S+)")]
+
+
+def read_log_capped(path, each=LOG_READ_BYTES):
+    """The first and last `each` bytes of a log as text (the whole log when it is smaller)."""
+    size = path.stat().st_size
+    with open(path, "rb") as f:
+        if size <= 2 * each:
+            return f.read().decode(errors="replace")
+        head = f.read(each)
+        f.seek(size - each)
+        tail = f.read(each)
+    return head.decode(errors="replace") + f"\n[... {size - 2 * each} bytes of log left out ...]\n" + tail.decode(errors="replace")
+
+
+def lift_address_space_limit():
+    """In the server child: undo the runner's RLIMIT_AS (set from PZR_RUNNER_AS_LIMIT_MB) so the JVM can map its heap."""
+    try:
+        _, hard = resource.getrlimit(resource.RLIMIT_AS)
+        resource.setrlimit(resource.RLIMIT_AS, (hard, hard))
+    except (ValueError, OSError):
+        pass
+
+
+def kill_now(proc):
+    """End the server's process group by its pid without asking (the group id of a server started with start_new_session)."""
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+    proc.wait(30)
+    guard.forget_server(proc)
+    return "sigkill-log-cap"
+
+
+SAVE_DONE_MARKER = b"Saving finish"
+FAST_STOP_WAIT_S = 10
+
+
+def fast_stop(proc, log_path):
+    """After the end line: send quit, wait until the server has logged that it finished saving, then end its process group
+    by pid instead of waiting out the rest of its shutdown (about 5 s of idle wait in the pinned build). Returns the stop
+    method, or None when the save marker did not show (the caller then uses the slow stop)."""
+    try:
+        proc.stdin.write(b"quit\n"); proc.stdin.flush()
+    except OSError:
+        pass
+    deadline = time.time() + FAST_STOP_WAIT_S
+    while time.time() < deadline and proc.poll() is None:
+        with open(log_path, "rb") as f:
+            f.seek(max(0, log_path.stat().st_size - 65536))
+            if SAVE_DONE_MARKER in f.read():
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                proc.wait(10)
+                return "fast-stop"
+        time.sleep(0.2)
+    return None
 
 
 def stop(proc, quit_wait=60):
     """Ask via the console, then SIGTERM, then SIGKILL. Returns how it ended."""
+    guard.forget_server(proc)
     method = "already-exited"
     if proc.poll() is None:
         method = "quit"
@@ -158,12 +232,14 @@ def validate(rows, bad_rows, log_text, lock, jar_hash, args):
         check_map_dump(rows, r)
     if args.scenario == REGION_SCENARIO:
         check_world_region(rows, r, args.region)
+    if args.scenario in API_SCENARIOS:
+        check_api_dump(rows, r, args.scenario)
     started = "*** SERVER STARTED ****" in log_text
     # Probes deliberately call require on missing names, which the game logs as a warning for the mod.
     # The game also logs every error a probe provokes (even inside pcall), so only fatal patterns apply there.
-    bad_patterns = LUAVM_BAD_LOG if args.scenario in ("luavm", "explore", "recipes_dump", "fluids_dump", "scripts_dump", "tiles_dump", REGION_SCENARIO, *MAP_SCENARIOS, *ITEMS_SCENARIOS) else BAD_LOG
+    bad_patterns = LUAVM_BAD_LOG if args.scenario in ("luavm", "explore", "recipes_dump", "fluids_dump", "scripts_dump", "tiles_dump", REGION_SCENARIO, *MAP_SCENARIOS, *ITEMS_SCENARIOS, *API_SCENARIOS) else BAD_LOG
     bad = [ln[:160] for ln in log_text.splitlines() if any(p.search(ln) for p in bad_patterns)
-           and not ((args.scenario in (*MAP_SCENARIOS, REGION_SCENARIO) or args.map_setup) and MAP_QUIT_NOISE.search(ln))]
+           and not ((args.scenario in (*MAP_SCENARIOS, REGION_SCENARIO, *API_SCENARIOS) or args.map_setup) and MAP_QUIT_NOISE.search(ln))]
     check("world_loaded_no_errors", started and not bad,
           f"server_started_marker={started} bad_log_lines={len(bad)} {bad[:2]}", r)
     ver = re.search(r"version=(\S+)", log_text)
@@ -409,6 +485,59 @@ def check_tiles_dump(rows, results):
 
 MAP_KINDS = ("cell", "building", "room", "chunk", "square")
 
+# Body line kinds of the API scenarios (the end line carries the counts the lines must add up to).
+API_KINDS = {"api_dump": ("class", "classtable", "global_function", "event"),
+             "api_signatures": ("signatures", "signature_error", "no_instance"),
+             "lua_globals": ("global", "callback", "nonstring_key"),
+             "lua_values": ("constant", "shape", "probe", "event_fired")}
+# Counts a valid run has at least (the pinned build measured 1,044 classes, 850 global functions; a dump far below is broken).
+API_MINIMUMS = {"api_dump": {"class": 1000, "global_function": 800, "event": 200},
+                "api_signatures": {"signatures": 300}, "lua_globals": {"global": 2000},
+                "lua_values": {"constant": 5000, "probe": 10}}
+
+
+def api_dump_problems(rows, scenario):
+    """Structural problems in an API scenario output; an empty list means the dump is well formed."""
+    end = rows[-1] if rows else {}
+    kinds = API_KINDS[scenario]
+    body = [x for x in rows if x.get("kind") in kinds]
+    count = lambda k: sum(1 for x in body if x.get("kind") == k)  # noqa: E731
+    problems = []
+    if any(x.get("kind") == "error" for x in rows) or end.get("failed"):
+        problems.append("Lua error line or failed end line")
+    for kind, least in API_MINIMUMS[scenario].items():
+        if count(kind) < least:
+            problems.append(f"{kind} lines {count(kind)} < {least}")
+    if scenario == "api_dump":
+        if end.get("classes") != count("class") or end.get("global_functions") != count("global_function") or end.get("events") != count("event"):
+            problems.append("end counts differ from the lines")
+        if end.get("class_tables", 0) + end.get("nested_class_tables", 0) != count("classtable"):
+            problems.append("class table counts differ from the lines")
+        keys = [x.get("class") for x in body if x.get("kind") == "class"]
+        if keys != sorted(keys) or len(set(keys)) != len(keys):
+            problems.append("class lines not sorted and unique")
+    if scenario == "api_signatures":
+        if end.get("with_instance") != count("signatures") or end.get("without_instance") != count("no_instance"):
+            problems.append("end counts differ from the lines")
+        if end.get("classes") != end.get("with_instance", 0) + end.get("without_instance", 0):
+            problems.append("classes != with + without instance")
+        if any(x.get("n_methods") != len(x.get("methods", [])) for x in body if x.get("kind") == "signatures"):
+            problems.append("a signatures line has a method count that differs from its list")
+    if scenario == "lua_globals":
+        names = [x.get("name") for x in body if x.get("kind") == "global"]
+        if names != sorted(names) or len(set(names)) != len(names):
+            problems.append("global lines not sorted and unique")
+        if end.get("globals") != len(names):
+            problems.append("end count differs from the global lines")
+        if end.get("callbacks") != count("callback"):
+            problems.append("callback count differs from the lines")
+    return problems
+
+
+def check_api_dump(rows, results, scenario):
+    problems = api_dump_problems(rows, scenario)
+    check(f"{scenario}_well_formed", not problems, f"problems={problems[:3]}", results)
+
 
 def map_dump_problems(rows):
     """Structural problems in a map_dump output; an empty list means the dump is well formed."""
@@ -565,8 +694,61 @@ def vehicle_name_candidates(inst, extra_mods):
     return "".join(f"{kind} {name}\n" for kind in sorted(found) for name in sorted(found[kind]))
 
 
+CALLBACKS_NAME = "pzr_callbacks.txt"
+# Script fields whose value names a Lua function: the key, then a dotted name (or a quoted one), alone on the line or
+# followed by a comma. Lines of the form `OnCreate = Recipe.OnCreate.Foo,` in item, recipe and entity scripts.
+CALLBACK_LINE = re.compile(r"^\s*(On[A-Za-z]+|[A-Za-z]*Lua[A-Za-z]*|[A-Za-z]*Function[A-Za-z]*)\s*[=:]\s*\"?([A-Za-z_][\w.]*)\"?\s*[,;]?\s*$")
+
+
+def callback_candidates(inst):
+    """Lines "<field> <name>" for every script line of the install's media/scripts that names a Lua function in an
+    `On...` field (the scenario asks the game whether each name resolves to a function; the names come from the text)."""
+    found = set()
+    for path in (inst / "media" / "scripts").rglob("*.txt"):
+        for line in path.read_text(errors="replace").splitlines():
+            m = CALLBACK_LINE.match(line)
+            if m and m.group(1).startswith("On"):
+                found.add((m.group(1), m.group(2)))
+    return "".join(f"{key} {name}\n" for key, name in sorted(found))
+
+
 def one_run(args, cfg, lock, jar_hash):
-    setup = "map_dump" if args.map_setup or args.scenario == REGION_SCENARIO else args.scenario
+    """One server run behind the machine-wide server slot and memory guard (resource_guard); meta["resources"] says what
+    it waited for and what it used."""
+    with guard.ServerSlot(role="run.py", label=args.scenario) as slot:
+        if DOG:
+            DOG.set_deadline(getattr(args, 'hard_timeout', None) or args.timeout + HARD_TIMEOUT_EXTRA_S)
+        meta, rows, cache = _one_run(args, cfg, lock, jar_hash)
+    meta["resources"]["guard"] = slot.info
+    return meta, rows, cache
+
+
+DOG = None                       # the runner's watchdog thread (main sets it)
+HARD_TIMEOUT_EXTRA_S = 240       # the whole run, quit and checks included, may take --timeout plus this
+
+
+def server_java_pid(proc):
+    """The java process under the start script (the script runs it as a child), or None."""
+    table = guard.process_table()
+    for pid in guard.descendants(table, proc.pid):
+        if table[pid]["comm"] == "java":
+            return pid
+    return None
+
+
+def server_memory_mb(pid):
+    """(peak, current) resident MB of a process from /proc/<pid>/status, or (None, None)."""
+    try:
+        text = Path(f"/proc/{pid}/status").read_text()
+        peak = int(re.search(r"VmHWM:\s+(\d+) kB", text).group(1)) // 1024
+        now = int(re.search(r"VmRSS:\s+(\d+) kB", text).group(1)) // 1024
+        return peak, now
+    except (OSError, AttributeError, ValueError):
+        return None, None
+
+
+def _one_run(args, cfg, lock, jar_hash):
+    setup = "map_dump" if args.map_setup or args.scenario == REGION_SCENARIO or args.scenario in API_SCENARIOS else args.scenario
     run_id = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + os.urandom(3).hex()
     cache = Path(cfg["scratch"]["runs"]) / run_id
     inst = Path(cfg["install"]["oracle"])
@@ -583,6 +765,8 @@ def one_run(args, cfg, lock, jar_hash):
         shutil.copy(args.probe_lua, cache / "Lua" / "pzr_probe.lua")
     if args.scenario in ("scripts_dump", "explore"):
         (cache / "Lua" / NAMES_NAME).write_text(vehicle_name_candidates(inst, args.extra_mod))
+    if args.scenario == "lua_globals":
+        (cache / "Lua" / CALLBACKS_NAME).write_text(callback_candidates(inst))
     (cache / "Lua" / CFG_NAME).write_text(
         f"id={args.scenario}\nevery_ticks={args.every_ticks}\nsamples={args.samples}\n"
         + (f"region={args.region}\n" if args.scenario == REGION_SCENARIO else ""))
@@ -610,7 +794,9 @@ def one_run(args, cfg, lock, jar_hash):
     scenario_args = SCENARIO_SERVER_ARGS.get(setup, [])
     if args.seed:  # --seed replaces the scenario's fixed world seed
         scenario_args = [a for a in scenario_args if not a.startswith("-seed=")] + [f"-seed={args.seed}"]
-    argv = ["bash", str(inst / "start-server.sh"), f"-cachedir={cache}", "-servername", SERVER_NAME,
+    heap_flags = getattr(args, "jvm_flags", None) or guard.JVM_PROFILES.get(getattr(args, "jvm_profile", "stock"))
+    script = guard.server_script(inst, cache, heap_flags) if heap_flags and heap_flags != guard.STOCK_HEAP_FLAGS else inst / "start-server.sh"
+    argv = ["bash", str(script), f"-cachedir={cache}", "-servername", SERVER_NAME,
             "-adminpassword", "pzr-oracle", "-nosteam"] + scenario_args + args.server_arg
     for p in (args.port, args.port + 1):
         with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
@@ -620,29 +806,49 @@ def one_run(args, cfg, lock, jar_hash):
                 raise SystemExit(f"UDP port {p} busy: {e}")
     log = open(cache / "server.log", "wb")
     t0 = time.time()
+    env = dict(os.environ)
+    if args.scenario in DEBUG_SCENARIOS:  # the reflection helpers answer only in debug mode
+        env["JAVA_TOOL_OPTIONS"] = (env.get("JAVA_TOOL_OPTIONS", "") + " -Ddebug=true").strip()
+    elif args.scenario in API_SCENARIOS:  # names must not depend on a debug flag the caller left in the environment
+        env.pop("JAVA_TOOL_OPTIONS", None)
     proc = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=log, stderr=subprocess.STDOUT,
-                            start_new_session=True)
+                            start_new_session=True, env=env, preexec_fn=lift_address_space_limit)
+    guard.register_server(proc)
     out = cache / "Lua" / OUT_NAME
     reason = "timeout"
     first_line_s = None
+    tail = guard.SnapshotTail(out)       # reads only the bytes that are new since the last look
+    java_pid, java_peak_mb = None, None
     while time.time() - t0 < args.timeout:
         time.sleep(1)
-        rows, _ = read_snapshots(out)
-        if rows and first_line_s is None:
+        tail.poll()
+        if tail.last_row is not None and first_line_s is None:
             first_line_s = round(time.time() - t0, 1)
-        if rows and rows[-1].get("kind") == "end":
+        if java_pid is None and proc.poll() is None:
+            java_pid = server_java_pid(proc)
+        if tail.last_row is not None and tail.last_row.get("kind") == "end":
             reason = "end-marker"; break
         if proc.poll() is not None:
             reason = f"server-exited({proc.returncode})"; break
+        if (cache / "server.log").stat().st_size > LOG_CAP_BYTES:
+            reason = "log-cap"; break
     t_end = time.time()
-    method = stop(proc)
+    if java_pid:
+        java_peak_mb, _ = server_memory_mb(java_pid)
+    if reason == "log-cap":  # a runaway log grows by 100 MB a second: end the server now, a quit would only add to it
+        method = kill_now(proc)
+    else:
+        method = (fast_stop(proc, cache / "server.log") if getattr(args, "fast_stop", False) and reason == "end-marker" else None) or stop(proc)
     t1 = time.time()
     log.close()
     rows, bad_rows = read_snapshots(out)
-    log_text = (cache / "server.log").read_text(errors="replace")
+    digest = guard.digest_log(cache / "server.log", LOG_INTERESTING)
+    log_text = digest.text
     results, rate = validate(rows, bad_rows, log_text, lock, jar_hash, args)
-    frames = re.findall(r"f:(\d+) st:", log_text)
-    stock_err = len(re.findall(r"^ERROR", log_text, re.M))
+    if rows.truncation:  # a cut file must not pass: the part that was not read may hold what a check needs
+        check("snapshots_complete", False, f"snapshot file was cut while reading: {rows.truncation}", results)
+    frames = [digest.last_frame] if digest.last_frame is not None else []
+    stock_err = digest.error_lines
     meta = {
         "run_id": run_id, "scenario": args.scenario, "cachedir": str(cache),
         "build_id": lock["steam_build_id"], "game_version": lock["game_version_constant"],
@@ -652,6 +858,9 @@ def one_run(args, cfg, lock, jar_hash):
         "wait_result": reason, "stop_method": method, "exit_status": proc.returncode,
         "measured_rate": rate, "log_last_frame": int(frames[-1]) if frames else None,
         "stock_error_lines": stock_err, "checks": results,
+        "resources": {"server_peak_rss_mb": java_peak_mb, "runner_peak_rss_mb": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024),
+                      "server_phases_s": guard.log_phases(digest.text), "snapshots_truncated": rows.truncation,
+                      "log": digest.info(), "load_avg_at_end": [round(x, 1) for x in os.getloadavg()]},
         "valid": all(c["ok"] for c in results),
         "started_utc": datetime.fromtimestamp(t0, timezone.utc).isoformat(),
     }
@@ -689,7 +898,25 @@ def main():
     ap.add_argument("--basements-file", type=Path, default=None, metavar="PATH",
                     help="put this file in the new save as map_basements.bin (a world that already has its placement)")
     ap.add_argument("--keep-scratch", action="store_true")
+    ap.add_argument("--max-runner-mb", type=int, default=None, metavar="MB",
+                    help="end the run (server killed by pid) when this runner process passes this resident size (default 4096; 0 = off)")
+    ap.add_argument("--hard-timeout", type=int, default=None, metavar="S",
+                    help="end the run (server killed by pid) after S seconds in all, default --timeout + 240")
+    ap.add_argument("--fast-stop", action="store_true",
+                    help="after the end line, end the server as soon as it has saved instead of waiting out its shutdown (saves about 5 s)")
+    ap.add_argument("--jvm-profile", default="stock", choices=sorted(guard.JVM_PROFILES),
+                    help="JVM heap and collector flags: stock (the install's own, 2 GB heap, ZGC) or a measured lighter profile")
+    ap.add_argument("--jvm-flags", default=None, metavar="FLAGS", help="replace the heap and collector flags (experiments), for example '-Xms512m -Xmx1g -XX:+UseSerialGC'")
+    ap.add_argument("--no-guard", action="store_true", help="skip the server slot, the memory wait and the watchdog (PZR_ORACLE_GUARD=off)")
     args = ap.parse_args()
+    if args.no_guard:
+        os.environ["PZR_ORACLE_GUARD"] = "off"
+    global DOG
+    DOG = guard.start_watchdog(runner_mb=args.max_runner_mb)
+    limit_mb = int(os.environ.get("PZR_RUNNER_AS_LIMIT_MB", "0") or 0)
+    if limit_mb:  # memory cap for this runner process only (the server child lifts it)
+        _, hard = resource.getrlimit(resource.RLIMIT_AS)
+        resource.setrlimit(resource.RLIMIT_AS, (limit_mb * 1024 * 1024, hard))
 
     cfg = tomllib.loads((ROOT / ".local" / "config.toml").read_text())
     lock = json.loads((ROOT / "research-lock.json").read_text())
@@ -733,6 +960,11 @@ def main():
             if prev and json.loads((prev / "meta.json").read_text()).get("region") == args.region:
                 check_body_repeat(rows, prev, meta["checks"], REGION_KINDS, "world_region")
                 meta["valid"] = all(c["ok"] for c in meta["checks"])
+        if args.scenario in API_SCENARIOS:
+            prev = previous_valid_run(golden, jar_hash, meta["run_id"])
+            if prev:
+                check_body_repeat(rows, prev, meta["checks"], API_KINDS[args.scenario], args.scenario)
+                meta["valid"] = all(c["ok"] for c in meta["checks"])
         if args.scenario in ITEMS_SCENARIOS:
             prev = previous_valid_run(golden, jar_hash, meta["run_id"])
             if prev:
@@ -740,9 +972,12 @@ def main():
                 meta["valid"] = all(c["ok"] for c in meta["checks"])
         dest = golden / meta["run_id"] if meta["valid"] else golden / "discarded" / meta["run_id"]
         dest.mkdir(parents=True)
-        (dest / "snapshots.jsonl").write_text("".join(json.dumps(x, separators=(",", ":")) + "\n" for x in rows))
+        guard.write_rows(dest / "snapshots.jsonl", rows)
         (dest / "meta.json").write_text(json.dumps(meta, indent=2) + "\n")
-        shutil.copy(cache / "server.log", dest / "server.log")
+        if (cache / "server.log").stat().st_size > 2 * LOG_READ_BYTES:  # a runaway log is kept as head and tail only
+            (dest / "server.log").write_text(guard.digest_log(cache / "server.log", LOG_INTERESTING).text)
+        else:
+            shutil.copy(cache / "server.log", dest / "server.log")
         for name in args.save_file:
             saved = cache / "Saves" / "Multiplayer" / SERVER_NAME / name
             if saved.exists():

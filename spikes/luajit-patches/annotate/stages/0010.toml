@@ -1,0 +1,75 @@
+[header]
+title = "Number formats: %d as a Java long, %x of negatives in 32 bits, %f rounded on the decimal value, %q escapes quotes and newlines only"
+summary = "%d of 2^62 prints 4611686018427388000, %x of -1 prints ffffffff, %.2f of 0.005 prints 0.00, %q does not escape backslashes"
+ids = ["probes format %d of 2^62 (sample 168), 2^63 (169), %x of -1 (183), %.2f (187), %.0f (189 to 191), %.3f of 2^53 (194), %.20f (228), %q (220)", "ledger: no row (superseded in part by lua.vm.format.fixed-general.001 and patch 0046)", "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1d, 0010 and Number formatting"]
+origin = "clean"
+why = "Measured by the probe battery on the game's VM: %d converts to a Java long (NaN is 0, saturating) and prints the plain digits of that value as a double (2^62 is 4611686018427388000); %x, %o and %u of a negative value show the low 32 bits (-1 is ffffffff); %f multiplies by ten once per decimal, rounds half to even on that value and prints plain shortest digits (%.2f of 0.005 is 0.00, %.20f of 0.1 is 0.10000000000000000000); %q escapes only a double quote and a newline (a backslash stays single). Stock LuaJIT follows C printf."
+what = "lj_strfmt.c: strfmt_putquotedlen() escapes only quote and newline; lj_strfmt_putfxint() is split so the sign is passed separately (strfmt_putxint); new strfmt_game_long() for the long conversion; lj_strfmt_putfnum_int() prints the plain digits of the long; lj_strfmt_putfnum_uint() keeps the low 32 bits of a negative value. lj_strfmt_num.c: new numtext_plain(), lj_strfmt_plain_u64() and numtext_putfixed() (the %f path, up to precision 30), called first by lj_strfmt_putfnum(). lj_strfmt.h: prototype."
+effects = "Displayed prices, weights and percentages built with %f or %d can differ in the last digit from C. All integer and float format paths end in these C functions, so the interpreter, trace code and constant folding agree."
+risks = "%f beyond precision 30 or on overflow falls back to the C-style path. The digits of %e and %g and the noise of %.16g, %.17g are not covered here: patch 0046. Needs <math.h> rint()."
+tests = ["patch_rules.lua.in (0010 cases)", "probe battery", "patch_math_numfmt.lua.in"]
+
+[[comment]]
+file = "luajit2/src/lj_strfmt.c"
+anchor = "/* As the game does: a double quote and a newline get a backslash, nothing"
+text = "%q escapes only quote and newline; backslash and control bytes stay as they are"
+
+[[comment]]
+file = "luajit2/src/lj_strfmt.c"
+anchor = "static SBuf *strfmt_putxint(SBuf *sb, SFormat sf, uint64_t k, int neg)"
+text = "integer printer split so the sign comes from the caller (game long conversion)"
+
+[[comment]]
+file = "luajit2/src/lj_strfmt.c"
+anchor = "SBuf *lj_strfmt_putfxint(SBuf *sb, SFormat sf, uint64_t k)"
+text = "wrapper keeps the old entry point and its sign handling"
+
+[[comment]]
+file = "luajit2/src/lj_strfmt.c"
+anchor = "static int64_t strfmt_game_long(lua_Number n)"
+text = "Java long conversion: NaN is 0, out of range saturates"
+
+[[comment]]
+file = "luajit2/src/lj_strfmt.c"
+anchor = "SBuf *lj_strfmt_putfnum_int(SBuf *sb, SFormat sf, lua_Number n)"
+text = "%d: Java long, then plain digits of its double value (2^62 prints 4611686018427388000)"
+
+[[comment]]
+file = "luajit2/src/lj_strfmt.c"
+anchor = "SBuf *lj_strfmt_putfnum_uint(SBuf *sb, SFormat sf, lua_Number n)"
+text = "%x %o %u: a negative value shows its low 32 bits"
+
+[[comment]]
+file = "luajit2/src/lj_strfmt.h"
+anchor = "LJ_FUNC uint64_t lj_strfmt_plain_u64(lua_Number n);"
+text = "added with the %d plain-digits rule"
+
+[[comment]]
+file = "luajit2/src/lj_strfmt_num.c"
+anchor = "#include <math.h>"
+text = "for rint() (round half to even) in the %f path"
+
+[[comment]]
+file = "luajit2/src/lj_strfmt_num.c"
+anchor = "/* -- Fixed notation in the game's style"
+text = "game-style %f and %d digits: multiply by ten per decimal, round half to even, plain digits"
+
+[[comment]]
+file = "luajit2/src/lj_strfmt_num.c"
+anchor = "static MSize numtext_plain(char *buf, double z)"
+text = "plain digits of an integral double: shortest digits, then zeros"
+
+[[comment]]
+file = "luajit2/src/lj_strfmt_num.c"
+anchor = "uint64_t lj_strfmt_plain_u64(lua_Number n)"
+text = "large integral double as the integer its plain digits spell (used by %d)"
+
+[[comment]]
+file = "luajit2/src/lj_strfmt_num.c"
+anchor = "static int numtext_putfixed(SBuf *sb, SFormat sf, double n)"
+text = "%f as the game prints it; returns 0 for precision over 30 or overflow (falls back to C path)"
+
+[[comment]]
+file = "luajit2/src/lj_strfmt_num.c"
+anchor = "if (STRFMT_FP(sf) == STRFMT_FP(STRFMT_T_FP_F) && sf != STRFMT_G14 &&"
+text = "%f goes through the game-style fixed printer first"

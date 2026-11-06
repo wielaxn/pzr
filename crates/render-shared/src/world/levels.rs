@@ -5,55 +5,50 @@
 //! collapsed. A building collapses when the player's square is in one of its rooms; it then draws nothing above
 //! the player's level. A doorway square has no room, so it counts as outside and collapses nothing.
 
-use super::WorldSource;
+use pz_world::{BuildingId, SquarePos, WorldView};
+
+use super::RenderWorld;
 
 /// What is drawn above the player's level.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LevelPlan {
 	pub player_level: i32,
-	/// B1: the building (index in the grid's buildings) the player is inside, which draws nothing above the
-	/// player's level.
-	pub collapsed_building: Option<usize>,
+	/// B1: the building the player is inside, which draws nothing above the player's level.
+	pub collapsed_building: Option<BuildingId>,
 }
 
 /// The plan for a player on a square.
-pub fn plan_levels(world: &WorldSource, x: i32, y: i32, level: i32) -> LevelPlan {
+pub fn plan_levels(world: &RenderWorld<'_>, x: i32, y: i32, level: i32) -> LevelPlan {
 	LevelPlan {
 		player_level: level,
-		collapsed_building: building_of_room_at(world, x, y, level),
+		collapsed_building: world.view().building_at(SquarePos::new(x, y, level)),
 	}
 }
 
 impl LevelPlan {
 	/// Whether the square at (x, y) on `level` is drawn.
-	pub fn draws(&self, world: &WorldSource, x: i32, y: i32, level: i32) -> bool {
+	pub fn draws(&self, world: &RenderWorld<'_>, x: i32, y: i32, level: i32) -> bool {
 		if level <= self.player_level {
 			return true;
 		}
 		match self.collapsed_building {
-			Some(building) => !building_covers(world, building, x, y),
+			Some(building) => !building_covers(world.view(), building, x, y),
 			None => true,
 		}
 	}
 }
 
-/// The building whose room holds the square on that level.
-fn building_of_room_at(world: &WorldSource, x: i32, y: i32, level: i32) -> Option<usize> {
-	let grid = world.grid();
-	let room = grid.room_at(x, y, level)?;
-	grid.buildings.iter().position(|building| {
-		building
-			.rooms
-			.iter()
-			.any(|&index| grid.rooms[index].id == room.id)
-	})
+/// Whether the square lies over the building: over a room of it on any level, or within one square of its bounds (cutaway.md C7, C15:
+/// the eaves and the walls round the rooms belong to the building).
+fn building_covers(view: &dyn WorldView, building: BuildingId, x: i32, y: i32) -> bool {
+	let bounds = view.building(building).bounds;
+	let in_grown_bounds = (bounds.x - COLLAPSE_MARGIN..bounds.x2 + COLLAPSE_MARGIN).contains(&x)
+		&& (bounds.y - COLLAPSE_MARGIN..bounds.y2 + COLLAPSE_MARGIN).contains(&y);
+	in_grown_bounds
+		|| view
+			.rooms_of_building(building)
+			.any(|room| room.holds(x, y))
 }
 
-/// Whether any room of the building, on any level, has a rectangle over the square's column.
-fn building_covers(world: &WorldSource, building: usize, x: i32, y: i32) -> bool {
-	let grid = world.grid();
-	grid.buildings[building]
-		.rooms
-		.iter()
-		.any(|&index| grid.rooms[index].holds(x, y))
-}
+/// C7: how far round a collapsed building's bounds its squares reach.
+const COLLAPSE_MARGIN: i32 = 1;

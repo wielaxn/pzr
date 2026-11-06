@@ -1,0 +1,208 @@
+# Probe e01_errors on the stock server: label, then the values pcall returned (first four, strings as text; addresses of tables and functions removed).
+ERRTEXT call nil local => n=4 [1]boolean:false [2]string(69):Object tried to call nil in call nil local java.lang.RuntimeException [3]string(21):at call nil local:55\n [4]userdata
+ERRTEXT call nil global => n=4 [1]boolean:false [2]string(70):Object tried to call nil in call nil global java.lang.RuntimeException [3]string(22):at call nil global:56\n [4]userdata
+ERRTEXT call nil field => n=4 [1]boolean:false [2]string(69):Object tried to call nil in call nil field java.lang.RuntimeException [3]string(21):at call nil field:57\n [4]userdata
+ERRTEXT call nil field of nil => n=4 [1]boolean:false [2]string(64):attempted index: b of non-table: null java.lang.RuntimeException [3]string(28):at call nil field of nil:58\n [4]userdata
+ERRTEXT method on nil => n=4 [1]boolean:false [2]string(64):attempted index: m of non-table: null java.lang.RuntimeException [3]string(20):at method on nil:59\n [4]userdata
+ERRTEXT method missing => n=4 [1]boolean:false [2]string(69):Object tried to call nil in method missing java.lang.RuntimeException [3]string(21):at method missing:60\n [4]userdata
+ERRTEXT method on number => n=4 [1]boolean:false [2]string(71):Object tried to call nil in method on number java.lang.RuntimeException [3]string(23):at method on number:61\n [4]userdata
+ERRTEXT method on string missing => n=4 [1]boolean:false [2]string(79):Object tried to call nil in method on string missing java.lang.RuntimeException [3]string(31):at method on string missing:62\n [4]userdata
+ERRTEXT call number => n=4 [1]boolean:false [2]string(71):Object 5.0 did not have __call metatable set java.lang.RuntimeException [3]string(18):at call number:63\n [4]userdata
+ERRTEXT call table => n=4 [1]boolean:false [2]string(85):Object table 0xADDR did not have __call metatable set java.lang.RuntimeException [3]string(17):at call table:64\n [4]userdata
+ERRTEXT call string => n=4 [1]boolean:false [2]string(69):Object s did not have __call metatable set java.lang.RuntimeException [3]string(18):at call string:65\n [4]userdata
+ERRTEXT call boolean => n=4 [1]boolean:false [2]string(72):Object true did not have __call metatable set java.lang.RuntimeException [3]string(19):at call boolean:66\n [4]userdata
+ERRTEXT index nil local => n=4 [1]boolean:false [2]string(64):attempted index: y of non-table: null java.lang.RuntimeException [3]string(22):at index nil local:67\n [4]userdata
+ERRTEXT index nil global => n=4 [1]boolean:false [2]string(64):attempted index: y of non-table: null java.lang.RuntimeException [3]string(23):at index nil global:68\n [4]userdata
+ERRTEXT index nil field chain => n=4 [1]boolean:false [2]string(64):attempted index: b of non-table: null java.lang.RuntimeException [3]string(28):at index nil field chain:69\n [4]userdata
+ERRTEXT index nil upvalue => n=4 [1]boolean:false [2]string(64):attempted index: z of non-table: null java.lang.RuntimeException [3]string(9):at up:70\n [4]userdata
+ERRTEXT index number => n=2 [1]boolean:true [2]nil:nil
+ERRTEXT index boolean => n=2 [1]boolean:true [2]nil:nil
+ERRTEXT index function => n=4 [1]boolean:false [2]string(65):attempted index: x of non-table: print java.lang.RuntimeException [3]string(21):at index function:73\n [4]userdata
+ERRTEXT index nil with key var => n=4 [1]boolean:false [2]string(66):attempted index: key of non-table: null java.lang.RuntimeException [3]string(29):at index nil with key var:74\n [4]userdata
+ERRTEXT index nil with number key => n=4 [1]boolean:false [2]string(66):attempted index: 1.0 of non-table: null java.lang.RuntimeException [3]string(32):at index nil with number key:75\n [4]userdata
+ERRTEXT set field on nil => n=4 [1]boolean:false [2]string(55):attempted index of non-table java.lang.RuntimeException [3]string(23):at set field on nil:76\n [4]userdata
+ERRTEXT set field on number => n=4 [1]boolean:false [2]string(55):attempted index of non-table java.lang.RuntimeException [3]string(26):at set field on number:77\n [4]userdata
+ERRTEXT set field on string => n=4 [1]boolean:false [2]string(55):attempted index of non-table java.lang.RuntimeException [3]string(26):at set field on string:78\n [4]userdata
+ERRTEXT set index nil key => n=1 [1]boolean:true
+ERRTEXT arith nil + 1 => n=4 [1]boolean:false [2]string(74):__add not defined for operands in arith nil + 1 java.lang.RuntimeException [3]string(20):at arith nil + 1:80\n [4]userdata
+ERRTEXT arith 1 + nil => n=4 [1]boolean:false [2]string(74):__add not defined for operands in arith 1 + nil java.lang.RuntimeException [3]string(20):at arith 1 + nil:81\n [4]userdata
+ERRTEXT arith global nil => n=4 [1]boolean:false [2]string(77):__add not defined for operands in arith global nil java.lang.RuntimeException [3]string(23):at arith global nil:82\n [4]userdata
+ERRTEXT arith field nil => n=4 [1]boolean:false [2]string(76):__mul not defined for operands in arith field nil java.lang.RuntimeException [3]string(22):at arith field nil:83\n [4]userdata
+ERRTEXT arith string 'a'+1 => n=4 [1]boolean:false [2]string(79):__add not defined for operands in arith string 'a'+1 java.lang.RuntimeException [3]string(25):at arith string 'a'+1:84\n [4]userdata
+ERRTEXT arith table => n=4 [1]boolean:false [2]string(72):__add not defined for operands in arith table java.lang.RuntimeException [3]string(18):at arith table:85\n [4]userdata
+ERRTEXT arith boolean => n=4 [1]boolean:false [2]string(74):__add not defined for operands in arith boolean java.lang.RuntimeException [3]string(20):at arith boolean:86\n [4]userdata
+ERRTEXT arith function => n=4 [1]boolean:false [2]string(75):__add not defined for operands in arith function java.lang.RuntimeException [3]string(21):at arith function:87\n [4]userdata
+ERRTEXT arith unary minus table => n=4 [1]boolean:false [2]string(44):tried to call nil java.lang.RuntimeException [3]string(30):at arith unary minus table:88\n [4]userdata
+ERRTEXT arith unary minus nil => n=4 [1]boolean:false [2]string(44):tried to call nil java.lang.RuntimeException [3]string(28):at arith unary minus nil:89\n [4]userdata
+ERRTEXT arith mod nil => n=4 [1]boolean:false [2]string(74):__mod not defined for operands in arith mod nil java.lang.RuntimeException [3]string(20):at arith mod nil:90\n [4]userdata
+ERRTEXT arith pow nil => n=4 [1]boolean:false [2]string(74):__pow not defined for operands in arith pow nil java.lang.RuntimeException [3]string(20):at arith pow nil:91\n [4]userdata
+ERRTEXT arith division by zero => n=3 [1]boolean:true [2]number:inf [3]number:nan
+ERRTEXT concat nil => n=4 [1]boolean:false [2]string(72):__concat not defined for operands: a and null java.lang.RuntimeException [3]string(17):at concat nil:93\n [4]userdata
+ERRTEXT concat nil var => n=4 [1]boolean:false [2]string(72):__concat not defined for operands: a and null java.lang.RuntimeException [3]string(21):at concat nil var:94\n [4]userdata
+ERRTEXT concat nil var left => n=4 [1]boolean:false [2]string(72):__concat not defined for operands: null and a java.lang.RuntimeException [3]string(26):at concat nil var left:95\n [4]userdata
+ERRTEXT concat table => n=4 [1]boolean:false [2]string(85):__concat not defined for operands: a and table 0xADDR java.lang.RuntimeException [3]string(19):at concat table:96\n [4]userdata
+ERRTEXT concat boolean => n=4 [1]boolean:false [2]string(72):__concat not defined for operands: a and true java.lang.RuntimeException [3]string(21):at concat boolean:97\n [4]userdata
+ERRTEXT concat function => n=4 [1]boolean:false [2]string(73):__concat not defined for operands: a and print java.lang.RuntimeException [3]string(22):at concat function:98\n [4]userdata
+ERRTEXT concat three with nil => n=4 [1]boolean:false [2]string(72):__concat not defined for operands: b and null java.lang.RuntimeException [3]string(28):at concat three with nil:99\n [4]userdata
+ERRTEXT length nil => n=4 [1]boolean:false [2]string(56):__len not defined for operand java.lang.RuntimeException [3]string(18):at length nil:100\n [4]userdata
+ERRTEXT length number => n=4 [1]boolean:false [2]string(56):__len not defined for operand java.lang.RuntimeException [3]string(21):at length number:101\n [4]userdata
+ERRTEXT length boolean => n=4 [1]boolean:false [2]string(56):__len not defined for operand java.lang.RuntimeException [3]string(22):at length boolean:102\n [4]userdata
+ERRTEXT compare nil < 1 => n=4 [1]boolean:false [2]string(55):__lt not defined for operand java.lang.RuntimeException [3]string(23):at compare nil < 1:103\n [4]userdata
+ERRTEXT compare 1 < nil => n=4 [1]boolean:false [2]string(55):__lt not defined for operand java.lang.RuntimeException [3]string(23):at compare 1 < nil:104\n [4]userdata
+ERRTEXT compare table < table => n=4 [1]boolean:false [2]string(55):__lt not defined for operand java.lang.RuntimeException [3]string(29):at compare table < table:105\n [4]userdata
+ERRTEXT compare string < number => n=4 [1]boolean:false [2]string(55):__lt not defined for operand java.lang.RuntimeException [3]string(31):at compare string < number:106\n [4]userdata
+ERRTEXT compare number < string => n=4 [1]boolean:false [2]string(55):__lt not defined for operand java.lang.RuntimeException [3]string(31):at compare number < string:107\n [4]userdata
+ERRTEXT compare nil <= nil => n=4 [1]boolean:false [2]string(55):__le not defined for operand java.lang.RuntimeException [3]string(26):at compare nil <= nil:108\n [4]userdata
+ERRTEXT compare boolean < boolean => n=4 [1]boolean:false [2]string(55):__lt not defined for operand java.lang.RuntimeException [3]string(33):at compare boolean < boolean:109\n [4]userdata
+ERRTEXT compare function < function => n=4 [1]boolean:false [2]string(55):__lt not defined for operand java.lang.RuntimeException [3]string(35):at compare function < function:110\n [4]userdata
+ERRTEXT compare table > number => n=4 [1]boolean:false [2]string(55):__lt not defined for operand java.lang.RuntimeException [3]string(30):at compare table > number:111\n [4]userdata
+ERRTEXT for initial not number => n=4 [1]boolean:false [2]string(178):class java.lang.String cannot be cast to class java.lang.Double (java.lang.String and java.lang.Double are in module java.base of loader 'bootstrap') java.lang.ClassCastException [3]string(30):at for initial not number:112\n [4]userdata
+ERRTEXT for limit not number => n=4 [1]boolean:false [2]string(178):class java.lang.String cannot be cast to class java.lang.Double (java.lang.String and java.lang.Double are in module java.base of loader 'bootstrap') java.lang.ClassCastException [3]string(28):at for limit not number:113\n [4]userdata
+ERRTEXT for step not number => n=4 [1]boolean:false [2]string(249):class se.krka.kahlua.j2se.KahluaTableImpl cannot be cast to class java.lang.Double (se.krka.kahlua.j2se.KahluaTableImpl is in unnamed module of loader 'app'; java.lang.Double is in module java.base of loader 'bootstrap') java.lang.ClassCastException [3]string(27):at for step not number:114\n [4]userdata
+ERRTEXT for initial nil => n=4 [1]boolean:false [2]string(97):Cannot invoke "java.lang.Double.doubleValue()" because "o" is null java.lang.NullPointerException [3]string(23):at for initial nil:115\n [4]userdata
+ERRTEXT for limit nil => n=4 [1]boolean:false [2]string(97):Cannot invoke "java.lang.Double.doubleValue()" because "o" is null java.lang.NullPointerException [3]string(21):at for limit nil:116\n [4]userdata
+ERRTEXT for in nil => n=4 [1]boolean:false [2]string(44):tried to call nil java.lang.RuntimeException [3]string(18):at for in nil:117\n [4]userdata
+ERRTEXT for in number => n=4 [1]boolean:false [2]string(55):tried to call a non-function java.lang.RuntimeException [3]string(21):at for in number:118\n [4]userdata
+ERRTEXT for in table (not iterator) => n=4 [1]boolean:false [2]string(55):tried to call a non-function java.lang.RuntimeException [3]string(35):at for in table (not iterator):119\n [4]userdata
+ERRTEXT error string => n=4 [1]boolean:false [2]string(4):boom [3]string(29):at error\nat error string:120\n [4]userdata
+ERRTEXT error string level 0 => n=4 [1]boolean:false [2]string(4):boom [3]string(38):0at error\nat error string level 0:121\n [4]userdata
+ERRTEXT error string level 1 => n=4 [1]boolean:false [2]string(4):boom [3]string(38):1at error\nat error string level 1:122\n [4]userdata
+ERRTEXT error string level 2 => n=4 [1]boolean:false [2]string(4):boom [3]string(38):2at error\nat error string level 2:123\n [4]userdata
+ERRTEXT error string level 3 => n=4 [1]boolean:false [2]string(4):boom [3]string(38):3at error\nat error string level 3:124\n [4]userdata
+ERRTEXT error number => n=4 [1]boolean:false [2]number:42 [3]string(29):at error\nat error number:125\n [4]userdata
+ERRTEXT error table => n=4 [1]boolean:false [2]table [3]string(28):at error\nat error table:126\n [4]userdata
+ERRTEXT error nil => n=4 [1]boolean:false [2]nil:nil [3]string(26):at error\nat error nil:127\n [4]userdata
+ERRTEXT error none => n=1 [1]boolean:true
+ERRTEXT error boolean => n=4 [1]boolean:false [2]boolean:true [3]string(30):at error\nat error boolean:129\n [4]userdata
+ERRTEXT error function => n=4 [1]boolean:false [2]function:function 0xADDR [3]string(31):at error\nat error function:130\n [4]userdata
+ERRTEXT error in called function level 2 => n=4 [1]boolean:false [2]string(4):deep [3]string(59):2at error\nat g:131\nat error in called function level 2:131\n [4]userdata
+ERRTEXT assert false => n=4 [1]boolean:false [2]string(16):assertion failed [3]string(41):at error\nat assert:6\nat assert false:132\n [4]userdata
+ERRTEXT assert nil => n=4 [1]boolean:false [2]string(16):assertion failed [3]string(39):at error\nat assert:6\nat assert nil:133\n [4]userdata
+ERRTEXT assert false msg => n=4 [1]boolean:false [2]string(14):custom message [3]string(45):at error\nat assert:8\nat assert false msg:134\n [4]userdata
+ERRTEXT assert nil msg table => n=4 [1]boolean:false [2]table [3]string(49):at error\nat assert:8\nat assert nil msg table:135\n [4]userdata
+ERRTEXT assert 1 msg => n=3 [1]boolean:true [2]number:1 [3]string(6):unused
+ERRTEXT assert none => n=4 [1]boolean:false [2]string(16):assertion failed [3]string(40):at error\nat assert:6\nat assert none:137\n [4]userdata
+ERRTEXT tostring none => n=4 [1]boolean:false [2]string(47):Not enough arguments java.lang.RuntimeException [3]string(33):at tostring\nat tostring none:138\n [4]userdata
+ERRTEXT tonumber none => n=4 [1]boolean:false [2]string(47):Not enough arguments java.lang.RuntimeException [3]string(33):at tonumber\nat tonumber none:139\n [4]userdata
+ERRTEXT tonumber bad base => n=4 [1]boolean:false [2]string(44):base out of range java.lang.RuntimeException [3]string(37):at tonumber\nat tonumber bad base:140\n [4]userdata
+ERRTEXT tonumber base 2 => n=2 [1]boolean:true [2]number:5
+ERRTEXT setmetatable number => n=4 [1]boolean:false [2]string(61):Could not set metatable for object java.lang.RuntimeException [3]string(43):at setmetatable\nat setmetatable number:142\n [4]userdata
+ERRTEXT setmetatable bad mt => n=4 [1]boolean:false [2]string(237):class java.lang.Double cannot be cast to class se.krka.kahlua.vm.KahluaTable (java.lang.Double is in module java.base of loader 'bootstrap'; se.krka.kahlua.vm.KahluaTable is in unnamed module of loader 'app') java.lang.ClassCastException [3]string(43):at setmetatable\nat setmetatable bad mt:143\n [4]userdata
+ERRTEXT setmetatable protected => n=4 [1]boolean:false [2]string(62):cannot change a protected metatable java.lang.RuntimeException [3]string(46):at setmetatable\nat setmetatable protected:144\n [4]userdata
+ERRTEXT getmetatable none => n=4 [1]boolean:false [2]string(47):Not enough arguments java.lang.RuntimeException [3]string(41):at getmetatable\nat getmetatable none:145\n [4]userdata
+ERRTEXT getmetatable protected => n=2 [1]boolean:true [2]string(6):locked
+ERRTEXT rawset number => n=4 [1]boolean:false [2]string(237):class java.lang.Double cannot be cast to class se.krka.kahlua.vm.KahluaTable (java.lang.Double is in module java.base of loader 'bootstrap'; se.krka.kahlua.vm.KahluaTable is in unnamed module of loader 'app') java.lang.ClassCastException [3]string(31):at rawset\nat rawset number:147\n [4]userdata
+ERRTEXT rawget number => n=4 [1]boolean:false [2]string(237):class java.lang.Double cannot be cast to class se.krka.kahlua.vm.KahluaTable (java.lang.Double is in module java.base of loader 'bootstrap'; se.krka.kahlua.vm.KahluaTable is in unnamed module of loader 'app') java.lang.ClassCastException [3]string(31):at rawget\nat rawget number:148\n [4]userdata
+ERRTEXT rawequal one arg => n=4 [1]boolean:false [2]string(47):Not enough arguments java.lang.RuntimeException [3]string(36):at rawequal\nat rawequal one arg:149\n [4]userdata
+ERRTEXT select 0 => n=1 [1]boolean:true
+ERRTEXT select -1 => n=1 [1]boolean:true
+ERRTEXT select bad => n=4 [1]boolean:false [2]string(97):Cannot invoke "java.lang.Double.doubleValue()" because "o" is null java.lang.NullPointerException [3]string(28):at select\nat select bad:152\n [4]userdata
+ERRTEXT unpack nil => n=4 [1]boolean:false [2]string(102):Cannot invoke "se.krka.kahlua.vm.KahluaTable.len()" because "t" is null java.lang.NullPointerException [3]string(28):at unpack\nat unpack nil:153\n [4]userdata
+ERRTEXT unpack number => n=4 [1]boolean:false [2]string(237):class java.lang.Double cannot be cast to class se.krka.kahlua.vm.KahluaTable (java.lang.Double is in module java.base of loader 'bootstrap'; se.krka.kahlua.vm.KahluaTable is in unnamed module of loader 'app') java.lang.ClassCastException [3]string(31):at unpack\nat unpack number:154\n [4]userdata
+ERRTEXT ipairs nil => n=4 [1]boolean:false [2]string(43):Expected a table java.lang.RuntimeException [3]string(34):at table.ipairs\nat ipairs nil:155\n [4]userdata
+ERRTEXT pairs nil => n=4 [1]boolean:false [2]string(43):Expected a table java.lang.RuntimeException [3]string(32):at table.pairs\nat pairs nil:156\n [4]userdata
+ERRTEXT pairs number => n=4 [1]boolean:false [2]string(43):Expected a table java.lang.RuntimeException [3]string(35):at table.pairs\nat pairs number:157\n [4]userdata
+ERRTEXT ipairs none => n=4 [1]boolean:false [2]string(47):Not enough arguments java.lang.RuntimeException [3]string(35):at table.ipairs\nat ipairs none:158\n [4]userdata
+ERRTEXT type none => n=4 [1]boolean:false [2]string(47):Not enough arguments java.lang.RuntimeException [3]string(25):at type\nat type none:159\n [4]userdata
+ERRTEXT table.insert nil => n=4 [1]boolean:false [2]string(102):Cannot invoke "se.krka.kahlua.vm.KahluaTable.len()" because "t" is null java.lang.NullPointerException [3]string(40):at table.insert\nat table.insert nil:160\n [4]userdata
+ERRTEXT table.insert wrong args => n=1 [1]boolean:true
+ERRTEXT table.insert pos too large => n=1 [1]boolean:true
+ERRTEXT table.remove nil => n=4 [1]boolean:false [2]string(102):Cannot invoke "se.krka.kahlua.vm.KahluaTable.len()" because "t" is null java.lang.NullPointerException [3]string(40):at table.remove\nat table.remove nil:163\n [4]userdata
+ERRTEXT table.concat table elem => n=2 [1]boolean:true [2]string(4):null
+ERRTEXT table.concat nil => n=4 [1]boolean:false [2]string(106):Cannot invoke "se.krka.kahlua.vm.KahluaTable.len()" because "table" is null java.lang.NullPointerException [3]string(40):at table.concat\nat table.concat nil:165\n [4]userdata
+ERRTEXT table.concat bad range => n=2 [1]boolean:true [2]string(18):1,2,null,null,null
+ERRTEXT table.sort nil => n=4 [1]boolean:false [2]string(56):__len not defined for operand java.lang.RuntimeException [3]string(33):at sort:81\nat table.sort nil:167\n [4]userdata
+ERRTEXT table.sort bad cmp => n=4 [1]boolean:false [2]string(71):Object 5.0 did not have __call metatable set java.lang.RuntimeException [3]string(68):at partition_comp:59\nat quicksort_comp:70\nat table.sort bad cmp:168\n [4]userdata
+ERRTEXT table.sort error cmp => n=4 [1]boolean:false [2]string(3):cmp [3]string(91):at error\nat sort:169\nat partition_comp:59\nat quicksort_comp:70\nat table.sort error cmp:169\n [4]userdata
+ERRTEXT table.sort mixed => n=4 [1]boolean:false [2]string(55):__lt not defined for operand java.lang.RuntimeException [3]string(70):at partition_nocomp:35\nat quicksort_nocomp:46\nat table.sort mixed:170\n [4]userdata
+ERRTEXT table.sort nil elements => n=1 [1]boolean:true
+ERRTEXT string.rep none => n=4 [1]boolean:false [2]string(97):Cannot invoke "java.lang.Double.doubleValue()" because "o" is null java.lang.NullPointerException [3]string(10):at rep:93\n [4]userdata
+ERRTEXT string.rep bad count => n=4 [1]boolean:false [2]string(178):class java.lang.String cannot be cast to class java.lang.Double (java.lang.String and java.lang.Double are in module java.base of loader 'bootstrap') java.lang.ClassCastException [3]string(10):at rep:93\n [4]userdata
+ERRTEXT string.sub none => n=4 [1]boolean:false [2]string(55):missing argument #1 to 'sub' java.lang.RuntimeException [3]string(30):at sub\nat string.sub none:174\n [4]userdata
+ERRTEXT string.sub bad index => n=4 [1]boolean:false [2]string(78):bad argument #2 to 'sub' (double expected, got nil) java.lang.RuntimeException [3]string(35):at sub\nat string.sub bad index:175\n [4]userdata
+ERRTEXT string.sub nil string => n=4 [1]boolean:false [2]string(55):missing argument #1 to 'sub' java.lang.RuntimeException [3]string(36):at sub\nat string.sub nil string:176\n [4]userdata
+ERRTEXT string.len number => n=4 [1]boolean:false [2]string(56):__len not defined for operand java.lang.RuntimeException [3]string(10):at len:86\n [4]userdata
+ERRTEXT string.len table => n=2 [1]boolean:true [2]number:0
+ERRTEXT string.upper nil => n=4 [1]boolean:false [2]string(57):missing argument #1 to 'upper' java.lang.RuntimeException [3]string(33):at upper\nat string.upper nil:179\n [4]userdata
+ERRTEXT string.format %d string => n=4 [1]boolean:false [2]string(81):bad argument #2 to 'format' (double expected, got nil) java.lang.RuntimeException [3]string(41):at format\nat string.format %d string:180\n [4]userdata
+ERRTEXT string.format %d nil => n=4 [1]boolean:false [2]string(58):missing argument #2 to 'format' java.lang.RuntimeException [3]string(38):at format\nat string.format %d nil:181\n [4]userdata
+ERRTEXT string.format %s none => n=4 [1]boolean:false [2]string(58):missing argument #2 to 'format' java.lang.RuntimeException [3]string(39):at format\nat string.format %s none:182\n [4]userdata
+ERRTEXT string.format %d table => n=4 [1]boolean:false [2]string(81):bad argument #2 to 'format' (double expected, got nil) java.lang.RuntimeException [3]string(40):at format\nat string.format %d table:183\n [4]userdata
+ERRTEXT string.format bad option => n=4 [1]boolean:false [2]string(58):invalid option '%y' to 'format' java.lang.RuntimeException [3]string(42):at format\nat string.format bad option:184\n [4]userdata
+ERRTEXT string.format % => n=4 [1]boolean:false [2]string(56):incomplete option to 'format' java.lang.RuntimeException [3]string(33):at format\nat string.format %:185\n [4]userdata
+ERRTEXT string.format %s nil => n=4 [1]boolean:false [2]string(58):missing argument #2 to 'format' java.lang.RuntimeException [3]string(38):at format\nat string.format %s nil:186\n [4]userdata
+ERRTEXT string.format %s table => n=4 [1]boolean:false [2]string(81):bad argument #2 to 'format' (string expected, got nil) java.lang.RuntimeException [3]string(40):at format\nat string.format %s table:187\n [4]userdata
+ERRTEXT string.format %s boolean => n=4 [1]boolean:false [2]string(81):bad argument #2 to 'format' (string expected, got nil) java.lang.RuntimeException [3]string(42):at format\nat string.format %s boolean:188\n [4]userdata
+ERRTEXT string.format %c string => n=4 [1]boolean:false [2]string(81):bad argument #2 to 'format' (double expected, got nil) java.lang.RuntimeException [3]string(41):at format\nat string.format %c string:189\n [4]userdata
+ERRTEXT string.find bad pattern [ => n=4 [1]boolean:false [2]string(86):java.lang.RuntimeException: malformed pattern (missing ']') java.lang.RuntimeException [3]string(41):at find\nat string.find bad pattern [:190\n [4]userdata
+ERRTEXT string.find bad pattern ( => n=4 [1]boolean:false [2]string(73):java.lang.RuntimeException: unfinished capture java.lang.RuntimeException [3]string(41):at find\nat string.find bad pattern (:191\n [4]userdata
+ERRTEXT string.find bad pattern % => n=4 [1]boolean:false [2]string(88):java.lang.RuntimeException: malformed pattern (ends with '%') java.lang.RuntimeException [3]string(41):at find\nat string.find bad pattern %:192\n [4]userdata
+ERRTEXT string.find bad pattern ) => n=2 [1]boolean:true [2]nil:nil
+ERRTEXT string.find malformed %b => n=4 [1]boolean:false [2]string(73):java.lang.RuntimeException: unbalanced pattern java.lang.RuntimeException [3]string(40):at find\nat string.find malformed %b:194\n [4]userdata
+ERRTEXT string.find invalid capture %2 => n=2 [1]boolean:true [2]nil:nil
+ERRTEXT string.find too many captures => n=2 [1]boolean:true [2]nil:nil
+ERRTEXT string.gsub bad repl => n=4 [1]boolean:false [2]string(95):java.lang.RuntimeException: string/function/table expected, got true java.lang.RuntimeException [3]string(36):at gsub\nat string.gsub bad repl:197\n [4]userdata
+ERRTEXT string.gsub repl %2 => n=4 [1]boolean:false [2]string(83):se.krka.kahlua.vm.KahluaException: invalid capture index java.lang.RuntimeException [3]string(35):at gsub\nat string.gsub repl %2:198\n [4]userdata
+ERRTEXT string.gsub repl % => n=3 [1]boolean:true [2]string(1):  [3]number:1
+ERRTEXT string.gsub function returns table => n=3 [1]boolean:true [2]string(4):null [3]number:1
+ERRTEXT string.gsub nil pattern => n=4 [1]boolean:false [2]string(84):java.lang.RuntimeException: missing argument #2 to 'gsub' java.lang.RuntimeException [3]string(39):at gsub\nat string.gsub nil pattern:201\n [4]userdata
+ERRTEXT string.gmatch nil => n=2 [1]boolean:true [2]function:closure 0xADDR
+ERRTEXT string.byte nil => n=4 [1]boolean:false [2]string(56):missing argument #1 to 'byte' java.lang.RuntimeException [3]string(31):at byte\nat string.byte nil:203\n [4]userdata
+ERRTEXT string.char out of range => n=2 [1]boolean:true [2]string(1):￿
+ERRTEXT math.floor string => n=4 [1]boolean:false [2]string(80):bad argument #1 to 'floor' (double expected, got nil) java.lang.RuntimeException [3]string(39):at math.floor\nat math.floor string:205\n [4]userdata
+ERRTEXT math.floor nil => n=4 [1]boolean:false [2]string(57):missing argument #1 to 'floor' java.lang.RuntimeException [3]string(36):at math.floor\nat math.floor nil:206\n [4]userdata
+ERRTEXT math.floor none => n=4 [1]boolean:false [2]string(47):Not enough arguments java.lang.RuntimeException [3]string(37):at math.floor\nat math.floor none:207\n [4]userdata
+ERRTEXT math.floor numeric string => n=2 [1]boolean:true [2]number:3
+ERRTEXT math.max none => n=2 [1]boolean:true [2]nil:nil
+ERRTEXT math.sqrt nil => n=4 [1]boolean:false [2]string(56):missing argument #1 to 'sqrt' java.lang.RuntimeException [3]string(34):at math.sqrt\nat math.sqrt nil:210\n [4]userdata
+ERRTEXT loadstring number => n=3 [1]boolean:true [2]nil:nil [3]string(149):class java.lang.Double cannot be cast to class java.lang.String (java.lang.Double and java.lang.String are in module java.base of loader 'bootstrap')
+ERRTEXT loadstring nil => n=3 [1]boolean:true [2]nil:nil [3]string(15):No source given
+ERRTEXT loadstring syntax error => n=3 [1]boolean:true [2]nil:nil [3]string(48):[string "x = = 1"]:1: unexpected symbol near `=`
+ERRTEXT loadstring syntax error chunkname => n=3 [1]boolean:true [2]nil:nil [3]string(37):mychunk:1: unexpected symbol near `=`
+ERRTEXT loadstring syntax = chunkname => n=3 [1]boolean:true [2]nil:nil [3]string(38):=mychunk:1: unexpected symbol near `=`
+ERRTEXT loadstring syntax @ chunkname => n=3 [1]boolean:true [2]nil:nil [3]string(42):@mychunk.lua:1: unexpected symbol near `=`
+ERRTEXT loadstring unfinished string => n=3 [1]boolean:true [2]nil:nil [3]string(53):[string "x = 'abc"]:1: unfinished string near `<eof>`
+ERRTEXT loadstring unexpected eof => n=3 [1]boolean:true [2]nil:nil [3]string(51):[string "if x then"]:1: 'end' expected near `<eof>`
+ERRTEXT loadstring unfinished long string => n=3 [1]boolean:true [2]nil:nil [3]string(59):[string "x = [[abc"]:1: unfinished long string near `<eof>`
+ERRTEXT loadstring malformed number => n=3 [1]boolean:true [2]nil:nil [3]string(53):[string "x = 1.2.3"]:1: malformed number near `1.2.3`
+ERRTEXT loadstring bad escape size => n=3 [1]boolean:true [2]nil:nil [3]string(59):[string "x = '\\999'"]:1: escape sequence too large near `'`
+ERRTEXT loadstring break outside loop => n=3 [1]boolean:true [2]nil:nil [3]string(49):[string "break"]:1: no loop to break near `<eof>`
+ERRTEXT loadstring goto => n=3 [1]boolean:true [2]nil:nil [3]string(42):[string "goto x"]:1: '=' expected near `x`
+ERRTEXT loadstring multi-line error line => n=3 [1]boolean:true [2]nil:nil [3]string(72):[string "local a = 1\nlocal b = 2\nx = = 3"]:3: unexpected symbol near `=`
+ERRTEXT loadstring empty => n=3 [1]boolean:true [2]string(8):function [3]nil:nil
+ERRTEXT runtime error in loaded chunk (no name) => n=4 [1]boolean:false [2]string(64):attempted index: y of non-table: null java.lang.RuntimeException [3]string(11):at stdin:1\n [4]userdata
+ERRTEXT runtime error in loaded chunk (=name) => n=4 [1]boolean:false [2]string(64):attempted index: y of non-table: null java.lang.RuntimeException [3]string(14):at =mychunk:1\n [4]userdata
+ERRTEXT runtime error in loaded chunk (@name) => n=4 [1]boolean:false [2]string(64):attempted index: y of non-table: null java.lang.RuntimeException [3]string(18):at @mychunk.lua:1\n [4]userdata
+ERRTEXT runtime error in loaded chunk (name) => n=4 [1]boolean:false [2]string(64):attempted index: y of non-table: null java.lang.RuntimeException [3]string(13):at mychunk:1\n [4]userdata
+ERRTEXT error() in loaded chunk (=name) => n=4 [1]boolean:false [2]string(4):boom [3]string(23):at error\nat =mychunk:1\n [4]userdata
+ERRTEXT error level 2 in loaded chunk (=name) => n=4 [1]boolean:false [2]string(4):boom [3]string(31):2at error\nat g:1\nat =mychunk:1\n [4]userdata
+ERRTEXT runtime error on 3rd line of loaded chunk => n=4 [1]boolean:false [2]string(64):attempted index: y of non-table: null java.lang.RuntimeException [3]string(14):at =mychunk:3\n [4]userdata
+ERRTEXT setfenv bad => n=4 [1]boolean:false [2]string(41):Level too high java.lang.RuntimeException [3]string(30):at setfenv\nat setfenv bad:233\n [4]userdata
+ERRTEXT setfenv number => n=4 [1]boolean:false [2]string(237):class java.lang.Double cannot be cast to class se.krka.kahlua.vm.KahluaTable (java.lang.Double is in module java.base of loader 'bootstrap'; se.krka.kahlua.vm.KahluaTable is in unnamed module of loader 'app') java.lang.ClassCastException [3]string(33):at setfenv\nat setfenv number:234\n [4]userdata
+ERRTEXT getfenv bad => n=4 [1]boolean:false [2]string(41):Level too high java.lang.RuntimeException [3]string(30):at getfenv\nat getfenv bad:235\n [4]userdata
+ERRTEXT pcall none => n=5 [1]boolean:true [2]boolean:false [3]string(44):tried to call nil java.lang.RuntimeException [4]string(0):
+ERRTEXT pcall non-function => n=5 [1]boolean:true [2]boolean:false [3]string(55):tried to call a non-function java.lang.RuntimeException [4]string(0):
+ERRTEXT pcall nil => n=5 [1]boolean:true [2]boolean:false [3]string(44):tried to call nil java.lang.RuntimeException [4]string(0):
+ERRTEXT pcall string => n=5 [1]boolean:true [2]boolean:false [3]string(55):tried to call a non-function java.lang.RuntimeException [4]string(0):
+ERRTEXT pcall(error) => n=2 [1]boolean:true [2]boolean:true
+ERRTEXT pcall(error, msg) => n=5 [1]boolean:true [2]boolean:false [3]string(71):se.krka.kahlua.vm.KahluaException m in error java.lang.RuntimeException [4]string(9):at error\n
+ERRTEXT tostring(setmetatable with __tostring erroring) => n=4 [1]boolean:false [2]string(2):ts [3]string(88):at error\nat null:242\nat tostring\nat tostring(setmetatable with __tostring erroring):242\n [4]userdata
+ERRTEXT __index function erroring => n=4 [1]boolean:false [2]string(3):idx [3]string(54):at error\nat null:243\nat __index function erroring:243\n [4]userdata
+ERRTEXT __newindex erroring => n=4 [1]boolean:false [2]string(2):ni [3]string(48):at error\nat null:244\nat __newindex erroring:244\n [4]userdata
+ERRTEXT __call non-function => n=4 [1]boolean:false [2]string(60):Tried to call a non-function: 5.0 java.lang.RuntimeException [3]string(27):at __call non-function:245\n [4]userdata
+ERRTEXT __index loop => n=4 [1]boolean:false [2]string(43):loop in gettable java.lang.RuntimeException [3]string(20):at __index loop:246\n [4]userdata
+ERRTEXT __newindex loop => n=4 [1]boolean:false [2]string(43):loop in settable java.lang.RuntimeException [3]string(23):at __newindex loop:247\n [4]userdata
+ERRTEXT __eq => n=2 [1]boolean:true [2]boolean:false
+ERRTEXT __lt result not boolean => n=2 [1]boolean:true [2]boolean:true
+ERRTEXT __concat => n=2 [1]boolean:true [2]string(2):cc
+ERRTEXT __len => n=2 [1]boolean:true [2]number:0
+ERRTEXT __unm => n=2 [1]boolean:true [2]string(3):neg
+ERRTEXT os.exit absent => n=4 [1]boolean:false [2]string(27): java.lang.RuntimeException [3]string(22):at os.exit absent:253\n [4]userdata
+ERRTEXT require missing => n=2 [1]boolean:true [2]nil:nil
+ERRTEXT string index negative => n=2 [1]boolean:true [2]nil:nil
+ERRTEXT string method via index => n=3 [1]boolean:true [2]number:3 [3]function:closure 0xADDR
+ERRTEXT nil global assignment ok => n=2 [1]boolean:true [2]number:1
+ERRTEXT local limit 200 => n=2 [1]boolean:true [2]function:closure 0xADDR
+ERRTEXT local limit 201 => n=3 [1]boolean:true [2]nil:nil [3]string(144):[string "local v1 = 1\nlocal v2 = 2\nlocal v3 = 3\nlocal v4 = 4\nlocal v5 = 5\nlocal v6 = 6..."]:201: main function has more than 200 local variables
+ERRTEXT upvalue limit 60 => n=2 [1]boolean:true [2]function:closure 0xADDR
+ERRTEXT upvalue limit 61 => n=3 [1]boolean:true [2]nil:nil [3]string(142):[string "local f\nlocal u1 = 1\nlocal u2 = 2\nlocal u3 = 3\nlocal u4 = 4\nlocal u5 = 5\nloca..."]:125: function at line 63 has more than 60 upvalues

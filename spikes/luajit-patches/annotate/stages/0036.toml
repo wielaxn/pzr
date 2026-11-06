@@ -1,0 +1,121 @@
+[header]
+title = "Yield outside a plain resume: metamethods and for iterators fail, library callbacks halt the script"
+summary = "A yield inside a metamethod handler or a generic-for iterator fails like error(); inside a library callback (gsub replacement, __tostring) it stops the whole script silently"
+ids = ["spec/lua-vm/coroutines.md Y14", "ledger lua.vm.coroutine.breaking.001", "QUESTIONS lua.vm.coroutine.copy.001", "oracle probe tests/oracle/lua_vm/probes/c03_yield_meta.lua (31 cases)", "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1h"]
+origin = "clean"
+why = "Rule Y14, measured by probe c03_yield_meta: a yield inside a __index, __newindex, arithmetic, comparison or __concat handler, or inside the function of a generic for, raises the yield-outside-a-coroutine error in the coroutine and kills it like error(). A yield inside a function a library function called (a gsub replacement, a __tostring handler) never returns: the script that called resume stops with no error value and no pcall catches it. Yield through __call, loadstring chunks, table.sort comparators and native arguments keeps working."
+what = "lib_base.c: yield_verdict() distinguishes allowed, error and halt (continuation frames of metamethods except the stitching one, frames called by the for-iterator bytecode, a C call boundary); lj_ffh_coroutine_died() passes a coroutine's halt up to its resumer. lj_err.c/.h: lj_err_halt() and lj_err_ishalt() unwind to the host with a marker value; err_unwind skips protected calls while halting; the DWARF unwinder hands the host an ordinary failure. lj_api.c, lua.h: lua_halt() and lua_ishalt() for hosts. lj_obj.h: global flag 'halting'. vm_x64.dasc: resume calls lj_ffh_coroutine_died when a coroutine ends with the halt status. lj_dispatch.h: registers it."
+effects = "A halted script is uncatchable: no pcall and no coroutine boundary holds it; the host's call fails with a marker (LuaError::Halted in pz-lua). Adds lua_ishalt and lua_halt to the C API. Working cases (Y8, Y14 working list) keep working."
+risks = "x86-64 only for the assembler change. The DWARF unwind change assumes the external-unwinder build used on Linux x86-64. The behaviour is a defect of the game, kept on purpose and recorded as a decision in QUESTIONS lua.vm.coroutine.copy.001."
+tests = ["patch_coroutines.lua.in (Y14 cases)", "crates/lua/tests/coroutines.rs", "probe battery"]
+
+[[drop]]
+file = "luajit2/src/lib_base.c"
+contains = "Y7: a yield inside a pcall'd function must not suspend"
+
+[[comment]]
+file = "luajit2/src/lib_base.c"
+anchor = "enum { YIELD_ALLOWED, YIELD_ERROR, YIELD_HALT };"
+text = "Y7, Y14: what a yield does: suspend, raise the yield-outside-a-coroutine error, or halt the script"
+
+[[comment]]
+file = "luajit2/src/lib_base.c"
+anchor = "if (!cframe_canyield(L->cframe))"
+text = "Y14: a yield in a function a library function called: halt (error on the main thread)"
+
+[[comment]]
+file = "luajit2/src/lib_base.c"
+anchor = "if (bc_op(frame_pc(frame)[-1]) == BC_ITERC)"
+text = "Y14: a generic-for iterator function must not yield"
+
+[[comment]]
+file = "luajit2/src/lib_base.c"
+anchor = "case FRAME_CONT:  /* A metamethod handler"
+text = "Y14: a metamethod handler must not yield (stitched traces are not handlers)"
+
+[[comment]]
+file = "luajit2/src/lib_base.c"
+anchor = "int LJ_FASTCALL lj_ffh_yield_verdict(lua_State *L)"
+text = "Y7, Y14: non-zero when the yield must not suspend (error or halt)"
+
+[[comment]]
+file = "luajit2/src/lib_base.c"
+anchor = "if (yield_verdict(L) == YIELD_HALT)"
+text = "Y14: the fallback of yield halts the script when the verdict says so"
+
+[[comment]]
+file = "luajit2/src/lib_base.c"
+anchor = '#include "lj_vm.h"'
+text = "lj_cont_stitch for yield_verdict"
+style = "trail"
+
+[[comment]]
+file = "luajit2/src/lib_base.c"
+anchor = "void LJ_FASTCALL lj_ffh_coroutine_died(lua_State *L, lua_State *co, int status)"
+text = "Y14: a coroutine that halted stops its resumer too (resume and wrap call this)"
+
+[[comment]]
+file = "luajit2/src/lib_base.c"
+anchor = "lj_ffh_coroutine_died(L, co, co->status);"
+text = "Y14: wrap's error path passes a halt up as well"
+
+[[comment]]
+file = "luajit2/src/lj_api.c"
+anchor = "LUA_API void lua_halt(lua_State *L)"
+text = "Y14: C API for hosts: stop the script, and test an error value for the halt marker"
+
+[[comment]]
+file = "luajit2/src/lj_dispatch.h"
+anchor = "#define GOTDEF(_) \\"
+text = "external calls of the assembler VM: lj_ffh_coroutine_died (resume, Y14) is added to this list"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = '#include "lj_udata.h"'
+text = "lj_lightud_intern for the halt marker"
+style = "trail"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "if (errcode == LUA_ERRHALT) G(L)->halting = 0;"
+text = "Y14: the host's call ends the halt; protected calls inside it are skipped until then"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "if (G(L)->halting) {  /* A halt is not caught by a protected call. */"
+text = "Y14: a halt is not caught by pcall or xpcall"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "if (errcode == LUA_ERRHALT && !cframe_canyield(cf))"
+text = "Y14: the host sees an ordinary failed call (DWARF unwinder path)"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "static const char halt_marker[1];"
+text = "Y14: stop the script with no error value; the marker is what lua_ishalt recognises"
+
+[[comment]]
+file = "luajit2/src/lj_err.h"
+anchor = "LJ_FUNC_NORET void lj_err_halt(lua_State *L);"
+text = "Y14: stop the script (see lj_err.c)"
+
+[[comment]]
+file = "luajit2/src/lj_obj.h"
+anchor = "uint8_t halting;"
+text = "Y14: set while a halt unwinds"
+
+[[comment]]
+file = "luajit2/src/lua.h"
+anchor = "#define LUA_ERRHALT"
+text = "Y14: status of a stopped script"
+
+[[comment]]
+file = "luajit2/src/lua.h"
+anchor = "LUA_API int             (lua_ishalt)"
+text = "Y14: host API for the halt (pz-lua: LuaError::Halted)"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "call extern lj_ffh_coroutine_died"
+text = "Y14: a coroutine that ended with a halt stops its resumer too"

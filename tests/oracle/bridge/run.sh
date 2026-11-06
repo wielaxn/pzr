@@ -4,4 +4,4 @@
 cd "$(dirname "$0")/../../.." || exit 1
 extra=(--ndebug)
 [[ -n "$DEBUG" ]] && extra=()
-timeout 500 python3 tests/oracle/erosion/run_probe.py "$1" --out "$2" "${extra[@]}" --timeout 300
+timeout 500 python3 tests/oracle/erosion/run_probe.py "$1" --out "$2" "${extra[@]}" --timeout 300 --port "${PORT:-17261}"

@@ -1,0 +1,37 @@
+# Harness scenario: body rates, moodles, experience and strength (ledger rows sim.body.*, sim.skills.*). Exact tier,
+# spec spec/sim/body-skills.md.
+#
+# No [oracle] table on purpose (see sim_items): four case files, each recorded by
+# `python3 tools/oracle/sim.py --cases tests/sim/cases/<area>/<file>.jsonl --id <area>_<file> --bot` into
+# .local/golden/sim/<area>_<file>/. The experience cases also read the professions' boosts from the newest
+# .local/golden/scripts_dump run. The compare script exits 3 (BLOCKED) when any of these is missing or invalid.
+# The engine side is the Rust test crates/actors/tests/sim_cases, which writes one report file per case file into
+# .local/engine/sim/sim_body_report/ when PZR_SIM_REPORT names that folder.
+[harness]
+name = "sim_body"
+tier = "exact"
+spec = "spec/sim/body-skills.md"
+
+[runner]
+crates = ["pz-actors"]
+inputs = [
+    "spec/sim/body-skills.md",
+    "spec/sim/scenario-format.md",
+    "tests/sim/cases/body",
+    "tests/sim/cases/skills",
+    "tools/parity/sim_report.py",
+    ".local/golden/sim/body_*",
+    ".local/golden/sim/skills_*",
+    ".local/golden/scripts_dump",
+]
+probes = [
+    "python3 tools/parity/sim_body/compare.py --clear",
+    "env PZR_SIM_REPORT={root}/.local/engine/sim/sim_body_report cargo test -p pz-actors --test sim_cases -- --nocapture",
+]
+compare = "python3 tools/parity/sim_body/compare.py"
+timeout_s = 1800
+
+[compare]
+tier = "exact"
+# Numbers compare as 32-bit floats unless the case gives a tolerance: fatigue reads carry a relative 1e-4 (spec B3,
+# the thermoregulator drifts the fatigue multiplier until the temperature spec exists). Expected: 670 cases in 4 files.

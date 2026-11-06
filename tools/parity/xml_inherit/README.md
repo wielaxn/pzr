@@ -1,6 +1,6 @@
 # Harness xml_inherit
 
-Exact-tier harness for the XML inheritance of the animation set and action group readers (`crates/data/src/animsets/`; spec
+Exact-tier harness for the XML inheritance of the animation set and action group readers (`crates/data-characters/src/animsets/`; spec
 `spec/data/anim-sets.md` X1 to X5; ledger rows `data.animsets.format.001`, `data.actiongroups.format.001`). It starts no game
 server.
 
@@ -17,7 +17,7 @@ server.
   streets the engine resolves, by the rule of spec map-extras N2.
 
 ```
-engine:    python3 tools/parity/xml_inherit/make_cases.py && cargo run -p pz-data --release --example data_probe -- xml-inherit --cases .local/engine/xml_inherit_cases
+engine:    python3 tools/parity/xml_inherit/make_cases.py && cargo run -p pz-data-characters --release --example data_characters_probe -- xml-inherit --cases .local/engine/xml_inherit_cases
 compare:   python3 tools/parity/xml_inherit/compare.py [--engine FILE] [--show N]
 check:     python3 tools/parity/xml_inherit/compare.py --self-test
 runner:    python3 tools/parity.py run xml_inherit

@@ -9,6 +9,7 @@ if isClient() then return end
 local MODULE = "pzr_screens"
 local MAX_WAIT_TICKS = 600
 local pending = nil          -- scene waiting for its squares to load
+local syncClimate = false  -- free clock with the climate updated by hand every tick
 local activeHour = nil       -- the clock is held here while a scene is active
 local placedObjects = {}     -- what the current scene put in the world, for cleanup
 
@@ -42,7 +43,6 @@ local function freezeZombie(zed, x, y, dx, dy)
 	pcall(function() zed:setUseless(true) end)
 	pcall(function() zed:setCanWalk(false) end)
 	pcall(function() zed:setX(x + dx) zed:setY(y + dy) end)
-	pcall(function() zed:setLx(x + dx) zed:setLy(y + dy) end)
 	pcall(function() zed:setDir(IsoDirections.S) end)
 end
 
@@ -108,7 +108,31 @@ local function placeItem(o)
 	return true
 end
 
-local PLACERS = { zombie = placeZombie, item = placeItem }
+-- vehicle: arg is the vehicle script ("Base.CarNormal"); it is added by the server (debug call), its battery filled, and kept until the scene is cleaned up.
+local function placeVehicle(o)
+	local sq = squareOf(o)
+	if not sq then return false end
+	local ok, v = pcall(function() return addVehicleDebug(o.arg ~= "" and o.arg or "Base.CarNormal", IsoDirections.S, nil, sq) end)
+	if not ok or not v then say("vehicle not added: " .. tostring(v)) return false end
+	pcall(function()
+		local battery = v:getPartById("Battery")
+		if battery and battery:getInventoryItem() then battery:getInventoryItem():setUsedDelta(1.0) end
+	end)
+	local function g(name) local okk, r = pcall(function() return v[name](v) end) return okk and tostring(r) or "n/a" end
+	-- the engine into its running state and the headlights on, on the server where the vehicle lives
+	pcall(function() v:engineDoStarting() end)
+	pcall(function() v:engineDoStartingSuccess() end)
+	pcall(function() v:engineDoRunning() end)
+	pcall(function() v:setHeadlightsOn(true) end)
+	pcall(function() v:transmitEngine() end)
+	say("vehicle place x " .. g("getX") .. " y " .. g("getY") .. " z " .. g("getZ"))
+	say("vehicle engine state " .. g("getEngineState") .. " running " .. g("isEngineRunning") .. " headlights " .. g("getHeadlightsOn"))
+	say("vehicle added: script " .. g("getScriptName") .. " hasHeadlights " .. g("hasHeadlights") .. " lights " .. g("getLightCount") .. " battery " .. g("getBatteryCharge"))
+	placedObjects[#placedObjects + 1] = { kind = "vehicle", ref = v }
+	return true
+end
+
+local PLACERS = { zombie = placeZombie, item = placeItem, vehicle = placeVehicle }
 
 local function placeAll(objs)
 	local placed, wanted = 0, 0
@@ -156,8 +180,12 @@ local function removeAll()
 	for _, p in ipairs(placedObjects) do
 		if p.kind == "zombie" then
 			pcall(function() p.ref:removeFromWorld() p.ref:removeFromSquare() end)
+		elseif p.kind == "vehicle" then
+			pcall(function() p.ref:permanentlyRemove() end)
 		elseif p.kind == "item" then
-			pcall(function() p.sq:removeWorldObject(p.ref) end)
+			-- AddWorldInventoryItem answers the inventory item; the square removes the world object that holds it
+			local worldObject = p.ref:getWorldItem()
+			if worldObject then p.sq:removeWorldObject(worldObject) end
 		end
 	end
 	placedObjects = {}
@@ -174,17 +202,60 @@ local function applyWeatherClear()
 	pcall(function() cm:transmitStopWeather() end)
 end
 
+-- The server's own climate numbers and clock, written into the log (and the reply) so a run shows whether the climate followed the hour.
+local function colourText(ci)
+	local ok1, ext = pcall(function() return ci:getExterior() end)
+	local ok2, int = pcall(function() return ci:getInterior() end)
+	return "ext " .. (ok1 and tostring(ext) or "?") .. " int " .. (ok2 and tostring(int) or "?")
+end
+
+local function serverClimate()
+	local cm = getClimateManager()
+	local function v(fn) local ok, x = pcall(fn) return ok and x or -1 end
+	local colour = "?"
+	pcall(function() colour = colourText(cm:getGlobalLight()) end)
+	return { ambient = v(function() return cm:getAmbient() end), desat = v(function() return cm:getDesaturation() end),
+		cloud = v(function() return cm:getCloudIntensity() end), fog = v(function() return cm:getFogIntensity() end),
+		rain = v(function() return cm:getPrecipitationIntensity() end), colour = colour, hour = v(function() return getGameTime():getTimeOfDay() end), night = v(function() return cm:getNightStrength() end),
+		daylight = v(function() return cm:getDayLightStrength() end), globalLight = v(function() return cm:getGlobalLightIntensity() end),
+		stamp = v(function() return getGameTime():getMinutesStamp() end) }
+end
+
+-- Weather other than clear: "kind:value" with kind rain, snow (a custom weather period of that intensity), fog or cloud (an admin value on that channel).
+local ADMIN_CHANNELS = { fog = "FLOAT_FOG_INTENSITY", cloud = "FLOAT_CLOUD_INTENSITY", wind = "FLOAT_WIND_INTENSITY", rainadmin = "FLOAT_PRECIPITATION_INTENSITY" }
+local function applyWeatherSpec(spec)
+	local kind, value = spec:match("^(%a+):([%d%.]+)$")
+	value = tonumber(value)
+	if not kind or not value then say("weather spec not understood: " .. spec) return end
+	local cm = getClimateManager()
+	local ok, err
+	if kind == "rain" or kind == "snow" then pcall(function() cm:stopWeatherAndThunder() end) end     -- a running period would refuse the new one
+	if kind == "rain" then ok, err = pcall(function() cm:triggerCustomWeather(value, false) end)
+	elseif kind == "snow" then ok, err = pcall(function() cm:triggerCustomWeather(value, true) end)
+	elseif ADMIN_CHANNELS[kind] then
+		ok, err = pcall(function()
+			local c = cm:getClimateFloat(ClimateManager[ADMIN_CHANNELS[kind]])
+			c:setEnableAdmin(true)
+			c:setAdminValue(value)
+		end)
+	else ok, err = false, "unknown kind" end
+	say("weather " .. spec .. " -> " .. tostring(ok) .. " " .. tostring(err))
+	pcall(function() cm:update() end)
+end
+
 local function reply(player, p)
 	local found = 0
 	for _, o in ipairs(placedObjects) do found = found + 1 end
-	say("scene " .. p.name .. " placed " .. found .. " of " .. p.wanted)
-	sendServerCommand(player, MODULE, "scene_ready", { name = p.name, placed = found, wanted = p.wanted })
+	local c = serverClimate()
+	say("scene " .. p.name .. " placed " .. found .. " of " .. p.wanted .. " server hour " .. c.hour .. " night " .. c.night .. " daylight " .. c.daylight .. " globalLight " .. c.globalLight .. " ambient " .. c.ambient .. " desat " .. c.desat .. " cloud " .. c.cloud .. " fog " .. c.fog .. " rain " .. c.rain .. " colour " .. c.colour)
+	sendServerCommand(player, MODULE, "scene_ready", { name = p.name, placed = found, wanted = p.wanted, hour = c.hour, night = c.night, daylight = c.daylight, globalLight = c.globalLight })
 end
 
 local function finish(player, p)
-	activeHour = p.hour
+	activeHour = (not p.free) and p.hour or nil
+	syncClimate = p.sync == true
 	applyClock(p.hour)
-	if p.weather == "clear" then applyWeatherClear() end
+	if p.weather == "clear" then applyWeatherClear() elseif p.weather and p.weather ~= "" and p.weather ~= "natural" then applyWeatherSpec(p.weather) end
 	local _, wanted = placeAll(p.objs)
 	p.wanted = wanted
 	p.stage = "wait_zombies"
@@ -193,7 +264,15 @@ local function finish(player, p)
 	pending = p
 end
 
+local LOG_EVERY_TICKS = 150
+local tickCount = 0
 local function onTick()
+	tickCount = tickCount + 1
+	if syncClimate then pcall(function() getClimateManager():update() end) end
+	if pending == nil and not activeHour and tickCount % LOG_EVERY_TICKS == 0 then
+		local c = serverClimate()
+		say("clock hour " .. c.hour .. " stamp " .. c.stamp .. " night " .. c.night .. " daylight " .. c.daylight .. " globalLight " .. c.globalLight .. " ambient " .. c.ambient .. " desat " .. c.desat .. " cloud " .. c.cloud .. " fog " .. c.fog .. " rain " .. c.rain .. " colour " .. c.colour)
+	end
 	if activeHour then applyClock(activeHour) purgeStrangers() end
 	if not pending then return end
 	pending.ticks = pending.ticks + 1
@@ -206,11 +285,34 @@ local function onTick()
 	end
 end
 
+-- "sight" command, args { x, y, z, radius, phase }: the server's own could-see and can-see flags of the squares in the box round (x, y) for the player who
+-- asked (the server keeps a block of could-see flags per connected player). Reply: server command "sight" with args { phase, rows }, rows a string of
+-- "x,y,flags" entries separated by ";" (flags 1 square exists, 2 can see, 4 could see).
+local function sightRows(player, x0, y0, z, radius)
+	local index = player:getPlayerNum()
+	local rows = {}
+	for dx = -radius, radius do
+		for dy = -radius, radius do
+			local sq = getCell():getGridSquare(x0 + dx, y0 + dy, z)
+			local flags = 0
+			if sq then
+				flags = 1
+				if sq:isCanSee(index) then flags = flags + 2 end
+				if sq:isCouldSee(index) then flags = flags + 4 end
+			end
+			rows[#rows + 1] = (x0 + dx) .. "," .. (y0 + dy) .. "," .. flags
+		end
+	end
+	return table.concat(rows, ";")
+end
+
 local function onClientCommand(module, command, player, args)
 	if module ~= MODULE then return end
-	if command == "scene" then
+	if command == "sight" then
+		sendServerCommand(player, MODULE, "sight", { phase = args.phase, rows = sightRows(player, args.x, args.y, args.z, args.radius) })
+	elseif command == "scene" then
 		removeAll()
-		pending = { player = player, name = args.name, hour = tonumber(args.hour), weather = args.weather,
+		pending = { player = player, name = args.name, hour = tonumber(args.hour), free = args.free == "1" or args.free == "2", sync = args.free == "2", weather = args.weather,
 			objs = parseObjects(args.objs), ticks = 0, stage = "wait_squares" }
 		say("scene request " .. tostring(args.name))
 	elseif command == "cleanup" then

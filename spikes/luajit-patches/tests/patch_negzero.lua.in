@@ -1,0 +1,84 @@
+-- Regression tests for patch 0028 (step 6.1g; spike code, written for this project): the game's run-time arithmetic never
+-- makes -0 (spec/lua-vm/table-keys.md K1). Only a compile-time constant is -0. The same expressions run in loops, so with
+-- the JIT on (or `--hotloop 1`) they are compiled, and with `--jit off` they run in the interpreter; the three digests
+-- printed by run_tests.sh must be equal, and every case is also checked against the rule itself.
+local failures = 0
+local function check(name, ok, detail)
+  if not ok then
+    failures = failures + 1
+    print("FAIL\t" .. name .. (detail and ("\t" .. tostring(detail)) or ""))
+  end
+end
+local zero = 0
+local inf = 1 / zero
+local nan = zero / zero
+local nzc = -0                       -- the only way to have a -0: a compile-time constant
+check("literal -0 is minus zero", 1 / nzc == -inf)
+check("constant expressions 0 * -1 and -1 % 1 are minus zero", 1 / (0 * -1) == -inf and 1 / (-1 % 1) == -inf)
+local function pass(v) return v end
+check("a copy keeps it", 1 / pass(nzc) == -inf and 1 / ({ nzc })[1] == -inf)
+check("-z is +0", 1 / (-zero) == inf)
+check("nzc * 1, nzc / 1, nzc * -1, -nzc are +0", 1 / (nzc * 1) == inf and 1 / (nzc / 1) == inf and 1 / (nzc * -1) == inf and 1 / (-nzc) == inf)
+check("math.floor and math.ceil of -0 are +0", 1 / math.floor(nzc) == inf and 1 / math.ceil(nzc) == inf)
+
+-- Operand values: zero, signs, fractions, underflow and overflow, infinities and NaN (built at run time).
+local V = { zero, 1, -1, 0.5, -0.5, 2, -2, 3, -3, 4.5, -4.5, 1e-200, -1e-200, 1e200, -1e200, inf, -inf, nan, 7, -7 }
+local binary = { "a*b", "a/b", "a%b", "a^b", "a*-1", "a/-1", "a*1", "a/1", "a*2", "a/2", "a*0.5", "a%2", "a%-2", "a%1", "a^1", "a^2", "a^3",
+  "0*a", "-1*a", "(-1)/a", "0/a", "a*b*-1", "(a-a)*-1", "(a-a)/-1", "(a-a)%3", "-a*b",
+  "math.pow(a,b)", "math.atan2(a,b)", "math.fmod(a,b)", "math.fmod(a,2)", "math.fmod(-a,2)" }
+local unary = { "math.floor(a)", "math.ceil(a)", "math.floor(-a)", "math.ceil(-a)", "math.ceil(a*0.1)", "math.floor(a*-0.1)", "-a", "0-a", "math.abs(a)",
+  "select(1, math.modf(a))", "select(2, math.modf(a))", "math.floor(a/2)", "math.ceil(-a/2)" }
+local funcs = {}
+for _, e in ipairs(binary) do funcs[#funcs + 1] = { e, assert(loadstring("return function(a, b) return " .. e .. " end"))() } end
+for _, e in ipairs(unary) do funcs[#funcs + 1] = { e, assert(loadstring("return function(a, b) return " .. e .. " end"))() } end
+local digest = 0
+local checked = 0
+local function mix(x)
+  digest = (digest * 31 + x) % 2147483647
+end
+for round = 1, 3 do
+  for _, f in ipairs(funcs) do
+    local fn = f[2]
+    for i = 1, #V do
+      for j = 1, #V, 3 do
+        local a, b = V[i], V[(i + j) % #V + 1]
+        local r = fn(a, b)
+        checked = checked + 1
+        if r == 0 then
+          if 1 / r < 0 then check(f[1] .. " (" .. tostring(a) .. ", " .. tostring(b) .. ")", false, "minus zero") end
+          mix(1)
+        elseif r ~= r then
+          mix(2)
+        elseif r == inf or r == -inf then
+          mix(r > 0 and 3 or 4)
+        else
+          mix(math.floor(math.abs(r) % 1000003) + (r < 0 and 5 or 0))
+        end
+      end
+    end
+  end
+end
+
+-- The point of the rule: a table key made by arithmetic finds the key 0.
+local t = { [0] = "zero" }
+local hits = 0
+for i = 1, 400 do
+  local k
+  local m = i % 6
+  if m == 0 then k = math.ceil(-0.5) elseif m == 1 then k = zero * -1 elseif m == 2 then k = -(zero + 4) % 2
+  elseif m == 3 then k = zero / -3 elseif m == 4 then k = math.floor(-0.0 + 0.2 * 0) else k = (-V[12]) * V[12] end
+  if t[k] == "zero" then hits = hits + 1 end
+end
+check("t[math.ceil(-0.5)] and the other run-time zeros find t[0]", hits == 400, hits)
+-- A trace compiled with a plain zero must not see a -0 constant as +0 (K3 still holds).
+local u = { [0] = "p" }
+local seen = 0
+for i = 1, 300 do
+  local k = (i % 5 == 0) and nzc or 0
+  if u[k] == nil then seen = seen + 1 end
+end
+check("the -0 constant is still a different key", seen == 60, seen)
+-- String arithmetic gives +0 as well.
+check("string operands", 1 / ("0" * -1) == inf and 1 / ("-0" * 1) == inf and 1 / ("-0" + 0) == inf and 1 / ("0" / -1) == inf)
+check("tonumber -0", 1 / tonumber("-0") == inf)
+print(string.format("NEGZERO failures=%d checked=%d digest=%d", failures, checked, digest))

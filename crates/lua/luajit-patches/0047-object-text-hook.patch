@@ -1,0 +1,76 @@
+pzr LuaJIT patch 0047: Object text hook: a userdata without __tostring gets its text from a function the host keeps in the registry
+===================================================================================================================================
+
+WHY      Measured by the oracle: the metatable that scripts reach through getmetatable and
+         __classmetatables holds only __index for 1,039 of the 1,044 classes (surface rule S3,
+         bridge rule M1), yet tostring of an object, and print, show the object's own text (bridge
+         rules on values, M6 for a class value). A script that adds __tostring to that metatable
+         must still win (rule M5). A __tostring key in every class metatable made the surface
+         harness differ in 1,044 classes.
+
+WHAT     lj_meta.c: lj_meta_lookup returns, for the __tostring metamethod of a userdata whose
+         metatable has none, the function stored in the registry under pzr_object_text, when the
+         host set one; a key removed from the ordered metatable leaves a nil slot that no longer
+         hides the host function. New static helper meta_object_text.
+
+EFFECTS  tostring, print and the buffer library call that function exactly as they call a __tostring
+         metamethod, with the same result rules as patch 0011. string.format %s still accepts only
+         strings and numbers. The JIT recorder is unchanged: a trace ends at tostring of a userdata
+         (patch 0011), so a compiled loop never reaches the hook. Scripts see nothing when the
+         registry key is unset.
+
+RISKS    Portable C, no x86-64 assumption. One string intern and one table lookup per tostring of a
+         userdata without the key (rare). The host function must return a string and must not raise.
+         A foreign userdata (not made by the host) gets the host's fallback text.
+
+ORIGIN   clean
+
+IDS      spec/lua-bridge/lua-java-bridge.md M1, M5, M6; spec/lua-api/surface.md S3; QUESTIONS
+         lua.bridge.metakeys.001; harness lua_api_surface (meta_keys); crates/lua tests
+         object_text_*
+
+TESTS    crates/lua/tests/bridge.rs
+         object_text_comes_from_the_host_while_the_metatable_holds_only_index;
+         crates/lua/tests/bridge.rs a_tostring_added_to_the_metatable_wins_over_the_host_text; probe
+         battery (746 of 751 unchanged, JIT on, hotloop 1 and off)
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lj_meta.c b/luajit2/src/lj_meta.c
+index 3da1d75..db1f4e4 100644
+--- a/luajit2/src/lj_meta.c
++++ b/luajit2/src/lj_meta.c
+@@ -60,6 +60,15 @@ cTValue *lj_meta_cache(GCtab *mt, MMS mm, GCstr *name)
+   return mo;
+ }
+ 
++/* pzr: the host's function that gives an engine object its text, kept in the registry under
++** pzr_object_text; patch 0047
++*/
++static cTValue *meta_object_text(lua_State *L)
++{
++  cTValue *fn = lj_tab_getstr(tabV(registry(L)), lj_str_newlit(L, "pzr_object_text"));
++  return (fn && tvisfunc(fn)) ? fn : niltv(L);
++}
++
+ /* Lookup metamethod for object. */
+ cTValue *lj_meta_lookup(lua_State *L, cTValue *o, MMS mm)
+ {
+@@ -72,9 +81,15 @@ cTValue *lj_meta_lookup(lua_State *L, cTValue *o, MMS mm)
+     mt = tabref(basemt_obj(G(L), o));
+   if (mt) {
+     cTValue *mo = lj_tab_getstr(mt, mmname_str(G(L), mm));
+-    if (mo)
++    /* pzr: a key removed from the ordered metatable leaves a nil slot; it must not hide the host
++    ** function; patch 0047
++    */
++    if (mo && !(mm == MM_tostring && tvisudata(o) && tvisnil(mo)))
+       return mo;
+   }
++  /* pzr: a userdata without __tostring is described by the host (bridge rules M1, M5); patch 0047 */
++  if (mm == MM_tostring && tvisudata(o))
++    return meta_object_text(L);
+   return niltv(L);
+ }
+ 

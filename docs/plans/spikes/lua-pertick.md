@@ -419,7 +419,7 @@ calling one Lua function per batch of zombies instead of one per zombie where mo
 - **Machine.** AMD Ryzen 9 9950X3D, one core per run, boosting; the CPU was idle while the load average read 7 to 9
   (blocked IO). The second pass (artificial load) is noisy; only its large ratios are used. No run was discarded; no
   run had a game process alive. Absolute microseconds do not transfer to another CPU.
-- **Kahlua was not measured.** The speed of the game's own interpreter relative to patched 5.1.5 is unknown, which
+- **Kahlua was not measured** (addendum of 2026-11-04 below measures it for 2 of the 12 workloads). The speed of the game's own interpreter relative to patched 5.1.5 is unknown for the rest, which
   weakens the whole-frame conversion; the conversion assumes they are equal.
 - **Warm-up is excluded**, so first-use costs (JIT compilation, one-time caches) are not in the tables. Interpreter
   startup for LuaJIT was shorter (load 167 ms against 222 ms for 5.1 at the same files).
@@ -442,3 +442,64 @@ calling one Lua function per batch of zombies instead of one per zombie where mo
 
 Raw results (one JSON line per run, with load average, pinned core and the fake-world report) are under
 `.local/spikes/lua-load/pertick/` (not in the repository).
+
+## Addendum 2026-11-04: the original's interpreter measured (2 of the 12 workloads)
+
+Role: harness author (measurement, Track C). Question (owner expectation, not a measurement): is our Lua VM (patched LuaJIT, JIT on)
+more than 5x faster than the original's own interpreter (Kahlua) in run time and memory? Result tables and reading are in
+[parity-cost](../../performance/parity-cost.md), "Lua against the original's own interpreter". Summary: `micro_pure` 5.8x (mean) /
+11.6x (median tick) faster with the JIT on and 2.5x / 4.4x with it off; `micro_bridge` 3.0x with the JIT on; allocation per tick of
+`micro_pure` 4.5x lower. **Ten workloads are not measured.**
+
+How: `tests/oracle/lua_speed/server_bench.lua` runs in the stock dedicated server through the `explore` scenario (one process, the game
+thread, scratch cachedir, private port 21261, silent, one server at a time, stopped by `quit`). It times plain Lua with the game's
+clock `getTimestampMs` (1 ms steps), in batches of at least 200 ms; 4 s of warm-up excluded; 8 passes of 10 batches per workload,
+every batch mean written out. `micro_pure` is the text of `defs.micro_pure` of this spike plus one added `return acc` (checked with a
+diff; the added value is the validity check: it must grow linearly with the tick count). `micro_bridge` keeps the loop shape (1,000
+iterations of two number getters and one boolean getter, then 200 setter calls) but calls real game objects (`Vector2`, `ArrayList`)
+through the real reflection bridge, because the spike's fake userdata do not exist in the server. Ours: the unchanged step 2.7
+binary built for step 2.8 (`pertick_build.sh`; `.local/ljp-pertick/target-E`), variants E (patched LuaJIT, JIT on) and F (JIT off), run
+by `pertick_compare.py` with `--max-wait 0` (another agent's game process was running; nothing of ours overlapped it in time on the
+same cpu: the driver pins to the idlest cpu). `tests/oracle/lua_speed/run_server.py` also records the server's resident memory every
+second and its JVM command line; `summarize.py` prints the table.
+
+Findings that matter beyond the numbers:
+
+- **Clock resolution**: 1 ms. At 163 us a tick, a 1,036-tick batch is 169 ms, so the clock step is 0.6% of a batch; the rounds differ by
+  1 ms steps (0.97 us per tick), visible as the quantised round series.
+- **Java warm-up**: the 4 s warm-up batch averaged 172 to 193 us per tick (micro_pure) and the 80 later batches 161 to 166; the Java
+  side is in steady state before the first timed pass (pass 1 within 3% of pass 8 in both runs, no trend). The start of the server is
+  not measured.
+- **Memory function**: the server's `collectgarbage("count")` is the whole Java heap in use (1.27 GB just after start, 1.14 GB after
+  `collectgarbage("collect")`), not a per-Lua figure. Allocation per tick is therefore heap growth over a window with no collection;
+  ZGC moves in 2 MB pages, so windows of 200+ MB were used and any window in which the heap shrank was dropped (3 of 12 and 1 of 12
+  windows were dropped). The bridge loop allocates 105 KB a tick in the original (boxed numbers).
+- **Mean against median**: our per-tick mean is about twice our median tick for `micro_pure` (28.3 against 14.1 us) because the
+  incremental collector runs on the same thread; the server side can only be timed in batches, so the mean is the comparable figure
+  and the median-tick ratio is the optimistic one. The JVM's collector work runs on other threads and is not in the server's
+  game-thread time. Under this load our run-to-run spread is wide (mean 25.7 to 41.4).
+- **Server JVM**: Zulu OpenJDK 25.0.1, `-Xms2048m -Xmx2048m -XX:+UseZGC -XX:-OmitStackTraceInFastThrow`, tiered compilation defaults
+  (the oracle runner's start line, not the 3 GB of the install's launcher file).
+- **Condition**: load average 15 to 20 at the time (IO wait 18%, cpu 75% idle, 32 logical cpus; the step 2.7 pass ran at 7 to 9). Not a
+  quiet pass: ratios are for this condition and a rerun when quieter should lower our mean. Server runs and our runs were done within
+  one hour, one after the other.
+
+Why only 2 of 12, and what the rest needs: the other ten run the shipped client Lua (the UI toolkit, the timed-action classes, the event
+handlers) over a fake engine whose objects are Rust userdata (`__defclass`, `__new`, `__list`, `__fire_each`). The stock server does not
+load the client files (it loads `shared` and `server`; `require` of a client file does work, tested for `ISUI/ISUIElement`), the fake
+engine would have to be rewritten in Lua (about 150 lines for those five host functions, then the same fake-world and workload files
+could run unchanged on both sides), it would have to replace real globals (`Events`, `getTexture`, `getCore`, ...) of the live server
+for the length of the run and restore them, and the stub-global mechanism of the prelude (a metatable on `_G`) has to be tried on
+Kahlua. The ours side would then also have to run the Lua-hosted fake world (a plain `luajit`-class runner or a new spike mode), which
+removes the Rust bridge cost from our numbers, so the result would be a Lua-versus-Lua comparison with the bridge measured separately.
+That is a day of work, not done here. The events_mods workload needs the 10 Workshop mods loaded on the server and is the last to port.
+
+Raw outputs (not committed): `.local/lua_speed/ours_micro.jsonl` (70 runs), `.local/lua_speed/server_run2.json` (resident memory series,
+JVM command line, load), golden folders `.local/golden/explore/20261105T025209Z-c708d4` and `.../20261105T025647Z-e23ec4`.
+
+Reproduce:
+
+    python3 tests/oracle/lua_speed/run_server.py --cpus 18-22,24,25 --port 21261 --out .local/lua_speed/server_runN.json
+    python3 -I spikes/luajit-patches/analysis/pertick_compare.py run --out .local/lua_speed/ours_micro.jsonl --reps 7 \
+        --workloads micro_pure,micro_bridge --ticks 20000 --warmup 5000 --max-wait 0 --tag lua_speed
+    python3 tests/oracle/lua_speed/summarize.py --server <golden folders> --ours .local/lua_speed/ours_micro.jsonl

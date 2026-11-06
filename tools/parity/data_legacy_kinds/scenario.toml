@@ -9,13 +9,13 @@ tier = "exact"
 spec = "spec/data/unused-kinds.md"
 
 [runner]
-crates = ["pz-data"]
+crates = ["pz-content"]
 inputs = ["spec/data/unused-kinds.md",
           "tests/oracle/legacy/scripts/e33_legacy_kinds.txt",
           "tests/oracle/legacy/make_legacy_mod.py",
           ".local/golden/explore/20261103T204622Z-d68207"]
 probes = ["python3 tests/oracle/legacy/make_legacy_mod.py",
-          "cargo run -p pz-data --release --example data_probe -- legacy-kinds --mod T48=.local/scratch/legacy_mod/T48"]
+          "cargo run -p pz-content --release --example content_probe -- legacy-kinds --mod T48=.local/scratch/legacy_mod/T48"]
 compare = "python3 tools/parity/data_legacy_kinds/compare.py"
 timeout_s = 900
 

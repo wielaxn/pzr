@@ -653,3 +653,265 @@ random placement costs as much as the "place at end" rows above (up to about 65 
 - The counting allocator needs `unsafe`, which the workspace lint forbids. `pz-entities` now sets `unsafe_code = "deny"`
   in its own `Cargo.toml` (not `workspace = true`) so that the one example file can allow it; `src/` still has no
   `unsafe`. Remove or move the allocator if that exception is not wanted.
+
+
+## Region sharding and the migration-safe handle (2026-11-04, implementer, Track C)
+
+Roadmap: the multithreading decision spike queued in [agent-queue](../agent-queue.md) and described in
+[architecture](../../design/architecture.md), "True multithreading: region-parallel simulation". Owner decision of the same day: the
+baseline is as threaded as the original and real multithreading is the extension `pz-ext-parallel`, so this spike decides two things
+only: (a) the shape of the handle in `pz-entities`, which must survive an entity moving between shards, and (b) whether region sharding
+is worth building later. No game rules and no game material are involved; every number comes from an invented workload.
+
+Code: `crates/entities/examples/shard_bench.rs` and `shard_bench/` (`model.rs` the workload and the per-entity rule, `single_world.rs`
+design A, `sharded.rs` design B, `micro.rs` handle and migration costs, `stats.rs`); its small determinism test runs with `cargo test`.
+The handle change is in `crates/entities/src/` (`directory.rs`, `shard.rs`, `handle.rs`, `store.rs`, `commands.rs`, `dirty.rs`) with
+`crates/entities/tests/handle_migration.rs`. The only new dependency is `rayon` 1.12.0 as a dev-dependency (the pool the first spike
+measured with; `THIRD_PARTY_NOTICES.md` updated). Raw outputs: `.local/spikes/shard-bench/` (not in the repository): `sweep-*.tsv` are the
+tables below, `final/` is the first full pass and `final2/` the second, `handle/` the early facade before and after runs.
+
+    cargo run --release -p pz-entities --example shard_bench -- check      # same world for 1, 4, 8 workers, both designs
+    taskset -c 0-7 cargo run --release -p pz-entities --example shard_bench -- case --design b --entities 1000000 --regions 64 --threads 8
+    cargo run --release -p pz-entities --example shard_bench -- handles    # lookup through the directory
+    cargo run --release -p pz-entities --example shard_bench -- migrate    # cost of moving an entity
+
+### Verdict
+
+**Do not build region sharding for speed.** On this workload one World with parallel phases scales as well as region-sharded Worlds, and
+the 10 to 40 percent that sharding gained over a naive single World is cache locality, which a single World gets by storing entities in
+spatial order (design A2 below: as fast or faster than sharding at every thread count measured, 5.5 against 5.0 ticks per second at one
+thread and 40.3 against 36.6 to 37.3 at eight threads for 1,000,000 entities). Sharding adds halos, mailboxes, migration, six barriers a
+tick and a directory, and it loses when there are fewer regions than about twice the threads (efficiency 0.4 at 16 threads with 8 regions).
+**Build the handle for migration anyway**: it costs nothing on the hot path (the Lua call path got faster, 21.7 to 17.5 ns at
+1,000,000 entities) and settles the format before `pz-world` and the Lua bridge depend on it. Revisit sharding only if a parallel phase
+turns out to be limited by structural changes (spawn, despawn, component add) that the single World must apply serially (not measured
+here; see "Where sharding could still win").
+
+### The workload
+
+Zombie-like, invented: each entity has a number (`Uid`), a position, a velocity and a small state record (state, wander timer, alarm,
+neighbours seen); a perception step reads every other entity within 10 units (one grid cell) from a snapshot of the previous tick's
+positions, chases the nearest (ties broken by number) or wanders on a heading drawn from a hash of (seed, tick, number), then moves and
+turns back at the world's edge. A chaser whose target stands in another region, one time in 16, sends it an alarm (commutative: the
+target moves at double speed for 3 ticks). About 4 entities per cell, so 12 or so are within reach; one entity costs about 200 ns of
+work on one thread (well above the 50 ns break-even of the first spike). Worlds of 100,000 (160 by 160 cells) and 1,000,000 (504 by 504
+cells) entities; 8, 16, 32 and 64 regions as 4x2, 4x4, 8x4 and 8x8 blocks of cells. Messages per tick: 1 to 65; migrations per tick:
+about 0.05 to 0.1 percent of the entities (for example 483 to 1,053 of 1,000,000).
+
+- **A, one World:** one `Entities`; every phase fans out over `iter_batched` batches or grid bands (gather positions into per-band lists,
+  build the grid band by band, update every entity, then apply the messages one by one on the calling thread). Entities are stored in number
+  order, which is random in space.
+- **A2, one World in cell order:** the same, with the entities spawned in grid-cell order, so storage order follows position. Added after
+  the first results showed that B's gain looked like locality.
+- **B, region-sharded:** one `Entities` per region. Per tick: gather each region's positions and publish the border ring as a halo (last
+  tick's state); build a grid from own records plus the neighbours' halos, update, and record messages and leavers; deliver messages
+  (sources in region order); copy out and despawn leavers; spawn arrivals (sources in region order); one thread updates the directory. A
+  region is the unit of work for the pool (`par_iter_mut` over regions).
+- Both use the same rule functions, so the arithmetic is identical. Threads are a `rayon` pool of the given size inside the cores the
+  process was given by `taskset`.
+
+### Determinism (the first requirement)
+
+`shard_bench check` runs 24 ticks of 100,000 entities with 1, 4 and 8 workers for A, A2 and B, at 16 and at 64 regions: **all 9 runs
+per region count give the same final world hash** (`final/check.txt`: 3 designs times 3 worker counts). The hash is a sum over entities of a hash of every field, so it does not
+depend on storage order. Both designs read only the previous tick's snapshot and the messages commute, so the result is also the same
+across designs; the region count changes who sends messages and so changes the world, by design. A test with 2,000 entities (8, 16 and 64
+regions, 1, 4 and 8 workers, all three designs) runs in `cargo test`. If a rule had order-dependent cross-region effects, B's result would
+still not depend on thread timing (mailboxes are read in source-region order) but would depend on the region count; A has no such
+dependence.
+
+### Conditions (honest)
+
+AMD Ryzen 9 9950X3D, 16 cores, 32 hardware threads, governor `powersave`, Linux 7.2.8, release profile (thin LTO, one codegen unit). The
+machine was shared and **never quiet**: other agents ran game servers and builds all session. Before the final passes I waited the full 10
+minutes (19:30:52 to 19:40:53) for a one-minute load average under 4 with no busy `java` process; it never came, so every table is labelled
+**busy**: load average 10 to 22 in the passes (a game server ran for the first quarter hour; later most of the load was tasks in disk wait,
+and `vmstat` showed the CPUs about half idle, which includes my own runs). The tables below are the second full pass (19:53 to 20:01);
+the first pass (19:41 to 19:49) differs from it by a median of 3 percent per cell and by 10 to 15 percent at the 90th percentile (a
+few 100,000 entity cells at 16 or 32 threads, whose ticks are 1 to 4 ms, differ by 30 to 60 percent), and an earlier pass at 19:17 on the
+facade before the handle change shows the same shape (who scales, who collapses). Each cell is the median of 7 repeats of a
+batch of ticks (about 0.25 s per repeat, 3 warm-up ticks), min and max beside it. Every run was a separate process under `taskset`: 1, 2, 4,
+8 threads on cores 0 to 7 (1, 2, 4, 8 of them); 16 threads on cores 0 to 7 plus their hardware-thread siblings 16 to 23 (all inside the
+larger-cache chiplet); 32 threads on all 32. "c1" is the smaller-cache chiplet (cores 8 to 15, siblings 24 to 31). The last two columns
+of the second tables use cores spread over both chiplets without hardware-thread sharing (4+4 cores for 8 threads, 16 cores for 16).
+
+### Results: ticks per second (higher is better)
+
+#### 100,000 entities
+
+| design | 1 thr | 2 thr | 4 thr | 8 thr | 16 thr | 32 thr |
+|---|---:|---:|---:|---:|---:|---:|
+| A, one World | 47.7 (46.9 to 47.9) | 94.0 (92.7 to 94.2) | 177.8 (173.1 to 178.9) | 335.1 (315.4 to 339.3) | 541.5 (536.4 to 553.0) | 682.3 (667.3 to 705.2) |
+| A2, one World in cell order | 52.1 (48.0 to 53.5) | 107.0 (102.3 to 108.8) | 213.3 (187.1 to 214.5) | 381.6 (352.4 to 410.0) | 629.9 (625.4 to 636.6) | 779.5 (686.6 to 828.0) |
+| B, 8 regions | 48.8 (46.8 to 49.4) | 95.4 (79.2 to 97.8) | 181.9 (172.4 to 191.1) | 308.3 (249.1 to 361.6) | 302.9 (296.2 to 305.4) | 265.4 (250.0 to 280.1) |
+| B, 16 regions | 49.0 (47.8 to 50.1) | 94.0 (90.2 to 97.0) | 192.8 (164.1 to 194.3) | 372.8 (357.7 to 375.3) | 586.5 (575.3 to 587.2) | 457.1 (447.6 to 458.1) |
+| B, 32 regions | 49.9 (49.1 to 50.1) | 97.6 (97.3 to 98.3) | 191.8 (191.1 to 192.9) | 369.5 (363.1 to 372.9) | 576.4 (572.3 to 579.0) | 519.7 (501.1 to 638.0) |
+| B, 64 regions | 47.6 (44.8 to 48.4) | 93.5 (88.8 to 95.9) | 187.9 (177.1 to 189.2) | 347.1 (316.5 to 352.3) | 527.1 (434.1 to 559.3) | 598.4 (576.0 to 623.6) |
+
+Scaling efficiency (ticks per second at T threads divided by T times the 1-thread rate):
+
+| design | 1 thr | 2 thr | 4 thr | 8 thr | 16 thr | 32 thr |
+|---|---:|---:|---:|---:|---:|---:|
+| A | 1.00 | 0.98 | 0.93 | 0.88 | 0.71 | 0.45 |
+| A2 | 1.00 | 1.03 | 1.02 | 0.92 | 0.76 | 0.47 |
+| B 8 | 1.00 | 0.98 | 0.93 | 0.79 | 0.39 | 0.17 |
+| B 16 | 1.00 | 0.96 | 0.98 | 0.95 | 0.75 | 0.29 |
+| B 32 | 1.00 | 0.98 | 0.96 | 0.93 | 0.72 | 0.33 |
+| B 64 | 1.00 | 0.98 | 0.99 | 0.91 | 0.69 | 0.39 |
+
+
+Other chiplet (cpus 8-15, 24-31, smaller cache) and cross-chiplet 8 and 16 threads:
+
+| design | 1 thr (c1) | 4 thr (c1) | 8 thr (c1) | 16 thr (c1, SMT) | 8 thr (4+4 cores, two chiplets) | 16 thr (16 cores, two chiplets) |
+|---|---:|---:|---:|---:|---:|---:|
+| A | 43.4 (40.1 to 44.9) | 158.8 (151.1 to 171.7) | 312.5 (311.3 to 322.6) | 535.4 (526.3 to 539.1) | 313.7 (308.6 to 317.7) | 527.2 (442.9 to 534.0) |
+| A2 | 54.3 (53.0 to 54.6) | 208.4 (206.5 to 209.6) | 392.1 (390.1 to 400.9) | 615.0 (606.4 to 619.3) | 371.1 (367.8 to 373.1) | 629.9 (579.9 to 642.8) |
+| B 16 | 47.3 (45.3 to 48.6) | 183.1 (171.0 to 186.5) | 292.8 (277.7 to 325.7) | 505.8 (435.7 to 536.5) | 355.6 (350.4 to 360.1) | 561.8 (522.7 to 589.5) |
+| B 32 | 46.0 (40.5 to 47.6) | 177.8 (161.4 to 178.9) | 297.1 (254.1 to 325.8) | 526.8 (435.1 to 553.5) | 350.8 (349.7 to 356.7) | 600.7 (559.8 to 608.0) |
+| B 64 | 47.8 (45.8 to 48.0) | 187.2 (185.0 to 188.1) | 346.8 (331.9 to 353.1) | 532.3 (531.7 to 540.0) | 346.6 (336.8 to 351.1) | 597.5 (557.2 to 602.2) |
+
+
+#### 1,000,000 entities
+
+| design | 1 thr | 2 thr | 4 thr | 8 thr | 16 thr | 32 thr |
+|---|---:|---:|---:|---:|---:|---:|
+| A, one World | 3.9 (3.8 to 4.1) | 7.7 (7.4 to 8.0) | 15.3 (14.8 to 15.5) | 27.1 (24.9 to 28.4) | 49.2 (48.8 to 50.3) | 62.9 (57.3 to 67.3) |
+| A2, one World in cell order | 5.5 (5.2 to 5.6) | 10.9 (10.3 to 10.9) | 20.8 (20.2 to 21.2) | 40.3 (40.1 to 40.8) | 64.8 (63.4 to 65.5) | 93.6 (80.2 to 94.6) |
+| B, 8 regions | 4.5 (4.3 to 4.6) | 8.7 (7.7 to 9.0) | 16.9 (15.6 to 17.9) | 35.4 (31.6 to 35.7) | 29.1 (28.9 to 30.2) | 31.9 (23.1 to 33.5) |
+| B, 16 regions | 4.7 (4.5 to 4.8) | 9.4 (8.9 to 9.5) | 17.2 (16.4 to 18.2) | 32.0 (28.6 to 36.3) | 49.5 (46.1 to 56.5) | 52.0 (50.6 to 55.4) |
+| B, 32 regions | 5.0 (4.4 to 5.0) | 9.7 (9.4 to 9.8) | 19.2 (18.7 to 19.4) | 37.3 (36.6 to 37.9) | 59.9 (59.2 to 60.2) | 83.4 (78.9 to 87.7) |
+| B, 64 regions | 5.0 (4.8 to 5.0) | 9.9 (9.6 to 9.9) | 19.3 (19.0 to 19.5) | 36.6 (33.4 to 37.5) | 57.5 (50.0 to 59.1) | 74.7 (54.1 to 75.4) |
+
+Scaling efficiency (ticks per second at T threads divided by T times the 1-thread rate):
+
+| design | 1 thr | 2 thr | 4 thr | 8 thr | 16 thr | 32 thr |
+|---|---:|---:|---:|---:|---:|---:|
+| A | 1.00 | 0.98 | 0.98 | 0.87 | 0.78 | 0.50 |
+| A2 | 1.00 | 0.98 | 0.94 | 0.91 | 0.73 | 0.53 |
+| B 8 | 1.00 | 0.96 | 0.93 | 0.98 | 0.40 | 0.22 |
+| B 16 | 1.00 | 1.00 | 0.91 | 0.85 | 0.66 | 0.34 |
+| B 32 | 1.00 | 0.98 | 0.97 | 0.94 | 0.75 | 0.52 |
+| B 64 | 1.00 | 0.99 | 0.97 | 0.92 | 0.72 | 0.47 |
+
+
+Other chiplet (cpus 8-15, 24-31, smaller cache) and cross-chiplet 8 and 16 threads:
+
+| design | 1 thr (c1) | 4 thr (c1) | 8 thr (c1) | 16 thr (c1, SMT) | 8 thr (4+4 cores, two chiplets) | 16 thr (16 cores, two chiplets) |
+|---|---:|---:|---:|---:|---:|---:|
+| A | 3.7 (3.6 to 3.9) | 15.3 (15.1 to 15.6) | 29.1 (28.9 to 29.4) | 48.2 (47.3 to 48.9) | 29.7 (28.9 to 29.7) | 52.2 (50.4 to 52.8) |
+| A2 | 5.4 (5.1 to 5.4) | 20.5 (19.9 to 20.7) | 38.3 (35.9 to 38.7) | 59.7 (58.6 to 60.2) | 39.6 (38.9 to 39.8) | 69.1 (67.5 to 70.2) |
+| B 16 | 4.8 (4.6 to 4.8) | 18.8 (17.8 to 18.8) | 33.8 (29.5 to 36.0) | 50.2 (46.7 to 51.6) | 29.6 (28.5 to 32.2) | 47.5 (45.5 to 51.3) |
+| B 32 | 4.6 (4.5 to 4.8) | 16.0 (14.7 to 17.7) | 31.8 (28.0 to 35.5) | 53.7 (47.4 to 56.3) | 31.1 (28.0 to 33.4) | 44.9 (41.6 to 47.3) |
+| B 64 | 4.8 (4.7 to 4.9) | 18.6 (17.8 to 18.9) | 35.7 (31.5 to 35.9) | 56.0 (55.5 to 56.3) | 33.0 (25.9 to 35.5) | 51.4 (49.2 to 56.2) |
+
+Reading:
+
+- **A scales well; there is no slowdown at 32 threads.** One World reaches an efficiency of 0.87 to 0.93 at 8 threads (0.87 and 0.88 in this pass, 0.93 in the first), 0.71 to 0.78 at 16
+  (eight cores with both hardware threads) and 0.45 to 0.50 at 32 hardware threads, but 32 hardware threads are 16 cores: against the 16
+  physical cores that is 0.9 to 1.1 (A2 at 1,000,000: 93.6 ticks per second against 5.5 on one thread, 17 times on 16 cores). Ticks
+  per second still rise from 16 to 32 threads in every A and A2 row. The first spike's slowdown at 32 threads did not reproduce: that
+  workload was 5,000 entities with little work each; this one has 200 ns per entity and 100,000 or more entities. The cause of the old
+  slowdown is still unexplained; one possibility is that a 5,000 entity tick (about 0.1 ms) is shorter than the pool's wake-up cost; I did not test it.
+- **B is about as fast per thread as A until it runs out of regions.** At 8 threads with 32 or 64 regions B reaches efficiency 0.91 to 0.94.
+  With 8 regions it collapses at 16 and 32 threads (0.39 and 0.17 to 0.22: eight regions cannot feed more than eight workers), with 16 regions
+  it holds at 16 threads (0.66 to 0.75) and collapses at 32 (0.29 to 0.34). A rule of thumb from the table: at least 2 regions per thread, and
+  more when region sizes are uneven (real hordes are).
+- **Why B beats A at the same thread count, and why that is not an argument for sharding.** B over A at 8 threads: 1.35 to 1.38 at
+  1,000,000 entities (36.6 to 37.3 against 27.1), 1.04 to 1.11 at 100,000. A2 over A: 1.41 at one thread, 1.49 at 8 and 32 threads for 1,000,000
+  entities, 1.09 to 1.14 for 100,000. A2 against B (32 and 64 regions): 1.08 to 1.10 at 8 threads and 1.12 to 1.25 at 32 threads for
+  1,000,000 entities; 1.03 to 1.10 at 8 threads and 1.30 to 1.50 at 32 threads for 100,000. So the gain is memory locality (a region's
+  entities and grid fit the cache; one World with random storage order walks a 12 MB grid and a 50 MB component set in random order), and a
+  single World gets it by storing entities in spatial order. The update phase is 96 to 99 percent of the one-thread tick in both designs;
+  halo publishing costs 1.5 to 2.3 percent of B's one-thread tick and the whole barrier (messages, copy out, arrivals, directory) under 0.3 percent.
+  A2's order decays as entities move (about 20 units in 200 ticks, 2 cells of 504, so slowly); a real engine would re-sort rarely (the same
+  pass as a chunk change or a save).
+- **Chiplets.** The larger-cache chiplet and the smaller one gave the same speeds within the noise (one thread A: 3.9 against 3.7;
+  8 threads A: 27.1 against 29.1), and 8 or 16 threads spread over both chiplets cost nothing extra (8 threads on 4+4 cores: A 29.7, A2 39.6
+  at 1,000,000 entities, the same as on one chiplet). The up to 3 times cross-chiplet penalty noted in the architecture doc did not appear
+  on this workload. Hardware-thread sharing is worth a lot here (16 threads on 8 cores: 1.6 to 1.8 times 8 threads), because the update is
+  limited by memory latency.
+- **Migration is cheap at this rate.** About 0.05 to 0.1 percent of entities cross a border per tick (1,000,000 entities at 64 regions: a
+  mean of 1,053 per tick at one thread, 549 over the 32-thread run). Copying them out, spawning them and updating the directory took
+  0.1 to 0.3 ms of a 200 ms one-thread tick (1,000,000 entities, 64 regions), and 0.2 ms of a 14 ms 32-thread tick.
+
+### Results: handle indirection and migration cost
+
+Lookups of 100,000 random entities (handles gathered first, as the Lua path would receive them), one thread on core 3, busy (load 19).
+The two `resolve` rows are the medians of 7 alternating runs of `entities_bench core` (15 repeats each) before and after the change;
+the other rows are `shard_bench handles` (median of 11 repeats, run 2 of 3; the runs agree within 1 ns). Nanoseconds per lookup, 1,000,000 entities (100,000 in brackets):
+
+| path | ns |
+|---|---:|
+| no indirection: `get_mut` by shard-local id | 10.9 (9.6) |
+| old facade: `resolve` (read the kind through a run-time borrow) then `get_mut` | 21.7 (19.6) |
+| **new facade: `resolve` (directory) then `get_mut`, 1 shard** | **17.5 (16.3)** |
+| new facade: `get_mut_by_handle`, 1 shard | 17.1 (16.2) |
+| new facade: `get_mut_by_handle`, 16 shards | 17.6 (16.5) |
+| new facade: `get_mut_by_handle`, 64 shards | 19.0 (17.4) |
+
+The directory costs about 6 ns on top of a bare local-id lookup (one random read of a 16-byte slot), a shard dispatch adds 0.5 to 2
+ns, and the kind check no longer touches the shard at all, so the Lua path (`resolve` then `get_mut`) is **faster than before: 21.7
+(21.1 to 23.0) to 17.5 (16.9 to 18.3) ns at 1,000,000 entities, median of 7 runs of the facade benchmark `entities_bench core`
+before and after, against the 30 ns limit**. `resolve` alone dropped from 15.7 to 1.2 ns, but that figure is throughput (independent
+lookups overlap in the memory system), not latency. Other costs of the new facade, same benchmark (1,000,000 entities; 100,000 in
+brackets): direct spawn 41.1 to 48.8 ns (43.7 to 51.9; the directory slot and a 12-byte identity per entity), deferred spawn plus apply
+115.5 to 126.9, despawn 17.4 to 20.6, `merge_worker_marks` 1.9 to 2.4, first dirty mark 4.5 to 4.8, `take_live` 1.4 to 0.8 (it
+checks the directory now); streaming queries unchanged (0.4 ns per entity). **One real cost:** registering the entities that
+deferred spawns created walks the main shard once per boundary that applied at least one spawn: 0.78 ms at 1,000,000 entities and
+82 microseconds at 100,000 (it was microseconds). Boundaries with no spawn pay nothing. If a profile shows it, mark deferred spawns with
+a temporary marker component so that the walk covers only their archetype, or scan the archetypes' tails.
+
+Migration: `Entities::migrate` (take all components out of one shard's store, spawn them into another's, point the directory slot at
+the new place) costs **80 ns per entity** (79.8 to 80.4; 50,000 entities moved between two shards of a 1,000,000-entity store, median of 9).
+Copying the four known components out by hand, despawning, spawning and writing a directory entry, as the benchmark's design B does, costs
+105 ns. Both are a few multiples of a spawn (41 to 49 ns), independent of the store size, and at the measured crossing rate negligible.
+
+### The handle (implemented)
+
+`Handle` is now a directory slot, the generation that slot had when the entity was spawned, and the kind (12 bytes). It does not hold a
+shard or a place: the directory (`Directory`, one 16-byte slot per handle: generation, shard, kind, state, shard-local id) knows where
+the entity is, and migration only rewrites the slot. A shard number in the handle would go stale on migration, which is why it is not
+there (the owner's sketch listed shard, slot, generation, kind; the shard is the indirection's job). Despawning bumps the slot's
+generation, so a stale handle is `Stale` for good, whatever reuses the slot or the shard-local id. Every entity carries a private
+12-byte `Identity` (kind, slot, generation) that replaced the kind tag, so a shard-local id converts to its handle with one read.
+
+- Kept working unchanged: `spawn`, `despawn(id)`, `contains`, `kind_of`, `handle_of`, `resolve(handle) -> EntityId`, `get`, `get_mut`,
+  tags, `query`, `query_mut`, `ids_of_kind`, `reserve`, `apply`, `Commands`, `DirtySets` (all address the main shard, the only shard of
+  the baseline). `EntityId` is still the quick shard-local name that queries yield and commands take.
+- New: `ShardId`, `Entities::with_shards`, `spawn_in`, `locate`, `shard_of`, `migrate`, `despawn_handle`, `is_alive`, `get_by_handle`,
+  `get_mut_by_handle`, `shard_len`, `Location`, `EntityError::UnknownShard`.
+- **Changed (breaking, the only users were this crate's tests and benchmarks and the `pz-sim` determinism test):** `Handle::id()` is gone
+  (a handle no longer contains a local id; use `Entities::resolve`, or `get_by_handle`); `DirtySet::mark` takes a `Handle` and
+  `take_live` / `World::take_dirty` return `Vec<Handle>`, so replication marks survive a migration; `spawn_reserved` creates the entity
+  at apply time instead of filling a pre-allocated one (a reservation is a directory slot only); `Commands::despawn` also records the id so
+  the slot is freed at apply; `reserve` is still callable through `&self`. The raw packed form `to_raw` is (generation in the high half,
+  slot in the low half, kind code), never zero, as before.
+- Tests (`crates/entities/tests/handle_migration.rs`, 16 tests, plus the 32 existing tests adapted): valid after migration (component,
+  tag and raw bits unchanged); the old shard no longer holds it; 60 migrations back and forth; migration to the same shard is a no-op, to
+  an unknown shard is refused and leaves the entity; stale after despawn whether or not it moved; a reused handle slot or shard-local id
+  never resolves for the old handle; wrong kind refused before and after migration; a never-issued handle is stale; dirty marks made
+  before a migration are found after it and the dead are dropped; deferred spawns and despawns keep the directory right; reservations
+  become valid at apply; handle size at most 12 bytes; 4,000 random spawns, despawns and migrations over three shards checked against a
+  plain model.
+
+### Where sharding could still win (not measured)
+
+The single World applies structural changes (spawn, despawn, adding a component) serially at the boundary: about 120 to 130 ns per
+deferred spawn, so 100,000 in one tick is 12 ms against 1.5 ms if eight regions applied theirs in parallel. This workload has almost
+none. If a future parallel phase (population spawning, mass death in an explosion, tag churn such as crawling) is limited by that, the
+shape to revisit is shards as the unit of the structural change only, with the single World's phases otherwise unchanged, and the handle
+and directory built here already allow it. NUMA (not present on this machine) is the other case.
+
+### Honest limits
+
+- One synthetic rule that reads a snapshot of the previous tick, which is exactly what makes A trivially parallel. A rule that must read
+  fresh values mid-tick (marked ordered in a spec) is serial in both designs and the comparison says nothing about it.
+- Messages commute here, so the fixed (tick, source region, sequence) order was exercised but not needed for the result.
+- The machine was busy (above); 7 repeats; min and max show spreads of 5 to 20 percent in some cells. Two passes differ by a median of 3 percent per cell (above).
+  I did not get a quiet run, so absolute figures are pessimistic for a quiet machine and the ranking is what to trust.
+- Pool: `rayon`. A purpose-built pool could change small-tick results at 32 threads; the 100,000 entity ticks at 32 threads are 1.3 to 3.8
+  ms, so pool overhead is visible there.
+- A's grid build is parallel (by bands); a serial grid would have made A look worse than it is.
+- A2's spatial order is set at spawn and decays slowly; the long-run cost of keeping it was not measured.
+- No memory comparison, no saves, no replication and no Lua; B's per-shard overhead in memory is a hecs world per region (small).
+- The registration walk after deferred spawns (above) is a known cost of the first implementation, not an optimised one.

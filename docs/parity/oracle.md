@@ -42,6 +42,11 @@ noise on the owner's machine.
 4. Never mute, move or otherwise touch other applications' audio streams.
 5. This lives in the launcher code (`tools/oracle`, `tools/protocol`) as the default for every game start, not as
    something each agent remembers.
+6. **Our own client** (`pz-client`) is silent by default (`audio.mode = off`), and the environment variable `PZR_AUDIO` overrides every setting. Every
+   launcher that starts it exports `PZR_AUDIO=nosound` (FMOD with no output device) or `off`: `tools/audio/silence.py` (`silent_client_env`,
+   `require_silent_audio`) refuses a start without it, and `cargo xtask check-silence` fails when a file under `tools/` starts `pz-client` without naming
+   `PZR_AUDIO`, starts the stock game without `silent_audio_env`, or drops the `pactl` stream watch from `tools/protocol/capture.py`. The owner's speakers
+   must stay silent.
 
 ## Scenarios
 
@@ -63,7 +68,7 @@ Scenario categories:
 
 ## Tick rate and randomness
 
-- Parts of the original scale random rolls by the frame-time multiplier (`Rand.PerThirtiethOfASecond` uses
+- Parts of the original scale random rolls by the frame-time multiplier (the per-thirtieth-of-a-second random roll uses
   `GameTime.getThirtyFPSMultiplier()`), so behaviour depends on frame rate. Pin the server tick rate in every
   scenario and record it with the output. Measured 2026-11-04: the dedicated server's loop is 10 updates per second (a ceiling that
   only falls when a pass costs more than 100 ms); the client's update rate is its frame rate, 60 by default
@@ -80,6 +85,29 @@ Every oracle run is checked before its output is trusted. A failed check discard
 - The recorded tick rate equals the scenario's.
 - Required counters in the output are present and in range.
 - The game was the stock build recorded in `research-lock.json`.
+- A client run (screenshot oracle) has no Lua error from our own mods in its client or server log, and no screenshot shows the
+  game's red `ERROR <count>` box in the bottom-right corner. The game logs and counts every Lua error, also one that a script
+  catches with `pcall`, so wrapping a call in `pcall` does not hide it: the mod must guard the call (a nil check, a method that
+  exists in this build) instead. Checks `no_lua_errors_from_our_mods` and `no_error_box` of `tools/oracle/screens.py`
+  (`tools/oracle/lua_errors.py`, self-test `tests/oracle/test_lua_errors.py`). Found 2026-11-04: the cut-away, interior, fade and
+  texture goldens carried the box and the client log held 7,000 to 48,000 mod errors per run.
+
+## Resource rules
+
+Added 2026-11-05 after a runner held 19.5 GB while 58 of 60 GB were in use. A stock server takes about 3.2 GB resident (2 GB heap); a client run with its
+server about 8 GB. The tools enforce these rules (`tools/oracle/resource_guard.py`; details and numbers in `tools/oracle/README.md`):
+
+- **At most 3 stock servers at once, machine wide**, and no start while less than 8 GB of memory is available: a run waits (and says what it waits for), up to an
+  hour, then exits with status 75 and starts nothing. Settings: `PZR_ORACLE_MAX_SERVERS`, `PZR_ORACLE_MIN_FREE_GB`, `PZR_ORACLE_SLOT_WAIT_S` or `[limits]` in
+  `.local/config.toml`. A new launcher that starts a server must take a slot (`resource_guard.ServerSlot`, or run it as
+  `python3 tools/oracle/resource_guard.py run -- COMMAND`). `python3 tools/oracle/status.py` shows what is using the machine.
+- **A runner never loads an unbounded file.** Snapshot files and server logs are read as streams with caps; a cut file fails the run's validity and the cut is
+  recorded in the meta. A probe that can flood the log is a normal case (stack overflow logs a trace each time): the runner ends the server at 256 MB of log.
+- **Every exit path ends the server it started**, by its exact process group id (never a name pattern): normal stop, `--timeout`, `--hard-timeout`,
+  SIGTERM from a wrapping `timeout`, the runner's own memory limit (`--max-runner-mb`).
+- **Do not run more than you need.** Put cases of one kind in one server session (as `sim.py` does) rather than one server per case; a server start costs about
+  12 s and 3 GB for a scenario body of seconds. `--fast-stop` saves the idle 5 s at shutdown; `--jvm-profile lite` cuts the server to 2.1 GB for dump scenarios.
+- Never kill another agent's process to make room; wait for the slot, or ask the owner.
 
 ## Storage
 

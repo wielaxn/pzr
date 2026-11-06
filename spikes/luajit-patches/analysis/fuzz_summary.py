@@ -24,7 +24,7 @@ for line in open(os.path.join(d, "summary.txt")):
         by_gc[gc or "normal"][k] += v
     tot["_seed_min"] = min(tot["_seed_min"] or 10**12, int(seed))
 print(f"slices {slices}, crashes {len(glob.glob(os.path.join(d, 'crash-*')))}, failed cases {len([f for f in glob.glob(os.path.join(d, 'fail-*')) if 'ubdiff' not in f])}")
-keys = ["cases", "prog", "model", "ctor", "conv", "parse", "model_ops", "failures", "ub_diffs"]
+keys = ["cases", "prog", "model", "ctor", "conv", "parse", "units", "model_ops", "failures", "ub_diffs"]
 print("total      ", {k: tot[k] for k in keys})
 for mode, c in sorted(by_mode.items()):
     print(f"mode {mode or 'on':<12}", {k: c[k] for k in keys})

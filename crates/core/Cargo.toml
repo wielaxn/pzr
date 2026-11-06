@@ -7,3 +7,8 @@ publish.workspace = true
 
 [lints]
 workspace = true
+
+[dependencies]
+# SHA-256 of data files and pixels (`src/hash.rs`): the one hash helper, so no crate keeps its own. Reason: a hash is not worth
+# writing by hand. Licence: MIT OR Apache-2.0 (THIRD_PARTY_NOTICES.md).
+sha2 = "0.10"

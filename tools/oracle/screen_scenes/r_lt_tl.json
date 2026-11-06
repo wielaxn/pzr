@@ -1,0 +1,243 @@
+{
+ "phase_settle": 240,
+ "x": 10652,
+ "y": 9311,
+ "z": 0,
+ "zoom": 2.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "visible",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "facing": "E",
+ "look_around": 70,
+ "vis": {
+  "radius": 18,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "climate": {
+  "FLOAT_AMBIENT": 0.5,
+  "FLOAT_NIGHT_STRENGTH": 0.0,
+  "FLOAT_DAYLIGHT_STRENGTH": 0.5,
+  "FLOAT_GLOBAL_LIGHT_INTENSITY": 0.5,
+  "FLOAT_DESATURATION": 0.0
+ },
+ "climate_colours": {
+  "COLOR_GLOBAL_LIGHT": {
+   "ext": [
+    0,
+    0,
+    0
+   ],
+   "int": [
+    1,
+    1,
+    1
+   ],
+   "alpha": [
+    1.0,
+    1.0
+   ]
+  }
+ },
+ "dark": true,
+ "black_ok": true,
+ "phases": [
+  {
+   "name": "plain"
+  },
+  {
+   "name": "handtorch",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.HandTorch;primary"
+    }
+   ]
+  },
+  {
+   "name": "flashlight_anglehead",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.FlashLight_AngleHead;primary"
+    }
+   ]
+  },
+  {
+   "name": "penlight",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.PenLight;primary"
+    }
+   ]
+  },
+  {
+   "name": "flashlight_crafted",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.Flashlight_Crafted;primary"
+    }
+   ]
+  },
+  {
+   "name": "lighter",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.Lighter;primary"
+    }
+   ]
+  },
+  {
+   "name": "lighterdisposable",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.LighterDisposable;primary"
+    }
+   ]
+  },
+  {
+   "name": "candlelit",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.CandleLit;primary"
+    }
+   ]
+  },
+  {
+   "name": "lantern_hurricanelit",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.Lantern_HurricaneLit;primary"
+    }
+   ]
+  },
+  {
+   "name": "lantern_propane",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.Lantern_Propane;primary"
+    }
+   ]
+  },
+  {
+   "name": "lantern_craftedelectric",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.Lantern_CraftedElectric;primary"
+    }
+   ]
+  },
+  {
+   "name": "handtorch_off",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.HandTorch;primary;;off"
+    }
+   ]
+  },
+  {
+   "name": "handtorch_secondary",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.HandTorch;secondary"
+    }
+   ]
+  },
+  {
+   "name": "handtorch_both",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.HandTorch;both"
+    }
+   ]
+  },
+  {
+   "name": "handtorch_c100",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.HandTorch;primary;1.0"
+    }
+   ]
+  },
+  {
+   "name": "handtorch_c075",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.HandTorch;primary;0.75"
+    }
+   ]
+  },
+  {
+   "name": "handtorch_c050",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.HandTorch;primary;0.5"
+    }
+   ]
+  },
+  {
+   "name": "handtorch_c025",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.HandTorch;primary;0.25"
+    }
+   ]
+  },
+  {
+   "name": "handtorch_c010",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.HandTorch;primary;0.1"
+    }
+   ]
+  },
+  {
+   "name": "handtorch_c005",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.HandTorch;primary;0.05"
+    }
+   ]
+  },
+  {
+   "name": "handtorch_c002",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.HandTorch;primary;0.02"
+    }
+   ]
+  },
+  {
+   "name": "handtorch_c000",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.HandTorch;primary;0.0"
+    }
+   ]
+  }
+ ],
+ "description": "Held light items over a black ground, facing east."
+}

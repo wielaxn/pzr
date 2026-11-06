@@ -1,0 +1,318 @@
+pzr LuaJIT patch 0011: Object text: default text of tables, functions and coroutines, __tostring results converted, null in table.concat
+========================================================================================================================================
+
+WHY      Measured by the probe battery on the game's VM: a table prints as table 0xADDR{ } (the
+         braces only when it is empty), a function as function 0xADDR and a Lua function as closure
+         0xADDR, a coroutine as se.krka.kahlua.vm.Coroutine@ADDR (all text from the oracle output);
+         a __tostring that returns a number gives Java's text for that number (5 becomes 5.0),
+         another object its default text; table.concat writes null for an element that is not a
+         string or a number. Stock LuaJIT prints table: 0x..., returns the raw __tostring result and
+         raises for a boolean in concat.
+
+WHAT     lib_base.c: tostring calls the metamethod itself (no tail call) and converts the result
+         with lj_strfmt_gametext(). lj_strfmt.c: new strfmt_object_text() (default text),
+         lj_strfmt_obj() uses it, new lj_strfmt_gametext(). lj_strfmt_num.c: numtext_write() becomes
+         a style variant, new lj_strfmt_javanum() for the .0 form of whole numbers, NaN and
+         Infinity. lj_buf.c: lj_buf_puttab() writes null for other values. lj_tab.c/lj_tab.h: new
+         lj_tab_isempty() for the braces. lj_ffrecord.c: tostring of an object with __tostring is
+         not recorded.
+
+EFFECTS  Log lines and ids built from tostring(t) show the game's form. tostring of an object with
+         __tostring is no longer recorded: a trace through it aborts and the interpreter runs it.
+         table.concat in traces never takes the error exit.
+
+RISKS    Addresses differ by run in both games, so only the prefix is comparable (the probes mask
+         them as ADDR).
+
+ORIGIN   clean
+
+IDS      probes tostring({}) (sample 244), tostring(print) (245), tostring(function) (246),
+         tostring(coroutine) (247), tostring with __tostring returning number (249), returning table
+         (250), table.concat with boolean (255); ledger: no row; spike notes:
+         docs/plans/spikes/luajit-patches.md, Step 6.1d, 0011
+
+TESTS    patch_rules.lua.in (0011 cases); probe battery; jit_sanity.lua.in
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lib_base.c b/luajit2/src/lib_base.c
+index f5a5c79..367b33c 100644
+--- a/luajit2/src/lib_base.c
++++ b/luajit2/src/lib_base.c
+@@ -332,8 +332,19 @@ LJLIB_ASM(tostring)		LJLIB_REC(.)
+   cTValue *mo;
+   L->top = o+1;  /* Only keep one argument. */
+   if (!tvisnil(mo = lj_meta_lookup(L, o, MM_tostring))) {
+-    copyTV(L, L->base-1-LJ_FR2, mo);  /* Replace callable. */
+-    return FFH_TAILCALL;
++    /* pzr: tostring runs __tostring here, not as a tail call, so a non-string result becomes text;
++    ** patch 0011
++    */
++    GCstr *s;
++    /* Call the metamethod here (no tail call): a result that is not a string
++    ** becomes text, as in the game. */
++    copyTV(L, L->top++, mo);
++    copyTV(L, L->top++, L->base);
++    lua_call(L, 1, 1);
++    s = lj_strfmt_gametext(L, L->top-1);
++    L->top--;
++    setstrV(L, L->base-1-LJ_FR2, s);
++    return FFH_RES(1);
+   }
+   lj_gc_check(L);
+   setstrV(L, L->base-1-LJ_FR2, lj_strfmt_obj(L, L->base));
+diff --git a/luajit2/src/lj_buf.c b/luajit2/src/lj_buf.c
+index 4bc1675..2ef916f 100644
+--- a/luajit2/src/lj_buf.c
++++ b/luajit2/src/lj_buf.c
+@@ -245,19 +245,18 @@ SBuf *lj_buf_puttab(SBuf *sb, GCtab *t, GCstr *sep, int32_t i, int32_t e)
+     for (;;) {
+       cTValue *o = lj_tab_getint(t, i);
+       char *w;
+-      if (!o) {
+-      badtype:  /* Error: bad element type. */
+-	sb->w = (char *)(intptr_t)i;  /* Store failing index. */
+-	return NULL;
+-      } else if (tvisstr(o)) {
++      /* pzr: table.concat: missing or non-string/number elements are written as null, no error;
++      ** patch 0011
++      */
++      if (o && tvisstr(o)) {
+ 	MSize len = strV(o)->len;
+ 	w = lj_buf_wmem(lj_buf_more(sb, len + seplen), strVdata(o), len);
+-      } else if (tvisint(o)) {
++      } else if (o && tvisint(o)) {
+ 	w = lj_strfmt_wint(lj_buf_more(sb, STRFMT_MAXBUF_INT+seplen), intV(o));
+-      } else if (tvisnum(o)) {
++      } else if (o && tvisnum(o)) {
+ 	w = lj_buf_more(lj_strfmt_putfnum(sb, STRFMT_G14, numV(o)), seplen);
+-      } else {
+-	goto badtype;
++      } else {  /* Anything else is the text "null", as in the game. */
++	w = lj_buf_wmem(lj_buf_more(sb, 4 + seplen), "null", 4);
+       }
+       if (i++ == e) {
+ 	sb->w = w;
+diff --git a/luajit2/src/lj_ffrecord.c b/luajit2/src/lj_ffrecord.c
+index 4944a22..cfe8722 100644
+--- a/luajit2/src/lj_ffrecord.c
++++ b/luajit2/src/lj_ffrecord.c
+@@ -485,7 +485,19 @@ static void LJ_FASTCALL recff_tostring(jit_State *J, RecordFFData *rd)
+   if (tref_isstr(tr)) {
+     /* Ignore __tostring in the string base metatable. */
+     /* Pass on result in J->base[0]. */
+-  } else if (tr && !recff_metacall(J, rd, MM_tostring)) {
++  /* pzr: objects with __tostring are left to the interpreter (its result conversion is not recorded);
++  ** patch 0011
++  */
++  } else if (tr) {
++    RecordIndex ix;
++    ix.tab = tr;
++    copyTV(J->L, &ix.tabv, &rd->argv[0]);
++    if (lj_record_mm_lookup(J, &ix, MM_tostring)) {
++      /* Not recorded: the interpreter converts a result that is not a
++      ** string into text, as the game does. */
++      recff_nyiu(J, rd);
++      return;
++    }
+     if (tref_isnumber(tr)) {
+       J->base[0] = emitir(IRT(IR_TOSTR, IRT_STR), tr,
+ 			  tref_isnum(tr) ? IRTOSTR_NUM : IRTOSTR_INT);
+diff --git a/luajit2/src/lj_strfmt.c b/luajit2/src/lj_strfmt.c
+index f4f8c67..2d9cc52 100644
+--- a/luajit2/src/lj_strfmt.c
++++ b/luajit2/src/lj_strfmt.c
+@@ -15,6 +15,8 @@
+ #include "lj_meta.h"
+ #include "lj_state.h"
+ #include "lj_char.h"
++/* pzr: for lj_tab_isempty() in the default table text; patch 0011 */
++#include "lj_tab.h"
+ #include "lj_strfmt.h"
+ #if LJ_HASFFI
+ #include "lj_ctype.h"
+@@ -529,6 +531,31 @@ GCstr * LJ_FASTCALL lj_strfmt_char(lua_State *L, int c)
+ }
+ #endif
+ 
++/* The game's default text of tables, functions and coroutines. */
++/* pzr: default text of table, function, closure and coroutine in the game's form; patch 0011 */
++static GCstr *strfmt_object_text(lua_State *L, cTValue *o, int braces)
++{
++  char buf[96], ptr[32], *p = buf, *q;
++  const char *name = lj_typename(o);
++  q = lj_strfmt_wptr(ptr, lj_obj_ptr(G(L), o));
++  if (tvistab(o)) {
++    p = lj_buf_wmem(p, "table ", 6);
++  } else if (tvisfunc(o)) {
++    name = isluafunc(funcV(o)) ? "closure " : "function ";
++    p = lj_buf_wmem(p, name, (MSize)strlen(name));
++  } else if (tvisthread(o)) {
++    p = lj_buf_wmem(p, "se.krka.kahlua.vm.Coroutine@", 28);
++    p = lj_buf_wmem(p, ptr+2, (MSize)(q - ptr - 2));  /* Hex digits only. */
++    return lj_str_new(L, buf, (size_t)(p - buf));
++  } else {
++    p = lj_buf_wmem(p, name, (MSize)strlen(name));
++    *p++ = ':'; *p++ = ' ';
++  }
++  p = lj_buf_wmem(p, ptr, (MSize)(q - ptr));
++  if (braces && tvistab(o) && lj_tab_isempty(tabV(o))) p = lj_buf_wmem(p, "{  }", 4);
++  return lj_str_new(L, buf, (size_t)(p - buf));
++}
++
+ /* Raw conversion of object to string. */
+ GCstr * LJ_FASTCALL lj_strfmt_obj(lua_State *L, cTValue *o)
+ {
+@@ -543,19 +570,25 @@ GCstr * LJ_FASTCALL lj_strfmt_obj(lua_State *L, cTValue *o)
+   } else if (tvistrue(o)) {
+     return lj_str_newlit(L, "true");
+   } else {
+-    char buf[8+2+2+16], *p = buf;
+-    p = lj_buf_wmem(p, lj_typename(o), (MSize)strlen(lj_typename(o)));
+-    *p++ = ':'; *p++ = ' ';
+-    if (tvisfunc(o) && isffunc(funcV(o))) {
+-      p = lj_buf_wmem(p, "builtin#", 8);
+-      p = lj_strfmt_wint(p, funcV(o)->c.ffid);
+-    } else {
+-      p = lj_strfmt_wptr(p, lj_obj_ptr(G(L), o));
+-    }
+-    return lj_str_new(L, buf, (size_t)(p - buf));
++    /* pzr: tostring of a bare table/function/thread uses the game's default text; patch 0011 */
++    return strfmt_object_text(L, o, 1);
+   }
+ }
+ 
++/* Text of the value a __tostring metamethod returned: a string stays, a
++** number gets Java's number text (5 becomes "5.0"), anything else its default
++** text. */
++/* pzr: text of a __tostring result: number gets Java form (5 is 5.0), objects their default text;
++** patch 0011
++*/
++GCstr *lj_strfmt_gametext(lua_State *L, cTValue *o)
++{
++  if (tvisstr(o)) return strV(o);
++  if (tvisnum(o)) return lj_strfmt_javanum(L, numV(o));
++  if (tvistab(o) || tvisfunc(o) || tvisthread(o)) return strfmt_object_text(L, o, 0);
++  return lj_strfmt_obj(L, o);
++}
++
+ /* -- Internal string formatting ------------------------------------------ */
+ 
+ /*
+diff --git a/luajit2/src/lj_strfmt.h b/luajit2/src/lj_strfmt.h
+index d1a3328..c056e6e 100644
+--- a/luajit2/src/lj_strfmt.h
++++ b/luajit2/src/lj_strfmt.h
+@@ -112,6 +112,9 @@ LJ_FUNC SBuf *lj_strfmt_putfnum_uint(SBuf *sb, SFormat sf, lua_Number n);
+ LJ_FUNC SBuf *lj_strfmt_putfnum(SBuf *sb, SFormat, lua_Number n);
+ /* pzr: added with the %d plain-digits rule; patch 0010 */
+ LJ_FUNC uint64_t lj_strfmt_plain_u64(lua_Number n);
++/* pzr: prototypes of the object-text helpers; patch 0011 */
++LJ_FUNC GCstr *lj_strfmt_javanum(lua_State *L, lua_Number n);
++LJ_FUNC GCstr *lj_strfmt_gametext(lua_State *L, cTValue *o);
+ LJ_FUNC SBuf *lj_strfmt_putfchar(SBuf *sb, SFormat, int32_t c);
+ #if LJ_HASJIT
+ LJ_FUNC SBuf *lj_strfmt_putfstr(SBuf *sb, SFormat, GCstr *str);
+diff --git a/luajit2/src/lj_strfmt_num.c b/luajit2/src/lj_strfmt_num.c
+index 772e180..44cc996 100644
+--- a/luajit2/src/lj_strfmt_num.c
++++ b/luajit2/src/lj_strfmt_num.c
+@@ -447,16 +447,26 @@ static uint64_t numtext_shortest(double d, int32_t *exp10)
+   return out;
+ }
+ 
+-/* Write the game's text for a finite number to p (at most 26 chars). */
+-static char *numtext_write(char *p, double n)
++/* Write the game's text for a finite number to p (at most 26 chars). With
++** javastyle the text is that of Java's Double.toString: a whole number keeps
++** its ".0" and zero is "0.0" (the game shows this for the result of a
++** __tostring metamethod that is a number). */
++/* pzr: javastyle keeps .0 on whole numbers and prints 0 as 0.0 (a number returned by __tostring);
++** patch 0011
++*/
++static char *numtext_write_style(char *p, double n, int javastyle)
+ {
+   char dig[20];
+   int nd = 0, i, sci;
+   int32_t e10, e;
+   uint64_t v;
+-  if (n == 0) { *p++ = '0'; return p; }  /* Also -0. */
++  if (n == 0) {  /* Also -0. */
++    *p++ = '0';
++    if (javastyle) { *p++ = '.'; *p++ = '0'; }
++    return p;
++  }
+   if (n < 0) { *p++ = '-'; n = -n; }
+-  if (n < NUMTEXT_INTMAX && n == (double)(int64_t)n) {  /* Integral. */
++  if (!javastyle && n < NUMTEXT_INTMAX && n == (double)(int64_t)n) {  /* Integral. */
+     v = (uint64_t)n;
+     do { dig[nd++] = (char)('0' + v % 10); v /= 10; } while (v);
+     while (nd > 0) *p++ = dig[--nd];
+@@ -489,6 +499,27 @@ static char *numtext_write(char *p, double n)
+   return p;
+ }
+ 
++static char *numtext_write(char *p, double n)
++{
++  return numtext_write_style(p, n, 0);
++}
++
++/* Java's text for a double, for the game's conversion of an object to text. */
++/* pzr: Java text of a double incl. NaN and Infinity, for converting a __tostring result; patch 0011 */
++GCstr *lj_strfmt_javanum(lua_State *L, lua_Number n)
++{
++  char buf[32], *p = buf;
++  if (n != n) {
++    p = lj_buf_wmem(p, "NaN", 3);
++  } else if (n - n != 0) {
++    if (n < 0) *p++ = '-';
++    p = lj_buf_wmem(p, "Infinity", 8);
++  } else {
++    p = numtext_write_style(p, n, 1);
++  }
++  return lj_str_new(L, buf, (size_t)(p - buf));
++}
++
+ /* -- Formatted conversions to buffer ------------------------------------- */
+ 
+ /* Write formatted floating-point number to either sb or p. */
+diff --git a/luajit2/src/lj_tab.c b/luajit2/src/lj_tab.c
+index 7e6db1d..920e154 100644
+--- a/luajit2/src/lj_tab.c
++++ b/luajit2/src/lj_tab.c
+@@ -1050,6 +1050,21 @@ int lj_tab_next(GCtab *t, cTValue *key, TValue *o)
+ 
+ /* -- Table length calculation -------------------------------------------- */
+ 
++/* Is the table free of live entries? */
++/* pzr: needed for the {  } suffix of an empty table's default text; patch 0011 */
++int lj_tab_isempty(GCtab *t)
++{
++  MSize i;
++  for (i = 0; i < t->asize; i++)
++    if (!tvisnil(arrayslot(t, i))) return 0;
++  if (t->hmask) {
++    Node *node = noderef(t->node);
++    for (i = 0; i <= t->hmask; i++)
++      if (!tvisnil(&node[i].val)) return 0;
++  }
++  return 1;
++}
++
+ /* Compute table length. Slow path with mixed array/hash lookups. */
+ LJ_NOINLINE static MSize tab_len_slow(GCtab *t, size_t hi)
+ {
+diff --git a/luajit2/src/lj_tab.h b/luajit2/src/lj_tab.h
+index 7d24522..fdad3b9 100644
+--- a/luajit2/src/lj_tab.h
++++ b/luajit2/src/lj_tab.h
+@@ -100,6 +100,8 @@ LJ_FUNC int lj_tab_hrefill_moves(const GCtab *t, cTValue *slot);
+ LJ_FUNC uint32_t LJ_FASTCALL lj_tab_keyindex(GCtab *t, cTValue *key);
+ LJ_FUNCA int lj_tab_next(GCtab *t, cTValue *key, TValue *o);
+ LJ_FUNCA MSize LJ_FASTCALL lj_tab_len(GCtab *t);
++/* pzr: prototype for lj_tab_isempty; patch 0011 */
++LJ_FUNC int lj_tab_isempty(GCtab *t);
+ #if LJ_HASJIT
+ LJ_FUNC MSize LJ_FASTCALL lj_tab_len_hint(GCtab *t, size_t hint);
+ #endif

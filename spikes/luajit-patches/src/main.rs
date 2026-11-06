@@ -124,19 +124,45 @@ fn probe(variant: &str, opts: &Options, stdlib: Option<&Path>, surface: bool) {
     lua.load(PROBE).set_name("=PzrLuaVm").exec().expect("probe file");
     let api: Table = lua.globals().get("PzrLuaVm").expect("PzrLuaVm global");
     let lines = Rc::new(RefCell::new(Vec::<u8>::new()));
-    let sink = lines.clone();
-    let json_line: mlua::Function = api.get("jsonLine").expect("jsonLine");
-    let emit = lua
-        .create_function(move |_, (i, name, text): (i64, mlua::LuaString, mlua::LuaString)| {
-            let line: mlua::LuaString = json_line.call(("luavm", i, name, text))?;
-            let mut s = sink.borrow_mut();
-            s.extend_from_slice(&line.as_bytes());
-            s.push(b'\n');
-            Ok(())
-        })
-        .expect("create emit");
     let run: mlua::Function = api.get("run").expect("run");
-    run.call::<()>(emit).expect("probe run");
+    // A probe can take the host script down (an error no protected call catches, or a stopped script). The game's
+    // runner records it as "host-abort: <text>" and starts again after it; so does this one.
+    let mut from = 1i64;
+    let count: i64 = api.get::<mlua::Function>("count").expect("count").call(()).expect("probe count");
+    while from <= count {
+        let done = Rc::new(std::cell::Cell::new(from - 1));
+        let seen = done.clone();
+        let sink = lines.clone();
+        let json_line: mlua::Function = api.get("jsonLine").expect("jsonLine");
+        let name_of: mlua::Function = api.get("name").expect("name");
+        let tracking = lua
+            .create_function(move |_, (i, name, text): (i64, mlua::LuaString, mlua::LuaString)| {
+                seen.set(i);
+                let line: mlua::LuaString = json_line.call(("luavm", i, name, text))?;
+                let mut s = sink.borrow_mut();
+                s.extend_from_slice(&line.as_bytes());
+                s.push(b'\n');
+                Ok(())
+            })
+            .expect("create tracking emit");
+        match run.call::<()>((tracking, from)) {
+            Ok(()) => break,
+            Err(error) => {
+                let aborted = done.get() + 1;
+                let name: mlua::LuaString = name_of.call(aborted).expect("probe name");
+                let text = format!("host-abort: {}", abort_text(&error));
+                let line: mlua::LuaString = api
+                    .get::<mlua::Function>("jsonLine")
+                    .expect("jsonLine")
+                    .call(("luavm", aborted, name, text))
+                    .expect("abort line");
+                let mut s = lines.borrow_mut();
+                s.extend_from_slice(&line.as_bytes());
+                s.push(b'\n');
+                from = aborted + 1;
+            }
+        }
+    }
     let text = lines.borrow().clone();
     let tag = match (stdlib.is_some(), surface) {
         (_, true) => "_surface",
@@ -154,6 +180,15 @@ fn probe(variant: &str, opts: &Options, stdlib: Option<&Path>, surface: bool) {
     let path = out_dir().join(format!("vmprobe_{variant}{tag}.jsonl"));
     println!("{}: {} probes", path.display(), text.iter().filter(|b| **b == b'\n').count());
     std::fs::write(path, text).expect("write probes");
+}
+
+/// The text of an error that reached the host: the message of the runtime error, without the Lua traceback; a
+/// stopped script has none ("None", as the game's host reports a missing message).
+fn abort_text(error: &mlua::Error) -> String {
+    let text = error.to_string();
+    let first = text.lines().next().unwrap_or("");
+    let first = first.strip_prefix("runtime error: ").unwrap_or(first);
+    if first.starts_with("<lightuserdata") { "None".to_string() } else { first.to_string() }
 }
 
 /// Micro benchmarks (our own snippets), median of `--repeat` runs, milliseconds.
@@ -218,6 +253,46 @@ fn bench(variant: &str, opts: &Options) {
         (
             "method calls 3e6",
             "local o={n=0} function o:inc() self.n=self.n+1 end for i=1,3000000 do o:inc() end",
+        ),
+        (
+            "float multiply, independent 2e7",
+            "local s=0 for i=1,20000000 do s=s+i*0.37 end",
+        ),
+        (
+            "float multiply, dependent chain 2e7",
+            "local x=1.0000001 for i=1,20000000 do x=x*1.0000001 end",
+        ),
+        (
+            "float divide 2e7",
+            "local s=0 for i=1,20000000 do s=s+i/7.5 end",
+        ),
+        (
+            "vector math: dot and length 5e6",
+            "local ax,ay,az,bx,by,bz=1.5,2.5,3.5,0.5,0.25,0.125 local s=0 for i=1,5000000 do local d=ax*bx+ay*by+az*bz s=s+math.sqrt(ax*ax+ay*ay+az*az)+d ax=ax+0.001 end",
+        ),
+        (
+            "math.floor / math.ceil 2e7",
+            "local s=0 for i=1,20000000 do s=s+math.floor(i*0.37)+math.ceil(i*0.11) end",
+        ),
+        (
+            "string ops ASCII: # sub byte upper 3e6",
+            "local w={'alpha','beta gamma','delta','epsilon zeta eta'} local n=0 for i=1,3000000 do local s=w[i%4+1] n=n+#s+#s:sub(2,4)+s:byte(1)+#s:upper() end",
+        ),
+        (
+            "string find and gsub ASCII 5e5",
+            "local s='the quick brown fox jumps over the lazy dog' local n=0 for i=1,500000 do n=n+(s:find('fox',1,true) or 0)+(s:find('%a+',5) or 0)+#s:gsub('o','0') end",
+        ),
+        (
+            "string create and concat 3e6",
+            "local n=0 for i=1,3000000 do local s='k'..(i%100) n=n+#s end",
+        ),
+        (
+            "string ops non-ASCII (interpreter) 5e5",
+            "local w={'caf\\195\\169','na\\195\\175ve','\\226\\130\\172100','plain'} local n=0 for i=1,500000 do local s=w[i%4+1] n=n+#s+#s:sub(2,4)+s:byte(2)+#s:upper() end",
+        ),
+        (
+            "interpreted multiply (jit.off inner loop) 5e6",
+            "local f=function(n) local s=0 for i=1,n do s=s+i*0.37 end return s end for r=1,5 do f(1000000) end",
         ),
     ];
     let lua = new_vm(opts);

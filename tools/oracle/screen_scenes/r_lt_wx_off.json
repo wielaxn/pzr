@@ -1,0 +1,206 @@
+{
+ "phase_settle": 240,
+ "x": 10700,
+ "y": 9383,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "natural",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "facing": "W",
+ "look_around": 70,
+ "vis": {
+  "radius": 9,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "description": "Weather floats one at a time, lighting off.",
+ "phases": [
+  {
+   "name": "base",
+   "climate": {
+    "FLOAT_CLOUD_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0
+   }
+  },
+  {
+   "name": "cloud025",
+   "climate": {
+    "FLOAT_CLOUD_INTENSITY": 0.25,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0
+   }
+  },
+  {
+   "name": "cloud050",
+   "climate": {
+    "FLOAT_CLOUD_INTENSITY": 0.5,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0
+   }
+  },
+  {
+   "name": "cloud075",
+   "climate": {
+    "FLOAT_CLOUD_INTENSITY": 0.75,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0
+   }
+  },
+  {
+   "name": "cloud100",
+   "climate": {
+    "FLOAT_CLOUD_INTENSITY": 1.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0
+   }
+  },
+  {
+   "name": "fog025",
+   "climate": {
+    "FLOAT_CLOUD_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.25,
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0
+   }
+  },
+  {
+   "name": "fog050",
+   "climate": {
+    "FLOAT_CLOUD_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.5,
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0
+   }
+  },
+  {
+   "name": "fog075",
+   "climate": {
+    "FLOAT_CLOUD_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.75,
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0
+   }
+  },
+  {
+   "name": "fog100",
+   "climate": {
+    "FLOAT_CLOUD_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 1.0,
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0
+   }
+  },
+  {
+   "name": "rain025",
+   "climate": {
+    "FLOAT_CLOUD_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_PRECIPITATION_INTENSITY": 0.25,
+    "FLOAT_WIND_INTENSITY": 0.0
+   }
+  },
+  {
+   "name": "rain050",
+   "climate": {
+    "FLOAT_CLOUD_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_PRECIPITATION_INTENSITY": 0.5,
+    "FLOAT_WIND_INTENSITY": 0.0
+   }
+  },
+  {
+   "name": "rain075",
+   "climate": {
+    "FLOAT_CLOUD_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_PRECIPITATION_INTENSITY": 0.75,
+    "FLOAT_WIND_INTENSITY": 0.0
+   }
+  },
+  {
+   "name": "rain100",
+   "climate": {
+    "FLOAT_CLOUD_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_PRECIPITATION_INTENSITY": 1.0,
+    "FLOAT_WIND_INTENSITY": 0.0
+   }
+  },
+  {
+   "name": "wind025",
+   "climate": {
+    "FLOAT_CLOUD_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.25
+   }
+  },
+  {
+   "name": "wind050",
+   "climate": {
+    "FLOAT_CLOUD_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.5
+   }
+  },
+  {
+   "name": "wind075",
+   "climate": {
+    "FLOAT_CLOUD_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.75
+   }
+  },
+  {
+   "name": "wind100",
+   "climate": {
+    "FLOAT_CLOUD_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 1.0
+   }
+  }
+ ],
+ "climate": {
+  "FLOAT_AMBIENT": 0.25,
+  "FLOAT_NIGHT_STRENGTH": 0.0,
+  "FLOAT_DAYLIGHT_STRENGTH": 0.5,
+  "FLOAT_GLOBAL_LIGHT_INTENSITY": 0.5,
+  "FLOAT_DESATURATION": 0.0,
+  "FLOAT_CLOUD_INTENSITY": 0.0,
+  "FLOAT_FOG_INTENSITY": 0.0,
+  "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+  "FLOAT_WIND_INTENSITY": 0.0
+ },
+ "climate_colours": {
+  "COLOR_GLOBAL_LIGHT": {
+   "ext": [
+    1,
+    1,
+    1
+   ],
+   "int": [
+    1,
+    1,
+    1
+   ]
+  }
+ },
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ }
+}

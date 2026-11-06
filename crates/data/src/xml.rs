@@ -3,6 +3,10 @@
 
 use std::fmt;
 
+mod inherit;
+
+pub use inherit::resolve_against;
+
 /// An element: its tag, attributes in order, child elements and the text directly inside it.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Element {

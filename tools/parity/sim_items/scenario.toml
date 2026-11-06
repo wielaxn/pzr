@@ -1,0 +1,33 @@
+# Harness scenario: item and container rules (ledger rows sim.items.*). Exact tier, spec spec/sim/items-containers.md.
+#
+# No [oracle] table on purpose: the golden runs are not one scenario with a snapshots file but eleven case files, each
+# recorded by `python3 tools/oracle/sim.py --cases tests/sim/cases/items/<file>.jsonl --id items_<file> --bot` into
+# .local/golden/sim/items_<file>/. The compare script checks that they exist and are valid for the pinned build and
+# exits 3 (BLOCKED) when they do not; the runner hashes them as inputs, so a new golden run reruns the harness.
+# The engine side is the Rust test crates/items/tests/sim_cases (rules run directly, no Lua), which writes
+# .local/engine/sim/sim_items_report.json when PZR_SIM_REPORT names it.
+[harness]
+name = "sim_items"
+tier = "exact"
+spec = "spec/sim/items-containers.md"
+
+[runner]
+crates = ["pz-items"]
+inputs = [
+    "spec/sim/items-containers.md",
+    "spec/sim/scenario-format.md",
+    "tests/sim/cases/items",
+    "tools/parity/sim_report.py",
+    ".local/golden/sim/items_*",
+]
+probes = [
+    "python3 tools/parity/sim_items/compare.py --clear",
+    "env PZR_SIM_REPORT={root}/.local/engine/sim/sim_items_report.json cargo test -p pz-items --test sim_cases -- --nocapture",
+]
+compare = "python3 tools/parity/sim_items/compare.py"
+timeout_s = 1800
+
+[compare]
+tier = "exact"
+# Numbers compare as 32-bit floats after the scenario format's rule (spec/sim/scenario-format.md); no tolerance is added.
+# Expected: 1,199 cases in 11 files; the compare script also checks the committed case files still hold that many.

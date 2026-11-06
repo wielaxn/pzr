@@ -1,0 +1,204 @@
+pzr LuaJIT patch 0026: Call depth limit
+=======================================
+
+WHY      The game stops nested calls after about 1,000 frames in one thread, counting a native
+         function such as pcall as a frame like a Lua function and not counting tail calls (D1); the
+         limit moves one for one with the depth already used (D2); the error value is 'Stack
+         overflow java.lang.RuntimeException' (D4) and the script goes on normally after it (D5).
+         Plain recursion under two Lua functions and one pcall reaches 993 nested calls in the
+         recorded probe, which fixes the limit at 996 frames. LuaJIT stops only when the stack holds
+         65,500 slots, so a runaway recursion in a mod would fail at a different depth, and a deep
+         recursion that works in the game would fail or succeed differently here.
+
+WHAT     lj_state.c: countframes() counts the frames of a thread (a protected call is one frame, a
+         vararg pseudo-frame none); softlimit() moves the stack check's trap (L->maxstack) down to
+         where the limit can first be reached; lj_state_resoft() sets it again; lj_state_growstack()
+         moves the guard on or raises the overflow; lj_state_relimitstack() and
+         lj_state_shrinkstack() put it back after an error or a shrink; resizestack() accepts a
+         guard below the real end. lj_snap.c: a trace exit sets the guard again once its frames are
+         on the stack. lj_errmsg.h: the overflow text. lj_state.h: declaration.
+
+EFFECTS  Scripts: a recursion fails at the game's depth with the game's text, and works to that
+         depth. Cost: frames are counted only when the guard is crossed (a few dozen times per
+         descent), never per call. JIT: the trace stack check reads the same guard; the edge in
+         compiled code is 990 to 1,000 against 992 interpreted (a trace checks once for its frames).
+
+RISKS    The edge is exact only in the interpreter; compiled code stays within a few frames of it.
+         Recursion through metamethods or library callbacks is limited partly by the Java stack in
+         the game, so its edge varies there (D3) and is not reproduced. The one-stack-trace-per-
+         overflow log line of the server (D6) is not reproduced. x86-64 and the other targets share
+         the C code; the check that moves the guard is in C, so there is no assembler change.
+
+ORIGIN   clean
+
+IDS      spec/lua-vm/call-depth.md D1, D2, D4, D5; ledger lua.vm.depth.plain.001; probes 'stack
+         overflow caught' (sample 742), 'deep recursion 190' (743), 'deep recursion 5000' (744);
+         spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1f
+
+TESTS    patch_depth.lua.in; probe battery
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lj_errmsg.h b/luajit2/src/lj_errmsg.h
+index d830789..135982d 100644
+--- a/luajit2/src/lj_errmsg.h
++++ b/luajit2/src/lj_errmsg.h
+@@ -13,7 +13,8 @@ ERRDEF(ERRCPP,	"C++ exception")
+ /* Allocations. */
+ ERRDEF(STROV,	"string length overflow")
+ ERRDEF(UDATAOV,	"userdata length overflow")
+-ERRDEF(STKOV,	"stack overflow")
++/* pzr: D4: the game's stack overflow text; patch 0026 */
++ERRDEF(STKOV,	"Stack overflow java.lang.RuntimeException")
+ ERRDEF(STKOVM,	"stack overflow (%s)")
+ ERRDEF(TABOV,	"table overflow")
+ 
+diff --git a/luajit2/src/lj_snap.c b/luajit2/src/lj_snap.c
+index 7611068..16bdefb 100644
+--- a/luajit2/src/lj_snap.c
++++ b/luajit2/src/lj_snap.c
+@@ -1025,6 +1025,8 @@ const BCIns *lj_snap_restore(jit_State *J, void *exptr)
+     L->top = frame + snap->nslots;
+     break;
+   }
++  /* pzr: after a trace exit restore the depth guard from the frames now on the stack; patch 0026 */
++  lj_state_resoft(L);  /* The frames of the trace are on the stack now. */
+   return pc;
+ }
+ 
+diff --git a/luajit2/src/lj_state.c b/luajit2/src/lj_state.c
+index d99a7e2..ad5f0d7 100644
+--- a/luajit2/src/lj_state.c
++++ b/luajit2/src/lj_state.c
+@@ -59,6 +59,61 @@
+ ** the lj_state_checkstack() call in lj_err_run().
+ */
+ 
++/* -- Call depth limit ----------------------------------------------------- */
++
++/* The game's VM raises "Stack overflow" when more than this many calls are
++** nested in one thread (a native function such as pcall counts as one, too).
++** The value is the one the recorded probe shows: a plain recursion that sits
++** under two Lua functions and one pcall reaches 993 nested calls. Every frame
++** takes at least LJ_FRAME_MINSLOTS stack slots. */
++/* pzr: D1: 996 nested calls, a pcall counts one (recorded recursion probe); patch 0026 */
++#define LJ_MAXFRAMES		996
++#define LJ_FRAME_MINSLOTS	(1+LJ_FR2)
++
++/* Number of frames on the stack of a thread. A protected call is one frame
++** of its own, as pcall is a native function in the game. */
++/* pzr: count frames on demand (no per-call cost); a pcall is a frame; patch 0026 */
++static MSize countframes(lua_State *L)
++{
++  cTValue *frame, *bot = tvref(L->stack)+LJ_FR2;
++  MSize n = 0;
++  for (frame = L->base-1; frame > bot; ) {
++    n++;
++    if (frame_islua(frame)) {
++      frame = frame_prevl(frame);
++    } else {
++      if (frame_isvarg(frame)) n--;  /* A vararg pseudo-frame is no call. */
++      frame = frame_prevd(frame);
++    }
++  }
++  return n;
++}
++
++/* Where the stack check traps next: no sooner than when the call depth limit
++** can be reached, if every frame from here on were of the smallest size, and
++** not below `minend`. */
++/* pzr: move the stack-check trap to where the depth limit can first be reached; patch 0026 */
++static void softlimit(lua_State *L, TValue *minend)
++{
++  TValue *realmax = tvref(L->stack) + L->stacksize - LJ_STACK_EXTRA - 1;
++  MSize frames = countframes(L);
++  TValue *soft = L->top;
++  if (frames < LJ_MAXFRAMES)
++    soft = L->top + (LJ_MAXFRAMES - frames) * LJ_FRAME_MINSLOTS;
++  if (soft < minend) soft = minend;
++  if (soft < L->top) soft = L->top;
++  if (soft > realmax) soft = realmax;
++  setmref(L->maxstack, soft);
++}
++
++/* Set the depth guard again, from the frames that are on the stack now. */
++/* pzr: re-set the depth guard from the frames that are on the stack now; patch 0026 */
++void lj_state_resoft(lua_State *L)
++{
++  if (tvref(L->maxstack) < tvref(L->stack) + L->stacksize - LJ_STACK_EXTRA - 1)
++    softlimit(L, L->top);
++}
++
+ /* Resize stack slots and adjust pointers in state. */
+ static void resizestack(lua_State *L, MSize n)
+ {
+@@ -67,7 +122,8 @@ static void resizestack(lua_State *L, MSize n)
+   MSize oldsize = L->stacksize;
+   MSize realsize = n + 1 + LJ_STACK_EXTRA;
+   GCobj *up;
+-  lj_assertL((MSize)(tvref(L->maxstack)-oldst) == L->stacksize-LJ_STACK_EXTRA-1,
++  /* pzr: the guard may now sit below the real end of the stack; patch 0026 */
++  lj_assertL((MSize)(tvref(L->maxstack)-oldst) <= L->stacksize-LJ_STACK_EXTRA-1,
+ 	     "inconsistent stack size");
+   st = (TValue *)lj_mem_realloc(L, tvref(L->stack),
+ 				(MSize)(oldsize*sizeof(TValue)),
+@@ -92,6 +148,8 @@ void lj_state_relimitstack(lua_State *L)
+   if (L->stacksize > LJ_STACK_MAXEX &&
+       L->top-tvref(L->stack) < LJ_STACK_MAX - 1 - LJ_STACK_ERREX)
+     resizestack(L, LJ_STACK_MAX);
++  /* pzr: D5: the limit applies again after an error; patch 0026 */
++  softlimit(L, L->top);  /* The depth limit is back in force after an error. */
+ }
+ 
+ /* Try to shrink the stack (called from GC). */
+@@ -103,20 +161,35 @@ void lj_state_shrinkstack(lua_State *L, MSize used)
+       2*(LJ_STACK_START+LJ_STACK_EXTRA) < L->stacksize &&
+       /* Don't shrink stack of live trace. */
+       (tvref(G(L)->jit_base) == NULL || obj2gco(L) != gcref(G(L)->cur_L)))
++  {
+     resizestack(L, L->stacksize >> 1);
++    /* pzr: keep the depth guard right after the collector shrinks the stack; patch 0026 */
++    softlimit(L, L->top);
++  }
+ }
+ 
+ /* Try to grow stack. */
+ void LJ_FASTCALL lj_state_growstack(lua_State *L, MSize need)
+ {
+   MSize n = L->stacksize + need;
+-  if (LJ_LIKELY(n < LJ_STACK_MAX)) {  /* The stack can grow as requested. */
++  /* pzr: stack-check trap: move the guard on, or raise the overflow past the limit; patch 0026 */
++  TValue *realmax = tvref(L->stack) + L->stacksize - LJ_STACK_EXTRA - 1;
++  int toodeep = countframes(L) > LJ_MAXFRAMES;
++  TValue *needend = tvref(L->maxstack) + need;  /* Callers ask for room beyond the limit. */
++  ptrdiff_t needoff = needend - tvref(L->stack);
++  if (!toodeep && needend <= realmax) {
++    softlimit(L, needend);  /* The check trapped at the depth guard: move it on. */
++    return;
++  }
++  setmref(L->maxstack, realmax);  /* Give an error handler the whole stack. */
++  if (LJ_LIKELY(n < LJ_STACK_MAX && !toodeep)) {  /* The stack can grow as requested. */
+     if (n < 2 * L->stacksize) {  /* Try to double the size. */
+       n = 2 * L->stacksize;
+       if (n > LJ_STACK_MAX)
+ 	n = LJ_STACK_MAX;
+     }
+     resizestack(L, n);
++    softlimit(L, tvref(L->stack) + needoff);
+   } else {  /* Request would overflow. Raise a stack overflow error. */
+     if (LJ_HASJIT) {
+       TValue *base = tvref(G(L)->jit_base);
+diff --git a/luajit2/src/lj_state.h b/luajit2/src/lj_state.h
+index fb11541..9e1934c 100644
+--- a/luajit2/src/lj_state.h
++++ b/luajit2/src/lj_state.h
+@@ -15,6 +15,8 @@
+ #define restorestack(L, n)	((TValue *)(mref(L->stack, char) + (n)))
+ 
+ LJ_FUNC void lj_state_relimitstack(lua_State *L);
++/* pzr: re-set the call depth guard (patch 0026 state code); patch 0026 */
++LJ_FUNC void lj_state_resoft(lua_State *L);
+ LJ_FUNC void lj_state_shrinkstack(lua_State *L, MSize used);
+ LJ_FUNCA void LJ_FASTCALL lj_state_growstack(lua_State *L, MSize need);
+ LJ_FUNC void LJ_FASTCALL lj_state_growstack1(lua_State *L);

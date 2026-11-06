@@ -1,25 +1,31 @@
 //! Handles: what Lua and the network hold to name an entity.
 //!
-//! An [`EntityId`] is a slot number plus a generation. Despawning bumps the generation, so a handle kept past its
-//! entity's life never points at whatever reuses the slot: every access reports [`EntityError::Stale`]. A
-//! [`Handle`] adds the entity's kind, so a binding for one kind of thing can refuse another. Neither holds a
+//! A [`Handle`] is a directory slot, the generation that slot had when the entity was spawned, and the entity's
+//! kind. It does not say where the entity is stored: the directory ([`Entities::locate`](crate::Entities::locate))
+//! knows that, so the handle stays right when the entity moves to another shard. Despawning bumps the slot's
+//! generation, so a handle kept past its entity's life never points at whatever reuses the slot: every access
+//! reports [`EntityError::Stale`]. The kind lets a binding for one kind of thing refuse another. A handle holds no
 //! pointer, and nothing here is `unsafe`: a stale handle is an error value, never undefined behaviour.
 //!
 //! A handle's raw bits do not fit a Lua number once a slot's generation passes 2^21, so the Lua bridge keeps a
 //! [`Handle`] inside userdata instead of converting it to a number
 //! ([entity-store spike](../../../docs/plans/spikes/entity-store.md), risk 1).
+//!
+//! [`EntityId`] is the other kind of name: an entity's id inside one shard. Queries yield it and deferred
+//! commands take it. It is quick to use and it is valid only until the entity is despawned or leaves the shard, so
+//! keep a [`Handle`] for anything that outlives a phase.
 
 use crate::EntityError;
 use crate::kind::EntityKind;
 
-/// Position of the generation in the raw id: the high half of the 64 bits.
+/// Position of the generation in the raw handle: the high half of the 64 bits.
 const GENERATION_SHIFT: u32 = 32;
 
-/// A slot number and a generation. Copyable, hashable and orderable; valid as a value after the entity is gone.
+/// An entity's id inside one shard: a slot number plus a generation. Copyable, hashable and orderable; valid as a
+/// value after the entity is gone, but names nothing then.
 pub type EntityId = hecs::Entity;
 
-/// The id as one 64-bit number (generation in the high half, slot in the low half), for logs and the wire.
-/// Never zero.
+/// The id as one 64-bit number (generation in the high half, slot in the low half), for logs. Never zero.
 pub fn id_to_raw(id: EntityId) -> u64 {
 	id.to_bits().get()
 }
@@ -29,31 +35,30 @@ pub fn id_from_raw(raw: u64) -> Option<EntityId> {
 	EntityId::from_bits(raw)
 }
 
-/// The slot an id occupies in the store's tables. Different entities over time can share a slot.
-pub(crate) fn slot_of(id: EntityId) -> usize {
-	id.id() as usize
-}
-
-/// How many entities have lived in the id's slot before it: 1 for the first occupant, never 0.
-pub(crate) fn generation_of(id: EntityId) -> u32 {
-	(id_to_raw(id) >> GENERATION_SHIFT) as u32
-}
-
-/// An entity id together with the kind the entity had when it was spawned. This is the value Lua userdata holds.
+/// A stable name for an entity: valid while the entity lives, wherever it is stored. This is the value Lua
+/// userdata and the network hold.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Handle {
-	id: EntityId,
+	slot: u32,
+	generation: u32,
 	kind: EntityKind,
 }
 
 impl Handle {
-	pub(crate) fn new(id: EntityId, kind: EntityKind) -> Self {
-		Handle { id, kind }
+	pub(crate) fn new(slot: u32, generation: u32, kind: EntityKind) -> Self {
+		Handle {
+			slot,
+			generation,
+			kind,
+		}
 	}
 
-	/// The entity this handle names.
-	pub fn id(self) -> EntityId {
-		self.id
+	pub(crate) fn slot(self) -> u32 {
+		self.slot
+	}
+
+	pub(crate) fn generation(self) -> u32 {
+		self.generation
 	}
 
 	/// The kind this handle claims the entity has.
@@ -61,24 +66,25 @@ impl Handle {
 		self.kind
 	}
 
-	/// The handle as two plain numbers: the raw id and the kind code.
+	/// The handle as two plain numbers: the raw name (generation in the high half, slot in the low half) and the
+	/// kind code. Never zero.
 	pub fn to_raw(self) -> (u64, u8) {
-		(id_to_raw(self.id), self.kind.code())
+		let raw = (u64::from(self.generation) << GENERATION_SHIFT) | u64::from(self.slot);
+		(raw, self.kind.code())
 	}
 
 	/// The handle with the given raw parts; `None` when either part cannot belong to a handle. The result may
 	/// still be stale or name the wrong kind: `Entities::resolve` decides that.
-	pub fn from_raw(raw_id: u64, kind_code: u8) -> Option<Handle> {
+	pub fn from_raw(raw: u64, kind_code: u8) -> Option<Handle> {
+		let generation = (raw >> GENERATION_SHIFT) as u32;
+		if generation == 0 {
+			return None;
+		}
 		Some(Handle::new(
-			id_from_raw(raw_id)?,
+			raw as u32,
+			generation,
 			EntityKind::from_code(kind_code)?,
 		))
-	}
-}
-
-impl From<Handle> for EntityId {
-	fn from(handle: Handle) -> EntityId {
-		handle.id
 	}
 }
 

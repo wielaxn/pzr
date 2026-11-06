@@ -1,0 +1,366 @@
+pzr LuaJIT patch 0034: String literal text: the lexer reads units
+=================================================================
+
+WHY      In the game the Lua source is a sequence of UTF-16 units and a quoted or long-bracket
+         string is built from the low 8 bits of each source character, then those bytes are decoded
+         as UTF-8 the way the JRE does (U20, U21): a raw accented letter in a Lua file does not
+         survive (it becomes U+FFFD), a decimal escape such as \195\169 does, every malformed part
+         is one U+FFFD, and a lone surrogate becomes a question mark (U22). The character 287 ends
+         the source, larger characters outside strings fail with an index error, and a file that
+         starts with a UTF-8 byte order mark fails with 'Index 65022 out of bounds for length 31'
+         (U25, U26). Stock LuaJIT passes the bytes through and skips a BOM.
+
+WHAT     lj_lex.c: lex_next() reads one unit (lex_unit decodes a 1 to 3 byte sequence, a damaged one
+         is U+FFFD); lex_save() cuts a character to 8 bits and handles surrogates through
+         lex_save_slow(); lex_keepstr() decodes the collected bytes as UTF-8 into units for string
+         and long-string literals; character class tests apply to ASCII only (lex_isident,
+         lex_isdigit); lex_scan() ends the source at the character 287 and raises the index error
+         above it; lj_lex_setup() no longer skips a BOM. lj_lex.h: LexState.c is a unit and hisur
+         tracks a pending high surrogate. lj_str.c/.h: utf8_next() and lj_ustr_fromutf8() decode
+         UTF-8 as the JRE does.
+
+EFFECTS  Scripts and mods tested in the game see the same text from the same source file, including
+         the cases where the game loses non-ASCII characters; a mod file with a BOM is rejected as
+         in the game. ASCII sources take the old path (a test of the high bit per character). JIT:
+         none (the lexer runs before compilation).
+
+RISKS    The index in the error text for a character above 287 outside strings is computed as the
+         character minus 257 (the byte order mark, 65279, gives 65022, the one recorded case); other
+         values are not recorded. The decoding follows 147,000 recorded byte sequences; sequences
+         the reference did not contain are not verified. Surrogate handling in the lexer is spec
+         U22; a lone high surrogate is corrected after the next character is read.
+
+ORIGIN   clean
+
+IDS      spec/lua-vm/unicode-strings.md U20, U21, U22, U25, U26; ledger lua.vm.string.lexer-
+         text.001; expected table spec/lua-vm/expected/lexer-and-reader.tsv (147,000 byte sequences
+         of the recorded reference); oracle probes u05_lexer, u06_surrogate_src, u07_modfile2
+         (tests/oracle/lua_vm/probes); spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1g
+
+TESTS    patch_units.lua.in (the 147,000 recorded byte sequences); crates/lua/tests/unicode.rs;
+         probe battery
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lj_lex.c b/luajit2/src/lj_lex.c
+index c97eb54..85380dc 100644
+--- a/luajit2/src/lj_lex.c
++++ b/luajit2/src/lj_lex.c
+@@ -59,16 +59,97 @@ static LJ_NOINLINE LexChar lex_more(LexState *ls)
+   return (LexChar)(uint8_t)p[0];
+ }
+ 
++/* The source text holds UTF-16 units, 1 to 3 bytes each (pzr patch, spec U20 to U26): a
++** character is a unit, so ls->c can be up to 65535. Table lookups of characters take care of it.
++*/
++/* pzr: characters are units up to 65535: class table lookups only for ASCII; patch 0034 */
++static LJ_AINLINE int lex_isident(LexChar c) { return c < 0x80 && lj_char_isident(c); }
++static LJ_AINLINE int lex_isdigit(LexChar c) { return c < 0x80 && lj_char_isdigit(c); }
++
++/* pzr: one raw input byte, for decoding a multi-byte unit; patch 0034 */
++static LJ_AINLINE LexChar lex_rawbyte(LexState *ls)
++{
++  return ls->p < ls->pe ? (LexChar)(uint8_t)*ls->p++ : lex_more(ls);
++}
++
++/* The unit that starts with byte c (128 or more). A damaged sequence is the unit U+FFFD. */
++/* pzr: decode a 2 or 3 byte sequence into a unit; a damaged one is U+FFFD (U21); patch 0034 */
++static LJ_NOINLINE LexChar lex_unit(LexState *ls, LexChar c)
++{
++  LexChar b1, b2;
++  if (c < 0xc2 || c >= 0xf0) return 0xfffd;
++  b1 = lex_rawbyte(ls);
++  if (b1 < 0x80 || b1 >= 0xc0) {
++    if (b1 != LEX_EOF) ls->p--;
++    return 0xfffd;
++  }
++  if (c < 0xe0) return ((c & 0x1f) << 6) | (b1 & 0x3f);
++  b2 = lex_rawbyte(ls);
++  if (b2 < 0x80 || b2 >= 0xc0) {
++    if (b2 != LEX_EOF) ls->p--;
++    return 0xfffd;
++  }
++  return ((c & 0x0f) << 12) | ((b1 & 0x3f) << 6) | (b2 & 0x3f);
++}
++
+ /* Get next character. */
+ static LJ_AINLINE LexChar lex_next(LexState *ls)
+ {
+-  return (ls->c = ls->p < ls->pe ? (LexChar)(uint8_t)*ls->p++ : lex_more(ls));
++  LexChar c = ls->p < ls->pe ? (LexChar)(uint8_t)*ls->p++ : lex_more(ls);
++  /* pzr: the source is read in units; patch 0034 */
++  if (LJ_UNLIKELY(c >= 0x80)) c = lex_unit(ls, c);
++  return (ls->c = c);
++}
++
++/* Save a character into a literal as a byte: the low 8 bits of its unit. A surrogate
++** unit that does not have its partner is the byte '?' (spec U22): a high one is saved
++** at once and corrected when the next character is not a low one.
++*/
++/* pzr: a literal keeps the low 8 bits of a unit; a lone surrogate becomes '?' (U22); patch 0034 */
++static LJ_NOINLINE void lex_save_slow(LexState *ls, LexChar c)
++{
++  if (ls->hisur) {
++    if (c >= 0xdc00 && c < 0xe000) {  /* The pair is complete. */
++      ls->hisur = 0;
++      lj_buf_putb(&ls->sb, c);
++      return;
++    }
++    ls->sb.b[ls->hisur - 1] = '?';  /* The high half was alone. */
++    ls->hisur = 0;
++  }
++  if (c >= 0xd800 && c < 0xdc00) {
++    lj_buf_putb(&ls->sb, c);
++    ls->hisur = sbuflen(&ls->sb);
++  } else if (c >= 0xdc00 && c < 0xe000) {
++    lj_buf_putb(&ls->sb, '?');
++  } else {
++    lj_buf_putb(&ls->sb, c);
++  }
+ }
+ 
+ /* Save character. */
+ static LJ_AINLINE void lex_save(LexState *ls, LexChar c)
+ {
+-  lj_buf_putb(&ls->sb, c);
++  /* pzr: surrogates and pending halves take the slow path; patch 0034 */
++  if (LJ_UNLIKELY(c >= 0xd800 || ls->hisur))
++    lex_save_slow(ls, c);
++  else
++    lj_buf_putb(&ls->sb, c);
++}
++
++/* The bytes of a literal are UTF-8 text: units (spec U20, U21). */
++/* pzr: literal bytes are UTF-8 text, decoded to units like the JRE (U20, U21); patch 0034 */
++static GCstr *lex_keepstr(LexState *ls, const char *str, MSize len)
++{
++  GCstr *s;
++  char *buf, *end;
++  if (!lj_ustr_hasnonascii(str, len))
++    return lj_parse_keepstr(ls, str, len);
++  buf = (char *)lj_mem_new(ls->L, 3 * (size_t)len + 1);
++  end = lj_ustr_fromutf8(buf, (const uint8_t *)str, len);
++  s = lj_parse_keepstr(ls, buf, (size_t)(end - buf));
++  lj_mem_free(G(ls->L), buf, 3 * (size_t)len + 1);
++  return s;
+ }
+ 
+ /* Save previous character and get next character. */
+@@ -96,14 +177,15 @@ static void lex_number(LexState *ls, TValue *tv)
+ {
+   StrScanFmt fmt;
+   LexChar c, xp = 'e';
+-  lj_assertLS(lj_char_isdigit(ls->c), "bad usage");
++  /* pzr: number scanning tests ASCII classes only; patch 0034 */
++  lj_assertLS(lex_isdigit(ls->c), "bad usage");
+   if ((c = ls->c) == '0') {
+     lex_save(ls, c);
+     /* pzr: no '_' digit separators in numbers (1_000 is an error in the game); patch 0005 */
+     c = lex_next(ls);
+     if ((c | 0x20) == 'x') xp = 'p';
+   }
+-  while (lj_char_isident(ls->c) || ls->c == '.' ||
++  while (lex_isident(ls->c) || ls->c == '.' ||
+ 	 ((ls->c == '-' || ls->c == '+') && (c | 0x20) == xp)) {
+     c = ls->c;
+     lex_save(ls, ls->c);
+@@ -201,8 +283,9 @@ static void lex_longstring(LexState *ls, TValue *tv, int sep)
+     }
+   } endloop:
+   if (tv) {
+-    GCstr *str = lj_parse_keepstr(ls, ls->sb.b + (2 + (MSize)sep),
+-				      sbuflen(&ls->sb) - 2*(2 + (MSize)sep));
++    /* pzr: long string literal text decoded as units; patch 0034 */
++    GCstr *str = lex_keepstr(ls, ls->sb.b + (2 + (MSize)sep),
++				 sbuflen(&ls->sb) - 2*(2 + (MSize)sep));
+     setstrV(ls->L, tv, str);
+   }
+ }
+@@ -236,13 +319,14 @@ static void lex_string(LexState *ls, TValue *tv)
+       case '\\': case '\"': case '\'': break;
+       case LEX_EOF: continue;
+       default:
+-	if (!lj_char_isdigit(c))
++	/* pzr: decimal escape test on ASCII digits only; patch 0034 */
++	if (!lex_isdigit(c))
+ 	  /* pzr: unknown escape keeps the character ('\q' is q, probe sample 615); patch 0005 */
+ 	  break;  /* Unknown escape: keeps the character (pzr patch). */
+ 	c -= '0';  /* Decimal escape '\ddd'. */
+-	if (lj_char_isdigit(lex_next(ls))) {
++	if (lex_isdigit(lex_next(ls))) {
+ 	  c = c*10 + (ls->c - '0');
+-	  if (lj_char_isdigit(lex_next(ls))) {
++	  if (lex_isdigit(lex_next(ls))) {
+ 	    c = c*10 + (ls->c - '0');
+ 	    if (c > 255) {
+ 	    err_xesc:
+@@ -265,7 +349,7 @@ static void lex_string(LexState *ls, TValue *tv)
+   }
+   lex_savenext(ls);  /* Skip trailing delimiter. */
+   setstrV(ls->L, tv,
+-	  lj_parse_keepstr(ls, ls->sb.b+1, sbuflen(&ls->sb)-2));
++	  lex_keepstr(ls, ls->sb.b+1, sbuflen(&ls->sb)-2));  /* pzr: literal text decoded as units; patch 0034 */
+ }
+ 
+ /* -- Main lexical scanner ------------------------------------------------ */
+@@ -276,11 +360,19 @@ static LexToken lex_scan(LexState *ls, TValue *tv)
+   lj_buf_reset(&ls->sb);
+   for (;;) {
+     /* pzr: non-ASCII characters outside strings are a syntax error (probe sample 667); patch 0005 */
+-    if (LJ_UNLIKELY(ls->c >= 0x80))  /* ASCII identifiers only (pzr patch). */
++    if (LJ_UNLIKELY(ls->c >= 0x80)) {  /* ASCII identifiers only (pzr patch). */
++      /* pzr: 287 ends the source; larger ones fail with the game's index error (U25); patch 0034 */
++      if (ls->c == 287) return TK_eof;  /* The character 287 ends the source text (spec U25). */
++      if (ls->c > 287) {  /* The game fails with an index error here. */
++	lj_strfmt_pushf(ls->L, "Index %d out of bounds for length 31", (int)ls->c - 257);
++	lj_err_throw(ls->L, LUA_ERRSYNTAX);
++      }
+       lj_lex_error(ls, 0, LJ_ERR_XSYMBOL);
+-    if (lj_char_isident(ls->c)) {
++    }
++    /* pzr: identifier test on ASCII only; patch 0034 */
++    if (lex_isident(ls->c)) {
+       GCstr *s;
+-      if (lj_char_isdigit(ls->c)) {  /* Numeric literal. */
++      if (lex_isdigit(ls->c)) {  /* Numeric literal. */
+ 	lex_number(ls, tv);
+ 	return TK_number;
+       }
+@@ -288,7 +380,7 @@ static LexToken lex_scan(LexState *ls, TValue *tv)
+       do {
+ 	lex_savenext(ls);
+       /* pzr: identifiers stop at a non-ASCII character; patch 0005 */
+-      } while (lj_char_isident(ls->c) && ls->c < 0x80);
++      } while (lex_isident(ls->c) && ls->c < 0x80);
+       s = lj_parse_keepstr(ls, ls->sb.b, sbuflen(&ls->sb));
+       setstrV(ls->L, tv, s);
+       /* pzr: the reserved-word number lives in the low bits, the flag in the high bit; patch 0029 */
+@@ -381,7 +473,7 @@ static LexToken lex_scan(LexState *ls, TValue *tv)
+ 	  return TK_dots;   /* ... */
+ 	}
+ 	return TK_concat;   /* .. */
+-      } else if (!lj_char_isdigit(ls->c)) {
++      } else if (!lex_isdigit(ls->c)) {  /* pzr: ASCII digit test; patch 0034 */
+ 	return '.';
+       } else {
+ 	lex_number(ls, tv);
+@@ -419,14 +511,11 @@ int lj_lex_setup(lua_State *L, LexState *ls)
+   ls->linenumber = 1;
+   ls->lastline = 1;
+   ls->endmark = 0;
++  /* pzr: no pending high surrogate at the start; patch 0034 */
++  ls->hisur = 0;
+   ls->fr2 = LJ_FR2;  /* Generate native bytecode by default. */
++  /* pzr: no BOM skip: a leading BOM is the character 65279 and an error (U26); patch 0034 */
+   lex_next(ls);  /* Read-ahead first char. */
+-  if (ls->c == 0xef && ls->p + 2 <= ls->pe && (uint8_t)ls->p[0] == 0xbb &&
+-      (uint8_t)ls->p[1] == 0xbf) {  /* Skip UTF-8 BOM (if buffered). */
+-    ls->p += 2;
+-    lex_next(ls);
+-    header = 1;
+-  }
+   if (ls->c == '#') {  /* Skip POSIX #! header line. */
+     do {
+       lex_next(ls);
+diff --git a/luajit2/src/lj_lex.h b/luajit2/src/lj_lex.h
+index 7a52906..4f3a8e6 100644
+--- a/luajit2/src/lj_lex.h
++++ b/luajit2/src/lj_lex.h
+@@ -67,7 +67,10 @@ typedef struct LexState {
+   TValue lookaheadval;	/* Lookahead token value. */
+   const char *p;	/* Current position in input buffer. */
+   const char *pe;	/* End of input buffer. */
+-  LexChar c;		/* Current character. */
++  /* pzr: the lexer's character is a UTF-16 unit, up to 65535; patch 0034 */
++  LexChar c;		/* Current character (a UTF-16 unit, pzr patch). */
++  /* pzr: pending high surrogate waiting for its low half (U22); patch 0034 */
++  MSize hisur;		/* 1 + offset in sb of a high surrogate waiting for its low half (0: none). */
+   LexToken tok;		/* Current token. */
+   LexToken lookahead;	/* Lookahead token. */
+   SBuf sb;		/* String buffer for tokens. */
+diff --git a/luajit2/src/lj_str.c b/luajit2/src/lj_str.c
+index cc476d3..ddbdafb 100644
+--- a/luajit2/src/lj_str.c
++++ b/luajit2/src/lj_str.c
+@@ -353,6 +353,67 @@ uint32_t lj_ustr_cast(double d)
+   return (uint32_t)k & 0xffff;
+ }
+ 
++/* One character of UTF-8 text decoded the way the JRE decodes it: a malformed or
++** truncated sequence is U+FFFD, for the lead byte alone, or for the lead and the
++** continuation bytes that were valid so far, and a three byte form of a surrogate
++** is one U+FFFD (spec U21). Returns the number of bytes used.
++*/
++/* pzr: one UTF-8 character decoded as the JRE does; malformed is U+FFFD (U21); patch 0034 */
++static MSize utf8_next(const uint8_t *p, const uint8_t *e, uint32_t *cp)
++{
++#define CONT(b)	(((b) & 0xc0) == 0x80)
++  MSize avail = (MSize)(e - p);
++  uint32_t b1 = p[0], b2, c;
++  *cp = 0xfffd;
++  if (b1 < 0x80) {
++    *cp = b1;
++    return 1;
++  } else if (b1 >= 0xc2 && b1 < 0xe0) {
++    if (avail < 2 || !CONT(p[1])) return 1;
++    *cp = ((b1 & 0x1f) << 6) | (p[1] & 0x3f);
++    return 2;
++  } else if (b1 >= 0xe0 && b1 < 0xf0) {
++    if (avail < 2) return 1;
++    b2 = p[1];
++    if ((b1 == 0xe0 && (b2 & 0xe0) == 0x80) || !CONT(b2)) return 1;
++    if (avail < 3 || !CONT(p[2])) return 2;
++    c = ((b1 & 0x0f) << 12) | ((b2 & 0x3f) << 6) | (p[2] & 0x3f);
++    if (c >= 0xd800 && c < 0xe000) return 3;  /* An encoded surrogate. */
++    *cp = c;
++    return 3;
++  } else if (b1 >= 0xf0 && b1 < 0xf8) {
++    if (avail < 2) return 1;
++    b2 = p[1];
++    if (b1 > 0xf4 || (b1 == 0xf0 && (b2 < 0x90 || b2 > 0xbf)) ||
++	(b1 == 0xf4 && (b2 & 0xf0) != 0x80) || !CONT(b2)) return 1;
++    if (avail < 3 || !CONT(p[2])) return 2;
++    if (avail < 4 || !CONT(p[3])) return avail < 4 ? 3 : 3;
++    *cp = ((b1 & 0x07) << 18) | ((b2 & 0x3f) << 12) | ((p[2] & 0x3f) << 6) | (p[3] & 0x3f);
++    return 4;
++  }
++  return 1;
++#undef CONT
++}
++
++/* Write UTF-8 text (as the JRE decodes it) as units; w must have room for 3*len bytes. */
++/* pzr: UTF-8 text to units (astral characters become two units); patch 0034 */
++char *lj_ustr_fromutf8(char *w, const uint8_t *p, MSize len)
++{
++  const uint8_t *e = p + len;
++  while (p < e) {
++    uint32_t cp;
++    p += utf8_next(p, e, &cp);
++    if (cp >= 0x10000) {
++      cp -= 0x10000;
++      w = lj_ustr_put(w, 0xd800 + (cp >> 10));
++      w = lj_ustr_put(w, 0xdc00 + (cp & 0x3ff));
++    } else {
++      w = lj_ustr_put(w, cp);
++    }
++  }
++  return w;
++}
++
+ /* The number of units in len bytes. */
+ /* pzr: number of units in len bytes; patch 0029 */
+ MSize lj_ustr_count(const char *p, MSize len)
+diff --git a/luajit2/src/lj_str.h b/luajit2/src/lj_str.h
+index f23910e..d7455fa 100644
+--- a/luajit2/src/lj_str.h
++++ b/luajit2/src/lj_str.h
+@@ -24,6 +24,8 @@
+ LJ_FUNC MSize lj_ustr_decode(const char *p, const char *e, uint32_t *u);
+ LJ_FUNC char *lj_ustr_put(char *p, uint32_t u);
+ LJ_FUNC MSize lj_ustr_count(const char *p, MSize len);
++/* pzr: declaration of the UTF-8 decoder; patch 0034 */
++LJ_FUNC char *lj_ustr_fromutf8(char *w, const uint8_t *p, MSize len);
+ /* pzr: declarations: the cast and the non-ASCII test; patch 0033 */
+ LJ_FUNC uint32_t lj_ustr_cast(double d);
+ LJ_FUNC int lj_ustr_hasnonascii(const char *p, MSize len);

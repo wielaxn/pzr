@@ -56,6 +56,12 @@ A spec passes only if:
 4. It names its `spec/PROVENANCE.md` entry, and the entry is complete.
 5. An implementer could write the code without asking a spec writer a code-shaped question.
 
+## Checking names
+
+Run `python3 tools/spec_names.py --check` before committing a spec or doc. It reports game-code-style names in prose and sorts them: a name the shipped Lua can call (class D, from the generated surface list) is allowed, best inside the spec's "Lua-visible API" section; a name from the original's Java structure (class, member, file or package name) is a defect to reword into behaviour words; an unknown code-shaped word is listed for a decision. Names the data defines, our own names and reviewed exceptions go in `tools/spec_names_allow.txt` with a reason on the same line. `python3 tools/spec_names.py --show B` prints each occurrence, and the full report is written to `.local/reports/spec-names.md`.
+
+Names that stay as they are, by owner decision (2026-11-05): names of the Lua-visible API (for example the classes and methods the shipped Lua calls), and the public JDK and Kahlua names that appear in observed error texts and class listings (`java.lang.*`, `se.krka.kahlua.*`, `*Exception`, `*Error`). Rewording them would make the docs wrong about what Lua parity needs and would add regressions, not remove structure. Everything else that names the original's internal classes or members is rewritten into behaviour words.
+
 ## Example of the style (illustrative; not a statement about the game)
 
 Good: "A container refuses an item when the total weight after the item is added would exceed the container's

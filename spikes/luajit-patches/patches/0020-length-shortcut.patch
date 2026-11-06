@@ -1,0 +1,492 @@
+pzr LuaJIT patch 0020: Length shortcut: dense flag and guessed search (no change of behaviour)
+==============================================================================================
+
+WHY      Not a game behaviour: nothing a script can see changes. Patch 0008 made # a binary search
+         over the whole array part, the game's rule, which costs about 20 dependent reads for a
+         1,000,000-element array and made t[#t+1] = v and table.insert(t, v) on big arrays about 18
+         times slower than stock. This patch gets the cost down to 2.3 times stock while returning
+         exactly the answer of the search of 0008 (pinned by digests recorded before the shortcut,
+         see patch_length.lua.in).
+
+WHAT     lj_obj.h: bit 31 of amax is the dense flag (LJ_AMAX_DENSE, tabamax, tabdense). lj_tab.c:
+         ord_ainsert, lj_tab_resize and lj_gc.c keep or clear the flag; lj_tab_aclear,
+         lj_tab_setnilh, lj_tab_overwrite_dense and ord_found/lj_tab_overwriting (lj_tab.h) clear it
+         when a store may leave a hole; lj_tab_len uses the flag, else tab_len_guess (the same
+         search started from a guess whose probes are read together); lj_tab_len_hint checks the
+         hint the same way. lj_meta.c, lj_record.c, lj_ircall.h, vm_x64.dasc: a nil stored over a
+         value goes to C (interpreter TSETV, TSETB, TSETR; compiled code calls lj_tab_aclear).
+         lj_tab_verify checks that a dense array part has no hole.
+
+EFFECTS  None for scripts. t[#t+1] = v and table.insert(t, v) on big arrays are 7.7 times faster
+         than with 0008 alone. Compiled code and the interpreter use the same C functions.
+
+RISKS    A plain assignment to amax clears the flag, so the default is 'not dense'; only the code
+         listed above sets it. A bug here would make # wrong on tables with holes: guarded by the
+         digests and by jit.util.tabcheck, which the fuzzer calls after every step. x86-64 only (the
+         dasc changes).
+
+ORIGIN   clean
+
+IDS      ledger lua.vm.table.length.001; spike notes: docs/plans/spikes/luajit-patches.md, Step
+         6.1e, 'The dense flag (patch 0020) in one page'
+
+TESTS    patch_length.lua.in; fuzz_tables.lua.in (run_fuzz.sh, tabcheck after each step);
+         order_model_check.lua.in; jit_sanity.lua.in
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lj_gc.c b/luajit2/src/lj_gc.c
+index 52aa21b..7c7ab09 100644
+--- a/luajit2/src/lj_gc.c
++++ b/luajit2/src/lj_gc.c
+@@ -481,8 +481,11 @@ static void gc_clearweak(global_State *g, GCobj *o)
+       for (i = 0; i < asize; i++) {
+ 	/* Clear array slot when value is about to be collected. */
+ 	TValue *tv = arrayslot(t, i);
+-	if (gc_mayclear(tv, 1))
++	if (gc_mayclear(tv, 1)) {
+ 	  setnilV(tv);
++	  /* pzr: clearing a weak slot may leave a hole: drop the dense flag; patch 0020 */
++	  t->amax = tabamax(t);  /* Not dense any more (pzr patch). */
++	}
+       }
+     }
+     if (t->hmask > 0) {
+diff --git a/luajit2/src/lj_ircall.h b/luajit2/src/lj_ircall.h
+index 3721da0..784eacd 100644
+--- a/luajit2/src/lj_ircall.h
++++ b/luajit2/src/lj_ircall.h
+@@ -190,6 +190,7 @@ typedef struct CCallInfo {
+   _(ANY,	lj_tab_keyindex,	2,  FL, INT, 0) \
+   _(ANY,	lj_tab_ainsert_ok,	2,  FS, INT, 0) /* pzr: recorder calls: may array key k be added last without a layout change; patch 0001 */ \
+   _(ANY,	lj_tab_hrefill,		2,  FS, NIL, 0) /* pzr: recorder calls: move a refilled hash key last; patch 0001 */ \
++  _(ANY,	lj_tab_aclear,		2,  FS, NIL, 0) /* pzr: recorder call: nil over an array element (dense flag); patch 0020 */ \
+   _(ANY,	lj_vm_next,		2,  FL, PTR, 0) \
+   _(ANY,	lj_tab_len,		1,  FL, INT, 0) \
+   _(ANY,	lj_tab_len_hint,	2,  FL, INT, 0) \
+diff --git a/luajit2/src/lj_meta.c b/luajit2/src/lj_meta.c
+index 147c99a..90e5ace 100644
+--- a/luajit2/src/lj_meta.c
++++ b/luajit2/src/lj_meta.c
+@@ -185,7 +185,8 @@ TValue *lj_meta_tsetv(lua_State *L, cTValue *o, cTValue *k, cTValue *v)
+       if (LJ_LIKELY(!tvisnil(tv))) {
+ 	t->nomm = 0;  /* Invalidate negative metamethod cache. */
+ 	lj_gc_anybarriert(L, t);
+-	return (TValue *)tv;
++	/* pzr: overwriting a live slot may drop the dense flag; patch 0020 */
++	return lj_tab_overwriting(t, tv, v);
+       } else if (!(mo = lj_meta_fast(L, tabref(t->metatable), MM_newindex))) {
+ 	t->nomm = 0;  /* Invalidate negative metamethod cache. */
+ 	lj_gc_anybarriert(L, t);
+diff --git a/luajit2/src/lj_obj.h b/luajit2/src/lj_obj.h
+index 39729ac..dd6358c 100644
+--- a/luajit2/src/lj_obj.h
++++ b/luajit2/src/lj_obj.h
+@@ -519,7 +519,7 @@ typedef struct GCtab {
+   uint8_t nomm;		/* Negative cache for fast metamethods. */
+   int8_t colo;		/* Array colocation. */
+   /* pzr: amax moves into the header gap; ohead, otail leave (nodeorder); patch 0018 */
+-  uint32_t amax;	/* Upper bound of the live array keys (pzr patch). */
++  uint32_t amax;	/* Upper bound of the live array keys, bit 31: dense (pzr patch). */
+   MRef array;		/* Array part. */
+   GCRef gclist;
+   GCRef metatable;	/* Must be at same offset in GCudata. */
+@@ -531,6 +531,17 @@ typedef struct GCtab {
+ #endif
+ } GCtab;
+ 
++/* The dense flag of amax: the array part holds elements 1 .. amax-1 and nothing
++** above amax, so (once element amax is seen to be there) the length is amax
++** without a search. Only code that knows this sets the flag; any plain store to
++** amax clears it. Element amax itself is not promised: a nil may have been
++** stored last.
++*/
++/* pzr: dense flag: bit 31 of amax; a plain store to amax clears it; patch 0020 */
++#define LJ_AMAX_DENSE	0x80000000u
++#define tabamax(t)	((t)->amax & ~LJ_AMAX_DENSE)
++#define tabdense(t)	(((t)->amax & LJ_AMAX_DENSE) != 0)
++
+ #define sizetabcolo(n)	((n)*sizeof(TValue) + sizeof(GCtab))
+ #define tabref(r)	((GCtab *)gcref((r)))
+ #define noderef(r)	(mref((r), Node))
+diff --git a/luajit2/src/lj_record.c b/luajit2/src/lj_record.c
+index 5de2967..ec3a35a 100644
+--- a/luajit2/src/lj_record.c
++++ b/luajit2/src/lj_record.c
+@@ -1754,6 +1754,10 @@ TRef lj_record_idx(jit_State *J, RecordIndex *ix)
+     } else {
+       keybarrier = 0;  /* Previous non-nil value kept the key alive. */
+     }
++    /* A nil over a value may leave a hole (pzr patch): the length bookkeeping. */
++    /* pzr: compiled nil store into an array slot: lj_tab_aclear (dense flag); patch 0020 */
++    if (xrefop == IR_AREF && tref_isnil(ix->val))
++      lj_ir_call(J, IRCALL_lj_tab_aclear, ix->tab, IR(tref_ref(xref))->op2);
+     /* Convert int to number before storing. */
+     if (!LJ_DUALNUM && tref_isinteger(ix->val))
+       ix->val = emitir(IRTN(IR_CONV), ix->val, IRCONV_NUM_INT);
+diff --git a/luajit2/src/lj_tab.c b/luajit2/src/lj_tab.c
+index b799454..d042a44 100644
+--- a/luajit2/src/lj_tab.c
++++ b/luajit2/src/lj_tab.c
+@@ -150,12 +150,16 @@ static int ord_hashempty(GCtab *t)
+ static int ord_ainsert(GCtab *t, uint32_t k)
+ {
+   TValue *array = tvref(t->array);
+-  uint32_t m = t->amax;
++  uint32_t m = tabamax(t);
++  /* Appending right after a last element that is there keeps the table dense. */
++  /* pzr: appending right after a present last element keeps the table dense; patch 0020 */
++  int dense = tabdense(t) && k == m + 1 && (m == 0 || !tvisnil(&array[m]));
+   while (m > k && tvisnil(&array[m])) m--;
+   t->amax = m;
+   if (m > k || !ord_hashempty(t))
+     return 0;
+-  t->amax = k;
++  /* pzr: new bound; flag kept only if the append kept it dense; patch 0020 */
++  t->amax = k | (dense ? LJ_AMAX_DENSE : 0);
+   return 1;
+ }
+ 
+@@ -428,11 +432,15 @@ const char *lj_tab_verify(lua_State *L, GCtab *t)
+   Node *node = noderef(t->node);
+   NodeLink *lk;
+   uint32_t i, n, last = LJ_ORD_PNONE, steps = 0;
+-  if (t->asize > 0 && t->amax >= t->asize) return "amax out of range";
+-  for (i = t->amax + 1; i < t->asize; i++)
++  if (t->asize > 0 && tabamax(t) >= t->asize) return "amax out of range";
++  /* pzr: check the flag's promise: no hole in a dense array part; patch 0020 */
++  if (tabdense(t))
++    for (i = 1; i < tabamax(t); i++)
++      if (tvisnil(arrayslot(t, i))) return "hole in a dense array part";
++  for (i = tabamax(t) + 1; i < t->asize; i++)
+     if (!tvisnil(arrayslot(t, i)))
+       return lj_strfmt_pushf(L, "live array slot %d above amax %d (asize %d)",
+-			     (int)i, (int)t->amax, (int)t->asize);
++			     (int)i, (int)tabamax(t), (int)t->asize);
+   if (t->hmask == 0)
+     return (ordhead(t) == LJ_ORD_NONE && ordtail(t) == LJ_ORD_NONE) ? NULL :
+ 	   "order list on an empty hash part";
+@@ -572,10 +580,13 @@ void lj_tab_resize(lua_State *L, GCtab *t, uint32_t asize, uint32_t hbits)
+     lj_mem_free(g, oldnode, nodevecsize(oldhmask+1));
+   }
+   /* pzr: recompute amax exactly after a resize; patch 0001 */
+-  {  /* Exact upper bound of the live array keys. */
+-    uint32_t m = t->asize;
++  {  /* Exact upper bound of the live array keys; dense when none is missing. */
++    uint32_t m = t->asize, i;
+     while (m > 1 && tvisnil(arrayslot(t, m-1))) m--;
+     t->amax = m ? m-1 : 0;
++    /* pzr: flag set here only: elements 1 to amax-1 all present; patch 0020 */
++    for (i = 1; i < t->amax && !tvisnil(arrayslot(t, i)); i++) ;
++    if (i >= t->amax) t->amax |= LJ_AMAX_DENSE;
+   }
+ }
+ 
+@@ -825,10 +836,13 @@ TValue *lj_tab_newkey(lua_State *L, GCtab *t, cTValue *key)
+   return &n->val;
+ }
+ 
+-/* A found slot without a value is about to get one: keep the order. */
++/* A found slot without a value is about to get one: keep the order. A slot
++** that has a value may get any value, nil included. */
+ /* pzr: found dead key is refilled through lj_tab_fillslot; patch 0001 */
++/* pzr: live slot may get nil: lj_tab_overwriting drops dense flag; patch 0020 */
+ #define ord_found(L, t, tv) \
+-  (LJ_UNLIKELY(tvisnil(tv)) ? lj_tab_fillslot((L), (t), (tv)) : (tv))
++  (LJ_UNLIKELY(tvisnil(tv)) ? lj_tab_fillslot((L), (t), (tv)) : \
++			      lj_tab_overwriting((t), (tv), NULL))
+ 
+ TValue *lj_tab_setinth(lua_State *L, GCtab *t, int32_t key)
+ {
+@@ -889,6 +903,45 @@ TValue *lj_tab_set(lua_State *L, GCtab *t, cTValue *key)
+   return lj_tab_newkey(L, t, key);
+ }
+ 
++/* Element k of the array part had a value and is about to get nil: the table
++** stays dense when it was the last element, and is not dense otherwise.
++*/
++/* pzr: nil over element k: flag kept only if k was the last; patch 0020 */
++void LJ_FASTCALL lj_tab_aclear(GCtab *t, int32_t k)
++{
++  if (!tabdense(t) || k <= 0 || (uint32_t)k >= t->asize ||
++      tvisnil(arrayslot(t, k)))
++    return;
++  if ((uint32_t)k == tabamax(t)) t->amax = (uint32_t)(k - 1) | LJ_AMAX_DENSE;
++  else t->amax = tabamax(t);
++}
++
++/* For the interpreter: nil is about to be stored over the value of array
++** element k. Returns the slot.
++*/
++/* pzr: interpreter slow path for a nil stored over an array value; patch 0020 */
++TValue *lj_tab_setnilh(lua_State *L, GCtab *t, int32_t key)
++{
++  UNUSED(L);
++  lj_tab_aclear(t, key);
++  return arrayslot(t, key);
++}
++
++/* A slot that has a value is about to be written; v is the new value, or NULL
++** when the writer does not tell. Returns the slot.
++*/
++/* pzr: live slot written: clear flag unless value is known non-nil; patch 0020 */
++TValue *lj_tab_overwrite_dense(GCtab *t, cTValue *slot, cTValue *v)
++{
++  TValue *array = tvref(t->array);
++  if (slot >= array && slot < array + t->asize && !(v && !tvisnil(v))) {
++    if (v) lj_tab_aclear(t, (int32_t)(slot - array));
++    else if ((uint32_t)(slot - array) < tabamax(t) && slot != array)
++      t->amax = tabamax(t);  /* Maybe a hole. */
++  }
++  return (TValue *)slot;
++}
++
+ /* An existing slot (array or hash) with a nil value gets a value. Returns
+ ** the slot to store into, which differs from 'slot' when an array key that
+ ** arrives out of order moves the keys above it to the hash part.
+@@ -940,7 +993,8 @@ int lj_tab_ainsert_fits(const GCtab *t, uint32_t k)
+   TValue *array = tvref(t->array);
+   Node *node = noderef(t->node);
+   NodeLink *lk = nodelinks(t);
+-  uint32_t m = t->amax, j;
++  /* pzr: bound without the flag bit; patch 0020 */
++  uint32_t m = tabamax(t), j;
+   while (m > k && tvisnil(&array[m])) m--;
+   if (m > k) return 0;
+   for (j = ordhead(t); j != LJ_ORD_NONE; j = lk[j].next)
+@@ -1107,20 +1161,16 @@ LJ_NOINLINE static MSize tab_len_slow(GCtab *t, size_t hi)
+   return (MSize)lo;
+ }
+ 
+-/* Compute table length. The game's rule: a binary search over the whole
+-** index range of the array part (1 .. asize-1), taking the upper half when
+-** the middle element is present and the lower half when it is not. A table
+-** with holes therefore reports the border this search lands on, which is not
+-** always the first one nor the last one. When every probe finds an element
+-** up to the top of the array part, the search goes on in the hash part.
++/* The game's rule for the length: a binary search over the whole index range
++** of the array part (1 .. asize-1), taking the upper half when the middle
++** element is present and the lower half when it is not. A table with holes
++** therefore reports the border this search lands on, which is not always the
++** first one nor the last one. When every probe finds an element up to the top
++** of the array part, the search goes on in the hash part.
+ */
+-/* pzr: length: the game's binary search over the whole array part; patch 0008 */
+-MSize LJ_FASTCALL lj_tab_len(GCtab *t)
++/* pzr: the search of patch 0008, now resumable from a narrowed range; patch 0020 */
++static MSize tab_len_from(GCtab *t, size_t lo, size_t hi, size_t top)
+ {
+-  size_t top = (size_t)t->asize;
+-  size_t lo = 0, hi;
+-  if (top) top--;
+-  hi = top;
+   while (lo < hi) {
+     size_t mid = (lo+hi+1) >> 1;
+     if (tvisnil(arrayslot(t, mid))) hi = mid - 1; else lo = mid;
+@@ -1129,16 +1179,81 @@ MSize LJ_FASTCALL lj_tab_len(GCtab *t)
+   return (lo == top && t->hmask) ? tab_len_slow(t, lo) : (MSize)lo;
+ }
+ 
++/* The same search, started from a guess of the answer. For an array part of
++** 2^k or 2^k+1 elements (the sizes a growing table has) the elements the search
++** looks at on its way to the guess are known without reading any: the guess
++** with the lower bits cleared and the next bit set, one per bit. They are read
++** together (no read waits for another) and compared with what the guess
++** predicts. If all agree the search ends at the guess; if not, the real search
++** goes on from the first level where they differ, so the result is always the
++** one the plain search gives, whatever the contents.
++*/
++/* pzr: same search from a guess, probes read together (same result); patch 0020 */
++static MSize tab_len_guess(GCtab *t, size_t guess)
++{
++  size_t top = t->asize ? (size_t)t->asize - 1 : 0;
++  int pow2top = (top & (top - 1)) == 0;  /* 2^k elements above index 0. */
++  uint32_t levels, level;
++  size_t wrong = 0, lo, hi;
++  if (top == 0) return tab_len_from(t, 0, 0, 0);
++  if (!pow2top && ((top + 1) & top) != 0)  /* Other sizes: the plain search. */
++    return tab_len_from(t, 0, top, top);
++  levels = pow2top ? lj_fls((uint32_t)top) : lj_fls((uint32_t)top) + 1;
++  if (guess >= ((size_t)1 << levels)) guess = ((size_t)1 << levels) - 1;
++  for (level = levels; level-- > 0; ) {
++    size_t probe = (guess & ~(((size_t)2 << level) - 1)) | ((size_t)1 << level);
++    size_t present = (guess >> level) & 1;
++    wrong |= (size_t)(tvisnil(arrayslot(t, probe)) == (int)present) << level;
++  }
++  if (LJ_LIKELY(!wrong)) {  /* The search ends at the guess. */
++    lo = guess;
++    hi = (pow2top && guess + 1 == top) ? top : guess;
++  } else {  /* The search leaves the predicted path at the highest wrong bit. */
++    level = lj_fls((uint32_t)wrong);
++    lo = guess & ~(((size_t)2 << level) - 1);
++    hi = lo + (((size_t)2 << level) - 1);
++    if (pow2top && hi + 1 == top) hi = top;
++  }
++  return tab_len_from(t, lo, hi, top);
++}
++
++/* A dense array part has one border, which is the bound of its live keys
++** (as long as element amax is there and the next one is inside the array).
++*/
++/* pzr: dense array part: the length is the bound, no search; patch 0020 */
++static int tab_len_dense(GCtab *t, MSize *len)
++{
++  uint32_t n = tabamax(t);
++  if (!tabdense(t)) return 0;
++  if (n + 1 < t->asize && (n == 0 || !tvisnil(arrayslot(t, n)))) {
++    *len = n;
++    return 1;
++  }
++  t->amax = n;  /* A nil was stored last: not dense. */
++  return 0;
++}
++
++/* Compute table length. The bound of the live array keys is the best guess:
++** it is the length of a table filled by appending. */
++/* pzr: dense shortcut, else guessed search (same answer as 0008); patch 0020 */
++MSize LJ_FASTCALL lj_tab_len(GCtab *t)
++{
++  MSize len;
++  if (LJ_LIKELY(tab_len_dense(t, &len))) return len;
++  return tab_len_guess(t, tabamax(t));
++}
++
+ #if LJ_HASJIT
+-/* Hinted table length. The hint is ignored: on a table with holes it may name
+-** a border other than the one the game's search lands on, and compiled code
+-** must give the interpreter's answer.
++/* Hinted table length. The hint is only a guess: on a table with holes it may
++** name another border than the one the game's search lands on, so the result
++** is checked against the search (tab_len_guess).
+ */
+-/* pzr: length hint ignored: it could name another border; patch 0008 */
+ MSize LJ_FASTCALL lj_tab_len_hint(GCtab *t, size_t hint)
+ {
+-  UNUSED(hint);
+-  return lj_tab_len(t);
++  MSize len;
++  if (LJ_LIKELY(tab_len_dense(t, &len))) return len;
++  /* pzr: the hint is only a guess now; the result is checked against the search; patch 0020 */
++  return tab_len_guess(t, hint);
+ }
+ #endif
+ 
+diff --git a/luajit2/src/lj_tab.h b/luajit2/src/lj_tab.h
+index 9e9f836..a9c68f7 100644
+--- a/luajit2/src/lj_tab.h
++++ b/luajit2/src/lj_tab.h
+@@ -75,6 +75,10 @@ LJ_FUNCA TValue *lj_tab_newkey(lua_State *L, GCtab *t, cTValue *key);
+ LJ_FUNCA TValue *lj_tab_setinth(lua_State *L, GCtab *t, int32_t key);
+ LJ_FUNC TValue *lj_tab_setstr(lua_State *L, GCtab *t, const GCstr *key);
+ LJ_FUNC TValue *lj_tab_set(lua_State *L, GCtab *t, cTValue *key);
++/* pzr: dense flag bookkeeping entry points (see LJ_AMAX_DENSE in lj_obj.h); patch 0020 */
++LJ_FUNC TValue *lj_tab_overwrite_dense(GCtab *t, cTValue *slot, cTValue *v);
++LJ_FUNC TValue *lj_tab_setnilh(lua_State *L, GCtab *t, int32_t key);
++LJ_FUNC void LJ_FASTCALL lj_tab_aclear(GCtab *t, int32_t k);
+ /* pzr: insertion-order entry points (fillslot, setm, verify); patch 0001 */
+ LJ_FUNCA TValue *lj_tab_fillslot(lua_State *L, GCtab *t, TValue *slot);
+ LJ_FUNCA void lj_tab_setm(lua_State *L, TValue *src, int32_t start, uint32_t n);
+@@ -87,6 +91,17 @@ LJ_FUNC int lj_tab_ainsert_fits(const GCtab *t, uint32_t k);
+ LJ_FUNC int lj_tab_hrefill_moves(const GCtab *t, cTValue *slot);
+ #endif
+ 
++/* A slot that has a value is about to be written (pzr patch): v is the new value,
++** or NULL when the writer does not tell. A dense array part may lose that
++** property (see LJ_AMAX_DENSE). Returns the slot.
++*/
++/* pzr: inline front: only dense tables pay for the bookkeeping; patch 0020 */
++static LJ_AINLINE TValue *lj_tab_overwriting(GCtab *t, cTValue *slot, cTValue *v)
++{
++  if (LJ_UNLIKELY(tabdense(t))) return lj_tab_overwrite_dense(t, slot, v);
++  return (TValue *)slot;
++}
++
+ #define inarray(t, key)		((MSize)(key) < (MSize)(t)->asize)
+ #define arrayslot(t, i)		(&tvref((t)->array)[(i)])
+ #define lj_tab_getint(t, key) \
+@@ -95,7 +110,8 @@ LJ_FUNC int lj_tab_hrefill_moves(const GCtab *t, cTValue *slot);
+ /* pzr: a nil array slot goes through lj_tab_setinth (keeps order); patch 0001 */
+ #define lj_tab_setint(L, t, key) \
+   ((inarray((t), (key)) && !tvisnil(arrayslot((t), (key)))) ? \
+-   arrayslot((t), (key)) : lj_tab_setinth(L, (t), (key)))
++   lj_tab_overwriting((t), arrayslot((t), (key)), NULL) : /* pzr: a store over a live array slot may leave a hole; patch 0020 */ \
++   lj_tab_setinth(L, (t), (key)))
+ 
+ LJ_FUNC uint32_t LJ_FASTCALL lj_tab_keyindex(GCtab *t, cTValue *key);
+ LJ_FUNCA int lj_tab_next(GCtab *t, cTValue *key, TValue *o);
+diff --git a/luajit2/src/vm_x64.dasc b/luajit2/src/vm_x64.dasc
+index 26b4f86..197e464 100644
+--- a/luajit2/src/vm_x64.dasc
++++ b/luajit2/src/vm_x64.dasc
+@@ -908,6 +908,27 @@ static void build_subroutines(BuildCtx *ctx)
+   |  mov BASE, RB			// Restore BASE.
+   |  jmp ->BC_TSETR_Z
+   |
++  |// pzr: TSETR: nil over a value, lj_tab_setnilh keeps the flag right; patch 0020
++  |->vmeta_tsetr_nil:			// A nil over a value in the array part (pzr patch).
++  |.if X64WIN
++  |  mov L:CARG1, SAVE_L
++  |  mov CARG3d, RCd
++  |  mov L:CARG1->base, BASE
++  |  xchg CARG2, TAB:RB			// Caveat: CARG2 == BASE.
++  |.else
++  |  mov L:CARG1, SAVE_L
++  |  mov CARG2, TAB:RB
++  |  mov L:CARG1->base, BASE
++  |  mov RB, BASE			// Save BASE.
++  |  mov CARG3d, RCd			// Caveat: CARG3 == BASE.
++  |.endif
++  |  mov SAVE_PC, PC
++  |  call extern lj_tab_setnilh	// (lua_State *L, GCtab *t, int32_t key)
++  |  // TValue * returned in eax (RC).
++  |  movzx RAd, PC_RA
++  |  mov BASE, RB			// Restore BASE.
++  |  jmp ->BC_TSETR_Z
++  |
+   |//-- Comparison metamethods ---------------------------------------------
+   |
+   |->vmeta_comp:
+@@ -4043,6 +4064,9 @@ static void build_ins(BuildCtx *ctx, BCOp op, int defop)
+     |  add RC, TAB:RB->array
+     |  cmp aword [RC], LJ_TNIL
+     |  je >3				// Previous value is nil?
++    |  cmp aword [BASE+RA*8], LJ_TNIL	// (pzr patch)
++    |// pzr: TSETV: nil over a value goes to C (dense flag); patch 0020
++    |  je ->vmeta_tsetv			// Nil over a value: C keeps the dense length.
+     |1:
+     |  test byte TAB:RB->marked, LJ_GC_BLACK	// isblack(table)
+     |  jnz >7
+@@ -4150,6 +4174,9 @@ static void build_ins(BuildCtx *ctx, BCOp op, int defop)
+     |  add RC, TAB:RB->array
+     |  cmp aword [RC], LJ_TNIL
+     |  je >3				// Previous value is nil?
++    |  cmp aword [BASE+RA*8], LJ_TNIL	// (pzr patch)
++    |// pzr: TSETB: nil over a value goes to C (dense flag); patch 0020
++    |  je ->vmeta_tsetb			// Nil over a value: C keeps the dense length.
+     |1:
+     |  test byte TAB:RB->marked, LJ_GC_BLACK	// isblack(table)
+     |  jnz >7
+@@ -4190,7 +4217,8 @@ static void build_ins(BuildCtx *ctx, BCOp op, int defop)
+     |// pzr: TSETR: a value into a nil array slot goes the C path; patch 0001
+     |  mov ITYPE, TAB:RB->array
+     |  cmp aword [ITYPE+RC*8], LJ_TNIL
+-    |  jne >1
++    |// pzr: TSETR: a live slot may be overwritten with nil, checked at 8; patch 0020
++    |  jne >8
+     |  cmp aword [BASE+RA*8], LJ_TNIL
+     |  jne ->vmeta_tsetr			// Value into a nil slot: C keeps the order.
+     |1:
+@@ -4205,6 +4233,12 @@ static void build_ins(BuildCtx *ctx, BCOp op, int defop)
+     |7:  // Possible table write barrier for the value. Skip valiswhite check.
+     |  barrierback TAB:RB, TMPR
+     |  jmp <2
++    |
++    |// pzr: TSETR: nil over a value takes vmeta_tsetr_nil; patch 0020
++    |8:  // Previous value is not nil: nil over a value goes to C (pzr patch).
++    |  cmp aword [BASE+RA*8], LJ_TNIL
++    |  je ->vmeta_tsetr_nil
++    |  jmp <1
+     break;
+ 
+   case BC_TSETM:

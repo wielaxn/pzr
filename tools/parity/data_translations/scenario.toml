@@ -9,7 +9,7 @@ tier = "exact"
 spec = "spec/data/translations.md"
 
 [runner]
-crates = ["pz-data"]
+crates = ["pz-data-text"]
 inputs = ["spec/data/translations.md",
           "tests/oracle/translations/mods",
           "tools/parity/data_translations/queries",
@@ -41,7 +41,7 @@ inputs = ["spec/data/translations.md",
           ".local/golden/explore/20261103T203447Z-c132fc",
           ".local/golden/explore/20261103T203513Z-082bd6",
           ".local/golden/explore/20261103T203610Z-5c329c"]
-probes = ["cargo run -p pz-data --release --example formats_probe -- translations"]
+probes = ["cargo run -p pz-data-text --release --example data_text_probe -- translations"]
 compare = "python3 tools/parity/data_translations/compare.py"
 timeout_s = 1800
 

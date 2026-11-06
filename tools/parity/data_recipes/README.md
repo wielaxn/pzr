@@ -15,7 +15,7 @@ install's `media/scripts` and must produce the same lines.
 
 ```
 oracle:  python3 tools/oracle/run.py --scenario recipes_dump      (twice; the two runs must be identical)
-engine:  cargo run -p pz-data --release --example data_probe -- recipes [--mod ID=MOD_FOLDER ...]   (writes .local/engine/recipes_dump.jsonl)
+engine:  cargo run -p pz-content --release --example content_probe -- recipes [--mod ID=MOD_FOLDER ...]   (writes .local/engine/recipes_dump.jsonl)
 compare: python3 tools/parity/data_recipes/compare.py [--props @list] [--ignore a,b] [--show N] [--json OUT]
 check:   python3 tools/parity/data_recipes/compare.py --self-test
 runner:  python3 tools/parity.py run data_recipes   (the [runner] table in scenario.toml)

@@ -1,0 +1,253 @@
+# Lines of probe o01_time as measured under TZ=UTC; the same lines (except the %c conversions and the current-time lines) came out identically under TZ=America/New_York and TZ=Australia/Adelaide. Object addresses and run-specific times are removed.
+OS MEMBERS date,difftime,time
+TIME 2000-01-01 00:00:00 => 946684800
+TIME 2000-01-01 (no hour) => 946684800
+TIME 2000-01-01 hour only => 946684800
+TIME 1970-01-01 00:00:00 => 0
+TIME 1970-01-02 00:00:00 => 86400
+TIME 1969-12-31 23:59:59 => -1
+TIME 1960-06-15 12:00:00 => -301233600
+TIME 1900-01-01 00:00:00 => -2208988800
+TIME 1000-01-01 => -30609792000
+TIME 0-01-01 => -62167392000
+TIME 2020-06-15 12:30:45 => 1592224245
+TIME 2020-12-15 12:30:45 => 1608035445
+TIME 2020-06-15 12:30:45 isdst=true => 1592224245
+TIME 2020-06-15 12:30:45 isdst=false => 1592224245
+TIME 2020-12-15 12:30:45 isdst=true => 1608035445
+TIME 2020-12-15 12:30:45 isdst=false => 1608035445
+TIME 2021-03-14 02:30 (gap, New York) => 1615689000
+TIME 2021-03-14 01:59:59 => 1615687199
+TIME 2021-03-14 03:00:00 => 1615690800
+TIME 2021-11-07 01:30 (twice, New York) => 1636248600
+TIME 2021-11-07 01:30 isdst=true => 1636248600
+TIME 2021-11-07 01:30 isdst=false => 1636248600
+TIME 2021-04-04 02:30 (Adelaide fall back) => 1617503400
+TIME 2021-10-03 02:30 (Adelaide gap) => 1633228200
+TIME month 13 => 1640995200
+TIME month 0 => 1606780800
+TIME month -1 => 1604188800
+TIME month 25 => 1672531200
+TIME day 32 of January => 1612137600
+TIME day 0 => 1614470400
+TIME day -1 => 1614384000
+TIME day 366 of 2021 => 1640995200
+TIME day 400 => 1643932800
+TIME Feb 30 2021 => 1614643200
+TIME Feb 29 2020 => 1582934400
+TIME Feb 29 2021 => 1614556800
+TIME Feb 29 1900 => -2203891200
+TIME hour 24 => 1609545600
+TIME hour 25 => 1609549200
+TIME hour -1 => 1609455600
+TIME min 60 => 1609462800
+TIME min 1440 => 1609545600
+TIME sec 60 => 1609459260
+TIME sec -1 => 1609459199
+TIME sec 86400 => 1609545600
+TIME sec 1e9 => 2609459200
+TIME float year => 1577836800
+TIME float month => 1577836800
+TIME float day => 1577836800
+TIME float hour => 1577836800
+TIME float sec => 1577836801
+TIME string fields => ERR java.lang.ClassCastException class java.lang.String cannot be cast to class java.lang.Double (java.lang.String and java.lang.Double are in module java.base of loader 'bootstrap') in OsLib java.lang.RuntimeException
+TIME bad string field => ERR java.lang.ClassCastException class java.lang.String cannot be cast to class java.lang.Double (java.lang.String and java.lang.Double are in module java.base of loader 'bootstrap') in OsLib java.lang.RuntimeException
+TIME missing year => ERR java.lang.NullPointerException Cannot invoke "java.lang.Double.doubleValue()" because "o" is null in OsLib java.lang.RuntimeException
+TIME missing month => ERR java.lang.NullPointerException Cannot invoke "java.lang.Double.doubleValue()" because "o" is null in OsLib java.lang.RuntimeException
+TIME missing day => ERR java.lang.NullPointerException Cannot invoke "java.lang.Double.doubleValue()" because "o" is null in OsLib java.lang.RuntimeException
+TIME empty table => ERR java.lang.NullPointerException Cannot invoke "java.lang.Double.doubleValue()" because "o" is null in OsLib java.lang.RuntimeException
+TIME year 2038-01-19 03:14:08 => 2147483648
+TIME year 2100 => 4102444800
+TIME year 3000 => 32503680000
+TIME year 10000 => 253402300800
+TIME year 100000 => 3093527980800
+TIME year -1 => -62198928000
+TIME year 1e9 => -5.336598314638303E15
+TIME year 2^31 => -6.019000092841407E15
+TIME year 1e15 => -6.019000092841407E15
+TIME nan field => 1575158400
+TIME inf field => 1.855441648512E14
+TIME table arg nil => ERR java.lang.RuntimeException missing argument #1 to 'time' in OsLib java.lang.RuntimeException
+NORMALISE t after os.time: 2021-13-32 25:61:61 wday=nil yday=nil isdst=nil r=1643767321
+OS clock nil
+OS difftime function
+OS getenv nil
+OS exit nil
+OS remove nil
+OS rename nil
+OS tmpname nil
+OS setlocale nil
+OS execute nil
+difftime(5,3)=2
+DATE %Y-%m-%d %H:%M:%S @0 => 1970-01-01 00:00:00
+DATE %Y-%m-%d %H:%M:%S @1 => 1970-01-01 00:00:01
+DATE %Y-%m-%d %H:%M:%S @86399 => 1970-01-01 23:59:59
+DATE %Y-%m-%d %H:%M:%S @86400 => 1970-01-02 00:00:00
+DATE %Y-%m-%d %H:%M:%S @951782400 => 2000-02-29 00:00:00
+DATE %Y-%m-%d %H:%M:%S @1000000000 => 2001-09-09 01:46:40
+DATE %Y-%m-%d %H:%M:%S @1234567890 => 2009-02-13 23:31:30
+DATE %Y-%m-%d %H:%M:%S @1577836800 => 2020-01-01 00:00:00
+DATE %Y-%m-%d %H:%M:%S @1615705200 => 2021-03-14 07:00:00
+DATE %Y-%m-%d %H:%M:%S @1636265400 => 2021-11-07 06:10:00
+DATE %Y-%m-%d %H:%M:%S @1700000000 => 2023-11-14 22:13:20
+DATE %Y-%m-%d %H:%M:%S @2147483647 => 2038-01-19 03:14:07
+DATE %Y-%m-%d %H:%M:%S @2147483648 => 2038-01-19 03:14:08
+DATE %Y-%m-%d %H:%M:%S @4102444800 => 2100-01-01 00:00:00
+DATE %Y-%m-%d %H:%M:%S @-1 => 1969-12-31 23:59:59
+DATE %Y-%m-%d %H:%M:%S @-86400 => 1969-12-31 00:00:00
+DATE %Y-%m-%d %H:%M:%S @-2208988800 => 1900-01-01 00:00:00
+DATE %Y-%m-%d %H:%M:%S @253402300799 => 9999-12-31 23:59:59
+DATE %Y-%m-%d %H:%M:%S @253402300800 => 10000-01-01 00:00:00
+DATE %Y-%m-%d %H:%M:%S @1.5 => 1970-01-01 00:00:01
+DATE %Y-%m-%d %H:%M:%S @1000000000000 => 33658-09-27 01:46:40
+DATE %Y-%m-%d %H:%M:%S @1.0E14 => 3170843-11-07 09:46:40
+DATE %Y-%m-%d %H:%M:%S @9.007199254740992E15 => 285428751-11-12 07:36:32
+DATE %Y-%m-%d %H:%M:%S @1.0E300 => 292278994-08-17 07:12:55
+DATE !%Y-%m-%d %H:%M:%S @0 => 1970-01-01 00:00:00
+DATE !%Y-%m-%d %H:%M:%S @1 => 1970-01-01 00:00:01
+DATE !%Y-%m-%d %H:%M:%S @86399 => 1970-01-01 23:59:59
+DATE !%Y-%m-%d %H:%M:%S @86400 => 1970-01-02 00:00:00
+DATE !%Y-%m-%d %H:%M:%S @951782400 => 2000-02-29 00:00:00
+DATE !%Y-%m-%d %H:%M:%S @1000000000 => 2001-09-09 01:46:40
+DATE !%Y-%m-%d %H:%M:%S @1234567890 => 2009-02-13 23:31:30
+DATE !%Y-%m-%d %H:%M:%S @1577836800 => 2020-01-01 00:00:00
+DATE !%Y-%m-%d %H:%M:%S @1615705200 => 2021-03-14 07:00:00
+DATE !%Y-%m-%d %H:%M:%S @1636265400 => 2021-11-07 06:10:00
+DATE !%Y-%m-%d %H:%M:%S @1700000000 => 2023-11-14 22:13:20
+DATE !%Y-%m-%d %H:%M:%S @2147483647 => 2038-01-19 03:14:07
+DATE !%Y-%m-%d %H:%M:%S @2147483648 => 2038-01-19 03:14:08
+DATE !%Y-%m-%d %H:%M:%S @4102444800 => 2100-01-01 00:00:00
+DATE !%Y-%m-%d %H:%M:%S @-1 => 1969-12-31 23:59:59
+DATE !%Y-%m-%d %H:%M:%S @-86400 => 1969-12-31 00:00:00
+DATE !%Y-%m-%d %H:%M:%S @-2208988800 => 1900-01-01 00:00:00
+DATE !%Y-%m-%d %H:%M:%S @253402300799 => 9999-12-31 23:59:59
+DATE !%Y-%m-%d %H:%M:%S @253402300800 => 10000-01-01 00:00:00
+DATE !%Y-%m-%d %H:%M:%S @1.5 => 1970-01-01 00:00:01
+DATE !%Y-%m-%d %H:%M:%S @1000000000000 => 33658-09-27 01:46:40
+DATE !%Y-%m-%d %H:%M:%S @1.0E14 => 3170843-11-07 09:46:40
+DATE !%Y-%m-%d %H:%M:%S @9.007199254740992E15 => 285428751-11-12 07:36:32
+DATE !%Y-%m-%d %H:%M:%S @1.0E300 => 292278994-08-17 07:12:55
+DATE *t @0 => {day=1,hour=0,milli=0,min=0,month=1,sec=0,wday=5,yday=0,year=1970}
+DATE !*t @0 => {day=1,hour=0,milli=0,min=0,month=1,sec=0,wday=5,yday=0,year=1970}
+DATE *t @951782400 => {day=29,hour=0,milli=0,min=0,month=2,sec=0,wday=3,yday=59,year=2000}
+DATE !*t @951782400 => {day=29,hour=0,milli=0,min=0,month=2,sec=0,wday=3,yday=59,year=2000}
+DATE *t @1615705200 => {day=14,hour=7,milli=0,min=0,month=3,sec=0,wday=1,yday=72,year=2021}
+DATE !*t @1615705200 => {day=14,hour=7,milli=0,min=0,month=3,sec=0,wday=1,yday=72,year=2021}
+DATE *t @1636265400 => {day=7,hour=6,milli=0,min=10,month=11,sec=0,wday=1,yday=310,year=2021}
+DATE !*t @1636265400 => {day=7,hour=6,milli=0,min=10,month=11,sec=0,wday=1,yday=310,year=2021}
+DATE *t @1700000000 => {day=14,hour=22,milli=0,min=13,month=11,sec=20,wday=3,yday=317,year=2023}
+DATE !*t @1700000000 => {day=14,hour=22,milli=0,min=13,month=11,sec=20,wday=3,yday=317,year=2023}
+DATE %a @1700000000 => Tue
+DATE !%a @1700000000 => Tue
+DATE %A @1700000000 => Tuesday
+DATE !%A @1700000000 => Tuesday
+DATE %b @1700000000 => Nov
+DATE !%b @1700000000 => Nov
+DATE %B @1700000000 => November
+DATE !%B @1700000000 => November
+DATE %c @1700000000 => Tue Nov 14 22:13:20 UTC 2023
+DATE !%c @1700000000 => Tue Nov 14 22:13:20 UTC 2023
+DATE %d @1700000000 => 14
+DATE !%d @1700000000 => 14
+DATE %H @1700000000 => 22
+DATE !%H @1700000000 => 22
+DATE %I @1700000000 => 10
+DATE !%I @1700000000 => 10
+DATE %j @1700000000 => 317
+DATE !%j @1700000000 => 317
+DATE %m @1700000000 => 11
+DATE !%m @1700000000 => 11
+DATE %M @1700000000 => 13
+DATE !%M @1700000000 => 13
+DATE %p @1700000000 => PM
+DATE !%p @1700000000 => PM
+DATE %S @1700000000 => 20
+DATE !%S @1700000000 => 20
+DATE %U @1700000000 => 44
+DATE !%U @1700000000 => 44
+DATE %w @1700000000 => 2
+DATE !%w @1700000000 => 2
+DATE %W @1700000000 => 44
+DATE !%W @1700000000 => 44
+DATE %x @1700000000 => null
+DATE !%x @1700000000 => null
+DATE %X @1700000000 => null
+DATE !%X @1700000000 => null
+DATE %y @1700000000 => 23
+DATE !%y @1700000000 => 23
+DATE %Y @1700000000 => 2023
+DATE !%Y @1700000000 => 2023
+DATE %Z @1700000000 => UTC
+DATE !%Z @1700000000 => UTC
+DATE %z @1700000000 => null
+DATE !%z @1700000000 => null
+DATE %% @1700000000 => null
+DATE !%% @1700000000 => null
+DATE %e @1700000000 => 14
+DATE !%e @1700000000 => 14
+DATE %D @1700000000 => 11/14/23
+DATE !%D @1700000000 => 11/14/23
+DATE %F @1700000000 => null
+DATE !%F @1700000000 => null
+DATE %T @1700000000 => null
+DATE !%T @1700000000 => null
+DATE %R @1700000000 => 22:13
+DATE !%R @1700000000 => 22:13
+DATE %s @1700000000 => null
+DATE !%s @1700000000 => null
+DATE %u @1700000000 => null
+DATE !%u @1700000000 => null
+DATE %V @1700000000 => 45
+DATE !%V @1700000000 => 45
+DATE %G @1700000000 => null
+DATE !%G @1700000000 => null
+DATE %g @1700000000 => null
+DATE !%g @1700000000 => null
+DATE %h @1700000000 => Nov
+DATE !%h @1700000000 => Nov
+DATE %n @1700000000 => 
+
+DATE !%n @1700000000 => 
+
+DATE %t @1700000000 => null
+DATE !%t @1700000000 => null
+DATE %k @1700000000 => null
+DATE !%k @1700000000 => null
+DATE %l @1700000000 => null
+DATE !%l @1700000000 => null
+DATE %C @1700000000 => 20
+DATE !%C @1700000000 => 20
+DATE %E @1700000000 => null
+DATE !%E @1700000000 => null
+DATE %Ec @1700000000 => nullc
+DATE !%Ec @1700000000 => nullc
+DATE %Od @1700000000 => nulld
+DATE !%Od @1700000000 => nulld
+DATE %Q @1700000000 => null
+DATE !%Q @1700000000 => null
+DATE % @1700000000 => %
+DATE !% @1700000000 => %
+DATE abc @1700000000 => abc
+DATE !abc @1700000000 => abc
+DATE  @1700000000 => ERR java.lang.StringIndexOutOfBoundsException Index 0 out of bounds for length 0 in OsLib java.lang.RuntimeException
+DATE ! @1700000000 => 
+DATE %c @0 => Thu Jan 01 00:00:00 UTC 1970
+DATE %x @0 => null
+DATE %X @0 => null
+DATE %p @0 => AM
+DATE %p @43200 => PM
+DATE %I @0 => 00
+DATE %I @43200 => 00
+DATE %U @1700000000 => 44
+DATE %j @1700000000 => 317
+DATE nil @0 => ERR java.lang.RuntimeException missing argument #1 to 'date' in OsLib java.lang.RuntimeException
+DATE 5 @0 => 5
+DATE %Y @abc => ERR java.lang.RuntimeException bad argument #2 to 'date' (double expected, got nil) in OsLib java.lang.RuntimeException
+DATE %Y @1700000000 => 2023
+DATE %Y @table => ERR java.lang.RuntimeException bad argument #2 to 'date' (double expected, got nil) in OsLib java.lang.RuntimeException
+DATE %Y @-1.0E18 => 292269055
+DATE %Y @1.0E18 => 292278994
+ROUNDTRIP os.time(os.date('*t', 1700000000)) = 1700000000
+ROUNDTRIP os.time(os.date('!*t', 1700000000)) = 1700000000
+ROUNDTRIP2 os.time(os.date('*t', 1636265400)) = 1636265400 isdst=nil

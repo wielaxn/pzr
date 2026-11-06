@@ -5,15 +5,33 @@
 
 mod atlas;
 mod build;
+mod canvas_budget;
+mod cutaway_look;
+mod cutaway_plan;
+mod furniture_order;
+mod gather;
+mod load_area;
+mod placement;
 mod region;
 mod sampling;
+mod tree_depth;
 
-pub use atlas::{ATLAS_PADDING, Atlas, AtlasEntry, AtlasError, AtlasRect};
-pub use build::{FrameStats, build_frame};
+pub use atlas::{
+	ATLAS_PADDING, Atlas, AtlasDelta, AtlasEntry, AtlasError, AtlasPacker, AtlasRect, AtlasUpload,
+};
+pub use build::{
+	AtlasSource, CanvasChange, CanvasRedraw, CanvasSettings, FrameStats, build_frame,
+	build_mapped_frame, change_mapped_frame, map_picture,
+};
+pub use canvas_budget::CanvasBudget;
+pub use cutaway_plan::{CutawayPlan, plan_cutaway, player_of};
+pub use load_area::areas_to_load;
+pub use placement::{DepthReferences, MappedFrame, PictureMap, Placement, WorldRect};
 pub use region::tiles_in_window;
 pub use sampling::snap_to_pixels;
 
 use crate::projection::PixelRect;
+use crate::rules::RenderRules;
 
 /// The frame's depth key range: keys are written relative to the frame's smallest key and must stay below this.
 pub const KEY_RANGE: f32 = 1024.0;
@@ -32,10 +50,21 @@ pub struct SpriteQuad {
 	/// A fraction of a depth level added to the tile's depth so that exact ties between tiles go the way the stock's do
 	/// (draw-order.md O4b): tiles further south lose them, tiles on a higher level win them.
 	pub tie_bias_levels: f32,
+	/// The tie bias of the sprite's faint pixels (alpha 1 to 254 of 255); equal to `tie_bias_levels` unless a rule gives them their own
+	/// (draw-order.md O4b (d)).
+	pub faint_tie_bias_levels: f32,
+	/// All pixels of the sprite share one depth: the tile's key plus 3.0, whatever the depth picture says (draw-order.md O4c, trees).
+	pub single_depth: bool,
 	/// The sprite has no depth picture and is placed on the ground plane of its tile.
 	pub flat: bool,
 	/// The square's light, 0 to 1.
 	pub light: f32,
+	/// The object's alpha, 0 to 1: what a fading object (a cut-away door, window or furniture) is drawn with.
+	pub alpha: f32,
+	/// How far below its whole-pixel place the sprite is drawn, in pixels (edges-and-shadows.md E3). 0: whole pixels.
+	pub shift_down_pixels: f32,
+	/// The sprite is read with a bilinear filter that weights colour by alpha (E4) instead of nearest.
+	pub bilinear: bool,
 }
 
 /// A sprite with the tile it belongs to.
@@ -43,15 +72,18 @@ pub struct SpriteQuad {
 pub struct TileDraw {
 	/// Identifies the tile among tiles that overlap on screen, 1 to 255 (the same-tile order rule uses it).
 	pub tile_id: u8,
-	/// The id of the tile one step west on the same level when this tile's id is that plus one, so the stencil can be
-	/// counted up from the neighbour's id to this tile's (draw-order.md O4b); `None` where the ids wrap.
-	pub west_tile_id: Option<u8>,
 	/// The first sprite drawn for its tile; later ones are painted over earlier ones of the tile.
 	pub first_in_tile: bool,
 	/// The level of the tile (a roof is on a higher level than the lamp under it).
 	pub level: i32,
+	/// Painted in a late pass of its level (objects.md T1): after the ordinary sprites, tested against the depth of the ordinary
+	/// objects (not of the flat sprites), writing none, in the order the pass lists them.
+	pub late_pass: bool,
 	/// A lit lamp's second sprite (lighting.md Li7): ordered with its tile's sprites, at the depth of the tile's far edge.
 	pub lamp_glow: bool,
+	/// Ground cover (grass tufts, small plants) that is tested against the depth but writes none, so an object of the late pass is
+	/// never hidden by the blades of another square (the cosmetic rule `ground_cover_stays_behind_objects`).
+	pub ground_cover_writes_no_depth: bool,
 	pub quad: SpriteQuad,
 }
 
@@ -65,6 +97,10 @@ pub struct Frame {
 	/// The window's size: the world picture is scaled to it before the final pass.
 	pub window: (u32, u32),
 	pub atlas: Atlas,
+	/// With a persistent atlas: the sprites to add to it. Then `atlas` holds no pixels, only the persistent atlas's size.
+	pub atlas_delta: Option<AtlasDelta>,
+	/// The rules the frame was made under; a view reads the ones that change how the picture is put on the screen.
+	pub rules: RenderRules,
 	/// In submission order: levels from the bottom up, tiles from the back to the front, each tile's sprites in
 	/// the order of its object list.
 	pub draws: Vec<TileDraw>,

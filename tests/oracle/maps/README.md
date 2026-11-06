@@ -19,7 +19,7 @@ python3 tests/oracle/maps/make_map_mod.py
 python3 tools/oracle/run.py --scenario explore --map-setup --map "PzrTestMap;Muldraugh, KY" \
     --extra-mod .local/scratch/map_mods/zzpzrmap --probe-lua tests/oracle/maps/e21_probe.lua
 python3 tests/oracle/maps/check_e21.py
-python3 tests/oracle/maps/check_e21_engine.py        # runs the pz-data probe maps on the same setting
+python3 tests/oracle/maps/check_e21_engine.py        # runs the pz-world probe maps on the same setting
 python3 tools/oracle/run.py --scenario explore --map-setup --probe-lua tests/oracle/maps/e23_zones_probe.lua
 python3 tools/oracle/run.py --scenario map_dump_basements
 ```

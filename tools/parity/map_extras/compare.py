@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Comparison of the engine's map folder extras with the oracle (harness map_extras).
 
-    python3 tools/parity/map_extras/compare.py [--engine FILE] [--show N] [--only zones,streets,spawn,...]
+    python3 tools/parity/map_extras/compare.py [--engine FILE ...] [--show N] [--only zones,streets,spawn,...]
     python3 tools/parity/map_extras/compare.py --self-test
 
 Sections (all exact, nothing deferred):
@@ -27,7 +27,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 GOLDEN = ROOT / ".local" / "golden" / "explore"
-DEFAULT_ENGINE = ROOT / ".local" / "engine" / "map_extras.jsonl"
+# One pz-world probe writes each file: the readers of the extras the first, the basement rules the second.
+DEFAULT_ENGINE = [ROOT / ".local" / "engine" / "map_extras.jsonl", ROOT / ".local" / "engine" / "map_extras_basements.jsonl"]
 CONFIG = ROOT / ".local" / "config.toml"
 STOCK_FOLDER = "Muldraugh, KY"
 
@@ -537,17 +538,18 @@ def self_test():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--engine", type=Path, default=DEFAULT_ENGINE)
+    ap.add_argument("--engine", type=Path, nargs="+", default=DEFAULT_ENGINE)
     ap.add_argument("--show", type=int, default=5)
     ap.add_argument("--only", default="")
     ap.add_argument("--self-test", action="store_true")
     args = ap.parse_args()
     if args.self_test:
         return self_test()
-    if not args.engine.exists():
-        print(f"engine output {args.engine} not found (run the probe first)")
+    missing = [path for path in args.engine if not path.exists()]
+    if missing:
+        print(f"engine output {', '.join(map(str, missing))} not found (run the probes first)")
         return 1
-    engine = read_jsonl(args.engine)
+    engine = [row for path in args.engine for row in read_jsonl(path)]
     only = {s for s in args.only.split(",") if s}
     failed = run_sections(engine, only, args.show)
     print("FAIL" if failed else "PASS")

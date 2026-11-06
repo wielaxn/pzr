@@ -1,0 +1,91 @@
+[header]
+title = "String units: case conversion and reverse"
+summary = "string.upper, lower and reverse follow the JRE's full case mappings, final sigma and surrogate-pair handling"
+ids = [
+  "spec/lua-vm/unicode-strings.md U6, U10, U11",
+  "ledger lua.vm.string.case.001",
+  "expected tables spec/lua-vm/expected/string-upper.tsv, string-lower.tsv (65,536 units each way)",
+  "probes 'string.upper non-ascii' (sample 380), 'string.reverse' (381); oracle probe u09_reverse (tests/oracle/lua_vm/probes)",
+  "QUESTIONS lua.vm.string.locale.001 (locale not varied)",
+  "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1g",
+]
+origin = "clean"
+why = "string.upper and string.lower convert the whole string with the JRE's full Unicode case mappings: the length can change (the sharp s becomes SS, a capital I with dot becomes two units), a capital sigma at the end of a word of cased letters becomes the final sigma, and letters beyond the Basic Multilingual Plane change through their surrogate pairs (U10, U11). string.reverse reverses by character as the JRE does: a valid surrogate pair keeps its order (U6). Stock LuaJIT converts ASCII letters only and reverses bytes. The mapping tables are generated from a dump of the oracle's own runtime tables and agree with the recorded tables for every one of the 65,536 units."
+what = "lj_str.c: lj_ustr_case() (upper and lower with the word-boundary and final-sigma rules), lj_ustr_reverse(), and the lookup helpers over the generated tables (binary search); lj_ucls_lower/upper/digit expose the character-class tables for patch 0032. lj_unitab.h: the generated tables (new file). lj_buf.c: lj_buf_putstr_lower/upper/reverse hand non-ASCII strings to the new functions. lj_str.h: declarations."
+effects = "Scripts: capitalised or lowered text in any language, and reversed text with astral characters, match the game. ASCII strings keep the existing fast loops. JIT: the recorders call the same C functions (lj_buf_putstr_*), unchanged."
+risks = "The JRE's default locale on the oracle machine was en_US; Turkish or Lithuanian locale rules are not reproduced (QUESTIONS lua.vm.string.locale.001). The tables are those of the oracle's JRE version; a different Unicode version would need a regenerated table. The conversion allocates a temporary code point array per call."
+tests = ["patch_units.lua.in", "crates/lua/tests/unicode.rs (case_conversion_follows_the_jre)", "probe battery"]
+
+[[comment]]
+file = "luajit2/src/lj_buf.c"
+anchor = "if (strnonascii(s)) return lj_ustr_reverse(sb, s);"
+text = "non-ASCII strings reverse by character (U6)"
+
+[[comment]]
+file = "luajit2/src/lj_buf.c"
+anchor = "return lj_ustr_case(sb, s, 0);"
+text = "non-ASCII lower: the JRE's full mapping (U10)"
+
+[[comment]]
+file = "luajit2/src/lj_buf.c"
+anchor = "return lj_ustr_case(sb, s, 1);"
+text = "non-ASCII upper: the JRE's full mapping (U10)"
+
+[[comment]]
+file = "luajit2/src/lj_str.c"
+anchor = "#include \"lj_unitab.h\""
+text = "generated tables: case mappings, cased and word ranges, class ranges (U10, U11, U15)"
+
+[[comment]]
+file = "luajit2/src/lj_str.c"
+anchor = "#define LOOKUP(name, ctype)"
+text = "binary search over a sorted table, for the generated tables"
+
+[[comment]]
+file = "luajit2/src/lj_str.c"
+anchor = "int lj_ucls_lower(uint32_t u)"
+text = "unit classes %l %u %d for patterns (U15, patch 0032)"
+
+[[comment]]
+file = "luajit2/src/lj_str.c"
+anchor = "static int ucase_map(uint32_t cp, int upper, uint32_t *out)"
+text = "full case mapping of one code point, one to three results"
+
+[[comment]]
+file = "luajit2/src/lj_str.c"
+anchor = "static int ucase_boundary(const uint32_t *cp, MSize n, MSize i)"
+text = "word boundary for the final-sigma rule (U11)"
+
+[[comment]]
+file = "luajit2/src/lj_str.c"
+anchor = "static int ucase_finalsigma(const uint32_t *cp, MSize n, MSize idx)"
+text = "capital sigma ends a word of cased letters: final sigma 962 (U11)"
+
+[[comment]]
+file = "luajit2/src/lj_str.c"
+anchor = "static char *put_codepoint(char *w, uint32_t cp)"
+text = "a code point beyond 65535 is written as its two surrogate units"
+
+[[comment]]
+file = "luajit2/src/lj_str.c"
+anchor = "static uint32_t *ustr_codepoints(lua_State *L, GCstr *s, MSize *np)"
+text = "join surrogate pairs into code points for the case mappings"
+
+[[comment]]
+file = "luajit2/src/lj_str.c"
+anchor = "SBuf *lj_ustr_case(SBuf *sb, GCstr *s, int upper)"
+text = "string.upper / string.lower (U10, U11)"
+
+[[comment]]
+file = "luajit2/src/lj_str.c"
+anchor = "SBuf *lj_ustr_reverse(SBuf *sb, GCstr *s)"
+text = "string.reverse: units reversed, valid pairs kept in order (U6)"
+
+[[comment]]
+file = "luajit2/src/lj_str.h"
+anchor = "LJ_FUNC int lj_ucls_lower(uint32_t u);"
+text = "declarations: class tests, case conversion, reverse"
+
+[[newfile]]
+file = "luajit2/src/lj_unitab.h"
+text = "addition of this patch, origin clean: the generated Unicode tables of the string-unit patches. Made by spikes/luajit-patches/analysis/gen_unicode_tables.py from a dump of the oracle's own runtime tables (analysis/UnicodeDump.java run on the oracle's JRE; spec/lua-vm/unicode-strings.md U10, U11, U15; recorded tables spec/lua-vm/expected/string-upper.tsv, string-lower.tsv, string-classes.tsv). The data are Unicode properties of the JRE, not game code. Do not edit by hand"

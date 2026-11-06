@@ -14,7 +14,7 @@ use crate::scene::{PlayerMode, Shot};
 pub use checks::{CheckInputs, run_checks};
 pub use climate::ClimateNumbers;
 pub use projection_block::{ProjectionPoint, fit_of, projection_points};
-pub use squares::{SQUARES_FORMAT, squares_json};
+pub use squares::{SQUARES_FORMAT, sight_json, squares_json};
 
 /// The format tag of a sidecar written by us.
 pub const SIDECAR_FORMAT: &str = "pzr-scene-sidecar/1";
@@ -52,6 +52,9 @@ pub struct SidecarParts<'a> {
 	pub objects_drawn: usize,
 	pub visibility: Option<Value>,
 	pub grab_ms: (i64, i64),
+	/// The seed text of the world the picture shows: basement placement depends on it, so a comparison with a stock picture
+	/// of another seed is meaningless (`compare.py` refuses it).
+	pub seed: &'a str,
 }
 
 /// The sidecar of one shot.
@@ -94,6 +97,7 @@ pub fn sidecar_json(parts: &SidecarParts<'_>) -> Value {
 		"run_id": parts.run.run_id,
 		"jar_sha256": parts.run.jar_sha256,
 		"unsupported": parts.unsupported,
+		"seed": parts.seed,
 	})
 }
 

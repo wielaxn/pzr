@@ -1,9 +1,10 @@
 //! Encoding of an item's components and vehicle part models as nested dump objects
 //! (spec item-derived-properties.md C1 to C7, D20).
 
-use pz_data::items::{Component, ComponentKind, ItemScript};
+use pz_data_items::items::{Component, ComponentKind, ItemScript};
 
-use crate::json;
+use crate::Json;
+use crate::dump::{flag, nested, number, tagged};
 
 /// Text forms Lua shows for these objects (`tostring` of the object or its class name). They are part of what
 /// Lua can see, and spec C3, C5, C7 and D20 say to take them from the golden `items_dump`.
@@ -28,31 +29,14 @@ const COMPONENT_BODY_COUNT: &str = "n:0";
 const COMPONENT_SCRIPT_VERSION: &str = "n:-1";
 const COMPONENT_OBJECT_TYPE: &str = "o:EntityComponent";
 
-type Props = Vec<(String, String)>;
-
-fn tagged(tag: &str, body: &str) -> String {
-	json::string(&format!("{tag}{body}"))
-}
-
-fn nested(class: &str, mut props: Props) -> String {
-	props.sort();
-	json::object(&[
-		("class".to_owned(), json::string(class)),
-		("props".to_owned(), json::object(&props)),
-	])
-}
+type Props = Vec<(String, Json)>;
 
 /// C1: the ordered component list, present on every item.
-pub fn component_list(item: &ItemScript) -> String {
-	let encoded: Vec<String> = item
-		.components()
-		.iter()
-		.map(|c| component(item, c))
-		.collect();
-	json::array(&encoded)
+pub fn component_list(item: &ItemScript) -> Json {
+	Json::array(item.components().iter().map(|c| component(item, c)))
 }
 
-fn component(item: &ItemScript, component: &Component) -> String {
+fn component(item: &ItemScript, component: &Component) -> Json {
 	let mut props = common_props(item);
 	let class = match component.kind {
 		ComponentKind::Attributes => {
@@ -84,7 +68,7 @@ fn common_props(item: &ItemScript) -> Props {
 	vec![
 		(
 			"getLoadedScriptBodyCount".to_owned(),
-			json::string(COMPONENT_BODY_COUNT),
+			Json::text(COMPONENT_BODY_COUNT),
 		),
 		("getName".to_owned(), tagged("s:", item.name())),
 		("getScriptObjectName".to_owned(), tagged("s:", item.name())),
@@ -94,16 +78,16 @@ fn common_props(item: &ItemScript) -> Props {
 		),
 		(
 			"getScriptObjectType".to_owned(),
-			json::string(COMPONENT_OBJECT_TYPE),
+			Json::text(COMPONENT_OBJECT_TYPE),
 		),
 		(
 			"getScriptVersion".to_owned(),
-			json::string(COMPONENT_SCRIPT_VERSION),
+			Json::text(COMPONENT_SCRIPT_VERSION),
 		),
-		("getObsolete".to_owned(), tagged("b:", "false")),
-		("isDebugOnly".to_owned(), tagged("b:", "false")),
-		("isEnabled".to_owned(), tagged("b:", "true")),
-		("isoMasterOnly".to_owned(), tagged("b:", "true")),
+		("getObsolete".to_owned(), flag(false)),
+		("isDebugOnly".to_owned(), flag(false)),
+		("isEnabled".to_owned(), flag(true)),
+		("isoMasterOnly".to_owned(), flag(true)),
 	]
 }
 
@@ -120,10 +104,11 @@ fn attribute_container(component: &Component) -> String {
 /// C5.
 fn fluid_container_props(component: &Component) -> Props {
 	let settings = component.fluid_container_settings();
-	let flag = |b: bool| tagged("b:", &b.to_string());
-	let number = |n: f32| tagged("n:", &f64::from(n).to_string());
 	let mut props = vec![
-		("getCapacity".to_owned(), number(settings.capacity)),
+		(
+			"getCapacity".to_owned(),
+			number(f64::from(settings.capacity)),
+		),
 		(
 			"getContainerName".to_owned(),
 			tagged("s:", &settings.container_name),
@@ -139,8 +124,14 @@ fn fluid_container_props(component: &Component) -> Props {
 			"isInitialFluidsIsRandom".to_owned(),
 			flag(settings.initial_fluids_are_random),
 		),
-		("getRainCatcher".to_owned(), number(settings.rain_factor)),
-		("getTransferRate".to_owned(), number(settings.transfer_rate)),
+		(
+			"getRainCatcher".to_owned(),
+			number(f64::from(settings.rain_factor)),
+		),
+		(
+			"getTransferRate".to_owned(),
+			number(f64::from(settings.transfer_rate)),
+		),
 		(
 			"getCustomDrinkSound".to_owned(),
 			tagged("s:", &settings.custom_drink_sound),
@@ -167,16 +158,14 @@ fn fluid_container_props(component: &Component) -> Props {
 	props
 }
 
-fn repeated(text: &str, count: u32) -> String {
-	let elements: Vec<String> = (0..count).map(|_| tagged("o:", text)).collect();
-	json::array(&elements)
+fn repeated(text: &str, count: u32) -> Json {
+	Json::array((0..count).map(|_| tagged("o:", text)))
 }
 
 /// D20: present once the key appears; one object with no values per model.
-pub fn vehicle_part_models(item: &ItemScript) -> Option<String> {
+pub fn vehicle_part_models(item: &ItemScript) -> Option<Json> {
 	let count = item.vehicle_part_model_count()?;
-	let elements: Vec<String> = (0..count)
-		.map(|_| nested(VEHICLE_PART_MODEL_CLASS, Vec::new()))
-		.collect();
-	Some(json::array(&elements))
+	Some(Json::array(
+		(0..count).map(|_| nested(VEHICLE_PART_MODEL_CLASS, Vec::new())),
+	))
 }

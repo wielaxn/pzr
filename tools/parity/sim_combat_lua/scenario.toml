@@ -1,0 +1,35 @@
+# Harness scenario: the combat configuration and critical chance through the Lua API (`pz-lua-api`). Same cases, goldens and compare logic as the engine
+# path (sim_combat_engine); the difference is how the cases run: the SAME runner Lua the stock server runs
+# (tests/oracle/sim/runner/) calls the game's Lua API on our engine, so the classes, conversions and handles of
+# `pz-lua-api` are what is checked. Exact tier, spec spec/sim/movement-combat.md.
+#
+# No [oracle] table, as for the engine path: the goldens are case-file runs under .local/golden/sim/. The engine side is
+# the Rust test crates/lua-api/tests/sim_combat_lua.rs, which writes one report file per case file into
+# .local/engine/sim/sim_combat_lua_report/ when PZR_SIM_REPORT names that folder. It needs the install's item scripts (the weapons); without them the compare script exits 3 (BLOCKED).
+[harness]
+name = "sim_combat_lua"
+tier = "exact"
+spec = "spec/sim/movement-combat.md"
+
+[runner]
+crates = ["pz-lua-api"]
+inputs = [
+    "spec/sim/movement-combat.md",
+    "spec/sim/scenario-format.md",
+    "spec/lua-bridge/lua-java-bridge.md",
+    "spec/data/combat-config.tsv",
+    "tests/sim/cases/combat",
+    "tests/oracle/sim/runner",
+    "tools/parity/sim_report.py",
+    ".local/golden/sim/combat_*",
+]
+probes = [
+    "python3 tools/parity/sim_combat_lua/compare.py --clear",
+    "env PZR_SIM_REPORT={root}/.local/engine/sim/sim_combat_lua_report cargo test -p pz-lua-api --test sim_combat_lua -- --nocapture",
+]
+compare = "python3 tools/parity/sim_combat_lua/compare.py"
+timeout_s = 1800
+
+[compare]
+tier = "exact"
+# Expected: 130 cases in 2 files (60 configuration, 70 critical chance). The 49 jam cases are statistical and not run through Lua yet.

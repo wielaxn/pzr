@@ -1,0 +1,50 @@
+[header]
+title = "The spoiled call follows the resume chain"
+summary = "A coroutine that resumes another which dies of a native error spoils the nearest protected call of the whole chain; the engine's resume wrapper counts as the function's own last action"
+ids = ["spec/lua-vm/coroutines.md Y10, Y9", "ledger lua.vm.coroutine.breaking.001", "spec/lua-bridge/lua-java-bridge.md (the 4-value pcall and 3-value resume of the bridge)", "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1h"]
+origin = "clean"
+why = "Rule Y10 for nested coroutines (rule Y9 nesting): the nearest protected call is looked for in the resumer's frames first, then in the thread that resumed it, then at the host. The engine installs a Lua wrapper over resume (the bridge spec's four-value pcall and three-value resume); in the game those are native functions, so a resume made by the wrapper counts as the function's own last action (rule Y11 position)."
+what = "lj_obj.h, lj_state.c: new thread field 'parent'. vm_x64.dasc: resume sets parent to the resuming thread. lj_err.c: lj_err_poison() continues in the parent thread when the coroutine's base frame is reached; err_resume_ends_call() accepts a resume reached through a wrapper function of the engine's chunk."
+effects = "Needed for nested coroutines and for the wrapper pz-lua installs over resume; no change for plain scripts."
+risks = "x86-64 assembler only. The wrapper recognition depends on the chunk name given to the engine's Lua chunk (see patch 0044)."
+tests = ["patch_coroutines.lua.in", "crates/lua/tests/coroutines.rs", "probe battery"]
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "#define ENGINE_CHUNK"
+text = "Y10 with the bridge: functions of the engine's own Lua chunk stand for native functions in the game"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "static int err_isengine(GCfunc *fn)"
+text = "is this function from the engine's Lua chunk?"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "static int err_resume_ends_call(TValue *res, TValue *frame)"
+text = "Y10, Y11: did the resume end the function the protected call called (directly or through an engine wrapper)?"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "if (L->parent == NULL) return;"
+text = "Y10: a nested coroutine: the nearest protected call may be in the thread that resumed this one"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "G(L)->poison_native = err_resume_ends_call(L->base-1, frame);"
+text = "Y11: the wrapper-aware test replaces 'frame == L->base-1'"
+
+[[comment]]
+file = "luajit2/src/lj_obj.h"
+anchor = "lua_State *parent;"
+text = "Y10: the thread that resumed this one, set by resume"
+
+[[comment]]
+file = "luajit2/src/lj_state.c"
+anchor = "L1->parent = NULL;"
+text = "Y10: initial value of the resumer link"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "// Who resumed it."
+text = "Y10: record the resumer for the spoiled-call search"

@@ -13,7 +13,7 @@ The totals are also checked: 143,061 non-zero stored values, of which 63,461, 65
 
 ```
 oracle:    python3 tools/oracle/run.py --scenario explore ... --seed TEXT   (E50; see tests/oracle/maps/README.md)
-engine:    cargo run -p pz-data --release --example data_probe -- map-noise --seeds pzr,z3alpha,Wq9
+engine:    cargo run -p pz-world --release --example world_map_probe -- map-noise --seeds pzr,z3alpha,Wq9
 compare:   python3 tools/parity/map_noise/compare.py [--engine FILE]
 check:     python3 tools/parity/map_noise/compare.py --self-test
 reference: python3 tests/oracle/maps/check_z3.py RAW_RUN SEED:RUN ... (tools/oracle/pzmap_noise.py)

@@ -1,0 +1,34 @@
+# Harness scenario: what the shared vision crate (pz-vision) sees, against the game's own could-see and can-see flags of the
+# screenshot oracle's square listings (ledger rows render.vision.los.line.001, render.vision.los.state.001,
+# render.vision.los.doors.001, render.vision.los.fence.001, render.vision.cone.law.001, render.vision.cone.terms.001,
+# render.visibility.seen.001, sim.vision.server.002; specs spec/render/vision.md and spec/sim/vision.md). Statistical tier: the game's
+# rule at the edges of shadows is not derived (V13, V29), so the gates are agreement shares at the reference model's numbers.
+# There is no [oracle] section: the goldens are the screenshot runs cut-g4, cut-g5a, cut-g5b, rend-g3 and vis-g1, vis-g4, vis-g8 under
+# .local/golden/screens and the tile dump under .local/golden/tiles_dump, hashed as inputs. The compare script exits 3 (BLOCKED) when a
+# run or the dump is missing.
+[harness]
+name = "vision"
+tier = "statistical"
+spec = "spec/render/vision.md"
+
+[runner]
+crates = ["pz-vision"]
+inputs = ["spec/render/vision.md", "spec/sim/vision.md", "tests/oracle/vision/*.py", "tools/oracle/screen_scenes/r_*.json",
+          ".local/golden/screens/cut-g4/mod_output.jsonl", ".local/golden/screens/cut-g5a/mod_output.jsonl",
+          ".local/golden/screens/cut-g5b/mod_output.jsonl", ".local/golden/screens/rend-g3/mod_output.jsonl",
+          ".local/golden/screens/vis-g1/mod_output.jsonl", ".local/golden/screens/vis-g4/mod_output.jsonl",
+          ".local/golden/screens/vis-g8/mod_output.jsonl", ".local/golden/tiles_dump/*/snapshots.jsonl"]
+probes = ["cargo run -p pz-vision --release --example vision_probe -- --out .local/engine/vision/old",
+          "cargo run -p pz-vision --release --example vision_probe -- --runs vis-g1 --out .local/engine/vision/vis-g1",
+          "cargo run -p pz-vision --release --example vision_probe -- --runs vis-g4 --out .local/engine/vision/vis-g4",
+          "cargo run -p pz-vision --release --example vision_probe -- --runs vis-g8 --out .local/engine/vision/vis-g8",
+          "cargo run -p pz-vision --release --example vision_probe -- --server --runs vis-g4 --out .local/engine/vision/server-vis-g4"]
+compare = "python3 tools/parity/vision/compare.py"
+timeout_s = 1800
+
+[engine]
+output = ".local/engine/vision"
+
+[compare]
+# Agreement shares (percent), per family, at the reference model's numbers rounded down (spec V12, V23, V24, V25, V26, V29):
+# see FAMILIES in compare.py. The server family allows the differing squares the one-sided diagonal model has (S3a).

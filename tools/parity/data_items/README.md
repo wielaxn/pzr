@@ -25,7 +25,7 @@ Through the parity runner (builds the probe, compares against the newest valid g
 `[runner]` table of `scenario.toml` holds the commands, see [runner](../../../docs/parity/runner.md)):
 
 ```
-python3 tools/parity.py run data_items          # again later: "up to date, skipped" until a pz-data/pz-core file,
+python3 tools/parity.py run data_items          # again later: "up to date, skipped" until a pz-data-items/pz-data/pz-core file,
                                                 # the harness folder, its spec inputs, the pin or the golden run changes
 python3 tools/parity.py run data_items --oracle # also make the golden runs if the pinned build has fewer than two
 ```

@@ -7,13 +7,16 @@ beard and voice styles, the sorted style lists, the hair/beard/hair colour draws
 `data.voice.styles.001`; specs `spec/data/clothing-outfits.md`, `spec/data/hair-voice.md`).
 
 ```
-engine:  cargo run -p pz-data --release --example formats_probe -- appearance   (writes .local/engine/data_appearance.jsonl)
+engine:  cargo run -p pz-data-appearance --release --example data_appearance_probe -- appearance   (writes .local/engine/data_appearance.jsonl)
+         cargo run -p pz-actors --release --example actors_probe -- looks --append   (adds the dressing and hair lines to it)
 compare: python3 tools/parity/data_appearance/compare.py [--show N]
 check:   python3 tools/parity/data_appearance/compare.py --self-test
 runner:  python3 tools/parity.py run data_appearance
-robust:  target/release/examples/formats_probe appearance --seed N   (other draws; the comparisons must pass for any seed)
+robust:  target/release/examples/actors_probe looks --append --seed N   (after the pz-content probe; other draws; the comparisons must pass for any seed)
 ```
 
+The file readers are `pz-data-appearance` (their probe `data_appearance_probe` sits there too); the draws that dress a character and pick its hair are `pz-actors` (`looks`).
+Their probes write one dump, the `pz-data-appearance` probe first and the `pz-actors` probe added with `--append`, in case order.
 The first probe command of `scenario.toml` rebuilds the invented mods (`tests/oracle/appearance/build_mods.py`, no game
 material) into `.local/scratch/appearance_mods`; the golden runs were made with exactly these mods.
 

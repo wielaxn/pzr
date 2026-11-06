@@ -1,0 +1,779 @@
+# Names that tools/spec_names.py must not report. One `name reason` per line; `*` matches any characters.
+# A name is listed here only after someone decided it is not a name from the original's code structure.
+
+# Public Java, library and platform names (public documentation, class C)
+java.lang.* public JDK class names; they appear in error texts that Lua code sees
+java.util.* public JDK class names; they appear in error texts that Lua code sees
+*Exception public JDK exception names printed in error texts that Lua code sees
+*Error public JDK error names printed in error texts that Lua code sees
+se.krka.kahlua.* public Kahlua library names printed in error texts that Lua code sees
+Kahlua* public Kahlua library names
+nextInt public JDK random generator method (java.util.Random)
+nextFloat public JDK random generator method (java.util.Random)
+nextDouble public JDK random generator method (java.util.Random)
+btTypedConstraint.h public Bullet physics header (bulletphysics/bullet3)
+StrictMath public JDK class
+StrictMath.* public JDK class
+String.* public JDK class
+StringBuilder.* public JDK class
+Integer.* public JDK class
+TimSort public JDK sorting algorithm name
+toLowerCase public JDK String method
+LuaJIT public tool name
+luaH_next public LuaJIT function name
+RakNet public network library name
+SLikeNet public network library name
+AddressSanitizer public tool name
+MurmurHash64A public hash function name
+SipHash public hash function name
+macOS platform name
+iOS platform name
+OpenAL public audio library name
+OpenGL public graphics API name
+OpenJDK public JDK name
+DirectX public graphics API name
+WinRT platform name
+WebAssembly platform name
+WebP public image format name
+GeForce public hardware name
+glTF public model format name
+gl_* public shader built-in variables
+AngelCode public bitmap font format name
+OggS public file signature
+tRNS public PNG chunk name
+ElementTree public Python library class
+libLLVM public library name
+Depth16Unorm public graphics format name
+GiB unit
+KiB unit
+MiB unit
+kHz unit
+PipeWire public audio server name
+PulseAudio public audio server name
+PyBullet public physics library name
+DynASM public LuaJIT assembler name
+ImageMagick public tool name
+GitHub public site name
+JavaDocs public documentation name
+LuaDocs public documentation name
+FileSystemWatchService public JDK class
+CompilerThread0 thread name shown by any JVM thread dump
+NaNs public floating point term
+WoW public game name used as a comparison
+
+# Names we made up: oracle experiment fixtures, probe scripts, placeholders
+Zz* invented fixture name of an oracle experiment
+*.Zz* invented fixture name of an oracle experiment
+*Zz* invented fixture name of an oracle experiment
+zz* invented fixture name of an oracle experiment
+X_*Y invented fixture name of an oracle experiment
+Pzr* our own name
+Pz.* our oracle probe mod helper
+T20b.* invented fixture name of an oracle experiment
+T3b.* invented fixture name of an oracle experiment
+Ref.java our own probe source under tests/oracle/lua_vm/java
+UnicodeDump.java our own probe source under tests/oracle/lua_vm
+ClassName* placeholder in a pattern description
+Outer.Inner placeholder in a pattern description
+Foo* placeholder
+WorldSource* our own planned type in docs/design/world.md
+WorldReader our own planned type in docs/design/world.md
+GCstr.* public LuaJIT source structure (LuaJIT is open source)
+m_s our own symbol in the erosion calendar formulas
+m_w our own symbol in the erosion calendar formulas
+m_c* name of our own experiment runs
+m_* element and attribute names of the shipped outfit and animation XML formats, as documented by the data specs
+
+# Lua-visible names that the generated surface list lacks (library members and functions defined by the shipped Lua)
+math.* members of the Lua math library (spec/lua-vm/math-functions.md)
+isBetweenInclusive member of the Lua math library (spec/lua-vm/math-functions.md)
+SpawnRegionMgr.getSpawnRegions function defined by the shipped Lua and named by the specs as a Lua-visible name
+ISCampingMenu.isPetrol function defined by the shipped Lua, called by a tunable-constants probe
+FireFighting.getWaterUsesFloat function defined by the shipped Lua, called by a tunable-constants probe
+getXoff Lua-visible getter named by spec/render/items-on-surfaces.md as class D
+getYoff Lua-visible getter named by spec/render/items-on-surfaces.md as class D
+getZoff Lua-visible getter named by spec/render/items-on-surfaces.md as class D
+getPlayerByUserName Lua-visible global function named by spec/save/vehicles-players.md as class D
+getSoundEmitter Lua-visible getter named by spec/audio/lua-audio-api.md as class D
+isNewGame argument name of the Lua event OnLoadRadioScripts
+getTick Lua-visible global function used by the Lua VM spike
+
+# Launch commands: names that the install's own launcher files (class A data) contain
+zombie/network/GameServer main class named in the install's start-server.sh
+zombie/gameStates/MainScreenState main class named in the install's ProjectZomboid64.json
+se/krka/* public Kahlua library paths
+hasWeeds key of a farming plant's mod data table (Lua-visible table key, seen in a captured packet)
+getOptionFramerate Lua method name that our own oracle mod tried and the game lacks
+
+# Reviewed 2026-11-05: class C names judged not to come from the original's code structure
+# our own name, a tool, mod or project name, or a public name; reviewed 2026-11-05 (116 names)
+AudioOutput our own name, a tool, mod or project name, or a public name
+BB_CommonSense our own name, a tool, mod or project name, or a public name
+ChangeTracker our own name, a tool, mod or project name, or a public name
+ChaosMod our own name, a tool, mod or project name, or a public name
+ClientVersionMismatch our own name, a tool, mod or project name, or a public name
+ContentRoots our own name, a tool, mod or project name, or a public name
+CxR our own name, a tool, mod or project name, or a public name
+DebugOnly our own name, a tool, mod or project name, or a public name
+DebugUIS our own name, a tool, mod or project name, or a public name
+DoorOverride our own name, a tool, mod or project name, or a public name
+DynamicTradingCommon our own name, a tool, mod or project name, or a public name
+EntityRef our own name, a tool, mod or project name, or a public name
+EquipmentUI our own name, a tool, mod or project name, or a public name
+GameServer.main our own name, a tool, mod or project name, or a public name
+InstallPointFiles our own name, a tool, mod or project name, or a public name
+InventoryTetris our own name, a tool, mod or project name, or a public name
+KillCount our own name, a tool, mod or project name, or a public name
+ListPlace::BeforeLastDoor our own name, a tool, mod or project name, or a public name
+LoadLibrary our own name, a tool, mod or project name, or a public name
+LuaClosure our own name, a tool, mod or project name, or a public name
+M.holdHour our own name, a tool, mod or project name, or a public name
+MemAvailable our own name, a tool, mod or project name, or a public name
+OmennVanillaClearGlass our own name, a tool, mod or project name, or a public name
+OnTop our own name, a tool, mod or project name, or a public name
+OrNull our own name, a tool, mod or project name, or a public name
+PreparedQuery our own name, a tool, mod or project name, or a public name
+RaA our own name, a tool, mod or project name, or a public name
+RaT our own name, a tool, mod or project name, or a public name
+RaX1 our own name, a tool, mod or project name, or a public name
+RaX2 our own name, a tool, mod or project name, or a public name
+RecalcAll our own name, a tool, mod or project name, or a public name
+ResearchableRecipes our own name, a tool, mod or project name, or a public name
+RoomSize our own name, a tool, mod or project name, or a public name
+RoundSig our own name, a tool, mod or project name, or a public name
+RuntimeWorker our own name, a tool, mod or project name, or a public name
+SaveChunk our own name, a tool, mod or project name, or a public name
+SendMessage our own name, a tool, mod or project name, or a public name
+SightMap our own name, a tool, mod or project name, or a public name
+SilentAudio our own name, a tool, mod or project name, or a public name
+SoundRequest our own name, a tool, mod or project name, or a public name
+SpecialObject our own name, a tool, mod or project name, or a public name
+SquareData our own name, a tool, mod or project name, or a public name
+SquareSight our own name, a tool, mod or project name, or a public name
+StateFlags our own name, a tool, mod or project name, or a public name
+SuperType our own name, a tool, mod or project name, or a public name
+System_RegisterOutput our own name, a tool, mod or project name, or a public name
+System_SetOutputByPlugin our own name, a tool, mod or project name, or a public name
+TagBits our own name, a tool, mod or project name, or a public name
+ThisIsYourLife our own name, a tool, mod or project name, or a public name
+TrA our own name, a tool, mod or project name, or a public name
+TrB our own name, a tool, mod or project name, or a public name
+TrC our own name, a tool, mod or project name, or a public name
+TrF our own name, a tool, mod or project name, or a public name
+UseSerialGC our own name, a tool, mod or project name, or a public name
+UseZGC our own name, a tool, mod or project name, or a public name
+WallVines our own name, a tool, mod or project name, or a public name
+WestTileIsTop our own name, a tool, mod or project name, or a public name
+WithPlayerN our own name, a tool, mod or project name, or a public name
+WxH our own name, a tool, mod or project name, or a public name
+ZWorkerOld our own name, a tool, mod or project name, or a public name
+ZWorkerYoung our own name, a tool, mod or project name, or a public name
+ZombieBuddy our own name, a tool, mod or project name, or a public name
+ZombieState our own name, a tool, mod or project name, or a public name
+authType our own name, a tool, mod or project name, or a public name
+callFrame our own name, a tool, mod or project name, or a public name
+climateNote our own name, a tool, mod or project name, or a public name
+commonDir our own name, a tool, mod or project name, or a public name
+consumeOnFinish our own name, a tool, mod or project name, or a public name
+d.dddE our own name, a tool, mod or project name, or a public name
+defaultInventoryLoot our own name, a tool, mod or project name, or a public name
+displayTimeUnit our own name, a tool, mod or project name, or a public name
+doHash our own name, a tool, mod or project name, or a public name
+emitFadeFrame our own name, a tool, mod or project name, or a public name
+fluidFilter our own name, a tool, mod or project name, or a public name
+fogColour our own name, a tool, mod or project name, or a public name
+globalColour our own name, a tool, mod or project name, or a public name
+globalLight our own name, a tool, mod or project name, or a public name
+hecs::ChangeTracker our own name, a tool, mod or project name, or a public name
+ignoreDoors our own name, a tool, mod or project name, or a public name
+itemFilter our own name, a tool, mod or project name, or a public name
+loadModAfter our own name, a tool, mod or project name, or a public name
+loadModBefore our own name, a tool, mod or project name, or a public name
+localIP our own name, a tool, mod or project name, or a public name
+localPlayers our own name, a tool, mod or project name, or a public name
+maxTime our own name, a tool, mod or project name, or a public name
+networkPlayers our own name, a tool, mod or project name, or a public name
+objectExtras our own name, a tool, mod or project name, or a public name
+offX our own name, a tool, mod or project name, or a public name
+offY our own name, a tool, mod or project name, or a public name
+omniLua our own name, a tool, mod or project name, or a public name
+pN our own name, a tool, mod or project name, or a public name
+playerAlpha our own name, a tool, mod or project name, or a public name
+playerIndex our own name, a tool, mod or project name, or a public name
+rangesOverlap our own name, a tool, mod or project name, or a public name
+requiresPlayer our own name, a tool, mod or project name, or a public name
+restoreTop our own name, a tool, mod or project name, or a public name
+rojectZomboid64 our own name, a tool, mod or project name, or a public name
+screenH our own name, a tool, mod or project name, or a public name
+screenW our own name, a tool, mod or project name, or a public name
+serverName our own name, a tool, mod or project name, or a public name
+serverPassword our own name, a tool, mod or project name, or a public name
+setrawlightudV our own name, a tool, mod or project name, or a public name
+spawnWith our own name, a tool, mod or project name, or a public name
+squareCutRow our own name, a tool, mod or project name, or a public name
+stringList our own name, a tool, mod or project name, or a public name
+table_then_wallN our own name, a tool, mod or project name, or a public name
+textureLoad our own name, a tool, mod or project name, or a public name
+traceEvents our own name, a tool, mod or project name, or a public name
+udpEngine our own name, a tool, mod or project name, or a public name
+updateConstraint our own name, a tool, mod or project name, or a public name
+useSteamRelay our own name, a tool, mod or project name, or a public name
+versionDir our own name, a tool, mod or project name, or a public name
+versionMax our own name, a tool, mod or project name, or a public name
+xuiLayout our own name, a tool, mod or project name, or a public name
+# data key, Lua table key, fixture or formula term named by a spec or comment; reviewed 2026-11-05 (407 names)
+ActionAnim data key, Lua table key, fixture or formula term named by a spec or comment
+AngerDecrease data key, Lua table key, fixture or formula term named by a spec or comment
+AnimalType data key, Lua table key, fixture or formula term named by a spec or comment
+AntiCheat data key, Lua table key, fixture or formula term named by a spec or comment
+AutoNorm data key, Lua table key, fixture or formula term named by a spec or comment
+BadBool data key, Lua table key, fixture or formula term named by a spec or comment
+BadEnum data key, Lua table key, fixture or formula term named by a spec or comment
+BadGlobal data key, Lua table key, fixture or formula term named by a spec or comment
+BadInt data key, Lua table key, fixture or formula term named by a spec or comment
+BadModifier data key, Lua table key, fixture or formula term named by a spec or comment
+BadSkill data key, Lua table key, fixture or formula term named by a spec or comment
+BadSkillLevel data key, Lua table key, fixture or formula term named by a spec or comment
+BadType data key, Lua table key, fixture or formula term named by a spec or comment
+BadUses data key, Lua table key, fixture or formula term named by a spec or comment
+Base.MakeRope data key, Lua table key, fixture or formula term named by a spec or comment
+Base.WaterPot data key, Lua table key, fixture or formula term named by a spec or comment
+BaseLib data key, Lua table key, fixture or formula term named by a spec or comment
+BaseRecipeItem data key, Lua table key, fixture or formula term named by a spec or comment
+Bip01_DressBack02 data key, Lua table key, fixture or formula term named by a spec or comment
+Bip01_DressFront02 data key, Lua table key, fixture or formula term named by a spec or comment
+BirchForest data key, Lua table key, fixture or formula term named by a spec or comment
+BirchMixForest data key, Lua table key, fixture or formula term named by a spec or comment
+BlankTex data key, Lua table key, fixture or formula term named by a spec or comment
+BlendBlackList data key, Lua table key, fixture or formula term named by a spec or comment
+BloodQty data key, Lua table key, fixture or formula term named by a spec or comment
+BoneName data key, Lua table key, fixture or formula term named by a spec or comment
+BoredomDecrease data key, Lua table key, fixture or formula term named by a spec or comment
+BoredomIncrease data key, Lua table key, fixture or formula term named by a spec or comment
+BuildingName data key, Lua table key, fixture or formula term named by a spec or comment
+BurnCorpsePetrolAmount data key, Lua table key, fixture or formula term named by a spec or comment
+CanWalk data key, Lua table key, fixture or formula term named by a spec or comment
+CatchAColdDecreaseRate data key, Lua table key, fixture or formula term named by a spec or comment
+CatchAColdIncreaseRate data key, Lua table key, fixture or formula term named by a spec or comment
+CleanBloodBleachAmount data key, Lua table key, fixture or formula term named by a spec or comment
+CleanGraffitiPetrolAmount data key, Lua table key, fixture or formula term named by a spec or comment
+CleanStainCleaningFluidAmount data key, Lua table key, fixture or formula term named by a spec or comment
+ClosestExteriorWallDistance data key, Lua table key, fixture or formula term named by a spec or comment
+ClosestWallDistance data key, Lua table key, fixture or formula term named by a spec or comment
+ContextMenuConfigs data key, Lua table key, fixture or formula term named by a spec or comment
+ContextMenu_ data key, Lua table key, fixture or formula term named by a spec or comment
+CorpseSicknessFilterDrainMultiplier data key, Lua table key, fixture or formula term named by a spec or comment
+DaysSinceStart data key, Lua table key, fixture or formula term named by a spec or comment
+DoProfessions data key, Lua table key, fixture or formula term named by a spec or comment
+DoTraits data key, Lua table key, fixture or formula term named by a spec or comment
+DupFixer data key, Lua table key, fixture or formula term named by a spec or comment
+EmptyParts data key, Lua table key, fixture or formula term named by a spec or comment
+EnduranceChange data key, Lua table key, fixture or formula term named by a spec or comment
+EntireBuilding data key, Lua table key, fixture or formula term named by a spec or comment
+EntityScriptName data key, Lua table key, fixture or formula term named by a spec or comment
+EquippedOrWornEncumbranceMultiplier data key, Lua table key, fixture or formula term named by a spec or comment
+EventName data key, Lua table key, fixture or formula term named by a spec or comment
+ExampleMod data key, Lua table key, fixture or formula term named by a spec or comment
+FaceDirection data key, Lua table key, fixture or formula term named by a spec or comment
+FadeRate data key, Lua table key, fixture or formula term named by a spec or comment
+FallSpeedMultiplier data key, Lua table key, fixture or formula term named by a spec or comment
+FallTimeMultiplier data key, Lua table key, fixture or formula term named by a spec or comment
+FarmForest data key, Lua table key, fixture or formula term named by a spec or comment
+FarmMixForest data key, Lua table key, fixture or formula term named by a spec or comment
+FatigueIncrease data key, Lua table key, fixture or formula term named by a spec or comment
+FolderNotAllowedInContents data key, Lua table key, fixture or formula term named by a spec or comment
+ForagingNav data key, Lua table key, fixture or formula term named by a spec or comment
+FromCommon data key, Lua table key, fixture or formula term named by a spec or comment
+FullHat data key, Lua table key, fixture or formula term named by a spec or comment
+FullName data key, Lua table key, fixture or formula term named by a spec or comment
+FullType data key, Lua table key, fixture or formula term named by a spec or comment
+GameControllerDB data key, Lua table key, fixture or formula term named by a spec or comment
+GameSound_ data key, Lua table key, fixture or formula term named by a spec or comment
+HasMetal data key, Lua table key, fixture or formula term named by a spec or comment
+HungerIncrease data key, Lua table key, fixture or formula term named by a spec or comment
+HungerIncreaseWhenExercise data key, Lua table key, fixture or formula term named by a spec or comment
+HungerIncreaseWhenWellFed data key, Lua table key, fixture or formula term named by a spec or comment
+HungerIncreaseWhileAsleep data key, Lua table key, fixture or formula term named by a spec or comment
+HutchDefinitions.hutchs.hutchhen.baseSprite data key, Lua table key, fixture or formula term named by a spec or comment
+IdleDecrease data key, Lua table key, fixture or formula term named by a spec or comment
+IdleIncrease data key, Lua table key, fixture or formula term named by a spec or comment
+ImobileEnduranceIncrease data key, Lua table key, fixture or formula term named by a spec or comment
+InitialPercent data key, Lua table key, fixture or formula term named by a spec or comment
+IntDefaultText data key, Lua table key, fixture or formula term named by a spec or comment
+IsHidden data key, Lua table key, fixture or formula term named by a spec or comment
+Item_Chicken_HenBrown_Dead data key, Lua table key, fixture or formula term named by a spec or comment
+Item_RabbitDead data key, Lua table key, fixture or formula term named by a spec or comment
+LightFromPetrolAmount data key, Lua table key, fixture or formula term named by a spec or comment
+LineWidth data key, Lua table key, fixture or formula term named by a spec or comment
+LootFactor data key, Lua table key, fixture or formula term named by a spec or comment
+LootRespawn data key, Lua table key, fixture or formula term named by a spec or comment
+LootZone data key, Lua table key, fixture or formula term named by a spec or comment
+LowerKeys data key, Lua table key, fixture or formula term named by a spec or comment
+LvObfuscation data key, Lua table key, fixture or formula term named by a spec or comment
+M_FemaleModel data key, Lua table key, fixture or formula term named by a spec or comment
+MapLabel_ data key, Lua table key, fixture or formula term named by a spec or comment
+MapperName data key, Lua table key, fixture or formula term named by a spec or comment
+MaxFeather data key, Lua table key, fixture or formula term named by a spec or comment
+MyMod data key, Lua table key, fixture or formula term named by a spec or comment
+MyStyle data key, Lua table key, fixture or formula term named by a spec or comment
+NatureBush data key, Lua table key, fixture or formula term named by a spec or comment
+NatureGeneric data key, Lua table key, fixture or formula term named by a spec or comment
+NaturePlants data key, Lua table key, fixture or formula term named by a spec or comment
+NatureTrees data key, Lua table key, fixture or formula term named by a spec or comment
+NoBeard data key, Lua table key, fixture or formula term named by a spec or comment
+NoComma data key, Lua table key, fixture or formula term named by a spec or comment
+NoFace data key, Lua table key, fixture or formula term named by a spec or comment
+NoFixer data key, Lua table key, fixture or formula term named by a spec or comment
+NoGas data key, Lua table key, fixture or formula term named by a spec or comment
+NoItemExists data key, Lua table key, fixture or formula term named by a spec or comment
+NoSuchComponent data key, Lua table key, fixture or formula term named by a spec or comment
+NoSuchItem data key, Lua table key, fixture or formula term named by a spec or comment
+NoSuchOutfit data key, Lua table key, fixture or formula term named by a spec or comment
+NoTex data key, Lua table key, fixture or formula term named by a spec or comment
+OnFailed data key, Lua table key, fixture or formula term named by a spec or comment
+OnStart data key, Lua table key, fixture or formula term named by a spec or comment
+OnUpdate data key, Lua table key, fixture or formula term named by a spec or comment
+OnlyAcceptCategory data key, Lua table key, fixture or formula term named by a spec or comment
+OptionName data key, Lua table key, fixture or formula term named by a spec or comment
+OrganicForest data key, Lua table key, fixture or formula term named by a spec or comment
+OsLib data key, Lua table key, fixture or formula term named by a spec or comment
+OtherLoot data key, Lua table key, fixture or formula term named by a spec or comment
+PalA data key, Lua table key, fixture or formula term named by a spec or comment
+PalB data key, Lua table key, fixture or formula term named by a spec or comment
+PalC data key, Lua table key, fixture or formula term named by a spec or comment
+ParkingStall data key, Lua table key, fixture or formula term named by a spec or comment
+PathAlpha data key, Lua table key, fixture or formula term named by a spec or comment
+PathFadeRate data key, Lua table key, fixture or formula term named by a spec or comment
+PoisonHealthReduction data key, Lua table key, fixture or formula term named by a spec or comment
+PoisonLevelDecrease data key, Lua table key, fixture or formula term named by a spec or comment
+PreparePie data key, Lua table key, fixture or formula term named by a spec or comment
+RecipeGroup_OpenBox data key, Lua table key, fixture or formula term named by a spec or comment
+ReplaceOnUseOn data key, Lua table key, fixture or formula term named by a spec or comment
+ReplaceTypes data key, Lua table key, fixture or formula term named by a spec or comment
+RequireTwice data key, Lua table key, fixture or formula term named by a spec or comment
+ResearchAll data key, Lua table key, fixture or formula term named by a spec or comment
+ResultFullType data key, Lua table key, fixture or formula term named by a spec or comment
+RoomType data key, Lua table key, fixture or formula term named by a spec or comment
+RoomTypeEx data key, Lua table key, fixture or formula term named by a spec or comment
+RunSpeed data key, Lua table key, fixture or formula term named by a spec or comment
+RunningEnduranceReduce data key, Lua table key, fixture or formula term named by a spec or comment
+Settings_JumpScares data key, Lua table key, fixture or formula term named by a spec or comment
+Settings_MusicToggleMute data key, Lua table key, fixture or formula term named by a spec or comment
+Settings_VehicleEngines data key, Lua table key, fixture or formula term named by a spec or comment
+ShoutHey data key, Lua table key, fixture or formula term named by a spec or comment
+ShuttingDown data key, Lua table key, fixture or formula term named by a spec or comment
+SkillOnlySpace data key, Lua table key, fixture or formula term named by a spec or comment
+SkillRecoveryJournal data key, Lua table key, fixture or formula term named by a spec or comment
+SleepFatigueReduction data key, Lua table key, fixture or formula term named by a spec or comment
+SomeItem data key, Lua table key, fixture or formula term named by a spec or comment
+SpacedEq data key, Lua table key, fixture or formula term named by a spec or comment
+SprintingEnduranceReduce data key, Lua table key, fixture or formula term named by a spec or comment
+SpriteConfigs data key, Lua table key, fixture or formula term named by a spec or comment
+SpriteGridLevel data key, Lua table key, fixture or formula term named by a spec or comment
+SpriteOverlayConfigs data key, Lua table key, fixture or formula term named by a spec or comment
+StairX data key, Lua table key, fixture or formula term named by a spec or comment
+StairY data key, Lua table key, fixture or formula term named by a spec or comment
+StartingFailed data key, Lua table key, fixture or formula term named by a spec or comment
+StartingSuccess data key, Lua table key, fixture or formula term named by a spec or comment
+StressDecrease data key, Lua table key, fixture or formula term named by a spec or comment
+StressFromBiteOrScratch data key, Lua table key, fixture or formula term named by a spec or comment
+StressFromDiscomfort data key, Lua table key, fixture or formula term named by a spec or comment
+StressFromHemophobic data key, Lua table key, fixture or formula term named by a spec or comment
+StressFromSoundsMultiplier data key, Lua table key, fixture or formula term named by a spec or comment
+SurvivalGuide_ data key, Lua table key, fixture or formula term named by a spec or comment
+SurvivorCrate data key, Lua table key, fixture or formula term named by a spec or comment
+SurvivorName_ data key, Lua table key, fixture or formula term named by a spec or comment
+SurvivorSurname_ data key, Lua table key, fixture or formula term named by a spec or comment
+TShirtDecal data key, Lua table key, fixture or formula term named by a spec or comment
+TemplateName data key, Lua table key, fixture or formula term named by a spec or comment
+ThirstIncrease data key, Lua table key, fixture or formula term named by a spec or comment
+ThirstLevelReductionOnAutoDrink data key, Lua table key, fixture or formula term named by a spec or comment
+ThirstLevelToAutoDrink data key, Lua table key, fixture or formula term named by a spec or comment
+ThirstSleepingIncrease data key, Lua table key, fixture or formula term named by a spec or comment
+TopChestHidden data key, Lua table key, fixture or formula term named by a spec or comment
+TopMaskInactive data key, Lua table key, fixture or formula term named by a spec or comment
+TopWholeHidden data key, Lua table key, fixture or formula term named by a spec or comment
+TrailAlpha data key, Lua table key, fixture or formula term named by a spec or comment
+UI_BadWordCheck data key, Lua table key, fixture or formula term named by a spec or comment
+UI_ServerOption_ data key, Lua table key, fixture or formula term named by a spec or comment
+UI_ServerOption_AntiCheat_option data key, Lua table key, fixture or formula term named by a spec or comment
+UI_ServerSettingGroup_ data key, Lua table key, fixture or formula term named by a spec or comment
+UnbreakableWindowN data key, Lua table key, fixture or formula term named by a spec or comment
+UnbreakableWindowNW data key, Lua table key, fixture or formula term named by a spec or comment
+UnbreakableWindowW data key, Lua table key, fixture or formula term named by a spec or comment
+UnhappinessIncrease data key, Lua table key, fixture or formula term named by a spec or comment
+UniqueVehiclesSpawned data key, Lua table key, fixture or formula term named by a spec or comment
+UnknownSkill data key, Lua table key, fixture or formula term named by a spec or comment
+VehicleDiscomfortWhenOverEncumbered data key, Lua table key, fixture or formula term named by a spec or comment
+WallCovering data key, Lua table key, fixture or formula term named by a spec or comment
+WaterFlow data key, Lua table key, fixture or formula term named by a spec or comment
+WaterZone data key, Lua table key, fixture or formula term named by a spec or comment
+WetnessDecrease data key, Lua table key, fixture or formula term named by a spec or comment
+WetnessIncrease data key, Lua table key, fixture or formula term named by a spec or comment
+WithPlayer data key, Lua table key, fixture or formula term named by a spec or comment
+WithPlayer1 data key, Lua table key, fixture or formula term named by a spec or comment
+WithPlayer4 data key, Lua table key, fixture or formula term named by a spec or comment
+WorldInventoryItem data key, Lua table key, fixture or formula term named by a spec or comment
+XpMultiplier data key, Lua table key, fixture or formula term named by a spec or comment
+ZRecA data key, Lua table key, fixture or formula term named by a spec or comment
+ZRecB data key, Lua table key, fixture or formula term named by a spec or comment
+ZombiePopulationMultiplier.VeryHigh data key, Lua table key, fixture or formula term named by a spec or comment
+ZombieTurnAlerted data key, Lua table key, fixture or formula term named by a spec or comment
+ZombiesType data key, Lua table key, fixture or formula term named by a spec or comment
+ZoneStory data key, Lua table key, fixture or formula term named by a spec or comment
+ageToGrow data key, Lua table key, fixture or formula term named by a spec or comment
+aimingPerkModifier data key, Lua table key, fixture or formula term named by a spec or comment
+airMassTemperature data key, Lua table key, fixture or formula term named by a spec or comment
+airWind data key, Lua table key, fixture or formula term named by a spec or comment
+allMeshes data key, Lua table key, fixture or formula term named by a spec or comment
+allowDistance data key, Lua table key, fixture or formula term named by a spec or comment
+alwaysFleeHumans data key, Lua table key, fixture or formula term named by a spec or comment
+animA data key, Lua table key, fixture or formula term named by a spec or comment
+animB data key, Lua table key, fixture or formula term named by a spec or comment
+animC data key, Lua table key, fixture or formula term named by a spec or comment
+animE data key, Lua table key, fixture or formula term named by a spec or comment
+animF data key, Lua table key, fixture or formula term named by a spec or comment
+animH data key, Lua table key, fixture or formula term named by a spec or comment
+animI data key, Lua table key, fixture or formula term named by a spec or comment
+animJ data key, Lua table key, fixture or formula term named by a spec or comment
+animK data key, Lua table key, fixture or formula term named by a spec or comment
+animL data key, Lua table key, fixture or formula term named by a spec or comment
+animW7 data key, Lua table key, fixture or formula term named by a spec or comment
+animalRotStage data key, Lua table key, fixture or formula term named by a spec or comment
+animalSize data key, Lua table key, fixture or formula term named by a spec or comment
+argN data key, Lua table key, fixture or formula term named by a spec or comment
+babyNbr data key, Lua table key, fixture or formula term named by a spec or comment
+baseItem data key, Lua table key, fixture or formula term named by a spec or comment
+breakSound data key, Lua table key, fixture or formula term named by a spec or comment
+cantSit data key, Lua table key, fixture or formula term named by a spec or comment
+checkFlag data key, Lua table key, fixture or formula term named by a spec or comment
+chunkX data key, Lua table key, fixture or formula term named by a spec or comment
+chunkY data key, Lua table key, fixture or formula term named by a spec or comment
+clampS data key, Lua table key, fixture or formula term named by a spec or comment
+clampT data key, Lua table key, fixture or formula term named by a spec or comment
+clearComponents data key, Lua table key, fixture or formula term named by a spec or comment
+constraintLimitExtended data key, Lua table key, fixture or formula term named by a spec or comment
+corpseLength data key, Lua table key, fixture or formula term named by a spec or comment
+corpseSize data key, Lua table key, fixture or formula term named by a spec or comment
+craftProcessor data key, Lua table key, fixture or formula term named by a spec or comment
+createIfMissing data key, Lua table key, fixture or formula term named by a spec or comment
+createIfNull data key, Lua table key, fixture or formula term named by a spec or comment
+deathAge data key, Lua table key, fixture or formula term named by a spec or comment
+debugOnly data key, Lua table key, fixture or formula term named by a spec or comment
+demoVideo data key, Lua table key, fixture or formula term named by a spec or comment
+distanceMin data key, Lua table key, fixture or formula term named by a spec or comment
+doXPBoost data key, Lua table key, fixture or formula term named by a spec or comment
+dryingRecipes data key, Lua table key, fixture or formula term named by a spec or comment
+dynamicRadio data key, Lua table key, fixture or formula term named by a spec or comment
+eTicks data key, Lua table key, fixture or formula term named by a spec or comment
+eatTypeTrough data key, Lua table key, fixture or formula term named by a spec or comment
+eggsPerDay data key, Lua table key, fixture or formula term named by a spec or comment
+energyInputChannels data key, Lua table key, fixture or formula term named by a spec or comment
+energyMapper data key, Lua table key, fixture or formula term named by a spec or comment
+engineIdleSpeed data key, Lua table key, fixture or formula term named by a spec or comment
+entityComponent data key, Lua table key, fixture or formula term named by a spec or comment
+entityTemplate data key, Lua table key, fixture or formula term named by a spec or comment
+errorMagnifier data key, Lua table key, fixture or formula term named by a spec or comment
+fX data key, Lua table key, fixture or formula term named by a spec or comment
+fY data key, Lua table key, fixture or formula term named by a spec or comment
+faceObject data key, Lua table key, fixture or formula term named by a spec or comment
+farmingFluidContainerMillilitresPerUse data key, Lua table key, fixture or formula term named by a spec or comment
+femaleHaircut data key, Lua table key, fixture or formula term named by a spec or comment
+filterType data key, Lua table key, fixture or formula term named by a spec or comment
+fireFightingFluidContainerMillilitresPerUse data key, Lua table key, fixture or formula term named by a spec or comment
+fitnessInstructor data key, Lua table key, fixture or formula term named by a spec or comment
+fleeHumansMod data key, Lua table key, fixture or formula term named by a spec or comment
+fluidID data key, Lua table key, fixture or formula term named by a spec or comment
+fluidInputChannels data key, Lua table key, fixture or formula term named by a spec or comment
+fluidMapper data key, Lua table key, fixture or formula term named by a spec or comment
+forcedColor data key, Lua table key, fixture or formula term named by a spec or comment
+freezingTime data key, Lua table key, fixture or formula term named by a spec or comment
+friendsOnly data key, Lua table key, fixture or formula term named by a spec or comment
+frontEndDurability data key, Lua table key, fixture or formula term named by a spec or comment
+fuelInputGroup data key, Lua table key, fixture or formula term named by a spec or comment
+fuelOutputGroup data key, Lua table key, fixture or formula term named by a spec or comment
+fuelRecipes data key, Lua table key, fixture or formula term named by a spec or comment
+fullName data key, Lua table key, fixture or formula term named by a spec or comment
+fullType data key, Lua table key, fixture or formula term named by a spec or comment
+furnaceRecipes data key, Lua table key, fixture or formula term named by a spec or comment
+gameObj data key, Lua table key, fixture or formula term named by a spec or comment
+gearRatio8 data key, Lua table key, fixture or formula term named by a spec or comment
+haircutColor data key, Lua table key, fixture or formula term named by a spec or comment
+haircutDefinition data key, Lua table key, fixture or formula term named by a spec or comment
+haircutOutfitDefinition data key, Lua table key, fixture or formula term named by a spec or comment
+healthLossMultiplier data key, Lua table key, fixture or formula term named by a spec or comment
+hungerChange data key, Lua table key, fixture or formula term named by a spec or comment
+ignitionFailNoPower data key, Lua table key, fixture or formula term named by a spec or comment
+imageSize data key, Lua table key, fixture or formula term named by a spec or comment
+imobileEnduranceIncrease data key, Lua table key, fixture or formula term named by a spec or comment
+inMeta data key, Lua table key, fixture or formula term named by a spec or comment
+javaValue data key, Lua table key, fixture or formula term named by a spec or comment
+layEggPeriodStart data key, Lua table key, fixture or formula term named by a spec or comment
+lightOffset data key, Lua table key, fixture or formula term named by a spec or comment
+lightOffsetZ data key, Lua table key, fixture or formula term named by a spec or comment
+lineWidth data key, Lua table key, fixture or formula term named by a spec or comment
+linkedList data key, Lua table key, fixture or formula term named by a spec or comment
+lowUnit data key, Lua table key, fixture or formula term named by a spec or comment
+magFilter data key, Lua table key, fixture or formula term named by a spec or comment
+maleHaircut data key, Lua table key, fixture or formula term named by a spec or comment
+mapFolder data key, Lua table key, fixture or formula term named by a spec or comment
+mapId data key, Lua table key, fixture or formula term named by a spec or comment
+matingPeriodStart data key, Lua table key, fixture or formula term named by a spec or comment
+maxAgeGeriatric data key, Lua table key, fixture or formula term named by a spec or comment
+maxSpeedReverse data key, Lua table key, fixture or formula term named by a spec or comment
+maxStage data key, Lua table key, fixture or formula term named by a spec or comment
+maxWool data key, Lua table key, fixture or formula term named by a spec or comment
+meatRatio data key, Lua table key, fixture or formula term named by a spec or comment
+minAgeForBaby data key, Lua table key, fixture or formula term named by a spec or comment
+minEnclosureSize data key, Lua table key, fixture or formula term named by a spec or comment
+minFilter data key, Lua table key, fixture or formula term named by a spec or comment
+minWorldAge data key, Lua table key, fixture or formula term named by a spec or comment
+modId data key, Lua table key, fixture or formula term named by a spec or comment
+needOneIngredient data key, Lua table key, fixture or formula term named by a spec or comment
+nextStage data key, Lua table key, fixture or formula term named by a spec or comment
+nextStageMale data key, Lua table key, fixture or formula term named by a spec or comment
+numValues data key, Lua table key, fixture or formula term named by a spec or comment
+offroadEfficiency data key, Lua table key, fixture or formula term named by a spec or comment
+onTick data key, Lua table key, fixture or formula term named by a spec or comment
+onlyFor data key, Lua table key, fixture or formula term named by a spec or comment
+outfitName data key, Lua table key, fixture or formula term named by a spec or comment
+overlayMap data key, Lua table key, fixture or formula term named by a spec or comment
+overlayName data key, Lua table key, fixture or formula term named by a spec or comment
+physicsShapeScript data key, Lua table key, fixture or formula term named by a spec or comment
+posX data key, Lua table key, fixture or formula term named by a spec or comment
+posY data key, Lua table key, fixture or formula term named by a spec or comment
+posZ data key, Lua table key, fixture or formula term named by a spec or comment
+pregnantPeriod data key, Lua table key, fixture or formula term named by a spec or comment
+rearEndDurability data key, Lua table key, fixture or formula term named by a spec or comment
+replacePrimaryHand data key, Lua table key, fixture or formula term named by a spec or comment
+replaceSecondHand data key, Lua table key, fixture or formula term named by a spec or comment
+reverbFactor data key, Lua table key, fixture or formula term named by a spec or comment
+reverbMaxRange data key, Lua table key, fixture or formula term named by a spec or comment
+roadKill data key, Lua table key, fixture or formula term named by a spec or comment
+runGlobals data key, Lua table key, fixture or formula term named by a spec or comment
+runningEnduranceReduce data key, Lua table key, fixture or formula term named by a spec or comment
+sMiss data key, Lua table key, fixture or formula term named by a spec or comment
+scaleWorldIcon data key, Lua table key, fixture or formula term named by a spec or comment
+scriptManager data key, Lua table key, fixture or formula term named by a spec or comment
+season.seasonLag data key, Lua table key, fixture or formula term named by a spec or comment
+season.seedA data key, Lua table key, fixture or formula term named by a spec or comment
+season.tempDiff data key, Lua table key, fixture or formula term named by a spec or comment
+season.tempMax data key, Lua table key, fixture or formula term named by a spec or comment
+season.tempMin data key, Lua table key, fixture or formula term named by a spec or comment
+seasonDay data key, Lua table key, fixture or formula term named by a spec or comment
+seasonDays data key, Lua table key, fixture or formula term named by a spec or comment
+seedC data key, Lua table key, fixture or formula term named by a spec or comment
+seeds.seedKudzu_2 data key, Lua table key, fixture or formula term named by a spec or comment
+seeds.seedMain_0 data key, Lua table key, fixture or formula term named by a spec or comment
+shapedIndex data key, Lua table key, fixture or formula term named by a spec or comment
+soundSiren0 data key, Lua table key, fixture or formula term named by a spec or comment
+soundSiren1 data key, Lua table key, fixture or formula term named by a spec or comment
+soundSiren2 data key, Lua table key, fixture or formula term named by a spec or comment
+spawnTime data key, Lua table key, fixture or formula term named by a spec or comment
+splitUsername data key, Lua table key, fixture or formula term named by a spec or comment
+sprintingEnduranceReduce data key, Lua table key, fixture or formula term named by a spec or comment
+squareTag data key, Lua table key, fixture or formula term named by a spec or comment
+stairDir data key, Lua table key, fixture or formula term named by a spec or comment
+startMode data key, Lua table key, fixture or formula term named by a spec or comment
+stopImmediate data key, Lua table key, fixture or formula term named by a spec or comment
+storageCapacity data key, Lua table key, fixture or formula term named by a spec or comment
+stressAboveGround data key, Lua table key, fixture or formula term named by a spec or comment
+stressChange data key, Lua table key, fixture or formula term named by a spec or comment
+stressUnderRain data key, Lua table key, fixture or formula term named by a spec or comment
+tempMax data key, Lua table key, fixture or formula term named by a spec or comment
+tempMin data key, Lua table key, fixture or formula term named by a spec or comment
+textureMaskEnable data key, Lua table key, fixture or formula term named by a spec or comment
+textureShadow data key, Lua table key, fixture or formula term named by a spec or comment
+thirstChange data key, Lua table key, fixture or formula term named by a spec or comment
+thirstHungerTrigger data key, Lua table key, fixture or formula term named by a spec or comment
+tpHold data key, Lua table key, fixture or formula term named by a spec or comment
+translateX data key, Lua table key, fixture or formula term named by a spec or comment
+translateY data key, Lua table key, fixture or formula term named by a spec or comment
+translateZ data key, Lua table key, fixture or formula term named by a spec or comment
+twoHandPenalty data key, Lua table key, fixture or formula term named by a spec or comment
+uXXXX data key, Lua table key, fixture or formula term named by a spec or comment
+unhappyChange data key, Lua table key, fixture or formula term named by a spec or comment
+upwardImpulse data key, Lua table key, fixture or formula term named by a spec or comment
+upwardImpulse_ data key, Lua table key, fixture or formula term named by a spec or comment
+useImpulseOverride data key, Lua table key, fixture or formula term named by a spec or comment
+usedItem data key, Lua table key, fixture or formula term named by a spec or comment
+valueTranslation data key, Lua table key, fixture or formula term named by a spec or comment
+versionMin data key, Lua table key, fixture or formula term named by a spec or comment
+wA data key, Lua table key, fixture or formula term named by a spec or comment
+wB data key, Lua table key, fixture or formula term named by a spec or comment
+wC data key, Lua table key, fixture or formula term named by a spec or comment
+wallN_then_table data key, Lua table key, fixture or formula term named by a spec or comment
+windChill data key, Lua table key, fixture or formula term named by a spec or comment
+woolType data key, Lua table key, fixture or formula term named by a spec or comment
+workshopId data key, Lua table key, fixture or formula term named by a spec or comment
+worldX data key, Lua table key, fixture or formula term named by a spec or comment
+worldY data key, Lua table key, fixture or formula term named by a spec or comment
+xuiDefaultStyle data key, Lua table key, fixture or formula term named by a spec or comment
+xuiGlobalColors data key, Lua table key, fixture or formula term named by a spec or comment
+xuiStyle data key, Lua table key, fixture or formula term named by a spec or comment
+zombieIgnoreDist data key, Lua table key, fixture or formula term named by a spec or comment
+zomboidNormalN_0 data key, Lua table key, fixture or formula term named by a spec or comment
+zoomS data key, Lua table key, fixture or formula term named by a spec or comment
+zoomX data key, Lua table key, fixture or formula term named by a spec or comment
+zoomY data key, Lua table key, fixture or formula term named by a spec or comment
+# FMOD parameter, event, bank, bus or library function name read from the banks or the library (data); reviewed 2026-11-05 (76 names)
+CameraZoom FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+CharacterElevation FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+CharacterHitResult FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+CharacterInside FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+CharacterMovementSpeed FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+CharacterVoicePitch FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+CharacterVoiceType FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+DeviceVolume FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+Elevation_CharacterDefault FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+EventInstance_SetListenerMask FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+FemaleHeavyBreath FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+FirearmDistance FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+FirearmInside FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+FirearmRoomSize FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+FogIntensity FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+HardOfHearing FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+InGame FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+InsideReverbExtraLarge FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+LocalPlayer FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+MainMenu FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+MaleZombieIdle FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+MeleeHitSurface FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+Mix_CharVoiceSituational_Female FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+Mix_CharVoiceSituational_Male FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+MusicActionStyle FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+MusicIntensity FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+MusicPause_Layered FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+MusicPause_Legacy FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+MusicState FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+MusicThreat FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+MusicToggleMute FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+MusicWakeState FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+MusicZombiesTargeting FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+MusicZombiesVisible FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+PauseMenuActionMusicFadeout FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+PlayerDistance FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+RainIntensity FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+ShoeType FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+SnowIntensity FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+StreamerMode FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+System_AttachFileSystem FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+System_SetFileSystem FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+ThunderDistance FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+TimeOfDay FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+VehicleBrake FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+VehicleDistance FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+VehicleEngineCondition FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+VehicleGear FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+VehicleLoad FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+VehicleRPM FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+VehicleRoadMaterial FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+VehicleSkid FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+VehicleSpeed FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+VehicleSteer FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+VehicleTireMissing FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+WeaponAttachmentPoint FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+WindIntensity FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+WorldEvents FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+ZoneDeepForest FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+ZoneFarm FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+ZoneForest FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+ZoneNav FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+ZoneTown FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+ZoneTrailerPark FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+ZoneVegetation FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+ZoneWaterSide FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+_MusicActionFadeOut FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+_MusicInGameState FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+_MusicTrackFinished FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+_OccludeZombieVoice FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+_RainSurfaceHardness FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+_RainSurfacePuddle FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+_WeaponUsed FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+_ZombieHadTargetLock FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+addAmbientSound FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+addGlobalSound FMOD parameter, event, bank, bus or library function name read from the banks or the library (data)
+# mod id or mod.info key seen in the installed mods (data); reviewed 2026-11-05 (42 names)
+BanditsAddOptions mod id or mod.info key seen in the installed mods (data)
+BanditsAddOptionsDay1 mod id or mod.info key seen in the installed mods (data)
+BanditsAddOptionsWeek1 mod id or mod.info key seen in the installed mods (data)
+BanditsFirearms mod id or mod.info key seen in the installed mods (data)
+BanditsFrockin mod id or mod.info key seen in the installed mods (data)
+BasileDoors3D mod id or mod.info key seen in the installed mods (data)
+ChuckleberryFinnAlertSystem mod id or mod.info key seen in the installed mods (data)
+ClimbWall mod id or mod.info key seen in the installed mods (data)
+DynamicColonies mod id or mod.info key seen in the installed mods (data)
+DynamicTrading mod id or mod.info key seen in the installed mods (data)
+DynamicTradingV2 mod id or mod.info key seen in the installed mods (data)
+GanydeBielovzki mod id or mod.info key seen in the installed mods (data)
+ManySpawnsLouisville mod id or mod.info key seen in the installed mods (data)
+MilitaryExpansion1 mod id or mod.info key seen in the installed mods (data)
+MoodleFramework mod id or mod.info key seen in the installed mods (data)
+PZVoxelStudioViewpoint mod id or mod.info key seen in the installed mods (data)
+ProjectRVInteriorRebase mod id or mod.info key seen in the installed mods (data)
+ProjectRVInteriorRebaseExpansion1 mod id or mod.info key seen in the installed mods (data)
+ProjectViewpointShelves mod id or mod.info key seen in the installed mods (data)
+RVInteriorExpansion mod id or mod.info key seen in the installed mods (data)
+RVInteriorExpansionPart2 mod id or mod.info key seen in the installed mods (data)
+SimpleOverhaulTraitsAndOccupations mod id or mod.info key seen in the installed mods (data)
+StarlitLibrary mod id or mod.info key seen in the installed mods (data)
+TchernoLib mod id or mod.info key seen in the installed mods (data)
+TrueSmoking mod id or mod.info key seen in the installed mods (data)
+ViewpointBloodFX mod id or mod.info key seen in the installed mods (data)
+ViewpointFences3D mod id or mod.info key seen in the installed mods (data)
+ViewpointRoofs mod id or mod.info key seen in the installed mods (data)
+ViewpointVisibleLoot mod id or mod.info key seen in the installed mods (data)
+WindSway mod id or mod.info key seen in the installed mods (data)
+ZBPopFix mod id or mod.info key seen in the installed mods (data)
+ZBVersionMax mod id or mod.info key seen in the installed mods (data)
+ZBVersionMin mod id or mod.info key seen in the installed mods (data)
+ZModUnbork mod id or mod.info key seen in the installed mods (data)
+ZombieBuddy_Extensions mod id or mod.info key seen in the installed mods (data)
+javaJarFile mod id or mod.info key seen in the installed mods (data)
+javaPkgName mod id or mod.info key seen in the installed mods (data)
+loadAfter mod id or mod.info key seen in the installed mods (data)
+loadFirst mod id or mod.info key seen in the installed mods (data)
+loadModAndRequired mod id or mod.info key seen in the installed mods (data)
+minVersion mod id or mod.info key seen in the installed mods (data)
+modVersion mod id or mod.info key seen in the installed mods (data)
+# wire string, check name or log tag seen in captures and server logs; reviewed 2026-11-05 (30 names)
+BannedReason wire string, check name or log tag seen in captures and server logs
+DuplicateAccount wire string, check name or log tag seen in captures and server logs
+HitLongDistance wire string, check name or log tag seen in captures and server logs
+HitShortDistance wire string, check name or log tag seen in captures and server logs
+HitWeapon wire string, check name or log tag seen in captures and server logs
+LoginQueue wire string, check name or log tag seen in captures and server logs
+MaxAccountsReached wire string, check name or log tag seen in captures and server logs
+NoClip wire string, check name or log tag seen in captures and server logs
+PerkLog wire string, check name or log tag seen in captures and server logs
+UI_OnConnectFailed_ wire string, check name or log tag seen in captures and server logs
+UI_ValidationFailed wire string, check name or log tag seen in captures and server logs
+WrongAuthenticationMethod wire string, check name or log tag seen in captures and server logs
+aphidLvl wire string, check name or log tag seen in captures and server logs
+botA wire string, check name or log tag seen in captures and server logs
+fakeDead wire string, check name or log tag seen in captures and server logs
+feedAmount wire string, check name or log tag seen in captures and server logs
+femaleChance wire string, check name or log tag seen in captures and server logs
+fliesLvl wire string, check name or log tag seen in captures and server logs
+knockedDown wire string, check name or log tag seen in captures and server logs
+linkedX wire string, check name or log tag seen in captures and server logs
+logText wire string, check name or log tag seen in captures and server logs
+loggerName wire string, check name or log tag seen in captures and server logs
+maxFeed wire string, check name or log tag seen in captures and server logs
+mildewLvl wire string, check name or log tag seen in captures and server logs
+nbOfGrow wire string, check name or log tag seen in captures and server logs
+secretKey wire string, check name or log tag seen in captures and server logs
+slugsLvl wire string, check name or log tag seen in captures and server logs
+typeOfSeed wire string, check name or log tag seen in captures and server logs
+waterLvl wire string, check name or log tag seen in captures and server logs
+waterNeeded wire string, check name or log tag seen in captures and server logs
+hungerMultiplier key of the animal definition tables (Lua data table); reviewed 2026-11-05
+thirstMultiplier key of the animal definition tables (Lua data table); reviewed 2026-11-05
+dayLag term defined in place by the formula it appears in; reviewed 2026-11-05
+nightLag term defined in place by the formula it appears in; reviewed 2026-11-05
+dayShare term defined in place by the formula it appears in; reviewed 2026-11-05
+zombie.iso.Vector2.* field text printed by the Lua-visible reflection helpers (spec/lua-bridge)
+Base.* item, recipe or model full type (module.name); data id
+ClimateManager.FLOAT_* Lua-visible constants of the climate manager
+camelCase the plain word for the naming style
+se.krka.kahlua public name of the Lua runtime library in observed error texts; kept by owner decision 2026-11-05 (spec-guide, Names that stay)

@@ -12,6 +12,9 @@ pub enum SwitchKind {
 	Fix,
 	/// A fix that only changes how something looks. On to apply the fix.
 	Cosmetic,
+	/// An option the original does not offer, such as a look that imitates part of the original's picture on top of the cleaner one.
+	/// Off in every profile; a settings file or the command line turns it on.
+	Extra,
 }
 
 impl SwitchKind {
@@ -20,9 +23,9 @@ impl SwitchKind {
 		matches!(self, SwitchKind::Quirk)
 	}
 
-	/// The value of the clean core: quirk patches off, fixes on.
+	/// The value of the clean core: quirk patches off, fixes on, extras off.
 	pub const fn clean_value(self) -> bool {
-		!self.faithful_value()
+		matches!(self, SwitchKind::Fix | SwitchKind::Cosmetic)
 	}
 
 	/// The word the list and the settings file use.
@@ -31,6 +34,7 @@ impl SwitchKind {
 			SwitchKind::Quirk => "quirk",
 			SwitchKind::Fix => "fix",
 			SwitchKind::Cosmetic => "cosmetic",
+			SwitchKind::Extra => "extra",
 		}
 	}
 }

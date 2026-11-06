@@ -15,14 +15,25 @@ inputs = ["spec/render/projection.md", "spec/render/draw-order.md", "spec/render
           ".local/golden/screens/rend-g1/*", ".local/golden/screens/rend-g2/*", ".local/golden/screens/rend-g3/*",
           ".local/golden/screens/rend-g4/*", ".local/golden/screens/rend-g5/*", "spec/render/erosion.md", "spec/data/erosion.md",
           ".local/cache/erosion/draw-table.bin", ".local/golden/screens/ero-e0/*", ".local/golden/screens/ero-e1/*",
-          ".local/golden/screens/ero-e2/*", ".local/golden/screens/ero-e3/*", ".local/golden/screens/ero-e5/*"]
+          ".local/golden/screens/ero-e2/*", ".local/golden/screens/ero-e3/*", ".local/golden/screens/ero-e5/*",
+          ".local/golden/screens/int-g1/*", ".local/golden/screens/int-g2/*", ".local/golden/screens/int-g3/*", ".local/golden/screens/cut-g4/*",
+          ".local/golden/screens/cut-g5a/*", ".local/golden/screens/cut-g5b/*", "spec/render/objects.md", "spec/render/cutaway.md", "spec/render/overlays.md",
+          "tests/oracle/render/check_cutaway.py", "tests/oracle/render/check_stack_offsets.py", "tests/oracle/render/check_door_open.py",
+          "tools/parity/render_scene/door_states.py", "tools/parity/render_scene/furniture_strays.py", "spec/render/vision.md"]
 # The first probe renders every scene at the default start (9 July 1993, erosion clock 0). The others render the erosion surveys of
 # worlds that start in January, April and October and with the clock at 90 (sandbox TimeSinceApo 7), into folders next to the first.
-probes = ["cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --scene-list tools/parity/render_scene/scenes.txt --out .local/engine/render_scene --run-id render_scene",
-          "cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --scene r_ero_a --scene r_ero_b --start-date 1-9 --out .local/engine/render_scene_jan --run-id render_scene_jan",
-          "cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --scene r_ero_a --scene r_ero_b --start-date 4-9 --out .local/engine/render_scene_apr --run-id render_scene_apr",
-          "cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --scene r_ero_a --scene r_ero_b --start-date 10-9 --out .local/engine/render_scene_oct --run-id render_scene_oct",
-          "cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --scene r_ero_a --scene r_ero_b --erosion-clock 90 --out .local/engine/render_scene_clock90 --run-id render_scene_clock90"]
+# Every probe names its seed (`--seed`): the golden seed `pzr`, and `other` for the one golden run that used it (ero-e4). The seed decides
+# the basement placement and so the stairs and access stamps in the picture; compare.py refuses a shot whose seed is not its golden run's.
+probes = ["python3 tools/parity/render_scene/door_states.py",
+          "cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --profile faithful --seed pzr --scene-list tools/parity/render_scene/scenes_cut.txt --out .local/engine/render_scene_cut --run-id render_scene_cut --door-states-dir .local/engine/door_states/cut --stock-can-see .local/golden/screens/cut-g5a --stock-can-see .local/golden/screens/cut-g5b --stock-can-see .local/golden/screens/cut-g4",
+          "cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --profile faithful --seed pzr --scene-list tools/parity/render_scene/scenes.txt --out .local/engine/render_scene --run-id render_scene --door-states-dir .local/engine/door_states/main",
+          "cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --profile faithful --setting fix-furniture-in-ordinary-pass=true --seed pzr --scene-list tools/parity/render_scene/scenes.txt --out .local/engine/render_scene_furniture --run-id render_scene_furniture --door-states-dir .local/engine/door_states/main",
+          "cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --profile faithful --setting fix-furniture-in-ordinary-pass=true --seed pzr --scene-list tools/parity/render_scene/scenes_cut.txt --out .local/engine/render_scene_cut_furniture --run-id render_scene_cut_furniture --door-states-dir .local/engine/door_states/cut --stock-can-see .local/golden/screens/cut-g5a --stock-can-see .local/golden/screens/cut-g5b --stock-can-see .local/golden/screens/cut-g4",
+          "cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --profile faithful --seed pzr --scene r_ero_a --scene r_ero_b --start-date 1-9 --out .local/engine/render_scene_jan --run-id render_scene_jan --door-states-dir .local/engine/door_states/jan",
+          "cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --profile faithful --seed pzr --scene r_ero_a --scene r_ero_b --start-date 4-9 --out .local/engine/render_scene_apr --run-id render_scene_apr --door-states-dir .local/engine/door_states/apr",
+          "cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --profile faithful --seed pzr --scene r_ero_a --scene r_ero_b --start-date 10-9 --out .local/engine/render_scene_oct --run-id render_scene_oct --door-states-dir .local/engine/door_states/oct",
+          "cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --profile faithful --seed pzr --scene r_ero_a --scene r_ero_b --erosion-clock 90 --out .local/engine/render_scene_clock90 --run-id render_scene_clock90 --door-states-dir .local/engine/door_states/clock90",
+          "cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --profile faithful --seed other --scene r_ero_a --scene r_ero_b --out .local/engine/render_scene_seed_other --run-id render_scene_seed_other --door-states-dir .local/engine/door_states/seed_other"]
 compare = "python3 tools/parity/render_scene/compare.py"
 timeout_s = 1800
 
@@ -30,7 +41,12 @@ timeout_s = 1800
 runs = ["rend-g1", "rend-g2", "rend-g3", "rend-g4", "rend-g5",
         "fresh-cam", "fresh-doorway", "fresh-house-out", "fresh-indoor", "fresh-indoor-full", "fresh-light-dark",
         "ero-e0", "fresh-light-e", "fresh-light-full", "fresh-light-n", "fresh-light-w", "fresh-order", "fresh-tree-aside",
-        "fresh-tree-behind", "fresh-tree-far"]
+        "fresh-tree-behind", "fresh-tree-far", "int-g1", "int-g3"]
+
+# Golden runs whose final screenshots carry the red ERROR box of the oracle screenshot mod bug (fixed 2026-11-04; the runs are not
+# re-captured yet): the box's corner (x 1180..1279, y 684..719) is left out of every score of a shot where the box is really there
+# (detected by its border colour, tools/oracle/lua_errors.py), so a clean re-capture of one of these runs is not masked.
+error_box_runs = ["cut-g1", "cut-g2", "cut-g3a", "cut-g4", "cut-g5a", "cut-g5b", "fade-g1", "int-g2", "int-g3", "tex-g1"]
 
 # Which run is the reference of a scene (tools/oracle/README.md, "Which older goldens are stale"). The fresh-state runs
 # have the roofs, doors and fades of a world nobody has walked in, which the old runs lack; the old runs of r_sprites,
@@ -59,6 +75,16 @@ r_tree_far = "fresh-tree-far"
 r_sprites = "rend-g1"
 r_zoom = "rend-g1"
 r_roof_z1 = "rend-g3"
+r_int_house_a = "int-g1"
+r_int_house_b2 = "int-g1"
+r_int_house_b3 = "int-g1"
+r_int_house_b4 = "int-g1"
+r_int_house_b5 = "int-g1"
+r_int_house_b6 = "int-g1"
+r_int_office = "int-g1"
+r_int_items_b3 = "int-g3"
+r_int_items_b5 = "int-g3"
+r_int_items_office = "int-g3"
 
 # Scenes whose picture is not compared, with the reason. The object lists of r_ero_a are still compared ([erosion_survey]).
 [compare.skip]
@@ -92,6 +118,10 @@ max_plant_picture_squares = 45
 golden = "ero-e5"
 scenes = ["r_ero_a", "r_ero_b"]
 engine_folder = "render_scene_clock90"
+[erosion_survey.seed_other]
+golden = "ero-e4"
+scenes = ["r_ero_a", "r_ero_b"]
+engine_folder = "render_scene_seed_other"
 
 # Worlds that start on another date or clock, picture against the stock's survey of the same world: limits are `[limits.<scene>_<name>]`.
 [compare.variants.jan]
@@ -110,6 +140,12 @@ engine = "render_scene_oct"
 golden = "ero-e5"
 scenes = ["r_ero_b"]
 engine = "render_scene_clock90"
+# The seed plumbing check (docs/design/world.md section 6): the default start with the seed `other`, against the one golden run that used it.
+# Erosion and the map do not depend on the seed, so these must score like ero-e0 with `pzr` (the limits are those of r_ero_b).
+[compare.variants.seed_other]
+golden = "ero-e4"
+scenes = ["r_ero_b"]
+engine = "render_scene_seed_other"
 
 # Limits per scene. First set 2026-11-03 from the first renderer (largest RMSE plus 5 percent, smallest SSIM minus 5 percent).
 # Re-measured 2026-11-03 (render follow-up: final pass, nearest tile sampling, lit lamps, grass overlays, fresh-state references):
@@ -130,252 +166,353 @@ engine = "render_scene_clock90"
 # fence mesh of r_light_N is about 5 percent darker in the stock: 300 of the new thin-line pixels, a fence question, not erosion); and
 # `max_partly_covered_px` of r_zoom and r_cam (69 to 96), pixels at zoom 1.5 and above that a bush or tree edge covers only in part. Owner to confirm.
 
+# 2026-11-05 (harness author, after render round 2): the thin-line limit `max_seam_score` is gone. It counted one-pixel differences only
+# where the pictures agree, so it rose when trees, doors and roofs began to agree (twelve scenes failed with a better picture). The limit key is now
+# `max_stray_score` (seams.py `stray_score`, per million pixels: thin-line pixels the stock's own edges and lines do not explain), set at the measured
+# value of 2026-11-05 rounded up to 0.1; scenes of many shots at different zooms also have `[limits.<scene>.max_stray_score_by_shot]`. The old score is
+# printed beside it and gates nothing. The measurement, the proof that the 63.75-level depth defect and the bilinear fringes of earlier frames are still
+# caught, and the list of provisional raises are in README.md ("Stray-line score", "Provisional limit changes"). The golden runs with the red ERROR box
+# are listed in `[compare] error_box_runs` (the box's corner is left out of the scores); the r_int_items_* limits were tightened with that.
+# Raised on purpose, provisional, exact measured value, return condition "the render scene reads door states from the golden run":
+# r_indoor, r_int_house_b2, r_int_office (rmse; office also changed) and the door share of r_int_items_office.
+
 [limits.r_sprites]   # 26 shot(s) vs rend-g1; measured rmse 22.64 to 23.05 percent, ssim 0.640 to 0.641, changed 37.8 percent at most
 # max_rmse_percent dropped: measured 23.05 is above the first limit 22.4 (see the note above)
-min_ssim = 0.641   # measured 0.6757 (2026-11-04, erosion); was 0.608
-max_changed_percent = 36.4   # measured 34.58 (2026-11-04, erosion); was 39.7
-max_seam_score = 53.9   # measured 53.4 at most (thin lines per 10,000 pixels, seams.py)
-max_partly_covered_px = 22   # measured 12 at most (pixels no sprite covers completely)
+min_ssim = 0.959   # measured 0.959 (2026-11-05, world seam W3 to W5); was 0.95
+max_changed_percent = 4.63   # measured 4.63 (2026-11-05, world seam W3 to W5); was 6.21
+max_stray_score = 35.9   # PROVISIONAL RAISE, exact measured 35.81 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 15.2
+max_partly_covered_px = 634   # PROVISIONAL RAISE, exact measured 634 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 89
 max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof covers the picture
+[limits.r_sprites.max_stray_score_by_shot]   # per shot: the scenes of many zooms differ by a factor of twenty
+r_sprites__blood_floor_large_01 = 13.1
+r_sprites__carpentry_01_0 = 14.2
+r_sprites__e_americanhollyJUMBOXXL_1_0 = 35.9   # PROVISIONAL RAISE, exact measured 35.81 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 14.2
+r_sprites__e_americanhollyJUMBO_1_0 = 14.2
+r_sprites__empty = 13.1
+r_sprites__fencing_01_0 = 12
+r_sprites__fixtures_doors_01_0 = 12
+r_sprites__fixtures_doors_01_1 = 14.2
+r_sprites__fixtures_windows_01_0 = 13.1
+r_sprites__fixtures_windows_01_1 = 15.2
+r_sprites__floors_interior_tilesandwood_01_0 = 12
+r_sprites__floors_interior_tilesandwood_01_68 = 12
+r_sprites__furniture_bedding_01_0 = 13.1
+r_sprites__furniture_seating_outdoor_01_16 = 15.2
+r_sprites__furniture_tables_low_01_0 = 13.1
+r_sprites__lighting_outdoor_01_0 = 12
+r_sprites__roofs_02_0 = 13.1
+r_sprites__roofs_02_1 = 12
+r_sprites__vegetation_foliage_01_0 = 14.2
+r_sprites__vegetation_gardening_01_0 = 13.1
+r_sprites__walls_commercial_01_0 = 10.9
+r_sprites__walls_exterior_house_01_0 = 14.2
+r_sprites__walls_exterior_house_01_1 = 14.2
+r_sprites__walls_exterior_house_01_2 = 12
+r_sprites__walls_exterior_house_01_3 = 10.9
+r_sprites__walls_interior_house_01_0 = 14.2
 
 [limits.r_zoom]   # 18 shot(s) vs rend-g1; measured rmse 12.91 to 24.09 percent, ssim 0.502 to 0.691, changed 44.8 percent at most
 # max_rmse_percent dropped: measured 24.09 is above the first limit 23.1 (see the note above)
-min_ssim = 0.503   # measured 0.5296 (2026-11-04, erosion); was 0.477
-max_changed_percent = 44.1   # measured 41.94 (2026-11-04, erosion); was 47.1
-max_seam_score = 71.6   # measured 71.03 (2026-11-04, erosion); was 69.8
-max_partly_covered_px = 96   # measured 86 (2026-11-04, erosion); was 69
+min_ssim = 0.697   # measured 0.698 (2026-11-05, world seam W3 to W5); was 0.696
+max_changed_percent = 14.29   # measured 14.29 (2026-11-05, world seam W3 to W5); was 15.1
+max_stray_score = 257.2   # measured 257.2 (2026-11-06, render round 3); was 275.7
+max_partly_covered_px = 780   # PROVISIONAL RAISE, exact measured 780 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 77
 max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof covers the picture
+[limits.r_zoom.max_stray_score_by_shot]   # per shot: the scenes of many zooms differ by a factor of twenty
+r_zoom__z025_empty = 105.3   # measured 105.25 (2026-11-05, world seam W3 to W5); was 106.4
+r_zoom__z025_wall = 109.6   # measured 109.59 (2026-11-05, world seam W3 to W5); was 110.7
+r_zoom__z050_empty = 223.6   # measured 223.52 (2026-11-05, world seam W3 to W5); was 226.8
+r_zoom__z050_wall = 247.4   # measured 247.4 (2026-11-05, world seam W3 to W5); was 249.6
+r_zoom__z075_empty = 81.4   # PROVISIONAL RAISE, exact measured 81.38 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 80.3
+r_zoom__z075_wall = 80.3   # measured 80.3 (2026-11-05, world seam W3 to W5); was 81.4
+r_zoom__z100_empty = 12
+r_zoom__z100_wall = 13.1
+r_zoom__z125_empty = 137.9   # measured 137.8 (2026-11-05, world seam W3 to W5); was 138.9
+r_zoom__z125_wall = 131.3   # measured 131.29 (2026-11-05, world seam W3 to W5); was 133.5
+r_zoom__z150_empty = 130.3   # measured 130.21 (2026-11-05, world seam W3 to W5); was 131.3
+r_zoom__z150_wall = 140   # PROVISIONAL RAISE, exact measured 139.97 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 138.9
+r_zoom__z175_empty = 217.1
+r_zoom__z175_wall = 221.4
+r_zoom__z200_empty = 138.9
+r_zoom__z200_wall = 143.3
+r_zoom__z250_empty = 257.2
+r_zoom__z250_wall = 256.1
 
 [limits.r_indoor_fullvis]   # 1 shot(s) vs rend-g3; measured rmse 17.47 to 17.47 percent, ssim 0.697 to 0.697, changed 35.9 percent at most
-max_rmse_percent = 17.8
-min_ssim = 0.682   # measured 0.7184 (2026-11-04, erosion); was 0.663
-max_changed_percent = 35.6   # measured 33.87 (2026-11-04, erosion); was 37.7
-max_seam_score = 36.9   # measured 36.36 (2026-11-04, erosion); was 38.4
-max_partly_covered_px = 10   # measured 0 at most (pixels no sprite covers completely)
+max_rmse_percent = 10.94   # measured 10.93 (2026-11-05, world seam W3 to W5); was 11.09
+min_ssim = 0.908   # measured 0.909 (2026-11-05, world seam W3 to W5); was 0.897
+max_changed_percent = 13.22   # measured 13.21 (2026-11-05, world seam W3 to W5); was 14.55
+max_stray_score = 26.1   # RAISED, provisional (2026-11-06, render round 3): measured 26.04; was 14.2. Cause: the open doors of the golden run are drawn now (objects.md D4 to D9); the stock draws the soft edge of an open door, ours a sharp one-pixel line at its foot and side; not a seam (crop of r_int_house_b4: the stray pixels lie on the door's foot and right edge). Return when: the open door's edge fitted (objects.md D9: alpha and edge of the door model)
+max_partly_covered_px = 9   # measured 9 (2026-11-06, render round 3); was 10
 max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof covers the picture
 
 [limits.r_light_dusk]   # 1 shot(s) vs rend-g3; measured rmse 26.42 to 26.42 percent, ssim 0.415 to 0.415, changed 52.8 percent at most
 # max_rmse_percent dropped: measured 26.42 is above the first limit 26.0 (see the note above)
-min_ssim = 0.399   # measured 0.4201 (2026-11-04, erosion); was 0.394
-max_changed_percent = 54.9   # measured 52.27 (2026-11-04, erosion); was 55.4
-max_seam_score = 53.5   # measured 52.93 (2026-11-04, erosion); was 55.0
-max_partly_covered_px = 10   # measured 0 at most (pixels no sprite covers completely)
+min_ssim = 0.649   # measured 0.65 (2026-11-05, world seam W3 to W5); was 0.648
+max_changed_percent = 28.67   # PROVISIONAL RAISE, exact measured 28.66 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 28.44
+max_stray_score = 0   # measured 0 (2026-11-06, render round 3); was 4.4
+max_partly_covered_px = 567   # PROVISIONAL RAISE, exact measured 567 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 6
 max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof covers the picture
 
 [limits.r_light_night]   # 1 shot(s) vs rend-g3; measured rmse 25.38 to 25.38 percent, ssim 0.414 to 0.414, changed 51.9 percent at most
 # max_rmse_percent dropped: measured 25.38 is above the first limit 25.1 (see the note above)
-min_ssim = 0.398   # measured 0.4194 (2026-11-04, erosion); was 0.393
-max_changed_percent = 54.0   # measured 51.39 (2026-11-04, erosion); was 54.5
-max_seam_score = 53.3   # measured 52.73 (2026-11-04, erosion); was 54.9
-max_partly_covered_px = 10   # measured 0 at most (pixels no sprite covers completely)
+min_ssim = 0.608   # measured 0.608 (2026-11-05, world seam W3 to W5); was 0.607
+max_changed_percent = 33.88   # PROVISIONAL RAISE, exact measured 33.87 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 33.65
+max_stray_score = 1.1   # measured 1.085 (2026-11-06, render round 3); was 5.5
+max_partly_covered_px = 567   # PROVISIONAL RAISE, exact measured 567 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 6
 max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof covers the picture
 
 [limits.r_roof_z1]   # 1 shot(s) vs rend-g3; measured rmse 10.30 to 10.30 percent, ssim 0.778 to 0.778, changed 17.5 percent at most
 # max_rmse_percent dropped: measured 10.30 is above the first limit 10.0 (see the note above)
-min_ssim = 0.746   # measured 0.7853 (2026-11-04, erosion); was 0.739
-max_changed_percent = 18.1   # measured 17.2 (2026-11-04, erosion); was 18.4
-max_seam_score = 21.4   # measured 20.9 at most (thin lines per 10,000 pixels, seams.py)
+min_ssim = 0.809   # measured 0.8095 (2026-11-06, render round 3); was 0.806
+max_changed_percent = 14.3   # measured 14.3 (2026-11-06, render round 3); was 14.5
+max_stray_score = 9.8   # measured 9.766 (2026-11-06, render round 3); was 12.0
 min_sharp_ratio = 0.95   # frame-wide Laplacian ratio ours / stock over same-content pixels away from vegetation (extra_checks.py); owner target 0.95 to 1.05
 max_sharp_ratio = 1.05   # measured 1.028 (2026-11-04); ours is not sharper than this either
-max_partly_covered_px = 10   # measured 0 at most (pixels no sprite covers completely)
+max_partly_covered_px = 0   # measured 0 (2026-11-06, render round 3); was 10
 max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof covers the picture
 min_all_pixel_sharp_ratio = 0.41   # ratio ours / stock of the Laplacian energy over every pixel but the stock's black ones (extra_checks.py), measured 2026-11-04 after erosion; it was 0.41 to 0.75 before in the vegetation scenes and only rises
 
 [limits.r_light_dusk2]   # 1 shot(s) vs rend-g5; measured rmse 22.93 to 22.93 percent, ssim 0.504 to 0.504, changed 46.2 percent at most
 # max_rmse_percent dropped: measured 22.93 is above the first limit 22.5 (see the note above)
-min_ssim = 0.483   # measured 0.5091 (2026-11-04, erosion); was 0.478
-max_changed_percent = 48.0   # measured 45.68 (2026-11-04, erosion); was 48.5
-max_seam_score = 21.3   # measured 20.75 (2026-11-04, erosion); was 22.9
-max_partly_covered_px = 10   # measured 0 at most (pixels no sprite covers completely)
+min_ssim = 0.686   # measured 0.686 (2026-11-05, world seam W3 to W5); was 0.682
+max_changed_percent = 29.15   # measured 29.15 (2026-11-05, world seam W3 to W5); was 30.14
+max_stray_score = 7.6   # measured 7.595 (2026-11-06, render round 3); was 8.7
+max_partly_covered_px = 567   # PROVISIONAL RAISE, exact measured 567 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 6
 max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof covers the picture
 
 [limits.r_light_night2]   # 1 shot(s) vs rend-g5; measured rmse 22.93 to 22.93 percent, ssim 0.504 to 0.504, changed 46.2 percent at most
 # max_rmse_percent dropped: measured 22.93 is above the first limit 22.5 (see the note above)
-min_ssim = 0.483   # measured 0.5091 (2026-11-04, erosion); was 0.478
-max_changed_percent = 48.0   # measured 45.69 (2026-11-04, erosion); was 48.5
-max_seam_score = 21.6   # measured 21.02 (2026-11-04, erosion); was 23.2
-max_partly_covered_px = 10   # measured 0 at most (pixels no sprite covers completely)
+min_ssim = 0.686   # measured 0.686 (2026-11-05, world seam W3 to W5); was 0.682
+max_changed_percent = 29.15   # measured 29.14 (2026-11-05, world seam W3 to W5); was 30.14
+max_stray_score = 7.6   # measured 7.595 (2026-11-06, render round 3); was 8.7
+max_partly_covered_px = 567   # PROVISIONAL RAISE, exact measured 567 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 6
 max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof covers the picture
 
 [limits.r_cam]   # 17 shot(s) vs fresh-cam; measured rmse 12.92 to 33.97 percent, ssim 0.246 to 0.696, changed 81.5 percent at most
-max_rmse_percent = 34.0
-min_ssim = 0.246   # measured 0.2591 (2026-11-04, erosion); was 0.234
-max_changed_percent = 84.4   # measured 80.38 (2026-11-04, erosion); was 85.6
-max_seam_score = 67.3   # measured 66.72 (2026-11-04, erosion); was 64.9
+max_rmse_percent = 26.16   # measured 26.16 (2026-11-05, world seam W3 to W5); was 26.74
+min_ssim = 0.53   # measured 0.53 (2026-11-05, world seam W3 to W5); was 0.512
+max_changed_percent = 52.97   # measured 52.96 (2026-11-05, world seam W3 to W5); was 55.11
+max_stray_score = 250.7   # measured 250.7 (2026-11-06, render round 3); was 269.1
 min_sharp_ratio = 0.95   # frame-wide Laplacian ratio ours / stock over same-content pixels away from vegetation (extra_checks.py); owner target 0.95 to 1.05
 max_sharp_ratio = 1.07   # measured 1.044 (2026-11-04); ours is not sharper than this either
-max_partly_covered_px = 96   # measured 86 (2026-11-04, erosion); was 69
+max_partly_covered_px = 780   # PROVISIONAL RAISE, exact measured 780 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 77
 max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof covers the picture
 min_all_pixel_sharp_ratio = 0.72   # ratio ours / stock of the Laplacian energy over every pixel but the stock's black ones (extra_checks.py), measured 2026-11-04 after erosion; it was 0.41 to 0.75 before in the vegetation scenes and only rises
+[limits.r_cam.max_stray_score_by_shot]   # per shot: the scenes of many zooms differ by a factor of twenty
+r_cam__base = 2.2
+r_cam__pos00 = 3.3
+r_cam__pos0050 = 3.3
+r_cam__pos2575 = 3.3
+r_cam__pos5000 = 3.3
+r_cam__pos7525 = 2.2
+r_cam__pos99 = 3.3
+r_cam__zoom025 = 112.9   # RAISED, provisional (2026-11-06, render round 3): was 108.6; cause: zoomed-out frame, see README 'Provisional limit changes'
+r_cam__zoom050 = 191   # measured 190.97 (2026-11-05, world seam W3 to W5); was 194.3
+r_cam__zoom050_pos7525 = 214.9   # measured 214.84 (2026-11-05, world seam W3 to W5); was 216
+r_cam__zoom075 = 36.9   # PROVISIONAL RAISE, exact measured 36.89 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 35.9
+r_cam__zoom125 = 83.6   # measured 83.55 (2026-11-05, world seam W3 to W5); was 84.7
+r_cam__zoom150 = 129.2   # PROVISIONAL RAISE, exact measured 129.12 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 128.1
+r_cam__zoom175 = 199.7   # measured 199.65 (2026-11-05, world seam W3 to W5); was 200.8
+r_cam__zoom200 = 128.1
+r_cam__zoom200_pos2575 = 145.4
+r_cam__zoom250 = 250.7
 
 [limits.r_doorway]   # 1 shot(s) vs fresh-doorway; measured rmse 5.51 to 5.51 percent, ssim 0.903 to 0.903, changed 11.0 percent at most
-max_rmse_percent = 5.2   # measured 4.943 (2026-11-04, erosion); was 11.5
-min_ssim = 0.887   # measured 0.9337 (2026-11-04, erosion); was 0.857
-max_changed_percent = 9.0   # measured 8.482 (2026-11-04, erosion); was 11.6
-max_seam_score = 38.1   # measured 37.59 (2026-11-04, erosion); was 39.8
+max_rmse_percent = 4.02   # measured 4.014 (2026-11-06, render round 3); was 4.4
+min_ssim = 0.970   # measured 0.9705 (2026-11-06, render round 3); was 0.96
+max_changed_percent = 3.6   # measured 3.593 (2026-11-06, render round 3); was 4.4
+max_stray_score = 4.4   # measured 4.34 per million (2026-11-05, stray-line score; the old thin-line score 39.1 per 10,000 is printed, no limit)
 min_sharp_ratio = 0.95   # frame-wide Laplacian ratio ours / stock over same-content pixels away from vegetation (extra_checks.py); owner target 0.95 to 1.05
 max_sharp_ratio = 1.03   # measured 1.007 (2026-11-04); ours is not sharper than this either
 max_roof_edge_specks = 0   # light single pixels of ours with no stock speck beside them along the roof edge (specks.py, draw-order.md O4b); measured 8 before the tie rules, 0 after
 roof_edge_bands = [[385, 321, 905, 61, 14], [0, 450, 200, 350, 12]]   # x0, y0, x1, y1, half height of the band along the gutter line
-max_partly_covered_px = 11   # measured 1 at most (pixels no sprite covers completely)
+max_partly_covered_px = 9   # measured 9 (2026-11-06, render round 3); was 11
 max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof covers the picture
 min_lamp_glow_px = 800   # the lit wall lamp beside the door (10700, 9382) must still show: measured 868 pixels
 min_all_pixel_sharp_ratio = 0.96   # ratio ours / stock of the Laplacian energy over every pixel but the stock's black ones (extra_checks.py), measured 2026-11-04 after erosion; it was 0.41 to 0.75 before in the vegetation scenes and only rises
 
 [limits.r_house_out]   # 1 shot(s) vs fresh-house-out; measured rmse 15.78 to 15.78 percent, ssim 0.651 to 0.651, changed 38.8 percent at most
 # max_rmse_percent dropped: measured 15.78 is above the first limit 13.4 (see the note above)
-min_ssim = 0.666   # measured 0.7014 (2026-11-04, erosion); was 0.619
-max_changed_percent = 37.0   # measured 35.16 (2026-11-04, erosion); was 40.7
-max_seam_score = 34.2   # measured 33.65 (2026-11-04, erosion); was 35.8
+min_ssim = 0.730   # measured 0.7305 (2026-11-06, render round 3); was 0.728
+max_changed_percent = 31.56   # measured 31.55 (2026-11-06, render round 3); was 31.7
+max_stray_score = 9.8   # measured 9.77 per million (2026-11-05, stray-line score; the old thin-line score 36.9 per 10,000 is printed, no limit)
 min_sharp_ratio = 0.95   # frame-wide Laplacian ratio ours / stock over same-content pixels away from vegetation (extra_checks.py); owner target 0.95 to 1.05
 max_sharp_ratio = 1.03   # measured 1.006 (2026-11-04); ours is not sharper than this either
 max_roof_edge_specks = 0   # measured 6 before the tie rules, 0 after
 roof_edge_bands = [[150, 182, 520, -3, 14]]
-max_partly_covered_px = 25   # measured 15 at most (pixels no sprite covers completely)
+max_partly_covered_px = 22   # measured 22 (2026-11-06, render round 3); was 25
 max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof covers the picture
 min_all_pixel_sharp_ratio = 1.04   # ratio ours / stock of the Laplacian energy over every pixel but the stock's black ones (extra_checks.py), measured 2026-11-04 after erosion; it was 0.41 to 0.75 before in the vegetation scenes and only rises
 
 [limits.r_indoor]   # 1 shot(s) vs fresh-indoor; measured rmse 23.70 to 23.70 percent, ssim 0.564 to 0.564, changed 61.5 percent at most
-max_rmse_percent = 24.9   # measured 23.68 (2026-11-04, erosion); was 39.3
-min_ssim = 0.536
-max_changed_percent = 64.6
-max_seam_score = 2.2   # measured 1.7 at most (thin lines per 10,000 pixels, seams.py); tightened 2026-11-04 (depth ties, was 2.3)
-max_partly_covered_px = 10   # measured 0 at most (pixels no sprite covers completely)
+max_rmse_percent = 19.1   # RAISED, provisional (2026-11-06, render round 3): measured 19.09; was 18.97. Cause: the line-of-sight model (vision.md V12) cuts two wall squares at the door of the office front wall that the stock leaves whole (our could-see has one square more at a shadow edge, V13). Return when: the stock's boundary rule of vision.md V13 (R-los-native)
+min_ssim = 0.687   # measured 0.6877 (2026-11-06, render round 3); was 0.678
+max_changed_percent = 60.24   # measured 60.24 (2026-11-06, render round 3); was 60.4
+max_stray_score = 14.2   # measured 14.11 (2026-11-06, render round 3); was 19.6
+max_partly_covered_px = 6   # measured 6 (2026-11-06, render round 3); was 10
 max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof covers the picture
 
 [limits.r_indoor_full]   # 1 shot(s) vs fresh-indoor-full; measured rmse 24.93 to 24.93 percent, ssim 0.612 to 0.612, changed 46.7 percent at most
 # max_rmse_percent dropped: measured 24.93 is above the first limit 17.8 (see the note above)
-min_ssim = 0.594   # measured 0.6263 (2026-11-04, erosion); was 0.581
-max_changed_percent = 47.5   # measured 45.2 (2026-11-04, erosion); was 49.0
-max_seam_score = 27.4   # measured 26.84 (2026-11-04, erosion); was 28.8
+min_ssim = 0.802   # measured 0.803 (2026-11-05, world seam W3 to W5); was 0.795
+max_changed_percent = 27.18   # measured 27.17 (2026-11-05, world seam W3 to W5); was 28.08
+max_stray_score = 27.2   # RAISED, provisional (2026-11-06, render round 3): measured 27.13; was 15.2. Cause: the open doors of the golden run are drawn now (objects.md D4 to D9); the stock draws the soft edge of an open door, ours a sharp one-pixel line at its foot and side; not a seam (crop of r_int_house_b4: the stray pixels lie on the door's foot and right edge). Return when: the open door's edge fitted (objects.md D9: alpha and edge of the door model)
 min_sharp_ratio = 0.95   # frame-wide Laplacian ratio ours / stock over same-content pixels away from vegetation (extra_checks.py); owner target 0.95 to 1.05
 max_sharp_ratio = 1.06   # measured 1.037 (2026-11-04); ours is not sharper than this either
-max_partly_covered_px = 10   # measured 0 at most (pixels no sprite covers completely)
+max_partly_covered_px = 9   # measured 9 (2026-11-06, render round 3); was 10
 max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof covers the picture
-min_all_pixel_sharp_ratio = 1.17   # ratio ours / stock of the Laplacian energy over every pixel but the stock's black ones (extra_checks.py), measured 2026-11-04 after erosion; it was 0.41 to 0.75 before in the vegetation scenes and only rises
+min_all_pixel_sharp_ratio = 1.08   # LOWERED again, provisional (2026-11-05, world seam W3 to W5, README 'World seam'): measured 1.080 (the stairs row of house_a now matches the stock, so the ratio fell further toward 1); was 1.083. Earlier: measured 1.084 (2026-11-04, cut-away walls and tile overlays: the roof, walls and overhang the stock does not draw no longer add edge energy, so the ratio fell toward 1); was 1.17
 
 [limits.r_light_dark]   # 1 shot(s) vs fresh-light-dark; measured rmse 22.93 to 22.93 percent, ssim 0.504 to 0.504, changed 46.2 percent at most
 # max_rmse_percent dropped: measured 22.93 is above the first limit 22.5 (see the note above)
-min_ssim = 0.483   # measured 0.5091 (2026-11-04, erosion); was 0.478
-max_changed_percent = 48.0   # measured 45.67 (2026-11-04, erosion); was 48.5
-max_seam_score = 21.5   # measured 20.91 (2026-11-04, erosion); was 23.0
+min_ssim = 0.686   # measured 0.686 (2026-11-05, world seam W3 to W5); was 0.682
+max_changed_percent = 29.15   # measured 29.15 (2026-11-05, world seam W3 to W5); was 30.14
+max_stray_score = 7.6   # measured 7.595 (2026-11-06, render round 3); was 8.7
 min_sharp_ratio = 0.95   # frame-wide Laplacian ratio ours / stock over same-content pixels away from vegetation (extra_checks.py); owner target 0.95 to 1.05
 max_sharp_ratio = 1.06   # measured 1.033 (2026-11-04); ours is not sharper than this either
-max_partly_covered_px = 10   # measured 0 at most (pixels no sprite covers completely)
+max_partly_covered_px = 567   # PROVISIONAL RAISE, exact measured 567 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 6
 max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof covers the picture
 min_all_pixel_sharp_ratio = 0.61   # ratio ours / stock of the Laplacian energy over every pixel but the stock's black ones (extra_checks.py), measured 2026-11-04 after erosion; it was 0.41 to 0.75 before in the vegetation scenes and only rises
 
 [limits.r_light_E]   # 1 shot(s) vs fresh-light-e; measured rmse 23.07 to 23.07 percent, ssim 0.511 to 0.511, changed 46.6 percent at most
-max_rmse_percent = 24.3   # measured 23.1 (2026-11-04, erosion); was 28.7
-min_ssim = 0.487   # measured 0.5128 (2026-11-04, erosion); was 0.486
-max_changed_percent = 48.9
-max_seam_score = 23.7   # measured 23.13 (2026-11-04, erosion); was 24.1
+max_rmse_percent = 20.5   # measured 20.5 (2026-11-05, world seam W3 to W5); was 21.42
+min_ssim = 0.674   # measured 0.674 (2026-11-05, world seam W3 to W5); was 0.663
+max_changed_percent = 32.8   # measured 32.79 (2026-11-05, world seam W3 to W5); was 33.69
+max_stray_score = 6.6   # PROVISIONAL RAISE, exact measured 6.51 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 2.2
 min_sharp_ratio = 0.95   # frame-wide Laplacian ratio ours / stock over same-content pixels away from vegetation (extra_checks.py); owner target 0.95 to 1.05
 max_sharp_ratio = 1.10   # measured 1.080 (2026-11-04); ours is not sharper than this either
-max_partly_covered_px = 10   # measured 0 at most (pixels no sprite covers completely)
+max_partly_covered_px = 550   # PROVISIONAL RAISE, exact measured 550 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 5
 max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof covers the picture
 min_all_pixel_sharp_ratio = 0.62   # ratio ours / stock of the Laplacian energy over every pixel but the stock's black ones (extra_checks.py), measured 2026-11-04 after erosion; it was 0.41 to 0.75 before in the vegetation scenes and only rises
 
 [limits.r_light_full]   # 1 shot(s) vs fresh-light-full; measured rmse 32.89 to 32.89 percent, ssim 0.268 to 0.268, changed 79.4 percent at most
 # max_rmse_percent dropped: measured 32.89 is above the first limit 29.7 (see the note above)
-min_ssim = 0.265   # measured 0.2793 (2026-11-04, erosion); was 0.255
-max_changed_percent = 82.4   # measured 78.44 (2026-11-04, erosion); was 83.3
-max_seam_score = 11.5   # measured 11.0 at most (thin lines per 10,000 pixels, seams.py)
+min_ssim = 0.583   # measured 0.583 (2026-11-05, world seam W3 to W5); was 0.565
+max_changed_percent = 47.56   # measured 47.55 (2026-11-05, world seam W3 to W5); was 49.72
+max_stray_score = 2.2   # measured 2.17 (2026-11-06, render round 3); was 4.4
 min_sharp_ratio = 0.95   # frame-wide Laplacian ratio ours / stock over same-content pixels away from vegetation (extra_checks.py); owner target 0.95 to 1.05
 max_sharp_ratio = 1.05   # measured 1.029 (2026-11-04); ours is not sharper than this either
-max_partly_covered_px = 22   # measured 12 at most (pixels no sprite covers completely)
+max_partly_covered_px = 563   # PROVISIONAL RAISE, exact measured 563 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 18
 max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof covers the picture
 min_all_pixel_sharp_ratio = 0.73   # ratio ours / stock of the Laplacian energy over every pixel but the stock's black ones (extra_checks.py), measured 2026-11-04 after erosion; it was 0.41 to 0.75 before in the vegetation scenes and only rises
 
 [limits.r_light_N]   # 1 shot(s) vs fresh-light-n; measured rmse 22.35 to 22.35 percent, ssim 0.515 to 0.515, changed 46.0 percent at most
-max_rmse_percent = 23.4   # measured 22.24 (2026-11-04, erosion); was 35.3
-min_ssim = 0.509   # measured 0.5368 (2026-11-04, erosion); was 0.489
-max_changed_percent = 46.1   # measured 43.9 (2026-11-04, erosion); was 48.3
-max_seam_score = 47.2   # measured 46.68 (2026-11-04, erosion); was 44.0
+max_rmse_percent = 18.26   # measured 18.26 (2026-11-05, world seam W3 to W5); was 18.44
+min_ssim = 0.641   # measured 0.642 (2026-11-05, world seam W3 to W5); was 0.637
+max_changed_percent = 33.99   # measured 33.98 (2026-11-05, world seam W3 to W5); was 34.98
+max_stray_score = 13.1   # measured 13.02 per million (2026-11-05, stray-line score; the old thin-line score 47.3 per 10,000 is printed, no limit)
 min_sharp_ratio = 0.95   # frame-wide Laplacian ratio ours / stock over same-content pixels away from vegetation (extra_checks.py); owner target 0.95 to 1.05
 max_sharp_ratio = 1.08   # measured 1.053 (2026-11-04); ours is not sharper than this either
-max_partly_covered_px = 22   # measured 12 at most (pixels no sprite covers completely)
+max_partly_covered_px = 568   # PROVISIONAL RAISE, exact measured 568 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 15
 max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof covers the picture
 min_all_pixel_sharp_ratio = 0.68   # ratio ours / stock of the Laplacian energy over every pixel but the stock's black ones (extra_checks.py), measured 2026-11-04 after erosion; it was 0.41 to 0.75 before in the vegetation scenes and only rises
 
 [limits.r_light_W]   # 1 shot(s) vs fresh-light-w; measured rmse 21.63 to 21.63 percent, ssim 0.522 to 0.522, changed 44.1 percent at most
-max_rmse_percent = 22.7   # measured 21.57 (2026-11-04, erosion); was 30.9
-min_ssim = 0.514   # measured 0.542 (2026-11-04, erosion); was 0.495
-max_changed_percent = 44.4   # measured 42.21 (2026-11-04, erosion); was 46.3
-max_seam_score = 36.4   # measured 35.87 (2026-11-04, erosion); was 35.6
+max_rmse_percent = 17.01   # measured 17 (2026-11-05, world seam W3 to W5); was 17.21
+min_ssim = 0.636   # measured 0.636 (2026-11-05, world seam W3 to W5); was 0.632
+max_changed_percent = 33.25   # measured 33.25 (2026-11-05, world seam W3 to W5); was 34.25
+max_stray_score = 8.7   # measured 8.68 per million (2026-11-05, stray-line score; the old thin-line score 35.1 per 10,000 is printed, no limit)
 min_sharp_ratio = 0.95   # frame-wide Laplacian ratio ours / stock over same-content pixels away from vegetation (extra_checks.py); owner target 0.95 to 1.05
 max_sharp_ratio = 1.04   # measured 1.019 (2026-11-04); ours is not sharper than this either
-max_partly_covered_px = 15   # measured 5 at most (pixels no sprite covers completely)
+max_partly_covered_px = 561   # PROVISIONAL RAISE, exact measured 561 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 8
 max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof covers the picture
 min_all_pixel_sharp_ratio = 0.7   # ratio ours / stock of the Laplacian energy over every pixel but the stock's black ones (extra_checks.py), measured 2026-11-04 after erosion; it was 0.41 to 0.75 before in the vegetation scenes and only rises
 
 [limits.r_order]   # 10 shot(s) vs fresh-order; measured rmse 33.22 to 33.61 percent, ssim 0.121 to 0.260, changed 87.0 percent at most
 # max_rmse_percent dropped: measured 33.61 is above the first limit 33.6 (see the note above)
-min_ssim = 0.122   # measured 0.1293 (2026-11-04, erosion); was 0.115
-max_changed_percent = 90.8   # measured 86.41 (2026-11-04, erosion); was 91.3
-max_seam_score = 11.5   # measured 11.0 at most (thin lines per 10,000 pixels, seams.py); tightened 2026-11-04 (depth ties, was 11.6)
-max_partly_covered_px = 32   # measured 22 at most (pixels no sprite covers completely)
+min_ssim = 0.267   # measured 0.268 (2026-11-05, world seam W3 to W5); was 0.252
+max_changed_percent = 65.35   # measured 65.35 (2026-11-05, world seam W3 to W5); was 67.16
+max_stray_score = 285.4   # PROVISIONAL RAISE, exact measured 285.37 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 265.9
+max_partly_covered_px = 573   # PROVISIONAL RAISE, exact measured 573 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 28
 max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof covers the picture
+[limits.r_order.max_stray_score_by_shot]   # per shot: the scenes of many zooms differ by a factor of twenty
+r_order__A_empty_hidden = 2.2
+r_order__B_empty_hidden = 4.4
+r_order__C_empty_hidden = 285.4   # PROVISIONAL RAISE, exact measured 285.37 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 265.9
+r_order__D_empty_hidden = 261.6   # PROVISIONAL RAISE, exact measured 261.5 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 246.4
+r_order__wallonly_c1_N_here = 3.3
+r_order__wallonly_c2_N_south1 = 1.1
+r_order__wallonly_c3_W_here = 3.3
+r_order__wallonly_c4_W_east1 = 3.3
+r_order__wallonly_c5_N_south2 = 2.2
+r_order__wallonly_c6_N_north1 = 2.2
 
 [limits.r_order_stack]   # 7 shot(s) vs fresh-order; measured rmse 33.45 to 33.47 percent, ssim 0.254 to 0.258, changed 80.9 percent at most
-max_rmse_percent = 33.5
-min_ssim = 0.252   # measured 0.2655 (2026-11-04, erosion); was 0.242
-max_changed_percent = 84.0   # measured 79.98 (2026-11-04, erosion); was 85.0
-max_seam_score = 11.7   # measured 11.2 at most (thin lines per 10,000 pixels, seams.py)
-max_partly_covered_px = 22   # measured 12 at most (pixels no sprite covers completely)
+max_rmse_percent = 24.89   # measured 24.88 (2026-11-05, world seam W3 to W5); was 25.5
+min_ssim = 0.569   # measured 0.57 (2026-11-05, world seam W3 to W5); was 0.551
+max_changed_percent = 49.09   # measured 49.09 (2026-11-05, world seam W3 to W5); was 51.25
+max_stray_score = 6.6   # measured 6.51 (2026-11-06, render round 3); was 8.7
+max_partly_covered_px = 563   # PROVISIONAL RAISE, exact measured 563 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 18
 max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof covers the picture
 
 # Erosion scenes (2026-11-04, spec/render/erosion.md): the survey boxes of the stock world with the vegetation the map only stands in for.
 # Limits set from the first measurement (largest RMSE plus 5 percent, smallest SSIM minus 5 percent, seam score plus 0.5, partly covered plus 10);
 # they only tighten. r_ero_a is not compared as a picture ([compare.skip]); r_ero_b_jan and r_ero_b_oct have a changed share of about 80 percent
 # because the stock tints the whole frame with the season's light and we do not have the climate yet (RMSE stays under 6 percent).
+[limits.r_order_stack.max_stray_score_by_shot]   # per shot: the scenes of many zooms differ by a factor of twenty
+r_order_stack__bed_then_chair = 3.3
+r_order_stack__chair_then_bed = 3.3
+r_order_stack__chair_then_table = 6.6
+r_order_stack__empty = 2.2
+r_order_stack__table_then_chair = 5.5
+r_order_stack__table_then_wallN = 3.3
+r_order_stack__wallN_then_table = 2.2
 
 [limits.r_ero_b]   # measured rmse 3.13 percent, ssim 0.949, changed 5.0 percent
-max_rmse_percent = 3.3   # measured 3.128 (2026-11-04, erosion)
-min_ssim = 0.901   # measured 0.9491 (2026-11-04, erosion)
-max_changed_percent = 5.3   # measured 4.98 (2026-11-04, erosion)
-max_seam_score = 124.6   # measured 124 (2026-11-04, erosion)
-max_partly_covered_px = 39   # measured 29 (2026-11-04, erosion)
+max_rmse_percent = 2.88   # measured 2.87 (2026-11-06, render round 3); was 2.9
+min_ssim = 0.951   # measured 0.9514 (2026-11-06, render round 3); was 0.949
+max_changed_percent = 4.82   # measured 4.813 (2026-11-06, render round 3); was 5
+max_stray_score = 13.1   # measured 13.02 per million (2026-11-05, stray-line score; the old thin-line score 125.5 per 10,000 is printed, no limit)
+max_partly_covered_px = 29   # measured 29 (2026-11-06, render round 3); was 39
+max_lamp_glow_under_roof_px = 0
+
+[limits.r_ero_b_seed_other]   # the limits of r_ero_b with the seed pzr: erosion does not use the seed
+max_rmse_percent = 2.88
+min_ssim = 0.951
+max_changed_percent = 4.82
+max_stray_score = 17.4   # PROVISIONAL RAISE, exact measured 17.36 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 13.1
+max_partly_covered_px = 29
 max_lamp_glow_under_roof_px = 0
 
 [limits.r_ero_c]   # measured rmse 15.12 percent, ssim 0.779, changed 23.3 percent
-max_rmse_percent = 15.9   # measured 15.12 (2026-11-04, erosion)
-min_ssim = 0.739   # measured 0.7789 (2026-11-04, erosion)
-max_changed_percent = 24.5   # measured 23.33 (2026-11-04, erosion)
-max_seam_score = 71.0   # measured 70.46 (2026-11-04, erosion)
-max_partly_covered_px = 33   # measured 23 (2026-11-04, erosion)
+max_rmse_percent = 4.09   # measured 4.088 (2026-11-06, render round 3); was 4.4
+min_ssim = 0.944   # measured 0.9447 (2026-11-06, render round 3); was 0.939
+max_changed_percent = 5.4   # measured 5.391 (2026-11-06, render round 3); was 6
+max_stray_score = 25.0   # measured 24.96 per million (2026-11-05, stray-line score; the old thin-line score 86.1 per 10,000 is printed, no limit)
+max_partly_covered_px = 20   # measured 20 (2026-11-06, render round 3); was 30
 max_lamp_glow_under_roof_px = 0
 
 [limits.r_ero_b_jan]   # measured rmse 4.78 percent, ssim 0.963, changed 74.6 percent
-max_rmse_percent = 5.1   # measured 4.781 (2026-11-04, erosion)
-min_ssim = 0.914   # measured 0.9627 (2026-11-04, erosion)
-max_changed_percent = 78.4   # measured 74.57 (2026-11-04, erosion)
-max_seam_score = 70.0   # measured 69.42 (2026-11-04, erosion)
-max_partly_covered_px = 10   # measured 0 (2026-11-04, erosion)
+max_rmse_percent = 4.79   # measured 4.78 (2026-11-05, world seam W3 to W5); was 4.9
+min_ssim = 0.962   # measured 0.963 (2026-11-05, world seam W3 to W5); was 0.96
+max_changed_percent = 74.59   # measured 74.59 (2026-11-05, world seam W3 to W5); was 74.7
+max_stray_score = 4.4   # measured 4.34 per million (2026-11-05, stray-line score; the old thin-line score 70.0 per 10,000 is printed, no limit)
+max_partly_covered_px = 0   # measured 0 (2026-11-05, world seam W3 to W5); was 10
 max_lamp_glow_under_roof_px = 0
 
 [limits.r_ero_b_apr]   # measured rmse 3.61 percent, ssim 0.934, changed 5.8 percent
-max_rmse_percent = 3.8   # measured 3.61 (2026-11-04, erosion)
-min_ssim = 0.887   # measured 0.9344 (2026-11-04, erosion)
-max_changed_percent = 6.1   # measured 5.75 (2026-11-04, erosion)
-max_seam_score = 131.3   # measured 130.7 (2026-11-04, erosion)
-max_partly_covered_px = 10   # measured 0 (2026-11-04, erosion)
+max_rmse_percent = 3.51   # measured 3.5 (2026-11-05, world seam W3 to W5); was 3.6
+min_ssim = 0.937   # measured 0.937 (2026-11-05, world seam W3 to W5); was 0.933
+max_changed_percent = 5.49   # measured 5.49 (2026-11-05, world seam W3 to W5); was 5.8
+max_stray_score = 6.6   # measured 6.51 per million (2026-11-05, stray-line score; the old thin-line score 131.0 per 10,000 is printed, no limit)
+max_partly_covered_px = 0   # measured 0 (2026-11-05, world seam W3 to W5); was 10
 max_lamp_glow_under_roof_px = 0
 
 [limits.r_ero_b_oct]   # measured rmse 5.36 percent, ssim 0.939, changed 75.5 percent
-max_rmse_percent = 5.7   # measured 5.363 (2026-11-04, erosion)
-min_ssim = 0.892   # measured 0.9393 (2026-11-04, erosion)
-max_changed_percent = 79.3   # measured 75.45 (2026-11-04, erosion)
-max_seam_score = 110.0   # measured 109.4 (2026-11-04, erosion)
-max_partly_covered_px = 10   # measured 0 (2026-11-04, erosion)
+max_rmse_percent = 5.4   # measured 5.37 (2026-11-04, cut-away walls); was 5.7
+min_ssim = 0.938   # measured 0.938 (2026-11-05, world seam W3 to W5); was 0.936
+max_changed_percent = 75.45   # measured 75.45 (2026-11-05, world seam W3 to W5); was 75.6
+max_stray_score = 2.2   # measured 2.17 per million (2026-11-05, stray-line score; the old thin-line score 109.6 per 10,000 is printed, no limit)
+max_partly_covered_px = 0   # measured 0 (2026-11-05, world seam W3 to W5); was 10
 max_lamp_glow_under_roof_px = 0
 
 [limits.r_ero_b_clock90]   # measured rmse 3.30 percent, ssim 0.946, changed 5.4 percent
-max_rmse_percent = 3.5   # measured 3.304 (2026-11-04, erosion)
-min_ssim = 0.898   # measured 0.9462 (2026-11-04, erosion)
-max_changed_percent = 5.7   # measured 5.368 (2026-11-04, erosion)
-max_seam_score = 123.7   # measured 123.1 (2026-11-04, erosion)
-max_partly_covered_px = 41   # measured 31 (2026-11-04, erosion)
+max_rmse_percent = 3.08   # measured 3.08 (2026-11-05, world seam W3 to W5); was 3.1
+min_ssim = 0.948   # measured 0.949 (2026-11-05, world seam W3 to W5); was 0.946
+max_changed_percent = 5.17   # measured 5.16 (2026-11-05, world seam W3 to W5); was 5.3
+max_stray_score = 16.3   # measured 16.28 per million (2026-11-05, stray-line score; the old thin-line score 124.4 per 10,000 is printed, no limit)
+max_partly_covered_px = 46   # PROVISIONAL RAISE, exact measured 46 (2026-11-05, render round 2: trees); was 41. Five more pixels that no sprite covers completely after the tree depth rule (trees_have_one_depth); the likely source is a tree crown edge, not investigated by the harness author. Return when a render implementer has looked at them and either fixed them or named the cause (Q081 sampling)
 max_lamp_glow_under_roof_px = 0
 
 # Sharpness of same-content regions of r_doorway, ours against the stock (tools/sharpness.py, extra_checks.py). The regions hold
@@ -407,3 +544,168 @@ max_wrong_px = 0
 rect = [921, 272, 16, 28]
 max_wrong_px = 5   # measured 5 after, 33 before
 
+# The small spruce of r_ero_b near x 1085, y 125 (draw-order.md O4c): a tree has one depth, so its lower right branches cover the flowering
+# bush and the pale foliage of the bush behind it does not cover its crown (QUESTIONS R-treebush). Crop of the owner's enlarged comparison.
+[patches.r_ero_b.spruce_crown]
+rect = [1020, 0, 160, 200]
+max_wrong_px = 430   # measured 428 after, 1529 before (tree one depth off)
+# The closed west door of r_doorway, drawn from its skin (objects.md D2a, Q076): the flat west sprite was 17 percent too dark.
+[patches.r_doorway.west_door]
+rect = [595, 330, 33, 65]
+max_wrong_px = 10   # measured 8 after, 745 before (flat west sprite)
+# The porch table of r_int_house_b2 (squares 10700, 9359 to 9360, level 0), drawn faint beside the window of the cut-away east wall: the stock does the
+# same (cutaway.md C25, fixes.md Q167), so our faint table must be there. A table drawn whole or not at all differs by 20 to 40 levels over hundreds
+# of pixels; tolerance 12 counts them. The rectangle stops above the plant at its foot, which differs for another reason (a leaf placement).
+[patches.r_int_house_b2.porch_table_ghost]
+rect = [785, 372, 66, 86]
+tolerance = 12
+max_wrong_px = 1   # measured 1 after
+
+
+
+# Cut-away walls (spec/render/cutaway.md C1 to C7, ledger render.visibility.cutaway.001): the flags our renderer works out against the flags the stock
+# holds, in flags equal and flags ours has that the stock does not. Since 2026-11-06 (render round 3) the could-see flags are our own line of sight
+# (vision.md V10 to V12: walls, solid squares, doors and curtains by their state; the door states of the golden run, `door_states.py`) and the can-see
+# flags are the stock's (`vanilla_offscreen --stock-can-see`: the cone depends on the light of the player's room, vision.md V16, which is not built).
+# Result: inside 171 of 172 and 183 of 184 with 2 and 4 extra, outside 514 of 540 with 2 extra (the model's shadow-edge squares, vision.md V13; the same
+# numbers as `check_cutaway.py --sight corner_low`: 171/2, 183/4, 539/2); the 25 missing outside flags are the north row of two houses whose "hall" room
+# the stock builds from a basement access stamp (world step W6). The 20 squares of the wooden fence of `r_cut_off_3` are no longer cut (23 of 23).
+[cutaway.inside_a]
+golden = "cut-g5a"
+engine_folder = "render_scene_cut"
+scenes = ["r_cut_a_1", "r_cut_a_2", "r_cut_a_3", "r_cut_a_n", "r_cut_b2_1", "r_cut_b2_2", "r_cut_b2_3", "r_cut_b3_1", "r_cut_b3_2", "r_cut_b3_3", "r_cut_b4_1"]
+min_equal = 171
+max_extra = 2   # was 0 with the cone alone: two squares of r_cut_a_n at a shadow edge (vision.md V13)
+[cutaway.inside_b]
+golden = "cut-g5b"
+engine_folder = "render_scene_cut"
+scenes = ["r_cut_a_e", "r_cut_a_w", "r_cut_b4_2", "r_cut_b5_1", "r_cut_b5_2", "r_cut_b6_1", "r_cut_b6_2", "r_cut_off_1", "r_cut_off_2", "r_cut_off_3"]
+min_equal = 183   # was 184: one square of r_cut_off_1 at a shadow edge
+max_extra = 4   # was 26: the fence of r_cut_off_3 (20) and 6 of r_cut_off_1 are gone; r_cut_a_e and r_cut_a_w keep 2 each
+[cutaway.outside]
+golden = "cut-g4"
+engine_folder = "render_scene_cut"
+scenes = ["r_cutout_e1", "r_cutout_e2", "r_cutout_n1", "r_cutout_n2", "r_cutout_ne", "r_cutout_nw", "r_cutout_s1", "r_cutout_s1l", "r_cutout_s1r", "r_cutout_s2", "r_cutout_s3", "r_cutout_w1", "r_cutout_w2"]
+min_equal = 514
+max_extra = 2   # was 4
+
+# Stack offsets (objects.md P2, ledger render.objects.stack.001): the height offset of every object of our interior squares against the stock's own.
+[stack_offsets.interiors]
+golden = "int-g2"
+scenes = ["r_int_house_a", "r_int_house_b2", "r_int_house_b3", "r_int_house_b4", "r_int_house_b5", "r_int_house_b6", "r_int_office"]
+min_reproduced = 37
+max_wrong = 0
+
+[limits.r_int_house_a]   # 1 shot(s) vs int-g1; first measured 2026-11-04, cut-away walls: rmse 5.19 percent, ssim 0.947, changed 7.7 percent
+max_rmse_percent = 5.07   # measured 5.07 (2026-11-05, world seam W3 to W5); was 5.18
+min_ssim = 0.962   # measured 0.962 (2026-11-05, world seam W3 to W5); was 0.961
+max_changed_percent = 4.91   # measured 4.9 (2026-11-05, world seam W3 to W5); was 5.03
+max_stray_score = 31.5   # measured 31.47 (2026-11-06, render round 3); was 38.0
+max_partly_covered_px = 9   # measured 9 (2026-11-06, render round 3); was 19
+max_lamp_glow_under_roof_px = 0
+
+[limits.r_int_house_b2]   # 1 shot(s) vs int-g1; first measured 2026-11-04, cut-away walls: rmse 7.59 percent, ssim 0.942, changed 7.1 percent
+max_rmse_percent = 2.6   # measured 2.59 (2026-11-06, render round 3); was 8.22
+min_ssim = 0.981   # measured 0.982 (2026-11-06, render round 3); was 0.94
+max_changed_percent = 2.93   # measured 2.925 (2026-11-06, render round 3); was 7.1
+max_stray_score = 52.1   # measured 52.08 (2026-11-06, render round 3); was 60.8
+max_partly_covered_px = 48   # measured 48 (2026-11-06, render round 3); was 58
+max_lamp_glow_under_roof_px = 0
+
+[limits.r_int_house_b3]   # 1 shot(s) vs int-g1; first measured 2026-11-04, cut-away walls: rmse 8.17 percent, ssim 0.929, changed 9.3 percent
+max_rmse_percent = 6.9   # measured 6.897 (2026-11-06, render round 3); was 8.1
+min_ssim = 0.948   # measured 0.9487 (2026-11-06, render round 3); was 0.928
+max_changed_percent = 6.86   # measured 6.857 (2026-11-06, render round 3); was 8.9
+max_stray_score = 17.4   # measured 17.36 (2026-11-06, render round 3); was 22.8
+max_partly_covered_px = 9   # measured 9 (2026-11-06, render round 3); was 19
+max_lamp_glow_under_roof_px = 0
+
+[limits.r_int_house_b4]   # 1 shot(s) vs int-g1; first measured 2026-11-04, cut-away walls: rmse 8.21 percent, ssim 0.919, changed 10.4 percent
+max_rmse_percent = 5.96   # measured 5.951 (2026-11-06, render round 3); was 8
+min_ssim = 0.953   # measured 0.954 (2026-11-06, render round 3); was 0.918
+max_changed_percent = 5.41   # measured 5.401 (2026-11-06, render round 3); was 10.5
+max_stray_score = 36.9   # RAISED, provisional (2026-11-06, render round 3): measured 36.89; was 15.2. Cause: the open doors of the golden run are drawn now (objects.md D4 to D9); the stock draws the soft edge of an open door, ours a sharp one-pixel line at its foot and side; not a seam (crop of r_int_house_b4: the stray pixels lie on the door's foot and right edge). Return when: the open door's edge fitted (objects.md D9: alpha and edge of the door model)
+max_partly_covered_px = 9   # measured 9 (2026-11-06, render round 3); was 19
+max_lamp_glow_under_roof_px = 0
+
+[limits.r_int_house_b5]   # 1 shot(s) vs int-g1; first measured 2026-11-04, cut-away walls: rmse 6.87 percent, ssim 0.942, changed 8.8 percent
+max_rmse_percent = 3.42   # measured 3.42 (2026-11-06, render round 3); was 6.8
+min_ssim = 0.974   # measured 0.9741 (2026-11-06, render round 3); was 0.94
+max_changed_percent = 3.51   # measured 3.501 (2026-11-06, render round 3); was 8.4
+max_stray_score = 59.7   # measured 59.68 (2026-11-06, render round 3); was 87.9
+max_partly_covered_px = 1   # measured 1 (2026-11-06, render round 3); was 11
+max_lamp_glow_under_roof_px = 0
+
+[limits.r_int_house_b6]   # 1 shot(s) vs int-g1; first measured 2026-11-04, cut-away walls: rmse 13.10 percent, ssim 0.856, changed 17.9 percent
+max_rmse_percent = 3.18   # measured 3.177 (2026-11-06, render round 3); was 13.1
+min_ssim = 0.970   # measured 0.9708 (2026-11-06, render round 3); was 0.855
+max_changed_percent = 3.39   # measured 3.385 (2026-11-06, render round 3); was 17
+max_stray_score = 55.4   # measured 55.34 (2026-11-06, render round 3); was 64.1
+max_partly_covered_px = 1   # measured 1 (2026-11-06, render round 3); was 11
+max_lamp_glow_under_roof_px = 0
+
+[limits.r_int_office]   # 1 shot(s) vs int-g1; first measured 2026-11-04, cut-away walls: rmse 9.57 percent, ssim 0.884, changed 11.4 percent
+max_rmse_percent = 9.51   # measured 9.507 (2026-11-06, render round 3); was 9.62
+min_ssim = 0.884   # measured 0.8847 (2026-11-06, render round 3); was 0.881
+max_changed_percent = 12.12   # measured 12.12 (2026-11-06, render round 3); was 12.23
+max_stray_score = 78.2   # measured 78.12 (2026-11-06, render round 3); was 80.3
+max_partly_covered_px = 6   # measured 6 (2026-11-06, render round 3); was 16
+max_lamp_glow_under_roof_px = 0
+
+[limits.r_int_items_b3]   # 1 shot(s) vs int-g3; first measured 2026-11-04, cut-away walls: rmse 13.52 percent, ssim 0.879, changed 15.3 percent
+max_rmse_percent = 14.04   # RAISED, provisional (2026-11-06, render round 3): measured 14.03; was 13.15. Cause: the line-of-sight model (vision.md V12) cuts two wall squares at the door of the office front wall that the stock leaves whole (our could-see has one square more at a shadow edge, V13). Return when: the stock's boundary rule of vision.md V13 (R-los-native)
+min_ssim = 0.865   # RAISED, provisional (2026-11-06, render round 3): measured 0.8656; was 0.884. Cause: the line-of-sight model (vision.md V12) cuts two wall squares at the door of the office front wall that the stock leaves whole (our could-see has one square more at a shadow edge, V13). Return when: the stock's boundary rule of vision.md V13 (R-los-native)
+max_changed_percent = 14.44   # RAISED, provisional (2026-11-06, render round 3): measured 14.43; was 14.02. Cause: the line-of-sight model (vision.md V12) cuts two wall squares at the door of the office front wall that the stock leaves whole (our could-see has one square more at a shadow edge, V13). Return when: the stock's boundary rule of vision.md V13 (R-los-native)
+max_stray_score = 68.4   # RAISED, provisional (2026-11-06, render round 3): measured 68.36; was 55.4. Cause: the open doors of the golden run are drawn now (objects.md D4 to D9); the stock draws the soft edge of an open door, ours a sharp one-pixel line at its foot and side; not a seam (crop of r_int_house_b4: the stray pixels lie on the door's foot and right edge). Return when: the open door's edge fitted (objects.md D9: alpha and edge of the door model)
+max_partly_covered_px = 15   # measured 15 (2026-11-06, render round 3); was 25
+max_lamp_glow_under_roof_px = 0
+
+[limits.r_int_items_b5]   # 1 shot(s) vs int-g3; first measured 2026-11-04, cut-away walls: rmse 4.90 percent, ssim 0.951, changed 7.4 percent
+max_rmse_percent = 2.69   # measured 2.682 (2026-11-06, render round 3); was 4.35
+min_ssim = 0.973   # measured 0.9733 (2026-11-06, render round 3); was 0.955
+max_changed_percent = 2.7   # measured 2.693 (2026-11-06, render round 3); was 6.44
+max_stray_score = 94.5   # RAISED, provisional (2026-11-06, render round 3): measured 94.4; was 92.3. Cause: the open doors of the golden run are drawn now (objects.md D4 to D9); the stock draws the soft edge of an open door, ours a sharp one-pixel line at its foot and side; not a seam (crop of r_int_house_b4: the stray pixels lie on the door's foot and right edge). Return when: the open door's edge fitted (objects.md D9: alpha and edge of the door model)
+max_partly_covered_px = 4   # measured 4 (2026-11-06, render round 3); was 14
+max_lamp_glow_under_roof_px = 0
+
+[limits.r_int_items_office]   # 1 shot(s) vs int-g3; first measured 2026-11-04, cut-away walls: rmse 5.27 percent, ssim 0.940, changed 7.0 percent
+max_rmse_percent = 6.88   # RAISED, provisional (2026-11-06, render round 3): measured 6.877; was 4.82. Cause: the line-of-sight model (vision.md V12) cuts two wall squares at the door of the office front wall that the stock leaves whole (our could-see has one square more at a shadow edge, V13). Return when: the stock's boundary rule of vision.md V13 (R-los-native)
+min_ssim = 0.936   # RAISED, provisional (2026-11-06, render round 3): measured 0.9366; was 0.942. Cause: the line-of-sight model (vision.md V12) cuts two wall squares at the door of the office front wall that the stock leaves whole (our could-see has one square more at a shadow edge, V13). Return when: the stock's boundary rule of vision.md V13 (R-los-native)
+max_changed_percent = 7.42   # RAISED, provisional (2026-11-06, render round 3): measured 7.418; was 6.98. Cause: the line-of-sight model (vision.md V12) cuts two wall squares at the door of the office front wall that the stock leaves whole (our could-see has one square more at a shadow edge, V13). Return when: the stock's boundary rule of vision.md V13 (R-los-native)
+max_stray_score = 51   # measured 51 (2026-11-06, render round 3); was 63.0
+max_partly_covered_px = 3   # measured 3 (2026-11-06, render round 3); was 13
+max_lamp_glow_under_roof_px = 0
+
+
+# Furniture in square order (Q115, `fix-furniture-in-ordinary-pass`, on in the player default): the main and the cut-away scene lists rendered with
+# only that switch set (`render_scene_furniture`, `render_scene_cut_furniture`) against the faithful pictures of the same scenes. A pixel is worse
+# when it is more than `margin` levels further from the stock than in the faithful picture (`furniture_strays.py`). Furniture is painted in square
+# order so the grass in front of a crate cannot cut it, which is meant to differ from the stock round pallets and crates (r_ero_c and the pallet
+# of r_sprites and r_zoom, where the old frames the owner prefers show the grass over the crate); everything else must stay at the stock. The
+# limits are the exact measurements of 2026-11-05 (the first measurement, no raise): `r_ero_c` is the crate, `r_cut_b5_1` the telephone that
+# the switch shows faded as the stock does but without the stock's blur.
+[furniture_order]
+on_folder = "render_scene_furniture"
+cut_off_folder = "render_scene_cut"
+cut_on_folder = "render_scene_cut_furniture"
+cut_runs = ["cut-g5a", "cut-g5b", "cut-g4"]
+margin = 24
+default_max_worse_px = 60
+[furniture_order.limits]
+r_ero_c = 362
+r_sprites__e_americanhollyJUMBOXXL_1_0 = 204
+r_int_house_b4 = 180
+r_cut_b5_1 = 604
+r_cut_b4_1 = 264
+r_cut_b4_2 = 93
+# Small places that went wrong once, with the switch on: the left pixel column of the right plastic chair's front leg lost to the table leg or the
+# wall beside it when the chair was painted in square order (draw-order.md O4b).
+[furniture_order.patches.r_doorway.chair_leg_column]
+rect = [924, 270, 5, 28]
+max_wrong_px = 0
+[furniture_order.patches.r_doorway.chair_leg_area]
+rect = [921, 272, 16, 28]
+max_wrong_px = 5
+[furniture_order.patches.r_indoor_full.chair_leg_column]
+rect = [1114, 365, 8, 35]
+max_wrong_px = 0

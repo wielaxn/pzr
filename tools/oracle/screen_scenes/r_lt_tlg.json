@@ -1,0 +1,177 @@
+{
+ "phase_settle": 240,
+ "x": 10652,
+ "y": 9311,
+ "z": 0,
+ "zoom": 2.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "visible",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "facing": "E",
+ "look_around": 70,
+ "vis": {
+  "radius": 18,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "climate": {
+  "FLOAT_AMBIENT": 0.5,
+  "FLOAT_NIGHT_STRENGTH": 0.0,
+  "FLOAT_DAYLIGHT_STRENGTH": 0.5,
+  "FLOAT_GLOBAL_LIGHT_INTENSITY": 0.5,
+  "FLOAT_DESATURATION": 0.0
+ },
+ "climate_colours": {
+  "COLOR_GLOBAL_LIGHT": {
+   "ext": [
+    1,
+    1,
+    1
+   ],
+   "int": [
+    1,
+    1,
+    1
+   ]
+  }
+ },
+ "dark": true,
+ "black_ok": true,
+ "phases": [
+  {
+   "name": "a0",
+   "climate": {
+    "FLOAT_AMBIENT": 0.0
+   },
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1,
+      1,
+      1
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ]
+    }
+   },
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.HandTorch;primary"
+    }
+   ]
+  },
+  {
+   "name": "a1",
+   "climate": {
+    "FLOAT_AMBIENT": 0.1
+   },
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1,
+      1,
+      1
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ]
+    }
+   },
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.HandTorch;primary"
+    }
+   ]
+  },
+  {
+   "name": "a2",
+   "climate": {
+    "FLOAT_AMBIENT": 0.2
+   },
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1,
+      1,
+      1
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ]
+    }
+   },
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.HandTorch;primary"
+    }
+   ]
+  },
+  {
+   "name": "a3",
+   "climate": {
+    "FLOAT_AMBIENT": 0.3
+   },
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1,
+      1,
+      1
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ]
+    }
+   },
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.HandTorch;primary"
+    }
+   ]
+  },
+  {
+   "name": "a4",
+   "climate": {
+    "FLOAT_AMBIENT": 0.4
+   },
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1,
+      1,
+      1
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ]
+    }
+   },
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.HandTorch;primary"
+    }
+   ]
+  }
+ ],
+ "description": "The hand torch over lit ground (white colour, ambient 0 to 0.4)."
+}

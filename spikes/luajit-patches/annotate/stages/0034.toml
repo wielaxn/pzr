@@ -1,0 +1,124 @@
+[header]
+title = "String literal text: the lexer reads units"
+summary = "The lexer reads UTF-16 units; the bytes of a literal are decoded as UTF-8 the way the JRE does, a BOM is an error, the character 287 ends the source"
+ids = [
+  "spec/lua-vm/unicode-strings.md U20, U21, U22, U25, U26",
+  "ledger lua.vm.string.lexer-text.001",
+  "expected table spec/lua-vm/expected/lexer-and-reader.tsv (147,000 byte sequences of the recorded reference)",
+  "oracle probes u05_lexer, u06_surrogate_src, u07_modfile2 (tests/oracle/lua_vm/probes)",
+  "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1g",
+]
+origin = "clean"
+why = "In the game the Lua source is a sequence of UTF-16 units and a quoted or long-bracket string is built from the low 8 bits of each source character, then those bytes are decoded as UTF-8 the way the JRE does (U20, U21): a raw accented letter in a Lua file does not survive (it becomes U+FFFD), a decimal escape such as \\195\\169 does, every malformed part is one U+FFFD, and a lone surrogate becomes a question mark (U22). The character 287 ends the source, larger characters outside strings fail with an index error, and a file that starts with a UTF-8 byte order mark fails with 'Index 65022 out of bounds for length 31' (U25, U26). Stock LuaJIT passes the bytes through and skips a BOM."
+what = "lj_lex.c: lex_next() reads one unit (lex_unit decodes a 1 to 3 byte sequence, a damaged one is U+FFFD); lex_save() cuts a character to 8 bits and handles surrogates through lex_save_slow(); lex_keepstr() decodes the collected bytes as UTF-8 into units for string and long-string literals; character class tests apply to ASCII only (lex_isident, lex_isdigit); lex_scan() ends the source at the character 287 and raises the index error above it; lj_lex_setup() no longer skips a BOM. lj_lex.h: LexState.c is a unit and hisur tracks a pending high surrogate. lj_str.c/.h: utf8_next() and lj_ustr_fromutf8() decode UTF-8 as the JRE does."
+effects = "Scripts and mods tested in the game see the same text from the same source file, including the cases where the game loses non-ASCII characters; a mod file with a BOM is rejected as in the game. ASCII sources take the old path (a test of the high bit per character). JIT: none (the lexer runs before compilation)."
+risks = "The index in the error text for a character above 287 outside strings is computed as the character minus 257 (the byte order mark, 65279, gives 65022, the one recorded case); other values are not recorded. The decoding follows 147,000 recorded byte sequences; sequences the reference did not contain are not verified. Surrogate handling in the lexer is spec U22; a lone high surrogate is corrected after the next character is read."
+tests = ["patch_units.lua.in (the 147,000 recorded byte sequences)", "crates/lua/tests/unicode.rs", "probe battery"]
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "static LJ_AINLINE int lex_isident(LexChar c)"
+text = "characters are units up to 65535: class table lookups only for ASCII"
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "static LJ_AINLINE LexChar lex_rawbyte(LexState *ls)"
+text = "one raw input byte, for decoding a multi-byte unit"
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "static LJ_NOINLINE LexChar lex_unit(LexState *ls, LexChar c)"
+text = "decode a 2 or 3 byte sequence into a unit; a damaged one is U+FFFD (U21)"
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "if (LJ_UNLIKELY(c >= 0x80)) c = lex_unit(ls, c);"
+text = "the source is read in units"
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "static LJ_NOINLINE void lex_save_slow(LexState *ls, LexChar c)"
+text = "a literal keeps the low 8 bits of a unit; a lone surrogate becomes '?' (U22)"
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "if (LJ_UNLIKELY(c >= 0xd800 || ls->hisur))"
+text = "surrogates and pending halves take the slow path"
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "static GCstr *lex_keepstr(LexState *ls, const char *str, MSize len)"
+text = "literal bytes are UTF-8 text, decoded to units like the JRE (U20, U21)"
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "lj_assertLS(lex_isdigit(ls->c), \"bad usage\");"
+text = "number scanning tests ASCII classes only"
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "GCstr *str = lex_keepstr(ls, ls->sb.b + (2 + (MSize)sep),"
+text = "long string literal text decoded as units"
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "if (!lex_isdigit(c))"
+text = "decimal escape test on ASCII digits only"
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "lex_keepstr(ls, ls->sb.b+1, sbuflen(&ls->sb)-2));"
+style = "trail"
+text = "literal text decoded as units"
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "if (ls->c == 287) return TK_eof;"
+text = "287 ends the source; larger ones fail with the game's index error (U25)"
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "if (lex_isident(ls->c)) {"
+text = "identifier test on ASCII only"
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "} else if (!lex_isdigit(ls->c)) {"
+style = "trail"
+text = "ASCII digit test"
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "ls->hisur = 0;"
+nth = 3
+text = "no pending high surrogate at the start"
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "lex_next(ls);  /* Read-ahead first char. */"
+text = "no BOM skip: a leading BOM is the character 65279 and an error (U26)"
+
+[[comment]]
+file = "luajit2/src/lj_lex.h"
+anchor = "Current character (a UTF-16 unit, pzr patch)"
+text = "the lexer's character is a UTF-16 unit, up to 65535"
+
+[[comment]]
+file = "luajit2/src/lj_lex.h"
+anchor = "MSize hisur;"
+text = "pending high surrogate waiting for its low half (U22)"
+
+[[comment]]
+file = "luajit2/src/lj_str.c"
+anchor = "static MSize utf8_next(const uint8_t *p, const uint8_t *e, uint32_t *cp)"
+text = "one UTF-8 character decoded as the JRE does; malformed is U+FFFD (U21)"
+
+[[comment]]
+file = "luajit2/src/lj_str.c"
+anchor = "char *lj_ustr_fromutf8(char *w, const uint8_t *p, MSize len)"
+text = "UTF-8 text to units (astral characters become two units)"
+
+[[comment]]
+file = "luajit2/src/lj_str.h"
+anchor = "lj_ustr_fromutf8(char *w"
+text = "declaration of the UTF-8 decoder"

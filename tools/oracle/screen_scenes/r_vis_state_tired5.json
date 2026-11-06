@@ -1,0 +1,33 @@
+{
+ "x": 10652,
+ "y": 9311,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "facing": "N",
+ "vis": {
+  "radius": 14,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "description": "Open field, hour 12.0, stats {'FATIGUE': 0.5}, traits [], climate None: the cone angle read from the can-see flags.",
+ "phases": [
+  {
+   "name": "state"
+  }
+ ],
+ "stats": {
+  "FATIGUE": 0.5
+ },
+ "traits": []
+}

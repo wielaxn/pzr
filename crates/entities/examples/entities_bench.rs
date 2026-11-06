@@ -118,7 +118,7 @@ fn spawn_mixed(entities: &mut Entities, n: usize) -> Handle {
 			));
 			if n.is_multiple_of(CRAWLING_EVERY) {
 				entities
-					.add_tag::<Crawling>(zombie.id())
+					.add_tag::<Crawling>(entities.resolve(zombie).expect("just spawned"))
 					.expect("just spawned");
 			}
 			zombie
@@ -189,6 +189,7 @@ fn bench_core(size: usize, repeats: usize) {
 		"{size} entities, {repeats} repeats (after 1 warm-up)"
 	));
 	bench_spawn_and_despawn(size, repeats);
+	bench_small_apply(size, repeats);
 	bench_queries(size, repeats);
 	bench_lookups(size, repeats);
 	bench_dirty_marks(size, repeats);
@@ -233,13 +234,33 @@ fn bench_spawn_and_despawn(size: usize, repeats: usize) {
 		let (mut entities, handles) = build_world(size);
 		let elapsed = seconds(|| {
 			for handle in &handles {
-				entities.despawn(handle.id()).expect("alive");
+				entities.despawn_handle(*handle).expect("alive");
 			}
 		});
 		black_box(entities.len());
 		ns_per(size, elapsed)
 	});
 	print_row("despawn, direct", "ns / entity", &despawn);
+}
+
+/// The cost of a phase boundary that applies a few deferred spawns to a big world: after the spawns, the store
+/// gives the new entities their place in the handle directory.
+fn bench_small_apply(size: usize, repeats: usize) {
+	const SPAWNS_PER_BOUNDARY: usize = 10;
+	let (mut entities, _) = build_world(size);
+	let mut commands = Commands::new();
+	let apply = repeat_ns(repeats, || {
+		for n in 0..SPAWNS_PER_BOUNDARY {
+			record_spawn(&mut commands, n);
+		}
+		let elapsed = seconds(|| entities.apply(&mut commands));
+		elapsed * 1e9
+	});
+	print_row(
+		"apply 10 deferred spawns to this world",
+		"ns / boundary",
+		&apply,
+	);
 }
 
 fn record_spawn(commands: &mut Commands, n: usize) {
@@ -356,10 +377,14 @@ fn bench_lookups(size: usize, repeats: usize) {
 	});
 	print_row("resolve(handle), random order", "ns / lookup", &resolve);
 
+	let picked_ids: Vec<EntityId> = picks
+		.iter()
+		.map(|handle| entities.resolve(*handle).expect("alive"))
+		.collect();
 	let get_mut = repeat_ns(repeats, || {
 		let elapsed = seconds(|| {
-			for handle in &picks {
-				if let Ok(position) = entities.get_mut::<Position>(handle.id()) {
+			for id in &picked_ids {
+				if let Ok(position) = entities.get_mut::<Position>(*id) {
 					position.z += 1.0;
 				}
 			}
@@ -563,7 +588,9 @@ fn entity_squares(counts: &[u8], entities: &mut Entities) -> SquareLists<EntityI
 					owner: object.owner,
 				},
 			));
-			lists.items.push(spawned.id());
+			lists
+				.items
+				.push(entities.resolve(spawned).expect("just spawned"));
 		}
 		lists.starts.push(lists.items.len() as u32);
 	}

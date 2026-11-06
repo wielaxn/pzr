@@ -5,6 +5,7 @@ import sys
 import time
 from pathlib import Path
 
+import regen_tables  # in tools/, which parity.py and the tests put on the path
 from .assess import assess
 from .context import Context
 from .crates import CargoError
@@ -115,7 +116,7 @@ def format_outcome(outcome, config):
     extra = f" ({outcome.elapsed_s:.1f}s)" if outcome.status in ("pass", "fail") else ""
     detail = f": {outcome.detail}" if outcome.detail else ""
     retried = " RETRIED" if outcome.retried else ""
-    log = f"  log {outcome.log}" if outcome.status == "fail" and outcome.log else ""
+    log = f"  log {outcome.log}" if outcome.status in ("fail", "blocked") and outcome.log else ""
     return f"{label}{retried} {outcome.name}{extra}{detail}{log}"
 
 
@@ -139,6 +140,7 @@ def cmd_run(context, harnesses, args, names):
         print("nothing to run")
         return 0
     started = time.monotonic()
+    regen_tables.ensure_present(context.repo.root)     # generated inputs (tests/sim/cases) are not committed
     assessments = [assess(context, harnesses[n]) for n in chosen]
     emit = lambda text: print(text, flush=True)  # noqa: E731
     outcomes = run_assessments(context, assessments, args.jobs, args.fresh or args.all, args.oracle, emit,

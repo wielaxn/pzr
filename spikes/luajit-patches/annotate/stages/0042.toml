@@ -1,0 +1,16 @@
+[header]
+title = "type() of a coroutine is coroutine"
+summary = "type(co) is 'coroutine', not 'thread'"
+ids = ["spec/lua-vm/coroutines.md Y2", "ledger lua.vm.coroutine.working.001", "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1h (0041 and 0042)"]
+origin = "clean"
+why = "Rule Y2, measured on the game's VM: type() of a coroutine value returns 'coroutine'."
+what = "lib_base.c: the type-name table entry for threads reads 'coroutine' instead of 'thread'."
+effects = "Scripts that compare type(x) with a string see the game's name. The recorder uses the same table so compiled code agrees."
+risks = "Any LuaJIT-internal code that matches on the 'thread' text would differ; none was found by the suites."
+tests = ["patch_coroutines.lua.in", "crates/lua/tests/coroutines.rs", "probe battery"]
+
+[[comment]]
+file = "luajit2/src/lib_base.c"
+anchor = 'LJLIB_PUSH("coroutine")'
+text = "Y2: type() of a coroutine is 'coroutine'"
+style = "trail"

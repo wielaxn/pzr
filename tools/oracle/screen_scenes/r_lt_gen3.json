@@ -1,0 +1,355 @@
+{
+ "phase_settle": 240,
+ "x": 10700,
+ "y": 9383,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "facing": "W",
+ "look_around": 70,
+ "vis": {
+  "radius": 9,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "description": "Grid power off, the room light on, a generator at distances round the light.",
+ "phases": [
+  {
+   "name": "none",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "on"
+    },
+    {
+     "kind": "power",
+     "arg": "off"
+    }
+   ]
+  },
+  {
+   "name": "e15",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "on"
+    },
+    {
+     "kind": "power",
+     "arg": "off"
+    },
+    {
+     "kind": "generator",
+     "x": 10709,
+     "y": 9382,
+     "arg": "on"
+    }
+   ]
+  },
+  {
+   "name": "e16",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "on"
+    },
+    {
+     "kind": "power",
+     "arg": "off"
+    },
+    {
+     "kind": "generator",
+     "x": 10710,
+     "y": 9382,
+     "arg": "on"
+    }
+   ]
+  },
+  {
+   "name": "e17",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "on"
+    },
+    {
+     "kind": "power",
+     "arg": "off"
+    },
+    {
+     "kind": "generator",
+     "x": 10711,
+     "y": 9382,
+     "arg": "on"
+    }
+   ]
+  },
+  {
+   "name": "e18",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "on"
+    },
+    {
+     "kind": "power",
+     "arg": "off"
+    },
+    {
+     "kind": "generator",
+     "x": 10712,
+     "y": 9382,
+     "arg": "on"
+    }
+   ]
+  },
+  {
+   "name": "e19",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "on"
+    },
+    {
+     "kind": "power",
+     "arg": "off"
+    },
+    {
+     "kind": "generator",
+     "x": 10713,
+     "y": 9382,
+     "arg": "on"
+    }
+   ]
+  },
+  {
+   "name": "e20",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "on"
+    },
+    {
+     "kind": "power",
+     "arg": "off"
+    },
+    {
+     "kind": "generator",
+     "x": 10714,
+     "y": 9382,
+     "arg": "on"
+    }
+   ]
+  },
+  {
+   "name": "e21",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "on"
+    },
+    {
+     "kind": "power",
+     "arg": "off"
+    },
+    {
+     "kind": "generator",
+     "x": 10715,
+     "y": 9382,
+     "arg": "on"
+    }
+   ]
+  },
+  {
+   "name": "d14",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "on"
+    },
+    {
+     "kind": "power",
+     "arg": "off"
+    },
+    {
+     "kind": "generator",
+     "x": 10708,
+     "y": 9396,
+     "arg": "on"
+    }
+   ]
+  },
+  {
+   "name": "d16",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "on"
+    },
+    {
+     "kind": "power",
+     "arg": "off"
+    },
+    {
+     "kind": "generator",
+     "x": 10710,
+     "y": 9398,
+     "arg": "on"
+    }
+   ]
+  },
+  {
+   "name": "d18",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "on"
+    },
+    {
+     "kind": "power",
+     "arg": "off"
+    },
+    {
+     "kind": "generator",
+     "x": 10712,
+     "y": 9400,
+     "arg": "on"
+    }
+   ]
+  },
+  {
+   "name": "n18",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "on"
+    },
+    {
+     "kind": "power",
+     "arg": "off"
+    },
+    {
+     "kind": "generator",
+     "x": 10694,
+     "y": 9364,
+     "arg": "on"
+    }
+   ]
+  },
+  {
+   "name": "n20",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "on"
+    },
+    {
+     "kind": "power",
+     "arg": "off"
+    },
+    {
+     "kind": "generator",
+     "x": 10694,
+     "y": 9362,
+     "arg": "on"
+    }
+   ]
+  },
+  {
+   "name": "w16",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "on"
+    },
+    {
+     "kind": "power",
+     "arg": "off"
+    },
+    {
+     "kind": "generator",
+     "x": 10678,
+     "y": 9382,
+     "arg": "on"
+    }
+   ]
+  },
+  {
+   "name": "w20",
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "on"
+    },
+    {
+     "kind": "power",
+     "arg": "off"
+    },
+    {
+     "kind": "generator",
+     "x": 10674,
+     "y": 9382,
+     "arg": "on"
+    }
+   ]
+  }
+ ],
+ "climate": {
+  "FLOAT_AMBIENT": 0.0,
+  "FLOAT_NIGHT_STRENGTH": 1.0,
+  "FLOAT_DAYLIGHT_STRENGTH": 0.0,
+  "FLOAT_GLOBAL_LIGHT_INTENSITY": 0.4,
+  "FLOAT_DESATURATION": 0.0394
+ },
+ "climate_colours": {
+  "COLOR_GLOBAL_LIGHT": {
+   "ext": [
+    0.31,
+    0.31,
+    0.31
+   ],
+   "int": [
+    0.105,
+    0.1125,
+    0.3875
+   ]
+  }
+ },
+ "dark": true
+}

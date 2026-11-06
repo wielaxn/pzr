@@ -29,20 +29,39 @@ def fill_placeholders(argv, root, golden_run):
     return filled
 
 
+BLOCKED_EXIT = 3                 # a compare command that exits 3 says the check cannot run here (inputs missing)
+RESULT_PREFIX = "result: "       # a compare output line with this prefix becomes the harness's one-line detail
+
+
 def _steps(harness):
     return [("probe", argv) for argv in harness.probes] + [("compare", harness.compare)]
 
 
+def result_line(log_path):
+    """The last `result: ...` line the compare command printed (prefix removed), or an empty string."""
+    try:
+        lines = log_path.read_text(errors="replace").splitlines()
+    except OSError:
+        return ""
+    found = [line[len(RESULT_PREFIX):].strip() for line in lines if line.startswith(RESULT_PREFIX)]
+    return found[-1] if found else ""
+
+
 def run_once(context, harness, golden_run, log_path, append):
-    """Runs the probes then the compare command. Returns (ok, what failed)."""
+    """Runs the probes then the compare command. Returns (status, detail); status is "pass", "fail" or "blocked".
+
+    Only the compare command can block (exit 3); any non-zero exit of a probe is a failure."""
     first = True
     for label, argv in _steps(harness):
         filled = fill_placeholders(argv, context.repo.root, golden_run)
         code = run_logged(filled, context.repo.root, log_path, harness.timeout_s, append=append or not first)
         first = False
+        if label == "compare" and code == BLOCKED_EXIT:
+            return "blocked", result_line(log_path) or "the compare command reported it cannot run here (exit 3)"
         if code != 0:
-            return False, f"{label} failed (exit {code}): {' '.join(argv[:4])}"
-    return True, ""
+            failed = f"{label} failed (exit {code}): {' '.join(argv[:4])}"
+            return "fail", f"{failed}; {result_line(log_path)}" if result_line(log_path) else failed
+    return "pass", result_line(log_path)
 
 
 def run_harness(context, assessment):
@@ -50,13 +69,13 @@ def run_harness(context, assessment):
     harness = assessment.harness
     log_path = context.repo.log_dir / f"{harness.name}.log"
     started = time.monotonic()
-    ok, why = run_once(context, harness, assessment.golden_run, log_path, append=False)
+    status, why = run_once(context, harness, assessment.golden_run, log_path, append=False)
     retried = False
-    if not ok and harness.name in context.config.known_flaky:
+    if status == "fail" and harness.name in context.config.known_flaky:
         retried = True
-        ok, why = run_once(context, harness, assessment.golden_run, log_path, append=True)
+        status, why = run_once(context, harness, assessment.golden_run, log_path, append=True)
     elapsed = time.monotonic() - started
-    return Outcome(harness.name, "pass" if ok else "fail", why, elapsed, retried, log_path)
+    return Outcome(harness.name, status, why, elapsed, retried, log_path)
 
 
 def now_text():

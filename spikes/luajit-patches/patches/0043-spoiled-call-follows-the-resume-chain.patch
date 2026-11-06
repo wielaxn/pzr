@@ -1,0 +1,143 @@
+pzr LuaJIT patch 0043: The spoiled call follows the resume chain
+================================================================
+
+WHY      Rule Y10 for nested coroutines (rule Y9 nesting): the nearest protected call is looked for
+         in the resumer's frames first, then in the thread that resumed it, then at the host. The
+         engine installs a Lua wrapper over resume (the bridge spec's four-value pcall and three-
+         value resume); in the game those are native functions, so a resume made by the wrapper
+         counts as the function's own last action (rule Y11 position).
+
+WHAT     lj_obj.h, lj_state.c: new thread field 'parent'. vm_x64.dasc: resume sets parent to the
+         resuming thread. lj_err.c: lj_err_poison() continues in the parent thread when the
+         coroutine's base frame is reached; err_resume_ends_call() accepts a resume reached through
+         a wrapper function of the engine's chunk.
+
+EFFECTS  Needed for nested coroutines and for the wrapper pz-lua installs over resume; no change for
+         plain scripts.
+
+RISKS    x86-64 assembler only. The wrapper recognition depends on the chunk name given to the
+         engine's Lua chunk (see patch 0044).
+
+ORIGIN   clean
+
+IDS      spec/lua-vm/coroutines.md Y10, Y9; ledger lua.vm.coroutine.breaking.001; spec/lua-
+         bridge/lua-java-bridge.md (the 4-value pcall and 3-value resume of the bridge); spike
+         notes: docs/plans/spikes/luajit-patches.md, Step 6.1h
+
+TESTS    patch_coroutines.lua.in; crates/lua/tests/coroutines.rs; probe battery
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lj_err.c b/luajit2/src/lj_err.c
+index 82d40a0..14c745c 100644
+--- a/luajit2/src/lj_err.c
++++ b/luajit2/src/lj_err.c
+@@ -139,6 +139,37 @@ static void err_poison_unwound(lua_State *L, TValue *frame)
+     g->poison_L = NULL;
+ }
+ 
++/* The functions of the engine's own Lua chunk stand for native functions in
++** the original: the host loads them as the chunk "=pzr-engine". */
++/* pzr: Y10 with the bridge: functions of the engine's own Lua chunk stand for native functions in the
++** game; patch 0043
++*/
++#define ENGINE_CHUNK "=pzr-engine"
++
++/* pzr: is this function from the engine's Lua chunk?; patch 0043 */
++static int err_isengine(GCfunc *fn)
++{
++  return isluafunc(fn) &&
++	 !strncmp(strdata(proto_chunkname(funcproto(fn))), ENGINE_CHUNK,
++		  sizeof(ENGINE_CHUNK)-1);
++}
++
++/* The resume's frame `res` is the function the protected call `frame` called,
++** or a Lua function of the engine's chunk (a wrapper, maybe a vararg one) that
++** the protected call called calls it. */
++/* pzr: Y10, Y11: did the resume end the function the protected call called (directly or through an
++** engine wrapper)?; patch 0043
++*/
++static int err_resume_ends_call(TValue *res, TValue *frame)
++{
++  TValue *wrapper;
++  if (res == frame) return 1;
++  if (!frame_islua(res)) return 0;
++  wrapper = frame_prevl(res);
++  if (!err_isengine(frame_func(wrapper))) return 0;
++  return wrapper == frame || (frame_isvarg(wrapper) && frame_prevd(wrapper) == frame);
++}
++
+ /* Spoil the protected call nearest to the running resume. */
+ /* pzr: Y10: spoil the protected call nearest to the running resume (the host's call counts); patch 0037
+ */
+@@ -155,15 +186,25 @@ void lj_err_poison(lua_State *L)
+     case FRAME_PCALLH:
+       break;
+     case FRAME_CP:  /* The host's protected call; a coroutine's base is none. */
+-      if (L != mainthread(G(L))) return;
+-      break;
++      if (L == mainthread(G(L))) break;
++      /* pzr: Y10: a nested coroutine: the nearest protected call may be in the thread that resumed this
++      ** one; patch 0043
++      */
++      if (L->parent == NULL) return;
++      L = L->parent;  /* Go on in the thread that resumed this one. */
++      frame = L->base-1;
++      bot = tvref(L->stack)+LJ_FR2;
++      continue;
+     default:
+       frame = frame_prevd(frame);
+       continue;
+     }
+     G(L)->poison_L = L;
+     G(L)->poison_ofs = savestack(L, frame);
+-    G(L)->poison_native = frame == L->base-1;  /* The resume ended the function. */
++    /* Did the resume end the function (it is the function, or an engine
++    ** wrapper in the protected call's frame called it)? */
++    /* pzr: Y11: the wrapper-aware test replaces 'frame == L->base-1'; patch 0043 */
++    G(L)->poison_native = err_resume_ends_call(L->base-1, frame);
+     return;
+   }
+ }
+diff --git a/luajit2/src/lj_obj.h b/luajit2/src/lj_obj.h
+index 09bb1ea..129582a 100644
+--- a/luajit2/src/lj_obj.h
++++ b/luajit2/src/lj_obj.h
+@@ -762,6 +762,8 @@ struct lua_State {
+   MSize stacksize;	/* True stack size (incl. LJ_STACK_EXTRA). */
+   /* pzr: Y11: set when a native function replaced this thread's first function; patch 0039 */
+   uint8_t tailnative;	/* A native function replaced the thread's first function. */
++  /* pzr: Y10: the thread that resumed this one, set by resume; patch 0043 */
++  lua_State *parent;	/* The thread that resumed this one (valid while it runs). */
+ };
+ 
+ #define G(L)			(mref(L->glref, global_State))
+diff --git a/luajit2/src/lj_state.c b/luajit2/src/lj_state.c
+index f21ce43..dd4f6c2 100644
+--- a/luajit2/src/lj_state.c
++++ b/luajit2/src/lj_state.c
+@@ -445,6 +445,8 @@ lua_State *lj_state_new(lua_State *L)
+   L1->status = LUA_OK;
+   /* pzr: Y11: initial value of the per-thread flag; patch 0039 */
+   L1->tailnative = 0;
++  /* pzr: Y10: initial value of the resumer link; patch 0043 */
++  L1->parent = NULL;
+   L1->stacksize = 0;
+   setmref(L1->stack, NULL);
+   L1->cframe = NULL;
+diff --git a/luajit2/src/vm_x64.dasc b/luajit2/src/vm_x64.dasc
+index 9f2e5a2..132be31 100644
+--- a/luajit2/src/vm_x64.dasc
++++ b/luajit2/src/vm_x64.dasc
+@@ -1697,6 +1697,10 @@ static void build_subroutines(BuildCtx *ctx)
+   |  cmp PC, RA
+   |  jne <2
+   |3:
++  |  mov ITYPE, TMP1
++  |  mov TMPR, SAVE_L
++  |// pzr: Y10: record the resumer for the spoiled-call search; patch 0043
++  |  mov aword L:ITYPE->parent, TMPR	// Who resumed it.
+   |  mov CARG2, RA
+   |  mov CARG1, TMP1
+   |  call ->vm_resume			// (lua_State *L, TValue *base, 0, 0)

@@ -1,0 +1,20 @@
+[header]
+title = "A failed resume that a protected call called raises"
+summary = "When the function a pcall called ends with a resume of a coroutine that failed, the pcall gets a null-pointer text instead of the false result"
+ids = ["spec/lua-vm/coroutines.md Y10, Y11", "ledger lua.vm.coroutine.breaking.001", "oracle probes tests/oracle/lua_vm/probes/c01_coroutine.lua, c02_coerror.lua (the tail-called 'return co.resume(c)' cases)", "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1h"]
+origin = "clean"
+why = "Rules Y10 and Y11 as the probes see them: when the resume call itself is the last action of a function that pcall called (return coroutine.resume(c)) and the coroutine failed, the pcall gets the error 'Cannot read field \"prototype\" because \"closure\" is null' plus the Java exception class instead of the returned false; for a failure of the error()-class it also escapes the spoiled pcall."
+what = "lib_base.c: lj_ffh_coroutine_died() raises that text when resume's frame is the function a pcall called. vm_x64.dasc: resume calls lj_ffh_coroutine_died for any failed resume in that position, not only for the spoiling kinds."
+effects = "Only the tail-called resume inside a pcall changes; resume called elsewhere still returns false and the message for VM errors."
+risks = "x86-64 assembler only. Reason for the exact frame test (FRAME_PCALL or above) is recorded only as the probe outcomes; the engine's wrapper over resume is handled in patch 0043."
+tests = ["patch_coroutines.lua.in (Y10, Y11 tail resume cases)", "crates/lua/tests/coroutines.rs", "probe battery"]
+
+[[comment]]
+file = "luajit2/src/lib_base.c"
+anchor = "} else if (frame_typep(L->base-1) >= FRAME_PCALL) {"
+text = "Y10, Y11: a failed resume that the pcall'd function ended with raises in the pcall instead of returning false"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "Is resume the function a pcall called?"
+text = "Y10, Y11: a failed resume called by a pcall goes to lj_ffh_coroutine_died too"

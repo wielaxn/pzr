@@ -11,5 +11,12 @@ publish.workspace = true
 [lints.rust]
 unsafe_code = "deny"
 
+[dependencies]
+# `config` re-exports the repository root and install lookups of `pz_core::local_config`.
+pz-core = { path = "../core" }
+# Writes the probe output lines (`src/ordered.rs`); serde_json is the one JSON writer in the workspace. Licence MIT OR Apache-2.0.
+serde = "1"
+serde_json = "1"
+
 [lints.cargo]
 unused_dependencies = "allow"

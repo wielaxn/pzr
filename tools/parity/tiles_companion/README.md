@@ -16,7 +16,7 @@ the sets of lines and every line must be equal. The text of an `ERR` line is the
 
 ```
 oracle:    tests/oracle/tiles/make_companion_probe.py, then an explore run of .local/scratch/companion_probe.lua (E53)
-engine:    cargo run -p pz-data --release --example data_probe -- tile-companion [--install DIR] [--out FILE]
+engine:    cargo run -p pz-data-tiles --release --example data_tiles_probe -- tile-companion [--install DIR] [--out FILE]
 compare:   python3 tools/parity/tiles_companion/compare.py [--golden RUN_DIR] [--engine FILE] [--show N]
 check:     python3 tools/parity/tiles_companion/compare.py --self-test
 reference: python3 tests/oracle/tiles/check_companion.py RUN_DIR (tools/oracle/pztilecompanion.py)

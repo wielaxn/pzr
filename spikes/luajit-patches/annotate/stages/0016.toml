@@ -1,0 +1,20 @@
+[header]
+title = "Library values: collectgarbage() returns nothing, _VERSION is the game's text"
+summary = "collectgarbage() returns nothing and _VERSION is the game's own string, not Lua 5.1"
+ids = ["probes collectgarbage() result (sample 575), _VERSION (548)", "ledger: no row", "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1d, 0016"]
+origin = "clean"
+why = "Measured by the probe battery on the game's VM: collectgarbage() with its default option returns no value (stock returns 0), and _VERSION is the game's text with its placeholders unexpanded (Kahlua kahlua.major.kahlua.minor.kahlua.fix for Lua lua.version (J2SE)), not 'Lua 5.1'."
+what = "lib_base.c: collectgarbage returns nothing for the collect option; luaopen_base() pushes the game's _VERSION text."
+effects = "Scripts that read the version string or test the return of collectgarbage see the game's values. No JIT involvement."
+risks = "The version text is copied from the oracle output as measured; whether a future build changes it is not recorded."
+tests = ["patch_rules.lua.in (0016 cases)", "probe battery"]
+
+[[comment]]
+file = "luajit2/src/lib_base.c"
+anchor = "if (opt == LUA_GCCOLLECT) return 0;"
+text = "collectgarbage() returns nothing (probe sample 575)"
+
+[[comment]]
+file = "luajit2/src/lib_base.c"
+anchor = "lua_pushliteral(L, \"Kahlua kahlua.major.kahlua.minor.kahlua.fix for Lua lua.version (J2SE)\");"
+text = "_VERSION is the game's text, placeholders unexpanded (probe sample 548)"

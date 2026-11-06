@@ -1,0 +1,57 @@
+pzr LuaJIT patch 0038: Resume of a running or normal coroutine raises
+=====================================================================
+
+WHY      Rule Y12, measured on the game's VM: resume of a coroutine that is running (resume of
+         itself) or normal (the coroutine that resumed this one) raises 'Can not resume coroutine
+         that is in status: normal' plus the Java exception class instead of returning false; the
+         visible effect then follows Y10 because the error is raised inside a coroutine.
+
+WHAT     lib_base.c: ffh_resume() raises the 'normal' text for a coroutine with a C frame and the
+         'dead' text otherwise, for resume as for wrap, instead of returning false and a message.
+
+EFFECTS  Scripts that test the result of resume on a running coroutine see an error instead of
+         false.
+
+RISKS    Interpreter and library function only: nothing for the JIT (resume is never recorded). The
+         dead-coroutine raise was patch 0014.
+
+ORIGIN   clean
+
+IDS      spec/lua-vm/coroutines.md Y12; ledger lua.vm.coroutine.breaking.001; oracle probe
+         tests/oracle/lua_vm/probes/c02_coerror.lua; spike notes: docs/plans/spikes/luajit-
+         patches.md, Step 6.1h
+
+TESTS    patch_coroutines.lua.in (Y12 cases); crates/lua/tests/coroutines.rs; probe battery
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lib_base.c b/luajit2/src/lib_base.c
+index 8040bb6..4827855 100644
+--- a/luajit2/src/lib_base.c
++++ b/luajit2/src/lib_base.c
+@@ -701,17 +701,14 @@ static int ffh_resume(lua_State *L, lua_State *co, int wrap)
+ {
+   if (co->cframe != NULL || co->status > LUA_YIELD ||
+       (co->status == LUA_OK && co->top == co->base)) {
+-    ErrMsg em = co->cframe ? LJ_ERR_CORUN : LJ_ERR_CODEAD;
+-    /* The game raises an error for a dead coroutine, for resume as for wrap. */
+-    /* pzr: resume and wrap of a dead coroutine raise instead of returning false (Y4, probe sample 747);
+-    ** patch 0014
++    /* pzr: Y12: resume of a running or normal coroutine raises (same as dead), for resume as for wrap;
++    ** patch 0038
+     */
+-    if (em == LJ_ERR_CODEAD)
+-      lj_err_callermsg(L, "Can not resume coroutine that is in status: dead java.lang.RuntimeException");
+-    if (wrap) lj_err_caller(L, em);
+-    setboolV(L->base-1-LJ_FR2, 0);
+-    setstrV(L, L->base-LJ_FR2, lj_err_str(L, em));
+-    return FFH_RES(2);
++    /* The game raises an error for a dead coroutine and for one that runs or
++    ** has resumed another, for resume as for wrap. */
++    lj_err_callermsg(L, co->cframe ?
++      "Can not resume coroutine that is in status: normal java.lang.RuntimeException" :
++      "Can not resume coroutine that is in status: dead java.lang.RuntimeException");
+   }
+   if (lj_state_cpgrowstack(co, (MSize)(L->top - L->base)) != LUA_OK) {
+     cTValue *msg = --co->top;

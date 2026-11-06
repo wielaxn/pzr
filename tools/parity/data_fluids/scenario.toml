@@ -11,9 +11,9 @@ golden_dir = ".local/golden/fluids_dump"
 runs_required = 2
 
 [runner]
-crates = ["pz-data"]
+crates = ["pz-data-items"]
 inputs = ["spec/data/fluids.md", "spec/data/fluid-colors.tsv"]
-probes = ["cargo run -p pz-data --release --example data_probe -- fluids"]
+probes = ["cargo run -p pz-data-items --release --example data_items_probe -- fluids"]
 compare = "python3 tools/parity/data_fluids/compare.py --golden {golden}"
 
 [engine]

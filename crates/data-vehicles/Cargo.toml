@@ -1,0 +1,19 @@
+[package]
+name = "pz-data-vehicles"
+description = "Readers for vehicle scripts and vehicle templates: parts, areas, wheels, seats, containers and physics shapes."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The script format and the value readers.
+pz-data = { path = "../data" }
+# The item catalog the finish step looks key ring items up in.
+pz-data-items = { path = "../data-items" }
+
+[dev-dependencies]
+# The tests read invented scripts with the shared helpers of `pz_data::test_support`.
+pz-data = { path = "../data", features = ["testing"] }

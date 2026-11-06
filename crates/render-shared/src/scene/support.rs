@@ -23,7 +23,9 @@ pub fn unsupported_features(shot: &Shot) -> Vec<String> {
 		.iter()
 		.any(|o| matches!(o.kind, SceneObjectKind::Item { .. }))
 	{
-		missing.push("objects: item (floor items are not drawn)".to_owned());
+		missing.push(
+			"objects: item (floor items are not drawn: their pictures are models, items-on-surfaces.md I5)".to_owned(),
+		);
 	}
 	if let Some(unknown) = shot.objects.iter().find_map(|o| match &o.kind {
 		SceneObjectKind::Other { kind } => Some(kind),

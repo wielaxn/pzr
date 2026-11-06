@@ -1,0 +1,138 @@
+[header]
+title = "A coroutine killed by a native function's error spoils the nearest protected call"
+summary = "error() or a library error inside a coroutine makes resume return the Internal coroutine-changed text and spoils the nearest pcall (it skips errors, then raises 'call stack depth changed' when its function returns)"
+ids = ["spec/lua-vm/coroutines.md Y10, Y13", "ledger lua.vm.coroutine.breaking.001", "QUESTIONS lua.vm.coroutine.copy.001", "oracle probes tests/oracle/lua_vm/probes/c02_coerror.lua, c01_coroutine.lua", "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1h"]
+origin = "clean"
+why = "Rule Y10, measured by probe c02_coerror: an error() (or a library or bridge error) inside a coroutine body does not make resume return false and the message. resume returns false and the text 'Internal Kahlua error - coroutine changed in pcall' (wrap raises that text), and the pcall nearest to the resume is spoiled: it does not catch what is raised inside it (the next pcall out does, with 'error - call stack depth changed.' and the Java exception class), and when its function returns normally it raises that error for the next pcall out; with no second pcall the host's call gets it and the script stops. A VM error such as indexing nil is the other kind and resume returns it normally (Y13)."
+what = "lj_err.c: err_poisoned(), lj_err_poison(), lj_err_poisoned_return(), lj_err_poisoned_call() remember and use the spoiled call (thread plus frame offset in the global state); err_unwind() and finderrfunc() skip it; err_fromnative() tells a native function's error from a VM error and err_unwind() then ends the coroutine with the new status LUA_ERRCORO. lib_base.c: lj_ffh_coroutine_died() replaces the error value and spoils the call. lj_api.c: lua_pcall() raises for a spoiled host call. vm_x64.dasc: the return of pcall/xpcall (vm_returnp) checks the spoiled mark; resume reads the coroutine's status. lj_obj.h, lua.h, lj_err.h, lj_dispatch.h: fields, status code and declarations."
+effects = "Scripts that resume a failing coroutine see the game's odd values and a second pcall that catches instead of the first. The check at a pcall return is one load and compare of a global when nothing is spoiled."
+risks = "x86-64 assembler only. The spoiled mark lives in the global state (one per VM), not in the frame. Traces never hold both a protected call's return and a resume, so compiled code needs no change. Rule Y10 is a defect of the original, reproduced on purpose (QUESTIONS lua.vm.coroutine.copy.001)."
+tests = ["patch_coroutines.lua.in (Y10 cases)", "crates/lua/tests/coroutines.rs", "crates/lua/tests/pcall.rs", "probe battery"]
+
+[[comment]]
+file = "luajit2/src/lib_base.c"
+anchor = "#define CORO_CHANGED_TEXT"
+text = "Y10: the text resume returns for a coroutine that a native function's error killed"
+
+[[comment]]
+file = "luajit2/src/lib_base.c"
+anchor = "if (status == LUA_ERRCORO) {"
+text = "Y10: replace the error value and spoil the nearest pcall"
+
+[[comment]]
+file = "luajit2/src/lj_api.c"
+anchor = "ptrdiff_t base;"
+text = "Y10: keeps the call base across the call (the stack may move), for the spoiled-call check below"
+
+[[comment]]
+file = "luajit2/src/lj_api.c"
+anchor = "A failed resume inside spoiled this call"
+text = "Y10: the host's call was spoiled by a failed resume: it fails when its function returns"
+
+[[comment]]
+file = "luajit2/src/lj_dispatch.h"
+anchor = "#define GOTDEF(_) \\"
+text = "external calls of the assembler VM: lj_err_poisoned_return (pcall return, Y10) is added to this list"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "-- The game's protected call after a failed resume"
+text = "Y10: everything between here and err_unwind() implements the spoiled protected call"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "#define POISON_DEPTH_TEXT"
+text = "Y10: the two error texts a spoiled call raises"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "static int err_poisoned(lua_State *L, TValue *frame)"
+text = "Y10: is this protected-call frame the spoiled one?"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "static void err_poison_unwound(lua_State *L, TValue *frame)"
+text = "Y10: forget the spoiled call when a catch unwinds past it"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "void lj_err_poison(lua_State *L)"
+text = "Y10: spoil the protected call nearest to the running resume (the host's call counts)"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "lj_err_poisoned_return(lua_State *L, TValue *base,"
+text = "Y10: the spoiled call's function returned: raise the 'call stack depth changed' error for the next pcall out"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "int lj_err_poisoned_call(lua_State *L, TValue *frame)"
+text = "Y10: same check for the host's own call (lua_pcall)"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "if (errcode == LUA_ERRRUN && G(L)->errnative)"
+text = "Y10 vs Y13: an error a native function raised ends the coroutine with LUA_ERRCORO; VM errors stay LUA_ERRRUN"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "err_poison_unwound(L, frame);"
+after = "if (errcode) {"
+nth = 1
+text = "Y10: a catch here unwinds past the spoiled call, so it is no longer spoiled"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "if (G(L)->halting || err_poisoned(L, frame)) {"
+text = "Y10: a spoiled pcall does not catch what is raised inside it (the next one out does)"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "static int err_fromnative(lua_State *L)"
+text = "Y10 vs Y13: was the error raised while a native function (not the interpreter) ran?"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "g->errnative = (uint8_t)err_fromnative(L);"
+text = "Y10: remember the kind of error for err_unwind"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "G(L)->poison_L = NULL;"
+after = "G(L)->halting = 1;"
+text = "Y10, Y14: a halt ends any spoiled call"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "if (err_poisoned(L, (TValue *)frame)) {  /* Not caught here. */"
+text = "Y10: the xpcall handler search skips the spoiled call as well"
+
+[[comment]]
+file = "luajit2/src/lj_err.h"
+anchor = "LJ_FUNC void lj_err_poison(lua_State *L);"
+text = "Y10: spoiled-call functions (see lj_err.c)"
+
+[[comment]]
+file = "luajit2/src/lj_obj.h"
+anchor = "uint8_t errnative;"
+text = "Y10: state of the spoiled-call mechanism (kind of last error, thread, frame offset, tail flag)"
+
+[[comment]]
+file = "luajit2/src/lua.h"
+anchor = "#define LUA_ERRCORO"
+text = "Y10: status of a coroutine killed by a native function's error"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "A protected call that a failed resume spoiled raises when it returns."
+text = "Y10: if some protected call is spoiled, check whether it is this one"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "|9:  // Is it this one?"
+text = "Y10: compare thread and frame offset with the spoiled mark; raise if they match"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "movzx eax, byte L:PC->status"
+text = "Y10: use the coroutine's status to tell the two kinds of death apart"

@@ -2,19 +2,22 @@
 //! upper neighbours and then the colour curve of the screen (spec render.colour.final.001, render.sampling.final.001;
 //! `spec/render/final-pass.md` F1 to F3, S2).
 //!
-//! The blend is a quirk of the original (Q063). With the cargo feature `fix-final-pass-filter` the picture is
-//! drawn with the colour curve alone.
+//! The blend is a quirk of the original (Q063) and the smooth scaling of a zoomed picture is the original's too (Q113). Both are run-time
+//! rules of the frame ([`RenderRules`]): without the blend the picture is drawn with the colour curve alone, and without the stock's zoom
+//! filter every window pixel takes one pixel of the zoom-1 picture (nearest).
 
-use crate::device::GpuContext;
+use pz_render_shared::gpu::GpuContext;
+use pz_render_shared::rules::RenderRules;
 
 const SHADER: &str = include_str!("shaders/final_pass.wgsl");
-/// The shader's switch for the quirk of F2: 1 blends with the neighbours, 0 does not.
-const BLEND_NEIGHBOURS: f32 = if cfg!(feature = "fix-final-pass-filter") {
-	0.0
-} else {
-	1.0
-};
 const SETTINGS_FLOATS: usize = 4;
+
+/// Where the final pass draws: the picture, the window's size, and where to put timestamps when its time is measured.
+pub struct FinalPassTarget<'a> {
+	pub output: &'a wgpu::TextureView,
+	pub window: (u32, u32),
+	pub timestamps: Option<wgpu::RenderPassTimestampWrites<'a>>,
+}
 
 /// The pipeline of the final pass.
 pub struct FinalPass {
@@ -100,10 +103,15 @@ impl FinalPass {
 		context: &GpuContext,
 		encoder: &mut wgpu::CommandEncoder,
 		scene: &wgpu::TextureView,
-		output: &wgpu::TextureView,
-		window: (u32, u32),
+		target: FinalPassTarget<'_>,
+		rules: &RenderRules,
 	) {
-		write_settings(context, &self.settings, window);
+		let FinalPassTarget {
+			output,
+			window,
+			timestamps,
+		} = target;
+		write_settings(context, &self.settings, window, rules);
 		let bindings = context
 			.device
 			.create_bind_group(&wgpu::BindGroupDescriptor {
@@ -132,7 +140,7 @@ impl FinalPass {
 				},
 			})],
 			depth_stencil_attachment: None,
-			timestamp_writes: None,
+			timestamp_writes: timestamps,
 			occlusion_query_set: None,
 			multiview_mask: None,
 		});
@@ -151,10 +159,21 @@ fn make_settings_buffer(context: &GpuContext) -> wgpu::Buffer {
 	})
 }
 
-/// The settings of one picture: the quirk switch and the window's size (the world picture's own size is read by
-/// the shader).
-fn write_settings(context: &GpuContext, buffer: &wgpu::Buffer, window: (u32, u32)) {
-	let floats: [f32; SETTINGS_FLOATS] = [BLEND_NEIGHBOURS, window.0 as f32, window.1 as f32, 0.0];
+/// The settings of one picture: the two switches (1 on, 0 off) and the window's size (the world picture's own size is read by
+/// the shader). The first is the blend with the neighbours of F2, the last is the stock's smooth zoom filter of S2.
+fn write_settings(
+	context: &GpuContext,
+	buffer: &wgpu::Buffer,
+	window: (u32, u32),
+	rules: &RenderRules,
+) {
+	let flag = |on: bool| if on { 1.0 } else { 0.0 };
+	let floats: [f32; SETTINGS_FLOATS] = [
+		flag(rules.final_pass_blends_neighbours),
+		window.0 as f32,
+		window.1 as f32,
+		flag(rules.zoom_filter_is_the_stocks),
+	];
 	let bytes: Vec<u8> = floats.iter().flat_map(|v| v.to_le_bytes()).collect();
 	context.queue.write_buffer(buffer, 0, &bytes);
 }

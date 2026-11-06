@@ -20,7 +20,7 @@ files and stamps the placements into them (B8), and writes the same lines. Three
 
 ```
 oracle:    python3 tools/oracle/run.py --scenario map_basements --save-file map_basements.bin --save-file map_worldgen.bin
-engine:    cargo run -p pz-data --release --example data_probe -- map-basements --golden RUN [--placements seed|file]
+engine:    cargo run -p pz-world --release --example world_map_probe -- map-basements --golden RUN [--placements seed|file]
                   [--saves .local/golden/basement_saves] [--locations-lua MOD_LUA_FILE] [--out FILE]
 compare:   python3 tools/parity/map_basements/compare.py --case NAME --golden RUN --engine FILE
 cases:     python3 tools/parity/map_basements/run_cases.py --golden RUN       (the three comparisons)

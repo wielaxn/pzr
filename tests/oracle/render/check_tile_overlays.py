@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Tile overlay choice (spec/render/overlays.md, rules V1 to V5), checked against the attached sprites the stock client lists.
 
-    python3 tests/oracle/render/check_tile_overlays.py RUN [SCENE...]
+    python3 tests/oracle/render/check_tile_overlays.py RUN [SCENE...] [--ours DIR]
+
+With `--ours DIR` (output of `vanilla_offscreen`, `<scene>.squares.json`) the attached sprites of our own squares replace the prediction: for each object
+whose sprite is in a table, the table sprites among our attached list are compared with the stock's.
 
 The shipped overlay tables (media/lua/server/Items/*Overlays.lua; own regex reader, class A data) map an object's sprite to
 entries (`name`, `chance`, `usage`, `tiles`). The choice for a square is a pure function of its coordinates: a generator seeded
@@ -101,14 +104,26 @@ def predict(entries, x, y, z, rng, covered=False):
 
 
 def main():
-    run = GOLDEN / sys.argv[1]
-    scenes = sys.argv[2:] or sorted(p.stem for p in run.glob("r_int_*.json"))
+    args = sys.argv[1:]
+    ours = None
+    if "--ours" in args:
+        i = args.index("--ours")
+        ours = Path(args[i + 1])
+        args = args[:i] + args[i + 2:]
+    run = GOLDEN / args[0]
+    scenes = args[1:] or sorted(p.stem for p in run.glob("r_int_*.json"))
     tables, rng, tops = load_tables(), Rng(), table_props()
     stats = {}
     shown = 0
     for scene in scenes:
         side = json.loads((run / f"{scene}.json").read_text())
+        mine = {}
+        if ours:
+            for x, y, z, text in json.loads((ours / f"{scene}.squares.json").read_text())["squares"]:
+                mine[(x, y, z)] = [o.split("+") for o in text.split("|")] if text else []
         for x, y, z, _, _, _, _, objs in side["visibility"]["squares"]:
+            if ours and (x, y, z) not in mine:
+                continue
             names = [o.partition("#")[0].split(":")[0] for o in objs.split("|")]
             for index, o in enumerate(objs.split("|")):
                 head, _, extra = o.partition("#")
@@ -120,6 +135,13 @@ def main():
                 want = predict(tables[name], x, y, z, rng, any(n in tops for n in names[index + 1:]))
                 firsts = {t for e in tables[name] for t in e["tiles"] if t}
                 got = [a for a in attached if a in firsts]
+                if ours:
+                    ours_objects = [o for o in mine[(x, y, z)] if o and o[0] not in ("WorldInventoryItem",)]
+                    if len(ours_objects) != len([n for n in names if n != "WorldInventoryItem"]) or index >= len(ours_objects):
+                        continue
+                    want = got and got[0]
+                    got = [a for a in ours_objects[index][1:] if a in firsts]
+                    want = want or None
                 ok = (want is None and not got) or (want is not None and want in got)
                 s = stats.setdefault(name.rsplit("_", 1)[0], [0, 0])
                 s[0] += ok

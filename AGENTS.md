@@ -38,7 +38,7 @@ run the same way; the Rust engine provides the API that Lua calls. There is no J
 | Path | Purpose |
 |---|---|
 | `spec/` | Behavioural specs and `PROVENANCE.md` |
-| `crates/` | Rust code, 30 crates in a one-way dependency graph ([docs/design/architecture.md](docs/design/architecture.md)). Simulation domains first, headless; client last |
+| `crates/` | Rust code, 43 crates plus `xtask` (44 workspace members) in a one-way dependency graph ([docs/design/architecture.md](docs/design/architecture.md)). Simulation domains first, headless; client last |
 | `tools/` | Harness drivers, oracle runner, similarity gate, public-tree check |
 | `tests/` | Unit tests; harness tests |
 | `docs/` | Process and design docs; `docs/clean-room.md` is the rulebook |
@@ -56,8 +56,12 @@ run the same way; the Rust engine provides the API that Lua calls. There is no J
 
 - [docs/clean-room.md](docs/clean-room.md): roles, source classes, provenance. Read first.
 - [docs/design/architecture.md](docs/design/architecture.md): decisions, crate layout, entity storage, Lua boundary.
+- [docs/design/data-split.md](docs/design/data-split.md): how `pz-data` was split into the thin core plus the `pz-data-*` kind crates and `pz-content` (done 2026-11-05): crate list, what each holds, corrections found by each step.
+- [docs/design/world.md](docs/design/world.md): `pz-world`, the `WorldView` trait, how a world is built for a seed (map files, basement placement, erosion, saves), migration from the render loader.
+- [docs/design/vision.md](docs/design/vision.md): `pz-vision`, the one shared vision implementation (line of sight, cone and circle, seen memory, the server's block): API, measured agreement, what is modelled.
 - [docs/design/lua.md](docs/design/lua.md): Lua runtime, API surface, hooks, compat suite.
 - [docs/design/native-subsystems.md](docs/design/native-subsystems.md): what the original's closed native libraries do and how we specify them.
+- [docs/design/audio.md](docs/design/audio.md): audio: the user's installed FMOD loaded at run time, `pz-audio`, silent default, call-trace parity, fallback, task list. Specs in `spec/audio/`.
 - [docs/design/mods.md](docs/design/mods.md): Lua mods supported, Java mods not.
 - [docs/parity/oracle.md](docs/parity/oracle.md): running the real game headless as ground truth.
 - [docs/parity/workflow.md](docs/parity/workflow.md): parity tiers, harness anatomy, runner.
@@ -74,15 +78,17 @@ run the same way; the Rust engine provides the API that Lua calls. There is no J
 - [docs/plans/extensions.md](docs/plans/extensions.md): ideas beyond the original (spectator client and others), separate crates, off by default.
 - [docs/design/time-and-determinism.md](docs/design/time-and-determinism.md): fixed tick, RNG policy, parallel rules.
 - [docs/dev/conventions.md](docs/dev/conventions.md): code rules, including no comments citing the original.
+- [docs/dev/running-the-client.md](docs/dev/running-the-client.md): running the window client (`pz-client`), its keys and options, how it presents the renderer's picture, the hidden-display smoke test.
 - [docs/dev/tools.md](docs/dev/tools.md): planned dev tools and their models.
 - [docs/dev/tool-formats.md](docs/dev/tool-formats.md): shared formats for the render scene and sidecar, scripted input, world snapshot, debug console and profiler output.
 - [docs/plans/roadmap.md](docs/plans/roadmap.md): project steps, status and progress log. Update it when you start or finish a step.
 - [docs/plans/enhanced-rendering.md](docs/plans/enhanced-rendering.md): late idea for an opt-in enhanced rendering layer over a parity baseline. Not scheduled.
 - [docs/plans/desync.md](docs/plans/desync.md): far-future plan to reduce multiplayer desync. Not scheduled.
 - [docs/performance/approach.md](docs/performance/approach.md): where the speed comes from and the benchmark gate.
+- [docs/performance/parity-cost.md](docs/performance/parity-cost.md): what keeping parity costs in memory and run time, measured rows only.
 - [docs/versioning.md](docs/versioning.md): the pinned build and how to port to a new one.
 
 ## Status
 
-Nothing implemented yet. Pinned build recorded in `research-lock.json`. The decompiled tree is moved out to
-`../pzr-reference/` and read-denied here. Next: make a stock oracle install, build the oracle runner and the first data-parsing harness.
+The engine is under way: see `docs/plans/roadmap.md` for what is done and the log. Pinned build recorded in `research-lock.json`. The decompiled tree is moved out to
+`../pzr-reference/` and read-denied here. The data layer is the thin `pz-data` core (script format, XML, tables) with one `pz-data-*` crate per kind of file and `pz-content` above them (split finished 2026-11-05, [data-split](docs/design/data-split.md)); generated tables and case files are made by `python3 tools/regen_tables.py`.

@@ -2,7 +2,8 @@
 //! drawn from, and the draw.
 
 use pz_core::WorldRng;
-use pz_data::items::{Component, read_number};
+use pz_data::script::values::read_number;
+use pz_data_items::items::Component;
 
 /// C5b: the keys that set the initial amount as fractions of the capacity.
 const INITIAL_PERCENT_KEY: &str = "InitialPercent";

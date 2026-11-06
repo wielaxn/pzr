@@ -14,9 +14,9 @@ runs_required = 2
 timeout_s = 900
 
 [runner]
-crates = ["pz-data"]
+crates = ["pz-data-maps", "pz-world"]
 inputs = ["spec/data/map-files.md"]
-probes = ["cargo run -p pz-data --release --example data_probe -- maps"]
+probes = ["cargo run -p pz-world --release --example world_map_probe -- maps"]
 compare = "python3 tools/parity/map_files/compare.py --golden {golden}"
 
 [engine]

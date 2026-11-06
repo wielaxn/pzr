@@ -10,9 +10,15 @@ pub enum DrawRule {
 	TileIsAbsent,
 	/// Pixels the sprite's tile has drawn on: always, over whatever is there.
 	TileIsPresent,
-	/// Pixels the tile one step west has drawn on: always, whatever the depth; they now belong to the sprite's tile (the
-	/// stencil counts up from the west tile's id to this tile's).
-	WestTileIsTop,
+	/// Late pass (objects.md T1), pixels the sprite's own tile's ordinary sprites drew: always. Writes no depth.
+	LateOverOwnTile,
+	/// Late pass, the other pixels: where the depth the ordinary sprites wrote lets the sprite through. Writes no depth, so
+	/// a later sprite of the pass covers it.
+	LateWhereNearer,
+	/// Like [`DrawRule::TileIsAbsent`] for ground cover: tested against the depth, leaves none.
+	CoverIsAbsent,
+	/// Like [`DrawRule::TileIsPresent`] for ground cover: leaves no depth.
+	CoverIsPresent,
 }
 
 pub fn bind_group_layout_description() -> wgpu::BindGroupLayoutDescriptor<'static> {
@@ -73,11 +79,25 @@ fn settings_of(rule: DrawRule) -> TestSettings {
 			depth_compare: wgpu::CompareFunction::Always,
 			depth_write: true,
 		},
-		DrawRule::WestTileIsTop => TestSettings {
+		DrawRule::LateOverOwnTile => TestSettings {
 			stencil_compare: wgpu::CompareFunction::Equal,
-			stencil_pass: wgpu::StencilOperation::IncrementClamp,
+			stencil_pass: wgpu::StencilOperation::Keep,
 			depth_compare: wgpu::CompareFunction::Always,
-			depth_write: true,
+			depth_write: false,
+		},
+		DrawRule::CoverIsAbsent => TestSettings {
+			depth_write: false,
+			..settings_of(DrawRule::TileIsAbsent)
+		},
+		DrawRule::CoverIsPresent => TestSettings {
+			depth_write: false,
+			..settings_of(DrawRule::TileIsPresent)
+		},
+		DrawRule::LateWhereNearer => TestSettings {
+			stencil_compare: wgpu::CompareFunction::NotEqual,
+			stencil_pass: wgpu::StencilOperation::Keep,
+			depth_compare: wgpu::CompareFunction::LessEqual,
+			depth_write: false,
 		},
 	}
 }
@@ -96,7 +116,7 @@ pub fn make_pipeline(
 		pass_op: settings.stencil_pass,
 	};
 	let attributes = wgpu::vertex_attr_array![
-		0 => Float32x2, 1 => Float32x2, 2 => Float32, 3 => Float32, 4 => Float32, 5 => Float32, 6 => Float32
+		0 => Float32x2, 1 => Float32x2, 2 => Float32, 3 => Float32, 4 => Float32, 5 => Float32, 6 => Float32, 7 => Float32, 8 => Float32, 9 => Float32, 10 => Float32, 11 => Float32
 	];
 	device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
 		label: Some("tile pipeline"),
@@ -139,6 +159,56 @@ pub fn make_pipeline(
 					},
 					alpha: wgpu::BlendComponent::OVER,
 				}),
+				write_mask: wgpu::ColorWrites::ALL,
+			})],
+		}),
+		multiview_mask: None,
+		cache: None,
+	})
+}
+
+/// The pipeline that clears the pixels of a region to black, the farthest depth and a stencil of zero: what a cleared canvas holds.
+pub fn make_clear_pipeline(
+	device: &wgpu::Device,
+	module: &wgpu::ShaderModule,
+	layout: &wgpu::PipelineLayout,
+) -> wgpu::RenderPipeline {
+	let face = wgpu::StencilFaceState {
+		compare: wgpu::CompareFunction::Always,
+		fail_op: wgpu::StencilOperation::Keep,
+		depth_fail_op: wgpu::StencilOperation::Keep,
+		pass_op: wgpu::StencilOperation::Replace,
+	};
+	device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+		label: Some("region clear pipeline"),
+		layout: Some(layout),
+		vertex: wgpu::VertexState {
+			module,
+			entry_point: Some("vertex_clear"),
+			compilation_options: Default::default(),
+			buffers: &[],
+		},
+		primitive: wgpu::PrimitiveState::default(),
+		depth_stencil: Some(wgpu::DepthStencilState {
+			format: depth_format(),
+			depth_write_enabled: Some(true),
+			depth_compare: Some(wgpu::CompareFunction::Always),
+			stencil: wgpu::StencilState {
+				front: face,
+				back: face,
+				read_mask: 0xFF,
+				write_mask: 0xFF,
+			},
+			bias: wgpu::DepthBiasState::default(),
+		}),
+		multisample: wgpu::MultisampleState::default(),
+		fragment: Some(wgpu::FragmentState {
+			module,
+			entry_point: Some("fragment_clear"),
+			compilation_options: Default::default(),
+			targets: &[Some(wgpu::ColorTargetState {
+				format: COLOUR_FORMAT,
+				blend: None,
 				write_mask: wgpu::ColorWrites::ALL,
 			})],
 		}),

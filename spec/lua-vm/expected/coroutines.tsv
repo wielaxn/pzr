@@ -1,0 +1,144 @@
+# Probes c01_coroutine and c02_coerror as measured (restarts after calls that took the host script down; "ABORT" = that call stopped the script, the text is the host's error). Strings decoded; addresses removed.
+## c01_coroutine
+#1 status of fresh => ok n=1 S(9)"suspended"
+#2 type of coroutine => ok n=1 S(9)"coroutine"
+#3 resume returns 3 for finished no values => ok n=1 boolean:true
+#4 resume finished with values => ok n=3 boolean:true | number:7 | S(1)"x"
+#5 resume yield values => ok n=3 boolean:true | number:5 | number:6
+#6 second resume passes values => ok n=3 boolean:true | S(1)"p" | S(1)"q"
+#7 status suspended after yield => ok n=1 S(9)"suspended"
+#8 status dead after finish => ok n=1 S(4)"dead"
+#9 status running inside => ERR n=3 string(86):Cannot read field "prototype" because "closure" is null java.lang.NullPointerException | string(0): | userdata
+#10 status normal for resumer => ok n=1 S(6)"normal"
+#11 running in main => ok n=1 nil:nil
+#12 running inside => ok n=3 boolean:true | boolean:true | nil:nil
+#13 running select # => ok n=1 number:1
+#14 resume dead => ERR n=3 string(75):Can not resume coroutine that is in status: dead java.lang.RuntimeException | string(38):at coroutine.resume\nat resume dead:59\n | userdata
+#15 resume dead twice => ERR n=3 string(75):Can not resume coroutine that is in status: dead java.lang.RuntimeException | string(44):at coroutine.resume\nat resume dead twice:60\n | userdata
+#16 resume self => ABORT host script stopped: Cannot read field "prototype" because "closure" is null java.lang.NullPointerException
+#17 resume non-coroutine => ERR n=3 string(55):argument must be a coroutine java.lang.RuntimeException | string(47):at coroutine.resume\nat resume non-coroutine:62\n | userdata
+#18 resume nil => ERR n=3 string(58):missing argument #1 to 'resume' java.lang.RuntimeException | string(37):at coroutine.resume\nat resume nil:63\n | userdata
+#19 resume table => ERR n=3 string(55):argument must be a coroutine java.lang.RuntimeException | string(39):at coroutine.resume\nat resume table:64\n | userdata
+#20 status non-coroutine => ERR n=3 string(55):argument must be a coroutine java.lang.RuntimeException | string(47):at coroutine.status\nat status non-coroutine:65\n | userdata
+#21 status nil => ERR n=3 string(58):missing argument #1 to 'status' java.lang.RuntimeException | string(37):at coroutine.status\nat status nil:66\n | userdata
+#22 create non-function => ERR n=3 string(58):argument must be a lua function java.lang.RuntimeException | string(46):at coroutine.create\nat create non-function:67\n | userdata
+#23 create nil => ERR n=3 string(58):missing argument #1 to 'create' java.lang.RuntimeException | string(37):at coroutine.create\nat create nil:68\n | userdata
+#24 create returns type => ERR n=3 string(58):argument must be a lua function java.lang.RuntimeException | string(46):at coroutine.create\nat create returns type:69\n | userdata
+#25 create with C function => ERR n=3 string(58):argument must be a lua function java.lang.RuntimeException | string(49):at coroutine.create\nat create with C function:70\n | userdata
+#26 error in body => ABORT host script stopped: Cannot read field "prototype" because "closure" is null java.lang.NullPointerException
+#27 error in body level 0 => ABORT host script stopped: Cannot read field "prototype" because "closure" is null java.lang.NullPointerException
+#28 error table in body => ABORT host script stopped: error - call stack depth changed. java.lang.RuntimeException
+#29 error nil in body => ABORT host script stopped: Cannot read field "prototype" because "closure" is null java.lang.NullPointerException
+#30 runtime error in body => ERR n=3 string(86):Cannot read field "prototype" because "closure" is null java.lang.NullPointerException | string(0): | userdata
+#31 status after error => ABORT host script stopped: error - call stack depth changed. java.lang.RuntimeException
+#32 resume after error => ABORT host script stopped: Can not resume coroutine that is in status: dead java.lang.RuntimeException
+#33 yield from main => ERR n=3 string(63):Can not yield outside of a coroutine java.lang.RuntimeException | string(41):at coroutine.yield\nat yield from main:78\n | userdata
+#34 yield from main, pcall => ok n=4 boolean:false | S(109)"java.lang.RuntimeException Can not yield outside of a coroutine in coroutine.yield java.lang.RuntimeException" | S(19)"at coroutine.yield\n" | userdata
+#35 yield many values => ok n=6 boolean:true | number:1 | number:2 | number:3 | number:4 | number:5
+#36 yield nothing => ok n=1 boolean:true
+#37 yield nil values => ok n=3 boolean:true | nil:nil | nil:nil
+#38 return many values => ok n=6 boolean:true | number:1 | number:2 | number:3 | number:4 | number:5
+#39 resume pass extra args first => ERR n=3 string(86):Cannot read field "prototype" because "closure" is null java.lang.NullPointerException | string(0): | userdata
+#40 wrap basic => ok n=2 number:10 | number:11
+#41 wrap dead call => ok n=4 boolean:false | S(75)"Can not resume coroutine that is in status: dead java.lang.RuntimeException" | S(29)"at coroutine.resume\nat f:148\n" | userdata
+#42 wrap dead call text => ok n=2 boolean:false | S(75)"Can not resume coroutine that is in status: dead java.lang.RuntimeException"
+#43 wrap non-function => ERR n=3 string(58):argument must be a lua function java.lang.RuntimeException | string(32):at coroutine.create\nat wrap:145\n | userdata
+#44 wrap generic for => ok n=1 S(7)"1,2,3,4"
+#45 yield across pcall (resume sees) => ERR n=3 string(75):Can not resume coroutine that is in status: dead java.lang.RuntimeException | string(59):at coroutine.resume\nat yield across pcall (resume sees):96\n | userdata
+#46 yield across pcall status => ok n=3 S(4)"true" | S(4)"done" | S(4)"dead"
+#47 yield in pcall, pcall result => ok n=7 number:2 | S(4)"true" | S(3)"fin" | number:4 | S(5)"false" | S(109)"java.lang.RuntimeException Can not yield outside of a coroutine in coroutine.yield java.lang.RuntimeException" | S(4)"dead"
+#48 yield in sort comparator => ok n=3 S(4)"true" | S(3)"cmp" | S(9)"suspended"
+#49 yield in gsub callback => ABORT host script stopped: None
+#50 yield in iterator function => ABORT host script stopped: error - call stack depth changed. java.lang.RuntimeException
+#51 yield in tostring metamethod => ABORT host script stopped: None
+#52 yield inside loadstring chunk => ok n=3 S(4)"true" | S(5)"chunk" | S(4)"dead"
+#53 nested resume yields to inner resumer => ok n=2 S(17)"outer sees inner1" | S(21)"outer-done inner-done"
+#54 deep coroutine nesting 100 => ok n=1 S(6)"bottom"
+#55 many coroutines 5000 => ok n=1 number:5000
+#56 coroutine table members => ok n=1 S(47)"__index,create,resume,running,status,wrap,yield"
+#57 getfenv of coroutine fn => ok n=2 boolean:true | nil:nil
+#58 global visible => ok n=2 boolean:true | number:4
+#59 upvalue shared => ok n=1 number:2
+#60 error with traceback text shape => ABORT host script stopped: error - call stack depth changed. java.lang.RuntimeException
+## c01_coroutine, the 15 calls that stopped the script, each run alone: call number, result or host error, and the notable messages found in the server log
+9	result: #9 status running inside => ERR n=3 string(86):Cannot read field "prototype" because "closure" is null java.lang.NullPointerException | stri	host error: none (the script went on)	log: 
+16	no result line	host error: Cannot read field "prototype" because "closure" is null java.lang.NullPointerException	log: Internal Kahlua error - coroutine changed in pcall; Can not resume coroutine that is in status: normal
+26	no result line	host error: Cannot read field "prototype" because "closure" is null java.lang.NullPointerException	log: Internal Kahlua error - coroutine changed in pcall; boom
+27	no result line	host error: Cannot read field "prototype" because "closure" is null java.lang.NullPointerException	log: Internal Kahlua error - coroutine changed in pcall; boom
+28	no result line	host error: error - call stack depth changed. java.lang.RuntimeException	log: Internal Kahlua error - coroutine changed in pcall
+29	no result line	host error: Cannot read field "prototype" because "closure" is null java.lang.NullPointerException	log: Internal Kahlua error - coroutine changed in pcall
+30	result: #30 runtime error in body => ERR n=3 string(86):Cannot read field "prototype" because "closure" is null java.lang.NullPointerException | str	host error: none (the script went on)	log: attempted index: y of non-table
+31	no result line	host error: error - call stack depth changed. java.lang.RuntimeException	log: Internal Kahlua error - coroutine changed in pcall; boom
+32	no result line	host error: Can not resume coroutine that is in status: dead java.lang.RuntimeException	log: Internal Kahlua error - coroutine changed in pcall; Can not resume coroutine that is in status: dead
+39	result: #39 resume pass extra args first => ERR n=3 string(86):Cannot read field "prototype" because "closure" is null java.lang.NullPointerExceptio	host error: none (the script went on)	log: 
+45	result: #45 yield across pcall (resume sees) => ERR n=3 string(75):Can not resume coroutine that is in status: dead java.lang.RuntimeException | str	host error: none (the script went on)	log: Can not resume coroutine that is in status: dead; Can not yield outside of a coroutine
+49	no result line	host error: none (script never finished)	log: Internal Kahlua error - coroutine changed in pcall
+50	no result line	host error: error - call stack depth changed. java.lang.RuntimeException	log: Internal Kahlua error - coroutine changed in pcall; Can not yield outside of a coroutine
+51	no result line	host error: none (script never finished)	log: Internal Kahlua error - coroutine changed in pcall
+60	no result line	host error: error - call stack depth changed. java.lang.RuntimeException	log: Internal Kahlua error - coroutine changed in pcall; boom
+## c02_coerror
+#1 1 pcall level (T only), resume non-tail => ABORT host script stopped: error - call stack depth changed. java.lang.RuntimeException
+#2 2 pcall levels, resume non-tail => ERR n=3 string(60):error - call stack depth changed. java.lang.RuntimeException | string(47):at pcall\nat 2 pcall levels, resume non-tail:54\n | userdata
+#3 3 pcall levels, resume non-tail => ok n=2 S(15)"level3 returned" | S(159)"n=4 false | error - call stack depth changed. java.lang.RuntimeException | at pcall\nat null:57\n | java.lang.RuntimeException: error - call stack depth changed."
+#4 4 pcall levels, resume non-tail => ok n=2 S(15)"level4 returned" | S(188)"n=3 true | level3 returned | n=4 false | error - call stack depth changed. java.lang.RuntimeException | at pcall\nat null:61\n | java.lang.RuntimeException: error - call stack depth changed."
+#5 3 pcall levels, then use coroutines again => ok n=7 S(159)"n=4 false | error - call stack depth changed. java.lang.RuntimeException | at pcall\nat null:66\n | java.lang.RuntimeException: error - call stack depth changed." | S(5)"later" | S(4)"true" | S(1)"2" | S(4)"true" | S(2)"10" | S(4)"dead"
+#6 3 pcall levels, then pcall(error) => ok n=4 S(159)"n=4 false | error - call stack depth changed. java.lang.RuntimeException | at pcall\nat null:73\n | java.lang.RuntimeException: error - call stack depth changed." | S(5)"later" | S(5)"false" | S(75)"se.krka.kahlua.vm.KahluaException after in error java.lang.RuntimeException"
+#7 status of the failed coroutine after catch => ok n=2 S(159)"n=4 false | error - call stack depth changed. java.lang.RuntimeException | at pcall\nat null:79\n | java.lang.RuntimeException: error - call stack depth changed." | S(4)"dead"
+#8 resume failed coroutine again after catch => ok n=3 S(5)"false" | S(122)"java.lang.RuntimeException Can not resume coroutine that is in status: dead in coroutine.resume java.lang.RuntimeException" | S(20)"at coroutine.resume\n"
+#9 pcall inside the body catches its own error => ok n=3 boolean:true | S(5)"false" | S(75)"se.krka.kahlua.vm.KahluaException inner in error java.lang.RuntimeException"
+#10 pcall of a function that errors inside the body => ok n=3 boolean:true | S(5)"false" | S(6)"inner2"
+#11 pcall(runtime error) inside the body => ok n=3 boolean:true | S(5)"false" | S(64)"attempted index: y of non-table: null java.lang.RuntimeException"
+#12 second resume errors => ERR n=3 string(86):Cannot read field "prototype" because "closure" is null java.lang.NullPointerException | string(36):at pcall\nat second resume errors:98\n | userdata
+#13 runtime error in body (index nil), 2 levels => ok n=1 S(67)"n=4 true | survived | false | attempted index: y of non-table: null"
+#14 runtime error in body, call native first => ok n=1 S(67)"n=4 true | survived | false | attempted index: y of non-table: null"
+#15 wrap with erroring body, 2 levels => ok n=1 S(225)"n=4 false | Internal Kahlua error - coroutine changed in pcall | at error\nat errbody:45\nat error\nat wrap_helper:141\nat pcall\nat null:107\n | se.krka.kahlua.vm.KahluaException: Internal Kahlua error - coroutine changed in pcall"
+#16 wrap with erroring body, 3 levels => ok n=1 S(237)"n=4 false | Internal Kahlua error - coroutine changed in pcall | at error\nat errbody:45\nat error\nat wrap_helper:141\nat null:110\nat pcall\nat null:110\n | se.krka.kahlua.vm.KahluaException: Internal Kahlua error - coroutine changed in pcall"
+#17 wrap erroring body, 4 levels => ok n=1 S(253)"n=3 true | l3 | n=4 false | Internal Kahlua error - coroutine changed in pcall | at error\nat errbody:45\nat error\nat wrap_helper:141\nat null:113\nat pcall\nat null:113\n | se.krka.kahlua.vm.KahluaException: Internal Kahlua error - coroutine changed in pcall"
+#18 error in coroutine inside a gsub callback => ok n=1 S(159)"n=4 false | error - call stack depth changed. java.lang.RuntimeException | at gsub\nat null:116\n | java.lang.RuntimeException: error - call stack depth changed."
+#19 body returns native call (tail) => ERR n=3 string(86):Cannot read field "prototype" because "closure" is null java.lang.NullPointerException | string(0): | userdata
+#20 body returns native call (non-tail) => ok n=2 boolean:true | number:3
+#21 body returns Lua function call (tail) => ok n=2 boolean:true | number:42
+#22 body returns native call (tail) after a yield => ERR n=3 string(86):Cannot read field "prototype" because "closure" is null java.lang.NullPointerException | string(0): | userdata
+#23 body is a native function => ok n=4 boolean:false | S(105)"java.lang.RuntimeException argument must be a lua function in coroutine.create java.lang.RuntimeException" | S(20)"at coroutine.create\n" | userdata
+#24 body returns tostring (tail) => ERR n=3 string(86):Cannot read field "prototype" because "closure" is null java.lang.NullPointerException | string(0): | userdata
+#25 body returns math.floor (tail) => ERR n=3 string(86):Cannot read field "prototype" because "closure" is null java.lang.NullPointerException | string(0): | userdata
+#26 body returns coroutine.status (tail) => ERR n=3 string(86):Cannot read field "prototype" because "closure" is null java.lang.NullPointerException | string(0): | userdata
+#27 body returns coroutine.running (tail) => ERR n=3 string(86):Cannot read field "prototype" because "closure" is null java.lang.NullPointerException | string(0): | userdata
+#28 body returns coroutine.yield (tail) => ok n=3 boolean:true | number:7 | S(4)"dead"
+#29 body returns native, nested in Lua function => ERR n=3 string(86):Cannot read field "prototype" because "closure" is null java.lang.NullPointerException | string(0): | userdata
+#30 body returns unpack (tail) => ERR n=3 string(86):Cannot read field "prototype" because "closure" is null java.lang.NullPointerException | string(0): | userdata
+#31 resume self => ABORT host script stopped: Cannot read field "prototype" because "closure" is null java.lang.NullPointerException
+#32 resume the resumer (status normal) => ABORT host script stopped: Cannot read field "prototype" because "closure" is null java.lang.NullPointerException
+
+## c03_yield_meta (each call: first resume true/value/status, second resume true/value/status)
+#1 yield in __index function => ABORT host script stopped: error - call stack depth changed. java.lang.RuntimeException
+#2 yield in __newindex function => ABORT host script stopped: error - call stack depth changed. java.lang.RuntimeException
+#3 yield in __add => ABORT host script stopped: error - call stack depth changed. java.lang.RuntimeException
+#4 yield in __call => ok n=6 S(4)"true" | S(4)"call" | S(9)"suspended" | S(4)"true" | S(7)"after-5" | S(9)"suspended"
+#5 yield in __eq => ABORT host script stopped: error - call stack depth changed. java.lang.RuntimeException
+#6 yield in __lt => ABORT host script stopped: error - call stack depth changed. java.lang.RuntimeException
+#7 yield in __le => ABORT host script stopped: error - call stack depth changed. java.lang.RuntimeException
+#8 yield in __concat => ABORT host script stopped: error - call stack depth changed. java.lang.RuntimeException
+#9 yield in __len => ok n=6 S(4)"true" | S(7)"after-0" | S(4)"dead" | S(4)"true" | S(3)"end" | S(4)"dead"
+#10 yield in __unm => ABORT host script stopped: error - call stack depth changed. java.lang.RuntimeException
+#11 yield in __tostring via tostring => ABORT host script stopped: None
+#12 yield in __tostring via print-concat => ABORT host script stopped: None
+#13 yield in string.gsub function => ABORT host script stopped: None
+#14 yield in string.gsub table __index => ok n=6 S(4)"true" | S(7)"after-a" | S(4)"dead" | S(4)"true" | S(3)"end" | S(4)"dead"
+#15 yield in table.sort comparator => ok n=6 S(4)"true" | S(4)"sort" | S(9)"suspended" | S(4)"true" | S(4)"sort" | S(9)"suspended"
+#16 yield in pcall'd function => ok n=6 S(4)"true" | S(75)"after-false:Can not yield outside of a coroutine java.lang.RuntimeException" | S(4)"dead" | S(4)"true" | S(3)"end" | S(4)"dead"
+#17 yield in xpcall => ok n=6 S(4)"true" | S(9)"after-nil" | S(4)"dead" | S(4)"true" | S(3)"end" | S(4)"dead"
+#18 yield in for-in iterator => ABORT host script stopped: error - call stack depth changed. java.lang.RuntimeException
+#19 yield in for-in via next => ok n=6 S(4)"true" | S(10)"after-done" | S(4)"dead" | S(4)"true" | S(3)"end" | S(4)"dead"
+#20 yield in loadstring chunk => ok n=6 S(4)"true" | S(5)"chunk" | S(9)"suspended" | S(4)"true" | S(11)"after-again" | S(9)"suspended"
+#21 yield via setfenv chunk => ok n=6 S(4)"true" | S(3)"env" | S(9)"suspended" | S(4)"true" | S(12)"after-env-ok" | S(9)"suspended"
+#22 yield in table.foreach absent => ok n=6 S(4)"true" | S(9)"after-nil" | S(4)"dead" | S(4)"true" | S(3)"end" | S(4)"dead"
+#23 yield in unpack args => ok n=6 S(4)"true" | S(3)"arg" | S(9)"suspended" | S(4)"true" | S(7)"after-1" | S(9)"suspended"
+#24 yield inside tostring(y()) => ok n=6 S(4)"true" | S(6)"nested" | S(9)"suspended" | S(4)"true" | S(11)"after-again" | S(9)"suspended"
+#25 yield at depth 50 => ok n=6 S(4)"true" | S(4)"deep" | S(9)"suspended" | S(4)"true" | S(11)"after-again" | S(9)"suspended"
+#26 yield at depth 150 => ok n=6 S(4)"true" | S(4)"deep" | S(9)"suspended" | S(4)"true" | S(11)"after-again" | S(9)"suspended"
+#27 yield in string.format arg => ok n=6 S(4)"true" | S(3)"fmt" | S(9)"suspended" | S(4)"true" | S(11)"after-again" | S(9)"suspended"
+#28 yield in table constructor => ok n=6 S(4)"true" | S(2)"c1" | S(9)"suspended" | S(4)"true" | S(2)"c2" | S(9)"suspended"
+#29 yield returns value passed to resume => ok n=6 S(4)"true" | S(3)"ask" | S(9)"suspended" | S(4)"true" | S(11)"after-again" | S(9)"suspended"
+#30 yield in repeat/while condition => ok n=6 S(4)"true" | S(1)"w" | S(9)"suspended" | S(4)"true" | S(1)"w" | S(9)"suspended"
+#31 yield from wrap'd generator inside a coroutine => ok n=6 S(4)"true" | S(17)"after-after-inner" | S(4)"dead" | S(4)"true" | S(3)"end" | S(4)"dead"

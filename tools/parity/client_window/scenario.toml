@@ -1,0 +1,18 @@
+# Harness scenario: the window client (pz-client on pz-platform) on a private hidden display, against the offscreen render
+# of the same view. Exact tier: the window only copies the picture the renderer made (spec/render/final-pass.md), so the
+# presented picture must equal the offscreen picture pixel for pixel, at zoom 1.0 and after panning and zooming.
+# There is no [oracle] section: the reference is our own offscreen path, which render_scene and render_projection check
+# against the stock screenshots. Needs Xvfb, xdotool and a Vulkan GPU that can present to X11 (it pins nothing by default:
+# set PZR_CLIENT_ADAPTER to a part of the GPU's name to pin it); without Xvfb or xdotool the harness is BLOCKED.
+# Ledger rows: none yet (the client is not a behaviour of the original); roadmap steps 8.1 and 8.4, milestone M1.
+[harness]
+name = "client_window"
+tier = "exact"
+spec = "spec/render/final-pass.md"
+
+[runner]
+crates = ["pz-client", "pz-platform", "pz-render-vanilla"]
+inputs = ["spec/render/projection.md", "spec/render/final-pass.md", "tools/oracle/screen_scenes/r_cam.json"]
+probes = ["python3 tools/parity/client_window/run_client.py"]
+compare = "python3 tools/parity/client_window/compare.py"
+timeout_s = 900

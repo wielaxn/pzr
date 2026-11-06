@@ -5,6 +5,7 @@
 //! [`Entities::apply`](crate::Entities::apply). A command that names an entity despawned in the meantime is
 //! dropped: it never touches whatever reuses the slot.
 
+use crate::directory::Identity;
 use crate::handle::{EntityId, Handle, check_kind};
 use crate::kind::Kind;
 use crate::store::{Component, Tag};
@@ -14,6 +15,10 @@ use crate::{Bundle, EntityError};
 #[derive(Default)]
 pub struct Commands {
 	buffer: hecs::CommandBuffer,
+	/// How many spawns the buffer holds; the store gives each its place in the directory after applying them.
+	spawns: usize,
+	/// The entities the buffer despawns, so the store can free their directory slots.
+	despawns: Vec<EntityId>,
 }
 
 impl Commands {
@@ -24,11 +29,13 @@ impl Commands {
 
 	/// Records the spawn of an entity of kind `K`. Nothing sees it before the boundary.
 	pub fn spawn<K: Kind, B: Bundle>(&mut self, components: B) {
-		self.buffer.spawn(components.into_storage::<K>());
+		self.buffer
+			.spawn(components.into_storage::<K>(Identity::unassigned(K::KIND)));
+		self.spawns += 1;
 	}
 
 	/// Records the spawn of the entity that [`Entities::reserve`](crate::Entities::reserve) named, so other
-	/// components recorded in the same phase can already refer to it. `WrongKind` if the handle was reserved
+	/// components recorded in the same phase can already refer to its handle. `WrongKind` if the handle was reserved
 	/// for another kind.
 	pub fn spawn_reserved<K: Kind, B: Bundle>(
 		&mut self,
@@ -37,13 +44,15 @@ impl Commands {
 	) -> Result<(), EntityError> {
 		check_kind(reserved.kind(), K::KIND)?;
 		self.buffer
-			.insert(reserved.id(), components.into_storage::<K>());
+			.spawn(components.into_storage::<K>(Identity::of_handle(reserved)));
+		self.spawns += 1;
 		Ok(())
 	}
 
 	/// Records a despawn.
 	pub fn despawn(&mut self, id: EntityId) {
 		self.buffer.despawn(id);
+		self.despawns.push(id);
 	}
 
 	/// Records adding a component, or replacing the one the entity has.
@@ -64,6 +73,19 @@ impl Commands {
 	/// Records removing a tag.
 	pub fn remove_tag<T: Tag>(&mut self, id: EntityId) {
 		self.buffer.remove_one::<T>(id);
+	}
+
+	/// The identities of the entities this list will despawn, read before it runs.
+	pub(crate) fn identities_of_despawns(&mut self, world: &hecs::World) -> Vec<Identity> {
+		let ids = std::mem::take(&mut self.despawns);
+		ids.into_iter()
+			.filter_map(|id| world.get::<&Identity>(id).ok().map(|identity| *identity))
+			.collect()
+	}
+
+	/// How many spawns were recorded since the last call; resets the count.
+	pub(crate) fn take_spawn_count(&mut self) -> usize {
+		std::mem::take(&mut self.spawns)
 	}
 
 	pub(crate) fn run_on(&mut self, world: &mut hecs::World) {

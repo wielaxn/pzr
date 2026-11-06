@@ -1,0 +1,23 @@
+[package]
+name = "pz-data-options"
+description = "Readers for the option files the player and the server owner edit: sandbox options and presets, server options and start-up flags, client options, options declared by mods."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The calendar (derived sandbox values) and the world generator (random server defaults).
+pz-core = { path = "../core" }
+pz-data = { path = "../data" }
+
+[dev-dependencies]
+# Option parsing, install paths and JSON line writing shared by every crate's harness probe (examples/data_options_probe).
+pz-probe-kit = { path = "../probe-kit" }
+
+# The probe binary has a crate-specific name, as every crate's probe has (two examples named `probe` would overwrite each other).
+[[example]]
+name = "data_options_probe"
+path = "examples/data_options_probe/main.rs"

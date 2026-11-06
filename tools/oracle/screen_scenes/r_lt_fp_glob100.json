@@ -1,0 +1,40 @@
+{
+ "x": 10700,
+ "y": 9383,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "natural",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "r_doorway (lighting off) with {'FLOAT_GLOBAL_LIGHT_INTENSITY': 1.0}.",
+ "phases": [
+  {
+   "name": "doorway"
+  }
+ ],
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "vis": {
+  "radius": 9,
+  "zmin": 0,
+  "zmax": 1
+ },
+ "look_around": 70,
+ "climate": {
+  "FLOAT_AMBIENT": 0.25,
+  "FLOAT_NIGHT_STRENGTH": 0.0,
+  "FLOAT_DAYLIGHT_STRENGTH": 0.5,
+  "FLOAT_GLOBAL_LIGHT_INTENSITY": 1.0,
+  "FLOAT_DESATURATION": 0.0,
+  "FLOAT_CLOUD_INTENSITY": 0.0,
+  "FLOAT_FOG_INTENSITY": 0.0,
+  "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+  "FLOAT_WIND_INTENSITY": 0.0
+ }
+}

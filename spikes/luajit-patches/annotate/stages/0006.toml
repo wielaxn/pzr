@@ -1,0 +1,31 @@
+[header]
+title = "Library surface: no FFI, source text only for loadstring, %s takes only strings and numbers"
+summary = "the game's VM has no FFI and its %s refuses tables, functions and nil; bytecode loading is closed for the mod sandbox"
+ids = ["probes type(ffi) (sample 438), format %s of table with __tostring (235), format %s of table without __tostring (236), format %s of function (237)", "ledger: no row", "spike notes: docs/plans/spikes/luajit-patches.md, 0006"]
+origin = "clean"
+why = "Measured by the probe battery on the game's VM: there is no ffi global, and string.format('%s', x) raises for nil, booleans, tables (also with __tostring) and functions, accepting only strings and numbers. Closing bytecode loading is not a game measurement: LuaJIT does not verify bytecode and a crafted chunk is a way to native code, which a safe mod sandbox must not allow (spike notes, 0006); the game's own VM has no bytecode loader."
+what = "lj_arch.h: LUAJIT_DISABLE_FFI is always defined. lib_ffi.c: a stub luaopen_ffi that returns nothing, so the embedding still links. lj_load.c: lua_loadx() uses mode 't' (source text) when the caller gives no mode. lj_strfmt.c: lj_strfmt_putarg() raises an argument error for %s of anything but a string or number."
+effects = "Scripts cannot reach native code through ffi or bytecode. The engine may still pass an explicit mode to load bytecode. %s of a non-string was never compiled (stays interpreted)."
+risks = "The bytecode and FFI closure is a sandbox choice, not an observed game rule (reason recorded in the spike notes only). The Lua shim at VM start hides the rest of the surface (see README, What is not patched)."
+tests = ["probe battery", "patch_rules.lua.in", "crates/lua/tests/vm.rs"]
+
+[[comment]]
+file = "luajit2/src/lib_ffi.c"
+anchor = "LUALIB_API int luaopen_ffi(lua_State *L)"
+after = "FFI compiled out (pzr patch)"
+text = "stub luaopen_ffi: FFI is compiled out (the game has no ffi), the embedding still links"
+
+[[comment]]
+file = "luajit2/src/lj_arch.h"
+anchor = "#define LUAJIT_DISABLE_FFI"
+text = "FFI always off: the game has no ffi and scripts must have no way to native code"
+
+[[comment]]
+file = "luajit2/src/lj_load.c"
+anchor = 'ls.mode = mode ? mode : "t";'
+text = "default load mode is source text only: bytecode is unverified (sandbox choice)"
+
+[[comment]]
+file = "luajit2/src/lj_strfmt.c"
+anchor = "if (!tvisstr(o) && !tvisnumber(o))"
+text = "%s accepts only strings and numbers (the game raises for nil, booleans, tables, functions)"

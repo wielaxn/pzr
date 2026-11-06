@@ -36,6 +36,13 @@ pub enum SettingsError {
 	UnknownServerSwitch { slug: String },
 	/// The server's values lack a server-wide switch this build has.
 	MissingServerSwitch { slug: String },
+	/// An `audio.*` value that is not allowed (an unknown mode, a volume outside 0 to 1).
+	BadAudioSetting {
+		key: &'static str,
+		value: String,
+		reason: String,
+		origin: String,
+	},
 }
 
 impl fmt::Display for SettingsError {
@@ -43,7 +50,7 @@ impl fmt::Display for SettingsError {
 		match self {
 			SettingsError::MalformedName { what, text } => write!(
 				f,
-				"malformed {what} `{text}` (lowercase letters, digits and hyphens; ids are Q and digits; \
+				"malformed {what} `{text}` (lowercase letters, digits and hyphens; ids are Q and digits, with an optional letter for a part; \
                  namespaces are such words joined by dots)"
 			),
 			SettingsError::DuplicateSwitchId { id } => {
@@ -96,6 +103,12 @@ impl fmt::Display for SettingsError {
 			SettingsError::MissingServerSwitch { slug } => {
 				write!(f, "the server did not send the server-wide switch `{slug}`")
 			}
+			SettingsError::BadAudioSetting {
+				key,
+				value,
+				reason,
+				origin,
+			} => write!(f, "{origin}: {key} = `{value}`: {reason}"),
 		}
 	}
 }

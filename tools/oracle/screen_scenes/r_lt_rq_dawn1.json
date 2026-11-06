@@ -1,0 +1,49 @@
+{
+ "phase_settle": 240,
+ "x": 10700,
+ "y": 9383,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 5.0681,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "facing": "W",
+ "look_around": 70,
+ "vis": {
+  "radius": 9,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "description": "Replay of the natural state at hour 5.0681 with the clock held at that hour.",
+ "phases": [
+  {
+   "name": "lit"
+  }
+ ],
+ "climate": {
+  "FLOAT_AMBIENT": 0.185,
+  "FLOAT_NIGHT_STRENGTH": 0.7855,
+  "FLOAT_DAYLIGHT_STRENGTH": 0.185,
+  "FLOAT_GLOBAL_LIGHT_INTENSITY": 0.3241,
+  "FLOAT_DESATURATION": 0.0398
+ },
+ "climate_colours": {
+  "COLOR_GLOBAL_LIGHT": {
+   "ext": [
+    0.3687,
+    0.3757,
+    0.3788
+   ],
+   "int": [
+    0.1096,
+    0.1377,
+    0.359
+   ]
+  }
+ },
+ "dark": true
+}

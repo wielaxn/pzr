@@ -40,7 +40,7 @@ fn clean_has_quirks_off_and_fixes_on() {
 }
 
 #[test]
-fn faithful_cosmetic_differs_from_faithful_in_exactly_the_cosmetic_namespace() {
+fn faithful_cosmetic_differs_from_faithful_in_the_cosmetic_and_sampling_namespaces() {
 	let faithful = under("faithful");
 	let player = under("faithful-cosmetic");
 	let differing: Vec<&str> = faithful
@@ -50,8 +50,9 @@ fn faithful_cosmetic_differs_from_faithful_in_exactly_the_cosmetic_namespace() {
 		.filter(|(a, b)| a.value != b.value)
 		.map(|(a, _)| a.decl.slug)
 		.collect();
-	assert_eq!(differing, ["fix-stray-pixels"]);
+	assert_eq!(differing, ["fix-delta-glare", "fix-stray-pixels"]);
 	assert_eq!(player.value("fix-stray-pixels"), Some(true));
+	assert_eq!(player.value("fix-delta-glare"), Some(true));
 }
 
 #[test]
@@ -94,4 +95,12 @@ fn list_has_one_line_per_switch_with_restart_note() {
 			&& glare.contains("restart required"),
 		"{glare}"
 	);
+}
+
+#[test]
+fn an_extra_is_off_in_every_profile_until_someone_turns_it_on() {
+	use pz_settings::SwitchKind;
+	assert!(!SwitchKind::Extra.faithful_value() && !SwitchKind::Extra.clean_value());
+	assert!(SwitchKind::Fix.clean_value() && SwitchKind::Cosmetic.clean_value());
+	assert!(!SwitchKind::Quirk.clean_value());
 }

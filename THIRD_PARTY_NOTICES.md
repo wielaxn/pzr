@@ -5,8 +5,17 @@ why. Every licence here is permissive. Before any release the licence texts must
 (docs/clean-room.md, "Before anything goes public", step 5). Tools such as Python's Pillow, used only by harness
 scripts on a developer machine, are not linked and are not listed.
 
-The table was last checked on 2026-11-03 with `cargo tree -p pz-assets -e normal,dev`; the wgpu rows (added the same day with the first renderer slice) come from `cargo tree -p pz-render-vanilla -p pz-render-shared -e normal --target x86_64-unknown-linux-gnu`. The hecs and spin rows (and the hecs mention on foldhash and hashbrown) were added 2026-11-03 from `cargo tree -p pz-entities -e normal`. Crates used only by
+The table was last checked on 2026-11-03 with `cargo tree -p pz-assets -e normal,dev`; the wgpu rows (added the same day with the first renderer slice) come from `cargo tree -p pz-render-vanilla -p pz-render-shared -e normal --target x86_64-unknown-linux-gnu`. The sdl3 rows (and the build-time pkg-config and vcpkg rows) were added 2026-11-04 from `cargo tree -p pz-platform -e normal,build --target x86_64-unknown-linux-gnu`; sdl3 also has macOS-only dependencies (`objc2`) that Linux builds do not link. The hecs and spin rows (and the hecs mention on foldhash and hashbrown) were added 2026-11-03 from `cargo tree -p pz-entities -e normal`. The rayon rows were added 2026-11-04 from `cargo tree -p pz-entities -e normal,dev`. Crates used only by
 `xtask` and the spikes are not listed yet.
+
+## FMOD (not distributed, not linked)
+
+FMOD Studio by Firelight Technologies Pty Ltd. The client plays sound through the FMOD core and Studio libraries (2.03.09) that are already in the user's own
+Project Zomboid install. They are loaded at run time from that install through our own function declarations (`pz-audio`, `fmod::sys`); nothing of FMOD is
+shipped with this project, linked at build time or copied into the repository, and no FMOD header is used. The credit line above is shown by the client
+(`pz-client --credits`, and once at start while FMOD runs) and belongs in any credits screen. Whether this use needs its own FMOD licence is an open question
+recorded in `docs/legal-notes.md` ("FMOD (2026-11-04)"); the wording of the credit follows the installed game's own credit text and FMOD's attribution rule and
+is to be confirmed with FMOD's current terms. The client can run with no FMOD at all (`audio.mode = off`, the default).
 
 ## Dependencies of the program (used directly by `pz-*` crates)
 
@@ -15,14 +24,63 @@ These are linked into the engine, the client or the server, and ship with them. 
 | Crate | Version | Licence | Used by | Why |
 |---|---|---|---|---|
 | png | 0.18.1 | MIT OR Apache-2.0 | pz-assets, pz-render-shared | PNG decoding of texture pack pages and depth pictures (spec texture-packs.md D1, D2; draw-order.md D1); the offscreen render writes its picture with the same crate's encoder |
-| sha2 | 0.10.9 | MIT OR Apache-2.0 | pz-assets (probe only, dev-dependency), pz-erosion, pz-render-shared | pixel hashes in the harness output; the offscreen render hashes its own PNG for the sidecar; pz-erosion checks the SHA-256 fingerprint of the draw table file (spec erosion.md, Constants) |
+| sha2 | 0.10.9 | MIT OR Apache-2.0 | pz-core (`hash::sha256_hex`, the one hash helper), pz-render-shared (own copy until the render crates switch to pz-core) | pixel hashes in the harness output (pz-assets probe through pz-core); the offscreen render hashes its own PNG for the sidecar; pz-erosion checks the SHA-256 fingerprint of the draw table file (spec erosion.md, Constants) through pz-core |
 | hecs | 0.11.2 (pinned with `=`) | MIT OR Apache-2.0 | pz-entities | the component store behind the entity facade (architecture "Simulation storage"; spike `docs/plans/spikes/entity-store.md`). No other crate depends on it |
-| serde_json | 1.0.154 | MIT OR Apache-2.0 | pz-settings (tests, dev-dependency only), pz-protocol (`protocol_probe` example, dev-dependency only), pz-erosion (`erosion_probe` example, dev-dependency only), pz-render-shared, pz-render-vanilla (example) | reads `datagrams.jsonl` and writes the harness report; reads scene files and writes render sidecars |
+| serde_json | 1.0.154 | MIT OR Apache-2.0 | pz-probe-kit (`ordered` and `files`, dev-only crate), pz-lua-api (the probe lines and the boot report), pz-save (golden round trip test, dev-dependency only), pz-actors and pz-items (oracle case runners `tests/sim_cases`, dev-dependency only), pz-settings (tests, dev-dependency only), pz-protocol (`protocol_probe` example, dev-dependency only), pz-erosion (`erosion_probe` example, dev-dependency only), pz-audio (`banks_probe` example, dev-dependency only), pz-render-shared, pz-render-vanilla (example), pz-client (the run report of the smoke test) | reads `datagrams.jsonl` and writes the harness report; reads scene files and writes render sidecars |
+| libloading | 0.8.9 | ISC | pz-audio (also pulled in by wgpu) | opens the user's installed FMOD libraries at run time and looks their functions up by name (dlopen on Linux and macOS, LoadLibrary on Windows); nothing of FMOD is linked at build time or shipped (docs/design/audio.md, section 5; docs/legal-notes.md, "FMOD (2026-11-04)"). Added 2026-11-05 with roadmap step 8.1, task A3; it was already in the build through wgpu, so the lock file is unchanged |
 | crc32fast | 1.5.4 | MIT OR Apache-2.0 | png, flate2, pz-protocol | chunk checksums; pz-protocol checks the CRC-32 in the inflated chunk header (spec P3.6) |
 | flate2 | 1.1.10 | MIT OR Apache-2.0 | png, pz-protocol | inflate; pz-protocol inflates the zlib stream of a map chunk download (spec packets-first-set P3.2) |
-| wgpu | 30.0.1 | MIT OR Apache-2.0 | pz-render-vanilla | GPU API for the vanilla view and the offscreen render (docs/design/architecture.md: wgpu with WGSL); Vulkan backend and WGSL front end only |
-| serde | 1.0.229 | MIT OR Apache-2.0 | pz-settings | derives the settings file layout and the serialisable server-wide switch values |
+| bcrypt | 0.19.0 | MIT | pz-net | the password field of the login packet: bcrypt cost 12 with the fixed public salt, of the hex MD5 of the password (spec login-handshake L3); pulls blowfish, base64, subtle, getrandom (unused: the salt is fixed) |
+| md-5 | 0.10.6 | MIT OR Apache-2.0 | pz-net | MD5 of the password before bcrypt (spec login-handshake L3) |
+| socket2 | 0.5.10 | MIT OR Apache-2.0 | pz-net (`socket`) | sets the UDP receive buffer to 8 MB, which `std::net::UdpSocket` cannot; chunk bursts of megabytes arrive in milliseconds |
+| wgpu | 30.0.1 | MIT OR Apache-2.0 | pz-render-vanilla, pz-client | GPU API for the vanilla view and the offscreen render (pz-client also makes the window's swapchain with it) (docs/design/architecture.md: wgpu with WGSL); Vulkan backend and WGSL front end only |
+| sdl3 | 0.22.0 | MIT | pz-platform | the window, the event queue and the gamepads (docs/dev/conventions.md: decided 2026-11-03; added 2026-11-04 with roadmap step 8.1). Features: `raw-window-handle` only; no audio, image, ttf or mixer feature. Dynamic link to the system SDL3 library through pkg-config (default features), so the build needs no network and no C compiler |
+| sdl3-sys | 0.7.3+SDL-3.4.20 | Zlib | sdl3 | the raw bindings. SDL itself (the native library, `libSDL3.so`, 3.4.16 on the development machine) is Zlib licensed and is **not** built or shipped by the workspace yet: a release must ship it (or build it with the `build-from-source` feature) with its licence text |
+| serde | 1.0.229 | MIT OR Apache-2.0 | pz-settings, pz-probe-kit, pz-lua-api | derives the settings file layout and the serialisable server-wide switch values |
 | toml | 1.2.0 | MIT OR Apache-2.0 | pz-settings | reads the settings file `pzr-settings.toml` and reports the line and column of a mistake (docs/design/engine-settings.md); reader and serde support only, no writer |
+| luajit-src (LuaJIT 2.1, git c6ffc14) | 210.7.4+c6ffc14 (pinned with `=`) | MIT (LuaJIT is Copyright 2005-2026 Mike Pall, MIT) | pz-lua | the Lua VM: the build script copies this source, applies the project's 46-patch series (`crates/lua/luajit-patches/`, `0001` to `0046`, one behaviour each: table order, number text and `string.format`, Java `%`, lexer and string-library rules, error texts, call-depth limit, negative-zero and NaN keys, Unicode string units, coroutine and protected-call rules, the fdlibm math routines, the ported digits of `%e %f %g`; steps 2.8 and 6.1a to 6.1i, listed in that folder's README) and links the result statically. The licence text (`luajit2/COPYRIGHT` in the crate) must ship with binaries. The crate's Rust code is not used, only its source tree |
+
+## fdlibm (source copied into the VM patch series)
+
+Patch `0045-fdlibm-math-functions.patch` (`crates/lua/luajit-patches/`) adds the file `lj_fdlibm.c` to the VM. It is the C source of **fdlibm 5.3**, the
+freely distributable math library of Sun Microsystems that the JRE's `StrictMath` is, taken from netlib (`https://www.netlib.org/fdlibm/`, 2026-11-05):
+`s_scalbn.c k_rem_pio2.c e_rem_pio2.c k_sin.c k_cos.c k_tan.c s_sin.c s_cos.c s_tan.c s_atan.c e_atan2.c e_asin.c e_acos.c e_exp.c e_log.c e_log10.c s_expm1.c
+e_sinh.c e_cosh.c s_tanh.c e_pow.c` (and the trivial `copysign`), used for `math.sin cos tan asin acos atan atan2 sinh cosh tanh exp log log10 pow` and the
+operator `^`. Our changes are listed at the top of `lj_fdlibm.c`: one translation unit, ANSI function headers, the two 32-bit halves of a double read and
+written through small functions, constants prefixed per source file; the algorithms and constants are unchanged. Each source section keeps its notice. It
+ships inside the VM with the engine, so the notice text below must ship with binaries. Licence: the Sun permission notice (permissive; "use, copy, modify, and
+distribute ... freely granted, provided that this notice is preserved"). The exact texts, as they stand in the files:
+
+```
+Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+
+Developed at SunSoft, a Sun Microsystems, Inc. business.
+Permission to use, copy, modify, and distribute this
+software is freely granted, provided that this notice
+is preserved.
+```
+
+(`s_scalbn.c k_rem_pio2.c e_rem_pio2.c k_sin.c k_cos.c s_sin.c s_cos.c s_tan.c s_atan.c e_atan2.c e_asin.c e_acos.c e_log.c e_log10.c e_sinh.c e_cosh.c s_tanh.c`)
+
+```
+Copyright (C) 2004 by Sun Microsystems, Inc. All rights reserved.
+
+Permission to use, copy, modify, and distribute this
+software is freely granted, provided that this notice
+is preserved.
+```
+
+(`e_exp.c e_pow.c s_expm1.c`)
+
+```
+Copyright 2004 Sun Microsystems, Inc.  All Rights Reserved.
+
+Permission to use, copy, modify, and distribute this
+software is freely granted, provided that this notice
+is preserved.
+```
+
+(`k_tan.c`)
 
 ## Development-only dependencies (used directly by `pz-*` crates)
 
@@ -34,6 +92,20 @@ Used only by tests, benchmarks, probes or examples (`dev-dependencies`). They ar
 | roxmltree | 0.21.2 | MIT OR Apache-2.0 | pz-data (`xml_bench` example, dev-dependency only) | same |
 | xmlparser | 0.13.6 | MIT OR Apache-2.0 | pz-data (`xml_bench` example, dev-dependency only) | same |
 | smallvec | 1.16.4 (pinned with `=`) | MIT OR Apache-2.0 | pz-entities (`entities_bench` example, dev-dependency only) | one of the square-list layouts the edit-rate benchmark compares; not used by the engine (already in the lockfile through wgpu's dependencies) |
+| rayon | 1.12.0 (pinned with `=`) | MIT OR Apache-2.0 | pz-entities (`shard_bench` example, dev-dependency only) | the worker pool the region-sharding benchmark runs both designs on (the pool the entity-store spike measured with); not used by the engine |
+
+## Build-time dependencies (build scripts only)
+
+Run while building `pz-lua`; not linked into the program.
+
+| Crate | Version | Licence | Used by | Why |
+|---|---|---|---|---|
+| cc | 1.11.0 | MIT OR Apache-2.0 | pz-lua (build script) | picks the C compiler and its flags for the LuaJIT makefile |
+| find-msvc-tools | 0.1.15 | MIT OR Apache-2.0 | cc | finds the MSVC tools on Windows |
+| shlex | 2.0.1 | MIT OR Apache-2.0 | cc | splits compiler flag strings |
+| which | 8.0.6 | MIT | luajit-src | dependency of the crate's own build code, which pz-lua does not call |
+| pkg-config | 0.3.34 | MIT OR Apache-2.0 | sdl3-sys (build script) | finds the system SDL3 library (the one `libSDL3.so` of the machine) |
+| vcpkg | 0.2.15 | MIT OR Apache-2.0 | sdl3-sys (build script) | looks for SDL3 in a vcpkg tree; unused on Linux |
 
 ## Dependencies of the program's dependencies (transitive)
 
@@ -49,7 +121,7 @@ Pulled in by the crates above, grouped by the dependency that brings them (the `
 | typenum | 1.20.1 | MIT OR Apache-2.0 | generic-array | type-level numbers |
 | spin | 0.12.3 | MIT | hecs | mutex and lazily built tables inside hecs |
 | adler2 | 2.0.1 | 0BSD OR MIT OR Apache-2.0 | miniz_oxide | checksums |
-| bitflags | 2.13.2 | MIT OR Apache-2.0 | png | flag types |
+| bitflags | 2.13.2 | MIT OR Apache-2.0 | png, sdl3 | flag types |
 | fdeflate | 0.3.7 | MIT OR Apache-2.0 | png | inflate |
 | miniz_oxide | 0.8.9, 0.9.1 | MIT OR Zlib OR Apache-2.0 | png, flate2 | inflate |
 | serde_derive | 1.0.229 | MIT OR Apache-2.0 | serde | derive macros (build time) |
@@ -79,8 +151,8 @@ Pulled in by the crates above, grouped by the dependency that brings them (the `
 | hashbrown | 0.16.1 | MIT OR Apache-2.0 | wgpu (and its dependencies) | supporting crate of wgpu |
 | hashbrown | 0.17.1 | MIT OR Apache-2.0 | wgpu (and its dependencies), hecs | supporting crate of wgpu and hecs |
 | indexmap | 2.14.2 | Apache-2.0 OR MIT | wgpu (and its dependencies) | supporting crate of wgpu |
-| libc | 0.2.191 | MIT OR Apache-2.0 | wgpu (and its dependencies) | supporting crate of wgpu |
-| libloading | 0.8.9 | ISC | wgpu (and its dependencies) | supporting crate of wgpu |
+| libc | 0.2.191 | MIT OR Apache-2.0 | wgpu (and its dependencies), sdl3 | supporting crate of wgpu; C types for sdl3 |
+| libloading | 0.8.9 | ISC | wgpu (and its dependencies); also used directly by pz-audio, see the program table above | supporting crate of wgpu |
 | libm | 0.2.16 | MIT | wgpu (and its dependencies) | supporting crate of wgpu |
 | litrs | 1.0.1 | MIT OR Apache-2.0 | wgpu (and its dependencies) | supporting crate of wgpu |
 | lock_api | 0.4.14 | MIT OR Apache-2.0 | wgpu (and its dependencies) | supporting crate of wgpu |
@@ -96,7 +168,7 @@ Pulled in by the crates above, grouped by the dependency that brings them (the `
 | proc-macro2 | 1.0.107 | MIT OR Apache-2.0 | wgpu (and its dependencies) | supporting crate of wgpu |
 | profiling | 1.0.18 | MIT OR Apache-2.0 | wgpu (and its dependencies) | supporting crate of wgpu |
 | quote | 1.0.47 | MIT OR Apache-2.0 | wgpu (and its dependencies) | supporting crate of wgpu |
-| raw-window-handle | 0.6.2 | MIT OR Apache-2.0 OR Zlib | wgpu (and its dependencies) | supporting crate of wgpu |
+| raw-window-handle | 0.6.2 | MIT OR Apache-2.0 OR Zlib | wgpu (and its dependencies), pz-platform, sdl3 | the traits a window implements so wgpu can make a surface on it; pz-platform implements them for its window type |
 | renderdoc-sys | 1.1.0 | MIT OR Apache-2.0 | wgpu (and its dependencies) | supporting crate of wgpu |
 | rustc-hash | 1.1.0 | Apache-2.0/MIT | wgpu (and its dependencies) | supporting crate of wgpu |
 | scopeguard | 1.2.0 | MIT OR Apache-2.0 | wgpu (and its dependencies) | supporting crate of wgpu |
@@ -116,3 +188,8 @@ Pulled in by the crates above, grouped by the dependency that brings them (the `
 | wgpu-types | 30.0.1 | MIT OR Apache-2.0 | wgpu | part of the wgpu project (validation, shader translation, Vulkan backend) |
 | zerocopy | 0.8.63 | BSD-2-Clause OR Apache-2.0 OR MIT | wgpu (and its dependencies) | supporting crate of wgpu |
 | zerocopy-derive | 0.8.63 | BSD-2-Clause OR Apache-2.0 OR MIT | wgpu (and its dependencies) | supporting crate of wgpu |
+| rayon-core | 1.13.0 | MIT OR Apache-2.0 | rayon | worker pool inside rayon |
+| crossbeam-deque | 0.8.8 | MIT OR Apache-2.0 | rayon-core | work-stealing queues |
+| crossbeam-epoch | 0.9.21 | MIT OR Apache-2.0 | crossbeam-deque | memory reclamation for the queues |
+| crossbeam-utils | 0.8.23 | MIT OR Apache-2.0 | rayon-core, crossbeam-deque, crossbeam-epoch | supporting crate of crossbeam |
+| either | 1.19.0 | MIT OR Apache-2.0 | rayon | two-way enum |

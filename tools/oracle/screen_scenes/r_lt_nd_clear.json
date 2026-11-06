@@ -1,0 +1,34 @@
+{
+ "phase_settle": 240,
+ "x": 10700,
+ "y": 9383,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 19.5,
+ "weather": "natural",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 9500,
+ "facing": "W",
+ "look_around": 70,
+ "clock": "free",
+ "vis": {
+  "radius": 9,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "description": "Natural dusk from hour 19.5, nothing forced, traced.",
+ "phases": [
+  {
+   "name": "dusk"
+  }
+ ],
+ "trace": 150,
+ "trace_box": {
+  "radius": 9,
+  "z": 0
+ },
+ "dark": true
+}

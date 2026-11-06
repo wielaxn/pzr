@@ -6,7 +6,7 @@ colours, effect strings and the custom air time token, registration by frequency
 failure of the whole set-up on a bad channel.
 
 ```
-engine:  cargo run -p pz-data --release --example formats_probe -- radio   (.local/engine/data_radio.jsonl)
+engine:  cargo run -p pz-data-text --release --example data_text_probe -- radio   (.local/engine/data_radio.jsonl)
 compare: python3 tools/parity/data_radio/compare.py [--only ID,ID] [--show N]
 check:   python3 tools/parity/data_radio/compare.py --self-test
 runner:  python3 tools/parity.py run data_radio

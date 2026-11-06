@@ -6,26 +6,41 @@ use crate::messages::character::{
 	CreatePlayerReply, CreatePlayerRequest, LoadProfileReply, LoadProfileRequest, PlayerConnect,
 	PlayerConnected,
 };
+use crate::messages::chat::{
+	ChatCommand, ChatInit, ChatJoin, ChatLeave, ChatMessage, ChatTabId, PlayerNotFound,
+	StartPrivateChat,
+};
 use crate::messages::checksum::{ChecksumReport, ChecksumVerdict};
 use crate::messages::chunks::{ChunkObjectStateRequest, ChunkPiece, ChunkRequestList};
+use crate::messages::combat::{PlayerHit, ZombieBitesPlayer};
 use crate::messages::commands::{
 	ClientCommand, GlobalObjectCommand, GlobalObjectEvent, ObjectChange, ObjectModData,
 	ServerCommand,
 };
 use crate::messages::downloads::{DataDownload, DataRequest};
+use crate::messages::items::{
+	AddItemsToContainer, EquipAnnouncement, EquipRequest, ItemTransaction,
+	RemoveItemsFromContainer, RequestItemsForContainer,
+};
 use crate::messages::login::{AccessDenied, Login, LoginQueueDone, LoginQueueReply};
+use crate::messages::notices::{
+	Kicked, MetaDataCounts, PlayerExperienceHead, PlayerTimeout, Teleport,
+};
 use crate::messages::player::{
 	AnimalRequest, CharacterState, PlayerUpdate, RadioFrequencies, SkillLevels, ZombieControl,
 	ZombieRequest,
 };
+use crate::messages::vehicles::{VehicleRemoved, VehicleSeat, VehicleSeatSwitch};
 use crate::messages::vitals::{
 	PlayerDamage, PlayerEffects, PlayerHealth, PlayerInjuries, PlayerStatsHead,
 };
+use crate::messages::weather::WeatherState;
 use crate::messages::world::{
 	AddBlood, ClimateUpdate, ClockSync, ExtraInfo, GameEntityHead, OverlaySprite, Puddles,
 	RemoveItemFromSquare, Scoreboard, ServerMapCells, SpawnRegion, TileObjectSync, TimeSync,
 	VehicleTowingState,
 };
+use crate::messages::zombies::{ZombieList, ZombieSimulation, ZombieSynchronization};
 use crate::reader::Reader;
 use crate::writer::Writer;
 
@@ -137,6 +152,64 @@ pub enum Message {
 	ExtraInfo(ExtraInfo),
 	/// Id 301, both ways.
 	GameEntityHead(GameEntityHead),
+	/// Id 19, client to server.
+	EquipRequest(EquipRequest),
+	/// Id 19, server to client.
+	EquipAnnouncement(EquipAnnouncement),
+	/// Id 45, server to client.
+	ZombieList(ZombieList),
+	/// Ids 46 and 47, client to server.
+	ZombieSimulation(ZombieSimulation),
+	/// Ids 48 and 49, server to client.
+	ZombieSynchronization(ZombieSynchronization),
+	/// Id 76, server to client.
+	VehicleRemoved(VehicleRemoved),
+	/// Ids 81 and 82, both ways.
+	VehicleSeat(VehicleSeat),
+	/// Id 83, both ways.
+	VehicleSeatSwitch(VehicleSeatSwitch),
+	/// Id 105, server to client.
+	PlayerTimeout(PlayerTimeout),
+	/// Id 110, server to client.
+	MetaDataCounts(MetaDataCounts),
+	/// Id 113, client to server.
+	ChatCommand(ChatCommand),
+	/// Id 115, server to client.
+	Kicked(Kicked),
+	/// Id 120, both ways.
+	ItemTransaction(ItemTransaction),
+	/// Id 125, server to client.
+	AddItemsToContainer(AddItemsToContainer),
+	/// Id 126, both ways.
+	RemoveItemsFromContainer(RemoveItemsFromContainer),
+	/// Id 134, client to server.
+	RequestItemsForContainer(RequestItemsForContainer),
+	/// Id 152, both ways.
+	PlayerHit(PlayerHit),
+	/// Id 159, both ways.
+	ZombieBitesPlayer(Box<ZombieBitesPlayer>),
+	/// Id 172, server to client.
+	PlayerExperienceHead(PlayerExperienceHead),
+	/// Id 188, server to client.
+	WeatherState(WeatherState),
+	/// Id 223, both ways.
+	Teleport(Teleport),
+	/// Id 269, server to client.
+	ChatInit(ChatInit),
+	/// Id 270, server to client.
+	ChatJoin(ChatJoin),
+	/// Id 271, server to client.
+	ChatLeave(ChatLeave),
+	/// Ids 272 (client to server) and 273 (server to client).
+	ChatMessage(ChatMessage),
+	/// Id 274, client to server.
+	StartPrivateChat(StartPrivateChat),
+	/// Ids 275 and 276, server to client.
+	ChatTabId(ChatTabId),
+	/// Id 277, server to client: the chat system is connected; the body is empty.
+	ChatConnected,
+	/// Id 278, server to client.
+	PlayerNotFound(PlayerNotFound),
 }
 
 impl Message {
@@ -170,6 +243,19 @@ impl Message {
 			209 => Self::SkillLevels(SkillLevels::read(r)?),
 			210 => Self::RadioFrequencies(RadioFrequencies::read(r)?),
 			216 => Self::ChunkObjectStateRequest(ChunkObjectStateRequest::read(r)?),
+			19 => Self::EquipRequest(EquipRequest::read(r)?),
+			46 | 47 => Self::ZombieSimulation(ZombieSimulation::read(r)?),
+			81 | 82 => Self::VehicleSeat(VehicleSeat::read(r)?),
+			83 => Self::VehicleSeatSwitch(VehicleSeatSwitch::read(r)?),
+			113 => Self::ChatCommand(ChatCommand::read(r)?),
+			120 => Self::ItemTransaction(ItemTransaction::read(r)?),
+			126 => Self::RemoveItemsFromContainer(RemoveItemsFromContainer::read(r)?),
+			134 => Self::RequestItemsForContainer(RequestItemsForContainer::read(r)?),
+			152 => Self::PlayerHit(PlayerHit::read(r)?),
+			159 => Self::ZombieBitesPlayer(Box::new(ZombieBitesPlayer::read(r)?)),
+			223 => Self::Teleport(Teleport::read(r)?),
+			272 => Self::ChatMessage(ChatMessage::read(r)?),
+			274 => Self::StartPrivateChat(StartPrivateChat::read(r)?),
 			301 => Self::GameEntityHead(GameEntityHead::read(r)?),
 			_ => return Ok(None),
 		}))
@@ -211,6 +297,30 @@ impl Message {
 			200 => Self::ObjectChange(ObjectChange::read(r)?),
 			211 => Self::OverlaySprite(OverlaySprite::read(r)?),
 			222 => Self::ExtraInfo(ExtraInfo::read(r)?),
+			19 => Self::EquipAnnouncement(EquipAnnouncement::read(r)?),
+			45 => Self::ZombieList(ZombieList::read(r)?),
+			48 | 49 => Self::ZombieSynchronization(ZombieSynchronization::read(r)?),
+			76 => Self::VehicleRemoved(VehicleRemoved::read(r)?),
+			81 | 82 => Self::VehicleSeat(VehicleSeat::read(r)?),
+			83 => Self::VehicleSeatSwitch(VehicleSeatSwitch::read(r)?),
+			105 => Self::PlayerTimeout(PlayerTimeout::read(r)?),
+			110 => Self::MetaDataCounts(MetaDataCounts::read(r)?),
+			115 => Self::Kicked(Kicked::read(r)?),
+			120 => Self::ItemTransaction(ItemTransaction::read(r)?),
+			125 => Self::AddItemsToContainer(AddItemsToContainer::read(r)?),
+			126 => Self::RemoveItemsFromContainer(RemoveItemsFromContainer::read(r)?),
+			152 => Self::PlayerHit(PlayerHit::read(r)?),
+			159 => Self::ZombieBitesPlayer(Box::new(ZombieBitesPlayer::read(r)?)),
+			172 => Self::PlayerExperienceHead(PlayerExperienceHead::read(r)?),
+			188 => Self::WeatherState(WeatherState::read(r)?),
+			223 => Self::Teleport(Teleport::read(r)?),
+			269 => Self::ChatInit(ChatInit::read(r)?),
+			270 => Self::ChatJoin(ChatJoin::read(r)?),
+			271 => Self::ChatLeave(ChatLeave::read(r)?),
+			273 => Self::ChatMessage(ChatMessage::read(r)?),
+			275 | 276 => Self::ChatTabId(ChatTabId::read(r)?),
+			277 => Self::ChatConnected,
+			278 => Self::PlayerNotFound(PlayerNotFound::read(r)?),
 			301 => Self::GameEntityHead(GameEntityHead::read(r)?),
 			_ => return Ok(None),
 		}))
@@ -269,6 +379,35 @@ impl Message {
 			Self::ChunkObjectStateRequest(m) => m.write(w),
 			Self::ExtraInfo(m) => m.write(w),
 			Self::GameEntityHead(m) => m.write(w),
+			Self::EquipRequest(m) => m.write(w),
+			Self::EquipAnnouncement(m) => m.write(w),
+			Self::ZombieList(m) => m.write(w),
+			Self::ZombieSimulation(m) => m.write(w),
+			Self::ZombieSynchronization(m) => m.write(w),
+			Self::VehicleRemoved(m) => m.write(w),
+			Self::VehicleSeat(m) => m.write(w),
+			Self::VehicleSeatSwitch(m) => m.write(w),
+			Self::PlayerTimeout(m) => m.write(w),
+			Self::MetaDataCounts(m) => m.write(w),
+			Self::ChatCommand(m) => m.write(w),
+			Self::Kicked(m) => m.write(w),
+			Self::ItemTransaction(m) => m.write(w),
+			Self::AddItemsToContainer(m) => m.write(w),
+			Self::RemoveItemsFromContainer(m) => m.write(w),
+			Self::RequestItemsForContainer(m) => m.write(w),
+			Self::PlayerHit(m) => m.write(w),
+			Self::ZombieBitesPlayer(m) => m.write(w),
+			Self::PlayerExperienceHead(m) => m.write(w),
+			Self::WeatherState(m) => m.write(w),
+			Self::Teleport(m) => m.write(w),
+			Self::ChatInit(m) => m.write(w),
+			Self::ChatJoin(m) => m.write(w),
+			Self::ChatLeave(m) => m.write(w),
+			Self::ChatMessage(m) => m.write(w),
+			Self::StartPrivateChat(m) => m.write(w),
+			Self::ChatTabId(m) => m.write(w),
+			Self::PlayerNotFound(m) => m.write(w),
+			Self::ChatConnected => {}
 		}
 	}
 }

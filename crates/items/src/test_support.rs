@@ -1,7 +1,7 @@
 //! Helpers for tests that load invented item scripts.
 
-use pz_data::items::{ItemLoad, ItemReader};
 use pz_data::script::ScriptFile;
+use pz_data_items::items::{ItemLoad, ItemReader};
 
 /// Loads one invented base-game file.
 pub fn one(text: &str) -> ItemLoad {

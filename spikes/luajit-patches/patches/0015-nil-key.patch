@@ -1,0 +1,96 @@
+pzr LuaJIT patch 0015: Nil key: stores are accepted and forgotten
+=================================================================
+
+WHY      The game's VM accepts t[nil] = 1, rawset(t, nil, 1) and {[nil] = 1} without an error and
+         stores nothing (spec K5, probe nil as table key). Stock LuaJIT raises 'table index is nil'.
+         The first version of this patch also ignored NaN keys, inferred from one probe; rule K4
+         says NaN is an ordinary key, so that half was removed in step 6.1f and NaN keys are handled
+         by patch 0027.
+
+WHAT     lj_tab.c: lj_tab_dummyslot returns a per-thread scratch slot, and lj_tab_set returns it for
+         a nil key instead of raising. lj_meta.c: lj_meta_tsetv does the same for the metamethod
+         store path. lj_tab.h: the declaration.
+
+EFFECTS  A script that computes a key and stores into it keeps running; reading t[nil] gives nil and
+         pairs does not see it. The recorder already refused stores with nil keys, so compiled code
+         takes the interpreter's path.
+
+RISKS    The scratch slot is thread-local (__thread, or the MSVC equivalent) because several states
+         may run in several threads; it is reset to nil on each use. Interpreter and compiled code
+         agree because the recorder does not compile nil-key stores.
+
+ORIGIN   clean
+
+IDS      spec/lua-vm/table-keys.md K5; ledger lua.vm.table.keys.001; probe nil as table key (sample
+         712); spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1d (0015, amended in Step
+         6.1f)
+
+TESTS    patch_rules.lua.in (nil key cases); probe battery
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lj_meta.c b/luajit2/src/lj_meta.c
+index 3bd92ce..147c99a 100644
+--- a/luajit2/src/lj_meta.c
++++ b/luajit2/src/lj_meta.c
+@@ -193,7 +193,8 @@ TValue *lj_meta_tsetv(lua_State *L, cTValue *o, cTValue *k, cTValue *v)
+ 	if (tv != niltv(L))  /* Existing slot without a value (pzr patch). */
+ 	  return (v && tvisnil(v)) ? (TValue *)tv :
+ 		 lj_tab_fillslot(L, t, (TValue *)tv);
+-	if (tvisnil(k)) lj_err_msg(L, LJ_ERR_NILIDX);
++	/* pzr: nil key: store accepted and forgotten (K5); stock raises; patch 0015 */
++	if (tvisnil(k)) return lj_tab_dummyslot();  /* The game ignores the store. */
+ 	else if (tvisint(k)) { setnumV(&tmp, (lua_Number)intV(k)); k = &tmp; }
+ 	else if (tvisnum(k) && tvisnan(k)) lj_err_msg(L, LJ_ERR_NANIDX);
+ 	return lj_tab_newkey(L, t, k);
+diff --git a/luajit2/src/lj_tab.c b/luajit2/src/lj_tab.c
+index 920e154..2d62884 100644
+--- a/luajit2/src/lj_tab.c
++++ b/luajit2/src/lj_tab.c
+@@ -877,7 +877,8 @@ TValue *lj_tab_set(lua_State *L, GCtab *t, cTValue *key)
+       lj_err_msg(L, LJ_ERR_NANIDX);
+     /* Else use the generic lookup. */
+   } else if (tvisnil(key)) {
+-    lj_err_msg(L, LJ_ERR_NILIDX);
++    /* pzr: nil key in lj_tab_set: store into a scratch slot instead of raising; patch 0015 */
++    return lj_tab_dummyslot();
+   }
+   n = hashkey(t, key);
+   do {
+@@ -1050,6 +1051,22 @@ int lj_tab_next(GCtab *t, cTValue *key, TValue *o)
+ 
+ /* -- Table length calculation -------------------------------------------- */
+ 
++/* A slot for a store the game accepts and forgets: a nil key. */
++/* pzr: scratch slot for stores the game forgets (nil key); patch 0015 */
++#if defined(_MSC_VER)
++#define TAB_DUMMY_TLS	__declspec(thread)
++#else
++#define TAB_DUMMY_TLS	__thread
++#endif
++
++/* pzr: returns a nil scratch slot, one per thread; patch 0015 */
++TValue *lj_tab_dummyslot(void)
++{
++  static TAB_DUMMY_TLS TValue dummy;  /* One per thread: states may run in several. */
++  setnilV(&dummy);
++  return &dummy;
++}
++
+ /* Is the table free of live entries? */
+ /* pzr: needed for the {  } suffix of an empty table's default text; patch 0011 */
+ int lj_tab_isempty(GCtab *t)
+diff --git a/luajit2/src/lj_tab.h b/luajit2/src/lj_tab.h
+index fdad3b9..9e9f836 100644
+--- a/luajit2/src/lj_tab.h
++++ b/luajit2/src/lj_tab.h
+@@ -102,6 +102,8 @@ LJ_FUNCA int lj_tab_next(GCtab *t, cTValue *key, TValue *o);
+ LJ_FUNCA MSize LJ_FASTCALL lj_tab_len(GCtab *t);
+ /* pzr: prototype for lj_tab_isempty; patch 0011 */
+ LJ_FUNC int lj_tab_isempty(GCtab *t);
++/* pzr: scratch slot for stores to a nil key; patch 0015 */
++LJ_FUNC TValue *lj_tab_dummyslot(void);
+ #if LJ_HASJIT
+ LJ_FUNC MSize LJ_FASTCALL lj_tab_len_hint(GCtab *t, size_t hint);
+ #endif

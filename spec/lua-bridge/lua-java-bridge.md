@@ -14,7 +14,7 @@ global table named after a class (`Math.PI`, `IsoDirections.N`), and replaces me
 `__classmetatables`. This spec is the observable contract of that bridge: which Lua values reach which parameter,
 which value comes back, which overload runs, what happens on a bad call, and what a mod can replace. Everything
 here was measured on the stock dedicated server (build 42.22) with probes written for this project
-(tests/oracle/bridge/probes/b01 to b13, outputs in `.local/golden/bridge/`); a rule marked "(source only)" was not
+(tests/oracle/bridge/probes/b01 to b15, outputs in `.local/golden/bridge/`); a rule marked "(source only)" was not
 reproduced by a probe.
 
 In the rules, "Java value" means an engine object seen from Lua. Method names such as `size` or `get` are the
@@ -147,12 +147,21 @@ to type width). The pick is made in three passes; the first candidate to succeed
   parameters.
 - **O3 Pass 3, conversion.** Each remaining candidate is tried with full conversion (V5 to V11); the first that
   converts every argument runs.
-- **O4 No candidate.** The call fails with `No implementation found for function: <name>(<args>))` where each
-  argument is printed as `class <Java class> <value>` separated by commas, the self first for instance calls, and
-  two closing parentheses. T `Math.abs("-5")` => `... abs(class java.lang.String -5))`; `al:add()` =>
-  `... add(class java.util.ArrayList [a]))`; `al:add(1,2,3)`. If a candidate of the right count was found but its
-  conversion failed, the conversion message of that candidate is reported instead (`expected argument of type
-  int, got String`, E1). (b04, b06, b11.)
+- **O4 No candidate, and every failure of an overloaded name.** If no candidate of the name runs, the call fails with
+  `No implementation found for function: <name>(<args>))` where each argument is printed as `class <Java class> <value>`
+  separated by commas, the self first for instance calls, and two closing parentheses. T `Math.abs("-5")` =>
+  `... abs(class java.lang.String -5))`; `al:add()` => `... add(class java.util.ArrayList [a]))`; `al:add(1,2,3)`.
+  **This text is used for every failure of a name that has more than one signature, including when exactly one
+  signature has the right number of parameters and one argument cannot be converted** (`al:add("a","b")`,
+  `Integer.parseInt(5)`, `Integer.toString(5,"x")`, `PZMath.clamp("a",0,1)`, `TemplateText.RandNext("a","b")`). Constructors
+  count as overloaded when the class has more than one (`Vector2.new("a","b")` gives the same text). The conversion
+  text (`expected argument of type <Simple class>, got <Simple class>`, E1) appears only for a name with a single
+  signature: `al:get("1")`, `Math.pow("a",1)`, `PZMath.sqrt("x")`, `getText(5)`, `getSpecificPlayer("a")`,
+  `Boolean.parseBoolean(1)`, `al:subList(0,ll)`, `al:sort(5)`. Measured over 72 failing calls (b17): 61 overloaded-name
+  failures all gave "No implementation found" and 0 gave the conversion text; 19 single-signature failures all gave the
+  conversion text; the wrong-count message (C4) only for single-signature names. The earlier statement of this rule
+  (the conversion message of a right-count candidate is reported instead) was not reproduced by any case and is dropped.
+  The printed class for a Lua table is `se.krka.kahlua.j2se.KahluaTableImpl`, with the table's own text.
 - **O5 Consequence: a number can never pick a by-object overload over a by-primitive one in pass 1.** `al:remove(1)`
   removes the element equal to 1.0 and returns a boolean (false when absent); there is no way to remove by
   position from Lua through `remove`. `al:add(0,"z")` (two arguments) inserts at 0 and returns nothing. (b06.)
@@ -164,9 +173,31 @@ to type width). The pick is made in three passes; the first candidate to succeed
   `absExact` use the `long` signature (`Math.max(1,2.5)` is 2; `Math.addExact(2^31,1)` is 2147483649); `copySign`
   and `nextAfter` use `double`. `Integer.toString/valueOf/toHexString/bitCount`
   use `int`, `Long.*` use `long`, `Float.toString` uses `float` (`Float.toString(1/3)` is `0.33333334`),
-  `Double.toString` uses `double`. Table in `.local/golden/bridge/b10_overload_numeric.txt`. The same measurement
-  for the game's own classes was not run (only classes with an instance in hand can be listed, see Reflection R1):
-  open, QUESTIONS lua.bridge.overload-order.001. (b10.) (quirk Q075)
+  `Double.toString` uses `double`. Table in `.local/golden/bridge/b10_overload_numeric.txt`. The game's own classes: O6a. (b10.) (quirk Q075)
+- **O6a The same measurement for the game's own classes** (b16, 8 runs; the helper list of signatures from the
+  `api_signatures` golden gives every public declared method of the 616 classes that could be listed). Of 11,162 groups
+  (class, name, static or not), 33 have candidates that differ only in numeric parameter width. 23 of the 33 can be
+  observed from a server script; for 10 the result does not show which one ran (the vector classes `set` with double or
+  float store a float either way: 4 groups; a cell's `getGridSquare` with double or int needs a loaded square, none was
+  loaded: 1; the tooltip item's and the text object's colour and value setters have no getter: 5). The pick, by group:
+  `PZMath.clamp` (double, float, int, long) runs the `long` signature; `PZMath.floor`, `PZMath.fastfloor` (double,
+  float) run `double`; `PZMath.abs`, `PZMath.max` and `PZMath.min` with 2, 3, 4 and 5 arguments (float, int) run `float`
+  (9 groups); `ClimateManager.clamp` (float, int) and `TemplateText.RandNext` with 1 and 2 arguments (float, int)
+  run `float`; `KahluaUtil.toDouble` (double, long) runs `double`; `DebugType.print` and `println` (char, double,
+  float, int, long) run `double`; the instance and static `GameTime.clampHours` (double, float) run `double`; the
+  instance `GameTime.minHours` and the static `GameTime.minHours` and `checkHours` (double, float) run **`float` in
+  most runs and `double` in some**. Integral and fractional argument values pick the same signature (6 checks).
+  **No width rule explains the pick**: of the 20 stable groups `double` wins 7 (against float, long, int, char), `float` wins 12 (against int), `long`
+  wins 1 (against double, float and int), so it is neither the widest, the narrowest nor the first in the helper's
+  listing of declared methods (the listing order itself changes between runs for some classes, see below). **The pick is not stable
+  between server runs for the 3 GameTime `minHours`/`checkHours` groups** (8 runs: inst `minHours` double in 6, float in 2; static
+  `minHours`/`checkHours` float in 7, double in 1) and was identical in all 8 runs for the other 20 groups, and in 4 runs of
+  b10 for java.lang. A probable cause was measured in part: the reflection helper's own listing of a class's declared methods (the order
+  the runtime reports them) has the same set but a different order between two server runs for 6 of 25 classes compared
+  (b20, chunk run twice); that the candidate order follows it is a guess from the instability. Consequence: the engine cannot reproduce a fixed rule; give
+  each group the majority pick from the golden (`.local/golden/bridge/b16_game_overloads.txt` and the `b16_runs`
+  folder) and treat the three unstable groups as undefined (a mod must not depend on them). Groups whose candidates also
+  differ in other ways, and groups on the 431 classes that could not be listed, were not covered. (b16, b10.)
 - **O7 Strings versus numbers.** `Integer.valueOf(5)`, `Integer.valueOf("5")` and `Integer.valueOf(5.5)` all work;
   `Integer.parseInt("ff",16)` works and `Integer.parseInt("ff","16")` fails (O4); `Integer.toString('5')` fails (O4).
   (b04.)
@@ -175,11 +206,12 @@ to type width). The pick is made in three passes; the first candidate to succeed
 
 - **E1 Bad arguments raise a Lua error.** Wrong count (C4), wrong self (C1), wrong type for a single signature
   (`expected argument of type <Simple class name>, got <Simple class name>`) and no overload (O4) are all Lua
-  errors. With `pcall(f)` the results are `false`, the message, a traceback text and the exception object. The
+  errors. With `pcall(f)` the results are `false`, the message, a traceback text and the exception object (E9 gives
+  the same four values for every kind of error). The
   message is `<text> java.lang.RuntimeException` (the class name of the wrapped exception is appended with a
-  space), the traceback has one `at <name>` line per frame, and the third result is a Java value whose
+  space), the traceback has one `at <name>` line per frame, and the fourth result is a Java value whose
   `tostring` is `java.lang.RuntimeException: <text>`. Simple class names printed: `String`, `Double`, `Boolean`,
-  `LuaClosure`, `KahluaTableImpl` (a Lua table), the Java class name for Java values. (b01, b11.)
+  `LuaClosure`, `KahluaTableImpl` (a Lua table), the Java class name for Java values. (b01, b11, b14.)
 - **E2 Without `pcall`** such an error ends the running Lua function and propagates to its caller like any Lua
   error; for an event handler the engine logs it and continues with the next handler (E7).
 - **E3 An exception thrown inside the Java method is not a Lua error.** The engine logs it (an `ERROR` block with
@@ -214,6 +246,56 @@ to type width). The pick is made in three passes; the first candidate to succeed
   after one O4 failure then `al:get("1")`, the following `al:get(0)` failed with `expected argument of type int, got
   String`; after three O4 failures, the next four calls failed. It stops when the poisoned entries have been used up.
   (b05; quirk Q071.)
+- **E9 `pcall` returns four values on failure, for every kind of error.** `pcall(f, ...)` returns `true` followed by all
+  of f's results on success (`true` alone when f returns nothing). On failure it returns exactly four values: `false`,
+  the error value, a traceback text, and an exception object (a Java value, `type` is `userdata`). This holds for
+  errors raised by `error`, by `assert`, by the VM (indexing nil, calling nil, arithmetic, comparison, concatenation,
+  length, writing a field of a non-table), by the string, `tostring`, `tonumber`, `setmetatable`, `unpack` library
+  functions, by an error raised inside a metamethod, by a chunk made with `loadstring` and run later, by calling a
+  non-function through `pcall` itself, and by every bridge error (E1, E4, C6). It is not limited to bridge calls.
+  Measured over 51 failing `pcall`s (b14): 51 returned exactly 4 values. A Java method that throws is not an error (E3: `pcall` reports success with no values).
+  T `pcall(error, "x")`, `pcall(function() local t; return t.x
+  end)`, `pcall(al.get, al, "1")`, `pcall(nil)` all give n=4.
+  - **Second value (the error value).** For `error(v)` and `assert(false, v)` it is `v` itself, unchanged and of its own
+    type: a string without any suffix, a table (its own type; identity not compared), a number, a boolean `false`, a function, a Java
+    value, nil (`error(nil)` gives n=4 with nil second). `assert(false)` gives `assertion failed`. For an error the VM or
+    the bridge raises, it is a string `<text> <exception class name>`: `attempted index: x of non-table: null
+    java.lang.RuntimeException`, `Object tried to call nil in <function name> java.lang.RuntimeException`, `__add not
+    defined for operands in <function name> ...`, `Not enough arguments ...`, `bad argument #2 to 'format' (double
+    expected, got nil) ...`, `base out of range ...`, `Stack overflow ...`. A failing library function that hits an
+    internal fault gives the Java exception class of the fault (`string.rep()` gives a message ending in
+    `java.lang.NullPointerException`). `error("m", 0)` and `error("m", 2)` give `m` without any prefix (no file or line
+    prefix is ever added).
+  - **Third value (traceback text).** A string with one line per frame, each `at <name>` or `at <name>:<line>` and ending
+    in a line break, innermost first, starting with `at error` for an error raised by `error` or `assert`, and with the
+    name of the library or bridge function (`at get`, `at format`, `at new`, `at tostring`) for errors raised by those. When
+    the error is raised by calling a non-function directly through `pcall(nil)`, the text is empty. When `error` is given a
+    level argument the text starts with that digit (`0at error...`, `2at error...`). Frame names and line numbers are
+    not stable across probes; compare only the shape.
+  - **Fourth value (exception object).** A Java value; `tostring` is `<exception class>: <text>`. For `error(v)` and
+    `assert` the class is the VM's own exception (`se.krka.kahlua.vm.KahluaException`) and the text is `tostring(v)`
+    (`42.0` for the number 42, `nil` for nil, `table 0x...` for a table). For VM and bridge errors the class is
+    `java.lang.RuntimeException` and the text is the message without the class suffix (for bridge errors the text is the
+    same as in E1). `instanceof(e, "Exception")` is true and `instanceof(e, "RuntimeException")` false even for a
+    RuntimeException; `e:getMessage()` and `e:getClass()` fail with `attempted index: ... of non-table`, so a Lua
+    script can print the object but not call methods on it.
+  - **Not errors.** `error()` with no argument raises nothing (`pcall` returns `true` alone). `loadstring("x = = 1")` returns `nil`
+    and a message string (`[string "x = = 1"]:1: unexpected symbol near ...`) as ordinary results, not an error.
+  - **Nesting.** A `pcall` inside a function returns its four values to that function like any call
+    (n=6 for `true` plus the inner call's `false` and three more). Re-raising with `error(msg, 0)` keeps the message
+    unchanged; re-raising the fourth value as the error value works and `tostring` of it nests the text.
+  - **Missing library.** `xpcall`, `debug` and `debug.traceback` are nil on the server (b14: `type(xpcall)` is nil).
+  - **Coroutines are different.** `coroutine.resume` of a coroutine that fails returns three values (`false`, message,
+    traceback), no exception object. A VM error inside a coroutine keeps the E9 message text without the class suffix
+    (`attempted index: x of non-table: null`). An `error(...)` or a bridge error inside a coroutine gives the message
+    `Internal Kahlua error - coroutine changed in pcall` instead of the error value, and the failing coroutine state breaks
+    the probe runner afterwards (the scenario never finished: do not test it again in a harness). (b14, b15; origin of
+    the coroutine case unexplained beyond the measurement.)
+  - **When `pcall`'s target is a Java function itself** (`pcall(al.get, al, "1")`, `pcall(error, "x")`) the message is
+    `<exception class> <text> in <function name> java.lang.RuntimeException` (for `pcall(error,"direct")`:
+    `se.krka.kahlua.vm.KahluaException direct in error java.lang.RuntimeException`), the traceback is `at <name>\n`
+    only, and the exception object text is `java.lang.RuntimeException: <that message without the suffix>`.
+    The same call from inside a Lua function gives the plain E1 forms. (b14.)
 
 ### M. Class method tables and hooking
 

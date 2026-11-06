@@ -1,8 +1,41 @@
+pzr LuaJIT patch 0006: Library surface: no FFI, source text only for loadstring, %s takes only strings and numbers
+==================================================================================================================
+
+WHY      Measured by the probe battery on the game's VM: there is no ffi global, and
+         string.format('%s', x) raises for nil, booleans, tables (also with __tostring) and
+         functions, accepting only strings and numbers. Closing bytecode loading is not a game
+         measurement: LuaJIT does not verify bytecode and a crafted chunk is a way to native code,
+         which a safe mod sandbox must not allow (spike notes, 0006); the game's own VM has no
+         bytecode loader.
+
+WHAT     lj_arch.h: LUAJIT_DISABLE_FFI is always defined. lib_ffi.c: a stub luaopen_ffi that returns
+         nothing, so the embedding still links. lj_load.c: lua_loadx() uses mode 't' (source text)
+         when the caller gives no mode. lj_strfmt.c: lj_strfmt_putarg() raises an argument error for
+         %s of anything but a string or number.
+
+EFFECTS  Scripts cannot reach native code through ffi or bytecode. The engine may still pass an
+         explicit mode to load bytecode. %s of a non-string was never compiled (stays interpreted).
+
+RISKS    The bytecode and FFI closure is a sandbox choice, not an observed game rule (reason
+         recorded in the spike notes only). The Lua shim at VM start hides the rest of the surface
+         (see README, What is not patched).
+
+ORIGIN   clean
+
+IDS      probes type(ffi) (sample 438), format %s of table with __tostring (235), format %s of table
+         without __tostring (236), format %s of function (237); ledger: no row; spike notes:
+         docs/plans/spikes/luajit-patches.md, 0006
+
+TESTS    probe battery; patch_rules.lua.in; crates/lua/tests/vm.rs
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
 diff --git a/luajit2/src/lib_ffi.c b/luajit2/src/lib_ffi.c
-index 7b83ef2..3c5020c 100644
+index 7b83ef2..2c48d02 100644
 --- a/luajit2/src/lib_ffi.c
 +++ b/luajit2/src/lib_ffi.c
-@@ -857,4 +857,15 @@ LUALIB_API int luaopen_ffi(lua_State *L)
+@@ -857,4 +857,18 @@ LUALIB_API int luaopen_ffi(lua_State *L)
    return 1;
  }
  
@@ -10,6 +43,9 @@ index 7b83ef2..3c5020c 100644
 +
 +/* FFI compiled out (pzr patch): the embedding still links this symbol. The
 +** module loads as nothing.
++*/
++/* pzr: stub luaopen_ffi: FFI is compiled out (the game has no ffi), the embedding still links;
++** patch 0006
 +*/
 +LUALIB_API int luaopen_ffi(lua_State *L)
 +{
@@ -19,10 +55,10 @@ index 7b83ef2..3c5020c 100644
 +
  #endif
 diff --git a/luajit2/src/lj_arch.h b/luajit2/src/lj_arch.h
-index 7b7907e..92a9a4e 100644
+index 7b7907e..d1854fd 100644
 --- a/luajit2/src/lj_arch.h
 +++ b/luajit2/src/lj_arch.h
-@@ -614,7 +614,12 @@
+@@ -614,7 +614,13 @@
  #define LJ_HASJIT		1
  #endif
  
@@ -31,16 +67,17 @@ index 7b7907e..92a9a4e 100644
 +** must have no way to reach native code.
 +*/
 +#ifndef LUAJIT_DISABLE_FFI
++/* pzr: FFI always off: the game has no ffi and scripts must have no way to native code; patch 0006 */
 +#define LUAJIT_DISABLE_FFI
 +#endif
  #if defined(LUAJIT_DISABLE_FFI) || defined(LJ_ARCH_NOFFI)
  #define LJ_HASFFI		0
  #else
 diff --git a/luajit2/src/lj_load.c b/luajit2/src/lj_load.c
-index ce7814b..2ebff82 100644
+index ce7814b..f218383 100644
 --- a/luajit2/src/lj_load.c
 +++ b/luajit2/src/lj_load.c
-@@ -67,7 +67,10 @@ LUA_API int lua_loadx(lua_State *L, lua_Reader reader, void *data,
+@@ -67,7 +67,11 @@ LUA_API int lua_loadx(lua_State *L, lua_Reader reader, void *data,
    ls.rfunc = reader;
    ls.rdata = data;
    ls.chunkarg = chunkname ? chunkname : "?";
@@ -48,19 +85,23 @@ index ce7814b..2ebff82 100644
 +  /* Without an explicit mode only source text loads (pzr patch): scripts
 +  ** (loadstring and friends) cannot load bytecode, which is not verified.
 +  */
++  /* pzr: default load mode is source text only: bytecode is unverified (sandbox choice); patch 0006 */
 +  ls.mode = mode ? mode : "t";
    lj_buf_init(L, &ls.sb);
    status = lj_vm_cpcall(L, NULL, &ls, cpparser);
    lj_lex_cleanup(L, &ls);
 diff --git a/luajit2/src/lj_strfmt.c b/luajit2/src/lj_strfmt.c
-index 7b441f6..4055131 100644
+index 7b441f6..825fdd1 100644
 --- a/luajit2/src/lj_strfmt.c
 +++ b/luajit2/src/lj_strfmt.c
-@@ -426,6 +426,9 @@ int lj_strfmt_putarg(lua_State *L, SBuf *sb, int arg, int retry)
+@@ -426,6 +426,12 @@ int lj_strfmt_putarg(lua_State *L, SBuf *sb, int arg, int retry)
  	MSize len;
  	const char *s;
  	cTValue *mo;
 +	/* Only strings and numbers, as in the game (pzr patch). */
++	/* pzr: %s accepts only strings and numbers (the game raises for nil, booleans, tables,
++	** functions); patch 0006
++	*/
 +	if (!tvisstr(o) && !tvisnumber(o))
 +	  lj_err_argt(L, arg, LUA_TSTRING);
  	if (LJ_UNLIKELY(!tvisstr(o) && !tvisbuf(o)) && retry >= 0 &&

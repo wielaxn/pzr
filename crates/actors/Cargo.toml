@@ -12,6 +12,24 @@ workspace = true
 pz-core = { path = "../core" }
 pz-entities = { path = "../entities" }
 pz-data = { path = "../data" }
+pz-data-appearance = { path = "../data-appearance" }
+pz-data-characters = { path = "../data-characters" }
+pz-data-items = { path = "../data-items" }
 pz-items = { path = "../items" }
 pz-world = { path = "../world" }
 pz-climate = { path = "../climate" }
+
+[dev-dependencies]
+# The dressing tests build invented appearance files with `pz_data_appearance::testing`.
+pz-data-appearance = { path = "../data-appearance", features = ["testing"] }
+# The probe `trait-exclusions` reads every script kind with `pz_content::load_world` (the traits come from the character scripts).
+pz-content = { path = "../content" }
+# The oracle case runner (tests/sim_cases) reads scenario lines and golden result lines, which are JSON.
+serde_json = "1"
+# The case runner finds the repository root and reads and writes its JSON files with the probe kit.
+pz-probe-kit = { path = "../probe-kit" }
+
+# The probe binary has a crate-specific name, as every crate's probe has (two examples named `probe` would overwrite each other).
+[[example]]
+name = "actors_probe"
+path = "examples/actors_probe/main.rs"

@@ -6,7 +6,7 @@ Exact-tier harness for the translation tables and lookups (ledger row `data.tran
 recipes, the small tables), the translator credits, and the 22 malformed file forms.
 
 ```
-engine:  cargo run -p pz-data --release --example formats_probe -- translations   (.local/engine/data_translations.jsonl)
+engine:  cargo run -p pz-data-text --release --example data_text_probe -- translations   (.local/engine/data_translations.jsonl)
 compare: python3 tools/parity/data_translations/compare.py [--only ID,ID] [--show N]
 check:   python3 tools/parity/data_translations/compare.py --self-test
 queries: python3 tools/parity/data_translations/gen_queries.py   (rewrites queries/*.tsv from the oracle probes)

@@ -1,0 +1,49 @@
+[header]
+title = "Ported digits of %e, %f and %g: double-arithmetic rounding with the game's noise"
+summary = "string.format %e %E %f %g %G compute digits in double arithmetic (%.17g of math.sin(1) is 0.84147098480789650), not C's exact digits; origin ported, replace before release"
+ids = ["spec/lua-vm/number-format.md F1 to F9", "ledger lua.vm.format.fixed-general.001 (origin ported)", "QUESTIONS lua.vm.format.indexerror.001, lua.vm.format.hang.001, lua.vm.format.precision-wrap.001", "model tests/oracle/lua_vm/numfmt_model.py; expected spec/lua-vm/expected/number-format.tsv and format-grid.tsv", "spec/PROVENANCE.md entry for patch 0046 (Track P, ported)", "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1i"]
+origin = "ported"
+why = "Measured by the oracle (rules F1 to F9; 3,772 recorded strings of number-format.tsv, the float rows of format-grid.tsv and the 6,532 strings of run m01_math agree): the game's string.format does not print the exact decimal expansion of a double. It rounds in double arithmetic, one multiplication by ten at a time (ties to even), and prints integers by repeated division, so the digits beyond the 15th are the noise of that arithmetic: %.17g of math.sin(1) is 0.84147098480789650 and %.16g of it 0.8414709848078966. A digit outside 0 to 9 raises an index error (%.17f of 1.0506882097005864e+22, rule F4). The arithmetic itself is the game's own, identified by a spec writer from class E files, so this patch is ported (ledger origin ported) and must be replaced by a clean implementation before any release (docs/clean-room.md). Patch 0010 had only fixed the rounding of %f."
+what = "New lj_numfmt_ported.c and lj_numfmt_ported.h: the model in C (Round with ties to even, the wrapped integer power of ten, RoundSig, the digit loop by repeated division, and the fixed, significant and scientific styles). lj_strfmt_num.c: lj_strfmt_putfnum() calls lj_numfmt_ported_put() first for %e %E %f %g %G. lj_errmsg.h: the index-error text. ljamalg.c, Makefile, Makefile.dep: build the new file."
+effects = "The strings a script builds with %.15g, %.16g, %.17g, %.17f and %e are the game's, noise included. Number text of tostring and .. is unchanged (the game-style path of patch 0003 is skipped). The interpreter, the recorder's call to lj_strfmt_putfnum and compile-time folding all use it. A %f costs about 1.5 times and a %.17g 2.3 times what the exact path cost."
+risks = "Rule F9 (a %g of a value so small that its power of ten overflows never returns in the game) is not reproduced: every loop is bounded and the exact digits are printed instead (QUESTIONS lua.vm.format.hang.001). A negative digit raises the index error, where the Python model wraps it (35 of 36,000 random cases); the error text after the class name is unmeasured (lua.vm.format.indexerror.001). Precision wrap beyond %.20f measured for %f only (lua.vm.format.precision-wrap.001). Floating-point contraction must stay off. Origin ported: keep it in these two files and this patch so the release audit can replace it."
+tests = ["crates/lua/tests/number_format.rs", "patch_math_numfmt.lua.in", "probe battery (the %.17g family)"]
+
+[[comment]]
+file = "luajit2/src/Makefile"
+anchor = "LJCORE_O= "
+text = "lj_numfmt_ported.o (ported number-format digits, origin ported) is also in the list below"
+
+[[comment]]
+file = "luajit2/src/Makefile.dep"
+anchor = "lj_numfmt_ported.o: lj_numfmt_ported.c"
+text = "dependencies of the added lj_numfmt_ported.o"
+style = "hash"
+
+[[comment]]
+file = "luajit2/src/lj_errmsg.h"
+anchor = "ERRDEF(NUMFMTIDX,"
+text = "index error of the ported digit extraction (rule F4)"
+
+[[comment]]
+file = "luajit2/src/lj_strfmt_num.c"
+anchor = '#include "lj_numfmt_ported.h"'
+text = "for lj_numfmt_ported_put (ported digits of %e %f %g)"
+
+[[comment]]
+file = "luajit2/src/lj_strfmt_num.c"
+anchor = "if (sf != STRFMT_G14 && STRFMT_FP(sf) != STRFMT_FP(STRFMT_T_FP_A) &&"
+text = "%e %f %g try the ported double-arithmetic digits first (rules F1 to F9); unsupported cases fall through"
+
+[[comment]]
+file = "luajit2/src/ljamalg.c"
+anchor = '#include "lj_numfmt_ported.c"'
+text = "amalgamated build includes the ported unit"
+
+[[newfile]]
+file = "luajit2/src/lj_numfmt_ported.c"
+text = "addition to LuaJIT by this project. Origin: PORTED (Track P, ledger lua.vm.format.fixed-general.001): the arithmetic is the game's own, written from spec/lua-vm/number-format.md and the model tests/oracle/lua_vm/numfmt_model.py, to be replaced by a clean implementation before any release. Licence: the project's own code, no third-party source."
+
+[[newfile]]
+file = "luajit2/src/lj_numfmt_ported.h"
+text = "addition to LuaJIT by this project. Origin: PORTED (Track P, ledger lua.vm.format.fixed-general.001), see lj_numfmt_ported.c; to be replaced before any release. Licence: the project's own code."

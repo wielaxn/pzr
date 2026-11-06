@@ -1,0 +1,483 @@
+[header]
+title = "Insertion-ordered tables"
+summary = "pairs, next and ITERN visit keys in the order they were first stored; overwriting keeps the place, remove and re-add puts the key last"
+ids = [
+  "spec/lua-vm/table-keys.md K7, K8",
+  "ledger lua.vm.table.keys.001",
+  "probes pairs order mixed keys (sample 263), pairs order int keys assigned 3,1,2 (271), pairs order hash keys then array keys (270), pairs order delete then reinsert (273), pairs order overwrite keeps position (274), pairs order 300 integer keys inserted descending (276)",
+  "spike notes: docs/plans/spikes/luajit-patches.md, 0001",
+]
+origin = "clean"
+why = "The probe battery measured on the game's VM that pairs and next yield the live keys in the order they were first inserted, for every key type: overwriting keeps the place, assigning nil removes the key and assigning it again puts it last, integer keys inserted out of order come back in insertion order, and hash keys inserted before array keys come first (x,1,2,y). Stock LuaJIT iterates the array part by index and then the hash part in hash order. The shipped Lua and mods depend on the order (spec K7). The step 2.6 plain Lua 5.1 patch missed the out-of-order integer cases."
+what = "lj_obj.h: NodeLink (next and prev node index per hash node, stored after the node array), the table header fields ohead, otail and amax, and the global nilnodelink. lj_tab.c: the ord_* helpers keep a doubly linked insertion list for the hash part and an ascending array part (resize, rehash, newkey, dup, next, fillslot, setm, lj_tab_verify and the two helpers called from compiled code). lj_meta.c and lj_api.c: lj_meta_tsetv receives the value so that storing nil into an empty slot changes nothing; lua_rawset and lua_rawseti do the same. lj_parse.c: expr_table keeps constructor placeholders (tmark). lj_record.c: stores into empty slots get a type guard, a helper call or nothing (rec_order_static, rec_order_fill) and rec_next_types follows the order. lj_opt_mem.c, lj_ircall.h, lj_gc.c, lj_state.c, lib_jit.c: the dead-store rule, the two call descriptors, the GC size, the nil node link and jit.util.tabcheck. vm_x64.dasc: ITERN and lj_vm_next follow the links, stores of a value into an empty slot (TSETV, TSETS, TSETB, GSET) leave the fast path, TSETR checks for an empty slot, TSETM calls lj_tab_setm."
+effects = "Scripts see insertion order in pairs, next and the generic for. The array part stays an ascending run at the start of the order, anything else moves to the hash order, so array access in traces stays a plain AREF. A table with a hash part costs 8 bytes per hash node and 16 more per table header (patch 0018 gives the header bytes back). Traces compile, ITERN and compiled pairs use the same links, and allocation sinking still works when the order effect is decided at record time; other stores into empty slots get a guard that exits the trace so the interpreter does the insertion."
+risks = "A table bug is memory-unsafe: the hardening step 6.1a ran a sanitizer build and a fuzzer over it. x86-64 only (the dasc changes). The interpreter and compiled paths must agree on the order; the model check covers JIT on, hotloop=1 and off. Other architectures would need their vm_*.dasc changed the same way."
+tests = ["order_model_check.lua.in", "constructor_order.lua.in", "jit_sanity.lua.in", "fuzz_tables.lua.in (run_fuzz.sh)", "patch_hardening.lua.in", "probe battery"]
+
+[[comment]]
+file = "luajit2/src/lib_jit.c"
+anchor = "LJLIB_CF(jit_util_tabcheck)"
+text = "test hook: checks the insertion-order structure (fuzzer)"
+
+[[comment]]
+file = "luajit2/src/lj_api.c"
+anchor = "o = lj_meta_tsetv(L, t, L->top-2, L->top-1);"
+text = "pass the value so nil into an empty slot changes nothing (order kept)"
+
+[[comment]]
+file = "luajit2/src/lj_api.c"
+anchor = "o = lj_meta_tsetv(L, t, &key, L->top-1);"
+text = "as lua_settable: pass the value, nil store keeps the order"
+
+[[comment]]
+file = "luajit2/src/lj_api.c"
+anchor = "if (tvisnil(key+1) && !tvisnil(key) &&"
+text = "rawset of nil into a key without a value: no-op, order kept"
+
+[[comment]]
+file = "luajit2/src/lj_api.c"
+anchor = "if (tvisnil(src)) {  /* Nil into nil: no change (pzr patch). */"
+text = "rawseti of nil into an empty slot is a no-op, as in lua_rawset"
+
+[[comment]]
+file = "luajit2/src/lj_gc.c"
+anchor = "(sizeof(Node)+sizeof(NodeLink)) * (t->hmask + 1)"
+text = "node vector now includes the order links"
+style = "trail"
+
+[[comment]]
+file = "luajit2/src/lj_ircall.h"
+anchor = "_(ANY,	lj_tab_ainsert_ok,	2,  FS, INT, 0)"
+text = "recorder calls: may array key k be added last without a layout change"
+style = "trail"
+
+[[comment]]
+file = "luajit2/src/lj_ircall.h"
+anchor = "_(ANY,	lj_tab_hrefill,		2,  FS, NIL, 0)"
+text = "recorder calls: move a refilled hash key last"
+style = "trail"
+
+[[comment]]
+file = "luajit2/src/lj_meta.c"
+anchor = "return lj_meta_tsetv(L, o, k, NULL);"
+text = "old entry point: value unknown, treated as an insertion"
+
+[[comment]]
+file = "luajit2/src/lj_meta.c"
+anchor = "TValue *lj_meta_tsetv(lua_State *L, cTValue *o, cTValue *k, cTValue *v)"
+text = "new helper that knows the value: nil into an empty slot is a no-op"
+
+[[comment]]
+file = "luajit2/src/lj_meta.c"
+anchor = "if (tv != niltv(L))  /* Existing slot without a value (pzr patch). */"
+text = "value into a dead key: lj_tab_fillslot keeps the order"
+
+[[comment]]
+file = "luajit2/src/lj_meta.h"
+anchor = "LJ_FUNCA TValue *lj_meta_tsetv(lua_State *L, cTValue *o, cTValue *k,"
+text = "declaration of the value-aware TSET helper"
+
+[[comment]]
+file = "luajit2/src/lj_obj.h"
+anchor = "typedef struct NodeLink {"
+text = "per-node order links, stored after the node array"
+
+[[comment]]
+file = "luajit2/src/lj_obj.h"
+anchor = "#define LJ_ORD_NONE"
+text = "link sentinels and placeholder mark bit (ord_* in lj_tab.c)"
+
+[[comment]]
+file = "luajit2/src/lj_obj.h"
+anchor = "uint32_t ohead;"
+text = "header: head and tail of hash order, bound of array keys"
+
+[[comment]]
+file = "luajit2/src/lj_obj.h"
+anchor = "#define nodelinks(t)"
+text = "the links sit right after the hash nodes"
+
+[[comment]]
+file = "luajit2/src/lj_obj.h"
+anchor = "NodeLink nilnodelink;"
+text = "link for the shared empty hash part"
+
+[[comment]]
+file = "luajit2/src/lj_opt_mem.c"
+anchor = "ir->o == IR_ALEN || ir->o == IR_CALLS"
+text = "the order helper calls (CALLS) also block dead-store elimination"
+style = "trail"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "int tmark = 0;"
+text = "set once a field is stored at run time (template ends)"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "if (expr_isk(&key) && key.k != VKNIL &&"
+text = "template holds live constants only before the first run-time store"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "if (expr_isk_nojump(&val) && !tmark) {  /* Add const key/value"
+text = "constants enter the template only while tmark is clear"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "tmark = 1;"
+nth = 1
+text = "non-constant value: later fields are stores, key is a placeholder"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "tmark = 1;"
+nth = 2
+text = "a non-constant key also ends the live template"
+
+[[comment]]
+file = "luajit2/src/lj_record.c"
+anchor = "static int rec_order_static(jit_State *J, RecordIndex *ix, TRef xref,"
+text = "order effect of a store decidable at record time (new table)?"
+
+[[comment]]
+file = "luajit2/src/lj_record.c"
+anchor = "static TRef rec_order_fill(jit_State *J, RecordIndex *ix, TRef xref,"
+text = "store into a nil slot: guard, helper call or key move (order)"
+
+[[comment]]
+file = "luajit2/src/lj_record.c"
+anchor = "if (oldv != niltvg(J2G(J)) && !tref_isnil(ix->val)) {"
+text = "non-nil store into an existing slot goes through the order bookkeeping"
+
+[[comment]]
+file = "luajit2/src/lj_record.c"
+anchor = "/* A slot that is nil at run time would be an insertion (pzr patch). */"
+text = "guard old value: a nil slot at run time is an insertion, exit"
+
+[[comment]]
+file = "luajit2/src/lj_record.c"
+anchor = "static IRType rec_next_types(GCtab *t, uint32_t idx)"
+text = "next key and value types in insertion order, as lj_tab_next"
+
+[[comment]]
+file = "luajit2/src/lj_state.c"
+anchor = "g->nilnodelink.next = LJ_ORD_NONE;"
+text = "the shared empty hash part has an empty order link"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "#include \"lj_strfmt.h\""
+text = "for lj_strfmt_pushf in lj_tab_verify"
+style = "trail"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "#define nodevecsize(hsize)"
+text = "node vector plus order links in one allocation"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "static void ord_append(GCtab *t, NodeLink *lk, uint32_t i)"
+text = "put node i last in the insertion order"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "static void ord_unlink(GCtab *t, NodeLink *lk, uint32_t i)"
+text = "take node i out of the insertion order"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "static void ord_move(GCtab *t, NodeLink *lk, uint32_t from, uint32_t to)"
+text = "Brent's collision move relocates a node: its list place moves with it"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "static int ord_livefollows(const GCtab *t, uint32_t i)"
+text = "read-only test used by the recorder"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "static void ord_refill(GCtab *t, uint32_t i)"
+text = "dead key gets a value: becomes last (remove and re-add)"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "static int ord_hashempty(GCtab *t)"
+text = "an array key can be appended only while no live hash key exists"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "static int ord_ainsert(GCtab *t, uint32_t k)"
+text = "can array key k be added last without moving keys to the hash part"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "static int64_t ord_arraykey(cTValue *key)"
+text = "integer value of a key that may live in the array part"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "static uint32_t ord_cap(const GCtab *t, cTValue *ek)"
+text = "largest array size that keeps the order (resize and rehash use it)"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "static uint32_t ord_count(const GCtab *t, uint32_t asize, uint32_t *below)"
+text = "counts for sizing the hash part after the array size is capped"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "node = (Node *)lj_mem_new(L, nodevecsize(hsize));"
+text = "allocate nodes and links together"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "NodeLink *lk = nodelinks(t);"
+after = "static LJ_AINLINE void clearhpart"
+nth = 1
+text = "a cleared hash part has an empty order"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "t->ohead = t->otail = LJ_ORD_NONE;"
+nth = 2
+text = "new table: empty hash order, amax is the whole array"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "t->ohead = t->otail = LJ_ORD_NONE;"
+nth = 3
+text = "same initialisation on the path with a separate array allocation"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "t->amax = asize - 1;  /* Upper bound; lowered on demand. */"
+text = "array bound is set once the array exists"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "memcpy(nodelinks(t), nodelinks(kt), (hmask+1)*sizeof(NodeLink));"
+text = "a duplicated template keeps its order; nil markers become placeholders"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "t->amax = asize ? asize-1 : 0;"
+text = "amax is only a bound: compiled code fills slots without it"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "const char *lj_tab_verify(lua_State *L, GCtab *t)"
+text = "consistency check of the order structure, for tests and the fuzzer"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "t->amax = t->asize ? t->asize-1 : 0;"
+text = "cleared array: bound is the whole array again"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "lj_mem_free(g, noderef(t->node), nodevecsize(t->hmask+1));"
+text = "free nodes and links together"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "NodeLink *oldlk = nodelinks(t);"
+text = "resize keeps the order: remember the old links and head"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "uint32_t cap = ord_cap(t, NULL), below, nhash;"
+text = "cap array size: array keys stay an ascending run at the start"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "t->ohead = t->otail = LJ_ORD_NONE;"
+nth = 4
+text = "no hash part any more: the order list is empty"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "TValue k;"
+after = "for (i = asize; i < oldasize; i++)  /* Reinsert old array values. */"
+nth = 1
+text = "array keys leaving the array part go to the front of the order"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "for (j = oldhead; j != LJ_ORD_NONE; j = oldlk[j].next) {"
+text = "reinsert hash keys oldest first, array keys back into the array part"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "{  /* Exact upper bound of the live array keys. */"
+text = "recompute amax exactly after a resize"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "{  /* Keep the iteration order (pzr patch). */"
+text = "rehash also respects the array cap and recounts the hash part"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "{  /* An array key with a nil slot (compiled code asks via NEWREF). */"
+text = "array-range key never goes to the hash part: fill the nil slot"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "ord_move(t, nodelinks(t), (uint32_t)(n - nodebase),"
+text = "the colliding node moved to the free node: move its list place too"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "{  /* The new key goes last; a dead key it replaces leaves the order. */"
+text = "the new key is appended to the insertion order"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "#define ord_found(L, t, tv)"
+text = "found dead key is refilled through lj_tab_fillslot"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "if (inarray(t, key))  /* Nil array slot (see lj_tab_setint). */"
+text = "array slots take the same fill path as hash slots"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "return ord_found(L, t, &n->val);"
+nth = 1
+text = "number-key hash hit: refill order for a dead key"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "return ord_found(L, t, &n->val);"
+nth = 2
+text = "string-key hash hit: refill order for a dead key"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "return ord_found(L, t, &n->val);"
+nth = 3
+text = "generic hash hit: refill order for a dead key"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "TValue *lj_tab_fillslot(lua_State *L, GCtab *t, TValue *slot)"
+text = "nil slot gets a value: array key appended or moved, hash key last"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "int32_t LJ_FASTCALL lj_tab_ainsert_ok(GCtab *t, int32_t k)"
+text = "compiled code: may array key k be added last (0: exit trace)"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "void LJ_FASTCALL lj_tab_hrefill(GCtab *t, TValue *slot)"
+text = "compiled code: move a refilled hash key last"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "int lj_tab_ainsert_fits(const GCtab *t, uint32_t k)"
+text = "recorder query, no side effects"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "int lj_tab_hrefill_moves(const GCtab *t, cTValue *slot)"
+text = "recorder query: would refilling this hash slot change the order"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "void lj_tab_setm(lua_State *L, TValue *src, int32_t start, uint32_t n)"
+text = "TSETM through the ordered store path instead of a raw array copy"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "int lj_tab_next(GCtab *t, cTValue *key, TValue *o)"
+text = "traversal: array part, then the hash list in insertion order"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "if (idx > t->hmask+1) return -1;  /* Invalid key. */"
+text = "indexes beyond the node count are invalid keys"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "for (j = idx == 0 ? t->ohead : lk[idx-1].next; j != LJ_ORD_NONE; j = lk[j].next) {"
+text = "follow the links, not the node order"
+
+[[comment]]
+file = "luajit2/src/lj_tab.h"
+anchor = "LJ_FUNCA TValue *lj_tab_fillslot(lua_State *L, GCtab *t, TValue *slot);"
+text = "insertion-order entry points (fillslot, setm, verify)"
+
+[[comment]]
+file = "luajit2/src/lj_tab.h"
+anchor = "LJ_FUNC int32_t LJ_FASTCALL lj_tab_ainsert_ok(GCtab *t, int32_t k);"
+text = "helpers called from compiled code and the recorder"
+
+[[comment]]
+file = "luajit2/src/lj_tab.h"
+anchor = "#define lj_tab_setint(L, t, key)"
+text = "a nil array slot goes through lj_tab_setinth (keeps order)"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "|  settp ITYPE, TAB:RB, LJ_TTAB"
+text = "use ITYPE as scratch: RA must keep the value slot for the call below"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "|  lea CARG4, [BASE+RA*8]"
+text = "pass the value slot to lj_meta_tsetv"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "|  call extern lj_meta_tsetv"
+text = "value-aware C helper instead of lj_meta_tset"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "|5:  // Traverse hash part in insertion order (pzr patch)."
+nth = 1
+text = "lj_vm_next (compiled pairs): follow the order links"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "|8:  // Invalid index: return -1 as the next index and a nil key."
+text = "stale index: report an invalid key instead of walking off the nodes"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "cmp aword [BASE+RA*8], LJ_TNIL"
+nth = 1
+text = "TSETV: a value into a nil slot goes the C path (order bookkeeping)"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "cmp aword [BASE+RA*8], LJ_TNIL	// (pzr patch)"
+nth = 2
+text = "TSETS: same for a string key"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "cmp aword [BASE+RA*8], LJ_TNIL	// (pzr patch)"
+nth = 3
+text = "TSETB: same for a literal integer key"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "|  mov ITYPE, TAB:RB->array"
+nth = 1
+text = "TSETR: a value into a nil array slot goes the C path"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "|  // The C helper keeps the insertion order (pzr patch)."
+text = "TSETM: lj_tab_setm stores the tail, not a raw copy"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "|5:  // Traverse hash part in insertion order (pzr patch)."
+nth = 2
+text = "ITERN (pairs loop): follow the order links"

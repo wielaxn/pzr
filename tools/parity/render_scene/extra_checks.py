@@ -14,8 +14,8 @@ unnoticed:
                         stock's black ones, which the missing plants, bushes and trees of a frame lower (erosion raises it).
                         max_roof_edge_specks: light single pixels of ours with no stock speck
                         beside them (specks.py) inside the `roof_edge_bands` of the shot.
-  [patches.<scene>]     name = {rect, max_wrong_px}: pixels of a rectangle that differ from the stock by more than
-                        `patch_tolerance` levels, for one small place that went wrong once (a chair leg beside a table leg).
+  [patches.<scene>]     name = {rect, max_wrong_px, tolerance?}: pixels of a rectangle that differ from the stock by more than
+                        `tolerance` levels (PATCH_TOLERANCE when not given), for one small place that went wrong once (a chair leg beside a table leg).
 """
 import json
 import re
@@ -148,8 +148,9 @@ def patch_failures(scene, patches, golden_root, engine, golden_for):
     lines, failures = [], []
     for name, spec in patches.items():
         x, y, w, h = spec["rect"]
-        wrong = int((np.abs(stock[y:y + h, x:x + w] - ours[y:y + h, x:x + w]).max(axis=2) > PATCH_TOLERANCE).sum())
-        lines.append(f"patch {scene}/{name}: {wrong} pixels off by more than {PATCH_TOLERANCE} (limit {spec['max_wrong_px']})")
+        tolerance = spec.get("tolerance", PATCH_TOLERANCE)
+        wrong = int((np.abs(stock[y:y + h, x:x + w] - ours[y:y + h, x:x + w]).max(axis=2) > tolerance).sum())
+        lines.append(f"patch {scene}/{name}: {wrong} pixels off by more than {tolerance} (limit {spec['max_wrong_px']})")
         if wrong > spec["max_wrong_px"]:
             failures.append((f"patch/{scene}/{name}", f"{wrong} wrong pixels (limit {spec['max_wrong_px']})"))
     return lines, failures
@@ -236,4 +237,42 @@ def erosion_survey_failures(table, golden_root, engine):
             if differ - plant_only > 0 or plant_only > spec.get("max_plant_picture_squares", 0):
                 failures.append((f"erosion/{name}/{scene}", f"{differ - plant_only} squares differ in an erosion object, {plant_only} in a "
                                  f"plant picture (limit {spec.get('max_plant_picture_squares', 0)})"))
+    return lines, failures
+
+
+ORACLE_RENDER_TESTS = Path(__file__).resolve().parents[3] / "tests" / "oracle" / "render"
+
+
+def cutaway_failures(table, golden_root, engine):
+    """(lines, failures) of the `[cutaway.<name>]` tables (spec/render/cutaway.md C1 to C7): the cut flags of our renderer, with its own
+    sight model, against the flags the stock holds, over the scenes of a golden run, as counts: `min_equal` flags equal and at most
+    `max_extra` flags ours has that the stock does not. `engine_folder` is a folder next to the main engine folder."""
+    lines, failures = [], []
+    sys.path.insert(0, str(ORACLE_RENDER_TESTS))
+    import check_cutaway  # noqa: E402
+    for name, spec in (table.get("cutaway") or {}).items():
+        folder = Path(engine).parent / spec["engine_folder"]
+        scenes = spec["scenes"]
+        try:
+            measured, predicted, equal, extra = check_cutaway.compare_ours(spec["golden"], scenes, folder)
+        except (OSError, KeyError) as error:
+            failures.append((f"cutaway/{name}", f"cannot compare: {error}"))
+            continue
+        lines.append(f"cutaway {name}: {equal} of {measured} stock flags reproduced, {extra} flags the stock does not have")
+        if equal < spec["min_equal"] or extra > spec["max_extra"]:
+            failures.append((f"cutaway/{name}", f"{equal} of {measured} equal (limit at least {spec['min_equal']}), {extra} extra (limit {spec['max_extra']})"))
+    return lines, failures
+
+
+def stack_offset_failures(table, golden_root, engine):
+    """(lines, failures) of the `[stack_offsets.<name>]` tables (objects.md P2): the height offset of every object of our squares against the
+    stock's own value; every nonzero stock offset must be reproduced and no object may differ."""
+    lines, failures = [], []
+    sys.path.insert(0, str(ORACLE_RENDER_TESTS))
+    import check_stack_offsets  # noqa: E402
+    for name, spec in (table.get("stack_offsets") or {}).items():
+        compared, nonzero, reproduced, wrong = check_stack_offsets.count_ours(Path(golden_root) / spec["golden"], spec["scenes"], Path(engine))
+        lines.append(f"stack offsets {name}: {reproduced} of {nonzero} nonzero stock offsets reproduced, {wrong} of {compared} objects differ")
+        if reproduced < spec["min_reproduced"] or wrong > spec.get("max_wrong", 0):
+            failures.append((f"stack_offsets/{name}", f"{reproduced} of {nonzero} reproduced (limit {spec['min_reproduced']}), {wrong} differ"))
     return lines, failures

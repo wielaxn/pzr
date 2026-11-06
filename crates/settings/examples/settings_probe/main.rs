@@ -9,7 +9,7 @@
 //!   --client              resolve as a client of a stock server (server-wide switches take the original's values)
 //!   --server-values       also print the server-wide values a server would send
 //! ```
-//! The registry is the three switches that exist in code today (`known_switches.rs`).
+//! The registry is the switches of crates that do not declare their own yet (`known_switches.rs`); `pz-render-shared` has its own example.
 
 mod known_switches;
 

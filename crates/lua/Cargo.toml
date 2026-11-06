@@ -4,9 +4,32 @@ description = "Lua VM binding, event registry, handle userdata and the compat-su
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
+build = "build.rs"
 
-[lints]
-workspace = true
+# Not `workspace = true`: this crate holds the workspace's one FFI module (`src/vm`), which needs
+# `unsafe_code = "deny"` with a local allow. The workspace's `forbid` cannot be lowered per module.
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.cargo]
+unused_dependencies = "allow"
+
+[features]
+default = ["jit"]
+# The tracing JIT of the patched LuaJIT. Without it the VM is built with `LUAJIT_DISABLE_JIT` (an interpreter only),
+# for platforms that forbid writing executable memory. With it, `LuaOptions::jit` still switches the JIT off at run time.
+jit = []
 
 [dependencies]
 pz-core = { path = "../core" }
+
+[build-dependencies]
+# Builds the VM: the C compiler selection (`cc`) for the LuaJIT makefile.
+# Licence: MIT OR Apache-2.0 (THIRD_PARTY_NOTICES.md).
+cc = "1.2"
+# Why this VM is patched and what each patch is for: luajit-patches/README.md.
+# The pinned LuaJIT 2.1 source (git c6ffc14), the same one the 2.8 spike patched (docs/plans/spikes/luajit-patches.md).
+# Only its source tree is used: the build script copies it, applies `luajit-patches/` and builds it. Declared here so
+# that Cargo downloads it once and `Cargo.lock` records its checksum; no network is used while building.
+# Licence: MIT (THIRD_PARTY_NOTICES.md).
+luajit-src = "=210.7.4"

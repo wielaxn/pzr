@@ -66,7 +66,7 @@ pub fn build(analysis: &Analysis) -> Value {
 		"internal": internal,
 		"internal_mismatches": analysis.connection_mismatches.iter().map(|(seq, why)| json!([seq, why])).collect::<Vec<_>>(),
 		"coverage": coverage,
-		"errors": analysis.errors.iter().map(|(seq, key, why)| json!([seq, key_name(key), why])).collect::<Vec<_>>(),
+		"errors": analysis.errors.iter().map(|(seq, key, why)| json!([seq, [key.0.short_name(), key.1], why])).collect::<Vec<_>>(),
 		"streams": check_streams(analysis),
 	})
 }

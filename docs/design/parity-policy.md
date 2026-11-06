@@ -16,8 +16,30 @@ are patches on top behind one switch each, with `faithful` and `clean` profiles.
   faithful for anything a player could notice or a mod could depend on; fixed for crashes and memory problems (for
   example a `require` cycle between mods is rejected with an error instead of a stack overflow).
 - **The parity harness runs the faithful setting.** A fix has its own test for the fixed setting.
-- Open quirks to decide and list: mod outfit spawn guids always taking the `game-` prefix, the `require` cycle crash,
-  a fixing with no `Require` breaking every item's fix list, and the ones found later.
+- Open quirks to decide and list: the `require` cycle crash, a fixing with no `Require` breaking every item's fix list, and the ones found later. (The mod outfit spawn prefix is decided: kept, no fix; see the compatibility rule below.)
+
+## Compatibility rule: no fix may make content depend on it
+
+Owner rule (2026-11-04). **The reason:** a player must be able to take a world, a save or a mod from this project back to the
+original game and have it behave the same. If this project "fixed" something so that a mod or a piece of data works here but
+not in the original, then anyone who wanted to play that mod in the original afterwards could not, and mod authors would
+unknowingly write content that only works on this engine. A project that fragments the mod ecosystem is not a port of the game.
+
+Consequences:
+
+- **Only engine-level fixes that touch no content or data may exist.** Allowed: crashes and memory problems (for example a
+  `require` cycle becoming an error, Q008), how things look (rendering, edges, stray pixels), and the project's own output
+  (for example a saved file that the original would also load, Q046).
+- **Never fixed, only kept (switchable only for being identical to the original):** anything a mod, a script, a recipe, a
+  map, an item or a Lua call can observe or build on. This covers data quirks (for example the `game-` prefix on a mod outfit's
+  spawn ids, Q090), loader rules (symlinked mod folders that crash the stock server, Q092, are not made to work), Lua bridge
+  behaviour (overload choice, swallowed exceptions, Q071 to Q075) and gameplay rules that content can depend on.
+- **Gameplay quirks that are bugs** (items, fluids, body rules, Q083 to Q089) are kept as the default and in `faithful`. Do
+  not add a fixed setting that changes what content sees unless the owner approves that one case, with the reason recorded
+  here. A setting that only the owner's own game uses (a quality-of-life difference in the player's own client, Q027) is
+  allowed because it does not change what content can rely on.
+- **Reading the registry:** a row whose "fix" would break this rule is `kept` with the reason "compatibility rule", and a
+  row that was a candidate for such a fix is `dropped`.
 
 ## Renderer bugs
 

@@ -1,0 +1,40 @@
+[header]
+title = "Nil key: stores are accepted and forgotten"
+summary = "t[nil] = v and rawset(t, nil, v) raise no error in the game and store nothing"
+ids = [
+  "spec/lua-vm/table-keys.md K5",
+  "ledger lua.vm.table.keys.001",
+  "probe nil as table key (sample 712)",
+  "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1d (0015, amended in Step 6.1f)",
+]
+origin = "clean"
+why = "The game's VM accepts t[nil] = 1, rawset(t, nil, 1) and {[nil] = 1} without an error and stores nothing (spec K5, probe nil as table key). Stock LuaJIT raises 'table index is nil'. The first version of this patch also ignored NaN keys, inferred from one probe; rule K4 says NaN is an ordinary key, so that half was removed in step 6.1f and NaN keys are handled by patch 0027."
+what = "lj_tab.c: lj_tab_dummyslot returns a per-thread scratch slot, and lj_tab_set returns it for a nil key instead of raising. lj_meta.c: lj_meta_tsetv does the same for the metamethod store path. lj_tab.h: the declaration."
+effects = "A script that computes a key and stores into it keeps running; reading t[nil] gives nil and pairs does not see it. The recorder already refused stores with nil keys, so compiled code takes the interpreter's path."
+risks = "The scratch slot is thread-local (__thread, or the MSVC equivalent) because several states may run in several threads; it is reset to nil on each use. Interpreter and compiled code agree because the recorder does not compile nil-key stores."
+tests = ["patch_rules.lua.in (nil key cases)", "probe battery"]
+
+[[comment]]
+file = "luajit2/src/lj_meta.c"
+anchor = "if (tvisnil(k)) return lj_tab_dummyslot();"
+text = "nil key: store accepted and forgotten (K5); stock raises"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "return lj_tab_dummyslot();"
+text = "nil key in lj_tab_set: store into a scratch slot instead of raising"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "#if defined(_MSC_VER)"
+text = "scratch slot for stores the game forgets (nil key)"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "TValue *lj_tab_dummyslot(void)"
+text = "returns a nil scratch slot, one per thread"
+
+[[comment]]
+file = "luajit2/src/lj_tab.h"
+anchor = "LJ_FUNC TValue *lj_tab_dummyslot(void);"
+text = "scratch slot for stores to a nil key"

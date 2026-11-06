@@ -95,7 +95,7 @@ def simple_session(directory, client=CLIENT_A, clock=9.5, extra_s2c=0, version="
     b.login(0.01, version=version)
     b.game(0.05, "s2c", DENIED_TYPE, {"reason": "ClientVersionMismatch##41.78.16##42.22.0"}, reliability=W.RELIABLE)
     for i in range(extra_s2c):
-        b.game(0.06 + i * 0.01, "s2c", 45, raw=b"\x01\x02")
+        b.game(0.06 + i * 0.01, "s2c", 62, raw=b"\x01\x02")
     b.game(5.0, "s2c", CLOCK_TYPE, {"fast_forward": 0, "time_of_day": clock, "nights_survived": 0}, reliability=W.RELIABLE)
     return b.write()
 
@@ -194,7 +194,7 @@ class InspectorTests(TempDirCase):
         self.assertEqual(self.lines("--search", "no-such-text"), [])
 
     def test_undecoded_packets_show_hex_and_limit_applies(self):
-        undecoded = self.lines("--type", "45")
+        undecoded = self.lines("--type", "62")
         self.assertIn("hex 0102", undecoded[0])
         self.assertEqual(len(self.lines("--limit", "3")), 3)
 
@@ -314,7 +314,7 @@ class SessionDiffTests(TempDirCase):
         b = simple_session(self.tmp / "b", extra_s2c=0)
         code, out, _ = self.diff(a, b)
         self.assertEqual(code, 1)
-        self.assertIn("first divergence: missing [45] zombie list", out)
+        self.assertIn("first divergence: missing [62] animal update unreliable", out)
         self.assertIn("missing: 2", out)
         code, out, _ = self.diff(b, a)
         self.assertIn("extra: 2", out)
@@ -322,7 +322,7 @@ class SessionDiffTests(TempDirCase):
     def test_exclude_option_removes_a_type_from_the_comparison(self):
         a = simple_session(self.tmp / "a", extra_s2c=2)
         b = simple_session(self.tmp / "b")
-        self.assertEqual(self.diff(a, b, "--exclude", "s2c:45")[0], 0)
+        self.assertEqual(self.diff(a, b, "--exclude", "s2c:62")[0], 0)
 
     def test_by_type_mode_applies_count_tolerance(self):
         a = simple_session(self.tmp / "a", extra_s2c=10)
@@ -522,3 +522,59 @@ class ReplayTests(TempDirCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SecondSetCodecTests(unittest.TestCase):
+    """Encode, decode and encode again for the combat, zombie, item and chat codecs (no capture needed)."""
+
+    def roundtrip(self, direction, type_id, d):
+        sys.path.insert(0, str(REPO / "tools" / "protocol"))
+        import packets as P
+        body = P.encode_body(direction, type_id, d)
+        back, status = P.decode_body(direction, type_id, body)
+        self.assertEqual(status, "full", back)
+        self.assertEqual(P.encode_body(direction, type_id, back), body)
+        return back, body
+
+    def attacker(self, i):
+        return {"id": i, "kind": 1, "flags": 0, "reaction": "", "player_reaction": "", "zombie_reaction": "", "player_flags": 4,
+                "charge": 0.0, "perk_aiming": 1.0, "combat_speed": 1.0, "attack_type": 6,
+                "attack_vars": {"flags": 8, "target_on_ground": {"kind": 1, "id": 2, "x": 5, "y": 6, "z": 0}, "charge": 0.5, "recoil_delay": 3,
+                                "standing": [{"object": {"kind": 3, "id": 9}, "window": {"kind": 0}, "x": 1.0, "y": 2.0, "z": 0.0, "dot": 0.5,
+                                              "dist_sq": 4.0, "chance": 90}], "prone": []},
+                "hit_list": []}
+
+    def test_player_hit_on_zombie_and_player(self):
+        hit = {"force": 0.5, "dir_x": 1.0, "dir_y": 0.0, "hit_head": 0, "hit_legs": 0, "ignore_damage": 0, "remove_knife": 0, "damage": 2.5}
+        zombie = {"id": 77, "kind": 2, "flags": 0, "reaction": "", "player_reaction": "", "zombie_reaction": "", "zombie_flags": 64,
+                  "attack_outcome": "", "attack_position": ""}
+        fall = {"x": 1.5, "y": 2.5, "z": 0, "direction": 0.25}
+        tracer = {"has_end": 1, "has_square": 1, "range": 9.0, "end": [1.0, 2.0, 0.0], "square": [10, 20, 0]}
+        rep_z = {"type": 156, "attacker": self.attacker(0), "weapon": 99, "hits": [hit], "tracers": [tracer], "target": zombie, "fall": fall}
+        rep_p = {"type": 157, "attacker": self.attacker(0), "weapon": 99, "hits": [hit, hit], "tracers": [], "target": self.attacker(3), "fall": fall}
+        back, _ = self.roundtrip("c2s", 152, {"player": 0, "weapon": 99, "reports": [rep_z, rep_p]})
+        self.assertEqual(back["reports"][1]["target"]["id"], 3)
+        self.roundtrip("s2c", 152, {"player": 4, "weapon": 99, "reports": []})
+
+    def test_zombie_bite_and_zombie_lists(self):
+        zombie = {"id": 5, "kind": 2, "flags": 0, "reaction": "", "player_reaction": "", "zombie_reaction": "", "zombie_flags": 0,
+                  "attack_outcome": "", "attack_position": ""}
+        self.roundtrip("c2s", 159, {"zombie": zombie, "target": self.attacker(1), "bite_flags": 2, "hit_direction": 0.5, "hit_reaction": "Bite",
+                                    "body_part": 3})
+        self.roundtrip("s2c", 45, {"owned": [1, 2, 300]})
+        rec = {"id": 7, "update": 2 | 4 | 8 | 16 | 1, "x": 1.0, "y": 2.0, "outfit": 5, "health": 700, "walk_type": 2, "variables": 12,
+               "target": 3, "since_flesh": 10, "target_angle": 4, "direction": 1.5, "speed_mod": 1000, "prediction": 1, "real_x": 1.0,
+               "real_y": 2.0, "real_z": 0, "state": 4, "goal": 2, "goal_pos": [1.0, 2.0, 0.0], "skin": 1}
+        self.roundtrip("c2s", 46, {"zombies": [rec]})
+        self.roundtrip("s2c", 48, {"has_neighbor_player": 1, "zombies": [rec]})
+
+    def test_item_transaction_and_chat(self):
+        entry = {"item": 12, "source": {"type": 7, "player": 0}, "destination": {"type": 9, "x": 1, "y": 2, "z": 0, "floor": [[1, 2]]}}
+        self.roundtrip("c2s", 120, {"id": 3, "state": 1, "player": 0, "entries": [entry], "flags": 1 | 4 | 8, "extra": "x", "duration_ms": 300,
+                                    "offset": [0.0, 0.5, 0.0]})
+        self.roundtrip("s2c", 120, {"id": 3, "state": 0})
+        self.roundtrip("c2s", 272, {"chat": 1, "author": "bot", "text": "hi"})
+        self.roundtrip("s2c", 270, {"chat_type": 1, "tab": 0, "chat": 6, "custom_settings": 0, "members": ["a", "b"]})
+        self.roundtrip("s2c", 188, {"dawn": 12, "dusk": 3, "thunder_day": 0, "moon": 0.5, "ambient_min": 0.1, "ambient_max": 1.0, "view_min": 2.0,
+                                    "view_max": 3.0, "weather": "sunny",
+                                    "erosion": {"epoch_ticks": 1, "ticks": 2, "epoch": 3, "snow": 0, "snow_yesterday": 0, "time_of_day": 9.0}})

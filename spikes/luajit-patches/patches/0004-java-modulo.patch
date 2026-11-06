@@ -1,13 +1,46 @@
+pzr LuaJIT patch 0004: Java modulo: a % b has the sign of a, exactly like C fmod
+================================================================================
+
+WHY      Measured by the probe battery on the game's VM: the result of % has the sign of the
+         dividend (-7 % 3 is -1, 7 % -3 is 1, 5.5 % 2 is 1.5, 5 % 0 is nan), equal to C fmod. Stock
+         Lua gives the result the sign of the divisor.
+
+WHAT     vm_x64.dasc: vm_mod becomes the exact x87 partial remainder (fprem repeated until
+         complete). lj_vmmath.c: lj_vm_modi uses the dividend's sign, constant folding of MOD uses
+         fmod, the floor-multiply helper is gone. lj_opt_narrow.c: floating-point % is recorded as a
+         numeric IR_MOD. lj_asm.c and lj_asm_x86.h: new asm_fpmod() emits the same x87 loop inline
+         for IR_MOD and reserves eax for fnstsw. lj_ircall.h, lj_vm.h: lj_vm_mod as a callable
+         C-convention routine. lj_opt_fold.c: MOD of two constants folds, and the i % 2^k to AND
+         rewrite is switched off.
+
+EFFECTS  % follows the dividend's sign in the interpreter, in compiled code and in constant folding;
+         integer % stays narrowed with a Java-rule lj_vm_modi. Floating-point % in compiled code is
+         about 8 times slower than stock (the exact hardware remainder).
+
+RISKS    x86-64 only (x87 and the x64 backend); other architectures still use the old rule. The i %
+         2^k to AND fold is off because it is wrong for negative i under this rule.
+
+ORIGIN   clean
+
+IDS      probes tostring(-7%3) (sample 32), tostring(7%-3) (sample 33), tostring(5.5%2) (sample 34),
+         5 % 0 (sample 102); ledger: no row; spike notes: docs/plans/spikes/luajit-patches.md, 0004
+
+TESTS    patch_modulo.lua.in (digest equal with JIT on, hot and off); probe battery
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
 diff --git a/luajit2/src/lj_asm.c b/luajit2/src/lj_asm.c
-index 4818c68..649e5a4 100644
+index 4818c68..cba7808 100644
 --- a/luajit2/src/lj_asm.c
 +++ b/luajit2/src/lj_asm.c
-@@ -1753,6 +1753,12 @@ static void asm_div(ASMState *as, IRIns *ir)
+@@ -1753,6 +1753,13 @@ static void asm_div(ASMState *as, IRIns *ir)
  
  static void asm_mod(ASMState *as, IRIns *ir)
  {
 +#if LJ_TARGET_X86ORX64
 +  if (irt_isnum(ir->t)) {  /* Java-style FP remainder (pzr patch). */
++    /* pzr: floating-point % is emitted inline as the exact x87 remainder; patch 0004 */
 +    asm_fpmod(as, ir);
 +    return;
 +  }
@@ -15,11 +48,13 @@ index 4818c68..649e5a4 100644
  #if LJ_64 && LJ_HASFFI
    if (!irt_isint(ir->t))
      asm_callid(as, ir, irt_isi64(ir->t) ? IRCALL_lj_carith_modi64 :
-@@ -2391,6 +2397,10 @@ static void asm_setup_regsp(ASMState *as)
+@@ -2391,6 +2398,12 @@ static void asm_setup_regsp(ASMState *as)
  	  as->modset |= (RSET_SCRATCH & RSET_GPR);
  	continue;
        }
 +#if LJ_TARGET_X86ORX64
++      /* pzr: fnstsw ax in the inline remainder clobbers eax, so loops must not keep it live; patch 0004
++      */
 +      if (ir->o == IR_MOD && inloop)  /* x87 status word (pzr patch). */
 +	as->modset |= RID2RSET(RID_EAX);
 +#endif
@@ -27,10 +62,10 @@ index 4818c68..649e5a4 100644
  #if LJ_64 && LJ_SOFTFP
      case IR_ADD: case IR_SUB: case IR_MUL:
 diff --git a/luajit2/src/lj_asm_x86.h b/luajit2/src/lj_asm_x86.h
-index a2cf8fe..287391e 100644
+index a2cf8fe..6d90ed7 100644
 --- a/luajit2/src/lj_asm_x86.h
 +++ b/luajit2/src/lj_asm_x86.h
-@@ -2077,6 +2077,34 @@ static int asm_swapops(ASMState *as, IRIns *ir)
+@@ -2077,6 +2077,35 @@ static int asm_swapops(ASMState *as, IRIns *ir)
    return 0;  /* Otherwise don't swap. */
  }
  
@@ -38,6 +73,7 @@ index a2cf8fe..287391e 100644
 +** exact x87 partial remainder, repeated until complete, as lj_vm_mod does.
 +** Emitted backwards; the values pass through the temporary spill slot.
 +*/
++/* pzr: new: inline exact FP remainder (sign of the dividend), same method as vm_mod; patch 0004 */
 +static void asm_fpmod(ASMState *as, IRIns *ir)
 +{
 +  Reg dest, left, right;
@@ -66,55 +102,59 @@ index a2cf8fe..287391e 100644
  {
    IRRef lref = ir->op1;
 diff --git a/luajit2/src/lj_ircall.h b/luajit2/src/lj_ircall.h
-index 2d7e865..000c60e 100644
+index 3caf69f..3721da0 100644
 --- a/luajit2/src/lj_ircall.h
 +++ b/luajit2/src/lj_ircall.h
 @@ -221,6 +221,7 @@ typedef struct CCallInfo {
    _(ANY,	lj_vm_log2,		1,   N, NUM, XA_FP) \
    _(ANY,	pow,			2,   N, NUM, XA2_FP) \
    _(ANY,	atan2,			2,   N, NUM, XA2_FP) \
-+  _(ANY,	lj_vm_mod,		2,   N, NUM, XA2_FP) \
++  _(ANY,	lj_vm_mod,		2,   N, NUM, XA2_FP) /* pzr: lj_vm_mod callable from compiled code (exact remainder, Java sign rule); patch 0004 */ \
    _(ANY,	ldexp,			2,   N, NUM, XA_FP) \
    _(SOFTFP,	lj_vm_tobit,		1,   N, INT, XA_FP32) \
    _(SOFTFP,	softfp_add,		2,   N, NUM, XA2_FP32) \
 diff --git a/luajit2/src/lj_opt_fold.c b/luajit2/src/lj_opt_fold.c
-index 6c9b857..f3e435c 100644
+index 6c9b857..4f5db01 100644
 --- a/luajit2/src/lj_opt_fold.c
 +++ b/luajit2/src/lj_opt_fold.c
-@@ -173,6 +173,7 @@ LJFOLD(ADD KNUM KNUM)
+@@ -173,6 +173,8 @@ LJFOLD(ADD KNUM KNUM)
  LJFOLD(SUB KNUM KNUM)
  LJFOLD(MUL KNUM KNUM)
  LJFOLD(DIV KNUM KNUM)
++/* pzr: fold MOD of two constants (value from lj_vm_foldarith, Java sign rule); patch 0004 */
 +LJFOLD(MOD KNUM KNUM)
  LJFOLD(LDEXP KNUM KNUM)
  LJFOLD(MIN KNUM KNUM)
  LJFOLD(MAX KNUM KNUM)
-@@ -1449,7 +1450,7 @@ LJFOLDF(simplify_intmod_k)
+@@ -1449,7 +1451,8 @@ LJFOLDF(simplify_intmod_k)
  {
    int32_t k = fright->i;
    lj_assertJ(k != 0, "integer mod 0");
 -  if (k > 0 && (k & (k-1)) == 0) {  /* i % (2^k) ==> i & (2^k-1) */
++  /* pzr: i % 2^k to AND rewrite off: wrong for negative i under the dividend-sign rule; patch 0004 */
 +  if (0 && k > 0 && (k & (k-1)) == 0) {  /* Not with Java's sign rule (pzr patch). */
      fins->o = IR_BAND;
      fins->op2 = lj_ir_kint(J, k-1);
      return RETRYFOLD;
 diff --git a/luajit2/src/lj_opt_narrow.c b/luajit2/src/lj_opt_narrow.c
-index 593bec3..0331e06 100644
+index 593bec3..dbdf84f 100644
 --- a/luajit2/src/lj_opt_narrow.c
 +++ b/luajit2/src/lj_opt_narrow.c
-@@ -18,6 +18,7 @@
+@@ -18,6 +18,8 @@
  #include "lj_trace.h"
  #include "lj_vm.h"
  #include "lj_strscan.h"
++/* pzr: include added with the numeric MOD change below; patch 0004 */
 +#include "lj_ircall.h"
  
  /* Rationale for narrowing optimizations:
  **
-@@ -567,13 +568,13 @@ TRef lj_opt_narrow_mod(jit_State *J, TRef rb, TRef rc, TValue *vb, TValue *vc)
+@@ -567,13 +569,14 @@ TRef lj_opt_narrow_mod(jit_State *J, TRef rb, TRef rc, TValue *vb, TValue *vc)
      emitir(IRTGI(IR_NE), rc, lj_ir_kint(J, 0));
      return emitir(IRTI(IR_MOD), rb, rc);
    }
 -  /* b % c ==> b - floor(b/c)*c */
++  /* pzr: FP % recorded as numeric IR_MOD instead of b - floor(b/c)*c; patch 0004 */
 +  /* b % c ==> exact remainder with the sign of b, as in Java (pzr patch).
 +  ** A numeric MOD: x86/x64 emit the interpreter's x87 method inline.
 +  */
@@ -130,22 +170,23 @@ index 593bec3..0331e06 100644
  
  /* -- Predictive narrowing of induction variables ------------------------- */
 diff --git a/luajit2/src/lj_vm.h b/luajit2/src/lj_vm.h
-index b8ac3db..5718b27 100644
+index b8ac3db..9316484 100644
 --- a/luajit2/src/lj_vm.h
 +++ b/luajit2/src/lj_vm.h
-@@ -82,6 +82,7 @@ LJ_ASMF LJ_CONSTF double lj_vm_log2(double);
+@@ -82,6 +82,8 @@ LJ_ASMF LJ_CONSTF double lj_vm_log2(double);
  #endif
  #if !(defined(_LJ_DISPATCH_H) && LJ_TARGET_MIPS)
  LJ_ASMF int32_t LJ_FASTCALL lj_vm_modi(int32_t, int32_t);
++/* pzr: declaration of the exact remainder routine used by compiled code; patch 0004 */
 +LJ_ASMF double lj_vm_mod(double, double);  /* x64: C calling convention (pzr patch). */
  #endif
  
  #if LJ_HASJIT
 diff --git a/luajit2/src/lj_vmmath.c b/luajit2/src/lj_vmmath.c
-index 603b913..749922a 100644
+index 603b913..5bc4f68 100644
 --- a/luajit2/src/lj_vmmath.c
 +++ b/luajit2/src/lj_vmmath.c
-@@ -47,10 +47,6 @@ LJ_FUNCA double lj_wrap_fmod(double x, double y) { return fmod(x, y); }
+@@ -47,11 +47,8 @@ LJ_FUNCA double lj_wrap_fmod(double x, double y) { return fmod(x, y); }
  ** But the current state of C compilers is a mess in this regard.
  ** Also, this function is not performance sensitive at all.
  */
@@ -154,22 +195,26 @@ index 603b913..749922a 100644
 -  return lj_vm_floor(x / y) * y;
 -}
  
++/* pzr: lj_vm_floormul removed: MOD no longer folds as x - floor(x/y)*y; patch 0004 */
  double lj_vm_foldarith(double x, double y, int op)
  {
-@@ -59,7 +55,7 @@ double lj_vm_foldarith(double x, double y, int op)
+   switch (op) {
+@@ -59,7 +56,8 @@ double lj_vm_foldarith(double x, double y, int op)
    case IR_SUB - IR_ADD: return x-y; break;
    case IR_MUL - IR_ADD: return x*y; break;
    case IR_DIV - IR_ADD: return x/y; break;
 -  case IR_MOD - IR_ADD: return x-lj_vm_floormul(x, y); break;
++  /* pzr: constant folding of % uses fmod (sign of x); patch 0004 */
 +  case IR_MOD - IR_ADD: return fmod(x, y); break;  /* Java: sign of x (pzr patch). */
    case IR_POW - IR_ADD: return pow(x, y); break;
    case IR_NEG - IR_ADD: return -x; break;
    case IR_ABS - IR_ADD: return fabs(x); break;
-@@ -80,11 +76,11 @@ int32_t LJ_FASTCALL lj_vm_modi(int32_t a, int32_t b)
+@@ -80,11 +78,12 @@ int32_t LJ_FASTCALL lj_vm_modi(int32_t a, int32_t b)
    uint32_t y, ua, ub;
    /* This must be checked before using this function. */
    lj_assertX(b != 0, "modulo with zero divisor");
 +  /* Java: the result has the sign of a (pzr patch). */
++  /* pzr: integer % takes the sign of a (below), not of b; patch 0004 */
    ua = a < 0 ? ~(uint32_t)a+1u : (uint32_t)a;
    ub = b < 0 ? ~(uint32_t)b+1u : (uint32_t)b;
    y = ua % ub;
@@ -180,10 +225,10 @@ index 603b913..749922a 100644
  }
  #endif
 diff --git a/luajit2/src/vm_x64.dasc b/luajit2/src/vm_x64.dasc
-index 6c4d91e..cb2e4ee 100644
+index 3b40c51..23c5d41 100644
 --- a/luajit2/src/vm_x64.dasc
 +++ b/luajit2/src/vm_x64.dasc
-@@ -2638,30 +2638,23 @@ static void build_subroutines(BuildCtx *ctx)
+@@ -2641,30 +2641,24 @@ static void build_subroutines(BuildCtx *ctx)
    |->vm_mod:
    |// Args in xmm0/xmm1, return value in xmm0.
    |// Caveat: xmm0-xmm5 and RC (eax) modified!
@@ -207,6 +252,7 @@ index 6c4d91e..cb2e4ee 100644
 -  |  mulsd xmm1, xmm4
 -  |  subsd xmm0, xmm1
 -  |  ret
++  |// pzr: interpreter %: exact x87 remainder, sign of the dividend; patch 0004
 +  |// Java's rule (pzr patch): the exact remainder with the sign of x, as C
 +  |// fmod. The x87 partial remainder is exact; repeat until it is complete.
 +  |// Also called from compiled code as double lj_vm_mod(double, double).

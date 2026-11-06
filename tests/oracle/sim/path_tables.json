@@ -1,0 +1,2826 @@
+{
+"costs": {
+"[\"arena_characters\", \"fire\", \"player\"]": [
+"T",
+"T",
+"T"
+],
+"[\"arena_characters\", \"fire\", \"zombie\"]": [
+"T",
+"T",
+"T"
+],
+"[\"arena_characters\", \"fire2\", \"player\"]": [
+"T",
+"T",
+"T"
+],
+"[\"arena_characters\", \"fire2\", \"zombie\"]": [
+"T",
+"T",
+"T"
+],
+"[\"arena_characters\", \"player_at\", \"player\"]": [
+"T",
+"T",
+"T"
+],
+"[\"arena_characters\", \"player_at\", \"zombie\"]": [
+"T",
+"T",
+"T"
+],
+"[\"arena_characters\", \"zombie_at\", \"player\"]": [
+"T",
+"T",
+"T"
+],
+"[\"arena_characters\", \"zombie_at\", \"zombie\"]": [
+"T",
+"T",
+"T"
+],
+"[\"arena_farroom\", \"door_locked\", \"player\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_farroom\", \"door_locked\", \"zombie\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_farroom\", \"low_fence\", \"player\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_farroom\", \"low_fence\", \"zombie\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_farroom\", \"sash_closed\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_farroom\", \"sash_closed\", \"zombie\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_farroom\", \"tall_fence\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_farroom\", \"tall_fence\", \"zombie\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_farroom\", \"thump_wall\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_farroom\", \"thump_wall\", \"zombie\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_farroom\", \"window_frame\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_farroom\", \"window_frame\", \"zombie\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_hairpin\", \"thump_wall\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_hairpin\", \"thump_wall\", \"zombie\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"T",
+"T",
+"T"
+],
+"[\"arena_lines\", \"bed\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_lines\", \"bed\", \"zombie\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_lines\", \"big_tree\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_lines\", \"big_tree\", \"zombie\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_lines\", \"broken_fence\", \"player\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_lines\", \"broken_fence\", \"zombie\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_lines\", \"bush\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"T",
+"T",
+"T"
+],
+"[\"arena_lines\", \"bush\", \"zombie\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_lines\", \"campfire\", \"player\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_lines\", \"campfire\", \"zombie\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_lines\", \"campfire_lit\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_lines\", \"campfire_lit\", \"zombie\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_lines\", \"door_closed\", \"player\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_lines\", \"door_closed\", \"zombie\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_lines\", \"door_frame\", \"player\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_lines\", \"door_frame\", \"zombie\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_lines\", \"door_locked\", \"player\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_lines\", \"door_locked\", \"zombie\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_lines\", \"door_open\", \"player\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_lines\", \"door_open\", \"zombie\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_lines\", \"fire\", \"player\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_lines\", \"fire\", \"zombie\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_lines\", \"low_fence\", \"player\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_lines\", \"low_fence\", \"zombie\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_lines\", \"low_table\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_lines\", \"low_table\", \"zombie\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_lines\", \"map_wall\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_lines\", \"map_wall\", \"zombie\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_lines\", \"partition\", \"player\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_lines\", \"partition\", \"zombie\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_lines\", \"plant\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_lines\", \"plant\", \"zombie\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_lines\", \"sash_closed\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_lines\", \"sash_closed\", \"zombie\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_lines\", \"sash_open\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_lines\", \"sash_open\", \"zombie\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_lines\", \"sash_smashed\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_lines\", \"sash_smashed\", \"zombie\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_lines\", \"small_tree\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"T",
+"T",
+"T"
+],
+"[\"arena_lines\", \"small_tree\", \"zombie\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_lines\", \"solid_container\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_lines\", \"solid_container\", \"zombie\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_lines\", \"tall_fence\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_lines\", \"tall_fence\", \"zombie\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_lines\", \"thump_wall\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_lines\", \"thump_wall\", \"zombie\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_lines\", \"tree\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_lines\", \"tree\", \"zombie\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_lines\", \"vehicle\", \"player\"]": [
+"a",
+"a",
+"a"
+],
+"[\"arena_lines\", \"vehicle\", \"zombie\"]": [
+"a",
+"a",
+"a"
+],
+"[\"arena_lines\", \"wardrobe\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_lines\", \"wardrobe\", \"zombie\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_lines\", \"water\", \"player\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_lines\", \"water\", \"zombie\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_lines\", \"window_frame\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_lines\", \"window_frame\", \"zombie\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_loops\", \"door_locked\", \"player\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_loops\", \"door_locked\", \"zombie\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_loops\", \"low_fence\", \"player\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_loops\", \"low_fence\", \"zombie\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_loops\", \"sash_closed\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_loops\", \"sash_closed\", \"zombie\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_loops\", \"sash_locked\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_loops\", \"sash_locked\", \"zombie\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_loops\", \"sash_open\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_loops\", \"sash_open\", \"zombie\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_loops\", \"sash_smashed\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_loops\", \"sash_smashed\", \"zombie\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_loops\", \"tall_fence\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_loops\", \"tall_fence\", \"zombie\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_loops\", \"thump_wall\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_loops\", \"thump_wall\", \"zombie\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_loops\", \"window_frame\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_loops\", \"window_frame\", \"zombie\"]": [
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_openings\", \"map_wall.door_barricaded\", \"player\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.door_barricaded\", \"player\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.door_barricaded\", \"zombie\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.door_barricaded\", \"zombie\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.door_closed\", \"player\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.door_closed\", \"player\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.door_closed\", \"zombie\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.door_closed\", \"zombie\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.door_frame\", \"player\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.door_frame\", \"player\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.door_frame\", \"zombie\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.door_frame\", \"zombie\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.door_locked\", \"player\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.door_locked\", \"player\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.door_locked\", \"zombie\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.door_locked\", \"zombie\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.door_open\", \"player\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.door_open\", \"player\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.door_open\", \"zombie\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.door_open\", \"zombie\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.gap\", \"player\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.gap\", \"player\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.gap\", \"zombie\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.gap\", \"zombie\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.low_fence\", \"player\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.low_fence\", \"player\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.low_fence\", \"zombie\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.low_fence\", \"zombie\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.partition\", \"player\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.partition\", \"player\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.partition\", \"zombie\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.partition\", \"zombie\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.sash_only_closed\", \"player\", [1, 6]]": [
+"F"
+],
+"[\"arena_openings\", \"map_wall.sash_only_closed\", \"player\", [6, 6]]": [
+"F"
+],
+"[\"arena_openings\", \"map_wall.sash_only_closed\", \"zombie\", [1, 6]]": [
+"F"
+],
+"[\"arena_openings\", \"map_wall.sash_only_closed\", \"zombie\", [6, 6]]": [
+"F"
+],
+"[\"arena_openings\", \"map_wall.tall_fence\", \"player\", [1, 6]]": [
+"F"
+],
+"[\"arena_openings\", \"map_wall.tall_fence\", \"player\", [6, 6]]": [
+"F"
+],
+"[\"arena_openings\", \"map_wall.tall_fence\", \"zombie\", [1, 6]]": [
+"F"
+],
+"[\"arena_openings\", \"map_wall.tall_fence\", \"zombie\", [6, 6]]": [
+"F"
+],
+"[\"arena_openings\", \"map_wall.window_barricaded\", \"player\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.window_barricaded\", \"player\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.window_barricaded\", \"zombie\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.window_barricaded\", \"zombie\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.window_closed\", \"player\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.window_closed\", \"player\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.window_closed\", \"zombie\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.window_closed\", \"zombie\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.window_frame\", \"player\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.window_frame\", \"player\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.window_frame\", \"zombie\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.window_frame\", \"zombie\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.window_locked\", \"player\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.window_locked\", \"player\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.window_locked\", \"zombie\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.window_locked\", \"zombie\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.window_open\", \"player\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.window_open\", \"player\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.window_open\", \"zombie\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.window_open\", \"zombie\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.window_smashed\", \"player\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.window_smashed\", \"player\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.window_smashed\", \"zombie\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"map_wall.window_smashed\", \"zombie\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"sealed.map_wall\", \"player\", [1, 5]]": [
+"F"
+],
+"[\"arena_openings\", \"sealed.map_wall\", \"zombie\", [1, 5]]": [
+"F"
+],
+"[\"arena_openings\", \"thump_wall.door_barricaded\", \"player\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.door_barricaded\", \"player\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.door_barricaded\", \"zombie\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.door_barricaded\", \"zombie\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.door_closed\", \"player\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.door_closed\", \"player\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.door_closed\", \"zombie\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.door_closed\", \"zombie\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.door_frame\", \"player\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.door_frame\", \"player\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.door_frame\", \"zombie\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.door_frame\", \"zombie\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.door_locked\", \"player\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.door_locked\", \"player\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.door_locked\", \"zombie\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.door_locked\", \"zombie\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.door_open\", \"player\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.door_open\", \"player\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.door_open\", \"zombie\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.door_open\", \"zombie\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.gap\", \"player\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.gap\", \"player\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.gap\", \"zombie\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.gap\", \"zombie\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.low_fence\", \"player\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.low_fence\", \"player\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.low_fence\", \"zombie\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.low_fence\", \"zombie\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.partition\", \"player\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.partition\", \"player\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.partition\", \"zombie\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.partition\", \"zombie\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.sash_only_closed\", \"player\", [1, 6]]": [
+"F"
+],
+"[\"arena_openings\", \"thump_wall.sash_only_closed\", \"player\", [6, 6]]": [
+"F"
+],
+"[\"arena_openings\", \"thump_wall.sash_only_closed\", \"zombie\", [1, 6]]": [
+"a"
+],
+"[\"arena_openings\", \"thump_wall.sash_only_closed\", \"zombie\", [6, 6]]": [
+"a"
+],
+"[\"arena_openings\", \"thump_wall.tall_fence\", \"player\", [1, 6]]": [
+"F"
+],
+"[\"arena_openings\", \"thump_wall.tall_fence\", \"player\", [6, 6]]": [
+"F"
+],
+"[\"arena_openings\", \"thump_wall.tall_fence\", \"zombie\", [1, 6]]": [
+"a"
+],
+"[\"arena_openings\", \"thump_wall.tall_fence\", \"zombie\", [6, 6]]": [
+"a"
+],
+"[\"arena_openings\", \"thump_wall.window_barricaded\", \"player\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.window_barricaded\", \"player\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.window_barricaded\", \"zombie\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.window_barricaded\", \"zombie\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.window_closed\", \"player\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.window_closed\", \"player\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.window_closed\", \"zombie\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.window_closed\", \"zombie\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.window_frame\", \"player\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.window_frame\", \"player\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.window_frame\", \"zombie\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.window_frame\", \"zombie\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.window_locked\", \"player\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.window_locked\", \"player\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.window_locked\", \"zombie\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.window_locked\", \"zombie\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.window_open\", \"player\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.window_open\", \"player\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.window_open\", \"zombie\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.window_open\", \"zombie\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.window_smashed\", \"player\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.window_smashed\", \"player\", [6, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.window_smashed\", \"zombie\", [1, 6]]": [
+"T"
+],
+"[\"arena_openings\", \"thump_wall.window_smashed\", \"zombie\", [6, 6]]": [
+"T"
+],
+"[\"arena_spiral\", \"sash_closed\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_spiral\", \"sash_closed\", \"zombie\"]": [
+"T",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"arena_spiral\", \"tall_fence\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_spiral\", \"tall_fence\", \"zombie\"]": [
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_spiral\", \"thump_wall\", \"player\"]": [
+"a",
+"a",
+"a",
+"a",
+"a"
+],
+"[\"arena_spiral\", \"thump_wall\", \"zombie\"]": [
+"a",
+"T",
+"T",
+"T",
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10601_9410W.lock\", \"player\", [10600, 9410]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10601_9410W.lock\", \"zombie\", [10600, 9410]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10601_9410W.open\", \"player\", [10600, 9410]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10601_9410W.open\", \"zombie\", [10600, 9410]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10601_9410W.orig\", \"player\", [10600, 9410]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10601_9410W.orig\", \"zombie\", [10600, 9410]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10607_9385N.lock\", \"player\", [10607, 9385]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10607_9385N.lock\", \"zombie\", [10607, 9385]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10607_9385N.open\", \"player\", [10607, 9385]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10607_9385N.open\", \"zombie\", [10607, 9385]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10607_9385N.orig\", \"player\", [10607, 9385]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10607_9385N.orig\", \"zombie\", [10607, 9385]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9368W.lock\", \"player\", [10609, 9368]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9368W.lock\", \"zombie\", [10609, 9368]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9368W.open\", \"player\", [10609, 9368]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9368W.open\", \"zombie\", [10609, 9368]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9368W.orig\", \"player\", [10609, 9368]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9368W.orig\", \"zombie\", [10609, 9368]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9369W.lock\", \"player\", [10609, 9369]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9369W.lock\", \"zombie\", [10609, 9369]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9369W.open\", \"player\", [10609, 9369]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9369W.open\", \"zombie\", [10609, 9369]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9369W.orig\", \"player\", [10609, 9369]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9369W.orig\", \"zombie\", [10609, 9369]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9372W.lock\", \"player\", [10609, 9372]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9372W.lock\", \"zombie\", [10609, 9372]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9372W.open\", \"player\", [10609, 9372]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9372W.open\", \"zombie\", [10609, 9372]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9372W.orig\", \"player\", [10609, 9372]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9372W.orig\", \"zombie\", [10609, 9372]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9373W.lock\", \"player\", [10609, 9373]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9373W.lock\", \"zombie\", [10609, 9373]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9373W.open\", \"player\", [10609, 9373]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9373W.open\", \"zombie\", [10609, 9373]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9373W.orig\", \"player\", [10609, 9373]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9373W.orig\", \"zombie\", [10609, 9373]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9376W.lock\", \"player\", [10609, 9376]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9376W.lock\", \"zombie\", [10609, 9376]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9376W.open\", \"player\", [10609, 9376]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9376W.open\", \"zombie\", [10609, 9376]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9376W.orig\", \"player\", [10609, 9376]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9376W.orig\", \"zombie\", [10609, 9376]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9377W.lock\", \"player\", [10609, 9377]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9377W.lock\", \"zombie\", [10609, 9377]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9377W.open\", \"player\", [10609, 9377]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9377W.open\", \"zombie\", [10609, 9377]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9377W.orig\", \"player\", [10609, 9377]]": [
+"T"
+],
+"[\"map_openings\", \"IsoDoor.10609_9377W.orig\", \"zombie\", [10609, 9377]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10601_9407W.open\", \"player\", [10600, 9407]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10601_9407W.open\", \"zombie\", [10600, 9407]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10601_9407W.orig\", \"player\", [10600, 9407]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10601_9407W.orig\", \"zombie\", [10600, 9407]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10601_9407W.smash\", \"player\", [10600, 9407]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10601_9407W.smash\", \"zombie\", [10600, 9407]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10601_9408W.open\", \"player\", [10600, 9408]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10601_9408W.open\", \"zombie\", [10600, 9408]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10601_9408W.orig\", \"player\", [10600, 9408]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10601_9408W.orig\", \"zombie\", [10600, 9408]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10601_9408W.smash\", \"player\", [10600, 9408]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10601_9408W.smash\", \"zombie\", [10600, 9408]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10601_9409W.open\", \"player\", [10600, 9409]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10601_9409W.open\", \"zombie\", [10600, 9409]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10601_9409W.orig\", \"player\", [10600, 9409]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10601_9409W.orig\", \"zombie\", [10600, 9409]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10601_9409W.smash\", \"player\", [10600, 9409]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10601_9409W.smash\", \"zombie\", [10600, 9409]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10601_9411W.open\", \"player\", [10600, 9411]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10601_9411W.open\", \"zombie\", [10600, 9411]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10601_9411W.orig\", \"player\", [10600, 9411]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10601_9411W.orig\", \"zombie\", [10600, 9411]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10601_9411W.smash\", \"player\", [10600, 9411]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10601_9411W.smash\", \"zombie\", [10600, 9411]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10601_9412W.open\", \"player\", [10600, 9412]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10601_9412W.open\", \"zombie\", [10600, 9412]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10601_9412W.orig\", \"player\", [10600, 9412]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10601_9412W.orig\", \"zombie\", [10600, 9412]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10601_9412W.smash\", \"player\", [10600, 9412]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10601_9412W.smash\", \"zombie\", [10600, 9412]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10612_9444N.open\", \"player\", [10612, 9444]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10612_9444N.open\", \"zombie\", [10612, 9444]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10612_9444N.orig\", \"player\", [10612, 9444]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10612_9444N.orig\", \"zombie\", [10612, 9444]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10612_9444N.smash\", \"player\", [10612, 9444]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10612_9444N.smash\", \"zombie\", [10612, 9444]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10613_9444N.open\", \"player\", [10613, 9444]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10613_9444N.open\", \"zombie\", [10613, 9444]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10613_9444N.orig\", \"player\", [10613, 9444]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10613_9444N.orig\", \"zombie\", [10613, 9444]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10613_9444N.smash\", \"player\", [10613, 9444]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10613_9444N.smash\", \"zombie\", [10613, 9444]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10614_9444N.open\", \"player\", [10614, 9444]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10614_9444N.open\", \"zombie\", [10614, 9444]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10614_9444N.orig\", \"player\", [10614, 9444]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10614_9444N.orig\", \"zombie\", [10614, 9444]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10614_9444N.smash\", \"player\", [10614, 9444]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10614_9444N.smash\", \"zombie\", [10614, 9444]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10615_9444N.open\", \"player\", [10615, 9444]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10615_9444N.open\", \"zombie\", [10615, 9444]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10615_9444N.orig\", \"player\", [10615, 9444]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10615_9444N.orig\", \"zombie\", [10615, 9444]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10615_9444N.smash\", \"player\", [10615, 9444]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10615_9444N.smash\", \"zombie\", [10615, 9444]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10616_9444N.open\", \"player\", [10616, 9444]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10616_9444N.open\", \"zombie\", [10616, 9444]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10616_9444N.orig\", \"player\", [10616, 9444]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10616_9444N.orig\", \"zombie\", [10616, 9444]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10616_9444N.smash\", \"player\", [10616, 9444]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10616_9444N.smash\", \"zombie\", [10616, 9444]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10619_9435N.open\", \"player\", [10619, 9434]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10619_9435N.open\", \"zombie\", [10619, 9434]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10619_9435N.orig\", \"player\", [10619, 9434]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10619_9435N.orig\", \"zombie\", [10619, 9434]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10619_9435N.smash\", \"player\", [10619, 9434]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10619_9435N.smash\", \"zombie\", [10619, 9434]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10620_9444N.open\", \"player\", [10620, 9444]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10620_9444N.open\", \"zombie\", [10620, 9444]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10620_9444N.orig\", \"player\", [10620, 9444]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10620_9444N.orig\", \"zombie\", [10620, 9444]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10620_9444N.smash\", \"player\", [10620, 9444]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10620_9444N.smash\", \"zombie\", [10620, 9444]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10622_9444N.open\", \"player\", [10622, 9444]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10622_9444N.open\", \"zombie\", [10622, 9444]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10622_9444N.orig\", \"player\", [10622, 9444]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10622_9444N.orig\", \"zombie\", [10622, 9444]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10622_9444N.smash\", \"player\", [10622, 9444]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10622_9444N.smash\", \"zombie\", [10622, 9444]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10623_9444N.open\", \"player\", [10623, 9444]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10623_9444N.open\", \"zombie\", [10623, 9444]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10623_9444N.orig\", \"player\", [10623, 9444]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10623_9444N.orig\", \"zombie\", [10623, 9444]]": [
+"T"
+],
+"[\"map_openings\", \"IsoWindow.10623_9444N.smash\", \"player\", [10623, 9444]]": [
+"a"
+],
+"[\"map_openings\", \"IsoWindow.10623_9444N.smash\", \"zombie\", [10623, 9444]]": [
+"T"
+]
+},
+"limits": {
+"[\"nav.fail.goal_in_big_tree\", \"player\", 3, 5]": [
+"Failed",
+3
+],
+"[\"nav.fail.goal_in_big_tree\", \"zombie\", 3, 5]": [
+"Failed",
+2
+],
+"[\"nav.fail.goal_in_bush\", \"player\", 3, 5]": [
+"HasPath",
+3
+],
+"[\"nav.fail.goal_in_bush\", \"zombie\", 3, 5]": [
+"HasPath",
+3
+],
+"[\"nav.fail.goal_in_lit_campfire\", \"player\", 3, 5]": [
+"Failed",
+3
+],
+"[\"nav.fail.goal_in_lit_campfire\", \"zombie\", 3, 5]": [
+"HasPath",
+3
+],
+"[\"nav.fail.goal_in_solid\", \"player\", 3, 5]": [
+"Failed",
+3
+],
+"[\"nav.fail.goal_in_solid\", \"zombie\", 3, 5]": [
+"Failed",
+2
+],
+"[\"nav.fail.goal_in_thump_block\", \"player\", 3, 5]": [
+"Failed",
+3
+],
+"[\"nav.fail.goal_in_thump_block\", \"zombie\", 3, 5]": [
+"HasPath",
+3
+],
+"[\"nav.fail.goal_in_water\", \"player\", 3, 5]": [
+"HasPath",
+3
+],
+"[\"nav.fail.goal_in_water\", \"zombie\", 3, 5]": [
+"HasPath",
+3
+],
+"[\"nav.fail.sealed_map_wall\", \"player\", 1, 5]": [
+"Failed",
+3
+],
+"[\"nav.fail.sealed_map_wall\", \"zombie\", 1, 5]": [
+"Failed",
+2
+],
+"[\"nav.fail.sealed_tall_fence\", \"player\", 1, 5]": [
+"Failed",
+3
+],
+"[\"nav.fail.sealed_tall_fence\", \"zombie\", 1, 5]": [
+"Failed",
+2
+],
+"[\"nav.fail.sealed_thump_wall\", \"player\", 1, 5]": [
+"Failed",
+3
+],
+"[\"nav.fail.sealed_thump_wall\", \"zombie\", 1, 5]": [
+"HasPath",
+3
+],
+"[\"nav.fail.start_in_solid\", \"player\", 3, 5]": [
+"Failed",
+3
+],
+"[\"nav.fail.start_in_solid\", \"zombie\", 3, 5]": [
+"Failed",
+2
+],
+"[\"nav.map.distance.10\", \"player\", 10856, 10050]": [
+"HasPath",
+3
+],
+"[\"nav.map.distance.10\", \"zombie\", 10856, 10050]": [
+"HasPath",
+3
+],
+"[\"nav.map.distance.1000\", \"player\", 10856, 10050]": [
+"HasPath",
+3
+],
+"[\"nav.map.distance.1000\", \"zombie\", 10856, 10050]": [
+"HasPath",
+3
+],
+"[\"nav.map.distance.120\", \"player\", 10856, 10050]": [
+"HasPath",
+3
+],
+"[\"nav.map.distance.120\", \"zombie\", 10856, 10050]": [
+"HasPath",
+3
+],
+"[\"nav.map.distance.20\", \"player\", 10856, 10050]": [
+"HasPath",
+3
+],
+"[\"nav.map.distance.20\", \"zombie\", 10856, 10050]": [
+"HasPath",
+3
+],
+"[\"nav.map.distance.200\", \"player\", 10856, 10050]": [
+"HasPath",
+3
+],
+"[\"nav.map.distance.200\", \"zombie\", 10856, 10050]": [
+"HasPath",
+3
+],
+"[\"nav.map.distance.30000\", \"player\", 10856, 10050]": [
+"HasPath",
+3
+],
+"[\"nav.map.distance.30000\", \"zombie\", 10856, 10050]": [
+"HasPath",
+3
+],
+"[\"nav.map.distance.40\", \"player\", 10856, 10050]": [
+"HasPath",
+3
+],
+"[\"nav.map.distance.40\", \"zombie\", 10856, 10050]": [
+"HasPath",
+3
+],
+"[\"nav.map.distance.5\", \"player\", 10856, 10050]": [
+"HasPath",
+3
+],
+"[\"nav.map.distance.5\", \"zombie\", 10856, 10050]": [
+"HasPath",
+3
+],
+"[\"nav.map.distance.500\", \"player\", 10856, 10050]": [
+"HasPath",
+3
+],
+"[\"nav.map.distance.500\", \"zombie\", 10856, 10050]": [
+"HasPath",
+3
+],
+"[\"nav.map.distance.5000\", \"player\", 10856, 10050]": [
+"HasPath",
+3
+],
+"[\"nav.map.distance.5000\", \"zombie\", 10856, 10050]": [
+"HasPath",
+3
+],
+"[\"nav.map.distance.60\", \"player\", 10856, 10050]": [
+"HasPath",
+3
+],
+"[\"nav.map.distance.60\", \"zombie\", 10856, 10050]": [
+"HasPath",
+3
+],
+"[\"nav.map.distance.80\", \"player\", 10856, 10050]": [
+"HasPath",
+3
+],
+"[\"nav.map.distance.80\", \"zombie\", 10856, 10050]": [
+"HasPath",
+3
+],
+"[\"nav.map.distance.90\", \"player\", 10856, 10050]": [
+"HasPath",
+3
+],
+"[\"nav.map.distance.90\", \"zombie\", 10856, 10050]": [
+"HasPath",
+3
+],
+"[\"nav.map.distance.far\", \"zombie\", 10856, 10050]": [
+"HasPath",
+3
+],
+"[\"nav.map.stairs.A\", \"player\", 10834, 9799]": [
+"HasPath",
+3
+],
+"[\"nav.map.stairs.A\", \"player\", 10840, 9799]": [
+"HasPath",
+3
+],
+"[\"nav.map.stairs.A\", \"zombie\", 10834, 9799]": [
+"HasPath",
+3
+],
+"[\"nav.map.stairs.A\", \"zombie\", 10840, 9799]": [
+"HasPath",
+3
+],
+"[\"nav.map.stairs.A.blocked_entry\", \"player\", 10840, 9799]": [
+"Failed",
+3
+],
+"[\"nav.map.stairs.A.blocked_entry\", \"zombie\", 10840, 9799]": [
+"Failed",
+2
+],
+"[\"nav.map.stairs.B\", \"player\", 10915, 9750]": [
+"HasPath",
+3
+],
+"[\"nav.map.stairs.B\", \"zombie\", 10908, 9751]": [
+"HasPath",
+3
+],
+"[\"nav.map.stairs.B\", \"zombie\", 10915, 9750]": [
+"HasPath",
+3
+]
+},
+"thump_block_corner": {
+"[\"nav.corner.d+1+1.b1.HG\", \"player\"]": 2.0,
+"[\"nav.corner.d+1+1.b1.HG\", \"zombie\"]": 2.0,
+"[\"nav.corner.d+1+1.b1.HG+SV\", \"player\"]": 4.0,
+"[\"nav.corner.d+1+1.b1.HG+SV\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1+1.b1.HG+SV+VG\", \"player\"]": 5.414,
+"[\"nav.corner.d+1+1.b1.HG+SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1+1.b1.HG+VG\", \"player\"]": 4.0,
+"[\"nav.corner.d+1+1.b1.HG+VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1+1.b1.SH\", \"player\"]": 2.0,
+"[\"nav.corner.d+1+1.b1.SH\", \"zombie\"]": 2.0,
+"[\"nav.corner.d+1+1.b1.SH+HG\", \"player\"]": 2.0,
+"[\"nav.corner.d+1+1.b1.SH+HG\", \"zombie\"]": 2.0,
+"[\"nav.corner.d+1+1.b1.SH+HG+SV\", \"player\"]": 4.0,
+"[\"nav.corner.d+1+1.b1.SH+HG+SV\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1+1.b1.SH+HG+SV+VG\", \"player\"]": 5.414,
+"[\"nav.corner.d+1+1.b1.SH+HG+SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1+1.b1.SH+HG+VG\", \"player\"]": 4.0,
+"[\"nav.corner.d+1+1.b1.SH+HG+VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1+1.b1.SH+SV\", \"player\"]": 4.0,
+"[\"nav.corner.d+1+1.b1.SH+SV\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1+1.b1.SH+SV+VG\", \"player\"]": 5.414,
+"[\"nav.corner.d+1+1.b1.SH+SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1+1.b1.SH+VG\", \"player\"]": 4.0,
+"[\"nav.corner.d+1+1.b1.SH+VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1+1.b1.SV\", \"player\"]": 4.0,
+"[\"nav.corner.d+1+1.b1.SV\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1+1.b1.SV+VG\", \"player\"]": 5.414,
+"[\"nav.corner.d+1+1.b1.SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1+1.b1.VG\", \"player\"]": 4.0,
+"[\"nav.corner.d+1+1.b1.VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1+1.b1.none\", \"player\"]": 2.0,
+"[\"nav.corner.d+1+1.b1.none\", \"zombie\"]": 2.0,
+"[\"nav.corner.d+1+1.b2.HG\", \"player\"]": 4.0,
+"[\"nav.corner.d+1+1.b2.HG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1+1.b2.HG+SV\", \"player\"]": 4.0,
+"[\"nav.corner.d+1+1.b2.HG+SV\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1+1.b2.HG+SV+VG\", \"player\"]": 4.0,
+"[\"nav.corner.d+1+1.b2.HG+SV+VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1+1.b2.HG+VG\", \"player\"]": 4.0,
+"[\"nav.corner.d+1+1.b2.HG+VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1+1.b2.SH\", \"player\"]": 4.0,
+"[\"nav.corner.d+1+1.b2.SH\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1+1.b2.SH+HG\", \"player\"]": 5.414,
+"[\"nav.corner.d+1+1.b2.SH+HG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1+1.b2.SH+HG+SV\", \"player\"]": 5.414,
+"[\"nav.corner.d+1+1.b2.SH+HG+SV\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1+1.b2.SH+HG+SV+VG\", \"player\"]": 5.414,
+"[\"nav.corner.d+1+1.b2.SH+HG+SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1+1.b2.SH+HG+VG\", \"player\"]": 5.414,
+"[\"nav.corner.d+1+1.b2.SH+HG+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1+1.b2.SH+SV\", \"player\"]": 4.0,
+"[\"nav.corner.d+1+1.b2.SH+SV\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1+1.b2.SH+SV+VG\", \"player\"]": 4.0,
+"[\"nav.corner.d+1+1.b2.SH+SV+VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1+1.b2.SH+VG\", \"player\"]": 4.0,
+"[\"nav.corner.d+1+1.b2.SH+VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1+1.b2.SV\", \"player\"]": 2.0,
+"[\"nav.corner.d+1+1.b2.SV\", \"zombie\"]": 2.0,
+"[\"nav.corner.d+1+1.b2.SV+VG\", \"player\"]": 2.0,
+"[\"nav.corner.d+1+1.b2.SV+VG\", \"zombie\"]": 2.0,
+"[\"nav.corner.d+1+1.b2.VG\", \"player\"]": 2.0,
+"[\"nav.corner.d+1+1.b2.VG\", \"zombie\"]": 2.0,
+"[\"nav.corner.d+1+1.b2.none\", \"player\"]": 2.0,
+"[\"nav.corner.d+1+1.b2.none\", \"zombie\"]": 2.0,
+"[\"nav.corner.d+1+1.b3.HG\", \"player\"]": 6.0,
+"[\"nav.corner.d+1+1.b3.HG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1+1.b3.HG+SV\", \"player\"]": 6.0,
+"[\"nav.corner.d+1+1.b3.HG+SV\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1+1.b3.HG+SV+VG\", \"player\"]": 6.0,
+"[\"nav.corner.d+1+1.b3.HG+SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1+1.b3.HG+VG\", \"player\"]": 6.0,
+"[\"nav.corner.d+1+1.b3.HG+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1+1.b3.SH\", \"player\"]": 6.0,
+"[\"nav.corner.d+1+1.b3.SH\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1+1.b3.SH+HG\", \"player\"]": 6.0,
+"[\"nav.corner.d+1+1.b3.SH+HG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1+1.b3.SH+HG+SV\", \"player\"]": 6.0,
+"[\"nav.corner.d+1+1.b3.SH+HG+SV\", \"zombie\"]": 6.0,
+"[\"nav.corner.d+1+1.b3.SH+HG+SV+VG\", \"player\"]": 6.0,
+"[\"nav.corner.d+1+1.b3.SH+HG+SV+VG\", \"zombie\"]": 6.0,
+"[\"nav.corner.d+1+1.b3.SH+HG+VG\", \"player\"]": 6.0,
+"[\"nav.corner.d+1+1.b3.SH+HG+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1+1.b3.SH+SV\", \"player\"]": 6.0,
+"[\"nav.corner.d+1+1.b3.SH+SV\", \"zombie\"]": 6.0,
+"[\"nav.corner.d+1+1.b3.SH+SV+VG\", \"player\"]": 6.0,
+"[\"nav.corner.d+1+1.b3.SH+SV+VG\", \"zombie\"]": 6.0,
+"[\"nav.corner.d+1+1.b3.SH+VG\", \"player\"]": 6.0,
+"[\"nav.corner.d+1+1.b3.SH+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1+1.b3.SV\", \"player\"]": 6.0,
+"[\"nav.corner.d+1+1.b3.SV\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1+1.b3.SV+VG\", \"player\"]": 6.0,
+"[\"nav.corner.d+1+1.b3.SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1+1.b3.VG\", \"player\"]": 6.0,
+"[\"nav.corner.d+1+1.b3.VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1+1.b3.none\", \"player\"]": 6.0,
+"[\"nav.corner.d+1+1.b3.none\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1-1.b1.HG\", \"player\"]": 2.0,
+"[\"nav.corner.d+1-1.b1.HG\", \"zombie\"]": 2.0,
+"[\"nav.corner.d+1-1.b1.HG+SV\", \"player\"]": 4.0,
+"[\"nav.corner.d+1-1.b1.HG+SV\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1-1.b1.HG+SV+VG\", \"player\"]": 5.414,
+"[\"nav.corner.d+1-1.b1.HG+SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1-1.b1.HG+VG\", \"player\"]": 4.0,
+"[\"nav.corner.d+1-1.b1.HG+VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1-1.b1.SH\", \"player\"]": 2.0,
+"[\"nav.corner.d+1-1.b1.SH\", \"zombie\"]": 2.0,
+"[\"nav.corner.d+1-1.b1.SH+HG\", \"player\"]": 2.0,
+"[\"nav.corner.d+1-1.b1.SH+HG\", \"zombie\"]": 2.0,
+"[\"nav.corner.d+1-1.b1.SH+HG+SV\", \"player\"]": 4.0,
+"[\"nav.corner.d+1-1.b1.SH+HG+SV\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1-1.b1.SH+HG+SV+VG\", \"player\"]": 5.414,
+"[\"nav.corner.d+1-1.b1.SH+HG+SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1-1.b1.SH+HG+VG\", \"player\"]": 4.0,
+"[\"nav.corner.d+1-1.b1.SH+HG+VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1-1.b1.SH+SV\", \"player\"]": 4.0,
+"[\"nav.corner.d+1-1.b1.SH+SV\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1-1.b1.SH+SV+VG\", \"player\"]": 5.414,
+"[\"nav.corner.d+1-1.b1.SH+SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1-1.b1.SH+VG\", \"player\"]": 4.0,
+"[\"nav.corner.d+1-1.b1.SH+VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1-1.b1.SV\", \"player\"]": 4.0,
+"[\"nav.corner.d+1-1.b1.SV\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1-1.b1.SV+VG\", \"player\"]": 5.414,
+"[\"nav.corner.d+1-1.b1.SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1-1.b1.VG\", \"player\"]": 4.0,
+"[\"nav.corner.d+1-1.b1.VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1-1.b1.none\", \"player\"]": 2.0,
+"[\"nav.corner.d+1-1.b1.none\", \"zombie\"]": 1.414,
+"[\"nav.corner.d+1-1.b2.HG\", \"player\"]": 4.0,
+"[\"nav.corner.d+1-1.b2.HG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1-1.b2.HG+SV\", \"player\"]": 4.0,
+"[\"nav.corner.d+1-1.b2.HG+SV\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1-1.b2.HG+SV+VG\", \"player\"]": 4.0,
+"[\"nav.corner.d+1-1.b2.HG+SV+VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1-1.b2.HG+VG\", \"player\"]": 4.0,
+"[\"nav.corner.d+1-1.b2.HG+VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1-1.b2.SH\", \"player\"]": 4.0,
+"[\"nav.corner.d+1-1.b2.SH\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1-1.b2.SH+HG\", \"player\"]": 5.414,
+"[\"nav.corner.d+1-1.b2.SH+HG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1-1.b2.SH+HG+SV\", \"player\"]": 5.414,
+"[\"nav.corner.d+1-1.b2.SH+HG+SV\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1-1.b2.SH+HG+SV+VG\", \"player\"]": 5.414,
+"[\"nav.corner.d+1-1.b2.SH+HG+SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1-1.b2.SH+HG+VG\", \"player\"]": 5.414,
+"[\"nav.corner.d+1-1.b2.SH+HG+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1-1.b2.SH+SV\", \"player\"]": 4.0,
+"[\"nav.corner.d+1-1.b2.SH+SV\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1-1.b2.SH+SV+VG\", \"player\"]": 4.0,
+"[\"nav.corner.d+1-1.b2.SH+SV+VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1-1.b2.SH+VG\", \"player\"]": 4.0,
+"[\"nav.corner.d+1-1.b2.SH+VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d+1-1.b2.SV\", \"player\"]": 2.0,
+"[\"nav.corner.d+1-1.b2.SV\", \"zombie\"]": 2.0,
+"[\"nav.corner.d+1-1.b2.SV+VG\", \"player\"]": 2.0,
+"[\"nav.corner.d+1-1.b2.SV+VG\", \"zombie\"]": 2.0,
+"[\"nav.corner.d+1-1.b2.VG\", \"player\"]": 2.0,
+"[\"nav.corner.d+1-1.b2.VG\", \"zombie\"]": 2.0,
+"[\"nav.corner.d+1-1.b2.none\", \"player\"]": 2.0,
+"[\"nav.corner.d+1-1.b2.none\", \"zombie\"]": 2.0,
+"[\"nav.corner.d+1-1.b3.HG\", \"player\"]": 6.0,
+"[\"nav.corner.d+1-1.b3.HG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1-1.b3.HG+SV\", \"player\"]": 6.0,
+"[\"nav.corner.d+1-1.b3.HG+SV\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1-1.b3.HG+SV+VG\", \"player\"]": 6.0,
+"[\"nav.corner.d+1-1.b3.HG+SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1-1.b3.HG+VG\", \"player\"]": 6.0,
+"[\"nav.corner.d+1-1.b3.HG+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1-1.b3.SH\", \"player\"]": 6.0,
+"[\"nav.corner.d+1-1.b3.SH\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1-1.b3.SH+HG\", \"player\"]": 6.0,
+"[\"nav.corner.d+1-1.b3.SH+HG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1-1.b3.SH+HG+SV\", \"player\"]": 6.0,
+"[\"nav.corner.d+1-1.b3.SH+HG+SV\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1-1.b3.SH+HG+SV+VG\", \"player\"]": 6.0,
+"[\"nav.corner.d+1-1.b3.SH+HG+SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1-1.b3.SH+HG+VG\", \"player\"]": 6.0,
+"[\"nav.corner.d+1-1.b3.SH+HG+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1-1.b3.SH+SV\", \"player\"]": 6.0,
+"[\"nav.corner.d+1-1.b3.SH+SV\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1-1.b3.SH+SV+VG\", \"player\"]": 6.0,
+"[\"nav.corner.d+1-1.b3.SH+SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1-1.b3.SH+VG\", \"player\"]": 6.0,
+"[\"nav.corner.d+1-1.b3.SH+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1-1.b3.SV\", \"player\"]": 6.0,
+"[\"nav.corner.d+1-1.b3.SV\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1-1.b3.SV+VG\", \"player\"]": 6.0,
+"[\"nav.corner.d+1-1.b3.SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1-1.b3.VG\", \"player\"]": 6.0,
+"[\"nav.corner.d+1-1.b3.VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d+1-1.b3.none\", \"player\"]": 6.0,
+"[\"nav.corner.d+1-1.b3.none\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1+1.b1.HG\", \"player\"]": 2.0,
+"[\"nav.corner.d-1+1.b1.HG\", \"zombie\"]": 2.0,
+"[\"nav.corner.d-1+1.b1.HG+SV\", \"player\"]": 4.0,
+"[\"nav.corner.d-1+1.b1.HG+SV\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1+1.b1.HG+SV+VG\", \"player\"]": 5.414,
+"[\"nav.corner.d-1+1.b1.HG+SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1+1.b1.HG+VG\", \"player\"]": 4.0,
+"[\"nav.corner.d-1+1.b1.HG+VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1+1.b1.SH\", \"player\"]": 2.0,
+"[\"nav.corner.d-1+1.b1.SH\", \"zombie\"]": 2.0,
+"[\"nav.corner.d-1+1.b1.SH+HG\", \"player\"]": 2.0,
+"[\"nav.corner.d-1+1.b1.SH+HG\", \"zombie\"]": 2.0,
+"[\"nav.corner.d-1+1.b1.SH+HG+SV\", \"player\"]": 4.0,
+"[\"nav.corner.d-1+1.b1.SH+HG+SV\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1+1.b1.SH+HG+SV+VG\", \"player\"]": 5.414,
+"[\"nav.corner.d-1+1.b1.SH+HG+SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1+1.b1.SH+HG+VG\", \"player\"]": 4.0,
+"[\"nav.corner.d-1+1.b1.SH+HG+VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1+1.b1.SH+SV\", \"player\"]": 4.0,
+"[\"nav.corner.d-1+1.b1.SH+SV\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1+1.b1.SH+SV+VG\", \"player\"]": 5.414,
+"[\"nav.corner.d-1+1.b1.SH+SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1+1.b1.SH+VG\", \"player\"]": 4.0,
+"[\"nav.corner.d-1+1.b1.SH+VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1+1.b1.SV\", \"player\"]": 4.0,
+"[\"nav.corner.d-1+1.b1.SV\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1+1.b1.SV+VG\", \"player\"]": 5.414,
+"[\"nav.corner.d-1+1.b1.SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1+1.b1.VG\", \"player\"]": 4.0,
+"[\"nav.corner.d-1+1.b1.VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1+1.b1.none\", \"player\"]": 2.0,
+"[\"nav.corner.d-1+1.b1.none\", \"zombie\"]": 2.0,
+"[\"nav.corner.d-1+1.b2.HG\", \"player\"]": 4.0,
+"[\"nav.corner.d-1+1.b2.HG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1+1.b2.HG+SV\", \"player\"]": 4.0,
+"[\"nav.corner.d-1+1.b2.HG+SV\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1+1.b2.HG+SV+VG\", \"player\"]": 4.0,
+"[\"nav.corner.d-1+1.b2.HG+SV+VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1+1.b2.HG+VG\", \"player\"]": 4.0,
+"[\"nav.corner.d-1+1.b2.HG+VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1+1.b2.SH\", \"player\"]": 4.0,
+"[\"nav.corner.d-1+1.b2.SH\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1+1.b2.SH+HG\", \"player\"]": 5.414,
+"[\"nav.corner.d-1+1.b2.SH+HG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1+1.b2.SH+HG+SV\", \"player\"]": 5.414,
+"[\"nav.corner.d-1+1.b2.SH+HG+SV\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1+1.b2.SH+HG+SV+VG\", \"player\"]": 5.414,
+"[\"nav.corner.d-1+1.b2.SH+HG+SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1+1.b2.SH+HG+VG\", \"player\"]": 5.414,
+"[\"nav.corner.d-1+1.b2.SH+HG+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1+1.b2.SH+SV\", \"player\"]": 4.0,
+"[\"nav.corner.d-1+1.b2.SH+SV\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1+1.b2.SH+SV+VG\", \"player\"]": 4.0,
+"[\"nav.corner.d-1+1.b2.SH+SV+VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1+1.b2.SH+VG\", \"player\"]": 4.0,
+"[\"nav.corner.d-1+1.b2.SH+VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1+1.b2.SV\", \"player\"]": 2.0,
+"[\"nav.corner.d-1+1.b2.SV\", \"zombie\"]": 2.0,
+"[\"nav.corner.d-1+1.b2.SV+VG\", \"player\"]": 2.0,
+"[\"nav.corner.d-1+1.b2.SV+VG\", \"zombie\"]": 2.0,
+"[\"nav.corner.d-1+1.b2.VG\", \"player\"]": 2.0,
+"[\"nav.corner.d-1+1.b2.VG\", \"zombie\"]": 2.0,
+"[\"nav.corner.d-1+1.b2.none\", \"player\"]": 2.0,
+"[\"nav.corner.d-1+1.b2.none\", \"zombie\"]": 1.414,
+"[\"nav.corner.d-1+1.b3.HG\", \"player\"]": 6.0,
+"[\"nav.corner.d-1+1.b3.HG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1+1.b3.HG+SV\", \"player\"]": 6.0,
+"[\"nav.corner.d-1+1.b3.HG+SV\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1+1.b3.HG+SV+VG\", \"player\"]": 6.0,
+"[\"nav.corner.d-1+1.b3.HG+SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1+1.b3.HG+VG\", \"player\"]": 6.0,
+"[\"nav.corner.d-1+1.b3.HG+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1+1.b3.SH\", \"player\"]": 6.0,
+"[\"nav.corner.d-1+1.b3.SH\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1+1.b3.SH+HG\", \"player\"]": 6.0,
+"[\"nav.corner.d-1+1.b3.SH+HG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1+1.b3.SH+HG+SV\", \"player\"]": 6.0,
+"[\"nav.corner.d-1+1.b3.SH+HG+SV\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1+1.b3.SH+HG+SV+VG\", \"player\"]": 6.0,
+"[\"nav.corner.d-1+1.b3.SH+HG+SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1+1.b3.SH+HG+VG\", \"player\"]": 6.0,
+"[\"nav.corner.d-1+1.b3.SH+HG+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1+1.b3.SH+SV\", \"player\"]": 6.0,
+"[\"nav.corner.d-1+1.b3.SH+SV\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1+1.b3.SH+SV+VG\", \"player\"]": 6.0,
+"[\"nav.corner.d-1+1.b3.SH+SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1+1.b3.SH+VG\", \"player\"]": 6.0,
+"[\"nav.corner.d-1+1.b3.SH+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1+1.b3.SV\", \"player\"]": 6.0,
+"[\"nav.corner.d-1+1.b3.SV\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1+1.b3.SV+VG\", \"player\"]": 6.0,
+"[\"nav.corner.d-1+1.b3.SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1+1.b3.VG\", \"player\"]": 6.0,
+"[\"nav.corner.d-1+1.b3.VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1+1.b3.none\", \"player\"]": 6.0,
+"[\"nav.corner.d-1+1.b3.none\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1-1.b1.HG\", \"player\"]": 2.0,
+"[\"nav.corner.d-1-1.b1.HG\", \"zombie\"]": 2.0,
+"[\"nav.corner.d-1-1.b1.HG+SV\", \"player\"]": 4.0,
+"[\"nav.corner.d-1-1.b1.HG+SV\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1-1.b1.HG+SV+VG\", \"player\"]": 5.414,
+"[\"nav.corner.d-1-1.b1.HG+SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1-1.b1.HG+VG\", \"player\"]": 4.0,
+"[\"nav.corner.d-1-1.b1.HG+VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1-1.b1.SH\", \"player\"]": 2.0,
+"[\"nav.corner.d-1-1.b1.SH\", \"zombie\"]": 2.0,
+"[\"nav.corner.d-1-1.b1.SH+HG\", \"player\"]": 2.0,
+"[\"nav.corner.d-1-1.b1.SH+HG\", \"zombie\"]": 2.0,
+"[\"nav.corner.d-1-1.b1.SH+HG+SV\", \"player\"]": 4.0,
+"[\"nav.corner.d-1-1.b1.SH+HG+SV\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1-1.b1.SH+HG+SV+VG\", \"player\"]": 5.414,
+"[\"nav.corner.d-1-1.b1.SH+HG+SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1-1.b1.SH+HG+VG\", \"player\"]": 4.0,
+"[\"nav.corner.d-1-1.b1.SH+HG+VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1-1.b1.SH+SV\", \"player\"]": 4.0,
+"[\"nav.corner.d-1-1.b1.SH+SV\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1-1.b1.SH+SV+VG\", \"player\"]": 5.414,
+"[\"nav.corner.d-1-1.b1.SH+SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1-1.b1.SH+VG\", \"player\"]": 4.0,
+"[\"nav.corner.d-1-1.b1.SH+VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1-1.b1.SV\", \"player\"]": 4.0,
+"[\"nav.corner.d-1-1.b1.SV\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1-1.b1.SV+VG\", \"player\"]": 5.414,
+"[\"nav.corner.d-1-1.b1.SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1-1.b1.VG\", \"player\"]": 4.0,
+"[\"nav.corner.d-1-1.b1.VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1-1.b1.none\", \"player\"]": 2.0,
+"[\"nav.corner.d-1-1.b1.none\", \"zombie\"]": 2.0,
+"[\"nav.corner.d-1-1.b2.HG\", \"player\"]": 4.0,
+"[\"nav.corner.d-1-1.b2.HG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1-1.b2.HG+SV\", \"player\"]": 4.0,
+"[\"nav.corner.d-1-1.b2.HG+SV\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1-1.b2.HG+SV+VG\", \"player\"]": 4.0,
+"[\"nav.corner.d-1-1.b2.HG+SV+VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1-1.b2.HG+VG\", \"player\"]": 4.0,
+"[\"nav.corner.d-1-1.b2.HG+VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1-1.b2.SH\", \"player\"]": 4.0,
+"[\"nav.corner.d-1-1.b2.SH\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1-1.b2.SH+HG\", \"player\"]": 5.414,
+"[\"nav.corner.d-1-1.b2.SH+HG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1-1.b2.SH+HG+SV\", \"player\"]": 5.414,
+"[\"nav.corner.d-1-1.b2.SH+HG+SV\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1-1.b2.SH+HG+SV+VG\", \"player\"]": 5.414,
+"[\"nav.corner.d-1-1.b2.SH+HG+SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1-1.b2.SH+HG+VG\", \"player\"]": 5.414,
+"[\"nav.corner.d-1-1.b2.SH+HG+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1-1.b2.SH+SV\", \"player\"]": 4.0,
+"[\"nav.corner.d-1-1.b2.SH+SV\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1-1.b2.SH+SV+VG\", \"player\"]": 4.0,
+"[\"nav.corner.d-1-1.b2.SH+SV+VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1-1.b2.SH+VG\", \"player\"]": 4.0,
+"[\"nav.corner.d-1-1.b2.SH+VG\", \"zombie\"]": 4.0,
+"[\"nav.corner.d-1-1.b2.SV\", \"player\"]": 2.0,
+"[\"nav.corner.d-1-1.b2.SV\", \"zombie\"]": 2.0,
+"[\"nav.corner.d-1-1.b2.SV+VG\", \"player\"]": 2.0,
+"[\"nav.corner.d-1-1.b2.SV+VG\", \"zombie\"]": 2.0,
+"[\"nav.corner.d-1-1.b2.VG\", \"player\"]": 2.0,
+"[\"nav.corner.d-1-1.b2.VG\", \"zombie\"]": 2.0,
+"[\"nav.corner.d-1-1.b2.none\", \"player\"]": 2.0,
+"[\"nav.corner.d-1-1.b2.none\", \"zombie\"]": 2.0,
+"[\"nav.corner.d-1-1.b3.HG\", \"player\"]": 6.0,
+"[\"nav.corner.d-1-1.b3.HG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1-1.b3.HG+SV\", \"player\"]": 6.0,
+"[\"nav.corner.d-1-1.b3.HG+SV\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1-1.b3.HG+SV+VG\", \"player\"]": 6.0,
+"[\"nav.corner.d-1-1.b3.HG+SV+VG\", \"zombie\"]": 6.0,
+"[\"nav.corner.d-1-1.b3.HG+VG\", \"player\"]": 6.0,
+"[\"nav.corner.d-1-1.b3.HG+VG\", \"zombie\"]": 6.0,
+"[\"nav.corner.d-1-1.b3.SH\", \"player\"]": 6.0,
+"[\"nav.corner.d-1-1.b3.SH\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1-1.b3.SH+HG\", \"player\"]": 6.0,
+"[\"nav.corner.d-1-1.b3.SH+HG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1-1.b3.SH+HG+SV\", \"player\"]": 6.0,
+"[\"nav.corner.d-1-1.b3.SH+HG+SV\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1-1.b3.SH+HG+SV+VG\", \"player\"]": 6.0,
+"[\"nav.corner.d-1-1.b3.SH+HG+SV+VG\", \"zombie\"]": 6.0,
+"[\"nav.corner.d-1-1.b3.SH+HG+VG\", \"player\"]": 6.0,
+"[\"nav.corner.d-1-1.b3.SH+HG+VG\", \"zombie\"]": 6.0,
+"[\"nav.corner.d-1-1.b3.SH+SV\", \"player\"]": 6.0,
+"[\"nav.corner.d-1-1.b3.SH+SV\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1-1.b3.SH+SV+VG\", \"player\"]": 6.0,
+"[\"nav.corner.d-1-1.b3.SH+SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1-1.b3.SH+VG\", \"player\"]": 6.0,
+"[\"nav.corner.d-1-1.b3.SH+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1-1.b3.SV\", \"player\"]": 6.0,
+"[\"nav.corner.d-1-1.b3.SV\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1-1.b3.SV+VG\", \"player\"]": 6.0,
+"[\"nav.corner.d-1-1.b3.SV+VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1-1.b3.VG\", \"player\"]": 6.0,
+"[\"nav.corner.d-1-1.b3.VG\", \"zombie\"]": 5.414,
+"[\"nav.corner.d-1-1.b3.none\", \"player\"]": 6.0,
+"[\"nav.corner.d-1-1.b3.none\", \"zombie\"]": 5.414
+},
+"vehicles": {
+"[\"nav.vehicle.CarNormal.E\", \"zombie\", 1, 3, 12, 3]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.CarNormal.E\", \"zombie\", 1, 4, 12, 4]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.CarNormal.E\", \"zombie\", 1, 5, 12, 5]": [
+"HasPath",
+11.351
+],
+"[\"nav.vehicle.CarNormal.E\", \"zombie\", 1, 6, 12, 6]": [
+"HasPath",
+11.351
+],
+"[\"nav.vehicle.CarNormal.E\", \"zombie\", 1, 7, 12, 7]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.CarNormal.E\", \"zombie\", 1, 8, 12, 8]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.CarNormal.E\", \"zombie\", 1, 9, 12, 9]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.CarNormal.E\", \"zombie\", 3, 1, 3, 12]": [
+"HasPath",
+11.009
+],
+"[\"nav.vehicle.CarNormal.E\", \"zombie\", 4, 1, 4, 12]": [
+"HasPath",
+11.603
+],
+"[\"nav.vehicle.CarNormal.E\", \"zombie\", 5, 1, 5, 12]": [
+"HasPath",
+12.432
+],
+"[\"nav.vehicle.CarNormal.E\", \"zombie\", 6, 1, 6, 12]": [
+"HasPath",
+12.432
+],
+"[\"nav.vehicle.CarNormal.E\", \"zombie\", 7, 1, 7, 12]": [
+"HasPath",
+11.603
+],
+"[\"nav.vehicle.CarNormal.E\", \"zombie\", 8, 1, 8, 12]": [
+"HasPath",
+11.009
+],
+"[\"nav.vehicle.CarNormal.E\", \"zombie\", 9, 1, 9, 12]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.CarNormal.N\", \"zombie\", 1, 3, 12, 3]": [
+"HasPath",
+11.007
+],
+"[\"nav.vehicle.CarNormal.N\", \"zombie\", 1, 4, 12, 4]": [
+"HasPath",
+11.607
+],
+"[\"nav.vehicle.CarNormal.N\", \"zombie\", 1, 5, 12, 5]": [
+"HasPath",
+12.435
+],
+"[\"nav.vehicle.CarNormal.N\", \"zombie\", 1, 6, 12, 6]": [
+"HasPath",
+12.435
+],
+"[\"nav.vehicle.CarNormal.N\", \"zombie\", 1, 7, 12, 7]": [
+"HasPath",
+11.607
+],
+"[\"nav.vehicle.CarNormal.N\", \"zombie\", 1, 8, 12, 8]": [
+"HasPath",
+11.007
+],
+"[\"nav.vehicle.CarNormal.N\", \"zombie\", 1, 9, 12, 9]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.CarNormal.N\", \"zombie\", 3, 1, 3, 12]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.CarNormal.N\", \"zombie\", 4, 1, 4, 12]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.CarNormal.N\", \"zombie\", 5, 1, 5, 12]": [
+"HasPath",
+11.305
+],
+"[\"nav.vehicle.CarNormal.N\", \"zombie\", 6, 1, 6, 12]": [
+"HasPath",
+11.305
+],
+"[\"nav.vehicle.CarNormal.N\", \"zombie\", 7, 1, 7, 12]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.CarNormal.N\", \"zombie\", 8, 1, 8, 12]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.CarNormal.N\", \"zombie\", 9, 1, 9, 12]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.PickUpVan.E\", \"zombie\", 1, 3, 12, 3]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.PickUpVan.E\", \"zombie\", 1, 4, 12, 4]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.PickUpVan.E\", \"zombie\", 1, 5, 12, 5]": [
+"HasPath",
+11.273
+],
+"[\"nav.vehicle.PickUpVan.E\", \"zombie\", 1, 6, 12, 6]": [
+"HasPath",
+11.273
+],
+"[\"nav.vehicle.PickUpVan.E\", \"zombie\", 1, 7, 12, 7]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.PickUpVan.E\", \"zombie\", 1, 8, 12, 8]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.PickUpVan.E\", \"zombie\", 1, 9, 12, 9]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.PickUpVan.E\", \"zombie\", 3, 1, 3, 12]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.PickUpVan.E\", \"zombie\", 4, 1, 4, 12]": [
+"HasPath",
+11.284
+],
+"[\"nav.vehicle.PickUpVan.E\", \"zombie\", 5, 1, 5, 12]": [
+"HasPath",
+12.113
+],
+"[\"nav.vehicle.PickUpVan.E\", \"zombie\", 6, 1, 6, 12]": [
+"HasPath",
+12.113
+],
+"[\"nav.vehicle.PickUpVan.E\", \"zombie\", 7, 1, 7, 12]": [
+"HasPath",
+11.284
+],
+"[\"nav.vehicle.PickUpVan.E\", \"zombie\", 8, 1, 8, 12]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.PickUpVan.E\", \"zombie\", 9, 1, 9, 12]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.PickUpVan.N\", \"zombie\", 1, 3, 12, 3]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.PickUpVan.N\", \"zombie\", 1, 4, 12, 4]": [
+"HasPath",
+11.284
+],
+"[\"nav.vehicle.PickUpVan.N\", \"zombie\", 1, 5, 12, 5]": [
+"HasPath",
+12.112
+],
+"[\"nav.vehicle.PickUpVan.N\", \"zombie\", 1, 6, 12, 6]": [
+"HasPath",
+12.112
+],
+"[\"nav.vehicle.PickUpVan.N\", \"zombie\", 1, 7, 12, 7]": [
+"HasPath",
+11.284
+],
+"[\"nav.vehicle.PickUpVan.N\", \"zombie\", 1, 8, 12, 8]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.PickUpVan.N\", \"zombie\", 1, 9, 12, 9]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.PickUpVan.N\", \"zombie\", 3, 1, 3, 12]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.PickUpVan.N\", \"zombie\", 4, 1, 4, 12]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.PickUpVan.N\", \"zombie\", 5, 1, 5, 12]": [
+"HasPath",
+11.148
+],
+"[\"nav.vehicle.PickUpVan.N\", \"zombie\", 6, 1, 6, 12]": [
+"HasPath",
+11.148
+],
+"[\"nav.vehicle.PickUpVan.N\", \"zombie\", 7, 1, 7, 12]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.PickUpVan.N\", \"zombie\", 8, 1, 8, 12]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.PickUpVan.N\", \"zombie\", 9, 1, 9, 12]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.SmallCar.E\", \"zombie\", 1, 3, 12, 3]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.SmallCar.E\", \"zombie\", 1, 4, 12, 4]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.SmallCar.E\", \"zombie\", 1, 5, 12, 5]": [
+"HasPath",
+11.282
+],
+"[\"nav.vehicle.SmallCar.E\", \"zombie\", 1, 6, 12, 6]": [
+"HasPath",
+11.282
+],
+"[\"nav.vehicle.SmallCar.E\", \"zombie\", 1, 7, 12, 7]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.SmallCar.E\", \"zombie\", 1, 8, 12, 8]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.SmallCar.E\", \"zombie\", 1, 9, 12, 9]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.SmallCar.E\", \"zombie\", 3, 1, 3, 12]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.SmallCar.E\", \"zombie\", 4, 1, 4, 12]": [
+"HasPath",
+11.085
+],
+"[\"nav.vehicle.SmallCar.E\", \"zombie\", 5, 1, 5, 12]": [
+"HasPath",
+11.914
+],
+"[\"nav.vehicle.SmallCar.E\", \"zombie\", 6, 1, 6, 12]": [
+"HasPath",
+11.914
+],
+"[\"nav.vehicle.SmallCar.E\", \"zombie\", 7, 1, 7, 12]": [
+"HasPath",
+11.085
+],
+"[\"nav.vehicle.SmallCar.E\", \"zombie\", 8, 1, 8, 12]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.SmallCar.E\", \"zombie\", 9, 1, 9, 12]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.SmallCar.N\", \"zombie\", 1, 3, 12, 3]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.SmallCar.N\", \"zombie\", 1, 4, 12, 4]": [
+"HasPath",
+11.156
+],
+"[\"nav.vehicle.SmallCar.N\", \"zombie\", 1, 5, 12, 5]": [
+"HasPath",
+11.984
+],
+"[\"nav.vehicle.SmallCar.N\", \"zombie\", 1, 6, 12, 6]": [
+"HasPath",
+11.984
+],
+"[\"nav.vehicle.SmallCar.N\", \"zombie\", 1, 7, 12, 7]": [
+"HasPath",
+11.156
+],
+"[\"nav.vehicle.SmallCar.N\", \"zombie\", 1, 8, 12, 8]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.SmallCar.N\", \"zombie\", 1, 9, 12, 9]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.SmallCar.N\", \"zombie\", 3, 1, 3, 12]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.SmallCar.N\", \"zombie\", 4, 1, 4, 12]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.SmallCar.N\", \"zombie\", 5, 1, 5, 12]": [
+"HasPath",
+11.17
+],
+"[\"nav.vehicle.SmallCar.N\", \"zombie\", 6, 1, 6, 12]": [
+"HasPath",
+11.17
+],
+"[\"nav.vehicle.SmallCar.N\", \"zombie\", 7, 1, 7, 12]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.SmallCar.N\", \"zombie\", 8, 1, 8, 12]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.SmallCar.N\", \"zombie\", 9, 1, 9, 12]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.VanSpiffo.E\", \"zombie\", 1, 3, 12, 3]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.VanSpiffo.E\", \"zombie\", 1, 4, 12, 4]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.VanSpiffo.E\", \"zombie\", 1, 5, 12, 5]": [
+"HasPath",
+11.195
+],
+"[\"nav.vehicle.VanSpiffo.E\", \"zombie\", 1, 6, 12, 6]": [
+"HasPath",
+11.195
+],
+"[\"nav.vehicle.VanSpiffo.E\", \"zombie\", 1, 7, 12, 7]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.VanSpiffo.E\", \"zombie\", 1, 8, 12, 8]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.VanSpiffo.E\", \"zombie\", 1, 9, 12, 9]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.VanSpiffo.E\", \"zombie\", 3, 1, 3, 12]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.VanSpiffo.E\", \"zombie\", 4, 1, 4, 12]": [
+"HasPath",
+11.372
+],
+"[\"nav.vehicle.VanSpiffo.E\", \"zombie\", 5, 1, 5, 12]": [
+"HasPath",
+12.201
+],
+"[\"nav.vehicle.VanSpiffo.E\", \"zombie\", 6, 1, 6, 12]": [
+"HasPath",
+12.201
+],
+"[\"nav.vehicle.VanSpiffo.E\", \"zombie\", 7, 1, 7, 12]": [
+"HasPath",
+11.372
+],
+"[\"nav.vehicle.VanSpiffo.E\", \"zombie\", 8, 1, 8, 12]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.VanSpiffo.E\", \"zombie\", 9, 1, 9, 12]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.VanSpiffo.N\", \"zombie\", 1, 3, 12, 3]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.VanSpiffo.N\", \"zombie\", 1, 4, 12, 4]": [
+"HasPath",
+11.371
+],
+"[\"nav.vehicle.VanSpiffo.N\", \"zombie\", 1, 5, 12, 5]": [
+"HasPath",
+12.2
+],
+"[\"nav.vehicle.VanSpiffo.N\", \"zombie\", 1, 6, 12, 6]": [
+"HasPath",
+12.2
+],
+"[\"nav.vehicle.VanSpiffo.N\", \"zombie\", 1, 7, 12, 7]": [
+"HasPath",
+11.371
+],
+"[\"nav.vehicle.VanSpiffo.N\", \"zombie\", 1, 8, 12, 8]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.VanSpiffo.N\", \"zombie\", 1, 9, 12, 9]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.VanSpiffo.N\", \"zombie\", 3, 1, 3, 12]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.VanSpiffo.N\", \"zombie\", 4, 1, 4, 12]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.VanSpiffo.N\", \"zombie\", 5, 1, 5, 12]": [
+"HasPath",
+11.215
+],
+"[\"nav.vehicle.VanSpiffo.N\", \"zombie\", 6, 1, 6, 12]": [
+"HasPath",
+11.215
+],
+"[\"nav.vehicle.VanSpiffo.N\", \"zombie\", 7, 1, 7, 12]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.VanSpiffo.N\", \"zombie\", 8, 1, 8, 12]": [
+"HasPath",
+11.0
+],
+"[\"nav.vehicle.VanSpiffo.N\", \"zombie\", 9, 1, 9, 12]": [
+"HasPath",
+11.0
+]
+}
+}

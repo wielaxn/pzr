@@ -1,0 +1,18 @@
+# Harness definition of the oracle side. The parity harness is tools/parity/sim_body/ (2026-11-05): it runs the Rust case runner and compares per case file; this file keeps the oracle commands.
+# Ledger rows sim.body.*, sim.skills.*; spec spec/sim/body-skills.md. Exact tier (fatigue reads: relative 1e-4, spec B3).
+[harness]
+name = "sim_body"
+tier = "exact"
+spec = "spec/sim/body-skills.md"
+
+[oracle]
+runner = "python3 tools/oracle/sim.py --cases tests/sim/cases/{area}/{file}.jsonl --id {area}_{file} --bot"
+files = ["body/rates", "body/moodles", "skills/xp", "skills/strength"]
+golden_dir = ".local/golden/sim"
+runs_required = 1
+
+[model]
+checker = "python3 tests/oracle/sim/check_body.py"     # 0 differ at 670 cases (2026-11-05)
+
+[engine]
+output = ".local/engine/sim"

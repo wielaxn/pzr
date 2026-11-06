@@ -1,0 +1,54 @@
+# Harness scenario: the Rust client session (pz-net) against a REAL stock dedicated server, compared with the Python bot's
+# session against the same server (ledger rows net.transport.*, net.login.*, net.handshake.*; step 7.1 and milestone M3).
+# Exact tier for the deterministic packets of the login script, with 0 decode errors. No golden oracle run: the server is
+# started by the harness itself (tools/oracle/resource_guard.py run, so the memory and slot guard applies) and both clients
+# join the same server one after the other. The compare script exits 3 (BLOCKED) when the install or the server tooling is
+# missing, or when the guard could not give a slot or memory in time.
+[harness]
+name = "net_session"
+tier = "exact"
+spec = "spec/protocol/login-handshake.md"
+
+[runner]
+crates = ["pz-net"]
+inputs = [
+  "spec/protocol",
+  "tools/protocol/bot.py",
+  "tools/protocol/wire.py",
+  "tools/protocol/packets.py",
+  "tools/protocol/packets_second.py",
+  "tools/protocol/charcreate.py",
+  "tools/protocol/login_probe.py",
+  "tools/protocol/capture.py",
+  "tools/oracle/resource_guard.py",
+]
+probes = [
+  "cargo build -p pz-net --release --example net_session_probe",
+  "python3 tools/parity/net_session/drive.py --out .local/engine/net_session",
+]
+compare = "python3 tools/parity/net_session/compare.py"
+timeout_s = 1800
+
+[engine]
+output_dir = ".local/engine/net_session"   # rust.json, python.json, blocked.json (when the server could not run), server.log
+
+[session]
+port = 27650            # private UDP port (and 27651 for the server's second port); nothing else listens there
+world_seconds = 20      # both clients stay this long in the world after entering it
+login_timeout_s = 150
+
+[compare]
+# Packet types whose count must be equal in both sessions, from the login script (spec login-handshake L1) and the world
+# state the server sends on entry (L11). Everything else (zombie lists, chunk objects, clock syncs, climate) depends on timing
+# and on where the server put each player, and is only checked for decode errors.
+deterministic_s2c = [117, 4, 2, 294, 218, 5, 3, 7, 187, 188, 222, 269, 270, 275, 277, 110, 75, 192, 100]
+# Types left out of the order check: the time sync reply (100) answers a request the client sends at the moment it enters, and
+# the server interleaves it with the world state it is streaming, so its place among them changes from run to run.
+order_excludes = [100]
+# Download parts (43) are compared set by set (`data_sets` in the reports) for sets 1 to 5, which do not depend on the player.
+# Set 0 (connection details) grows a little with the server's age (a second client got a few KB more), so its size is only
+# required to be within the tolerance below.
+deterministic_download_parts = true
+connection_details_tolerance = 0.05
+chunks_requested = 169          # 13 x 13 chunks around the player
+chunks_complete_ratio = 0.97    # share of the requested chunks that must have arrived by the end

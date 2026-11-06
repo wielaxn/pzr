@@ -1,0 +1,36 @@
+pzr LuaJIT patch 0042: type() of a coroutine is coroutine
+=========================================================
+
+WHY      Rule Y2, measured on the game's VM: type() of a coroutine value returns 'coroutine'.
+
+WHAT     lib_base.c: the type-name table entry for threads reads 'coroutine' instead of 'thread'.
+
+EFFECTS  Scripts that compare type(x) with a string see the game's name. The recorder uses the same
+         table so compiled code agrees.
+
+RISKS    Any LuaJIT-internal code that matches on the 'thread' text would differ; none was found by
+         the suites.
+
+ORIGIN   clean
+
+IDS      spec/lua-vm/coroutines.md Y2; ledger lua.vm.coroutine.working.001; spike notes:
+         docs/plans/spikes/luajit-patches.md, Step 6.1h (0041 and 0042)
+
+TESTS    patch_coroutines.lua.in; crates/lua/tests/coroutines.rs; probe battery
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lib_base.c b/luajit2/src/lib_base.c
+index 083f1fd..3c14082 100644
+--- a/luajit2/src/lib_base.c
++++ b/luajit2/src/lib_base.c
+@@ -65,7 +65,7 @@ LJLIB_PUSH(top-1)  /* boolean */
+ LJLIB_PUSH("userdata")
+ LJLIB_PUSH("string")
+ LJLIB_PUSH("upval")
+-LJLIB_PUSH("thread")
++LJLIB_PUSH("coroutine")  /* The game's name for the type of a coroutine. */  /* pzr: Y2: type() of a coroutine is 'coroutine'; patch 0042 */
+ LJLIB_PUSH("proto")
+ LJLIB_PUSH("function")
+ LJLIB_PUSH("trace")

@@ -1,0 +1,272 @@
+pzr LuaJIT patch 0010: Number formats: %d as a Java long, %x of negatives in 32 bits, %f rounded on the decimal value, %q escapes quotes and newlines only
+==========================================================================================================================================================
+
+WHY      Measured by the probe battery on the game's VM: %d converts to a Java long (NaN is 0,
+         saturating) and prints the plain digits of that value as a double (2^62 is
+         4611686018427388000); %x, %o and %u of a negative value show the low 32 bits (-1 is
+         ffffffff); %f multiplies by ten once per decimal, rounds half to even on that value and
+         prints plain shortest digits (%.2f of 0.005 is 0.00, %.20f of 0.1 is
+         0.10000000000000000000); %q escapes only a double quote and a newline (a backslash stays
+         single). Stock LuaJIT follows C printf.
+
+WHAT     lj_strfmt.c: strfmt_putquotedlen() escapes only quote and newline; lj_strfmt_putfxint() is
+         split so the sign is passed separately (strfmt_putxint); new strfmt_game_long() for the
+         long conversion; lj_strfmt_putfnum_int() prints the plain digits of the long;
+         lj_strfmt_putfnum_uint() keeps the low 32 bits of a negative value. lj_strfmt_num.c: new
+         numtext_plain(), lj_strfmt_plain_u64() and numtext_putfixed() (the %f path, up to precision
+         30), called first by lj_strfmt_putfnum(). lj_strfmt.h: prototype.
+
+EFFECTS  Displayed prices, weights and percentages built with %f or %d can differ in the last digit
+         from C. All integer and float format paths end in these C functions, so the interpreter,
+         trace code and constant folding agree.
+
+RISKS    %f beyond precision 30 or on overflow falls back to the C-style path. The digits of %e and
+         %g and the noise of %.16g, %.17g are not covered here: patch 0046. Needs <math.h> rint().
+
+ORIGIN   clean
+
+IDS      probes format %d of 2^62 (sample 168), 2^63 (169), %x of -1 (183), %.2f (187), %.0f (189 to
+         191), %.3f of 2^53 (194), %.20f (228), %q (220); ledger: no row (superseded in part by
+         lua.vm.format.fixed-general.001 and patch 0046); spike notes: docs/plans/spikes/luajit-
+         patches.md, Step 6.1d, 0010 and Number formatting
+
+TESTS    patch_rules.lua.in (0010 cases); probe battery; patch_math_numfmt.lua.in
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lj_strfmt.c b/luajit2/src/lj_strfmt.c
+index 825fdd1..f4f8c67 100644
+--- a/luajit2/src/lj_strfmt.c
++++ b/luajit2/src/lj_strfmt.c
+@@ -208,24 +208,14 @@ SBuf * LJ_FASTCALL lj_strfmt_putptr(SBuf *sb, const void *v)
+ /* Add quoted string to buffer. */
+ static SBuf *strfmt_putquotedlen(SBuf *sb, const char *s, MSize len)
+ {
++  /* pzr: %q escapes only quote and newline; backslash and control bytes stay as they are; patch 0010 */
++  /* As the game does: a double quote and a newline get a backslash, nothing
++  ** else is changed (a backslash stays single, a NUL stays a NUL byte). */
+   lj_buf_putb(sb, '"');
+   while (len--) {
+     uint32_t c = (uint32_t)(uint8_t)*s++;
+-    char *w = lj_buf_more(sb, 4);
+-    if (c == '"' || c == '\\' || c == '\n') {
+-      *w++ = '\\';
+-    } else if (lj_char_iscntrl(c)) {  /* This can only be 0-31 or 127. */
+-      uint32_t d;
+-      *w++ = '\\';
+-      if (c >= 100 || lj_char_isdigit((uint8_t)*s)) {
+-	*w++ = (char)('0'+(c >= 100)); if (c >= 100) c -= 100;
+-	goto tens;
+-      } else if (c >= 10) {
+-      tens:
+-	d = (c * 205) >> 11; c -= d * 10; *w++ = (char)('0'+d);
+-      }
+-      c += '0';
+-    }
++    char *w = lj_buf_more(sb, 2);
++    if (c == '"' || c == '\n') *w++ = '\\';
+     *w++ = (char)c;
+     sb->w = w;
+   }
+@@ -275,8 +265,9 @@ SBuf *lj_strfmt_putfstr(SBuf *sb, SFormat sf, GCstr *str)
+ }
+ #endif
+ 
+-/* Add formatted signed/unsigned integer to buffer. */
+-SBuf *lj_strfmt_putfxint(SBuf *sb, SFormat sf, uint64_t k)
++/* Add formatted integer, given as magnitude and sign, to buffer. */
++/* pzr: integer printer split so the sign comes from the caller (game long conversion); patch 0010 */
++static SBuf *strfmt_putxint(SBuf *sb, SFormat sf, uint64_t k, int neg)
+ {
+   char buf[STRFMT_MAXBUF_XINT], *q = buf + sizeof(buf), *w;
+ #ifdef LUA_USE_ASSERT
+@@ -286,8 +277,7 @@ SBuf *lj_strfmt_putfxint(SBuf *sb, SFormat sf, uint64_t k)
+ 
+   /* Figure out signed prefixes. */
+   if (STRFMT_TYPE(sf) == STRFMT_INT) {
+-    if ((int64_t)k < 0) {
+-      k = ~k+1u;
++    if (neg) {
+       prefix = 256 + '-';
+     } else if ((sf & STRFMT_F_PLUS)) {
+       prefix = 256 + '+';
+@@ -348,20 +338,52 @@ SBuf *lj_strfmt_putfxint(SBuf *sb, SFormat sf, uint64_t k)
+   return sb;
+ }
+ 
+-/* Add number formatted as signed integer to buffer. */
++/* Add formatted signed/unsigned integer to buffer. */
++/* pzr: wrapper keeps the old entry point and its sign handling; patch 0010 */
++SBuf *lj_strfmt_putfxint(SBuf *sb, SFormat sf, uint64_t k)
++{
++  int neg = STRFMT_TYPE(sf) == STRFMT_INT && (int64_t)k < 0;
++  if (neg) k = ~k+1u;
++  return strfmt_putxint(sb, sf, k, neg);
++}
++
++/* A number as the game's integer conversions take it: truncated towards
++** zero, NaN is 0, out-of-range values saturate (a Java long). */
++/* pzr: Java long conversion: NaN is 0, out of range saturates; patch 0010 */
++static int64_t strfmt_game_long(lua_Number n)
++{
++  if (n != n) return 0;
++  if (n >= 9223372036854775808.0) return INT64_MAX;
++  if (n <= -9223372036854775808.0) return INT64_MIN;
++  return (int64_t)n;
++}
++
++/* Add number formatted as signed integer to buffer. The game converts the
++** value to a long and prints that as a floating-point number would be
++** printed in plain digits, so a value above 2^53 shows its shortest digits
++** followed by zeros (2^62 prints as 4611686018427388000). */
++/* pzr: %d: Java long, then plain digits of its double value (2^62 prints 4611686018427388000);
++** patch 0010
++*/
+ SBuf *lj_strfmt_putfnum_int(SBuf *sb, SFormat sf, lua_Number n)
+ {
+-  int64_t k = lj_num2i64(n);
++  int64_t k = strfmt_game_long(n);
++  int neg = k < 0;
++  uint64_t mag = neg ? ~(uint64_t)k+1u : (uint64_t)k;
+   if (checki32(k) && sf == STRFMT_INT)
+     return lj_strfmt_putint(sb, (int32_t)k);  /* Shortcut for plain %d. */
+-  else
+-    return lj_strfmt_putfxint(sb, sf, (uint64_t)k);
++  if (mag > ((uint64_t)1 << 53)) mag = lj_strfmt_plain_u64((lua_Number)mag);
++  return strfmt_putxint(sb, sf, mag, neg);
+ }
+ 
+-/* Add number formatted as unsigned integer to buffer. */
++/* Add number formatted as unsigned integer to buffer. A negative value shows
++** its low 32 bits (-1 prints as ffffffff in hex). */
++/* pzr: %x %o %u: a negative value shows its low 32 bits; patch 0010 */
+ SBuf *lj_strfmt_putfnum_uint(SBuf *sb, SFormat sf, lua_Number n)
+ {
+-  return lj_strfmt_putfxint(sb, sf, lj_num2u64(n));
++  int64_t k = strfmt_game_long(n);
++  uint64_t u = k < 0 ? (uint64_t)(uint32_t)k : (uint64_t)k;
++  return lj_strfmt_putfxint(sb, sf, u);
+ }
+ 
+ /* Format stack arguments to buffer. */
+diff --git a/luajit2/src/lj_strfmt.h b/luajit2/src/lj_strfmt.h
+index 71a05f9..d1a3328 100644
+--- a/luajit2/src/lj_strfmt.h
++++ b/luajit2/src/lj_strfmt.h
+@@ -110,6 +110,8 @@ LJ_FUNC SBuf *lj_strfmt_putfxint(SBuf *sb, SFormat sf, uint64_t k);
+ LJ_FUNC SBuf *lj_strfmt_putfnum_int(SBuf *sb, SFormat sf, lua_Number n);
+ LJ_FUNC SBuf *lj_strfmt_putfnum_uint(SBuf *sb, SFormat sf, lua_Number n);
+ LJ_FUNC SBuf *lj_strfmt_putfnum(SBuf *sb, SFormat, lua_Number n);
++/* pzr: added with the %d plain-digits rule; patch 0010 */
++LJ_FUNC uint64_t lj_strfmt_plain_u64(lua_Number n);
+ LJ_FUNC SBuf *lj_strfmt_putfchar(SBuf *sb, SFormat, int32_t c);
+ #if LJ_HASJIT
+ LJ_FUNC SBuf *lj_strfmt_putfstr(SBuf *sb, SFormat, GCstr *str);
+diff --git a/luajit2/src/lj_strfmt_num.c b/luajit2/src/lj_strfmt_num.c
+index 70f1061..772e180 100644
+--- a/luajit2/src/lj_strfmt_num.c
++++ b/luajit2/src/lj_strfmt_num.c
+@@ -5,6 +5,8 @@
+ */
+ 
+ #include <stdio.h>
++/* pzr: for rint() (round half to even) in the %f path; patch 0010 */
++#include <math.h>
+ 
+ #define lj_strfmt_num_c
+ #define LUA_CORE
+@@ -802,9 +804,93 @@ static char *lj_strfmt_wfnum(SBuf *sb, SFormat sf, lua_Number n, char *p)
+   return p;
+ }
+ 
++/* pzr: game-style %f and %d digits: multiply by ten per decimal, round half to even, plain digits;
++** patch 0010
++*/
++/* -- Fixed notation in the game's style ---------------------------------- */
++
++/* Plain digits of a non-negative integral double, as the game prints one:
++** the shortest digits that read back to the same double, then zeros. Returns
++** the number of digits written to buf (at most 310).
++*/
++/* pzr: plain digits of an integral double: shortest digits, then zeros; patch 0010 */
++static MSize numtext_plain(char *buf, double z)
++{
++  char tmp[24];
++  MSize nd = 0, len = 0, i;
++  int32_t e10 = 0;
++  uint64_t v;
++  if (z < 9007199254740992.0) {  /* Below 2^53 every integer is exact. */
++    v = (uint64_t)z;
++  } else {
++    v = numtext_shortest(z, &e10);
++  }
++  do { tmp[nd++] = (char)('0' + v % 10); v /= 10; } while (v);
++  for (i = 0; i < nd; i++) buf[len++] = tmp[nd-1-i];
++  while (e10-- > 0 && len < 309) buf[len++] = '0';
++  return len;
++}
++
++/* A large integral double as the integer its plain digits spell. */
++/* pzr: large integral double as the integer its plain digits spell (used by %d); patch 0010 */
++uint64_t lj_strfmt_plain_u64(lua_Number n)
++{
++  char buf[320];
++  MSize len = numtext_plain(buf, n), i;
++  uint64_t v = 0;
++  for (i = 0; i < len; i++) v = v*10 + (uint64_t)(buf[i] - '0');
++  return v;
++}
++
++#define GAME_FIXED_MAXPREC	30
++
++/* Fixed notation (%f) the way the game does it: the value is multiplied by
++** ten once per decimal, rounded to an integral double (halves go to the even
++** one) and that double is printed in plain digits with the point inserted.
++** Returns 0 when the case is not covered (a precision over 30, an overflow).
++*/
++/* pzr: %f as the game prints it; returns 0 for precision over 30 or overflow (falls back to C path);
++** patch 0010
++*/
++static int numtext_putfixed(SBuf *sb, SFormat sf, double n)
++{
++  char digits[320], *w;
++  MSize width = STRFMT_WIDTH(sf), prec = STRFMT_PREC(sf), len, nint, nfrac, need, i;
++  int neg = n < 0, sign = 0, zeros;
++  double y = neg ? -n : n;
++  if ((int32_t)prec < 0) prec = 6;
++  if (prec > GAME_FIXED_MAXPREC) return 0;
++  for (i = 0; i < prec; i++) y *= 10.0;
++  if (!(y < 1e300)) return 0;
++  y = rint(y);
++  len = numtext_plain(digits, y);
++  nint = len > prec ? len - prec : 0;
++  nfrac = prec;
++  if (neg) sign = '-';
++  else if ((sf & STRFMT_F_PLUS)) sign = '+';
++  else if ((sf & STRFMT_F_SPACE)) sign = ' ';
++  need = (sign != 0) + (nint ? nint : 1) + ((prec || (sf & STRFMT_F_ALT)) ? 1 : 0) + nfrac;
++  zeros = (sf & (STRFMT_F_LEFT|STRFMT_F_ZERO)) == STRFMT_F_ZERO;
++  w = lj_buf_more(sb, width > need ? width : need);
++  if (!(sf & (STRFMT_F_LEFT|STRFMT_F_ZERO))) while (width > need) { *w++ = ' '; width--; }
++  if (sign) *w++ = (char)sign;
++  if (zeros) while (width > need) { *w++ = '0'; width--; }
++  if (nint) { for (i = 0; i < nint; i++) *w++ = digits[i]; } else *w++ = '0';
++  if (prec || (sf & STRFMT_F_ALT)) *w++ = '.';
++  for (i = len > prec ? 0 : prec - len; i > 0; i--) *w++ = '0';
++  for (i = nint; i < len; i++) *w++ = digits[i];
++  if ((sf & STRFMT_F_LEFT)) while (width > need) { *w++ = ' '; width--; }
++  sb->w = w;
++  return 1;
++}
++
+ /* Add formatted floating-point number to buffer. */
+ SBuf *lj_strfmt_putfnum(SBuf *sb, SFormat sf, lua_Number n)
+ {
++  /* pzr: %f goes through the game-style fixed printer first; patch 0010 */
++  if (STRFMT_FP(sf) == STRFMT_FP(STRFMT_T_FP_F) && sf != STRFMT_G14 &&
++      n == n && n - n == 0 && numtext_putfixed(sb, sf, n))
++    return sb;
+   sb->w = lj_strfmt_wfnum(sb, sf, n, NULL);
+   return sb;
+ }

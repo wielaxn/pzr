@@ -1,0 +1,17 @@
+# Harness definition of the oracle side. Ledger rows sim.movement.*, sim.combat.*; spec spec/sim/movement-combat.md. Exact tier except melee damage and jams (statistical).
+[harness]
+name = "sim_move_combat"
+tier = "exact"
+spec = "spec/sim/movement-combat.md"
+
+[oracle]
+runner = "python3 tools/oracle/sim.py --cases tests/sim/cases/{area}/{file}.jsonl --id {area}_{file} --bot"
+files = ["move/endurance", "move/load", "move/sprint", "move/shoes", "move/bags", "move/torso", "move/legs", "move/pain", "move/adrenaline", "move/combined", "combat/config", "combat/crit", "combat/jam"]
+golden_dir = ".local/golden/sim"
+runs_required = 1
+
+[model]
+checker = "python3 tests/oracle/sim/check_move.py; python3 tests/oracle/sim/check_combat.py"     # 0 differ at 374 + 179 cases (2026-11-05)
+
+[engine]
+output = ".local/engine/sim"

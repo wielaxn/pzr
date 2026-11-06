@@ -11,8 +11,8 @@ physics hit reactions (ledger rows `data.evolvedrecipes.parse.001`, `data.fixing
 shipped Lua rewrites at boot (spec C10; `scenario.toml`, closes in phase 6). Vehicles, templates, traits, professions,
 mannequins, sound timelines, animation meshes, physics shapes, clocks, engine RPM tables and runtime animations are in
 `[compare] kinds`. Ragdolls and physics hit reactions (ragdolls.md; base getters only), entities (entity-components.md) and UI skins
-(xui-skins.md) are in `[compare] kinds` too (2026-11-03): the engine probe writes them from `pz-data`'s `ragdolls`,
-`entities` and `xui_skins`. `pending_kinds` is empty; the comparer treats plain JSON scalars inside extra objects
+(xui-skins.md) are in `[compare] kinds` too (2026-11-03): the engine probe writes them from the `ragdolls` of `pz-data-characters`,
+the `entities` and `xui_skins` of `pz-data-entity-scripts`. `pending_kinds` is empty; the comparer treats plain JSON scalars inside extra objects
 (counts, booleans, null faces) by kind and value. More kinds join
 the same scenario and harness as their specs are written: add the kind to `[compare] kinds` in `scenario.toml` and to
 the dump's kind list (`tools/oracle_mod/media/lua/server/PzrScriptsDump.lua`).
@@ -26,7 +26,7 @@ same install's `media/scripts` and must produce the same lines.
 
 ```
 oracle:  python3 tools/oracle/run.py --scenario scripts_dump      (twice; the two runs must be identical)
-engine:  cargo run -p pz-data --release --example data_probe -- scripts   (writes .local/engine/scripts_dump.jsonl;
+engine:  cargo run -p pz-content --release --example content_probe -- scripts   (writes .local/engine/scripts_dump.jsonl;
          the Lua functions and textures a skin style names answer false: no Lua and no client here)
 compare: python3 tools/parity/data_scripts/compare.py [--kinds a,b] [--show N] [--json OUT]
 check:   python3 tools/parity/data_scripts/compare.py --self-test
@@ -84,6 +84,18 @@ of the item map with `@ADDR` in place of addresses: its key order is the item or
 the golden. Floats (`getMinimumWater`, `getConditionModifier`) are 32-bit values written as the nearest double.
 
 Which getters exist is in the golden `meta` line (`classes`).
+
+## Rules that live in domain crates
+
+Two values in the dump come from rules that moved out of `pz-data` (data-split step A3): the traits each trait excludes
+once granted traits are counted (`getMutuallyExclusiveTraits`, `hasMutuallyExclusiveTraits` of trait lines; rule
+`pz_actors::trait_exclusions`, spec character-definitions C7) and the crawl offsets of a vehicle (`crawlOffsets` of
+vehicle lines; rule `pz_vehicles::crawl`, spec vehicles V10). The `pz-content` probe cannot call a domain crate, so
+`scenario.toml` runs two probes first, `actors_probe trait-exclusions` and `vehicles_probe crawl-offsets`. Each writes a
+small tab separated file (`.local/engine/scripts_trait_exclusions.tsv`, `.local/engine/scripts_crawl_offsets.tsv`; one row per
+trait or vehicle, `pz_probe_kit::rule_values`), and `content_probe scripts` reads both and refuses to run if a trait or a
+vehicle has no row. The dump `.local/engine/scripts_dump.jsonl` is still written by that one probe, so its bytes are the
+same as before the move.
 
 ## Known weaknesses
 

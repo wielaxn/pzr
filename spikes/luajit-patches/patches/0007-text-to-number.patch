@@ -1,8 +1,33 @@
+pzr LuaJIT patch 0007: Text to number at run time: hex text needs a binary exponent, binary text is never a number
+==================================================================================================================
+
+WHY      Measured by the probe battery on the game's VM: tonumber('0x10') and '0x10' + 0 fail,
+         tonumber('0X1p4') is 16, tonumber('0b1') is nil.
+
+WHAT     lj_strscan.c: new strscan_isradix() looks at the text; lj_strscan_num() and
+         lj_strscan_number() refuse it before scanning.
+
+EFFECTS  Scripts that parse text input accept or reject different strings; literals in source are
+         the lexer's business (patch 0005).
+
+RISKS    Run-time conversion only (tonumber and string arithmetic). The same C function serves the
+         interpreter, the recorder and folding, so JIT on or off agree.
+
+ORIGIN   clean
+
+IDS      probes tonumber('0x10') (sample 115), '0x10'+0 (sample 147); ledger: no row; spike notes:
+         docs/plans/spikes/luajit-patches.md, 0007
+
+TESTS    probe battery; patch_rules.lua.in
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
 diff --git a/luajit2/src/lj_strscan.c b/luajit2/src/lj_strscan.c
-index 1a36e61..a4759f7 100644
+index 1a36e61..a848e26 100644
 --- a/luajit2/src/lj_strscan.c
 +++ b/luajit2/src/lj_strscan.c
-@@ -532,9 +532,28 @@ StrScanFmt lj_strscan_scan(const uint8_t *p, MSize len, TValue *o,
+@@ -532,9 +532,32 @@ StrScanFmt lj_strscan_scan(const uint8_t *p, MSize len, TValue *o,
    }
  }
  
@@ -10,6 +35,9 @@ index 1a36e61..a4759f7 100644
 +** follows the game (pzr patch): hex text is a number only with a binary
 +** exponent ("0x1p4"), binary text never. Number literals in source code are
 +** read by the lexer and are not affected.
++*/
++/* pzr: run-time text to number: hex text only with a binary exponent, binary text never (game rule,
++** probe battery); patch 0007
 +*/
 +static int strscan_isradix(GCstr *str)
 +{
@@ -27,16 +55,18 @@ index 1a36e61..a4759f7 100644
  int LJ_FASTCALL lj_strscan_num(GCstr *str, TValue *o)
  {
 -  StrScanFmt fmt = lj_strscan_scan((const uint8_t *)strdata(str), str->len, o,
++  /* pzr: refuse hex-without-exponent and binary text before scanning; patch 0007 */
 +  StrScanFmt fmt = strscan_isradix(str) ? STRSCAN_ERROR :
 +		   lj_strscan_scan((const uint8_t *)strdata(str), str->len, o,
  				   STRSCAN_OPT_TONUM);
    lj_assertX(fmt == STRSCAN_ERROR || fmt == STRSCAN_NUM, "bad scan format");
    return (fmt != STRSCAN_ERROR);
-@@ -543,7 +562,8 @@ int LJ_FASTCALL lj_strscan_num(GCstr *str, TValue *o)
+@@ -543,7 +566,9 @@ int LJ_FASTCALL lj_strscan_num(GCstr *str, TValue *o)
  #if LJ_DUALNUM
  int LJ_FASTCALL lj_strscan_number(GCstr *str, TValue *o)
  {
 -  StrScanFmt fmt = lj_strscan_scan((const uint8_t *)strdata(str), str->len, o,
++  /* pzr: same refusal for the integer-keeping variant (dual-number builds only); patch 0007 */
 +  StrScanFmt fmt = strscan_isradix(str) ? STRSCAN_ERROR :
 +		   lj_strscan_scan((const uint8_t *)strdata(str), str->len, o,
  				   STRSCAN_OPT_TOINT);

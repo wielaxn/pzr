@@ -11,6 +11,9 @@
 //! [profiles.competitive]             # a new profile, by name
 //! include = ["faithful"]
 //! exclude = ["faithful.render"]
+//!
+//! [audio]                            # the `audio` module: mode, fmod_dir, master_volume
+//! mode = "nosound"
 //! ```
 //!
 //! Every key is optional. An unknown key is an error, so a misspelling cannot pass silently.
@@ -19,17 +22,20 @@ use std::collections::BTreeMap;
 
 use serde::Deserialize;
 
+use crate::audio::{AudioLayer, AudioText};
 use crate::error::SettingsError;
 use crate::layer::{FILE_ORIGIN, Layer};
 use crate::profile::Profile;
 
 /// The text of the file read into a layer and the profiles it defines.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct SettingsFile {
 	/// The file's choice of profile, lists and overrides.
 	pub layer: Layer,
 	/// Profiles the file defines, in name order.
 	pub profiles: Vec<Profile>,
+	/// The `[audio]` table.
+	pub audio: AudioLayer,
 }
 
 #[derive(Deserialize)]
@@ -44,6 +50,8 @@ struct FileText {
 	switches: BTreeMap<String, bool>,
 	#[serde(default)]
 	profiles: BTreeMap<String, ProfileText>,
+	#[serde(default)]
+	audio: AudioText,
 }
 
 #[derive(Deserialize)]
@@ -75,7 +83,12 @@ pub fn parse_settings_file(text: &str) -> Result<SettingsFile, SettingsError> {
 			exclude: p.exclude,
 		})
 		.collect();
-	Ok(SettingsFile { layer, profiles })
+	let audio = file.audio.into_layer(FILE_ORIGIN)?;
+	Ok(SettingsFile {
+		layer,
+		profiles,
+		audio,
+	})
 }
 
 #[cfg(test)]

@@ -1,0 +1,128 @@
+pzr LuaJIT patch 0035: A yield inside a protected call does not suspend
+=======================================================================
+
+WHY      Rule Y7, measured on the game's VM by probe c01_coroutine (3 cases): a yield inside a
+         function called with pcall, anywhere in the coroutine's own call chain, does not suspend.
+         It raises 'Can not yield outside of a coroutine' inside the protected call, pcall returns
+         false and that text, and the coroutine runs on to its end (resume then returns true and the
+         status is dead).
+
+WHAT     lib_base.c: new lj_ffh_yield_verdict() walks the coroutine's frames and says whether the
+         yield must not suspend. lj_dispatch.h: registers it as an external call of the assembler
+         VM. vm_x64.dasc: the fast yield calls it and takes the ordinary fallback (which raises the
+         error) when it says no.
+
+EFFECTS  A script that wraps a yield in pcall and expects the coroutine to pause sees it finish
+         instead, as in the game. Costs a walk over the coroutine's frames at each yield (+35 ns at
+         depth 20, +4 percent for a shallow generator).
+
+RISKS    x86-64 assembler path only (other vm_*.dasc files are not patched). A yield is not recorded
+         by the JIT (it is stitched), so interpreter and compiled code agree. Yield through xpcall
+         is not measured (the spec says not testable).
+
+ORIGIN   clean
+
+IDS      spec/lua-vm/coroutines.md Y7; ledger lua.vm.coroutine.working.001; oracle probe
+         tests/oracle/lua_vm/probes/c01_coroutine.lua; spike notes: docs/plans/spikes/luajit-
+         patches.md, Step 6.1h
+
+TESTS    patch_coroutines.lua.in (Y7 cases); crates/lua/tests/coroutines.rs; probe battery
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lib_base.c b/luajit2/src/lib_base.c
+index e5d7b16..867ba7d 100644
+--- a/luajit2/src/lib_base.c
++++ b/luajit2/src/lib_base.c
+@@ -632,6 +632,37 @@ LJLIB_CF(coroutine_create)
+   return 1;
+ }
+ 
++/* In the game a yield inside a protected call never suspends: it raises the
++** error of a yield outside a coroutine, which the protected call returns,
++** and the coroutine goes on. Called by the fast function with the yield's
++** frame on top; also by the fallback, which then raises the error.
++** Returns non-zero when the yield must not suspend.
++*/
++/* pzr: Y7: a yield inside a pcall'd function must not suspend; the fast yield and the fallback ask
++** this; patch 0035
++*/
++int LJ_FASTCALL lj_ffh_yield_verdict(lua_State *L)
++{
++  TValue *frame = L->base-1, *bot = tvref(L->stack)+LJ_FR2;
++  while (frame > bot) {
++    switch (frame_typep(frame)) {
++    case FRAME_LUA:
++    case FRAME_LUAP:
++      frame = frame_prevl(frame);
++      break;
++    case FRAME_PCALL:
++    case FRAME_PCALLH:
++      return 1;
++    case FRAME_CP:
++      return 0;
++    default:
++      frame = frame_prevd(frame);
++      break;
++    }
++  }
++  return 0;
++}
++
+ LJLIB_ASM(coroutine_yield)
+ {
+   lj_err_caller(L, LJ_ERR_CYIELD);
+diff --git a/luajit2/src/lj_dispatch.h b/luajit2/src/lj_dispatch.h
+index 755590e..2cb924f 100644
+--- a/luajit2/src/lj_dispatch.h
++++ b/luajit2/src/lj_dispatch.h
+@@ -41,13 +41,16 @@ extern double __divdf3(double a, double b);
+ #else
+ #define FFIGOTDEF(_)
+ #endif
++/* pzr: external calls of the assembler VM: lj_ffh_yield_verdict (yield, Y7) is added to this list;
++** patch 0035
++*/
+ #define GOTDEF(_) \
+   _(floor) _(ceil) _(trunc) _(log) _(log10) _(exp) _(sin) _(cos) _(tan) \
+   _(asin) _(acos) _(atan) _(sinh) _(cosh) _(tanh) _(frexp) _(modf) _(atan2) \
+   _(pow) _(fmod) _(ldexp) _(lj_vm_modi) \
+   _(lj_dispatch_call) _(lj_dispatch_ins) _(lj_dispatch_stitch) \
+   _(lj_dispatch_profile) _(lj_err_throw) \
+-  _(lj_ffh_coroutine_wrap_err) _(lj_func_closeuv) _(lj_func_newL_gc) \
++  _(lj_ffh_coroutine_wrap_err) _(lj_ffh_yield_verdict) _(lj_func_closeuv) _(lj_func_newL_gc) \
+   _(lj_gc_barrieruv) _(lj_gc_step) _(lj_gc_step_fixtop) _(lj_meta_arith) \
+   _(lj_meta_bitop) \
+   _(lj_meta_call) _(lj_meta_cat) _(lj_meta_comp) _(lj_meta_equal) \
+diff --git a/luajit2/src/vm_x64.dasc b/luajit2/src/vm_x64.dasc
+index 7f37178..8e6ccae 100644
+--- a/luajit2/src/vm_x64.dasc
++++ b/luajit2/src/vm_x64.dasc
+@@ -1732,11 +1732,26 @@ static void build_subroutines(BuildCtx *ctx)
+   |  mov L:RB->base, BASE
+   |  lea RD, [BASE+NARGS:RD*8-8]
+   |  mov L:RB->top, RD
++  |  mov CARG1, L:RB
++  |// pzr: Y7: ask whether this yield may suspend; if not, take the fallback that raises the error;
++  |// pzr: patch 0035
++  |  call extern lj_ffh_yield_verdict	// (lua_State *L)
++  |  test eax, eax
++  |  jnz >1				// The game does not let this yield suspend.
+   |  xor RDd, RDd
+   |  mov aword L:RB->cframe, RD
+   |  mov al, LUA_YIELD
+   |  mov byte L:RB->status, al
+   |  jmp ->vm_leave_unw
++  |// pzr: Y7: re-create the fallback's register state, then raise the yield-outside-a-coroutine error;
++  |// pzr: patch 0035
++  |1:  // Take the fallback with the registers as the fast function got them.
++  |  mov BASE, L:RB->base
++  |  mov RD, L:RB->top
++  |  sub RD, BASE
++  |  shr RDd, 3
++  |  add RDd, 1				// RD = nargs+1
++  |  jmp ->fff_fallback
+   |
+   |//-- Math library -------------------------------------------------------
+   |

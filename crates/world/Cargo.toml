@@ -1,6 +1,6 @@
 [package]
 name = "pz-world"
-description = "Squares, chunks, cells, objects on squares, rooms and buildings, and map loading from the local cache."
+description = "The world: squares, chunks, cells, objects on squares, rooms and buildings, built for a seed from the install's map files and read through the WorldView trait."
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
@@ -12,4 +12,36 @@ workspace = true
 pz-core = { path = "../core" }
 pz-entities = { path = "../entities" }
 pz-data = { path = "../data" }
+# The map folders, cell files, zones, spawn points and basement files the world is built from.
+pz-data-items = { path = "../data-items" }
+pz-data-maps = { path = "../data-maps" }
+# The sprite name table: object types, flags and the sprite properties the objects and terrain read.
+pz-data-tiles = { path = "../data-tiles" }
 pz-items = { path = "../items" }
+# The chunk pipeline dresses the natural ground of level 0 with the erosion results (world.md section 3.4).
+pz-erosion = { path = "../erosion" }
+# The save overlay (world.md section 3.7): chunk files and the world dictionary are read with the save codecs.
+pz-save = { path = "../save" }
+
+[features]
+# `FlatWorld`, the hand-built world, for the tests of crates that read the world (vision, light, nav).
+testing = []
+
+[dev-dependencies]
+# The rules' tests build invented map files with `pz_data_maps::testing`.
+pz-data-maps = { path = "../data-maps", features = ["testing"] }
+# The map-extras and spawn-draw probes take the default spawn region text from the option reader.
+pz-data-options = { path = "../data-options" }
+# Tests and probes that need the oracle install find it, and write their output, with the probe kit.
+pz-probe-kit = { path = "../probe-kit" }
+serde_json = "1"
+
+# The probe binary has a crate-specific name, as every crate's probe has (two examples named `probe` would overwrite each other).
+[[example]]
+name = "world_probe"
+path = "examples/world_probe/main.rs"
+
+# The probes of the map rules that moved here from `pz-data` (harnesses `map_files`, `map_basements`, `map_extras`).
+[[example]]
+name = "world_map_probe"
+path = "examples/world_map_probe/main.rs"

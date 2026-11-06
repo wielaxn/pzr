@@ -1,0 +1,283 @@
+-- Regression tests for patches 0008 to 0016 (step 6.1d; spike code, written for this project). Every expected value is
+-- a result the game printed in the probe battery (see docs/plans/spikes/luajit-patches.md, section "Step 6.1d").
+-- Run with the JIT on, hot (`--hotloop 1`) and off: each case runs in a loop of 300 so that compiled code is checked
+-- against the same expectation as the interpreter.
+local failures = 0
+local function check(name, ok, detail)
+  if not ok then
+    failures = failures + 1
+    print("FAIL\t" .. name .. (detail and ("\t" .. tostring(detail)) or ""))
+  end
+end
+-- Runs fn 300 times; every run must return the expected values (as one string).
+local function same(name, expected, fn)
+  local bad
+  for i = 1, 300 do
+    local got = fn(i)
+    if got ~= expected then bad = got break end
+  end
+  check(name, bad == nil, tostring(bad) .. " (expected " .. expected .. ")")
+end
+local function pack(...) return select("#", ...) .. ":" .. table.concat({ ... }, ",") end
+local fmt = string.format
+
+-- 0008: the length of a table with holes is the border a binary search over the array part lands on.
+same("# {1,2,nil,4}", "2", function() return tostring(#{ 1, 2, nil, 4 }) end)
+same("# {nil,nil,3}", "0", function() return tostring(#{ nil, nil, 3 }) end)
+same("# {1,2,3}", "3", function() return tostring(#{ 1, 2, 3 }) end)
+same("# after t[1] t[2] t[4]", "2", function() local t = {} t[1] = 1 t[2] = 2 t[4] = 4 return tostring(#t) end)
+same("# after removing middle", "1", function() local t = { 1, 2, 3 } t[2] = nil return tostring(#t) end)
+same("# after removing last", "2", function() local t = { 1, 2, 3 } t[3] = nil return tostring(#t) end)
+same("# of 10 then holes", "9", function()
+  local t = {}
+  for k = 1, 10 do t[k] = k end
+  t[5] = nil t[10] = nil
+  return tostring(#t)
+end)
+same("append with # in a loop", "300", function(i)
+  local t = {}
+  for k = 1, 300 do t[#t + 1] = k end
+  return tostring(#t)
+end)
+same("unpack count with holes", "1", function() return tostring(select("#", unpack({ 1, nil, 3 }))) end)
+same("sort with a hole", "2", function() local t = { 3, 1, nil, 2 } table.sort(t) return tostring(#t) end)
+
+-- 0009: table.remove past the end removes the last element, table.insert ignores extra arguments, select below 1.
+same("remove past end", "nil|2", function()
+  local t = { 1, 2, 3 }
+  local r = table.remove(t, 5)
+  return tostring(r) .. "|" .. #t
+end)
+same("remove at #t+1", "nil|2", function()
+  local t = { 1, 2, 3 }
+  local r = table.remove(t, 4)
+  return tostring(r) .. "|" .. #t
+end)
+same("remove at position", "2|1,3", function()
+  local t = { 1, 2, 3 }
+  local r = table.remove(t, 2)
+  return r .. "|" .. table.concat(t, ",")
+end)
+same("remove from empty", "nil|0", function() local t = {} return tostring((table.remove(t))) .. "|" .. #t end)
+same("insert with extra arguments", "3:2,1,2", function()
+  local t = { 1, 2 }
+  table.insert(t, 1, 2, 3)
+  return #t .. ":" .. table.concat(t, ",")
+end)
+same("select(-1)", "0", function() return tostring(select("#", select(-1, "a", "b", "c"))) end)
+same("select(0)", "0", function() return tostring(select("#", select(0, "a"))) end)
+same("select(2)", "2:b,c", function() return pack(select(2, "a", "b", "c")) end)
+check("insert with one argument still fails", not pcall(table.insert, {}))
+
+-- 0010: integer and fixed-point conversions of string.format.
+same("%d of 2^62", "4611686018427388000", function() return fmt("%d", 2 ^ 62) end)
+same("%d of 2^63", "9223372036854776000", function() return fmt("%d", 2 ^ 63) end)
+same("%d of 1e100", "9223372036854776000", function() return fmt("%d", 1e100) end)
+same("%d of nan", "0", function() return fmt("%d", 0 / 0) end)
+same("%d of -2^63", "-9223372036854776000", function() return fmt("%d", -2 ^ 63) end)
+same("%d of 2^53", "9007199254740992", function() return fmt("%d", 2 ^ 53) end)
+same("%d of -3.5", "-3", function() return fmt("%d", -3.5) end)
+same("%5d", "   42", function() return fmt("%5d", 42) end)
+same("%x of -1", "ffffffff", function() return fmt("%x", -1) end)
+same("%X of 255", "FF", function() return fmt("%X", 255) end)
+same("%.2f of 0.005", "0.00", function() return fmt("%.2f", 0.005) end)
+same("%.2f of 1.005", "1.00", function() return fmt("%.2f", 1.005) end)
+same("%.0f of 0.5, 1.5, 2.5", "0,2,2", function() return fmt("%.0f", 0.5) .. "," .. fmt("%.0f", 1.5) .. "," .. fmt("%.0f", 2.5) end)
+same("%.0f of 2^63", "9223372036854776000", function() return fmt("%.0f", 2 ^ 63) end)
+same("%.20f of 0.1", "0.10000000000000000000", function() return fmt("%.20f", 0.1) end)
+same("%.3f of 2^53", "9007199254740992.000", function() return fmt("%.3f", 2 ^ 53) end)
+same("%10.4f of pi", "    3.1416", function() return fmt("%10.4f", math.pi) end)
+same("%-8.2f|", "3.14    |", function() return fmt("%-8.2f|", 3.14159) end)
+same("%08.3f", "-003.142", function() return fmt("%08.3f", -3.14159) end)
+same("%+.1f", "+2.5", function() return fmt("%+.1f", 2.5) end)
+same("%f of 1/3", "0.333333", function() return fmt("%f", 1 / 3) end)
+same("%f of inf", "inf", function() return fmt("%f", 1 / (i or 0)) end)
+same("%q", '"a\\\nb\\"c\\d"', function() return fmt("%q", 'a\nb"c\\d') end)
+same("%q keeps NUL", '"a\0b"', function() return fmt("%q", "a\0b") end)
+
+-- 0011: text of tables, functions, coroutines, and of a __tostring result that is not a string.
+check("tostring({})", tostring({}):match("^table 0x%x%x%x%x%x%x+{  }$") ~= nil, tostring({}))
+check("tostring of a table with a field", tostring({ 1 }):match("^table 0x%x%x%x%x%x%x+$") ~= nil, tostring({ 1 }))
+check("tostring(print)", tostring(print):match("^function 0x%x%x%x%x%x%x+$") ~= nil, tostring(print))
+check("tostring(function)", tostring(function() end):match("^closure 0x%x%x%x%x%x%x+$") ~= nil)
+check("tostring(coroutine)", tostring(coroutine.create(function() end)):match("^se%.krka%.kahlua%.vm%.Coroutine@%x%x%x%x%x%x+$") ~= nil)
+check("__tostring returning a number", tostring(setmetatable({}, { __tostring = function() return 5 end })) == "5.0")
+check("__tostring returning 0", tostring(setmetatable({}, { __tostring = function() return 0 end })) == "0.0")
+check("__tostring returning 1e7", tostring(setmetatable({}, { __tostring = function() return 1e7 end })) == "1.0E7")
+check("__tostring returning a table", tostring(setmetatable({}, { __tostring = function() return {} end })):match("^table 0x%x%x%x%x%x%x+$") ~= nil)
+check("__tostring returning a string", tostring(setmetatable({}, { __tostring = function() return "obj" end })) == "obj")
+check("__tostring failing", select(2, pcall(tostring, setmetatable({}, { __tostring = function() error("boom") end }))) == "boom")
+same("table.concat with a boolean", "1,null", function() return table.concat({ 1, true }, ",") end)
+same("table.concat with a table", "a|null|b", function() return table.concat({ "a", {}, "b" }, "|") end)
+
+-- 0012: number edges.
+same("smallest denormal", "4.9E-324", function() return tostring(5e-324) end)
+same("2^-1074", "4.9E-324", function() return tostring(2 ^ -1074) end)
+same("1/-z for z = 0", "inf", function() local z = 0 return tostring(1 / -z) end)
+same("-z for z = 0", "0", function() local z = 0 return tostring(-z) end)
+same("-z for z = 2.5", "-2.5", function() local z = 2.5 return tostring(-z) end)
+same("for with step 0", "0", function()
+  local n, s = 0, 0
+  for k = 1, 3, s do n = n + 1 if n > 5 then break end end
+  return tostring(n - n)
+end)
+same("for with step 0 descending branch", "6", function()
+  local n, s = 0, 0
+  for k = 3, 1, s do n = n + 1 if n > 5 then break end end
+  return tostring(n)
+end)
+check("for with a string initial value", not pcall(load("for i = '1', 2 do end")))
+check("for with a string limit", not pcall(load("for i = 1, '2' do end")))
+check("for with a string step", not pcall(load("for i = 1, 2, '1' do end")))
+check("hex literal 2^63", load("return 0x8000000000000000") == nil)
+check("hex literal 16 F", load("return 0xFFFFFFFFFFFFFFFF") == nil)
+check("hex literal 2^63 - 1", load("return 0x7FFFFFFFFFFFFFFF") ~= nil)
+check("hex literal with leading zeros", load("return 0x0000000000000000FF") ~= nil)
+check("hex literal 0xFFFFFFFF", load("return 0xFFFFFFFF")() == 4294967295)
+
+-- 0013: string library rules.
+same("find with negative init", "3,3", function() local a, b = ("hello"):find("l", -2) return a .. "," .. b end)
+same("find with init 0", "3,3", function() local a, b = ("hello"):find("l", 0) return a .. "," .. b end)
+same("find with init 1 and 4", "3,3|4,4", function() local a, b = ("hello"):find("l", 1) local c, d = ("hello"):find("l", 4) return a .. "," .. b .. "|" .. c .. "," .. d end)
+same("match with init 0", "ll", function() return ("hello"):match("l+", 0) end)
+same("find past the end", "nil", function() return tostring(("hello"):find("l", 9)) end)
+same("find plain with negative init", "3,3", function() local a, b = ("hello"):find("l", -2, true) return a .. "," .. b end)
+check("pattern back reference", not pcall(string.find, "abab", "(ab)%1"))
+same("gsub table without the key", "A b|2", function() local s, n = ("$a $b"):gsub("%$(%w+)", { a = "A" }) return s .. "|" .. n end)
+same("gsub function returning false", "anullc|1", function() local s, n = ("abc"):gsub("b", function() return false end) return s .. "|" .. n end)
+same("gsub function returning nil", "abc|1", function() local s, n = ("abc"):gsub("b", function() end) return s .. "|" .. n end)
+check("rep with a string count", not pcall(string.rep, "x", "3"))
+same("rep", "xxx", function() return ("x"):rep(3) end)
+
+-- 0014: error values and coroutines.
+check("error() raises nothing", select(1, pcall(error)) == true)
+check("error value is not changed", select(2, pcall(function() error("msg") end)) == "msg")
+check("error level is ignored", select(2, pcall(function() error("msg", 2) end)) == "msg")
+local t7 = { code = 7 }
+check("error with a table", select(2, pcall(function() error(t7) end)) == t7)
+check("resume of a dead coroutine raises", (function()
+  local co = coroutine.create(function() end)
+  coroutine.resume(co)
+  local ok, e = pcall(coroutine.resume, co)
+  return not ok and e:find("Can not resume coroutine that is in status: dead", 1, true) ~= nil
+end)())
+check("status of the running coroutine is running (patch 0039 replaced the raise)", (function()
+  local co
+  co = coroutine.create(function() local s = coroutine.status(co) return s end)
+  local ok, inner = coroutine.resume(co)
+  return ok and inner == "running"
+end)())
+check("status called last in a coroutine ends it with the call-frame text (patch 0039)", (function()
+  local co
+  co = coroutine.create(function() return coroutine.status(co) end)
+  local ok, inner = coroutine.resume(co)
+  return ok == false and inner == 'Cannot read field "restoreTop" because "callFrame" is null'
+end)())
+
+-- 0015: nil keys are ignored on store (NaN and -0 keys are ordinary keys: patch_keys.lua.in, patch 0027).
+same("t[nan] = 1", "1", function() local t = {} local z = 0 t[z / z] = 1 return tostring(t[z / z]) end)
+same("t[nil] = 1", "ok", function() local t = {} local k t[k] = 1 return "ok" end)
+same("nothing stored", "nil", function() local t = {} local k t[k] = 1 return tostring(next(t)) end)
+same("rawset with nil key", "ok", function() local t = {} rawset(t, nil, 1) return "ok" end)
+same("read with nil key", "nil", function() local t = {} local k return tostring(t[k]) end)
+
+-- 0016: library values.
+check("_VERSION", _VERSION == "Kahlua kahlua.major.kahlua.minor.kahlua.fix for Lua lua.version (J2SE)")
+check("collectgarbage() returns nothing", select("#", collectgarbage()) == 0)
+check("collectgarbage('count') returns a number", type(collectgarbage("count")) == "number")
+
+-- Step 6.1e: rules from spec/lua-vm/unicode-strings.md that need no Unicode, and the amended error rules.
+same("string.rep ignores a separator", "aaa", function() return string.rep("a", 3, "-") end)
+same("string.rep ignores a separator that is not text", "aaa", function() return string.rep("a", 3, {}) end)
+same("%g is the letter g", "nil|2", function()
+  return tostring(("a"):find("%g")) .. "|" .. ("xg"):find("%g")
+end)
+same("%G is the letter G", "2", function() return tostring(("xG"):find("%G")) end)
+same("a number may end in NUL units", "12|13|nil", function()
+  return tostring(tonumber("12\0")) .. "|" .. ("12\0\0" + 1) .. "|" .. tostring(tonumber("\0" .. "12"))
+end)
+same("assert without a message", "assertion failed", function() return select(2, pcall(function() assert(false) end)) end)
+same("assert raises its message unchanged", "boom", function() return select(2, pcall(function() assert(nil, "boom") end)) end)
+same("assert raises any value unchanged", "42", function() return tostring(select(2, pcall(function() assert(false, 42) end))) end)
+same("syntax error of a chunk without a name", '[string "x = = 1"]:1: unexpected symbol near `=`', function()
+  return select(2, loadstring("x = = 1"))
+end)
+same("syntax error of a =name chunk", "=c:1: unexpected symbol near `=`", function() return select(2, loadstring("x = = 1", "=c")) end)
+same("rawset of nil into a missing key changes no length", "3", function()
+  local t = { 1, 2, 3 }
+  rawset(t, 20, nil) rawset(t, 4, nil) rawset(t, 40, nil)
+  return tostring(#t)
+end)
+
+-- Differential cases: the same source gives the same text compiled and interpreted. Two copies are loaded from the
+-- text (the JIT can only be barred per prototype), one barred from the JIT, the other left to compile its loops.
+-- Patch 0008 dropped the length hint of compiled code; these cases would show a stale hint.
+_G.lcg = function(seed)
+  local r = seed % 2147483646 + 1
+  return function(n) r = (r * 16807) % 2147483647 return r % n end
+end
+_G.fmt = string.format
+local function differential(name, src)
+  local interpreted = assert(load("return " .. src))()
+  local compiled = assert(load("return " .. src))()
+  if jit and jit.off then jit.off(interpreted, true) end
+  local a, b = {}, {}
+  for seed = 1, 400 do a[#a + 1] = interpreted(seed) end
+  for seed = 1, 400 do b[#b + 1] = compiled(seed) end
+  local ta, tb = table.concat(a, ";"), table.concat(b, ";")
+  check("differential " .. name, ta == tb, ta:sub(1, 80) .. " / " .. tb:sub(1, 80))
+  check("differential " .. name .. " (not empty)", #ta > 100)
+end
+differential("# with holes, unpack, concat", [[function(seed)
+  local rn = lcg(seed)
+  local t, out = {}, {}
+  for i = 1, 12 + rn(40) do
+    local k = rn(30) + 1
+    if rn(4) == 0 then t[k] = nil else t[k] = k end
+    out[#out + 1] = #t
+  end
+  out[#out + 1] = select("#", unpack(t))
+  out[#out + 1] = table.concat(t, ",", 1, #t)
+  return table.concat(out, " ")
+end]])
+differential("insert, remove, # on lists", [[function(seed)
+  local rn = lcg(seed)
+  local t, out = {}, {}
+  for i = 1, 30 do t[#t + 1] = i end
+  for i = 1, 20 do
+    local c = rn(4)
+    if c == 0 then out[#out + 1] = tostring((table.remove(t, rn(40) - 3)))
+    elseif c == 1 then table.insert(t, rn(#t + 3), i, "ignored")
+    elseif c == 2 then t[rn(40)] = nil
+    else table.insert(t, i) end
+    out[#out + 1] = #t
+  end
+  return table.concat(out, ",")
+end]])
+differential("select with small and negative indexes", [[function(seed)
+  local rn = lcg(seed)
+  local k = rn(9) - 4
+  return select("#", select(k, 1, 2, 3, 4)) .. "," .. select("#", select(rn(5), 1, 2, 3, 4)) .. ":" .. seed
+end]])
+differential("format %d %x %f %q", [[function(seed)
+  local rn = lcg(seed)
+  local x = (rn(2000001) - 1000000) / (1 + rn(1000)) * 10 ^ rn(12)
+  return fmt("%d|%x|%.2f|%.0f|%8.3f|%q", x, x, x, x, x, tostring(x))
+end]])
+differential("unary minus and loops with a step", [[function(seed)
+  local rn = lcg(seed)
+  local z = rn(3) - 1
+  local out = { tostring(-z), tostring(1 / -z) }
+  local n = 0
+  for i = 1, 5, z do n = n + 1 if n > 7 then break end end
+  out[#out + 1] = n
+  return table.concat(out, ",") .. ":" .. seed
+end]])
+differential("object text shapes", [[function(seed)
+  local t = seed % 2 == 0 and {} or { seed }
+  local text = tostring(t) .. tostring(print) .. tostring(function() end)
+  return (text:gsub("0x%x+", "0xADDR")) .. seed
+end]])
+
+print("PATCH-RULES failures=" .. failures)
+assert(failures == 0)

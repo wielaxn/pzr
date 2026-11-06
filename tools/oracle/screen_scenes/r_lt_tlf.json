@@ -1,0 +1,87 @@
+{
+ "phase_settle": 240,
+ "x": 10652,
+ "y": 9311,
+ "z": 0,
+ "zoom": 2.5,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "visible",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "facing": "E",
+ "look_around": 70,
+ "vis": {
+  "radius": 28,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "climate": {
+  "FLOAT_AMBIENT": 0.5,
+  "FLOAT_NIGHT_STRENGTH": 0.0,
+  "FLOAT_DAYLIGHT_STRENGTH": 0.5,
+  "FLOAT_GLOBAL_LIGHT_INTENSITY": 0.5,
+  "FLOAT_DESATURATION": 0.0
+ },
+ "climate_colours": {
+  "COLOR_GLOBAL_LIGHT": {
+   "ext": [
+    0,
+    0,
+    0
+   ],
+   "int": [
+    1,
+    1,
+    1
+   ],
+   "alpha": [
+    1.0,
+    1.0
+   ]
+  }
+ },
+ "dark": true,
+ "black_ok": true,
+ "phases": [
+  {
+   "name": "torch",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.Torch;primary"
+    }
+   ]
+  },
+  {
+   "name": "handtorch",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.HandTorch;primary"
+    }
+   ]
+  },
+  {
+   "name": "penlight",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.PenLight;primary"
+    }
+   ]
+  },
+  {
+   "name": "torch_c050",
+   "acts": [
+    {
+     "kind": "light",
+     "arg": "Base.Torch;primary;0.5"
+    }
+   ]
+  }
+ ],
+ "description": "The long torch, facing east, view box 57 wide."
+}

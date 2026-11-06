@@ -1,0 +1,156 @@
+pzr LuaJIT patch 0012: Number edges: smallest denormal text, no -0 from unary minus, text in a for loop is an error, zero step, big hex literals
+================================================================================================================================================
+
+WHY      Measured by the probe battery on the game's VM: the smallest denormal prints 4.9E-324 (an
+         old-JDK form; the shortest digits would be 5.0E-324); -x is computed as 0 - x at run time,
+         so negating a zero variable gives +0 (1/-z is inf); a numeric for loop whose start, limit
+         or step is text raises a class-cast error instead of converting it; a step of 0 counts as
+         negative and the loop does not run forever; a hex literal of 2^63 or more is a syntax
+         error. Stock LuaJIT prints 5.0E-324, negates by sign flip, converts text in a for loop and
+         loops forever on step 0.
+
+WHAT     lj_strfmt_num.c: numtext_write_style() special-cases the smallest denormal. lj_lex.c:
+         lex_number() rejects hex literals of 2^63 or more. lj_meta.c: lj_meta_for() raises instead
+         of converting text. lj_opt_narrow.c: unary minus is recorded as IR_SUB from zero.
+         vm_x64.dasc: BC_UNM computes 0 - x; the integer-less FORI stores -0 for a zero step.
+         lj_record.c: the recorder refuses a zero step.
+
+EFFECTS  Rare in practice, but each one makes a script that works in the game loop, error or print
+         differently. Compiled code follows the interpreter: a zero step is never traced.
+
+RISKS    x86-64 only (vm_x64.dasc). Minus zero created by unary minus is gone, which patch 0028 and
+         the keys of patch 0027 build on.
+
+ORIGIN   clean
+
+IDS      probes tostring(literal 5e-324) (sample 77), tostring(literal 0xFFFFFFFFFFFFFFFF) (76),
+         1/-0 sign (97), for with string limits (111), for with step 0 (112); spec/lua-vm/table-
+         keys.md K1 (later built on by patch 0028); ledger: no row; spike notes:
+         docs/plans/spikes/luajit-patches.md, Step 6.1d, 0012
+
+TESTS    patch_rules.lua.in (0012 cases); patch_negzero.lua.in; probe battery
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lj_lex.c b/luajit2/src/lj_lex.c
+index 90682f6..41dc6cb 100644
+--- a/luajit2/src/lj_lex.c
++++ b/luajit2/src/lj_lex.c
+@@ -118,6 +118,14 @@ static void lex_number(LexState *ls, TValue *tv)
+       lj_lex_error(ls, TK_number, LJ_ERR_XNUMBER);  /* No binary literals. */
+     if (hex && (memchr(b, '.', len) || memchr(b, 'p', len) || memchr(b, 'P', len)))
+       lj_lex_error(ls, TK_number, LJ_ERR_XNUMBER);  /* No hex fractions. */
++    /* pzr: hex literals of 2^63 or more do not compile (probe sample 76); patch 0012 */
++    if (hex) {  /* A hex literal of 2^63 or more does not fit a Java long. */
++      MSize k = 2, nd;
++      while (k < len && b[k] == '0') k++;
++      nd = len - k;
++      if (nd > 16 || (nd == 16 && (b[k] > '9' ? (b[k] | 0x20) - 'a' + 10 : b[k] - '0') >= 8))
++	lj_lex_error(ls, TK_number, LJ_ERR_XNUMBER);
++    }
+     if (!hex && len > 1 && strchr("fFdD", b[len-1]))
+       ls->sb.w--;  /* A type suffix f, F, d or D is ignored. */
+   }
+diff --git a/luajit2/src/lj_meta.c b/luajit2/src/lj_meta.c
+index e121b2f..3bd92ce 100644
+--- a/luajit2/src/lj_meta.c
++++ b/luajit2/src/lj_meta.c
+@@ -540,9 +540,12 @@ void lj_meta_call(lua_State *L, TValue *func, TValue *top)
+ /* Helper for FORI. Coercion. */
+ void LJ_FASTCALL lj_meta_for(lua_State *L, TValue *o)
+ {
+-  if (!lj_strscan_numberobj(o)) lj_err_msg(L, LJ_ERR_FORINIT);
+-  if (!lj_strscan_numberobj(o+1)) lj_err_msg(L, LJ_ERR_FORLIM);
+-  if (!lj_strscan_numberobj(o+2)) lj_err_msg(L, LJ_ERR_FORSTEP);
++  /* The game does not convert text to a number here: it raises an error. */
++  /* pzr: for loop: no text-to-number conversion of start, limit or step (probe sample 111); patch 0012
++  */
++  if (!tvisnumber(o)) lj_err_msg(L, LJ_ERR_FORINIT);
++  if (!tvisnumber(o+1)) lj_err_msg(L, LJ_ERR_FORLIM);
++  if (!tvisnumber(o+2)) lj_err_msg(L, LJ_ERR_FORSTEP);
+   if (LJ_DUALNUM) {
+     /* Ensure all slots are integers or all slots are numbers. */
+     int32_t k[3];
+diff --git a/luajit2/src/lj_opt_narrow.c b/luajit2/src/lj_opt_narrow.c
+index dbdf84f..731fd57 100644
+--- a/luajit2/src/lj_opt_narrow.c
++++ b/luajit2/src/lj_opt_narrow.c
+@@ -554,7 +554,9 @@ TRef lj_opt_narrow_unm(jit_State *J, TRef rc, TValue *vc)
+     }
+     rc = emitir(IRTN(IR_CONV), rc, IRCONV_NUM_INT);
+   }
+-  return emitir(IRTN(IR_NEG), rc, lj_ir_ksimd(J, LJ_KSIMD_NEG));
++  /* The game computes -x as 0 - x: the negation of 0 is 0 (not -0). */
++  /* pzr: recorded -x is 0 - x (matches the interpreter): negating a zero gives +0; patch 0012 */
++  return emitir(IRTN(IR_SUB), lj_ir_knum_zero(J), rc);
+ }
+ 
+ /* Narrowing of modulo operator. */
+diff --git a/luajit2/src/lj_record.c b/luajit2/src/lj_record.c
+index b3ab2cb..142e5f3 100644
+--- a/luajit2/src/lj_record.c
++++ b/luajit2/src/lj_record.c
+@@ -531,7 +531,8 @@ static LoopEvent rec_for(jit_State *J, const BCIns *fori, int isforl)
+   if ((tvisnum(&tv[FORL_IDX]) && tvisnan(&tv[FORL_IDX])) ||
+       (tvisnum(&tv[FORL_STOP]) && tvisnan(&tv[FORL_STOP])) ||
+       (tvisnum(&tv[FORL_STEP]) && tvisnan(&tv[FORL_STEP])) ||
+-      tvismzero(&tv[FORL_STEP]))
++      /* pzr: a zero for step (-0 or +0) is never traced: the interpreter handles it; patch 0012 */
++      (tvisnum(&tv[FORL_STEP]) && numV(&tv[FORL_STEP]) == 0))  /* Zero step: see the interpreter. */
+     lj_trace_err(J, LJ_TRERR_GFAIL);
+   if (isforl) {  /* Handle FORL/JFORL opcodes. */
+     TRef idx = tr[FORL_IDX];
+diff --git a/luajit2/src/lj_strfmt_num.c b/luajit2/src/lj_strfmt_num.c
+index 44cc996..3420073 100644
+--- a/luajit2/src/lj_strfmt_num.c
++++ b/luajit2/src/lj_strfmt_num.c
+@@ -473,6 +473,8 @@ static char *numtext_write_style(char *p, double n, int javastyle)
+     return p;
+   }
+   v = numtext_shortest(n, &e10);
++  /* pzr: smallest denormal prints 4.9E-324 in the game (probe sample 77); patch 0012 */
++  if (n == 4.9406564584124654e-324) { v = 49; e10 = -325; }  /* Old JDK form of the smallest denormal. */
+   do { dig[nd++] = (char)('0' + v % 10); v /= 10; } while (v);
+   for (i = 0; i < nd/2; i++) { char c = dig[i]; dig[i] = dig[nd-1-i]; dig[nd-1-i] = c; }
+   e = e10 + nd - 1;  /* Exponent of the first digit. */
+diff --git a/luajit2/src/vm_x64.dasc b/luajit2/src/vm_x64.dasc
+index 23c5d41..057005d 100644
+--- a/luajit2/src/vm_x64.dasc
++++ b/luajit2/src/vm_x64.dasc
+@@ -3342,12 +3342,15 @@ static void build_ins(BuildCtx *ctx, BCOp op, int defop)
+     |.else
+     |  checknum RB, ->vmeta_unm
+     |.endif
+-    |  mov64 RD, U64x(80000000,00000000)
+-    |  xor RB, RD
++    |// pzr: BC_UNM: -x as 0 - x so a zero stays +0 (probe sample 97); patch 0012
++    |  // The game computes -x as 0 - x, so -0 is +0 (not an exact sign flip).
++    |  xorps xmm1, xmm1
++    |  subsd xmm1, qword [BASE+RD*8]
+     |.if DUALNUM
++    |  movd RB, xmm1
+     |  jmp <9
+     |.else
+-    |  mov [BASE+RA*8], RB
++    |  movsd qword [BASE+RA*8], xmm1
+     |  ins_next
+     |.endif
+     break;
+@@ -4679,6 +4682,16 @@ static void build_ins(BuildCtx *ctx, BCOp op, int defop)
+       |  checknumtp FOR_STEP, ->assert_bad_for_arg_type
+ #endif
+     }
++    if (!vk) {
++      |// pzr: FORI: a zero step becomes -0, which counts as negative (probe sample 112); patch 0012
++      |  // A step of zero counts as negative in the game: store -0 instead.
++      |  mov TMPR, FOR_STEP
++      |  add TMPR, TMPR
++      |  jnz >4
++      |  mov64 TMPR, U64x(80000000,00000000)
++      |  mov FOR_STEP, TMPR
++      |4:
++    }
+     |  mov RB, FOR_STEP
+     if (!vk) {
+       |  checknum RB, ->vmeta_for

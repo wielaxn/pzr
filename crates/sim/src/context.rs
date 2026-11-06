@@ -1,7 +1,16 @@
 //! What a phase or a hook is given to work with.
 
-use pz_core::{GameTime, Tick, TickRate, WorldRng};
+use pz_actors::combat::CombatConfig;
+use pz_actors::movement::MovementQuirks;
+use pz_core::{Tick, TickRate, WorldRng};
 use pz_entities::{Commands, DirtySets, Entities};
+use pz_items::inventory::ItemStore;
+use pz_world::WorldView;
+use pz_world::edit::WorldCommands;
+
+use crate::clock::WorldClock;
+use crate::options::SimOptions;
+use crate::tunables::SimTunables;
 
 /// The parts of the world a phase may use, borrowed for the length of one phase or one hook.
 ///
@@ -15,10 +24,28 @@ pub struct PhaseContext<'w> {
 	pub commands: &'w mut Commands,
 	/// Which entities changed, per kind, for replication.
 	pub dirty: &'w mut DirtySets,
+	/// The squares, objects, rooms and buildings, read-only. It can be shared between the workers of a parallel phase.
+	pub world_view: &'w (dyn WorldView + Sync),
+	/// Edits of the squares recorded by this phase; applied at the boundary after it, in the order recorded. A parallel phase
+	/// gives each worker its own list and joins them with `WorldCommands::merge_workers`.
+	pub world_commands: &'w mut WorldCommands,
 	/// The world's own random stream, for sequential phases only.
 	pub rng: &'w mut WorldRng,
+	/// Every item and container, including the characters' inventories.
+	pub items: &'w mut ItemStore,
 	/// The in-game clock.
-	pub game_time: &'w mut GameTime,
+	pub clock: &'w mut WorldClock,
+	/// The sandbox and server options the rules read.
+	pub options: &'w SimOptions,
+	/// The gameplay numbers copied from the Lua table at start-up.
+	pub tunables: &'w SimTunables,
+	/// The combat configuration, read live by the combat rules (movement-combat C1).
+	pub combat_config: &'w CombatConfig,
+	/// Which oddities of the speed variables are kept.
+	pub movement_quirks: &'w MovementQuirks,
+	/// The raw multiplier of this tick's update (`getMultiplier`): how much game time and body change one update
+	/// stands for ([frame-time multiplier](../../../spec/time/frame-time-multiplier.md)).
+	pub raw_multiplier: f64,
 	/// The tick being run.
 	pub tick: Tick,
 	/// Ticks per wall-clock second in this world. Rules are per second, so a rule that moves something per

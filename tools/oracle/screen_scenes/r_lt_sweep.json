@@ -1,0 +1,655 @@
+{
+ "phase_settle": 240,
+ "x": 10652,
+ "y": 9311,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "facing": "N",
+ "look_around": 70,
+ "vis": {
+  "radius": 6,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "description": "Ground light law sweep on the empty field, white colour.",
+ "phases": [
+  {
+   "name": "n00_a00",
+   "climate": {
+    "FLOAT_AMBIENT": 0.0,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "n00_a01",
+   "climate": {
+    "FLOAT_AMBIENT": 0.025,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "n00_a02",
+   "climate": {
+    "FLOAT_AMBIENT": 0.05,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "n00_a03",
+   "climate": {
+    "FLOAT_AMBIENT": 0.075,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "n00_a04",
+   "climate": {
+    "FLOAT_AMBIENT": 0.1,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "n00_a05",
+   "climate": {
+    "FLOAT_AMBIENT": 0.125,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "n00_a06",
+   "climate": {
+    "FLOAT_AMBIENT": 0.15,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "n00_a07",
+   "climate": {
+    "FLOAT_AMBIENT": 0.175,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "n00_a08",
+   "climate": {
+    "FLOAT_AMBIENT": 0.2,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "n00_a09",
+   "climate": {
+    "FLOAT_AMBIENT": 0.225,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "n00_a10",
+   "climate": {
+    "FLOAT_AMBIENT": 0.25,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "n00_a11",
+   "climate": {
+    "FLOAT_AMBIENT": 0.275,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "n00_a12",
+   "climate": {
+    "FLOAT_AMBIENT": 0.3,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "n00_a13",
+   "climate": {
+    "FLOAT_AMBIENT": 0.325,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "n00_a14",
+   "climate": {
+    "FLOAT_AMBIENT": 0.35,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "n00_a15",
+   "climate": {
+    "FLOAT_AMBIENT": 0.375,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "n00_a16",
+   "climate": {
+    "FLOAT_AMBIENT": 0.4,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "n00_a17",
+   "climate": {
+    "FLOAT_AMBIENT": 0.425,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "n00_a18",
+   "climate": {
+    "FLOAT_AMBIENT": 0.45,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "n00_a19",
+   "climate": {
+    "FLOAT_AMBIENT": 0.475,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "n00_a20",
+   "climate": {
+    "FLOAT_AMBIENT": 0.5,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "n00_a21",
+   "climate": {
+    "FLOAT_AMBIENT": 0.525,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "n00_a22",
+   "climate": {
+    "FLOAT_AMBIENT": 0.55,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "n00_a23",
+   "climate": {
+    "FLOAT_AMBIENT": 0.575,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "n00_a24",
+   "climate": {
+    "FLOAT_AMBIENT": 0.6,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "n00_a25",
+   "climate": {
+    "FLOAT_AMBIENT": 0.625,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "n00_a26",
+   "climate": {
+    "FLOAT_AMBIENT": 0.65,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "n00_a27",
+   "climate": {
+    "FLOAT_AMBIENT": 0.675,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "n00_a28",
+   "climate": {
+    "FLOAT_AMBIENT": 0.7,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   }
+  },
+  {
+   "name": "n05_a00",
+   "climate": {
+    "FLOAT_AMBIENT": 0.0,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "n05_a01",
+   "climate": {
+    "FLOAT_AMBIENT": 0.025,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "n05_a02",
+   "climate": {
+    "FLOAT_AMBIENT": 0.05,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "n05_a03",
+   "climate": {
+    "FLOAT_AMBIENT": 0.075,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "n05_a04",
+   "climate": {
+    "FLOAT_AMBIENT": 0.1,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "n05_a05",
+   "climate": {
+    "FLOAT_AMBIENT": 0.125,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "n05_a06",
+   "climate": {
+    "FLOAT_AMBIENT": 0.15,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "n05_a07",
+   "climate": {
+    "FLOAT_AMBIENT": 0.175,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "n05_a08",
+   "climate": {
+    "FLOAT_AMBIENT": 0.2,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "n05_a09",
+   "climate": {
+    "FLOAT_AMBIENT": 0.225,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "n05_a10",
+   "climate": {
+    "FLOAT_AMBIENT": 0.25,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "n05_a11",
+   "climate": {
+    "FLOAT_AMBIENT": 0.275,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "n05_a12",
+   "climate": {
+    "FLOAT_AMBIENT": 0.3,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "n05_a13",
+   "climate": {
+    "FLOAT_AMBIENT": 0.325,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "n05_a14",
+   "climate": {
+    "FLOAT_AMBIENT": 0.35,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "n05_a15",
+   "climate": {
+    "FLOAT_AMBIENT": 0.375,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "n05_a16",
+   "climate": {
+    "FLOAT_AMBIENT": 0.4,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "n05_a17",
+   "climate": {
+    "FLOAT_AMBIENT": 0.425,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "n05_a18",
+   "climate": {
+    "FLOAT_AMBIENT": 0.45,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "n05_a19",
+   "climate": {
+    "FLOAT_AMBIENT": 0.475,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "n05_a20",
+   "climate": {
+    "FLOAT_AMBIENT": 0.5,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "n05_a21",
+   "climate": {
+    "FLOAT_AMBIENT": 0.525,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "n05_a22",
+   "climate": {
+    "FLOAT_AMBIENT": 0.55,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "n05_a23",
+   "climate": {
+    "FLOAT_AMBIENT": 0.575,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "n05_a24",
+   "climate": {
+    "FLOAT_AMBIENT": 0.6,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "n05_a25",
+   "climate": {
+    "FLOAT_AMBIENT": 0.625,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "n05_a26",
+   "climate": {
+    "FLOAT_AMBIENT": 0.65,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "n05_a27",
+   "climate": {
+    "FLOAT_AMBIENT": 0.675,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "n05_a28",
+   "climate": {
+    "FLOAT_AMBIENT": 0.7,
+    "FLOAT_NIGHT_STRENGTH": 0.5
+   }
+  },
+  {
+   "name": "n10_a00",
+   "climate": {
+    "FLOAT_AMBIENT": 0.0,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "n10_a01",
+   "climate": {
+    "FLOAT_AMBIENT": 0.025,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "n10_a02",
+   "climate": {
+    "FLOAT_AMBIENT": 0.05,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "n10_a03",
+   "climate": {
+    "FLOAT_AMBIENT": 0.075,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "n10_a04",
+   "climate": {
+    "FLOAT_AMBIENT": 0.1,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "n10_a05",
+   "climate": {
+    "FLOAT_AMBIENT": 0.125,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "n10_a06",
+   "climate": {
+    "FLOAT_AMBIENT": 0.15,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "n10_a07",
+   "climate": {
+    "FLOAT_AMBIENT": 0.175,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "n10_a08",
+   "climate": {
+    "FLOAT_AMBIENT": 0.2,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "n10_a09",
+   "climate": {
+    "FLOAT_AMBIENT": 0.225,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "n10_a10",
+   "climate": {
+    "FLOAT_AMBIENT": 0.25,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "n10_a11",
+   "climate": {
+    "FLOAT_AMBIENT": 0.275,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "n10_a12",
+   "climate": {
+    "FLOAT_AMBIENT": 0.3,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "n10_a13",
+   "climate": {
+    "FLOAT_AMBIENT": 0.325,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "n10_a14",
+   "climate": {
+    "FLOAT_AMBIENT": 0.35,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "n10_a15",
+   "climate": {
+    "FLOAT_AMBIENT": 0.375,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "n10_a16",
+   "climate": {
+    "FLOAT_AMBIENT": 0.4,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "n10_a17",
+   "climate": {
+    "FLOAT_AMBIENT": 0.425,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "n10_a18",
+   "climate": {
+    "FLOAT_AMBIENT": 0.45,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "n10_a19",
+   "climate": {
+    "FLOAT_AMBIENT": 0.475,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "n10_a20",
+   "climate": {
+    "FLOAT_AMBIENT": 0.5,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "n10_a21",
+   "climate": {
+    "FLOAT_AMBIENT": 0.525,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "n10_a22",
+   "climate": {
+    "FLOAT_AMBIENT": 0.55,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "n10_a23",
+   "climate": {
+    "FLOAT_AMBIENT": 0.575,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "n10_a24",
+   "climate": {
+    "FLOAT_AMBIENT": 0.6,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "n10_a25",
+   "climate": {
+    "FLOAT_AMBIENT": 0.625,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "n10_a26",
+   "climate": {
+    "FLOAT_AMBIENT": 0.65,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "n10_a27",
+   "climate": {
+    "FLOAT_AMBIENT": 0.675,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  },
+  {
+   "name": "n10_a28",
+   "climate": {
+    "FLOAT_AMBIENT": 0.7,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   }
+  }
+ ],
+ "climate": {
+  "FLOAT_AMBIENT": 0.5,
+  "FLOAT_NIGHT_STRENGTH": 0.0,
+  "FLOAT_DAYLIGHT_STRENGTH": 0.5,
+  "FLOAT_GLOBAL_LIGHT_INTENSITY": 0.5,
+  "FLOAT_DESATURATION": 0.0
+ },
+ "climate_colours": {
+  "COLOR_GLOBAL_LIGHT": {
+   "ext": [
+    1,
+    1,
+    1
+   ],
+   "int": [
+    1,
+    1,
+    1
+   ]
+  }
+ },
+ "dark": true
+}

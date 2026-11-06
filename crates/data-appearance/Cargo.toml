@@ -1,0 +1,30 @@
+[package]
+name = "pz-data-appearance"
+description = "Readers for the files that decide how a person looks: clothing items, outfits, decals, the file guid table, hair, beard and voice styles."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pz-data = { path = "../data" }
+
+[features]
+# `testing`: invented appearance files (a game folder and a mod folder in memory) for the tests of crates that read them
+# with their own rules (`pz-actors`).
+testing = []
+
+[dev-dependencies]
+# The appearance probe (examples/data_appearance_probe) reads the item scripts with `pz_data_items::item_world` and the
+# translation tables with `pz_data_text`.
+pz-data-items = { path = "../data-items" }
+pz-data-text = { path = "../data-text" }
+# Option parsing, install paths and JSON line writing shared by every crate's harness probe (examples/data_appearance_probe).
+pz-probe-kit = { path = "../probe-kit" }
+
+# The probe binary has a crate-specific name, as every crate's probe has (two examples named `probe` would overwrite each other).
+[[example]]
+name = "data_appearance_probe"
+path = "examples/data_appearance_probe/main.rs"

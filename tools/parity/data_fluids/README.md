@@ -5,7 +5,7 @@ Exact-tier harness for the fluid and energy definition scripts (ledger rows `dat
 
 ```
 oracle:  python3 tools/oracle/run.py --scenario fluids_dump      (twice; the two runs must be identical)
-engine:  cargo run -p pz-data --release --example data_probe -- fluids [--mod ID=MOD_FOLDER ...]   (writes .local/engine/fluids_dump.jsonl)
+engine:  cargo run -p pz-data-items --release --example data_items_probe -- fluids [--mod ID=MOD_FOLDER ...]   (writes .local/engine/fluids_dump.jsonl)
 compare: python3 tools/parity/data_fluids/compare.py [--show N] [--json OUT]
 check:   python3 tools/parity/data_fluids/compare.py --self-test
 runner:  python3 tools/parity.py run data_fluids

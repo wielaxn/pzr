@@ -1,0 +1,421 @@
+pzr LuaJIT patch 0037: A coroutine killed by a native function's error spoils the nearest protected call
+========================================================================================================
+
+WHY      Rule Y10, measured by probe c02_coerror: an error() (or a library or bridge error) inside a
+         coroutine body does not make resume return false and the message. resume returns false and
+         the text 'Internal Kahlua error - coroutine changed in pcall' (wrap raises that text), and
+         the pcall nearest to the resume is spoiled: it does not catch what is raised inside it (the
+         next pcall out does, with 'error - call stack depth changed.' and the Java exception
+         class), and when its function returns normally it raises that error for the next pcall out;
+         with no second pcall the host's call gets it and the script stops. A VM error such as
+         indexing nil is the other kind and resume returns it normally (Y13).
+
+WHAT     lj_err.c: err_poisoned(), lj_err_poison(), lj_err_poisoned_return(), lj_err_poisoned_call()
+         remember and use the spoiled call (thread plus frame offset in the global state);
+         err_unwind() and finderrfunc() skip it; err_fromnative() tells a native function's error
+         from a VM error and err_unwind() then ends the coroutine with the new status LUA_ERRCORO.
+         lib_base.c: lj_ffh_coroutine_died() replaces the error value and spoils the call. lj_api.c:
+         lua_pcall() raises for a spoiled host call. vm_x64.dasc: the return of pcall/xpcall
+         (vm_returnp) checks the spoiled mark; resume reads the coroutine's status. lj_obj.h, lua.h,
+         lj_err.h, lj_dispatch.h: fields, status code and declarations.
+
+EFFECTS  Scripts that resume a failing coroutine see the game's odd values and a second pcall that
+         catches instead of the first. The check at a pcall return is one load and compare of a
+         global when nothing is spoiled.
+
+RISKS    x86-64 assembler only. The spoiled mark lives in the global state (one per VM), not in the
+         frame. Traces never hold both a protected call's return and a resume, so compiled code
+         needs no change. Rule Y10 is a defect of the original, reproduced on purpose (QUESTIONS
+         lua.vm.coroutine.copy.001).
+
+ORIGIN   clean
+
+IDS      spec/lua-vm/coroutines.md Y10, Y13; ledger lua.vm.coroutine.breaking.001; QUESTIONS
+         lua.vm.coroutine.copy.001; oracle probes tests/oracle/lua_vm/probes/c02_coerror.lua,
+         c01_coroutine.lua; spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1h
+
+TESTS    patch_coroutines.lua.in (Y10 cases); crates/lua/tests/coroutines.rs;
+         crates/lua/tests/pcall.rs; probe battery
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lib_base.c b/luajit2/src/lib_base.c
+index fdf6437..8040bb6 100644
+--- a/luajit2/src/lib_base.c
++++ b/luajit2/src/lib_base.c
+@@ -739,6 +739,10 @@ LJ_FUNCA_NORET void LJ_FASTCALL lj_ffh_coroutine_wrap_err(lua_State *L,
+ 							  lua_State *co);
+ #endif
+ 
++/* pzr: Y10: the text resume returns for a coroutine that a native function's error killed; patch 0037
++*/
++#define CORO_CHANGED_TEXT "Internal Kahlua error - coroutine changed in pcall"
++
+ /* A coroutine that ended with a status the caller does not get as a value.
+ ** Called from the assembler VM by resume; wrap calls it from its error handler.
+ ** Returns when resume goes on to return false and the message.
+@@ -746,9 +750,15 @@ LJ_FUNCA_NORET void LJ_FASTCALL lj_ffh_coroutine_wrap_err(lua_State *L,
+ /* pzr: Y14: a coroutine that halted stops its resumer too (resume and wrap call this); patch 0036 */
+ void LJ_FASTCALL lj_ffh_coroutine_died(lua_State *L, lua_State *co, int status)
+ {
+-  UNUSED(co);
+   if (status == LUA_ERRHALT)  /* The script that resumed it stops too. */
+     lj_err_halt(L);
++  /* pzr: Y10: replace the error value and spoil the nearest pcall; patch 0037 */
++  if (status == LUA_ERRCORO) {
++    /* The error value is lost; the protected call nearest to the resume is
++    ** spoiled (see lj_err_poison). */
++    setstrV(L, co->top-1, lj_str_newz(L, CORO_CHANGED_TEXT));
++    lj_err_poison(L);
++  }
+ }
+ 
+ /* Error handler, called from assembler VM. */
+diff --git a/luajit2/src/lj_api.c b/luajit2/src/lj_api.c
+index 98692dc..869bdd6 100644
+--- a/luajit2/src/lj_api.c
++++ b/luajit2/src/lj_api.c
+@@ -1150,6 +1150,10 @@ LUA_API int lua_pcall(lua_State *L, int nargs, int nresults, int errfunc)
+   uint8_t oldh = hook_save(g);
+   ptrdiff_t ef;
+   int status;
++  /* pzr: Y10: keeps the call base across the call (the stack may move), for the spoiled-call check
++  ** below; patch 0037
++  */
++  ptrdiff_t base;
+   lj_checkapi(L->status == LUA_OK || L->status == LUA_ERRERR,
+ 	      "thread called in wrong state %d", L->status);
+   lj_checkapi_slot(nargs+1);
+@@ -1159,8 +1163,20 @@ LUA_API int lua_pcall(lua_State *L, int nargs, int nresults, int errfunc)
+     cTValue *o = index2adr_stack(L, errfunc);
+     ef = savestack(L, o);
+   }
+-  status = lj_vm_pcall(L, api_call_base(L, nargs), nresults+1, ef);
++  base = savestack(L, api_call_base(L, nargs));
++  status = lj_vm_pcall(L, restorestack(L, base), nresults+1, ef);
+   if (status) hook_restore(g, oldh);
++  /* pzr: Y10: the host's call was spoiled by a failed resume: it fails when its function returns;
++  ** patch 0037
++  */
++  /* A failed resume inside spoiled this call: it fails when its function returns. */
++  if (status == LUA_OK && g->poison_L == L &&
++      lj_err_poisoned_call(L, restorestack(L, base)-1)) {
++    TValue *top = restorestack(L, base)-1-LJ_FR2;
++    setstrV(L, top, lj_str_newz(L, "error - call stack depth changed. java.lang.RuntimeException"));
++    L->top = top+1;
++    return LUA_ERRRUN;
++  }
+   return status;
+ }
+ 
+diff --git a/luajit2/src/lj_dispatch.h b/luajit2/src/lj_dispatch.h
+index 05e1d47..038068d 100644
+--- a/luajit2/src/lj_dispatch.h
++++ b/luajit2/src/lj_dispatch.h
+@@ -47,13 +47,16 @@ extern double __divdf3(double a, double b);
+ /* pzr: external calls of the assembler VM: lj_ffh_coroutine_died (resume, Y14) is added to this list;
+ ** patch 0036
+ */
++/* pzr: external calls of the assembler VM: lj_err_poisoned_return (pcall return, Y10) is added to this
++** list; patch 0037
++*/
+ #define GOTDEF(_) \
+   _(floor) _(ceil) _(trunc) _(log) _(log10) _(exp) _(sin) _(cos) _(tan) \
+   _(asin) _(acos) _(atan) _(sinh) _(cosh) _(tanh) _(frexp) _(modf) _(atan2) \
+   _(pow) _(fmod) _(ldexp) _(lj_vm_modi) \
+   _(lj_dispatch_call) _(lj_dispatch_ins) _(lj_dispatch_stitch) \
+   _(lj_dispatch_profile) _(lj_err_throw) \
+-  _(lj_ffh_coroutine_wrap_err) _(lj_ffh_yield_verdict) _(lj_ffh_coroutine_died) _(lj_func_closeuv) _(lj_func_newL_gc) \
++  _(lj_ffh_coroutine_wrap_err) _(lj_ffh_yield_verdict) _(lj_ffh_coroutine_died) _(lj_err_poisoned_return) _(lj_func_closeuv) _(lj_func_newL_gc) \
+   _(lj_gc_barrieruv) _(lj_gc_step) _(lj_gc_step_fixtop) _(lj_meta_arith) \
+   _(lj_meta_bitop) \
+   _(lj_meta_call) _(lj_meta_cat) _(lj_meta_comp) _(lj_meta_equal) \
+diff --git a/luajit2/src/lj_err.c b/luajit2/src/lj_err.c
+index 2cdc6a8..a7d4de0 100644
+--- a/luajit2/src/lj_err.c
++++ b/luajit2/src/lj_err.c
+@@ -111,6 +111,97 @@ LJ_NOINLINE static void unwindstack(lua_State *L, TValue *top)
+   lj_state_relimitstack(L);
+ }
+ 
++/* pzr: Y10: everything between here and err_unwind() implements the spoiled protected call; patch 0037
++*/
++/* -- The game's protected call after a failed resume ---------------------- */
++
++/*
++** When a coroutine dies of an error a native function raised (error() and
++** the library errors), the protected call nearest to the resume is spoiled:
++** it does not catch what is raised inside it, and when its function returns
++** it raises an error of its own. The spoiled call is remembered by thread and
++** frame; the catching rules above (err_unwind, finderrfunc) skip it.
++*/
++
++/* pzr: Y10: the two error texts a spoiled call raises; patch 0037 */
++#define POISON_DEPTH_TEXT \
++  "error - call stack depth changed. java.lang.RuntimeException"
++#define POISON_NULL_TEXT \
++  "Cannot read field \"prototype\" because \"closure\" is null " \
++  "java.lang.NullPointerException"
++
++/* pzr: Y10: is this protected-call frame the spoiled one?; patch 0037 */
++static int err_poisoned(lua_State *L, TValue *frame)
++{
++  global_State *g = G(L);
++  return g->poison_L == L && g->poison_ofs == savestack(L, frame);
++}
++
++/* Forget the spoiled call when its frame is unwound by a catch at `frame`. */
++/* pzr: Y10: forget the spoiled call when a catch unwinds past it; patch 0037 */
++static void err_poison_unwound(lua_State *L, TValue *frame)
++{
++  global_State *g = G(L);
++  if (g->poison_L == L && g->poison_ofs >= savestack(L, frame))
++    g->poison_L = NULL;
++}
++
++/* Spoil the protected call nearest to the running resume. */
++/* pzr: Y10: spoil the protected call nearest to the running resume (the host's call counts); patch 0037
++*/
++void lj_err_poison(lua_State *L)
++{
++  TValue *frame = L->base-1, *bot = tvref(L->stack)+LJ_FR2;
++  while (frame > bot) {
++    switch (frame_typep(frame)) {
++    case FRAME_LUA:
++    case FRAME_LUAP:
++      frame = frame_prevl(frame);
++      continue;
++    case FRAME_PCALL:
++    case FRAME_PCALLH:
++      break;
++    case FRAME_CP:  /* The host's protected call; a coroutine's base is none. */
++      if (L != mainthread(G(L))) return;
++      break;
++    default:
++      frame = frame_prevd(frame);
++      continue;
++    }
++    G(L)->poison_L = L;
++    G(L)->poison_ofs = savestack(L, frame);
++    G(L)->poison_native = frame == L->base-1;  /* The resume ended the function. */
++    return;
++  }
++}
++
++/* The function of a spoiled protected call returned: the call raises. The
++** link of its frame is not in the stack any more (the results took its place),
++** so the caller passes it.
++*/
++/* pzr: Y10: the spoiled call's function returned: raise the 'call stack depth changed' error for the
++** next pcall out; patch 0037
++*/
++LJ_NOINLINE void LJ_FASTCALL lj_err_poisoned_return(lua_State *L, TValue *base,
++						    ptrdiff_t ftsz)
++{
++  TValue *frame = base-1;
++  int native = G(L)->poison_native;
++  G(L)->poison_L = NULL;  /* The call's frame is gone with the new base. */
++  L->base = (TValue *)((char *)frame - (ftsz & ~(ptrdiff_t)FRAME_TYPEP)) + 1;
++  L->top = L->base;
++  lj_err_callermsg(L, native ? POISON_NULL_TEXT : POISON_DEPTH_TEXT);
++}
++
++/* The host's protected call `frame` returned; non-zero when it must fail. */
++/* pzr: Y10: same check for the host's own call (lua_pcall); patch 0037 */
++int lj_err_poisoned_call(lua_State *L, TValue *frame)
++{
++  if (!err_poisoned(L, frame)) return 0;
++  G(L)->poison_L = NULL;
++  return 1;
++}
++
+ /* Unwind until stop frame. Optionally cleanup frames. */
+ static void *err_unwind(lua_State *L, void *stopcf, int errcode)
+ {
+@@ -161,6 +252,12 @@ static void *err_unwind(lua_State *L, void *stopcf, int errcode)
+ 	  hook_leave(G(L));  /* Assumes nobody uses coroutines inside hooks. */
+ 	  L->cframe = NULL;
+ 	  L->status = (uint8_t)errcode;
++	  /* pzr: Y10 vs Y13: an error a native function raised ends the coroutine with LUA_ERRCORO; VM
++	  ** errors stay LUA_ERRRUN; patch 0037
++	  */
++	  if (errcode == LUA_ERRRUN && G(L)->errnative)
++	    L->status = LUA_ERRCORO;  /* Resume tells it from a VM error. */
++	  if (G(L)->poison_L == L) G(L)->poison_L = NULL;
+ 	}
+ 	return cf;
+       }
+@@ -169,6 +266,9 @@ static void *err_unwind(lua_State *L, void *stopcf, int errcode)
+ 	** patch 0036
+ 	*/
+ 	if (errcode == LUA_ERRHALT) G(L)->halting = 0;  /* The host has it. */
++	/* pzr: Y10: a catch here unwinds past the spoiled call, so it is no longer spoiled; patch 0037
++	*/
++	err_poison_unwound(L, frame);
+ 	L->base = frame_prevd(frame) + 1;
+ 	L->cframe = cframe_prev(cf);
+ 	unwindstack(L, frame - LJ_FR2);
+@@ -184,12 +284,17 @@ static void *err_unwind(lua_State *L, void *stopcf, int errcode)
+     case FRAME_PCALL:  /* FF pcall() frame. */
+     case FRAME_PCALLH:  /* FF pcall() frame inside hook. */
+       /* pzr: Y14: a halt is not caught by pcall or xpcall; patch 0036 */
+-      if (G(L)->halting) {  /* A halt is not caught by a protected call. */
++      /* pzr: Y10: a spoiled pcall does not catch what is raised inside it (the next one out does);
++      ** patch 0037
++      */
++      if (G(L)->halting || err_poisoned(L, frame)) {  /* Not caught here. */
++	if (errcode) err_poison_unwound(L, frame);
+ 	frame = frame_prevd(frame);
+ 	break;
+       }
+       if (errcode) {
+ 	global_State *g;
++	err_poison_unwound(L, frame);
+ 	if (errcode == LUA_YIELD) {
+ 	  frame = frame_prevd(frame);
+ 	  break;
+@@ -782,12 +887,26 @@ static void err_raise_ext(global_State *g, int errcode)
+ 
+ /* -- Error handling ------------------------------------------------------ */
+ 
++/* The error is raised while a native function runs (not the interpreter). */
++/* pzr: Y10 vs Y13: was the error raised while a native function (not the interpreter) ran?; patch 0037
++*/
++static int err_fromnative(lua_State *L)
++{
++  TValue *base = L->base;
++  GCobj *o;
++  if (LJ_HASJIT && tvref(G(L)->jit_base)) base = tvref(G(L)->jit_base);
++  o = frame_gc(base-1);
++  return o->gch.gct == (uint8_t)~LJ_TFUNC && !isluafunc(&o->fn);
++}
++
+ /* Throw error. Find catch frame, unwind stack and continue. */
+ LJ_NOINLINE void LJ_FASTCALL lj_err_throw(lua_State *L, int errcode)
+ {
+   global_State *g = G(L);
+   lj_trace_abort(g);
+   L->status = LUA_OK;
++  /* pzr: Y10: remember the kind of error for err_unwind; patch 0037 */
++  g->errnative = (uint8_t)err_fromnative(L);
+ #if LJ_UNWIND_EXT
+   err_raise_ext(g, errcode);
+   /*
+@@ -833,6 +952,8 @@ LJ_NOINLINE void lj_err_halt(lua_State *L)
+   setrawlightudV(L->top, lj_lightud_intern(L, (void *)halt_marker));
+   L->top++;
+   G(L)->halting = 1;
++  /* pzr: Y10, Y14: a halt ends any spoiled call; patch 0037 */
++  G(L)->poison_L = NULL;
+   lj_err_throw(L, LUA_ERRHALT);
+ }
+ 
+@@ -911,6 +1032,11 @@ static ptrdiff_t finderrfunc(lua_State *L)
+       break;
+     case FRAME_PCALL:
+     case FRAME_PCALLH:
++      /* pzr: Y10: the xpcall handler search skips the spoiled call as well; patch 0037 */
++      if (err_poisoned(L, (TValue *)frame)) {  /* Not caught here. */
++	frame = frame_prevd(frame);
++	break;
++      }
+       if (frame_func(frame_prevd(frame))->c.ffid == FF_xpcall)
+ 	return savestack(L, frame_prevd(frame)+1);  /* xpcall's errorfunc. */
+       return 0;
+diff --git a/luajit2/src/lj_err.h b/luajit2/src/lj_err.h
+index d237a3f..0c63eeb 100644
+--- a/luajit2/src/lj_err.h
++++ b/luajit2/src/lj_err.h
+@@ -46,6 +46,11 @@ LJ_FUNC_NORET void lj_err_callermsg(lua_State *L, const char *msg);
+ /* pzr: Y14: stop the script (see lj_err.c); patch 0036 */
+ LJ_FUNC_NORET void lj_err_halt(lua_State *L);
+ LJ_FUNC int lj_err_ishalt(lua_State *L, cTValue *o);
++/* pzr: Y10: spoiled-call functions (see lj_err.c); patch 0037 */
++LJ_FUNC void lj_err_poison(lua_State *L);
++LJ_FUNCA_NORET void LJ_FASTCALL lj_err_poisoned_return(lua_State *L, TValue *base,
++						    ptrdiff_t ftsz);
++LJ_FUNC int lj_err_poisoned_call(lua_State *L, TValue *frame);
+ LJ_FUNC_NORET void lj_err_callerv(lua_State *L, ErrMsg em, ...);
+ LJ_FUNC_NORET void lj_err_caller(lua_State *L, ErrMsg em);
+ LJ_FUNC_NORET void lj_err_arg(lua_State *L, int narg, ErrMsg em);
+diff --git a/luajit2/src/lj_obj.h b/luajit2/src/lj_obj.h
+index df8a315..df89bf7 100644
+--- a/luajit2/src/lj_obj.h
++++ b/luajit2/src/lj_obj.h
+@@ -708,6 +708,13 @@ typedef struct global_State {
+   GCRef cur_L;		/* Currently executing lua_State. */
+   /* pzr: Y14: set while a halt unwinds; patch 0036 */
+   uint8_t halting;	/* A halt is unwinding: no protected call catches it. */
++  /* pzr: Y10: state of the spoiled-call mechanism (kind of last error, thread, frame offset, tail
++  ** flag); patch 0037
++  */
++  uint8_t errnative;	/* The last error was raised by a native function. */
++  lua_State *poison_L;	/* Thread of the protected call that a failed resume spoiled. */
++  ptrdiff_t poison_ofs;	/* Its frame, as a stack offset. */
++  uint8_t poison_native;	/* Its function ended with the failed resume (a tail call). */
+   MRef jit_base;	/* Current JIT code L->base or NULL. */
+   MRef ctype_state;	/* Pointer to C type state. */
+   PRNGState prng;	/* Global PRNG state. */
+diff --git a/luajit2/src/lua.h b/luajit2/src/lua.h
+index 10bcb68..24e4140 100644
+--- a/luajit2/src/lua.h
++++ b/luajit2/src/lua.h
+@@ -46,6 +46,8 @@
+ #define LUA_ERRSYNTAX	3
+ #define LUA_ERRMEM	4
+ #define LUA_ERRERR	5
++/* pzr: Y10: status of a coroutine killed by a native function's error; patch 0037 */
++#define LUA_ERRCORO	6	/* A coroutine died of an error a native function raised. */
+ /* pzr: Y14: status of a stopped script; patch 0036 */
+ #define LUA_ERRHALT	8	/* The script is stopped without an error value. */
+ 
+diff --git a/luajit2/src/vm_x64.dasc b/luajit2/src/vm_x64.dasc
+index 52b2cbb..12ec322 100644
+--- a/luajit2/src/vm_x64.dasc
++++ b/luajit2/src/vm_x64.dasc
+@@ -398,6 +398,11 @@ static void build_subroutines(BuildCtx *ctx)
+   |  test PCd, FRAME_P
+   |  jz ->cont_dispatch
+   |
++  |// pzr: Y10: if some protected call is spoiled, check whether it is this one; patch 0037
++  |  // A protected call that a failed resume spoiled raises when it returns.
++  |  cmp aword [DISPATCH+DISPATCH_GL(poison_L)], 0
++  |  jne >9
++  |1:
+   |  // Return from pcall or xpcall fast func.
+   |  and PC, -8
+   |  sub BASE, PC			// Restore caller base.
+@@ -406,6 +411,21 @@ static void build_subroutines(BuildCtx *ctx)
+   |  // Prepending may overwrite the pcall frame, so do it at the end.
+   |  mov_true ITYPE
+   |  mov aword [BASE+RA], ITYPE		// Prepend true to results.
++  |  jmp ->vm_returnc
++  |
++  |// pzr: Y10: compare thread and frame offset with the spoiled mark; raise if they match; patch 0037
++  |9:  // Is it this one?
++  |  mov L:ITYPE, SAVE_L
++  |  cmp L:ITYPE, aword [DISPATCH+DISPATCH_GL(poison_L)]
++  |  jne <1
++  |  lea TMPR, [BASE-8]
++  |  sub TMPR, aword L:ITYPE->stack
++  |  cmp TMPR, aword [DISPATCH+DISPATCH_GL(poison_ofs)]
++  |  jne <1
++  |  mov CARG2, BASE
++  |  mov CARG3, PC			// The frame link: results overwrote it.
++  |  mov CARG1, L:ITYPE
++  |  call extern lj_err_poisoned_return	// (lua_State *L, TValue *base, ptrdiff_t ftsz)
+   |
+   |->vm_returnc:
+   |  add RDd, 1				// RD = nresults+1
+@@ -1694,7 +1714,9 @@ static void build_subroutines(BuildCtx *ctx)
+   |
+   |8:  // Coroutine returned with error (at co->top-1).
+   |.if resume
+-  |  cmp eax, LUA_ERRHALT
++  |// pzr: Y10: use the coroutine's status to tell the two kinds of death apart; patch 0037
++  |  movzx eax, byte L:PC->status		// Tells the game's kinds of error apart.
++  |  cmp eax, LUA_ERRCORO
+   |  jb >2				// An error the caller gets as a value.
+   |  mov CARG3d, eax
+   |  mov CARG2, L:PC

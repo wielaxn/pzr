@@ -1,0 +1,227 @@
+pzr LuaJIT patch 0030: String units: sub, byte and char
+=======================================================
+
+WHY      In the game string.char(n) makes one UTF-16 unit from a number with Java's (char)(int)
+         cast: the fraction is cut, values beyond the 32-bit range saturate, NaN is 0, and the low
+         16 bits are kept, so char(256) is the unit 256, char(-1) is 65535 and char(65536) is 0, and
+         no argument raises an error (U2). string.byte returns unit values 0 to 65535 and string.sub
+         follows the Lua 5.1 index rules on units; a pair can be cut in half (U3, U4). Stock LuaJIT
+         works on bytes and raises an error for char above 255.
+
+WHAT     lib_string.c: str_unit_range() applies the 5.1 index rules to a unit count; string_byte
+         returns unit values for non-ASCII strings (the ASCII path is unchanged); char_unit() and
+         string_char write one unit per argument; string_sub cuts at unit offsets for non-ASCII
+         strings and keeps the stock fast path for ASCII. lj_ffrecord.c: the recorders guard on the
+         ASCII flag (string.byte and string.sub, via lj_record_asciistr) and allow char only up to
+         127. vm_x64.dasc: the interpreter's fast functions for string.byte, string.char and
+         string.sub leave non-ASCII strings and units above 127 to the library functions.
+
+EFFECTS  Scripts that cut or measure text with accents or other letters, and those that build text
+         from unit numbers, see the game's results. ASCII text keeps the fast paths. JIT: compiled
+         code handles only the ASCII case and exits otherwise.
+
+RISKS    x86-64 only for the interpreter fast paths (vm_x64.dasc). The fast functions and the
+         recorders deal with ASCII only; every other case goes through the library functions, which
+         are exercised in all three JIT modes by the spike suite. The cut of a surrogate pair relies
+         on the in-memory form of patch 0029.
+
+ORIGIN   clean
+
+IDS      spec/lua-vm/unicode-strings.md U2, U3, U4; ledger lua.vm.string.units.001; probes
+         'string.byte/char' (sample 375), 'string.char' (377), 'string.char 256' (378), 'string.byte
+         of e acute bytes' (384); spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1g
+
+TESTS    patch_units.lua.in; crates/lua/tests/unicode.rs; jit_sanity.lua.in; probe battery
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lib_string.c b/luajit2/src/lib_string.c
+index 3e0454a..d3bdf8a 100644
+--- a/luajit2/src/lib_string.c
++++ b/luajit2/src/lib_string.c
+@@ -38,50 +38,101 @@ LJLIB_LUA(string_len) /*
+   end
+ */
+ 
++/* The first and last unit (1-based, inclusive) of a range given as in Lua 5.1: negative
++** positions count from the end, the range is clamped to the string. Empty if first > last.
++*/
++/* pzr: Lua 5.1 index rules (negative from the end, clamped) on a count of units (U4); patch 0030 */
++static void str_unit_range(int32_t ulen, int32_t start, int32_t stop,
++			   int32_t *first, int32_t *last)
++{
++  if (stop < 0) stop += ulen+1;
++  if (start < 0) start += ulen+1;
++  if (start <= 0) start = 1;
++  if (stop > ulen) stop = ulen;
++  *first = start;
++  *last = stop;
++}
++
+ LJLIB_ASM(string_byte)		LJLIB_REC(string_range 0)
+ {
+   GCstr *s = lj_lib_checkstr(L, 1);
+-  int32_t len = (int32_t)s->len;
++  /* pzr: string.byte counts units and returns unit values (U3); patch 0030 */
++  int32_t len = (int32_t)lj_str_units(s);
+   int32_t start = lj_lib_optint(L, 2, 1);
+   int32_t stop = lj_lib_optint(L, 3, start);
+   int32_t n, i;
+-  const unsigned char *p;
+-  if (stop < 0) stop += len+1;
+-  if (start < 0) start += len+1;
+-  if (start <= 0) start = 1;
+-  if (stop > len) stop = len;
++  str_unit_range(len, start, stop, &start, &stop);
+   if (start > stop) return FFH_RES(0);  /* Empty interval: return no results. */
+   start--;
+   n = stop - start;
+   if ((uint32_t)n > LUAI_MAXCSTACK)
+     lj_err_caller(L, LJ_ERR_STRSLC);
+   lj_state_checkstack(L, (MSize)n);
+-  p = (const unsigned char *)strdata(s) + start;
+-  for (i = 0; i < n; i++)
+-    setintV(L->base + i-1-LJ_FR2, p[i]);
++  if (!strnonascii(s)) {
++    const unsigned char *p = (const unsigned char *)strdata(s) + start;
++    for (i = 0; i < n; i++)
++      setintV(L->base + i-1-LJ_FR2, p[i]);
++  } else {  /* The values of units, 0 to 65535. */
++    const char *e = strdata(s) + s->len;
++    const char *p = strdata(s) + lj_ustr_offset(strdata(s), s->len, (MSize)start);
++    for (i = 0; i < n; i++) {
++      uint32_t u;
++      p += lj_ustr_decode(p, e, &u);
++      setintV(L->base + i-1-LJ_FR2, (int32_t)u);
++    }
++  }
+   return FFH_RES(n);
+ }
+ 
++/* The unit made by string.char from a number: a Java (char)(int) cast, i.e. the fraction is cut,
++** values beyond the 32 bit range saturate, NaN is 0, and the low 16 bits are kept (spec U2).
++*/
++/* pzr: (char)(int) cast of the game: fraction cut, saturate, NaN 0, low 16 bits (U2); patch 0030 */
++static uint32_t char_unit(double d)
++{
++  int32_t k;
++  if (d != d) k = 0;
++  else if (d >= 2147483648.0) k = INT32_MAX;
++  else if (d <= -2147483649.0) k = INT32_MIN;
++  else k = (int32_t)d;
++  return (uint32_t)k & 0xffff;
++}
++
+ LJLIB_ASM(string_char)		LJLIB_REC(.)
+ {
+   int i, nargs = (int)(L->top - L->base);
+-  char *buf = lj_buf_tmp(L, (MSize)nargs);
+-  for (i = 1; i <= nargs; i++) {
+-    int32_t k = lj_lib_checkint(L, i);
+-    if (!checku8(k))
+-      lj_err_arg(L, i, LJ_ERR_BADVAL);
+-    buf[i-1] = (char)k;
+-  }
+-  setstrV(L, L->base-1-LJ_FR2, lj_str_new(L, buf, (size_t)nargs));
++  /* pzr: string.char makes one unit per argument, 1 to 3 bytes each; no error above 255; patch 0030 */
++  char *buf = lj_buf_tmp(L, (MSize)nargs * 3);
++  char *p = buf;
++  for (i = 1; i <= nargs; i++)
++    p = lj_ustr_put(p, char_unit(lj_lib_checknum(L, i)));
++  setstrV(L, L->base-1-LJ_FR2, lj_str_new(L, buf, (size_t)(p - buf)));
+   return FFH_RES(1);
+ }
+ 
+ LJLIB_ASM(string_sub)		LJLIB_REC(string_range 1)
+ {
+-  lj_lib_checkstr(L, 1);
+-  lj_lib_checkint(L, 2);
+-  setintV(L->base+2, lj_lib_optint(L, 3, -1));
+-  return FFH_RETRY;
++  GCstr *s = lj_lib_checkstr(L, 1);
++  /* pzr: string.sub on non-ASCII text cuts at unit offsets (U4); ASCII keeps the fast retry; patch 0030
++  */
++  int32_t start = lj_lib_checkint(L, 2);
++  int32_t stop = lj_lib_optint(L, 3, -1);
++  if (!strnonascii(s)) {
++    setintV(L->base+2, stop);
++    return FFH_RETRY;
++  } else {  /* Count and cut in units (spec U4); a pair can be cut in half. */
++    int32_t first, last;
++    MSize b0, b1;
++    str_unit_range((int32_t)lj_str_units(s), start, stop, &first, &last);
++    if (first > last) {
++      b0 = b1 = 0;
++    } else {
++      b0 = lj_ustr_offset(strdata(s), s->len, (MSize)(first-1));
++      b1 = b0 + lj_ustr_offset(strdata(s)+b0, s->len-b0, (MSize)(last-first+1));
++    }
++    setstrV(L, L->base-1-LJ_FR2, lj_str_new(L, strdata(s)+b0, b1-b0));
++    return FFH_RES(1);
++  }
+ }
+ 
+ LJLIB_CF(string_rep)		LJLIB_REC(.)
+diff --git a/luajit2/src/lj_ffrecord.c b/luajit2/src/lj_ffrecord.c
+index 84cf073..64d8a74 100644
+--- a/luajit2/src/lj_ffrecord.c
++++ b/luajit2/src/lj_ffrecord.c
+@@ -893,6 +893,8 @@ static void LJ_FASTCALL recff_string_range(jit_State *J, RecordFFData *rd)
+   TRef trstart, trend;
+   GCstr *str = argv2str(J, &rd->argv[0]);
+   int32_t start, end;
++  /* pzr: positions count units: record only for ASCII text; patch 0030 */
++  lj_record_asciistr(J, trstr, str);  /* Positions count units (pzr patch). */
+   if (rd->data) {  /* string.sub(str, start [,end]) */
+     start = argv2int(J, &rd->argv[1]);
+     trstart = lj_opt_narrow_toint(J, J->base[1]);
+@@ -977,11 +979,12 @@ static void LJ_FASTCALL recff_string_range(jit_State *J, RecordFFData *rd)
+ 
+ static void LJ_FASTCALL recff_string_char(jit_State *J, RecordFFData *rd)
+ {
+-  TRef k255 = lj_ir_kint(J, 255);
++  /* pzr: a unit above 127 takes more than one byte: guard at 127, not 255; patch 0030 */
++  TRef k127 = lj_ir_kint(J, 127);  /* Units above 127 take more bytes (pzr patch). */
+   BCReg i;
+   for (i = 0; J->base[i] != 0; i++) {  /* Convert char values to strings. */
+     TRef tr = lj_opt_narrow_toint(J, J->base[i]);
+-    emitir(IRTGI(IR_ULE), tr, k255);
++    emitir(IRTGI(IR_ULE), tr, k127);
+     J->base[i] = emitir(IRT(IR_TOSTR, IRT_STR), tr, IRTOSTR_CHAR);
+   }
+   if (i > 1) {  /* Concatenate the strings, if there's more than one. */
+diff --git a/luajit2/src/vm_x64.dasc b/luajit2/src/vm_x64.dasc
+index 874b6c1..7f37178 100644
+--- a/luajit2/src/vm_x64.dasc
++++ b/luajit2/src/vm_x64.dasc
+@@ -1973,6 +1973,9 @@ static void build_subroutines(BuildCtx *ctx)
+   |  cmp NARGS:RDd, 1+1;  jne ->fff_fallback
+   |  mov STR:RB, [BASE]
+   |  checkstr STR:RB, ->fff_fallback
++  |// pzr: fast function: non-ASCII text goes to the library function (units); patch 0030
++  |  test byte STR:RB->reserved, LJ_STR_NONASCII
++  |  jnz ->fff_fallback			// Units of 128 or more: the library function.
+   |  mov PC, [BASE-8]
+   |  cmp dword STR:RB->len, 1
+   |  jb ->fff_res0			// Return no results for empty string.
+@@ -1993,7 +1996,8 @@ static void build_subroutines(BuildCtx *ctx)
+   |  checknumtp [BASE], ->fff_fallback
+   |  cvttsd2si RBd, qword [BASE]
+   |.endif
+-  |  cmp RBd, 255;  ja ->fff_fallback
++  |// pzr: string.char fast path only up to 127 (one byte per unit); patch 0030
++  |  cmp RBd, 127;  ja ->fff_fallback	// Units above 127 take more than one byte.
+   |  mov TMP1d, RBd
+   |  mov TMPRd, 1
+   |  lea RD, TMP1			// Points to stack. Little-endian.
+@@ -2028,6 +2032,9 @@ static void build_subroutines(BuildCtx *ctx)
+   |1:
+   |  mov STR:RB, [BASE]
+   |  checkstr STR:RB, ->fff_fallback
++  |// pzr: fast function: non-ASCII text goes to the library function (units); patch 0030
++  |  test byte STR:RB->reserved, LJ_STR_NONASCII
++  |  jnz ->fff_fallback			// Units of 128 or more: the library function.
+   |.if DUALNUM
+   |  mov ITYPE, [BASE+8]
+   |  mov RAd, ITYPEd			// Must clear hiword for lea below.

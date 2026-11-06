@@ -1,7 +1,7 @@
 # Objects: where an object's sprite is drawn, which objects are lifted, and the order of furniture
 
 Ledger ids: render.objects.place.001, render.objects.beds.001, render.objects.stack.001, render.objects.translucent.001, render.objects.door.001,
-render.objects.depthhole.001
+render.objects.depthhole.001, render.objects.door.open.001
 Tier: exact for P1, P2, T3, T4 (numbers measured on whole scenes); T1 and T2 are measured as pixel outcomes (two models
 compared, below); D1 to D3 are measured but not explained (open)
 Pinned build: 42.22 (Steam build 26221929; `research-lock.json`)
@@ -139,6 +139,12 @@ T5. (quirk Q070) The depth picture of a sprite can have a pixel with alpha 0; th
     (171, 171, 158, alpha 255) but the brown wall behind shows in the stock and in ours (the reproduction is free when the
     depth picture is read as D2 of `draw-order.md` says: alpha 0 is not drawn). Source: oracle (stock pixel (96, 73, 47)).
 
+T2a. **Order of chunks in the late pass (R-translucent-chunks, source only, 2026-11-05).** The late pass of one level draws the chunks that have such squares one chunk at a time, the whole set
+    of a chunk (its squares in row then column order, T2) before the next chunk; the chunk order is the order in which the chunks were met in the frame's scan of the visible chunk grid:
+    chunk column (x, west to east) as the outer loop and chunk row (y, north to south) as the inner one, so a chunk with a larger x is drawn after (over) one with a smaller x, and in
+    one column a larger y is later. This is the order of the chunk grid, not the screen order. Pieces on two sides of a chunk border therefore cover each other by that order, and the late
+    pass of a chunk does not see the other chunk's objects. Oracle status (2026-11-05, `tests/oracle/render/check_latepass_members.py` does not test it; a script of the session did): in 1,058 pairs of late sprites on squares of two neighbouring chunks, seen in 10 golden runs (639 differing in chunk x only, 346 in chunk y only, 73 diagonal with the same sign), the sprite on the later square (larger chunk x, or larger chunk y) is the one shown in 76.5, 74.9 and 70.0 percent of the pixel-wise decided pairs, against 72.1 percent for pairs inside one chunk (4,124 pairs): the same rate, so nothing here contradicts T2a, and nothing confirms it either, because all three orderings agree on every pair that exists in the frames. **No pair with chunk x larger and chunk y smaller (opposite signs) exists in any frame**, which is the case that tells T2a (x outer) from y-outer or from a global row order; it needs a purpose-built scene (open, `R-translucent-chunks`). Source: class E (paths only: the frame-buffer render cell source, the chunk scan and the late-pass loop).
+
 **Doors**
 
 D1. Doors and door pairs with a sprite model (`spriteModels.txt` rows `runtime = standard_door ...` and `pair_door ...`,
@@ -153,13 +159,85 @@ D2. For a closed **west-edge** door (`standard_door w closed`, `pair_door ... w 
     17 percent brighter (206.9 against 171.8 over x 595 to 628, y 330 to 395) than ours; the siding beside it (146.5 against 146.9) and the
     brick (157.9 against 162.4) agree, so this is the door only, not the light. The extra brightness does not follow the square's light value in the sidecar (squares of light 1.00 gain +25 and +27, 0.67 gains +25, 0.94 gains +27, 0.00 gains +28); whether the stock draws the door twice is not measured. The brightness is not a gain on the sprite (a
     dark door gains as much as a light one: additive), and with the lighting off the model shader's ambient is full, so the
-    light does not explain it. The rule that produces the extra brightness is not known (question R-doormodel); do not
+    light does not explain it. The cause is D2a (answered 2026-11-05); do not
     tune a constant into the flat sprite. Open doors (target alpha 0.6, `standard_door ... open`) and doors seen through a
     cut-away wall differ more and are not specified. Source: oracle (seven closed west doors in `fresh-doorway`,
     `fresh-house-out`, `int-g1`; the cut-away doors and the doors the cut-away walls cover are excluded).
+D2a. **Why the closed west door is brighter (R-doormodel answered).** A door with a sprite model is drawn as a 3D mesh (the install's
+    `media/models_X/IsoObject/door_w_se.glb` for the west edge, `door_n_sw.glb` for the north edge; pairs use the `door_pair_*` meshes) skinned
+    with **one sprite of its sheet: the sprite two places after the first of its group of four** (the group is a row of the sheet in blocks of four
+    columns: west closed, north closed, west open, north open, as the `runtime = standard_door ...` lines of `spriteModels.txt` list them), whatever
+    the edge or state; so the skin of every door of a group is the picture of its **west open** sprite. The model is drawn with its own shader
+    (`media/shaders/door.frag`: texture times tint times the clamped sum of ambient and lights, alpha applied to the colour). With the lighting
+    switched off (the debug option of these scenes) the ambient is full and no light is set, so the mesh shows the skin's colours unshaded.
+    Now the sprite pictures: the flat **north closed** sprite is the picture of the same mesh with the same skin, so it has the skin's brightness, but
+    the flat **west closed** sprite was drawn darker (shaded as a face turned from the light), so the model shows a brighter west door than the
+    flat sprite. Evidence: over the 29 door groups of the two sheets `fixtures_doors_01` and `_02` that have all of the four sprites, the mean luma of the skin sprite
+    (opaque pixels) minus that of the north closed sprite is -0.7 (10th and 90th percentile -1.5 and +0.2), minus that of the west closed sprite is
+    +19.3 (13.0 and 39.9); for `fixtures_doors_01_44` (the `r_doorway` door) the skin `_46` has luma 196.5, `_45` 196.9, `_44` 168.5, and the
+    stock door measures 198.4 (scene picture, opaque interior eroded by two, `fresh-doorway`; 197.9 to 198.4 in 24 more frames whatever the
+    square's light value from 0.498 to 1.0), that is the skin plus 1.9 and the flat sprite plus 29.9 (the earlier +25 to +28 was on the
+    final-pass picture). `_4` (skin 74.6, flat 56.9): stock 75.9 to 77.2; `_36` (skin 55.7, flat 40.9): stock 63.7. A fit of the stock door
+    pixels on the flat sprite gives slope 0.99 and an offset of +31 (residual 6.4): the difference is additive because the shading
+    baked into the west sprite is a dark wash, not a gain. The north closed sprite mirrored left to right and placed at the west door's place is
+    within a mean absolute error of 7.0 of the stock door (the flat west sprite: 30.5), so the model's picture is close to that mirror. Source:
+    oracle (the frames above, `tests/oracle/render/check_edges.py`-style inversion; the sprite luma table is computed from the pack), class A
+    (`SpriteModel` runtime rows in `spriteModels.txt`, `door.frag`), class E read for the skin index (confirmed by the luma table above) and the model parameters (source only: scale 0.6667, translate
+    (-0.469, 0, -0.375) and turn 90 degrees for the west mesh, (-0.383, 0, -0.445) and no turn for the north mesh; the animation `Open` at time 0 for
+    a closed door), `media/models_X` data.
+    Lit frames: with the lighting on the same shader adds one directional light (a quarter of the square's ambient times 1.5, from the front) to the
+    ambient and clamps the sum to 1, so a door on a fully lit square equals the skin and a darker square is the skin times the square's light (source only,
+    not measured; the only lit frames with a visible west door have the door on a square of light 0).
+    Verdict: **not a deliberate brightening rule**; an emergent result of drawing a model whose skin is brighter than the hand-shaded flat
+    picture of one of its states. It is nevertheless what the stock shows at every closed west door in every frame (every frame measured), so a faithful renderer draws the door from the skin, not from the flat west sprite. Open doors and doors seen through a cut-away
+    wall are not measured.
+    **Built (2026-11-05, implementer; ledger `render.objects.door.001`, switch `west_doors_from_skin`):** a closed west-edge door sprite (the tiles whose
+    `spriteModels.txt` runtime text ends in `w closed`) keeps its own shape, alpha and depth picture and takes its colours from the closed north-edge sprite of its
+    group (the next tile of the group of four), turned left to right about the middle of the 128 pixel frame and moved 2 pixels to the left (the west sprite's left edge lies
+    2 pixels left of the mirror of the north sprite's in 19 of 29 groups of `fixtures_doors_01` and `_02`, 1 pixel in 7, 3 in 2, 0 in 1, and its right edge 2 pixels in 26; the best fit on the `r_doorway` door is 2:
+    mean absolute error 9.0, 7.1, 8.3 per channel at 1, 2, 3). Pair doors use the same rule (their west closed and north closed sprites sit in the same places of the group).
+    Only doors drawn whole and at alpha 1 take it; fading doors and doors seen through a cut-away wall keep the flat sprite (not measured). Result on `r_doorway`, door patch
+    x 595 to 627, y 330 to 394: mean luma 206.6 stock, 171.8 flat sprite, 203.9 now; mean absolute error per channel 34.8 to 7.1; pixels more than 40 of 255 off the stock 745 to 8.
+    Not built: the mesh itself; the stock's extra +2.7 luma over the skin (D2a "skin plus 1.9"); open doors.
 D3. Classification for the registry: this is behaviour of the original's model path, not an accident of its sprite path, so the
     faithful result is the stock's brighter door; a clean implementation that draws only the sprite would draw the darker door.
-    Registry row Q076 (candidate).
+    Registry row Q076 (updated 2026-11-05: cause known, kept).
+
+**Doors at world start: which are open (R-dooropen answered 2026-11-05)**
+
+D4. The map files hold every door closed: the placed sprite of each of the 55 map doors in the scenes is a closed picture. A door that is open at world start
+    shows the picture two places after the placed one in its sheet (placed `fixtures_doors_01_0` shows `_2`, `_1` shows `_3`, `_4` shows `_6`, `_5` shows `_7`, `_13`
+    shows `_15`, `fixtures_doors_02_4` shows `_6`); the open pictures carry the tile flag `open` in the tile data (`tiles_dump`), the closed ones do not. Seen in 148 open
+    door states (door in run): 0 to 2 in 56, 1 to 3 in 24, 4 to 6 in 30, 5 to 7 in 16, 13 to 15 in 11, 02_4 to 02_6 in 11. Double doors (offset 4) and garage doors (offset 8) are
+    in no scene (source only). Source: oracle, `tests/oracle/render/check_door_open.py` over 77 golden runs (`int-g1` to `int-g3`, `cut-g1` to `cut-g5b`, `ero-*`, `dwell-*`, `fresh-*`).
+D5. The state is drawn once per run. Every scene of one run lists the same state for a door (214 door-run pairs seen in two or more scenes, 0 differ), while different runs
+    of the same world seed (`pzr`) differ: the state is not part of the map or the seed. Example: the seven interior doors of the house `r_int_house_b2` read, over 24 runs (a few
+    saw only three or five of them), every seen door closed in 7 runs, and between 1 and 7 open in the other 17. Source: oracle (same checker; the table of door by run is `check_door_open.py --doors`).
+D6. A door is **never opened by this pass** (counts are door-runs, doors in brackets): in a building that holds a spawn point of the map's `spawnpoints.lua` (the player's
+    own start house; 227 door-runs, 0 open, 11 doors), in a building without a room named `bedroom`, `bathroom` and `kitchen` or `livingroom` (offices, garages, sheds, storage;
+    158 door-runs, 1 open, 19 doors), and a door between the building and outdoors (one side has a room, the other has neither a room nor a roof above it; 142 door-runs, 1 open,
+    7 doors). A porch with a roof over it counts as inside, so the door from a roofed porch into the house is an interior door (`02_4` at 10659, 9417 is open in 6 of 6 runs; 10660, 9391 in 3 of 7).
+    The 2 exceptions (a shed-greenhouse door in one run, a house back door in one run of 34) are the rare other building stories of the game, which can open doors, and are
+    not part of the rule. Source: oracle (counts), class E read for the building conditions (spawn house, the three room names, exterior test; confirmed by the counts).
+D7. Every other door (an *eligible* door: 18 doors in 4 buildings, 261 door-runs, 146 open) is, per building and run, either left alone or drawn independently:
+    in 8 of 49 building-runs (16 percent) every eligible door of the building stays closed; in the other 41 building-runs each eligible door is open with probability
+    about 0.66 (measured 129 of 183 = 0.705, standard error 0.034; the per-building-run counts of open doors are 1 of 3 in 4 runs, 2 of 3 in 12, 3 of 3 in 7; 3, 4 of 5 in 3 and 3;
+    3, 4, 5, 6 of 7 in 2, 3, 1, 6). The 0.66 and the 16 percent are consistent with the game's rule read in class E (each interior door of a house is toggled with probability 66 percent when
+    the building is first seen; about one house in nine gets another story instead; the "all closed" runs also include houses that are unlucky or ruled out) but the 16 percent
+    is a measurement with a wide interval (8 of 49: 7 to 29 percent), not a confirmed constant. Locked doors are toggled too (the lock is separate). A barricaded door is not
+    toggled (no scene holds one). Source: oracle for the numbers; class E read for the 66 percent and the building choice.
+D8. When it happens: the first time the building is seen by the server while a player is in the world and no one has been inside it. So in an engine the state belongs to the
+    world generation of a building (`pz-world`, with the other random building contents), not to the renderer, and a loaded save keeps what it saved. A render scene that wants
+    the stock's picture for a given run reads the states from that run (`check_door_open.py --states RUN` prints x, y, z, placed sprite, listed sprite, open for every door of
+    the run); a render scene that wants any plausible picture draws D7. Parity of the states is statistical (distribution D7), not exact.
+D9. How an open door is drawn: the open picture, blended at about 0.6 although the object listing shows current alpha 1.000 and target 0.6 at the time of the shot. Fit of
+    the stock scene picture on the open sprite's opaque pixels (luma slope, unoccluded doors): 0.57, 0.69, 0.56, 0.47, 0.48, 0.75 (mean 0.59) with a positive offset (the floor behind
+    shows through); the 8 other measured open doors are partly covered by other sprites. Target alpha of an open non-garage door is 0.6 on a square the player sees (`cutaway.md` C11; in
+    the interiors 40 of 46 listings), 0.4 or 0 on cut squares, and 1.0 in frames where the door is far from the player (`ero-e0`). The door model of D2a does not apply to open doors in
+    the scenes (an open door swings in the doorway, its picture is the sheet's open sprite). Unmeasured: the fade-in time of a door that has just opened.
+D10. Ours: draws every door closed (D2a brightness, closed picture), which makes `r_int_house_b2`, `r_int_office`, `r_int_items_office` and `r_indoor` differ by the open doors
+    (RMSE 7.6 to 8.2, 9.6, 5.3, 18.9). Implementation plan: read the per-run states (D8) for the harness scenes, draw the open picture at alpha 0.6 (D9), and give `pz-world` the
+    building pass of D6 and D7.
 
 ## Quirks
 

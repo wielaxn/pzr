@@ -1,0 +1,194 @@
+//! Items joined to the evolved recipes they name, and the entries that name no recipe (spec evolved-recipes.md
+//! L1 to L9).
+
+use super::load;
+use crate::LoadedScripts;
+use pz_data_items::evolved_recipes::EvolvedRecipe;
+
+fn recipe<'l>(loaded: &'l LoadedScripts, name: &str) -> Option<&'l EvolvedRecipe> {
+	loaded
+		.evolved_recipes
+		.recipes
+		.iter()
+		.find(|r| r.identity.name == name)
+}
+
+fn joined(loaded: &LoadedScripts, name: &str) -> Vec<String> {
+	recipe(loaded, name)
+		.unwrap()
+		.items
+		.iter()
+		.map(|i| format!("{}|{}|{}", i.full_type(), i.use_amount, u8::from(i.cooked)))
+		.collect()
+}
+
+const RECIPES: &str = "module Base { \
+    evolvedrecipe Soup { BaseItem = Base.Pot, ResultItem = Base.PotOfSoup, Template = Broth, } \
+    evolvedrecipe Stew { BaseItem = Base.Pot, ResultItem = Base.PotOfStew, Template = broth, } \
+    evolvedrecipe Salad { BaseItem = Base.Bowl, ResultItem = Base.Salad, Cookable = true, AddIngredientIfCooked = true, } \
+    evolvedrecipe Rice { BaseItem = Base.Pot, ResultItem = Base.PotOfRice, } \
+    evolvedrecipe Stir fry { BaseItem = Base.Pan, ResultItem = Base.StirFry, } }";
+
+#[test]
+fn items_reach_recipes_by_name_and_by_template_ignoring_case() {
+	let loaded = load(&[
+		("a_recipes.txt", RECIPES),
+		(
+			"b_items.txt",
+			"module Base { item Carrot { EvolvedRecipe = Broth:4, } item Leek { EvolvedRecipe = Salad:2|Cooked;Soup:7, } }",
+		),
+	]);
+	assert_eq!(
+		joined(&loaded, "Soup"),
+		["Base.Carrot|4|0", "Base.Leek|7|0"]
+	);
+	assert_eq!(joined(&loaded, "Stew"), ["Base.Carrot|4|0"]);
+	assert_eq!(joined(&loaded, "Salad"), ["Base.Leek|2|1"]);
+	assert!(joined(&loaded, "Rice").is_empty());
+}
+
+#[test]
+fn old_key_names_reach_the_renamed_recipes() {
+	let loaded = load(&[
+		("a_recipes.txt", RECIPES),
+		(
+			"b_items.txt",
+			"module Base { item Grain { EvolvedRecipe = RicePot:2;Roasted Vegetables:4, } }",
+		),
+	]);
+	assert_eq!(joined(&loaded, "Rice"), ["Base.Grain|2|0"]);
+	assert_eq!(joined(&loaded, "Stir fry"), ["Base.Grain|4|0"]);
+}
+
+#[test]
+fn a_repeated_key_of_one_item_keeps_the_later_entry() {
+	let loaded = load(&[
+		("a_recipes.txt", RECIPES),
+		(
+			"b_items.txt",
+			"module Base { item Pea { EvolvedRecipe = Salad:5|Cooked;Salad:6, } }",
+		),
+	]);
+	assert_eq!(joined(&loaded, "Salad"), ["Base.Pea|6|0"]);
+}
+
+#[test]
+fn a_later_definition_of_an_item_adds_its_entries() {
+	let loaded = load(&[
+		("a_recipes.txt", RECIPES),
+		(
+			"b_items.txt",
+			"module Base { item Pea { EvolvedRecipe = Salad:5, } item Pea { EvolvedRecipe = Soup:2, } }",
+		),
+	]);
+	assert_eq!(joined(&loaded, "Salad"), ["Base.Pea|5|0"]);
+	assert_eq!(joined(&loaded, "Soup"), ["Base.Pea|2|0"]);
+}
+
+#[test]
+fn items_of_the_same_name_in_two_modules_replace_each_other() {
+	let loaded = load(&[
+		("a_recipes.txt", RECIPES),
+		(
+			"b_items.txt",
+			"module Base { item Pea { EvolvedRecipe = Salad:5, } } module Mod { item Pea { EvolvedRecipe = Salad:9, } }",
+		),
+	]);
+	assert_eq!(joined(&loaded, "Salad"), ["Mod.Pea|9|0"]);
+}
+
+#[test]
+fn a_recipe_of_another_module_is_named_with_its_module() {
+	let loaded = load(&[
+		(
+			"a_recipes.txt",
+			"module Mod { evolvedrecipe ModDish { BaseItem = Mod.Plate, } }",
+		),
+		(
+			"b_items.txt",
+			"module Base { item Pea { EvolvedRecipe = Mod.ModDish:3, } }",
+		),
+	]);
+	assert_eq!(joined(&loaded, "ModDish"), ["Base.Pea|3|0"]);
+	assert!(loaded.world_start_errors.is_empty());
+}
+
+#[test]
+fn items_with_a_bad_amount_are_removed_and_take_no_part() {
+	let loaded = load(&[
+		("a_recipes.txt", RECIPES),
+		(
+			"b_items.txt",
+			"module Base { item Bad1 { EvolvedRecipe = Salad:x, } item Bad2 { EvolvedRecipe = Salad:, } \
+             item Bad3 { EvolvedRecipe = Salad:Cooked|5, } item Good { EvolvedRecipe = Salad:1, } }",
+		),
+	]);
+	assert_eq!(joined(&loaded, "Salad"), ["Base.Good|1|0"]);
+	assert!(loaded.items.catalog.get("Base.Bad1").is_none());
+}
+
+#[test]
+fn an_entry_that_reaches_no_recipe_refuses_the_world() {
+	let loaded = load(&[
+		("a_recipes.txt", RECIPES),
+		(
+			"b_items.txt",
+			"module Base { item Pea { EvolvedRecipe = NoSuchRecipe:1, } }",
+		),
+	]);
+	assert_eq!(loaded.world_start_errors.len(), 1);
+	assert_eq!(loaded.world_start_errors[0].subject, "Base.Pea");
+}
+
+#[test]
+fn a_disabled_recipe_cannot_be_named() {
+	let loaded = load(&[
+		(
+			"a_recipes.txt",
+			"module Base { evolvedrecipe Gone { Enabled = false, } }",
+		),
+		(
+			"b_items.txt",
+			"module Base { item Pea { EvolvedRecipe = Gone:1, } }",
+		),
+	]);
+	assert_eq!(loaded.world_start_errors.len(), 1);
+}
+
+#[test]
+fn the_items_of_a_recipe_are_listed_in_hash_order_of_their_names() {
+	// "a" and "q" share bucket 1 of 16 and "b" is bucket 2; ties keep the order put, which is q before a.
+	let loaded = load(&[
+		("a_recipes.txt", "module Base { evolvedrecipe R { } }"),
+		(
+			"b_items.txt",
+			"module Base { item b { EvolvedRecipe = R:1, } item q { EvolvedRecipe = R:2, } item a { EvolvedRecipe = R:3, } }",
+		),
+	]);
+	let order: Vec<_> = recipe(&loaded, "R")
+		.unwrap()
+		.items
+		.iter()
+		.map(|i| i.name.as_str())
+		.collect();
+	assert_eq!(order, ["q", "a", "b"]);
+}
+
+#[test]
+fn the_lookup_offers_recipes_whose_base_or_result_is_the_item() {
+	let loaded = load(&[("a_recipes.txt", RECIPES)]);
+	let catalog = &loaded.evolved_recipes;
+	let offered = |item: &str, cooked: bool| -> Vec<String> {
+		catalog
+			.offered_for(item, cooked)
+			.iter()
+			.map(|r| r.identity.name.clone())
+			.collect()
+	};
+	assert_eq!(offered("Base.Pot", false).len(), 3);
+	assert_eq!(offered("Base.PotOfSoup", false), ["Soup"]);
+	assert!(offered("Base.Pot", true).is_empty());
+	assert_eq!(offered("Base.Bowl", true), ["Salad"]);
+	assert!(offered("Base.Unknown", false).is_empty());
+	assert!(catalog.get("Stir fry").is_some() && catalog.get("Nope").is_none());
+}

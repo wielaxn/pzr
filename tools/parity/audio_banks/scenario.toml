@@ -1,0 +1,25 @@
+# Harness scenario: the sound banks through the engine's own FMOD loader (ledger rows audio.fmod.version.001,
+# audio.fmod.load.001, audio.fmod.api.001, audio.fmod.silent.001, audio.banks.counts.001, audio.banks.script-link.001).
+# Exact tier. There is no oracle scenario: the golden is the listing the spec writer made with tools/audio/fmod_probe.py
+# (`--with-events`, no-sound output) under .local/golden/audio/, and the counts stated in spec/audio/banks-and-events.md.
+# The probe starts the Fmod backend with the no-sound, non-real-time output (never a device), loads the five banks of the
+# install, and lists every event, bus, VCA and global parameter; compare.py sets that against the golden. BLOCKED when the
+# install, its FMOD libraries or the golden listing are missing.
+[harness]
+name = "audio_banks"
+tier = "exact"
+spec = "spec/audio/banks-and-events.md"
+
+[runner]
+crates = ["pz-audio"]
+inputs = ["spec/audio/banks-and-events.md", "spec/audio/fmod-runtime.md", "spec/audio/fmod-api-subset.tsv",
+          ".local/golden/audio/fmod_probe_events.json"]
+probes = ["python3 tools/parity/audio_banks/run_probe.py"]
+compare = "python3 tools/parity/audio_banks/compare.py"
+timeout_s = 900
+
+[engine]
+output = ".local/engine/audio_banks.jsonl"
+
+[compare]
+tier = "exact"

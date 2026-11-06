@@ -4,9 +4,9 @@
     python3 tools/parity/data_appearance/compare.py [--engine FILE] [--cases FILE] [--show N]
     python3 tools/parity/data_appearance/compare.py --self-test
 
-The engine dump (one JSON line per case) is written by `formats_probe appearance`. Exact part: the lists, styles,
-clothing assets, decals and lookups the engine prints must equal the golden dump line by line (stock, one mod, four
-mods). Statistical part: the dressing and hair draws must meet the rates of the spec (5 sigma, 6 sigma for the hair
+The engine dump (one JSON line per case) is written by `data_appearance_probe appearance` (pz-data-appearance: the file lines) and, added to it, `actors_probe looks --append`
+(pz-actors: the draws). Exact part: the lists, styles, clothing assets, decals and lookups the engine prints must
+equal the golden dump line by line (stock, one mod, four mods). Statistical part: the dressing and hair draws must meet the rates of the spec (5 sigma, 6 sigma for the hair
 histograms of the spec) and agree with the golden counts (two-sample test at the same sigma); deterministic
 invariants (worn order, exclusion, empty cases) must be exact. Exit status 0: no difference. Python 3.11+, stdlib only.
 """

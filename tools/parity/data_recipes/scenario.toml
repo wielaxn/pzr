@@ -12,9 +12,9 @@ golden_dir = ".local/golden/recipes_dump"  # newest valid run is used unless --g
 runs_required = 2                          # two valid runs that compare identical before a golden is trusted
 
 [runner]
-crates = ["pz-data"]
+crates = ["pz-content"]
 inputs = ["spec/data/craft-recipes.md", "spec/data/item-tag-hashes.tsv", "spec/data/perks.tsv"]
-probes = ["cargo run -p pz-data --release --example data_probe -- recipes"]
+probes = ["cargo run -p pz-content --release --example content_probe -- recipes"]
 compare = "python3 tools/parity/data_recipes/compare.py --golden {golden}"
 
 [engine]

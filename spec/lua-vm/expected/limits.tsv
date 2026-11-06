@@ -1,0 +1,33 @@
+# Probe x01_limits (bisected limits; "none up to N" = no failure up to N). The run ended at the pattern-backtracking case with a Java out-of-memory error (see limits.md L9).
+LIMIT parenthesis nesting ((((1)))) => max_ok=198 min_fail=199 msg=…:1: chunk has too many syntax levels
+LIMIT table constructor nesting {{{}}} => max_ok=199 min_fail=200 msg=…:1: chunk has too many syntax levels
+LIMIT function nesting => max_ok=99 min_fail=100 msg=…:1: chunk has too many syntax levels
+LIMIT do-block nesting => max_ok=199 min_fail=200 msg=…:1: chunk has too many syntax levels
+LIMIT if nesting => max_ok=199 min_fail=200 msg=…:1: chunk has too many syntax levels
+LIMIT while nesting => max_ok=199 min_fail=200 msg=…:1: chunk has too many syntax levels
+LIMIT unary minus chain => max_ok=198 min_fail=199 msg=…:1: chunk has too many syntax levels
+LIMIT not chain => max_ok=198 min_fail=199 msg=…:1: chunk has too many syntax levels
+LIMIT concat chain a..a..a => max_ok=198 min_fail=199 msg=…:1: chunk has too many syntax levels
+LIMIT addition chain 1+1+1 => none up to 100000
+LIMIT power chain 2^2^2 => max_ok=198 min_fail=199 msg=…:1: chunk has too many syntax levels
+LIMIT and chain => none up to 100000
+LIMIT call chain f()()() => none up to 100000
+LIMIT index chain a.b.c => none up to 100000
+LIMIT locals in one function => max_ok=200 min_fail=201 msg=…:201: main function has more than 200 local variables
+LIMIT arguments in a call => max_ok=247 min_fail=248 msg=…:1: function or expression too complex near `<eof>`
+LIMIT parameters of a function => max_ok=200 min_fail=201 msg=…:1: function at line 1 has more than 200 local variables
+LIMIT items in a table constructor => none up to 1000000
+LIMIT string constants in one function => none up to 1000000
+LIMIT statements in a chunk => none up to 1000000
+LIMIT source length (spaces) => none up to 2000000
+LIMIT string literal length => none up to 2000000
+LIMIT varargs count unpack(t, 1, n) => max_ok=2957 min_fail=2958 msg=2958
+LIMIT select('#', ...) via string.rep args => none up to 4000000
+LIMIT table.concat of n items => none up to 1000000
+LIMIT string.rep length => none up to 4000000
+LIMIT array fill (t[i]=i, i=1..n) => none up to 2000000
+LIMIT string.format('%s') width => none up to 100000
+LIMIT capture count in pattern => max_ok=32 min_fail=33 msg=java.lang.RuntimeException java.lang.RuntimeException: too many captures in find java.lang.RuntimeException
+LIMIT pattern recursion (a?)*n => none up to 20
+LIMIT pattern backtracking .-.-.- => max_ok=4000 min_fail=4001 msg=Java heap space java.lang.OutOfMemoryError
+LIMIT %b nesting depth => none up to 1000000

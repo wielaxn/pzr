@@ -1,0 +1,414 @@
+pzr LuaJIT patch 0002: Constructor field order
+==============================================
+
+WHY      The probe battery measured that {10, 20, 30, x = 1, y = 2, [100] = 5, [-1] = 6, [2.5] = 7}
+         iterates x,y,100,-1,2.5,1,2,3 on the game's VM: named and bracketed fields are inserted as
+         they appear, positional items are held and inserted in batches of 50 (before the field that
+         follows a full batch and at the end). Patch 0001 gives tables an insertion order, so the
+         constructor has to produce that order for the many data tables written as literals; stock
+         LuaJIT stores positional items in the order its bytecode happens to run.
+
+WHAT     lj_parse.c: expr_table is rewritten around a TabCtor state: positional items stay in
+         registers (constants need none) until ctor_flush stores them, named fields are stored where
+         they appear, constants enter the template table only while no field has been stored at run
+         time, a multiple-result tail ({..., f()}) is kept next to its TSETM by emitting the held
+         stores after the tail expression and rotating them below it (bcins_rotate). It replaces the
+         temporary tmark code of patch 0001. lj_tab.c: lj_tab_setm only grows the array when the
+         hash part is empty.
+
+EFFECTS  Tables built by constructors iterate in the game's order and so match tables built by
+         assignment. The bytecode emitted is ordinary (TSETB, TSETV, TSETM, TDUP), so the JIT is not
+         involved. A positional nil is stored at run time when a named field was seen (it removes an
+         explicit key of that index). Mixed tables get no array-part size hint because their
+         positional keys follow hash keys.
+
+RISKS    Register handling for held items and for the call tail is delicate (step 6.1a changed the
+         tail from moving only the call chain, which wrote registers out of order and limited the
+         chain to 63 instructions). Parser only, so not architecture specific. The rule for batches
+         of 50 and for placeholders is derived from the probe above and the documented Lua 5.1
+         constructor code; other shapes are covered by the model in constructor_order.lua.in rather
+         than by individual oracle probes.
+
+ORIGIN   clean
+
+IDS      spec/lua-vm/table-keys.md K7; ledger lua.vm.table.keys.001; probes pairs order mixed keys
+         (sample 263), pairs order constructor vs assignment (267); spike notes:
+         docs/plans/spikes/luajit-patches.md, 0002
+
+TESTS    constructor_order.lua.in; fuzz_tables.lua.in (constructor cases); order_model_check.lua.in;
+         probe battery
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lj_parse.c b/luajit2/src/lj_parse.c
+index a904056..37739a3 100644
+--- a/luajit2/src/lj_parse.c
++++ b/luajit2/src/lj_parse.c
+@@ -1847,114 +1847,284 @@ static void expr_kvalue(FuncState *fs, TValue *v, ExpDesc *e)
+ }
+ 
+ /* Parse table constructor expression. */
++/* pzr: constructor order: named fields in place, positional items in batches; patch 0002 */
++/* Table constructor field order (pzr patch): as in the game's compiler, named
++** and bracketed fields are inserted where they appear, while positional
++** items are held in registers and inserted in batches of TAB_FLUSH, before the
++** field that follows the batch and at the end. The template only holds live
++** entries up to the first field stored at run time (see lj_tab.c).
++*/
++#define TAB_FLUSH	50
++
++/* pzr: a positional item held until its batch is inserted; patch 0002 */
++typedef struct TabPend {
++  uint32_t idx;		/* Array index of the positional item. */
++  ExpDesc v;		/* Constant or VNONRELOC register. */
++} TabPend;
++
++/* pzr: constructor state; replaces the tmark flag of patch 0001; patch 0002 */
++typedef struct TabCtor {
++  ExpDesc *e;		/* The table (register freg-1). */
++  GCtab *t;		/* Template or NULL. */
++  BCPos pc;		/* TNEW/TDUP instruction. */
++  BCReg freg;		/* First register after the table. */
++  BCReg pfreg;		/* First register after the pending items. */
++  uint32_t narr, nhash;
++  int needarr, tmark, mixed, hashseen;
++  uint32_t npend;
++  TabPend pend[TAB_FLUSH];
++} TabCtor;
++
++/* pzr: template table made on demand; patch 0002 */
++static GCtab *ctor_template(FuncState *fs, TabCtor *c)
++{
++  if (!c->t) {  /* Create template table on demand. */
++    BCReg kidx;
++    c->t = lj_tab_new(fs->L, (c->needarr && !c->mixed) ? c->narr : 0,
++		      hsize2hbits(c->nhash));
++    kidx = const_gc(fs, obj2gco(c->t), LJ_TTAB);
++    fs->bcbase[c->pc].ins = BCINS_AD(BC_TDUP, c->freg-1, kidx);
++  }
++  return c->t;
++}
++
++/* Emit t[idx] = v at run time for a held item. Its register is not the top
++** one (the items below it are still held), so no register is freed here; the
++** caller restores the free register.
++*/
++/* pzr: store of a held item from its own register; patch 0002 */
++static void ctor_store_held(FuncState *fs, TabCtor *c, uint32_t idx, BCReg ra)
++{
++  BCReg tbl = c->freg-1;
++  if (idx <= BCMAX_C) {
++    bcemit_INS(fs, BCINS_ABC(BC_TSETB, ra, tbl, idx));
++  } else {  /* The key needs a register of its own, above the held items. */
++    ExpDesc key;
++    BCReg rc;
++    expr_init(&key, VKNUM, 0);
++    setintV(&key.u.nval, (int32_t)idx);
++    rc = expr_toanyreg(fs, &key);
++    bcemit_INS(fs, BCINS_ABC(BC_TSETV, ra, tbl, rc));
++    bcreg_free(fs, rc);
++  }
++}
++
++/* Emit t[idx] = v at run time. */
++/* pzr: run-time store; ends the live part of the template (tmark); patch 0002 */
++static void ctor_store(FuncState *fs, TabCtor *c, uint32_t idx, ExpDesc *v)
++{
++  if (v->k == VNONRELOC) {
++    ctor_store_held(fs, c, idx, v->u.s.info);
++  } else {
++    ExpDesc tv, key;
++    expr_init(&tv, VNONRELOC, c->freg-1);
++    expr_init(&key, VKNUM, 0);
++    setintV(&key.u.nval, (int32_t)idx);
++    expr_index(fs, &tv, &key);
++    bcemit_store(fs, &tv, v);
++  }
++  c->tmark = 1;
++}
++
++/* Insert the pending positional items, in index order. */
++/* pzr: insert pending positional items in index order; patch 0002 */
++static void ctor_flush(FuncState *fs, TabCtor *c)
++{
++  uint32_t i;
++  if (c->npend == 0) return;
++  if (c->hashseen) c->mixed = 1;  /* Positional keys follow hash keys. */
++  for (i = 0; i < c->npend; i++) {
++    TabPend *p = &c->pend[i];
++    if (p->v.k == VKNIL) {
++      /* An explicit key before it may have set this index: nil removes it. */
++      BCReg top = fs->freereg;
++      if (!c->hashseen) continue;
++      ctor_store(fs, c, p->idx, &p->v);
++      fs->freereg = top;
++    } else if (p->v.k != VNONRELOC && !c->tmark) {  /* Constant into the template. */
++      GCtab *t = ctor_template(fs, c);
++      TValue k, *v;
++      setnumV(&k, (lua_Number)p->idx);
++      v = lj_tab_set(fs->L, t, &k);
++      lj_gc_anybarriert(fs->L, t);
++      expr_kvalue(fs, v, &p->v);
++    } else {
++      BCReg top = fs->freereg;
++      ctor_store(fs, c, p->idx, &p->v);
++      fs->freereg = top;
++    }
++  }
++  c->npend = 0;
++  c->pfreg = fs->freereg = c->freg;
++}
++
++/* Reverse the instructions from..to (inclusive). */
++/* pzr: helper for bcins_rotate; patch 0002 */
++static void bcins_reverse(FuncState *fs, BCPos from, BCPos to)
++{
++  while (from < to) {
++    BCInsLine t = fs->bcbase[from];
++    fs->bcbase[from++] = fs->bcbase[to];
++    fs->bcbase[to--] = t;
++  }
++}
++
++/* Move the instructions in [mid, end) below those in [from, mid). Neither
++** part may jump into or out of the other.
++*/
++/* pzr: rotate held stores below a multi-result tail (TSETM after call); patch 0002 */
++static void bcins_rotate(FuncState *fs, BCPos from, BCPos mid, BCPos end)
++{
++  bcins_reverse(fs, from, mid-1);
++  bcins_reverse(fs, mid, end-1);
++  bcins_reverse(fs, from, end-1);
++}
++
+ static void expr_table(LexState *ls, ExpDesc *e)
+ {
+   FuncState *fs = ls->fs;
+   BCLine line = ls->linenumber;
+-  GCtab *t = NULL;
+-  int vcall = 0, needarr = 0;
+-  /* pzr: set once a field is stored at run time (template ends); patch 0001 */
+-  int tmark = 0;  /* A field was not a live template entry (pzr patch). */
+-  uint32_t narr = 1;  /* First array index. */
+-  uint32_t nhash = 0;  /* Number of hash entries. */
++  /* pzr: expr_table keeps its state in TabCtor now; patch 0002 */
++  TabCtor ctor, *c = &ctor;
++  BCPos vcallpc = NO_JMP;  /* CALL/VARG of the last pending item, if any. */
++  BCPos tailstart = 0;  /* First instruction of that item's expression. */
+   BCReg freg = fs->freereg;
+-  BCPos pc = bcemit_AD(fs, BC_TNEW, freg, 0);
++  c->e = e; c->t = NULL;
++  c->narr = 1; c->nhash = 0;  /* First array index; number of hash entries. */
++  c->needarr = c->tmark = c->mixed = c->hashseen = 0;
++  c->npend = 0;
++  c->pc = bcemit_AD(fs, BC_TNEW, freg, 0);
+   expr_init(e, VNONRELOC, freg);
+   bcreg_reserve(fs, 1);
+   freg++;
++  c->freg = c->pfreg = freg;
+   lex_check(ls, '{');
+   while (ls->tok != '}') {
+     ExpDesc key, val;
+-    vcall = 0;
++    BCPos valstart;
++    int positional = 0;
++    /* pzr: a full batch of 50 is inserted before the next field; patch 0002 */
++    if (c->npend == TAB_FLUSH) ctor_flush(fs, c);
++    vcallpc = NO_JMP;
+     if (ls->tok == '[') {
+       expr_bracket(ls, &key);  /* Already calls expr_toval. */
+       if (!expr_isk(&key)) expr_index(fs, e, &key);
+-      if (expr_isnumk(&key) && expr_numiszero(&key)) needarr = 1; else nhash++;
++      if (expr_isnumk(&key) && expr_numiszero(&key)) c->needarr = 1; else c->nhash++;
+       lex_check(ls, '=');
+     } else if (lex_isname(ls->tok) && lj_lex_lookahead(ls) == '=') {
+       expr_str(ls, &key);
+       lex_check(ls, '=');
+-      nhash++;
++      c->nhash++;
+     } else {
+-      expr_init(&key, VKNUM, 0);
+-      setintV(&key.u.nval, (int)narr);
+-      narr++;
+-      needarr = vcall = 1;
++      positional = 1;
++      c->needarr = 1;
+     }
++    valstart = fs->pc;
+     expr(ls, &val, 0);
+-    /* Insertion order (pzr patch): the template holds live entries only up
+-    ** to the first field that is stored at run time. After that, string keys
+-    ** become nil placeholders filled in field order, other keys are stores.
+-    */
+-    /* pzr: template holds live constants only before the first run-time store; patch 0001 */
+-    if (expr_isk(&key) && key.k != VKNIL &&
+-	(key.k == VKSTR || (expr_isk_nojump(&val) && !tmark))) {
+-      TValue k, *v;
+-      if (!t) {  /* Create template table on demand. */
+-	BCReg kidx;
+-	t = lj_tab_new(fs->L, needarr ? narr : 0, hsize2hbits(nhash));
+-	kidx = const_gc(fs, obj2gco(t), LJ_TTAB);
+-	fs->bcbase[pc].ins = BCINS_AD(BC_TDUP, freg-1, kidx);
+-      }
+-      vcall = 0;
+-      expr_kvalue(fs, &k, &key);
+-      v = lj_tab_set(fs->L, t, &k);
+-      lj_gc_anybarriert(fs->L, t);
+-      /* pzr: constants enter the template only while tmark is clear; patch 0001 */
+-      if (expr_isk_nojump(&val) && !tmark) {  /* Add const key/value to template table. */
+-	expr_kvalue(fs, v, &val);
+-	/* Mark nil value with table value itself to preserve the key. */
+-	if (key.k == VKSTR && tvisnil(v)) settabV(fs->L, v, t);
+-      } else {  /* Preserve the key for the following non-const store.  */
+-	settabV(fs->L, v, t);
+-	/* pzr: non-constant value: later fields are stores, key is a placeholder; patch 0001 */
+-	tmark = 1;
+-	goto nonconst;
++    /* pzr: positional items are held, not stored at once; patch 0002 */
++    if (positional) {  /* Held until the batch is inserted. */
++      TabPend *p = &c->pend[c->npend++];
++      p->idx = c->narr++;
++      if (expr_isk_nojump(&val)) {
++	p->v = val;
++      } else {
++	if (val.k == VCALL) { vcallpc = val.u.s.info; tailstart = valstart; }
++	expr_tonextreg(fs, &val);
++	p->v = val;
++	c->pfreg = fs->freereg;
+       }
+     } else {
+-      /* pzr: a non-constant key also ends the live template; patch 0001 */
+-      tmark = 1;
+-    nonconst:
+-      if (val.k != VCALL) {
++      /* pzr: named field: stored where it appears (template or run time); patch 0002 */
++      c->hashseen = 1;
++      if (expr_isk(&key) && key.k != VKNIL &&
++	  (key.k == VKSTR || (expr_isk_nojump(&val) && !c->tmark))) {
++	TValue k, *v;
++	GCtab *t = ctor_template(fs, c);
++	expr_kvalue(fs, &k, &key);
++	v = lj_tab_set(fs->L, t, &k);
++	lj_gc_anybarriert(fs->L, t);
++	/* A constant does not go into a slot that holds a placeholder: the
++	** placeholder is an earlier nil field, which must not reserve a place
++	** before the keys inserted since (the store at run time orders it).
++	*/
++	if (expr_isk_nojump(&val) && !c->tmark &&
++	    /* pzr: no constant into a placeholder: a nil field reserves no place; patch 0002 */
++	    !(tvistab(v) && tabV(v) == t)) {  /* Const key/value. */
++	  expr_kvalue(fs, v, &val);
++	  /* Mark nil value with table value itself to preserve the key. */
++	  if (key.k == VKSTR && tvisnil(v)) settabV(fs->L, v, t);
++	} else {  /* Preserve the key for the following non-const store. */
++	  /* A live constant of an earlier field stays: the store overwrites it
++	  ** in place, keeping the key's first position (a placeholder would
++	  ** move the key behind the constants that follow it in the template).
++	  */
++	  /* pzr: key stays a placeholder; an earlier live constant is overwritten; patch 0002 */
++	  if (tvisnil(v)) settabV(fs->L, v, t);
++	  c->tmark = 1;
++	  goto nonconst;
++	}
++      } else {
++	c->tmark = 1;
++      nonconst:
+ 	expr_toanyreg(fs, &val);
+-	vcall = 0;
++	if (expr_isk(&key)) expr_index(fs, e, &key);
++	bcemit_store(fs, e, &val);
++	e->k = VNONRELOC;
++	e->u.s.info = freg-1;
+       }
+-      if (expr_isk(&key)) expr_index(fs, e, &key);
+-      bcemit_store(fs, e, &val);
+     }
+-    fs->freereg = freg;
++    fs->freereg = c->pfreg;
+     if (!lex_opt(ls, ',') && !lex_opt(ls, ';')) break;
+   }
+   lex_match(ls, '}', '{', line);
+-  if (vcall) {
+-    BCInsLine *ilp = &fs->bcbase[fs->pc-1];
++  /* pzr: last item is a call or vararg: results via TSETM; patch 0002 */
++  if (vcallpc != NO_JMP && vcallpc == fs->pc-1) {
++    /* The last item is a call or vararg: all its results go in with TSETM,
++    ** right after it (the call must be the instruction before TSETM, and
++    ** nothing may sit between a call's setup and the call). The other
++    ** pending items go in before the whole expression of that item: their
++    ** stores are emitted after it and rotated below it. They borrow the
++    ** registers the call is about to fill, so that every register below the
++    ** highest one written is written before (the recorder relies on it).
++    */
++    BCPos end = fs->pc;
++    BCReg base = bc_a(fs->bcbase[vcallpc].ins);
++    uint32_t idx = c->pend[--c->npend].idx;
+     ExpDesc en;
+-    lj_assertFS(bc_a(ilp->ins) == freg &&
+-		bc_op(ilp->ins) == (narr > 256 ? BC_TSETV : BC_TSETB),
+-		"bad CALL code generation");
++    fs->freereg = base;
++    bcreg_bump(fs, 2);  /* A constant and a key register. */
++    ctor_flush(fs, c);
++    if (base != freg) bcemit_AD(fs, BC_MOV, base-1, freg-1);
++    bcins_rotate(fs, tailstart, end, fs->pc);
++    setbc_b(&fs->bcbase[fs->pc-1].ins, 0);
+     expr_init(&en, VKNUM, 0);
+-    en.u.nval.u32.lo = narr-1;
++    en.u.nval.u32.lo = idx;
+     en.u.nval.u32.hi = 0x43300000;  /* Biased integer to avoid denormals. */
+-    if (narr > 256) { fs->pc--; ilp--; }
+-    ilp->ins = BCINS_AD(BC_TSETM, freg, const_num(fs, &en));
+-    setbc_b(&ilp[-1].ins, 0);
++    bcemit_AD(fs, BC_TSETM, base, const_num(fs, &en));
++  } else {
++    ctor_flush(fs, c);
+   }
+-  if (pc == fs->pc-1) {  /* Make expr relocable if possible. */
+-    e->u.s.info = pc;
++/* pzr: common exit: the table stays in its register and the TNEW stays relocable; patch 0002 */
++done:
++  fs->freereg = freg;
++  e->k = VNONRELOC;
++  e->u.s.info = freg-1;
++  if (c->pc == fs->pc-1) {  /* Make expr relocable if possible. */
++    e->u.s.info = c->pc;
+     fs->freereg--;
+     e->k = VRELOCABLE;
+-  } else {
+-    e->k = VNONRELOC;  /* May have been changed by expr_index. */
+   }
+-  if (!t) {  /* Construct TNEW RD: hhhhhaaaaaaaaaaa. */
+-    BCIns *ip = &fs->bcbase[pc].ins;
+-    if (!needarr) narr = 0;
++  if (!c->t) {  /* Construct TNEW RD: hhhhhaaaaaaaaaaa. */
++    BCIns *ip = &fs->bcbase[c->pc].ins;
++    uint32_t narr = c->narr;
++    /* pzr: mixed tables get no array-part hint (keys follow hash keys); patch 0002 */
++    if (!c->needarr || c->mixed) narr = 0;
+     else if (narr < 3) narr = 3;
+     else if (narr > 0x7ff) narr = 0x7ff;
+-    setbc_d(ip, narr|(hsize2hbits(nhash)<<11));
++    setbc_d(ip, narr|(hsize2hbits(c->nhash)<<11));
+   } else {
+-    if (needarr && t->asize < narr)
+-      lj_tab_reasize(fs->L, t, narr-1);
++    if (c->needarr && !c->mixed && c->t->asize < c->narr)
++      lj_tab_reasize(fs->L, c->t, c->narr-1);
+     lj_gc_check(fs->L);
+   }
+ }
+diff --git a/luajit2/src/lj_tab.c b/luajit2/src/lj_tab.c
+index 41c9ec3..fb78a2c 100644
+--- a/luajit2/src/lj_tab.c
++++ b/luajit2/src/lj_tab.c
+@@ -963,7 +963,7 @@ void lj_tab_setm(lua_State *L, TValue *src, int32_t start, uint32_t n)
+ {
+   GCtab *t = tabV(src-1);
+   uint32_t i;
+-  if ((uint32_t)start + n > t->asize)
++  if ((uint32_t)start + n > t->asize && ord_hashempty(t))  /* Else keys go to the hash part. */  /* pzr: growing the array would break the order if hash keys are live; patch 0002 */
+     lj_tab_reasize(L, t, (uint32_t)start + n - 1);
+   for (i = 0; i < n; i++) {
+     TValue *o = lj_tab_setint(L, t, start + (int32_t)i);

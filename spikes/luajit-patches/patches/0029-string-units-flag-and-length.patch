@@ -1,0 +1,335 @@
+pzr LuaJIT patch 0029: String units: in-memory form, flag and length
+====================================================================
+
+WHY      In the game a string is a sequence of UTF-16 code units (0 to 65535), not bytes: #s and
+         string.len count units, and #"é" built from unit 233 is 1 while a character beyond the
+         Basic Multilingual Plane is two units (U1). Concatenation, equality, tostring and the order
+         of strings are unit-wise (U7). Stock LuaJIT counts bytes. This patch is the base of the
+         string-unit series (0029 to 0034): it fixes the in-memory form and the length; later
+         patches change the library functions, patterns, format and the lexer.
+
+WHAT     lj_str.c/.h: lj_ustr_decode/put/count/offset, lj_str_units and lj_ustr_fromunits implement
+         the form (a unit is 1 to 3 bytes, UTF-8 rules extended to the surrogate units, so equality,
+         hashing, interning, concatenation and memcmp order stay byte-wise); str_isascii() and
+         lj_str_alloc() set the high bit of GCstr.reserved when any unit is 128 or more. lj_obj.h:
+         LJ_STR_NONASCII. lj_lex.c: the lexer's reserved-word number ignores the flag bit.
+         vm_x64.dasc: BC_LEN tests the flag and calls lj_str_units for non-ASCII strings. lj_ir.h,
+         lj_record.c/.h: IRFL_STR_FLAGS and lj_record_asciistr() guard on the flag before a trace
+         trusts the byte length.
+
+EFFECTS  Scripts: # and string.len count units. ASCII strings have the same bytes, length and speed
+         as before: the flag costs one pass over the bytes when a string is created, and # of an
+         ASCII string one extra test. JIT: a trace recorded on ASCII text carries a guard on the
+         flag and exits when other text arrives; recording aborts on a string that is not ASCII.
+
+RISKS    x86-64 only (vm_x64.dasc; other architectures' interpreters would count bytes). A damaged
+         byte sequence in a string counts as one unit (U+FFFD) per byte so a string always has a
+         length and cannot be read beyond its end; the game cannot hold such strings, so this has no
+         oracle value. The flag uses the high bit of the existing reserved byte (reserved-word
+         numbers are below 128).
+
+ORIGIN   clean
+
+IDS      spec/lua-vm/unicode-strings.md U1, U7; ledger lua.vm.string.units.001; probes '#' of the
+         two bytes 195 169 (sample 383), 'string.byte of e acute bytes' (384); spike notes:
+         docs/plans/spikes/luajit-patches.md, Step 6.1g
+
+TESTS    patch_units.lua.in; crates/lua/tests/unicode.rs; jit_sanity.lua.in; probe battery
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lj_ir.h b/luajit2/src/lj_ir.h
+index 879196a..95869b2 100644
+--- a/luajit2/src/lj_ir.h
++++ b/luajit2/src/lj_ir.h
+@@ -215,7 +215,8 @@ IRFPMDEF(FPMENUM)
+   _(CDATA_PTR,	sizeof(GCcdata)) \
+   _(CDATA_INT,	sizeof(GCcdata)) \
+   _(CDATA_INT64, sizeof(GCcdata)) \
+-  _(CDATA_INT64_4, sizeof(GCcdata) + 4)
++  _(CDATA_INT64_4, sizeof(GCcdata) + 4) \
++  _(STR_FLAGS,	offsetof(GCstr, reserved))  /* pzr: IR field: the string's flag byte; patch 0029 */
+ 
+ typedef enum {
+ #define FLENUM(name, ofs)	IRFL_##name,
+diff --git a/luajit2/src/lj_lex.c b/luajit2/src/lj_lex.c
+index 8b5209f..c97eb54 100644
+--- a/luajit2/src/lj_lex.c
++++ b/luajit2/src/lj_lex.c
+@@ -291,8 +291,9 @@ static LexToken lex_scan(LexState *ls, TValue *tv)
+       } while (lj_char_isident(ls->c) && ls->c < 0x80);
+       s = lj_parse_keepstr(ls, ls->sb.b, sbuflen(&ls->sb));
+       setstrV(ls->L, tv, s);
+-      if (s->reserved > 0)  /* Reserved word? */
+-	return TK_OFS + s->reserved;
++      /* pzr: the reserved-word number lives in the low bits, the flag in the high bit; patch 0029 */
++      if ((s->reserved & ~LJ_STR_NONASCII) > 0)  /* Reserved word? */
++	return TK_OFS + (s->reserved & ~LJ_STR_NONASCII);
+       return TK_name;
+     }
+     switch (ls->c) {
+diff --git a/luajit2/src/lj_obj.h b/luajit2/src/lj_obj.h
+index c1c15bb..5add2c1 100644
+--- a/luajit2/src/lj_obj.h
++++ b/luajit2/src/lj_obj.h
+@@ -303,6 +303,10 @@ typedef uint32_t StrHash;	/* String hash value. */
+ typedef uint32_t StrID;		/* String ID. */
+ 
+ /* String object header. String payload follows. */
++/* pzr: flag: some unit of the string is 128 or more (U1); patch 0029 */
++/* Bit of GCstr.reserved: some unit of the string is 128 or more (see lj_str.h). */
++#define LJ_STR_NONASCII	0x80
++
+ typedef struct GCstr {
+   GCHeader;
+   uint8_t reserved;	/* Used by lexer for fast lookup of reserved words. */
+diff --git a/luajit2/src/lj_record.c b/luajit2/src/lj_record.c
+index 5521c59..7bc3f51 100644
+--- a/luajit2/src/lj_record.c
++++ b/luajit2/src/lj_record.c
+@@ -250,6 +250,21 @@ int lj_record_objcmp(jit_State *J, TRef a, TRef b, cTValue *av, cTValue *bv)
+ }
+ 
+ /* Constify a value. Returns 0 for non-representable object types. */
++/* A compiled trace counts the bytes of a string as its units only if no unit
++** is 128 or more (pzr patch): guard on the string's flag. A string that is not
++** all ASCII when the trace is recorded stays with the interpreter.
++*/
++/* pzr: guard a trace on an all-ASCII string before it trusts the byte length; patch 0029 */
++void lj_record_asciistr(jit_State *J, TRef tr, GCstr *s)
++{
++  TRef flags;
++  if (strnonascii(s))
++    lj_trace_err(J, LJ_TRERR_NYIBC);
++  if (tref_isk(tr)) return;  /* A constant string cannot change. */
++  flags = emitir(IRT(IR_FLOAD, IRT_U8), tr, IRFL_STR_FLAGS);
++  emitir(IRTGI(IR_ULT), flags, lj_ir_kint(J, LJ_STR_NONASCII));  /* A reserved word's number is below 128. */
++}
++
+ TRef lj_record_constify(jit_State *J, cTValue *o)
+ {
+   if (tvisgcv(o))
+@@ -2554,9 +2569,11 @@ void lj_record_ins(jit_State *J)
+     break;
+ 
+   case BC_LEN:
+-    if (tref_isstr(rc))
++    if (tref_isstr(rc)) {
++      /* pzr: # counts units: record only for ASCII text; patch 0029 */
++      lj_record_asciistr(J, rc, strV(rcv));  /* The length counts units (pzr patch). */
+       rc = emitir(IRTI(IR_FLOAD), rc, IRFL_STR_LEN);
+-    else if (!LJ_52 && tref_istab(rc))
++    } else if (!LJ_52 && tref_istab(rc))
+       rc = emitir(IRTI(IR_ALEN), rc, TREF_NIL);
+     else
+       rc = rec_mm_len(J, rc, rcv);
+diff --git a/luajit2/src/lj_record.h b/luajit2/src/lj_record.h
+index 2a06aa6..c9fbe16 100644
+--- a/luajit2/src/lj_record.h
++++ b/luajit2/src/lj_record.h
+@@ -30,6 +30,8 @@ LJ_FUNC int lj_record_objcmp(jit_State *J, TRef a, TRef b,
+ 			     cTValue *av, cTValue *bv);
+ LJ_FUNC void lj_record_stop(jit_State *J, TraceLink linktype, TraceNo lnk);
+ LJ_FUNC TRef lj_record_constify(jit_State *J, cTValue *o);
++/* pzr: declaration of the ASCII guard; patch 0029 */
++LJ_FUNC void lj_record_asciistr(jit_State *J, TRef tr, GCstr *s);
+ LJ_FUNC TRef lj_record_vload(jit_State *J, TRef ref, MSize idx, IRType t);
+ 
+ LJ_FUNC void lj_record_call(jit_State *J, BCReg func, ptrdiff_t nargs);
+diff --git a/luajit2/src/lj_str.c b/luajit2/src/lj_str.c
+index 2ece8ee..9a73cc8 100644
+--- a/luajit2/src/lj_str.c
++++ b/luajit2/src/lj_str.c
+@@ -8,6 +8,8 @@
+ 
+ #include "lj_obj.h"
+ #include "lj_gc.h"
++/* pzr: buffer helpers for building strings from units; patch 0029 */
++#include "lj_buf.h"
+ #include "lj_err.h"
+ #include "lj_str.h"
+ #include "lj_char.h"
+@@ -271,6 +273,108 @@ static LJ_NOINLINE GCstr *lj_str_rehash_chain(lua_State *L, StrHash hashc,
+ #define STRID_RESEED_INTERVAL	0
+ #endif
+ 
++/* -- Strings of UTF-16 units (pzr patch) --------------------------------- */
++
++/* True if every byte is below 128. */
++/* pzr: does any byte have the high bit? decides the non-ASCII flag; patch 0029 */
++static int str_isascii(const char *s, MSize len)
++{
++  MSize i = 0;
++  for (; i + 8 <= len; i += 8) {
++    uint64_t w;
++    memcpy(&w, s + i, 8);
++    if (w & U64x(80808080,80808080)) return 0;
++  }
++  for (; i < len; i++)
++    if ((uint8_t)s[i] & 0x80) return 0;
++  return 1;
++}
++
++/* Decode the unit at p (p < e): the number of bytes it takes (1 to 3). Bytes that
++** do not start a well-formed sequence are the unit U+FFFD, one byte each, so that
++** a damaged string still has a length and cannot be read beyond its end.
++*/
++/* pzr: read one unit (1 to 3 bytes); damaged bytes are U+FFFD one by one; patch 0029 */
++MSize lj_ustr_decode(const char *p, const char *e, uint32_t *u)
++{
++  uint32_t c = (uint8_t)p[0];
++  if (c < 0x80) {
++    *u = c;
++    return 1;
++  }
++  if (c >= 0xc2 && c < 0xe0 && p + 1 < e && ((uint8_t)p[1] & 0xc0) == 0x80) {
++    *u = ((c & 0x1f) << 6) | ((uint8_t)p[1] & 0x3f);
++    return 2;
++  }
++  if (c >= 0xe0 && c < 0xf0 && p + 2 < e &&
++      ((uint8_t)p[1] & 0xc0) == 0x80 && ((uint8_t)p[2] & 0xc0) == 0x80) {
++    *u = ((c & 0x0f) << 12) | (((uint8_t)p[1] & 0x3f) << 6) | ((uint8_t)p[2] & 0x3f);
++    return 3;
++  }
++  *u = 0xfffd;
++  return 1;
++}
++
++/* Write a unit (0 to 65535); returns the end of what was written. */
++/* pzr: write one unit 0 to 65535 as 1 to 3 bytes; patch 0029 */
++char *lj_ustr_put(char *p, uint32_t u)
++{
++  if (u < 0x80) {
++    *p++ = (char)u;
++  } else if (u < 0x800) {
++    *p++ = (char)(0xc0 | (u >> 6));
++    *p++ = (char)(0x80 | (u & 0x3f));
++  } else {
++    *p++ = (char)(0xe0 | ((u >> 12) & 0x0f));
++    *p++ = (char)(0x80 | ((u >> 6) & 0x3f));
++    *p++ = (char)(0x80 | (u & 0x3f));
++  }
++  return p;
++}
++
++/* The number of units in len bytes. */
++/* pzr: number of units in len bytes; patch 0029 */
++MSize lj_ustr_count(const char *p, MSize len)
++{
++  const char *e = p + len;
++  MSize n = 0;
++  uint32_t u;
++  while (p < e) {
++    p += lj_ustr_decode(p, e, &u);
++    n++;
++  }
++  return n;
++}
++
++/* The byte offset of the unit with this index (len if there are not that many units). */
++/* pzr: byte offset of the unit with this index; patch 0029 */
++MSize lj_ustr_offset(const char *p, MSize len, MSize units)
++{
++  const char *b = p, *e = p + len;
++  uint32_t u;
++  while (units-- && p < e)
++    p += lj_ustr_decode(p, e, &u);
++  return (MSize)(p - b);
++}
++
++/* The length of a string in units. */
++/* pzr: length of a string in units (U1); patch 0029 */
++MSize lj_str_units(GCstr *s)
++{
++  return strnonascii(s) ? lj_ustr_count(strdata(s), s->len) : s->len;
++}
++
++/* Make a string from units. */
++/* pzr: make a string from unit values; patch 0029 */
++GCstr *lj_ustr_fromunits(lua_State *L, const uint16_t *u, MSize n)
++{
++  char *buf = lj_buf_tmp(L, n * 3 + 1);
++  char *p = buf;
++  MSize i;
++  for (i = 0; i < n; i++) p = lj_ustr_put(p, u[i]);
++  return lj_str_new(L, buf, (size_t)(p - buf));
++}
++
+ /* Allocate a new string and add to string interning table. */
+ static GCstr *lj_str_alloc(lua_State *L, const char *str, MSize len,
+ 			   StrHash hash, int hashalg)
+@@ -294,7 +398,8 @@ static GCstr *lj_str_alloc(lua_State *L, const char *str, MSize len,
+ #else
+   s->sid = (StrID)lj_prng_u64(&g->prng);
+ #endif
+-  s->reserved = 0;
++  /* pzr: set the non-ASCII flag when the string is created; patch 0029 */
++  s->reserved = str_isascii(str, len) ? 0 : LJ_STR_NONASCII;
+   s->hashalg = (uint8_t)hashalg;
+   /* Clear last 4 bytes of allocated memory. Implies zero-termination, too. */
+   *(uint32_t *)(strdatawr(s)+(len & ~(MSize)3)) = 0;
+diff --git a/luajit2/src/lj_str.h b/luajit2/src/lj_str.h
+index 3fb8140..6637c22 100644
+--- a/luajit2/src/lj_str.h
++++ b/luajit2/src/lj_str.h
+@@ -10,6 +10,24 @@
+ 
+ #include "lj_obj.h"
+ 
++/* pzr: the in-memory form of the units and the flag macro (U1); patch 0029 */
++/* A Lua string holds UTF-16 units (pzr patch, spec/lua-vm/unicode-strings.md). In memory every unit is
++** 1 to 3 bytes, as in UTF-8 extended to the surrogate units: 0 to 127 one byte, 128 to 2047 two bytes,
++** 2048 to 65535 three bytes (a character beyond the BMP is two surrogate units of three bytes each).
++** Equality, hashing, interning, concatenation and the byte order of memcmp are those of the units. The
++** high bit of GCstr.reserved is set when any unit is 128 or more (the lexer keeps its word number in
++** the low bits); an all-ASCII string has the same bytes, length and speed as before.
++*/
++#define strnonascii(s)	((s)->reserved & LJ_STR_NONASCII)
++
++/* pzr: declarations of the unit helpers; patch 0029 */
++LJ_FUNC MSize lj_ustr_decode(const char *p, const char *e, uint32_t *u);
++LJ_FUNC char *lj_ustr_put(char *p, uint32_t u);
++LJ_FUNC MSize lj_ustr_count(const char *p, MSize len);
++LJ_FUNC MSize lj_ustr_offset(const char *p, MSize len, MSize units);
++LJ_FUNCA MSize lj_str_units(GCstr *s);
++LJ_FUNC GCstr *lj_ustr_fromunits(lua_State *L, const uint16_t *u, MSize n);
++
+ /* String helpers. */
+ LJ_FUNC int32_t LJ_FASTCALL lj_str_cmp(GCstr *a, GCstr *b);
+ LJ_FUNC const char *lj_str_find(const char *s, const char *f,
+diff --git a/luajit2/src/vm_x64.dasc b/luajit2/src/vm_x64.dasc
+index a955dc9..874b6c1 100644
+--- a/luajit2/src/vm_x64.dasc
++++ b/luajit2/src/vm_x64.dasc
+@@ -3394,6 +3394,9 @@ static void build_ins(BuildCtx *ctx, BCOp op, int defop)
+     |  ins_AD	// RA = dst, RD = src
+     |  mov RD, [BASE+RD*8]
+     |  checkstr RD, >2
++    |// pzr: # of a string with units of 128 or more takes the slow path; patch 0029
++    |  test byte STR:RD->reserved, LJ_STR_NONASCII
++    |  jnz >8				// Not all units are ASCII: count them.
+     |.if DUALNUM
+     |  mov RDd, dword STR:RD->len
+     |1:
+@@ -3427,6 +3430,20 @@ static void build_ins(BuildCtx *ctx, BCOp op, int defop)
+     |  mov BASE, RB			// Restore BASE.
+     |  movzx RAd, PC_RA
+     |  jmp <1
++    |// pzr: slow path: count units with lj_str_units (U1); patch 0029
++    |8:  // The length of a string with units of 128 or more.
++    |  mov STR:CARG1, STR:RD
++    |  mov RB, BASE			// Save BASE.
++    |  call extern lj_str_units		// (GCstr *s)
++    |  // Number of units returned in eax (RD).
++    |.if DUALNUM
++    |  // Nothing to do.
++    |.else
++    |  cvtsi2sd xmm0, RDd
++    |.endif
++    |  mov BASE, RB			// Restore BASE.
++    |  movzx RAd, PC_RA
++    |  jmp <1
+ #if LJ_52
+     |9:  // Check for __len.
+     |  test byte TAB:RB->nomm, 1<<MM_len

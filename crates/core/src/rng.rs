@@ -1,9 +1,10 @@
-//! The world's random number generator.
+//! The world's random number generator, and [`SeedRandom`], the one generator that must match the original.
 //!
 //! All simulation randomness comes from a [`WorldRng`] passed in by the caller; there is no global or
 //! thread-local generator ([time and determinism](../../../docs/design/time-and-determinism.md), rules 1 and 2).
 //! The generator does not try to match the original game's generator or draw order: parity for random behaviour
-//! is statistical.
+//! is statistical. The exception is [`SeedRandom`]: worlds made from a seed text (basement placement, the zombie-free
+//! noise) reproduce the original's exactly, so that one generator follows the original's published algorithm.
 //!
 //! The algorithm is xoshiro256++ (Blackman and Vigna, public domain reference at <https://prng.di.unimi.it/>),
 //! seeded through SplitMix64 so that any 64-bit seed, including 0, gives a well-mixed state.
@@ -13,6 +14,10 @@
 //! thread scheduling (an entity slot, a chunk id). The stream seed is the world seed combined with the
 //! SplitMix64-mixed index, mixed once more, so neighbouring indices give unrelated streams and the same
 //! `(world_seed, index)` pair always gives the same draws.
+
+mod seed_random;
+
+pub use seed_random::SeedRandom;
 
 use crate::CoreError;
 

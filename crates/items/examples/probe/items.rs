@@ -1,6 +1,6 @@
 //! Probe `items`: the engine's item dump for harness `data_items` (format: `tools/parity/data_items/README.md`).
 //!
-//! Each line is `{"kind":"item","full":...,"props":{getter: encoded value}}`. Values come from `pz_data::items`;
+//! Each line is `{"kind":"item","full":...,"props":{getter: encoded value}}`. Values come from `pz_data_items::items`;
 //! this probe only names them with their Lua getters and encodes them. Properties the engine does not produce
 //! (the harness's deferred list) are left out, so the harness can tell them from wrong values.
 
@@ -11,11 +11,11 @@ mod props;
 
 use std::path::PathBuf;
 
-use pz_data::items::{ItemScript, RecipeValues};
-use pz_data::load_world;
 use pz_data::script::script_sources;
+use pz_data_items::item_world::load_item_world;
+use pz_data_items::items::{ItemScript, RecipeValues};
 
-use crate::{dump, json, options};
+use crate::{Json, dump, options};
 use inputs::{ItemInputs, read_inputs};
 
 /// Where the dump goes unless `--out` is given (harness `scenario.toml`, `[engine] output`).
@@ -42,8 +42,8 @@ pub fn run(args: &[String]) -> Result<(), String> {
 		"probe items: discomfort factor {} ({})",
 		inputs.discomfort_factor, inputs.discomfort_source
 	);
-	let mut loaded =
-		load_world(&script_sources(&options.install, &options.mods)).map_err(|e| e.to_string())?;
+	let mut loaded = load_item_world(&script_sources(&options.install, &options.mods))
+		.map_err(|e| e.to_string())?;
 	for problem in &loaded.items.problems {
 		eprintln!("load problem: {problem:?}");
 	}
@@ -60,7 +60,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
 	let lines: Vec<(String, String)> = order
 		.iter()
 		.filter_map(|full| loaded.items.catalog.get(full))
-		.map(|item| (item.full_type(), item_line(item, &inputs)))
+		.map(|item| (item.full_type(), item_line(item, &inputs).line()))
 		.collect();
 	dump::write_lines(&options.output, lines.iter().map(|(_, line)| line.as_str()))?;
 	eprintln!(
@@ -72,7 +72,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
 }
 
 /// The six recipe values of an item (craft-recipes.md U1 to U7), as the dumps encode them.
-pub fn recipe_value_props(values: &RecipeValues) -> Vec<(String, String)> {
+pub fn recipe_value_props(values: &RecipeValues) -> Vec<(String, Json)> {
 	dump::recipe_value_props(
 		&values.researchable,
 		&values.used_in,
@@ -81,14 +81,14 @@ pub fn recipe_value_props(values: &RecipeValues) -> Vec<(String, String)> {
 	)
 }
 
-fn item_line(item: &ItemScript, inputs: &ItemInputs) -> String {
+fn item_line(item: &ItemScript, inputs: &ItemInputs) -> Json {
 	let fields = [
-		("kind".to_owned(), json::string("item")),
-		("full".to_owned(), json::string(&item.full_type())),
+		("kind".to_owned(), Json::text("item")),
+		("full".to_owned(), Json::text(item.full_type())),
 		(
 			"props".to_owned(),
-			json::object(&props::item_props(item, inputs)),
+			Json::object(props::item_props(item, inputs)),
 		),
 	];
-	json::object(&fields)
+	Json::object(fields)
 }

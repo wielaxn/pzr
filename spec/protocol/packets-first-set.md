@@ -220,6 +220,8 @@ player i16 (-1), component id i16 (-1 = the entity itself), message kind u16, th
 
 ## P5 Types seen but not decoded
 
+Update 2026-11-05: 45, 46, 47, 48, 49, 134, 188, 269, 270, 275 and 277 from this list are decoded now, and the hit, item, chat and vehicle types were added: see [packets-second-set](packets-second-set.md).
+
 Envelope and size only (the per-type table `packet-ids.tsv` gives reliability and channel): server to client 45 (zombie list, 27),
 48 and 49 (zombie sync, 14 and 15), 61 (animal update, 13), 62 (animal update, unreliable, 237 packets, 131,919 bytes, the largest undecoded
 type), 110 (meta data), 125 (add items to a container, 215 packets, 65 KB), 129 (add item to the map, 54), 172 (player experience, 73), 188 (weather),

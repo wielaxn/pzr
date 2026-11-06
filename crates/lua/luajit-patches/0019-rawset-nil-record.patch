@@ -1,0 +1,49 @@
+pzr LuaJIT patch 0019: rawset of nil is left to the interpreter when recording
+==============================================================================
+
+WHY      In the game rawset(t, k, nil) on a key that has no value changes nothing. The interpreter
+         (lua_rawset, patch 0001) already did that, but the recorder emitted a store that added the
+         key, which could start a rehash and change the array size, so #t of a table with holes
+         depended on whether the loop was compiled. Found by the differential test that runs the
+         same operations compiled and interpreted (ledger lua.vm.rawset.nil.001).
+
+WHAT     lj_ffrecord.c: recff_rawset refuses to record a rawset of nil into a key that has no value
+         (recff_nyiu), so the interpreter's no-op runs.
+
+EFFECTS  The length of a table with holes now never depends on the JIT. A trace that reaches such a
+         rawset stops there and continues in the interpreter.
+
+RISKS    Compiled code only. Costs a trace exit for the rare rawset(t, k, nil) of a missing key.
+         x86-64 independent (recorder).
+
+ORIGIN   clean
+
+IDS      ledger lua.vm.rawset.nil.001; spec/lua-vm/table-keys.md K5, K8; spike notes:
+         docs/plans/spikes/luajit-patches.md, Step 6.1e (finding: the JIT changed #t of tables with
+         holes)
+
+TESTS    patch_length.lua.in (compiled against interpreted lengths); jit_sanity.lua.in;
+         order_model_check.lua.in
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lj_ffrecord.c b/luajit2/src/lj_ffrecord.c
+index dae4f25..bfc2633 100644
+--- a/luajit2/src/lj_ffrecord.c
++++ b/luajit2/src/lj_ffrecord.c
+@@ -282,6 +282,14 @@ static void LJ_FASTCALL recff_rawset(jit_State *J, RecordFFData *rd)
+   RecordIndex ix;
+   ix.tab = J->base[0]; ix.key = J->base[1]; ix.val = J->base[2];
+   if (tref_istab(ix.tab) && ix.key && ix.val) {
++    /* A nil into a slot without a value changes nothing in lua_rawset(); the
++    ** recorder would add the key. Leave it to the interpreter (pzr patch). */
++    /* pzr: rawset of nil into a missing key: do not record (no-op); patch 0019 */
++    if (tref_isnil(ix.val) &&
++	tvisnil(lj_tab_get(J->L, tabV(&rd->argv[0]), &rd->argv[1]))) {
++      recff_nyiu(J, rd);
++      return;
++    }
+     ix.idxchain = 0;
+     settabV(J->L, &ix.tabv, tabV(&rd->argv[0]));
+     copyTV(J->L, &ix.keyv, &rd->argv[1]);

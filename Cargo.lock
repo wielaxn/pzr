@@ -45,6 +45,24 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 
 [[package]]
+name = "base64"
+version = "0.22.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "72b3254f16251a8381aa12e40e3c4d2f0199f8c6508fbecb9d91f575e0fbb8c6"
+
+[[package]]
+name = "bcrypt"
+version = "0.19.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "523ab528ce3a7ada6597f8ccf5bd8d85ebe26d5edf311cad4d1d3cfb2d357ac6"
+dependencies = [
+ "base64",
+ "blowfish",
+ "getrandom",
+ "subtle",
+]
+
+[[package]]
 name = "bit-set"
 version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -75,6 +93,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "blowfish"
+version = "0.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e412e2cd0f2b2d93e02543ceae7917b3c70331573df19ee046bcbc35e45e87d7"
+dependencies = [
+ "byteorder",
+ "cipher",
+]
+
+[[package]]
 name = "bumpalo"
 version = "3.20.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -101,6 +129,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "byteorder"
+version = "1.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1fd0f2584146f6f2ef48085050886acf353beff7305ebd1ae69500e27c67f64b"
+
+[[package]]
+name = "cc"
+version = "1.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "375989decec1a0fa424442bed520fa12ede43a48475ce8c7417d2c69b32b5f6b"
+dependencies = [
+ "find-msvc-tools",
+ "shlex",
+]
+
+[[package]]
 name = "cfg-if"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -111,6 +155,16 @@ name = "cfg_aliases"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527"
+
+[[package]]
+name = "cipher"
+version = "0.4.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "773f3b9af64447d2ce9850330c473515014aa235e6a783b02db81ff39e4a3dad"
+dependencies = [
+ "crypto-common",
+ "inout",
+]
 
 [[package]]
 name = "codespan-reporting"
@@ -138,6 +192,31 @@ checksum = "5f97d3416d5337d15c4b0d78c8c91df922ca143f57ec20e2d1c188333047ef04"
 dependencies = [
  "cfg-if",
 ]
+
+[[package]]
+name = "crossbeam-deque"
+version = "0.8.8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "622f3fc73690be383c7214310406f28a90e6edeadc3cea882f9d71e495b9711a"
+dependencies = [
+ "crossbeam-epoch",
+ "crossbeam-utils",
+]
+
+[[package]]
+name = "crossbeam-epoch"
+version = "0.9.21"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dc74980687109a3b14c72fd458107bf0baa1da1a1a805e178d15501ba9b86d9d"
+dependencies = [
+ "crossbeam-utils",
+]
+
+[[package]]
+name = "crossbeam-utils"
+version = "0.8.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
 name = "crunchy"
@@ -185,6 +264,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "either"
+version = "1.19.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
+
+[[package]]
 name = "equivalent"
 version = "1.0.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -198,6 +283,12 @@ checksum = "1e6853b52649d4ac5c0bd02320cddc5ba956bdb407c4b75a2c6b75bf51500f8c"
 dependencies = [
  "simd-adler32",
 ]
+
+[[package]]
+name = "find-msvc-tools"
+version = "0.1.15"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1c66915cc5391097de7a2b0b972e8505aa33c0df401fd3a6811dbdb32881ba48"
 
 [[package]]
 name = "flate2"
@@ -248,6 +339,17 @@ checksum = "85649ca51fd72272d7821adaf274ad91c288277713d9c18820d8499a7ff69e9a"
 dependencies = [
  "typenum",
  "version_check",
+]
+
+[[package]]
+name = "getrandom"
+version = "0.4.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "300e883d756b2e4ec94e02791f39b04b522276138852cfc41d9fb7e904106099"
+dependencies = [
+ "cfg-if",
+ "libc",
+ "r-efi",
 ]
 
 [[package]]
@@ -317,6 +419,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "inout"
+version = "0.1.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "879f10e63c20629ecabbb64a8010319738c66a5cd0c29b02d63d272b03751d01"
+dependencies = [
+ "generic-array",
+]
+
+[[package]]
 name = "itoa"
 version = "1.0.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -375,6 +486,26 @@ name = "log"
 version = "0.4.35"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
+
+[[package]]
+name = "luajit-src"
+version = "210.7.4+c6ffc14"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1db548b001f0b7da416daf0ffae963912bae6cad1799fa9f4eaba09da6dba837"
+dependencies = [
+ "cc",
+ "which",
+]
+
+[[package]]
+name = "md-5"
+version = "0.10.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d89e7ee0cfbedfc4da3340218492196241d89eefb6dab27de5df917a6d2e78cf"
+dependencies = [
+ "cfg-if",
+ "digest",
+]
 
 [[package]]
 name = "memchr"
@@ -556,6 +687,12 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
 
 [[package]]
+name = "pkg-config"
+version = "0.3.34"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
+
+[[package]]
 name = "png"
 version = "0.18.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -609,11 +746,17 @@ name = "pz-actors"
 version = "0.0.0"
 dependencies = [
  "pz-climate",
+ "pz-content",
  "pz-core",
  "pz-data",
+ "pz-data-appearance",
+ "pz-data-characters",
+ "pz-data-items",
  "pz-entities",
  "pz-items",
+ "pz-probe-kit",
  "pz-world",
+ "serde_json",
 ]
 
 [[package]]
@@ -631,8 +774,16 @@ version = "0.0.0"
 dependencies = [
  "png",
  "pz-core",
- "pz-data",
- "sha2",
+ "pz-probe-kit",
+]
+
+[[package]]
+name = "pz-audio"
+version = "0.0.0"
+dependencies = [
+ "libloading",
+ "pz-core",
+ "serde_json",
 ]
 
 [[package]]
@@ -640,6 +791,8 @@ name = "pz-client"
 version = "0.0.0"
 dependencies = [
  "pz-assets",
+ "pz-audio",
+ "pz-core",
  "pz-lua-api",
  "pz-net",
  "pz-platform",
@@ -647,6 +800,9 @@ dependencies = [
  "pz-render-shared",
  "pz-render-vanilla",
  "pz-server",
+ "pz-settings",
+ "serde_json",
+ "wgpu",
 ]
 
 [[package]]
@@ -659,8 +815,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "pz-content"
+version = "0.0.0"
+dependencies = [
+ "pz-core",
+ "pz-data",
+ "pz-data-characters",
+ "pz-data-entity-scripts",
+ "pz-data-items",
+ "pz-data-presentation",
+ "pz-data-vehicles",
+ "pz-probe-kit",
+]
+
+[[package]]
 name = "pz-core"
 version = "0.0.0"
+dependencies = [
+ "sha2",
+]
 
 [[package]]
 name = "pz-data"
@@ -670,7 +843,94 @@ dependencies = [
  "pz-probe-kit",
  "quick-xml",
  "roxmltree",
+ "serde_json",
  "xmlparser",
+]
+
+[[package]]
+name = "pz-data-appearance"
+version = "0.0.0"
+dependencies = [
+ "pz-data",
+ "pz-data-items",
+ "pz-data-text",
+ "pz-probe-kit",
+]
+
+[[package]]
+name = "pz-data-characters"
+version = "0.0.0"
+dependencies = [
+ "pz-data",
+ "pz-data-items",
+ "pz-probe-kit",
+]
+
+[[package]]
+name = "pz-data-entity-scripts"
+version = "0.0.0"
+dependencies = [
+ "pz-data",
+ "pz-data-items",
+ "pz-probe-kit",
+]
+
+[[package]]
+name = "pz-data-items"
+version = "0.0.0"
+dependencies = [
+ "pz-core",
+ "pz-data",
+ "pz-probe-kit",
+]
+
+[[package]]
+name = "pz-data-maps"
+version = "0.0.0"
+dependencies = [
+ "pz-data",
+ "pz-probe-kit",
+]
+
+[[package]]
+name = "pz-data-options"
+version = "0.0.0"
+dependencies = [
+ "pz-core",
+ "pz-data",
+ "pz-probe-kit",
+]
+
+[[package]]
+name = "pz-data-presentation"
+version = "0.0.0"
+dependencies = [
+ "pz-data",
+]
+
+[[package]]
+name = "pz-data-text"
+version = "0.0.0"
+dependencies = [
+ "pz-core",
+ "pz-data",
+ "pz-probe-kit",
+]
+
+[[package]]
+name = "pz-data-tiles"
+version = "0.0.0"
+dependencies = [
+ "pz-data",
+ "pz-probe-kit",
+]
+
+[[package]]
+name = "pz-data-vehicles"
+version = "0.0.0"
+dependencies = [
+ "pz-data",
+ "pz-data-items",
 ]
 
 [[package]]
@@ -680,6 +940,7 @@ dependencies = [
  "hecs",
  "pz-core",
  "pz-probe-kit",
+ "rayon",
  "smallvec",
 ]
 
@@ -689,9 +950,9 @@ version = "0.0.0"
 dependencies = [
  "pz-core",
  "pz-data",
+ "pz-data-tiles",
  "pz-probe-kit",
  "serde_json",
- "sha2",
 ]
 
 [[package]]
@@ -709,8 +970,12 @@ version = "0.0.0"
 dependencies = [
  "pz-core",
  "pz-data",
+ "pz-data-appearance",
+ "pz-data-items",
+ "pz-data-tiles",
  "pz-entities",
  "pz-probe-kit",
+ "serde_json",
 ]
 
 [[package]]
@@ -726,6 +991,8 @@ dependencies = [
 name = "pz-lua"
 version = "0.0.0"
 dependencies = [
+ "cc",
+ "luajit-src",
  "pz-core",
 ]
 
@@ -735,15 +1002,20 @@ version = "0.0.0"
 dependencies = [
  "pz-actors",
  "pz-animals",
+ "pz-audio",
  "pz-climate",
+ "pz-entities",
  "pz-items",
  "pz-light",
  "pz-lua",
  "pz-nav",
+ "pz-probe-kit",
  "pz-sim",
  "pz-vehicles",
  "pz-world",
  "pz-zombies",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -768,10 +1040,11 @@ dependencies = [
 name = "pz-net"
 version = "0.0.0"
 dependencies = [
- "pz-core",
- "pz-entities",
+ "bcrypt",
+ "md-5",
  "pz-protocol",
- "pz-sim",
+ "serde_json",
+ "socket2",
 ]
 
 [[package]]
@@ -779,11 +1052,18 @@ name = "pz-platform"
 version = "0.0.0"
 dependencies = [
  "pz-core",
+ "raw-window-handle",
+ "sdl3",
 ]
 
 [[package]]
 name = "pz-probe-kit"
 version = "0.0.0"
+dependencies = [
+ "pz-core",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "pz-protocol"
@@ -811,22 +1091,25 @@ dependencies = [
  "pz-animals",
  "pz-assets",
  "pz-climate",
- "pz-data",
- "pz-erosion",
+ "pz-core",
+ "pz-data-tiles",
  "pz-items",
  "pz-light",
  "pz-nav",
+ "pz-settings",
  "pz-vehicles",
+ "pz-vision",
  "pz-world",
  "pz-zombies",
  "serde_json",
- "sha2",
+ "wgpu",
 ]
 
 [[package]]
 name = "pz-render-vanilla"
 version = "0.0.0"
 dependencies = [
+ "pz-core",
  "pz-render-shared",
  "serde_json",
  "wgpu",
@@ -836,8 +1119,8 @@ dependencies = [
 name = "pz-save"
 version = "0.0.0"
 dependencies = [
- "pz-data",
- "pz-sim",
+ "pz-probe-kit",
+ "serde_json",
 ]
 
 [[package]]
@@ -872,9 +1155,11 @@ dependencies = [
  "pz-items",
  "pz-light",
  "pz-nav",
+ "pz-probe-kit",
  "pz-vehicles",
  "pz-world",
  "pz-zombies",
+ "serde_json",
 ]
 
 [[package]]
@@ -882,9 +1167,23 @@ name = "pz-vehicles"
 version = "0.0.0"
 dependencies = [
  "pz-actors",
+ "pz-content",
+ "pz-data",
+ "pz-data-vehicles",
  "pz-items",
  "pz-nav",
+ "pz-probe-kit",
  "pz-world",
+]
+
+[[package]]
+name = "pz-vision"
+version = "0.0.0"
+dependencies = [
+ "pz-core",
+ "pz-probe-kit",
+ "pz-world",
+ "serde_json",
 ]
 
 [[package]]
@@ -893,8 +1192,16 @@ version = "0.0.0"
 dependencies = [
  "pz-core",
  "pz-data",
+ "pz-data-items",
+ "pz-data-maps",
+ "pz-data-options",
+ "pz-data-tiles",
  "pz-entities",
+ "pz-erosion",
  "pz-items",
+ "pz-probe-kit",
+ "pz-save",
+ "serde_json",
 ]
 
 [[package]]
@@ -926,6 +1233,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "r-efi"
+version = "6.0.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf"
+
+[[package]]
 name = "raw-window-handle"
 version = "0.6.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -941,6 +1254,26 @@ dependencies = [
  "objc2-core-foundation",
  "objc2-foundation",
  "objc2-quartz-core",
+]
+
+[[package]]
+name = "rayon"
+version = "1.12.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fb39b166781f92d482534ef4b4b1b2568f42613b53e5b6c160e24cfbfa30926d"
+dependencies = [
+ "either",
+ "rayon-core",
+]
+
+[[package]]
+name = "rayon-core"
+version = "1.13.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "22e18b0f0062d30d4230b2e85ff77fdfe4326feb054b9783a3460d8435c8ab91"
+dependencies = [
+ "crossbeam-deque",
+ "crossbeam-utils",
 ]
 
 [[package]]
@@ -984,6 +1317,29 @@ name = "scopeguard"
 version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "94143f37725109f92c262ed2cf5e59bce7498c01bcc1502d7b9afe439a4e9f49"
+
+[[package]]
+name = "sdl3"
+version = "0.22.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "3572dbec21c786677f13d758350b6d236c994e7bf102674440f3d42fd06084d4"
+dependencies = [
+ "bitflags",
+ "libc",
+ "objc2",
+ "raw-window-handle",
+ "sdl3-sys",
+]
+
+[[package]]
+name = "sdl3-sys"
+version = "0.7.3+SDL-3.4.20"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0e68da4d2bcf29a81a1ea71ec27b93bb27151d649c2b186eb5988ad4dcb17d11"
+dependencies = [
+ "pkg-config",
+ "vcpkg",
+]
 
 [[package]]
 name = "serde"
@@ -1049,6 +1405,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "shlex"
+version = "2.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba"
+
+[[package]]
 name = "simd-adler32"
 version = "0.3.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1065,6 +1427,16 @@ name = "smallvec"
 version = "1.16.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d0d5d4b1981b8bbbb7aed204cae5726d683d5d6ac7e74ec54122ea28f315e7c8"
+
+[[package]]
+name = "socket2"
+version = "0.5.10"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e22376abed350d73dd1cd119b57ffccad95b4e585a7cda43e286245ce23c0678"
+dependencies = [
+ "libc",
+ "windows-sys",
+]
 
 [[package]]
 name = "spin"
@@ -1086,6 +1458,12 @@ name = "static_assertions"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2eb9349b6444b326872e140eb1cf5e7c522154d69e7a0ffb0fb81c06b37543f"
+
+[[package]]
+name = "subtle"
+version = "2.6.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "13c2bddecc57b384dee18652358fb23172facb8a2c51ccc10d74c157bdea3292"
 
 [[package]]
 name = "syn"
@@ -1194,6 +1572,12 @@ name = "unicode-width"
 version = "0.2.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ca718471876992059f251e33aafc334346ada08042b7661dd1fe313a9bced557"
+
+[[package]]
+name = "vcpkg"
+version = "0.2.15"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "accd4ea62f7bb7a82fe23066fb0957d48ef677f6eeb8215f372f52e48bb32426"
 
 [[package]]
 name = "version_check"
@@ -1399,6 +1783,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "which"
+version = "8.0.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bae2f2b2b816647a1cab1acc91f5bd20812d53cb344382635ec2181940c8034f"
+dependencies = [
+ "libc",
+]
+
+[[package]]
 name = "windows"
 version = "0.62.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1500,6 +1893,31 @@ dependencies = [
 ]
 
 [[package]]
+name = "windows-sys"
+version = "0.52.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "282be5f36a8ce781fad8c8ae18fa3f9beff57ec1b52cb3de0789201425d9a33d"
+dependencies = [
+ "windows-targets",
+]
+
+[[package]]
+name = "windows-targets"
+version = "0.52.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9b724f72796e036ab90c1021d4780d4d3d648aca59e491e6b98e725b84e99973"
+dependencies = [
+ "windows_aarch64_gnullvm",
+ "windows_aarch64_msvc",
+ "windows_i686_gnu",
+ "windows_i686_gnullvm",
+ "windows_i686_msvc",
+ "windows_x86_64_gnu",
+ "windows_x86_64_gnullvm",
+ "windows_x86_64_msvc",
+]
+
+[[package]]
 name = "windows-threading"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1507,6 +1925,54 @@ checksum = "3949bd5b99cafdf1c7ca86b43ca564028dfe27d66958f2470940f73d86d75b37"
 dependencies = [
  "windows-link",
 ]
+
+[[package]]
+name = "windows_aarch64_gnullvm"
+version = "0.52.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "32a4622180e7a0ec044bb555404c800bc9fd9ec262ec147edd5989ccd0c02cd3"
+
+[[package]]
+name = "windows_aarch64_msvc"
+version = "0.52.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "09ec2a7bb152e2252b53fa7803150007879548bc709c039df7627cabbd05d469"
+
+[[package]]
+name = "windows_i686_gnu"
+version = "0.52.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8e9b5ad5ab802e97eb8e295ac6720e509ee4c243f69d781394014ebfe8bbfa0b"
+
+[[package]]
+name = "windows_i686_gnullvm"
+version = "0.52.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0eee52d38c090b3caa76c563b86c3a4bd71ef1a819287c19d586d7334ae8ed66"
+
+[[package]]
+name = "windows_i686_msvc"
+version = "0.52.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "240948bc05c5e7c6dabba28bf89d89ffce3e303022809e73deaefe4f6ec56c66"
+
+[[package]]
+name = "windows_x86_64_gnu"
+version = "0.52.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "147a5c80aabfbf0c7d901cb5895d1de30ef2907eb21fbbab29ca94c5b08b1a78"
+
+[[package]]
+name = "windows_x86_64_gnullvm"
+version = "0.52.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "24d5b23dc417412679681396f2b49f3de8c1473deb516bd34410872eff51ed0d"
+
+[[package]]
+name = "windows_x86_64_msvc"
+version = "0.52.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "589f6da84c646204747d1270a2a5661ea66ed1cced2631d546fdfb155959f9ec"
 
 [[package]]
 name = "winnow"

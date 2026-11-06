@@ -340,7 +340,7 @@ that is outside this spec and excluded from the golden dump.)
 
 Scenario `items_dump` (oracle; `tools/oracle/run.py --scenario items_dump`) and `tools/parity/data_items/`
 (`compare.py`, README with the engine-side line format). Exact tier. Ledger rows close when the engine probe
-`crates/data/examples/probe/items.rs` passes with no ignored property. Q-registry and Q-display are answered
+`crates/items/examples/probe/items.rs` passes with no ignored property. Q-registry and Q-display are answered
 (item-derived-properties R1 to R4, N1 to N5), so the four pending properties can be compared with `--strict`; the
 values that need later systems are listed under "Deferred" there (the owner decides how the harness treats them).
 

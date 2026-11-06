@@ -93,6 +93,19 @@ fn duplicate_ids_and_slugs_are_rejected_across_owners() {
 }
 
 #[test]
+fn a_part_of_a_row_may_carry_a_letter_after_the_number() {
+	let parts = [
+		declared("Q081a", "quirk-part-a", "faithful.sim"),
+		declared("Q081b", "quirk-part-b", "faithful.sim"),
+	];
+	assert!(Registry::new(&[&parts]).is_ok());
+	for bad in ["Q081A", "Q081ab", "Qa", "Q"] {
+		let decl = declared(bad, "quirk-x", "faithful.sim");
+		assert!(Registry::new(&[&[decl]]).is_err(), "{bad}");
+	}
+}
+
+#[test]
 fn malformed_declarations_are_rejected() {
 	let cases = [
 		declared("901", "quirk-x", "faithful.sim"),

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the item key tables of pz-data from the spec's TSV files.
+"""Generate the item key tables of pz-data-items from the spec's TSV files.
 
     python3 tools/gen_item_keys.py           # rewrite the generated files
     python3 tools/gen_item_keys.py --check   # exit 1 if they are out of date
@@ -7,7 +7,7 @@
 Inputs (spec, committed): spec/data/item-key-kinds.tsv (how each key's value is read: integer, float, other) and
 spec/data/item-property-map.tsv (the item property a key sets, its shown type, default and scale).
 Outputs (committed):
-  crates/data/src/items/key_table.rs           every known item key, its value kind and its item property
+  crates/data-items/src/items/key_table.rs     every known item key, its value kind and its item property
   crates/items/examples/probe/items/getters.rs  the Lua getter that shows each item property (probe only)
 
 Only rows whose property is on the item object (prefix "item:") give a property; "inst:" rows describe the
@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 KINDS_TSV = ROOT / "spec/data/item-key-kinds.tsv"
 MAP_TSV = ROOT / "spec/data/item-property-map.tsv"
-KEY_TABLE = ROOT / "crates/data/src/items/key_table.rs"
+KEY_TABLE = ROOT / "crates/data-items/src/items/key_table.rs"
 GETTERS = ROOT / "crates/items/examples/probe/items/getters.rs"
 
 # Keys with their own merge or normalisation rule (spec item-scripts.md I7, I8, M3, M4, M5a; item-derived-properties.md

@@ -1,0 +1,26 @@
+[package]
+name = "pz-data-items"
+description = "Readers for the script kinds that describe items and what is made of them: items, fluids and energies, craft recipes, evolved recipes, fixings and the unused kinds."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The id type of the item keys and, in the robustness test, the world generator.
+pz-core = { path = "../core" }
+# The script format, the value readers, the shared kind reader, the hash orders and the name tables.
+pz-data = { path = "../data" }
+
+[dev-dependencies]
+# The tests read invented scripts with the shared helpers of `pz_data::test_support`.
+pz-data = { path = "../data", features = ["testing"] }
+# Option parsing, install paths and JSON line writing shared by every crate's harness probe (examples/data_items_probe).
+pz-probe-kit = { path = "../probe-kit" }
+
+# The probe binary has a crate-specific name, as every crate's probe has (two examples named `probe` would overwrite each other).
+[[example]]
+name = "data_items_probe"
+path = "examples/data_items_probe/main.rs"

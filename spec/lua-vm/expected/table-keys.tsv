@@ -1,0 +1,121 @@
+# Probes k01_keys and k02_negzero as measured (strings decoded; 1/k shows the sign of a zero key)
+NEGZERO 0 * -1 => value=0 1/x=-inf concat=0 %g=-0 %.1f=-0.0 %d=0
+NEGZERO -z (z=0) => value=0 1/x=inf concat=0 %g=0 %.1f=0.0 %d=0
+NEGZERO -0 literal => value=0 1/x=-inf concat=0 %g=-0 %.1f=-0.0 %d=0
+NEGZERO 0 / -1 => value=0 1/x=inf concat=0 %g=0 %.1f=0.0 %d=0
+NEGZERO math.floor(-0.5) => value=-1 1/x=-1 concat=-1 %g=-1 %.1f=-1.0 %d=-1
+NEGZERO math.ceil(-0.5) => value=0 1/x=inf concat=0 %g=0 %.1f=0.0 %d=0
+NEGZERO -1 * z => value=0 1/x=inf concat=0 %g=0 %.1f=0.0 %d=0
+NEGZERO math.sin(-z) => value=0 1/x=inf concat=0 %g=0 %.1f=0.0 %d=0
+NEGZERO math.fmod(-1, 1) => value=0 1/x=inf concat=0 %g=0 %.1f=0.0 %d=0
+NEGZERO -1 % 1 => value=0 1/x=-inf concat=0 %g=-0 %.1f=-0.0 %d=0
+NEGZERO 0 * -inf?? (nan) => value=nan 1/x=nan concat=nan %g=nan %.1f=nan %d=0
+NEGZERO tonumber('-0') => value=0 1/x=inf concat=0 %g=0 %.1f=0.0 %d=0
+NEGZERO -0.0 literal => value=0 1/x=-inf concat=0 %g=-0 %.1f=-0.0 %d=0
+NEGZERO math.abs(-0) => value=0 1/x=inf concat=0 %g=0 %.1f=0.0 %d=0
+NEGZERO math.min(0,-0) => value=0 1/x=inf concat=0 %g=0 %.1f=0.0 %d=0
+NEGZERO 0 - 0 * -1 => value=0 1/x=inf concat=0 %g=0 %.1f=0.0 %d=0
+NEGZERO math.atan(-z) => value=0 1/x=inf concat=0 %g=0 %.1f=0.0 %d=0
+NEGZERO math.sqrt(-0) => value=0 1/x=inf concat=0 %g=0 %.1f=0.0 %d=0
+NEGZERO z * -1.5 => value=0 1/x=inf concat=0 %g=0 %.1f=0.0 %d=0
+NEGZERO math.modf(-0.5) => value=0 1/x=inf concat=0 %g=0 %.1f=0.0 %d=0
+NEGZERO tostring->tonumber => value=0 1/x=inf concat=0 %g=0 %.1f=0.0 %d=0
+#1 0 == nz => ok n=5 boolean:true | boolean:true | boolean:false | boolean:false | boolean:true
+#2 t[0] then t[nz] => ok n=2 S(4)"zero" | S(4)"zero"
+#3 t[nz] then t[0] => ok n=2 S(7)"negzero" | S(7)"negzero"
+#4 both keys exist => ok n=2 number:1 | S(3)"0=b"
+#5 both keys order nz first => ok n=1 S(3)"0=a"
+#6 rawset/rawget nz => ok n=2 S(1)"b" | S(1)"b"
+#7 constructor {[0]=,[-0]=} => ok n=2 number:2 | S(1)"a"
+#8 constructor with nz => ok n=1 number:1
+#9 t[0] after t[nz]=nil => ok n=2 nil:nil | nil:nil
+#10 #t with 0 key => ok n=1 number:2
+#11 table.concat with zero keys => ok n=1 S(1)"a"
+#12 unpack n keys => ok n=1 number:1
+#13 math.huge keys => ok n=4 S(4)"pinf" | S(4)"ninf" | S(4)"pinf" | S(4)"ninf"
+#14 nan ~= nan => ok n=3 boolean:true | boolean:false | S(3)"nan"
+#15 t[nan] = 1 => ok n=2 number:1 | S(5)"nan=1"
+#16 rawset nan => ok n=2 number:1 | S(5)"nan=1"
+#17 constructor [nan] => ok n=2 number:1 | S(5)"nan=1"
+#18 t[nil] = 1 => ok n=2 nil:nil | S(0)""
+#19 rawset nil key => ok n=2 nil:nil | S(0)""
+#20 constructor [nil] => ok n=2 nil:nil | S(0)""
+#21 read t[nil] => ok n=1 nil:nil
+#22 read t[nan] => ok n=1 nil:nil
+#23 nan as value => ok n=1 boolean:true
+#24 nan -nan keys => ok n=1 S(5)"nan=2"
+#25 t[1] vs t[1.0] => ok n=4 number:1 | S(1)"b" | S(1)"b" | number:1
+#26 t[2^53] => ok n=4 S(1)"a" | S(1)"a" | S(1)"a" | S(22)"9.007199254740992E15=a"
+#27 t[2^53+1] => ok n=2 number:1 | S(1)"b"
+#28 t[2^63] t[2^64] => ok n=3 number:2 | S(1)"a" | S(1)"b"
+#29 t[0.1+0.2] vs t[0.3] => ok n=2 nil:nil | S(1)"a"
+#30 t[1e15] t[1e15+0.5] => ok n=1 S(32)"1.0E15=a,1.0000000000000005E15=b"
+#31 t['1'] vs t[1] => ok n=3 S(1)"s" | S(1)"n" | S(7)"1=s,1=n"
+#32 t[true] t[false] => ok n=2 S(1)"t" | S(1)"f"
+#33 table and function keys => ok n=3 number:1 | number:2 | nil:nil
+#34 t[-1] t[-1.0] => ok n=1 number:1
+#35 t[1e300] t[1e-300] => ok n=2 S(1)"a" | S(1)"b"
+#36 t[1/3] => ok n=3 S(1)"a" | S(1)"a" | nil:nil
+#37 tostring key text => ok n=1 S(37)"0.5=1,1.0E20=2,9.007199254740992E15=3"
+#38 string vs number key via concat => ok n=4 S(1)"n" | S(1)"s" | S(1)"n" | S(1)"s"
+#39 order: assigned 3,1,2 => ok n=1 S(11)"3=c,1=a,2=b"
+#40 order: 2,4,1,3 then # => ok n=2 S(15)"2=b,4=d,1=a,3=c" | number:4
+#41 order: 10..1 => ok n=2 S(41)"10=10,9=9,8=8,7=7,6=6,5=5,4=4,3=3,2=2,1=1" | number:10
+#42 order: mixed keys => ok n=1 S(32)"x=1,1=2,0.5=3,-1=4,a=5,1.5=6,2=7"
+#43 order: 1.0 then 1 => ok n=1 S(7)"1=c,2=b"
+#44 order: overwrite keeps place => ok n=1 S(11)"a=9,b=2,c=3"
+#45 order: delete and re-add => ok n=1 S(11)"b=2,c=3,a=4"
+#46 order: delete during pairs => ok n=2 S(7)"1,2,3,4" | S(0)""
+#47 order: add during pairs => ok n=3 S(4)"true" | S(3)"nil" | number:1
+#48 order: constructor mixed => ok n=1 S(22)"x=1,y=2,1=10,2=20,3=30"
+#49 order: ipairs stops at hole => ok n=1 number:2
+#50 order: ipairs with 1.0 key => ok n=2 number:2 | number:2
+#51 order: pairs with nz and 0 => ok n=1 S(12)"5=1,0=3,-5=4"
+#52 order: negative then positive ints => ok n=1 S(17)"-1=a,1=b,-2=c,2=d"
+#53 order: 100 int keys descending then ascending => ok n=3 S(15)"100,99,98,97,96" | number:100 | number:100
+#54 order: float keys sorted? => ok n=1 S(17)"0.3=1,0.1=2,0.2=3"
+#55 order: string keys many => ok n=1 S(49)"zeta=4,alpha=5,Beta=4,gamma=5,alpha2=6,ALPHA=5,=0"
+#56 next function => ok n=3 S(3)"nil" | S(8)"function" | S(3)"nil"
+NZ local nzc = -0 => 1/x=-inf tostring=0 %g=-0 %.1f=-0.0
+NZ local nzl = -0.0 => 1/x=-inf tostring=0 %g=-0 %.1f=-0.0
+NZ local nzm = 0 * -1 (constants) => 1/x=-inf tostring=0 %g=-0 %.1f=-0.0
+NZ local nzr = z * -1 (run time) => 1/x=inf tostring=0 %g=0 %.1f=0.0
+NZ -z => 1/x=inf tostring=0 %g=0 %.1f=0.0
+NZ -nzc => 1/x=inf tostring=0 %g=0 %.1f=0.0
+NZ nzc + 0 => 1/x=inf tostring=0 %g=0 %.1f=0.0
+NZ nzc * 1 => 1/x=inf tostring=0 %g=0 %.1f=0.0
+NZ nzc - 0 => 1/x=inf tostring=0 %g=0 %.1f=0.0
+NZ 0 - nzc => 1/x=inf tostring=0 %g=0 %.1f=0.0
+NZ math.abs(nzc) => 1/x=inf tostring=0 %g=0 %.1f=0.0
+NZ math.max(nzc, 0) => 1/x=-inf tostring=0 %g=-0 %.1f=-0.0
+NZ math.min(nzc, 0) => 1/x=-inf tostring=0 %g=-0 %.1f=-0.0
+NZ math.floor(nzc) => 1/x=inf tostring=0 %g=0 %.1f=0.0
+NZ math.ceil(-0.5) => 1/x=inf tostring=0 %g=0 %.1f=0.0
+NZ nzc / 1 => 1/x=inf tostring=0 %g=0 %.1f=0.0
+NZ -1 % 1 => 1/x=-inf tostring=0 %g=-0 %.1f=-0.0
+NZ tonumber('-0') => 1/x=inf tostring=0 %g=0 %.1f=0.0
+NZ tonumber(tostring(nzc)) => 1/x=inf tostring=0 %g=0 %.1f=0.0
+NZ function argument => 1/x=-inf tostring=0 %g=-0 %.1f=-0.0
+NZ table field => 1/x=-inf tostring=0 %g=-0 %.1f=-0.0
+NZ table array => 1/x=-inf tostring=0 %g=-0 %.1f=-0.0
+NZ through upvalue => 1/x=-inf tostring=0 %g=-0 %.1f=-0.0
+#1 0 == nzc => ok n=5 boolean:true | boolean:true | boolean:false | boolean:true | boolean:true
+#2 t[0] then t[nzc] => ok n=3 nil:nil | nil:nil | nil:nil
+#3 t[nzc] then t[0] => ok n=3 nil:nil | S(7)"negzero" | S(7)"negzero"
+#4 t[nzr] then t[0] => ok n=2 S(7)"runtime" | S(7)"runtime"
+#5 both keys count (nzc) => ok n=1 number:2
+#6 both keys count ([-0] literal) => ok n=3 number:2 | S(1)"a" | S(1)"b"
+#7 both keys count (nzc first) => ok n=2 number:2 | S(12)"-inf=b,inf=a"
+#8 constructor [0] and [-0] => ok n=2 number:2 | S(12)"inf=a,-inf=b"
+#9 rawset/rawget with nzc => ok n=2 S(1)"a" | S(1)"b"
+#10 key from pairs 1/k => ok n=1 number:-inf
+#11 key stored via nzc, read via function arg => ok n=3 nil:nil | S(1)"a" | nil:nil
+#12 array index with nzc => ok n=2 nil:nil | nil:nil
+#13 string.format %d nzc => ok n=1 S(1)"0"
+#14 string.format %s nzc => ok n=1 S(1)"0"
+#15 concat nzc => ok n=1 S(2)"v0"
+#16 table.concat nzc => ok n=1 S(3)"0,0"
+#17 sort with -0 and 0 => ok n=1 S(17)"inf,-inf,inf,-inf"
+#18 sign of math.atan2(nzc, -1) => ok n=2 number:-3.141592653589793 | number:3.141592653589793
+#19 1/nzc < 0 => ok n=2 boolean:true | boolean:true
+#20 nan keys equality => ok n=2 number:1 | number:1

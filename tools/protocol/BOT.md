@@ -147,8 +147,9 @@ The create-player answer holds the position at byte 11 (three f32).
   server put them; they do not walk to it, attack it, or take damage unless a script sends the packets.
 - **Packets it does not read.** Zombie lists, animal updates, object changes and the like are counted by type id and
   size but not decoded (no codec); chunk contents are counted, not inflated.
-- **Movement is trusted by the stock server** (position is client authority; which values it validates is not
-  measured, spec question protocol.client.authority.001). The bot walks in straight lines, ignoring walls, at
+- **Movement is checked by the stock server** (2026-11-05, [anti-cheat](../../spec/protocol/anti-cheat.md) S1 to S3): it measures speed itself and
+  kicks a bot that moves faster than 20 tiles per second at the fourth count; keep scripted walks under about 12 tiles per second and avoid jumps above 15 tiles
+  (a bot that stands still after one 60-tile jump is counted three times; two such jumps within 150 s kick it). The bot walks in straight lines, ignoring walls, at
   1.6 tiles per second; long walks across the map load many chunks on the way.
 - **Teleports.** A server-side teleport (packet 223) is not handled; the bot keeps reporting its own position.
 - **Login.** Password hashing needs the system `libcrypt.so.2`; without it a fixed 60-character hash is sent (accepted
@@ -156,3 +157,10 @@ The create-player answer holds the position at byte 11 (three f32).
   `--checksums` or `--checksums-from CAPTURE`: the stock server let a bot in without it (see findings).
 - **One character slot** (0 by default); a user whose saved character exists is resumed without creation.
 - Everything is single-machine and loopback; timing figures are for a local server.
+
+## Combat, item and chat packets (2026-11-05)
+
+`tests/oracle/ownership/net_run.py` drives bots through a logging proxy against a scratch stock server and sends packets the bot itself never sends:
+hit reports (152) and zombie bite reports (159), item transactions (120), equip (19), vehicle enter and exit (81, 82), chat lines (272), whispers (274) and slash
+commands (113), all built with `tools/protocol/packets.py` and `packets_second.py`. Use `bot.send_packet(type_id, dict)` with the delivery from `spec/protocol/packet-ids.tsv`
+(`net_run.NetRun.send` reads it). A bot's own online id is overwritten when another player connects (`online_id` then reads None): read it from the server instead.

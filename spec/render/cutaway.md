@@ -117,7 +117,7 @@ C9. A wall piece on a flagged square (north piece with bit 1, west piece with bi
     picture where the mask has colour is drawn. The masks are 66 by 226 pixel blocks (rows 0 to 225) of `media/wallcutaways.png` of the install
     (data file, class A) laid over the 66 by 226 pixel trimmed wall picture (north pieces, picture offset x 60; west pieces, offset 0; the 126
     pixel wide corner pieces use both: the north block over the right half and the west block over the left half; the 6 or 7 by 196 pixel `WallSE` post uses
-    the blocks at x 1084 (whole post) and 1212 (only a short end)). Colour in the mask is alpha 255 and red 255 (anti-aliased edge pixels red 77); the rest is alpha 0.
+    the blocks at x 1212 (whole post, 1172 mask pixels) and 1084 (only a short foot, rows 175 to 195, 120 mask pixels) **[corrected 2026-11-04, was reversed: C21]**). Colour in the mask is alpha 255 and red 255 (anti-aliased edge pixels red 77); the rest is alpha 0.
     North blocks by their left edge x: 700 (a band along the lower edge, about 28 pixels high, following the edge's slope), 444 (the band and a
     full-height post at its right end), 956 (the band and a post at its left end), 828 (whole piece). West blocks: 512 (the band), 768 (band and a post at the left end),
     256 (band and a post at the right end), 896 (whole piece). Choice for a north piece on a square with bit 1: 700; but 444 when the east neighbour
@@ -127,8 +127,8 @@ C9. A wall piece on a flagged square (north piece with bit 1, west piece with bi
     if the west neighbour has no bit 1 and has a cut-capable north wall, else 768 if the square itself has no bit 1 and has a cut-capable north
     wall, else 512; when the south neighbour has no bit 2: 768 if the north neighbour has no bit 2 and has a cut-capable west wall, else 256
     if the south neighbour has a cut-capable west wall, else 768 if the west neighbour has no bit 1 and has a cut-capable north wall, else 512. For the
-    corner post: 1212 when the west neighbour has no bit 1 and has a cut-capable north wall, or else when the north neighbour has no bit 2 and has a
-    cut-capable west wall; otherwise 1084. A cut-capable north (west) wall is a square with a wall-like north (west) square (Terms,
+    corner post: 1212 (whole post) when the west neighbour has no bit 1 and has a cut-capable north wall, or else when the north neighbour has no bit 2 and has a
+    cut-capable west wall; otherwise 1084 (the foot only) **[corrected, C21: the two blocks were swapped here]**. **Pieces that hold a window or a door use another row of the mask files: C17.** A cut-capable north (west) wall is a square with a wall-like north (west) square (Terms,
     garage doors count) that has no corner post. Source: class E read for the block choice; oracle: the block that fits the frame best
     (pixel colours of the sprite against the frame, tolerance 14 of 255, 66 by 226 pieces on flagged squares of `cut-g1`) is the chosen block in 48
     of 59 pieces and tied or hidden behind other objects in the 11 others (no piece prefers another block clearly); two squares were checked by eye
@@ -136,7 +136,7 @@ C9. A wall piece on a flagged square (north piece with bit 1, west piece with bi
     separate blocks when the picture behind has similar colours (R-cutaway-pixels).
 C10. The edge of the mask is drawn with a dark outline of about one pixel (seen in every cut wall of the stock frames; the colour is the
     wall's own colour darkened by the outline channel of the mask block). A door frame, a window frame and the attached sprites of a
-    cut wall use the same mask. Not measured per pixel: R-cutaway-outline.
+    cut wall use the same mask. Not measured per pixel: R-cutaway-outline (answered in part by C17 and C18: the outline of an opening is the green and blue edge pixels of the mask rows of windows and doors, drawn at the outline alpha of C18).
 
 **Targets of objects on cut squares** (field `target alpha` of the object listing, exact in all cases)
 
@@ -152,7 +152,7 @@ C13. Any other object (furniture, plants, fixtures, curtains) that is not itself
      where some object has `cutN` or `cutW` and the square has a matching cut flag (any bit when the square has both pieces, bit 1 for a
      north piece only, bit 2 for a west piece only), and that stands in a room other than the player's room (or in no room) has target
      0.25 when the square is in the field of view (can-see) and 0 otherwise; objects of the player's own room keep 1. Objects in the
-     floor layer keep 1. Oracle: 60 of 62 sprites (`cut-g1`; the two others are railway sleepers of the floor layer).
+     floor layer keep 1 **[corrected 2026-11-04, C22: rugs (`floors_rugs_*`) are not floor layer, they fade like furniture: 33 of 35 rugs on cut squares have alpha 0, 1 has 0.25; when the player is outside every room, objects that are in no room keep 1 (C24b)]**. Oracle: 60 of 62 sprites (`cut-g1`; the two others are railway sleepers of the floor layer).
 C14. Furniture and attached objects that cover the player's picture (the 128 by 256 pixel box above the player's feet) get target 0.66
      (0.25 for ceiling attachments, 0.5 for stairs): the squares tested are the player's square and the squares on the south-east
      diagonals (x + i, y + i), (x - 1 + i, y + i), (x + i, y - 1 + i), (x - 1 + i, y + 1 + i), (x + 1 + i, y - 1 + i), i = 1..3; an object counts when its
@@ -181,16 +181,84 @@ C16. Measured per frame in `fade-g1` (scene `r_fade_house_a`: the player stands 
        (`roofs_02_3`) go from 0.056 to 1.0 in one frame.
      - A cut door and its frame keep alpha 1.0 in the listing while the target is 0.4 (no fade is visible in the listing; the picture shows them
        see-through at once), and the target changes in the first frame after the player moves.
-     - A cut wall piece of a door or window has its own alpha at 0.35 (door piece) or 0 (window piece) while cut and 1 again in the frame after.
+     - A cut wall piece of a door or window lists an alpha of 0.35 (door piece) or 0 (window piece) while cut and 1 again in the frame after **[corrected 2026-11-04, C18: that alpha is the alpha of the outline drawn round the opening, it is not the alpha of the wall, and it takes the values 0.35, 0 and everything between by a formula; the wall itself is never drawn at that alpha, C17]**.
      Trees: source only, a tree fades by 0.045 per thirtieth of a second down to 0.05 (twice as fast when the player is in a vehicle)
      while it is in front of the player and back up at the same speed (question R-tree, not measured).
 
+
+**Pieces that hold a window or a door, corner posts, rugs, curtains (2026-11-04 picture analysis; C17 to C24)**
+
+Method: the 34 `cut-g5a`, `cut-g5b` and `cut-g4` frames of the stock against our frames of the first renderer (`.local/engine/render_scene_cut/`, 1280 by 720), every pixel
+whose largest channel difference is above 24 of 255 assigned to a cause by the sprites that cover it; the tile listing of the stock frame gives each object's alpha and target.
+Where the alpha an object really has on screen is needed, it is solved per pixel: with S the stock pixel, O our pixel, P the same sprite drawn whole elsewhere in the stock and
+our alpha known, the stock's alpha is the least-squares fit of (S - B) on (P - B) with the background B = (O - a_ours P) / (1 - a_ours) (`.local/renders/cutaway_bugs/`, scripts not committed).
+Counts are objects and pixels of those 34 frames (13 interior frames of 21 scenes, 13 outside frames); crops (stock | ours | heat map | overlay) are in
+`.local/renders/cutaway_bugs/`, one per rule, named by the rule.
+
+C17. (wall pieces with a window or a door in them) A wall piece on a cut square (flag bit of its direction set) whose tile has `WindowN` or `WindowW` (a `walls_*` piece with a window
+     hole; the window picture itself, `fixtures_windows_*`, is another object) or `DoorWallN` / `DoorWallW` (a piece with a door hole, or a double-door frame) is **never drawn
+     whole and never drawn at the alpha it lists**. It is drawn through a mask like any cut wall (C9), but the mask block comes from another row of the mask files:
+     - while neither the piece's square nor the square beyond it (north of a north piece, west of a west piece) is could-see (C18's seen test): the ordinary row 0 (the band and the end posts of C9). The
+       door or window in it is not outlined. Measured: the 61 unseen door pieces list alpha 1.0; the solved alpha over the exposed area of the piece is 0.00 to 0.10 in 23 of 27 measurable ones (the band is about 12 percent of the area; the bathroom door piece
+       at (10697, 9400) solves to 0.23 to 0.25, open), and every unseen window piece shows its band at alpha 1.0.
+     - when seen, a **window** piece uses the window row: row offset 226 of the same block columns of `wallcutaways.png` (band of row 0 plus the thin outline of the window's hole), or, for a tile with a
+       `WindowShape` property of 1 to 9, row (shape - 1) x 226 of `windowframe_cutaways.png`, 10 to 18 of `windowframe_cutaways_2.png`, 19 to 21 of `windowframe_cutaways_3.png`; `CutawayHint` `DoubleWindowRight` row 452, `DoubleWindowLeft` row 678. **The band stays under the
+       window**: in-band stock alpha 1.03 to 1.18 and outside-the-band alpha -0.04 to 0.01 in 10 of 10 unconfounded window pieces (windows at 0.23, 0.1 or 0.62 alike, north and west; seven more have a faded window, curtain or furniture over the piece and solve to 0.09 to 0.47 outside the band), so the
+       wall below and beside the window is not drawn but the low band runs on without a gap.
+     - when seen, a **door** piece uses the door row: row offset 904 (`CutawayHint` `DoubleDoorLeft` 1130, `DoubleDoorRight` 1356; garage doors row 1808 with block columns 444, 572, 700 for left, middle, right). The door rows
+       hold **only the outline of the doorway and two short foot stubs, no band across the door**: the doorway of a seen door is open to the floor. Measured: seen door pieces have a solved stock alpha
+       -0.01 to 0.03 over their whole exposed area in 13 of 18 (the other five are covered by other objects or missing from our world).
+     Only the first window-like or door-like object of the square on that edge gets the special row (others, like a second window, use row 0). The outline and the mask edge are drawn at the alpha of C18.
+     Oracle: 99 door pieces and 87 window pieces on cut squares in the 34 frames. Our first renderer drew the wall piece with a window as a window (at the window's alpha, 0.1 to 0.75, a ghost
+     of the whole wall piece over the room: 272,566 differing pixels in 87 pieces) and the wall piece with a door at 0.35 (175,842 pixels in 99 pieces); the band was missing under every window.
+     Crops: `window_piece_ghost_*`, `window_piece_ghost_west_*`, `door_piece_ghost_*`, `door_piece_ghost_unseen_*`. Source (class E read): the choice of rows; oracle: rows 0, 226, 904 and the double-door frames (the band alpha above).
+     Target for the implementer: `check_cutaway.py RUN --pictures OURS_DIR` rows C17 and C18 at or below 0.10 mean share of differing pixels (now 0.37 to 0.60 and 0.48 to 0.82).
+C18. (the alpha a cut piece of C17 lists, and what it means) The alpha of such a piece in the object listing is the alpha of its outline. 1.0 while the opening is not seen. When seen: 0.35 for a door;
+     for a window on the same edge clamp(1 - 2 x t, 0, 0.35) with t the window's target alpha of C12 (t 0.62 gives 0, 0.49 gives 0.02, 0.412 gives 0.176, 0.334 gives 0.332, 0.23 and 0.1 give 0.35). Seen means: the could-see flag
+     of the piece's square or of the square beyond it (C11's test). Oracle: 189 of 197 listed piece alphas equal this (`check_cutaway.py RUN --pieces`: `cut-g5a` 38 of 38, `cut-g5b` 37 of 39 (a `walls_commercial_02_1` piece lists 0.4), `cut-g4` 114 of 120
+     (six pieces of the collapsed-building frames list 1.0 while a neighbour is could-see: first frames after the player moved, open)). The outline is drawn at this alpha.
+C19. (doors and windows themselves, unchanged) The door sprites and frames follow C11 (0.4 seen, 0 unseen; they are not part of the wall mask) and the window sprites C12. C11's 24 of 24 holds again on 84 of 84 cut doors listed 0.4 and 74 of 74 listed 0, with
+     28 doors on cut squares listed 1.0 and 5 listed 0.6 (open). Double-door frames (`CutawayHint` `DoubleDoorLeft` and `Right`, tiles `fixtures_doors_frames_01_32`, `_33`, `_36` to `_39`) are wall pieces of C17 (they list 0.35 or 1.0 and target 1.0),
+     not doors: our first renderer drew them as doors at 0.4 (a pale panel over the doorway: 21,389 pixels in 16 pieces; mean share differing 0.51 to 0.93).
+C20. (attached sprites) The sprites attached to a cut wall piece (grime and graffiti overlays, window detailing, shutters, notices drawn as the piece's own attachments) are drawn through the same mask block as the piece, so they disappear with the wall and stay with the band.
+     Source only (class E read); the golden listing does not separate attached sprites, so no pixel check. Wall vines (climbing plants on walls) and wall signs: no scene holds one, open (R-cutaway-vines).
+C21. (corner posts, correction of C9) The south-east post (`WallSE`) of a square is cut when the west neighbour has flag bit 1, or the north neighbour has bit 2, or its own square has bit 2 (the post's own flags are usually 0). The cut post is drawn through block 1212 (the
+     whole post) when the west neighbour has no bit 1 and a cut-capable north wall, or the north neighbour has no bit 2 and a cut-capable west wall (the run of cut walls ends at the post); in every other cut case through block 1084, which is
+     **only the 20 pixel foot (rows 175 to 195)**, so where two cut walls meet the post is not drawn and only its foot shows. Oracle: in the 13 post squares of `cut-g5a` and `cut-g5b` with the post's own flag 0 that satisfy the cut test, the stock hides the post above row 175 in the 11 where the rule says foot (7 distinct corners: house_a's
+     south-east corner at (10700, 9387) in `r_cut_a_3`, `_a_n`, `_a_e`, `_a_w`, and the corners at (10696, 9355), (10703, 9358), (10697, 9403), (10660, 9395), (10658, 9377), (10634, 9380)) and draws the 2 the rule sends to block 1212 whole (13 of 13). Our first renderer drew a full-height pillar at every one of these corners
+     (11,985 pixels over the cut posts; mean share differing 0.97 over the head of the post in the 11 frames). Open: in `cut-g4` (player outside, collapsed building) the interior pillar at (10694, 9383) (neighbours cut) is drawn whole by the stock, four frames, R-post-outside. Crops: `corner_post_drawn_*`.
+C22. (objects that fade like furniture although they lie flat, correction of C13) Rugs (`floors_rugs_*`) and every other object that is not a wall, door, window, roof or ground tile fade by C13 on a cut square: 0 when not seen, 0.25 when seen, 1 in the player's room. Measured on rugs: 33 of 35 listed 0, 1 listed 0.25;
+     all other kinds in the 34 frames (appliances, bathroom fixtures, counters, lamps and switches, clocks, vents, notices, decals, graffiti, trash, plants, pipes) are listed 0 or 0.25 by the same test except in the player's room (1.0). An object listed alpha 0 is not drawn at all. Our first renderer
+     draws rugs and the glow of lamps whose object is at 0 (126,886 differing pixels in the 34 frames, 47,369 of them in the interior ones; `rug_alpha0_drawn_*`, `lamp_alpha0_drawn_*`). Wall-attached kinds (all measured, cut squares only): wall lamps and switches indoors 0 (65 of 67, the two others at 1.0, one of them in the player's room), wall lamps outdoors 0 (9 of 9, player inside),
+     clocks 0 (14 of 14), notices 0 (5 of 5), decals `walls_decoration_*` 0 (17 of 17), graffiti 0 (1 of 1), vents 0 (27), 0.25 seen (1), 1.0 in the player's room (2), `industry_02` pipes and the like 0 (21), 0.25 (1). A listed target can be 1.0 while the alpha is 0 for squares never seen (no fade step runs): the picture follows the alpha.
+C23. (curtains) A curtain whose window is on the same square takes the target alpha of that window (C12) unless the curtain's square is darker than the window's, then C13 as above: 76 curtains listed below 1 (0.1, 0.412, 0.534, 0.62, 0.646 ...), 74 of them equal to the target of the window on the same wall edge, on their own square or the neighbouring one (the other two, in `r_cutout_n2`, have no window listed beside them). Our first renderer used C13 for curtains (0.25 or 0):
+     mean share of differing pixels 0.77 over 17 curtains on cut squares (`check_cutaway.py ... --pictures` row C23).
+C24. (what the flags need) (a) The flags of C3 and C5 take the could-see flags of the squares as input. With our own sight (a cone without line-of-sight blocking) the first renderer flags 20 extra squares in `r_cut_off_3` (the 20-square wooden privacy fence at x = 10641 is cut where the stock leaves it solid:
+     35,000 differing pixels in one crop, `fence_cut_too_far_*`), 6 in `r_cut_off_1`, 2 each in `r_cutout_s2` and `_s3`: 136,750 differing pixels in the 34 frames; with the stock's flags the reference model has none. 78 and 109 squares that our sight calls could-see are not in the stock's, 5 and 14 the other way. Real line-of-sight (`spec/render/vision.md`) is needed before C3 and C5 can be exact.
+     (b) (correction of C13) The test "the object stands in a room other than the player's room" is a test of room identity: when the player is outside every room, objects that are in no room are in the same (empty) room and keep 1; only objects in a room fade. Oracle: `cut-g4`, 5 of 5 outdoor wall lamps and 13 of 13 `industry_02` pieces listed 1.0, indoor lamps 0.
+C25. (not cut-away, found on the way, for the world loader) The first renderer's world lacks objects the stock lists: the row y = 9378, x = 10694 to 10698 of house_a (wooden walls `walls_exterior_wooden_01_*`, the back door `fixtures_doors_01_4`, a lamp, roof pieces): 254,805 differing pixels in 34 frames, 49 percent of the listed missing names are world items (`WorldInventoryItem`, 162).
+     Furniture at 0.66 (C14) is not drawn faded by the first renderer: 35 objects, one frame (`r_cut_a_2`) 17,528 pixels (`bed_alpha066_not_applied_*`).
+C26. (wall-like test, correction of the Terms line, 2026-11-05) A square is wall-like for a run when it holds an object with the cut flag of that edge (not the corner post) and the squares' combined
+     properties hold one of the wall-like properties; the two may come from two different objects, and a window property alone (no tile with the cut flag on the square) does not make a square wall-like.
+     Oracle `walls-g3` (`r_vis_walls_cut`, 15 phases), details and what stays open in `vision.md` V33 and `spec/QUESTIONS.md` `render.cutaway.sides.001`. Source: oracle, class E read after it.
+C27. (outdoor furniture on the square of a cut wall, measured 2026-11-06, Q167) C13 does not look on which side of the wall an object stands: a table, grill or other
+     furniture of a porch or yard on a square whose own wall piece is cut is faded like furniture inside. It takes target 0.25 when the square is can-see and 0 when not,
+     whatever the player's room is, because it is in no room. Oracle `int-g1`, scene `r_int_house_b2` (player inside, east wall of the bedroom cut, the porch squares x = 10700
+     have the wall's west piece): the table halves `furniture_tables_high_01_46` at (10700, 9360) lists alpha and target 0.25 (can-see square: drawn as a pale ghost,
+     columns of the table top and two legs over the porch boards, below and right of the curtained window), `furniture_tables_high_01_47` at (10700, 9359) and
+     `appliances_cooking_01_37` at (10700, 9361) list 0 (not seen: not drawn). Our frame equals the stock's there (1 of 5,676 pixels of the crop differ by more than 12 of 255
+     in `faithful` and `faithful-cosmetic`, which draw the same frame here; 84 in `clean`, whose smoother sampling softens the edges but keeps the ghost; the furniture switch changes nothing at this place); the faint table is stock behaviour, not an error of ours.
+     Crops: `.local/renders/cosmetic/porch_ghost/sheet_8x_*`. Checked by the patch `[patches.r_int_house_b2.porch_table_ghost]` of the render_scene harness.
+Open questions (spec/QUESTIONS.md): R-cutaway-endpost (ours draws a tall end post on 6 to 15 percent of the plain cut pieces where the stock draws none; examples `walls_interior_house_04_49` at (10698, 9402) in `r_cut_b3_3`), R-post-outside, R-cutaway-vines, R-window-shapes (rows of shapes 1 to 21 other than the plain window not measured by picture).
+
 ## Checks
 
-`python3 tests/oracle/render/check_cutaway.py RUN [SCENE...] [--show]` reproduces C1 to C7 and compares with the sidecar flags square by square.
+`python3 tests/oracle/render/check_cutaway.py RUN [SCENE...] [--show]` reproduces C1 to C7 and compares with the sidecar flags square by square. `--pieces` checks the listed alpha of the pieces of C17 (C18: 189 of 197), `--pictures OURS_DIR [--strict]` prints for C17, C18, C19, C21, C22 and C23 the mean share of differing pixels of our frames with its target (all missed by the first renderer: 0.37 to 0.97).
 Measured with the final rules: `cut-g5a` (11 inside scenes) 172 of 172 flagged squares and no extra; `cut-g5b` (10 inside scenes) 184 of 184;
 `cut-g4` (13 outside scenes) 540 of 540 flagged squares, 2 extra; `cut-g1` (7 scenes, older format) 127 of 127. The corner post `WallSE` is the `walls_*` sprite without wall properties that is 196 pixels high and 6 or 7 wide; it gets both bits. `check_cutaway.py` needs the sidecars of the newer
 runs (room named by its rectangle; the older runs name rooms by a 64 bit number in a double and their neighbouring rooms merge).
+
+Implementation status (2026-11-06, implementer, render round 3): C14 (whole piece), C17 to C19, C21, C22, C23, C24a and C24b are built in `pz-render-shared` (ledger rows `render.visibility.cutaway.003` to `.005`, `render.objects.cutfade.001`). Measured by `--pictures` pooled over the 34 frames: C17 0.057, C18 0.057, C19 0.111, C21 0.055, C22 0.052, C23 0.120 (targets 0.10; the rest is world content behind the piece). Two findings for the spec writer: (1) the fence of `r_cut_off_3` stays uncut only with the stock's can-see flag; with our own default cone the two shadow-edge squares (10638, 9385) and (10639, 9386) are can-see and cut it again (QUESTIONS `render.vision.boundary.offices`); (2) `walls_commercial_02_1` (storefront glass piece, listed 0.4 on a cut square) is drawn whole by the stock and is not a C17 piece. Not built: garage door row 1808, window shape rows, the outline colour (green and blue marks drawn in the sprite's own colour; the stock's outer line is darker).
 
 ## Ranges and edge cases
 

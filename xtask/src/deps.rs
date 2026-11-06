@@ -178,9 +178,9 @@ mod tests {
 	}
 
 	#[test]
-	fn vanilla_view_may_depend_only_on_shared() {
+	fn vanilla_view_may_depend_only_on_shared_and_core() {
 		let table: BTreeMap<_, _> = crate::allowed::ALLOWED.iter().copied().collect();
-		assert_eq!(table["pz-render-vanilla"], ["pz-render-shared"]);
+		assert_eq!(table["pz-render-vanilla"], ["pz-render-shared", "pz-core"]);
 	}
 
 	#[test]

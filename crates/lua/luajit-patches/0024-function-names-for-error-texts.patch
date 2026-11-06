@@ -1,0 +1,322 @@
+pzr LuaJIT patch 0024: Function names for error texts
+=====================================================
+
+WHY      The game's runtime error texts name the running function ('Object tried to call nil in
+         <name>', '__add not defined for operands in <name>') and its tracebacks carry 'at
+         <name>:<line>' (spec X1, X2, X4); scripts and mods read these texts. The oracle's name
+         rules, as recorded in the spike notes: the last part of a declared name (function a.b.c()
+         is c), the local variable or string constant loaded right before a function written in an
+         argument list (check('label', function() ... end) is label), nothing otherwise. LuaJIT
+         knows no such name (only the name at the call site), so the parser has to remember it.
+         Patch 0025 reads it.
+
+WHAT     lj_parse.c: FuncState remembers the name (gamename) and the last string constant loaded
+         (kstr); parse_func, parse_local, expr_simple and parse_body hand the name to the new
+         function; func_name_from_register() finds the label or local below a function expression;
+         fs_prep_var and fs_finish store the name in the prototype's debug info. lj_obj.h:
+         GCproto.gamename takes the unused 4-byte gap of the 64-bit layout. lj_debug.c/.h:
+         lj_debug_gamename() and the new lj_Debug field. lib_debug.c: debug.getinfo(f,
+         'n').gamename. lj_lex.c/.h: LexState.fname carries the name into parse_body. lj_bcread.c:
+         loaded bytecode has no name.
+
+EFFECTS  Scripts: debug.getinfo(f, 'n') gains a gamename field; nothing else visible until patch
+         0025 uses the name in error texts. JIT: none (parser and debug info only; the bytecode
+         emitted is unchanged). Prototype size grows by the name's bytes in the debug info.
+
+RISKS    Stored only when LJ_GC64 is on (the 64-bit build; elsewhere lj_debug_gamename returns
+         NULL). Bytecode read from a dump has no names. The probes cited in the ids show the label
+         form; the evidence for the declared-name and local-variable forms is in the spike notes
+         only (the individual probe ids: reason not recorded); names of other function forms
+         (functions in table constructors, method calls on expressions) are not measured and have
+         none.
+
+ORIGIN   clean
+
+IDS      spec/lua-vm/error-texts.md X1 (traceback 'at <function name>:<line>'), X2 (calls: 'Object
+         tried to call nil in <name>'), X4; ledger lua.vm.errors.text.001; probes 'call nil global'
+         (sample 732), 'call nil field' (sample 733); spike notes: docs/plans/spikes/luajit-
+         patches.md, Step 6.1f
+
+TESTS    patch_errors.lua.in (names the game gives to functions); crates/lua/tests/pcall.rs; probe
+         battery
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lib_debug.c b/luajit2/src/lib_debug.c
+index 705623a..562a8e7 100644
+--- a/luajit2/src/lib_debug.c
++++ b/luajit2/src/lib_debug.c
+@@ -147,6 +147,8 @@ LJLIB_CF(debug_getinfo)
+     case 'n':
+       settabss(L, "name", ar.name);
+       settabss(L, "namewhat", ar.namewhat);
++      /* pzr: debug.getinfo(f, 'n').gamename: the name the game shows for the function; patch 0024 */
++      settabss(L, "gamename", ar.gamename);
+       break;
+     case 'f': opt_f = 1; break;
+     case 'L': opt_L = 1; break;
+diff --git a/luajit2/src/lj_bcread.c b/luajit2/src/lj_bcread.c
+index c8e884a..3dd76a6 100644
+--- a/luajit2/src/lj_bcread.c
++++ b/luajit2/src/lj_bcread.c
+@@ -359,6 +359,10 @@ GCproto *lj_bcread_proto(LexState *ls)
+   pt->sizeuv = (uint8_t)sizeuv;
+   pt->flags = (uint8_t)flags;
+   pt->trace = 0;
++#if LJ_GC64
++  /* pzr: bytecode read from a dump carries no game name; patch 0024 */
++  pt->gamename = 0;
++#endif
+   setgcref(pt->chunkname, obj2gco(ls->chunkname));
+ 
+   /* Close potentially uninitialized gap between bc and kgc. */
+diff --git a/luajit2/src/lj_debug.c b/luajit2/src/lj_debug.c
+index 03d8665..4fda4bd 100644
+--- a/luajit2/src/lj_debug.c
++++ b/luajit2/src/lj_debug.c
+@@ -356,6 +356,20 @@ void lj_debug_shortname(char *out, GCstr *str, BCLine line)
+   }
+ }
+ 
++/* The name the game's VM shows for a Lua function in error texts and
++** tracebacks (set by the parser, see parse_body), or NULL when it has none. */
++/* pzr: the game's name of a Lua function, from the debug info (read by 0025); patch 0024 */
++const char *lj_debug_gamename(GCproto *pt)
++{
++#if LJ_GC64
++  if (pt->gamename && mref(pt->uvinfo, char))
++    return mref(pt->uvinfo, char) + pt->gamename;
++#else
++  UNUSED(pt);
++#endif
++  return NULL;
++}
++
+ /* Add current location of a frame to error message. */
+ void lj_debug_addloc(lua_State *L, const char *msg,
+ 		     cTValue *frame, cTValue *nextframe)
+@@ -496,6 +510,10 @@ int lj_debug_getinfo(lua_State *L, const char *what, lj_Debug *ar, int ext)
+ 	ar->namewhat = "";
+ 	ar->name = NULL;
+       }
++      /* pzr: fill the game's name for getinfo 'n'; patch 0024 */
++      ar->gamename = NULL;
++      if (frame && isluafunc(frame_func(frame)))
++	ar->gamename = lj_debug_gamename(funcproto(frame_func(frame)));
+     } else if (*what == 'f') {
+       opt_f = 1;
+     } else if (*what == 'L') {
+diff --git a/luajit2/src/lj_debug.h b/luajit2/src/lj_debug.h
+index fe4e930..71e563d 100644
+--- a/luajit2/src/lj_debug.h
++++ b/luajit2/src/lj_debug.h
+@@ -24,6 +24,8 @@ typedef struct lj_Debug {
+   /* Extended fields. Only valid if lj_debug_getinfo() is called with ext = 1.*/
+   int nparams;
+   int isvararg;
++  /* pzr: game's name of the function, set by lj_debug_getinfo with 'n'; patch 0024 */
++  const char *gamename;
+ } lj_Debug;
+ 
+ LJ_FUNC cTValue *lj_debug_frame(lua_State *L, int level, int *size);
+@@ -35,6 +37,8 @@ LJ_FUNC const char *lj_debug_slotname(GCproto *pt, const BCIns *pc,
+ 				      BCReg slot, const char **name);
+ LJ_FUNC const char *lj_debug_funcname(lua_State *L, cTValue *frame,
+ 				      const char **name);
++/* pzr: declaration of the game-name reader; patch 0024 */
++LJ_FUNC const char *lj_debug_gamename(GCproto *pt);
+ LJ_FUNC void lj_debug_shortname(char *out, GCstr *str, BCLine line);
+ LJ_FUNC void lj_debug_addloc(lua_State *L, const char *msg,
+ 			     cTValue *frame, cTValue *nextframe);
+diff --git a/luajit2/src/lj_lex.c b/luajit2/src/lj_lex.c
+index 41dc6cb..8b5209f 100644
+--- a/luajit2/src/lj_lex.c
++++ b/luajit2/src/lj_lex.c
+@@ -405,6 +405,8 @@ int lj_lex_setup(lua_State *L, LexState *ls)
+   int header = 0;
+   ls->L = L;
+   ls->fs = NULL;
++  /* pzr: no pending game name for the next function body; patch 0024 */
++  ls->fname = NULL;
+   ls->pe = ls->p = NULL;
+   ls->vstack = NULL;
+   ls->sizevstack = 0;
+diff --git a/luajit2/src/lj_lex.h b/luajit2/src/lj_lex.h
+index e5b7833..7a52906 100644
+--- a/luajit2/src/lj_lex.h
++++ b/luajit2/src/lj_lex.h
+@@ -60,6 +60,8 @@ typedef struct VarInfo {
+ /* Lua lexer state. */
+ typedef struct LexState {
+   struct FuncState *fs;	/* Current FuncState. Defined in lj_parse.c. */
++  /* pzr: name the parser hands to the next parse_body as the function's game name; patch 0024 */
++  GCstr *fname;		/* Game name for the next function body (parser only). */
+   struct lua_State *L;	/* Lua state. */
+   TValue tokval;	/* Current token value. */
+   TValue lookaheadval;	/* Lookahead token value. */
+diff --git a/luajit2/src/lj_obj.h b/luajit2/src/lj_obj.h
+index dd6358c..5cde9ea 100644
+--- a/luajit2/src/lj_obj.h
++++ b/luajit2/src/lj_obj.h
+@@ -375,7 +375,8 @@ typedef struct GCproto {
+   uint8_t framesize;	/* Fixed frame size. */
+   MSize sizebc;		/* Number of bytecode instructions. */
+ #if LJ_GC64
+-  uint32_t unused_gc64;
++  /* pzr: game name: offset in the debug info, 0 if none (uses the old unused gap); patch 0024 */
++  uint32_t gamename;	/* Offset of the game's name for the function in the debug info, or 0. */
+ #endif
+   GCRef gclist;
+   MRef k;		/* Split constant array (points to the middle). */
+diff --git a/luajit2/src/lj_parse.c b/luajit2/src/lj_parse.c
+index 46eef8d..cd584a9 100644
+--- a/luajit2/src/lj_parse.c
++++ b/luajit2/src/lj_parse.c
+@@ -151,6 +151,11 @@ typedef struct FuncState {
+   BCReg nactvar;		/* Number of active local variables. */
+   BCReg nkn, nkgc;		/* Number of lua_Number/GCobj constants */
+   BCLine linedefined;		/* First line of the function definition. */
++  /* pzr: game name of this function, its debug-info offset, last string constant loaded; patch 0024 */
++  GCstr *gamename;		/* Name the game shows for this function, or NULL. */
++  MSize gamenameofs;		/* Offset of that name in the debug info. */
++  GCstr *kstr;			/* String loaded by the last BC_KSTR emitted. */
++  BCPos kstrpc;			/* Position after that BC_KSTR. */
+   BCInsLine *bcbase;		/* Base of bytecode stack. */
+   BCPos bclim;			/* Limit of bytecode stack. */
+   MSize vbase;			/* Base of variable stack for this function. */
+@@ -534,6 +539,8 @@ static void expr_toreg_nobranch(FuncState *fs, ExpDesc *e, BCReg reg)
+   expr_discharge(fs, e);
+   if (e->k == VKSTR) {
+     ins = BCINS_AD(BC_KSTR, reg, const_str(fs, e));
++    /* pzr: remember the last string loaded: it can label the next function expression; patch 0024 */
++    fs->kstr = e->u.sval; fs->kstrpc = fs->pc + 1;
+   } else if (e->k == VKNUM) {
+ #if LJ_DUALNUM
+     cTValue *tv = expr_numtv(e);
+@@ -1635,6 +1642,12 @@ static size_t fs_prep_var(LexState *ls, FuncState *fs, size_t *ofsvar)
+     }
+   }
+   lj_buf_putb(&ls->sb, '\0');  /* Terminator for varinfo. */
++  /* pzr: store the game name after the variable info of the prototype; patch 0024 */
++  fs->gamenameofs = 0;
++  if (fs->gamename) {  /* The game's name for the function follows. */
++    fs->gamenameofs = sbuflen(&ls->sb);
++    lj_buf_putmem(&ls->sb, strdata(fs->gamename), fs->gamename->len+1);
++  }
+   return sbuflen(&ls->sb);
+ }
+ 
+@@ -1732,6 +1745,10 @@ static GCproto *fs_finish(LexState *ls, BCLine line)
+   fs_fixup_uv1(fs, pt, (uint16_t *)((char *)pt + ofsuv));
+   fs_fixup_line(fs, pt, (void *)((char *)pt + ofsli), numline);
+   fs_fixup_var(ls, pt, (uint8_t *)((char *)pt + ofsdbg), ofsvar);
++#if LJ_GC64
++  /* pzr: publish the name's offset in the prototype; patch 0024 */
++  pt->gamename = (uint32_t)fs->gamenameofs;
++#endif
+ 
+   lj_vmevent_send(G(L), BC,
+     setprotoV(V, V->top++, pt);
+@@ -1758,6 +1775,11 @@ static void fs_init(LexState *ls, FuncState *fs)
+   fs->freereg = 0;
+   fs->nkgc = 0;
+   fs->nkn = 0;
++  /* pzr: a new function starts without a game name; patch 0024 */
++  fs->gamename = NULL;
++  fs->gamenameofs = 0;
++  fs->kstr = NULL;
++  fs->kstrpc = 0;
+   fs->nactvar = 0;
+   fs->nuv = 0;
+   fs->bl = NULL;
+@@ -2192,13 +2214,38 @@ static void proto_finish(LexState *ls, ExpDesc *e, ptrdiff_t oldbase)
+   }
+ }
+ 
++/* The name the game gives to a function written inside an expression: the
++** name of the register just below it, i.e. an active local variable or a
++** string constant that was loaded right before (the label in
++** `check("label", function() ... end)`). */
++/* pzr: game name of a function expression: the local or string constant just below it; patch 0024 */
++static GCstr *func_name_from_register(FuncState *fs)
++{
++  BCReg reg;
++  if (fs->freereg == 0) return NULL;
++  reg = fs->freereg - 1;
++  if (reg < fs->nactvar) {
++    GCstr *name = strref(var_get(fs->ls, fs, reg).name);
++    return (uintptr_t)name < VARNAME__MAX ? NULL : name;
++  }
++  if (fs->kstr && fs->kstrpc == fs->pc && fs->pc > 0) {
++    BCIns ins = fs->bcbase[fs->pc-1].ins;
++    if (bc_op(ins) == BC_KSTR && bc_a(ins) == reg) return fs->kstr;
++  }
++  return NULL;
++}
++
+ /* Parse body of a function. */
+ static void parse_body(LexState *ls, ExpDesc *e, int needself, BCLine line)
+ {
+   ptrdiff_t oldbase = ls->fs->bcbase - ls->bcstack;
+   FuncState fs;
+   FuncScope bl;
++  /* pzr: take the pending game name for this function; patch 0024 */
++  GCstr *gamename = ls->fname;
++  ls->fname = NULL;
+   fs_init(ls, &fs);
++  fs.gamename = gamename;
+   fscope_begin(&fs, &bl, 0);
+   proto_begin(&fs, line, parse_params(ls, needself, '(', ')'));
+   parse_chunk(ls);
+@@ -2426,6 +2473,8 @@ static void expr_simple(LexState *ls, ExpDesc *v, int eflags)
+     return;
+   case TK_function:
+     lj_lex_next(ls);
++    /* pzr: a function written in an expression is named by the register below it; patch 0024 */
++    ls->fname = func_name_from_register(ls->fs);
+     parse_body(ls, v, 0, ls->linenumber);
+     return;
+   case '|': case TK_or_:
+@@ -2757,12 +2806,15 @@ static void parse_local(LexState *ls, int vinfo)
+   if (lex_opt(ls, TK_function)) {  /* Local function declaration. */
+     ExpDesc v, b;
+     FuncState *fs = ls->fs;
+-    MSize vidx = var_new(ls, 0, lex_str(ls));
++    /* pzr: local function: its own name is the game name; patch 0024 */
++    GCstr *fname = lex_str(ls);
++    MSize vidx = var_new(ls, 0, fname);
+     ls->vstack[vidx].info = (uint8_t)vinfo;
+     expr_init(&v, VLOCAL, fs->freereg);
+     v.u.s.aux = fs->varmap[fs->freereg];
+     bcreg_reserve(fs, 1);
+     var_add(ls, 1);
++    ls->fname = fname;
+     parse_body(ls, &b, 0, ls->linenumber);
+     /* bcemit_store(fs, &v, &b) without setting VSTACK_VAR_RW. */
+     expr_free(fs, &b);
+@@ -2806,15 +2858,22 @@ static void parse_func(LexState *ls, BCLine line)
+   FuncState *fs;
+   ExpDesc v, b;
+   int needself = 0;
++  /* pzr: declared function: the last part of a.b.c / a:m is the game name; patch 0024 */
++  GCstr *fname;
+   lj_lex_next(ls);  /* Skip 'function'. */
+-  var_lookup(ls, &v, lex_str(ls));  /* Parse function name. */
+-  while (lex_opt(ls, '.'))  /* Multiple dot-separated fields. */
++  fname = lex_str(ls);
++  var_lookup(ls, &v, fname);  /* Parse function name. */
++  while (lex_opt(ls, '.')) {  /* Multiple dot-separated fields. */
++    if (ls->tok == TK_name) fname = strV(&ls->tokval);
+     expr_field(ls, &v);
++  }
+   if (lex_opt(ls, ':')) {  /* Optional colon to signify method call. */
+     needself = 1;
++    if (ls->tok == TK_name) fname = strV(&ls->tokval);
+     expr_field(ls, &v);
+   }
+   var_assign(ls, &v);
++  ls->fname = fname;
+   parse_body(ls, &b, needself, line);
+   fs = ls->fs;
+   bcemit_store(fs, &v, &b);

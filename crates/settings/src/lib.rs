@@ -6,6 +6,7 @@
 //! program passes all declarations to [`Registry::new`] at start-up. [`load`] then reads the settings file text and
 //! the command-line pairs and returns a [`ResolvedSettings`] with a boolean and a reason for every switch.
 //!
+//! - [`audio`]: the `audio.*` values (mode, FMOD folder, master volume) and their precedence chain.
 //! - [`switch`]: the declaration of one switch and its kind and scope.
 //! - [`registry`]: all declarations, checked.
 //! - [`namespace`]: the dotted namespace tree.
@@ -14,6 +15,7 @@
 //! - [`resolve`]: layers to values, with reasons. [`render`] prints `explain` and `list`.
 //! - [`server`]: the values a server sends to joining clients, and the client-side resolution.
 
+pub mod audio;
 pub mod error;
 pub mod file;
 pub mod layer;
@@ -25,6 +27,7 @@ pub mod resolve;
 pub mod server;
 pub mod switch;
 
+pub use audio::{AUDIO_MODES, AudioLayer, ResolvedAudio, parse_audio_overrides, resolve_audio};
 pub use error::SettingsError;
 pub use file::{SettingsFile, parse_settings_file};
 pub use layer::{
@@ -66,4 +69,18 @@ pub fn load_layers<S: AsRef<str>>(
 	}
 	layers.push(parse_command_line_overrides(command_line)?);
 	Ok((profiles, layers))
+}
+
+/// The audio values: built-in default, then the `[audio]` table of the settings file text (if any), then the `audio.*`
+/// command-line pairs. Everything else in the file and the pairs is the switches' business ([`load`]).
+pub fn load_audio<S: AsRef<str>>(
+	file_text: Option<&str>,
+	command_line: &[S],
+) -> Result<ResolvedAudio, SettingsError> {
+	let mut layers = Vec::new();
+	if let Some(text) = file_text {
+		layers.push(parse_settings_file(text)?.audio);
+	}
+	layers.push(parse_audio_overrides(command_line)?);
+	Ok(resolve_audio(&layers))
 }

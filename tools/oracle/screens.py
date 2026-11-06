@@ -33,6 +33,8 @@ ROOT = Path(__file__).resolve().parents[2]
 MOD_DIR = ROOT / "tools" / "oracle_mod" / "client_mods"
 SCENE_DIR = ROOT / "tools" / "oracle" / "screen_scenes"
 LOCK_PATH = ROOT / ".local" / "client.lock"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import resource_guard as guard  # noqa: E402  (server slots, memory guard, bounded readers; see its docstring)
 SERVER_NAME = "pzr_screens"
 SERVER_PASSWORD = "pzr-screens"      # the admin account: the stock server creates it from -adminpassword
 CLIENT_USER = "admin"
@@ -70,8 +72,10 @@ CLICK_EVERY_S = 3              # the loading screen waits for a click ("Click to
 PROGRESS_SHOT_S = 40           # until the client is in the world, a diagnostic screenshot this often
 POSITION_TOLERANCE = 1.5       # squares: player must be this close to the scene position
 HOUR_TOLERANCE = 0.05          # game hours
+FREE_CLOCK_MAX_HOURS = 12.0    # a free-running scene may end this many game hours after its start
 ALPHA_HIDDEN = 0.02            # a hidden player must be at least this transparent
 ZOOM_TOLERANCE = 0.011
+DARK_MIN_STDDEV = 0.0005     # scenes with `dark: true` (night, unlit rooms)
 MIN_STDDEV = 0.02              # a screenshot flatter than this is blank
 # --dwell: the warm-up that gives every scene a frame without never-seen black squares (README, "Dwell warm-up")
 DWELL_ZOOM = 2.5               # the dwell is at the largest zoom factor of the zoom list: the whole window lights up and stays lit after the zoom returns
@@ -93,6 +97,17 @@ def load_capture():
 cap = load_capture()
 
 
+def load_lua_errors():
+    """The log and screenshot checks for Lua errors of our own mods (lua_errors.py beside this file)."""
+    spec = importlib.util.spec_from_file_location("pzr_lua_errors", Path(__file__).resolve().parent / "lua_errors.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+lua_errors = load_lua_errors()
+
+
 class Lock:
     """Exclusive flock on .local/client.lock: one stock client at a time on this machine."""
 
@@ -112,7 +127,7 @@ class Lock:
                 if time.time() - announced > 30:
                     say(f"waiting for the client lock {LOCK_PATH}")
                     announced = time.time()
-                time.sleep(2)
+                time.sleep(float(os.environ.get("PZR_CLIENT_LOCK_POLL_S", "2")))
         os.ftruncate(self.fd, 0)
         os.pwrite(self.fd, f"screens.py pid {os.getpid()} since {datetime.now(timezone.utc).isoformat()}\n".encode(), 0)
 
@@ -241,6 +256,22 @@ def scenes_file(scenes, mode, discover):
             lines.append(f"opt|warm|{w.get('zoom', '')}|{w.get('max_frames', 3600)}|{w.get('loop', 0)}|{w.get('plateau_frames', 600)}")
         if s.get("objinfo"):
             lines.append("opt|objinfo|1")
+        for name, value in s.get("stats", {}).items():
+            lines.append(f"opt|stat|{name}|{value}")
+        for name in s.get("traits", []):
+            lines.append(f"opt|trait|{name}")
+        if s.get("phase_settle"):
+            lines.append(f"opt|psettle|{s['phase_settle']}")
+        if s.get("trace"):
+            lines.append(f"opt|trace|{s['trace']}")
+            if s.get("trace_box"):
+                lines.append(f"opt|tbox|{s['trace_box']['radius']}|{s['trace_box'].get('z', s['z'])}")
+            for q in s.get("trace_squares", []):
+                lines.append(f"opt|tsq|{q[0]}|{q[1]}|{q[2]}")
+        if s.get("clock"):
+            lines.append(f"opt|clock|{s['clock']}")
+        if s.get("server_sight"):
+            lines.append("opt|srvsight|1")
         if s.get("wiggle"):
             lines.append(f"opt|wiggle|{s['wiggle'].get('dx', -1)}|{s['wiggle'].get('dy', 0)}")
         if "vis" in s:
@@ -250,10 +281,27 @@ def scenes_file(scenes, mode, discover):
             lines.append(f"opt|dbg|{name}|{1 if value else 0}")
         for name, value in s.get("climate", {}).items():
             lines.append(f"opt|clim|{name}|{value}")
+        for name, cols in s.get("climate_colours", {}).items():
+            if cols == "off":
+                lines.append(f"opt|climcol|{name}|off")
+            else:
+                ext, inn = list(cols["ext"]), list(cols["int"])
+                if "alpha" in cols:      # (exterior alpha, interior alpha)
+                    ext, inn = ext[:3] + [cols["alpha"][0]], inn[:3] + [cols["alpha"][1]]
+                lines.append("|".join(["opt", "climcol", name] + [str(v) for v in ext + inn]))
         for ph in s.get("phases", []):
             lines.append("|".join(["phase", ph["name"]] + [str(ph.get(k, "")) for k in ("zoom", "ox", "oy", "player", "px", "py")]))
             for w in ph.get("watch", []):
                 lines.append("|".join(["pwatch", str(w["x"]), str(w["y"]), str(w.get("z", s["z"]))]))
+            for name, value in ph.get("climate", {}).items():
+                lines.append(f"pclim|{name}|{value}")
+            for name, cols in ph.get("climate_colours", {}).items():     # a colour for this phase and the ones after it: ext, int, alpha (exterior, interior)
+                ea, ia = cols.get("alpha", (1.0, 1.0))
+                lines.append("|".join(["pcolour", name] + [str(v) for v in list(cols["ext"]) + [ea] + list(cols["int"]) + [ia]]))
+            for a in ph.get("acts", []):
+                lines.append("|".join(["pact", a["kind"], str(a.get("x", 0)), str(a.get("y", 0)), str(a.get("z", s["z"])), str(a.get("arg", ""))]))
+            for l in ph.get("lamps", []):
+                lines.append("|".join(["plamp", str(l["x"]), str(l["y"]), str(l.get("z", s["z"])), str(l["r"]), str(l["g"]), str(l["b"]), str(l["radius"])]))
             for t in ph.get("tiles", []):
                 lines.append("|".join(["ptile", str(t["x"]), str(t["y"]), str(t.get("z", s["z"])), t["sprite"]]))
         if "radius" in s:
@@ -513,11 +561,19 @@ def projection_fit(points):
     return fit
 
 
-def projection_summary(frames):
-    """The projection is one table when every frame in the window agrees; otherwise the run is invalid."""
+FREE_CLOCK_FIELDS = ("erosion", "hour", "daylight", "night", "globalLight", "ambient", "desaturation", "temperature", "fog", "cloud", "precipitation", "wind")
+
+
+def projection_summary(frames, free_clock=False):
+    """The projection is one table when every frame in the window agrees; otherwise the run is invalid.
+
+    With a free-running clock (scene key `clock: free`) the time and climate numbers of the camera line move by themselves, so they are left
+    out of the comparison; the geometry (offsets, zoom, window, player place, every projected point) must still be identical."""
     if not frames:
         return None, False
-    keyed = {json.dumps([f["cam"], f["pts"]], sort_keys=True) for f in frames}
+    def cam_key(cam):
+        return {k: v for k, v in cam.items() if not (free_clock and k in FREE_CLOCK_FIELDS)}
+    keyed = {json.dumps([cam_key(f["cam"]), f["pts"]], sort_keys=True) for f in frames}
     last = frames[-1]
     zoom = last["cam"]["zoom"] or 1
     points = [p + [round(p[6] / zoom, 2), round(p[7] / zoom, 2)] for p in last["pts"]]
@@ -539,7 +595,11 @@ def sidecar_checks(scene, ready, proj, stable, shot, size, frames):
     iw, ih = png_size(shot)
     check(r, "png_size", (iw, ih) == (w, h), f"{iw}x{ih} wanted {w}x{h}")
     sd = png_stddev(shot)
-    check(r, "png_not_blank", sd > MIN_STDDEV, f"stddev {sd:.4f}")
+    floor = DARK_MIN_STDDEV if scene.get("dark") else MIN_STDDEV     # a night scene is dark on purpose; the floor is still above a blank frame's 0
+    if scene.get("black_ok"):      # a scene about the darkness itself (the cone, not the picture): a black frame is the expected picture
+        floor = -1.0
+    check(r, "png_not_blank", sd > floor, f"stddev {sd:.4f} (floor {floor})")
+    check(r, "no_error_box", not lua_errors.error_box_in_png(shot, (iw, ih)), "the red ERROR box of the game's error counter is not in the bottom-right corner")
     cam = proj["camera"] if proj else {}
     fit = proj and proj.get("fit")
     check(r, "projection_is_linear", fit and fit["max_residual_px"] < 0.5, f"fit {fit}")
@@ -550,7 +610,13 @@ def sidecar_checks(scene, ready, proj, stable, shot, size, frames):
           f"player {cam.get('px')},{cam.get('py')},{cam.get('pz')} scene {scene['x']},{scene['y']},{scene['z']}")
     if scene["player"] == "hidden":
         check(r, "player_hidden", cam and cam.get("playerAlpha", 1) <= ALPHA_HIDDEN, f"player alpha {cam.get('playerAlpha')}")
-    check(r, "hour_matches", cam and abs(cam["hour"] - scene["hour"]) <= HOUR_TOLERANCE, f"{cam.get('hour')} vs {scene['hour']}")
+    if scene.get("clock") in ("free", "sync"):
+        # the clock runs by itself from the scene's hour: it must not be before it, and a scene that settles for N frames at the longest game day of the run moves it
+        # forward by at most half a day
+        ahead = (cam["hour"] - scene["hour"]) % 24 if cam else -1
+        check(r, "hour_runs_forward_from_start", cam and (ahead <= FREE_CLOCK_MAX_HOURS or ahead >= 24 - HOUR_TOLERANCE), f"{cam.get('hour')} from {scene['hour']}")
+    else:
+        check(r, "hour_matches", cam and abs(cam["hour"] - scene["hour"]) <= HOUR_TOLERANCE, f"{cam.get('hour')} vs {scene['hour']}")
     check(r, "zoom_matches", cam and abs(cam["zoom"] - scene["zoom"]) <= ZOOM_TOLERANCE, f"{cam.get('zoom')} vs {scene['zoom']}")
     check(r, "resolution_matches", cam and (cam["screenW"], cam["screenH"]) == (w, h), f"{cam.get('screenW')}x{cam.get('screenH')}")
     wanted = len(scene["objects"])
@@ -559,6 +625,10 @@ def sidecar_checks(scene, ready, proj, stable, shot, size, frames):
           f"server {ready and ready.get('server')} wanted {server_wanted} (tiles are drawn by the client)")
     last = frames[-1] if frames else {}
     check(r, "objects_seen_by_client", last.get("objs_found") == wanted, f"client found {last.get('objs_found')} of {wanted}: {last.get('objs_present')}")
+    phases = scene.get("phases") or []
+    if ready and phases and 0 < ready.get("phase", 1) <= len(phases):
+        asked = len(phases[ready.get("phase", 1) - 1].get("tiles", []))
+        check(r, "phase_tiles_placed", ready.get("phase_tiles") == asked, f"client placed {ready.get('phase_tiles')} of {asked} tiles of the phase")
     zombies = len([o for o in scene["objects"] if o["kind"] == "zombie"])
     check(r, "no_other_zombies", last.get("zombies") == zombies, f"client sees {last.get('zombies')} zombies, scene has {zombies}")
     return r
@@ -580,7 +650,7 @@ def finish_scene(scene, rows, ready, shot, span, out_dir, args, meta):
             own["y"] = ph["py"]
         scene = dict(scene, **own)
     frames = frames_between(rows, scene["name"], t0, t1, phase)
-    proj, stable = projection_summary(frames)
+    proj, stable = projection_summary(frames, scene.get('clock') in ('free', 'sync'))
     checks = sidecar_checks(scene, ready, proj, stable, shot, args.size, frames)
     vis = visibility_rows(rows, scene["name"], phase)
     warm = [r for r in rows if r.get("kind") == "warm" and r.get("scene") == scene["name"]]
@@ -690,6 +760,8 @@ def run_checks(args, lock, jar_hash, scenes, shots, errors, audio_seen, tail, lo
     check(r, "no_mod_errors", not errors, f"{errors[:2]}")
     bad = [ln[:160] for t in log_texts.values() for ln in t.splitlines() if any(p.search(ln) for p in ERROR_LOG)]
     check(r, "no_fatal_log_lines", not bad, f"{len(bad)} {bad[:2]}")
+    per_log, our_errors = lua_errors.count_in_logs(log_texts)
+    check(r, "no_lua_errors_from_our_mods", our_errors == 0, lua_errors.describe(per_log))
     check(r, "no_audio_stream", not audio_seen, f"{sorted(audio_seen)}")
     wanted = [expected_shot_names(s) for s in scenes]
     wanted = [n for names in wanted for n in names]
@@ -753,6 +825,10 @@ def main():
         print(f"[{run_id}] {msg}", flush=True)
 
     lock = Lock(args.lock_wait, event)
+    # the machine-wide server slot and memory guard (resource_guard); taken after the client lock, so no two runs wait on each other
+    slot = guard.ServerSlot(role="screens.py", label=run_id, expected_gb=6.0)
+    slot.__enter__()
+    meta["guard"] = slot.info
     procs, status, audio_dir = {}, 1, Path("/nonexistent")
     for sg in (signal.SIGTERM, signal.SIGINT):
         signal.signal(sg, lambda *_: (_ for _ in ()).throw(KeyboardInterrupt()))
@@ -778,10 +854,12 @@ def main():
         (out_dir / "mod_output.jsonl").write_text("".join(json.dumps(r) + "\n" for r in tail.rows))
         stop_everything(procs)
         time.sleep(1)
-        log_texts = {"server": (out_dir / "server.log").read_text(errors="replace"),
-                     "client": (out_dir / "client.log").read_text(errors="replace")}
+        log_texts, log_cut = {}, {}
+        for name in ("server", "client"):  # read with a cap; a log over the cap fails the run (errors in the cut part would be missed)
+            log_texts[name], log_cut[name] = guard.read_text_capped(out_dir / f"{name}.log")
         left = processes_using(scratch, audio_dir)
         meta["checks"] = run_checks(args, lock_json, jar_hash, scenes, shots, errors, audio_seen, tail, log_texts, scratch, left)
+        meta["checks"].append({"check": "logs_read_completely", "ok": not any(log_cut.values()), "detail": f"bytes left out {log_cut}"})
         if args.mode == "run":
             for s in scenes:
                 for n in expected_shot_names(s):
@@ -801,6 +879,7 @@ def main():
         return 1
     finally:
         stop_everything(procs)
+        slot.__exit__(None, None, None)
         meta["ended_utc"] = datetime.now(timezone.utc).isoformat()
         meta.setdefault("valid", False)
         for src, name in ((cli / "Logs", "client_Logs"), (srv / "Logs", "server_Logs")):

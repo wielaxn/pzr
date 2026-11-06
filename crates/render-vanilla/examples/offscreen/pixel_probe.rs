@@ -36,9 +36,10 @@ fn describe(frame: &Frame, index: usize, draw: &TileDraw, x: u32, y: u32) -> Opt
 	let grey = i32::from(frame.atlas.depth[texel]);
 	let level = draw.quad.tile_key * LEVELS_PER_KEY + (PICTURE_LEVELS - grey) as f32;
 	Some(format!(
-		"  draw {index:5} tile_id {:3} first {} level z {} key {:6.1} flat {} lamp_glow {} rgba {:3},{:3},{:3},{:3} grey {grey:3} depth level {level:8.1}",
+		"  draw {index:5} tile_id {:3} first {} late {} level z {} key {:6.1} flat {} lamp_glow {} rgba {:3},{:3},{:3},{:3} grey {grey:3} depth level {level:8.1}",
 		draw.tile_id,
 		draw.first_in_tile as u8,
+		draw.late_pass as u8,
 		draw.level,
 		draw.quad.tile_key,
 		draw.quad.flat as u8,

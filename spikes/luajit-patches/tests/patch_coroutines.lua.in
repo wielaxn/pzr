@@ -1,0 +1,124 @@
+-- Regression test for patches 0035 to 0044 (step 6.1h; spike code, written for this project): the coroutine rules
+-- Y1 to Y14 of spec/lua-vm/coroutines.md on the bare VM (plain `pcall`; the host layer's four values are tested in
+-- crates/lua/tests/coroutines.rs). Every case runs in a loop so that, with a low hot-loop threshold, the loop is
+-- compiled; the results are summed into a digest that must be the same with the JIT on, forced on and off.
+local co = coroutine
+local failures = 0
+local digest = 0
+local function check(name, ok, detail)
+  if not ok then
+    failures = failures + 1
+    print("FAIL\t" .. name .. (detail and ("\t" .. tostring(detail)) or ""))
+  end
+end
+local function mix(s)
+  s = tostring(s)
+  for i = 1, #s do digest = (digest * 31 + s:byte(i)) % 2147483629 end
+end
+local function view(...)
+  local t = {}
+  for i = 1, select("#", ...) do t[#t + 1] = tostring((select(i, ...))) end
+  return select("#", ...) .. ":" .. table.concat(t, ",")
+end
+local YIELD_TEXT = "Can not yield outside of a coroutine java.lang.RuntimeException"
+local DEPTH = "error - call stack depth changed. java.lang.RuntimeException"
+local CLOSURE = 'Cannot read field "prototype" because "closure" is null java.lang.NullPointerException'
+local CALLFRAME = 'Cannot read field "restoreTop" because "callFrame" is null'
+local INTERNAL = "Internal Kahlua error - coroutine changed in pcall"
+local function errbody() error("boom") end
+-- A case runs with two protected calls around it: the nearest can be spoiled, the second catches.
+local function twice(f) return select(2, pcall(function() return view(pcall(f)) end)) end
+local function expect(name, got, want) check(name, got == want, tostring(got) .. " ~= " .. tostring(want)); mix(got) end
+
+for round = 1, 60 do
+  -- Y7: a yield inside a protected call never suspends; the coroutine goes on.
+  do
+    local c = co.create(function() local ok, v = pcall(function() return co.yield(1) end) return "after", ok, v end)
+    expect("Y7 resume", view(co.resume(c)), "4:true,after,false," .. YIELD_TEXT)
+    expect("Y7 status", co.status(c), "dead")
+    local c2 = co.create(function() local ok, v = pcall(co.yield, 1) return ok, v end)
+    expect("Y7 direct", view(co.resume(c2)), "3:true,false," .. YIELD_TEXT)
+  end
+  -- Y14: a yield inside a metamethod handler or a for iterator fails like error(); the working places keep working.
+  do
+    local function body(f) return function() f() return "end" end end
+    local y = co.yield
+    local bad = {
+      index = function() return setmetatable({}, { __index = function() y(1) end }).x end,
+      newindex = function() setmetatable({}, { __newindex = function() y(1) end }).x = 1 end,
+      add = function() return setmetatable({}, { __add = function() y(1) return 1 end }) + 1 end,
+      concat = function() return setmetatable({}, { __concat = function() y(1) return "c" end }) .. "x" end,
+      lt = function() local m = { __lt = function() y(1) return true end } return setmetatable({}, m) < setmetatable({}, m) end,
+      iter = function() for _ in function() y(1) end do end end,
+    }
+    for name, f in pairs(bad) do
+      local c = co.create(body(f))
+      local r = twice(function() local a, b = co.resume(c) return a, b end)
+      expect("Y14 " .. name, r, DEPTH)   -- the nearest protected call is spoiled, the next catches
+      expect("Y14 " .. name .. " status", co.status(c), "dead")
+    end
+    local good = {
+      call = function() return setmetatable({}, { __call = function() return y(1) end })() end,
+      loadstring = function() return loadstring("return coroutine.yield(1)")() end,
+      arg = function() return select("#", y(1)) end,
+    }
+    for name, f in pairs(good) do
+      local c = co.create(function() local r = f() return r end)
+      local a, b = co.resume(c)
+      expect("Y14 works " .. name, view(a, b, co.status(c)), "3:true,1,suspended")
+    end
+  end
+  -- Y10: an error inside a coroutine spoils the nearest protected call; the second nearest catches.
+  do
+    local seen
+    local r = twice(function() local c = co.create(errbody) seen = view(co.resume(c)) return "returned" end)
+    expect("Y10 resume value", seen, "2:false," .. INTERNAL)
+    expect("Y10 caught by the second", r, DEPTH)
+    expect("Y10 later pcall is normal", view(pcall(error, "after")), "2:false,after")
+    local w = twice(function() local f = co.wrap(errbody) local a, b = pcall(f) return "survived" end)
+    expect("Y10 wrap", w, "2:false," .. INTERNAL)
+    local r3 = twice(function() local c = co.create(function() local x; return x.y end) local a, b = co.resume(c) return a, b end)
+    expect("Y13 VM error returns", r3, "3:true,false,attempted index: y of non-table: null java.lang.RuntimeException")
+  end
+  -- Y11: a native function in tail position ends a coroutine badly; a tail-called yield ends it at once.
+  do
+    local c = co.create(function() return select("#", 1, 2, 3) end)
+    local a, b = co.resume(c)
+    expect("Y11 native tail", view(a, b, co.status(c)), "3:false," .. CALLFRAME .. ",dead")
+    local c2 = co.create(function() local n = select("#", 1, 2, 3) return n end)
+    expect("Y11 non-tail", view(co.resume(c2)), "2:true,3")
+    local function g() return 42 end
+    expect("Y11 Lua tail", view(co.resume(co.create(function() return g() end))), "2:true,42")
+    local c3 = co.create(function() return co.yield(7) end)
+    local a3, b3 = co.resume(c3)
+    expect("Y11 tail yield", view(a3, b3, co.status(c3)), "3:true,7,dead")
+    local c4 = co.create(function(...) return select("#", ...) end)
+    expect("Y11 vararg body", select(2, view(co.resume(c4, 1, 2))), select(2, view(co.resume(co.create(function(...) return select("#", ...) end), 1, 2))))
+    expect("Y11 resume raises when called last", select(2, pcall(function() local c5 = co.create(function() local x; return x.y end) return co.resume(c5) end)), CLOSURE)
+  end
+  -- Y12 and Y4: resuming a running coroutine raises; a dead one too.
+  do
+    local seen
+    local c; c = co.create(function() seen = view(pcall(co.resume, c)) end)
+    co.resume(c)
+    expect("Y12 resume self", seen, "2:false,Can not resume coroutine that is in status: normal java.lang.RuntimeException")
+    expect("Y4 dead", view(pcall(co.resume, c)), "2:false,Can not resume coroutine that is in status: dead java.lang.RuntimeException")
+  end
+  -- Y2: the type name; Y5: a wrap iterator; Y9: nesting.
+  do
+    expect("Y2 type", type(co.create(function() end)), "coroutine")
+    local t = {}
+    for v in co.wrap(function() for i = 1, 4 do co.yield(i) end end) do t[#t + 1] = v end
+    expect("Y5 iterator", table.concat(t, ","), "1,2,3,4")
+    local function nest(n) if n == 0 then return "bottom" end local c = co.create(nest) local ok, v = co.resume(c, n - 1) return v end
+    expect("Y9 nesting", nest(30), "bottom")
+  end
+  -- gsub with a table reads it raw (no __index handler runs, so a yield in one is never reached).
+  do
+    local called = false
+    local t = setmetatable({}, { __index = function() called = true return "z" end })
+    expect("gsub raw", (string.gsub("a", "a", t)), "a")
+    check("gsub raw: no handler", not called)
+  end
+end
+print(string.format("COROUTINES failures=%d digest=%d", failures, digest))

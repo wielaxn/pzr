@@ -86,6 +86,26 @@ class ImgdiffTests(unittest.TestCase):
         failed = {c["name"] for c in verdict["checks"] if not c["pass"]}
         self.assertEqual(failed, {"worst_region_rmse_percent"})
 
+    def test_ignored_rectangle_counts_in_no_score_and_the_unmasked_rmse_is_kept(self):
+        base = textured()
+        boxed = base.copy()
+        boxed[60:96, 88:128] = (204, 0, 0)  # a 40 by 36 box in the bottom-right corner
+        a, b = self.save("a.png", boxed), self.save("b.png", base)
+        plain = self.run_compare(a, b)
+        self.assertGreater(plain["metrics"]["rmse_percent"], 10)
+        masked = self.run_compare(a, b, ignore_rects=[(88, 60, 40, 36)])
+        metrics = masked["metrics"]
+        self.assertEqual((metrics["rmse_percent"], metrics["changed_percent"]), (0.0, 0.0))
+        self.assertAlmostEqual(metrics["ssim"], 1.0, places=9)
+        self.assertAlmostEqual(metrics["rmse_percent_unmasked"], plain["metrics"]["rmse_percent"], places=9)
+        self.assertEqual((metrics["ignored_pixels"], metrics["pixels"]), (40 * 36, 128 * 96 - 40 * 36))
+        self.assertEqual(masked["regions"]["r3c3"]["rmse_percent"], 0.0)
+        self.assertEqual(masked["ignored_rects"], [[88, 60, 40, 36]])
+        outside = boxed.copy()
+        outside[0:10, 0:10] = 0  # a difference outside the rectangle still counts
+        c = self.save("c.png", outside)
+        self.assertGreater(self.run_compare(c, b, ignore_rects=[(88, 60, 40, 36)])["metrics"]["rmse_percent"], 5)
+
     def test_named_region_and_bad_inputs(self):
         a, b = self.save("a.png", flat(0)), self.save("b.png", flat(255))
         verdict = self.run_compare(a, b, regions={"corner": (0, 0, 10, 10)})

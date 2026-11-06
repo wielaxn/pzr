@@ -1,0 +1,639 @@
+{
+ "x": 10652,
+ "y": 9311,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "facing": "N",
+ "vis": {
+  "radius": 14,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "debug_options": {
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "description": "Darkness term against the ground light's channels.",
+ "phases": [
+  {
+   "name": "c100_m1",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "c100_m2",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.0,
+      1.0,
+      0.0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "c100_m3",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1.0,
+      1.0,
+      0.0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "c100_m4",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.0,
+      0.0,
+      1.0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "c100_m5",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1.0,
+      0.0,
+      1.0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "c100_m6",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.0,
+      1.0,
+      1.0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "c100_m7",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1.0,
+      1.0,
+      1.0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "c080_m1",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.8,
+      0.0,
+      0.0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "c080_m2",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.0,
+      0.8,
+      0.0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "c080_m3",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.8,
+      0.8,
+      0.0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "c080_m4",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.0,
+      0.0,
+      0.8
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "c080_m5",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.8,
+      0.0,
+      0.8
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "c080_m6",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.0,
+      0.8,
+      0.8
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "c080_m7",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.8,
+      0.8,
+      0.8
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "c065_m1",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.65,
+      0.0,
+      0.0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "c065_m2",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.0,
+      0.65,
+      0.0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "c065_m3",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.65,
+      0.65,
+      0.0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "c065_m4",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.0,
+      0.0,
+      0.65
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "c065_m5",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.65,
+      0.0,
+      0.65
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "c065_m6",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.0,
+      0.65,
+      0.65
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "c065_m7",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.65,
+      0.65,
+      0.65
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "perm0",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1.0,
+      0.7,
+      0.4
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "perm1",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1.0,
+      0.4,
+      0.7
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "perm2",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.7,
+      1.0,
+      0.4
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "perm3",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.7,
+      0.4,
+      1.0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "perm4",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.4,
+      1.0,
+      0.7
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "perm5",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      0.4,
+      0.7,
+      1.0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  },
+  {
+   "name": "repeat_first",
+   "climate_colours": {
+    "COLOR_GLOBAL_LIGHT": {
+     "ext": [
+      1.0,
+      0.0,
+      0.0
+     ],
+     "int": [
+      1,
+      1,
+      1
+     ],
+     "alpha": [
+      1.0,
+      1.0
+     ]
+    }
+   }
+  }
+ ],
+ "stats": {},
+ "traits": [],
+ "dark": true,
+ "black_ok": true,
+ "climate": {
+  "FLOAT_AMBIENT": 0.4,
+  "FLOAT_NIGHT_STRENGTH": 0.0,
+  "FLOAT_DAYLIGHT_STRENGTH": 0.5,
+  "FLOAT_GLOBAL_LIGHT_INTENSITY": 0.5,
+  "FLOAT_DESATURATION": 0.0
+ },
+ "phase_settle": 240,
+ "climate_colours": {
+  "COLOR_GLOBAL_LIGHT": {
+   "ext": [
+    1,
+    1,
+    1
+   ],
+   "int": [
+    1,
+    1,
+    1
+   ]
+  }
+ }
+}

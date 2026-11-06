@@ -1,0 +1,58 @@
+-- how the lexer and the file reader convert text; strings built from unit values only (no raw non-ASCII in this file's code)
+local function lit(...) return loadstring('return "' .. string.char(...) .. '"')() end
+local function litraw(src) local f, e = loadstring(src); if not f then return "COMPILE " .. tostring(e) end return f() end
+T("src chars 195 169 in literal", lit, 195, 169)
+T("src char 233 in literal", lit, 233)
+T("src char 8364 in literal", lit, 8364)
+T("src chars 55357 56832 in literal", lit, 55357, 56832)
+T("src chars 226 130 172", lit, 226, 130, 172)
+T("src chars 240 159 152 128", lit, 240, 159, 152, 128)
+T("src char 256 in literal", lit, 256)
+T("src char 65 + 256+66", lit, 65, 322)
+T("src char 0 in literal", lit, 0)
+T("src char 65533", lit, 65533)
+T("src chars 195 only", lit, 195)
+T("src chars 195 65", lit, 195, 65)
+T("src chars 226 130 only", lit, 226, 130)
+T("src 192 128", lit, 192, 128)
+T("src 237 160 128", lit, 237, 160, 128)
+T("src 244 144 128 128", lit, 244, 144, 128, 128)
+T("src 255 254", lit, 255, 254)
+T("src 128", lit, 128)
+T("src 248 136 128 128 128", lit, 248, 136, 128, 128, 128)
+T("src 224 128 128", lit, 224, 128, 128)
+T("src 240 128 128 128", lit, 240, 128, 128, 128)
+T("src 226 130 65", lit, 226, 130, 65)
+T("src 240 159 152 65", lit, 240, 159, 152, 65)
+T("src 195 195 169", lit, 195, 195, 169)
+T("src 169 195", lit, 169, 195)
+T("escape dec 195 169", litraw, 'return "\\195\\169"')
+T("escape dec 226 130 172", litraw, 'return "\\226\\130\\172"')
+T("escape dec 240 159 152 128", litraw, 'return "\\240\\159\\152\\128"')
+T("escape dec 233", litraw, 'return "\\233"')
+T("escape dec 255", litraw, 'return "\\255"')
+T("escape dec 0", litraw, 'return "\\0"')
+T("escape dec 300", litraw, 'return "\\300"')
+T("escape dec 256", litraw, 'return "\\256"')
+T("escape dec 195 then 169 separate literals concat", litraw, 'return "\\195" .. "\\169"')
+T("escape single-quote 195 169", litraw, "return '\\195\\169'")
+T("long string source 195 169", function() return loadstring("return [[" .. string.char(195, 169) .. "]]")() end)
+T("long string source 233", function() return loadstring("return [[" .. string.char(233) .. "]]")() end)
+T("comment skip", function() return loadstring("-- " .. string.char(8364, 233) .. "\nreturn 7")() end)
+T("identifier with 233", function() return loadstring("local " .. string.char(233) .. " = 5 return " .. string.char(233))() end)
+T("name with 8364 as global", function() return loadstring(string.char(8364) .. " = 5 return " .. string.char(8364))() end)
+T("tostring of char 233", function() return tostring(string.char(233)) end)
+T("concat of chars", function() return string.char(233) .. string.char(8364) end)
+-- the file reader
+local r = getFileReader("pzr_probe.lua", false)
+local n, want = 0, {}
+if r then
+    local line = r:readLine()
+    while line do
+        if string.find(line, "-- FIX", 1, true) then out("READ " .. codes(line)) end
+        line = r:readLine()
+    end
+    r:close()
+else
+    out("no reader")
+end

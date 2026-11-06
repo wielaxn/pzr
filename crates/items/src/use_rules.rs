@@ -1,7 +1,7 @@
 //! What happens when an item is used (spec: item-derived-properties.md D12 to D15): spices, using an item up, the
 //! skill an item trains and the discomfort of wearing it.
 
-use pz_data::items::{ItemScript, KeyValue, PropertyValue};
+use pz_data_items::items::{ItemScript, KeyValue, PropertyValue};
 
 const FOOD_TYPE: &str = "base:food";
 const DRAINABLE_TYPE: &str = "base:drainable";

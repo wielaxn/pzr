@@ -6,7 +6,7 @@ world save; the 144 server options with `<server>.ini`, start-up flags and spawn
 `spec/data/sandbox-options.md`, `server-options.md`, `client-options.md`).
 
 ```
-engine:  cargo run -p pz-data --release --example formats_probe -- options   (writes .local/engine/data_options.jsonl)
+engine:  cargo run -p pz-data-options --release --example data_options_probe -- options   (writes .local/engine/data_options.jsonl)
 compare: python3 tools/parity/data_options/compare.py [--only ID,ID] [--show N]
 check:   python3 tools/parity/data_options/compare.py --self-test
 runner:  python3 tools/parity.py run data_options

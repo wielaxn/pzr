@@ -1,0 +1,458 @@
+pzr LuaJIT patch 0028: No negative zero at run time
+===================================================
+
+WHY      Rule K1, measured by probe k02_negzero: negative zero exists in the game only as a compile-
+         time constant; every result computed while the script runs is +0 (a multiplication,
+         division or remainder, math.floor/ceil/modf/pow/atan2/fmod, and a text converted to a
+         number). Together with rule K3 (+0 and -0 are different table keys, patch 0027) a zero
+         computed by a script must be +0 to find the key 0, so t[math.ceil(-0.5)] finds t[0].
+
+WHAT     vm_x64.dasc: two instructions that add +0.0 after mulsd/divsd (ins_arithnz for MUL and
+         DIV), in vm_mod, in vm_round (floor, ceil, trunc), after the pow, atan2, fmod and modf
+         calls. lj_asm_x86.h: asm_nonegzero() emits the same add after MULSD/DIVSD, ROUNDSD and the
+         inline remainder (new constant LJ_K64_ZERO in lj_jit.h, set in lj_trace.c). lj_vmmath.c:
+         lj_vm_nonegzero(), lj_vm_pow() and lj_vm_atan2() normalise; lj_ircall.h, lj_asm.c,
+         lj_opt_split.c, lj_ffrecord.c, lj_opt_fold.c call those wrappers. lj_opt_fold.c: constant
+         folds normalise and five rewrites that could make -0 are removed (x*1, x/1, x*-1, x/-1 into
+         a copy or sign flip, x*2 into x+x, x^1 into x). lj_meta.c: string arithmetic normalises.
+         lj_strscan.c: tonumber('-0') is +0. lj_parse.c: constant expressions may be -0 again (the
+         old avoidance of a folded -0 is removed).
+
+EFFECTS  No arithmetic at run time makes minus zero, interpreted or compiled; a constant written in
+         the script stays minus zero when copied. Addition and subtraction are not touched. A chain
+         of multiplications that each wait for the one before costs up to twice as much; per-tick
+         workloads move 0 to 3 percent (docs/performance/parity-cost.md).
+
+RISKS    x86-64 only (assembler and the x86 backend). The removed folds change the shape of compiled
+         code for multiplications by 1, -1 and 2. ARM and PPC backends are not patched (they still
+         call the C library names).
+
+ORIGIN   clean
+
+IDS      spec/lua-vm/table-keys.md K1, K3; spec/lua-vm/math-functions.md M7; ledger
+         lua.vm.table.negzero.001; oracle probe tests/oracle/lua_vm/probes/k02_negzero.lua (21 value
+         probes, 20 key cases); spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1g
+
+TESTS    patch_negzero.lua.in (digest equal with JIT on, hot and off); patch_keys.lua.in; probe
+         battery
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lj_asm.c b/luajit2/src/lj_asm.c
+index cba7808..8adb1bb 100644
+--- a/luajit2/src/lj_asm.c
++++ b/luajit2/src/lj_asm.c
+@@ -1736,7 +1736,8 @@ static void asm_pow(ASMState *as, IRIns *ir)
+ 					  IRCALL_lj_carith_powu64);
+   else
+ #endif
+-  asm_callid(as, ir, IRCALL_pow);
++  /* pzr: K1: pow goes through the wrapper that turns -0 into +0; patch 0028 */
++  asm_callid(as, ir, IRCALL_lj_vm_pow);
+ }
+ 
+ static void asm_div(ASMState *as, IRIns *ir)
+diff --git a/luajit2/src/lj_asm_x86.h b/luajit2/src/lj_asm_x86.h
+index d5b8092..398af39 100644
+--- a/luajit2/src/lj_asm_x86.h
++++ b/luajit2/src/lj_asm_x86.h
+@@ -2007,6 +2007,18 @@ static void asm_x87load(ASMState *as, IRRef ref)
+   }
+ }
+ 
++/* The game's arithmetic never makes -0 at run time (spec K1): add +0.0 to the
++** result, which turns -0 into +0 and changes nothing else. Emitted backwards,
++** so call it after the register of the result is chosen and before the
++** instruction that makes the result.
++*/
++/* pzr: K1: emit 'add +0.0' (turns -0 into +0) after the instruction that makes the result; patch 0028
++*/
++static void asm_nonegzero(ASMState *as, Reg dest)
++{
++  emit_rma(as, XO_ADDSD, dest, &as->J->k64[LJ_K64_ZERO]);
++}
++
+ static void asm_fpmath(ASMState *as, IRIns *ir)
+ {
+   IRFPMathOp fpm = (IRFPMathOp)ir->op2;
+@@ -2022,6 +2034,8 @@ static void asm_fpmath(ASMState *as, IRIns *ir)
+       ** Let's pretend it's a 3-byte opcode, and compensate afterwards.
+       ** This is atrocious, but the alternatives are much worse.
+       */
++      /* pzr: K1: floor, ceil, trunc must not give -0 (ceil(-0.5)); patch 0028 */
++      asm_nonegzero(as, dest);
+       /* Round down/up/trunc == 1001/1010/1011. */
+       emit_i8(as, 0x09 + fpm);
+       emit_mrm(as, XO_ROUNDSD, dest, left);
+@@ -2096,6 +2110,8 @@ static void asm_fpmod(ASMState *as, IRIns *ir)
+   MCode *p;
+   ra_evictset(as, RID2RSET(RID_EAX));  /* fnstsw ax */
+   dest = ra_dest(as, ir, RSET_FPR);
++  /* pzr: K1: the inline remainder must not give -0 (-4 % 2); patch 0028 */
++  asm_nonegzero(as, dest);
+   emit_rmro(as, XO_MOVSD, dest, RID_ESP, SPOFS_TMP);
+   emit_x87op(as, XI_FPOP);
+   emit_rmro(as, XO_FSTPq, XOg_FSTPq, RID_ESP, SPOFS_TMP);
+@@ -2126,6 +2142,9 @@ static void asm_fparith(ASMState *as, IRIns *ir, x86Op xo)
+     ra_noweak(as, right);
+   }
+   dest = ra_dest(as, ir, allow);
++  /* pzr: K1: multiplication and division must not give -0; patch 0028 */
++  if (ir->o == IR_MUL || ir->o == IR_DIV)
++    asm_nonegzero(as, dest);
+   if (lref == rref) {
+     right = dest;
+   } else if (ra_noreg(right)) {
+diff --git a/luajit2/src/lj_ffrecord.c b/luajit2/src/lj_ffrecord.c
+index 891ce5c..84cf073 100644
+--- a/luajit2/src/lj_ffrecord.c
++++ b/luajit2/src/lj_ffrecord.c
+@@ -705,7 +705,8 @@ static void LJ_FASTCALL recff_math_atan2(jit_State *J, RecordFFData *rd)
+ {
+   TRef tr = lj_ir_tonum(J, J->base[0]);
+   TRef tr2 = lj_ir_tonum(J, J->base[1]);
+-  J->base[0] = lj_ir_call(J, IRCALL_atan2, tr, tr2);
++  /* pzr: K1: atan2 goes through the wrapper that turns -0 into +0; patch 0028 */
++  J->base[0] = lj_ir_call(J, IRCALL_lj_vm_atan2, tr, tr2);
+   UNUSED(rd);
+ }
+ 
+diff --git a/luajit2/src/lj_ircall.h b/luajit2/src/lj_ircall.h
+index 784eacd..9a85d66 100644
+--- a/luajit2/src/lj_ircall.h
++++ b/luajit2/src/lj_ircall.h
+@@ -220,8 +220,8 @@ typedef struct CCallInfo {
+   _(FPMATH,	sqrt,			1,   N, NUM, XA_FP) \
+   _(ANY,	log,			1,   N, NUM, XA_FP) \
+   _(ANY,	lj_vm_log2,		1,   N, NUM, XA_FP) \
+-  _(ANY,	pow,			2,   N, NUM, XA2_FP) \
+-  _(ANY,	atan2,			2,   N, NUM, XA2_FP) \
++  _(ANY,	lj_vm_pow,		2,   N, NUM, XA2_FP) /* pzr: K1: pow and atan2 call the normalising wrappers of lj_vmmath.c; patch 0028 */ \
++  _(ANY,	lj_vm_atan2,		2,   N, NUM, XA2_FP) \
+   _(ANY,	lj_vm_mod,		2,   N, NUM, XA2_FP) /* pzr: lj_vm_mod callable from compiled code (exact remainder, Java sign rule); patch 0004 */ \
+   _(ANY,	ldexp,			2,   N, NUM, XA_FP) \
+   _(SOFTFP,	lj_vm_tobit,		1,   N, INT, XA_FP32) \
+diff --git a/luajit2/src/lj_jit.h b/luajit2/src/lj_jit.h
+index af50e5c..0e3e4cd 100644
+--- a/luajit2/src/lj_jit.h
++++ b/luajit2/src/lj_jit.h
+@@ -356,6 +356,7 @@ enum {
+ #if LJ_TARGET_X86ORX64
+   LJ_K64_TOBIT,		/* 2^52 + 2^51 */
+   LJ_K64_2P64,		/* 2^64 */
++  LJ_K64_ZERO,		/* +0.0 (pzr patch: normalises -0 results). */  /* pzr: K1: the +0.0 constant that asm_nonegzero adds; patch 0028 */
+ #endif
+ #if LJ_TARGET_MIPS64
+   LJ_K64_2P63,		/* 2^63 */
+diff --git a/luajit2/src/lj_meta.c b/luajit2/src/lj_meta.c
+index c12d372..3da1d75 100644
+--- a/luajit2/src/lj_meta.c
++++ b/luajit2/src/lj_meta.c
+@@ -241,7 +241,11 @@ TValue *lj_meta_arith(lua_State *L, TValue *ra, cTValue *rb, cTValue *rc,
+   cTValue *b, *c;
+   if ((b = str2num(rb, &tempb)) != NULL &&
+       (c = str2num(rc, &tempc)) != NULL) {  /* Try coercion first. */
+-    setnumV(ra, lj_vm_foldarith(numV(b), numV(c), (int)mm-MM_add));
++    /* pzr: K1: arithmetic on text operands (coerced to numbers) must not give -0 either; patch 0028 */
++    double y = lj_vm_foldarith(numV(b), numV(c), (int)mm-MM_add);
++    if (mm == MM_mul || mm == MM_div || mm == MM_mod || mm == MM_pow)
++      y = lj_vm_nonegzero(y);  /* No -0 at run time (spec K1). */
++    setnumV(ra, y);
+     return NULL;
+   } else {
+     cTValue *mo = lj_meta_lookup(L, rb, mm);
+diff --git a/luajit2/src/lj_opt_fold.c b/luajit2/src/lj_opt_fold.c
+index 4f5db01..7f24dc1 100644
+--- a/luajit2/src/lj_opt_fold.c
++++ b/luajit2/src/lj_opt_fold.c
+@@ -183,6 +183,9 @@ LJFOLDF(kfold_numarith)
+   lua_Number a = knumleft;
+   lua_Number b = knumright;
+   lua_Number y = lj_vm_foldarith(a, b, fins->o - IR_ADD);
++  /* pzr: K1: a fold of two constants at run time must not give -0; patch 0028 */
++  if (fins->o == IR_MUL || fins->o == IR_DIV || fins->o == IR_MOD)
++    y = lj_vm_nonegzero(y);  /* No -0 at run time (spec K1). */
+   return lj_ir_knum(J, y);
+ }
+ 
+@@ -211,6 +214,9 @@ LJFOLDF(kfold_fpmath)
+ {
+   lua_Number a = knumleft;
+   lua_Number y = lj_vm_foldfpm(a, fins->op2);
++  /* pzr: K1: folded floor, ceil, trunc must not give -0; patch 0028 */
++  if (fins->op2 <= IRFPM_TRUNC)
++    y = lj_vm_nonegzero(y);  /* No -0 at run time (spec K1). */
+   return lj_ir_knum(J, y);
+ }
+ 
+@@ -225,7 +231,8 @@ LJFOLDF(kfold_fpcall1)
+   return NEXTFOLD;
+ }
+ 
+-LJFOLD(CALLN CARG IRCALL_atan2)
++/* pzr: K1: folded atan2 must not give -0; patch 0028 */
++LJFOLD(CALLN CARG IRCALL_lj_vm_atan2)
+ LJFOLDF(kfold_fpcall2)
+ {
+   if (irref_isk(fleft->op1) && irref_isk(fleft->op2)) {
+@@ -233,7 +240,7 @@ LJFOLDF(kfold_fpcall2)
+     double a = ir_knum(IR(fleft->op1))->n;
+     double b = ir_knum(IR(fleft->op2))->n;
+     double y = ((double (*)(double, double))ci->func)(a, b);
+-    return lj_ir_knum(J, y);
++    return lj_ir_knum(J, lj_vm_nonegzero(y));
+   }
+   return NEXTFOLD;
+ }
+@@ -241,7 +248,9 @@ LJFOLDF(kfold_fpcall2)
+ LJFOLD(POW KNUM KNUM)
+ LJFOLDF(kfold_numpow)
+ {
+-  return lj_ir_knum(J, lj_vm_foldarith(knumleft, knumright, IR_POW - IR_ADD));
++  /* pzr: K1: folded pow must not give -0; patch 0028 */
++  return lj_ir_knum(J, lj_vm_nonegzero(
++    lj_vm_foldarith(knumleft, knumright, IR_POW - IR_ADD)));
+ }
+ 
+ /* Must not use kfold_kref for numbers (could be NaN). */
+@@ -1053,20 +1062,13 @@ LJFOLD(MUL any KNUM)
+ LJFOLD(DIV any KNUM)
+ LJFOLDF(simplify_nummuldiv_k)
+ {
+-  lua_Number n = knumright;
+-  if (n == 1.0) {  /* x o 1 ==> x */
+-    return LEFTFOLD;
+-  } else if (n == -1.0) {  /* x o -1 ==> -x */
+-    IRRef op1 = fins->op1;
+-    fins->op2 = (IRRef1)lj_ir_ksimd(J, LJ_KSIMD_NEG);  /* Modifies fins. */
+-    fins->op1 = op1;
+-    fins->o = IR_NEG;
+-    return RETRYFOLD;
+-  } else if (fins->o == IR_MUL && n == 2.0) {  /* x * 2 ==> x + x */
+-    fins->o = IR_ADD;
+-    fins->op2 = fins->op1;
+-    return RETRYFOLD;
+-  } else if (fins->o == IR_DIV) {  /* x / 2^k ==> x * 2^-k */
++  /* pzr: K1: the rewrites x*1, x/1, x*-1, x/-1, x*2 are removed (they can make -0); only x/2^k stays;
++  ** patch 0028
++  */
++  /* pzr patch (spec K1): x*1, x/1, x*-1, x/-1 and x*2 are no longer rewritten
++  ** (to x, -x, x+x): the game's run-time product is never -0, the rewrites can be.
++  */
++  if (fins->o == IR_DIV) {  /* x / 2^k ==> x * 2^-k */
+     uint64_t u = ir_knum(fright)->u64;
+     uint32_t ex = ((uint32_t)(u >> 52) & 0x7ff);
+     if ((u & U64x(000fffff,ffffffff)) == 0 && ex - 1 < 0x7fd) {
+@@ -1107,8 +1109,7 @@ LJFOLDF(simplify_numpow_k)
+ {
+   if (knumright == 0.0)  /* x ^ 0 ==> 1 */
+     return lj_ir_knum_one(J);  /* Result must be a number, not an int. */
+-  else if (knumright == 1.0)  /* x ^ 1 ==> x */
+-    return LEFTFOLD;
++  /* pzr: K1: the rewrite x ^ 1 ==> x is removed (it passes -0 through); patch 0028 */
+   else if (knumright == 2.0)  /* x ^ 2 ==> x * x */
+     return emitir(IRTN(IR_MUL), fins->op1, fins->op1);
+   else
+diff --git a/luajit2/src/lj_opt_split.c b/luajit2/src/lj_opt_split.c
+index 32160c9..d37dbea 100644
+--- a/luajit2/src/lj_opt_split.c
++++ b/luajit2/src/lj_opt_split.c
+@@ -400,7 +400,8 @@ static void split_ir(jit_State *J)
+ 	hi = split_call_ll(J, hisubst, oir, ir, IRCALL_softfp_div);
+ 	break;
+       case IR_POW:
+-	hi = split_call_ll(J, hisubst, oir, ir, IRCALL_pow);
++	/* pzr: K1: pow through the normalising wrapper (soft-float split path); patch 0028 */
++	hi = split_call_ll(J, hisubst, oir, ir, IRCALL_lj_vm_pow);
+ 	break;
+       case IR_FPMATH:
+ 	hi = split_call_l(J, hisubst, oir, ir, IRCALL_lj_vm_floor + ir->op2);
+diff --git a/luajit2/src/lj_parse.c b/luajit2/src/lj_parse.c
+index af50efc..b94a787 100644
+--- a/luajit2/src/lj_parse.c
++++ b/luajit2/src/lj_parse.c
+@@ -808,7 +808,10 @@ static int foldarith(BinOpr opr, ExpDesc *e1, ExpDesc *e2)
+   if (!expr_isnumk_nojump(e1) || !expr_isnumk_nojump(e2)) return 0;
+   n = lj_vm_foldarith(expr_numberV(e1), expr_numberV(e2), (int)opr-OPR_ADD);
+   setnumV(&o, n);
+-  if (tvisnan(&o) || tvismzero(&o)) return 0;  /* Avoid NaN and -0 as consts. */
++  /* pzr: K1: a constant expression such as 0 * -1 may be -0 (the old avoidance of a folded -0 is
++  ** removed); patch 0028
++  */
++  if (tvisnan(&o)) return 0;  /* Avoid NaN as const. A constant expression may be -0 (spec K1). */
+   if (LJ_DUALNUM) {
+     int64_t i64;
+     int32_t k;
+diff --git a/luajit2/src/lj_strscan.c b/luajit2/src/lj_strscan.c
+index 745b043..11920e6 100644
+--- a/luajit2/src/lj_strscan.c
++++ b/luajit2/src/lj_strscan.c
+@@ -562,6 +562,9 @@ int LJ_FASTCALL lj_strscan_num(GCstr *str, TValue *o)
+ 		   lj_strscan_scan((const uint8_t *)strdata(str), str->len, o,
+ 				   STRSCAN_OPT_TONUM);
+   lj_assertX(fmt == STRSCAN_ERROR || fmt == STRSCAN_NUM, "bad scan format");
++  /* pzr: K1: the text '-0' (or an underflow) converts to +0 at run time; patch 0028 */
++  if (fmt == STRSCAN_NUM && o->n == 0.0)
++    o->n = 0.0;  /* The text "-0" or an underflow is +0 at run time (spec K1). */
+   return (fmt != STRSCAN_ERROR);
+ }
+ 
+diff --git a/luajit2/src/lj_trace.c b/luajit2/src/lj_trace.c
+index 24a1f7e..4b6f7b2 100644
+--- a/luajit2/src/lj_trace.c
++++ b/luajit2/src/lj_trace.c
+@@ -323,6 +323,8 @@ void lj_trace_initstate(global_State *g)
+ #if LJ_TARGET_X86ORX64
+   J->k64[LJ_K64_TOBIT].u64 = U64x(43380000,00000000);
+   J->k64[LJ_K64_2P64].u64 = U64x(43f00000,00000000);
++  /* pzr: K1: value of the +0.0 constant; patch 0028 */
++  J->k64[LJ_K64_ZERO].u64 = 0;
+ #endif
+ #if LJ_TARGET_MIPS64
+   J->k64[LJ_K64_2P63].u64 = U64x(43e00000,00000000);
+diff --git a/luajit2/src/lj_vm.h b/luajit2/src/lj_vm.h
+index 9316484..ad8481c 100644
+--- a/luajit2/src/lj_vm.h
++++ b/luajit2/src/lj_vm.h
+@@ -63,6 +63,12 @@ LJ_ASMF void lj_vm_IITERN(void);
+ LJ_ASMF char lj_vm_exit_handler[];
+ LJ_ASMF char lj_vm_exit_interp[];
+ 
++/* Run-time results never are -0 (pzr patch, spec K1): +0.0 for -0, others unchanged. */
++/* pzr: K1: run-time results are never -0: +0.0 for -0, other values unchanged; patch 0028 */
++LJ_FUNC double lj_vm_nonegzero(double x);
++LJ_FUNC double lj_vm_pow(double x, double y);
++LJ_FUNC double lj_vm_atan2(double y, double x);
++
+ /* Internal math helper functions. */
+ #if LJ_TARGET_PPC || LJ_TARGET_ARM64 || (LJ_TARGET_MIPS && LJ_ABI_SOFTFP)
+ #define lj_vm_floor	floor
+diff --git a/luajit2/src/lj_vmmath.c b/luajit2/src/lj_vmmath.c
+index 5bc4f68..3e1cd59 100644
+--- a/luajit2/src/lj_vmmath.c
++++ b/luajit2/src/lj_vmmath.c
+@@ -70,6 +70,25 @@ double lj_vm_foldarith(double x, double y, int op)
+   }
+ }
+ 
++/* The game's run-time arithmetic never produces -0 (spec K1). A compare is
++** used because a C compiler may drop an addition of +0.0 and cannot drop this.
++*/
++/* pzr: K1: normalise -0 to +0 (a compare, because a C compiler may drop an add of +0.0); patch 0028 */
++double lj_vm_nonegzero(double x)
++{
++  return x == 0.0 ? 0.0 : x;
++}
++
++double lj_vm_pow(double x, double y)
++{
++  return lj_vm_nonegzero(pow(x, y));
++}
++
++double lj_vm_atan2(double y, double x)
++{
++  return lj_vm_nonegzero(atan2(y, x));
++}
++
+ /* -- Helper functions for generated machine code ------------------------- */
+ 
+ #if (LJ_HASJIT && !(LJ_TARGET_ARM || LJ_TARGET_ARM64 || LJ_TARGET_PPC)) || LJ_TARGET_MIPS
+diff --git a/luajit2/src/vm_x64.dasc b/luajit2/src/vm_x64.dasc
+index 623cc27..a955dc9 100644
+--- a/luajit2/src/vm_x64.dasc
++++ b/luajit2/src/vm_x64.dasc
+@@ -1846,6 +1846,9 @@ static void build_subroutines(BuildCtx *ctx)
+   |  mov RB, BASE
+   |  call extern func
+   |  mov BASE, RB
++  |  xorps xmm1, xmm1
++  |// pzr: K1: math functions that call the C library normalise their result; patch 0028
++  |  addsd xmm0, xmm1			// No -0 at run time.
+   |  jmp ->fff_resxmm0
+   |.endmacro
+   |
+@@ -1906,6 +1909,11 @@ static void build_subroutines(BuildCtx *ctx)
+   |.endif
+   |  call extern modf
+   |  mov BASE, RB
++  |// pzr: K1: math.modf: both results are normalised; patch 0028
++  |  xorps xmm1, xmm1			// No -0 at run time: both results.
++  |  addsd xmm0, xmm1
++  |  addsd xmm1, qword [BASE-16]
++  |  movsd qword [BASE-16], xmm1
+   |  mov PC, [BASE-8]
+   |  movsd qword [BASE-8], xmm0
+   |  mov RDd, 1+2
+@@ -2651,6 +2659,9 @@ static void build_subroutines(BuildCtx *ctx)
+   |.endif
+   |  movaps xmm0, xmm1
+   |1:
++  |// pzr: K1: floor, ceil, trunc in the interpreter; patch 0028
++  |  xorps xmm1, xmm1			// No -0 at run time (ceil of -0.5).
++  |  addsd xmm0, xmm1
+   |  ret
+   |.endmacro
+   |
+@@ -2680,6 +2691,9 @@ static void build_subroutines(BuildCtx *ctx)
+   |  fstp st0
+   |  movsd xmm0, qword [rsp]
+   |  add rsp, 16
++  |// pzr: K1: the interpreter's remainder; patch 0028
++  |  xorps xmm1, xmm1			// No -0 at run time (-4 % 2).
++  |  addsd xmm0, xmm1
+   |  ret
+   |
+   |//-----------------------------------------------------------------------
+@@ -3505,6 +3519,24 @@ static void build_ins(BuildCtx *ctx, BCOp op, int defop)
+     |  ins_arith sseins
+     |.endif
+     |.endmacro
++    |
++    |// Multiplication and division: the game never makes -0 at run time (adding +0.0 turns -0 into +0).
++    |// pzr: K1: MUL and DIV bytecodes add +0.0 to their result (ins_arithnz); patch 0028
++    |.macro ins_arithnz, sseins
++    |  ins_arithpre sseins, xmm0
++    |  xorps xmm1, xmm1
++    |  addsd xmm0, xmm1
++    |  ins_arithpost
++    |  ins_next
++    |.endmacro
++    |
++    |.macro ins_arithnz, intins, sseins
++    |.if DUALNUM
++    |  ins_arithdn intins
++    |.else
++    |  ins_arithnz sseins
++    |.endif
++    |.endmacro
+ 
+     |  // RA = dst, RB = src1 or num const, RC = src2 or num const
+   case BC_ADDVN: case BC_ADDNV: case BC_ADDVV:
+@@ -3514,10 +3546,11 @@ static void build_ins(BuildCtx *ctx, BCOp op, int defop)
+     |  ins_arith sub, subsd
+     break;
+   case BC_MULVN: case BC_MULNV: case BC_MULVV:
+-    |  ins_arith imul, mulsd
++    |// pzr: K1: multiplication uses the normalising form; patch 0028
++    |  ins_arithnz imul, mulsd
+     break;
+   case BC_DIVVN: case BC_DIVNV: case BC_DIVVV:
+-    |  ins_arith divsd
++    |  ins_arithnz divsd
+     break;
+   case BC_MODVN:
+     |  ins_arithpre movsd, xmm1
+@@ -3533,9 +3566,12 @@ static void build_ins(BuildCtx *ctx, BCOp op, int defop)
+   case BC_POW:
+     |  ins_arithpre movsd, xmm1
+     |  mov RB, BASE
++    |// pzr: K1: the power operator normalises its result; patch 0028
+     |  call extern pow
+     |  movzx RAd, PC_RA
+     |  mov BASE, RB
++    |  xorps xmm1, xmm1
++    |  addsd xmm0, xmm1			// No -0 at run time.
+     |  ins_arithpost
+     |  ins_next
+     break;

@@ -1,0 +1,101 @@
+[header]
+title = "fdlibm math functions: sin, cos, tan, asin, acos, atan, atan2, sinh, cosh, tanh, exp, log, log10, pow and ^ return StrictMath's doubles"
+summary = "math functions and ^ use fdlibm 5.3 (the JRE's StrictMath) so digits are the same on every machine and match the game on 98 percent of recorded inputs"
+ids = ["spec/lua-vm/math-functions.md M1, M2, F10 of number-format.md", "ledger lua.vm.math.results.001 (a documented last-digit difference)", "QUESTIONS lua.vm.math.platform.001, lua.vm.math.rounding.001", "oracle run m01_math (tests/oracle/lua_vm/probes/m01_math.lua, spec/lua-vm/expected/math-results.tsv)", "spec/PROVENANCE.md entry for patch 0045 (third-party source, Track C)", "THIRD_PARTY_NOTICES.md, fdlibm", "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1i"]
+origin = "clean"
+why = "Measured by oracle run m01_math (rule M1): the game's math functions return the doubles of the JRE's fast Math routines, which no portable source reproduces bit for bit; the JRE's StrictMath (fdlibm 5.3) agrees with them on 1,129 of 1,147 recorded rows (18 differ in the last digit), against 48 differing rows for the C library of the development machine, and gives the same digits on every machine. Third-party permissive source (netlib fdlibm 5.3, Sun's permission notice kept in every section); the JRE's own GPL intrinsics were not read or ported (QUESTIONS lua.vm.math.platform.001)."
+what = "New lj_fdlibm.c and lj_fdlibm.h: fdlibm 5.3 as one translation unit with lj_fd_* entry points. lib_math.c, lj_ircall.h, lj_vmmath.c and vm_x64.dasc: eleven table entries and five call sites that named the C library now name lj_fd_*; the interpreter's math_extern macros take the routine as a second argument. ljamalg.c, Makefile, Makefile.dep: build the new file. lj_vm.h: include the new header. ldexp, fmod, floor, ceil and sqrt stay (exact operations)."
+effects = "A script that prints a result, uses it as a table key or compares it exactly sees the same digits as the game on 98 percent of the recorded inputs, and the same digits on every machine. The interpreter, the recorder and compile-time folding all call the same routines. sin, cos and atan2 are faster than the C library, exp, log and pow slower (docs/performance/parity-cost.md)."
+risks = "x86-64 interpreter and compiled code only: the other architectures' vm_*.dasc still call the C library. 18 of 1,147 recorded rows differ from the game in the last digit (cos, tan, exp, log, log10, tanh, pow); pinned by crates/lua/tests/math_results.rs. Floating-point contraction must stay off for lj_fdlibm.c."
+tests = ["crates/lua/tests/math_results.rs", "patch_math_numfmt.lua.in", "probe battery"]
+
+[[comment]]
+file = "luajit2/src/Makefile"
+anchor = "LJCORE_O= "
+text = "lj_fdlibm.o is in the core object list below (fdlibm math routines)"
+
+[[comment]]
+file = "luajit2/src/Makefile.dep"
+anchor = "lj_fdlibm.o: lj_fdlibm.c"
+text = "dependencies of the added lj_fdlibm.o"
+style = "hash"
+
+[[comment]]
+file = "luajit2/src/lib_math.c"
+anchor = "LJLIB_ASM_(math_log10)"
+text = "math functions record calls to the fdlibm routines (lj_fd_*), not the C library's"
+
+[[comment]]
+file = "luajit2/src/lj_ircall.h"
+anchor = "lj_fd_log10,"
+text = "fdlibm routines in place of the C library's log10 ... tanh (rule M1)"
+style = "trail"
+
+[[comment]]
+file = "luajit2/src/lj_ircall.h"
+anchor = "lj_fd_log,"
+text = "fdlibm log in place of the C library's"
+style = "trail"
+
+[[comment]]
+file = "luajit2/src/lj_vm.h"
+anchor = '#include "lj_fdlibm.h"'
+text = "declarations of the fdlibm entry points"
+
+[[comment]]
+file = "luajit2/src/lj_vmmath.c"
+anchor = "case IR_POW - IR_ADD: return lj_fd_pow(x, y); break;"
+text = "constant folding of ^ uses fdlibm pow"
+
+[[comment]]
+file = "luajit2/src/lj_vmmath.c"
+anchor = "return lj_vm_nonegzero(lj_fd_pow(x, y));"
+text = "math.pow and ^ through fdlibm pow"
+
+[[comment]]
+file = "luajit2/src/lj_vmmath.c"
+anchor = "return lj_vm_nonegzero(lj_fd_atan2(y, x));"
+text = "math.atan2 through fdlibm atan2"
+
+[[comment]]
+file = "luajit2/src/lj_vmmath.c"
+anchor = "case IRFPM_LOG: return lj_fd_log(x);"
+text = "constant folding of log uses fdlibm log"
+
+[[comment]]
+file = "luajit2/src/ljamalg.c"
+anchor = '#include "lj_fdlibm.c"'
+text = "amalgamated build includes the fdlibm unit"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "|  call extern lj_fd_log"
+text = "math.log calls fdlibm log"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "|.macro math_extern, func, impl"
+text = "math_extern takes the routine to call: fdlibm replaces the C library"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "|.macro math_extern2, func, impl"
+text = "same for the two-argument functions"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "|  math_extern log10, lj_fd_log10"
+text = "each math function names its fdlibm routine; fmod keeps the C one (exact)"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "call extern lj_fd_pow"
+text = "the ^ operator calls fdlibm pow"
+
+[[newfile]]
+file = "luajit2/src/lj_fdlibm.c"
+text = "addition to LuaJIT by this project. Origin: clean, third-party permissive source (fdlibm 5.3 from netlib, Copyright (C) 1993 Sun Microsystems, Inc.), not derived from the game. Licence: Sun's permission notice, kept intact below and in every section of this file, and reproduced in THIRD_PARTY_NOTICES.md. The changes made to the original are listed in the next comment."
+
+[[newfile]]
+file = "luajit2/src/lj_fdlibm.h"
+text = "addition to LuaJIT by this project (patch series of crates/lua/luajit-patches). Origin: clean, written for this project; declares the entry points of lj_fdlibm.c, whose code is under Sun's fdlibm permission notice (see THIRD_PARTY_NOTICES.md)."

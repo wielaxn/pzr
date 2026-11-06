@@ -8,10 +8,10 @@ tier = "exact"
 spec = "spec/data/tile-definitions.md"
 
 [runner]
-crates = ["pz-data"]
+crates = ["pz-data-tiles"]
 inputs = ["spec/data/tile-definitions.md",
           ".local/golden/explore/20261104T041945Z-e72c08"]
-probes = ["cargo run -p pz-data --release --example data_probe -- tile-companion"]
+probes = ["cargo run -p pz-data-tiles --release --example data_tiles_probe -- tile-companion"]
 compare = "python3 tools/parity/tiles_companion/compare.py"
 timeout_s = 900
 

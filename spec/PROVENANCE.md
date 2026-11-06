@@ -410,7 +410,7 @@ spec/render/visibility.md
 
 spec/render/lighting.md
   sources: oracle runs rend-g3 (r_light_*), rend-g5 (r_light_night2, r_light_dusk2); pictures and per-square light colours
-  class E read: yes (only to find the names of the debug options NoLighting and RenderVisionPolygon and the flag that makes
+  class E read: yes (only to find the names of the lighting-off and vision-polygon debug options and the flag that makes
     unseen squares dark). Oracle confirmation: yes for every number in the spec. Night and light sources are not specified (limit recorded).
   2026-11-03 revision (spec writer): Li4 answered by `spec/render/final-pass.md`; Li5 note (look-around) from run fresh-doorway; Li7
     (lit light switches) from oracle frames rend-g3 `r_doorway` against the first renderer's frame and the pack's `lighting_outdoor_01_on_41`
@@ -418,6 +418,12 @@ spec/render/lighting.md
     shows-overlay). class E read: yes, only for the condition under which a light switch shows its on-sprite (marked source only in
     the spec; the sprite, its placement and the blending are oracle numbers).
 
+  2026-11-05 second pass (spec writer and harness author, Track C; DRAFT): Li8 to Li26 and the Open section. sources: oracle client runs lt-c1, lt-e5, lt-e6, lt-e8, lt-e9, lt-e11, lt-e12, lt-e16, lt-e17, lt-e19, lt-e22 to lt-e25, lt-day3, lt-day4, lt-p1b, lt-p10, lt-q4, lt-q7, lt-q10, lt-w3, lt-w5 (and, exploration only, the discarded
+    lt-e2, lt-e4, lt-e7, lt-g1) made with the scene mod `pzr_screens` and the generator `tools/oracle/screen_scenes/make_light_scenes.py`; server probes `tests/oracle/sim/probes/l1` to `l5`
+    (goldens `.local/golden/sim/l1_light_climate`, `l1_clear`, `l2_weather`, `l3_light_colours`, `l4_light_moon`, `l5_colour_alpha`); model and checker `tests/oracle/render/model_light.py`, `check_lighting.py`. Every number is an
+    oracle measurement of the pinned build; the Lua calls the scene mod makes are names from the exposed API lists (class D) and appear only in the Lua-visible API section. class E read: no for this pass (no decompiled
+    source, no shader, no shipped Lua behaviour was opened); the earlier "class E read: yes" above concerns Li5 and Li7 only. Oracle confirmation: yes for every rule with a count; the few rules without a model are
+    marked measured shapes or open in the spec.
 spec/render/final-pass.md
   sources: oracle runs rend-g1 (`r_sprites`: 18 sprites against pack pixels; `r_zoom`: the wall piece at nine zoom factors) and rend-h1
     (`r_depth_pairs`: the wall piece at 24 places of the window); checker `tests/oracle/render/check_final_pass.py`, helpers in
@@ -748,14 +754,19 @@ spec/lua-bridge/lua-java-bridge.md
     https://pzwiki.net/wiki/Lua_(API) (already recorded in docs/design/lua.md)
   class E read: yes (spec writer session 2026-11-04; the Lua-Java exposure layer: the overload invoker, the single
     invoker's argument preparation, the method caller's exception handling, the argument and return value pools,
-    the number and array converters; paths: se/krka/kahlua/integration/expose/{MultiLuaJavaInvoker,LuaJavaInvoker,
-    MethodArguments,ReturnValues}.java, caller/MethodCaller.java, zombie/Lua/{KahluaNumberConverter,
-    KahluaArrayConverter}.java). Questions answered: why pass 1 never matches primitives (O1/O5), why one extra argument
+    the number and array converters; paths: the multi lua java invoker, lua java invoker, method arguments, return values sources, the method caller source, the number converter and array converter sources). Questions answered: why pass 1 never matches primitives (O1/O5), why one extra argument
     is ignored by zero-parameter functions (C5), why Java exceptions do not surface (E3), the cause of the stale
     failure messages (E8), the number and array conversions (V5, V11). oracle confirmation: yes for every rule; the
     passes were derived from the source and then reproduced by probes (`remove(1)`, `Math.max`, `Vector2.new(5)`,
     `al:get(99)`, b05). Source only: the `char` and `short`/`byte` parameter conversions (V5 lists them; not probed),
     LinkedHashMap and EnumMap exposure (K1), the thread-sharing remark in "Ranges and edge cases".
+  Addendum 2026-11-05 (spec writer, Track C, oracle only; class E NOT read for the additions E9, O4 rewrite, O6a): probes b14 (run
+    20261105T020038Z-61f085), b15 (discarded run 20261105T020104Z-8011b4, read from its snapshots: the scenario does not finish after a coroutine
+    error), b16 (runs 20261105T020900Z-206053, 20261105T021013Z-2159a6 and six more 20261105T0211xx to 0213xx, folder .local/golden/bridge/b16_runs),
+    b17 (20261105T021523Z-fa7da9), b10 repeated three times (20261105T021327Z-6d0606, 021346Z-44124c, 021406Z-455cd9, identical to the first), b20
+    (20261105T022017Z-731eda and six chunk runs to 022224Z-380b15, one repeat 022313Z-9abb74); goldens in .local/golden/bridge/. The group list for
+    O6a comes from the api_signatures golden (data). Rules O4 (rewritten) and E9 (new) and O6a (new) are oracle counts only; the earlier O4 sentence
+    about the conversion text came from the source and was not reproduced, so it is removed.
 
 spec/render/objects.md
   sources: oracle runs int-g1, int-g2 (seven buildings, scenes r_int_house_a, r_int_house_b2 to b6, r_int_office; int-g2 with the scene key objinfo), int-g3
@@ -766,8 +777,8 @@ spec/render/objects.md
     override; confirmed exactly by the oracle: 16,568 of 16,568), which pass draws furniture (the depth flag of the companion data puts a tile in a late pass
     without depth writes; the effect confirmed by the oracle on 18 of 18 pixels and 99.8 percent of the pair pixels; the pass's square order y then x and the
     item position are source only), how a depth picture hole shows (Q070, confirmed), that doors with a sprite model are drawn by a model shader (the
-    brightness difference is measured; its cause is not known). Paths read (paths only): zombie/iso/IsoObject.java, IsoGridSquare.java, sprite/IsoSprite.java,
-    fboRenderChunk/FBORenderCell.java, tileDepth/{TileDepthModifier,TileGeometryFile,TileDepthTexture}.java, IsoDepthHelper.java, SpriteModel.java, the door
+    brightness difference is measured; its cause is not known). Paths read (paths only): the object source, the grid square source, the sprite source,
+    the frame-buffer render cell source, the tile depth modifier, tile geometry file, tile depth texture sources, the depth helper source, the sprite model source, the door
     shader of media/shaders (data). Source only: T2 order across chunks, P4, D1 to D3 causes.
 
 spec/render/overlays.md
@@ -792,8 +803,8 @@ spec/time/frame-time-multiplier.md
     run .local/rates/client-20261104T020854Z-f227d7 (mod_output.jsonl), analysed with throw-away scripts (regression of the
     per-update rate change on the update interval, 44,361 client updates against stamp intervals); no new game run
   class E read: yes (spec writer session 2026-11-04; the server main loop's frame-rate smoothing and the client frame step's
-    frame-time computation, the game time class's multiplier getters; paths: zombie/network/GameServer.java, zombie/FPSTracking.java,
-    zombie/GameTime.java). Question answered: time.rates.001 (the exact smoothing). oracle confirmation: yes for the
+    frame-time computation, the game time class's multiplier getters; paths: the game server source, the frame-rate tracking source,
+    the game time source). Question answered: time.rates.001 (the exact smoothing). oracle confirmation: yes for the
     server formula (steady values, 0.05 weight, the +1 cap, the stall transient); the client's single-frame form and the client
     clamp are source only (stated in M3 and M4)
 
@@ -804,7 +815,7 @@ spec/protocol/simulation-ownership.md
     20261104T070314Z-7e2214 and 20261104T070508Z-7ccdc3 (health, items, zombie removal and kill); stored rate runs
     (`zombie_motion` max displacement 0.0 in 21 runs); outputs in .local/golden/ownership/
   class E read: yes (spec writer session 2026-11-04; the zombie ownership manager: the choice of owner, the 2 s interval, the
-    1.618 factor, the range test; paths: zombie/popman/NetworkZombieManager.java). Questions answered: the hysteresis factor and
+    1.618 factor, the range test; paths: the network zombie manager source). Questions answered: the hysteresis factor and
     interval (Z4, interval source only), the vehicle and target rules (Z4 source only). oracle confirmation: yes for Z1 to Z4
     (owner by distance, 1.618, box range), Z2 (no server movement), P1, H1, I1; source only: the 2 s interval, target/grapple/
     vehicle/rotation rules, Z7 virtual zombies, H2, I1 transactions, V1
@@ -815,8 +826,8 @@ spec/protocol/checksum-and-loss.md
     (under .local/golden/ownership/: silence 20261104T071047Z-f43bb9, deaf 20261104T071152Z-9fe1e8, random 20261104T071302Z-dee0a7;
     the `loss_result` events)
   class E read: yes (spec writer session 2026-11-04; the checksum classes: which files, in which order, which bytes, the
-    group sizes; paths: zombie/network/NetChecksum.java, zombie/Lua/LuaManager.java, zombie/scripting/ScriptManager.java,
-    zombie/core/skinnedmodel/advancedanimation/AdvancedAnimator.java). Question answered: the digest algorithm (C1 to C3).
+    group sizes; paths: the network checksum source, the lua manager source, the script manager source,
+    the advanced animator source). Question answered: the digest algorithm (C1 to C3).
     oracle confirmation: yes for C1 to C3 (exact digest equality on all three); C4, the mod-file order and the NAK/timer rules
     beyond the measured loopback numbers are source only or not measured
 
@@ -827,9 +838,9 @@ spec/render/cutaway.md
     tile properties of the newest tiles_dump golden; checker tests/oracle/render/check_cutaway.py; scenes `r_cut_*`, `r_cutout_*`, `r_fade_house_a` of
     tools/oracle/screen_scenes/make_render_scenes.py; mod additions in tools/oracle_mod/client_mods/pzr_screens (per-square cut flags, room, building;
     phase position and per-frame watch; wiggle)
-  class E read: yes (spec writer session 2026-11-04; paths: zombie/iso/fboRenderChunk/FBORenderCutaways.java, FBORenderCell.java, zombie/iso/IsoGridSquare.java (wall
-    drawing and cut shapes), zombie/iso/IsoCell.java (cut-away rooms, buildings in front, squares around the player), zombie/iso/IsoGridOcclusionData.java,
-    zombie/iso/IsoObject.java (alpha steps), zombie/iso/objects/IsoTree.java). Questions answered: which wall squares are cut (R-cutaway), why the house south of the
+  class E read: yes (spec writer session 2026-11-04; paths: the frame-buffer render cutaways source, the frame-buffer render cell source, the grid square source (wall
+    drawing and cut shapes), the cell source (cut-away rooms, buildings in front, squares around the player), the grid occlusion data source,
+    the object source (alpha steps), the tree source). Questions answered: which wall squares are cut (R-cutaway), why the house south of the
     player has no roof (R-roofhistory), the door and window targets (R-windowalpha), the fade steps (R-fadespeed, windows and roofs measured), the mask choice.
     Oracle confirmation: yes, exact per-square flags for C1 to C7 (inside 356 of 356, outside 540 of 540 with 2 extra), door targets 24 of 24, window
     targets by the formula in every window, other objects 60 of 62; the mask block choice C9 is confirmed by picture only partly (48 of 59 best fit, none contradicted);
@@ -838,20 +849,631 @@ spec/render/cutaway.md
 spec/render/vision.md
   sources: oracle listings cut-g1, cut-g3a, cut-g4 (flags 2, 4, 8 per square, tile properties), rend-g3 r_light_* (light values against flags); model script
     in the roadmap log (not committed beyond check_cutaway.py's reader)
-  class E read: yes (spec writer session 2026-11-04; zombie/iso/IsoGridSquare.java (edge blocking, special object vision), zombie/iso/LosUtil.java (line stepping),
-    zombie/iso/objects/IsoWindow.java, IsoDoor.java, IsoCurtain.java). Question answered: what blocks vision (R-seen in part). Oracle confirmation: model agreement 91 to 95
+  class E read: yes (spec writer session 2026-11-04; the grid square source (edge blocking, special object vision), the line-of-sight helper source (line stepping),
+    the window source, the door source, the curtain source). Question answered: what blocks vision (R-seen in part). Oracle confirmation: model agreement 91 to 95
     percent per run; the native line test and the cone are not exposed and not derived; the open or closed state of doors and curtains is not in the listings.
 
 spec/render/characters.md
   sources: none new (source only); existing frames rend-g2, fresh-order named as the next test
-  class E read: yes (spec writer session 2026-11-04; zombie/iso/IsoDepthHelper.java, zombie/iso/fboRenderChunk/FBORenderCell.java (moving objects pass),
-    FBORenderShadows.java, zombie/characters/IsoGameCharacter.java (shadow size and alpha)). Question: character depth and shadows. No oracle confirmation (marked
+  class E read: yes (spec writer session 2026-11-04; the depth helper source, the frame-buffer render cell source (moving objects pass),
+    the frame-buffer render shadows source, the game character source (shadow size and alpha)). Question: character depth and shadows. No oracle confirmation (marked
     source only in the spec); R-chardepth stays open.
 
 spec/data/texture-packs.md (addition 2026-11-04, C8) and spec/data/clothing-outfits.md (addition I7)
   sources: oracle run tex-g1 (client mod texture lookup for 191 names, `mod_output.jsonl` kind textures) compared with .local/golden/texturepacks_ref/reference.jsonl by
     tests/oracle/render/check_texture_lookup.py; list of unresolved textureChoices by tests/oracle/appearance/check_links.py logic
-  class E read: yes (spec writer session 2026-11-04; zombie/GameWindow.java: the order of the texture pack loads). Question answered: which duplicated name wins and why 209
+  class E read: yes (spec writer session 2026-11-04; the game window source: the order of the texture pack loads). Question answered: which duplicated name wins and why 209
     textureChoices do not resolve. Oracle confirmation: yes, 119 of 143 duplicated names decided by the client's own answer, all consistent with the first-loaded-wins order; the
     other 24 are identical in both packs.
 
+
+spec/sim/oracle-capabilities.md and spec/sim/scenario-format.md
+  sources: oracle probes on the stock dedicated server through the new sim driver (tools/oracle/sim.py, PzrSim.lua): C1 (no player, run
+    20261105T000816Z-05451b), C2 (player object without a bot, 20261105T000919Z-254943), C3 (bot connected, 20261105T001202Z-248130),
+    C4 (multiplier and clock, 20261105T001502Z-d7baf7), C5 (items API, 20261105T001713Z-d7e2b6), C6 (limits and shipped-Lua override,
+    20261105T001950Z-fa89cf), C7 (sandbox and day length, 20261105T002028Z-31cb7a); probe files in tests/oracle/sim/probes/;
+    the install's media/lua defines file (class A) for the constants named in the item and body specs; no wiki or older-build facts used
+  class E read: yes (spec writer session 2026-11-05; paths: all the random sources (how the generators are seeded: no setting, source
+    only), the game time source (the multiplier and clock getters, update), the game character source and the player source (why
+    a character without a current square is not updated, which update path a server-side player takes)). Questions answered: can a
+    scenario pin the seed or force a roll; what the driver can control. Oracle confirmation: yes for every rule except the Java seeding
+    (source only, stated in O2) and the SandboxVars table assignment (marked unconfirmed in O10)
+
+spec/render/edges-and-shadows.md
+  sources: oracle runs ero-e0 (`r_ero_b`, `r_ero_c`), fresh-sprites (`r_sprites`), fresh-cam (`r_cam`), fresh-tree-far, fresh-order (`r_order__A_empty_*`),
+    all under .local/golden/screens/, against our offscreen frames (`vanilla_offscreen`, scratch directories); the install's tile-sprite packs
+    (JumboTreesBigs2x for the tree), `media/shaders/vboRenderer_Tree.frag` and `vboRenderer_Tree_static.vert` (class A, read as data), the tiles_dump
+    golden (sprite properties); checker `tests/oracle/render/check_edges.py` (inverts final-pass F1 and F2 exactly, then compares scene pictures)
+  class E read: yes (spec writer session 2026-11-05; paths only: the sprite source, the player camera source,
+    the frame-buffer render cell, frame-buffer render trees, frame-buffer render shadows sources, the cell source). Questions answered: whether sprites
+    drawn outside the chunk picture get a camera correction (yes, found first by the oracle, then explained by source), what draws the dark tree
+    outline and in which zone, which objects are in the late pass (source list; the oracle does not confirm it: R-latepass-members open), what the
+    shadow quad is. Oracle confirmation: yes for E1 to E7 numbers; source only for the cause of E3 (class E: a float-camera correction), the zone of
+    E6 and the shadow quad of E7.
+
+docs/parity/harness-backlog.md, spec/ledger/backlog.tsv and the 2026-11-05 additions to spec/QUESTIONS.md, docs/parity/sim-coverage.md and docs/plans/agent-queue.md (harness backlog; not a behaviour spec)
+  sources: oracle counting probes 20261105T001059Z-a0ef46 (counts of Lua-held tables and registries), 20261105T001140Z-6ff1e0 (method-table sizes of the 1,044 exposed classes, global functions, events),
+    20261105T001821Z-1c1cc5 (feasibility of eating, wearing, moodles, climate, loot fill; probe files `.local/bridge/pzr_backlog_*.lua`); golden dumps recipes_dump 20261103T140039Z-0c6855, scripts_dump, tiles_dump;
+    text scans of the install's media/scripts and media/lua (class A, counts and names only); spec/sim/oracle-capabilities.md and scenario-format.md; spec/ledger/*.tsv; spec/protocol/packet-ids.tsv
+  class E read: yes (spec writer session 2026-11-05; existence and counts only: the literal event names, the list of exposed classes and the number of public methods per class by pattern count, the console
+    command names, the folders of randomized stories, the zombie state classes, the enum members of moodles, body parts and climate channels). No rule, formula or constant was taken. Counts marked (E) in the
+    file are unconfirmed until an oracle run repeats them; the event count (267) and the exposed class count (1,044) were confirmed by the oracle.
+
+spec/render/draw-order.md (addition O4c, 2026-11-05)
+  sources: oracle run ero-e0 (`r_ero_b`) against our offscreen draw lists (`vanilla_offscreen --probe`), pack sprite `e_americanholly_1_2` and the other `e_<kind>_1_N` tree sprites
+  class E read: yes (spec writer 2026-11-05; paths only: the sprite source, the frame-buffer render trees source). Question answered: why a tree wins over bushes of
+    squares behind or beside it (it has one depth for its whole picture). The constant 192 levels is the oracle's (threshold between 191 and 206 levels); the source takes the depth at one point of
+    the square plus a small stagger. Confirmed by the oracle.
+
+spec/render/objects.md (addition D2a, 2026-11-05)
+  sources: oracle runs fresh-doorway, fresh-house-out, cut-g1 to cut-g5b, int-g1 to int-g3, rend-g3, dwell-* (door 44 in 40 frames, doors 36, 4, 0 in 20; `r_doorway` at 10700, 9383), the sprite luma of the
+    tile packs (`fixtures_doors_01`, `_02`: 29 door groups), `media/spriteModels.txt`, `media/shaders/door.frag`, `media/models_X/IsoObject/door_*.glb` (names only)
+  class E read: yes (spec writer 2026-11-05; paths only: the sprite model source, the object model drawer source, the door source, the object source).
+    Question answered: why a closed west door is brighter (the skin index and the model's lighting set-up). Oracle confirmation: yes for the skin brightness equality (luma table, 25 frames); source only
+    for the mesh transform constants and the lit-frame lighting.
+
+spec/sim/items-containers.md
+  sources: oracle runs through tools/oracle/sim.py on the stock dedicated server with one protocol bot, cases in tests/sim/cases/items/ (1,199
+    cases): items_capacity 20261105T002955Z-d65998, items_weights 20261105T003017Z-379f89, items_room 20261105T003040Z-293819, items_transfer
+    20261105T002933Z-d5d94c, items_food_state 20261105T003313Z-8cbbb5, items_food_weight 20261105T003334Z-fa2ed8, items_food_aging
+    20261105T003356Z-6c67e2, items_food_fridge 20261105T004134Z-3c733c, items_fluids 20261105T003843Z-f0d374, items_drainable
+    20261105T004003Z-4a8f9a, items_condition 20261105T004026Z-857bf0; survey probe w1 (every item's instance weights, 5,092 items, run
+    20261105T002347Z-7e3965); probes l1 (fluid API, 20261105T003546Z-81dbb3) and f1 (food API, 20261105T003208Z-dfea16); the install's item
+    and fluid scripts and media/lua/shared/defines.lua (class A); golden items_dump and fluids_dump (class B) for script values; checker
+    tests/oracle/sim/check_items.py with the models model_items.py, model_food.py, model_fluids.py, model_wear.py (0 of 1,199 differ)
+  class E read: yes (spec writer session 2026-11-05; paths: the item container source (capacity, effective capacity, room, rounding,
+    accepted items), the inventory item source (weights), the inventory container source (bag capacity and equipped weight), types/Food.java (state
+    values, aging, fridge, weight), the drainable combo item source (uses and weight), the zomboid globals source (where the constants are read),
+    the game character source (carried weight), the fluid container source, the fluid source, the fluid filter source,
+    the fluid instance source (all fluid rules)). Questions answered: how weight, capacity, room, spoilage and fluid mixing work. Every rule marked
+    without "source only" was reproduced by the oracle cases above; source-only rules are listed in the spec (hotbar weight, ammunition
+    contents, frozen food, powered fridges, same-fluid colour mixing, vehicle seats and floor limits, replace-on-deplete)
+
+spec/render/final-pass.md (addition S2a, 2026-11-05) and spec/render/objects.md (addition T2a, 2026-11-05)
+  sources: oracle golden `fresh-cam` (zoom frames 0.25 to 2.5, equal-run statistics and nearest or bilinear reads of our zoom-1 scene picture, inverted through F1 and F2 as in check_edges.py); source only for T2a
+  class E read: yes (spec writer 2026-11-05; paths only: the frame-buffer render chunk source, the frame-buffer render levels source, the frame-buffer render cell source). Questions answered: which filter the chunk pictures use at each zoom (oracle
+    confirms 0.25 and 0.75, 0.5 only weakly), in which order the late pass visits chunks (source only, unconfirmed by the oracle).
+
+spec/protocol/simulation-ownership.md (addition 2026-11-05: P1 corrected, D1 to D8, I2, I3, V1 to V3), spec/protocol/anti-cheat.md, spec/protocol/packets-second-set.md
+  sources: oracle runs of tests/oracle/ownership/net_run.py (stock dedicated server, mod PzrOwn.lua, protocol bots from tools/protocol/bot.py, a logging proxy so each run is a capture): hitzombie 20261105T001518Z-882038,
+    hitplayer and bite 20261105T001818Z-a69f68, antihit (debug server) 20261105T002310Z-50b029, speed 20261105T002645Z-88f249, bite2 20261105T002752Z-365331, items and chat 20261105T003037Z-99ad47, vehicle (debug server)
+    20261105T003212Z-33effb, chat and passive 20261105T003621Z-12cd2f, chat2 20261105T003910Z-28027d, equip 20261105T004403Z-dbba15, capability 20261105T004445Z-45f62c, target 20261105T004528Z-ceb7a8
+    (outputs .local/golden/ownership/<id>/, captures .local/captures/net-<id>/); stock-client capture cap12 for the zombie, weather and chat set-up layouts; the earlier ownership run 20261104T065204Z-219ac2 (a debug-mode run, which explains Q077);
+    the server's own console log lines "Anti-cheat=..." (counter and limit values); server option values read through Lua and from the login option list
+  class E read: yes (spec writer session 2026-11-05, Track C spec output; paths only: all the hit sources and all the hit sources (the hit report layouts), the zombie packet sources and
+    all the character sources (zombie record, ids), the item transaction packet source, the container id source, the transaction source and the transaction manager source (transaction layout and consistency rules),
+    all the anticheats sources and the packet types source and the server options source (the checks, their order, limits and option names), the vehicle enter packet, vehicle exit packet, vehicle switch seat packet sources,
+    the base vehicle source (authority values), the chat server source, all the chat sources (chat set-up, message layout), the combat manager source (which targets are rolled by the client, the melee reduction constant),
+    the game character source (hit consequences), the body damage source (what a zombie bite does), the equip packet source, the weather packet source, the teleport packet source). Questions answered: the byte layouts of the
+    hit, bite, transaction, container, zombie, chat, vehicle and weather packets (each then re-encoded byte for byte on a capture, or accepted by the server in an oracle run), who rolls hits and damage (D1 to D4), the anti-cheat checks and their order (K, S, H, T, V),
+    the capability kick, the vehicle authority rule. Oracle confirmation: yes for D1 to D5 (the 0.15 factor, the 0 to 200 claim range by two out-of-range samples, ammunition spent by the server, the player claim ignored, the wound table), for S1 to S3, H1 to H6 (the 6.25 tile boundary only between 4.35 and 6.46),
+    K1 to K7, T1 to T3 and T5 to T6, C1 to C4, V1 and V2's first half. Source only (marked in the specs): the attack-rate thresholds, Safety (H7), the formulas behind transaction durations and the wound chances, the first-15-seconds speed grace, the vehicle authority hand-over, hosted-game behaviour (K8),
+    layouts of report types 153, 154, 155, 158, vehicle switch seat, teleport and the remove-tab packet. The bot-built packets prove a layout only as far as the stock server accepted them and acted on them; the server-written copies (relays, replies) prove it byte for byte.
+
+spec/sim/body-skills.md
+  sources: oracle runs through tools/oracle/sim.py (stock dedicated server, one protocol bot, random meta events and zombies off), cases in
+    tests/sim/cases/body and skills (670 cases): body_rates 20261105T005653Z-61335b, body_moodles 20261105T005539Z-de9cc4, skills_xp
+    20261105T005752Z-363780, skills_strength 20261105T005814Z-972cc9; probes b1 (rates, 20261105T004644Z-8d42f8), b2 (placement, server options,
+    20261105T004741Z-4d5305), b3 (thermoregulator multipliers, 20261105T005437Z-6fff2f), x1/x2 (experience API, 20261105T004854Z-4728ba,
+    20261105T004941Z-f97bca), x3 (all 42 perk tables, 20261105T005032Z-ec8ad0); the install's media/lua/shared/defines.lua (class A); golden
+    scripts_dump professions (class B); checker tests/oracle/sim/check_body.py with model_body.py and model_skills.py (0 of 670 differ)
+  class E read: yes (spec writer session 2026-11-05; paths: the game character source (stat updates awake, thirst, stress, experience
+    addition and its multipliers, weight modifier, carried weight), the player source (endurance, update path), the body damage source (boredom,
+    carrying strength), the moodle source and the moodle stat source (which statistic drives which moodle, thresholds), the character stat source (ranges),
+    the game time source (multiplier and clock)). Questions answered: how the statistics change per update and per game minute, when moodle levels
+    change, how experience and carrying capacity follow. Every rule not marked "source only" was reproduced by the cases above; the thresholds
+    of endurance, hypothermia, heavy load and windchill, the pain moodle's driver and the sleeping rates are source only or unmeasured
+  (addendum 2026-11-05) The item cases were rerun on the final runner (fresh player per case): items_capacity 20261105T005921Z-cf9cea, items_weights
+    20261105T005944Z-48f877, items_room 20261105T010006Z-c13801, items_transfer 20261105T010028Z-ec7626, items_food_state 20261105T010051Z-189869,
+    items_food_aging 20261105T010113Z-0eeab9, items_fluids 20261105T010135Z-51c4b2, items_drainable 20261105T010158Z-308b70, items_condition
+    20261105T010220Z-49211c, items_food_fridge 20261105T010303Z-b66804, items_food_weight (32 cases, with the replace-on-use foods)
+    20261105T010821Z-e6a0dd; all 1,199 equal the model. Random scenarios (tests/sim/gen_random.py seeds 1 and 2, 1,500 cases over items, body and skills)
+    found one gap (the replace-on-use food weight), now a rule and cases
+
+spec/lua-api/surface.md
+  sources: oracle scenarios api_dump (plain stock dedicated server, runs 20261105T013545Z-43918e and 20261105T013607Z-41fe0b, identical body
+    lines) and api_signatures (server with -Ddebug=true, runs 20261105T013408Z-73a868 and 20261105T013432Z-f3ce38, identical body lines), outputs in
+    .local/golden/api_dump/ and .local/golden/api_signatures/; probe `tools/oracle_mod/media/lua/server/PzrApiDump.lua` (written for this
+    project; reads `__classmetatables`, the global class tables, `_G`, `Events` and, in debug mode, the reflection helpers); origin of global
+    functions from the error text of offering each function where a number is expected (explore probe .local/api_dump/x2.lua, run
+    20261105T013511Z-60e42e, then built into api_dump); the earlier counting probe `.local/bridge/pzr_backlog_api.lua` (run
+    20261105T001140Z-6ff1e0) agrees on 1,044 classes, 89,782 method entries and 850 global functions; bridge spec M1, M2, M8, R1 and V12
+    (the member-kind counts of V12 are reproduced: 11,373 / 264 / 154 / 213 / 856 / 582 / 193)
+  class E read: no. The decompiled source and the shipped Lua behaviour were not opened for this spec; every rule is an oracle count. Track C.
+  Names in the spec: only names already in committed specs (ArrayList-class examples, the reflection helpers listed in the bridge spec); the
+  class and function lists stay in the local golden. Open: signatures for 317 classes without an instance after the second pass, client context (QUESTIONS lua.api.signatures.001, lua.boot.client.001).
+  Addendum 2026-11-05: rule P6 and P7 from probe b20 (tests/oracle/bridge/probes/b20_ctor_args.lua via make_ctor_probe.sh, debug mode; chunk runs
+  20261105T022017Z-731eda to 022224Z-380b15, repeat 022313Z-9abb74; golden .local/golden/api_signatures/pass2_ctor_args.jsonl). class E read: no.
+
+spec/lua-api/boot-globals.md
+  sources: oracle scenario lua_globals (plain stock dedicated server, runs 20261105T013720Z-f79cd8 and 20261105T013741Z-57bcf0, identical body
+    lines), outputs in .local/golden/lua_globals/; probe `PzrApiDump.lua` (`runGlobals`); the callback name list is scanned from the install's
+    `media/scripts` text by `callback_candidates` in `tools/oracle/run.py` (class A input, names only; the resolution is the oracle's);
+    counts of the five fields (OnCreate 584, OnBreak 193, OnEat 23, OnTest 20, OnCooked 11 lines) agree with docs/design/lua.md; the earlier
+    counting probe (run 20261105T001059Z-a0ef46) agrees on 850 functions and 1,465 tables
+  Addendum 2026-11-05: rule B8 from probes b18 (runs 20261105T021649Z-d16ec5, 20261105T021718Z-38f021) and b19 (20261105T021810Z-1c6b74), outputs and server logs in
+  .local/golden/explore/ and .local/golden/bridge/ (the log texts quoted in B8 are runtime messages, not source text).
+  class E read: no. Track C.
+
+spec/lua-api/boot-values.md
+  sources: oracle scenario lua_values (plain stock dedicated server, runs 20261106T012101Z-b8c0f8 and 20261106T012134Z-cf4651, identical body lines),
+    outputs in .local/golden/lua_values/; probe `PzrApiDump.lua` (`runValues`: constants, shapes of the engine-made tables, calls the shipped
+    Lua makes while it loads, events that fired before the start event). Written by the implementer role from those outputs only; no decompiled
+    source and no shipped Lua behaviour was read (the map files were run as data to see which global each defines). class E read: no. Track C.
+
+spec/mods/load-rules.md
+  sources: oracle runs through tools/oracle/mods_load.py on the stock dedicated server (explore scenario, probe tests/oracle/mods/probe_load.lua): 22 batch
+    runs of up to 20 mod ids over the 288 mod folders of the 233 installed Workshop items (17 reached the end, 5 died and were split to single mods),
+    10 solo reruns (s_*), 2 duplicate-id runs (x_dup1, x_dup2), a no-mod baseline (base0), a link-versus-copy test (t3); outputs in
+    .local/golden/mods_load/ (batches/, mods.tsv, survey.tsv, run folder 20261105T013836Z-a72254); static survey of the Workshop folder
+    tools/parity/mods_load_baseline/survey.py (class A input read as data, counts and names only, nothing copied into the repository);
+    experiment M7 (8 invented mods, tests/oracle/mods/gen_require_forms.py) explore run 20261105T013720Z-9c0603 (recorded as discarded because the
+    provoked required-mod warning is a fatal log pattern); the reference reader tests/oracle/misc/mod_ref.py (fixed: R1) agrees with the stock on
+    17 batches, 4,692 mod rows, 0 differences, and on the invented sets M1 (34 of 34) and M2 (22 of 22)
+  class E read: no. Track C. The rules repeated from spec/data/mods-layout.md keep that entry's provenance (class E read: yes there); this
+    spec's own claims are all oracle-measured except the "unconfirmed" list at its end. Correction of mods-layout I3 (trailing empty pieces) by M7.
+
+spec/save/primitives.md, spec/save/layout.md, spec/save/chunk-files.md, spec/save/item-records.md, spec/save/vehicles-players.md, spec/save/world-dictionary.md
+  sources: oracle runs on the stock dedicated server with one protocol bot (tools/oracle/sim.py, scratch cachedir, port 27840/27842, silent, quit stop, own
+    processes only): probe tests/oracle/save/probes/s1_basic.lua (golden world .local/golden/save/s1, run 20261105T013226Z-6f13cd, 576 chunk files, 35 vehicles),
+    s2_items.lua (golden worlds s2 and s2a, runs 20261105T014412Z-f51814 and 20261105T014312Z-6edb7a, 384 chunk files each, 8 vehicles each); the 63 earlier scratch worlds under
+    .local/scratch/ (header survey, dictionaries, small files, 3 player rows, vehicles); captures cap10, cap11, cap12, botdev1 (packets 125 and 129 decoded with the item codec);
+    items_dump_inst golden run 20261103T095330Z-e9a8b4 (item kind per type); spec/data/tile-definitions.md (sprite id formula), spec/data/erosion.md, spec/data/map-files.md,
+    spec/protocol/packets-second-set.md (container reference). Reference codecs and checker: tools/save/, tests/oracle/save/check_save.py (our own code).
+  class E read: yes, to learn the layouts and flag meanings (paths only, no text kept): the chunk source, the grid square source, the object source, the moving object source,
+    the floor blood splat source, the wall blood splat source, all the objects sources (door, window, curtain, tree, thumpable, stove, fireplace, barbecue, generator, compost, washers, fire,
+    trap, charger, light switch, wave signal, mannequin, feeding trough, hutch, world inventory object, barricade, dead body), the erosion data source and
+    all the categories sources, the inventory item source, the item container source, the compress identical items source, all the types sources, the item visual source
+    and the human visual source, the survivor desc source, the game character source, the player source, the base vehicle source, the vehicle part source, the vehicle light source, the vehicle door source,
+    the vehicle window source, the device data source, the device presets source, the dictionary data source, the item info source, the string dictionary source, the scripts dictionary source and the
+    register info classes, the server global object system source, the server global object source, the global mod data source, the object id manager source, the game entity source,
+    the byte block source, the bit header sources, se/krka/kahlua/j2se/KahluaTableImpl.java, the game window source (string encoding). Oracle confirmation: yes for every layout that
+    has a "Source:" count in the specs (the files re-encode byte for byte, 6 meaning checks, 635 + 155 captured packets); NOT confirmed (source only, marked as such in the specs):
+    the version-conditional table (primitives V2), the fields behind flag bits that never occurred, the corpse, mannequin, fire, trap and charger records, grouping rules for
+    non-neighbouring equal items (I3, I13), single-player behaviour of the seen byte (C13), what the stock does on an unknown id, atomic-write behaviour (E11).
+  derived local files (not committed): .local/golden/save/{s1,s2,s2a}/world, .local/golden/save/item_classes.tsv (tools/save/item_kinds.py), .local/golden/sim/save_s1, save_s2.
+
+spec/sim/tunable-constants.md
+  sources: oracle runs through tools/oracle/sim.py (stock dedicated server, one protocol bot, zombies and random meta events off, private ports 27651 to 27656, scratch cache directories),
+    cases tests/sim/cases/tunables (gen_tunables.py): control tun_start_control, variants tun_start_early_shared, tun_start_early_server (twice), tun_start_early_replace (twice, the first showed a random stress
+    reading), tun_start_on_game_boot, tun_start_on_server_started, mid-run changes tun_live, a discarded run for the removed key (tun_start_early_nil/discarded); probes t0_explore (rates of other stats),
+    t1_perk_fields (experience totals); tuning mods tests/oracle/sim/tune_mods; checker tests/oracle/sim/check_tunables.py (0 differences); the install's media/lua/shared/defines.lua and a search of the
+    install's media/lua for each key (class A); golden lua_globals (the table has 45 keys, class B)
+  class E read: yes (spec writer session 2026-11-05; path: the zomboid globals source and the four places that call its loader, to learn which keys the engine copies and when it copies them, and a search
+    for readers of the table's keys). Question answered: which keys are copied (36) and which nobody reads (4). Oracle confirmation: the timing of the copy and the follow/ignore behaviour for 12 keys; the
+    other 24 copied keys, the client and single-player reset (T6) and the wrong-type case are source only
+
+spec/render/cutaway.md (addendum 2026-11-04, spec writer, picture analysis; C17 to C25 and corrections of C9, C10, C13, C16)
+  sources: oracle goldens cut-g5a, cut-g5b, cut-g4 (tile listing with alpha and target per object, per-square cut flags, could-see flags) against our frames of the first renderer
+    (.local/engine/render_scene_cut/, a class B/own-code input); the install's media/wallcutaways.png (data file, class A: block rows 0, 226, 904 and the post blocks 1084 and 1212 read as
+    pixels); tile properties (WindowN, WindowW, DoorWallN, DoorWallW, CutawayHint, WindowShape) from the newest tiles_dump golden; checker tests/oracle/render/check_cutaway.py (--pieces, --pictures);
+    crops and heat maps in .local/renders/cutaway_bugs/ (not committed)
+  class E read: yes (spec writer session 2026-11-04, second pass; paths: the grid square source (cut shape drawing, outline alpha, post cut), the frame-buffer render cell source (which object
+    is the lowest cut-away object of an edge, curtain and object target alpha)). Questions answered: which mask row a wall piece with a window or a door uses (C17), what the alpha listed for such a piece means (C18),
+    the corner post's trigger and blocks (C21), curtains follow their window (C23). Oracle confirmation: yes for C17 (band and outline behaviour of windows and doors), C18 (189 of 197), C21 (13 of 13), C22, C23 (74 of 76);
+    source only: rows 1130, 1356, 1808, 452, 678 and window shapes 1 to 21 (C17), attached sprites (C20), the outline's drawing alpha beyond the listed value.
+
+spec/render/objects.md (additions D4 to D10, T2a oracle status, 2026-11-05), spec/render/edges-and-shadows.md (addition E3a), spec/render/draw-order.md (addition O4f)
+  sources: oracle golden runs under .local/golden/screens: int-g1 to int-g3, cut-g1 to cut-g5b, ero-e0 to ero-e6 and ero-m*, dwell-*, fresh-*, rend-g3 and rend-g5, fade-g1, zeroerr-* (77 runs with
+    object listings: door states, D4 to D8); int-g2, int-g3, cut-g2, cut-g4, fresh-doorway, fresh-house-out, ero-e0 (per-sprite vote of E3a); fresh-doorway (O4f); int-g1 to int-g3, cut-g1, cut-g2,
+    cut-g4, cut-g5b, ero-e0, fresh-doorway, fresh-house-out, pairs-g2 (chunk-order pairs). Install data: the map files of Muldraugh, KY (placed door tiles, rooms, buildings), its spawnpoints.lua,
+    tileGeometry.txt (Translucent), the tiles_dump golden (flags `open`, `doorW`, `doorN`), the depth pictures, the tile packs. Checkers: tests/oracle/render/check_door_open.py,
+    check_latepass_members.py, check_chunk_order.py, check_tie_depth.py.
+  class E read: yes (spec writer 2026-11-05; paths only: the randomized building base source, the basic randomised building source, the trashed randomised building source, the door source,
+    the frame-buffer render cell source, the tile geometry file source, the depth helper source, the sprite source, the texture id source).
+    Questions answered: R-dooropen (which doors open at world start: the building conditions, the 66 percent and the one-in-nine other-story chance come from the source; the counts, the +2 sprite
+    offset, the never-open classes and the 0.705 / 16 percent figures are the oracle's and agree), R-latepass-members (the layer predicates explain the measured table; the table itself is the oracle's),
+    R-tieorder (the depth terms, the 63.75 step and the 16-bit format are source only, confirmed only by the fit of 40 of 56 pixels and the 0.250 grey level difference; marked unconfirmed in the spec).
+    The oracle confirmed D4 to D7, D9, E3a; it did not confirm the 16-bit buffer or the chunk order (T2a stays source only).
+
+
+spec/render/vision.md (second pass, 2026-11-06, spec writer; V10 to V22) and spec/sim/vision.md
+  sources: oracle listings (`vis` rows, flags 2 and 4 and 8, 36 scenes on level 0, 31,478 squares) of runs cut-g4, cut-g5a, cut-g5b, rend-g3 (and cut-g1, cut-g3a for the repeat test of V19); the newest tiles_dump golden (sprite flags and
+    properties, class A/B); scene files tools/oracle/screen_scenes (facing); frames rend-g3 r_indoor_fullvis and r_indoor_full (the polygon option test); spec/save/chunk-files.md C13; checker tests/oracle/vision/check_vision.py with
+    model tests/oracle/vision/model.py (our own code); check_cutaway.py `--sight` (our own code). Not committed, not game material beyond reading the user's install.
+  class E read: yes (spec writer session 2026-11-06; paths: the grid square source (the per-viewer visibility calculation, edge blocking, vision test of special objects, save and load of the seen byte),
+    the line-of-sight helper source (line stepping and result merge), the door source, the window source, the curtain source, the thumpable source, the barricade source (vision test per object),
+    the native lighting bridge source (the cone value, its smoothing, the darkness term, what the native library is given per square and per player), the game character source (detection range, vision
+    data of a character), the player source (what a player sees of moving things), the server line-of-sight source (the server block), the visibility polygon source (existence and inputs of the
+    client polygon only; not used for a rule)). Questions answered: what the listing's object names say about door and curtain state (R-los-state), the cone value and circle radius formulas, the seen memory's save, the
+    server's block. Oracle confirmation: yes for V10 (ablation), V12 and V14 (numbers), V15 (cone and circle default), V16 default and the indoor smoothing in three scenes, V19 (nine listings); NOT confirmed (source only,
+    marked `unconfirmed`): every cone term other than the default and the darkness term, the circle modifiers, the vehicle values, the server rules S2 to S4, the polygon, tree blackout, rooms' explored mark. The native
+    library's boundary rule is not read (closed) and not derived (R-los-native).
+
+spec/save/corpses.md  (new 2026-11-05; second spec-writer pass on the save formats; also the additions to spec/save/chunk-files.md C4, C8, C9, C12, harness text, spec/save/primitives.md E4, E6, spec/save/vehicles-players.md D5, D8 to D16 and its harness text)
+  sources: oracle runs on the stock dedicated server with one protocol bot (tools/oracle/sim.py, scratch cachedir under .local/scratch, ports 27950/27951, silent,
+    stopped by `quit`, own processes only), probes in tests/oracle/save/probes/: s3_corpses.lua (golden world .local/golden/save/s3, sim run 20261105T025210Z-3c8969, 576 chunk
+    files, 37 bodies), s4_corpses_more.lua (s4, sim run with --sandbox HoursForCorpseRemoval=240, 384 files, 60 bodies, 10 mannequins), s5_objects.lua and s5b_objects.lua (s5, s5b: jukebox,
+    broken glass, trap, charger, fire, stacked and combined washer-dryer, butcher hook, animal track, 30 mannequin scripts), s6_empty.lua (s6: empty spice list, empty patch table,
+    removed attached sprites), s7_player.lua (s7, sim run 20261105T031430Z-f15091: the bot's stats, wounds, recipes, books, media lines, tag and hands) and the exploration probe
+    s3_probe_zombie.lua (how to get a zombie; Zombies option and the 13-argument call); the earlier golden worlds s1, s2, s2a; the install's media/lua read as data (class A) only
+    to find how objects are created (mannequin, animal, hook calls and the animal list); the pinned install's mannequin scripts through the Lua API. Reference codecs and checker (our
+    own code): tools/save/corpse.py, tools/save/playertail.py, tools/save/chunkfile.py, tests/oracle/save/check_save.py (10 golden worlds, 4,416 chunk files, 10 player rows, 71 vehicle rows, all byte-identical).
+  class E read: yes (spec writer session, Track C output after reading). Questions answered from it: the order and types of the dead-body fields (square body list, the dead body
+    save routine, the object id save, the animal genetics and allele routines, the animal visual), the mannequin save routine, which object classes the object registry knows
+    and which kinds of object do not serialise (O1, O3, O4), the writer conditions for the optional blocks that can be empty (Z1 to Z5: attached sprites, wall blood, spice list,
+    patch table, weapon attachments, literature custom pages, the dictionary overriding list, the erosion region count and stage bytes), a scan of every `put` call in the
+    save routines of the record kinds for booleans written from integers (B1), the player tail routines (stats, body damage, thermoregulator, experience, nutrition, fitness,
+    cheats, craft history), and the rot-stage timing of dead bodies (K7, K9). Files read (paths only): the dead body source, the mannequin source,
+    the animal track source, the jukebox source; the grid square source, the object source, the butcher hook source; the object id source, the object id type source;
+    the animal gene source, the animal allele source, the animal tracks source; the animal visual source; the erosion data source,
+    the erosion category source; the inventory item source, the food, clothing, hand weapon, literature, radio sources; the dictionary info source;
+    the player, game character, stats, character stat, player cheats, player craft history sources; the body damage, thermoregulator, nutrition, fitness sources.
+    Oracle confirmation: yes for every rule except those marked "source only" or "from the reader" in the spec (ragdoll bone records with content; a body without a container;
+    wall blood list present but empty; the objects that do not serialise; animal track fields from a real track; the lists that every player row left empty: read literature, cheats,
+    fitness, craft history, mechanics items, the vehicle block). No text or code of the source is quoted.
+
+spec/save/animals.md  (new 2026-11-05)
+  sources: oracle run of probe tests/oracle/save/probes/s8_hutch.lua on the stock dedicated server with one protocol bot (tools/oracle/sim.py, scratch cachedir, port 27950, silent, `quit` stop;
+    golden world .local/golden/save/s8, sim run 20261105T032113Z-41996a, 384 chunk files, one hen hutch with 5 animals); the install's media/lua/shared/Definitions/animal/*.lua read as data (class A:
+    which species have `eggsPerDay` and which breeds have `woolType` and `maxWool`; the hutch definition for the hen hutch); the earlier golden worlds (4 hutches with no animal). Codec and checker (our own
+    code): tools/save/animal.py, tools/save/chunkfile.py, tools/save/vehicle.py, tests/oracle/save/check_save.py.
+  class E read: yes (spec writer session). Questions answered from it: the field order and types of the animal record, which fields exist only for egg-laying or wool-bearing species, and how the hutch,
+    nest box and vehicle wrap their animals (paths only: the animal source, the hutch source, the base vehicle source). Oracle confirmation: yes for the
+    whole record and the hutch and nest-box wrappers (5 animals, one cockerel without the eggs field); NOT confirmed (source only): the wool field of ewe and ram, the vehicle wrapper, pregnancy and
+    mother fields with content, an animal on a hook, a non-empty acceptance list.
+
+spec/render/vision.md (third pass, 2026-11-07, harness author and spec writer; V23 to V30) and spec/sim/vision.md (S1 done; S2, S3a measured)
+  sources: oracle runs of the screenshot client (client lock, silent, scratch dirs, private ports 18781 to 18784, stopped by their own process): vis-g1 (isolated obstacles, 81 phases), vis-g4 (doors 22 phases, fences 20, three server-flag scenes, 12 state scenes,
+    6 night and trait scenes), vis-g8 (levels 0 and 2, the stair tower); pilots vis-pilot2 (tile construction); all checks valid including no_lua_errors_from_our_mods and no_error_box (discarded runs vis-g2, vis-g3, vis-g5, vis-g6, vis-g7 are not cited: a player z hold fix was needed, and the camera never came to rest on level 1 of the tower, so that scene is not captured). The tile dump golden (sprite flags and properties, class A/B), the API signature golden for constructor and method names (class D), scene files tools/oracle/screen_scenes/make_vision_scenes.py, client mod
+    tools/oracle_mod/client_mods/pzr_screens (special tiles, player state, server sight), checkers and reference model under tests/oracle/vision/ (our own code).
+  class E read: no in this pass (no decompiled source and no shipped Lua behaviour read). The value terms of the cone (V16: 72 per unit tiredness, 36 more at 1.0, 0.36 intoxication, 36 panic, 36 times daylight or night) come from the second pass (class E read, see the entry above) and are
+    checked here by oracle jointly with the cosine law of V27, which is oracle only (a fit to 18 measured brackets, not a reading of the source). The server's one-sided diagonal test (S3a) was a source finding of the second pass; here it is confirmed by oracle. V29 and V30 (shadow-edge boundary) are oracle only and incomplete.
+
+spec/audio/fmod-runtime.md, spec/audio/fmod-api-subset.tsv, spec/audio/banks-and-events.md, spec/audio/lua-audio-api.md, spec/audio/categories.md, and docs/design/audio.md  (new 2026-11-04)
+  sources: our own tools `tools/audio/fmod_probe.py` and `tools/audio/fmod_smoke.py` (ctypes declarations written from FMOD's public API reference; no vendor header was read or copied; output type always no-sound) run against the pinned install's `natives/libfmod.so` and `libfmodstudio.so` and `media/sound/banks/*.bank`, outputs under `.local/golden/audio/` (`fmod_probe.json`, `fmod_probe_events.json`, `sound_signatures.txt`; not committed); `nm -D --defined-only` on the two FMOD libraries (symbol existence of the 159 listed functions) and `nm -D` import and export tables of the game's bridge library `libfmodintegration64.so` (names only; no library was disassembled or decompiled; the bridge is used only to count which FMOD functions it imports); `readelf -d` for sonames and needed libraries; the install's `license/` texts (class A, read as documents); the install's scripts (`event =` entries, class A data) and `media/sound/`, `media/music/` file listings; goldens `.local/golden/api_dump/20261105T013607Z-41fe0b` and `.local/golden/api_signatures/20261105T013432Z-f3ce38` (class D), `.local/golden/scripts_dump/20261103T181359Z-365855` (sound categories and masters); text search of the install's shipped Lua for call-site counts and a read of the table and loader part of `media/lua/shared/SoundBanks/SoundBanks.lua` (data tables and the loop only); public documents: a third-party mirror of an older FMOD EULA (https://build.lwjgl.org/stable/bin/lwjgl-fmod/fmod_license.txt), search summaries of FMOD licensing (pointers only, not quoted as rules); FMOD's own pages (fmod.com/licensing, /legal, /attribution) were not readable by our fetch tools.
+  class E read: no. Shipped-Lua behaviour code read: no (call-site counts and one data table). Oracle confirmation: the version, the counts, the symbol list, the silent modes and the call subset are measured on the pinned install; every "driven by" statement in `categories.md` is marked `unconfirmed` (names and data shapes only) and waits for the call-trace oracle.
+  Open: licence reading is not legal advice (docs/legal-notes.md "FMOD (2026-11-04)"); the current FMOD terms were not read.
+
+spec/lua-vm/unicode-strings.md  (new 2026-11-05)
+  sources: oracle runs of the probes tests/oracle/lua_vm/probes/u01_reader (20261105T033728Z-e14a3b), u02_modfile (…033911Z-fc8965, scratch mod from tests/oracle/lua_vm/mkmod.py), u03_strlib (…034045Z-259e5e),
+    u04_classes (…034132Z-69a465), u05_lexer (…034309Z-e1dc18; 147,739 byte sequences, 2,016 characters), u06_surrogate_src (…034416Z-5f559c), u07_modfile2 (…034458Z-f785d8), u08_engine_text (…034533Z-b6de09),
+    u09_reverse (…042615Z-3e6270), on the stock dedicated server (tools/oracle/run.py scenario explore through tests/oracle/lua_vm/run.py, scratch cachedir, port 17771, silent, `quit` stop); reference values
+    computed with the JRE inside the oracle install by our own tool tests/oracle/lua_vm/java/Ref.java (modes classes, case, utf8, reverse); the Unicode properties are the JRE's own.
+  class E read: no. Shipped-Lua behaviour code read: no. Oracle confirmation: yes for every rule; the engine-text rule U40 could not be measured (translations are not loaded on a server).
+
+spec/lua-vm/math-functions.md  (new 2026-11-05)
+  sources: oracle run m01_math (…041434Z-d0fcb2; 1,850 result rows), compared with Math and StrictMath of the oracle's JRE (Ref.java mode math) and with the machine's libm (tests/oracle/lua_vm/mathcmp.py).
+  class E read: no. Oracle confirmation: yes (counts in the spec).
+
+spec/lua-vm/number-format.md  (new 2026-11-05)
+  sources: oracle run m01_math (…041434Z-d0fcb2; 1,633 values x %.17g %.15g %.16g %.17f); the model tests/oracle/lua_vm/numfmt_model.py.
+  class E read: yes (spec writer session; the owner allowed it where the oracle cannot answer). Question answered: how the digits of `%f`, `%g`, `%e` are produced in double arithmetic (why `%.16g` and `%.17g` differ from C). Files read
+    (paths only): the string lib source (the format routine and its rounding helpers), se/krka/kahlua/vm/KahluaUtil.java (the rounding and integer-power helpers). The model is a translation of the arithmetic
+    into Python, so the ledger rows carry `origin: ported`. Oracle confirmation: yes, 6,531 of 6,531 strings plus the one error case; the hang in rule F9 was seen in the oracle (a stalled run) and reproduced by the model.
+    No code or comment text is quoted; the rules describe the arithmetic.
+
+spec/lua-vm/table-keys.md  (new 2026-11-05)
+  sources: oracle runs k01_keys (…041455Z-27818d), k02_negzero (…042454Z-19f9be).
+  class E read: no. Oracle confirmation: yes.
+
+spec/lua-vm/os-time-date.md  (new 2026-11-05)
+  sources: oracle runs of o01_time under TZ=UTC (…041517Z-393a88), TZ=America/New_York (…041541Z-bd4aba), TZ=Australia/Adelaide (…041603Z-f674a9), JRE calendar reference (Java snippet of ours, same JRE); probe n01_format (z01_batch) for the 1582 cases.
+  class E read: no. Oracle confirmation: yes.
+
+spec/lua-vm/error-texts.md  (new 2026-11-05)
+  sources: oracle run e01_errors (…042433Z-bc1508; 208 cases).
+  class E read: yes, for one question only: where the ` in <name>` part of the call-error text comes from (the name of the running closure); a handful of lines of se/krka/kahlua/vm/KahluaThread.java were read (paths only). Oracle confirmation: yes for all texts.
+
+spec/lua-vm/coroutines.md  (new 2026-11-05)
+  sources: oracle runs of c01_coroutine (…034623Z-8318b9 and the restarts listed in .local/lua_vm/c01_coroutine.log), the 15 isolated runs of tests/oracle/lua_vm/isolate.sh (c01 calls 9 to 60), c02_coerror (…040932Z-4171a1 and restarts), c03_yield_meta; server log lines read from the kept scratch logs.
+  class E read: no. Oracle confirmation: yes for each recorded outcome; the reasons behind Y10 to Y14 are not explained here (only observed).
+
+spec/sim/movement-combat.md
+  sources: oracle runs through tools/oracle/sim.py (stock dedicated server, one protocol bot, zombies off, random meta events off): movement cases (374) move_endurance
+    20261105T041859Z-d206b6, move_load 20261105T041925Z-71bd23, move_sprint 20261105T041952Z-fcfe0a, move_shoes 20261105T042017Z-218648, move_bags 20261105T042056Z-f19c09,
+    move_torso 20261105T042201Z-53db26, move_legs 20261105T042225Z-d399aa, move_pain 20261105T042250Z-da1923, move_adrenaline 20261105T042314Z-97bf2f, move_combined
+    20261105T042338Z-b8fd1e, constants move_const (part speed divisors); combat cases combat_config 20261105T043810Z-b6a030 (60, table spec/data/combat-config.tsv), combat_crit
+    20261105T044306Z-d9a567 (70), combat_jam 20261105T043857Z-defbbc (49 x 4,000 draws); probes m1 (20261105T041035Z-c7151b), m2/m3 (sweeps), m4 (deep-wound time
+    20261105T042408Z-c8cd66), m6 (edges and zombie object, 20261105T044057Z-274bea); melee batches with two protocol bots on a debug server, phase meleerange
+    .local/golden/ownership/20261105T043415Z-2397a4 (660 swings; first run 20261105T042713Z-273574 only used to find that the attacker's load must be reset between batches);
+    stock-client capture cap12 (position packets, observation M2, unconfirmed); item scripts of the install (class A: weapon damage, crit chance, range, jam rating, bag run
+    modifier and capacity); checkers tests/oracle/sim/check_move.py (374, 0 differ) and check_combat.py (179, 0 differ)
+  class E read: yes (spec writer session 2026-11-05; paths: the game character source (base speed, walk and run variables, injury speed, speed modifiers, combat speed,
+    hit handling and damage processing), the player source (update path, endurance, move speed, critical chance, remote player path), the combat manager source (damage, hit chance,
+    critical hit, melee endurance loss, location defense), the combat config source and the combat config key source (the key names are Lua-visible), the hand weapon source
+    (damage mod, jam), the body part source (injury tests), the zombie source (hit), the falling constants source, the hit packet sources,
+    the hit source, the anti cheat hit weapon source). Questions answered: which inputs the speed variables and the critical and jam chances have,
+    which constants the combat configuration holds, how the server's damage roll is built. Every rule not marked "source only" or "unconfirmed" was reproduced by the cases above;
+    unconfirmed or source only: endurance cost and recovery (E1 to E4), wet ground, sand, trees, strafe speed (V10, V11), the melee hit roll, hit chance (F2), condition loss (C6), swing
+    duration (C5), fall thresholds, head and leg damage factors, worn-item defense, tiles per second (M2). The melee damage level is 6 to 28 percent above the source chain (open question).
+  track: C for the oracle-confirmed rules, the source-only rules are P-origin knowledge for the spec only (no code written); no Rust written.
+
+spec/sim/zombie-population.md (new 2026-11-05, spec writer)
+  sources: oracle runs of the stock dedicated server (fresh scratch cache directory per run, private port 27690, one protocol bot of tools/protocol/bot.py, silent, stopped by `quit`) driven by tests/oracle/zombies/zrun.py with the probe mod tests/oracle/zombies/PzrZed.lua (our own code): census runs
+    `.local/golden/zombies/` labels A_ (20 grid places, 8 with intensity sum 0), B_ (stock x6 including T_ and R_base, Zombies 1 to 6, Distribution 2 x2, Start and Population multipliers, Voronoi off, speeds), H_ (dense places), R_ (replicates: Zombies 1 and 5 x4 each, stock x3), M_ (multiplier replicates), W_walk (walk away and back), HORDE_30, RESP_default and RESP_on; each lists every loaded chunk with its stored intensity and every real zombie. Shipped data read as class A: the sandbox option table (`spec/data/sandbox-options.tsv`), the English sandbox text, `ZombiesZoneDefinition` (names only).
+  class E read: yes, to learn what to measure and not as the answer: the population manager's Java side (what it hands the native library, the zombie population manager source), the Java room spawn counter (the virtual zombie manager source), the Java chunk intensity function (the meta chunk source), the lua manager source (horde and per-chunk limits), the sandbox options source. The native library `libPZPopMan64.so` was not read (rule). No number in the spec comes from class E alone: P1 to P8, P10, P11 are oracle measurements; P9 is a labelled source account.
+  Oracle confirmation: all rules; the totals per cell, respawn after real elapsed time, migration and the peak ramp are open (spec/QUESTIONS.md sim.pop.*).
+  Second pass (2026-11-05, spec writer / oracle runner, Track C, research only): rules P12 to P22 and the "Time in the oracle" paragraph. sources: oracle runs of the stock dedicated server (fresh scratch cache per run, private ports 27695 to 27703, one or two protocol bots, silent, stopped by `quit`, one slot behind `tools/oracle/resource_guard.py run`, 8 GB free rule waited for) driven by `tests/oracle/population/prun.py` (our own code; it wraps `tests/oracle/zombies/zrun.py` and its probe mod): `.local/golden/zombies/` labels
+    `P_opts` (option table), `PC_clock` (clock at 1 minute per day, 18 game hours), `PQ_stock` (leave, hurt, shift, return, empty, leave, return), `PM_stock`, `PM_red0`, `PM_resp` (the matrix: leave and return with stays of 3, 12, 36 h, then empty the home area and stay 49 h away; default, RedistributeHours 0, respawn on), `PR_mult03`, `PR_h24`, `PR_unseen60` (respawn variants), `PP_n7_pk3`, `PP_n14_pk3`, `PP_n14_stock`, `PP_n14_pk3_day14`, `PP_n28_pk0`, `PP_n28_stock` (2 runs), `PP_n28_pk3`, `PP_n56_pk3` (clock set before the player joins), `PT_two`, `PT_two2`, `PT_same` (two bots; console commands `help`, `chopper`, `gunshot`, `alarm`). Analysis `tests/oracle/sim/model_population.py` and `check_population.py` (P1 to P22, 18 verdicts), printouts `tests/oracle/population/matrix_report.py` and `cmp.py`. Shipped data read as class A: the English sandbox text for the option tooltips (RespawnHours, RespawnUnseenHours, RespawnMultiplier, RedistributeHours and the rally options: used as pointers, every behaviour was then measured), the option table printed by the server (`P_opts`: names, defaults, ranges).
+  class E read: no for the second pass. Neither `../pzr-reference`, nor the native population library, nor the shipped Lua's behaviour code was opened; the population manager is a closed native library and was not disassembled. Every number in P12 to P22 is an oracle measurement. Explanations that are inferences are marked in the text ("inference", "open") and queued in spec/QUESTIONS.md (sim.pop.redistribute.001, respawn.rate.001, border.001, ramp.001, players.001, indoor.001, events.001, rally.001).
+  Oracle confirmation: all rules, with controls (redistribution 0 and respawn 0 give nothing, unseen 60 h gives nothing, peak 0 gives nothing). One-run results are marked in the rule (P21 outlier, P22).
+
+spec/sim/zombie-behaviour.md (new 2026-11-05, spec writer)
+  sources: debug-mode oracle census runs D_default, D_all1 to D_all5, D_mem6 (private fields strength, memory, sight, hearing, cognition read through the debug reflection helpers by tests/oracle/zombies/PzrZedDebug.lua), speed runs B_speed1 to B_speed4_sp30, thump probe runs THUMP_default and THUMP_str1 (tests/oracle/zombies/thump.lua), the stock census runs of the population spec; checker tests/oracle/sim/check_lore.py (our own code).
+  class E read: yes. the zombie source (the stat set-up, vision radius, hearing response), the world sound manager source, the thump state source, the door source, the window source, the thumpable source (thump effects), the sandbox options source. Oracle confirmed: B1 to B5 (the toughness values for option 2 were wrong in the first reading: 1.5 to 1.8 measured, 1.8 to 2.1 read). B7 and B8 are source accounts only, marked unconfirmed, with the client run they need in spec/QUESTIONS.md (sim.zombie.senses.client.001, sim.zombie.thump.client.001).
+
+spec/sim/navigation.md (new 2026-11-05, spec writer)
+  sources: oracle arena runs through tests/oracle/zombies/zrun.py arena with tests/oracle/zombies/arena.lua (a clear outdoor block near the bot, walls and blocks built from thumpable objects, doors and windows, zombie or script-made player at the start, the game's own route length read after the answer): `.local/golden/zombies/NAV_open|walls|blocks|rooms-*` (39 cases, 2 or 3 runs each, identical); cases tests/sim/cases/navigation/ (generator tests/sim/gen_navigation.py); model tests/oracle/sim/model_paths.py and checker check_paths.py (our own code).
+  class E read: yes. the square update task source (the per-square data handed to the native path finder; the "what the path finder knows about a square" paragraph, source only), the path-follow behaviour source (what `getPathLength` measures). The native library `libPZPathFind64.so` was not read (rule). Every rule N1 to N6 is an oracle measurement.
+  Oracle confirmation: yes for N1 to N6; routes of fences, stairs, trees and the player's route shape are open (QUESTIONS sim.nav.*).
+  Second pass (2026-11-05, spec writer and harness author, Track C; the decompiled source, `../pzr-reference` and the shipped Lua's behaviour were NOT read; every rule N7 onward is an oracle measurement): sources: persistent scratch stock dedicated server in debug mode (`tests/oracle/zombies/navrun.py serve`, one slot behind `tools/oracle/resource_guard.py`, scratch cache dir, silent server) with the builder `tests/oracle/zombies/navlib.lua` and the job submitter `navq.py`; the route's corner points read through the debug-mode field-reflection helpers of the Lua API (the private route list; names are in the probe, not in the spec); case files `tests/sim/cases/navigation/*.jsonl` (generator `tests/sim/gen_navigation.py`, `gen_spiral.py`); goldens `.local/golden/zombies/NAV2_<file>-<run>/lines.jsonl` (22 files, 5,589 route requests, written by `navgolden.py`); exploration runs `.local/nav/results/*` (same builder); models and checker `tests/oracle/sim/model_paths.py`, `check_paths.py`, `path_expectations.py` + `path_tables.json`, `fit_random.py`, `astar_fit.py`, `tests/oracle/zombies/navmin.py` (our own code). Client part (N16 on; runs A `zfollow-20261105T202550Z-e04fa7`, B `zfollow-20261105T211907Z-326c6c` (flagged invalid by the runner, player died in the unused last trial), C `zrepath-20261105T214551Z-071f1f`, D `zrepath2-20261105T235255Z-d49a7e`): client oracle runs of `tests/oracle/motion/zfollow.lua`, `zfollow_repath.lua` through `tools/oracle/client_motion.py` (client mod pzr_motion, silenced, scratch profile, client lock): `.local/motion/zfollow-*`, report `tests/oracle/motion/zfollow_report.py`.
+  class E read: no for the second pass. Oracle confirmation: yes for N7 to N15 and for every client rule N16 on; items still open are in QUESTIONS (sim.nav.tiebreak, townblock, spiral, thumpblock, vehicle, levels, animals and the client list).
+
+spec/sim/client-rates.md (new 2026-11-05, harness author / spec writer; client oracle)
+  sources: client oracle runs of the stock client in its own solo world (`tools/oracle/client_motion.py`, client mod `tools/oracle_mod/client_mods/pzr_motion`, scripts `tests/oracle/motion/*.lua`; GPU route on hidden gamescope, silenced, scratch profile, client lock): `.local/motion/explore-ex3` (rose.lua gait by direction, aim.lua; the first
+    zombie sections of this run counted a mod error per update from a method that needs two arguments, none during the gait and aim sections), `explore-suite2b` (caps.lua, turn.lua, zmove2.lua: 0 mod errors, stopped by hand after the first shambler trial because the slow kinds idle), `explore-ex4` (probes of `spotted`, `setKnockedDown`, a memory trial; exploratory, with deliberate probe errors), `explore-suite3` (zmove3: random option and crawlers; its sight section died on `math.random`), `explore-suite5` (vars, sneak under load, zclose, and sight, memory and endurance trials that are void because the player was lying on the ground), `explore-suite6` (senses2 counts; its endurance part void for the same reason), `explore-suite7` (endurance and sneak in a fresh client: valid, golden `endur`); golden summaries under `.local/golden/motion/` (`gait` = explore-ex3, `vars` = explore-suite5). Only `explore-suite7` is marked `valid` by the runner (script reached its end, 0 Lua errors of our mod, no audio stream); the others were stopped by hand or ended in a script error, the Lua-error counts of our mod are 0 for suite2b, suite5, suite6 and suite7 and a per-update zombie-field error for ex3 and ex4 (outside the gait and aim sections);
+    key bindings read from the scratch profile's `keysB42.ini` (Run = Left Shift, Sprint = Left Alt, Crouch = C, Aim = Left Ctrl); analysis `tests/oracle/motion/*.py`, model `tests/oracle/sim/model_motion.py`, checker `tests/oracle/sim/check_motion.py` (cases `tests/sim/cases/motion/`).
+  class E read: no. No decompiled source, no shipped Lua behaviour and no PZ_Optimization file was opened for this spec; the state names and walk-type names are oracle outputs (what the game reports for a character's state). The method names used (`getVariableFloat`, `spotted`, `setKnockedDown`, `getAnimAngle` and the like) are the Lua-visible API (class D).
+  Oracle confirmation: all rules; what the pass did not reach is listed in the spec's "Not measured" and in spec/QUESTIONS.md (sim.movement.tiles.001, sim.zombie.senses.client.001, sim.zombie.thump.client.001).
+  Follow-up 2 (2026-11-05, harness author, Track C, class E read: no; the decompiled source, `../pzr-reference` and the shipped Lua's behaviour were not opened; only the Lua-visible API list `.local/lua-api/surface.txt` (class D) was read, for method names that appear in the probe scripts under `tests/oracle/motion/` and nowhere in the specs): client runs `clean-mem3` (valid: sight control, memory3), `clean-terrain` (terrain, sight, bush injuries; see the spec's run list), exploration runs `explore2-x1`, `explore3-x2` (REPL sessions, invalid by the runner's counts; used for the first look, the houses and the injuries, and repeated in the clean runs where cited), void runs `clean-mem-sight` and `clean-mem-sight2` (player dead and downed; named in the spec). Scripts `memory3.lua`, `terrain2.lua`, `senses3.lua` (speed option), `suite15.lua` to `suite17.lua`, `lib.lua` (`upright`); analysis `memory3_report.py`, `terrain2_report.py`, `senses3_report.py`, `golden.py`; model and checker `model_motion.py`, `check_motion.py` (cases `tests/sim/cases/motion/`). Rules: Z6 (rewritten), S1, S6, S7, O1 to O4, I1 to I3.
+
+spec/sim/calendar-climate.md (new 2026-11-05, spec writer)
+  sources: oracle runs of the stock dedicated server (fresh scratch cache directory per run, private ports 27652 and 27653, one protocol bot, silent, stopped by `fast-stop` after the script's end line, one server at a time behind tools/oracle/resource_guard slots):
+    probes k1 to k5 and k7 (`.local/golden/sim/k1_cal` to `k5_cli`, `k7_climate`: 86 game days of hourly climate samples in one world, offsets 4111, 15253, -4696, -11254), case runs `time_midnight` (212), `time_nights` (14), `time_age` (35), `time_start` (146), `time_calendar` (20), `time_step` (35),
+    `time_long` (4), `temperature_static` (27), `temperature_air` (102), `temperature_nodes` (52), `temperature_core` (113), `temperature_moodle` (19) (run ids in `.local/golden/sim/<name>/`); cases `tests/sim/cases/time` and `tests/sim/cases/temperature`, generators `tests/sim/gen_time.py` and `gen_temperature.py`,
+    models `tests/oracle/sim/model_calendar.py`, `model_temperature.py`, `model_climate.py`, `simplex_perm.py` (Ken Perlin's public 256-value permutation, the table of Gustavson's public-domain 2D simplex noise), checkers `check_time.py`, `check_temperature.py`, `check_climate.py`; the Lua API signature dump `.local/golden/api_signatures`.
+  class E read: yes, after the oracle had shown the behaviour, to learn the form of the rules and what to vary: the game time source (update, advance of the day, calendar, start-time mapping), the sandbox options source (applySettings, day length, first year),
+    the climate manager source (update flow, channel values, air temperature at a square, wind speed, time interpolation, sandbox overrides), the climate values source (the natural channels), the simplex noise source (the noise and its table),
+    the erosion season source (the season values; read for what the manager's getters return, not reproduced), the temperature source, the thermoregulator source, the metabolics source, the body damage source (wetness update), the moodle source (hypothermia, hyperthermia and windchill thresholds),
+    the math helper source. Questions answered: the form of the date rollover, the start-time table, the formulas of the natural climate, the thermoregulator's terms, the moodle thresholds. Every rule not marked "source only" or "unconfirmed" was reproduced by the cases or samples above (calendar 466 of 466 equal; air temperature, insulation, nodes, moodles
+    and static functions 200 of 200; natural climate 2,059 of 2,059 for the air mass, base temperature and night strength, and 1,510 to 1,815 for the channels that weather periods change). Not confirmed by the oracle: the thermoregulator after its first update (T8, open question sim.body.temperature.002), the sweat and shiver terms, the cloud and fog shapes, the options other than the stock ones, indoor air without power, vehicles, the wetness rules (T10).
+  track: C for the oracle-confirmed rules; the source-only rules are P-origin knowledge for the spec only (no Rust written).
+
+spec/sim/crafting.md (new 2026-11-05, updated same day, spec writer, Track C, oracle first)
+  sources: oracle runs of the stock dedicated server through tools/oracle/sim.py behind the resource guard (scratch cache, world seed `pzr`, one protocol bot, silent, one server slot, fast-stop): probes p1 to p9 and followup3.lua, followup4.lua (`tests/oracle/crafting/probes/`), `craft_b1` (`.local/golden/sim/craft_b1/20261105T093142Z-2e840a`: valid for the 630 evolved additions; its craft part is invalid because the items were added after the recipe was set), `craft_b2` (`20261105T093451Z-4f1b5d`: 138 craft recipes and 40 buildables, 69 performed), `craft_f1` (`20261105T095539Z-0b6f68`: first follow-up, skill read failed), `craft_f2` (`20261105T095901Z-2c4108`: skills, time by level, experience of a real player, evolved states, limits, single-factor probes), `craft_f3` (refusal bisection, experience by step), `craft_f4` (the shipped action's duration). Inputs: recipe lines of the golden recipes_dump `20261103T140039Z-0c6855` and evolved lists of the golden scripts_dump `20261103T205224Z-1df9a0`. Selection `tests/sim/cases/crafting/sample_recipes.tsv`, `sample_evolved.tsv` (generator `tests/sim/gen_crafting.py`); model `tests/oracle/sim/model_crafting.py`, checker `tests/oracle/sim/check_crafting.py`.
+  class E read: no. The decompiled source and `../pzr-reference` were not opened. Shipped Lua read (class A, behaviour), only to learn the order of the calls that the shipped crafting action makes and the shape of one constructor call (paths only: the shared timed-action file for the handcraft action and the client files that build the executor); no text was copied and no number in the spec comes from it: the one formula first read there (the action's duration) was then measured through the oracle (R13), so the spec has no Track P basis. A session that implements from this spec reads none of it.
+  Oracle confirmation: all rules; what the pass did not reach is listed in the spec and in spec/QUESTIONS.md (sim.crafting.*).
+
+spec/sim/noise-hearing.md (new 2026-11-05, spec writer; client oracle first, class E read afterwards)
+  sources: client oracle runs of the stock client in its own solo world (`tools/oracle/client_motion.py`, client mod `tools/oracle_mod/client_mods/pzr_motion` with a new line per sound the world is told about and a mouse button helper; GPU route on hidden gamescope, silenced, scratch profile, client lock, 0 audio streams in every run): `.local/motion/noise-explore-20261105T080713Z-3aa0dc` (explore.lua: first look; valid), `noise-a-20261105T081747Z-eb3306` (steps.lua and the open-field part of attract.lua; flagged invalid because the script stopped with a nil call in the building part after both parts had finished: 336 attraction values and 60 footstep runs are complete), `noise-react-20261105T082315Z-89597f` (react.lua; valid; 35 trials, 346 zombies and 5 silent control trials), `noise-d-20261105T090956Z-ffcef5` (senses_extra.lua; INVALID, the god-mode player fell and was dead from the third shout trial on; only the first two shout trials and their controls are quoted, as a check of the design), `noise-all-20261105T094319Z-1e92a9` (noise_c.lua: rooms and levels, footstep variants, shouting and busy zombies, actions; valid, 0 Lua errors, 0 audio streams; an earlier combined run `noise-d-20261105T090956Z-ffcef5` was invalid because the god-mode player died, a lesson recorded in the roadmap); golden summaries `.local/golden/noise/` (`tests/oracle/noise/golden.py`), analysis `tests/oracle/noise/noise_lib.py` and the `*_report.py`, model `tests/oracle/sim/model_noise.py`, checker `tests/oracle/sim/check_noise.py`, cases `tests/sim/cases/noise/`. Item scripts of the oracle install (`media/scripts/generated/items/weapon.txt`: SoundRadius and SoundVolume of 29 firearms and melee items) for the weapon table; class A, read as data.
+  class E read: yes, after the oracle had shown the open-field law, the inside/outside factor and the reaction timeline, for the things a solo client cannot show and for the form of the rules: the world sound manager source (the worth function, the room factors, a sound's life, the per-sound event, the hearing multipliers, what a sound is handed to the population library), the zombie source (the sound response: delays, hold-offs, where the spot is moved, the 8-second rule), the game character source (footstep radius factors, shout radius, sneeze and cough), the combat manager source and the living character source (the noise of a hit and of a swing), the zombie population manager source (the server's share), the game server source, the world sound packet source and the network connection source (who is told a sound), the places that make sounds (doors, windows, thumpables, trees, vehicles, generators, alarms, radios, fires and traps; constants only; each marked "source only" in the spec unless the oracle runs listed above reproduced it). Nothing was copied; the rules are written in the spec's own words and numbers.
+  Oracle confirmation: N1 (gaits), N3, N4 (open field, inside/outside, rooms, one level), N5, N6, N7, N8 (shape); not confirmed by the oracle: N9 (several sounds, the 8-second rule, hold-offs), N10 (all makers except shout, pistol shot, window smash, zombie thump, which are confirmed), N11 and N12 (the server and multiplayer; need a server with two clients), level counting if the rooms run did not reach it.
+  track: C for the oracle-confirmed rules; the "source only" rules are P-origin knowledge for the spec only (no Rust written).
+
+spec/render/vision.md (fourth pass, 2026-11-05, spec writer; V31 to V34) and tests/oracle/vision/{walls_report.py,walls_cases.tsv}, tools/oracle/screen_scenes/make_vision_scenes.py (wall scenes)
+  sources: oracle run walls-g3 of the screenshot client (`.local/golden/screens/walls-g3`, client lock, silent, scratch dirs, port 18793; scenes r_vis_walls_n, r_vis_walls_w, r_vis_walls_cut; all checks valid;
+    an earlier run walls-g1 was discarded for a camera check at its last phase and is not cited), the tile dump golden (sprite flags and properties, class A/B), the existing vis-g8 listing of r_vis_levels_2.
+  class E read: yes, after the oracle had shown that neither "each object alone" nor "flags joined" fits (B+T blocked, K+T passed). Files read: the grid square source (the part that builds a square's
+    property set from its objects, the part that decides whether vision is blocked between two neighbouring squares, and the wall lookup used by the cut-away), the frame-buffer render cutaways source
+    (the wall-like test of the wall runs), the native lighting bridge source (what the native routine is given per square). It answered one question: how a square's tile flags are combined (V31, V32) and
+    what the native routine receives (V34). Oracle confirmation: yes for V31 (58 of 58 phases) and V33 (cut flags of 15 phases); V32 (floors, `blueprint`) is source only and marked so; V34 is source only.
+    No text, names or code copied; the rule is stated as behaviour.
+  track: C for the oracle-confirmed rules. The sprites used are named in the scene generator (game data names, as in the earlier scenes).
+
+spec/sim/tunable-constants.md (addendum 2026-11-05, spec writer, "Census of the shipped Lua tables", C1 to C6)
+  sources: oracle runs on the stock dedicated server (explore scenario, plain world): census 20261105T094306Z-0c356b (.local/golden/census/census_a/), the case sweep with 65 tables doubled
+    (.local/golden/sim/census_all, census_b1 to census_b17; control runs census_b1, census_b2) over the 3,201 cases of tests/sim/cases that have a golden control; probe and tools in tests/oracle/census/
+    (own code; goldens not committed); class A: none read
+  class E read: no (this addendum is oracle-only; the earlier sections of the file keep their own entry above)
+
+spec/sim/skills-traits.md and spec/data/traits-professions.tsv (2026-11-05, spec writer / oracle runner, Track C, oracle first)
+  sources: oracle runs through tools/oracle/sim.py (stock dedicated server, one protocol bot, random meta events and zombies off; goldens `.local/golden/sim/skills_*`, never committed). Case files
+    tests/sim/cases/skills (generator tests/sim/gen_skills.py): perkmods 1,638 (skills_perkmods 20261105T111203Z-6e7049), traitmods 254 (20261105T103301Z-919164), climbpen 840 (20261105T104407Z-818775),
+    traitcap 112 (20261105T110009Z-dc4ad2), exercise 93 (20261105T110418Z-8ab392), levels 196 (20261105T104438Z-73d4db), perkboost 315 (20261105T103035Z-3c5722), mult 140 (20261105T103316Z-a1cfc4),
+    traitstate 60 (skills_traitstate). Probes in tests/oracle/skills/: s1 (experience object, skills_s1 20261105T100700Z-621274), s2 and the creation sweeps (skills_cr_<label> for the 31 trait sets of
+    create_sets.json, run by run_create_sweep.sh and run_create_sweep2.sh), s3 (battery over 97 traits, skills_s3 20261105T102555Z-2578c1), s3b (the same after 3,000 updates at multiplier 30, skills_s3b),
+    s4, s4b, s4c (levels, multiplier entries, events: skills_s4, skills_s4b, skills_s4c), s6 (battery over 42 skills at levels 3, 6, 10: skills_s6 20261105T102613Z-903789), s7 (creation by script, stores,
+    per-level getters), s9 and s14 (wound healing, 400 draws per trait; container capacity), s10 (names and shapes of skill-related Lua tables on the server), s11 (connected against script-made
+    character), s12 (exercise object), s13 (the reading action built on the server); client runs through tools/oracle/client_motion.py (silent, scratch profile, behind the resource guard and the
+    client lock): c2 skills_c2-20261105T103710Z-b93d18 (Fitness against endurance), c0 skills_c0-20261105T111039Z-94967b (the suite of c3 start state, c4 reading speed, c1 experience by use) and c4b skills_c4b-20261105T114722Z-def817 (end of a book); all valid, no Lua error, silent, behind the client lock. Class B goldens scripts_dump (97 traits, 25 professions) and
+    api_dump (names only, for the batteries). tools/oracle/sim.py gained --bot-profession and --bot-trait (default unchanged). Checker tests/oracle/sim/check_skills.py with model_skills.py (the experience
+    model of body-skills rebuilt on two counters, events, the multiplier map, tables, trait getters, the exercise object and the creation rule); check_body.py still 0 of 670 differ.
+  class E read: no (the whole spec is oracle-measured; no decompiled source and no shipped Lua source file was read; the numbers of B3 were printed by a newly built shipped action object, probe s13,
+    and equal the shipped skill-book table that probe s10 listed; no value comes from reading a Lua source file)
+  track: C
+
+spec/sim/vehicles.md (new 2026-11-05, spec writer / oracle runner, Track C, oracle first; research only)
+  sources: oracle runs of the stock dedicated server through tools/oracle/sim.py behind the resource guard (scratch cache, world seed `pzr`, one protocol bot, silent, one server slot, fast-stop; golden
+    under `.local/golden/sim/`, not committed). Probes `tests/oracle/vehicles/probes/` (`vlib.lua` spawn helper, `v1_spawn` to `v32_hotwire`), runner `tests/oracle/vehicles/run.sh`, case lists
+    `tests/sim/cases/vehicles/` made by `tests/sim/gen_vehicles.py` from the scripts dump (class A through class B). Runs cited: `veh_v10` spawn survey (`20261105T102439Z-83e7c4`: 221 vehicles x 6 spawns,
+    7,992 part lines), `veh_v12` zombie hits and first damage sweeps (`20261105T102419Z-485ef3`), `veh_v21` damage from a clean state (`20261105T103721Z-020ff8`: 7,800 calls), `veh_v23`
+    (`20261105T105426Z-70b4c1`: hit damage by vehicle, odd speeds, zombie health), `veh_v17b` locks (`20261105T104422Z-f5379f`: 144 states), `veh_v25` (`20261105T105122Z-aeb5ed`: uninstalled doors, start
+    cases, container fills), `veh_v18` (`20261105T103055Z-ba9688`), `veh_v20` (`20261105T103946Z-8f1911`), `veh_v24` (`20261105T104716Z-d4a72e`) and `veh_v30` (`20261105T110538Z-aea0ed`) start sweeps (3,432
+    attempts), `veh_v26` (`20261105T105256Z-57b7e1`) and `veh_v27` (`20261105T105728Z-9d856e`) key cases, `veh_v19` (`20261105T103407Z-8ba4e1`) and `veh_v22` (`20261105T104523Z-e1f4a7`) time passing,
+    `veh_v28` (`20261105T110059Z-5dd643`: all 241 names x 3) and `veh_v29` (`20261105T110514Z-1d45e9`: 13 type names x 60) names, aliases and the key in the ignition, `veh_v31` (`20261105T111116Z-7522b1`: the
+    connected bot asking the install check), `veh_v32` (`20261105T111305Z-e5b2b3`: hot-wire attempts by skill number, 3,300 attempts), `veh_v13`, `veh_v14` containers, mass update and the install tables, `veh_v6b` physics (a vehicle did not move), `veh_v3`, `veh_v5`, `veh_v11` start sequences.
+    A permission-check matrix (`v15_canmatrix.lua`, 11,655 answers, all no) was run once and its golden deleted because it carried no information beyond that one fact; the probe is kept so it can be repeated.
+  class E read: no. The decompiled source and `../pzr-reference` were not opened. The shipped Lua was not read for any number or any behaviour; one probe (`v16`, not kept) called a shipped install test and it
+    failed on a missing client table, which is how the permission check was found to be out of the dedicated server's reach. The API names the probes call come from the api_dump listing (class D) and
+    from trying a name with the wrong number of arguments (the error text gives the count).
+  Oracle confirmation: all rules (counts in the spec and in the checker); what the stock server cannot show is listed in the spec and in spec/QUESTIONS.md (sim.vehicles.*).
+  Checker: `python3 tests/oracle/sim/check_vehicles.py` (model `tests/oracle/sim/model_vehicles.py`): 60,171 of 60,171 checks agree, 0 disagree.
+  track: C (oracle-only; the start success table and the damage envelopes are fitted to the runs and are marked as such).
+
+spec/sim/loot-decay.md (new 2026-11-05, spec writer / oracle runner, Track C, oracle first; research only, no `crates/` edit)
+  sources: oracle runs of the stock dedicated server through tools/oracle/sim.py behind the resource guard (scratch cache, world seed `pzr`, one protocol bot, silent, one server slot, fast-stop), probes `tests/oracle/sim/probes/lo1` to `lo24` (names `lo1_scan`, `lo2_refill`, `lo3_explored`, `lo4_survey`, `lo5_counters`, `lo6_tables`, `lo7_standin`, `lo8_sampler`, `lo8b_focus`, `lo10_options`, `lo11_removal`, `lo12_zombies`, `lo13_corpses`, `lo20_decay`, `lo21_decay_lazy`, `lo22_decay_more`, `lo23_roomlimits`, `lo24_decay_more2`). Valid runs used by the checkers (`.local/golden/sim/`): `loot_tables/20261105T111219Z-75c579` (dump of the shipped distribution tables as data, the item to loot-kind map and per-item facts), `loot_s1/20261105T110458Z-731941` (291 pairs x 1,000 first fills), `loot_s2/20261105T111131Z-e2625d` (3 pairs x 20,000), `loot_opt/20261105T111405Z-827fe1` (15 option variants x 7 containers x 3,000), `loot_rem/20261105T111629Z-b1cf84` (3 removal-list spellings), `loot_corp/20261105T112300Z-ad71f9` (133 corpse samples x 600), `loot_lim/20261105T113637Z-211424` (12 consecutive-fill series with the room counters read), `loot_lo4/20261105T104659Z-f8def2` (183 real containers, load contents and 60 refills each), `decay_d1/20261105T112544Z-2b9f3b`, `decay_d2/20261105T112741Z-55ecc4`, `decay_d3/20261105T113048Z-ec7063`, `decay_d4/20261105T113814Z-8c6505`. Earlier probe runs `loot_lo1` to `loot_lo7`, `loot_z1` and the discarded `loot_tables` runs are exploration (an empty-container refill, the stand-in container, a zombie spawn that placed none). Distribution tables, item scripts, sandbox options: class A data read through the running server, never copied into the repository. Model `tests/oracle/sim/model_loot.py`, checkers `check_loot.py` and `check_decay.py`, case lists `tests/sim/cases/loot/` (generator `tests/sim/gen_loot.py`).
+  class E read: yes, after the oracle had shown the behaviours (a refill of a real container that stayed empty after the first fills; a two-list container that always gave the first list; item chances that were off by a fraction): the item picker source (the order of the room, container and generic lists, the shape of the chance formula, the named-list pick and the room counters, the kind multipliers, the corpse path, the removal and age terms) and the sandbox options source (the world-age reduction), the container type source (the spellings of the container kinds in the never-generic set). Nothing was copied; numbers in the spec were either reproduced by the oracle (every L-rule marked measured; the sensitivity checks of rounding, scan order, kind map and age factor are in the roadmap entry) or are marked source only (the never-generic names other than fridge and bin, the density cap of 8, the rural factor, tile/room/zone conditions, the capacity stop, the property order of the loot kind). Decay (Part 2) was oracle only.
+  Oracle confirmation: L1 to L8 (292 of 294 pairs), L9 to L15 (126 of 126 variant pairs, 133 of 133 corpses), D1 to D3 (52 of 52, 21 of 21), D4 to D7 in part; not confirmed: the items marked source only above and the open questions in spec/QUESTIONS.md (sim.loot.*, sim.items.decay.*).
+
+spec/sim/fire-power-fluids.md, spec/sim/fluids-water.md, spec/sim/electricity-generators.md, spec/sim/fire.md (new 2026-11-05, spec writer / oracle runner, Track C, oracle first; research only, no `crates/` edit, nothing committed)
+  sources: oracle runs of the stock dedicated server through tools/oracle/sim.py behind the resource guard (scratch cache, world seed `pzr`, one protocol bot, silent, one server slot, fast stop, waited for the 8 GB rule; golden under
+    `.local/golden/sim/`, not committed). Probes `tests/oracle/fire_power_fluids/probes/` (`lib` helpers, `e1_shutoff`, `f1_drink`, `fi1_fire`, `r1_rain`, `fp1_fireplace` = run `fpf_r1`; `f3_drink`, `e2_power`, `e3_gen2`, `r2_rain`, `fi2_fire` = `fpf_r2`; `e4_power2`,
+    `f4_allfluids`, `fi2_fire` = `fpf_r3`; `fi3_fire_stats` = `fpf_r4`; `w5_sinks` = `fpf_r5`; `fi4_fire_big` = `fpf_r6`), runner `tests/oracle/fire_power_fluids/run.sh` and `run_cases.sh`. Case lists `tests/sim/cases/fire_power_fluids/` made by
+    `tests/sim/gen_fire_power_fluids.py` (grid 101, drink 215, reading 68 = 384 cases, run `fpf_cases`). The runner's player reset gained one additive line (`tests/oracle/sim/runner/reset_player.lua`: the scenario square is also named `square`, so a case can ask the square). Runs: `fpf_r1` (first survey; set
+    aside by the runner after an error of the probe's own indoor-rain step, rows before it used), `fpf_r2` (set aside after the fire pool came out empty at that spot, rows before it used), `fpf_r3` 20261105T125533Z-7cc945 (valid), `fpf_r4` 20261105T130346Z-b0bd3f (valid), `fpf_r5` 20261105T130823Z-f1187c (valid), `fpf_r6` (see the roadmap entry), `fpf_cases`
+    (valid, newest). Data read as class A: the install's fluid scripts (`media/scripts/generated/fluids*.txt`: per-litre values and poison blocks, by the model) and item scripts (`RainFactor` keys). API names used by the probes come from the api_dump listing (class D) and from calls with a wrong argument count (the error text names the count); no shipped Lua file was read.
+  class E read: yes, for two questions only, after the oracle had shown the effect: (1) why 1 litre of wine and a clamped beer drink raised intoxication by 0.8 of the expected amount (oracle: ratio 0.8 only when the hunger after the drink was 0.6 or below) and (2) why tainted water's poison was 0.75 of its data value (oracle: 10.5 of 14 per litre, Cologne 14 of 14). Files (paths only):
+    `../pzr-the body damage source` (the drink-alcohol step and its start value), `../pzr-the game character source` (the drink step with its poison, taint and trait terms). Both rules were then confirmed by new oracle cases (hunger sweep: 26 cases; trait and mixture cases: 30), 0 differ.
+    No class or method name from either file is in the specs. Nothing else in the four files rests on source.
+  Oracle confirmation: all rules marked verified in the ledger (counts in the checker output and the roadmap entry); rules marked specified or partial are small samples or readings of one run (listed in the specs' "open" sections and spec/QUESTIONS.md, sim.fluids.*, sim.power.*, sim.fire.*).
+  Checker: `python3 tests/oracle/sim/check_fpf.py` (model `tests/oracle/sim/model_fpf.py`).
+  track: C (the two class E reads are recorded above; the work is oracle-confirmed, so no Track P marking).
+
+spec/sim/animals-farming.md and spec/sim/farming.md (new 2026-11-05, spec writer / oracle runner, Track C, oracle first; research only, no `crates/` edit, nothing committed)
+  sources: oracle runs of the stock dedicated server through tools/oracle/sim.py behind the resource guard (scratch cache, world seed `pzr`, one protocol bot, silent, one server slot, fast-stop; golden under
+    `.local/golden/sim/`, not committed; the client oracle was not used). Probes `tests/oracle/animals/probes/` (`alib.lua` helper; `an0_defs` definition dump, `an1_explore`, `an2_hourly`, `an3_manip`, `an4_health`,
+    `an5_hloss`, `an6_stages`, `an6c_stages`, `an7_daystep`, `an8_events`, `an8b_natural`, `an9_products`, `an10_repro`, `an11_corpse`, `an13_farming`, `an14_world`, `an15_geriatric`, `an16_repro2`,
+    `an17_birth`, `an18_options`, `an19_gerfine`, `an20_gates`, `an21_genes`, `an22_corpse`, `an23_crop_stages`, `an24_care`, `an25_wool_milk`, `an26_wool_age_body`, `an27_body`, `an28_threshold`, `an29_wool_edge`, `an30_water`), runner
+    `tests/oracle/animals/run.sh`, session joiner `session.py`. Valid runs used by the checkers (`.local/golden/sim/`): `an0` (`20261105T115107Z-b081b4`, definition tables, 30 kinds), `an2`
+    (`20261105T115557Z-85d3f8`, 30 kinds x 72 hours with genes), `an3` (`20261105T115742Z-316242`), `an4` (`20261105T115857Z-04b82a`), `an5` (`20261105T120003Z-9d0c6d`, 60 animals), `an7`
+    (`20261105T121005Z-c44c37`), `an8` (`20261105T122325Z-6f8c73`, 15 clock jumps), `animA` (`20261105T122944Z-8e457f`, stages and old age, first version), `animB` (`20261105T123435Z-96e9cf`, natural clock
+    crossings, 30 stage changes, geriatric sweep, conception calls), `animC` (`20261105T124213Z-e71523`, 68 births, milk, wool, hutch), `animE` (`20261105T124836Z-895eda`, option sweeps, fine old-age
+    sweep, births with parents), `animF` (`20261105T130354Z-03fdeb`, gates, age option 5 and 6, genes of babies), `animH`, `animI` (`20261105T131214Z-7d1e5a`, wool by age), `animJ`, `animK` (health line,
+    stats option), `animL` (wool at the age of 200), `farm4` (water and resilience), `animW7` (world survey at the ranch option 7), `farm1` (`20261105T125029Z-8b6a80`, 55 crops, 14 days of ten-minute updates), `farm2` (`20261105T130605Z-a37dc8`, stages, options,
+    seasons, yields), `farm3` (`20261105T130740Z-ddb76a`, care).
+  class E read: no. The decompiled source and `../pzr-reference` were not opened.
+  Shipped Lua read: for the shape of calls and the names of state fields only, in order to write the probes: the head of `shared/Definitions/animal/ChickenDefinitions.lua` (field names of the definition tables; the
+    numbers were read back from the running game by `an0_defs`), the function list of `ButcheringUtil.lua`, the command and plant-record field names in `server/Farming/farmingCommands.lua`,
+    `SFarmingSystem.lua` and `SPlantGlobalObject.lua` (and a few lines of the health and growth functions that were displayed while looking for the call shapes). No number or rule in the specs was taken from
+    these files: every number was reproduced by a probe (the constants seen by accident in the displayed lines were either removed from the spec or measured; the water need 70 and 80, the stage hours,
+    the health steps of 0.45, +10 and -25 and the sowing health ranges were measured; the destroy chance and the dry-plant waiting hours that appeared in the displayed Lua were left out of the spec). For an
+    auditor: farming.md's author has seen parts of the shipped farming Lua; its tables are oracle measurements and can be re-measured by a session that has not.
+  The API names the probes call come from the api_dump listing (class D, `.local/lua-api/surface.txt`), from the class listing of the running game and from trying a name with the wrong number of arguments (the
+    error text gives the count).
+  Oracle confirmation: all rules marked measured, with the counts in the specs and in `python3 tests/oracle/sim/check_animals.py` and `check_farming.py` (animals: needs 1,080 of 1,080, health 120 of 120, 224 of
+    224 and 84 of 84 (the 0.8 line and the stats option), growth 180 of 180, bounds 120 of 120, stretch 40 of 40, stages 30 of 30, geriatric 88 of 88 percentages and 47 of 48 losses, births 272 of 272 readings and 68 of 68, products 58 of 58, age option 12 of
+    12, wool by age 20 of 20, options 94 of 96 (one animal-option pair of sitting halves), events 51 of 51; crops: clock 76 of 76, first stages 55 of 55, option comparisons 35 of 35, seasons 245 of 245, yields 55 of 55, care 20 of 20). Not
+    confirmed: the items marked open and the QUESTIONS entries `sim.animals.*` and `sim.farming.*`.
+  Measured tables added under `spec/data/` for audit: `crop-stage-hours.tsv` (55 crops) and `crop-yields.tsv` (55 crops, three health levels); both are oracle measurements, made by `tests/sim/gen_crops.py`.
+  track: C (oracle-only numbers; the farming Lua logic is shipped Lua and not reimplemented).
+
+spec/sim/doors-windows.md, spec/sim/containers-moveables.md (new 2026-11-05, spec writer / oracle runner, Track C, oracle first; research only, no `crates/` edit, nothing committed)
+  sources: oracle runs of the stock dedicated server through tools/oracle/sim.py behind the resource guard (scratch cache, world seed `pzr`, one protocol bot, silent, one server slot, fast stop, waited for the slot and the 8 GB rule at every start,
+    up to 12 minutes) and of the stock client in its own solo world through tools/oracle/client_motion.py (silent, `.local/client.lock`); golden under `.local/golden/sim/` and `.local/motion/`, not committed. Probes
+    `tests/oracle/doors_containers/probes/` (`lib` helpers joined first; `x0_api` = run `dc_x0`, a listing of the methods of the door, window, barricade and curtain objects by the class listing of the running game; `d1_doors`, `d3_door_use`, `d2_barricade` = `dc_d1`, `dc_d2`
+    (with `z0_spawn`), `dc_s3` (with `w1_windows`, `c2_floor`, `c1_containers`); `d7_keys`, `d5_double_garage`, `d6_damage`, `d4_map_and_curtains`, `m1_moveables`, `c1_containers` = `dc_s5`; `d8_weapon_hits` = `dc_d8`), runners
+    `tests/oracle/doors_containers/run.sh` and `run_cases.sh`, tile lists `make_lists.py` (from the golden tiles_dump of the install, class A, local), counts `survey.py`. Case lists `tests/sim/cases/doors_containers/` made by `tests/sim/gen_doors_containers.py`
+    (barricade 190, edges 50, sprites 646, containers 1,266 = 2,152 cases, run `dc_cases`). Client script `tests/oracle/doors_containers/client/zdoor.lua` (runs `zdoor2`, `zdoor3`). Data read as class A: the tile survey (`spec/data/tile-definitions.md`,
+    properties of door, window, container and moveable sprites). API names used by the probes come from the api_dump listing and the class listing of the running game (class D); no shipped Lua file and no decompiled source was read.
+  class E read: no
+  Oracle confirmation: all rules marked measured, with the counts printed by `python3 tests/oracle/sim/check_doors_containers.py` (model `tests/oracle/sim/model_doors.py`, `model_containers.py`; 7,404 comparisons at the end of the pass, 2,152 of them the check that every case was answered, 0 differ). Not confirmed: what zombies do at doors
+    (client rules Z, one run per variant), the double-door second leaf (D6), who opens a door from inside (D4), the damage by weapon (D7), moveable actions (M4 to M6) and everything listed in QUESTIONS under `sim.doors.*`, `sim.moveables.*`, `sim.containers.*`, `sim.windows.*`.
+  Runs set aside or lost: `dc_d1a` (script error before the arena was found: the loaded squares were not there yet), first `dc_d1` rows from a block of 17 squares reused by later probes without clearing the barricade (the `dc_d1` barricade rows are not used; `dc_d2` repeats them clean),
+    `dc_s4` (cancelled while waiting for memory; its content went into `dc_s5`), the first client run `zdoor` (the zombie never chased: a player behind a shut door cannot be seen; stopped by me), `zdoor2` (valid; the window row only used, it was cut by its own time limit), `zdoor3` 20261105T181023Z-30ee23 (valid, 0 Lua errors of ours), a first `dc_d8` start (the server could not bind its port 27857, which another agent's server held; restarted on 27871). Zombie routes could not be measured at all on the sim server (it will not add zombies).
+  track: C
+
+spec/sim/injury-medicine.md (new 2026-11-05, spec writer / harness author, Track C, oracle only; research only, no `crates/` edit, nothing committed)
+  sources: oracle runs of the stock dedicated server through tools/oracle/sim.py behind the resource guard (scratch cache, world seed `pzr`, one protocol bot, silent, one server slot, fast stop, waited for the 8 GB rule; golden under `.local/golden/sim/`, not committed).
+    Probes `tests/oracle/injury/probes/` (`lib` helpers; `i1_explore` names; `i2_apply` the ways to wound a part; `i3_time` 1500-update courses of ten wound kinds on two parts = run `inj_a`; `i4_actions` the first-aid actions = `inj_b`;
+    `i6_bandage`, `i8_health`, `i9_moodles`, `i10_firstaid`, `i12_rates`, `i7_infection`, `i5_draws`, `i13_treat` = `inj_e`; `i17_regen`, `i14_moodles2`, `i15_infection2`, `i16_draws2` = `inj_f` (set aside by the runner: the server exited by itself 29 s in, after 8 of 11 stitch levels; its rows are complete up to there and were not used by the checker);
+    `i17_regen`, `i14_moodles2`, `i18_painlag`, `i16_draws2`, `i19_botinfect` = `inj_g` (valid); `i20_painmoodle` = `inj_h` (valid)); `inj_c` and `inj_d` were stopped by me before they ran (waiting for memory) and re-queued as `inj_e`, runner `tests/oracle/injury/run.sh` and `run_cases.sh`; the first try of the exploration probe stalled on a call with a wrong argument count (and again on a Lua call that passed two values from a string substitution),
+    which is why the probes call only names whose argument counts were seen to work. Case lists `tests/sim/cases/injury/` made by `tests/sim/gen_injury.py` and `gen_injury_more.py` (432 to 458 cases; runs `inj_cases` (first 383), `inj_cases2` (432, all valid) and `inj_cases3` (458, final); the model was fitted on the first two and checked on the third). Data read as class A: the install's item scripts (`media/scripts/generated/items/*.txt`: bandage power, alcohol power, the medical items and their tags, antibiotics' infection power),
+    sandbox option table (`spec/data/sandbox-options.tsv`). API names used by the probes come from the api_dump listing (class D) and from the class listing of the running game; no shipped Lua file was read. The server holds the shipped first-aid action tables (they appear among the Lua globals); the probes called their duration and effect functions and printed the tables' key names and the instance fields they build; no function body was read or opened.
+  class E read: no. Shipped Lua behaviour read: no (the actions were run, not read).
+  Oracle confirmation: every number in the spec is a measurement; counts in the specs and in `python3 tests/oracle/sim/check_injury.py`.
+  Checker: `python3 tests/oracle/sim/check_injury.py` (model `tests/oracle/sim/model_injury.py`, body model `tests/oracle/sim/injury_player.py`).
+  track: C.
+  Addendum 2026-11-05 (injury pass 2: wound infection, bandage life, zombie infection cures and the Transmission option, regeneration beside wounds, bleeding and the Neck, the zombie attack call, falls and vehicle hits; spec writer and harness author, Track C, oracle only; research only, no `crates/` edit, nothing committed; stock server, silent, scratch cache, one slot behind the resource guard (waits of 5 to 14 minutes per start for a slot or for 8 GB); `.local/client.lock` not taken, no client started):
+    class E and `../pzr-reference` not read; no shipped Lua file read (the shipped action functions for eating, disinfecting and stitching were called by name, their text was not opened); item keys (`ReduceInfectionPower`, `Medical`) read in the install's item scripts (class A); sandbox option names and texts (`Transmission`, `WoundInfectionFactor`, `InjurySeverity`, `CarDamageOnImpact`, `DamageToPlayerFromHitByACar`) from the install's translation files and the option list (class A/D); method names and argument counts from the running game's reflection listing (probe `j0_sigs`, server started with debug on, run `inj_k4`: no behaviour taken from it).
+    Probes `tests/oracle/injury/probes/` `j1_onset`, `j1c_const`, `j1d_parts`, `j9_onset_bleed`, `j15_onset_kinds` (infection onset by kind, bandage, bleeding, multiplier, factor, part), `j2_effects`, `j7_infeffects` (what a wound infection does, what lowers it, bandage life), `j3_botcure`, `j12_botinf` (zombie infection of the bot), `j5_attack`, `j10_attack2` (attack call), `j4_fall`, `j11_fall2`, `j14_fall3` (falls and vehicle hits), `j6_regen_neck`, `j8_bleedregen` (regeneration, bleeding, the Neck), `j0_sigs`; shared helper `lib.lua` (restores the multiplier at each pause since this pass); generators `tests/sim/gen_injury_wounds.py` (called from `gen_injury.py`, 79 new cases: woundinf 43, bandlife 15, regenbeside 21); model `injury_player.py`/`model_injury.py` rewritten for the new rules (the old 458 cases still agree); checker `check_injury.py` extended.
+    Runs (golden under `.local/golden/sim/`, not committed). Valid: `inj_k1` (second try; probe j2 only), `inj_k3` (j8 first version, j1c, j1d), `inj_k4` (valid but with the server in debug mode: signatures used, the j5 kind shares in it differ from the non-debug ones and are not used; the fall rows show that the scripted character falls only where a square exists above it), `inj_k5` (j3: showed that moving the clock does not advance the infection; replaced by j12), `inj_k6` (j8), `inj_k7` (j9), `inj_k8` (j7, j6), `inj_k9` (j10), `inj_k10` (j11: no square above the ground at that place, no fall; vehicle rows), `inj_k11` (j12), `inj_cases4` (537 cases), `inj_k16` (j5, j15, j7, j6, j14: the final attack, onset-kind, source, regeneration and fall rows). Discarded or set aside: `inj_j1` (a method name wrong in my probe, 18 s), `inj_j1b` (the server died after the sandbox option was set above its maximum of 10; rows before the death are complete and were used only as a pointer; its onset rows were replaced by `inj_k3`), `inj_k1` first try (the same wrong name), `inj_k2` (the server died after about 2,500 scenario players had been made in one session; rows kept in the scratch folder only), the first `inj_k3` j8 (the character died of too many parts at 50 and its rows after the first update are not data: rerun as `inj_k6`).
+    Things learned: a probe that runs longer than 400 ms without yielding is made to yield, and the server then resets the raw multiplier: three of twenty infection sequences of `inj_k8` ran 20 times faster for a while (the checker lists those readings); the first setting of the multiplier in a session was off in two runs (rows carry the multiplier read). Do not create thousands of scenario players in a session (reuse one with a full restore).
+  Oracle confirmation: the checker `python3 tests/oracle/sim/check_injury.py` counts 5254 of 5254 comparisons agree, 0 differ; listed and not counted: one case that met a random infection onset (explained), three infection sequences whose rate changed in the middle (inferred multiplier change), 22 attack cells with another wound mix (open).
+  Not confirmed: the effect of a wound infection on the player (maybe client Lua), the chance of infection per game time on a client, falls above one storey if not reached, how a vehicle hit reaches the body, option 3 of Transmission at creation or death, the third kind of mixture of bandage and bleeding (dirty bandage on a dry wound is measured; a bandage under which bleeding stops mid-run is not separated).
+
+spec/sim/clothing.md (new 2026-11-05, spec writer / oracle runner, Track C, oracle first; research only, no `crates/` edit, nothing committed; stock server, silent, scratch cache, one slot behind the resource guard)
+  sources: oracle runs of the stock dedicated server with one protocol bot (`tools/oracle/sim.py`, probes joined after the shared helpers of the fire/power/fluids probes): `clo_c1` (API survey), `clo_c2` (every clothing item worn alone, 1,395),
+    `clo_c4`, `clo_c5` (hit-call arities), `clo_s1` (conflict probe failed on its own error; layers, condition sweeps, holes, patches, speed, bullets, hands, first hit statistics), `clo_s2` (killed by me after ten minutes of one probe; partial, used for hands, wetting, thermal nodes, per-hole condition and 28 hole-call cells),
+    `clo_s3` (location conflict matrix, water, patches by tailoring level, zombies, speed), `clo_s4` (patch condition for 864 items, wetting of 1,395 items, layer pairs, hit statistics), `clo_cases` (572 case runs of `tests/sim/cases/clothing/`); goldens under `.local/golden/sim/` (not committed).
+    Probes `tests/oracle/clothing/probes/c1` to `c18` (`run.sh`, `run_cases.sh`, `show.py`), generator `tests/sim/gen_clothing.py`, model `tests/oracle/sim/model_clothing.py`, checker `tests/oracle/sim/check_clothing.py`.
+    Item data: the item scripts of the install as kept in `.local/golden/items_dump` (class A/B), referred to by key name; the measured small tables in the spec (parts per BloodLocation word, patch rule) are oracle measurements.
+  class E read: no. Shipped Lua behaviour read: no. The API names the probes call come from the api_dump listing (class D, `.local/golden/api_dump`) and from trying a name with the wrong number of arguments (the error text gives the argument types and count); the location exclusion table and the layering order were read through the game's own API at run time (the shipped Lua runs unmodified), not from files.
+  Oracle confirmation: all rules marked measured, with the counts in the spec: 32583 of 32583 comparisons agree, 0 differ (no special cases).
+  Not confirmed: the items listed in the QUESTIONS entries `sim.clothing.*`; dependence of drying on character state (sim.clothing.dryrate.001); bullets.
+  Invalid or set-aside runs: a compile error of a probe (`clo_s1` first attempt, discarded); a server that did not start on a busy port (`clo_s2` first attempt, 17 minutes lost, killed by me); a probe with persistent holes that made later wounds in the same cell unprotected (first `clo_c6`, replaced by fresh items per wound); `clo_s2` second attempt killed after a probe stalled (partial data used only where complete). The speed probe in `clo_s2` used one character for 650 items and its stats drifted: replaced in `clo_s3` by a fresh character per item.
+  track: C.
+  Addendum 2026-11-05 (clothing, gas mask follow-up; class E and shipped Lua not read): probes `c19` to `c22` (`clo_s6` filter state, `clo_s7` data values set by hand on the mask and the hockey helmet, `clo_s8` chance-to-fall sweep 0 to 100, `clo_s9` what happens to an item that falls) found the cause of the gas mask deviation: the item's `ChanceToFall` (spec F1, F2). The checker now counts 32,735 comparisons, 0 differ, no special case. One session's wait for a server slot was about 10 minutes each time (memory).
+
+spec/lua-vm/call-depth.md and spec/lua-vm/expected/call-depth.tsv  (2026-11-05, spec writer / harness author, Track C; entry added by the 2026-11-05 tooling and hygiene pass from the spec's own text and the roadmap log)
+  sources: oracle probes `d01_depth` (first measurement, retired after it wrote a 42 GB server log), `d03_depth_bounded`, `d02_depth2`, `z02_depth3` (inside `z01_batch` and alone), files under tests/oracle/lua_vm/probes/, run by tests/oracle/lua_vm/run.py on the stock dedicated server
+    (scratch cache, port 17771, silent, `quit` stop). The table is the probes' output with addresses removed. No other source.
+  class E read: no (the roadmap entry of 2026-11-05 records class E reading for number-format.md and error-texts.md only). Oracle confirmation: yes, every edge held in 3 rechecks (see the spec).
+  Provenance incomplete: the golden run ids of these probes are not written in the spec (the raw outputs are under `.local/lua_vm/`); no script in the repository writes the table.
+  track: C.
+
+spec/lua-vm/limits.md and spec/lua-vm/expected/limits.tsv  (2026-11-05, spec writer / harness author, Track C; entry added by the 2026-11-05 tooling and hygiene pass)
+  sources: oracle probe `x01_limits` (tests/oracle/lua_vm/probes/x01_limits.lua; exponential search then bisection, sizes capped), stock dedicated server through tests/oracle/lua_vm/run.py. The run ended at the pattern-backtracking case with a Java out-of-memory error (rule L9).
+  class E read: no. Oracle confirmation: yes (each limit bisected). Provenance incomplete: golden run id not written in the spec; no script in the repository writes the table.
+  track: C.
+
+spec/sim/scenario-generator.md  (2026-11-05, spec writer, Track C output; entry added by the 2026-11-05 tooling and hygiene pass)
+  sources: our own design; prototype `tests/sim/gen_random.py` and checker `tests/oracle/sim/check_random.py`; evidence is 1,500 random scenarios (items seeds 1 and 2, body seeds 1 and 2, skills seeds 1 and 2) run on the stock server through tools/oracle/sim.py and on the models of
+    tests/oracle/sim/. Result and counts are in the spec and in the roadmap entry of 2026-11-05 (sub-item 4 of 4). No other source.
+  class E read: no new reading (the rules it checks have their own entries). Oracle confirmation: yes (the one gap found, rule F5 of items-containers, is confirmed by oracle).
+  Provenance incomplete: the golden run ids of the random runs are not listed here (see the roadmap entry).
+  track: C.
+
+spec/lua-vm/expected/*.tsv  (the thirteen measured tables of the Lua VM specs; 2026-11-05; entry added by the 2026-11-05 tooling and hygiene pass; NOT generated, committed on purpose)
+  sources, by file (all oracle probe output from the stock dedicated server through tests/oracle/lua_vm/run.py, strings decoded with tests/oracle/lua_vm/decode.py, addresses and run-specific values removed):
+    call-depth.tsv: `d01_depth`, `z01_batch` (d03, d02), `z02_depth3` (call-depth.md). coroutines.tsv: `c01_coroutine`, `c02_coerror` (coroutines.md). error-texts.tsv: `e01_errors` (error-texts.md). format-grid.tsv: `n01_format` inside `z01_batch` (number-format.md).
+    lexer-and-reader.tsv: `u01_reader`, `u06_surrogate_src` (unicode-strings.md). limits.tsv: `x01_limits` (limits.md). math-results.tsv and number-format.tsv: `m01_math`, 1,850 rows and 1,633 values (math-functions.md, number-format.md).
+    os-time-date.tsv: `o01_time` under TZ=UTC (os-time-date.md). string-classes.tsv: `u04_classes`. string-lower.tsv and string-upper.tsv: `u03_strlib` (unicode-strings.md). table-keys.tsv: `k01_keys`, `k02_negzero` (table-keys.md).
+  Why they stay committed: no script regenerates them (they are measurements of the game's Lua runtime; a new oracle run is needed to redo them), and crates/ tests and the LuaJIT patch tests read them (crates/lua-api/tests/math_digits.rs, os_time_date.rs, crates/lua/tests/coroutines.rs,
+    spikes/luajit-patches/tests/patch_units.lua.in). They hold measured behaviour of the Lua runtime, not game content; error-texts.tsv and coroutines.tsv contain the Lua-visible class paths that appear in run-time error text.
+  class E read: no for the tables themselves (the parent specs state their class E notes: number-format.md and error-texts.md). Oracle confirmation: they are the confirmation.
+  Provenance incomplete: golden run ids per table are in the parent spec entries above only for some files; the exact extraction commands were not recorded.
+  track: C.
+
+tools/protocol/expected/*.json  (cap12.json and twelve net-<stamp>.json; 2026-11-04/05; entry added by the 2026-11-05 tooling and hygiene pass; NOT generated, committed on purpose)
+  sources: per-packet-type counts (packets, fully decoded, partly decoded, errors) of our own protocol captures: `cap12` and twelve bot sessions against the stock dedicated server (tools/protocol/bot.py, capture and proxy tools in tools/protocol/; captures under `.local/captures/`, never committed).
+    The files hold counts only, no packet payload. They are the targets read by `tools/protocol/roundtrip.py --expect` and the Rust probe (`crates/protocol/examples/probe/expect.rs`).
+  Why they stay committed: a new capture gives different counts (timing, chat, world state), so they cannot be regenerated; they are measurements. class E read: no. Oracle confirmation: they are the capture counts themselves.
+  Provenance incomplete: which run command wrote each file was not recorded; the stamps in the file names are the capture ids.
+  track: C.
+
+spec/data/data-coverage.md  (survey, 2026-11-03; entry added by the 2026-11-05 tooling and hygiene pass)
+  sources: counts and names of the file groups under the pinned install's `media/` (class A, listing only: the file says "class A, counts and names only"); statuses taken from the other spec files and the ledger. Written in the 2026-11-03 spec-writer session of roadmap step 4.1 (part 1).
+  class E read: that session is recorded as a class E read for its other specs; this file states no rule, only a table of what is specified. Provenance incomplete: no per-row source beyond the file's own header.
+  track: C output of a spec writer.
+
+tests/sim/cases/skills/trait_names.json and tests/sim/combat_keys.txt  (inputs of the case generators; 2026-11-05; entry added by the 2026-11-05 tooling and hygiene pass; committed on purpose)
+  sources: trait_names.json maps each trait type to the name of its Lua-visible enum member (class B api dump and trait dump of `.local/golden/`, class D names); it is read by tests/sim/gen_skills.py (trait modifier cases). combat_keys.txt lists the combat configuration key names (Lua-visible
+    interface names, class D) read by tests/sim/gen_combat.py. No script in the repository writes either file (how they were made is not recorded).
+  class E read: no. Provenance incomplete: the dump run ids are not recorded.
+  track: C.
+
+tests/sim/cases/animals/ and tests/sim/cases/loot/  (case lists written by tests/sim/gen_animals.py and tests/sim/gen_loot.py; kept committed; entry added by the 2026-11-05 tooling and hygiene pass)
+  sources: the generators read probe results of the stock server under `.local/golden/sim/` (animal definitions `an0`, the crop list `farm1`; the sampler runs `loot_s1`, `loot_s2`, `loot_opt`, `loot_rem`, `loot_corp`). They record what the oracle sampled, so a new oracle run could change them; for that reason
+    they are not ignored in .gitignore while the other generated case files are. Details of the runs: the entries of spec/sim/loot-decay.md and the animal and farming specs. class E read: no. track: C.
+
+Generated case files that are NOT committed (tests/sim/cases/** except animals, loot, the hand-written `_smoke.jsonl` and `_probe.jsonl`, and trait_names.json; 2026-11-05)
+  sources: written by the generator scripts listed in `python3 tools/regen_tables.py --list` from the repository alone or from local golden dumps of the install (clothing: items dump; crafting: recipes and scripts dumps; vehicles: scripts dump; doors and containers: tiles dump). Making them:
+  `python3 tools/regen_tables.py`; checking them: `python3 tools/regen_tables.py --check --twice`. The case files hold steps only, no expected values. class E read: no. track: C.
+
+spec/sim/physics.md and docs/design/physics.md (new 2026-11-05, spec writer, harness author and design researcher, Track C, oracle first; research only, no `crates/` edit)
+  sources: the stock client of build 42.22 in its own solo world through `tools/oracle/client_motion.py` (client lock, hidden display, silenced, scratch profile, one server slot behind the resource guard), with the scripts of `tests/oracle/physics/`
+    (`plib.lua`, `drive1.lua`, `crash1.lua`, `suite1.lua`, `suite2.lua`, `explore1.lua`, `explore2.lua`; `readers.py`, `golden.py`, `make_cases.py`, `script_params.py`). Runs (under `.local/motion/`, goldens under `.local/golden/physics/`, not committed):
+    `phys-x1` (exploration, valid), `phys-x2` (street scan and first drive, valid), `phys-d1` (first driving suite: the tests after the third ran into a vehicle that was not removed, invalid for those), `phys-s1` (invalid: the spawn square blocked, the speed setter ignored),
+    `phys-s2` (accelerations of 4 vehicles, 12 brake runs, engine braking, overlap spawn, driver leaving; flagged invalid by the runner because 6 turn tests raised a script error, the other 36 tests used), `phys-s3` (impacts between vehicles, steering at speed, six zombies at a car; flagged invalid
+    for the same turn error, 50 tests ran), `phys-s4` (turning attempts on grass: stopped by objects; valid), `phys-s5` (zombie hits and ragdoll flags, corrected aim; see the spec's section). Data read from the install (class A): the vehicle scripts' physics numbers
+    (`tests/oracle/physics/script_params.py`, output in `.local/golden/physics/`, not committed) and the ragdoll script tables (already specified in `spec/data/ragdolls.md`). Public documentation (class C) for the design study: the pages named in the doc's "Sources" (Rapier,
+    Bullet, Jolt, `rsbullet`; read 2026-11-05).
+  class E read: no. The decompiled source, `../pzr-reference/`, the shipped Lua's behaviour and the closed native physics library (not disassembled, its exports not listed) were not opened. Statements in the doc about what the original's native library is (a Bullet build, a JNI library) are beliefs from the
+    native-subsystems table and public JNI conventions, marked unverified in the doc. Oracle-confirmed: every number in the spec. The case checker `tests/oracle/sim/check_physics.py` agrees with the golden summary (counts in the spec's Harness section).
+  track: C.
+
+crates/lua/luajit-patches/0045-fdlibm-math-functions.patch and spikes/luajit-patches/patches/0045-fdlibm-math-functions.patch  (new 2026-11-05, implementer, Track C, Lua VM; third-party source)
+  sources: the C source of fdlibm 5.3 from netlib (https://www.netlib.org/fdlibm/: s_scalbn.c k_rem_pio2.c e_rem_pio2.c k_sin.c k_cos.c k_tan.c s_sin.c s_cos.c s_tan.c s_atan.c e_atan2.c e_asin.c e_acos.c e_exp.c e_log.c
+    e_log10.c s_expm1.c e_sinh.c e_cosh.c s_tanh.c e_pow.c), fetched 2026-11-05; public, published by Sun Microsystems under the permission notice kept in every section of `lj_fdlibm.c` (use, copy, modify and distribute
+    freely, provided the notice is preserved) and reproduced in THIRD_PARTY_NOTICES.md ("fdlibm"). Expected results: spec/lua-vm/expected/math-results.tsv (oracle run m01_math). Our changes: one translation unit, ANSI headers,
+    word access through functions, prefixed constants, entry points `lj_fd_*`; no algorithm changed. The JRE's own (GPL) intrinsic routines were not used or read.
+  class E read: no. Shipped-Lua behaviour read: no. The code is not derived from the game. The ledger row `lua.vm.math.results.001` stays a documented last-digit difference (18 of 1,147 rows of the fdlibm functions differ).
+  track: C.
+
+crates/lua/luajit-patches/0046-ported-number-format-digits.patch (files `lj_numfmt_ported.c` and `lj_numfmt_ported.h`) and spikes/luajit-patches/patches/0046-ported-number-format-digits.patch  (new 2026-11-05, implementer, Lua VM; **origin: ported**)
+  sources: spec/lua-vm/number-format.md (rules F1 to F9) and the model tests/oracle/lua_vm/numfmt_model.py; expected strings spec/lua-vm/expected/number-format.tsv and format-grid.tsv. The implementer did not read the decompiled source or the
+    shipped Lua. The routine itself is the game's own arithmetic: the spec writer identified it from class E files (see the entry "spec/lua-vm/number-format.md"), so this code is **ported** and carries the ledger origin `ported`
+    (`lua.vm.format.fixed-general.001`). It is kept in its own two files and its own patch, with one call from `lj_strfmt_putfnum` in `lj_strfmt_num.c`, so that the release audit can find it and replace it by a clean
+    implementation (docs/clean-room.md). No code or comment text of the original is in it.
+  deliberate differences from the model and the original: (1) rule F9, the format that never returns: a bounded loop reports the case unsupported and the exact digits are printed instead (tested); (2) a digit outside 0 to 9 raises
+    the index error also when it is negative (spec F4 says "outside 0 to 9"; the Python model wraps a negative index and prints a character; 35 of 36,000 random cases); the text after the class name of the error is unmeasured
+    (QUESTIONS `lua.vm.format.indexerror.001`).
+  class E read: no (by the implementer). Oracle confirmation: the 3,772 recorded strings of number-format.tsv, the float rows of format-grid.tsv and all 6,532 strings of the m01_math run agree.
+  track: P (ported).
+
+spec/sim/calendar-climate.md (addendum 2026-11-06, spec writer and harness author, T8 closed; Track C, oracle only)
+  sources: oracle runs of the stock dedicated server through tools/oracle/sim.py behind the resource guard (scratch cache, one protocol bot, silent, fast-stop, private port 27871): `temperature_trace` (76 cases, run 20261106T015442Z-b87e5d), `temperature_mixed` (60 cases, run
+    20261106T021128Z-d53bff), exploratory runs `tmp_tr_a` to `tmp_tr_q` (per-update reads of the regulator, 17 nodes and six statistics, with the climate, the Fitness and Strength levels, the nutrition weight, the carried load, the endurance, hunger and thirst, the forced Temperature statistic and the
+    activities named by a script varied one at a time); existing runs `temperature_static`, `_air`, `_nodes`, `_core`, `_moodle` unchanged. Cases `tests/sim/gen_temperature.py` (groups trace and mixed added, tolerances removed), model `tests/oracle/sim/model_temperature.py` (and the thirst multiplier hook in `model_body.py`),
+    checker `check_temperature.py`.
+  class E read: no. The decompiled source, `../pzr-reference` and the shipped Lua's behaviour were not opened in this pass; every rule was fitted to oracle reads (one factor at a time, then tree searches over the order of the 32-bit multiplications against 8,415 hot and 816 cold node steps), and the earlier entry's source-read rules are
+    confirmed or corrected by it. Corrections of the earlier text: the first update uses the raw channel; the Fitness statistic enters as -1; worn clothing is not carried weight; the carry limit is 8 then 6; the fluid and fatigue multipliers act in the same update; the heat generation has a cold factor; the two-factor product of the sweat term.
+  Oracle confirmation: 449 of 449 temperature cases (32-bit equality). Open: the wetness of a sweating character in clothes and the nutrition weight below 75 kg (T8), the energy multiplier's use.
+  track: C.
+
+spec/sim/crafting.md (addendum 2026-11-06, spec writer, R15 replace shapes; Track C, oracle only)
+  sources: oracle runs through tools/oracle/sim.py behind the resource guard: `craft_replace2` (focused cases with conditions set by hand: the two blade recipes, a ticket, a broom, two refills, `tests/oracle/crafting/probes/replace_outputs.lua`) and `craft_replace3` (the 39 recipes of the data whose output can be an input's item
+    type, `replace_batch.lua`, list `replace_shapes.tsv` from a scan of the golden recipe dump); existing `craft_b2` re-checked with the rule; model `tests/oracle/sim/model_crafting.py`, checker `check_crafting.py` (K5, R15a to R15g).
+  class E read: no. Oracle confirmation: all of R15 where it could be performed (20 of 39 in the batch, the focused cases for the rest of the interesting ones); the rest is listed as not measured in the spec.
+  track: C.

@@ -4,7 +4,9 @@
 //! ```text
 //! vanilla_offscreen --scene NAME_OR_PATH [--scene ...] [--scene-list FILE] [--out DIR] [--size 1280x720] [--install DIR]
 //!                   [--software] [--run-id ID] [--only TEXT] [--draw-table FILE] [--start-date [YEAR-]MONTH-DAY]
-//!                   [--erosion-clock N]
+//!                   [--erosion-clock N] [--profile faithful|faithful-cosmetic|clean] [--setting SLUG=true|false] [--door-states [SCENES=]FILE]
+//!                   [--door-states-dir DIR]
+//!                   [--stock-sight DIR] [--stock-can-see DIR]
 //! ```
 //!
 //! `NAME` is a file of `tools/oracle/screen_scenes/`; anything with a `/` or a `.json` ending is a path;
@@ -17,14 +19,14 @@ mod options;
 mod pixel_probe;
 mod seam_checks;
 mod shot_run;
+mod stock_sight;
 
 use std::process::ExitCode;
 use std::time::Instant;
 
 use pz_render_shared::scene::SceneFile;
-use pz_render_shared::sprites::SpriteLibrary;
-use pz_render_shared::world::WorldSource;
-use pz_render_vanilla::{GpuContext, TileRenderer};
+use pz_render_shared::world::{WorldView, open_recipe};
+use pz_render_vanilla::{GpuContext, TileRenderer, create_view};
 
 use manifest::Manifest;
 use options::Options;
@@ -56,15 +58,16 @@ fn run(options: Options) -> Result<bool, String> {
 		if context.software { ", software" } else { "" }
 	);
 	let load_started = Instant::now();
-	let mut world = WorldSource::open(&options.install, &options.erosion)?;
+	let mut world = open_recipe(options.recipe()).map_err(|e| e.to_string())?;
 	for warning in world
-		.problems
+		.problems()
 		.iter()
 		.filter(|p| p.starts_with("erosion is off"))
 	{
 		eprintln!("WARNING: {warning}");
 	}
-	let mut library = SpriteLibrary::open(&options.install);
+	let mut view = create_view(&context, &options.install).map_err(|e| e.to_string())?;
+	view.frame_maker().rules = options.rules;
 	eprintln!(
 		"world and packs loaded in {:.1} s",
 		load_started.elapsed().as_secs_f64()
@@ -74,7 +77,7 @@ fn run(options: Options) -> Result<bool, String> {
 	for scene in &scenes {
 		for shot in scene.shots().iter().filter(|s| options.wants(&s.shot_name)) {
 			let outcome =
-				shot_run::render_shot(shot, &options, &mut world, &mut library, &renderer);
+				shot_run::render_shot(shot, &options, &mut world, view.as_mut(), &renderer);
 			eprintln!("{}", outcome.summary());
 			outcomes.push(outcome);
 		}
@@ -83,7 +86,7 @@ fn run(options: Options) -> Result<bool, String> {
 		&options,
 		&context,
 		&world,
-		&library,
+		view.frame_maker().problems(),
 		&outcomes,
 		started.elapsed(),
 	);

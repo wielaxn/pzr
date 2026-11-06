@@ -1,0 +1,167 @@
+[header]
+title = "String units: patterns (find, match, gmatch, gsub)"
+summary = "Pattern matching works on UTF-16 units: '.' is one unit, sets and ranges compare unit values, %l %u %d follow the JRE's Unicode properties, positions count units"
+ids = [
+  "spec/lua-vm/unicode-strings.md U13, U14, U15, U16",
+  "ledger lua.vm.string.classes.001, lua.vm.string.units.001",
+  "expected table spec/lua-vm/expected/string-classes.tsv (all 65,536 units, 10 classes)",
+  "probes 'find pattern with captures' (sample 337), 'find %b()' (342), 'find frontier %f' (343), 'gsub with function' (357), 'gsub empty pattern' (360)",
+  "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1g",
+]
+origin = "clean"
+why = "In the game the pattern functions match UTF-16 units, not bytes: '.' matches exactly one unit of any value 0 to 65535 (U14), a set or range compares unit values, the classes %l %u %d are the JRE's Unicode lower, upper and decimal-digit properties with %a and %w built from them, while %s %p %c %x are ASCII only (U15), positions, position captures and the start position count units (U13), and gsub works per unit (U16). Stock LuaJIT matches bytes, so a pattern over translated text with accents or other scripts gives other matches and positions."
+what = "lib_string.c: MatchState gains the pattern end and a flag for unit counting; unit_len/unit_at/unit_before decode units in the source and the pattern; classend, singlematch, matchbracketclass, match_class (new match_class_unit), matchbalance (%b), max_expand, min_expand, the frontier (%f) and the item matcher in match() work on whole units and step by their byte length; str_find_aux, string_gmatch_aux and string_gsub convert byte offsets to unit positions, advance by whole units and copy whole units."
+effects = "Scripts: every pattern over non-ASCII text matches and counts as in the game. For an ASCII source and pattern the work per character is one extra test (the high-bit check in unit_len/unit_at). JIT: patterns are not recorded, so no trace is involved."
+risks = "x86-64 and other targets alike (C only). A pattern that is itself non-ASCII is decoded on every use (no caching). Damaged byte sequences cannot occur in strings the game can hold; they count one byte per unit. %c %p %s %x %z never match a unit of 128 or more, as measured."
+tests = ["patch_units.lua.in (checked on all 65,536 units against the recorded class ranges)", "crates/lua/tests/unicode.rs", "probe battery"]
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "const char *p_end;"
+text = "match state: pattern end (units are 1 to 3 bytes), positions-in-units flag"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "static MSize unit_len(const char *p, const char *e)"
+text = "byte length of the unit that starts here (a damaged sequence counts one)"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "static uint32_t unit_at(const char *p, const char *e, MSize *n)"
+text = "the unit at p and its byte length"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "static const char *unit_before(const char *b, const char *e, const char *end)"
+text = "start of the unit that ends at e, for stepping back"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "return p + unit_len(p, ms->p_end);"
+text = "an escaped class letter can be a multi-byte unit"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "return p + unit_len(p-1, ms->p_end) - 1;"
+text = "a plain pattern character can be a multi-byte unit"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "static int match_class_unit(uint32_t c, int cl)"
+text = "units of 128 or more: %l %u %d from Unicode, %a %w derived, rest ASCII (U15)"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "static int match_class(uint32_t c, uint32_t cl)"
+text = "units of 128 or more use the Unicode classes; ASCII keeps the table"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "static int matchbracketclass(MatchState *ms, uint32_t c, const char *p, const char *ec)"
+text = "sets and ranges compare unit values, set members may be multi-byte"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "if (*(p+n) == '-' && (p+n+1 < ec)) {"
+text = "a range a-b: both ends are units"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "static MSize singlematch(MatchState *ms, const char *s, const char *p, const char *ep)"
+text = "match one unit; returns its byte length, 0 if no match"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "MSize nb, ne, ns;"
+text = "%b compares whole units"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "the end of the maximum expand for the item"
+text = "expansions count and step back by whole units"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "MSize k;"
+nth = 2
+text = "lazy expansion advances by the matched unit's length"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "case 'b': {  /* balanced string? */"
+text = "%b: the two delimiters are units, so p advances by their byte lengths"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "const char *ep; uint32_t previous, current;"
+text = "%f frontier looks at the units before and after the position"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "MSize m = s<ms->src_end ? singlematch(ms, s, p, ep) : 0;"
+text = "single match gives the unit's byte length; s moves by it"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "lua_pushinteger(ms->L, (lua_Integer)(ms->uni ?"
+text = "position capture counts units (U13)"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "int uni = strnonascii(s) != 0;"
+text = "find/match: positions count units when the source has non-ASCII units"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "if (uni) {  /* A unit index becomes a byte offset"
+text = "start position is a unit index (U13)"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "int32_t first = (int32_t)(uni ?"
+text = "plain find returns unit positions (U13)"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "ms.uni = uni;"
+text = "pattern match state for find/match"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "setintV(L->top++, (int32_t)(uni ? lj_ustr_count(strdata(s), (MSize)(sstr-strdata(s))) : (MSize)(sstr-strdata(s))) + 1);"
+text = "find returns unit positions of the match (U13)"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "if (sstr >= ms.src_end) break;"
+text = "retry at the next unit, not the next byte"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "ms.uni = strnonascii(str) != 0;"
+text = "gmatch: unit counting flag and pattern end"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "for (; src <= ms.src_end; src += (ms.uni"
+text = "gmatch steps by whole units"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "if (e == src)  /* Ensure progress for empty match. */"
+text = "empty match advances by one whole unit"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "const char *pend = p + strlen(p);"
+text = "gsub needs the pattern end for unit decoding"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "ms.uni = tvisstr(L->base) && strnonascii(strV(L->base));"
+text = "gsub: unit counting flag from the source argument"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "if (ms.uni) {  /* copy the whole unit */"
+text = "gsub copies whole units when no match starts here (U16)"

@@ -80,6 +80,11 @@ impl PackStore {
 		&self.pages[at.page].sub_textures[at.sub]
 	}
 
+	/// How many sub-textures a page lists.
+	pub fn sub_texture_count(&self, page: usize) -> usize {
+		self.pages[page].sub_textures.len()
+	}
+
 	/// The PNG bytes of a page.
 	pub fn page_png(&self, page: usize) -> &[u8] {
 		&self.pages[page].png

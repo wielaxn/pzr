@@ -11,9 +11,9 @@ golden_dir = ".local/golden/tiles_dump"
 runs_required = 2
 
 [runner]
-crates = ["pz-data"]
+crates = ["pz-data-tiles"]
 inputs = ["spec/data/tile-definitions.md"]
-probes = ["cargo run -p pz-data --release --example data_probe -- tiles"]
+probes = ["cargo run -p pz-data-tiles --release --example data_tiles_probe -- tiles"]
 compare = "python3 tools/parity/data_tiles/compare.py --golden {golden}"
 
 [engine]

@@ -5,7 +5,7 @@
 //! state of the indoor switches is drawn per run by the original and is not reproduced, so they stay off. Street
 //! lights are lit at night only (night is not measured, R-night).
 
-use pz_data::maps::objects::{MapObject, ObjectKind, TileSprites};
+use pz_world::{ObjectKind, SpriteId, TileCatalog};
 
 /// Li7: the tilesets whose switches are on at the start of a world (70 of 70 observed in the oracle's listings).
 const OUTDOOR_LAMP_TILESET_PREFIX: &str = "lighting_outdoor";
@@ -19,24 +19,24 @@ pub fn on_sprite_name(sprite: &str) -> Option<String> {
 	Some(format!("{tileset}_{ON_MARK}{number}"))
 }
 
-/// The name of the sprite an object draws over its own when it is a lit lamp, `None` when it draws nothing extra.
-pub fn lit_lamp_overlay(sprites: &TileSprites, object: &MapObject) -> Option<String> {
-	if object.kind != ObjectKind::LightSwitch {
+/// The name of the sprite an object of `kind` showing the sprite `shown` draws over its own when it is a lit lamp, `None` when it
+/// draws nothing extra.
+pub fn lit_lamp_overlay(tiles: &TileCatalog, kind: ObjectKind, shown: SpriteId) -> Option<String> {
+	if kind != ObjectKind::LightSwitch {
 		return None;
 	}
-	let name = sprites.name(object.visible_sprite());
+	let name = tiles.name(shown);
 	if !name.starts_with(OUTDOOR_LAMP_TILESET_PREFIX) {
 		return None;
 	}
-	if sprites
-		.sprite(object.visible_sprite())
-		.property(STREET_LIGHT_PROPERTY)
-		.is_some()
-	{
+	let is_street_light = tiles
+		.sprite(shown)
+		.is_some_and(|sprite| sprite.property(STREET_LIGHT_PROPERTY).is_some());
+	if is_street_light {
 		return None;
 	}
 	let overlay = on_sprite_name(name)?;
-	sprites.key(&overlay).map(|_| overlay)
+	tiles.id(&overlay).map(|_| overlay)
 }
 
 #[cfg(test)]

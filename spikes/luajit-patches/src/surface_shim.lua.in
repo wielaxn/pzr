@@ -2,6 +2,9 @@
 -- set look like the game's, as measured in the VM probe note. Run after the game's stdlib file, before any other Lua.
 -- The same removals as the step 2.6 shim for Lua 5.1, plus what LuaJIT adds. The engine keeps what it needs (the
 -- `jit` table for JIT control) in the registry before this runs; scripts have no way to reach it.
+-- The game gives numbers a metatable: getmetatable(1) is a table and indexing a number gives nil, not an error.
+debug.setmetatable(0, { __index = {} })
+debug.setmetatable(true, { __index = {} })
 io, debug, package, module = nil, nil, nil, nil
 -- The package library's require can load native modules (package.cpath) even with `package` hidden. The engine
 -- installs the game's own require (Lua files only, measured rules in the VM probe note); this stand-in only keeps
@@ -36,3 +39,10 @@ function table.newarray() return {} end
 function table.wipe(t) for k in pairs(t) do t[k] = nil end return t end
 function math.clamp(v, lo, hi) if v < lo then return lo elseif v > hi then return hi end return v end
 function math.sign(v) if v > 0 then return 1 elseif v < 0 then return -1 end return 0 end
+-- More members the game's Java side adds (names from the VM probe; presence stand-ins, not the game's behaviour).
+string.__index, coroutine.__index = string, coroutine
+function string.sort(a, b) if a < b then return a elseif b < a then return b end return a end
+function math.isBetweenInclusive(v, lo, hi) return v >= lo and v <= hi end
+function math.length2sq(x, y) return x * x + y * y end
+function math.length2(x, y) return math.sqrt(x * x + y * y) end
+function math.rangesOverlap(a, b, c, d) return a <= d and c <= b end

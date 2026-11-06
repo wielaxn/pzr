@@ -1,0 +1,63 @@
+pzr LuaJIT patch 0017: Syntax error text: chunk names as given, backquoted tokens
+=================================================================================
+
+WHY      Measured by the probe battery on the game's VM (rules X13, X14): a syntax error names a
+         chunk given as =name or @name as given (=c:1:), any other chunk, and a chunk loaded without
+         a name, as [string "..."]; the offending token is quoted with backquotes (near `x`), where
+         stock LuaJIT drops the = or @ and quotes with single quotes.
+
+WHAT     lj_err.c: lj_err_lex() prints a chunk name starting with = or @ as given. lj_errmsg.h: the
+         XNEAR message quotes the token with backquotes.
+
+EFFECTS  Tools that parse load errors see the game's text. No JIT involvement.
+
+RISKS    Chunk names are truncated to the buffer size LUA_IDSIZE.
+
+ORIGIN   clean
+
+IDS      spec/lua-vm/error-texts.md X13, X14; ledger lua.vm.loadstring.chunkname.001 (amended
+         2026-11-04); probes loadstring syntax message shape (goto) (sample 764), loadstring with
+         chunkname (761); spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1d, 0017 (amended
+         in 6.1e)
+
+TESTS    patch_errors.lua.in; probe battery; crates/lua/tests/vm.rs
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lj_err.c b/luajit2/src/lj_err.c
+index d2cffb0..f7a8a5a 100644
+--- a/luajit2/src/lj_err.c
++++ b/luajit2/src/lj_err.c
+@@ -956,7 +956,17 @@ LJ_NOINLINE void lj_err_lex(lua_State *L, GCstr *src, const char *tok,
+ {
+   char buff[LUA_IDSIZE];
+   const char *msg;
+-  lj_debug_shortname(buff, src, line);
++  /* The game puts a chunk name that starts with '=' or '@' as given before the
++  ** line; a plain name or a chunk given as text is shown as [string "..."]. */
++  /* pzr: syntax error names an =name or @name chunk as given (X14); other names as [string "..."];
++  ** patch 0017
++  */
++  if (strdata(src)[0] == '=' || strdata(src)[0] == '@') {
++    strncpy(buff, strdata(src), LUA_IDSIZE-1);
++    buff[LUA_IDSIZE-1] = '\0';
++  } else {
++    lj_debug_shortname(buff, src, line);
++  }
+   msg = lj_strfmt_pushvf(L, err2msg(em), argp);
+   msg = lj_strfmt_pushf(L, "%s:%d: %s", buff, line, msg);
+   if (tok)
+diff --git a/luajit2/src/lj_errmsg.h b/luajit2/src/lj_errmsg.h
+index ad8581c..18d776b 100644
+--- a/luajit2/src/lj_errmsg.h
++++ b/luajit2/src/lj_errmsg.h
+@@ -113,7 +113,7 @@ ERRDEF(JITOPT,	"unknown or malformed optimization flag " LUA_QS)
+ 
+ /* Lexer/parser errors. */
+ ERRDEF(XMODE,	"attempt to load chunk with wrong mode")
+-ERRDEF(XNEAR,	"%s near " LUA_QS)
++ERRDEF(XNEAR,	"%s near `%s`")  /* The game quotes the token with backquotes. */  /* pzr: token quoted with backquotes in syntax errors (X13); patch 0017 */
+ ERRDEF(XLINES,	"chunk has too many lines")
+ ERRDEF(XLEVELS,	"chunk has too many syntax levels")
+ ERRDEF(XNUMBER,	"malformed number")

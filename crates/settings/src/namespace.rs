@@ -9,13 +9,17 @@ pub const ROOT_NAMESPACE: &str = "faithful";
 /// The namespace of the look-only fixes. The `faithful-cosmetic` profile excludes it.
 pub const COSMETIC_NAMESPACE: &str = "faithful.render.cosmetic";
 
+/// The namespace of the stock's sampling and filtering behaviours. The `faithful-cosmetic` profile excludes it too, so the player
+/// default draws the cleaner picture: a quirk here (the stock's softer late pass) is off, a fix here (no blur) is on.
+pub const SAMPLING_NAMESPACE: &str = "faithful.render.sampling";
+
 /// Areas that are valid in a profile even when no switch has been declared in them yet.
 pub const BUILT_IN_NAMESPACES: &[&str] = &[
 	ROOT_NAMESPACE,
 	"faithful.sim",
 	"faithful.render",
 	COSMETIC_NAMESPACE,
-	"faithful.render.sampling",
+	SAMPLING_NAMESPACE,
 	"faithful.net",
 	"faithful.data",
 ];

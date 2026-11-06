@@ -1,0 +1,515 @@
+pzr LuaJIT patch 0046: Ported digits of %e, %f and %g: double-arithmetic rounding with the game's noise
+=======================================================================================================
+
+WHY      Measured by the oracle (rules F1 to F9; 3,772 recorded strings of number-format.tsv, the
+         float rows of format-grid.tsv and the 6,532 strings of run m01_math agree): the game's
+         string.format does not print the exact decimal expansion of a double. It rounds in double
+         arithmetic, one multiplication by ten at a time (ties to even), and prints integers by
+         repeated division, so the digits beyond the 15th are the noise of that arithmetic: %.17g of
+         math.sin(1) is 0.84147098480789650 and %.16g of it 0.8414709848078966. A digit outside 0 to
+         9 raises an index error (%.17f of 1.0506882097005864e+22, rule F4). The arithmetic itself
+         is the game's own, identified by a spec writer from class E files, so this patch is ported
+         (ledger origin ported) and must be replaced by a clean implementation before any release
+         (docs/clean-room.md). Patch 0010 had only fixed the rounding of %f.
+
+WHAT     New lj_numfmt_ported.c and lj_numfmt_ported.h: the model in C (Round with ties to even, the
+         wrapped integer power of ten, RoundSig, the digit loop by repeated division, and the fixed,
+         significant and scientific styles). lj_strfmt_num.c: lj_strfmt_putfnum() calls
+         lj_numfmt_ported_put() first for %e %E %f %g %G. lj_errmsg.h: the index-error text.
+         ljamalg.c, Makefile, Makefile.dep: build the new file.
+
+EFFECTS  The strings a script builds with %.15g, %.16g, %.17g, %.17f and %e are the game's, noise
+         included. Number text of tostring and .. is unchanged (the game-style path of patch 0003 is
+         skipped). The interpreter, the recorder's call to lj_strfmt_putfnum and compile-time
+         folding all use it. A %f costs about 1.5 times and a %.17g 2.3 times what the exact path
+         cost.
+
+RISKS    Rule F9 (a %g of a value so small that its power of ten overflows never returns in the
+         game) is not reproduced: every loop is bounded and the exact digits are printed instead
+         (QUESTIONS lua.vm.format.hang.001). A negative digit raises the index error, where the
+         Python model wraps it (35 of 36,000 random cases); the error text after the class name is
+         unmeasured (lua.vm.format.indexerror.001). Precision wrap beyond %.20f measured for %f only
+         (lua.vm.format.precision-wrap.001). Floating-point contraction must stay off. Origin
+         ported: keep it in these two files and this patch so the release audit can replace it.
+
+ORIGIN   ported
+
+IDS      spec/lua-vm/number-format.md F1 to F9; ledger lua.vm.format.fixed-general.001 (origin
+         ported); QUESTIONS lua.vm.format.indexerror.001, lua.vm.format.hang.001,
+         lua.vm.format.precision-wrap.001; model tests/oracle/lua_vm/numfmt_model.py; expected
+         spec/lua-vm/expected/number-format.tsv and format-grid.tsv; spec/PROVENANCE.md entry for
+         patch 0046 (Track P, ported); spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1i
+
+TESTS    crates/lua/tests/number_format.rs; patch_math_numfmt.lua.in; probe battery (the %.17g
+         family)
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/Makefile b/luajit2/src/Makefile
+index ede2025..682968c 100644
+--- a/luajit2/src/Makefile
++++ b/luajit2/src/Makefile
+@@ -515,10 +515,12 @@ LJLIB_O= lib_base.o lib_math.o lib_bit.o lib_string.o lib_table.o \
+ LJLIB_C= $(LJLIB_O:.o=.c)
+ 
+ # pzr: lj_fdlibm.o is in the core object list below (fdlibm math routines); patch 0045
++# pzr: lj_numfmt_ported.o (ported number-format digits, origin ported) is also in the list below;
++# pzr: patch 0046
+ LJCORE_O= lj_assert.o lj_gc.o lj_err.o lj_char.o lj_bc.o lj_obj.o lj_buf.o \
+ 	  lj_str.o lj_tab.o lj_func.o lj_udata.o lj_meta.o lj_debug.o \
+ 	  lj_prng.o lj_state.o lj_dispatch.o lj_vmevent.o lj_vmmath.o lj_fdlibm.o \
+-	  lj_strscan.o lj_strfmt.o lj_strfmt_num.o lj_serialize.o \
++	  lj_strscan.o lj_strfmt.o lj_strfmt_num.o lj_numfmt_ported.o lj_serialize.o \
+ 	  lj_api.o lj_profile.o \
+ 	  lj_lex.o lj_parse.o lj_bcread.o lj_bcwrite.o lj_load.o \
+ 	  lj_ir.o lj_opt_mem.o lj_opt_fold.o lj_opt_narrow.o \
+diff --git a/luajit2/src/Makefile.dep b/luajit2/src/Makefile.dep
+index a190d4b..934eb4f 100644
+--- a/luajit2/src/Makefile.dep
++++ b/luajit2/src/Makefile.dep
+@@ -222,6 +222,9 @@ lj_vmmath.o: lj_vmmath.c lj_obj.h lua.h luaconf.h lj_def.h lj_arch.h \
+  lj_ir.h lj_vm.h
+ # pzr: dependencies of the added lj_fdlibm.o; patch 0045
+ lj_fdlibm.o: lj_fdlibm.c lj_fdlibm.h lj_def.h lj_arch.h
++# pzr: dependencies of the added lj_numfmt_ported.o; patch 0046
++lj_numfmt_ported.o: lj_numfmt_ported.c lj_numfmt_ported.h lj_obj.h lj_err.h lj_buf.h \
++ lj_strfmt.h
+ ljamalg.o: ljamalg.c lua.h luaconf.h lauxlib.h lj_assert.c lj_obj.h \
+  lj_def.h lj_arch.h lj_gc.c lj_gc.h lj_err.h lj_errmsg.h lj_buf.h \
+  lj_str.h lj_tab.h lj_func.h lj_udata.h lj_meta.h lj_state.h lj_frame.h \
+diff --git a/luajit2/src/lj_errmsg.h b/luajit2/src/lj_errmsg.h
+index ac92359..35501dc 100644
+--- a/luajit2/src/lj_errmsg.h
++++ b/luajit2/src/lj_errmsg.h
+@@ -107,6 +107,8 @@ ERRDEF(STRCAPN,	"java.lang.RuntimeException: too many captures java.lang.Runtime
+ ERRDEF(STRCAPU,	"java.lang.RuntimeException: unfinished capture java.lang.RuntimeException")
+ /* pzr: string.format option errors, plain and incomplete (probes 225, 226); patch 0025 */
+ ERRDEF(STRFMT,	"invalid option '%s' to 'format' java.lang.RuntimeException")
++/* pzr: index error of the ported digit extraction (rule F4); patch 0046 */
++ERRDEF(NUMFMTIDX,	"java.lang.ArrayIndexOutOfBoundsException: Index %d out of bounds for length 10 java.lang.RuntimeException")
+ ERRDEF(STRFMTINC,	"incomplete option to 'format' java.lang.RuntimeException")
+ /* pzr: gsub replacement of a wrong type; patch 0025 */
+ ERRDEF(STRGSRV,	"java.lang.RuntimeException: string/function/table expected, got %s java.lang.RuntimeException")
+diff --git a/luajit2/src/lj_numfmt_ported.c b/luajit2/src/lj_numfmt_ported.c
+new file mode 100644
+index 0000000..f5c10e6
+--- /dev/null
++++ b/luajit2/src/lj_numfmt_ported.c
+@@ -0,0 +1,343 @@
++/* pzr: addition to LuaJIT by this project. Origin: PORTED (Track P, ledger lua.vm.format.fixed-
++** general.001): the arithmetic is the game's own, written from spec/lua-vm/number-format.md and the
++** model tests/oracle/lua_vm/numfmt_model.py, to be replaced by a clean implementation before any
++** release. Licence: the project's own code, no third-party source; patch 0046
++*/
++/*
++** The digits of %e, %f and %g as the game's string.format computes them (pzr patch 0046).
++**
++** ORIGIN: PORTED (Track P), written from spec/lua-vm/number-format.md (rules F1 to F9) and the
++** model tests/oracle/lua_vm/numfmt_model.py. This file and patch 0046 hold all of it, so that the
++** release audit can find and replace it.
++**
++** The game does not print the exact decimal expansion of a double. It rounds in double
++** arithmetic, one multiplication by ten at a time, and prints integers by repeated division, so
++** the digits beyond the 15th are the noise of that arithmetic. Every step below is one IEEE
++** double operation in the order the spec gives; do not reorder, fuse or "improve" them.
++**
++** Limit (spec rule F9): the original never returns when a %g value is so small that its power
++** of ten overflows. Here every loop is bounded; when a bound trips, the function reports that
++** the case is unsupported and the caller prints the exact digits instead.
++*/
++
++#define lj_numfmt_ported_c
++#define LUA_CORE
++
++#include <math.h>
++#include <string.h>
++
++#include "lj_obj.h"
++#include "lj_err.h"
++#include "lj_buf.h"
++#include "lj_strfmt.h"
++#include "lj_numfmt_ported.h"
++
++/* The compiler must not fuse a multiplication and an addition: the digits are rounding noise. */
++#if defined(__clang__)
++#pragma clang fp contract(off)
++#elif defined(__GNUC__)
++#pragma GCC push_options
++#pragma GCC optimize ("fp-contract=off")
++#endif
++
++/* The longest text of one conversion: 309 integer digits, a point, 99 fraction digits, an exponent. */
++#define NF_TEXT_MAX 1024
++/* The most digits of one integer: a double below 1.8e308 has 309, a precision adds at most 99. */
++#define NF_DIGITS_MAX 512
++/* A scaling loop moves a double by at most about 330 powers of ten; more means it would never end. */
++#define NF_SCALE_STEPS 700
++#define NF_DEFAULT_PRECISION 6
++#define NF_SMALLEST_FIXED_G 1e-4
++
++typedef enum { NF_OK, NF_UNSUPPORTED, NF_BAD_DIGIT } NfStatus;
++
++typedef struct {
++  char text[NF_TEXT_MAX];
++  int len;
++  NfStatus status;
++  int bad_digit;  /* The out-of-range digit value, for the error text. */
++} NfText;
++
++/* -- Output ----------------------------------------------------------------- */
++
++static void nf_fail(NfText *t, NfStatus status)
++{
++  if (t->status == NF_OK) t->status = status;
++}
++
++static void nf_put(NfText *t, const char *s, int n)
++{
++  if (t->len + n > NF_TEXT_MAX) { nf_fail(t, NF_UNSUPPORTED); return; }
++  memcpy(t->text + t->len, s, (size_t)n);
++  t->len += n;
++}
++
++static void nf_put_char(NfText *t, char c)
++{
++  nf_put(t, &c, 1);
++}
++
++static void nf_put_zeros(NfText *t, int n)
++{
++  for (; n > 0 && t->status == NF_OK; n--) nf_put_char(t, '0');
++}
++
++/* -- Arithmetic of the original (F2) ---------------------------------------- */
++
++/* Round to the nearest integral value, a tie going to the even neighbour; a negative value is the
++** negative of the rounding of its absolute value. */
++static double nf_round(double x)
++{
++  double f;
++  if (x < 0.0) return -nf_round(-x);
++  x += 0.5;
++  f = floor(x);
++  return f == x ? f - fmod(f, 2.0) : f;
++}
++
++/* 10^n as a signed 64-bit integer power turned into a double: it wraps around for n >= 19. */
++static double nf_pow10(int n)
++{
++  uint64_t v = 1;
++  int i;
++  if (n <= 0) return 1.0;
++  for (i = 0; i < n; i++) v *= 10u;
++  return (double)(int64_t)v;
++}
++
++static double nf_round_to_decimals(double x, int p)
++{
++  double scale = nf_pow10(p);
++  return nf_round(x * scale) / scale;
++}
++
++/* Round x to p significant digits. The multiplier grows or shrinks by ten per step. */
++static double nf_round_to_significant(NfText *t, double x, int p)
++{
++  double low, high, mult = 1.0;
++  int steps = 0;
++  if (x == 0.0) return 0.0;
++  if (x < 0.0) return -nf_round_to_significant(t, -x, p);
++  low = nf_pow10(p - 1);
++  high = low * 10.0;
++  while (mult * x < low) {
++    mult *= 10.0;
++    if (++steps > NF_SCALE_STEPS || mult - mult != 0.0) { nf_fail(t, NF_UNSUPPORTED); return 0.0; }
++  }
++  while (mult * x >= high) {
++    mult /= 10.0;
++    if (++steps > NF_SCALE_STEPS) { nf_fail(t, NF_UNSUPPORTED); return 0.0; }
++  }
++  return nf_round(x * mult) / mult;
++}
++
++/* -- Printing an integral double (F4) --------------------------------------- */
++
++/* The digit of `value` below the tens place, by the original's division. A value outside 0 to 9
++** is the index error of the original. */
++static int nf_digit(NfText *t, double value, double next)
++{
++  double digit = value - next * 10.0;
++  if (digit != digit || digit - digit != 0.0) { nf_fail(t, NF_UNSUPPORTED); return 0; }
++  if (digit <= -1.0 || digit >= 10.0) {
++    t->bad_digit = digit > 2147483647.0 ? 2147483647 : digit < -2147483648.0 ? -2147483647 - 1
++								       : (int)digit;
++    nf_fail(t, NF_BAD_DIGIT);
++    return 0;
++  }
++  return (int)digit;
++}
++
++/* Digits of the non-negative integral `value`, most significant first, written to `out`; at
++** least `min_digits` of them (zero padded on the left); with `print_zero`, zero is "0". */
++static int nf_digits(NfText *t, double value, int min_digits, int print_zero, char *out)
++{
++  char reversed[NF_DIGITS_MAX];
++  int n = 0, i;
++  while ((value > 0.0 || min_digits > 0) && t->status == NF_OK) {
++    double next = floor(value / 10.0);
++    int d = nf_digit(t, value, next);
++    if (t->status != NF_OK || n >= NF_DIGITS_MAX) { nf_fail(t, NF_UNSUPPORTED); return 0; }
++    reversed[n++] = (char)('0' + d);
++    value = next;
++    min_digits--;
++  }
++  if (n == 0 && print_zero) { out[0] = '0'; return 1; }
++  for (i = 0; i < n; i++) out[i] = reversed[n - 1 - i];
++  return n;
++}
++
++static void nf_put_digits(NfText *t, double value, int min_digits, int print_zero)
++{
++  char digits[NF_DIGITS_MAX];
++  int n = nf_digits(t, value, min_digits, print_zero, digits);
++  if (t->status == NF_OK) nf_put(t, digits, n);
++}
++
++/* -- The three digit styles (F3, F6, F7) ------------------------------------- */
++
++/* F3: fixed notation with `p` fraction digits. */
++static void nf_fixed(NfText *t, double v, int p, int keep_point)
++{
++  double number = nf_round_to_decimals(v, p);
++  double i_part = floor(number);
++  double f_part = number - i_part;
++  int i;
++  for (i = 0; i < p; i++) f_part *= 10.0;
++  f_part = nf_round(i_part + f_part) - i_part;
++  nf_put_digits(t, i_part, 0, 1);
++  if (keep_point || p > 0) nf_put_char(t, '.');
++  nf_put_digits(t, f_part, p, 0);
++}
++
++/* F6: `sd` significant fraction digits of `number`, trailing zeros removed. */
++static void nf_significant(NfText *t, double number, int sd)
++{
++  char fraction[NF_DIGITS_MAX];
++  double i_part = floor(number), f_part;
++  int zeros_before = 0, scan = sd, i = 0, count, not_started;
++  nf_put_digits(t, i_part, 0, 1);
++  f_part = nf_round_to_significant(t, number - i_part, sd);
++  not_started = i_part == 0.0 && f_part != 0.0;
++  while (i < scan && t->status == NF_OK) {
++    f_part *= 10.0;
++    if (floor(f_part) == 0.0 && f_part != 0.0) {
++      zeros_before++;
++      if (not_started) scan++;
++    }
++    i++;
++  }
++  f_part = nf_round(f_part);
++  while (f_part > 0.0 && fmod(f_part, 10.0) == 0.0) f_part /= 10.0;
++  count = nf_digits(t, f_part, 0, 0, fraction);
++  if (t->status != NF_OK || zeros_before + count == 0) return;
++  nf_put_char(t, '.');
++  nf_put_zeros(t, zeros_before);
++  nf_put(t, fraction, count);
++}
++
++/* F7: scientific notation. Two scaling passes, each followed by a rounding to `precision` digits. */
++static void nf_scientific(NfText *t, double x, int precision, int significant, int keep_point,
++			  int upper)
++{
++  int exponent = 0, pass;
++  for (pass = 0; pass < 2; pass++) {
++    if (x >= 1.0) {
++      while (x >= 10.0) { x /= 10.0; exponent++; }
++    } else {
++      while (0.0 < x && x < 1.0) { x *= 10.0; exponent--; }
++    }
++    x = nf_round_to_decimals(x, precision);
++  }
++  if (significant) nf_significant(t, x, precision);
++  else nf_fixed(t, x, precision, keep_point);
++  nf_put_char(t, upper ? 'E' : 'e');
++  nf_put_char(t, exponent >= 0 ? '+' : '-');
++  nf_put_digits(t, (double)(exponent < 0 ? -exponent : exponent), 2, 0);
++}
++
++/* F5: %g. The style is fixed when the rounded value is 0 or in [1e-4, 10^p), else scientific. */
++static void nf_general(NfText *t, double v, int p, int upper)
++{
++  double x = nf_round_to_significant(t, v, p);
++  if (t->status != NF_OK) return;
++  if (x == 0.0 || (NF_SMALLEST_FIXED_G <= x && x < nf_pow10(p))) {
++    int size = 1;
++    if (x != 0.0) {
++      double rest = x;
++      if (floor(x) == 0.0) {
++	size = 0;
++      } else {
++	while (rest >= 10.0) { rest /= 10.0; size++; }
++      }
++    }
++    nf_significant(t, x, p - size);
++  } else {
++    nf_scientific(t, x, p - 1, 1, 0, upper);
++  }
++}
++
++/* -- The # flag of %g: keep the trailing zeros and the point ------------------ */
++
++static void nf_keep_zeros(NfText *t, int precision)
++{
++  char exponent[16];
++  int end = t->len, exponent_len, i, significant = 0, started = 0, has_point = 0;
++  for (i = 0; i < t->len; i++) {
++    if (t->text[i] == 'e' || t->text[i] == 'E') { end = i; break; }
++  }
++  exponent_len = t->len - end;
++  if (exponent_len > (int)sizeof(exponent)) { nf_fail(t, NF_UNSUPPORTED); return; }
++  memcpy(exponent, t->text + end, (size_t)exponent_len);
++  t->len = end;
++  for (i = 0; i < end; i++) {
++    char c = t->text[i];
++    if (c == '.') has_point = 1;
++    else if (c != '0' || started) { started = 1; significant++; }
++  }
++  if (!started) significant = 1;
++  if (!has_point) nf_put_char(t, '.');
++  nf_put_zeros(t, precision - significant);
++  nf_put(t, exponent, exponent_len);
++}
++
++/* -- Entry point -------------------------------------------------------------- */
++
++static void nf_convert(NfText *t, SFormat sf, double v, int precision)
++{
++  int upper = (sf & STRFMT_F_UPPER) != 0, alt = (sf & STRFMT_F_ALT) != 0;
++  switch (STRFMT_FP(sf)) {
++  case STRFMT_FP(STRFMT_T_FP_F):
++    nf_fixed(t, v, precision, alt);
++    break;
++  case STRFMT_FP(STRFMT_T_FP_E):
++    nf_scientific(t, v, precision, 0, alt, upper);
++    break;
++  default:
++    nf_general(t, v, precision < 1 ? 1 : precision, upper);
++    if (alt) nf_keep_zeros(t, precision < 1 ? 1 : precision);
++    break;
++  }
++}
++
++/* The sign character, if any, that the flags and the sign of n ask for. */
++static char nf_sign(SFormat sf, int negative)
++{
++  if (negative) return '-';
++  if ((sf & STRFMT_F_PLUS)) return '+';
++  if ((sf & STRFMT_F_SPACE)) return ' ';
++  return 0;
++}
++
++/* Sign, padding and text, as printf places them. */
++static void nf_write(SBuf *sb, SFormat sf, const NfText *t, char sign)
++{
++  MSize width = STRFMT_WIDTH(sf), len = (MSize)t->len + (sign != 0);
++  char *w = lj_buf_more(sb, width > len ? width : len);
++  if (!(sf & (STRFMT_F_LEFT | STRFMT_F_ZERO))) while (width > len) { *w++ = ' '; width--; }
++  if (sign) *w++ = sign;
++  if ((sf & (STRFMT_F_LEFT | STRFMT_F_ZERO)) == STRFMT_F_ZERO) while (width > len) { *w++ = '0'; width--; }
++  memcpy(w, t->text, (size_t)t->len);
++  w += t->len;
++  if ((sf & STRFMT_F_LEFT)) while (width > len) { *w++ = ' '; width--; }
++  sb->w = w;
++}
++
++int lj_numfmt_ported_put(SBuf *sb, SFormat sf, lua_Number n)
++{
++  NfText t;
++  uint32_t prec = STRFMT_PREC(sf);
++  int precision = (int32_t)prec < 0 ? NF_DEFAULT_PRECISION : (int)prec;
++  int negative = signbit(n) != 0;
++  t.len = 0; t.status = NF_OK; t.bad_digit = 0;
++  nf_convert(&t, sf, negative ? -n : n, precision);
++  if (t.status == NF_BAD_DIGIT)
++    lj_err_callerv(sbufL(sb), LJ_ERR_NUMFMTIDX, t.bad_digit);
++  if (t.status != NF_OK) return 0;
++  nf_write(sb, sf, &t, nf_sign(sf, negative));
++  return 1;
++}
++
++#if defined(__GNUC__) && !defined(__clang__)
++#pragma GCC pop_options
++#endif
+diff --git a/luajit2/src/lj_numfmt_ported.h b/luajit2/src/lj_numfmt_ported.h
+new file mode 100644
+index 0000000..b6eb081
+--- /dev/null
++++ b/luajit2/src/lj_numfmt_ported.h
+@@ -0,0 +1,27 @@
++/* pzr: addition to LuaJIT by this project. Origin: PORTED (Track P, ledger lua.vm.format.fixed-
++** general.001), see lj_numfmt_ported.c; to be replaced before any release. Licence: the project's own
++** code; patch 0046
++*/
++/*
++** The digits of %e, %f and %g as the game's string.format computes them (pzr patch 0046).
++** ORIGIN: PORTED (Track P). Written from spec/lua-vm/number-format.md (rules F1 to F9) and the
++** model tests/oracle/lua_vm/numfmt_model.py. Keep this file and patch 0046 separate so that the
++** release audit can find and replace them.
++*/
++
++#ifndef _LJ_NUMFMT_PORTED_H
++#define _LJ_NUMFMT_PORTED_H
++
++#include "lj_obj.h"
++#include "lj_buf.h"
++#include "lj_strfmt.h"
++
++/*
++** Appends the conversion `sf` (%e, %f or %g, any flags, width and precision) of the finite
++** number `n` to `sb`. Returns 1 when done and 0 when the case is outside the supported range
++** (the original's arithmetic would never finish): the caller then formats the number exactly.
++** Raises the game's index error when the original's digit extraction fails (spec rule F4).
++*/
++LJ_FUNC int lj_numfmt_ported_put(SBuf *sb, SFormat sf, lua_Number n);
++
++#endif
+diff --git a/luajit2/src/lj_strfmt_num.c b/luajit2/src/lj_strfmt_num.c
+index 3420073..e7f8ef7 100644
+--- a/luajit2/src/lj_strfmt_num.c
++++ b/luajit2/src/lj_strfmt_num.c
+@@ -15,6 +15,8 @@
+ #include "lj_buf.h"
+ #include "lj_str.h"
+ #include "lj_strfmt.h"
++/* pzr: for lj_numfmt_ported_put (ported digits of %e %f %g); patch 0046 */
++#include "lj_numfmt_ported.h"
+ 
+ /* -- Precomputed tables -------------------------------------------------- */
+ 
+@@ -920,6 +922,13 @@ static int numtext_putfixed(SBuf *sb, SFormat sf, double n)
+ /* Add formatted floating-point number to buffer. */
+ SBuf *lj_strfmt_putfnum(SBuf *sb, SFormat sf, lua_Number n)
+ {
++  /* The game's own digits for %e, %f and %g (patch 0046, ported); the cases it cannot print fall through. */
++  /* pzr: %e %f %g try the ported double-arithmetic digits first (rules F1 to F9); unsupported cases
++  ** fall through; patch 0046
++  */
++  if (sf != STRFMT_G14 && STRFMT_FP(sf) != STRFMT_FP(STRFMT_T_FP_A) &&
++      n == n && n - n == 0 && lj_numfmt_ported_put(sb, sf, n))
++    return sb;
+   /* pzr: %f goes through the game-style fixed printer first; patch 0010 */
+   if (STRFMT_FP(sf) == STRFMT_FP(STRFMT_T_FP_F) && sf != STRFMT_G14 &&
+       n == n && n - n == 0 && numtext_putfixed(sb, sf, n))
+diff --git a/luajit2/src/ljamalg.c b/luajit2/src/ljamalg.c
+index f79c36d..edbdf83 100644
+--- a/luajit2/src/ljamalg.c
++++ b/luajit2/src/ljamalg.c
+@@ -41,6 +41,8 @@
+ #include "lj_strscan.c"
+ #include "lj_strfmt.c"
+ #include "lj_strfmt_num.c"
++/* pzr: amalgamated build includes the ported unit; patch 0046 */
++#include "lj_numfmt_ported.c"
+ #include "lj_serialize.c"
+ #include "lj_api.c"
+ #include "lj_profile.c"

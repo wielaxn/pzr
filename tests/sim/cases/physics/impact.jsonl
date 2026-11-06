@@ -1,0 +1,8 @@
+{"format": "pzr-physics-case/1", "id": "physics.impact.crash.hit_CarNormal_CarNormal_8", "rule": "I1", "tier": "statistical", "model": "impact_speed", "golden": "crash", "tag": "hit_CarNormal_CarNormal_8"}
+{"format": "pzr-physics-case/1", "id": "physics.impact.crash.hit_CarNormal_CarNormal_14", "rule": "I1", "tier": "statistical", "model": "impact_speed", "golden": "crash", "tag": "hit_CarNormal_CarNormal_14"}
+{"format": "pzr-physics-case/1", "id": "physics.impact.crash.hit_CarNormal_CarNormal_26", "rule": "I1", "tier": "statistical", "model": "impact_speed", "golden": "crash", "tag": "hit_CarNormal_CarNormal_26"}
+{"format": "pzr-physics-case/1", "id": "physics.impact.crash.hit_SmallCar_StepVan_14", "rule": "I1", "tier": "statistical", "model": "impact_speed", "golden": "crash", "tag": "hit_SmallCar_StepVan_14"}
+{"format": "pzr-physics-case/1", "id": "physics.impact.crash.hit_StepVan_SmallCar_14", "rule": "I1", "tier": "statistical", "model": "impact_speed", "golden": "crash", "tag": "hit_StepVan_SmallCar_14"}
+{"format": "pzr-physics-case/1", "id": "physics.impact.crash.hit_SportsCar_StepVan_40", "rule": "I1", "tier": "statistical", "model": "impact_speed", "golden": "crash", "tag": "hit_SportsCar_StepVan_40"}
+{"format": "pzr-physics-case/1", "id": "physics.impact.crash2.hit_CarNormal_CarNormal_14", "rule": "I1", "tier": "statistical", "model": "impact_speed", "golden": "crash2", "tag": "hit_CarNormal_CarNormal_14"}
+{"format": "pzr-physics-case/1", "id": "physics.impact.crash2.hit_SportsCar_StepVan_40", "rule": "I1", "tier": "statistical", "model": "impact_speed", "golden": "crash2", "tag": "hit_SportsCar_StepVan_40"}

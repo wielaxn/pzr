@@ -1,0 +1,111 @@
+[header]
+title = "String units: in-memory form, flag and length"
+summary = "A Lua string is a sequence of UTF-16 units, so # and string.len count units; the representation keeps 1 to 3 bytes per unit and a flag marks non-ASCII strings"
+ids = [
+  "spec/lua-vm/unicode-strings.md U1, U7",
+  "ledger lua.vm.string.units.001",
+  "probes '#' of the two bytes 195 169 (sample 383), 'string.byte of e acute bytes' (384)",
+  "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1g",
+]
+origin = "clean"
+why = "In the game a string is a sequence of UTF-16 code units (0 to 65535), not bytes: #s and string.len count units, and #\"é\" built from unit 233 is 1 while a character beyond the Basic Multilingual Plane is two units (U1). Concatenation, equality, tostring and the order of strings are unit-wise (U7). Stock LuaJIT counts bytes. This patch is the base of the string-unit series (0029 to 0034): it fixes the in-memory form and the length; later patches change the library functions, patterns, format and the lexer."
+what = "lj_str.c/.h: lj_ustr_decode/put/count/offset, lj_str_units and lj_ustr_fromunits implement the form (a unit is 1 to 3 bytes, UTF-8 rules extended to the surrogate units, so equality, hashing, interning, concatenation and memcmp order stay byte-wise); str_isascii() and lj_str_alloc() set the high bit of GCstr.reserved when any unit is 128 or more. lj_obj.h: LJ_STR_NONASCII. lj_lex.c: the lexer's reserved-word number ignores the flag bit. vm_x64.dasc: BC_LEN tests the flag and calls lj_str_units for non-ASCII strings. lj_ir.h, lj_record.c/.h: IRFL_STR_FLAGS and lj_record_asciistr() guard on the flag before a trace trusts the byte length."
+effects = "Scripts: # and string.len count units. ASCII strings have the same bytes, length and speed as before: the flag costs one pass over the bytes when a string is created, and # of an ASCII string one extra test. JIT: a trace recorded on ASCII text carries a guard on the flag and exits when other text arrives; recording aborts on a string that is not ASCII."
+risks = "x86-64 only (vm_x64.dasc; other architectures' interpreters would count bytes). A damaged byte sequence in a string counts as one unit (U+FFFD) per byte so a string always has a length and cannot be read beyond its end; the game cannot hold such strings, so this has no oracle value. The flag uses the high bit of the existing reserved byte (reserved-word numbers are below 128)."
+tests = ["patch_units.lua.in", "crates/lua/tests/unicode.rs", "jit_sanity.lua.in", "probe battery"]
+
+[[comment]]
+file = "luajit2/src/lj_ir.h"
+anchor = "_(STR_FLAGS,"
+style = "trail"
+text = "IR field: the string's flag byte"
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "if ((s->reserved & ~LJ_STR_NONASCII) > 0)"
+text = "the reserved-word number lives in the low bits, the flag in the high bit"
+
+[[comment]]
+file = "luajit2/src/lj_obj.h"
+anchor = "/* Bit of GCstr.reserved:"
+text = "flag: some unit of the string is 128 or more (U1)"
+
+[[comment]]
+file = "luajit2/src/lj_record.c"
+anchor = "void lj_record_asciistr(jit_State *J, TRef tr, GCstr *s)"
+text = "guard a trace on an all-ASCII string before it trusts the byte length"
+
+[[comment]]
+file = "luajit2/src/lj_record.c"
+anchor = "lj_record_asciistr(J, rc, strV(rcv));"
+text = "# counts units: record only for ASCII text"
+
+[[comment]]
+file = "luajit2/src/lj_record.h"
+anchor = "lj_record_asciistr(jit_State"
+text = "declaration of the ASCII guard"
+
+[[comment]]
+file = "luajit2/src/lj_str.c"
+anchor = "#include \"lj_buf.h\""
+text = "buffer helpers for building strings from units"
+
+[[comment]]
+file = "luajit2/src/lj_str.c"
+anchor = "static int str_isascii(const char *s, MSize len)"
+text = "does any byte have the high bit? decides the non-ASCII flag"
+
+[[comment]]
+file = "luajit2/src/lj_str.c"
+anchor = "MSize lj_ustr_decode(const char *p, const char *e, uint32_t *u)"
+text = "read one unit (1 to 3 bytes); damaged bytes are U+FFFD one by one"
+
+[[comment]]
+file = "luajit2/src/lj_str.c"
+anchor = "char *lj_ustr_put(char *p, uint32_t u)"
+text = "write one unit 0 to 65535 as 1 to 3 bytes"
+
+[[comment]]
+file = "luajit2/src/lj_str.c"
+anchor = "MSize lj_ustr_count(const char *p, MSize len)"
+text = "number of units in len bytes"
+
+[[comment]]
+file = "luajit2/src/lj_str.c"
+anchor = "MSize lj_ustr_offset(const char *p, MSize len, MSize units)"
+text = "byte offset of the unit with this index"
+
+[[comment]]
+file = "luajit2/src/lj_str.c"
+anchor = "MSize lj_str_units(GCstr *s)"
+text = "length of a string in units (U1)"
+
+[[comment]]
+file = "luajit2/src/lj_str.c"
+anchor = "GCstr *lj_ustr_fromunits(lua_State *L, const uint16_t *u, MSize n)"
+text = "make a string from unit values"
+
+[[comment]]
+file = "luajit2/src/lj_str.c"
+anchor = "s->reserved = str_isascii(str, len) ? 0 : LJ_STR_NONASCII;"
+text = "set the non-ASCII flag when the string is created"
+
+[[comment]]
+file = "luajit2/src/lj_str.h"
+anchor = "/* A Lua string holds UTF-16 units"
+text = "the in-memory form of the units and the flag macro (U1)"
+
+[[comment]]
+file = "luajit2/src/lj_str.h"
+anchor = "LJ_FUNC MSize lj_ustr_decode("
+text = "declarations of the unit helpers"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "test byte STR:RD->reserved, LJ_STR_NONASCII"
+text = "# of a string with units of 128 or more takes the slow path"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "|8:  // The length of a string with units of 128 or more."
+text = "slow path: count units with lj_str_units (U1)"

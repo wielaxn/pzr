@@ -1,0 +1,980 @@
+{
+ "phase_settle": 240,
+ "x": 10700,
+ "y": 9383,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "facing": "W",
+ "look_around": 70,
+ "vis": {
+  "radius": 9,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "description": "Rooms with the curtains shut and the lights off, interior colour (1.0, 1.0, 1.0).",
+ "phases": [
+  {
+   "name": "n0_a0",
+   "climate": {
+    "FLOAT_AMBIENT": 0.0,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   },
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9380,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10699,
+     "y": 9381,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9378,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9391,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10697,
+     "y": 9379,
+     "arg": "off"
+    },
+    {
+     "kind": "curtain",
+     "x": 10692,
+     "y": 9384,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10693,
+     "y": 9386,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10694,
+     "y": 9380,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10696,
+     "y": 9391,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10697,
+     "y": 9391,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10698,
+     "y": 9386,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10699,
+     "y": 9380,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10699,
+     "y": 9385,
+     "arg": "closed"
+    }
+   ]
+  },
+  {
+   "name": "n0_a2",
+   "climate": {
+    "FLOAT_AMBIENT": 0.2,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   },
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9380,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10699,
+     "y": 9381,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9378,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9391,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10697,
+     "y": 9379,
+     "arg": "off"
+    },
+    {
+     "kind": "curtain",
+     "x": 10692,
+     "y": 9384,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10693,
+     "y": 9386,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10694,
+     "y": 9380,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10696,
+     "y": 9391,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10697,
+     "y": 9391,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10698,
+     "y": 9386,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10699,
+     "y": 9380,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10699,
+     "y": 9385,
+     "arg": "closed"
+    }
+   ]
+  },
+  {
+   "name": "n0_a4",
+   "climate": {
+    "FLOAT_AMBIENT": 0.4,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   },
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9380,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10699,
+     "y": 9381,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9378,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9391,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10697,
+     "y": 9379,
+     "arg": "off"
+    },
+    {
+     "kind": "curtain",
+     "x": 10692,
+     "y": 9384,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10693,
+     "y": 9386,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10694,
+     "y": 9380,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10696,
+     "y": 9391,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10697,
+     "y": 9391,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10698,
+     "y": 9386,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10699,
+     "y": 9380,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10699,
+     "y": 9385,
+     "arg": "closed"
+    }
+   ]
+  },
+  {
+   "name": "n0_a6",
+   "climate": {
+    "FLOAT_AMBIENT": 0.6,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   },
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9380,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10699,
+     "y": 9381,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9378,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9391,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10697,
+     "y": 9379,
+     "arg": "off"
+    },
+    {
+     "kind": "curtain",
+     "x": 10692,
+     "y": 9384,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10693,
+     "y": 9386,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10694,
+     "y": 9380,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10696,
+     "y": 9391,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10697,
+     "y": 9391,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10698,
+     "y": 9386,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10699,
+     "y": 9380,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10699,
+     "y": 9385,
+     "arg": "closed"
+    }
+   ]
+  },
+  {
+   "name": "n0_a8",
+   "climate": {
+    "FLOAT_AMBIENT": 0.8,
+    "FLOAT_NIGHT_STRENGTH": 0.0
+   },
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9380,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10699,
+     "y": 9381,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9378,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9391,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10697,
+     "y": 9379,
+     "arg": "off"
+    },
+    {
+     "kind": "curtain",
+     "x": 10692,
+     "y": 9384,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10693,
+     "y": 9386,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10694,
+     "y": 9380,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10696,
+     "y": 9391,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10697,
+     "y": 9391,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10698,
+     "y": 9386,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10699,
+     "y": 9380,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10699,
+     "y": 9385,
+     "arg": "closed"
+    }
+   ]
+  },
+  {
+   "name": "n1_a0",
+   "climate": {
+    "FLOAT_AMBIENT": 0.0,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   },
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9380,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10699,
+     "y": 9381,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9378,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9391,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10697,
+     "y": 9379,
+     "arg": "off"
+    },
+    {
+     "kind": "curtain",
+     "x": 10692,
+     "y": 9384,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10693,
+     "y": 9386,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10694,
+     "y": 9380,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10696,
+     "y": 9391,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10697,
+     "y": 9391,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10698,
+     "y": 9386,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10699,
+     "y": 9380,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10699,
+     "y": 9385,
+     "arg": "closed"
+    }
+   ]
+  },
+  {
+   "name": "n1_a2",
+   "climate": {
+    "FLOAT_AMBIENT": 0.2,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   },
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9380,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10699,
+     "y": 9381,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9378,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9391,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10697,
+     "y": 9379,
+     "arg": "off"
+    },
+    {
+     "kind": "curtain",
+     "x": 10692,
+     "y": 9384,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10693,
+     "y": 9386,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10694,
+     "y": 9380,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10696,
+     "y": 9391,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10697,
+     "y": 9391,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10698,
+     "y": 9386,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10699,
+     "y": 9380,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10699,
+     "y": 9385,
+     "arg": "closed"
+    }
+   ]
+  },
+  {
+   "name": "n1_a4",
+   "climate": {
+    "FLOAT_AMBIENT": 0.4,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   },
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9380,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10699,
+     "y": 9381,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9378,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9391,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10697,
+     "y": 9379,
+     "arg": "off"
+    },
+    {
+     "kind": "curtain",
+     "x": 10692,
+     "y": 9384,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10693,
+     "y": 9386,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10694,
+     "y": 9380,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10696,
+     "y": 9391,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10697,
+     "y": 9391,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10698,
+     "y": 9386,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10699,
+     "y": 9380,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10699,
+     "y": 9385,
+     "arg": "closed"
+    }
+   ]
+  },
+  {
+   "name": "n1_a6",
+   "climate": {
+    "FLOAT_AMBIENT": 0.6,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   },
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9380,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10699,
+     "y": 9381,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9378,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9391,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10697,
+     "y": 9379,
+     "arg": "off"
+    },
+    {
+     "kind": "curtain",
+     "x": 10692,
+     "y": 9384,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10693,
+     "y": 9386,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10694,
+     "y": 9380,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10696,
+     "y": 9391,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10697,
+     "y": 9391,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10698,
+     "y": 9386,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10699,
+     "y": 9380,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10699,
+     "y": 9385,
+     "arg": "closed"
+    }
+   ]
+  },
+  {
+   "name": "n1_a8",
+   "climate": {
+    "FLOAT_AMBIENT": 0.8,
+    "FLOAT_NIGHT_STRENGTH": 1.0
+   },
+   "acts": [
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9382,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9380,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10699,
+     "y": 9381,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10694,
+     "y": 9378,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10696,
+     "y": 9391,
+     "arg": "off"
+    },
+    {
+     "kind": "switch",
+     "x": 10697,
+     "y": 9379,
+     "arg": "off"
+    },
+    {
+     "kind": "curtain",
+     "x": 10692,
+     "y": 9384,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10693,
+     "y": 9386,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10694,
+     "y": 9380,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10696,
+     "y": 9391,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10697,
+     "y": 9391,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10698,
+     "y": 9386,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10699,
+     "y": 9380,
+     "arg": "closed"
+    },
+    {
+     "kind": "curtain",
+     "x": 10699,
+     "y": 9385,
+     "arg": "closed"
+    }
+   ]
+  }
+ ],
+ "climate": {
+  "FLOAT_AMBIENT": 0.5,
+  "FLOAT_NIGHT_STRENGTH": 0.0,
+  "FLOAT_DAYLIGHT_STRENGTH": 0.5,
+  "FLOAT_GLOBAL_LIGHT_INTENSITY": 0.5,
+  "FLOAT_DESATURATION": 0.0
+ },
+ "climate_colours": {
+  "COLOR_GLOBAL_LIGHT": {
+   "ext": [
+    1,
+    1,
+    1
+   ],
+   "int": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "alpha": [
+    1.0,
+    1.0
+   ]
+  }
+ },
+ "dark": true
+}

@@ -1,0 +1,133 @@
+//! The cut-away map's could-see and can-see flags come from `pz-vision` (spec `spec/render/vision.md` V5 to V7, V12).
+
+use std::path::Path;
+
+use pz_render_shared::scene::Facing;
+use pz_render_shared::world::cutaway::Player;
+use pz_render_shared::world::{
+	Area, ModelledSight, RenderTables, RenderWorld, SquareFactsCache, build_square_map,
+};
+use pz_world::FlatWorld;
+use pz_world::fake::{FlatObject, flat_catalog};
+
+const SIZE: i32 = 21;
+
+/// An open field of 21 by 21 squares with a solid wall block at each of `blocks`.
+fn field(blocks: &[(i32, i32)]) -> FlatWorld {
+	let mut world = FlatWorld::new(flat_catalog(&[
+		("grass_0", &[], &[]),
+		("block_0", &["solid"], &[]),
+	]));
+	for y in 0..SIZE {
+		for x in 0..SIZE {
+			let sprite = if blocks.contains(&(x, y)) {
+				"block_0"
+			} else {
+				"grass_0"
+			};
+			world = world.with_square((x, y, 0), &[FlatObject::plain(sprite)]);
+		}
+	}
+	world
+}
+
+fn flags_of(world: &FlatWorld, at: (i32, i32)) -> (bool, bool) {
+	let tables = RenderTables::open(Path::new("/nonexistent-install"));
+	let render_world = RenderWorld::new(world, &tables);
+	let player = Player {
+		x: 10.5,
+		y: 10.5,
+		level: 0,
+		facing: Facing::North,
+	};
+	let area = Area {
+		low: (0, 0),
+		high: (SIZE, SIZE),
+	};
+	let map = build_square_map(&render_world, area, &player, &ModelledSight);
+	assert!(map.contains(at.0, at.1, 0), "the square exists");
+	(map.could_see(at.0, at.1, 0), map.can_see(at.0, at.1, 0))
+}
+
+#[test]
+fn a_solid_block_hides_the_squares_behind_it_and_the_players_own_square_is_always_seen() {
+	let world = field(&[(10, 7)]);
+	assert_eq!(
+		flags_of(&world, (10, 5)),
+		(false, false),
+		"behind the block"
+	);
+	assert_eq!(flags_of(&world, (10, 10)), (true, true), "his own square");
+	assert!(flags_of(&world, (14, 7)).0, "beside the block");
+}
+
+#[test]
+fn a_square_ahead_in_the_open_is_seen_and_one_behind_him_is_seen_but_not_in_view() {
+	let world = field(&[]);
+	assert_eq!(flags_of(&world, (10, 5)), (true, true));
+	let (could, can) = flags_of(&world, (10, 16));
+	assert!(
+		could && !can,
+		"behind the player: line clear, outside the cone"
+	);
+}
+
+/// Every square of a world with a few blocks, seen by players at many places and facings: the sight of a world that keeps its squares
+/// (worked out when the rules ask) is the sight worked out for the whole area at once.
+#[test]
+fn the_sight_a_kept_world_works_out_when_asked_is_the_sight_of_the_whole_area_worked_out_at_once() {
+	let world = field(&[
+		(10, 7),
+		(11, 7),
+		(6, 12),
+		(14, 14),
+		(14, 15),
+		(3, 3),
+		(4, 3),
+		(9, 17),
+	]);
+	let tables = RenderTables::open(Path::new("/nonexistent-install"));
+	let kept = SquareFactsCache::default();
+	let from_scratch = RenderWorld::new(&world, &tables);
+	let keeping = RenderWorld::new(&world, &tables).with_facts_cache(&kept);
+	let area = Area {
+		low: (0, 0),
+		high: (SIZE, SIZE),
+	};
+	let facings = [
+		Facing::North,
+		Facing::East,
+		Facing::South,
+		Facing::West,
+		Facing::NorthEast,
+		Facing::SouthWest,
+	];
+	let mut compared = 0;
+	for (index, facing) in facings.into_iter().enumerate() {
+		for step in 0..9 {
+			let player = Player {
+				x: 5.2 + step as f64 * 1.3,
+				y: 4.7 + index as f64 * 2.1,
+				level: 0,
+				facing,
+			};
+			let eager = build_square_map(&from_scratch, area, &player, &ModelledSight);
+			let asked = build_square_map(&keeping, area, &player, &ModelledSight);
+			for place in eager.places_on(0) {
+				let (x, y, z) = place;
+				assert_eq!(
+					asked.could_see(x, y, z),
+					eager.could_see(x, y, z),
+					"could see {place:?} of {player:?}"
+				);
+				assert_eq!(
+					asked.can_see(x, y, z),
+					eager.can_see(x, y, z),
+					"can see {place:?} of {player:?}"
+				);
+				compared += 1;
+			}
+		}
+	}
+	assert!(compared > 20_000);
+}

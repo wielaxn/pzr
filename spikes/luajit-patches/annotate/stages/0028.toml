@@ -1,0 +1,157 @@
+[header]
+title = "No negative zero at run time"
+summary = "Arithmetic done while the script runs never gives -0 (x * -1, 0 / -3, -4 % 2, math.ceil(-0.5), tonumber('-0') are +0); only a constant written in the script is -0"
+ids = ["spec/lua-vm/table-keys.md K1, K3", "spec/lua-vm/math-functions.md M7", "ledger lua.vm.table.negzero.001", "oracle probe tests/oracle/lua_vm/probes/k02_negzero.lua (21 value probes, 20 key cases)", "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1g"]
+origin = "clean"
+why = "Rule K1, measured by probe k02_negzero: negative zero exists in the game only as a compile-time constant; every result computed while the script runs is +0 (a multiplication, division or remainder, math.floor/ceil/modf/pow/atan2/fmod, and a text converted to a number). Together with rule K3 (+0 and -0 are different table keys, patch 0027) a zero computed by a script must be +0 to find the key 0, so t[math.ceil(-0.5)] finds t[0]."
+what = "vm_x64.dasc: two instructions that add +0.0 after mulsd/divsd (ins_arithnz for MUL and DIV), in vm_mod, in vm_round (floor, ceil, trunc), after the pow, atan2, fmod and modf calls. lj_asm_x86.h: asm_nonegzero() emits the same add after MULSD/DIVSD, ROUNDSD and the inline remainder (new constant LJ_K64_ZERO in lj_jit.h, set in lj_trace.c). lj_vmmath.c: lj_vm_nonegzero(), lj_vm_pow() and lj_vm_atan2() normalise; lj_ircall.h, lj_asm.c, lj_opt_split.c, lj_ffrecord.c, lj_opt_fold.c call those wrappers. lj_opt_fold.c: constant folds normalise and five rewrites that could make -0 are removed (x*1, x/1, x*-1, x/-1 into a copy or sign flip, x*2 into x+x, x^1 into x). lj_meta.c: string arithmetic normalises. lj_strscan.c: tonumber('-0') is +0. lj_parse.c: constant expressions may be -0 again (the old avoidance of a folded -0 is removed)."
+effects = "No arithmetic at run time makes minus zero, interpreted or compiled; a constant written in the script stays minus zero when copied. Addition and subtraction are not touched. A chain of multiplications that each wait for the one before costs up to twice as much; per-tick workloads move 0 to 3 percent (docs/performance/parity-cost.md)."
+risks = "x86-64 only (assembler and the x86 backend). The removed folds change the shape of compiled code for multiplications by 1, -1 and 2. ARM and PPC backends are not patched (they still call the C library names)."
+tests = ["patch_negzero.lua.in (digest equal with JIT on, hot and off)", "patch_keys.lua.in", "probe battery"]
+
+[[comment]]
+file = "luajit2/src/lj_asm.c"
+anchor = "asm_callid(as, ir, IRCALL_lj_vm_pow);"
+text = "K1: pow goes through the wrapper that turns -0 into +0"
+
+[[comment]]
+file = "luajit2/src/lj_asm_x86.h"
+anchor = "static void asm_nonegzero(ASMState *as, Reg dest)"
+text = "K1: emit 'add +0.0' (turns -0 into +0) after the instruction that makes the result"
+
+[[comment]]
+file = "luajit2/src/lj_asm_x86.h"
+anchor = "      asm_nonegzero(as, dest);"
+text = "K1: floor, ceil, trunc must not give -0 (ceil(-0.5))"
+
+[[comment]]
+file = "luajit2/src/lj_asm_x86.h"
+anchor = "  asm_nonegzero(as, dest);"
+after = "static void asm_fpmod(ASMState *as, IRIns *ir)"
+nth = 1
+text = "K1: the inline remainder must not give -0 (-4 % 2)"
+
+[[comment]]
+file = "luajit2/src/lj_asm_x86.h"
+anchor = "if (ir->o == IR_MUL || ir->o == IR_DIV)"
+text = "K1: multiplication and division must not give -0"
+
+[[comment]]
+file = "luajit2/src/lj_ffrecord.c"
+anchor = "IRCALL_lj_vm_atan2"
+text = "K1: atan2 goes through the wrapper that turns -0 into +0"
+
+[[comment]]
+file = "luajit2/src/lj_ircall.h"
+anchor = "_(ANY,	lj_vm_pow,"
+text = "K1: pow and atan2 call the normalising wrappers of lj_vmmath.c"
+style = "trail"
+
+[[comment]]
+file = "luajit2/src/lj_jit.h"
+anchor = "LJ_K64_ZERO,"
+text = "K1: the +0.0 constant that asm_nonegzero adds"
+style = "trail"
+
+[[comment]]
+file = "luajit2/src/lj_meta.c"
+anchor = "double y = lj_vm_foldarith(numV(b), numV(c), (int)mm-MM_add);"
+text = "K1: arithmetic on text operands (coerced to numbers) must not give -0 either"
+
+[[comment]]
+file = "luajit2/src/lj_opt_fold.c"
+anchor = "if (fins->o == IR_MUL || fins->o == IR_DIV || fins->o == IR_MOD)"
+text = "K1: a fold of two constants at run time must not give -0"
+
+[[comment]]
+file = "luajit2/src/lj_opt_fold.c"
+anchor = "if (fins->op2 <= IRFPM_TRUNC)"
+text = "K1: folded floor, ceil, trunc must not give -0"
+
+[[comment]]
+file = "luajit2/src/lj_opt_fold.c"
+anchor = "LJFOLD(CALLN CARG IRCALL_lj_vm_atan2)"
+text = "K1: folded atan2 must not give -0"
+
+[[comment]]
+file = "luajit2/src/lj_opt_fold.c"
+anchor = "return lj_ir_knum(J, lj_vm_nonegzero("
+after = "LJFOLDF(kfold_numpow)"
+text = "K1: folded pow must not give -0"
+
+[[comment]]
+file = "luajit2/src/lj_opt_fold.c"
+anchor = "x*1, x/1, x*-1, x/-1 and x*2 are no longer rewritten"
+text = "K1: the rewrites x*1, x/1, x*-1, x/-1, x*2 are removed (they can make -0); only x/2^k stays"
+
+[[comment]]
+file = "luajit2/src/lj_opt_fold.c"
+anchor = "else if (knumright == 2.0)  /* x ^ 2 ==> x * x */"
+text = "K1: the rewrite x ^ 1 ==> x is removed (it passes -0 through)"
+
+[[comment]]
+file = "luajit2/src/lj_opt_split.c"
+anchor = "IRCALL_lj_vm_pow);"
+text = "K1: pow through the normalising wrapper (soft-float split path)"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "if (tvisnan(&o)) return 0;"
+text = "K1: a constant expression such as 0 * -1 may be -0 (the old avoidance of a folded -0 is removed)"
+
+[[comment]]
+file = "luajit2/src/lj_strscan.c"
+anchor = "if (fmt == STRSCAN_NUM && o->n == 0.0)"
+text = "K1: the text '-0' (or an underflow) converts to +0 at run time"
+
+[[comment]]
+file = "luajit2/src/lj_trace.c"
+anchor = "J->k64[LJ_K64_ZERO].u64 = 0;"
+text = "K1: value of the +0.0 constant"
+
+[[comment]]
+file = "luajit2/src/lj_vm.h"
+anchor = "LJ_FUNC double lj_vm_nonegzero(double x);"
+text = "K1: run-time results are never -0: +0.0 for -0, other values unchanged"
+
+[[comment]]
+file = "luajit2/src/lj_vmmath.c"
+anchor = "double lj_vm_nonegzero(double x)"
+text = "K1: normalise -0 to +0 (a compare, because a C compiler may drop an add of +0.0)"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "|  addsd xmm0, xmm1\t\t\t// No -0 at run time."
+nth = 1
+text = "K1: math functions that call the C library normalise their result"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "xorps xmm1, xmm1\t\t\t// No -0 at run time: both results."
+text = "K1: math.modf: both results are normalised"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "// No -0 at run time (ceil of -0.5)."
+text = "K1: floor, ceil, trunc in the interpreter"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "// No -0 at run time (-4 % 2)."
+text = "K1: the interpreter's remainder"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "|.macro ins_arithnz, sseins"
+text = "K1: MUL and DIV bytecodes add +0.0 to their result (ins_arithnz)"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "|  ins_arithnz imul, mulsd"
+text = "K1: multiplication uses the normalising form"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "|  call extern pow"
+after = "case BC_POW:"
+text = "K1: the power operator normalises its result"

@@ -1,0 +1,159 @@
+[header]
+title = "Length shortcut: dense flag and guessed search (no change of behaviour)"
+summary = "#t returns the array bound without a search when the array part is known to be dense, and otherwise gives the same answer as patch 0008 from a cheaper search"
+ids = [
+  "ledger lua.vm.table.length.001",
+  "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1e, 'The dense flag (patch 0020) in one page'",
+]
+origin = "clean"
+why = "Not a game behaviour: nothing a script can see changes. Patch 0008 made # a binary search over the whole array part, the game's rule, which costs about 20 dependent reads for a 1,000,000-element array and made t[#t+1] = v and table.insert(t, v) on big arrays about 18 times slower than stock. This patch gets the cost down to 2.3 times stock while returning exactly the answer of the search of 0008 (pinned by digests recorded before the shortcut, see patch_length.lua.in)."
+what = "lj_obj.h: bit 31 of amax is the dense flag (LJ_AMAX_DENSE, tabamax, tabdense). lj_tab.c: ord_ainsert, lj_tab_resize and lj_gc.c keep or clear the flag; lj_tab_aclear, lj_tab_setnilh, lj_tab_overwrite_dense and ord_found/lj_tab_overwriting (lj_tab.h) clear it when a store may leave a hole; lj_tab_len uses the flag, else tab_len_guess (the same search started from a guess whose probes are read together); lj_tab_len_hint checks the hint the same way. lj_meta.c, lj_record.c, lj_ircall.h, vm_x64.dasc: a nil stored over a value goes to C (interpreter TSETV, TSETB, TSETR; compiled code calls lj_tab_aclear). lj_tab_verify checks that a dense array part has no hole."
+effects = "None for scripts. t[#t+1] = v and table.insert(t, v) on big arrays are 7.7 times faster than with 0008 alone. Compiled code and the interpreter use the same C functions."
+risks = "A plain assignment to amax clears the flag, so the default is 'not dense'; only the code listed above sets it. A bug here would make # wrong on tables with holes: guarded by the digests and by jit.util.tabcheck, which the fuzzer calls after every step. x86-64 only (the dasc changes)."
+tests = ["patch_length.lua.in", "fuzz_tables.lua.in (run_fuzz.sh, tabcheck after each step)", "order_model_check.lua.in", "jit_sanity.lua.in"]
+
+[[comment]]
+file = "luajit2/src/lj_gc.c"
+anchor = "t->amax = tabamax(t);  /* Not dense any more (pzr patch). */"
+text = "clearing a weak slot may leave a hole: drop the dense flag"
+
+[[comment]]
+file = "luajit2/src/lj_ircall.h"
+anchor = "_(ANY,	lj_tab_aclear,		2,  FS, NIL, 0)"
+text = "recorder call: nil over an array element (dense flag)"
+style = "trail"
+
+[[comment]]
+file = "luajit2/src/lj_meta.c"
+anchor = "return lj_tab_overwriting(t, tv, v);"
+text = "overwriting a live slot may drop the dense flag"
+
+[[comment]]
+file = "luajit2/src/lj_obj.h"
+anchor = "#define LJ_AMAX_DENSE"
+text = "dense flag: bit 31 of amax; a plain store to amax clears it"
+
+[[comment]]
+file = "luajit2/src/lj_record.c"
+anchor = "if (xrefop == IR_AREF && tref_isnil(ix->val))"
+text = "compiled nil store into an array slot: lj_tab_aclear (dense flag)"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "int dense = tabdense(t) && k == m + 1 && (m == 0 || !tvisnil(&array[m]));"
+text = "appending right after a present last element keeps the table dense"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "t->amax = k | (dense ? LJ_AMAX_DENSE : 0);"
+text = "new bound; flag kept only if the append kept it dense"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "if (tabdense(t))"
+after = "const char *lj_tab_verify"
+text = "check the flag's promise: no hole in a dense array part"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "for (i = 1; i < t->amax && !tvisnil(arrayslot(t, i)); i++) ;"
+text = "flag set here only: elements 1 to amax-1 all present"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "#define ord_found(L, t, tv) \\"
+text = "live slot may get nil: lj_tab_overwriting drops dense flag"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "void LJ_FASTCALL lj_tab_aclear(GCtab *t, int32_t k)"
+text = "nil over element k: flag kept only if k was the last"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "TValue *lj_tab_setnilh(lua_State *L, GCtab *t, int32_t key)"
+text = "interpreter slow path for a nil stored over an array value"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "TValue *lj_tab_overwrite_dense(GCtab *t, cTValue *slot, cTValue *v)"
+text = "live slot written: clear flag unless value is known non-nil"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "uint32_t m = tabamax(t), j;"
+text = "bound without the flag bit"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "static MSize tab_len_from(GCtab *t, size_t lo, size_t hi, size_t top)"
+text = "the search of patch 0008, now resumable from a narrowed range"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "static MSize tab_len_guess(GCtab *t, size_t guess)"
+text = "same search from a guess, probes read together (same result)"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "static int tab_len_dense(GCtab *t, MSize *len)"
+text = "dense array part: the length is the bound, no search"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "MSize LJ_FASTCALL lj_tab_len(GCtab *t)"
+text = "dense shortcut, else guessed search (same answer as 0008)"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "return tab_len_guess(t, hint);"
+text = "the hint is only a guess now; the result is checked against the search"
+
+[[comment]]
+file = "luajit2/src/lj_tab.h"
+anchor = "LJ_FUNC TValue *lj_tab_overwrite_dense(GCtab *t, cTValue *slot, cTValue *v);"
+text = "dense flag bookkeeping entry points (see LJ_AMAX_DENSE in lj_obj.h)"
+
+[[comment]]
+file = "luajit2/src/lj_tab.h"
+anchor = "static LJ_AINLINE TValue *lj_tab_overwriting(GCtab *t, cTValue *slot, cTValue *v)"
+text = "inline front: only dense tables pay for the bookkeeping"
+
+[[comment]]
+file = "luajit2/src/lj_tab.h"
+anchor = "lj_tab_overwriting((t), arrayslot((t), (key)), NULL) : \\"
+text = "a store over a live array slot may leave a hole"
+style = "trail"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "|->vmeta_tsetr_nil:			// A nil over a value in the array part (pzr patch)."
+text = "TSETR: nil over a value, lj_tab_setnilh keeps the flag right"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "|  je ->vmeta_tsetv			// Nil over a value: C keeps the dense length."
+text = "TSETV: nil over a value goes to C (dense flag)"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "|  je ->vmeta_tsetb			// Nil over a value: C keeps the dense length."
+text = "TSETB: nil over a value goes to C (dense flag)"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "|  jne >8"
+text = "TSETR: a live slot may be overwritten with nil, checked at 8"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "|8:  // Previous value is not nil: nil over a value goes to C (pzr patch)."
+text = "TSETR: nil over a value takes vmeta_tsetr_nil"
+
+[[drop]]
+file = "luajit2/src/lj_tab.c"
+contains = "length: the game's binary search over the whole array part"
+
+[[drop]]
+file = "luajit2/src/lj_tab.c"
+contains = "length hint ignored"

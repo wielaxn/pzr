@@ -1,0 +1,72 @@
+[header]
+title = "Call depth limit"
+summary = "A chain of nested calls stops after 996 frames with 'Stack overflow java.lang.RuntimeException' and the script goes on"
+ids = [
+  "spec/lua-vm/call-depth.md D1, D2, D4, D5",
+  "ledger lua.vm.depth.plain.001",
+  "probes 'stack overflow caught' (sample 742), 'deep recursion 190' (743), 'deep recursion 5000' (744)",
+  "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1f",
+]
+origin = "clean"
+why = "The game stops nested calls after about 1,000 frames in one thread, counting a native function such as pcall as a frame like a Lua function and not counting tail calls (D1); the limit moves one for one with the depth already used (D2); the error value is 'Stack overflow java.lang.RuntimeException' (D4) and the script goes on normally after it (D5). Plain recursion under two Lua functions and one pcall reaches 993 nested calls in the recorded probe, which fixes the limit at 996 frames. LuaJIT stops only when the stack holds 65,500 slots, so a runaway recursion in a mod would fail at a different depth, and a deep recursion that works in the game would fail or succeed differently here."
+what = "lj_state.c: countframes() counts the frames of a thread (a protected call is one frame, a vararg pseudo-frame none); softlimit() moves the stack check's trap (L->maxstack) down to where the limit can first be reached; lj_state_resoft() sets it again; lj_state_growstack() moves the guard on or raises the overflow; lj_state_relimitstack() and lj_state_shrinkstack() put it back after an error or a shrink; resizestack() accepts a guard below the real end. lj_snap.c: a trace exit sets the guard again once its frames are on the stack. lj_errmsg.h: the overflow text. lj_state.h: declaration."
+effects = "Scripts: a recursion fails at the game's depth with the game's text, and works to that depth. Cost: frames are counted only when the guard is crossed (a few dozen times per descent), never per call. JIT: the trace stack check reads the same guard; the edge in compiled code is 990 to 1,000 against 992 interpreted (a trace checks once for its frames)."
+risks = "The edge is exact only in the interpreter; compiled code stays within a few frames of it. Recursion through metamethods or library callbacks is limited partly by the Java stack in the game, so its edge varies there (D3) and is not reproduced. The one-stack-trace-per-overflow log line of the server (D6) is not reproduced. x86-64 and the other targets share the C code; the check that moves the guard is in C, so there is no assembler change."
+tests = ["patch_depth.lua.in", "probe battery"]
+
+[[comment]]
+file = "luajit2/src/lj_errmsg.h"
+anchor = "ERRDEF(STKOV,"
+text = "D4: the game's stack overflow text"
+
+[[comment]]
+file = "luajit2/src/lj_snap.c"
+anchor = "lj_state_resoft(L);"
+text = "after a trace exit restore the depth guard from the frames now on the stack"
+
+[[comment]]
+file = "luajit2/src/lj_state.c"
+anchor = "#define LJ_MAXFRAMES"
+text = "D1: 996 nested calls, a pcall counts one (recorded recursion probe)"
+
+[[comment]]
+file = "luajit2/src/lj_state.c"
+anchor = "static MSize countframes(lua_State *L)"
+text = "count frames on demand (no per-call cost); a pcall is a frame"
+
+[[comment]]
+file = "luajit2/src/lj_state.c"
+anchor = "static void softlimit(lua_State *L, TValue *minend)"
+text = "move the stack-check trap to where the depth limit can first be reached"
+
+[[comment]]
+file = "luajit2/src/lj_state.c"
+anchor = "void lj_state_resoft(lua_State *L)"
+text = "re-set the depth guard from the frames that are on the stack now"
+
+[[comment]]
+file = "luajit2/src/lj_state.c"
+anchor = "<= L->stacksize-LJ_STACK_EXTRA-1,"
+text = "the guard may now sit below the real end of the stack"
+
+[[comment]]
+file = "luajit2/src/lj_state.c"
+anchor = "softlimit(L, L->top);  /* The depth limit is back in force after an error. */"
+text = "D5: the limit applies again after an error"
+
+[[comment]]
+file = "luajit2/src/lj_state.c"
+anchor = "softlimit(L, L->top);"
+nth = 3
+text = "keep the depth guard right after the collector shrinks the stack"
+
+[[comment]]
+file = "luajit2/src/lj_state.c"
+anchor = "TValue *realmax = tvref(L->stack) + L->stacksize - LJ_STACK_EXTRA - 1;"
+nth = 2
+text = "stack-check trap: move the guard on, or raise the overflow past the limit"
+
+[[comment]]
+file = "luajit2/src/lj_state.h"
+anchor = "lj_state_resoft"
+text = "re-set the call depth guard (patch 0026 state code)"

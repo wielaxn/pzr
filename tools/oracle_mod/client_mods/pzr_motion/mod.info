@@ -1,0 +1,3 @@
+name=PZR Motion
+id=pzr_motion
+description=Movement, zombie rate and sense probe for the pzr oracle: runs a Lua scenario script in the stock client's own (solo) world and logs the player's and chosen zombies' position, state and variables at every update. Test use only.

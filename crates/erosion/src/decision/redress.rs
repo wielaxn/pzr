@@ -2,12 +2,16 @@
 //! erosion objects. Each rule looks at the objects from the last to the second (the first is the floor).
 
 use super::{
-	Decision, SquareInput, SquareNumbers, kind_from_list, number_after, replacing, staying,
+	BUSH_NOISE_PER_STEP, Decision, SquareInput, SquareNumbers, kind_from_list, number_after,
+	replacing, staying,
 };
 use crate::category::Category;
-use crate::kinds::{SIZE_EXTRA_EXTRA_LARGE, SIZE_EXTRA_LARGE, SIZE_JUMBO};
+use crate::kinds::{
+	EXTRA_EXTRA_LARGE_STEP, EXTRA_LARGE_STEP, FIRST_JUMBO_STEP, LAST_JUMBO_STEP, LAST_PLAIN_STEP,
+	PLANT_KINDS, SIZE_EXTRA_EXTRA_LARGE, SIZE_EXTRA_LARGE, SIZE_JUMBO,
+};
 use crate::position::pick;
-use crate::record::Record;
+use crate::record::{GRASS_LAST_STEP, Record};
 use crate::tables::SpecTables;
 
 const JUMBO_STAND_IN_PREFIX: &str = "jumbo_tree_01";
@@ -23,14 +27,6 @@ const NEW_GRASS_PREFIX: &str = "e_newgrass_1_";
 const STAND_IN_NOISE_SPLIT: i32 = 51;
 const JUMBO_LAST_STEP: (u8, u8) = (4, 5);
 const SMALL_LAST_STEP: (u8, u8) = (2, 3);
-/// R14: steps of the finished tree pictures.
-const FINISHED_TREE_STEP: u8 = 3;
-const JUMBO_LAST: u8 = 5;
-const JUMBO_EVEN_STEP: u8 = 4;
-const EXTRA_LARGE_STEP: u8 = 6;
-const EXTRA_EXTRA_LARGE_STEP: u8 = 7;
-/// R15: bush steps rise by one for every 60 noise values.
-const BUSH_NOISE_PER_STEP: i32 = 60;
 /// R15: a map bush picture number counts through this many kinds.
 const MAP_BUSH_KINDS: u32 = 16;
 const MAP_BUSH_STEP: u8 = 1;
@@ -42,7 +38,6 @@ const PLANT_THIRD_BLOCK_FIRST: u32 = 48;
 const GROUND_COVER_FIXED: std::ops::RangeInclusive<u32> = 16..=17;
 const GROUND_COVER_FIXED_KIND: u8 = 21;
 const GROUND_COVER_DRAWN: std::ops::RangeInclusive<u32> = 18..=23;
-const PLANT_KINDS: usize = 24;
 /// R17: grass picture numbers of the map overlays, in blocks.
 const OVERLAY_BLOCKS: [(std::ops::RangeInclusive<u32>, u32); 3] =
 	[(0..=21, 24), (22..=45, 48), (48..=69, 72)];
@@ -50,7 +45,6 @@ const GRASS_PICTURES_PER_BLOCK: u32 = 24;
 const GRASS_COLUMNS_PER_ROW: u32 = 8;
 /// R17: columns 0 to 5 of a row exist.
 const GRASS_COLUMNS: u32 = 6;
-const GRASS_LAST_STEP: u8 = 2;
 
 /// R14: a tree stand-in or finished tree of the map.
 pub(super) fn tree(
@@ -117,17 +111,17 @@ fn finished_tree(tables: &SpecTables, name: &str) -> Option<(u8, u8, u8)> {
 	let (sheet, number) = name.rsplit_once('_')?;
 	let number: u32 = number.parse().ok()?;
 	if let Some(kind) = tables.kinds.tree_with_sheet(sheet) {
-		return Some((kind as u8, FINISHED_TREE_STEP, FINISHED_TREE_STEP));
+		return Some((kind as u8, LAST_PLAIN_STEP, LAST_PLAIN_STEP));
 	}
 	for (kind, tree) in tables.kinds.trees() {
 		let kind = kind as u8;
 		if tree.sheet_variant(SIZE_JUMBO).as_deref() == Some(sheet) {
 			let step = if number.is_multiple_of(2) {
-				JUMBO_EVEN_STEP
+				FIRST_JUMBO_STEP
 			} else {
-				JUMBO_LAST
+				LAST_JUMBO_STEP
 			};
-			return Some((kind, JUMBO_LAST, step));
+			return Some((kind, LAST_JUMBO_STEP, step));
 		}
 		if tree.sheet_variant(SIZE_EXTRA_LARGE).as_deref() == Some(sheet) {
 			return Some((kind, EXTRA_LARGE_STEP, EXTRA_LARGE_STEP));

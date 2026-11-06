@@ -10,15 +10,14 @@ workspace = true
 
 [dependencies]
 pz-core = { path = "../core" }
-pz-data = { path = "../data" }
 # PNG decoding of texture pack pages (spec texture-packs.md D1, D2). A widely used, fuzzed decoder from the
 # image-rs project; licence MIT OR Apache-2.0 (THIRD_PARTY_NOTICES.md). Writing our own inflate and PNG filter
 # code would add risk for no gain: the format is public and the pixels must match any correct decoder.
 png = "0.18"
 
 [dev-dependencies]
-# SHA-256 of decoded pixels in the probe's output only (harness data_texturepacks); licence MIT OR Apache-2.0.
-sha2 = "0.10"
+# Install paths, command-line options and JSON line writing shared by every crate's harness probe (examples/probe).
+pz-probe-kit = { path = "../probe-kit" }
 
 # The probe binary has a crate-specific name: every crate's probe lives in `examples/probe/`, and two examples
 # named `probe` would overwrite each other in the shared target folder when harnesses build them in parallel.

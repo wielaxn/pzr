@@ -1,0 +1,71 @@
+-- S7: set the connected bot's statistics, wounds, experience, recipes, literature, cheats and other fields, so the saved player row has no empty part.
+local ctx = ...
+local p = ctx.player()
+ctx.emit({tag = "bot", x = p:getX(), y = p:getY()})
+local function try(label, fn) local ok, v = pcall(fn) ctx.emit({label = label, ok = ok, v = tostring(v)}) return ok and v or nil end
+local st = p:getStats()
+local names = {"ANGER","BOREDOM","DISCOMFORT","ENDURANCE","FATIGUE","FITNESS","FOOD_SICKNESS","HUNGER","IDLENESS","INTOXICATION","MORALE","NICOTINE_WITHDRAWAL","PAIN","PANIC","POISON","SANITY","SICKNESS","STRESS","TEMPERATURE","THIRST","UNHAPPINESS","WETNESS","ZOMBIE_FEVER","ZOMBIE_INFECTION"}
+try("stats", function()
+  for i, n in ipairs(names) do st:set(CharacterStat[n], 0.01 * i) end
+  return "ok"
+end)
+local bd = p:getBodyDamage()
+local function part(t) return bd:getBodyPart(BodyPartType[t]) end
+try("hand_l bandaged cut", function() local b = part("Hand_L"); b:setCut(true, true); b:setBandaged(true, 5.5, true, "Base.Bandage"); return "ok" end)
+try("hand_r bitten", function() local b = part("Hand_R"); b:SetBitten(true); b:setBleeding(true); b:setBleedingTime(3.5); return "ok" end)
+try("forearm scratched glass", function() local b = part("ForeArm_L"); b:setScratched(true, true); b:setHaveGlass(true); return "ok" end)
+try("forearm_r deep wound infected", function() local b = part("ForeArm_R"); b:generateDeepWound(); b:setInfectedWound(true); b:setWoundInfectionLevel(3.5); b:setAdditionalPain(7.0); return "ok" end)
+try("leg splint", function() local b = part("UpperLeg_L"); b:setSplint(true, 0.8); b:setFractureTime(12.5); b:setSplintItem("Base.Splint"); return "ok" end)
+try("leg stitched", function() local b = part("LowerLeg_R"); b:setStitched(true); b:setStitchTime(2.0); b:setHaveBullet(true, 0); return "ok" end)
+try("torso burn", function() local b = part("Torso_Upper"); b:setBurnTime(4.5); b:setNeedBurnWash(true); b:setAlcoholLevel(1.5); b:setWetness(20); b:setStiffness(33); return "ok" end)
+try("infected", function() bd:setInfected(true); return "ok" end)
+try("infection level", function() bd:setInfectionLevel(3.0); return "ok" end)
+try("fake infected", function() bd:setIsFakeInfected(true); return "ok" end)
+try("cold", function() bd:setHasACold(true); bd:setCatchACold(0.5); bd:setColdStrength(0.25); bd:setReduceFakeInfection(true); return "ok" end)
+try("xp", function()
+  local xp = p:getXp()
+  xp:AddXP(Perks.Cooking, 150); xp:AddXP(Perks.Woodwork, 800); xp:AddXP(Perks.Aiming, 40)
+  p:LevelPerk(Perks.Carpentry)
+  xp:addXpMultiplier(Perks.Cooking, 1.5, 0, 5)
+  return "ok"
+end)
+try("traits", function() p:getCharacterTraits():add(CharacterTrait.BRAVE); p:getCharacterTraits():add(CharacterTrait.KEEN_HEARING); return "ok" end)
+try("recipes", function() p:learnRecipe("Make Mildew Cure"); p:learnRecipe("Herbalist"); return tostring(p:getKnownRecipes():size()) end)
+try("books", function() p:setAlreadyReadPages("Base.BookCarpentry1", 20); p:setAlreadyReadPages("Base.BookCooking1", 7); return "ok" end)
+try("alreadyReadBook", function() p:addAlreadyReadBook("Base.BookCarpentry1"); return "ok" end)
+try("media", function() p:addKnownMediaLine("pzr-test-guid-1"); p:addKnownMediaLine("pzr-test-guid-2"); return "ok" end)
+try("print media", function() p:addReadPrintMedia("pzr-print-1"); return "ok" end)
+for _, e in ipairs({{"setDepressEffect",2.0},{"setDepressFirstTakeTime",5.0},{"setBetaEffect",1.5},{"setBetaDelta",0.5},{"setPainEffect",3.0},{"setPainDelta",0.25},{"setSleepingTabletEffect",4.0},{"setSleepingTabletDelta",0.75},{"setReduceInfectionPower",2.5},{"setTimeSinceLastSmoke",3.5}}) do
+  try("effect " .. e[1], function() p[e[1]](p, e[2]); return "ok" end)
+end
+try("cheats", function()
+  p:setUnlimitedCarry(true); p:setBuildCheat(true); p:setHealthCheat(true); p:setMechanicsCheat(true); p:setMovablesCheat(true)
+  p:setFarmingCheat(true); p:setFishingCheat(true); p:setCanUseBrushTool(true); p:setFastMoveCheat(true); p:setTimedActionInstantCheat(true)
+  p:setUnlimitedEndurance(true); p:setUnlimitedAmmo(true); p:setKnowAllRecipes(true)
+  return "ok"
+end)
+try("modes", function() p:setGodMod(true); p:setInvisible(true); return "ok" end)
+try("nutrition", function() local n = p:getNutrition(); n:setCalories(1500); n:setProteins(60); n:setLipids(70); n:setCarbohydrates(300); n:setWeight(82.5); return "ok" end)
+try("tag", function() p:setTagPrefix("[PZR]"); p:setShowTag(true); return "ok" end)
+try("items", function()
+  local inv = p:getInventory()
+  local hat = inv:AddItem("Base.Hat_BaseballCap"); p:setWornItem(hat:getBodyLocation(), hat)
+  local bat = inv:AddItem("Base.BaseballBat"); p:setPrimaryHandItem(bat)
+  local kn = inv:AddItem("Base.KitchenKnife"); p:setSecondaryHandItem(kn)
+  return "ok"
+end)
+try("literature", function() p:addReadLiterature("Base.BookCarpentry1", 5); p:addReadLiterature("Base.Newspaper"); return tostring(p:getReadLiterature():size()) end)
+try("literature put", function() p:getReadLiterature():put("Base.BookCooking1", 9); return tostring(p:getReadLiterature():size()) end)
+try("fitness exercise", function()
+  local f = p:getFitness()
+  f:init()
+  f:setCurrentExercise("squats")
+  f:incRegularity()
+  f:incFutureStiffness()
+  f:setCurrentExercise("pushups")
+  f:incRegularity()
+  f:incFutureStiffness()
+  return "ok"
+end)
+ctx.tick(30)
+ctx.emit({tag = "done"})

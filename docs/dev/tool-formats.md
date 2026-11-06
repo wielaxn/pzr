@@ -73,7 +73,7 @@ field below with the same defaults. A field it cannot honour yet is reported in 
 | `probes` | list, empty | `{label, x, y, z?}` extra squares for the projection dump |
 | `vis` | `{radius, zmin?, zmax?}`, absent | List every square within `radius` of the player (levels default to the scene's `z`) in the sidecar |
 | `phases` | list, empty | Variants of the scene, one output each (below) |
-| `debug_options` | `{name: bool}`, empty | Game debug options. Our renderer understands `FBORenderChunk.NoLighting` (lighting off) and `FBORenderChunk.RenderVisionPolygon` (vision polygon drawn); any other name is listed in `unsupported` |
+| `debug_options` | `{name: bool}`, empty | Game debug options. Our renderer understands two: the lighting-off option and the vision-polygon-drawn option (their keys are in the scene files under `tools/oracle/screen_scenes`, for example `r_furn_pairs.json`); any other name is listed in `unsupported` |
 
 `z` of an object, probe or tile defaults to the scene `z`.
 
@@ -102,14 +102,14 @@ that phase; `tiles` is `[{x, y, z?, sprite}]`, drawn on top of the scene's tiles
     {"name": "plain"},
     {"name": "wall", "tiles": [{"x": 10690, "y": 9378, "sprite": "walls_exterior_house_01_1"}]}
   ],
-  "debug_options": {"FBORenderChunk.NoLighting": true}
+  "debug_options": {"<key of the lighting-off option>": true}
 }
 ```
 
 ### 1.2 Offscreen render mode (our client)
 
 ```
-pz-client offscreen --scene NAME_OR_PATH ... [--size 1280x720] [--out DIR] [--seed N]
+pz-client offscreen --scene NAME_OR_PATH ... [--size 1280x720] [--out DIR] [--seed TEXT]
 ```
 
 Reads the scene, loads the world from the local cache like a normal client, applies the scene, draws `settle_frames`
@@ -118,7 +118,9 @@ frames, writes the PNG and the sidecar, and exits. Rules:
 1. No window and no GPU display needed beyond what `wgpu` offers headless; exit status 0 only when every scene wrote
    both files and its own checks passed.
 2. The window size is the render size: `--size` is the resolution, as the stock window is.
-3. The world is the map as the map files place it, with a fixed seed, exactly as for the stock oracle (no zombie population,
+3. `--seed TEXT` is the seed text of the world (default `pzr`, the golden runs' seed; the sidecar records it as `seed`). It decides
+   which basements and access stamps the world places, so a picture of another seed than its stock picture's is no comparison.
+   The world is the map as the map files place it, with a fixed seed, exactly as for the stock oracle (no zombie population,
    no loot, no vehicles). Zombie look is a fixed outfit appearance; a harness that compares zombie scenes sets an `imgdiff` region around each zombie square (from the
    sidecar points) so the look does not count, or accepts the larger local difference.
 4. Time and weather are held at the scene values: no clock advance, no weather change.
@@ -683,7 +685,7 @@ about 50 MB; the `.profile.jsonl` keeps everything the level asked for.
 
 ### 5.5 Use
 
-`pz-server --profile PATH`, `pz-client --profile PATH` and the console (`profile on`) write these files. The benchmark
+`pz-server --profile PATH`, `pz-client --timing FILE.jsonl` (`--profile` is the render profile of the client) and the console (`profile on`) write these files. The client's file has the start-up steps in the header (`startup`, `scene_loading`), one `frame` line per loop pass (`drew`: whether a new picture was put together; `passes`: its steps), and a summary with `first_picture_ms`, the idle passes (`idle_ms`), the steps of the drawn ones (`systems`) and the scene thread's canvases (`canvas_builds`, `canvas_checks_ms`). The benchmark
 runner starts a scenario with profiling on, reads the summary and appends a row to its report; quiet and loaded runs are
 reported separately ([performance](../performance/approach.md), benchmark gate). A regression check compares `tick_ns`
 and the per-phase `mean_ns` of two summaries of the same scenario and machine.

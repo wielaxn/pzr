@@ -3,17 +3,20 @@
 //!
 //! Reading a file is two steps: [`clean_script_text`] removes carriage returns and comments, then
 //! [`read_blocks`] splits the text into blocks, entries and nested blocks. [`ordered_script_files`] lists the
-//! files of the base game and the enabled mods in load order. Item-specific rules are in [`crate::items`].
+//! files of the base game and the enabled mods in load order. The item rules built on them are in the item reader.
 
 mod blocks;
 mod files;
 mod identity;
+pub mod kind;
 mod legacy_entries;
 mod nested;
 mod reading;
 mod registry;
 mod switches;
+mod table;
 mod text;
+pub mod values;
 
 pub use blocks::{Block, FileBlocks, Part, read_blocks, read_generic_block};
 pub use files::{
@@ -22,9 +25,12 @@ pub use files::{
 pub use identity::{Identity, name_without_kind_word, split_at_first_equals};
 pub use legacy_entries::legacy_entries;
 pub use nested::{block_id, nested_entries};
-pub use reading::{DefinitionOrigin, LoadProblem, modules_of_file, read_all_script_files};
+pub use reading::{
+	DefinitionOrigin, LoadProblem, modules_of_file, read_all_script_files, read_script_texts,
+};
 pub use registry::{ScriptObject, ScriptRegistry};
 pub use switches::ScriptSwitches;
+pub use table::table_rows;
 pub use text::{clean_script_text, split_list, trim_script};
 
 /// One `key = value` entry of a block (rule 9).

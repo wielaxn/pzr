@@ -1,0 +1,45 @@
+# Harness scenario: the REPLAY STUB server of pz-net (crates/net/examples/stub_server, no world and no simulation behind
+# it) against the Python bot (tools/protocol/bot.py) and the Rust ClientSession, over real UDP on a private port (ledger
+# rows net.login.sequence.001, net.transport.*; roadmap step 7.2, owner decision 2026-11-05). No stock server and no game
+# client are started, so no memory guard is needed. The replay content is class B data under .local/golden/net_replay,
+# prepared by tools/protocol/replay_content.py from the recorded captures; the compare script exits 3 (BLOCKED) when the
+# captures are missing and the content cannot be prepared.
+[harness]
+name = "net_stub_bot"
+tier = "exact"
+spec = "spec/protocol/login-handshake.md"
+
+[runner]
+crates = ["pz-net", "pz-protocol"]
+inputs = [
+  "spec/protocol",
+  "tools/protocol/bot.py",
+  "tools/protocol/wire.py",
+  "tools/protocol/packets.py",
+  "tools/protocol/packets_second.py",
+  "tools/protocol/charcreate.py",
+  "tools/protocol/replay_content.py",
+  "tools/protocol/session.py",
+]
+probes = [
+  "cargo build -p pz-net --release --example net_stub_server --example net_session_probe",
+  "python3 tools/parity/net_stub_bot/drive.py --out .local/engine/net_stub_bot",
+]
+compare = "python3 tools/parity/net_stub_bot/compare.py"
+timeout_s = 900
+
+[engine]
+output_dir = ".local/engine/net_stub_bot"   # rust.json, python.json, server.json, events.jsonl, blocked.json
+
+[session]
+port = 27700            # private UDP port; nothing else listens there
+world_seconds = 30      # the bot stays this long in the world after entering it (the Rust client 20 s)
+rust_world_seconds = 20
+login_timeout_s = 60
+captures = ["cap12", "cap11", "cap10"]   # under .local/captures, the first is the stock-client session
+
+[compare]
+chunks_requested = 169          # 13 x 13 chunks around the player
+chunks_complete_ratio = 0.97    # share of the requested chunks that must have arrived by the end
+min_clock_syncs = 2             # 106 every 10 s: at least this many in 30 s in the world
+data_set_sizes = { 0 = 133350, 1 = 4010, 2 = 2, 3 = 13380, 4 = 5, 5 = 3922 }   # cap12

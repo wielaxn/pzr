@@ -1,0 +1,32 @@
+{
+ "x": 10695,
+ "y": 9389,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "r_cutout_s1 with the server's could-see flags asked for in every phase (spec/sim/vision.md S2).",
+ "phases": [
+  {
+   "name": "outside"
+  }
+ ],
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "vis": {
+  "radius": 14,
+  "zmin": 0,
+  "zmax": 1
+ },
+ "ox": 0.5,
+ "oy": 0.5,
+ "look_around": 70,
+ "server_sight": true
+}

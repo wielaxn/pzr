@@ -7,7 +7,8 @@ struct Settings {
     // The window's size in pixels; the world picture is `zoom` times as large.
     window_width: f32,
     window_height: f32,
-    padding: f32,
+    // 1.0 scales a zoomed picture with the stock's smooth filter, 0.0 reads one world pixel per window pixel.
+    smooth_zoom: f32,
 }
 
 @group(0) @binding(0) var scene: texture_2d<f32>;
@@ -37,6 +38,13 @@ fn inside_world(x: i32, y: i32) -> bool {
     return x >= 0 && y >= 0 && x < size.x && y < size.y;
 }
 
+// The world pixel under the centre of the window pixel (x, y): sharp square pixels at any zoom factor.
+fn nearest_world_pixel(x: i32, y: i32, scale: vec2<f32>) -> vec3<f32> {
+    let size = vec2<i32>(textureDimensions(scene));
+    let at = vec2<i32>(floor((vec2<f32>(f32(x), f32(y)) + vec2<f32>(0.5)) * scale));
+    return textureLoad(scene, clamp(at, vec2<i32>(0, 0), size - vec2<i32>(1, 1)), 0).rgb;
+}
+
 // S2: the window pixel (x, y) takes the world picture through a triangle filter as wide as the pixel's footprint
 // (a plain bilinear read when the window is the larger one; at zoom 1 exactly the one world pixel).
 fn scaled_pixel(x: i32, y: i32) -> vec3<f32> {
@@ -44,6 +52,9 @@ fn scaled_pixel(x: i32, y: i32) -> vec3<f32> {
     let scale = vec2<f32>(textureDimensions(scene)) / window;
     if (scale.x == 1.0 && scale.y == 1.0) {
         return textureLoad(scene, vec2<i32>(x, y), 0).rgb;
+    }
+    if (settings.smooth_zoom < 0.5) {
+        return nearest_world_pixel(x, y, scale);
     }
     let radius = max(scale, vec2<f32>(1.0));
     let centre = (vec2<f32>(f32(x), f32(y)) + vec2<f32>(0.5)) * scale;

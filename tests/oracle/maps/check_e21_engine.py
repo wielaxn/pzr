@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check experiment E21 (two map folders) against the ENGINE: the lines the pz-data probe `maps` writes for the
+"""Check experiment E21 (two map folders) against the ENGINE: the lines the pz-world probe `maps` writes for the
 E21 setting must equal the lines the oracle probe tests/oracle/maps/e21_probe.lua wrote (same selection and
 multiset comparison as check_e21.py, which checks the reference reader instead).
 
@@ -23,7 +23,7 @@ OUT = ROOT / ".local" / "engine" / "map_e21.jsonl"
 def engine_lines():
     chunks = " ".join(f"{wx},{wy}" for wx, wy in check_e21.CHUNKS)
     squares = " ".join(f"{x},{y},{z}" for x, y, z in check_e21.ROOM_AT)
-    subprocess.run(["cargo", "run", "-q", "-p", "pz-data", "--release", "--example", "probe", "--", "maps",
+    subprocess.run(["cargo", "run", "-q", "-p", "pz-world", "--release", "--example", "world_map_probe", "--", "maps",
                     "--mod", f"zzpzrmap={MOD}", "--map", "PzrTestMap;Muldraugh, KY", "--chunks", chunks,
                     "--why", "E21", "--room-at", squares, "--out", str(OUT)], check=True, cwd=ROOT)
     return [json.loads(t) for t in OUT.read_text().splitlines() if t.strip()]

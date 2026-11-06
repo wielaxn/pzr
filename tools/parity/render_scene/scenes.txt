@@ -27,3 +27,15 @@ r_tree_far
 r_ero_a
 r_ero_b
 r_ero_c
+# Interior scenes of seven whole buildings, with the player inside on a bare floor square (spec/render/objects.md, overlays.md, cutaway.md,
+# items-on-surfaces.md; tests/oracle/render/interior_scenes.tsv). References: int-g1 and int-g3.
+r_int_house_a
+r_int_house_b2
+r_int_house_b3
+r_int_house_b4
+r_int_house_b5
+r_int_house_b6
+r_int_office
+r_int_items_b3
+r_int_items_b5
+r_int_items_office

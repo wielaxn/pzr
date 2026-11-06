@@ -10,15 +10,13 @@ workspace = true
 
 [dependencies]
 pz-core = { path = "../core" }
-# SHA-256 of the draw table file (spec/data/erosion.md, Constants): the fingerprint that refuses a wrong or damaged
-# table. Reason: a hash is not worth writing by hand. Licence: MIT OR Apache-2.0 (THIRD_PARTY_NOTICES.md).
-sha2 = "0.10"
 
 [dev-dependencies]
 # Install paths, command-line options and JSON line writing shared by every crate's harness probe (examples/probe).
 pz-probe-kit = { path = "../probe-kit" }
 # The probe decides whether a square holds a wall-type object (spec R12) from the install's tile definitions.
 pz-data = { path = "../data" }
+pz-data-tiles = { path = "../data-tiles" }
 # The probe reads the harness input, one JSON object per line. Licence: MIT OR Apache-2.0 (THIRD_PARTY_NOTICES.md).
 serde_json = "1"
 

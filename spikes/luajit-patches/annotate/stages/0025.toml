@@ -1,0 +1,321 @@
+[header]
+title = "Runtime error texts in the game's wording"
+summary = "Every VM and library error has the game's wording: no file:line prefix, the exception class at the end, operands as the game prints them"
+ids = [
+  "spec/lua-vm/error-texts.md X1 to X13",
+  "ledger lua.vm.errors.text.001",
+  "probes 'call nil global' (sample 732), 'index nil local' (734), 'index number' (736), '{} .. ' (155), '#nil' (157), 'pcall non-function' (723), 'find %1 backref' (349), 'gsub bad %2 in repl' (362), 'string.find(nil)' (393), 'format #65' (225), 'format #66' (226)",
+  "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1f",
+]
+origin = "clean"
+why = "Mods compare and print the text of pcall errors (1,745 pcall sites counted in the Workshop mods on the oracle machine, spec error-texts.md). The game's texts differ from LuaJIT's in every case the oracle recorded for 208 failures: no 'chunk:line:' prefix (X1); calling nil is 'Object tried to call nil in <name>' (X2); indexing a non-table is 'attempted index: <key> of non-table: <value>' (X3); arithmetic, concatenation, length and comparison have their own '__add not defined for operands in <name>' style texts (X4 to X6); a text for a for-loop bound, argument errors by function ('missing argument #N to', 'bad argument #N to ... (double expected, got nil)', 'Not enough arguments', 'Expected a table', class-cast and null-pointer texts: X7, X9, X10), pattern errors with the exception class (X11), and 'Can not yield outside of a coroutine'. Many texts end in the name of the Java exception class, which is part of the text a script can read."
+what = "lj_err.c: the old operand/comparison type-check helpers are replaced by one function per kind of error (lj_err_index, lj_err_newindex, lj_err_arith, lj_err_concat, lj_err_len, lj_err_comp, lj_err_fornum, lj_err_call, lj_err_optype_call) on top of err_game(), which formats a text and raises it with no position; err_libarg() and lj_err_funcname() make the argument-error texts; err_castmsg() builds the class-cast sentence. lj_meta.c calls the new functions. lj_errmsg.h: texts of existing messages are replaced by the game's. lib_base.c: coroutine.create takes Lua functions only. lib_string.c: back reference error text. lj_strfmt.c: incomplete format option. lj_carith.c: the FFI operand check calls the new arithmetic error."
+effects = "Scripts: pcall error values and tracebacks have the game's text. The success path costs nothing. JIT: errors raised from compiled code first exit to the interpreter; err_prepare() sets the stack base the same way before any text is made."
+risks = "Function names in 'bad argument' texts are found by searching the globals and the loaded libraries for the function value, so a library function stored under another name is shown under the first name found. Not done (ledger notes for lua.vm.errors.text.001): string.len(number) and string.len(table), pattern functions that return nil where the game errors, the names and lines of functions the game defines in its own Lua (string.rep, table.sort, assert), the argument types of loadstring (X13), host-run names of main chunks. Some texts were inferred from one probe each; texts for situations the oracle did not record keep LuaJIT's wording."
+tests = ["patch_errors.lua.in", "crates/lua/tests/pcall.rs", "probe battery (67 lenient-only probes now strict, ledger note)"]
+
+[[comment]]
+file = "luajit2/src/lib_base.c"
+anchor = "LJLIB_CF(coroutine_create)"
+text = "coroutine.create takes Lua functions only (the game refuses native ones)"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "lj_err_caller(ms->L, LJ_ERR_STRCAPR);"
+text = "back reference %n: the game's own text, not the pattern-capture one"
+
+[[comment]]
+file = "luajit2/src/lj_carith.c"
+anchor = "lj_err_arith(L, MM_add);"
+text = "operand error in the game's arithmetic wording"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "#include <string.h>"
+text = "headers for the game-wording error code below"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = 'lj_strfmt_pushf(L, "%s", err2msg(LJ_ERR_STKOV));'
+text = "stack overflow text without position (game adds none)"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "UNUSED(msg);"
+text = "no position in front of VM error texts (X1)"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "#define JAVA_RTE"
+text = "most game error texts end with the name of its exception class"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "static const char *err_findname(GCtab *t, GCfunc *fn)"
+text = "find a library function's name by its value; error texts name the function"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "const char *lj_err_funcname(lua_State *L, GCfunc *fn, const char **lib)"
+text = "native function name for argument errors (globals, then libraries)"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "static const char *err_valuetext(lua_State *L, cTValue *o)"
+text = "operand as the game prints it: null, Java number text, function name"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "static const char *err_runningname(lua_State *L)"
+text = "game name of the running Lua function, for the 'in <name>' texts (patch 0024)"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "static void err_prepare(lua_State *L)"
+text = "stack base and top usable for building a text, also from compiled code"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "LJ_NORET LJ_NOINLINE static void err_game(lua_State *L, const char *fmt, ...)"
+text = "raise a text as given, no position (X1)"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "LJ_NOINLINE void lj_err_index(lua_State *L, cTValue *o, cTValue *k)"
+text = "X3: 'attempted index: <key> of non-table: <value>'"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "LJ_NOINLINE void lj_err_newindex(lua_State *L)"
+text = "X3: store into a non-table has no key or value in the text"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "LJ_NOINLINE void lj_err_arith(lua_State *L, MMS mm)"
+text = "X4: '__add not defined for operands in <name>'; unary minus: 'tried to call nil'"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "LJ_NOINLINE void lj_err_concat(lua_State *L, cTValue *o1, cTValue *o2)"
+text = "X5: '__concat not defined for operands: <left> and <right>'"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "LJ_NOINLINE void lj_err_len(lua_State *L)"
+text = "X6: length of a value that has none"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "LJ_NOINLINE void lj_err_comp(lua_State *L, int isle)"
+text = "X6: comparison error names the operator written (__lt, __le), no types"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "static const char *err_javaclass(cTValue *o)"
+text = "class the game's VM uses for each kind of value, for class-cast texts"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "#define JAVA_BASE_MODULE"
+text = "module names in the class-cast sentence (JRE classes versus the game's own)"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "static const char *err_castmsg(lua_State *L, cTValue *o, const char *target)"
+text = "class-cast text for a value of the wrong type (X7, X9)"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "#define JAVA_DOUBLE"
+text = "class names and the null-pointer text for a missing number"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "static const char *err_numbermsg(lua_State *L, cTValue *o)"
+text = "missing number is a null-pointer text, a mistyped one a class-cast text"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "LJ_NOINLINE void lj_err_fornum(lua_State *L, cTValue *o)"
+text = "X7: for-loop bound that is not a number (the game does not convert text)"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "LJ_NOINLINE void lj_err_call(lua_State *L, cTValue *o, cTValue *mo, int kind)"
+text = "X2: call of a non-function; text depends on the bytecode that called"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "LJ_NOINLINE void lj_err_optype_call(lua_State *L, TValue *o, cTValue *mo)"
+text = "call helper passes the __call metamethod value too"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "int isnil = tvisnil(o);"
+text = "call from the host or pcall of a non-function: the game's short texts"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "lj_err_call(L, o, mo, bc_op(pc[-1]));"
+text = "call from Lua code: text chosen by the calling bytecode"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "UNUSED(pframe); UNUSED(frame);"
+text = "caller-context errors carry no position either (X1)"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "static const char *const err_countfirst[] = {"
+text = "functions that report 'Not enough arguments' when called with none (X9, X10)"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "static const char *const err_patternfns[] ="
+text = "pattern functions: argument errors start with the exception class (X11)"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "static int err_argnum(lua_State *L, int narg)"
+text = "argument number counted from 1, as the texts print it"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "static cTValue *err_argvalue(lua_State *L, int narg)"
+text = "the argument value, or NULL when the call did not pass it (missing versus nil)"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "static void err_tablemsg(lua_State *L, const char *name, int narg, cTValue *o)"
+text = "wrong or missing table argument: text depends on the function (X9)"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "LJ_NORET LJ_NOINLINE static void err_libarg(lua_State *L, int narg, const char *xname)"
+text = "argument errors by function: missing, bad, Not enough arguments (X9)"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "const char *name = lj_err_funcname(L, curr_func(L), NULL);"
+nth = 1
+text = "argument error text in the game's wording"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = 'if (em == LJ_ERR_NOVAL) err_libarg(L, narg, "value");'
+text = "argument errors that need the game's per-function text"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "if (em == LJ_ERR_NOSFT) {"
+text = "gsub replacement of a wrong type: game text with the exception class"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "if (em == LJ_ERR_NOCORO || em == LJ_ERR_NOLFUNC) {"
+text = "coroutine functions name the kind of argument they want"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "if (em == LJ_ERR_BASERNG)"
+text = "fixed game texts for a base and a level out of range"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "if (narg <= LUA_REGISTRYINDEX) {  /* Not an argument"
+text = "every typed-argument error goes to the per-function texts"
+
+[[comment]]
+file = "luajit2/src/lj_err.h"
+anchor = "LJ_FUNC const char *lj_err_funcname("
+text = "one entry per kind of runtime error; replaces lj_err_optype, old lj_err_comp"
+
+[[comment]]
+file = "luajit2/src/lj_errmsg.h"
+anchor = "ERRDEF(GETLOOP"
+text = "metatable loops: the game's text ends in its exception class"
+
+[[comment]]
+file = "luajit2/src/lj_errmsg.h"
+anchor = "ERRDEF(CYIELD"
+text = "yield outside a coroutine: the game's text (Y6)"
+
+[[comment]]
+file = "luajit2/src/lj_errmsg.h"
+anchor = "ERRDEF(PROTMT"
+text = "protected metatable: the game's text ends in its exception class"
+
+[[comment]]
+file = "luajit2/src/lj_errmsg.h"
+anchor = "ERRDEF(STRPATB"
+text = "pattern errors (X11): class name in front and at the end"
+
+[[comment]]
+file = "luajit2/src/lj_errmsg.h"
+anchor = "ERRDEF(STRCAPR"
+text = "bad capture in a replacement or back reference: other class (probe 362)"
+
+[[comment]]
+file = "luajit2/src/lj_errmsg.h"
+anchor = "ERRDEF(STRFMT,"
+text = "string.format option errors, plain and incomplete (probes 225, 226)"
+
+[[comment]]
+file = "luajit2/src/lj_errmsg.h"
+anchor = "ERRDEF(STRGSRV"
+text = "gsub replacement of a wrong type"
+
+[[comment]]
+file = "luajit2/src/lj_meta.c"
+anchor = "lj_err_index(L, o, k);"
+text = "X3: index error names key and value"
+
+[[comment]]
+file = "luajit2/src/lj_meta.c"
+anchor = "lj_err_newindex(L);"
+text = "X3: store error has no operands"
+
+[[comment]]
+file = "luajit2/src/lj_meta.c"
+anchor = "lj_err_arith(L, mm);"
+text = "X4: arithmetic error names only the operator"
+
+[[comment]]
+file = "luajit2/src/lj_meta.c"
+anchor = "lj_err_arith(L, MM_add);"
+text = "bit operations report as an addition (bit library is hidden from scripts)"
+
+[[comment]]
+file = "luajit2/src/lj_meta.c"
+anchor = "lj_err_concat(L, top-1, top);"
+text = "X5: concatenation error names both operands"
+
+[[comment]]
+file = "luajit2/src/lj_meta.c"
+anchor = "lj_err_len(L);"
+text = "X6: length error"
+
+[[comment]]
+file = "luajit2/src/lj_meta.c"
+anchor = "int isle = (op & 2) != 0;"
+text = "comparison error names the operator written"
+
+[[comment]]
+file = "luajit2/src/lj_meta.c"
+anchor = "lj_err_comp(L, isle);"
+text = "X6: comparison error"
+
+[[comment]]
+file = "luajit2/src/lj_meta.c"
+anchor = "lj_err_optype_call(L, func, mo);"
+text = "pass the __call value so the text can say what was tried"
+
+[[comment]]
+file = "luajit2/src/lj_meta.c"
+anchor = "if (!tvisnumber(o)) lj_err_fornum(L, o);"
+text = "X7: for-loop bound errors, class-cast or null-pointer text"
+
+[[comment]]
+file = "luajit2/src/lj_strfmt.c"
+anchor = "if (fs.len <= 1) lj_err_caller(L, LJ_ERR_STRFMTINC);"
+text = "a lone % at the end of the format is 'incomplete option' (probe 226)"

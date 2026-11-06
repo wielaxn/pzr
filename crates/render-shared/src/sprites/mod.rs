@@ -3,11 +3,16 @@
 //!
 //! - [`SpriteLibrary`] opens the packs and depth pictures of an install and hands out [`SpriteImage`]s by name.
 //! - [`depth_source`] decides which depth picture cell a sprite uses.
+//! - [`strays`] finds single art pixels the depth picture leaves out (Q070).
 
+mod cut_masks;
 mod depth_source;
 mod library;
 mod packs;
+mod strays;
 
+pub use cut_masks::{CutMasks, MaskBlock, MaskPart, MaskPick, MaskRow};
 pub use depth_source::DepthAssignments;
 pub use library::{SpriteImage, SpriteLibrary};
 pub use packs::TILE_PACKS;
+pub use strays::close_depth_holes;

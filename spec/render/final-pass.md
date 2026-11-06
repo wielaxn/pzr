@@ -104,6 +104,24 @@ S2. **At zoom factors other than 1.0 the picture is the zoom-1 picture scaled (r
     (pixel doubling), a nearest read of the zoom-1 picture does not fit either (2.96); question R-zoomfilter stays open for zoom in. Source: oracle
     (rend-g1 `r_zoom`, fresh-cam `r_cam`, the zoom frames), `tests/oracle/render` style comparison on our offscreen frames.
 
+**Zoom factors other than 1.0 (R-zoomfilter, added 2026-11-05)**
+
+S2a. The stock draws the world into chunk pictures at the scale of zoom 1 (tile 128 by 64 pixels) and puts each picture on the screen at the zoomed size with a filter that
+    depends on the zoom: **nearest** for every zoom except 0.75, where it is **linear**; for zooms above 1 a minification filter (a mip-mapped one when the picture's option is
+    on; the triangle fit of S2 stands). A picture enlarged by nearest by the whole number 1/Z is a block of equal pixels: the final-pass filter F2 then makes each run of
+    N equal pixels into a run of N - 1 equal pixels followed by one mixed pixel. Evidence (oracle, golden `fresh-cam`, centre region 480 by 320 pixels of the frames, horizontal
+    runs of exactly equal RGB pixels): zoom 0.25 has runs of length 3 in 35.5 percent of runs, of length 1 in 55.2, of length 2 in 8.0 (a 4 times nearest enlargement after F2:
+    runs of 3 and mixed singles); zoom 0.5: 97.8 percent runs of 1, 1.8 of 2 (a 2 times nearest enlargement after F2 has no equal pairs: consistent, and also with a bilinear
+    enlargement); zoom 0.75, 1.25 to 2.5: 97.8 to 98.7 percent runs of 1 (smooth). Fit of our zoom-1 scene picture read by nearest at pixel phase (0, 0) (the sprite place at zoom Z is the zoom-1
+    place divided by Z, truncated, as in projection C1) against the stock scene picture, on pixels where our zoom-1 picture agrees with the stock's within 6: zoom 0.25 error 7.38 (bilinear read 8.51), zoom 0.5 7.39 (bilinear 7.81;
+    this margin is small: the table of S2 above gave the opposite order for 0.5 on a wall piece alone, so 0.5 is **unconfirmed**), zoom 0.75: bilinear 5.13, nearest 7.90. A
+    phase of a quarter pixel makes the nearest fits 2.8 worse (10.18 at 0.25), so the grid of the enlarged blocks starts at the picture's own whole-pixel origin. Source: oracle (the
+    frames), class E read (paths only: the frame-buffer render chunk source, the frame-buffer render levels source: the magnification filter is nearest unless the zoom is exactly 0.75, the
+    picture is placed at its position divided by the zoom plus the camera's sub-pixel correction of edges-and-shadows.md E3, and a high-resolution picture variant exists for zoom below
+    0.75 behind a debug option that these runs do not use: no doubling of detail inside the blocks was seen at 0.25 or 0.5).
+    Rule for the implementer: draw the zoom-1 picture, then read it by nearest at zooms 0.25 and 0.5 (and 1.25 if the stock agrees, unconfirmed: its equal-run share is 1.4 percent), bilinear at 0.75, the
+    triangle filter of S2 above 1, then F2 and F1. Not explained: zoom 1.25 shows more equal neighbours (10 percent of pixel pairs) than 1.5 to 2.5 (2 to 7 percent).
+
 ## Sharpness against the stock (measured 2026-11-04, question "ours looks blurrier")
 
 The owner judged our pictures slightly blurrier than the stock's at zoom 1, and the first renderer (no final pass) far too sharp.

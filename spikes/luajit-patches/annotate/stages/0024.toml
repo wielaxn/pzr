@@ -1,0 +1,111 @@
+[header]
+title = "Function names for error texts"
+summary = "The game's error texts and tracebacks say 'in <name>' with the name it gives the running function, so the parser records that name per function"
+ids = [
+  "spec/lua-vm/error-texts.md X1 (traceback 'at <function name>:<line>'), X2 (calls: 'Object tried to call nil in <name>'), X4",
+  "ledger lua.vm.errors.text.001",
+  "probes 'call nil global' (sample 732), 'call nil field' (sample 733)",
+  "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1f",
+]
+origin = "clean"
+why = "The game's runtime error texts name the running function ('Object tried to call nil in <name>', '__add not defined for operands in <name>') and its tracebacks carry 'at <name>:<line>' (spec X1, X2, X4); scripts and mods read these texts. The oracle's name rules, as recorded in the spike notes: the last part of a declared name (function a.b.c() is c), the local variable or string constant loaded right before a function written in an argument list (check('label', function() ... end) is label), nothing otherwise. LuaJIT knows no such name (only the name at the call site), so the parser has to remember it. Patch 0025 reads it."
+what = "lj_parse.c: FuncState remembers the name (gamename) and the last string constant loaded (kstr); parse_func, parse_local, expr_simple and parse_body hand the name to the new function; func_name_from_register() finds the label or local below a function expression; fs_prep_var and fs_finish store the name in the prototype's debug info. lj_obj.h: GCproto.gamename takes the unused 4-byte gap of the 64-bit layout. lj_debug.c/.h: lj_debug_gamename() and the new lj_Debug field. lib_debug.c: debug.getinfo(f, 'n').gamename. lj_lex.c/.h: LexState.fname carries the name into parse_body. lj_bcread.c: loaded bytecode has no name."
+effects = "Scripts: debug.getinfo(f, 'n') gains a gamename field; nothing else visible until patch 0025 uses the name in error texts. JIT: none (parser and debug info only; the bytecode emitted is unchanged). Prototype size grows by the name's bytes in the debug info."
+risks = "Stored only when LJ_GC64 is on (the 64-bit build; elsewhere lj_debug_gamename returns NULL). Bytecode read from a dump has no names. The probes cited in the ids show the label form; the evidence for the declared-name and local-variable forms is in the spike notes only (the individual probe ids: reason not recorded); names of other function forms (functions in table constructors, method calls on expressions) are not measured and have none."
+tests = ["patch_errors.lua.in (names the game gives to functions)", "crates/lua/tests/pcall.rs", "probe battery"]
+
+[[comment]]
+file = "luajit2/src/lib_debug.c"
+anchor = 'settabss(L, "gamename", ar.gamename);'
+text = "debug.getinfo(f, 'n').gamename: the name the game shows for the function"
+
+[[comment]]
+file = "luajit2/src/lj_bcread.c"
+anchor = "pt->gamename = 0;"
+text = "bytecode read from a dump carries no game name"
+
+[[comment]]
+file = "luajit2/src/lj_debug.c"
+anchor = "const char *lj_debug_gamename(GCproto *pt)"
+text = "the game's name of a Lua function, from the debug info (read by 0025)"
+
+[[comment]]
+file = "luajit2/src/lj_debug.c"
+anchor = "ar->gamename = NULL;"
+text = "fill the game's name for getinfo 'n'"
+
+[[comment]]
+file = "luajit2/src/lj_debug.h"
+anchor = "const char *gamename;"
+text = "game's name of the function, set by lj_debug_getinfo with 'n'"
+
+[[comment]]
+file = "luajit2/src/lj_debug.h"
+anchor = "lj_debug_gamename(GCproto *pt);"
+text = "declaration of the game-name reader"
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "ls->fname = NULL;"
+text = "no pending game name for the next function body"
+
+[[comment]]
+file = "luajit2/src/lj_lex.h"
+anchor = "GCstr *fname;"
+text = "name the parser hands to the next parse_body as the function's game name"
+
+[[comment]]
+file = "luajit2/src/lj_obj.h"
+anchor = "uint32_t gamename;"
+text = "game name: offset in the debug info, 0 if none (uses the old unused gap)"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "GCstr *gamename;"
+text = "game name of this function, its debug-info offset, last string constant loaded"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "fs->kstr = e->u.sval;"
+text = "remember the last string loaded: it can label the next function expression"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "fs->gamenameofs = 0;"
+nth = 1
+text = "store the game name after the variable info of the prototype"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "pt->gamename = (uint32_t)fs->gamenameofs;"
+text = "publish the name's offset in the prototype"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "fs->gamename = NULL;"
+text = "a new function starts without a game name"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "static GCstr *func_name_from_register(FuncState *fs)"
+text = "game name of a function expression: the local or string constant just below it"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "GCstr *gamename = ls->fname;"
+text = "take the pending game name for this function"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "ls->fname = func_name_from_register(ls->fs);"
+text = "a function written in an expression is named by the register below it"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "GCstr *fname = lex_str(ls);"
+text = "local function: its own name is the game name"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "GCstr *fname;"
+text = "declared function: the last part of a.b.c / a:m is the game name"

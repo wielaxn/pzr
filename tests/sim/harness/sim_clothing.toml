@@ -1,0 +1,19 @@
+# Harness definition of the oracle side for spec/sim/clothing.md (ledger rows sim.clothing.*). Exact tier for the data rules, statistical for the zombie wound rules.
+[harness]
+name = "sim_clothing"
+tier = "exact"
+spec = "spec/sim/clothing.md"
+
+[oracle]
+# case families (run together as one file: python3 tests/sim/gen_clothing.py writes .local/scratch/clothing_all.jsonl); probes are run with tests/oracle/clothing/run.sh
+runner = "tests/oracle/clothing/run_cases.sh clo_cases"
+files = ["defense", "condition", "layers", "holes", "patches"]
+probes = "tests/oracle/clothing/probes/c1 to c22 (see the spec's Harness section); runs clo_c2, clo_s1, clo_s2 (partial), clo_s3, clo_s4 (partial), clo_s5, clo_s6 to clo_s9"
+golden_dir = ".local/golden/sim"
+runs_required = 1
+
+[model]
+checker = "python3 tests/oracle/sim/check_clothing.py"    # spec model against the golden runs: 0 differ (2026-11-05); no special cases; the former gas mask deviation is rule F1 (chance to fall)
+
+[engine]
+output = ".local/engine/sim"

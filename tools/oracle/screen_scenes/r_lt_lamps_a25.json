@@ -1,0 +1,328 @@
+{
+ "phase_settle": 240,
+ "x": 10652,
+ "y": 9311,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "facing": "N",
+ "look_around": 70,
+ "vis": {
+  "radius": 12,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "description": "Plain light sources on the empty field, climate {'FLOAT_AMBIENT': 0.25, 'FLOAT_NIGHT_STRENGTH': 0.0, 'FLOAT_DAYLIGHT_STRENGTH': 0.5, 'FLOAT_GLOBAL_LIGHT_INTENSITY': 0.5, 'FLOAT_DESATURATION': 0.0}.",
+ "phases": [
+  {
+   "name": "white_r1",
+   "lamps": [
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "r": 1,
+     "g": 1,
+     "b": 1,
+     "radius": 1
+    }
+   ]
+  },
+  {
+   "name": "white_r2",
+   "lamps": [
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "r": 1,
+     "g": 1,
+     "b": 1,
+     "radius": 2
+    }
+   ]
+  },
+  {
+   "name": "white_r3",
+   "lamps": [
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "r": 1,
+     "g": 1,
+     "b": 1,
+     "radius": 3
+    }
+   ]
+  },
+  {
+   "name": "white_r4",
+   "lamps": [
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "r": 1,
+     "g": 1,
+     "b": 1,
+     "radius": 4
+    }
+   ]
+  },
+  {
+   "name": "white_r5",
+   "lamps": [
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "r": 1,
+     "g": 1,
+     "b": 1,
+     "radius": 5
+    }
+   ]
+  },
+  {
+   "name": "white_r6",
+   "lamps": [
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "r": 1,
+     "g": 1,
+     "b": 1,
+     "radius": 6
+    }
+   ]
+  },
+  {
+   "name": "white_r8",
+   "lamps": [
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "r": 1,
+     "g": 1,
+     "b": 1,
+     "radius": 8
+    }
+   ]
+  },
+  {
+   "name": "white_r10",
+   "lamps": [
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "r": 1,
+     "g": 1,
+     "b": 1,
+     "radius": 10
+    }
+   ]
+  },
+  {
+   "name": "red_r5",
+   "lamps": [
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "r": 1,
+     "g": 0,
+     "b": 0,
+     "radius": 5
+    }
+   ]
+  },
+  {
+   "name": "green_r5",
+   "lamps": [
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "r": 0,
+     "g": 1,
+     "b": 0,
+     "radius": 5
+    }
+   ]
+  },
+  {
+   "name": "blue_r5",
+   "lamps": [
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "r": 0,
+     "g": 0,
+     "b": 1,
+     "radius": 5
+    }
+   ]
+  },
+  {
+   "name": "half_r5",
+   "lamps": [
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "r": 0.5,
+     "g": 0.5,
+     "b": 0.5,
+     "radius": 5
+    }
+   ]
+  },
+  {
+   "name": "warm_r5",
+   "lamps": [
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "r": 1.0,
+     "g": 0.78,
+     "b": 0.63,
+     "radius": 5
+    }
+   ]
+  },
+  {
+   "name": "two_same",
+   "lamps": [
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "r": 1,
+     "g": 1,
+     "b": 1,
+     "radius": 5
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "r": 1,
+     "g": 1,
+     "b": 1,
+     "radius": 5
+    }
+   ]
+  },
+  {
+   "name": "two_apart",
+   "lamps": [
+    {
+     "x": 10653,
+     "y": 9311,
+     "z": 0,
+     "r": 1,
+     "g": 1,
+     "b": 1,
+     "radius": 5
+    },
+    {
+     "x": 10659,
+     "y": 9311,
+     "z": 0,
+     "r": 1,
+     "g": 1,
+     "b": 1,
+     "radius": 5
+    }
+   ]
+  },
+  {
+   "name": "two_colours",
+   "lamps": [
+    {
+     "x": 10653,
+     "y": 9311,
+     "z": 0,
+     "r": 1,
+     "g": 0,
+     "b": 0,
+     "radius": 5
+    },
+    {
+     "x": 10657,
+     "y": 9311,
+     "z": 0,
+     "r": 0,
+     "g": 0,
+     "b": 1,
+     "radius": 5
+    }
+   ]
+  },
+  {
+   "name": "three_apart",
+   "lamps": [
+    {
+     "x": 10654,
+     "y": 9308,
+     "z": 0,
+     "r": 0.5,
+     "g": 0.5,
+     "b": 0.5,
+     "radius": 5
+    },
+    {
+     "x": 10654,
+     "y": 9314,
+     "z": 0,
+     "r": 0.5,
+     "g": 0.5,
+     "b": 0.5,
+     "radius": 5
+    },
+    {
+     "x": 10658,
+     "y": 9311,
+     "z": 0,
+     "r": 0.5,
+     "g": 0.5,
+     "b": 0.5,
+     "radius": 5
+    }
+   ]
+  }
+ ],
+ "climate": {
+  "FLOAT_AMBIENT": 0.25,
+  "FLOAT_NIGHT_STRENGTH": 0.0,
+  "FLOAT_DAYLIGHT_STRENGTH": 0.5,
+  "FLOAT_GLOBAL_LIGHT_INTENSITY": 0.5,
+  "FLOAT_DESATURATION": 0.0
+ },
+ "climate_colours": {
+  "COLOR_GLOBAL_LIGHT": {
+   "ext": [
+    1,
+    1,
+    1
+   ],
+   "int": [
+    1,
+    1,
+    1
+   ]
+  }
+ }
+}

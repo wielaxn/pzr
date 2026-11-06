@@ -1,0 +1,24 @@
+[header]
+title = "Table length by a binary search over the whole array part"
+summary = "#t lands on one border of a table with holes, as the game's search does: {1,2,nil,4} has length 2, {nil,nil,3} has 0"
+ids = [
+  "ledger lua.vm.table.length.001",
+  "probes #{1,2,nil,4} (sample 284), #{nil,nil,3} (285), # after t[1],t[2],t[4] assigned (289), # after removing middle (293), # of 10 then holes (294)",
+  "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1d, 0008",
+]
+origin = "clean"
+why = "The probe battery measured on the game's VM that # on a table with holes is a binary search over the whole index range of the array part (lo=0, hi=asize-1, upper half when the middle element is present, lower half when it is not), continuing into the hash part only if every probe up to the top found an element. {1,2,nil,4} is 2, {nil,nil,3} is 0, a three-element table after t[2]=nil is 1, a 10-element table after t[5]=nil and t[10]=nil is 9. unpack and table.sort use the same length. Stock LuaJIT returns the last element of the array part when it is filled, or its own border."
+what = "lj_tab.c: lj_tab_len is the game's search (the stock fast path that trusted a nil in the last slot is gone); lj_tab_len_hint ignores the hint and calls lj_tab_len."
+effects = "# and everything built on it (unpack, table.insert(t, x), table.sort, ipairs-free loops over #t) report the game's border on tables with holes. Compiled code uses the same C function, so JIT on or off agree. Appending to very big arrays costs what the interpreter's search costs until patch 0020 adds a shortcut for dense arrays."
+risks = "The hint of IR_ALEN is ignored on purpose: a hint could name another border of a table with holes. Costs: t[#t+1] = v on big arrays is much slower than stock until patch 0020. Interpreter and compiled agree because both call lj_tab_len."
+tests = ["patch_length.lua.in", "patch_rules.lua.in (0008 to 0016)", "jit_sanity.lua.in", "probe battery"]
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "MSize LJ_FASTCALL lj_tab_len(GCtab *t)"
+text = "length: the game's binary search over the whole array part"
+
+[[comment]]
+file = "luajit2/src/lj_tab.c"
+anchor = "MSize LJ_FASTCALL lj_tab_len_hint(GCtab *t, size_t hint)"
+text = "length hint ignored: it could name another border"

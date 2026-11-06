@@ -24,6 +24,7 @@ is a commitment, and nothing is built. The only thing that matters now is not to
 | Input and UI | The shipped Lua UI expects a mouse and keyboard (and has gamepad support); touch needs a mapping layer; the UI scale and layout for small screens are the original's |
 | Performance and memory | The 3 GB-heap style budgets of the original do not apply; map data is read on demand, which helps. Needs measuring on real hardware |
 | Filesystem | Sandboxed storage on consoles and phones: all paths already come from `.local/config.toml`-style settings, never hard-coded; keep it that way |
+| Audio | The game's sound is FMOD Studio banks (4,620 events); the install's FMOD libraries are x86-64 Linux here, so a device has no usable runtime unless the user supplies FMOD for that platform (their own acceptance of FMOD's terms; bank compatibility unconfirmed) or FMOD's agreement allows more. Without it the fallback mixer plays about 0.5 percent of the sound names. [audio](../design/audio.md), sections 1 and 8 |
 | Dynamic loading | Native libraries (Steam) are loaded at run time on desktop; not possible on some targets. Keep optional features behind cargo features |
 | Threads | Some targets restrict thread count; the parallel phases use about 8 workers by design, make the count a setting |
 

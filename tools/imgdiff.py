@@ -28,6 +28,10 @@ Metrics (all on RGB, 8 bit; "percent" means percent of the full 0..255 range):
   positions        per sidecar point (label, x, y, z): the difference B minus A of pixel_x/pixel_y (and exact_x/exact_y),
                    in pixels. `--max-position-delta 0` demands exact equality; points present on one side only fail too.
 
+Ignored pixels: `compare(..., ignore_rects=[(x, y, w, h)])` leaves rectangles out of every score (RMSE and changed share over the
+other pixels, SSIM windows that touch them dropped, regions likewise), for a part of a picture that is not content, such as the red
+ERROR box of the stock client. The verdict lists the rectangles, the count of ignored pixels and `rmse_percent_unmasked`.
+
 Thresholds: a check passes when the value is within its limit (<= for errors, >= for ssim). Limits come from the command
 line, or from a scenario file given with `--scenario`, whose `[imgdiff]` table uses the option names with underscores
 (`max_rmse_percent`, `min_ssim`, `max_changed_percent`, `max_region_rmse_percent`, `min_region_ssim`,
@@ -113,30 +117,58 @@ def ssim_map(rgb_a, rgb_b):
     return numerator / denominator
 
 
-def rmse_percent(diff):
-    return 100.0 * math.sqrt(float(np.mean(diff.astype(np.float64) ** 2))) / FULL_RANGE
+# Ignored pixels (`ignore_rects`, a list of (x, y, w, h)): a part of one picture that is not content, such as the red ERROR box
+# the stock client draws over a screenshot. They count in no score: RMSE and the changed share are taken over the other pixels
+# only, and an SSIM window that touches an ignored pixel is left out of the mean.
+
+def ignore_mask(shape, rects):
+    """Boolean (height, width) array, True where a pixel is ignored; None when nothing is ignored."""
+    if not rects:
+        return None
+    mask = np.zeros(shape[:2], dtype=bool)
+    for x, y, w, h in rects:
+        mask[max(0, y):max(0, y + h), max(0, x):max(0, x + w)] = True
+    return mask if mask.any() else None
 
 
-def changed_percent(diff, pixel_tol):
-    return 100.0 * float(np.mean(diff.max(axis=2) > pixel_tol))
+def ignored_windows(mask, size):
+    """Boolean array of the SSIM map's shape, True for a window that holds an ignored pixel."""
+    return window_sums(mask.astype(np.float64), size) > 0.5
 
 
-def score_block(diff, ssim, pixel_tol):
-    """The three scores of one rectangle: diff is (h, w, 3), ssim the matching slice of the SSIM map (maybe empty)."""
+def rmse_percent(diff, ignore=None):
+    kept = diff if ignore is None else diff[~ignore]
+    return 100.0 * math.sqrt(float(np.mean(kept.astype(np.float64) ** 2))) / FULL_RANGE if kept.size else 0.0
+
+
+def changed_percent(diff, pixel_tol, ignore=None):
+    changed = diff.max(axis=2) > pixel_tol
+    return 100.0 * float(np.mean(changed if ignore is None else changed[~ignore])) if changed.size else 0.0
+
+
+def score_block(diff, ssim, pixel_tol, ignore=None, ssim_ignore=None):
+    """The three scores of one rectangle: diff is (h, w, 3), ssim the matching slice of the SSIM map (maybe empty);
+    `ignore` and `ssim_ignore` are the matching slices of the ignore mask and of the ignored SSIM windows."""
+    kept_ssim = ssim if ssim_ignore is None else ssim[~ssim_ignore]
     return {
-        "rmse_percent": rmse_percent(diff),
-        "ssim": float(ssim.mean()) if ssim.size else None,
-        "changed_percent": changed_percent(diff, pixel_tol),
-        "pixels": int(diff.shape[0] * diff.shape[1]),
+        "rmse_percent": rmse_percent(diff, ignore),
+        "ssim": float(kept_ssim.mean()) if kept_ssim.size else None,
+        "changed_percent": changed_percent(diff, pixel_tol, ignore),
+        "pixels": int(diff.shape[0] * diff.shape[1]) - (0 if ignore is None else int(ignore.sum())),
     }
 
 
-def whole_image_scores(rgb_a, rgb_b, ssim, pixel_tol):
+def whole_image_scores(rgb_a, rgb_b, ssim, pixel_tol, ignore=None):
     diff = np.abs(rgb_a - rgb_b)
-    scores = score_block(diff, ssim, pixel_tol)
-    scores["rmse_percent_by_channel"] = [rmse_percent(diff[:, :, c:c + 1]) for c in range(3)]
-    scores["mean_abs_percent"] = 100.0 * float(diff.mean()) / FULL_RANGE
-    scores["max_channel_diff"] = int(diff.max()) if diff.size else 0
+    ssim_ignore = None if ignore is None else ignored_windows(ignore, rgb_a.shape[0] - ssim.shape[0] + 1)
+    scores = score_block(diff, ssim, pixel_tol, ignore, ssim_ignore)
+    kept = diff if ignore is None else diff[~ignore]
+    scores["rmse_percent_by_channel"] = [rmse_percent(diff[:, :, c:c + 1], ignore) for c in range(3)]
+    scores["mean_abs_percent"] = 100.0 * float(kept.mean()) / FULL_RANGE if kept.size else 0.0
+    scores["max_channel_diff"] = int(kept.max()) if kept.size else 0
+    if ignore is not None:
+        scores["rmse_percent_unmasked"] = rmse_percent(diff)
+        scores["ignored_pixels"] = int(ignore.sum())
     return scores
 
 
@@ -164,16 +196,19 @@ def parse_region(text):
     return match[1], tuple(int(match[i]) for i in range(2, 6))
 
 
-def region_scores(rgb_a, rgb_b, ssim, regions, pixel_tol):
+def region_scores(rgb_a, rgb_b, ssim, regions, pixel_tol, ignore=None):
     """Scores per named rectangle, clipped to the image. A window of the SSIM map belongs to the region holding its corner."""
     height, width = rgb_a.shape[:2]
+    ssim_ignore = None if ignore is None else ignored_windows(ignore, height - ssim.shape[0] + 1)
     result = {}
     for name, (x, y, w, h) in regions.items():
         x0, y0, x1, y1 = max(0, x), max(0, y), min(width, x + w), min(height, y + h)
         if x1 <= x0 or y1 <= y0:
             raise InputError(f"region {name} lies outside the {width}x{height} image")
         diff = np.abs(rgb_a[y0:y1, x0:x1] - rgb_b[y0:y1, x0:x1])
-        entry = score_block(diff, ssim[y0:y1, x0:x1], pixel_tol)
+        entry = score_block(diff, ssim[y0:y1, x0:x1], pixel_tol,
+                            None if ignore is None else ignore[y0:y1, x0:x1],
+                            None if ssim_ignore is None else ssim_ignore[y0:y1, x0:x1])
         entry.update(x=x0, y=y0, w=x1 - x0, h=y1 - y0)
         result[name] = entry
     return result
@@ -348,8 +383,9 @@ def report_id(path_a, path_b):
 
 def compare(path_a, path_b, *, out_root=DEFAULT_OUT_ROOT, run_id=None, thresholds=None, sidecar_a=None,
             sidecar_b=None, use_sidecars=True, pixel_tol=PIXEL_TOL_DEFAULT, grid="4x4", regions=None,
-            heat_scale=HEAT_FULL_SCALE_DEFAULT, embed=True):
-    """Runs the whole comparison, writes the report folder and returns the verdict dictionary."""
+            heat_scale=HEAT_FULL_SCALE_DEFAULT, embed=True, ignore_rects=None):
+    """Runs the whole comparison, writes the report folder and returns the verdict dictionary. `ignore_rects` lists (x, y, w, h)
+    rectangles that count in no score (see "Ignored pixels"); the verdict names them and the unmasked RMSE."""
     thresholds = dict(thresholds or {})
     rgb_a, rgb_b = load_rgb(path_a), load_rgb(path_b)
     run_id = run_id or report_id(path_a, path_b)
@@ -362,11 +398,13 @@ def compare(path_a, path_b, *, out_root=DEFAULT_OUT_ROOT, run_id=None, threshold
     if rgb_a.shape != rgb_b.shape:
         return finish_mismatch(verdict, out_dir, path_a, path_b)
 
+    ignore = ignore_mask(rgb_a.shape, ignore_rects)
+    verdict["ignored_rects"] = [list(rect) for rect in (ignore_rects or [])] if ignore is not None else []
     ssim = ssim_map(rgb_a, rgb_b)
-    metrics = whole_image_scores(rgb_a, rgb_b, ssim, pixel_tol)
+    metrics = whole_image_scores(rgb_a, rgb_b, ssim, pixel_tol, ignore)
     columns, rows = parse_grid(grid)
     all_regions = {**grid_regions(rgb_a.shape[1], rgb_a.shape[0], columns, rows), **(regions or {})}
-    region_result = region_scores(rgb_a, rgb_b, ssim, all_regions, pixel_tol)
+    region_result = region_scores(rgb_a, rgb_b, ssim, all_regions, pixel_tol, ignore)
     positions, sidecar_files = sidecar_comparison(path_a, path_b, sidecar_a, sidecar_b, use_sidecars)
     checks = build_checks(thresholds, metrics, region_result, positions, positions is not None)
 

@@ -1,0 +1,20 @@
+# Harness definition of the oracle side for spec/sim/skills-traits.md (not yet wired into tools/parity.py: the engine's skill levels, events and the
+# multiplier map wait for the Lua binding). Ledger rows sim.skills.levels.001, sim.skills.xp.003, sim.skills.perkmods.001, sim.traits.effects.001,
+# sim.traits.capacity.001, sim.traits.create.001. Exact tier.
+[harness]
+name = "sim_skills"
+tier = "exact"
+spec = "spec/sim/skills-traits.md"
+
+[oracle]
+runner = "python3 tools/oracle/sim.py --cases tests/sim/cases/{area}/{file}.jsonl --id {area}_{file} --bot"
+files = ["skills/perkmods", "skills/traitmods", "skills/climbpen", "skills/traitcap", "skills/exercise", "skills/levels", "skills/perkboost", "skills/mult"]      # skills/traitstate has goldens only (not modelled)
+probes = ["tests/oracle/skills/s4c_events.lua (events)", "tests/oracle/skills/s2_bot_player.lua with --bot-trait sets of tests/oracle/skills/create_sets.json (creation)"]
+golden_dir = ".local/golden/sim"
+runs_required = 1
+
+[model]
+checker = "python3 tests/oracle/sim/check_skills.py"
+
+[engine]
+output = ".local/engine/sim"

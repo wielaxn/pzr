@@ -1,0 +1,191 @@
+pzr LuaJIT patch 0033: String units: format (%s width and precision, %c)
+========================================================================
+
+WHY      In the game string.format('%s') is unit-wise: the width pads by units (%5s of one unit
+         gives 4 spaces and the unit) and the precision cuts by units (U17); %c makes a unit from
+         its argument with the same Java (char)(int) cast as string.char (U2). Stock LuaJIT counts
+         bytes for width and precision and writes one byte for %c.
+
+WHAT     lj_strfmt.c: strfmt_putfstrlen() counts the string in units for width and precision when
+         the text has non-ASCII bytes; lj_strfmt_putfchar() writes one unit (1 to 3 bytes);
+         lj_strfmt_putarg() passes the cast value to it. lj_str.c/.h: lj_ustr_cast() (the cast,
+         moved here from lib_string.c so that string.char and %c share it) and
+         lj_ustr_hasnonascii(). lib_string.c: string.char calls lj_ustr_cast. lj_ffrecord.c: the
+         recorder's plain %c shortcut guards that the unit is below 128.
+
+EFFECTS  Scripts: aligned columns of translated text come out as in the game. ASCII strings take the
+         old path (one test for non-ASCII bytes, and only when a width or precision is given). JIT:
+         the recorder keeps its %c shortcut only for units below 128 and otherwise exits to the
+         library function.
+
+RISKS    C code plus one recorder guard, no assembler. %c with a value outside the 16-bit range
+         keeps its low 16 bits (as string.char); other conversions (%d, %x, ...) are unchanged.
+
+ORIGIN   clean
+
+IDS      spec/lua-vm/unicode-strings.md U17, U2; ledger lua.vm.string.units.001; probes 'format #57'
+         %5s| (sample 217), '#58' %-5s| (218), '#59' %.1s (219), '#63' %5.1s| (223), '#25' %c (185);
+         spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1g
+
+TESTS    patch_units.lua.in; crates/lua/tests/unicode.rs; jit_sanity.lua.in; probe battery
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lib_string.c b/luajit2/src/lib_string.c
+index 02cd3d2..e0a22c4 100644
+--- a/luajit2/src/lib_string.c
++++ b/luajit2/src/lib_string.c
+@@ -84,20 +84,6 @@ LJLIB_ASM(string_byte)		LJLIB_REC(string_range 0)
+   return FFH_RES(n);
+ }
+ 
+-/* The unit made by string.char from a number: a Java (char)(int) cast, i.e. the fraction is cut,
+-** values beyond the 32 bit range saturate, NaN is 0, and the low 16 bits are kept (spec U2).
+-*/
+-/* pzr: (char)(int) cast of the game: fraction cut, saturate, NaN 0, low 16 bits (U2); patch 0030 */
+-static uint32_t char_unit(double d)
+-{
+-  int32_t k;
+-  if (d != d) k = 0;
+-  else if (d >= 2147483648.0) k = INT32_MAX;
+-  else if (d <= -2147483649.0) k = INT32_MIN;
+-  else k = (int32_t)d;
+-  return (uint32_t)k & 0xffff;
+-}
+-
+ LJLIB_ASM(string_char)		LJLIB_REC(.)
+ {
+   int i, nargs = (int)(L->top - L->base);
+@@ -105,7 +91,8 @@ LJLIB_ASM(string_char)		LJLIB_REC(.)
+   char *buf = lj_buf_tmp(L, (MSize)nargs * 3);
+   char *p = buf;
+   for (i = 1; i <= nargs; i++)
+-    p = lj_ustr_put(p, char_unit(lj_lib_checknum(L, i)));
++    /* pzr: the cast now lives in lj_ustr_cast, shared with %c; patch 0033 */
++    p = lj_ustr_put(p, lj_ustr_cast(lj_lib_checknum(L, i)));
+   setstrV(L, L->base-1-LJ_FR2, lj_str_new(L, buf, (size_t)(p - buf)));
+   return FFH_RES(1);
+ }
+diff --git a/luajit2/src/lj_ffrecord.c b/luajit2/src/lj_ffrecord.c
+index 64d8a74..f44c53a 100644
+--- a/luajit2/src/lj_ffrecord.c
++++ b/luajit2/src/lj_ffrecord.c
+@@ -1160,10 +1160,12 @@ static void recff_format(jit_State *J, RecordFFData *rd, TRef hdr, int sbufx)
+       break;
+     case STRFMT_CHAR:
+       tra = lj_opt_narrow_toint(J, tra);
+-      if (sf == STRFMT_CHAR)  /* Shortcut for plain %c. */
++      if (sf == STRFMT_CHAR) {  /* Shortcut for plain %c: one byte for a unit below 128 (pzr patch). */
++	/* pzr: %c shortcut only for a one-byte unit; others call the library function; patch 0033 */
++	emitir(IRTGI(IR_ULE), tra, lj_ir_kint(J, 127));
+ 	tr = emitir(IRTG(IR_BUFPUT, IRT_PGC), tr,
+ 		    emitir(IRT(IR_TOSTR, IRT_STR), tra, IRTOSTR_CHAR));
+-      else
++      } else
+ 	tr = lj_ir_call(J, IRCALL_lj_strfmt_putfchar, tr, trsf, tra);
+       break;
+     case STRFMT_PTR:  /* NYI */
+diff --git a/luajit2/src/lj_str.c b/luajit2/src/lj_str.c
+index 7126bbd..cc476d3 100644
+--- a/luajit2/src/lj_str.c
++++ b/luajit2/src/lj_str.c
+@@ -332,6 +332,27 @@ char *lj_ustr_put(char *p, uint32_t u)
+   return p;
+ }
+ 
++/* True if a byte of the text is 128 or more. */
++/* pzr: does the text have a byte of 128 or more? (width/precision by units); patch 0033 */
++int lj_ustr_hasnonascii(const char *p, MSize len)
++{
++  return !str_isascii(p, len);
++}
++
++/* The unit made from a number as Java's (char)(int) cast does (spec U2): the fraction is cut,
++** values beyond the 32 bit range saturate, NaN is 0, and the low 16 bits are kept.
++*/
++/* pzr: (char)(int) cast of the game, shared by string.char and %c (U2); patch 0033 */
++uint32_t lj_ustr_cast(double d)
++{
++  int32_t k;
++  if (d != d) k = 0;
++  else if (d >= 2147483648.0) k = INT32_MAX;
++  else if (d <= -2147483649.0) k = INT32_MIN;
++  else k = (int32_t)d;
++  return (uint32_t)k & 0xffff;
++}
++
+ /* The number of units in len bytes. */
+ /* pzr: number of units in len bytes; patch 0029 */
+ MSize lj_ustr_count(const char *p, MSize len)
+diff --git a/luajit2/src/lj_str.h b/luajit2/src/lj_str.h
+index bb1a760..f23910e 100644
+--- a/luajit2/src/lj_str.h
++++ b/luajit2/src/lj_str.h
+@@ -24,6 +24,9 @@
+ LJ_FUNC MSize lj_ustr_decode(const char *p, const char *e, uint32_t *u);
+ LJ_FUNC char *lj_ustr_put(char *p, uint32_t u);
+ LJ_FUNC MSize lj_ustr_count(const char *p, MSize len);
++/* pzr: declarations: the cast and the non-ASCII test; patch 0033 */
++LJ_FUNC uint32_t lj_ustr_cast(double d);
++LJ_FUNC int lj_ustr_hasnonascii(const char *p, MSize len);
+ LJ_FUNC MSize lj_ustr_offset(const char *p, MSize len, MSize units);
+ LJ_FUNCA MSize lj_str_units(GCstr *s);
+ LJ_FUNC GCstr *lj_ustr_fromunits(lua_State *L, const uint16_t *u, MSize n);
+diff --git a/luajit2/src/lj_strfmt.c b/luajit2/src/lj_strfmt.c
+index 15947c7..b3c64c6 100644
+--- a/luajit2/src/lj_strfmt.c
++++ b/luajit2/src/lj_strfmt.c
+@@ -238,10 +238,11 @@ SBuf * LJ_FASTCALL lj_strfmt_putquoted(SBuf *sb, GCstr *str)
+ SBuf *lj_strfmt_putfchar(SBuf *sb, SFormat sf, int32_t c)
+ {
+   MSize width = STRFMT_WIDTH(sf);
+-  char *w = lj_buf_more(sb, width > 1 ? width : 1);
+-  if ((sf & STRFMT_F_LEFT)) *w++ = (char)c;
++  /* pzr: %c writes a unit (up to 3 bytes), padding in units; patch 0033 */
++  char *w = lj_buf_more(sb, (width > 1 ? width : 1) + 3);
++  if ((sf & STRFMT_F_LEFT)) w = lj_ustr_put(w, (uint32_t)c & 0xffff);  /* A unit (pzr patch). */
+   while (width-- > 1) *w++ = ' ';
+-  if (!(sf & STRFMT_F_LEFT)) *w++ = (char)c;
++  if (!(sf & STRFMT_F_LEFT)) w = lj_ustr_put(w, (uint32_t)c & 0xffff);
+   sb->w = w;
+   return sb;
+ }
+@@ -249,12 +250,23 @@ SBuf *lj_strfmt_putfchar(SBuf *sb, SFormat sf, int32_t c)
+ /* Add formatted string to buffer. */
+ static SBuf *strfmt_putfstrlen(SBuf *sb, SFormat sf, const char *s, MSize len)
+ {
+-  MSize width = STRFMT_WIDTH(sf);
++  /* pzr: %s width and precision count units, not bytes (U17); patch 0033 */
++  MSize width = STRFMT_WIDTH(sf), ulen = len;  /* ulen: the length in units (pzr patch) */
+   char *w;
+-  if (len > STRFMT_PREC(sf)) len = STRFMT_PREC(sf);
+-  w = lj_buf_more(sb, width > len ? width : len);
++  if (width || len > STRFMT_PREC(sf)) {
++    if (lj_ustr_hasnonascii(s, len)) {  /* Width and precision count units. */
++      ulen = lj_ustr_count(s, len);
++      if (ulen > STRFMT_PREC(sf)) {
++	ulen = STRFMT_PREC(sf);
++	len = lj_ustr_offset(s, len, ulen);
++      }
++    } else if (len > STRFMT_PREC(sf)) {
++      len = ulen = STRFMT_PREC(sf);
++    }
++  }
++  w = lj_buf_more(sb, (width > ulen ? width - ulen : 0) + len);
+   if ((sf & STRFMT_F_LEFT)) w = lj_buf_wmem(w, s, len);
+-  while (width-- > len) *w++ = ' ';
++  while (width-- > ulen) *w++ = ' ';
+   if (!(sf & STRFMT_F_LEFT)) w = lj_buf_wmem(w, s, len);
+   sb->w = w;
+   return sb;
+@@ -493,7 +505,8 @@ int lj_strfmt_putarg(lua_State *L, SBuf *sb, int arg, int retry)
+ 	break;
+ 	}
+       case STRFMT_CHAR:
+-	lj_strfmt_putfchar(sb, sf, lj_lib_checkint(L, arg));
++	/* pzr: %c argument goes through the unit cast (no range error); patch 0033 */
++	lj_strfmt_putfchar(sb, sf, (int32_t)lj_ustr_cast(lj_lib_checknum(L, arg)));
+ 	break;
+       case STRFMT_PTR:  /* No formatting. */
+ 	lj_strfmt_putptr(sb, lj_obj_ptr(G(L), o));

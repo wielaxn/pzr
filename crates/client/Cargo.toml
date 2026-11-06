@@ -9,14 +9,26 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+# The repository root and the install named in `.local/config.toml` (`pz_core::local_config`).
+pz-core = { path = "../core" }
 pz-render-shared = { path = "../render-shared" }
 pz-render-vanilla = { path = "../render-vanilla" }
 pz-render-enhanced = { path = "../render-enhanced", optional = true }
 pz-platform = { path = "../platform" }
+# The sound backends (silent by default), started with the client and updated every frame (docs/design/audio.md, task A7).
+pz-audio = { path = "../audio" }
+# The `audio.*` settings: mode, FMOD folder, master volume (docs/design/engine-settings.md).
+pz-settings = { path = "../settings" }
 pz-assets = { path = "../assets" }
 pz-net = { path = "../net" }
 pz-server = { path = "../server" }
 pz-lua-api = { path = "../lua-api" }
+# The GPU API, for the window's swapchain: the renderer draws a picture and the client puts it on the window
+# (docs/design/architecture.md: only render crates, platform and client use it). The same features as
+# `pz-render-vanilla`: Vulkan and WGSL only. Licence MIT OR Apache-2.0 (THIRD_PARTY_NOTICES.md).
+wgpu = { version = "30", default-features = false, features = ["std", "parking_lot", "vulkan", "wgsl"] }
+# The run report of the headless smoke test (`--report`); licence MIT OR Apache-2.0.
+serde_json = "1"
 
 [features]
 default = []

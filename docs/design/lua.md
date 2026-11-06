@@ -5,6 +5,8 @@ is never copied into this repository. The Rust engine provides the functions and
 
 ## VM
 
+Why the VM is patched at all, in plain words, and what each of the twenty patches is for: [crates/lua/luajit-patches/README.md](../../crates/lua/luajit-patches/README.md).
+
 - Use an existing Rust-embeddable Lua, `mlua`. Do not port the original's Java Lua VM (Kahlua). Check Kahlua's
   licence before relying on anything from it.
 - Candidates: Lua 5.1 and LuaJIT (with 5.2 compatibility). `mlua` picks the VM at compile time, so the options
@@ -16,7 +18,8 @@ is never copied into this repository. The Rust engine provides the functions and
   or patched**; they run exactly as shipped.
 - **Decision update (2026-11-03, step 2.8, [findings](../plans/spikes/luajit-patches.md)):** the VM is a patched
   LuaJIT with the JIT on. The owner wants JIT support and accepts changes to LuaJIT's assembly interpreter. The
-  seven-patch series reaches 680 of 751 probes (patched 5.1: 665), identically with the JIT on, off and with every
+  first seven patches of the series reached 680 of 751 probes (patched 5.1: 665; step 6.1d later added ten patches, 0008 to 0017, for 732 of 751
+  lenient and 665 strict, same in every JIT mode, see the spike notes; step 6.1e added 0018 to 0020, behaviour-neutral memory and length-speed patches plus one JIT consistency fix; the series is now 46 patches, 0001 to 0046 (0045 the fdlibm math functions, 0046 the ported digits of `%e %f %g`), canonical in `crates/lua/luajit-patches`, which `build.rs` reads, with `spikes/luajit-patches/patches` kept as a mirror while the spike `build.sh` reads it; decided by the assistant under the owner's delegation, 2026-11-05), identically with the JIT on, off and with every
   loop compiled; table order passes a randomised model check (about 700,000 comparisons, JIT on and off); traces
   and allocation sinking still work; compiled code beats the same build interpreted on every per-tick workload
   (0.38 to 0.92 of the time) and beats patched 5.1 (0.25 to 0.87). This removes the blocker named in the
@@ -29,6 +32,7 @@ is never copied into this repository. The Rust engine provides the functions and
   (still 8x faster than interpreted); memory +14% to +28% on tables; x86-64 only (ARM64 about 150 to 250 lines).
   Patched Lua 5.1.5 below remains the reference baseline and the fallback if the LuaJIT series becomes too costly
   to maintain; the probe battery, trace diff and load check are VM-independent.
+- **Update (2026-11-04, step 6.1, owner):** the binding is our own thin direct one over the patched LuaJIT (`crates/lua`, unsafe confined to `src/vm/`), not `mlua`; the decision below is kept as history and its other parts stand.
 - **Decision (2026-11-03, step 2.6, [findings](../plans/spikes/lua-vm-approach.md)):** option (a): `mlua` over
   stock Lua 5.1.5 with a patch series to the interpreter, plus the game's `stdlib.lua` and a library-surface shim
   at VM start. The prototype's four patches add 131 lines in 5 C files, build through `mlua` unchanged, and raise
@@ -79,6 +83,81 @@ is never copied into this repository. The Rust engine provides the functions and
   in the shipped Lua and Workshop mods, and the exposed-class list. The list holds names, argument shapes and
   return shapes only. Behaviour behind a name is a spec.
 - Track coverage in the behaviour ledger ([ledger](../parity/ledger.md)): each exposed function is a row.
+
+### Where the API list lives (decision, 2026-11-05, step 6.2; the owner may overrule)
+
+The list of Lua-visible names (about 1,044 classes with 89,782 method names, 1,182 class tables, 850 global functions,
+267 events) is game interface data observed at run time. A committed file holding every class and method name could be
+read as copying game material, so the repository does not carry it.
+
+- **Nothing generated is committed.** `tools/gen_lua_api/gen_lua_api.py` reads the local oracle runs (`api_dump`,
+  `api_signatures`, `lua_globals`) and writes one text file, `.local/lua-api/surface.txt` (gitignored with the rest of
+  `.local/`). There is no build script and no generated Rust source, so a fresh checkout builds and tests with nothing
+  extra.
+- **The crate loads the list at run time.** `pz-lua-api` reads that file (`SurfaceList::read_file_or_empty`; a missing
+  file is the empty list) and `install_surface` registers every class, class table, global function and event with the
+  VM. Every name starts as a placeholder: calling it logs "not implemented yet" and returns no values (a constructor
+  raises). Where the list knows a method's parameter types, the placeholder takes exactly those; elsewhere it takes any
+  arguments. Hand-written implementations replace placeholders by name, class by class.
+- **Tests do not need the list.** They use small invented lists written in the test files. The harnesses
+  `lua_api_surface` and `lua_boot_globals` need it (it is one of their declared inputs) and are red without it.
+- **Later:** the same file is made by a `pz-prepare` step from the user's own install, as the other caches are
+  ([architecture](architecture.md)); the Python tool is the stand-in until then. The format is described at the top of the
+  tool and read by `crates/lua-api/src/surface/text.rs`.
+- **Not covered by the list:** constant values (only the kind is observed), class parents, constructor shapes, and the
+  parameter lists of the 431 classes with no instance. Those need spec answers (spec/QUESTIONS.md, `lua.api.*`).
+
+## What is implemented (step 6.2, second slice, 2026-11-05)
+
+`crates/lua-api/src/sim_api/` is the first set of real classes over the placeholders: the calls the sim scenario runner makes,
+backed by `pz-sim`. `SimApi::install(lua, surface)` installs them over the surface list's placeholders (`install_surface_with`:
+a class of the list keeps a placeholder for each name and each listed signature that is not implemented here), and
+`install_sim_api` installs them without a list. It needs no boot and runs before it.
+
+- **World access.** The world is lent to Lua as an `Rc<RefCell<World>>`, borrowed for one call (the functions are `'static`
+  closures in the VM, so they cannot borrow from the caller; no API function calls back into Lua, so borrows do not overlap).
+  The embedding's tick loop borrows the same cell between Lua calls. A call that finds the world busy reports an exception.
+  `pz-sim` has no Lua types.
+- **Handles.** A character is an entity: Lua holds the entity store's handle. Every other object is a target in a table whose
+  slots carry generations (kind code 200), interned so the same thing is the same Lua object; the views of a character
+  (statistics, moodles, experience, traits, body parts) die with it. A stale handle is a bridge-style Lua error and is logged.
+- **Classes.** Characters (`IsoPlayer`, a position-only `IsoZombie`), their statistics, moodles, experience, traits, descriptor
+  and body parts; `ItemContainer`; `InventoryItem` and its kinds; fluids; `GameTime` (clock, date, start fields) and its `PZCalendar`; the sandbox and server option objects
+  (the book of names, types and defaults is data: `spec/data/*.tsv`); `CombatConfig`; a stub cell; the globals `instanceItem`,
+  `ZombRand`, `ZombRandBetween`, `ZombRandFloat` and the accessors. Enum members are objects in their class tables.
+- **Gate.** The stock runner Lua runs on this API: harnesses `sim_body_lua`, `sim_items_lua`, `sim_move_lua`, `sim_combat_lua`
+  (2,373 cases, 0 differing) and `sim_time_lua` (the calendar and night count, 466 cases, 0 differing; the clock's date, start fields, `update`,
+  `init`, `SandboxOptions:applySettings` and the calendar object). The runner's reset modules for the calendar and the climate manager do
+  nothing until a case uses them; the climate manager is not built, so the `temperature/` cases have no Lua-path harness yet. A signature rule that mattered: a Lua number meets a `double` signature before an `int` one.
+- **Not yet.** The shipped accept functions (a Rust stand-in), the jam cases through Lua, the other methods of these classes,
+  events, `getPlayer`, collections beyond `size`/`get`/`isEmpty`.
+
+## Lua the engine ships (2026-11-05)
+
+The engine runs a few Lua chunks of its own: the failure rules behind `pcall`, `error` and `coroutine.resume`
+(`crates/lua/lua/failure_report.lua`), and at boot the library-surface shim, the time library, the module loader, the
+function lister and the table survey helper (`crates/lua-api/lua/*.lua`). They are real `.lua` files, embedded at compile
+time with `include_str!` through `pz_lua::engine_script`; none is read at run time and none is held in a Rust string.
+Each starts with the marker line `-- pzr engine script (written for this project; not game material)`, which is what
+lets `cargo xtask check-tree` accept `.lua` under `crates/*/lua/` (see [conventions](../dev/conventions.md), "Lua the
+engine ships"). `engine_script` drops the marker line, so chunk names and the line numbers in error messages and
+tracebacks are those of the text without it (line `n` of the chunk is line `n + 1` of the file).
+
+## The world-free API and the server start (step 6.2 and 6.3, phase 2, 2026-11-06)
+
+- **Object text.** An engine object prints through a host function that the VM calls for a userdata without `__tostring` (patch
+  0047, `crates/lua/luajit-patches/`); the class metatable holds only `__index` (bridge M1), and a script-added `__tostring` wins (M5).
+- **Constants that are Java values** (enum values, numbers of types other than double) are userdata objects of their class that print
+  as the text the golden gives (`Lua::java_value`, `Constant::JavaValue`; the surface list's `constant` records). They never go stale.
+- **`HostApi`** (`crates/lua-api/src/host/`): the role (`isServer`, `isClient`, `getDebug`), the holder objects the shipped Lua
+  fetches while it loads (one object per holder or key), a list and a vector with the methods the load needs, `copyTable`, `getText`
+  (returns the key until translations load), and the event registry (`Events.X.Add/Remove`, `triggerEvent`, `LuaEventManager`).
+  Everything it does not give stays a placeholder.
+- **Package tables, `Hook`, `CoopServer`, `VoiceManager`** are built from the list's `shape` records (`packages.rs`); the special
+  class metatables (string, random, coroutine, vector, stack) from the list's key names (`oddities.rs`).
+- **Server start** (`boot/start.rs`): after the Lua files, the spawn region file, each loaded map's `spawnpoints.lua`, then the
+  events that fire before the start event, in the order the stock server fires them (the list's `fired` records). Errors go to the log.
+- Spec: `spec/lua-api/boot-values.md`. The remaining differences are in the local expected list of the boot harness, each with a reason.
 
 ## Hooks referenced from data scripts
 

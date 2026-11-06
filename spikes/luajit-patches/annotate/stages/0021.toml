@@ -1,0 +1,21 @@
+[header]
+title = "string.rep ignores a third argument"
+summary = "string.rep(s, n, sep) ignores sep in the game; stock LuaJIT (Lua 5.2 style) puts sep between the copies"
+ids = ["spec/lua-vm/unicode-strings.md U5", "ledger lua.vm.string.rules-ascii.001", "probe string.rep with sep (sample 372)", "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1e, 0021"]
+origin = "clean"
+why = "Rule U5, measured by the probe battery on the game's VM: string.rep(s, n) repeats s n times and a third argument is ignored whatever it is, so a script copied from newer Lua code gets 'ababab' instead of 'ab-ab-ab'."
+what = "lib_string.c: string_rep no longer reads or uses the separator argument. lj_ffrecord.c: recff_string_rep drops the separator branch."
+effects = "A script that passes a third argument gets the game's result in the interpreter and in compiled code."
+risks = "None known beyond the code removed from upstream: the patch deletes lines, so it needs a look when upstream changes string.rep."
+tests = ["patch_rules.lua.in", "probe battery"]
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "/* A third argument (a separator in Lua 5.2) is ignored by the game. */"
+text = "separator argument of rep removed (rule U5): the third argument is ignored"
+
+[[comment]]
+file = "luajit2/src/lj_ffrecord.c"
+anchor = "TRef hdr, tr;"
+after = "static void LJ_FASTCALL recff_string_rep"
+text = "recorder: separator branch of rep removed to match the interpreter (rule U5)"

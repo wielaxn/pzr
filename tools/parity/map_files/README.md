@@ -14,7 +14,7 @@ must write the same lines.
 
 ```
 oracle:    python3 tools/oracle/run.py --scenario map_dump           (twice; body lines must be identical)
-engine:    cargo run -p pz-data --release --example data_probe -- maps      (writes .local/engine/map_dump.jsonl)
+engine:    cargo run -p pz-world --release --example world_map_probe -- maps      (writes .local/engine/map_dump.jsonl)
 reference: python3 tools/oracle/pzmap.py dump                          (the spec's reader; .local/engine/map_dump_reference.jsonl)
 compare:   python3 tools/parity/map_files/compare.py [--golden RUN] [--engine FILE] [--show N] [--json OUT]
 check:     python3 tools/parity/map_files/compare.py --self-test

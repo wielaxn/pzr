@@ -4,11 +4,23 @@ members = [
     "crates/core",
     "crates/entities",
     "crates/data",
+    "crates/data-items",
+    "crates/content",
+    "crates/data-text",
+    "crates/data-options",
+    "crates/data-appearance",
+    "crates/data-presentation",
+    "crates/data-vehicles",
+    "crates/data-characters",
+    "crates/data-entity-scripts",
+    "crates/data-maps",
+    "crates/data-tiles",
     "crates/items",
     "crates/world",
     "crates/climate",
     "crates/erosion",
     "crates/light",
+    "crates/vision",
     "crates/nav",
     "crates/actors",
     "crates/zombies",
@@ -31,6 +43,7 @@ members = [
     "crates/harness",
     "crates/probe-kit",
     "crates/settings",
+    "crates/audio",
     "xtask",
 ]
 
@@ -48,6 +61,53 @@ unused_dependencies = "allow"
 
 [profile.dev]
 debug = "line-tables-only"
+
+# Third-party crates (image decoding, the GPU stack) are built optimised even in a dev build: they change rarely, so
+# the cost is paid once, and a debug window client is then playable instead of two frames a second.
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.dev.package.pz-core]
+opt-level = 1
+
+[profile.dev.package.pz-assets]
+opt-level = 1
+
+[profile.dev.package.pz-data]
+opt-level = 1
+
+[profile.dev.package.pz-data-items]
+opt-level = 1
+
+[profile.dev.package.pz-data-maps]
+opt-level = 1
+
+[profile.dev.package.pz-data-tiles]
+opt-level = 1
+
+[profile.dev.package.pz-world]
+opt-level = 1
+
+[profile.dev.package.pz-erosion]
+opt-level = 1
+
+[profile.dev.package.pz-vision]
+opt-level = 1
+
+[profile.dev.package.pz-items]
+opt-level = 1
+
+[profile.dev.package.pz-render-shared]
+opt-level = 1
+
+[profile.dev.package.pz-render-vanilla]
+opt-level = 1
+
+[profile.dev.package.pz-climate]
+opt-level = 1
+
+[profile.dev.package.pz-light]
+opt-level = 1
 
 [profile.release]
 lto = "thin"

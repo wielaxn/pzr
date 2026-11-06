@@ -1,0 +1,160 @@
+group	library	symbol	arguments (documented order, our words)	used for	in pinned install
+core-system	libfmod	FMOD_System_Create	out system; header version (number)	make the core system (header version 0x00020300 accepted by 2.03.09: major and minor must match, patch free)	yes
+core-system	libfmod	FMOD_System_Release	system	destroy the core system when used alone	yes
+core-system	libfmod	FMOD_System_SetOutput	system; output type	pick the output: NOSOUND (2) for tests, harnesses and agent runs; autodetect (0) for play	yes
+core-system	libfmod	FMOD_System_GetOutput	system; out output type	report the active output	yes
+core-system	libfmod	FMOD_System_GetVersion	system; out version; out build number	version check (two out values in 2.03)	yes
+core-system	libfmod	FMOD_System_SetSoftwareFormat	system; sample rate; speaker mode; raw speakers	mix format before init	yes
+core-system	libfmod	FMOD_System_SetSoftwareChannels	system; count	mixer voice count before init	yes
+core-system	libfmod	FMOD_System_SetDSPBufferSize	system; length; count	latency control before init	yes
+core-system	libfmod	FMOD_System_Init	system; max channels; init flags; extra driver data	initialise the core system when the Studio layer is not used (raw-stream path)	yes
+core-system	libfmod	FMOD_System_Close	system	shut down after init	yes
+core-system	libfmod	FMOD_System_Update	system	per-frame update when Studio is not driving it	yes
+core-system	libfmod	FMOD_System_GetNumDrivers	system; out count	list output devices (settings menu)	yes
+core-system	libfmod	FMOD_System_GetDriverInfo	system; index; out name; name length; out guid; out rate; out speaker mode; out channels	device names for the options screen	yes
+core-system	libfmod	FMOD_System_SetDriver	system; index	choose output device	yes
+core-system	libfmod	FMOD_System_Set3DSettings	system; doppler scale; distance factor; rolloff scale	world units to metres	yes
+core-system	libfmod	FMOD_System_Set3DNumListeners	system; count	one listener per local player (split screen)	yes
+core-system	libfmod	FMOD_System_Set3DListenerAttributes	system; listener; position; velocity; forward; up	core listener when Studio is not used	yes
+core-system	libfmod	FMOD_System_CreateSound	system; name or memory; mode flags; extra info; out sound	load a loose clip fully into memory	yes
+core-system	libfmod	FMOD_System_CreateStream	system; name or memory; mode flags; extra info; out sound	streamed loose file (music, radio)	yes
+core-system	libfmod	FMOD_System_PlaySound	system; sound; channel group; start paused; out channel	start a raw sound on a group	yes
+core-system	libfmod	FMOD_System_CreateChannelGroup	system; name; out group	radio, music and UI groups for raw streams	yes
+core-system	libfmod	FMOD_System_GetMasterChannelGroup	system; out group	the final mix group	yes
+core-system	libfmod	FMOD_System_CreateReverb3D	system; out reverb	positional reverb zone (fallback and raw clips)	yes
+core-system	libfmod	FMOD_System_SetReverbProperties	system; instance 0-3; properties	global reverb on the core path	yes
+core-sound	libfmod	FMOD_Sound_Release	sound	free a loaded clip	yes
+core-sound	libfmod	FMOD_Sound_GetLength	sound; out length; time unit	clip length	yes
+core-sound	libfmod	FMOD_Sound_GetFormat	sound; out type; out format; out channels; out bits	format check	yes
+core-sound	libfmod	FMOD_Sound_SetMode	sound; mode flags	loop and 3D flags	yes
+core-sound	libfmod	FMOD_Sound_SetLoopCount	sound; count	looping ambience	yes
+core-sound	libfmod	FMOD_Sound_Set3DMinMaxDistance	sound; min; max	3D falloff for raw clips	yes
+core-channel	libfmod	FMOD_Channel_Stop	channel	stop a raw sound	yes
+core-channel	libfmod	FMOD_Channel_IsPlaying	channel; out flag	poll	yes
+core-channel	libfmod	FMOD_Channel_SetPaused	channel; flag	pause	yes
+core-channel	libfmod	FMOD_Channel_GetPaused	channel; out flag	pause state	yes
+core-channel	libfmod	FMOD_Channel_SetVolume	channel; volume	fade and mix	yes
+core-channel	libfmod	FMOD_Channel_GetVolume	channel; out volume	read back	yes
+core-channel	libfmod	FMOD_Channel_SetPitch	channel; pitch	playback speed	yes
+core-channel	libfmod	FMOD_Channel_SetPosition	channel; position; time unit	seek (music resume)	yes
+core-channel	libfmod	FMOD_Channel_GetPosition	channel; out position; time unit	music position	yes
+core-channel	libfmod	FMOD_Channel_SetLoopCount	channel; count	loop	yes
+core-channel	libfmod	FMOD_Channel_SetMode	channel; mode flags	2D or 3D	yes
+core-channel	libfmod	FMOD_Channel_Set3DAttributes	channel; position; velocity	raw 3D source position	yes
+core-channel	libfmod	FMOD_Channel_Set3DMinMaxDistance	channel; min; max	raw 3D falloff	yes
+core-channel	libfmod	FMOD_Channel_SetChannelGroup	channel; group	move to a group	yes
+core-channel	libfmod	FMOD_Channel_SetCallback	channel; callback	end of clip notice	yes
+core-channel	libfmod	FMOD_Channel_SetMute	channel; flag	mute	yes
+core-group	libfmod	FMOD_ChannelGroup_Release	group	destroy	yes
+core-group	libfmod	FMOD_ChannelGroup_SetVolume	group; volume	radio and music volume	yes
+core-group	libfmod	FMOD_ChannelGroup_GetVolume	group; out volume	read back	yes
+core-group	libfmod	FMOD_ChannelGroup_SetPaused	group; flag	pause	yes
+core-group	libfmod	FMOD_ChannelGroup_SetMute	group; flag	mute	yes
+core-group	libfmod	FMOD_ChannelGroup_Stop	group	stop all its sounds	yes
+core-group	libfmod	FMOD_ChannelGroup_AddGroup	group; child; propagate clock flag; out connection	route groups	yes
+core-group	libfmod	FMOD_ChannelGroup_SetPitch	group; pitch	speed	yes
+core-reverb	libfmod	FMOD_Reverb3D_SetProperties	reverb; properties	preset values	yes
+core-reverb	libfmod	FMOD_Reverb3D_Set3DAttributes	reverb; position; min; max	zone	yes
+core-reverb	libfmod	FMOD_Reverb3D_SetActive	reverb; flag	toggle	yes
+core-reverb	libfmod	FMOD_Reverb3D_Release	reverb	destroy	yes
+studio-system	libfmodstudio	FMOD_Studio_System_Create	out studio system; header version	make the studio system	yes
+studio-system	libfmodstudio	FMOD_Studio_System_GetCoreSystem	studio system; out core system	reach the core system (set output before init)	yes
+studio-system	libfmodstudio	FMOD_Studio_System_Initialize	studio system; max channels; studio flags; core flags; extra driver data	start (NOSOUND must be set first)	yes
+studio-system	libfmodstudio	FMOD_Studio_System_Release	studio system	shut down	yes
+studio-system	libfmodstudio	FMOD_Studio_System_Update	studio system	once per frame	yes
+studio-system	libfmodstudio	FMOD_Studio_System_FlushCommands	studio system	make queued commands visible (tests)	yes
+studio-system	libfmodstudio	FMOD_Studio_System_FlushSampleLoading	studio system	wait for sample loads	yes
+studio-system	libfmodstudio	FMOD_Studio_System_LoadBankFile	studio system; path; flags; out bank	load a .bank from the install	yes
+studio-system	libfmodstudio	FMOD_Studio_System_LoadBankMemory	studio system; data; length; mode; flags; out bank	load from bytes (future VFS path)	yes
+studio-system	libfmodstudio	FMOD_Studio_System_UnloadAll	studio system	unload every bank	yes
+studio-system	libfmodstudio	FMOD_Studio_System_GetBankCount	studio system; out count	counts for the audit	yes
+studio-system	libfmodstudio	FMOD_Studio_System_GetBankList	studio system; out array; capacity; out count	enumerate	yes
+studio-system	libfmodstudio	FMOD_Studio_System_GetEvent	studio system; path; out description	look up an event by path	yes
+studio-system	libfmodstudio	FMOD_Studio_System_GetEventByID	studio system; guid; out description	look up by guid (paths missing in the radio bank)	yes
+studio-system	libfmodstudio	FMOD_Studio_System_GetBus	studio system; path; out bus	bus volume	yes
+studio-system	libfmodstudio	FMOD_Studio_System_GetVCA	studio system; path; out vca	user volume sliders	yes
+studio-system	libfmodstudio	FMOD_Studio_System_LookupID	studio system; path; out guid	path to guid	yes
+studio-system	libfmodstudio	FMOD_Studio_System_LookupPath	studio system; guid; out path; size; out size	guid to path	yes
+studio-system	libfmodstudio	FMOD_Studio_System_SetNumListeners	studio system; count	split screen	yes
+studio-system	libfmodstudio	FMOD_Studio_System_SetListenerAttributes	studio system; listener; attributes; attenuation position	listener pose	yes
+studio-system	libfmodstudio	FMOD_Studio_System_SetListenerWeight	studio system; listener; weight	split-screen blend	yes
+studio-system	libfmodstudio	FMOD_Studio_System_SetParameterByName	studio system; name; value; ignore seek speed	global parameters (weather, time of day, room)	yes
+studio-system	libfmodstudio	FMOD_Studio_System_SetParameterByNameWithLabel	studio system; name; label text; ignore seek speed	labelled global parameters	yes
+studio-system	libfmodstudio	FMOD_Studio_System_GetParameterByName	studio system; name; out value; out final value	read back	yes
+studio-system	libfmodstudio	FMOD_Studio_System_SetParametersByIDs	studio system; ids; values; count; ignore seek speed	several globals at once	yes
+studio-system	libfmodstudio	FMOD_Studio_System_GetParameterDescriptionCount	studio system; out count	audit	yes
+studio-system	libfmodstudio	FMOD_Studio_System_GetParameterDescriptionList	studio system; out array; capacity; out count	audit	yes
+studio-system	libfmodstudio	FMOD_Studio_System_GetParameterDescriptionByName	studio system; name; out description	id lookup	yes
+studio-system	libfmodstudio	FMOD_Studio_System_GetSoundInfo	studio system; key; out info	keyed loose-file sounds in banks	yes
+studio-system	libfmodstudio	FMOD_Studio_System_SetAdvancedSettings	studio system; settings	command buffer size etc (optional)	yes
+studio-system	libfmodstudio	FMOD_Studio_System_SetCallback	studio system; callback; mask	bank and preupdate notices (optional)	yes
+studio-bank	libfmodstudio	FMOD_Studio_Bank_Unload	bank	unload	yes
+studio-bank	libfmodstudio	FMOD_Studio_Bank_GetPath	bank; out text; size; out size	audit	yes
+studio-bank	libfmodstudio	FMOD_Studio_Bank_GetLoadingState	bank; out state	poll async load	yes
+studio-bank	libfmodstudio	FMOD_Studio_Bank_LoadSampleData	bank; -	preload samples	yes
+studio-bank	libfmodstudio	FMOD_Studio_Bank_UnloadSampleData	bank; -	free samples	yes
+studio-bank	libfmodstudio	FMOD_Studio_Bank_GetEventCount	bank; out count	audit	yes
+studio-bank	libfmodstudio	FMOD_Studio_Bank_GetEventList	bank; out array; capacity; out count	enumerate	yes
+studio-bank	libfmodstudio	FMOD_Studio_Bank_GetBusCount	bank; out count	audit	yes
+studio-bank	libfmodstudio	FMOD_Studio_Bank_GetBusList	bank; out array; capacity; out count	enumerate	yes
+studio-bank	libfmodstudio	FMOD_Studio_Bank_GetVCACount	bank; out count	audit	yes
+studio-bank	libfmodstudio	FMOD_Studio_Bank_GetVCAList	bank; out array; capacity; out count	enumerate	yes
+studio-bank	libfmodstudio	FMOD_Studio_Bank_GetStringCount	bank; out count	audit	yes
+studio-bank	libfmodstudio	FMOD_Studio_Bank_GetStringInfo	bank; index; out guid; out path; size; out size	path table	yes
+studio-event	libfmodstudio	FMOD_Studio_EventDescription_CreateInstance	description; out instance	new instance per sound played	yes
+studio-event	libfmodstudio	FMOD_Studio_EventDescription_GetPath	description; out text; size; out size	name	yes
+studio-event	libfmodstudio	FMOD_Studio_EventDescription_GetID	description; out guid	id	yes
+studio-event	libfmodstudio	FMOD_Studio_EventDescription_GetLength	description; out milliseconds	length	yes
+studio-event	libfmodstudio	FMOD_Studio_EventDescription_Is3D	description; out flag	3D or 2D	yes
+studio-event	libfmodstudio	FMOD_Studio_EventDescription_IsOneshot	description; out flag	one-shot or looping	yes
+studio-event	libfmodstudio	FMOD_Studio_EventDescription_IsSnapshot	description; out flag	snapshot (mix state)	yes
+studio-event	libfmodstudio	FMOD_Studio_EventDescription_IsStream	description; out flag	streamed	yes
+studio-event	libfmodstudio	FMOD_Studio_EventDescription_HasSustainPoint	description; out flag	key-off capable	yes
+studio-event	libfmodstudio	FMOD_Studio_EventDescription_GetMinMaxDistance	description; out min; out max	hearing range	yes
+studio-event	libfmodstudio	FMOD_Studio_EventDescription_GetParameterDescriptionCount	description; out count	parameters	yes
+studio-event	libfmodstudio	FMOD_Studio_EventDescription_GetParameterDescriptionByIndex	description; index; out description	parameter list	yes
+studio-event	libfmodstudio	FMOD_Studio_EventDescription_GetParameterDescriptionByName	description; name; out description	parameter lookup	yes
+studio-event	libfmodstudio	FMOD_Studio_EventDescription_GetInstanceCount	description; out count	instance cap (max instances)	yes
+studio-event	libfmodstudio	FMOD_Studio_EventDescription_ReleaseAllInstances	description	clean up	yes
+studio-event	libfmodstudio	FMOD_Studio_EventDescription_LoadSampleData	description; -	preload	yes
+studio-event	libfmodstudio	FMOD_Studio_EventDescription_UnloadSampleData	description; -	free	yes
+studio-event	libfmodstudio	FMOD_Studio_EventDescription_GetUserPropertyCount	description; out count	authoring properties	yes
+studio-event	libfmodstudio	FMOD_Studio_EventDescription_GetUserPropertyByIndex	description; index; out property	authoring properties	yes
+studio-instance	libfmodstudio	FMOD_Studio_EventInstance_Start	instance	begin	yes
+studio-instance	libfmodstudio	FMOD_Studio_EventInstance_Stop	instance; mode (allow fade out, immediate)	stop	yes
+studio-instance	libfmodstudio	FMOD_Studio_EventInstance_Release	instance	mark for free when finished (call after start)	yes
+studio-instance	libfmodstudio	FMOD_Studio_EventInstance_IsValid	instance	guard against stale handles	yes
+studio-instance	libfmodstudio	FMOD_Studio_EventInstance_GetPlaybackState	instance; out state	poll end	yes
+studio-instance	libfmodstudio	FMOD_Studio_EventInstance_SetPaused	instance; flag	pause	yes
+studio-instance	libfmodstudio	FMOD_Studio_EventInstance_GetPaused	instance; out flag	pause state	yes
+studio-instance	libfmodstudio	FMOD_Studio_EventInstance_Set3DAttributes	instance; attributes	position, velocity, forward, up	yes
+studio-instance	libfmodstudio	FMOD_Studio_EventInstance_Get3DAttributes	instance; out attributes	read back	yes
+studio-instance	libfmodstudio	FMOD_Studio_EventInstance_SetParameterByName	instance; name; value; ignore seek speed	per-instance parameters	yes
+studio-instance	libfmodstudio	FMOD_Studio_EventInstance_SetParameterByNameWithLabel	instance; name; label; ignore seek speed	labelled	yes
+studio-instance	libfmodstudio	FMOD_Studio_EventInstance_SetParameterByID	instance; id; value; ignore seek speed	by id, faster	yes
+studio-instance	libfmodstudio	FMOD_Studio_EventInstance_SetParametersByIDs	instance; ids; values; count; ignore seek speed	several	yes
+studio-instance	libfmodstudio	FMOD_Studio_EventInstance_GetParameterByName	instance; name; out value; out final value	read back	yes
+studio-instance	libfmodstudio	FMOD_Studio_EventInstance_SetVolume	instance; volume	per-instance volume	yes
+studio-instance	libfmodstudio	FMOD_Studio_EventInstance_GetVolume	instance; out volume; out final volume	read back	yes
+studio-instance	libfmodstudio	FMOD_Studio_EventInstance_SetPitch	instance; pitch	pitch	yes
+studio-instance	libfmodstudio	FMOD_Studio_EventInstance_SetTimelinePosition	instance; milliseconds	seek (random start)	yes
+studio-instance	libfmodstudio	FMOD_Studio_EventInstance_GetTimelinePosition	instance; out milliseconds	position	yes
+studio-instance	libfmodstudio	FMOD_Studio_EventInstance_KeyOff	instance	leave a sustain point	yes
+studio-instance	libfmodstudio	FMOD_Studio_EventInstance_IsVirtual	instance; out flag	culled	yes
+studio-instance	libfmodstudio	FMOD_Studio_EventInstance_SetProperty	instance; property; value	min and max distance override, etc	yes
+studio-instance	libfmodstudio	FMOD_Studio_EventInstance_SetListenerMask	instance; mask	per-player listeners	yes
+studio-instance	libfmodstudio	FMOD_Studio_EventInstance_SetReverbLevel	instance; bus index; level	per-event reverb send	yes
+studio-instance	libfmodstudio	FMOD_Studio_EventInstance_SetCallback	instance; callback; mask	end notice, markers	yes
+studio-instance	libfmodstudio	FMOD_Studio_EventInstance_GetChannelGroup	instance; out group	insert filter (optional)	yes
+studio-instance	libfmodstudio	FMOD_Studio_EventInstance_GetDescription	instance; out description	reverse lookup	yes
+studio-mix	libfmodstudio	FMOD_Studio_Bus_SetVolume	bus; volume	master, sfx, ambience, music sliders	yes
+studio-mix	libfmodstudio	FMOD_Studio_Bus_GetVolume	bus; out volume; out final volume	read back	yes
+studio-mix	libfmodstudio	FMOD_Studio_Bus_SetMute	bus; flag	mute	yes
+studio-mix	libfmodstudio	FMOD_Studio_Bus_SetPaused	bus; flag	pause menu	yes
+studio-mix	libfmodstudio	FMOD_Studio_Bus_StopAllEvents	bus; mode	stop a category	yes
+studio-mix	libfmodstudio	FMOD_Studio_Bus_GetPath	bus; out text; size; out size	audit	yes
+studio-mix	libfmodstudio	FMOD_Studio_Bus_LockChannelGroup	bus; -	inspection	yes
+studio-mix	libfmodstudio	FMOD_Studio_Bus_GetChannelGroup	bus; out group	inspection	yes
+studio-mix	libfmodstudio	FMOD_Studio_VCA_SetVolume	vca; volume	user volume sliders	yes
+studio-mix	libfmodstudio	FMOD_Studio_VCA_GetVolume	vca; out volume; out final volume	read back	yes
+studio-mix	libfmodstudio	FMOD_Studio_VCA_GetPath	vca; out text; size; out size	audit	yes

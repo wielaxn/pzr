@@ -1,0 +1,40 @@
+# Harness scenario: the Lua-visible API surface (ledger rows lua.api.surface.001, lua.api.statics.001,
+# lua.api.globalfunctions.001, lua.api.events.001, lua.api.signatures.001). Exact tier. Oracle scenario `api_dump`
+# (tools/oracle_mod PzrApiDump.lua): two identical valid runs are required. The parameter lists come from the
+# `api_signatures` scenario (debug-mode server), kept next to it and hashed as an input.
+#
+# STATUS: red on purpose (partial engine side, step 6.2 first slice). The probe installs the surface list into a VM
+# (placeholders for every name) and lists what the VM holds; it needs `.local/lua-api/surface.txt`, made by
+# `python3 tools/gen_lua_api/gen_lua_api.py` from the golden runs (never committed), so the list file is an input here.
+# Without the list the probe writes an engine with no API and the compare fails with everything missing.
+# 2026-11-06 (step 6.3 boot slice): the probe now boots the install's Lua (library file, shim, shared then server Lua; the
+# oracle install of .local/config.toml) before it lists the VM, so the install's Lua folder and library file are inputs.
+# Still red: see the README for what is left.
+[harness]
+name = "lua_api_surface"
+tier = "exact"
+spec = "spec/lua-api/surface.md"
+
+[oracle]
+scenario = "api_dump"
+runs_required = 2
+timeout_s = 300
+
+[runner]
+crates = ["pz-lua-api"]
+inputs = ["spec/lua-api/surface.md", "tools/oracle_mod/media/lua/server/PzrApiDump.lua", ".local/golden/api_signatures", ".local/lua-api/surface.txt", ".local/oracle-install/stdlib.lua", ".local/oracle-install/media/lua"]
+probes = ["cargo run -p pz-lua-api --release --example lua_api_probe -- surface"]
+compare = "python3 tools/parity/lua_api_surface/compare.py --golden {golden}"
+timeout_s = 600
+
+[engine]
+output = ".local/engine/lua_api_surface.jsonl"
+signatures_output = ".local/engine/lua_api_signatures.jsonl"
+# The probe writes only the surface file; the signature file is not written (the golden lists private members too).
+
+[compare]
+tier = "exact"
+# Compared: the class set (1,044), per class the method-name list and the metatable keys, the class-table set (997 global
+# + 185 nested) with member names and kinds, the global function names (850) with their origin, the event names (267),
+# and, where the engine writes its signature file, the declared method signatures (14,194 over 616 classes) and fields.
+# Deferred: signatures of the 431 classes no instance could be had for.

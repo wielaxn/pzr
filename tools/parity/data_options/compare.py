@@ -4,7 +4,7 @@
     python3 tools/parity/data_options/compare.py [--engine FILE] [--cases FILE] [--show N] [--only ID,ID]
     python3 tools/parity/data_options/compare.py --self-test
 
-The engine dump (one JSON line per case) is written by `formats_probe options`. Each case of cases.tsv names a golden
+The engine dump (one JSON line per case) is written by `data_options_probe options`. Each case of cases.tsv names a golden
 explore run (tests/oracle/options/README of the specs: sandbox-options.md, server-options.md, client-options.md); the
 golden values come from the dump lines the probes of tests/oracle/options print, and from the files the game left in the
 run's scratch folder. Exit status 0: no difference. Python 3.11+, standard library only.

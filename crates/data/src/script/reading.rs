@@ -82,20 +82,44 @@ pub fn read_all_script_files(
 				continue;
 			}
 		};
-		let text = String::from_utf8_lossy(&bytes);
-		let cleaned = clean_script_text(&text);
-		let file_name = file.reported_name();
-		let origin = DefinitionOrigin {
-			source_id: &file.source_id,
-			file_name: &file_name,
-		};
-		match modules_of_file(&cleaned, &file) {
-			Ok(modules) => modules.iter().for_each(|module| visit(module, origin)),
-			Err(problem) => {
-				problems.push(problem);
-				break;
-			}
+		if let Err(problem) = visit_file_text(&file, &String::from_utf8_lossy(&bytes), &mut visit) {
+			problems.push(problem);
+			break;
 		}
 	}
 	Ok(problems)
+}
+
+/// The same as [`read_all_script_files`] for files given as text, already in load order (tests and tools).
+pub fn read_script_texts(
+	files: &[(ScriptFile, String)],
+	mut visit: impl FnMut(&Block<'_>, DefinitionOrigin<'_>),
+) -> Vec<LoadProblem> {
+	let mut problems = Vec::new();
+	for (file, text) in files {
+		if let Err(problem) = visit_file_text(file, text, &mut visit) {
+			problems.push(problem);
+			break;
+		}
+	}
+	problems
+}
+
+/// Cleans one file's text and hands each of its module blocks to `visit`; the problem that stops all reading
+/// when a block is never closed (rule 12).
+fn visit_file_text(
+	file: &ScriptFile,
+	text: &str,
+	visit: &mut impl FnMut(&Block<'_>, DefinitionOrigin<'_>),
+) -> Result<(), LoadProblem> {
+	let cleaned = clean_script_text(text);
+	let file_name = file.reported_name();
+	let origin = DefinitionOrigin {
+		source_id: &file.source_id,
+		file_name: &file_name,
+	};
+	for module in modules_of_file(&cleaned, file)? {
+		visit(&module, origin);
+	}
+	Ok(())
 }

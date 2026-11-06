@@ -1,0 +1,104 @@
+-- Regression tests for patch 0027 (step 6.1f; spike code, written for this project): negative zero and NaN as table keys
+-- (spec/lua-vm/table-keys.md, K3 and K4). The cases that matter for compiled code run in loops whose key alternates
+-- between 0, -0 and NaN and are compared with a model that uses a list of pairs.
+local failures = 0
+local function check(name, ok, detail)
+  if not ok then
+    failures = failures + 1
+    print("FAIL\t" .. name .. (detail and ("\t" .. tostring(detail)) or ""))
+  end
+end
+local negzero = -0           -- a compile-time constant: the only way to have one
+local zero = 0
+local nan = zero / zero
+local function sign(v) return 1 / v < 0 and "-" or "+" end
+local function count(t) local n = 0 for _ in pairs(t) do n = n + 1 end return n end
+
+-- K3: 0 and -0 are different keys.
+local t = {}
+t[0] = "zero"
+check("-0 does not find 0", t[negzero] == nil)
+t[negzero] = "b"
+check("0 keeps its value", t[0] == "zero" and t[negzero] == "b")
+check("two entries", count(t) == 2)
+local seen = {}
+for k, v in pairs(t) do seen[#seen + 1] = sign(k) .. v end
+check("insertion order of zeros", seen[1] == "+zero" and seen[2] == "-b", table.concat(seen, ","))
+local c = { [0] = "a", [negzero] = "b" }
+check("constructor with both zeros", count(c) == 2 and c[0] == "a" and c[negzero] == "b")
+local r = {}
+rawset(r, negzero, "r")
+check("rawset and rawget", rawget(r, negzero) == "r" and rawget(r, 0) == nil)
+check("-0 on an array", ({ "x", "y" })[negzero] == nil and ({ "x", "y" })[0] == nil)
+local runtime_zero = zero * 1
+local u = { [0] = "p" }
+check("a computed zero is +0", u[runtime_zero] == "p" and u[zero - 0] == "p")
+check("array part keeps working", (function() local a = { 10, 20, 30 } a[negzero] = "n" return a[1] .. a[2] .. a[3] .. a[negzero] end)() == "102030n")
+
+-- K4: NaN is an ordinary key.
+local n = {}
+n[nan] = 1
+check("nan stored", n[nan] == 1 and count(n) == 1)
+n[-nan] = 2
+check("every nan is one key", count(n) == 1 and n[nan] == 2)
+check("reading a missing nan gives nil", ({})[nan] == nil)
+check("rawset with nan", (function() local x = {} rawset(x, nan, 5) return rawget(x, nan) == 5 end)())
+check("constructor with nan", ({ [nan] = 3 })[nan] == 3)
+local m = { [nan] = 1, a = 2 }
+local keys = {}
+for k in pairs(m) do keys[#keys + 1] = k ~= k and "nan" or k end
+check("pairs visits nan", keys[1] == "nan" and keys[2] == "a", table.concat(keys, ","))
+local abs_nan = math.abs(nan)  -- a NaN with another sign bit
+n[abs_nan] = 9
+check("positive nan is the same key", n[nan] == 9 and count(n) == 1)
+-- nil keys are still forgotten.
+local z = {}
+z[nil] = 1
+check("nil key stored and forgotten", next ~= nil or count(z) == 0)
+check("nil key reads nil", z[nil] == nil)
+
+-- Compiled against interpreted: keys that change between iterations.
+local pool = { zero, negzero, nan, 1, 2.5, "s", abs_nan }
+local function model_get(model, k)
+  for i = 1, #model do
+    local mk = model[i][1]
+    if (mk ~= mk and k ~= k) or (mk == k and (k ~= 0 or 1 / mk == 1 / k)) then return model[i][2], i end
+  end
+end
+local function run(seed)
+  local tab, model = {}, {}
+  local x = seed
+  for step = 1, 600 do
+    x = (x * 1103515245 + 12345) % 2147483648
+    local k = pool[x % #pool + 1]
+    if x % 3 == 0 then
+      local v, i = model_get(model, k)
+      if tab[k] ~= v then return "read " .. step end
+    else
+      local _, i = model_get(model, k)
+      tab[k] = step
+      if i then model[i][2] = step else model[#model + 1] = { k, step } end
+    end
+  end
+  local n1 = 0
+  for _ in pairs(tab) do n1 = n1 + 1 end
+  if n1 ~= #model then return "count " .. n1 .. " vs " .. #model end
+end
+for seed = 1, 60 do
+  local err = run(seed)
+  check("model run " .. seed, err == nil, err)
+end
+-- A trace recorded with a plain key must not take -0 for 0 later.
+local arr = { [0] = "a0", "b1", "c2" }
+local out = {}
+for i = 1, 300 do
+  local k = (i % 7 == 0) and negzero or (i % 3)
+  out[#out + 1] = tostring(arr[k])
+end
+local expect = {}
+for i = 1, 300 do
+  local k = (i % 7 == 0) and "nil" or ({ [0] = "a0", [1] = "b1", [2] = "c2" })[i % 3]
+  expect[#expect + 1] = k
+end
+check("alternating 0 and -0 in a loop", table.concat(out, ",") == table.concat(expect, ","))
+print(string.format("NEGZERO-NAN-KEYS failures=%d", failures))

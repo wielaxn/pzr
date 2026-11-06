@@ -1,6 +1,6 @@
 [package]
 name = "pz-data"
-description = "Read-only parsers for the user's install data: scripts, tile definitions, animation sets and map headers."
+description = "Read-only parsers for the user's install data: scripts, tile definitions, and the small file formats."
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
@@ -9,20 +9,24 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
-pz-core = { path = "../core" }
+# Only `test_support` draws random scripts with it, so the normal dependency exists for the `testing` feature alone.
+pz-core = { path = "../core", optional = true }
+
+[features]
+# `test_support`: script helpers for the tests of crates that read script kinds with their own rules (`pz-content`, the
+# `pz-data-*` kind crates).
+testing = ["dep:pz-core"]
 
 [dev-dependencies]
-# Option parsing, install paths and JSON line writing shared by every crate's harness probe (examples/probe).
+# The tests of this crate use `test_support` too.
+pz-core = { path = "../core" }
+# Option parsing, install paths and JSON line writing shared by every crate's harness probe (examples/formats_probe).
 pz-probe-kit = { path = "../probe-kit" }
+# The probes read the oracle's JSON lines (golden snapshots, seeds) with it. Licence MIT OR Apache-2.0.
+serde_json = "1"
 # Only for the `xml_bench` example, which times and compares the in-house reader (src/xml.rs) against these three
 # (docs/plans/spikes/xml-crates.md). None was faster on the install's files, so none is a real dependency.
 # Licences: quick-xml MIT; roxmltree MIT OR Apache-2.0; xmlparser MIT OR Apache-2.0.
 quick-xml = "0.42"
 roxmltree = "0.21"
 xmlparser = "0.13"
-
-# The probe binary has a crate-specific name: every crate's probe lives in `examples/probe/`, and two examples
-# named `probe` would overwrite each other in the shared target folder when harnesses build them in parallel.
-[[example]]
-name = "data_probe"
-path = "examples/probe/main.rs"

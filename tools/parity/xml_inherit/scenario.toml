@@ -8,13 +8,13 @@ tier = "exact"
 spec = "spec/data/anim-sets.md"
 
 [runner]
-crates = ["pz-data"]
+crates = ["pz-data-characters"]
 inputs = ["spec/data/anim-sets.md",
           "tools/oracle/pzxml_inherit.py",
           "tests/oracle/maps/make_xml_inherit_mod.py",
           ".local/golden/explore/20261104T042833Z-9ad198"]
 probes = ["python3 tools/parity/xml_inherit/make_cases.py",
-          "cargo run -p pz-data --release --example data_probe -- xml-inherit --cases .local/engine/xml_inherit_cases"]
+          "cargo run -p pz-data-characters --release --example data_characters_probe -- xml-inherit --cases .local/engine/xml_inherit_cases"]
 compare = "python3 tools/parity/xml_inherit/compare.py"
 timeout_s = 900
 

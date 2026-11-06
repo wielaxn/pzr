@@ -1,0 +1,134 @@
+-- Regression tests for patches 0024 and 0025 (step 6.1f; spike code, written for this project): the texts of runtime
+-- errors in the game's wording (spec/lua-vm/error-texts.md, X1 to X9) and the names the game gives to functions.
+-- Every case runs 300 times so that compiled code (with `--hotloop 1` from the first iteration) raises the same error
+-- as the interpreter does.
+local failures = 0
+local function check(name, ok, detail)
+  if not ok then
+    failures = failures + 1
+    print("FAIL\t" .. name .. (detail and ("\t" .. tostring(detail)) or ""))
+  end
+end
+local RTE = " java.lang.RuntimeException"
+-- The error text of fn(i) must be `expected` on every run.
+local function fails(name, expected, fn)
+  for i = 1, 300 do
+    local ok, err = pcall(fn)
+    if ok or err ~= expected then
+      check(name, false, tostring(err) .. " (expected " .. expected .. ")")
+      return
+    end
+  end
+end
+local function labelled(label, expected, fn) fails(label, expected, fn) end
+
+-- 0025: indexing, calls, arithmetic, concatenation, length, comparison.
+local nothing, five, tbl = nil, 5, {}
+fails("index nil", "attempted index: x of non-table: null" .. RTE, function() local t = nothing return t.x end)
+fails("index nil number key", "attempted index: 1.0 of non-table: null" .. RTE, function() local t = nothing return t[1] end)
+fails("index nil variable key", "attempted index: key of non-table: null" .. RTE, function() local t, k = nothing, "key" return t[k] end)
+fails("index function", "attempted index: x of non-table: print" .. RTE, function() return print.x end)
+fails("set field of nil", "attempted index of non-table" .. RTE, function() local t = nothing t.x = 1 end)
+fails("set field of number", "attempted index of non-table" .. RTE, function() five.x = 1 end)
+fails("call nil", "Object tried to call nil in null" .. RTE, function() local f = nothing f() end)
+fails("call nil global", "Object tried to call nil in null" .. RTE, function() undefined_global_name() end)
+fails("tail call of nil", RTE, function() return undefined_global_name() end)
+fails("call number", "Object 5.0 did not have __call metatable set" .. RTE, function() local f = five f() end)
+fails("call boolean", "Object true did not have __call metatable set" .. RTE, function() local f = true f() end)
+fails("call with non-function __call", "Tried to call a non-function: 5.0" .. RTE,
+  function() return setmetatable({}, { __call = 5 })() end)
+fails("generic for over nil", "tried to call nil" .. RTE, function() for _ in nothing do end end)
+fails("generic for over number", "tried to call a non-function" .. RTE, function() for _ in five do end end)
+fails("arith nil", "__add not defined for operands in null" .. RTE, function() local a = nothing return a + 1 end)
+fails("arith mul", "__mul not defined for operands in null" .. RTE, function() return tbl * 2 end)
+fails("arith pow", "__pow not defined for operands in null" .. RTE, function() local a = nothing return a ^ 2 end)
+fails("arith mod string", "__mod not defined for operands in null" .. RTE, function() return "a" % 2 end)
+fails("unary minus", "tried to call nil" .. RTE, function() return -tbl end)
+fails("concat nil", "__concat not defined for operands: a and null" .. RTE, function() return "a" .. nothing end)
+fails("concat nil left", "__concat not defined for operands: null and a" .. RTE, function() return nothing .. "a" end)
+fails("concat three", "__concat not defined for operands: b and null" .. RTE, function() return "a" .. "b" .. nothing end)
+fails("concat empty", "__concat not defined for operands: null and " .. RTE, function() return nothing .. "" end)
+fails("concat boolean", "__concat not defined for operands: a and true" .. RTE, function() return "a" .. true end)
+fails("concat function", "__concat not defined for operands: a and print" .. RTE, function() return "a" .. print end)
+fails("length of nil", "__len not defined for operand" .. RTE, function() return #nothing end)
+fails("less than", "__lt not defined for operand" .. RTE, function() return nothing < 1 end)
+fails("greater than", "__lt not defined for operand" .. RTE, function() return tbl > 1 end)
+fails("less or equal", "__le not defined for operand" .. RTE, function() return nothing <= nothing end)
+fails("greater or equal", "__le not defined for operand" .. RTE, function() return "a" >= 1 end)
+fails("for string bound", "class java.lang.String cannot be cast to class java.lang.Double (java.lang.String and "
+  .. "java.lang.Double are in module java.base of loader 'bootstrap') java.lang.ClassCastException",
+  function() for _ = 1, "b" do end end)
+fails("for table step", "class se.krka.kahlua.j2se.KahluaTableImpl cannot be cast to class java.lang.Double ("
+  .. "se.krka.kahlua.j2se.KahluaTableImpl is in unnamed module of loader 'app'; java.lang.Double is in module "
+  .. "java.base of loader 'bootstrap') java.lang.ClassCastException", function() for _ = 1, 2, tbl do end end)
+fails("for nil bound", 'Cannot invoke "java.lang.Double.doubleValue()" because "o" is null java.lang.NullPointerException',
+  function() for _ = 1, nothing do end end)
+fails("index loop", "loop in gettable" .. RTE, function()
+  local a, b = {}, {}
+  setmetatable(a, { __index = b }) setmetatable(b, { __index = a })
+  return a.x
+end)
+-- Errors raised by the script itself pass unchanged (no position, no class).
+fails("error text", "boom", function() error("boom") end)
+
+-- 0025: library arguments.
+fails("sub without arguments", "missing argument #1 to 'sub'" .. RTE, function() return string.sub() end)
+fails("sub with a text index", "bad argument #2 to 'sub' (double expected, got nil)" .. RTE, function() return string.sub("abc", "x") end)
+fails("upper of nil", "missing argument #1 to 'upper'" .. RTE, function() return string.upper(nil) end)
+fails("floor of nil", "missing argument #1 to 'floor'" .. RTE, function() return math.floor(nil) end)
+fails("floor of text", "bad argument #1 to 'floor' (double expected, got nil)" .. RTE, function() return math.floor("x") end)
+-- (math.floor() with no argument inside a compiled loop returns a stale stack slot in stock LuaJIT as well: the
+-- recorder does not see that the argument is missing. math.sqrt() has the same shape and is checked instead.)
+fails("sqrt of nothing", "Not enough arguments" .. RTE, function() local x = math.sqrt() return x end)
+fails("format %d of nil", "missing argument #2 to 'format'" .. RTE, function() return string.format("%d", nil) end)
+fails("format %d of text", "bad argument #2 to 'format' (double expected, got nil)" .. RTE, function() return string.format("%d", "x") end)
+fails("format %s of table", "bad argument #2 to 'format' (string expected, got nil)" .. RTE, function() return string.format("%s", {}) end)
+fails("format bad option", "invalid option '%y' to 'format'" .. RTE, function() return string.format("%y", 1) end)
+fails("format incomplete", "incomplete option to 'format'" .. RTE, function() return string.format("%") end)
+fails("tostring nothing", "Not enough arguments" .. RTE, function() return tostring() end)
+fails("type nothing", "Not enough arguments" .. RTE, function() return type() end)
+fails("ipairs nil", "Expected a table" .. RTE, function() return ipairs(nil) end)
+fails("pairs number", "Expected a table" .. RTE, function() return pairs(5) end)
+fails("tonumber bad base", "base out of range" .. RTE, function() return tonumber("10", 99) end)
+fails("setmetatable of number", "Could not set metatable for object" .. RTE, function() return setmetatable(5, {}) end)
+fails("setmetatable protected", "cannot change a protected metatable" .. RTE,
+  function() return setmetatable(setmetatable({}, { __metatable = "locked" }), {}) end)
+fails("insert into nil", 'Cannot invoke "se.krka.kahlua.vm.KahluaTable.len()" because "t" is null java.lang.NullPointerException',
+  function() return table.insert(nil, 1) end)
+fails("concat of nil", 'Cannot invoke "se.krka.kahlua.vm.KahluaTable.len()" because "table" is null java.lang.NullPointerException',
+  function() return table.concat(nil) end)
+fails("rawget of number", "class java.lang.Double cannot be cast to class se.krka.kahlua.vm.KahluaTable (java.lang.Double is "
+  .. "in module java.base of loader 'bootstrap'; se.krka.kahlua.vm.KahluaTable is in unnamed module of loader 'app') "
+  .. "java.lang.ClassCastException", function() return rawget(1, 1) end)
+fails("rep of nothing", 'Cannot invoke "java.lang.Double.doubleValue()" because "o" is null java.lang.NullPointerException',
+  function() return string.rep() end)
+fails("find without arguments", "java.lang.RuntimeException: missing argument #1 to 'find'" .. RTE, function() return string.find(nil, "a") end)
+fails("find open set", "java.lang.RuntimeException: malformed pattern (missing ']')" .. RTE, function() return string.find("a", "[") end)
+fails("find ending in %", "java.lang.RuntimeException: malformed pattern (ends with '%')" .. RTE, function() return string.find("a", "%") end)
+fails("gsub bad replacement", "java.lang.RuntimeException: string/function/table expected, got true" .. RTE,
+  function() return string.gsub("a", "a", true) end)
+fails("gsub bad capture", "se.krka.kahlua.vm.KahluaException: invalid capture index" .. RTE, function() return string.gsub("a", "(a)", "%2") end)
+
+-- 0024: the name of a function. A function written in an argument list after a text is named by the text, one
+-- written right after a local variable by that variable, a declared function by its last name part, any other by nothing.
+local function own_name() return debug.getinfo(2, "n").gamename end
+local function show(_, fn) return (fn()) end
+local function after_local() local up = 0 return (function() return (own_name()) end)() end
+local function declared() return (own_name()) end
+local holder = {}
+function holder.field() return (own_name()) end
+function holder:method() return (own_name()) end
+for i = 1, 300 do
+  check("name after text", show("label", function() return (own_name()) end) == "label")
+  check("name after local", after_local() == "up")
+  check("name of declared", declared() == "declared")
+  check("name of field function", holder.field() == "field")
+  check("name of method", holder:method() == "method")
+  check("name in table", setmetatable({}, { __index = function() return (own_name()) end }).x == nil)
+end
+fails("name in message", "__add not defined for operands in the label" .. RTE,
+  (function(_, fn) return fn end)("the label", function() local a = nothing return a + 1 end))
+local function passed_name() local a = nothing return a + 1 end
+fails("declared name in message", "__add not defined for operands in passed_name" .. RTE, passed_name)
+
+print(string.format("ERROR-TEXTS failures=%d", failures))

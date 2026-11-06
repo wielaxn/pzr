@@ -1,0 +1,5042 @@
+{
+ "x": 10652,
+ "y": 9311,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "facing": "N",
+ "vis": {
+  "radius": 14,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "description": "Columns of squares 3 east of the player, every square holding the tile objects of the phase on its west edge: does sight pass the column.",
+ "phases": [
+  {
+   "name": "w_B",
+   "tiles": [
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    }
+   ]
+  },
+  {
+   "name": "w_K",
+   "tiles": [
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    }
+   ]
+  },
+  {
+   "name": "w_T",
+   "tiles": [
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    }
+   ]
+  },
+  {
+   "name": "w_C",
+   "tiles": [
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    }
+   ]
+  },
+  {
+   "name": "w_D",
+   "tiles": [
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    }
+   ]
+  },
+  {
+   "name": "w_BT",
+   "tiles": [
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    }
+   ]
+  },
+  {
+   "name": "w_TB",
+   "tiles": [
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    }
+   ]
+  },
+  {
+   "name": "w_BX",
+   "tiles": [
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "fixtures_windows_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "fixtures_windows_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "fixtures_windows_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "fixtures_windows_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "fixtures_windows_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "fixtures_windows_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "fixtures_windows_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "fixtures_windows_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "fixtures_windows_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "fixtures_windows_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "fixtures_windows_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "fixtures_windows_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "fixtures_windows_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "fixtures_windows_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "fixtures_windows_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "fixtures_windows_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "fixtures_windows_01_0"
+    }
+   ]
+  },
+  {
+   "name": "w_BC",
+   "tiles": [
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    }
+   ]
+  },
+  {
+   "name": "w_CB",
+   "tiles": [
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    }
+   ]
+  },
+  {
+   "name": "w_BD",
+   "tiles": [
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    }
+   ]
+  },
+  {
+   "name": "w_DB",
+   "tiles": [
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "carpentry_01_48"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    }
+   ]
+  },
+  {
+   "name": "w_KT",
+   "tiles": [
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    }
+   ]
+  },
+  {
+   "name": "w_TK",
+   "tiles": [
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    }
+   ]
+  },
+  {
+   "name": "w_KC",
+   "tiles": [
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    }
+   ]
+  },
+  {
+   "name": "w_BK",
+   "tiles": [
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "walls_exterior_house_01_0"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    }
+   ]
+  },
+  {
+   "name": "w_R",
+   "tiles": [
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "fixtures_railings_01_42"
+    },
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "fixtures_railings_01_44"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "fixtures_railings_01_42"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "fixtures_railings_01_44"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "fixtures_railings_01_42"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "fixtures_railings_01_44"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "fixtures_railings_01_42"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "fixtures_railings_01_44"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "fixtures_railings_01_42"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "fixtures_railings_01_44"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "fixtures_railings_01_42"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "fixtures_railings_01_44"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "fixtures_railings_01_42"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "fixtures_railings_01_44"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "fixtures_railings_01_42"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "fixtures_railings_01_44"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "fixtures_railings_01_42"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "fixtures_railings_01_44"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "fixtures_railings_01_42"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "fixtures_railings_01_44"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "fixtures_railings_01_42"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "fixtures_railings_01_44"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "fixtures_railings_01_42"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "fixtures_railings_01_44"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "fixtures_railings_01_42"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "fixtures_railings_01_44"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "fixtures_railings_01_42"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "fixtures_railings_01_44"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "fixtures_railings_01_42"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "fixtures_railings_01_44"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "fixtures_railings_01_42"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "fixtures_railings_01_44"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "fixtures_railings_01_42"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "fixtures_railings_01_44"
+    }
+   ]
+  },
+  {
+   "name": "w_U",
+   "tiles": [
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    }
+   ]
+  },
+  {
+   "name": "w_KTU",
+   "tiles": [
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    }
+   ]
+  },
+  {
+   "name": "w_KCU",
+   "tiles": [
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    }
+   ]
+  },
+  {
+   "name": "w_CU",
+   "tiles": [
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "carpentry_02_100"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    }
+   ]
+  },
+  {
+   "name": "w_KTV",
+   "tiles": [
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "constructedobjects_01_59"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "constructedobjects_01_59"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "constructedobjects_01_59"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "constructedobjects_01_59"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "constructedobjects_01_59"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "constructedobjects_01_59"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "constructedobjects_01_59"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "constructedobjects_01_59"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "constructedobjects_01_59"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "constructedobjects_01_59"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "constructedobjects_01_59"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "constructedobjects_01_59"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "constructedobjects_01_59"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "constructedobjects_01_59"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "constructedobjects_01_59"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "constructedobjects_01_59"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "constructedobjects_01_59"
+    }
+   ]
+  },
+  {
+   "name": "w_KTS",
+   "tiles": [
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    }
+   ]
+  },
+  {
+   "name": "w_KTSU",
+   "tiles": [
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9303,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9304,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9305,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9306,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9307,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9308,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9309,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9310,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9311,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9312,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9313,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9314,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9315,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9316,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9317,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9318,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "crafted_02_114"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "location_community_police_01_10"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "carpentry_02_43"
+    },
+    {
+     "x": 10655,
+     "y": 9319,
+     "z": 0,
+     "sprite": "constructedobjects_01_58"
+    }
+   ]
+  }
+ ]
+}

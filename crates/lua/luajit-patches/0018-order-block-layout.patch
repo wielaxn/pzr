@@ -1,0 +1,385 @@
+pzr LuaJIT patch 0018: Order block layout (no change of behaviour)
+==================================================================
+
+WHY      Patch 0001 made every table 16 bytes bigger than stock for the order head and tail. The
+         game's VM has no such constraint to match, but the project's memory budget does: with this
+         patch a table is 64 bytes again and a table without a hash part costs what it does in stock
+         LuaJIT. This is not a game behaviour: nothing a script can observe changes.
+
+WHAT     lj_obj.h: ohead, otail and opad leave the table header, the bound of the live array keys
+         (amax) moves into the 4-byte gap of the header, nodeorder(t) names the order block (one
+         NodeLink holding head in next and tail in prev, then one link per node), ordhead and
+         ordtail read it, and the global state gets nilorder for the shared empty hash part.
+         lj_tab.c, lj_gc.c, lj_record.c, lj_state.c: every use of the head and tail goes through
+         ordhead/ordtail and the node vector grows by one link. vm_x64.dasc: vm_next and ITERN read
+         the head at [block] and the link of node i at [block+8*(i+1)].
+
+EFFECTS  None for scripts. A table with a hash part has the order block of 8 bytes after its node
+         vector; a table without one shares the block in the global state, which is never written.
+         Compiled code and the interpreter read the same layout.
+
+RISKS    x86-64 only (the dasc offsets). The shared block of the empty hash part must never be
+         written; the sanitizer build and the order model check guard it.
+
+ORIGIN   clean
+
+IDS      ledger: no row (behaviour-neutral memory layout); spike notes: docs/plans/spikes/luajit-
+         patches.md, Step 6.1e, patches 0018 to 0023
+
+TESTS    order_model_check.lua.in; constructor_order.lua.in; jit_sanity.lua.in; fuzz_tables.lua.in
+         (run_fuzz.sh); patch_hardening.lua.in
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lj_gc.c b/luajit2/src/lj_gc.c
+index ece743f..52aa21b 100644
+--- a/luajit2/src/lj_gc.c
++++ b/luajit2/src/lj_gc.c
+@@ -333,7 +333,7 @@ static size_t propagatemark(global_State *g)
+     if (gc_traverse_tab(g, t) > 0)
+       black2gray(o);  /* Keep weak tables gray. */
+     return sizeof(GCtab) + sizeof(TValue) * t->asize +
+-			   (t->hmask ? (sizeof(Node)+sizeof(NodeLink)) * (t->hmask + 1) : 0);  /* pzr: node vector now includes the order links; patch 0001 */
++			   (t->hmask ? (sizeof(Node)+sizeof(NodeLink)) * (t->hmask + 1) + sizeof(NodeLink) : 0);  /* pzr: the node vector has one more link, the order block (head and tail); patch 0018 */
+   } else if (LJ_LIKELY(gct == ~LJ_TFUNC)) {
+     GCfunc *fn = gco2func(o);
+     gc_traverse_func(g, fn);
+diff --git a/luajit2/src/lj_obj.h b/luajit2/src/lj_obj.h
+index 2b2280a..39729ac 100644
+--- a/luajit2/src/lj_obj.h
++++ b/luajit2/src/lj_obj.h
+@@ -518,17 +518,14 @@ typedef struct GCtab {
+   GCHeader;
+   uint8_t nomm;		/* Negative cache for fast metamethods. */
+   int8_t colo;		/* Array colocation. */
++  /* pzr: amax moves into the header gap; ohead, otail leave (nodeorder); patch 0018 */
++  uint32_t amax;	/* Upper bound of the live array keys (pzr patch). */
+   MRef array;		/* Array part. */
+   GCRef gclist;
+   GCRef metatable;	/* Must be at same offset in GCudata. */
+   MRef node;		/* Hash part. */
+   uint32_t asize;	/* Size of array part (keys [0, asize-1]). */
+   uint32_t hmask;	/* Hash part mask (size of hash part - 1). */
+-  /* pzr: header: head and tail of hash order, bound of array keys; patch 0001 */
+-  uint32_t ohead;	/* First hash node in insertion order (pzr patch). */
+-  uint32_t otail;	/* Last hash node in insertion order (pzr patch). */
+-  uint32_t amax;	/* Upper bound of the live array keys (pzr patch). */
+-  uint32_t opad;
+ #if LJ_GC64
+   MRef freetop;		/* Top of free elements. */
+ #endif
+@@ -537,8 +534,15 @@ typedef struct GCtab {
+ #define sizetabcolo(n)	((n)*sizeof(TValue) + sizeof(GCtab))
+ #define tabref(r)	((GCtab *)gcref((r)))
+ #define noderef(r)	(mref((r), Node))
+-/* pzr: the links sit right after the hash nodes; patch 0001 */
+-#define nodelinks(t)	((NodeLink *)(noderef((t)->node) + (t)->hmask + 1))
++/* The order block follows the nodes: one NodeLink holding the head (next) and
++** the tail (prev) of the order, then one link per node. A table without a hash
++** part shares the one in global_State, which is never written.
++*/
++/* pzr: order block after the nodes: head in next, tail in prev; patch 0018 */
++#define nodeorder(t)	((NodeLink *)(noderef((t)->node) + (t)->hmask + 1))
++#define nodelinks(t)	(nodeorder(t) + 1)
++#define ordhead(t)	(nodeorder(t)->next)
++#define ordtail(t)	(nodeorder(t)->prev)
+ #define nextnode(n)	(mref((n)->next, Node))
+ #if LJ_GC64
+ #define getfreetop(t, n)	(noderef((t)->freetop))
+@@ -672,7 +676,8 @@ typedef struct global_State {
+   SBuf tmpbuf;		/* Temporary string buffer. */
+   TValue tmptv, tmptv2;	/* Temporary TValues. */
+   Node nilnode;		/* Fallback 1-element hash part (nil key and value). */
+-  /* pzr: link for the shared empty hash part; patch 0001 */
++  /* pzr: head and tail for the shared empty hash part (never written); patch 0018 */
++  NodeLink nilorder;	/* Its (never written) head and tail of the order (pzr patch). */
+   NodeLink nilnodelink;	/* Its (never written) insertion-order link (pzr patch). */
+   TValue registrytv;	/* Anchor for registry. */
+   GCRef vmthref;	/* Link to VM thread. */
+diff --git a/luajit2/src/lj_record.c b/luajit2/src/lj_record.c
+index 142e5f3..5de2967 100644
+--- a/luajit2/src/lj_record.c
++++ b/luajit2/src/lj_record.c
+@@ -1784,7 +1784,8 @@ static IRType rec_next_types(GCtab *t, uint32_t idx)
+   idx -= t->asize;
+   if (idx > t->hmask+1) return IRT_NIL + (IRT_NIL << 8);
+   lk = nodelinks(t);
+-  for (j = idx == 0 ? t->ohead : lk[idx-1].next; j != LJ_ORD_NONE; j = lk[j].next) {
++  /* pzr: head now read from the order block; patch 0018 */
++  for (j = idx == 0 ? ordhead(t) : lk[idx-1].next; j != LJ_ORD_NONE; j = lk[j].next) {
+     Node *n = &noderef(t->node)[j];
+     if (!tvisnil(&n->val))
+       return itype2irt(&n->key) + (itype2irt(&n->val) << 8);
+diff --git a/luajit2/src/lj_state.c b/luajit2/src/lj_state.c
+index d968b3f..d99a7e2 100644
+--- a/luajit2/src/lj_state.c
++++ b/luajit2/src/lj_state.c
+@@ -297,7 +297,9 @@ LUA_API lua_State *lua_newstate(lua_Alloc allocf, void *allocd)
+   setnilV(registry(L));
+   setnilV(&g->nilnode.val);
+   setnilV(&g->nilnode.key);
+-  /* pzr: the shared empty hash part has an empty order link; patch 0001 */
++  /* pzr: empty order block of the shared empty hash part; patch 0018 */
++  g->nilorder.next = LJ_ORD_NONE;
++  g->nilorder.prev = LJ_ORD_NONE;
+   g->nilnodelink.next = LJ_ORD_NONE;
+   g->nilnodelink.prev = LJ_ORD_PFREE;
+ #if !LJ_GC64
+diff --git a/luajit2/src/lj_tab.c b/luajit2/src/lj_tab.c
+index 2d62884..b799454 100644
+--- a/luajit2/src/lj_tab.c
++++ b/luajit2/src/lj_tab.c
+@@ -41,28 +41,28 @@ static Node *hashkey(const GCtab *t, cTValue *key)
+ ** A deleted key stays in its node and in the list until the next resize.
+ */
+ 
+-/* pzr: node vector plus order links in one allocation; patch 0001 */
+-#define nodevecsize(hsize)	((GCSize)(hsize)*(sizeof(Node)+sizeof(NodeLink)))
++#define nodevecsize(hsize) /* pzr: node vector, one link per node, plus the order block; patch 0018 */ \
++  ((GCSize)(hsize)*(sizeof(Node)+sizeof(NodeLink)) + sizeof(NodeLink))
+ 
+-/* pzr: put node i last in the insertion order; patch 0001 */
+ static void ord_append(GCtab *t, NodeLink *lk, uint32_t i)
+ {
+   lk[i].next = LJ_ORD_NONE;
+-  lk[i].prev = (t->otail == LJ_ORD_NONE ? LJ_ORD_PNONE : t->otail) |
++  lk[i].prev = (ordtail(t) == LJ_ORD_NONE ? LJ_ORD_PNONE : ordtail(t)) |
+ 	       (lk[i].prev & LJ_ORD_MARK);
+-  if (t->otail != LJ_ORD_NONE) lk[t->otail].next = i; else t->ohead = i;
+-  t->otail = i;
++  /* pzr: head and tail are read and written through the order block; patch 0018 */
++  if (ordtail(t) != LJ_ORD_NONE) lk[ordtail(t)].next = i; else ordhead(t) = i;
++  ordtail(t) = i;
+ }
+ 
+ /* pzr: take node i out of the insertion order; patch 0001 */
+ static void ord_unlink(GCtab *t, NodeLink *lk, uint32_t i)
+ {
+   uint32_t p = ordprev(lk[i]), n = lk[i].next;
+-  if (p != LJ_ORD_PNONE) lk[p].next = n; else t->ohead = n;
++  if (p != LJ_ORD_PNONE) lk[p].next = n; else ordhead(t) = n;
+   if (n != LJ_ORD_NONE)
+     lk[n].prev = (p == LJ_ORD_PNONE ? LJ_ORD_PNONE : p) | (lk[n].prev & LJ_ORD_MARK);
+   else
+-    t->otail = (p == LJ_ORD_PNONE ? LJ_ORD_NONE : p);
++    ordtail(t) = (p == LJ_ORD_PNONE ? LJ_ORD_NONE : p);
+   lk[i].next = LJ_ORD_NONE;
+   lk[i].prev = LJ_ORD_PFREE | (lk[i].prev & LJ_ORD_MARK);
+ }
+@@ -75,11 +75,11 @@ static void ord_move(GCtab *t, NodeLink *lk, uint32_t from, uint32_t to)
+   uint32_t p = ordprev(l);
+   lk[to] = l;
+   if (p != LJ_ORD_PFREE) {
+-    if (p != LJ_ORD_PNONE) lk[p].next = to; else t->ohead = to;
++    if (p != LJ_ORD_PNONE) lk[p].next = to; else ordhead(t) = to;
+     if (l.next != LJ_ORD_NONE)
+       lk[l.next].prev = to | (lk[l.next].prev & LJ_ORD_MARK);
+     else
+-      t->otail = to;
++      ordtail(t) = to;
+   }
+   lk[from].next = LJ_ORD_NONE;
+   lk[from].prev = LJ_ORD_PFREE;
+@@ -132,13 +132,13 @@ static int ord_hashempty(GCtab *t)
+   NodeLink *lk;
+   Node *node;
+   uint32_t j;
+-  if (t->ohead == LJ_ORD_NONE) return 1;
++  if (ordhead(t) == LJ_ORD_NONE) return 1;
+   lk = nodelinks(t);
+   node = noderef(t->node);
+-  while (t->ohead != LJ_ORD_NONE && tvisnil(&node[t->ohead].val) &&
+-	 !(lk[t->ohead].prev & LJ_ORD_MARK))
+-    ord_unlink(t, lk, t->ohead);
+-  for (j = t->ohead; j != LJ_ORD_NONE; j = lk[j].next)
++  while (ordhead(t) != LJ_ORD_NONE && tvisnil(&node[ordhead(t)].val) &&
++	 !(lk[ordhead(t)].prev & LJ_ORD_MARK))
++    ord_unlink(t, lk, ordhead(t));
++  for (j = ordhead(t); j != LJ_ORD_NONE; j = lk[j].next)
+     if (!tvisnil(&node[j].val)) return 0;
+   return 1;
+ }
+@@ -189,7 +189,7 @@ static uint32_t ord_cap(const GCtab *t, cTValue *ek)
+   int run = 1;
+   for (i = t->asize; i > 0; i--)
+     if (!tvisnil(arrayslot(t, i-1))) { last = i-1; break; }
+-  for (j = t->ohead; j != LJ_ORD_NONE; j = lk[j].next) {
++  for (j = ordhead(t); j != LJ_ORD_NONE; j = lk[j].next) {
+     int64_t k;
+     if (tvisnil(&node[j].val)) continue;
+     k = ord_arraykey(&node[j].key);
+@@ -264,7 +264,8 @@ static LJ_AINLINE void clearhpart(GCtab *t)
+     lk[i].next = LJ_ORD_NONE;
+     lk[i].prev = LJ_ORD_PFREE;
+   }
+-  t->ohead = t->otail = LJ_ORD_NONE;
++  /* pzr: cleared hash part: empty order; patch 0018 */
++  ordhead(t) = ordtail(t) = LJ_ORD_NONE;
+ }
+ 
+ /* Clear array part of table. */
+@@ -292,8 +293,7 @@ static GCtab *newtab(lua_State *L, uint32_t asize, uint32_t hbits)
+     setgcrefnull(t->metatable);
+     t->asize = asize;
+     t->hmask = 0;
+-    /* pzr: new table: empty hash order, amax is the whole array; patch 0001 */
+-    t->ohead = t->otail = LJ_ORD_NONE;
++    /* pzr: new table: nothing to init for head and tail; amax is the array; patch 0018 */
+     t->amax = asize - 1;
+     nilnode = &G(L)->nilnode;
+     setmref(t->node, nilnode);
+@@ -310,8 +310,7 @@ static GCtab *newtab(lua_State *L, uint32_t asize, uint32_t hbits)
+     setgcrefnull(t->metatable);
+     t->asize = 0;  /* In case the array allocation fails. */
+     t->hmask = 0;
+-    /* pzr: same initialisation on the path with a separate array allocation; patch 0001 */
+-    t->ohead = t->otail = LJ_ORD_NONE;
++    /* pzr: same on the path with a separate array allocation; patch 0018 */
+     t->amax = 0;
+     nilnode = &G(L)->nilnode;
+     setmref(t->node, nilnode);
+@@ -410,8 +409,9 @@ GCtab * LJ_FASTCALL lj_tab_dup(lua_State *L, const GCtab *kt)
+ 	setnilV(&node[i].val);
+ 	nodelinks(t)[i].prev |= LJ_ORD_MARK;  /* A placeholder (ord_refill). */
+       }
+-    t->ohead = kt->ohead;
+-    t->otail = kt->otail;
++    /* pzr: the duplicate copies head and tail into its own order block; patch 0018 */
++    ordhead(t) = ordhead(kt);
++    ordtail(t) = ordtail(kt);
+   }
+   /* Upper bound: compiled code may fill array slots without updating it. */
+   /* pzr: amax is only a bound: compiled code fills slots without it; patch 0001 */
+@@ -434,13 +434,13 @@ const char *lj_tab_verify(lua_State *L, GCtab *t)
+       return lj_strfmt_pushf(L, "live array slot %d above amax %d (asize %d)",
+ 			     (int)i, (int)t->amax, (int)t->asize);
+   if (t->hmask == 0)
+-    return (t->ohead == LJ_ORD_NONE && t->otail == LJ_ORD_NONE) ? NULL :
++    return (ordhead(t) == LJ_ORD_NONE && ordtail(t) == LJ_ORD_NONE) ? NULL :
+ 	   "order list on an empty hash part";
+   lk = nodelinks(t);
+   for (i = 0; i <= t->hmask; i++)
+     if (ordprev(lk[i]) == LJ_ORD_PFREE && !tvisnil(&node[i].val))
+       return "live key not in the order list";
+-  for (n = t->ohead; n != LJ_ORD_NONE; last = n, n = lk[n].next) {
++  for (n = ordhead(t); n != LJ_ORD_NONE; last = n, n = lk[n].next) {
+     if (n > t->hmask) return "order link out of range";
+     if (++steps > t->hmask + 1) return "order list is longer than the nodes";
+     if (ordprev(lk[n]) != last) return "order back link is wrong";
+@@ -451,7 +451,7 @@ const char *lj_tab_verify(lua_State *L, GCtab *t)
+       if (lj_tab_get(L, t, &node[n].key) != &node[n].val) return "live key is not found by lookup";
+     }
+   }
+-  if (t->otail != (last == LJ_ORD_PNONE ? LJ_ORD_NONE : last)) return "order tail is wrong";
++  if (ordtail(t) != (last == LJ_ORD_PNONE ? LJ_ORD_NONE : last)) return "order tail is wrong";
+   return NULL;
+ }
+ 
+@@ -497,7 +497,8 @@ void lj_tab_resize(lua_State *L, GCtab *t, uint32_t asize, uint32_t hbits)
+   NodeLink *oldlk = nodelinks(t);
+   uint32_t oldasize = t->asize;
+   uint32_t oldhmask = t->hmask;
+-  uint32_t oldhead = t->ohead;
++  /* pzr: resize remembers the head from the old block before it is freed; patch 0018 */
++  uint32_t oldhead = ordhead(t);
+   /* pzr: cap array size: array keys stay an ascending run at the start; patch 0001 */
+   uint32_t cap = ord_cap(t, NULL), below, nhash;
+   if (asize > cap) asize = cap;
+@@ -534,9 +535,8 @@ void lj_tab_resize(lua_State *L, GCtab *t, uint32_t asize, uint32_t hbits)
+ #if LJ_GC64
+     setmref(t->freetop, &g->nilnode);
+ #endif
++    /* pzr: no hash part: shared order block, nothing to reset; patch 0018 */
+     t->hmask = 0;
+-    /* pzr: no hash part any more: the order list is empty; patch 0001 */
+-    t->ohead = t->otail = LJ_ORD_NONE;
+   }
+   if (asize < oldasize) {  /* Array part shrinks? */
+     TValue *array = tvref(t->array);
+@@ -943,7 +943,7 @@ int lj_tab_ainsert_fits(const GCtab *t, uint32_t k)
+   uint32_t m = t->amax, j;
+   while (m > k && tvisnil(&array[m])) m--;
+   if (m > k) return 0;
+-  for (j = t->ohead; j != LJ_ORD_NONE; j = lk[j].next)
++  for (j = ordhead(t); j != LJ_ORD_NONE; j = lk[j].next)
+     if (!tvisnil(&node[j].val)) return 0;
+   return 1;
+ }
+@@ -1038,7 +1038,7 @@ int lj_tab_next(GCtab *t, cTValue *key, TValue *o)
+   node = noderef(t->node);
+   /* Then traverse the hash part. */
+   /* pzr: follow the links, not the node order; patch 0001 */
+-  for (j = idx == 0 ? t->ohead : lk[idx-1].next; j != LJ_ORD_NONE; j = lk[j].next) {
++  for (j = idx == 0 ? ordhead(t) : lk[idx-1].next; j != LJ_ORD_NONE; j = lk[j].next) {
+     Node *n = &node[j];
+     if (!tvisnil(&n->val)) {
+       o[0] = n->key;
+diff --git a/luajit2/src/vm_x64.dasc b/luajit2/src/vm_x64.dasc
+index 057005d..26b4f86 100644
+--- a/luajit2/src/vm_x64.dasc
++++ b/luajit2/src/vm_x64.dasc
+@@ -2768,7 +2768,8 @@ static void build_subroutines(BuildCtx *ctx)
+   |// pzr: lj_vm_next (compiled pairs): follow the order links; patch 0001
+   |5:  // Traverse hash part in insertion order (pzr patch).
+   |  // idx-asize: 0 starts at the first node, i+1 continues after node i.
+-  |  // r10 = order links (stored after the nodes).
++  |// pzr: lj_vm_next: head at [r10], link of node i at [r10+8*(i+1)]; patch 0018
++  |  // r10 = order block (head and tail, then the links; stored after the nodes).
+   |  sub NEXT_IDX, NEXT_ASIZE
+   |  mov r10d, NEXT_TAB->hmask
+   |  add r10d, 1
+@@ -2776,10 +2777,10 @@ static void build_subroutines(BuildCtx *ctx)
+   |  imul r10d, r10d, #NODE
+   |  add r10, NEXT_TAB->node
+   |  test NEXT_IDX, NEXT_IDX; jz >6
+-  |  mov NEXT_IDX, dword [r10+NEXT_IDXa*8-8]	// Link after node idx-1.
++  |  mov NEXT_IDX, dword [r10+NEXT_IDXa*8]	// Link after node idx-1.
+   |  jmp >7
+   |6:
+-  |  mov NEXT_IDX, NEXT_TAB->ohead
++  |  mov NEXT_IDX, dword [r10]		// Head of the order.
+   |7:
+   |  cmp NEXT_IDX, -1; je >9		// End of the order?
+   |  imul NEXT_PTRd, NEXT_IDX, #NODE
+@@ -2788,7 +2789,7 @@ static void build_subroutines(BuildCtx *ctx)
+   |  NEXT_RES_IDXL NEXT_ASIZE+1
+   |  ret
+   |3:  // Skip dead keys.
+-  |  mov NEXT_IDX, dword [r10+NEXT_IDXa*8]
++  |  mov NEXT_IDX, dword [r10+NEXT_IDXa*8+8]
+   |  jmp <7
+   |
+   |// pzr: stale index: report an invalid key instead of walking off the nodes; patch 0001
+@@ -4363,7 +4364,8 @@ static void build_ins(BuildCtx *ctx, BCOp op, int defop)
+     |// pzr: ITERN (pairs loop): follow the order links; patch 0001
+     |5:  // Traverse hash part in insertion order (pzr patch).
+     |  // RC-asize: 0 starts at the first node, i+1 continues after node i.
+-    |  // r8 = order links (stored after the nodes).
++    |// pzr: ITERN: head at [r8], link of node i at [r8+8*(i+1)]; patch 0018
++    |  // r8 = order block (head and tail, then the links; stored after the nodes).
+     |  sub RCd, TMPRd
+     |  mov r8d, TAB:RB->hmask
+     |  add r8d, 1
+@@ -4371,10 +4373,10 @@ static void build_ins(BuildCtx *ctx, BCOp op, int defop)
+     |  imul r8d, r8d, #NODE
+     |  add r8, TAB:RB->node
+     |  test RCd, RCd; jz >6
+-    |  mov RCd, dword [r8+RC*8-8]		// Link after node RC-1.
++    |  mov RCd, dword [r8+RC*8]		// Link after node RC-1.
+     |  jmp >7
+     |6:
+-    |  mov RCd, TAB:RB->ohead
++    |  mov RCd, dword [r8]		// Head of the order.
+     |7:
+     |  cmp RCd, -1; je <3		// End of iteration? Branch to ITERL+1.
+     |  imul ITYPEd, RCd, #NODE
+@@ -4390,7 +4392,7 @@ static void build_ins(BuildCtx *ctx, BCOp op, int defop)
+     |  jmp <2
+     |
+     |8:  // Skip dead keys.
+-    |  mov RCd, dword [r8+RC*8]
++    |  mov RCd, dword [r8+RC*8+8]
+     |  jmp <7
+     break;
+ 

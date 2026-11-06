@@ -15,14 +15,14 @@ id	label	handled_by	priority	reliability	channel	seen_c2s	seen_s2c	observed_reli
 13	player update reliable	SC	1	3	5	156	0	3	5	yes	30.58	6634			capture+source
 14	player update unreliable	SC	2	1	5	0	0								source only
 15	player data request	S	1	2	0	0	0								source only
-16	human visual	SC	1	2	0	0	0								source only
-17	sync clothing	SC	1	3	0	0	0								source only
-18	sync visuals	SC	1	3	0	0	0								source only
-19	equip	SC	1	3	0	0	0								source only
+16	human visual	SC	1	2	0	0	174	2	-	yes			18096		bot capture+source
+17	sync clothing	SC	1	3	0	0	174	3	0	yes			53244		bot capture+source
+18	sync visuals	SC	1	3	0	0	174	3	0	yes			200796		bot capture+source
+19	equip	SC	1	3	0	5	36	3	0	yes		50	426		bot capture+source
 20	add xp multiplier	C	2	2	0	0	0								source only
 21	halo text	C	1	2	0	0	0								source only
 22	player death	C	0	3	0	0	0								source only
-23	change safety	SC	1	2	0	0	0								source only
+23	change safety	SC	1	2	0	0	36	2	-	yes			432		bot capture+source
 24	body damage update	SC	1	2	5	0	0								source only
 25	game character attached item	SC	1	2	0	0	0								source only
 26	variable sync	SCL	1	3	0	0	0								source only
@@ -52,7 +52,7 @@ id	label	handled_by	priority	reliability	channel	seen_c2s	seen_s2c	observed_reli
 50	zombie delete on client	C	1	2	0	0	0								source only
 51	zombie request	S	1	2	0	16	0	2	-	yes	31.14	208			capture+source
 52	zombie stagger	SC	0	3	0	0	0								source only
-53	zombie death	C	0	3	0	0	0								source only
+53	zombie death	C	0	3	0	0	4	3	0	yes			3090		bot capture+source
 54	slow factor	C	1	2	0	0	0								source only
 55	zombie control	C	0	2	0	0	6	2	-	yes	51.27		24		capture+source
 56	thump	SC	1	2	0	0	0								source only
@@ -69,19 +69,19 @@ id	label	handled_by	priority	reliability	channel	seen_c2s	seen_s2c	observed_reli
 67	manage animal track on world map	C	2	2	7	0	0								source only
 68	vehicle request	S	1	2	0	0	0								source only
 69	vehicle full update	C	1	3	0	0	0								source only
-70	vehicle update	C	1	3	0	0	0								source only
+70	vehicle update	C	1	3	0	0	2733	3	0	yes			64622		bot capture+source
 71	vehicle physics reliable	SC	1	2	8	0	0								source only
 72	vehicle physics unreliable	SC	2	0	8	0	0								source only
-73	vehicle towing attach	C	1	3	0	0	0								source only
+73	vehicle towing attach	C	1	3	0	0	1	3	0	yes			22		bot capture+source
 74	vehicle towing detach	C	1	3	0	0	0								source only
 75	vehicle towing state	C	1	2	0	0	1	2	-	yes	30.45		4		capture+source
-76	vehicle remove	C	1	3	0	0	0								source only
+76	vehicle remove	C	1	3	0	0	1	3	0	yes			2		bot capture+source
 77	vehicle collide	S	1	2	0	0	0								source only
 78	vehicle passenger position	SC	1	2	0	0	0								source only
 79	vehicle passenger request	S	1	2	0	0	0								source only
 80	vehicle passenger response	C	1	2	0	0	0								source only
-81	vehicle enter	SC	1	3	0	0	0								source only
-82	vehicle exit	SC	1	3	0	0	0								source only
+81	vehicle enter	SC	1	3	0	7	8	3	0	yes		56	64		bot capture+source
+82	vehicle exit	SC	1	3	0	6	15	3	0	yes		48	120		bot capture+source
 83	vehicle switch seat	SC	1	3	0	0	0								source only
 84	vehicle sound add vehicle	CL	2	2	8	0	0								source only
 85	vehicle sound remove vehicle	CL	2	2	8	0	0								source only
@@ -98,13 +98,13 @@ id	label	handled_by	priority	reliability	channel	seen_c2s	seen_s2c	observed_reli
 96	wake up player	SC	2	2	0	0	0								source only
 97	eat body	SC	1	2	0	0	0								source only
 98	read annoted map	S	1	2	0	0	0								source only
-99	zombie helmet falling	C	1	2	0	0	0								source only
+99	zombie helmet falling	C	1	2	0	0	2	2	-	yes			216		bot capture+source
 100	time sync	SCL	0	2	0	1	1	2	-	yes	30.43	16	16		capture+source
 101	set multiplier	C	2	2	0	0	0								source only
 102	access denied	L	0	2	0	0	0							yes	probe+source
 103	start pause	C	1	3	0	0	0								source only
 104	stop pause	C	1	3	0	0	0								source only
-105	player timeout	CL	1	2	0	0	0								source only
+105	player timeout	CL	1	2	0	0	11	2	-	yes			22		bot capture+source
 106	sync clock	CL	1	2	0	0	10	2	-	yes	5.59		90	yes	capture+source
 107	sandbox options	SC	1	2	0	0	0								source only
 108	server quit	C	0	2	0	0	0								source only
@@ -112,31 +112,31 @@ id	label	handled_by	priority	reliability	channel	seen_c2s	seen_s2c	observed_reli
 110	meta data	CL	1	2	0	0	1	2	-	yes	30.45		16		capture+source
 111	meta grid	C	1	2	0	0	0								source only
 112	world message	S	2	2	0	0	0								source only
-113	receive command	S	2	3	0	0	0								source only
+113	receive command	S	2	3	0	6	0	3	0	yes		76			bot capture+source
 114	reload options	C	1	2	0	0	0								source only
-115	kicked	CL	0	2	0	0	0								source only
+115	kicked	CL	0	2	0	0	4	2	-	yes			148		bot capture+source
 116	ping	SCL	0	0	0	0	0								source only
 117	spawn region	CL	1	2	0	0	4	2	-	yes	0.06		66976	yes	capture+source
 118	world map player position	SC	1	1	0	0	0								source only
 119	world map	SCL	1	2	0	0	0								source only
-120	item transaction	SC	1	3	1	0	0								source only
+120	item transaction	SC	1	3	1	10	15	3	1	yes		264	396		bot capture+source
 121	general action	S	1	3	1	0	0								source only
 122	net timed action	SC	1	3	1	0	0								source only
 123	build action	SC	1	3	1	0	0								source only
 124	fishing action	SC	1	3	1	0	0								source only
 125	add inventory item to container	C	1	3	1	0	215	3	1	yes	30.92		65177		capture+source
-126	remove inventory item from container	SC	1	3	1	0	0								source only
+126	remove inventory item from container	SC	1	3	1	0	27	3	1	yes			664		bot capture+source
 127	replace inventory item in container	C	1	3	1	0	0								source only
 128	sync item delete	SC	1	3	1	0	0								source only
 129	add item to map	C	1	3	1	0	54	3	1	yes	31.04		5656		capture+source
 130	add object to map	SC	1	3	1	0	0								source only
-131	add corpse to map	SC	1	3	0	0	0								source only
+131	add corpse to map	SC	1	3	0	0	33	3	0	yes			45297		bot capture+source
 132	remove item from square	C	1	3	1	0	14	3	1	yes	31.44		154		capture+source
 133	remove corpse from map	SC	1	2	0	0	0								source only
 134	request items for container	S	1	2	0	1	0	2	-	yes	44.05	16			capture+source
 135	remove contested items from inventory	C	1	2	0	0	0								source only
-136	item stats	SC	1	3	0	0	0								source only
-137	add broken glass	SC	1	2	0	0	0								source only
+136	item stats	SC	1	3	0	0	9	3	0	yes			234		bot capture+source
+137	add broken glass	SC	1	2	0	0	18	2	-	yes			162		bot capture+source
 138	add explosive trap	C	1	2	0	0	0								source only
 139	sledgehammer destroy	SC	1	2	0	0	0								source only
 140	sync player alarm clock	SC	1	2	0	0	0								source only
@@ -150,15 +150,15 @@ id	label	handled_by	priority	reliability	channel	seen_c2s	seen_s2c	observed_reli
 148	global mod data request	S	0	2	0	0	0								source only
 149	sync item fields	SC	1	2	1	0	0								source only
 150	sync item mod data	C	2	2	1	0	0								source only
-151	sync hand weapon fields	C	1	2	1	0	0								source only
-152	player hit	SC	0	3	0	0	0								source only
+151	sync hand weapon fields	C	1	2	1	0	2	2	-	yes			126		bot capture+source
+152	player hit	SC	0	3	0	49	45	3	0	yes		5724	4287		bot capture+source
 153	player hit square	-	0	3	0	0	0								source only
 154	player hit object	-	0	3	0	0	0								source only
 155	player hit vehicle	-	0	3	0	0	0								source only
 156	player hit zombie	-	0	3	0	0	0								source only
 157	player hit player	-	0	3	0	0	0								source only
 158	player hit animal	-	0	3	0	0	0								source only
-159	zombie hit player	SC	0	3	0	0	0								source only
+159	zombie hit player	SC	0	3	0	84	73	3	0	yes		5964	5183		bot capture+source
 160	animal hit player	C	0	3	0	0	0								source only
 161	animal hit animal	C	0	3	0	0	0								source only
 162	animal hit thumpable	C	0	3	0	0	0								source only
@@ -176,13 +176,13 @@ id	label	handled_by	priority	reliability	channel	seen_c2s	seen_s2c	observed_reli
 174	player empty shot	SC	2	0	5	0	0								source only
 175	player stepped on glass	S	2	2	0	0	0								source only
 176	hit statistic	C	2	2	0	0	0								source only
-177	play sound	SC	1	2	0	0	0								source only
+177	play sound	SC	1	2	0	0	2	2	-	yes			46		bot capture+source
 178	ranged weapon sound	SC	1	2	0	0	0								source only
 179	looped ranged weapon sound	SC	1	2	0	0	0								source only
-180	world sound packet	SC	1	2	0	0	0								source only
+180	world sound packet	SC	1	2	0	0	73	2	-	yes			2628		bot capture+source
 181	add ambient	C	1	2	0	0	0								source only
 182	zombie sound	C	1	2	0	0	0								source only
-183	play world sound	SC	1	2	0	0	0								source only
+183	play world sound	SC	1	2	0	0	2	2	-	yes			54		bot capture+source
 184	stop sound	SC	1	2	0	0	0								source only
 185	play sound every player	C	1	2	0	0	0								source only
 186	statistics	SC	3	1	0	0	0								source only
@@ -200,11 +200,11 @@ id	label	handled_by	priority	reliability	channel	seen_c2s	seen_s2c	observed_reli
 198	client command	SC	1	2	0	2	0	2	-	yes	30.6	660			capture+source
 199	object mod data	SC	2	3	1	0	452	3	1	yes	30.92		217017		capture+source
 200	object change	C	1	3	0	0	432	3	0	yes	30.92		22432		capture+source
-201	blood splatter	C	1	2	0	0	0								source only
+201	blood splatter	C	1	2	0	0	4	2	-	yes			100		bot capture+source
 202	zombie descriptors	C	1	2	0	0	0								source only
 203	start fire	C	1	2	0	0	0								source only
 204	stop fire	SC	1	2	0	0	0								source only
-205	update item sprite	SC	1	2	0	0	0								source only
+205	update item sprite	SC	1	2	0	0	547	2	-	yes			12581		bot capture+source
 206	send custom color	C	2	2	0	0	0								source only
 207	sync compost	SC	1	2	0	0	0								source only
 208	get mod data	S	2	2	0	1	0	2	-	yes	30.46	0			capture+source
@@ -222,7 +222,7 @@ id	label	handled_by	priority	reliability	channel	seen_c2s	seen_s2c	observed_reli
 220	add item in inventory	C	1	2	0	0	0								source only
 221	player inventory	SC	1	2	0	0	0								source only
 222	extra info	SC	1	2	0	0	1	2	-	yes	30.44		81		capture+source
-223	teleport	SC	0	2	0	0	0								source only
+223	teleport	SC	0	2	0	1	0	2	-	yes		14			bot capture+source
 224	inv mng req item	S	1	2	0	0	0								source only
 225	inv mng remove item	SC	1	2	0	0	0								source only
 226	inv mng update item	S	1	2	0	0	0								source only
@@ -270,14 +270,14 @@ id	label	handled_by	priority	reliability	channel	seen_c2s	seen_s2c	observed_reli
 268	war sync	C	1	2	0	0	0								source only
 269	init player chat	C	1	2	0	0	1	2	-	yes	30.44		61		capture+source
 270	player join chat	C	1	2	0	0	5	2	-	yes	30.44		273		capture+source
-271	player leave chat	C	1	2	0	0	0								source only
-272	chat message from player	S	1	2	0	0	0								source only
-273	chat message to player	C	1	2	0	0	0								source only
-274	player start private chat	S	1	2	0	0	0								source only
+271	player leave chat	C	1	2	0	0	1	2	-	yes			8		bot capture+source
+272	chat message from player	S	1	2	0	35	0	2	-	yes		1488			bot capture+source
+273	chat message to player	C	1	2	0	0	25	2	-	yes			823		bot capture+source
+274	player start private chat	S	1	2	0	2	0	2	-	yes		26			bot capture+source
 275	add chat tab	C	1	2	0	0	5	2	-	yes	30.44		10		capture+source
 276	remove chat tab	C	1	2	0	0	0								source only
 277	player connected to chat	C	1	2	0	0	1	2	-	yes	30.44		0		capture+source
-278	player not found	C	1	2	0	0	0								source only
+278	player not found	C	1	2	0	0	1	2	-	yes			8		bot capture+source
 279	safehouse invite	SC	1	2	0	0	0								source only
 280	safehouse accept	SC	1	2	0	0	0								source only
 281	safehouse change member	S	1	2	0	0	0								source only

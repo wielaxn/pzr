@@ -13,3 +13,16 @@ pz-actors = { path = "../actors" }
 pz-items = { path = "../items" }
 pz-world = { path = "../world" }
 pz-nav = { path = "../nav" }
+pz-data = { path = "../data" }
+pz-data-vehicles = { path = "../data-vehicles" }
+
+[dev-dependencies]
+# The probe `crawl-offsets` and the crawl tests read the vehicle scripts, which need every script kind, with `pz-content`.
+pz-content = { path = "../content" }
+# Option parsing, install paths and rule value files shared by every crate's harness probe (examples/vehicles_probe).
+pz-probe-kit = { path = "../probe-kit" }
+
+# The probe binary has a crate-specific name, as every crate's probe has (two examples named `probe` would overwrite each other).
+[[example]]
+name = "vehicles_probe"
+path = "examples/vehicles_probe/main.rs"

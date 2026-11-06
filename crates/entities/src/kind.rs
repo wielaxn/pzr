@@ -95,11 +95,6 @@ kind_marker! {
 	WorldObjectKind => WorldObject,
 }
 
-/// The run-time kind of an entity, stored on every entity by `spawn`. Not nameable outside this crate, so no
-/// caller can change or remove it.
-#[derive(Clone, Copy, Debug)]
-pub struct KindTag(pub(crate) EntityKind);
-
 /// One value of `T` for each kind, indexed by [`EntityKind`].
 #[derive(Debug)]
 pub struct PerKind<T> {

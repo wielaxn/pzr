@@ -16,12 +16,16 @@ golden_dir = ".local/golden/scripts_dump"  # newest valid run is used unless --g
 runs_required = 2                          # two valid runs that compare identical before a golden is trusted
 
 [runner]
-crates = ["pz-data"]
+crates = ["pz-content", "pz-actors", "pz-vehicles"]
 inputs = ["spec/data/evolved-recipes.md", "spec/data/fixing.md", "spec/data/timed-actions.md", "spec/data/models.md",
           "spec/data/sounds.md", "spec/data/vehicles.md", "spec/data/small-kinds.md", "spec/data/character-definitions.md",
           "spec/data/perks.tsv", "spec/data/ragdolls.md", "spec/data/entity-components.md", "spec/data/xui-skins.md",
           "spec/data/system-colors.tsv"]
-probes = ["cargo run -p pz-data --release --example data_probe -- scripts"]
+# The trait exclusion rule lives in pz-actors and the crawl offset rule in pz-vehicles; their probes write the values the
+# pz-content probe prints in the trait and vehicle lines (README, "Rules that live in domain crates"), so they run first.
+probes = ["cargo run -p pz-actors --release --example actors_probe -- trait-exclusions",
+          "cargo run -p pz-vehicles --release --example vehicles_probe -- crawl-offsets",
+          "cargo run -p pz-content --release --example content_probe -- scripts"]
 compare = "python3 tools/parity/data_scripts/compare.py --golden {golden}"
 
 [engine]

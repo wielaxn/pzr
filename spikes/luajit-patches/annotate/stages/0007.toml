@@ -1,0 +1,27 @@
+[header]
+title = "Text to number at run time: hex text needs a binary exponent, binary text is never a number"
+summary = "tonumber(\"0x10\") and \"0x10\" + 0 fail in the game; \"0x1p4\" is 16; \"0b1\" is nil"
+ids = ["probes tonumber('0x10') (sample 115), '0x10'+0 (sample 147)", "ledger: no row", "spike notes: docs/plans/spikes/luajit-patches.md, 0007"]
+origin = "clean"
+why = "Measured by the probe battery on the game's VM: tonumber('0x10') and '0x10' + 0 fail, tonumber('0X1p4') is 16, tonumber('0b1') is nil."
+what = "lj_strscan.c: new strscan_isradix() looks at the text; lj_strscan_num() and lj_strscan_number() refuse it before scanning."
+effects = "Scripts that parse text input accept or reject different strings; literals in source are the lexer's business (patch 0005)."
+risks = "Run-time conversion only (tonumber and string arithmetic). The same C function serves the interpreter, the recorder and folding, so JIT on or off agree."
+tests = ["probe battery", "patch_rules.lua.in"]
+
+[[comment]]
+file = "luajit2/src/lj_strscan.c"
+anchor = "static int strscan_isradix(GCstr *str)"
+text = "run-time text to number: hex text only with a binary exponent, binary text never (game rule, probe battery)"
+
+[[comment]]
+file = "luajit2/src/lj_strscan.c"
+anchor = "StrScanFmt fmt = strscan_isradix(str) ? STRSCAN_ERROR :"
+text = "refuse hex-without-exponent and binary text before scanning"
+nth = 1
+
+[[comment]]
+file = "luajit2/src/lj_strscan.c"
+anchor = "StrScanFmt fmt = strscan_isradix(str) ? STRSCAN_ERROR :"
+text = "same refusal for the integer-keeping variant (dual-number builds only)"
+nth = 2

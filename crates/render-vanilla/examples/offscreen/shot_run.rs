@@ -3,18 +3,24 @@
 use std::path::Path;
 use std::time::Instant;
 
-use pz_render_shared::frame::{FrameStats, build_frame};
+use pz_render_shared::frame::{Frame, FrameStats, areas_to_load};
 use pz_render_shared::output::{Picture, write_png_file};
 use pz_render_shared::projection::{Camera, FollowedPosition};
 use pz_render_shared::scene::{Shot, unsupported_features};
-use pz_render_shared::sidecar::{RunInfo, SidecarParts, sidecar_json, squares_json};
-use pz_render_shared::sprites::SpriteLibrary;
-use pz_render_shared::world::WorldSource;
+use pz_render_shared::sidecar::{RunInfo, SidecarParts, sidecar_json, sight_json, squares_json};
+use pz_render_shared::view::{RenderTarget, RenderView};
+use pz_render_shared::world::{ModelledSight, OpenDoors, WorldLoad, WorldMap};
 use pz_render_vanilla::TileRenderer;
 
 use crate::options::Options;
 use crate::pixel_probe;
 use crate::seam_checks::{self, SeamChecks};
+use crate::stock_sight;
+
+/// What the world of this renderer leaves out whatever the scene asks (listed in every sidecar's `unsupported`).
+const WORLD_GAPS: [&str; 1] = [
+	"loot: floor items and container contents are not placed (random per world, items-on-surfaces.md I6), so no floor item and no container overlay (overlays.md V7) is drawn",
+];
 
 /// What happened to one shot.
 pub struct ShotOutcome {
@@ -60,11 +66,11 @@ impl ShotOutcome {
 pub fn render_shot(
 	shot: &Shot,
 	options: &Options,
-	world: &mut WorldSource,
-	library: &mut SpriteLibrary,
-	renderer: &TileRenderer<'_>,
+	world: &mut WorldMap,
+	view: &mut dyn RenderView,
+	renderer: &TileRenderer,
 ) -> ShotOutcome {
-	let result = render(shot, options, world, library, renderer);
+	let result = render(shot, options, world, view, renderer);
 	ShotOutcome {
 		shot_name: shot.shot_name.clone(),
 		result,
@@ -74,13 +80,17 @@ pub fn render_shot(
 fn render(
 	shot: &Shot,
 	options: &Options,
-	world: &mut WorldSource,
-	library: &mut SpriteLibrary,
-	renderer: &TileRenderer<'_>,
+	map: &mut WorldMap,
+	view: &mut dyn RenderView,
+	renderer: &TileRenderer,
 ) -> Result<RenderedShot, String> {
 	let started = Instant::now();
 	let camera = camera_of(shot, options.size);
-	let (frame, stats) = build_frame(shot, &camera, world, library).map_err(|e| e.to_string())?;
+	for area in areas_to_load(shot, &camera) {
+		map.ensure_area(area);
+	}
+	let open_doors = options.open_doors_for(&shot.shot_name)?;
+	let (frame, stats) = make_frame(shot, options, &*map, view, &camera, &open_doors)?;
 	pixel_probe::report(&shot.shot_name, &frame, &options.probes);
 	if let Some(path) = &options.ties {
 		pixel_probe::write_ties(
@@ -89,12 +99,19 @@ fn render(
 			&path.join(format!("{}.tsv", shot.shot_name)),
 		);
 	}
-	let picture = renderer.render(&frame).map_err(|e| e.to_string())?;
+	let mut picture = Picture {
+		width: 0,
+		height: 0,
+		rgba: Vec::new(),
+	};
+	view.draw_frame(&frame, RenderTarget::Picture(&mut picture))
+		.map_err(|e| e.to_string())?;
 	let seams = seam_checks::measure(renderer, &frame, shot.settings.z)?;
 	let png_name = format!("{}.png", shot.shot_name);
 	let sha = write_picture(&options.out.join(&png_name), &picture)?;
 	let mut unsupported = unsupported_features(shot);
-	unsupported.extend(world.erosion_unsupported());
+	unsupported.extend(map.erosion_unsupported());
+	unsupported.extend(WORLD_GAPS.iter().map(|gap| (*gap).to_owned()));
 	let sidecar = sidecar_json(&SidecarParts {
 		shot,
 		camera: &camera,
@@ -108,13 +125,24 @@ fn render(
 		objects_drawn: stats.objects_drawn,
 		visibility: None,
 		grab_ms: (now_ms(), now_ms()),
+		seed: options.seed.text(),
 	});
 	let checks_ok = all_checks_hold(&sidecar, &unsupported);
 	write_json(
 		&options.out.join(format!("{}.json", shot.shot_name)),
 		&sidecar,
 	)?;
-	if let Some(squares) = squares_json(shot, world) {
+	if shot.vis.is_some() {
+		write_json(
+			&options.out.join(format!("{}.sight.json", shot.shot_name)),
+			&sight_json(shot, &stats.cutaway),
+		)?;
+	}
+	if let Some(squares) = squares_json(
+		shot,
+		&view.frame_maker().render_world(&*map, &open_doors),
+		&stats.cutaway,
+	) {
 		write_json(
 			&options.out.join(format!("{}.squares.json", shot.shot_name)),
 			&squares,
@@ -140,6 +168,28 @@ fn all_checks_hold(sidecar: &serde_json::Value, unsupported: &[String]) -> bool 
 			c["ok"] == true || (objects_explained && object_checks.contains(&name))
 		})
 	})
+}
+
+/// The frame of a shot, with the sight the options choose: the model, or the flags a golden run recorded.
+fn make_frame(
+	shot: &Shot,
+	options: &Options,
+	map: &WorldMap,
+	view: &mut dyn RenderView,
+	camera: &Camera,
+	open_doors: &OpenDoors,
+) -> Result<(Frame, FrameStats), String> {
+	let maker = view.frame_maker();
+	let result = if let Some(run_dir) = &options.stock_sight {
+		let sight = stock_sight::read(run_dir, &shot.shot_name)?;
+		maker.make_for_shot(shot, camera, map, open_doors, &sight)
+	} else if !options.stock_can_see.is_empty() {
+		let sight = stock_sight::read_can_see(&options.stock_can_see, &shot.shot_name)?;
+		maker.make_for_shot(shot, camera, map, open_doors, &sight)
+	} else {
+		maker.make_for_shot(shot, camera, map, open_doors, &ModelledSight)
+	};
+	result.map_err(|e| e.to_string())
 }
 
 fn camera_of(shot: &Shot, size: (u32, u32)) -> Camera {

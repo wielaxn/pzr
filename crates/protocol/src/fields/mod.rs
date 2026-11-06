@@ -10,7 +10,7 @@ mod string_map;
 
 pub use flag::Flag;
 pub use lua_table::{LuaTable, TableForm, TableValue};
-pub use object_ref::ObjectRef;
+pub use object_ref::{ObjectRef, TileRef};
 pub use role::Role;
 pub use state_table::{StateTable, StateValue};
 pub use string_map::StringMap;

@@ -1,0 +1,31 @@
+local ctx = ...
+local function try(label, fn)
+  local ok, v = pcall(fn)
+  ctx.emit({label = label, ok = ok, v = tostring(v)})
+  return v
+end
+local gt = getGameTime()
+local p0 = ctx.player()
+local p = IsoPlayer.new(getCell(), SurvivorFactory.CreateSurvivor(), p0:getX() + 3, p0:getY(), 0)
+local st = p:getStats()
+local function hungerStep()
+  st:set(CharacterStat.HUNGER, 0.0)
+  local before = st:get(CharacterStat.HUNGER)
+  p:update()
+  return st:get(CharacterStat.HUNGER) - before
+end
+local m = gt:getMultiplier()
+local base = hungerStep()
+ctx.emit({tag = "base hunger step", step = base, m = m, per_unit_mult = base / m})
+try("SandboxVars.StatsDecrease", function() return SandboxVars.StatsDecrease end)
+try("option object", function() local o = getSandboxOptions():getOptionByName("StatsDecrease") return tostring(o) .. " v=" .. tostring(o:getValue()) end)
+try("set option value 5", function() local o = getSandboxOptions():getOptionByName("StatsDecrease") o:setValue(5) return o:getValue() end)
+ctx.emit({tag = "hunger step with option 5", step = hungerStep(), ratio = hungerStep() / base})
+try("restore option 3", function() getSandboxOptions():getOptionByName("StatsDecrease"):setValue(3) return "ok" end)
+try("SandboxVars assign", function() SandboxVars.StatsDecrease = 1 return SandboxVars.StatsDecrease end)
+ctx.emit({tag = "hunger step with SandboxVars=1", step = hungerStep(), ratio = hungerStep() / base})
+try("minutes per day set 60", function() gt:setMinutesPerDay(60) return gt:getMinutesPerDay() .. " dmpd=" .. gt:getDeltaMinutesPerDay() end)
+ctx.emit({tag = "hunger step with 60 min/day", step = hungerStep(), ratio = hungerStep() / base, m = gt:getMultiplier()})
+gt:setMinutesPerDay(90)
+try("sandbox DayLength", function() return tostring(getSandboxOptions():getOptionByName("DayLength"):getValue()) end)
+try("all option names sample", function() local o = getSandboxOptions() local t = {} for i = 0, 5 do t[#t+1] = o:getOptionByIndex(i):getName() end return table.concat(t, ",") .. " n=" .. o:getNumOptions() end)

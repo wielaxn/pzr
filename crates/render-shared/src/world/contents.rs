@@ -1,0 +1,222 @@
+//! What one square of the world holds as the renderer reads it: its objects in list order with the sprites each shows and the
+//! render rules applied to them (stack offsets, passes, roles). Made by [`RenderWorld::square_at`](super::RenderWorld::square_at).
+
+use pz_world::ObjectKind;
+
+use crate::sprites::MaskPart;
+
+use super::passes::DrawPass;
+use super::roles::{Edge, ObjectRole};
+
+/// One object of a square: the sprite it shows and the sprites attached to it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ObjectSprites {
+	pub shown: String,
+	pub attached: Vec<String>,
+	/// A lit lamp's second sprite, drawn over the square (lighting.md Li7).
+	pub lamp_overlay: Option<String>,
+	/// Height offset in 96ths of a level from standing on a table; the object's sprites are drawn twice this many
+	/// pixels higher (objects.md P2).
+	pub lift_units: i32,
+	/// What the object is when the map made it (`None` for objects erosion made), which decides its pass for windows,
+	/// doors and curtains.
+	pub kind: Option<ObjectKind>,
+	/// The pass that paints the object (objects.md T1).
+	pub pass: DrawPass,
+	/// What the object is when walls are cut (cutaway.md C9 to C13).
+	pub role: ObjectRole,
+	/// The object fades to 0.66 when it covers the player's picture (cutaway.md C14): furniture, containers, pieces that block.
+	pub near_fade: bool,
+	/// Where the object's sprite sits in its sprite grid, as squares from the grid's corner: a piece of several squares (a bed) fades whole
+	/// (C14), so its parts find each other by this. `None` for a one-square sprite.
+	pub grid_offset: Option<(i32, i32)>,
+	/// The door is open (objects.md D4): it shows the open picture.
+	pub door_open: bool,
+}
+
+/// A sprite to draw with the placement and layer of the object it belongs to.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DrawnSprite {
+	pub name: String,
+	pub lift_units: i32,
+	pub pass: DrawPass,
+	/// The object's alpha, 0 to 1 (a cut-away door, window or piece of furniture is drawn with less).
+	pub alpha: f32,
+	/// See [`ObjectSprites::near_fade`].
+	pub near_fade: bool,
+	/// See [`ObjectSprites::grid_offset`].
+	pub grid_offset: Option<(i32, i32)>,
+	/// The sprite is drawn this many pixels right and down of where its frame puts it (an open door, objects.md D9).
+	pub shift_pixels: (i32, i32),
+	/// Cut down through the mask blocks of cutaway.md C9, by the frame columns each covers (`None`: left whole).
+	pub cut: Option<Vec<MaskPart>>,
+	/// The sprite belongs to the group the stock draws each frame, 0.44 pixel low and bilinear (edges-and-shadows.md E3a): furniture and
+	/// other tiles with the geometry property `Translucent`, windows, curtains, and anything that is fading. Not closed doors.
+	pub late_shifted: bool,
+}
+
+/// How an object looks on this picture beyond its sprites: its alpha and whether its sprites are cut down.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ObjectLook {
+	pub alpha: f32,
+	pub cut: Option<Vec<MaskPart>>,
+}
+
+impl ObjectLook {
+	/// Not faded, not cut.
+	pub fn plain() -> ObjectLook {
+		ObjectLook {
+			alpha: 1.0,
+			cut: None,
+		}
+	}
+}
+
+/// objects.md T1, O5: the objects of one square keep their list order, so a sprite listed after a late-pass sprite of its square is
+/// painted in the late pass too (a wall piece listed after a table covers it, a roof edge listed after a pipe covers the pipe).
+pub fn keep_list_order_after_late_sprites(sprites: &mut [DrawnSprite]) {
+	let mut after_late = false;
+	for sprite in sprites {
+		if after_late {
+			sprite.pass = DrawPass::Late;
+		}
+		after_late |= sprite.pass.is_late();
+	}
+}
+
+/// objects.md D9a: where an open door's picture sits against the place its frame gives it, in pixels right and down: fitted on the open
+/// doors of the interior goldens (the three open west doors of `int-g1` agree on 1, 1; the open north door of two scenes on -2, 3).
+const OPEN_WEST_DOOR_SHIFT_PIXELS: (i32, i32) = (1, 1);
+const OPEN_NORTH_DOOR_SHIFT_PIXELS: (i32, i32) = (0, 0);
+
+fn open_door_shift(object: &ObjectSprites) -> (i32, i32) {
+	match object.role {
+		ObjectRole::Door(Edge::West) if object.door_open => OPEN_WEST_DOOR_SHIFT_PIXELS,
+		ObjectRole::Door(Edge::North) if object.door_open => OPEN_NORTH_DOOR_SHIFT_PIXELS,
+		_ => (0, 0),
+	}
+}
+
+/// edges-and-shadows.md E3a: the objects the stock draws one by one in its late pass, shifted: those painted in the late pass by their
+/// tile property, window or curtain kind, and any object that is fading. A closed door is drawn from a model and is not shifted.
+fn is_in_the_shifted_group(object: &ObjectSprites, alpha: f32) -> bool {
+	let late_by_kind = object.pass.is_late() && object.kind != Some(ObjectKind::Door);
+	late_by_kind || alpha < 1.0
+}
+
+/// A lit lamp's second sprite with the lift of its object.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DrawnOverlay {
+	pub name: String,
+	pub lift_units: i32,
+	/// The host object's pass: the overlay is painted right after the host's sprites.
+	pub pass: DrawPass,
+}
+
+/// What one square holds: its objects in list order.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SquareContents {
+	pub objects: Vec<ObjectSprites>,
+}
+
+impl SquareContents {
+	/// The sprites in drawing order: each object's shown sprite, then the sprites attached to it. An object whose
+	/// picture is empty is in the list but draws nothing (a plant in winter, `spec/data/erosion.md` R36).
+	pub fn drawn_sprites(
+		&self,
+		look_of: &dyn Fn(&ObjectSprites) -> ObjectLook,
+	) -> Vec<DrawnSprite> {
+		let mut sprites: Vec<DrawnSprite> = self
+			.objects
+			.iter()
+			.flat_map(|o| {
+				let look = look_of(o);
+				let pass = if look.alpha < 1.0 {
+					DrawPass::Late
+				} else {
+					o.pass
+				};
+				let late_shifted = is_in_the_shifted_group(o, look.alpha);
+				std::iter::once(&o.shown)
+					.chain(&o.attached)
+					.map(move |name| DrawnSprite {
+						name: name.clone(),
+						lift_units: o.lift_units,
+						pass,
+						alpha: look.alpha,
+						near_fade: o.near_fade,
+						grid_offset: o.grid_offset,
+						shift_pixels: open_door_shift(o),
+						cut: look.cut.clone(),
+						late_shifted,
+					})
+					.collect::<Vec<_>>()
+			})
+			.filter(|sprite| !sprite.name.is_empty() && sprite.alpha > 0.0)
+			.collect();
+		keep_list_order_after_late_sprites(&mut sprites);
+		sprites
+	}
+
+	/// The sprite names in drawing order.
+	pub fn sprite_names(&self) -> Vec<String> {
+		self.drawn_sprites(&|_| ObjectLook::plain())
+			.into_iter()
+			.map(|s| s.name)
+			.collect()
+	}
+
+	/// The overlay sprites of the square's lit lamps. A lamp that is not drawn (alpha 0, cutaway.md C22) has no glow.
+	pub fn lamp_overlays(
+		&self,
+		look_of: &dyn Fn(&ObjectSprites) -> ObjectLook,
+	) -> Vec<DrawnOverlay> {
+		self.objects
+			.iter()
+			.filter(|o| look_of(o).alpha > 0.0)
+			.filter_map(|o| {
+				Some(DrawnOverlay {
+					name: o.lamp_overlay.clone()?,
+					lift_units: o.lift_units,
+					pass: o.pass,
+				})
+			})
+			.collect()
+	}
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+
+	fn object(shown: &str, attached: &[&str]) -> ObjectSprites {
+		ObjectSprites {
+			shown: shown.to_owned(),
+			attached: attached.iter().map(|name| (*name).to_owned()).collect(),
+			lamp_overlay: None,
+			lift_units: 0,
+			kind: None,
+			pass: DrawPass::Ordinary,
+			role: ObjectRole::Other,
+			near_fade: false,
+			grid_offset: None,
+			door_open: false,
+		}
+	}
+
+	#[test]
+	fn an_object_with_an_empty_picture_stays_in_the_list_but_draws_nothing() {
+		let square = SquareContents {
+			objects: vec![
+				object("blends_natural_01_1", &[]),
+				object("", &[]),
+				object("f_bushes_1_4", &["f_bushes_1_68"]),
+			],
+		};
+		assert_eq!(
+			square.sprite_names(),
+			["blends_natural_01_1", "f_bushes_1_4", "f_bushes_1_68"]
+		);
+		assert_eq!(square.objects.len(), 3);
+	}
+}

@@ -26,7 +26,7 @@ pub struct SeamChecks {
 }
 
 pub fn measure(
-	renderer: &TileRenderer<'_>,
+	renderer: &TileRenderer,
 	frame: &Frame,
 	player_level: i32,
 ) -> Result<SeamChecks, String> {
@@ -59,7 +59,7 @@ fn count_partly_covered(dark: &Picture, light: &Picture) -> u64 {
 
 /// The pixels that change when the lamp glows are left out, and how many of them lie under a sprite of a higher level.
 fn lamp_glow_pixels(
-	renderer: &TileRenderer<'_>,
+	renderer: &TileRenderer,
 	frame: &Frame,
 	player_level: i32,
 ) -> Result<(u64, u64), String> {

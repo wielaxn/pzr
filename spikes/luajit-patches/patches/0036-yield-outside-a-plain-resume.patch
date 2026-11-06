@@ -1,0 +1,343 @@
+pzr LuaJIT patch 0036: Yield outside a plain resume: metamethods and for iterators fail, library callbacks halt the script
+==========================================================================================================================
+
+WHY      Rule Y14, measured by probe c03_yield_meta: a yield inside a __index, __newindex,
+         arithmetic, comparison or __concat handler, or inside the function of a generic for, raises
+         the yield-outside-a-coroutine error in the coroutine and kills it like error(). A yield
+         inside a function a library function called (a gsub replacement, a __tostring handler)
+         never returns: the script that called resume stops with no error value and no pcall catches
+         it. Yield through __call, loadstring chunks, table.sort comparators and native arguments
+         keeps working.
+
+WHAT     lib_base.c: yield_verdict() distinguishes allowed, error and halt (continuation frames of
+         metamethods except the stitching one, frames called by the for-iterator bytecode, a C call
+         boundary); lj_ffh_coroutine_died() passes a coroutine's halt up to its resumer.
+         lj_err.c/.h: lj_err_halt() and lj_err_ishalt() unwind to the host with a marker value;
+         err_unwind skips protected calls while halting; the DWARF unwinder hands the host an
+         ordinary failure. lj_api.c, lua.h: lua_halt() and lua_ishalt() for hosts. lj_obj.h: global
+         flag 'halting'. vm_x64.dasc: resume calls lj_ffh_coroutine_died when a coroutine ends with
+         the halt status. lj_dispatch.h: registers it.
+
+EFFECTS  A halted script is uncatchable: no pcall and no coroutine boundary holds it; the host's
+         call fails with a marker (LuaError::Halted in pz-lua). Adds lua_ishalt and lua_halt to the
+         C API. Working cases (Y8, Y14 working list) keep working.
+
+RISKS    x86-64 only for the assembler change. The DWARF unwind change assumes the external-unwinder
+         build used on Linux x86-64. The behaviour is a defect of the game, kept on purpose and
+         recorded as a decision in QUESTIONS lua.vm.coroutine.copy.001.
+
+ORIGIN   clean
+
+IDS      spec/lua-vm/coroutines.md Y14; ledger lua.vm.coroutine.breaking.001; QUESTIONS
+         lua.vm.coroutine.copy.001; oracle probe tests/oracle/lua_vm/probes/c03_yield_meta.lua (31
+         cases); spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1h
+
+TESTS    patch_coroutines.lua.in (Y14 cases); crates/lua/tests/coroutines.rs; probe battery
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lib_base.c b/luajit2/src/lib_base.c
+index 867ba7d..fdf6437 100644
+--- a/luajit2/src/lib_base.c
++++ b/luajit2/src/lib_base.c
+@@ -30,6 +30,7 @@
+ #include "lj_cconv.h"
+ #endif
+ #include "lj_bc.h"
++#include "lj_vm.h"  /* pzr: lj_cont_stitch for yield_verdict; patch 0036 */
+ #include "lj_ff.h"
+ #include "lj_dispatch.h"
+ #include "lj_char.h"
+@@ -632,39 +633,66 @@ LJLIB_CF(coroutine_create)
+   return 1;
+ }
+ 
+-/* In the game a yield inside a protected call never suspends: it raises the
+-** error of a yield outside a coroutine, which the protected call returns,
+-** and the coroutine goes on. Called by the fast function with the yield's
+-** frame on top; also by the fallback, which then raises the error.
+-** Returns non-zero when the yield must not suspend.
++/* What the game does with a yield. A yield inside a protected call never
++** suspends: it raises the error of a yield outside a coroutine, which the
++** protected call returns, and the coroutine goes on. The same error comes
++** from a yield inside a metamethod handler and inside the iterator function
++** of a generic for. A yield inside a function that a library function called
++** (a pattern replacement, a __tostring handler) stops the script.
++** Called by the fast function with the yield's frame on top; also by the
++** fallback, which then acts on the verdict.
+ */
+-/* pzr: Y7: a yield inside a pcall'd function must not suspend; the fast yield and the fallback ask
+-** this; patch 0035
++/* pzr: Y7, Y14: what a yield does: suspend, raise the yield-outside-a-coroutine error, or halt the
++** script; patch 0036
+ */
+-int LJ_FASTCALL lj_ffh_yield_verdict(lua_State *L)
++enum { YIELD_ALLOWED, YIELD_ERROR, YIELD_HALT };
++
++static int yield_verdict(lua_State *L)
+ {
+   TValue *frame = L->base-1, *bot = tvref(L->stack)+LJ_FR2;
++  /* pzr: Y14: a yield in a function a library function called: halt (error on the main thread);
++  ** patch 0036
++  */
++  if (!cframe_canyield(L->cframe))
++    return L == mainthread(G(L)) ? YIELD_ERROR : YIELD_HALT;
+   while (frame > bot) {
+     switch (frame_typep(frame)) {
+     case FRAME_LUA:
+     case FRAME_LUAP:
++      /* pzr: Y14: a generic-for iterator function must not yield; patch 0036 */
++      if (bc_op(frame_pc(frame)[-1]) == BC_ITERC)
++	return YIELD_ERROR;  /* The iterator function of a generic for. */
+       frame = frame_prevl(frame);
+       break;
+     case FRAME_PCALL:
+     case FRAME_PCALLH:
+-      return 1;
++      return YIELD_ERROR;
++    /* pzr: Y14: a metamethod handler must not yield (stitched traces are not handlers); patch 0036 */
++    case FRAME_CONT:  /* A metamethod handler (but not a stitched trace). */
++      if (frame_contf(frame) != lj_cont_stitch) return YIELD_ERROR;
++      frame = frame_prevd(frame);
++      break;
+     case FRAME_CP:
+-      return 0;
++      return YIELD_ALLOWED;
+     default:
+       frame = frame_prevd(frame);
+       break;
+     }
+   }
+-  return 0;
++  return YIELD_ALLOWED;
++}
++
++/* pzr: Y7, Y14: non-zero when the yield must not suspend (error or halt); patch 0036 */
++int LJ_FASTCALL lj_ffh_yield_verdict(lua_State *L)
++{
++  return yield_verdict(L) != YIELD_ALLOWED;
+ }
+ 
+ LJLIB_ASM(coroutine_yield)
+ {
++  /* pzr: Y14: the fallback of yield halts the script when the verdict says so; patch 0036 */
++  if (yield_verdict(L) == YIELD_HALT)
++    lj_err_halt(L);
+   lj_err_caller(L, LJ_ERR_CYIELD);
+   return FFH_UNREACHABLE;
+ }
+@@ -711,9 +739,23 @@ LJ_FUNCA_NORET void LJ_FASTCALL lj_ffh_coroutine_wrap_err(lua_State *L,
+ 							  lua_State *co);
+ #endif
+ 
++/* A coroutine that ended with a status the caller does not get as a value.
++** Called from the assembler VM by resume; wrap calls it from its error handler.
++** Returns when resume goes on to return false and the message.
++*/
++/* pzr: Y14: a coroutine that halted stops its resumer too (resume and wrap call this); patch 0036 */
++void LJ_FASTCALL lj_ffh_coroutine_died(lua_State *L, lua_State *co, int status)
++{
++  UNUSED(co);
++  if (status == LUA_ERRHALT)  /* The script that resumed it stops too. */
++    lj_err_halt(L);
++}
++
+ /* Error handler, called from assembler VM. */
+ void LJ_FASTCALL lj_ffh_coroutine_wrap_err(lua_State *L, lua_State *co)
+ {
++  /* pzr: Y14: wrap's error path passes a halt up as well; patch 0036 */
++  lj_ffh_coroutine_died(L, co, co->status);
+   co->top--; copyTV(L, L->top, co->top); L->top++;
+   if (tvisstr(L->top-1))
+     lj_err_callermsg(L, strVdata(L->top-1));
+diff --git a/luajit2/src/lj_api.c b/luajit2/src/lj_api.c
+index 465a4f0..98692dc 100644
+--- a/luajit2/src/lj_api.c
++++ b/luajit2/src/lj_api.c
+@@ -279,6 +279,20 @@ LUA_API int lua_isstring(lua_State *L, int idx)
+   return (tvisstr(o) || tvisnumber(o));
+ }
+ 
++/* Stop the script (see lj_err_halt): for a host function that got a stopped script's failure. */
++/* pzr: Y14: C API for hosts: stop the script, and test an error value for the halt marker; patch 0036
++*/
++LUA_API void lua_halt(lua_State *L)
++{
++  lj_err_halt(L);
++}
++
++/* The value is the error of a stopped script (see lj_err_halt). */
++LUA_API int lua_ishalt(lua_State *L, int idx)
++{
++  return lj_err_ishalt(L, index2adr(L, idx));
++}
++
+ LUA_API int lua_isuserdata(lua_State *L, int idx)
+ {
+   cTValue *o = index2adr(L, idx);
+diff --git a/luajit2/src/lj_dispatch.h b/luajit2/src/lj_dispatch.h
+index 2cb924f..05e1d47 100644
+--- a/luajit2/src/lj_dispatch.h
++++ b/luajit2/src/lj_dispatch.h
+@@ -44,13 +44,16 @@ extern double __divdf3(double a, double b);
+ /* pzr: external calls of the assembler VM: lj_ffh_yield_verdict (yield, Y7) is added to this list;
+ ** patch 0035
+ */
++/* pzr: external calls of the assembler VM: lj_ffh_coroutine_died (resume, Y14) is added to this list;
++** patch 0036
++*/
+ #define GOTDEF(_) \
+   _(floor) _(ceil) _(trunc) _(log) _(log10) _(exp) _(sin) _(cos) _(tan) \
+   _(asin) _(acos) _(atan) _(sinh) _(cosh) _(tanh) _(frexp) _(modf) _(atan2) \
+   _(pow) _(fmod) _(ldexp) _(lj_vm_modi) \
+   _(lj_dispatch_call) _(lj_dispatch_ins) _(lj_dispatch_stitch) \
+   _(lj_dispatch_profile) _(lj_err_throw) \
+-  _(lj_ffh_coroutine_wrap_err) _(lj_ffh_yield_verdict) _(lj_func_closeuv) _(lj_func_newL_gc) \
++  _(lj_ffh_coroutine_wrap_err) _(lj_ffh_yield_verdict) _(lj_ffh_coroutine_died) _(lj_func_closeuv) _(lj_func_newL_gc) \
+   _(lj_gc_barrieruv) _(lj_gc_step) _(lj_gc_step_fixtop) _(lj_meta_arith) \
+   _(lj_meta_bitop) \
+   _(lj_meta_call) _(lj_meta_cat) _(lj_meta_comp) _(lj_meta_equal) \
+diff --git a/luajit2/src/lj_err.c b/luajit2/src/lj_err.c
+index fa2aaaa..2cdc6a8 100644
+--- a/luajit2/src/lj_err.c
++++ b/luajit2/src/lj_err.c
+@@ -17,6 +17,7 @@
+ #include "lj_bc.h"
+ #include "lj_func.h"
+ #include "lj_state.h"
++#include "lj_udata.h"  /* pzr: lj_lightud_intern for the halt marker; patch 0036 */
+ #include "lj_frame.h"
+ #include "lj_ff.h"
+ #include "lj_trace.h"
+@@ -164,6 +165,10 @@ static void *err_unwind(lua_State *L, void *stopcf, int errcode)
+ 	return cf;
+       }
+       if (errcode) {
++	/* pzr: Y14: the host's call ends the halt; protected calls inside it are skipped until then;
++	** patch 0036
++	*/
++	if (errcode == LUA_ERRHALT) G(L)->halting = 0;  /* The host has it. */
+ 	L->base = frame_prevd(frame) + 1;
+ 	L->cframe = cframe_prev(cf);
+ 	unwindstack(L, frame - LJ_FR2);
+@@ -178,6 +183,11 @@ static void *err_unwind(lua_State *L, void *stopcf, int errcode)
+       break;
+     case FRAME_PCALL:  /* FF pcall() frame. */
+     case FRAME_PCALLH:  /* FF pcall() frame inside hook. */
++      /* pzr: Y14: a halt is not caught by pcall or xpcall; patch 0036 */
++      if (G(L)->halting) {  /* A halt is not caught by a protected call. */
++	frame = frame_prevd(frame);
++	break;
++      }
+       if (errcode) {
+ 	global_State *g;
+ 	if (errcode == LUA_YIELD) {
+@@ -473,6 +483,9 @@ LJ_FUNCA int lj_err_unwind_dwarf(int version, int actions,
+       return _URC_CONTINUE_UNWIND;
+     } else if (cf) {
+       ASMFunction ip;
++      /* pzr: Y14: the host sees an ordinary failed call (DWARF unwinder path); patch 0036 */
++      if (errcode == LUA_ERRHALT && !cframe_canyield(cf))
++	errcode = LUA_ERRRUN;  /* The host sees an ordinary failed call. */
+       _Unwind_SetGR(ctx, LJ_TARGET_EHRETREG, errcode);
+       ip = cframe_unwind_ff(cf) ? lj_vm_unwind_ff_eh : lj_vm_unwind_c_eh;
+       _Unwind_SetIP(ctx, (uintptr_t)lj_ptr_strip(ip));
+@@ -802,6 +815,27 @@ LJ_NOINLINE void LJ_FASTCALL lj_err_throw(lua_State *L, int errcode)
+   exit(EXIT_FAILURE);
+ }
+ 
++/* Stop the script: the error unwinds every protected call and every coroutine
++** to the host. The host's call fails like any other, with a marker for an
++** error value that lua_ishalt recognises.
++*/
++/* pzr: Y14: stop the script with no error value; the marker is what lua_ishalt recognises; patch 0036
++*/
++static const char halt_marker[1];
++
++int lj_err_ishalt(lua_State *L, cTValue *o)
++{
++  return tvislightud(o) && lightudV(G(L), o) == (void *)halt_marker;
++}
++
++LJ_NOINLINE void lj_err_halt(lua_State *L)
++{
++  setrawlightudV(L->top, lj_lightud_intern(L, (void *)halt_marker));
++  L->top++;
++  G(L)->halting = 1;
++  lj_err_throw(L, LUA_ERRHALT);
++}
++
+ /* Return string object for error message. */
+ LJ_NOINLINE GCstr *lj_err_str(lua_State *L, ErrMsg em)
+ {
+diff --git a/luajit2/src/lj_err.h b/luajit2/src/lj_err.h
+index e714820..d237a3f 100644
+--- a/luajit2/src/lj_err.h
++++ b/luajit2/src/lj_err.h
+@@ -43,6 +43,9 @@ LJ_FUNC_NORET void lj_err_fornum(lua_State *L, cTValue *o);
+ LJ_FUNC_NORET void lj_err_call(lua_State *L, cTValue *o, cTValue *mo, int kind);
+ LJ_FUNC_NORET void lj_err_optype_call(lua_State *L, TValue *o, cTValue *mo);
+ LJ_FUNC_NORET void lj_err_callermsg(lua_State *L, const char *msg);
++/* pzr: Y14: stop the script (see lj_err.c); patch 0036 */
++LJ_FUNC_NORET void lj_err_halt(lua_State *L);
++LJ_FUNC int lj_err_ishalt(lua_State *L, cTValue *o);
+ LJ_FUNC_NORET void lj_err_callerv(lua_State *L, ErrMsg em, ...);
+ LJ_FUNC_NORET void lj_err_caller(lua_State *L, ErrMsg em);
+ LJ_FUNC_NORET void lj_err_arg(lua_State *L, int narg, ErrMsg em);
+diff --git a/luajit2/src/lj_obj.h b/luajit2/src/lj_obj.h
+index 5add2c1..df8a315 100644
+--- a/luajit2/src/lj_obj.h
++++ b/luajit2/src/lj_obj.h
+@@ -706,6 +706,8 @@ typedef struct global_State {
+   BCIns bc_cfunc_int;	/* Bytecode for internal C function calls. */
+   BCIns bc_cfunc_ext;	/* Bytecode for external C function calls. */
+   GCRef cur_L;		/* Currently executing lua_State. */
++  /* pzr: Y14: set while a halt unwinds; patch 0036 */
++  uint8_t halting;	/* A halt is unwinding: no protected call catches it. */
+   MRef jit_base;	/* Current JIT code L->base or NULL. */
+   MRef ctype_state;	/* Pointer to C type state. */
+   PRNGState prng;	/* Global PRNG state. */
+diff --git a/luajit2/src/lua.h b/luajit2/src/lua.h
+index 6d1634d..10bcb68 100644
+--- a/luajit2/src/lua.h
++++ b/luajit2/src/lua.h
+@@ -46,6 +46,8 @@
+ #define LUA_ERRSYNTAX	3
+ #define LUA_ERRMEM	4
+ #define LUA_ERRERR	5
++/* pzr: Y14: status of a stopped script; patch 0036 */
++#define LUA_ERRHALT	8	/* The script is stopped without an error value. */
+ 
+ 
+ typedef struct lua_State lua_State;
+@@ -135,6 +137,9 @@ LUA_API void  (lua_xmove) (lua_State *from, lua_State *to, int n);
+ 
+ LUA_API int             (lua_isnumber) (lua_State *L, int idx);
+ LUA_API int             (lua_isstring) (lua_State *L, int idx);
++/* pzr: Y14: host API for the halt (pz-lua: LuaError::Halted); patch 0036 */
++LUA_API int             (lua_ishalt) (lua_State *L, int idx);
++LUA_API void            (lua_halt) (lua_State *L);
+ LUA_API int             (lua_iscfunction) (lua_State *L, int idx);
+ LUA_API int             (lua_isuserdata) (lua_State *L, int idx);
+ LUA_API int             (lua_type) (lua_State *L, int idx);
+diff --git a/luajit2/src/vm_x64.dasc b/luajit2/src/vm_x64.dasc
+index 8e6ccae..52b2cbb 100644
+--- a/luajit2/src/vm_x64.dasc
++++ b/luajit2/src/vm_x64.dasc
+@@ -1694,6 +1694,15 @@ static void build_subroutines(BuildCtx *ctx)
+   |
+   |8:  // Coroutine returned with error (at co->top-1).
+   |.if resume
++  |  cmp eax, LUA_ERRHALT
++  |  jb >2				// An error the caller gets as a value.
++  |  mov CARG3d, eax
++  |  mov CARG2, L:PC
++  |  mov CARG1, L:RB
++  |// pzr: Y14: a coroutine that ended with a halt stops its resumer too; patch 0036
++  |  call extern lj_ffh_coroutine_died	// (lua_State *L, lua_State *co, int)
++  |  mov BASE, L:RB->base
++  |2:
+   |  mov_false ITYPE			// Prepend false to results.
+   |  mov [BASE-8], ITYPE
+   |  mov RA, L:PC->top

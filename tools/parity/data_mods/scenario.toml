@@ -9,12 +9,12 @@ tier = "exact"
 spec = "spec/data/mods-layout.md"
 
 [runner]
-crates = ["pz-data"]
+crates = ["pz-content"]
 inputs = ["spec/data/mods-layout.md", "tests/oracle/misc/mods_gen.py", "tools/parity/data_mods/cases.tsv",
           ".local/golden/explore/discarded/20261103T202247Z-4d3af1", ".local/golden/explore/discarded/20261103T202812Z-99447c"]
 probes = ["python3 tests/oracle/misc/mods_gen.py .local/scratch/misc_mods main",
           "python3 tests/oracle/misc/mods_gen.py .local/scratch/misc_mods_edge edge",
-          "cargo run -p pz-data --release --example formats_probe -- mods"]
+          "cargo run -p pz-content --release --example content_probe -- mods"]
 compare = "python3 tools/parity/data_mods/compare.py"
 timeout_s = 1800
 

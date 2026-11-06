@@ -10,7 +10,7 @@ use std::process::Command;
 use std::time::Instant;
 
 use pz_core::WorldRng;
-use pz_entities::{Entities, Handle, WorldObjectKind, id_from_raw, id_to_raw};
+use pz_entities::{Entities, EntityKind, Handle, WorldObjectKind};
 
 use super::edit_layouts::{
 	InlineFour, Object, RoomyArenas, SmallVecFour, SquareLayout, Store, TightArenas, VecPerSquare,
@@ -299,7 +299,7 @@ fn promote_one<L: SquareLayout>(
 			owner: packed.state[3],
 		},
 	));
-	store.replace_at(square, index, Object::entity(id_to_raw(handle.id())));
+	store.replace_at(square, index, Object::entity(handle.to_raw().0));
 	handles.push(handle);
 	true
 }
@@ -325,8 +325,9 @@ fn check_promotions<L: SquareLayout>(store: &Store<L>, entities: &Entities, hand
 	let mut in_lists = 0;
 	for square in 0..store.squares() {
 		for object in store.objects(square).iter().filter(|o| o.is_entity()) {
-			let id = id_from_raw(object.entity_raw()).expect("a stored id is valid");
-			assert!(entities.contains(id), "the list names a live entity");
+			let handle = Handle::from_raw(object.entity_raw(), EntityKind::WorldObject.code())
+				.expect("a stored handle is valid");
+			assert!(entities.is_alive(handle), "the list names a live entity");
 			in_lists += 1;
 		}
 	}

@@ -1,0 +1,84 @@
+[header]
+title = "A native function called last by a coroutine's first function ends the coroutine badly"
+summary = "A native function in tail position of a coroutine's first function (return select('#', ...)) kills the coroutine with a null-pointer text; a tail-called yield ends it at once"
+ids = ["spec/lua-vm/coroutines.md Y11", "ledger lua.vm.coroutine.breaking.001", "oracle probes tests/oracle/lua_vm/probes/c01_coroutine.lua, c02_coerror.lua", "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1h"]
+origin = "clean"
+why = "Rule Y11, measured on the game's VM (9 cases, also after a yield): a coroutine body that ends with a native function called as a tail call (return select('#', ...), return tostring(x), return coroutine.status(c)) runs it, and when it returns resume gets the error text 'Cannot read field \"restoreTop\" because \"callFrame\" is null' like a VM error, and the status is dead. The same calls in non-tail position work. A tail-called coroutine.yield ends the coroutine at once (resume returns the values, status dead). coroutine.status of the running coroutine answers running (patch 0014 had wrongly made it raise: the old probe result was this rule seen in a tail call)."
+what = "vm_x64.dasc: new macro tail_from_first_frame, used by CALLT (also from a vararg body), sets the thread flag tailnative when a native function replaces the first function of a coroutine; the return from the first frame checks the flag and jumps to vm_tailnative; the fast yield treats a tail call from the first frame as the return. lj_err.c: lj_err_tailnative() makes the coroutine die with the null-pointer text. lj_record.c: the recorder refuses a native tail call from a trace's root frame. lj_obj.h, lj_state.c: the per-thread flag. lj_errmsg.h: the three texts used by 0037 to 0043. lib_base.c: coroutine.status. lj_api.c, lj_dispatch.h: registration and text moved to lj_errmsg.h."
+effects = "The documented defect is visible to scripts. The JIT refuses to compile a native tail call at the first frame of a trace (it cannot see the frame below): function-entry traces that end with one and start at the root frame are blacklisted."
+risks = "x86-64 assembler only. The recorder refusal is a conservative abort, so compiled and interpreted code agree. Behaviour of a coroutine whose first function is a native function directly is unaffected (refused at create, Y4)."
+tests = ["patch_coroutines.lua.in (Y11 cases)", "crates/lua/tests/coroutines.rs", "probe battery"]
+
+[[comment]]
+file = "luajit2/src/lib_base.c"
+anchor = "else if (co->cframe != NULL) s = \"normal\";"
+text = "Y11: status of the running coroutine is running; 'normal' means it resumed another"
+
+[[comment]]
+file = "luajit2/src/lj_api.c"
+anchor = "lj_err_str(L, LJ_ERR_DEPTHCHANGED)"
+text = "Y10: the text lives in lj_errmsg.h now"
+
+[[comment]]
+file = "luajit2/src/lj_dispatch.h"
+anchor = "#define GOTDEF(_) \\"
+text = "external calls of the assembler VM: lj_err_tailnative (return of a native tail call, Y11) is added to this list"
+
+[[drop]]
+file = "luajit2/src/lj_err.c"
+contains = "Y10: the two error texts a spoiled call raises"
+
+[[comment]]
+file = "luajit2/src/lj_err.c"
+anchor = "void LJ_FASTCALL lj_err_tailnative(lua_State *L)"
+text = "Y11: a native function replaced the coroutine's first function and returned: die with the null-pointer text"
+
+[[comment]]
+file = "luajit2/src/lj_err.h"
+anchor = "lj_err_tailnative"
+text = "Y11: see lj_err.c"
+
+[[comment]]
+file = "luajit2/src/lj_errmsg.h"
+anchor = "The game's texts for a coroutine that ended badly"
+text = "Y10, Y11: the texts of a coroutine that ended badly; moved here from lj_err.c"
+
+[[comment]]
+file = "luajit2/src/lj_obj.h"
+anchor = "uint8_t tailnative;"
+text = "Y11: set when a native function replaced this thread's first function"
+
+[[comment]]
+file = "luajit2/src/lj_record.c"
+anchor = "A native function called last from the first function of a coroutine ends"
+text = "Y11: do not compile a native tail call from the root frame of a trace"
+
+[[comment]]
+file = "luajit2/src/lj_state.c"
+anchor = "L1->tailnative = 0;"
+text = "Y11: initial value of the per-thread flag"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "A tail call from the first function of a thread (PC = its link"
+text = "Y11: remember a native tail call from a coroutine's first frame (see lj_err_tailnative)"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "FRAME_CP: a thread's first function returns."
+text = "Y11: if the flag is set, the return of the native tail call ends the coroutine badly"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "|->vm_tailnative:"
+text = "Y11: die with the null-pointer text, as a VM error"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "mov byte L:RB->tailnative, 0"
+text = "Y11: a tail-called yield acts as the return of the coroutine's function"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "|7:  // Tailcall from a non-Lua frame."
+text = "Y11: set the flag for a native callee called from a first frame (plain and vararg)"

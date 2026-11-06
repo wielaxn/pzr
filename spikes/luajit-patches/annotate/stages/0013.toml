@@ -1,0 +1,40 @@
+[header]
+title = "String library edges: find with a negative start, back references, gsub with a table or false, rep with a text count"
+summary = "find with a negative start begins at the first character, %1 back references raise, gsub uses the key text for a missing table value and null for false, string.rep with a text count is an error"
+ids = ["probes find init negative (sample 339), find %1 backref (349), gsub with function returning false (364), ('x'):rep(3) number arg string (392)", "spec/lua-vm/error-texts.md X9 (invalid capture index)", "ledger: no row", "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1d, 0013"]
+origin = "clean"
+why = "Measured by the probe battery on the game's VM: string.find with a negative start begins at the first character (it does not count from the end); a back reference (%1) in a pattern raises an invalid capture index error; string.gsub with a table and no value for the key writes the key text, and with a function returning false writes null; string.rep with a text count raises a class-cast error. Stock Lua counts a negative start from the end, supports back references, keeps the match for a missing value and converts a text count."
+what = "lib_string.c: string_rep raises for a text count; match() raises on a %digit instead of matching a capture (match_capture is removed); str_find_aux() treats a start of 0 or below as the first position; add_value() (gsub) writes the key text for a table without the key and null for false. lj_ffrecord.c: the recorders of rep and find leave these cases to the interpreter."
+effects = "String functions are common in scripts (about 140 gsub and 150 find sites in the shipped Lua); these are the edges where the game's library differs from Lua's. Compiled code agrees with the interpreter because the recorder bails out for them."
+risks = "Byte-based version; patches 0030 to 0033 later make these functions unit-based. Back references stay unsupported as in the game."
+tests = ["patch_rules.lua.in (0013 cases)", "probe battery"]
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "if (L->base+1 < L->top && tvisstr(L->base+1))"
+text = "a text count for rep is an error, no conversion (probe sample 392)"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "if (lj_char_isdigit(uchar(*(p+1)))) {  /* Back reference: the game has none. */"
+text = "no back references in patterns: %1 raises invalid capture index (probe sample 349)"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "if (start <= 0) start = 0; else start--;"
+text = "find: a start of 0 or below means the first position (probe sample 339)"
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "int isfalse = lua_type(L, -1) == LUA_TBOOLEAN;"
+text = "gsub: table with no value uses the key text, a function returning false writes null (probe sample 364)"
+
+[[comment]]
+file = "luajit2/src/lj_ffrecord.c"
+anchor = "if (tref_isstr(J->base[1])) {  /* The interpreter raises an error. */"
+text = "rep with a text count is left to the interpreter, which raises"
+
+[[comment]]
+file = "luajit2/src/lj_ffrecord.c"
+anchor = "if (start < 0) {  /* Counted differently in the game: interpreter only. */"
+text = "find with a negative start is left to the interpreter"

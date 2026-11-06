@@ -4,7 +4,7 @@ use std::fmt;
 use std::path::PathBuf;
 
 /// A problem reading install data. Problems inside one script (a bad value, an unclosed block) are not errors of
-/// the whole load: they are reported as [`crate::items::LoadProblem`]s and loading continues, as in the game.
+/// the whole load: they are reported as [`crate::script::LoadProblem`]s and loading continues, as in the game.
 #[derive(Debug)]
 pub enum DataError {
 	/// A file or directory of the install could not be read.

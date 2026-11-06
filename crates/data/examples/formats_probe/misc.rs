@@ -10,7 +10,7 @@ use pz_data::misc_formats::tracer::read_tracer_effect;
 use pz_data::misc_formats::workshop_tags::read_workshop_tags;
 use pz_data::profanity::ProfanityFilter;
 
-use crate::{dump, json, probe_options};
+use crate::{Json, dump, probe_options};
 
 const DEFAULT_OUTPUT: &str = ".local/engine/data_misc_formats.jsonl";
 const DEFAULT_CASES: &str = "tools/parity/data_misc_formats/cases.tsv";
@@ -37,11 +37,7 @@ pub fn run(args: &[String]) -> Result<(), String> {
 		};
 		let rows = run_case(kind, input, &root, &options.install)
 			.unwrap_or_else(|e| vec![format!("PROBE ERROR {e}")]);
-		let encoded: Vec<String> = rows.iter().map(|r| json::string(r)).collect();
-		lines.push(json::object(&[
-			("case".to_owned(), json::string(id)),
-			("lines".to_owned(), json::array(&encoded)),
-		]));
+		lines.push(Json::object([("case", Json::text(*id)), ("lines", Json::texts(rows))]).line());
 	}
 	dump::write_lines(&options.output, lines.iter().map(String::as_str))?;
 	eprintln!(

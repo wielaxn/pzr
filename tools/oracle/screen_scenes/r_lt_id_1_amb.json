@@ -1,0 +1,32 @@
+{
+ "phase_settle": 240,
+ "x": 10700,
+ "y": 9383,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 1.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 600,
+ "facing": "W",
+ "look_around": 70,
+ "clock": "free",
+ "vis": {
+  "radius": 9,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "description": "Natural night at hour 1.0, overrides to their natural values: none, amb.",
+ "dark": true,
+ "phases": [
+  {
+   "name": "lit"
+  }
+ ],
+ "climate": {
+  "FLOAT_AMBIENT": 0.0
+ }
+}

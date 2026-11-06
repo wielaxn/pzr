@@ -584,6 +584,757 @@ all the time 34,933 cases. UBSan sites seen by the fuzzer: the same files as in 
 - Windows and other architectures were not built or fuzzed.
 - Seeds of the failures found in the first campaigns are not recorded.
 
+## Step 6.1d: further patches 0008 to 0017
+
+Role: implementer, Track C (inputs: the probe battery and its recorded game outputs, our own spike notes, public
+documentation; the game's own JRE only to run small Java snippets of ours for calibration of the number-format rule, see
+"Number formatting"; no decompiled source and no shipped-Lua behaviour code; the shipped Lua and the Workshop mods were only
+counted, as plain statistics). Date: 2026-11-04. Roadmap step 6.1d in [roadmap](../roadmap.md). Ten more patches, one
+behaviour each, written in `.local/spikes/luajit-patches/work` (one commit per patch), exported to
+`spikes/luajit-patches/patches/` and copied to `crates/lua/luajit-patches/` (the two directories are identical apart from the
+README); `build.sh all` applies the whole series (0001 to 0017) to the pinned tree without rejects.
+
+### Result
+
+| | before (0001 to 0007) | after (0001 to 0017) |
+|---|---|---|
+| probe agreement, lenient | 680 of 751 | **732 of 751** (727 from the patches, 5 from the spike shim, below) |
+| probe agreement, strict | 616 | **665** |
+| JIT on / `hotloop=1` / JIT off | 680 / 680 / 680 | 732 / 732 / 732 (identical in every group) |
+| model check (20,000 rounds, 117,790 comparisons) | 0 failures, digest 734316933 | 0 failures, digest 734316933 in all three modes |
+| shipped-Lua load check (1,395 files) | ok 1,371, syntax errors 0 | ok 1,371, syntax errors 0 |
+
+Per group (lenient / strict; `all_surface` of step 2.8 against this step's final build with the spike shim):
+
+| group | probes | before lenient | before strict | after lenient | after strict |
+|---|---|---|---|---|---|
+| number to string | 121 | 112 | 110 | 121 | 118 |
+| string to number, coercion | 48 | 48 | 41 | 48 | 41 |
+| format and tostring | 91 | 79 | 65 | 91 | 77 |
+| table iteration order | 25 | 25 | 23 | 25 | 23 |
+| table length, insert, remove, select, unpack | 41 | 30 | 30 | 40 | 40 |
+| table.sort | 13 | 12 | 11 | 13 | 12 |
+| string library and patterns | 63 | 55 | 49 | 60 | 53 |
+| math | 34 | 28 | 19 | 28 | 19 |
+| globals and libraries | 150 | 144 | 140 | 149 | 145 |
+| syntax | 81 | 81 | 80 | 81 | 80 |
+| metatables | 30 | 26 | 22 | 29 | 25 |
+| errors, coroutines, closures, load | 52 | 39 | 25 | 45 | 31 |
+| other | 2 | 1 | 1 | 2 | 1 |
+| **all** | 751 | 680 | 616 | 732 | 665 |
+
+The 67 probes that count in lenient but not in strict are all pairs of errors whose texts differ (the game's texts name Java
+exception classes and use their own wording); they are one class, "VM error message texts" (below).
+
+### The 71 remaining differences, ranked by how often the construct appears
+
+Counts are plain occurrences in the installed Lua (`media/lua`, 1,395 files) and in the Workshop mods on this machine
+(8,663 files; regular expressions over the text, so a few percent of noise from comments and strings). They only set the
+order of work.
+
+| group of differences (probes) | construct | game | mods | what was done |
+|---|---|---|---|---|
+| `#` with holes, `select`, `unpack`, `table.insert`/`remove` edges (11) | `#name` | 1,316 | 6,952 | 0008, 0009 |
+| | `table.insert` / `table.remove` | 2,061 / 60 | 20,356 / 306 | 0009 |
+| | `select(` / `unpack(` | 34 / 23 | 54 / 69 | 0008, 0009 |
+| `string.format` edges (12) | `string.format` calls | 222 | 1,153 | 0010, 0011 |
+| | `%f` forms (`%.2f`, `%5.1f`) | 138 | 770 | 0010 |
+| | `%d`/`%i` / `%x`,`%X`,`%o` / `%q` / `%g` | 206 / 18 / 0 / 1 | 790 / 265 / 7 / 10 | 0010 (`%g` not matched) |
+| tostring and `table.concat` edges (6) | `tostring(` / `table.concat` | 1,252 / 6 | 12,217 / 303 | 0011 |
+| number-text and loop edges (9) | `for` with an explicit step (not countable for step 0) | 1,644 | 4,471 | 0012 |
+| string library edges and Unicode (8) | `gsub` / `find` / `sub` / `byte,char,upper,lower` | 140 / 152 / 118 / 120 | 496 / 881 / 420 / 406 | 0013; Unicode not done |
+| | `string.rep` / `:len` | 7 / 55 | 16 / 26 | 0013 |
+| last digits of `sin cos tan exp log atan` (6) | `math.sin/cos/tan` / `exp,log` / `atan,asin,acos` | 8 / 2 / 4 | 241 / 13 / 38 | not matched |
+| errors, coroutines (13) | `error(` / `pcall` / `coroutine.` | 18 / 0 / 0 | 154 / 1,745 / 4 | 0014 (the VM part) |
+| library members, `_VERSION`, `os.time` (6) | `os.time` / `getmetatable(` | 0 / 4 | 96 / 9 | 0016 (`_VERSION`, `collectgarbage`); the rest in the shim |
+| `nan`/`nil`/`-0` keys, `getmetatable` of a number (4) | `rawset`/`rawget` | 2 | 52 | 0015; the number metatable in the shim |
+| `table.sort` with a hole, `string.rep` with a text count (2) | `table.sort` | 117 | 298 | 0008 (`#`), 0013 |
+
+Reading it: the table-length, format, `tostring` and `table.insert` rules touch constructs used thousands of times, which is
+why they came first. The math functions are used 8 to 241 times and only their last digit differs.
+
+### The patches
+
+Numbers are measured on the cumulative build (probes lenient; each line adds to the previous one).
+
+| Patch | Files | Lines +/- | Probes | What | JIT |
+|---|---|---|---|---|---|
+| `0008-table-length` | `lj_tab.c` | 20 / 21 | +6 (686) | `#t` is a binary search over the whole index range of the array part (`lo=0, hi=asize-1`, upper half when the middle element is present), then on into the hash part only if every probe up to the top found an element. `{1,2,nil,4}` is 2, `{nil,nil,3}` is 0, `{1,2,3}` after `t[2]=nil` is 1, a 10-element table after `t[5]=nil, t[10]=nil` is 9 (array part of 16). `unpack` and `table.sort` use the same length | The length hint of `IR_ALEN` is ignored (`lj_tab_len_hint` calls `lj_tab_len`): a hint could name another border of a table with holes. Cost below |
+| `0009-table-library-rules` | `lib_table.c`, `lib_base.c`, `lj_ffrecord.c`, `host/buildvm_libbc.h` | 19 / 17 | +5 (691) | `table.remove(t, pos)` with `pos` past the end removes the last element and returns `t[pos]`; `table.insert` with more than three arguments inserts the third at the second; `select(n, ...)` with `n` below 1 returns nothing (no error) | `select` recording returns no values for a negative constant. The Lua-coded `table.remove` is bytecode that LuaJIT keeps pre-built in `host/buildvm_libbc.h`: the patch carries the regenerated header (two changed rows). To regenerate after a change: build the pinned tree unpatched (the patched build has no FFI, which `host/genlibbc.lua` needs) and run it with the changed `lib_*.c` |
+| `0010-number-format` | `lj_strfmt.c`, `lj_strfmt_num.c`, `lj_strfmt.h` | 109 / 25 | +10 (701) | `%d` converts to a Java long (NaN is 0, saturating) and prints the plain digits of that value as a double (`2^62` is `4611686018427388000`); `%x`, `%o`, `%u` of a negative value show the low 32 bits (`-1` is `ffffffff`); `%f` multiplies by ten once per decimal, rounds half to even and prints plain shortest digits (`%.2f` of `0.005` is `0.00`, `%.20f` of `0.1` is `0.10000000000000000000`); `%q` escapes only `"` and a newline | All paths end in `lj_strfmt_putfnum_int/_uint/putfnum`, so interpreter, trace code and constant folding use the same C code |
+| `0011-object-text` | `lj_strfmt.c`, `lj_strfmt_num.c`, `lj_buf.c`, `lib_base.c`, `lj_tab.c`, `lj_ffrecord.c`, headers | 105 / 26 | +7 (708) | Default text of a table (`table 0x...`, plus `{  }` when empty), function (`function 0x...`, a Lua function `closure 0x...`) and coroutine (`se.krka.kahlua.vm.Coroutine@...`); a `__tostring` that returns a number gives Java's text (`5` becomes `5.0`), another object its default text; `table.concat` writes `null` for an element that is not a string or number | `tostring` of an object with `__tostring` is no longer recorded (the interpreter calls the metamethod and converts the result), a trace through it aborts; `table.concat` in traces never takes the error exit |
+| `0012-number-edges` | `lj_strfmt_num.c`, `lj_lex.c`, `lj_meta.c`, `lj_opt_narrow.c`, `lj_record.c`, `vm_x64.dasc` | 29 / 8 | +6 (714) | The smallest denormal prints `4.9E-324`; `-x` is computed as `0 - x` at run time (`1/-z` for `z = 0` is `+inf`); a `for` loop with a text value raises an error; a step of 0 counts as negative; a hex literal of 2^63 or more is a syntax error | Unary minus is an `IR_SUB` from zero; a zero step is never traced; `FORI` stores `-0` for a zero step |
+| `0013-string-library-rules` | `lib_string.c`, `lj_ffrecord.c` | 25 / 21 | +4 (718) | `find` with a negative start begins at the first character; back references (`%1`) raise `invalid capture index`; `gsub` with a table and no value for the key uses the key text, with a function returning `false` writes `null`; `string.rep` with a text count raises an error | The recorder leaves the negative-start `find` and the text-count `rep` to the interpreter |
+| `0014-error-and-coroutine-rules` | `lib_base.c` | 8 / 6 | +4 (722) | `error(v)` raises `v` unchanged (no `file:line:` prefix, any level), `error()` raises nothing; `coroutine.resume` of a dead coroutine raises the text `Can not resume coroutine that is in status: dead ...`; `coroutine.status` of the running coroutine raises (a Java null-pointer text, a defect of the game that scripts can see) | Not involved |
+| `0015-nil-nan-keys` | `lj_tab.c`, `lj_tab.h`, `lj_meta.c` | 12 / 4 | +2 (724) | `t[nil] = v`, `t[nan] = v` and `rawset` with those keys are accepted and forgotten (the store goes to a scratch slot) | The recorder already refuses stores with nil or NaN keys |
+| `0016-library-values` | `lib_base.c` | 3 / 1 | +2 (726) | `collectgarbage()` returns nothing; `_VERSION` is the game's text | Not involved |
+| `0017-syntax-error-text` | `lj_err.c`, `lj_errmsg.h` | 5 / 2 | +1 (727) | A syntax error names the chunk as given (`=c:1:`) and quotes the token with backquotes | Not involved |
+
+Added lines in all: 335, removed 131, in 18 files; the whole series 0001 to 0017 is 2,164 added and 404 removed lines in 37 files (681 added lines are the generated table of 0003). The same series is in `crates/lua/luajit-patches/`; `cargo test -p pz-lua`
+(with and without default features) passes with it.
+
+Spike shim additions (`src/surface_shim.lua.in`, spike code; the crate's `library_shim.lua` is outside this step and must get
+the same, see "For the shim"): a number metatable (`getmetatable(1)` is a table, indexing a number gives nil instead of an
+error; +2 probes), and presence stand-ins for the members the game's Java side adds: `string.__index`, `string.sort`,
+`coroutine.__index`, `math.isBetweenInclusive`, `length2`, `length2sq`, `rangesOverlap` (+3 probes). With the old spike
+shim the patches reach 727, with the new one 732.
+
+### Number formatting: what the recorded outputs say, and what they do not
+
+- `%f`, `%d` follow one rule, verified on every `%f`, `%d`, `%.0f`, `%.20f`, `%.3f` probe: multiply by ten per decimal,
+  round to an integral double with ties to even, print that double as the shortest digits followed by zeros, put the point in.
+  The tie behaviour (`%.2f` of `0.005` gives `0.00`, `%.0f` of 0.5, 1.5, 2.5 gives 0, 2, 2) rules out C's exact-binary
+  rounding and Java's `Formatter` (which rounds half up). The multiplication method (repeated `* 10`, one `*` by `10^p`, or a
+  division by `10^-p`) is not determined by the data; all three agree on every `%f` probe. The patch repeats `* 10`.
+- `%.17g` of `sin`, `cos`, `tan`, `exp`, `log`, `atan` (6 probes) does not fit any one of these methods: `sin(1)` and `cos(1)`
+  show shortest digits padded with a zero (`0.84147098480789650`, `0.54030230586813980`); `tan(1)` and `exp(1)` fit a
+  division by `10^-16` of the correct double; `atan(1)` needs the double two units above the correct one, or repeated
+  `* 10`; `log(10)` shows no trailing zero where `sin(1)` keeps one. **The values themselves look right**: with the correct
+  doubles and a digit method that is not fixed by these 6 samples every digit string can be explained except `exp(1)`,
+  where the game's digits (`...452`) come from the double `e` and not from fdlibm's `StrictMath.exp(1)` (`...455`).
+  The task's assumption that the game uses `StrictMath` is therefore not supported by the recorded output for `exp`,
+  and no fdlibm port was written. Not matched; needs a wider probe (below).
+- `%g` and `%e` were left as C does them (all 17 other `%g`/`%e` probes agree).
+
+### Remaining differences (19 probes), classified
+
+(1) matchable and done is everything above. The last 19:
+
+| Class | Probes | What and why |
+|---|---|---|
+| (2) matchable but large: Unicode strings | 4: `string.char(256)`, `string.upper` of a non-ASCII text, `#` of `"\195\169"`, `string.byte` of the same | Design note below. It closes 4 probes, fewer than the 8 that justify implementing it in this step. |
+| (2) matchable, needs more oracle data: last digits | 6: `sin cos tan exp log atan` at `%.17g` | The digit rule for `%g` with a precision of 15 or more (above). A probe sweep with `%.15g`, `%.16g`, `%.17g` and `%.17f` over 40 values, and the same doubles printed through `math.floor(x * 2^k)` to see their bits, would fix both the formatter and which functions differ. |
+| (2) matchable, host layer: error values of `pcall` | 3: `pcall(error, {code=7})`, `pcall(error, 42)`, `pcall(5)` | The game's `pcall` returns four values (false, the error value, a traceback text, an exception object) and the texts are `<text> <exception class>`. The exception object is a bridge value, so this belongs in the `pz-lua` host layer that wraps `pcall` (spec E9 of the bridge), not in the VM and not in the shim. Left as the next step for the bridge owner. |
+| (2) matchable, needs a measurement: call depth | 1: `deep recursion 5000` | The game stops between 190 and 5,000 nested calls with a Java stack-overflow text. LuaJIT stops at 65,500 stack slots. The limit has to be found with a bisecting probe (300, 1,000, 2,000, 3,000) and then set through `LJ_STACK_MAX`/a frame counter. |
+| (2) matchable but invasive: `-0` as a key | 1: `t[0] = "z"; return t[-0]` | In the game `-0` and `0` are different keys (Java `Double.equals`). Needs a change of key equality in `lj_tab_get`, the hash for numbers, the interpreter's table fast paths and the recorder's `HREF`/`HREFK`. About 60 lines, risk in the order patch; one probe. |
+| (3) nondeterministic in the game | 1: `os.time{...}` | The game's value equals the table read as UTC; ours is read in the machine's zone (UTC-5 here). Whether the game forces UTC or follows the zone of the machine that ran the oracle is not visible in one sample, and a patch to `timegm` would be wrong if it follows the zone. |
+| (4) game defect or Java runtime behaviour needing a VM subsystem | 3: `coroutine.wrap` error propagates, `yield across pcall`, `yield across metamethod` | The first and the third abort the host script run in the game (`host-abort: ...`): there is no result to match. In `yield across pcall` the game turns a yield inside a protected call into an error that `pcall` catches; LuaJIT's `pcall` and `yield` share the frame mechanism of the interpreter and the trace exits, so changing that is a rewrite of that subsystem (`vm_x64.dasc` `pcall`/`coroutine_yield`, `lj_err.c` unwinding, the recorder's `recff_pcall`). |
+| shim: library members | 3: string, math and coroutine extras | Done in the spike shim (counted in 732); the crate's `library_shim.lua` needs the same members. |
+
+Blockers in the owner's sense (classes 3 and 4): 4 probes (`os.time`, and the three coroutine ones). Everything else is
+matchable. If the Unicode patch is added the count rises by 4; the digit rule and the host-layer `pcall` close 9 more.
+
+### Unicode strings: design note (not implemented)
+
+Measured need: 4 probes in the battery. In the shipped Lua, 3 of 1,395 files contain non-ASCII bytes (all in comments, none in
+a string); in the Workshop mods 326 of 8,663 files do (333 lines with a non-ASCII byte inside a quoted string, mostly
+translation tables). The game's own text comes from translation files read on the Java side, so non-ASCII strings reach Lua
+through `getText` and similar calls; the string library then works on Java characters (UTF-16 units), not bytes: `#` and
+`sub` count characters, `byte` returns the character code, `char(256)` makes one character, `upper` changes accented letters.
+
+What it would take in LuaJIT: keep strings as UTF-8 bytes in memory (so hashing, interning, `..`, `==`, table keys and the JIT's
+string operations stay as they are) and change only what counts or indexes characters:
+
+- `string.len`/`#s`, `sub`, `byte`, `char`, `upper`, `lower`, `reverse`, `find`/`match`/`gmatch`/`gsub` positions and `.`/class
+  matching, `format("%c")`, `%s` width and precision: convert character index to byte offset and back. About 250 lines in
+  `lib_string.c` and `lj_str.c`, plus a flag on the string object ("pure ASCII", set when the string is created, one pass
+  over the bytes that is cheap next to the hashing) so that the ASCII case keeps today's cost. A string of invalid UTF-8 would
+  count bytes.
+- The inlined `#s` of the interpreter (`BC_LEN`) and `IR_FLOAD STR_LEN` in traces read the byte length: they must guard on the
+  flag (exit to the C path when it is not ASCII) or read a stored character length. `recff_string_sub`, `_byte`, `_char`,
+  `_find`, `_rep`, `_format` and the buffer operations assume bytes; each needs the same guard. About 150 lines of assembly and
+  recorder code, the risky part.
+- `upper`/`lower` need a table of case pairs (a few hundred ranges from the public Unicode data, as Java's `Character` uses).
+- Estimate 500 to 700 lines, medium to high risk (the recorder paths), closes 4 of the 751 probes and the unknown number of
+  mod behaviours that cut or measure non-ASCII text. The sanitizer build and fuzzer would need generators for multi-byte text.
+
+### For the shim (`crates/lua-api/src/boot/library_shim.lua`; not edited here)
+
+The spike shim shows the measured members: a number metatable with `__index` that finds nothing (`getmetatable(1)` is a table,
+`n.x` is nil), `string.__index`, `string.sort`, `coroutine.__index`, `math.isBetweenInclusive`, `math.length2`,
+`math.length2sq`, `math.rangesOverlap`. The stand-ins are ours and carry no game text. A number metatable disables the
+interpreter's inline `tostring` of numbers (it falls back to a C call; traces are unaffected).
+
+### Costs of the new rules
+
+Measured in-process with the JIT on, best of 9, milliseconds (load average about 12 from other agents; the earlier binary and
+the new one in turn):
+
+| case | before | after |
+|---|---|---|
+| `t[#t+1] = i`, 8 elements, 250,000 tables | 40.9 | 40.6 |
+| same, 100 elements, 20,000 tables | 17.0 | 19.7 |
+| same, 1,000 elements, 2,000 tables | 9.7 | 15.8 |
+| same, 100,000 elements, 20 tables | 8.4 | 68.0 |
+| `table.insert(t, i)`, same four sizes | 42.6 / 17.5 / 9.8 / 8.5 | 40.5 / 20.3 / 15.4 / 68.0 |
+| `table.remove(t)` 1e6 | 32.7 | 36.5 |
+| `-x` 3e6 | 0.6 | 1.1 |
+
+The length is a binary search now and the compiled code no longer trusts a length hint, so appends to very large arrays
+cost what the interpreter's do (about 35 ns). Arrays of tens or hundreds of elements, the usual size in the scripts, cost
+0% to 16% more. Step 6.1c (a length cache in the table) is the place to win this back; the game's rule depends on the array
+capacity, so a cache would have to be kept in step with `lj_tab_resize`. `string.format`, `tostring` of numbers and
+`%.2f` were not slower in the micro cases (below 0.1 ms per 500,000 calls in both builds, not resolved by this
+measurement).
+
+### Tests and checks of this step
+
+- `tests/patch_rules.lua.in` (new): 97 direct checks for patches 0008 to 0016, each run 300 times, and 6 differential cases
+  (the same source loaded twice, one copy barred from the JIT with `jit.off(f, true)`, 400 seeds each: `#` with holes with
+  `unpack` and `concat`, `insert`/`remove` on lists, `select` with small and negative indexes, `%d %x %f %q` of random
+  values, unary minus and loops with a step, object text); 0 failures with the JIT on, `hotloop=1` and off.
+  `run_tests.sh` picks it up (`tests/patch_*.lua.in`). One defect was found by the author's own review and fixed in 0013
+  before the final runs: `find(s, p, 0)` (start 0) had lost the clamp to the first position and returned nil; the checks
+  `find with init 0`, `match with init 0`, `find past the end` and the crate test cover it.
+- `analysis/gen_numtext_cases.py` expects `4.9E-324` for the smallest denormal now (199,955 cases, 0 mismatches).
+- `tests/fuzz_tables.lua.in`: nil and NaN keys are expected to be accepted (patch 0015), and the program generator logs `ok`
+  for them (the stored value of `rawset` is the table itself, whose address differs between runs). Seven new operations in the
+  generated programs (compiled against interpreted): `#` and `select('#', unpack(t))` of tables with holes, `table.remove`
+  with positions 0, -1, 1, 5, 100, nil and `#t+1`, `table.insert` with extra arguments, `string.format` of `%d %x %.2f %.0f
+  %5.1f` over integers, fractions, huge and negative values, `tostring` of tables, functions and `-(i%3-1)` (addresses masked),
+  `select` with 0, negative and small indexes, `table.concat` with holes.
+- `crates/lua/tests/vm.rs`: `the_game_rules_of_the_later_patches_hold_with_the_jit_on_off_and_hot`.
+
+### Sanitizer, fuzzer and crate checks of the final series
+
+- **Sanitizer build** (`LJP_SANITIZE=1 build.sh s12-asan all`, then `run_san.sh s12-asan 20000`): the whole suite passes in the
+  three JIT modes (model check 0 failures, digest 734316933; constructor order 0; number text 199,955 cases 0 mismatches;
+  `patch_hardening` 0; `patch_modulo` identical digest; `patch_rules` 0; JIT sanity identical with the JIT on, hot and off; load
+  check ok 1,371 / syntax errors 0). AddressSanitizer errors 0, `LuaJIT ASSERT` failures 0. UBSan: 56 unique sites, the same 56
+  as before the step, in the same files (assembler and emitter, `lj_parse.c`, `lib_jit.c`, `lj_buf.c`, `lj_bcread.c`,
+  `lib_base.c:137`); none in `lj_tab.c`, `lj_strfmt.c`, `lj_strfmt_num.c`, `lj_record.c`, `lib_string.c`, `lj_lex.c`.
+- **Fuzzer** (`run_fuzz.sh s12-asan 4 600 s12 60`, 4 workers, 10 minutes, sanitizer build, new generator operations above): 40
+  slices, 80,456 cases (31,014 generated programs, 18,572 model, 12,352 constructor, 6,176 conversion, 12,342 parser), 3.16 million
+  model operations, 0 crashes, 0 failing cases, 0 AddressSanitizer errors, 58 flagged programs that differ as expected. By mode:
+  JIT on 34,796 cases, `hotloop=1` 23,260, JIT off 22,400. Earlier campaigns of the same step on the series before the last two fixes
+  (0015 thread-local scratch slot, 0013 start 0): 61,231 cases (series up to 0016) and 58,133 cases (up to 0017); 0 crashes, 0 failures. The first campaign did report failures: all came from the
+  fuzzer's own expectations (nil and NaN keys expected to raise, addresses in logs), not from the VM, and were fixed in the generator.
+- **Crate**: `cargo test -p pz-lua` and `cargo test -p pz-lua --no-default-features` pass (17 VM tests, the new one runs the
+  game rules with the JIT on, off and hot); `cargo clippy -p pz-lua --all-targets -- -D warnings`, `cargo fmt -p pz-lua --check`,
+  `cargo xtask check-deps` and `cargo xtask check-tree` are clean.
+
+### Battery growth: what the shipped Lua and the mods use that no probe covers
+
+100% of the battery is not 100% of the VM. Constructs with high counts and few or no probes:
+
+- `string.format` with widths and precisions on text (`%-20s`, `%5.1f`, `%03d`): 138 `%f` and 206 `%d` sites in the game, 4
+  probes each. Add a grid: flags x width x precision x value class (ties, huge, negative, integral) for `%d %i %u %x %X %o %c %e %f %g %s`.
+- Number to text for the common range of in-game values (money, weights `0.1 .. 1000`, coordinates, percentages): a sweep of
+  2,000 values through `tostring`, `..`, `%s`, `%.1f` and `%.2f`.
+- `#` and `table.insert/remove/unpack/concat/sort` on tables that were filled, emptied and refilled in several ways (the length
+  rule depends on the array capacity history): fill orders, `t[n] = nil` in every position, constructors with 1 to 70 items,
+  `table.remove(t, pos)` for pos 0, negative and past the end, `table.insert(t, pos, v)` for pos 0, negative and past the end,
+  `table.sort` with comparators that error, return non-booleans or are inconsistent.
+- Error values and texts: the 1,745 `pcall` sites in the mods mostly look at the error text. A matrix of the 30 most common
+  runtime errors (call nil, index nil, arithmetic on nil, compare, concat) with their exact game text and the position prefix.
+- Call depth, string length and table size limits (the game's `Stack overflow`).
+- `os.date`, `os.time` with fields, `os.difftime` (96 `os.time` sites in the mods) with the zone of the oracle run recorded.
+- Unicode: `string.len/sub/upper/lower/byte/find` on 2-byte, 3-byte and 4-byte text, `%s` width on it, `tostring` of such a
+  string, comparison `<` of non-ASCII strings.
+- `string.find`/`match`/`gsub` with anchors, `%b`, `%f`, captures at the end, replacement `%0`..`%9`, empty matches.
+- `tonumber` with base and edge texts (`" 0x10 "`, `"1e"`, `"١٢"`), `math.floor/ceil/fmod/modf/frexp/ldexp` on huge, tiny and
+  negative values, `math.random` ranges and `randomseed` (the draw order is not matched on purpose).
+- `load`/`loadstring` with chunk names (`@`, `=`, none) and the position prefix of runtime errors in each case.
+- `coroutine.wrap` inside `pcall`, `yield` at depth, `coroutine.status` of every state, and the game's abort cases recorded as
+  "host abort" so a harness knows not to compare them.
+- `tostring`/`print` of tables with and without `__tostring`, `__index` on numbers and strings, `getmetatable("").__index`
+  edits (the shipped Lua adds `string.split` etc. there).
+
+### Not done / next
+
+- The shim edits above (crate `library_shim.lua`, outside this step) and the host-layer `pcall` (E9).
+- The `%g` digit rule and the six math probes, after the wider probe.
+- `-0` keys, the call-depth limit, Unicode strings (design above).
+- A length cache for the new `#` (6.1c).
+- Seeds of the findings: none this step (the sanitizer and fuzzer runs below found nothing in the series).
+
+## Step 6.1e: host layer, shim, cheaper tables and length (patches 0018 to 0023; 0014 and 0017 amended)
+
+Role: implementer, Track C (inputs: the probe battery and its recorded outputs, `spec/lua-bridge/lua-java-bridge.md` E9,
+`spec/lua-vm/unicode-strings.md`, our spike notes; no decompiled source, no shipped-Lua behaviour code). Date: 2026-11-04. Roadmap
+step 6.1e. The VM work was done in `.local/spikes/luajit-patches/work` (one commit per patch, fixups folded into 0014 and 0017 with
+`--autosquash`) and exported to `spikes/luajit-patches/patches/` and `crates/lua/luajit-patches/` (identical).
+
+### Result
+
+| | before (0001 to 0017) | after (0001 to 0020) |
+|---|---|---|
+| probe agreement, lenient (with the spike shim) | 732 of 751 | 732 of 751 (per group unchanged) |
+| probe agreement, strict | 665 | 665 (the bare VM without shim: 577 to 578) |
+| JIT on / `hotloop=1` / JIT off | identical | identical in every group |
+| model check (20,000 rounds, 117,790 comparisons) | digest 734316933 | digest 734316933, 0 failures, all three modes |
+| number text (199,955 cases), constructor order, hardening, modulo, rules, JIT sanity, shipped-Lua load (1,371 ok, 0 syntax errors) | clean | clean, identical |
+| new regression test `tests/patch_length.lua.in` | n/a | 0 failures in the three modes; fails on the old build with the JIT on (see 0019) |
+
+The probe battery did not move (the bare VM without the shim gains one probe, 623 to 624 lenient) because every change of this step is either behaviour-neutral (0018, 0020), a fix of a difference
+the battery does not measure (0019, `assert`, chunk names, the three string rules taken from the Unicode spec), or on the host side (below). The remaining 19 probes of 6.1d stay as
+classified there; the specs for math digits, call depth, `-0` keys, `os.time` and the coroutine rules had not arrived in
+`spec/lua-vm/` when this step stopped (only `unicode-strings.md`).
+
+### Patches of this step
+
+| Patch | Files | Lines +/- | What | Why |
+|---|---|---|---|---|
+| `0018-order-block-layout` | `lj_obj.h`, `lj_tab.c`, `lj_record.c`, `lj_gc.c`, `lj_state.c`, `vm_x64.dasc` | 46 / 41 | The head and tail of the insertion order move from the table header into the block after the hash nodes (a table without a hash part shares the one in the global state); the bound of the live array keys moves into the 4-byte gap of the header | A table is 64 bytes again, as in stock. Memory of arrays is back to stock, records and hash tables keep the 8 bytes per node of the links |
+| `0019-rawset-nil-record` | `lj_ffrecord.c` | 7 / 0 | The recorder leaves `rawset(t, k, nil)` of a key without a value to the interpreter, which does nothing (`lua_rawset`); the recorder used to add the key | Found by the new differential test: a table with holes reported another `#` in compiled code, because the extra key started a rehash that changed the array size |
+| `0020-length-shortcut` | `lj_obj.h`, `lj_tab.c`, `lj_tab.h`, `lj_meta.c`, `lj_gc.c`, `lj_record.c`, `lj_ircall.h`, `vm_x64.dasc` | 185 / 31 | The dense flag and the guessed search (below) | `#t` on big arrays |
+| `0021-string-rep-no-separator` | `lib_string.c`, `lj_ffrecord.c` | 4 / 20 | `string.rep` ignores a third argument (rule U5 of the Unicode spec: no Unicode needed) | stock treats it as a separator |
+| `0022-no-g-class` | `lib_string.c` | 1 / 1 | `%g` is the letter g (U14) | stock has a `%g` class |
+| `0023-trailing-nul-number` | `lj_strscan.c` | 1 / 0 | a number may end in NUL characters (U18) | stock rejects them |
+| `0014` (amended) | `lib_base.c` | about 10 lines | `assert(false, v)` raises `v` unchanged, `assert(false)` raises `assertion failed` (stock: the position of the caller is put in front of a message, and the text has a `!`) | spec E9; was patched around in the host layer |
+| `0017` (amended) | `lj_err.c` | about 8 lines | A chunk name that starts with `=` or `@` is printed as given (`=c:1:`, measured); any other name, and a chunk loaded without a name, is printed `[string "..."]` (`[string "x = = 1"]:1:`, measured by the b14 probe) | the host layer found `x = = 1:1:` |
+
+### The dense flag (patch 0020) in one page
+
+The rule of 0008 is a binary search that, on a table with holes, lands on one of several borders. For a table without holes there is
+exactly one border, so a cache of it is exact. The flag is bit 31 of the array bound `amax` (the upper bound of the live array
+keys, already kept by 0001 for the order). Meaning: elements 1 to amax-1 are all there and nothing is above amax; element amax
+itself may be nil (a nil stored last). Whoever stores to `amax` with a plain assignment clears the flag, so the safe default is
+"not dense". It is set in one place: after a resize, which scans the array part (the resize is linear anyway).
+
+Kept by: a fill of element amax+1 whose predecessor is there (`ord_ainsert`, the same hook that keeps the order, called from the
+interpreter's slow path, from compiled code through `lj_tab_ainsert_ok`, and from the C API); a nil stored over element amax (the
+last one: the bound goes down by one), by the interpreter (`BC_TSETV`, `TSETB`, `TSETR` now send a nil over a value to C), by compiled
+code (a call before an `ASTORE` of nil into an array: `lj_tab_aclear`) and by the C API. Dropped by: any other store of nil, any C API
+overwrite of an array slot whose value is not known (`lj_tab_setint` and `ord_found` through `lj_tab_overwriting`), the collector
+clearing a weak slot, a fill that is not the next element. `#t` uses the flag only when element amax is there and the next element is
+inside the array part (so the hash part cannot matter); otherwise it runs the search.
+
+The search itself (`tab_len_guess`) is for arrays whose size is 2^k or 2^k+1 (the sizes growing tables have) and is started from a
+guess (the bound `amax`, or the hint of compiled code): the elements the search would read on its way to the guess are known without
+reading any (the guess with its lower bits cleared and the next bit set, one per bit), so they are read together, compared with what
+the guess predicts, and the real search continues from the first level where they differ. The result is the plain search's whatever the
+contents. `jit.util.tabcheck` checks the flag's promise (holes in a dense array part); the fuzzer calls it after every program step.
+
+Checks specific to this patch: `tests/patch_length.lua.in` (300 + 10 model sequences of up to 3,000 steps where `#t` must equal a
+counter after every push, pop, middle insert, middle remove, clear, sort and string-key rehash; 300 border checks and 20 weak-table
+checks; differential cases compiled against interpreted; and two digests of every length reported by 12,000 mixed sequences with
+holes, recorded with the build before the flag, so the rule itself is pinned); 12,000 random sequences with `rawset`, `table.sort`,
+middle inserts and removes compared build against build and mode against mode (same digest 811813107 in the three JIT modes and
+in the build without the flag); new fuzzer operations (pop, raw push, push-push-pop) in the generated programs.
+
+### Finding: the JIT changed `#t` of tables with holes (fixed by 0019)
+
+The differential test (`rawset(t, k, nil)` among the operations) failed with the JIT on in the old series: the same operations gave
+`#t` 5 interpreted and 7 compiled. The recorder inserted the missing key for a nil store, the interpreter did not, and the key took
+the last free hash node, so the next insertion rehashed and resized the array part, which the length rule depends on. Not seen by the
+earlier fuzzer because its `rawset` operations also stored values and its programs checked lengths mainly on sequences. Also noted,
+not changed: with string keys in the same table the array capacity (and so `#t` with holes) depends on the string ids, i.e. on what
+was interned before; the game has no such dependence. A table with holes and string keys is the only case.
+
+### Costs (JIT on, `ljp bench`, milliseconds, median of 3 rounds, load average about 16; stock / before this step / now)
+
+| case | stock | before | now | now / stock |
+|---|---|---|---|---|
+| `pairs` over 100k string keys x10 | 8.7 | 10.5 | 8.0 | 0.92 |
+| `pairs` over a 1,000-entry table x2000 | 4.6 | 5.0 | 4.7 | 1.02 |
+| `pairs` over an array of 1e6 x5 | 12.7 | 15.0 | 15.1 | 1.19 |
+| string-key fill 200k + lookups x5 | 46.8 | 58.4 | 53.9 | 1.15 |
+| 300k small objects | 24.4 | 27.0 | 26.3 | 1.08 |
+| array fill + sum 1e6 x3 | 3.9 | 11.6 | 12.2 | 3.1 |
+| `t[#t+1]` append 1e6 | 1.9 | 34.6 | 4.5 | 2.4 |
+| `table.insert` 1e6 | 1.8 | 34.4 | 4.2 | 2.3 |
+| delete + re-insert 20k string keys x20 | 8.2 | 9.1 | 9.5 | 1.16 |
+| `%` 1e7 integers | 45.7 | 44.0 | 44.1 | 0.97 |
+| `%` 1e7 floats | 7.9 | 62.3 | 62.1 | 7.9 |
+| `tostring` of 300k fractions | 29.5 | 26.3 | 26.4 | 0.90 |
+| `tostring` of 300k integers | 18.5 | 17.8 | 17.9 | 0.97 |
+| concatenation with numbers 300k | 28.2 | 26.7 | 27.1 | 0.96 |
+| method calls 3e6 | 1.1 | 1.1 | 1.1 | 0.98 |
+
+Interpreter (JIT off): `t[#t+1]` append 1e6 43.5 ms before, 11.5 ms now (stock interpreted 35.4); `table.insert` 46.3 before, 14.5 now (stock 40.0); array fill + sum 33.7 before, 36.7 now (stock 19.6: the interpreter sends every store into an empty slot to C for the order).
+Memory, `collectgarbage("count")` bytes per table (stock / before / now): empty 66.5 / 82.5 / 66.5; `{1,2,3}` 98.5 / 114.5 / 98.5;
+`{x=,y=,z=}` 162.5 / 210.5 / 202.5; eight fields 258.5 / 338.5 / 330.5; array of 100 1,101.6 / 1,117.7 / 1,101.7; 100 string keys
+3,140.6 / 4,180.6 / 4,172.6.
+
+### Per-tick workloads after this step (step 2.7's benchmark, series up to 0020)
+
+Microseconds per tick, medians of 7 interleaved repeats, load average 16 to 27 (other agents; the run is noisier than the one of the
+earlier section, whose load was 6 to 7). C stock LuaJIT JIT on, D stock JIT off, E patched JIT on, F patched JIT off.
+
+| workload | C | D | E | F | E/F | E/C | F/D |
+|---|---|---|---|---|---|---|---|
+| `events_tick` | 2.01 | 2.29 | 2.02 | 2.25 | 0.90 | 1.00 | 0.99 |
+| `events_periodic` | 2.46 | 3.16 | 2.52 | 3.14 | 0.80 | 1.02 | 0.99 |
+| `events_mods` | 431.8 | 563.7 | 438.6 | 548.3 | 0.80 | 1.02 | 0.97 |
+| `timed_update` | 0.77 | 0.94 | 0.78 | 0.91 | 0.86 | 1.01 | 0.97 |
+| `timed_lifecycle` | 5.28 | 5.44 | 5.80 | 6.08 | 0.95 | 1.10 | 1.12 |
+| `ui_hud` | 12.1 | 15.4 | 11.2 | 15.5 | 0.72 | 0.92 | 1.01 |
+| `ui_context` | 13.2 | 18.2 | 12.9 | 19.2 | 0.67 | 0.98 | 1.05 |
+| `ui_inventory` | 108.9 | 175.7 | 112.0 | 174.4 | 0.64 | 1.03 | 0.99 |
+| `ui_crafting_list` | 232.2 | 274.9 | 216.6 | 266.8 | 0.81 | 0.93 | 0.97 |
+| `ui_combined` | 281.1 | 432.2 | 295.6 | 441.9 | 0.67 | 1.05 | 1.02 |
+| `micro_pure` | 16.1 | 28.5 | 15.8 | 40.0 | 0.39 | 0.98 | 1.40 |
+| `micro_bridge` | 99.1 | 120.6 | 99.0 | 119.9 | 0.83 | 1.00 | 0.99 |
+
+JIT on is faster than the same build interpreted on all 12 (0.39 to 0.95); the cost against stock with the JIT is 0.92 to 1.10, inside
+the spread of the repeats (the table's wide min-max ranges are in the raw file `.local/spikes/luajit-patches/` run log); `micro_pure`
+interpreted is 1.40 of stock as in the earlier run.
+
+### Looked at and not done (with the reason)
+
+- **Inline append in compiled code** (what is left of the 2.3x to 3.1x): the order bookkeeping call `lj_tab_ainsert_ok` and the length
+  call are both C calls that spill the registers of the loop. Inlining needs a new IR field for the array bound (a load, a guard that
+  it equals the index minus one with the flag, a store of the new bound), its alias analysis in `lj_opt_mem.c` (calls change it, so a
+  forwarded load must not cross one), the sink and snapshot code, and the same in the assembler for the length. About 120 lines in the
+  most delicate files for a gain that only shows in pure append loops (the 12 per-tick workloads do not move). Not worth the risk
+  now; the design above is the place to start.
+- **Floating-point `%`**: the cost is the hardware's exact partial remainder (about 6 ns, latency bound; stock's inexact
+  `a - floor(a/b)*b` is 0.75 ns). Exact alternatives: a double-double error-free product needs about 25 operations and equals the
+  x87 cost, a fused multiply-add method needs hardware detection in the interpreter and the assembler, and an integer path covers only
+  integer-valued operands, which already take the integer `%`. Kept.
+- **Order links 8 bytes per node**: a singly linked order would make every unlink linear; a 16-bit link breaks on big tables; the
+  node's `next` pointer (8 bytes in the 64-bit layout) could shrink to a 32-bit offset but every hash lookup in the interpreter and the
+  assembler reads it. Kept.
+- **`tostring` of an object with `__tostring` aborts the trace** (0011): the metamethod is called as a tail call by the recorder, so
+  there is no place to convert a result that is not a string; recording needs a new continuation in the interpreter. Kept; a loop that
+  calls it runs interpreted.
+- **Number text and string-key building**: re-measured above, no regression (0.90 to 0.97 for number text; 1.15 to 1.16 for string keys,
+  down from 1.25 before this step and 1.48 in the first prototype).
+
+### Host layer and shim (crates, same step; details in the roadmap entry)
+
+`pcall` with the four values, `coroutine.resume` with three and the `Internal Kahlua error` text, the exception object and
+`instanceof`, written as Lua text compiled into `pz-lua` (`crates/lua/src/failure_report/`, not `.lua` files): a wrapper around the
+stock `xpcall` whose handler records the traceback at the point of the error, so the success path stays the compiled fast path
+(1e6 successful `pcall` of a small function: 0.5 ms with the JIT, 31 to 36 ms interpreted, 2.2x stock interpreted; a Rust
+native `pcall` would be 160 ms and would abort traces). Of the 51 failing `pcall` cases of b14: 18 match in every value, 33 differ
+only in the VM's own error wording (`attempt to index local 't' (a nil value)` against `attempted index: x of non-table: null`), which
+needs a rewrite of the runtime error messages (below). Boot shim: `debug.setmetatable(0, {__index = {}})` and the members of 6.1d
+(`string.sort`, `math.isBetweenInclusive`, `length2`, `length2sq`, `rangesOverlap`, `string.__index`, `coroutine.__index`) as real
+functions; the behaviour of the five new ones is a natural-meaning guess, no recording says more than their names.
+
+### What the Unicode spec asks for (not implemented; the plan)
+
+`spec/lua-vm/unicode-strings.md` (rules U1 to U40, three oracle tables in `spec/lua-vm/expected/`): a string is a sequence of
+UTF-16 units; `#`, `sub`, `byte`, `char`, `find`, `match`, `gsub`, `format` count units; `upper` and `lower` follow the full JRE case
+mappings with context rules (final sigma, supplementary letters); `%a %l %u %d %w` follow Unicode properties as the JRE has them
+(tables in `string-classes.tsv`); `string.char` casts to 16 bits; a source literal keeps the low 8 bits of each source character and
+decodes the bytes as UTF-8 with the JRE's replacement rules (so raw `é` in a Lua file becomes unit 65533); the file reader decodes
+UTF-8 to units and the writer encodes lone surrogates as `?`. Plan: keep strings as bytes in memory in a form where every unit has one
+encoding (UTF-8 for units below 0x800, three bytes up to 0xFFFF, a lone or paired surrogate encoded as its own three bytes, so
+equality, hashing, interning, `..`, `<` (unit order = byte order) and table keys stay as they are); one flag in the string object
+"all units below 0x80" set at creation (one more `or` in the hash loop) so that ASCII strings keep today's cost and compiled code can
+guard on it; unit-aware `len/sub/byte/char/rep/reverse/upper/lower` and a unit-aware pattern matcher in `lib_string.c` (the matcher
+works on bytes today; `.`, sets, classes, position captures and `gsub` replacement need decoding), guards in `BC_LEN`, `IR_FLOAD
+STR_LEN` and the string recorders; a lexer change for rules U20 to U22; conversions at the Rust boundary (`Value::Str`, bridge strings,
+`getFileReader`). About 700 lines in C and assembler plus the bridge and tests; case tables generated from the oracle tsv files. Two
+days of work for one implementer with the sanitizer and fuzzer rerun; not started in this step.
+
+### Specs that arrived in `spec/lua-vm/` while the step ran, and what each needs (none built yet except the three string rules)
+
+| Spec | What it fixes | What it needs from the VM | Size and risk |
+|---|---|---|---|
+| `table-keys.md` K3 | `-0` and `0` are different table keys; a `-0` exists only as a compile-time constant (K1, already so since 0012) | Key equality by bit pattern for zero in `lj_tab_get/set`, in the number-key paths of `BC_TGETV/TSETV/TGETR/TSETR` (the int check `cvttsd2si`, `cvtsi2sd`, `ucomisd` accepts -0), and in the recorder's key narrowing (a guard on the sign bit) | about 60 lines in assembler, C and recorder; one probe; the order patch (0001) and the array fast paths are in the way |
+| `table-keys.md` K4 | NaN is an ordinary key (stored, read back, visited by `pairs`; all NaNs are one key). **This contradicts the NaN half of patch 0015** (accepted and forgotten), which was inferred from one probe | NaN-aware equality in the generic hash chain, one canonical NaN for the hash, `lj_tab_next` over it, the recorder's `!NaN` guard on loads and stores with number keys instead of the abort/constant `nil` | about 40 lines; the model check, the fuzzer and `patch_rules` expect the old rule and must change with it |
+| `error-texts.md` X1 to X13 | 208 error values: no position prefix, `attempted index: k of non-table: null`, `Object tried to call nil in <name>`, `__add not defined for operands in <name>`, `__lt not defined for operand`, library argument texts (`missing argument #N to 'f'`, `bad argument #N to 'f' (double expected, got nil)`), Java class names, traceback frames `at name:line` | A rewrite of the message formatting in `lj_err.c`, `lj_meta.c`, `lj_debug.c` and the library argument checks (`lj_lib_check*`), the Java class suffix from the host layer, function naming by the host rules | the largest item after Unicode; ties the host layer `pcall` to exact text: today 33 of the 51 b14 cases fail only on this |
+| `math-functions.md` M1 | `sin cos tan exp log log10 tanh pow` return the double of the JRE's *intrinsic* `Math` routines, which is neither fdlibm nor the C library for a share of the inputs | A port of the JRE's x86-64 routines (or a table-driven correction); fdlibm or libm agree on only part of the samples (`math-results.tsv`, 1,850 rows) | not reproducible by libm; decide whether a last-digit difference is acceptable or port the intrinsics |
+| `os-time-date.md` T1 to T13 | `os.time`, `os.date`, `os.difftime`: UTC calendar with Julian rules before 1582-10-15, lenient fields, int32 casts, `%c` in the machine zone, unsupported conversions print `null` | A library: C in the VM, or Lua in the boot shim (the shim is the cheaper place; the calendar maths is about 150 lines), not a LuaJIT patch | one day with the expected tsv as the test |
+| `unicode-strings.md` U1 to U40 | UTF-16 unit strings | the plan above; rules U5 (`string.rep` ignores the third argument), U14 (`%g` is the letter g) and U18 (a number may end in NUL) were taken out as 0021 to 0023 because they need no unit semantics | about 700 lines |
+
+### Not done / next
+
+- Everything in the table above; the call depth and coroutine rules have no spec yet.
+- The VM's runtime error texts (`attempted index: x of non-table: null`, `Object tried to call nil in <function>`, `__add not
+  defined for operands in <function>` and the others of E9): 33 of the 51 `pcall` cases and 67 battery probes agree only leniently.
+  Needs the rule for the function name in the messages from a spec (the b14 cases show the label of the probe, not a Lua name).
+- Inline append and the `%` fast path: judged above.
+- Seeds of findings: the JIT/interpreter difference of `#t` (fixed, 0019); the string-id dependence of the array capacity of tables
+  with string keys and holes (open, not observable in the game).
+
+
+## Step 6.1f: error texts, call depth, `-0` and NaN keys, `os.time`, math (patches 0024 to 0027; 0015 amended)
+
+Role: implementer, Track C (inputs: `spec/lua-vm/error-texts.md`, `table-keys.md`, `call-depth.md`, `coroutines.md`, `os-time-date.md`,
+`math-functions.md` and their expected tables, the probe battery and its recorded outputs, our spike notes; no decompiled source, no
+shipped-Lua behaviour code). Date: 2026-11-05. Work tree `.local/spikes/luajit-patches/work` (one commit per patch), exported to
+`spikes/luajit-patches/patches/` and `crates/lua/luajit-patches/` (identical apart from the README). `os.time`/`os.date` were built
+by a second session (a sub-agent of the same role) in the boot shim.
+
+### Result
+
+| | before (0001 to 0023) | after (0001 to 0027) |
+|---|---|---|
+| probe agreement, lenient | 732 of 751 | **734** |
+| probe agreement, strict | 665 | **734** (every lenient match is now exact) |
+| JIT on / `hotloop=1` / JIT off | 732 / 732 / 732 | 734 / 734 / 734 |
+| model check (20,000 rounds, 117,790 comparisons) | digest 734316933 | digest 734316933, 0 failures, three modes |
+| shipped-Lua load check (1,395 files) | ok 1,371, syntax errors 0 | ok 1,371, syntax errors 0 |
+| sanitizer build (ASan + UBSan), whole suite | 0 errors, 56 sites | 0 errors, 0 assertion failures, the same 56 sites |
+
+Per group (lenient = strict now; `all_surface`, probes, before lenient / before strict / after):
+
+| group | probes | before lenient | before strict | after |
+|---|---|---|---|---|
+| number to string | 121 | 121 | 118 | 121 |
+| string to number, coercion | 48 | 48 | 41 | 48 |
+| format and tostring | 91 | 91 | 77 | 91 |
+| table iteration order | 25 | 25 | 23 | 25 |
+| table length, insert, remove, select, unpack | 41 | 40 | 40 | 40 |
+| table.sort | 13 | 13 | 12 | 13 |
+| string library and patterns | 63 | 60 | 53 | 60 |
+| math | 34 | 28 | 19 | 28 |
+| globals and libraries | 150 | 149 | 145 | 149 |
+| syntax | 81 | 81 | 80 | 81 |
+| metatables | 30 | 29 | 25 | 30 |
+| errors, coroutines, closures, load | 52 | 45 | 31 | 46 |
+| other | 2 | 2 | 1 | 2 |
+| **all** | 751 | 732 | 665 | **734** |
+
+The 67 probes that matched only leniently (error pairs with different texts) are exact now. The 17 that still differ: 4 Unicode strings
+(step 6.1g), 6 math last digits (accepted, below), 1 `os.time` (the spike shim has no `os.time` of the boot shim; the crate test reproduces all
+252 lines of the oracle table), 3 that belong to the host layer (`pcall(error, {code=7})`, `pcall(error, 42)`, `pcall(5)`: four values, the spike runs
+no `pcall` wrapper), 3 coroutine cases (`wrap` error propagates and `yield across metamethod` abort the game's host run, so there is no result;
+`yield across pcall`, below).
+
+### Patches of this step
+
+| Patch | Files | Lines +/- | What | JIT |
+|---|---|---|---|---|
+| `0015-nil-key` (amended) | `lj_meta.c`, `lj_tab.c`, `lj_tab.h` | 15 / 2 | Only the nil half is left: `t[nil] = v` is accepted and forgotten. The NaN half (inferred from one probe) is gone; K4 of the table-keys spec says NaN is an ordinary key | recorder unchanged |
+| `0024-function-names-for-error-texts` | `lj_parse.c`, `lj_lex.[ch]`, `lj_obj.h`, `lj_debug.[ch]`, `lib_debug.c`, `lj_bcread.c` | 75 / 4 | The parser remembers the game's name of a function in the debug info of its prototype (4 bytes of the old gc64 gap hold the offset): the last part of a declared name; for a function written in an expression the name of the register just below it, i.e. an active local variable or a string constant loaded right before (`P("label", function() ... end)` is `label`; `local up; (function() ... end)()` is `up`; a function in a table constructor has none). `debug.getinfo(f, "n").gamename` reads it | none |
+| `0025-runtime-error-texts` | `lj_err.[ch]`, `lj_meta.c`, `lj_state.c`, `lj_errmsg.h`, `lib_base.c`, `lib_string.c`, `lj_strfmt.c`, `lj_carith.c` | 321 / 87 | The error texts of X1 to X13, X9 and X11 included: no position prefix, the exception class at the end of the text (`java.lang.RuntimeException`, `ClassCastException` with the module sentence, `NullPointerException`), operand texts the way the game writes them (`null`, `1.0`, `print`, `table 0x...`), `Object tried to call nil in <name>` (empty text for a tail call of nil), `tried to call nil` for unary minus and generic `for`, `__lt`/`__le` named by the operator written, argument errors by function (`missing argument`, `bad argument ... (double expected, got nil)`, `Not enough arguments` for the functions that count first and for `math`, `Expected a table`, class-cast text for table arguments of `setmetatable`, `rawget`, `unpack`, null-pointer text for `table.insert(nil)` and `string.rep()`), the `java.lang.RuntimeException:` prefix of the pattern functions, `Can not yield outside of a coroutine`, `argument must be a coroutine` / `a lua function` (and `coroutine.create` refuses native functions) | errors raised from compiled code exit to the interpreter first; `err_prepare` sets the stack base the same way before any text is made |
+| `0026-call-depth-limit` | `lj_state.c`, `lj_snap.c`, `lj_state.h`, `lj_errmsg.h` | 65 / 3 | The stack-overflow check traps at a guard (`L->maxstack` moved down) that is moved on after each trap by the number of frames still allowed times the smallest frame size, so the frames are counted only when the guard is crossed (a few dozen times per descent, never per call). More than 996 frames (a `pcall` is a frame of its own, as `pcall` is a native function in the game): `Stack overflow java.lang.RuntimeException`. The guard is set again after an error, after the collector shrinks a stack and after a trace exit restores frames | the trace stack check reads the same `maxstack`; the edge in compiled code is 990 to 1,000 against 992 interpreted (a trace checks once for its frames) |
+| `0027-negative-zero-and-nan-keys` | `lj_obj.h`, `lj_tab.c`, `lj_meta.c`, `lj_parse.c`, `lj_record.c`, `lj_asm_x86.h`, `vm_x64.dasc` | 82 / 36 | `-0` is not an integer index (`lj_num2int_cond`), number keys are compared by their bits in the C table code, in the interpreter (`TGETV`/`TSETV` test the sign of a zero index) and in compiled code (`HREF` compares 64 bits; the guarded number to integer conversion of an index refuses `-0`); a NaN key is stored as one canonical NaN and found again; the parser keeps a literal `-0` as minus zero | the recorder leaves NaN keys to the interpreter and guards number keys against NaN |
+
+### Boot shim and crate changes (same step)
+
+- `os.time`, `os.date`, `os.difftime` in `crates/lua-api/src/boot/time_library.rs` (Lua text compiled in): all 252 lines of the oracle table, `%c` under
+  `TZ` UTC, New York and Adelaide in child processes (`crates/lua-api/tests/os_time_date.rs`). `os.clock` stays absent (T1). `os.time()` has whole seconds only until the engine has a
+  millisecond clock; the week numbers `%U %W %V` were measured at one moment only (`spec/QUESTIONS.md`, `lua.vm.os.date-details.001`).
+- `math.fmod` and `math.ldexp` follow M4 and M5 (180 of 180 pairs each); `debug.setmetatable(true, ...)` so a boolean indexes to nil (X3).
+- `failure_report/rules.rs`: the exception class is read from the end of the text (`ClassCastException`, `NullPointerException`,
+  `StringIndexOutOfBoundsException`), `coroutine.resume` strips the class from a VM text (Y13), traceback frames of Lua functions use the game's name or `null`.
+  `crates/lua/tests/pcall.rs`: the 22 former "wording differs" b14 cases are exact (second value, first traceback line, exception text) in the three JIT modes.
+- `crates/lua-api/tests/math_digits.rs`: the 1,850 rows of the math table as a documented-difference test (below).
+
+### Math digits: accepted difference (decision)
+
+The game returns the JRE's intrinsic `Math` results; fdlibm and the C library reproduce them on all but some inputs, and the intrinsics cannot be ported without copying GPL
+code. Decision (coordinator, under the owner's delegation, 2026-11-04): last-digit differences are accepted; no fdlibm port. Against the 1,850 recorded rows, `abs ceil floor sqrt fmod ldexp deg rad asin acos pow ^ exp log tan cos tanh`
+agree on every row; `cosh` differs on 10 of 57, `sinh` 8 of 57, `atan2` 23 of 180 (the game's value is fdlibm's), `log10` 4 of 57, `atan` 2 of 62, `sin` 1 of 57. The test pins these
+counts; the six battery probes at `%.17g` stay in the "differs" list.
+
+### Found on the way
+
+- Stock LuaJIT: `math.floor()` with no argument inside a compiled loop returns a stale stack slot instead of raising (the recorder of `math.floor`/`math.ceil` does not look at the
+  argument count); not in the series, noted for the test (`patch_errors.lua.in` uses `math.sqrt()` for the same shape).
+- Patch 0012 made `-x` equal to `0 - x` but left a literal `-0` as plus zero (the parser avoided folding to minus zero because its constant table treated `-0` and `0` as one key).
+  K1 says a literal is minus zero; 0027 fixes this together with the key rule.
+- The sanitizer's `checkmclim` assertion fired in the first version of the guarded index conversion (too much machine code between two checks); fixed.
+
+### Not done (with the reason)
+
+- **K1, run-time part:** results of `x * -1`, `math.floor(-0.5)`, `math.ceil(-0.5)`, `-4 % 2` are `-0` here and `+0` in the game. Since 0027 a `-0` is a different key, so
+  `t[math.ceil(-0.5)]` misses `t[0]` here. The fix is a normalising `+0` after each multiplication, division, modulo and rounding in the interpreter and in the recorder
+  (the fold rule `x + 0 -> x` must not remove it); about 40 lines and a cost on every floating-point operation. Needs a decision and a measurement before it is built.
+- `BC_TGETR`/`BC_TSETR` (loop-index fast paths) do not test for `-0`: only `for i = -0, n` can reach them.
+- **Coroutine rules Y7, Y10, Y11, Y14:** `yield` inside `pcall` never suspends in the game; an `error` inside a coroutine skips one `pcall`; a native function called last in a
+  coroutine raises a null-pointer text; a yield in a native callback stops the script. LuaJIT's `pcall` and `yield` share the frame mechanism of the interpreter and the trace exits, so
+  these need the rewrite of `ff_pcall`/`ff_coroutine_yield` in `vm_x64.dasc`, `lj_err.c` unwinding and `recff_pcall`. Plan: a `FRAME_PCALL` walk in `ff_coroutine_yield` that raises
+  `Can not yield outside of a coroutine` when the coroutine's own frames hold a protected call (Y7, about 20 lines of assembler); Y10 to Y14 are defects of the game that abort or
+  skip frames (two abort the host run, so there is no result to match) and stay recorded outcomes, not copied.
+- Recursion through metamethods and library callbacks (D3): limited by the C call depth (200) here, by the Java stack in the game (590 and 330 levels); the edges are unstable in the game.
+- `string.len(number)` (`__len not defined`) and `string.len(table)` (0): `string.len` is Lua code inside LuaJIT (`LJLIB_LUA`), a change needs the regenerated `buildvm_libbc.h`.
+- Unicode strings: step 6.1g. Estimate from `unicode-strings.md`: about 700 lines of C and assembler plus the bridge and tests (U1 to U9, U10, U11 case tables generated from
+  the oracle tables, the lexer rules U20 to U26, the pattern matcher over units), two days with the sanitizer and the fuzzer rerun; the one-flag-per-string design of the 6.1e plan stands.
+
+## Step 6.1g: run-time `-0` and Unicode strings (patches 0028 to 0034)
+
+Role: implementer, Track C (inputs: `spec/lua-vm/table-keys.md` K1, `unicode-strings.md` U1 to U40 and the expected tables, the probe battery and its
+recorded outputs, our spike notes, and a dump made by a small Java program of ours on the oracle install's own JRE; no decompiled source, no shipped-Lua
+behaviour code). Date: 2026-11-05. Work tree `.local/spikes/luajit-patches/work` (one commit per patch), exported to `spikes/luajit-patches/patches/` and
+`crates/lua/luajit-patches/` (identical apart from the README).
+
+### Result
+
+| | before (0001 to 0027) | after (0001 to 0034) |
+|---|---|---|
+| probe agreement, lenient / strict | 734 / 734 of 751 | **738 / 738** |
+| JIT on / `hotloop=1` / JIT off | 734 / 734 / 734 | 738 / 738 / 738 |
+| model check (20,000 rounds, 117,790 comparisons) | digest 734316933 | digest 734316933, 0 failures, three modes |
+| shipped-Lua load check (1,395 files) | ok 1,371, syntax errors 0 | ok 1,371, syntax errors 0 |
+| sanitizer build (ASan + UBSan), whole suite | 0 errors, 56 sites | 0 errors, 0 assertion failures, the same 56 sites |
+
+Per group (lenient = strict): string library and patterns 60 to **63** of 63, table length, insert, remove, select, unpack 40 to **41** of 41 (the `#` probe of a
+non-ASCII string), every other group unchanged. The 13 probes left: 6 math last digits (accepted), 1 `os.time` (the spike shim), 3 host-layer `pcall` cases, 3 coroutine
+cases (6.1h).
+
+### Patches
+
+| Patch | Files | Lines +/- | What | JIT |
+|---|---|---|---|---|
+| `0028-no-negative-zero-at-run-time` | `vm_x64.dasc`, `lj_asm_x86.h`, `lj_opt_fold.c`, `lj_vmmath.c`, `lj_ircall.h`, `lj_meta.c`, `lj_parse.c`, `lj_strscan.c`, `lj_jit.h`, `lj_trace.c` and 4 more | 89 / 28 | K1: after a multiplication, division, remainder, `math.floor/ceil/modf/pow/atan2/fmod` and a text converted to a number the result gets `+ 0.0` (turns -0 into +0, changes nothing else). Interpreter: two instructions after `mulsd`/`divsd`, in `vm_mod`, in `vm_round` (floor, ceil, trunc), after the `pow`/`atan2`/`fmod`/`modf` calls. Compiled code: the same add after `MULSD`/`DIVSD`, after `ROUNDSD` and in the inline remainder (a new constant `LJ_K64_ZERO`), `pow` and `atan2` are called through wrappers that normalise, constant folds normalise (a fold of two constants at run time), and five rewrites that could make -0 are gone (`x*1`, `x/1`, `x*-1`, `x/-1` into a copy or a sign flip, `x*2` into `x+x`, `x^1` into `x`). The parser keeps folding constant expressions to -0 (`0 * -1`, `-1 % 1` are -0 as the spec says: the old avoidance of a folded -0 is gone) | trace exits unchanged; narrowed integer arithmetic gives +0 by itself |
+| `0029-string-units-flag-and-length` | `lj_str.[ch]`, `lj_obj.h`, `lj_lex.c`, `lj_ir.h`, `lj_record.[ch]`, `vm_x64.dasc` | 142 / 6 | The in-memory form (a unit is 1 to 3 bytes) and the helpers (decode, put, count, offset); the high bit of `GCstr.reserved` is set at creation when a unit is 128 or more (the lexer's word number keeps the low bits); `BC_LEN` tests it and calls `lj_str_units`; the recorder emits a guard (new FLOAD field `STR_FLAGS`, one unsigned compare) before it trusts the byte length, and aborts the recording when the string is not ASCII | guard per string; a trace recorded on ASCII text exits when other text comes |
+| `0030-string-units-sub-byte-char` | `lib_string.c`, `vm_x64.dasc`, `lj_ffrecord.c` | 72 / 24 | `byte`, `sub` count and cut units; `char` is the Java cast (U2); the interpreter's fast functions leave non-ASCII to the library functions (a test of the flag; `char` fast path only up to 127); the recorders guard (range) or guard the argument (`char`: unsigned compare with 127) | as 0029 |
+| `0031-string-units-case-and-reverse` | `lj_str.[ch]`, `lj_buf.c`, `lj_unitab.h` (generated) | 1,108 / 0 | `upper`/`lower` by code point with the JRE's full mappings, final sigma, pairs; `reverse` as the JRE's; tables generated by `analysis/gen_unicode_tables.py` from the dump (checked against the recorded tables: 0 differences) | the recorders call the same C functions, unchanged |
+| `0032-string-units-patterns` | `lib_string.c` | 149 / 55 | The matcher decodes units (single match, sets, ranges, classes, `%b`, `%f`, expansions step back one unit), positions and captures count units, `find` plain and its start position, `gsub` copies whole units; the ASCII path has one test per character | patterns are not recorded |
+| `0033-string-units-format` | `lj_strfmt.c`, `lj_ffrecord.c` | 41 / 23 | `%s` width and precision by units, `%c` makes a unit; the recorder guards the plain `%c` shortcut | |
+| `0034-string-literal-text` | `lj_lex.[ch]`, `lj_str.[ch]` | 151 / 22 | The lexer reads units; a character in a literal is cut to 8 bits, a lone surrogate is `?`; the literal's bytes are decoded as UTF-8 the way the JRE does; a BOM is no longer skipped (the character 65279 is an index error); the character 287 ends the source; character tables are only used for ASCII | none |
+
+### Rust side
+
+`crates/lua/src/units.rs` (public as `pz_lua::units`): `encode_text`/`decode_text` (a pair of surrogate units is one `char`, a lone surrogate is `?`), `encode_file` (UTF-8 with
+U+FFFD for each malformed part, BOM kept) and `decode_file`. `Value::text`, `Value::as_text`, bridge text arguments and results, VM error messages and `Lua::load` use them;
+`Lua::load_file_bytes` is the entry for the bytes of a Lua file (used by the boot runner and the stdlib loader). `Value::Str` holds VM bytes.
+
+### Tests and checks of this step
+
+- `tests/patch_negzero.lua.in`: 44 forms x 20 operands (18,480 results), constants that stay -0, string operands, table keys from computed zeros, a trace that
+  meets -0; digest 880204437 identical in the three modes.
+- `tests/patch_units.lua.in` (6,262 checks per mode, digest 616396284 in all three): `#`, `sub`/`byte` on 12 strings x 15 x 15 positions against a model on unit lists, `char` (29 cases of the spec),
+  `upper`/`lower` of all 65,536 units against `expected/string-{upper,lower}.tsv`, the final sigma on the 40 contexts of the JRE dump, `reverse` (13 cases), patterns (about 40), the classes
+  `%a %c %d %l %p %s %u %w %x` and capitals on all 65,536 units (0 differences), `format` widths, the lexer (the escapes, raw characters, lone surrogates, BOM, 287, 288), and the JRE's UTF-8 decoder
+  on the 6,658 recorded lines (about 147,000 sequences, 0 differences). Loops start with ASCII strings and meet other text, so a compiled trace exits through a guard.
+- `pz-lua` `tests/unicode.rs` (5) and `tests/vm.rs` (run-time zero, three modes); `units.rs` has 7 unit tests.
+- Fuzzer (`tests/fuzz_tables.lua.in`): new part `units` (random unit lists with lone and paired surrogates, NUL, 128, 2047, 2048, 65535 through every string function, checked against a
+  model on the list; random literals and escapes), and the parse part now inserts multi-byte text. Sanitizer build, whole suite: 0 AddressSanitizer errors, 0 assertion failures, the same 56 UBSan sites.
+  Campaign 1 (patches as first built): 11 minutes, 4 workers, 44 slices, 98,884 cases (18,483 `units`), 3.16 million model operations, 0 crashes, 0 failures (57 differences in programs that depend on undefined behaviour, as before).
+  Campaign 2 (final patches, sanitizer build `g3-asan`): 5.5 minutes, 4 workers, 24 slices, 50,442 cases (9,420 `units`), 1.62 million model operations, 0 crashes, 0 failures (31 undefined-behaviour differences).
+  `patch_length.lua.in` (weak-table borders after a collection) fails in about 1 of 25 runs, in the build before this step as well (1 of 25 with 0001 to 0027): the collector's reach into stale stack slots, not a result of these patches.
+
+### Costs (JIT on, `ljp bench`, medians of 3 rounds of 5, ms, pinned core, load average 12 to 17: noise is 10% to 20%)
+
+| case | 0027 | + 0028 | + 0029 to 0034 |
+|---|---|---|---|
+| float multiply, independent, 2e7 | 10.0 | 10.6 | 10.7 |
+| float multiply, each depends on the one before, 2e7 | 11.4 | **22.7** | 22.8 |
+| float divide 2e7 | 15.1 | 15.0 | 15.2 |
+| dot product and length 5e6 | 8.0 | 8.3 | 8.3 |
+| `math.floor` + `math.ceil` 2e7 | 20.2 | 21.8 | 21.8 |
+| string ops on ASCII: `#`, `sub`, `byte`, `upper`, 3e6 | 40.0 | 39.7 | 45 (+15%) |
+| `find` and `gsub` on ASCII text, 5e5 | 120 | 118 | 146 (+23%, before the last tuning 183) |
+| string creation and concatenation 3e6 | 29.5 | 24.1 | 22.8 to 32.7 (noise) |
+| the same string ops on non-ASCII text, interpreter, 5e5 | 6.2 (wrong answers) | 6.2 | 49 (decoding and counting units) |
+
+Per-tick workloads: see `docs/performance/parity-cost.md`.
+
+### Not done / left
+
+- Addition and subtraction keep an IEEE -0: `nzc - 0` and `nzc + nzc` with a copied constant -0 are -0 here and +0 in the game (the owner asked for the add only after the operations
+  that make -0 from other values; a -0 value exists only as a constant). `math.ldexp` underflow and `math.sqrt`/`sin` of a copied -0 stay IEEE.
+- The error texts for source characters 257 to 286 are the generic "unexpected symbol" text; the game names the token whose number equals the character (spec U25). Characters 128 to 255, 287 and 288 and up are exact.
+- The final-sigma word rule approximates the JRE's word iterator (letters, digits, marks, format characters and `_` stay together; `'`, `.` and `-` join two of them): equal on 40 contexts, not proven for all text.
+- Case mapping of the Turkish and Lithuanian locales is not done (the oracle machine is en_US).
+- `getFileReader`/`getFileWriter` as Lua functions are not built; the byte rules are in `pz_lua::units`. The string buffer library (`string.buffer`) is not reachable from scripts and counts bytes.
+- The sanitizer does not cover the assembly and the traces; the new recorder guards are covered by the compiled-against-interpreted tests only.
+
+## Step 6.1h: coroutine rules Y1 to Y14 (patches 0035 to 0044)
+
+Role: implementer, Track C (inputs: `spec/lua-vm/coroutines.md` and `expected/coroutines.tsv`, `error-texts.md`, `call-depth.md`, the probe battery and its
+recorded outputs, the bridge spec E9 and the b14/b15 records, our spike notes; no decompiled source, no shipped-Lua behaviour code). Date: 2026-11-05. Work tree
+`.local/spikes/luajit-patches/work` (one commit per patch), exported to `spikes/luajit-patches/patches/` and `crates/lua/luajit-patches/` (identical apart from the README).
+
+### Result
+
+| | before (0001 to 0034) | after (0001 to 0044) |
+|---|---|---|
+| probe agreement, lenient / strict | 738 / 738 of 751 | **741 / 741** |
+| JIT on / `hotloop=1` / JIT off | 738 / 738 / 738 | 741 / 741 / 741 |
+| group "errors, coroutines, closures, load" | 46 of 52 | **49 of 52** |
+| recorded coroutine calls (c01 60, c02 32, c03 31) against `expected/coroutines.tsv`, `crates/lua/tests/coroutines.rs`, three JIT modes | not run | **122 of 123 equal** (see below) |
+| model check (20,000 rounds, 117,790 comparisons) | digest 734316933 | digest 734316933, 0 failures, three modes |
+| `patch_coroutines.lua.in` (new) | n/a | 0 failures, digest 1208271417 identical in the three modes |
+| sanitizer build (ASan + UBSan), whole suite | 0 errors, 56 sites | 0 errors, 0 assertion failures, the same 56 sites |
+
+The 10 probes left: 6 math last digits (accepted), 1 `os.time` (the spike has no boot shim), 3 host-layer `pcall` probes (`pcall(error, {code=7})`, `pcall(error, 42)`,
+`pcall(5)`: the four values of the host's `pcall` wrapper exist only in `pz-lua`; its `tests/pcall.rs` reproduces all the recorded b14 cases, the spike runs no wrapper). The three
+coroutine probes are exact: `yield across pcall` (Y7), and the two that abort the game's host run, `coroutine.wrap error propagates` and `yield across metamethod`, now abort the
+spike's probe run too (`host-abort: Internal Kahlua error - coroutine changed in pcall` and `host-abort: error - call stack depth changed. java.lang.RuntimeException`, as recorded;
+the spike's runner records an abort and goes on, as the game's does).
+
+Fuzzer (`tests/fuzz_tables.lua.in`, new part `coro`) on the sanitizer build `y4-asan`: 10 minutes, 4 workers, 40 slices (JIT on / every loop compiled / off), 107,792 cases of which 16,974 coroutine
+and `pcall` mixes, 2.9 million model operations, 0 failures, 0 crashes, 0 AddressSanitizer errors, 0 assertion failures; 50 differences in programs that depend on undefined behaviour (as in the
+campaigns of steps 6.1e to 6.1g). The whole `run_tests.sh` suite under the sanitizer: 0 errors, the same 56 UBSan sites.
+
+### What the game does, as built (the model behind the patches)
+
+- **A yield does not suspend** inside a protected call (Y7), inside a metamethod handler or the iterator function of a generic `for` (Y14: the error `Can not yield outside of a
+  coroutine`, raised in the coroutine, kills it like `error()`), and a yield inside a function that a library function called (a `gsub` replacement, `__tostring`) stops the
+  script (no error value, no `pcall` catches it). The fast `yield` asks `lj_ffh_yield_verdict` (a walk over the coroutine's own frames: protected-call frames, continuation
+  frames of metamethods but not the stitching ones, a call made by `ITERC`, a C call boundary).
+- **A coroutine that dies of an error raised by a native function** (`error()`, library and bridge errors; the interpreter's own errors, such as indexing nil, are the other kind
+  and `resume` returns them normally, Y13) makes `resume` return `false, "Internal Kahlua error - coroutine changed in pcall"` (b15 saw exactly this at the top of a script) and
+  spoils the nearest protected call. The measurements of c02 fit one rule: the spoiled call does not catch what is raised inside it (the error goes to the next `pcall` out), and when
+  its function returns normally it raises `error - call stack depth changed.` for the next one out, from the call's own frame (so the traceback starts at `pcall`). With no second
+  `pcall` the host's call gets it (the script stops, c02 #1). The host's own call counts as a protected call (b15: "the scenario never finished"). The mark is a pair (thread, frame
+  offset) in the global state; `err_unwind`/`finderrfunc` skip a marked frame, the VM return of a protected call (`vm_returnp`) and `lua_pcall` raise.
+- **A native function called last by the first function of a coroutine** ends it with `Cannot read field "restoreTop" because "callFrame" is null` (returned by `resume` like a VM
+  error; this is what the battery probe `coroutine status values` had recorded and patch 0014 had attributed to `status`); a tail-called `yield` there acts as the return. A
+  `resume` that is the last action of a function a `pcall` called raises `Cannot read field "prototype" because "closure" is null` in the `pcall` instead of returning (all the
+  tail-called `return co.resume(c)` cases of c01/c02), for an `error()`-class failure from the spoiled call's return so it escapes the spoiled call.
+- `resume` of a running coroutine raises (Y12), `type(co)` is `coroutine`, `gsub` reads a table argument raw.
+
+### Patches
+
+| Patch | Files | Lines +/- | What | JIT |
+|---|---|---|---|---|
+| `0035-yield-in-protected-call` | `vm_x64.dasc`, `lib_base.c`, `lj_dispatch.h` | 39 / 1 | the fast yield calls `lj_ffh_yield_verdict`, which walks the coroutine's frames and refuses when one is a protected call (the fallback raises the error) | yield is not recorded (stitched) |
+| `0036-yield-outside-a-plain-resume` | `lib_base.c`, `lj_err.[ch]`, `lj_api.c`, `lj_obj.h`, `lua.h`, `vm_x64.dasc` | 88 / 10 | verdict also refuses metamethod continuation frames (not `lj_cont_stitch`) and `ITERC`-called frames; a yield from a C-called function in a coroutine is a halt (`lj_err_halt`: `LUA_ERRHALT`, skipped by every protected frame, ends at the host call with a marker value; `lua_ishalt`, `lua_halt`); the coroutine's death is passed up by `lj_ffh_coroutine_died` | none |
+| `0037-failed-coroutine-spoils-the-nearest-protected-call` | `lj_err.[ch]`, `lib_base.c`, `lj_api.c`, `lj_obj.h`, `lua.h`, `vm_x64.dasc` | 142 / 5 | `LUA_ERRCORO` (death by a native function's error), `lj_err_poison`, skip rules in `err_unwind`/`finderrfunc`, raise at `vm_returnp` and in `lua_pcall` | traces never hold both a protected call's return and a resume |
+| `0038-resume-of-a-running-coroutine-raises` | `lib_base.c` | 5 / 8 | Y12 | none |
+| `0039-native-tail-call-ends-a-coroutine-badly` | `vm_x64.dasc`, `lj_err.[ch]`, `lj_record.c`, `lj_obj.h`, `lj_state.c`, `lj_errmsg.h`, `lib_base.c` | 78 / 12 | a per-thread flag set by `CALLT` from a thread's first frame to a native callee (vararg bodies too), checked where the first frame returns; tail yield; the recorder refuses such a tail call from a trace's root frame; `coroutine.status` of the running coroutine answers `running` | the refusal blacklists function-entry traces that end with a native tail call and begin at the root frame |
+| `0040-failed-resume-that-a-protected-call-called-raises` | `lib_base.c`, `vm_x64.dasc` | 10 / 1 | R1 | none |
+| `0041-gsub-table-is-read-raw` / `0042-type-name-of-a-coroutine` | `lib_string.c` / `lib_base.c` | 1 / 1 each | raw read; `type` | none |
+| `0043-spoiled-call-follows-the-resume-chain` | `lj_err.c`, `lj_obj.h`, `lj_state.c`, `vm_x64.dasc` | 35 / 3 | a `parent` pointer set by resume; the spoiled call is looked for through the resumers; the engine chunk's wrapper counts as the function's last action | none |
+| `0044-engine-functions-are-native-to-coroutine-create` | `lj_err.[ch]`, `lib_base.c` | 5 / 3 | `coroutine.create` refuses `=pzr-engine` functions | none |
+
+### Host layer and crate changes (same step)
+
+- `pz-lua`: `LuaError::Halted` (a stopped script: `Lua::call` and friends return it; a closure that gets it from a nested call and returns it halts the outer script again, `Outcome::Halt`),
+  `FailureKind::Halted`; `failure_report/rules.rs`: the `coroutine.resume` wrapper no longer decides the message (the VM does), keeps the argument count, raises the null-pointer error
+  for a `resume` that was the last action of a protected call's function (`getinfo(2).func == xpcall`; the same rule the VM has in 0040, which the wrapper hides), names the library's functions
+  `coroutine.resume` etc. in tracebacks and direct-target messages, shows the wrapper `pcall` as one frame `pcall`, a failure raised by a protected call's return starts at it.
+- `crates/lua/tests/coroutines.rs`: the 123 calls of c01, c02 and c03 against `expected/coroutines.tsv`, each alone in a fresh VM, in the three JIT modes; tracebacks compared by shape.
+  `tests/pcall.rs`: `a_failed_resume_returns_three_values` and `engine_functions_work_inside_a_coroutine` changed (the first reads its values through nested `pcall`s because a failed
+  resume now spoils the protected call and the host call; the second avoids a native tail call at a coroutine's first frame), `coroutine.create(error)` is refused.
+- Spike: `main.rs` (the probe run records `host-abort` and restarts after it), `tests/patch_coroutines.lua.in`, `tests/fuzz_tables.lua.in` (new part `coro`: random mixes of 20 coroutine and
+  `pcall` snippets in 1 to 3 `pcall` levels, run with the compiler off for the program's functions and as the VM sees fit; the two outputs must be equal),
+  `tests/patch_rules.lua.in` and `patch_depth.lua.in` adapted (a native function called last in a coroutine now ends it).
+
+### Found on the way
+
+- The JIT's trace stitching calls the next function through a continuation frame; the first version of the verdict took that frame for a metamethod handler, so a loop that was hot
+  killed its coroutines (`many coroutines 5000`, found by the Rust probe test in the JIT modes, not by the interpreter tests). `lj_cont_stitch` frames are skipped.
+- The results of a fast function overwrite its own frame link and function slot, so the VM return of a protected call receives the link in a register.
+- `lj_lightud_intern` is needed to build a light userdata on this 64-bit build (`setrawlightudV` alone makes a pointer the decoder cannot read).
+
+### Not done / left
+
+- A spoiled call **inside a library callback** (c02 #18: a coroutine resumed from a `gsub` replacement function): the game spoils the native-to-Lua boundary; here only protected calls
+  and the host's call can be spoiled, so the second `pcall` outwards catches the error where the game's first does. Needs the same mark on `FRAME_C` frames and the check in every `lj_vm_call` caller (about ten sites).
+- A native-like engine function (`pcall`, `error`) called last by a coroutine's first function does not end it (the wrappers are Lua here; the `resume` wrapper is handled by the rule above).
+  Marking the wrappers as natives in `CALLT` needs a chunk-name test in the assembler.
+- The traceback text of an error that skipped a spoiled `pcall` stops at it (the handler of the catching call counts frames up to the first `xpcall`).
+- Other engine functions written in Lua by the boot shim (`os.time`, `string.split`, ...) are not natives for these rules (`return os.time()` as the last action of a coroutine works here, ends it there).
+- `c01_coroutine` #18 and `status nil` texts rely on the wrapper keeping the argument count.
+- Costs: see the section "Costs" of `docs/performance/parity-cost.md`; summary below.
+
+### Costs (JIT on, `ljp eval` micro cases, best of 5, ms, load average above 8 because a fuzz campaign ran: noise 10% to 20%; before = the 0034 build, after = 0044)
+
+| case | before | after |
+|---|---|---|
+| `pcall` of a Lua function 2e6 / of a native function 2e6 (compiled loops) | 1.5 / 0.8 | 1.3 / 0.8 |
+| tail call of a Lua function 5e6 / of a native function 3e6 | 2.5 / 194 | 2.6 / 173 |
+| resume + yield round trips 5e5 (shallow generator) | 9.1 | 9.5 (+4%) |
+| yield from depth 20, 2e5 | 8.6 | 15.7 (+35 ns per yield: the frame walk) |
+| create + resume + finish 2e5 | 20.8 | 21.7 (+4%) |
+| `table.sort` with a Lua comparator, 1e5 elements | 38.9 | 43.1 (noise) |
+
+The success path of a protected call costs one compare of the global spoil mark at its return (never taken); lua_State grows by 16 bytes (flag and `parent`), the global state by 32.
+
+## Step 6.1i: the math routines and the digits of `%e %f %g` (patches 0045 and 0046)
+
+Role: implementer, lua runtime. Inputs: `spec/lua-vm/math-functions.md` and `number-format.md` with their expected tables, `tests/oracle/lua_vm/numfmt_model.py`, the probe battery; neither the decompiled source nor the shipped Lua was read.
+Date: 2026-11-05. Track C for 0045 (third-party permissive source), **Track P for 0046** (the routine is the game's own arithmetic, identified by a spec writer from class E; the implementer worked from the spec and the model only).
+
+**0045, fdlibm math functions.** `lj_fdlibm.c` is fdlibm 5.3 (netlib, Sun's permission notice kept in every section and in THIRD_PARTY_NOTICES.md), joined into one translation unit; word access through functions (no pointer casts, so no strict-aliasing
+reliance), constants prefixed per source file, floating-point contraction off, `fabs`/`floor`/`sqrt` from the C library (exact). Why this route and not a host-layer override: the interpreter (`vm_x64.dasc`: `math_extern`, the `^` bytecode), the recorder
+and the compile-time folding (`lj_ircall.h`, `lib_math.c`, `lj_vmmath.c`) all call the C library by name, so the routines have to be behind those names; the host layer (the Lua shim) could replace only the interpreter-visible functions and
+would cost a Lua call per `math.sin`. The patch renames eleven table entries and five call sites to `lj_fd_*`; nothing else changes. `ldexp`, `fmod`, `floor`, `ceil`, `sqrt` stay (exact operations). Rows equal to the game: see the spec's implementation
+status; the 18 last-digit differences are the `StrictMath` column of rule M1. Net against the C library of this machine (48 differing rows, all in `sin atan atan2 sinh cosh log10`): 44 rows fixed and 14 rows made worse (`cos` 4, `tan` 3, `exp` 2, `log` 1, `tanh` 2, `pow` 1, `^` 1), so 18 differ now; a mix (C library for those seven, fdlibm for the rest) would leave only the 4 `log10` rows on this sample but makes the digits depend on the machine and its libm version. Observation: for the rows that exact decimal arithmetic can compute (exp, log, log10, pow) the game equals the correctly rounded result on all of them (QUESTIONS
+`lua.vm.math.rounding.001`), so a correctly rounded implementation of those four, in our own code, would beat fdlibm on 8 of the 18 rows.
+
+**0046, ported number format digits.** `lj_numfmt_ported.c` is the model in C: `Round` (ties to even), the wrapped integer power of ten, `RoundSig`, the digit loop by repeated division, and the three styles (fixed, significant, scientific); sign, width,
+flags (`-`, `+`, space, `0`, `#`) and non-finite values as in the existing code; entry `lj_numfmt_ported_put`, called first by `lj_strfmt_putfnum` (so the interpreter, the recorder's `IRCALL_lj_strfmt_putfnum` and the compile-time fold use it); the game-style
+`tostring` path (`STRFMT_G14`) is untouched. All loops are bounded, output is built in a local buffer of fixed size, the error of rule F4 is raised before anything is written. Agreement and the model difference (negative digit): see the ledger row.
+The case that never returns (F9) falls back to the existing exact path.
+
+Evidence (variant `m46`, 2026-11-05): probe battery 741 of 751 before (variant y4) and 746 of 751 after, lenient and strict, identical with the JIT on, `hotloop=1` and off (0045 alone: 741; the five new agreements are the `%.17g`-family probes);
+`run_tests.sh m46`: model check digest 734316933, constructor order, jit sanity (results identical in the three modes), number text 199,955 cases, all `patch_*.lua.in` suites including the new `patch_math_numfmt.lua.in`, shipped-Lua load check, all unchanged;
+`cargo test -p pz-lua` 77 tests before, 87 after (with and without the `jit` feature; release profile too); differential test of the port against the Python model on 36,000 random conversions (%f, %g, %e with precisions 0 to 17, values from 1e-12 to 1e25 and integers up to 1e18): 35 differ, all of them a negative
+digit that the model prints and the port rejects as an error (rule F4).
+
 ## Upgrade and rebase cost
 
 LuaJIT 2.1 is a rolling release; `luajit-src` follows it. The series touches files that change upstream from time to
@@ -642,6 +1393,8 @@ the owner's; the evidence here is that the LuaJIT option now costs nothing in pa
     spikes/luajit-patches/build.sh all all                # the full series
     spikes/luajit-patches/build.sh p1 0001-ordered-tables.patch     # any subset, in order
     spikes/luajit-patches/run_tests.sh all 20000          # battery x3 modes, model check, constructors, JIT sanity, load
+    python3 spikes/luajit-patches/annotate/regen.py --require-all   # rebuild the series with its headers and `pzr:` marks (convention: crates/lua/luajit-patches/README.md)
+    spikes/luajit-patches/annotate/compare_objects.sh <tree> <tree>  # proof that the marks change no generated table or object
     LJP_SANITIZE=1 spikes/luajit-patches/build.sh final-asan all   # step 6.1a: sanitizer build
     spikes/luajit-patches/run_san.sh final-asan 20000     # the suite above under it, with the UBSan sites
     spikes/luajit-patches/run_fuzz.sh final-asan 8 2220 final 60   # 8 workers, 37 minutes, slices of 60 s

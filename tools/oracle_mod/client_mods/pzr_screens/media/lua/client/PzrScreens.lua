@@ -22,9 +22,25 @@
 --   opt|vis|radius|zmin|zmax           after each phase is ready, list every square within radius of the player, levels zmin..zmax
 --                                      (can see, could see, seen, light colour, objects with alpha), and every character
 --   opt|dbg|<debug option name>|0/1    set a debug option of the game (needs the client started with -debug)
+--   opt|clock|free|sync                     the clock is set to the scene's hour once and then runs by itself (the server does not hold it either), so the
+--                                      climate and the light follow the hour as in play; without it both clocks are held every frame
+--   opt|psettle|N                      frames a phase settles before it is announced (default 120; the ground light follows a climate change after up to about 100 frames)
+--   opt|trace|N                        every N frames while the scene settles or is held, one `trace` line: the camera numbers (hour and the climate values) and the
+--                                      light colour and flags of the squares named by opt|tsq lines (a time series, for example over a whole game day)
+--   opt|tbox|r|z                       also every square within r of the player on level z (the colour only, with its flags)
+--   opt|tsq|x|y|z                      a square of the trace
+--   opt|climcol|<COLOR_NAME>|off|...           (off gives the colour back to the game)
+--   opt|climcol|<COLOR_NAME>|er|eg|eb|[ea|]ir|ig|ib[|ia]   override a climate colour (for example COLOR_GLOBAL_LIGHT): exterior and interior colour
+--   opt|clim|<FLOAT_NAME>|off          (off gives the channel back to the game)
 --   opt|clim|<FLOAT_NAME>|<value>      override a climate value of the game (for example FLOAT_NIGHT_STRENGTH) so a scene can be dark
 --   phase|name|zoom|ox|oy|player       starts a phase of the last scene (each of zoom, ox, oy, player may be empty = the scene's own);
 --                                      the scene is held once per phase
+--   plamp|x|y|z|r|g|b|radius          a plain light source (colour 0..1, radius in squares) on the client during the last phase named
+--   pact|kind|x|y|z|arg               an action at the start of the phase, undone at the start of the next one. kinds: switch (arg on/off: every light switch object on the
+--                                      square is set), fire (a fire on the square), torch (arg on/off: a hand torch equipped and switched on), power (arg on/off: the
+--                                      grid power flag of the world), light (arg "Item;hand;charge;state": a held light item, see actLightItem), door, curtain, window (arg open/closed: every such object on the square)
+--   pclim|<FLOAT_NAME>|<value>        a climate value set for this phase and the ones after it (replaces the scene's own value of that channel)
+--   pcolour|<COLOR_NAME>|er|eg|eb|ea|ir|ig|ib|ia   a climate colour set for this phase and the ones after it (replaces the scene's own override of that colour)
 --   ptile|x|y|z|sprite                 tile drawn only during the last phase named (on top of the scene's own tiles)
 --   scout|radius                       radius in squares of the scout listing, last scene
 -- Output: <cachedir>/Lua/pzr_screens_out.txt, one JSON line per event (the driver reads it), and console lines
@@ -120,7 +136,7 @@ local function parseScene(f)
 	return { name = f[2], x = tonumber(f[3]), y = tonumber(f[4]), z = tonumber(f[5]), zoom = tonumber(f[6]),
 		hour = tonumber(f[7]), ui = f[8] == "1", weather = f[9], player = f[10], settle = tonumber(f[11]) or 300,
 		hold = tonumber(f[12]) or 3000, baseZoom = tonumber(f[6]), basePlayer = f[10], facing = f[13] or "S", objs = {}, probes = {}, ox = 0.5, oy = 0.5,
-		dbg = {}, clim = {}, phases = {} }
+		dbg = {}, clim = {}, climcol = {}, phases = {}, stats = {}, traits = {} }
 end
 
 local function readConfig()
@@ -145,9 +161,27 @@ local function readConfig()
 			elseif f[2] == "warm" then last.warm = { zoom = tonumber(f[3]), maxFrames = tonumber(f[4]) or 3600, loop = tonumber(f[5]) or 0,
 				plateau = tonumber(f[6]) or 600 }
 			elseif f[2] == "objinfo" then last.objinfo = (f[3] == "1")
+			elseif f[2] == "stat" then last.stats[#last.stats + 1] = { name = f[3], value = tonumber(f[4]) }
+			elseif f[2] == "trait" then last.traits[#last.traits + 1] = f[3]
+			elseif f[2] == "srvsight" then last.srvsight = (f[3] == "1")
 			elseif f[2] == "wiggle" then last.wiggle = { dx = tonumber(f[3]) or -1, dy = tonumber(f[4]) or 0 }
 			elseif f[2] == "vis" then last.vis = { radius = tonumber(f[3]), zmin = tonumber(f[4]), zmax = tonumber(f[5]) }
 			elseif f[2] == "dbg" then last.dbg[#last.dbg + 1] = { name = f[3], value = f[4] == "1" }
+			elseif f[2] == "psettle" then last.psettle = tonumber(f[3])
+			elseif f[2] == "trace" then last.trace = tonumber(f[3])
+			elseif f[2] == "tbox" then last.tbox = { r = tonumber(f[3]), z = tonumber(f[4]) or 0 }
+			elseif f[2] == "tsq" then last.tsq = last.tsq or {} last.tsq[#last.tsq + 1] = { x = tonumber(f[3]), y = tonumber(f[4]), z = tonumber(f[5]) }
+			elseif f[2] == "clock" then last.clockFree = (f[3] == "free" or f[3] == "sync") last.clockSync = (f[3] == "sync")
+			elseif f[2] == "climcol" then
+				local nums = {}
+				for i = 4, #f do nums[#nums + 1] = tonumber(f[i]) end
+				local d = { name = f[3], off = (f[4] == "off") }
+				if #nums >= 8 then
+					d.ext = { nums[1], nums[2], nums[3], nums[4] } d.int = { nums[5], nums[6], nums[7], nums[8] }
+				else
+					d.ext = { nums[1], nums[2], nums[3], 1.0 } d.int = { nums[4], nums[5], nums[6], 1.0 }
+				end
+				last.climcol[#last.climcol + 1] = d
 			elseif f[2] == "clim" then last.clim[#last.clim + 1] = { name = f[3], value = tonumber(f[4]) }
 			end
 		elseif f[1] == "phase" and last then last.phases[#last.phases + 1] = { name = f[2], zoom = tonumber(f[3]), ox = tonumber(f[4]), oy = tonumber(f[5]),
@@ -155,6 +189,24 @@ local function readConfig()
 		elseif f[1] == "pwatch" and last and #last.phases > 0 then
 			local ph = last.phases[#last.phases]
 			ph.watch[#ph.watch + 1] = { x = tonumber(f[2]), y = tonumber(f[3]), z = tonumber(f[4]) }
+		elseif f[1] == "plamp" and last and #last.phases > 0 then
+			local ph = last.phases[#last.phases]
+			ph.lamps = ph.lamps or {}
+			ph.lamps[#ph.lamps + 1] = { x = tonumber(f[2]), y = tonumber(f[3]), z = tonumber(f[4]), r = tonumber(f[5]), g = tonumber(f[6]), b = tonumber(f[7]), radius = tonumber(f[8]) }
+		elseif f[1] == "pclim" and last and #last.phases > 0 then
+			local ph = last.phases[#last.phases]
+			ph.clim = ph.clim or {}
+			ph.clim[#ph.clim + 1] = { name = f[2], value = tonumber(f[3]) }
+		elseif f[1] == "pcolour" and last and #last.phases > 0 then
+			local ph = last.phases[#last.phases]
+			ph.climcol = ph.climcol or {}
+			local nums = {}
+			for i = 3, #f do nums[#nums + 1] = tonumber(f[i]) end
+			ph.climcol[#ph.climcol + 1] = { name = f[2], off = false, ext = { nums[1], nums[2], nums[3], nums[4] or 1.0 }, int = { nums[5], nums[6], nums[7], nums[8] or 1.0 } }
+		elseif f[1] == "pact" and last and #last.phases > 0 then
+			local ph = last.phases[#last.phases]
+			ph.acts = ph.acts or {}
+			ph.acts[#ph.acts + 1] = { kind = f[2], x = tonumber(f[3]), y = tonumber(f[4]), z = tonumber(f[5]), arg = f[6] or "" }
 		elseif f[1] == "ptile" and last and #last.phases > 0 then
 			local ph = last.phases[#last.phases]
 			ph.tiles[#ph.tiles + 1] = { kind = "tile", x = tonumber(f[2]), y = tonumber(f[3]), z = tonumber(f[4]), arg = f[5] or "" }
@@ -208,15 +260,24 @@ local function discover()
 	say("api names written")
 end
 
+-- Lua errors are logged by the game and counted in the red ERROR box of the screenshot even inside pcall, so every call below is guarded
+-- against the absent value (a square outside a room has no room, an object may have no sprite) instead of being wrapped in pcall.
+local function spriteNameOf(o)
+	local sprite = o:getSprite()
+	return sprite and sprite:getName() or nil
+end
+
+local function spritePropertiesOf(o)
+	local sprite = o:getSprite()
+	return sprite and sprite:getProperties() or nil
+end
+
 local function squareObjects(sq)
 	local list = {}
 	local objs = sq:getObjects()
 	for i = 0, objs:size() - 1 do
 		local o = objs:get(i)
-		local sprite = nil
-		pcall(function() sprite = o:getSprite():getName() end)
-		if not sprite then pcall(function() sprite = o:getSpriteName() end) end
-		if not sprite then pcall(function() sprite = o:getTextureName() end) end
+		local sprite = spriteNameOf(o) or o:getSpriteName() or o:getTextureName()
 		list[#list + 1] = sprite or tostring(o:getObjectName())
 	end
 	return list
@@ -227,10 +288,10 @@ local function scout(sc)
 		for dy = -sc.radius, sc.radius do
 			local sq = getCell():getGridSquare(sc.x + dx, sc.y + dy, sc.z)
 			if sq then
+				local room = sq:getRoom()
 				local info = { kind = "scout", x = sc.x + dx, y = sc.y + dy, z = sc.z, objs = squareObjects(sq),
-					outside = sq:isOutside(), room = sq:getRoom() ~= nil }
-				local ok, name = pcall(function() return sq:getRoom():getName() end)
-				if ok then info.roomName = name end
+					outside = sq:isOutside(), room = room ~= nil }
+				if room then info.roomName = room:getName() end
 				emit(info)
 			end
 		end
@@ -246,7 +307,6 @@ end
 local function teleport(p, x, y, z)
 	local cx, cy = x + (scene and scene.ox or 0.5), y + (scene and scene.oy or 0.5)
 	pcall(function() p:setX(cx) p:setY(cy) p:setZ(z) end)
-	pcall(function() p:setLx(cx) p:setLy(cy) p:setLz(z) end)
 	pcall(function() p:setLastX(cx) p:setLastY(cy) p:setLastZ(z) end)
 end
 
@@ -273,6 +333,26 @@ local function warmLoopOffset()
 	return w.loop * math.cos(angle), w.loop * math.sin(angle)
 end
 
+-- opt stat|NAME|value and opt trait|NAME: the player's stats (a name of the game's stat list, for example FATIGUE, INTOXICATION, PANIC) are put to the
+-- value every frame, and the traits (a name of the game's trait list, for example NIGHT_VISION, EAGLE_EYED) are added once. Names the game does not have are skipped.
+local function applyPlayerState(p)
+	local stats = p:getStats()
+	if stats and CharacterStat then
+		for _, st in ipairs(scene.stats) do
+			local stat = CharacterStat[st.name]
+			if stat then stats:set(stat, st.value) end
+		end
+	end
+	local traits = p:getCharacterTraits()
+	if traits and CharacterTrait then
+		for _, name in ipairs(scene.traits) do
+			local trait = CharacterTrait[name]
+			if trait and not traits:get(trait) then traits:add(trait) end
+		end
+	end
+end
+
+local standingLevel
 local function freezePlayer(p)
 	pcall(function() p:setDir(IsoDirections[currentFacing()]) end)
 	pcall(function() getCore():setShowYourUsername(false) end)
@@ -290,27 +370,46 @@ local function freezePlayer(p)
 		pcall(function() p:setAlphaAndTarget(1.0) end)
 		pcall(function() p:setAlphaAndTarget(0, 1.0) end)
 	end
+	applyPlayerState(p)
 	local dx, dy = warmLoopOffset()
 	if scene.wiggle and state == "settle" then
 		local t = frame - stateFrame
 		if t >= WIGGLE_START_FRAMES and t < WIGGLE_START_FRAMES + WIGGLE_FRAMES then dx, dy = scene.wiggle.dx, scene.wiggle.dy end
 	end
-	pcall(function() p:setX((scene.curX or scene.x) + scene.ox + dx) p:setY((scene.curY or scene.y) + scene.oy + dy) end)
+	pcall(function() p:setX((scene.curX or scene.x) + scene.ox + dx) p:setY((scene.curY or scene.y) + scene.oy + dy) p:setZ(standingLevel()) end)
 end
 
 local function applyClock()
+	if scene.clockFree then
+		if scene.clockSet then return end
+		scene.clockSet = true
+	end
 	pcall(function() getGameTime():setTimeOfDay(scene.hour) end)
 end
 
+local colourOverrideReported = false
 local CLEAR_FLOATS = { "FLOAT_CLOUD_INTENSITY", "FLOAT_FOG_INTENSITY", "FLOAT_PRECIPITATION_INTENSITY", "FLOAT_WIND_INTENSITY" }
 local function applyWeather()
 	local cm = getClimateManager()
 	for _, d in ipairs(scene.clim) do
 		pcall(function()
 			local c = cm:getClimateFloat(ClimateManager[d.name])
+			if d.value == nil then c:setEnableOverride(false) return end
 			c:setEnableOverride(true)
 			c:setOverride(d.value, 1)
 		end)
+	end
+	for _, d in ipairs(scene.climcol) do
+		local ok, err = pcall(function()
+			local c = cm:getClimateColor(ClimateManager[d.name])
+			if d.off then c:setEnableOverride(false) return end
+			local info = ClimateColorInfo.new()
+			info:setExterior(d.ext[1], d.ext[2], d.ext[3], d.ext[4])
+			info:setInterior(d.int[1], d.int[2], d.int[3], d.int[4])
+			c:setEnableOverride(true)
+			c:setOverride(info, 1)
+		end)
+		if not ok and not colourOverrideReported then colourOverrideReported = true say("colour override failed: " .. tostring(err)) end
 	end
 	if scene.weather ~= "clear" then return end
 	for _, name in ipairs(CLEAR_FLOATS) do
@@ -351,11 +450,45 @@ end
 -- Tiles are drawn by this client only (nothing is sent to the server): walls, trees, furniture, any sprite by name.
 local localTiles = {}
 local phaseTilesPlaced = 0
+-- A tile argument is a sprite name, or "kind:sprite:edge:state" for a special object the game treats by class (kind door, curtain or window;
+-- edge N or W, for a curtain also E or S as the sprite's side; state open or closed): "door:fixtures_doors_01_1:N:closed". The object is made
+-- by the game's own constructor and added as a special object of this client's square; nothing is sent to the server.
+local SPECIAL_CLASSES = { door = "IsoDoor", curtain = "IsoCurtain", window = "IsoWindow" }
+local function parseSpecial(arg)
+	local kind, sprite, edge, state = arg:match("^(%a+):([^:]+):(%a):(%a+)$")
+	if kind and SPECIAL_CLASSES[kind] then return kind, sprite, edge, state end
+	return nil
+end
+
+local function makeSpecialObject(sq, kind, sprite, edge, state)
+	local class = _G[SPECIAL_CLASSES[kind]]
+	if not class then return nil end
+	local north = (edge == "N" or edge == "S")
+	local spriteArg = sprite
+	if kind == "window" and getSprite then spriteArg = getSprite(sprite) end
+	local obj = class.new(getCell(), sq, spriteArg, north)
+	if not obj then return nil end
+	sq:AddSpecialObject(obj)
+	local wantOpen = (state == "open")
+	if obj.IsOpen and obj:IsOpen() ~= wantOpen and obj.ToggleDoorSilent then obj:ToggleDoorSilent() end
+	return obj
+end
+
 local function addLocalTile(o)
 	local sq = getCell():getGridSquare(o.x, o.y, o.z)
 	if not sq then return false end
-	local obj = IsoObject.new(sq, o.arg)
-	sq:AddTileObject(obj)
+	local kind, sprite, edge, state = parseSpecial(o.arg)
+	local obj
+	if kind then
+		obj = makeSpecialObject(sq, kind, sprite, edge, state)
+		if not obj then return false end
+	else
+		-- made from the sprite of the sprite manager, so it carries the tile's properties (solid, wall and so on) like a map object
+		local sprite = getSprite and getSprite(o.arg)
+		obj = sprite and IsoObject.new(getCell(), sq, sprite) or IsoObject.new(sq, o.arg)
+		sq:AddTileObject(obj)
+	end
+	sq:RecalcAllWithNeighbours(true)
 	localTiles[#localTiles + 1] = { sq = sq, obj = obj }
 	return true
 end
@@ -367,6 +500,195 @@ local function placeLocalTiles()
 end
 
 -- Tiles of phase `index` (those of the phase before are removed first). Returns how many were placed.
+local phaseUndo = {}
+local function undoActions()
+	for _, fn in ipairs(phaseUndo) do pcall(fn) end
+	phaseUndo = {}
+end
+
+local function lightSwitchesOn(x, y, z)
+	local list = {}
+	local sq = getCell():getGridSquare(x, y, z)
+	if not sq then return list end
+	local objs = sq:getObjects()
+	for i = 0, objs:size() - 1 do
+		if instanceof(objs:get(i), "IsoLightSwitch") then list[#list + 1] = objs:get(i) end
+	end
+	return list
+end
+
+local function actSwitch(a)
+	local on = a.arg == "on"
+	for _, sw in ipairs(lightSwitchesOn(a.x, a.y, a.z)) do
+		local before = sw:isActivated()
+		pcall(function() sw:setActivated(on) end)
+		pcall(function() sw:switchLight(on) end)
+		say("switch " .. a.x .. "," .. a.y .. " was " .. tostring(before) .. " now " .. tostring(sw:isActivated()))
+		phaseUndo[#phaseUndo + 1] = function() sw:setActivated(before) sw:switchLight(before) end
+	end
+end
+
+local function actFire(a)
+	local sq = getCell():getGridSquare(a.x, a.y, a.z)
+	if not sq then return end
+	local ok, err = pcall(function()
+		local fire = IsoFire.new(getCell(), sq, true, 100)
+		sq:AddSpecialObject(fire)
+		phaseUndo[#phaseUndo + 1] = function() sq:RemoveTileObject(fire) end
+	end)
+	if not ok then say("fire not placed: " .. tostring(err)) end
+end
+
+local function actTorch(a)
+	local p = getPlayer()
+	if a.arg ~= "on" then return end
+	local ok, err = pcall(function()
+		local item = p:getInventory():AddItem("Base.HandTorch")
+		p:setPrimaryHandItem(item)
+		item:setActivated(true)
+		phaseUndo[#phaseUndo + 1] = function() item:setActivated(false) p:setPrimaryHandItem(nil) p:getInventory():Remove(item) end
+	end)
+	if not ok then say("torch not placed: " .. tostring(err)) end
+end
+
+-- light: a held light item. arg "Base.Torch;primary;0.5;on" = item type ; hand (primary, secondary, both) | charge left (0 to 1; empty = as made) | on or off. The item is switched on when it
+-- is one that switches (a torch, a lighter); an item made lit (a candle, a lantern) needs nothing. One `lightitem` line in the output records the charge at the start and
+-- at the end of the phase (a drain measurement) and the item's own numbers (light distance, strength, cone dot, whether it is on).
+local function actLightItem(a)
+	local p = getPlayer()
+	local itemType, hand, charge, state = a.arg:match("^([^;]*);?([^;]*);?([^;]*);?([^;]*)$")
+	if itemType == "" or itemType == nil then itemType = "Base.HandTorch" end
+	if hand == "" then hand = "primary" end
+	local ok, err = pcall(function()
+		local item = p:getInventory():AddItem(itemType)
+		if not item then error("no item " .. itemType) end
+		if hand == "primary" or hand == "both" then p:setPrimaryHandItem(item) end
+		if hand == "secondary" or hand == "both" then p:setSecondaryHandItem(item) end
+		if tonumber(charge) and item.setCurrentUsesFloat then item:setCurrentUsesFloat(tonumber(charge)) end
+		if item.setActivated then item:setActivated(state ~= "off") end
+		local function num(name) if not item[name] then return -1 end local ok2, r = pcall(function() return item[name](item) end) return ok2 and tonumber(r) or -1 end
+		local function flag(name) if not item[name] then return false end local ok2, r = pcall(function() return item[name](item) end) return ok2 and r == true end
+		local startDelta, startFrame = num("getCurrentUsesFloat"), frame
+		emit({ kind = "lightitem", phase = "start", item = itemType, hand = hand, delta = startDelta, activated = flag("isActivated"), emitting = flag("isEmittingLight"), dist = num("getLightDistance"),
+			strength = num("getLightStrength"), cone = flag("isTorchCone"), dot = num("getTorchDot") })
+		phaseUndo[#phaseUndo + 1] = function()
+			emit({ kind = "lightitem", phase = "end", item = itemType, hand = hand, delta = num("getCurrentUsesFloat"), start_delta = startDelta, frames = frame - startFrame,
+				activated = flag("isActivated") })
+			if item.setActivated then item:setActivated(false) end
+			p:setPrimaryHandItem(nil) p:setSecondaryHandItem(nil) p:getInventory():Remove(item)
+		end
+	end)
+	if not ok then say("light item not placed: " .. tostring(err)) end
+end
+
+-- generator: a generator item placed on the square and started (arg "on;fuel;condition", fuel and condition 0 to 100, default 100); vehicle: a vehicle of the script named by arg added at the square (admin command), headlights on.
+local function actGenerator(a)
+	local sq = getCell():getGridSquare(a.x, a.y, a.z)
+	if not sq then return end
+	local ok, err = pcall(function()
+		local item = getPlayer():getInventory():AddItem("Base.Generator")
+		local gen = IsoGenerator.new(item, getCell(), sq)
+		local state, fuel, cond = a.arg:match("^([^;]*);?([^;]*);?([^;]*)$")
+		pcall(function() gen:setCondition(tonumber(cond) or 100) end)
+		pcall(function() gen:setFuel(tonumber(fuel) or 100) end)
+		pcall(function() gen:setConnected(true) end)
+		pcall(function() gen:setActivated(state ~= "off") end)
+		say("generator activated " .. tostring(gen:isActivated()))
+		phaseUndo[#phaseUndo + 1] = function() gen:setActivated(false) sq:transmitRemoveItemFromSquare(gen) end
+	end)
+	if not ok then say("generator not placed: " .. tostring(err)) end
+end
+
+local function vehicleNear(x, y)
+	for dx = -3, 3 do
+		for dy = -3, 3 do
+			local sq = getCell():getGridSquare(x + dx, y + dy, 0)
+			if sq then
+				local ok, v = pcall(function() return sq:getVehicleContainer() end)
+				if ok and v then return v end
+			end
+		end
+	end
+	return nil
+end
+
+local function vehicleReport(v, label)
+	local function g(name) local ok, r = pcall(function() return v[name](v) end) return ok and tostring(r) or "n/a" end
+	say("vehicle " .. label .. ": headlightsOn " .. g("getHeadlightsOn") .. " canEmit " .. g("getHeadlightCanEmmitLight") .. " hasHeadlights " .. g("hasHeadlights")
+		.. " battery " .. g("getBatteryCharge") .. " liveBattery " .. g("hasLiveBattery") .. " engineRunning " .. g("isEngineRunning") .. " engineState " .. g("getEngineState")
+		.. " lights " .. g("getLightCount") .. " windowLights " .. g("getWindowLightsOn") .. " driver " .. g("getDriver"))
+end
+
+local function actVehicle(a)
+	local v = vehicleNear(a.x, a.y)
+	if not v then say("vehicle not found near " .. a.x .. "," .. a.y) return end
+	local ok, err = pcall(function()
+		vehicleReport(v, "found")
+		pcall(function() v:setHeadlightsOn(a.arg ~= "off") end)
+		pcall(function() v:setWindowLightsOn(a.arg ~= "off") end)
+		pcall(function() v:updateLights() end)
+		vehicleReport(v, "after switches")
+		phaseUndo[#phaseUndo + 1] = function() v:setHeadlightsOn(false) v:setWindowLightsOn(false) end
+	end)
+	if not ok then say("vehicle lights failed: " .. tostring(err)) end
+end
+
+local function actPower(a)
+	local was = getWorld():isHydroPowerOn()
+	pcall(function() getWorld():setHydroPowerOn(a.arg == "on") end)
+	phaseUndo[#phaseUndo + 1] = function() getWorld():setHydroPowerOn(was) end
+end
+
+-- door, curtain: every openable object of that class on the square gets the asked state (arg open or closed); the old state is put back at the next phase.
+local function actOpenable(class)
+	return function(a)
+		local sq = getCell():getGridSquare(a.x, a.y, a.z)
+		if not sq then return end
+		local want = a.arg == "open"
+		local objs = sq:getObjects()
+		for i = 0, objs:size() - 1 do
+			local o = objs:get(i)
+			if instanceof(o, class) then
+				local was = o:IsOpen()
+				if was ~= want then
+					local ok = pcall(function() o:ToggleDoorSilent() end)
+					if not ok then pcall(function() o:ToggleDoor(getPlayer()) end) end
+				end
+				say(class .. " " .. a.x .. "," .. a.y .. " was " .. tostring(was) .. " now " .. tostring(o:IsOpen()))
+				phaseUndo[#phaseUndo + 1] = function() if o:IsOpen() ~= was then pcall(function() o:ToggleDoorSilent() end) end end
+			end
+		end
+	end
+end
+
+local ACTIONS = { generator = actGenerator, vehicle = actVehicle, switch = actSwitch, fire = actFire, torch = actTorch, light = actLightItem, power = actPower, door = actOpenable("IsoDoor"), curtain = actOpenable("IsoCurtain"),
+	window = actOpenable("IsoWindow") }
+local function doActions(ph)
+	undoActions()
+	for _, a in ipairs(ph.acts or {}) do
+		local fn = ACTIONS[a.kind]
+		if fn then local ok, err = pcall(fn, a) if not ok then say("action " .. a.kind .. " failed: " .. tostring(err)) end end
+	end
+end
+
+local phaseLamps = {}
+local function removePhaseLamps()
+	for _, l in ipairs(phaseLamps) do pcall(function() getCell():removeLamppost(l) end) end
+	phaseLamps = {}
+end
+
+local function placePhaseLamps(ph)
+	removePhaseLamps()
+	for _, l in ipairs(ph.lamps or {}) do
+		local ok, err = pcall(function()
+			local src = IsoLightSource.new(l.x, l.y, l.z, l.r, l.g, l.b, l.radius)
+			getCell():addLamppost(src)
+			phaseLamps[#phaseLamps + 1] = src
+		end)
+		if not ok then say("lamp not placed: " .. tostring(err)) end
+	end
+end
+
 local function placePhaseTiles(index)
 	local keep = {}
 	for _, t in ipairs(localTiles) do
@@ -376,6 +698,18 @@ local function placePhaseTiles(index)
 	phaseTilesPlaced = 0
 	local ph = scene.phases[index]
 	if not ph then return 0 end
+	placePhaseLamps(ph)
+	doActions(ph)
+	for _, d in ipairs(ph.clim or {}) do
+		local replaced = false
+		for _, c in ipairs(scene.clim) do if c.name == d.name then c.value = d.value replaced = true end end
+		if not replaced then scene.clim[#scene.clim + 1] = { name = d.name, value = d.value } end
+	end
+	for _, d in ipairs(ph.climcol or {}) do
+		local replaced = false
+		for i, c in ipairs(scene.climcol) do if c.name == d.name then scene.climcol[i] = d replaced = true end end
+		if not replaced then scene.climcol[#scene.climcol + 1] = d end
+	end
 	scene.zoom = ph.zoom or scene.baseZoom
 	scene.ox = ph.ox or scene.baseOx
 	scene.oy = ph.oy or scene.baseOy
@@ -391,6 +725,8 @@ local function placePhaseTiles(index)
 end
 
 local function removeLocalTiles()
+	removePhaseLamps()
+	undoActions()
 	for _, t in ipairs(localTiles) do pcall(function() t.sq:RemoveTileObject(t.obj) end) end
 	localTiles = {}
 end
@@ -398,7 +734,7 @@ end
 local function sendScene()
 	local parts = {}
 	for _, o in ipairs(scene.objs) do parts[#parts + 1] = o.kind .. "|" .. o.x .. "|" .. o.y .. "|" .. o.z .. "|" .. o.arg end
-	sendClientCommand(getPlayer(), MODULE, "scene", { name = scene.name, hour = tostring(scene.hour), weather = scene.weather,
+	sendClientCommand(getPlayer(), MODULE, "scene", { name = scene.name, hour = tostring(scene.hour), free = scene.clockSync and "2" or (scene.clockFree and "1" or "0"), weather = scene.weather,
 		objs = table.concat(parts, ";") })
 end
 
@@ -454,6 +790,33 @@ local function erosionInfo()
 	return info
 end
 
+-- The climate's global light colour (an exterior and an interior colour, each r g b a), read through the colour object's getters.
+local function colourParts(ci)
+	if not ci then return nil end
+	-- the colour object prints as "Color (r,g,b,a)": the alpha has no working getter
+	local function part(c)
+		if not c then return nil end
+		local text = tostring(c)
+		local r, g, b, a = text:match("%(([%-%d%.eE]+),([%-%d%.eE]+),([%-%d%.eE]+),([%-%d%.eE]+)%)")
+		if not r then return { -1, -1, -1, -1 } end
+		return { tonumber(r), tonumber(g), tonumber(b), tonumber(a) }
+	end
+	local ok1, ext = pcall(function() return ci:getExterior() end)
+	local ok2, int = pcall(function() return ci:getInterior() end)
+	return { ext = ok1 and part(ext) or nil, int = ok2 and part(int) or nil }
+end
+
+local function climateColours()
+	local out = {}
+	local ok, cm = pcall(getClimateManager)
+	if not ok or not cm then return out end
+	local ok1, g = pcall(function() return cm:getGlobalLight() end)
+	if ok1 then out.globalColour = colourParts(g) end
+	local ok2, f = pcall(function() return cm:getColorNewFog() end)
+	if ok2 then out.fogColour = colourParts(f) end
+	return out
+end
+
 local function cameraInfo(p)
 	local t = getGameTime()
 	return { offX = getCameraOffX(), offY = getCameraOffY(), zoom = currentZoom(), screenW = getCore():getScreenWidth(),
@@ -461,6 +824,7 @@ local function cameraInfo(p)
 		width = getPlayerScreenWidth(0), height = getPlayerScreenHeight(0), hour = t:getTimeOfDay(),
 		erosion = erosionInfo(), px = p:getX(), py = p:getY(), pz = p:getZ(), playerAlpha = playerAlpha(p), daylight = climateValue("getDayLightStrength"),
 		night = climateValue("getNightStrength"), globalLight = climateValue("getGlobalLightIntensity"),
+		colours = climateColours(), ambient = climateValue("getAmbient"), desaturation = climateValue("getDesaturation"), temperature = climateValue("getTemperature"),
 		fog = climateValue("getFogIntensity"), cloud = climateValue("getCloudIntensity"),
 		precipitation = climateValue("getPrecipitationIntensity"), wind = climateValue("getWindIntensity") }
 end
@@ -479,6 +843,7 @@ local function objectPresent(o)
 	if not sq then return false end
 	if o.kind == "item" then return sq:getWorldObjects():size() > 0 end
 	if o.kind == "zombie" then return zombieNearObject(o) end
+	if o.kind == "vehicle" then return vehicleNear(o.x, o.y) ~= nil end
 	if o.kind == "tile" then
 		for _, t in ipairs(localTiles) do
 			if t.sq == sq and sq:getObjects():contains(t.obj) then return true end
@@ -547,13 +912,24 @@ local function objectExtras(o)
 		for i = 0, list:size() - 1 do names[#names + 1] = list:get(i):getName() end
 		return table.concat(names, ",")
 	end)
-	add("sf", function() local v = o:getSprite():getProperties():getSurface(); if v ~= 0 then return v end end)
-	add("ih", function() local v = o:getSprite():getProperties():getItemHeight(); if v ~= 0 then return v end end)
-	add("it", function() return o:getItem():getFullType() end)
-	add("wx", function() return string.format("%.3f", o:getWorldPosX() - o:getSquare():getX()) end)
-	add("wy", function() return string.format("%.3f", o:getWorldPosY() - o:getSquare():getY()) end)
-	add("wz", function() return string.format("%.3f", o:getWorldPosZ() - o:getSquare():getZ()) end)
+	add("sf", function() local pr = spritePropertiesOf(o); local v = pr and pr:getSurface(); if v and v ~= 0 then return v end end)
+	add("ih", function() local pr = spritePropertiesOf(o); local v = pr and pr:getItemHeight(); if v and v ~= 0 then return v end end)
+	if instanceof(o, "IsoWorldInventoryObject") then
+		add("it", function() return o:getItem():getFullType() end)
+		add("wx", function() return string.format("%.3f", o:getWorldPosX() - o:getSquare():getX()) end)
+		add("wy", function() return string.format("%.3f", o:getWorldPosY() - o:getSquare():getY()) end)
+		add("wz", function() return string.format("%.3f", o:getWorldPosZ() - o:getSquare():getZ()) end)
+	end
 	return table.concat(parts, ";")
+end
+
+-- The open state the game holds for a door, curtain or window ("1" open, "0" closed); nil for any other object.
+local OPENABLE_CLASSES = { "IsoDoor", "IsoCurtain", "IsoWindow" }
+local function openStateOf(o)
+	for _, class in ipairs(OPENABLE_CLASSES) do
+		if instanceof(o, class) then return o:IsOpen() and "1" or "0" end
+	end
+	return nil
 end
 
 local function objectsWithAlpha(sq)
@@ -561,12 +937,13 @@ local function objectsWithAlpha(sq)
 	local objs = sq:getObjects()
 	for i = 0, objs:size() - 1 do
 		local o = objs:get(i)
-		local name = nil
-		pcall(function() name = o:getSprite():getName() end)
+		local name = spriteNameOf(o)
 		local a, t = -1, -1
 		pcall(function() a = o:getAlpha(0) end)
 		pcall(function() t = o:getTargetAlpha(0) end)
 		local extra = scene and scene.objinfo and objectExtras(o) or ""
+		local open = openStateOf(o)
+		if open then extra = extra .. (extra ~= "" and ";" or "") .. "op=" .. open end
 		list[#list + 1] = string.format("%s:%.3f:%.3f", tostring(name or o:getObjectName()), a, t) .. (extra ~= "" and ("#" .. extra) or "")
 	end
 	return table.concat(list, "|")
@@ -643,8 +1020,7 @@ local function lightSwitchRows(px, py, r)
 						local o = objs:get(i)
 						local ok, is = pcall(instanceof, o, "IsoLightSwitch")
 						if ok and is then
-							local sprite, act, shows = nil, nil, nil
-							pcall(function() sprite = o:getSprite():getName() end)
+							local sprite, act, shows = spriteNameOf(o), nil, nil
 							pcall(function() act = o:isActivated() end)
 							pcall(function() shows = o:shouldShowOnOverlay() end)
 							rows[#rows + 1] = { px + dx, py + dy, z, sprite or "", act and 1 or 0, shows and 1 or 0 }
@@ -659,6 +1035,21 @@ end
 
 -- Per square: the cut-away flags the game holds for the player (1 north wall cut, 2 west wall cut; spec/render/cutaway.md), the room id (-1 none),
 -- the building definition's origin (bx, by; -1 none) and the sprite flags cutN / cutW of its objects (bits 1 and 2 of cutprops).
+local CUT_PROP_NORTH, CUT_PROP_WEST = 1, 2
+-- Bits of the sprite flags cutN and cutW over the objects of a square (the property container answers has(flag), not Is(flag)).
+local function wallCutProps(sq)
+	local north, west = false, false
+	local objs = sq:getObjects()
+	for i = 0, objs:size() - 1 do
+		local props = spritePropertiesOf(objs:get(i))
+		if props then
+			north = north or props:has(IsoFlagType.cutN)
+			west = west or props:has(IsoFlagType.cutW)
+		end
+	end
+	return (north and CUT_PROP_NORTH or 0) + (west and CUT_PROP_WEST or 0)
+end
+
 local function squareCutRow(x, y, z)
 	local sq = getCell():getGridSquare(x, y, z)
 	if not sq then return nil end
@@ -666,22 +1057,15 @@ local function squareCutRow(x, y, z)
 	pcall(function() cut = sq:getPlayerCutawayFlag(0, 0) end)
 	pcall(function() room = sq:getRoomID() end)
 	-- the room id is a 64 bit number that a Lua number cannot hold exactly (neighbouring rooms collide), so the room is named by its rectangle
-	pcall(function()
-		local def = sq:getRoom():getRoomDef()
+	local roomObject = sq:getRoom()
+	local def = roomObject and roomObject:getRoomDef()
+	if def then
 		room = string.format("%d,%d,%d,%d,%d,%s", def:getX(), def:getY(), def:getW(), def:getH(), def:getZ(), tostring(def:getName()))
-	end)
-	pcall(function()
-		local b = sq:getBuilding()
-		if b then bx, by, bw, bh = b:getDef():getX(), b:getDef():getY(), b:getDef():getW(), b:getDef():getH() end
-	end)
-	local objs = sq:getObjects()
-	for i = 0, objs:size() - 1 do
-		pcall(function()
-			local pr = objs:get(i):getSprite():getProperties()
-			if pr:Is(IsoFlagType.cutN) and cp % 2 == 0 then cp = cp + 1 end
-			if pr:Is(IsoFlagType.cutW) and cp < 2 then cp = cp + 2 end
-		end)
 	end
+	local building = sq:getBuilding()
+	local buildingDef = building and building:getDef()
+	if buildingDef then bx, by, bw, bh = buildingDef:getX(), buildingDef:getY(), buildingDef:getW(), buildingDef:getH() end
+	cp = wallCutProps(sq)
 	if cut == 0 and room == -1 and cp == 0 then return nil end
 	return { x, y, z, cut, room, bx, by, bw, bh, cp }
 end
@@ -712,6 +1096,9 @@ local function emitVisibility(p)
 	end
 	local pdir = ""
 	pcall(function() pdir = tostring(p:getDir()) end)
+	if scene.srvsight then
+		sendClientCommand(p, MODULE, "sight", { x = px, y = py, z = scene.z, radius = r, phase = phaseIndex })
+	end
 	emit({ kind = "vis", scene = scene.name, phase = phaseIndex, squares = rows, characters = charactersRows(),
 		cuts = cutRows(px, py, r), cut_fields = { "x", "y", "z", "cutflag", "room_id", "building_x", "building_y", "building_w", "building_h", "cutprops" },
 		player_dir = pdir,
@@ -741,7 +1128,7 @@ end
 
 -- ---------------------------------------------------------------- state machine
 -- A scout visit lists the squares of a level without standing on it (an upper level may be empty air), so the player waits on the ground.
-local function standingLevel() return cfg.mode == "scout" and 0 or scene.z end
+standingLevel = function() return cfg.mode == "scout" and 0 or scene.z end
 
 local function nextScene()
 	sceneIndex = sceneIndex + 1
@@ -882,11 +1269,8 @@ local function textureProbe()
 				local nm = nil
 				pcall(function() nm = t:getName() end)
 				row.tname = nm and tostring(nm) or nil
-				local pg = nil
-				pcall(function() pg = t:getTextureId():getName() end)
-				row.page = pg and tostring(pg) or nil
-				row.pw = numberOf(function() return t:getTextureId():getWidth() end)
-				row.ph = numberOf(function() return t:getTextureId():getHeight() end)
+				-- the page object (TextureID) is not a Lua-visible class, so its name and size cannot be read; the page size
+				-- comes from the stock packs (tests/oracle/render/check_texture_lookup.py)
 			else
 				row.found = 0
 			end
@@ -912,9 +1296,31 @@ local function onWaitServer(p)
 	end
 end
 
+-- opt trace: a time series line every N frames.
+local function emitTrace(p, since)
+	if not scene.trace or (frame - since) % scene.trace ~= 0 then return end
+	local rows = {}
+	for _, q in ipairs(scene.tsq or {}) do rows[#rows + 1] = squareRow(q.x, q.y, q.z) end
+	if scene.tbox then
+		local px, py = math.floor(p:getX()), math.floor(p:getY())
+		for dx = -scene.tbox.r, scene.tbox.r do
+			for dy = -scene.tbox.r, scene.tbox.r do
+				local row = squareRow(px + dx, py + dy, scene.tbox.z)
+				row[8] = nil
+				rows[#rows + 1] = row
+			end
+		end
+	end
+	local c = cameraInfo(p)
+	emit({ kind = "trace", scene = scene.name, frame = frame, n = frame - since, cam = { hour = c.hour, daylight = c.daylight, night = c.night,
+		globalLight = c.globalLight, colours = c.colours, ambient = c.ambient, desaturation = c.desaturation, temperature = c.temperature, fog = c.fog, cloud = c.cloud,
+		precipitation = c.precipitation, wind = c.wind }, sq = rows })
+end
+
 local function onSettle(p)
 	purgeStrayZombies()
 	freezePlayer(p)
+	emitTrace(p, stateFrame)
 	applyClock()
 	applyWeather()
 	applyUi()
@@ -951,8 +1357,7 @@ local function emitFadeFrame(ph)
 			local objs = sq:getObjects()
 			for i = 0, objs:size() - 1 do
 				local o = objs:get(i)
-				local name, a, t = "?", -1, -1
-				pcall(function() name = o:getSprite():getName() end)
+				local name, a, t = spriteNameOf(o) or "?", -1, -1
 				pcall(function() a = o:getAlpha(0) end)
 				pcall(function() t = o:getTargetAlpha(0) end)
 				rows[#rows + 1] = { w.x, w.y, w.z, i, tostring(name), a, t }
@@ -964,9 +1369,10 @@ end
 
 local function onPhaseSettle(p)
 	keepSceneStill(p)
+	emitTrace(p, stateFrame)
 	applyZoom()
 	emitFadeFrame(scene.phases[phaseIndex])
-	if frame - stateFrame >= PHASE_SETTLE_FRAMES then
+	if frame - stateFrame >= (scene.psettle or PHASE_SETTLE_FRAMES) then
 		local ph = scene.phases[phaseIndex]
 		emitVisibility(p)
 		emit({ kind = "ready", scene = scene.name, server = serverReady, phase = phaseIndex, phase_name = ph.name,
@@ -978,6 +1384,7 @@ end
 
 local function onHold(p)
 	keepSceneStill(p)
+	emitTrace(p, stateFrame)
 	holdFrames = holdFrames + 1
 	emitFrame(p)
 	if holdFrames % ACK_POLL_FRAMES == 0 and acknowledged() then
@@ -1063,6 +1470,10 @@ end
 
 local function onServerCommand(module, command, args)
 	if module ~= MODULE then return end
+	if command == "sight" and scene then
+		emit({ kind = "server_sight", scene = scene.name, phase = tonumber(args.phase), rows = args.rows })
+		return
+	end
 	if command == "scene_ready" and scene and args.name == scene.name then serverReady = args end
 end
 

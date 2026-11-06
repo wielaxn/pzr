@@ -1,0 +1,45 @@
+[header]
+title = "Number edges: smallest denormal text, no -0 from unary minus, text in a for loop is an error, zero step, big hex literals"
+summary = "the smallest denormal prints 4.9E-324, -z is +0 at run time, a for loop with text is an error, a step of 0 counts as negative, 0xFFFFFFFFFFFFFFFF does not compile"
+ids = ["probes tostring(literal 5e-324) (sample 77), tostring(literal 0xFFFFFFFFFFFFFFFF) (76), 1/-0 sign (97), for with string limits (111), for with step 0 (112)", "spec/lua-vm/table-keys.md K1 (later built on by patch 0028)", "ledger: no row", "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1d, 0012"]
+origin = "clean"
+why = "Measured by the probe battery on the game's VM: the smallest denormal prints 4.9E-324 (an old-JDK form; the shortest digits would be 5.0E-324); -x is computed as 0 - x at run time, so negating a zero variable gives +0 (1/-z is inf); a numeric for loop whose start, limit or step is text raises a class-cast error instead of converting it; a step of 0 counts as negative and the loop does not run forever; a hex literal of 2^63 or more is a syntax error. Stock LuaJIT prints 5.0E-324, negates by sign flip, converts text in a for loop and loops forever on step 0."
+what = "lj_strfmt_num.c: numtext_write_style() special-cases the smallest denormal. lj_lex.c: lex_number() rejects hex literals of 2^63 or more. lj_meta.c: lj_meta_for() raises instead of converting text. lj_opt_narrow.c: unary minus is recorded as IR_SUB from zero. vm_x64.dasc: BC_UNM computes 0 - x; the integer-less FORI stores -0 for a zero step. lj_record.c: the recorder refuses a zero step."
+effects = "Rare in practice, but each one makes a script that works in the game loop, error or print differently. Compiled code follows the interpreter: a zero step is never traced."
+risks = "x86-64 only (vm_x64.dasc). Minus zero created by unary minus is gone, which patch 0028 and the keys of patch 0027 build on."
+tests = ["patch_rules.lua.in (0012 cases)", "patch_negzero.lua.in", "probe battery"]
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "if (hex) {  /* A hex literal of 2^63 or more does not fit a Java long. */"
+text = "hex literals of 2^63 or more do not compile (probe sample 76)"
+
+[[comment]]
+file = "luajit2/src/lj_meta.c"
+anchor = "if (!tvisnumber(o)) lj_err_msg(L, LJ_ERR_FORINIT);"
+text = "for loop: no text-to-number conversion of start, limit or step (probe sample 111)"
+
+[[comment]]
+file = "luajit2/src/lj_opt_narrow.c"
+anchor = "return emitir(IRTN(IR_SUB), lj_ir_knum_zero(J), rc);"
+text = "recorded -x is 0 - x (matches the interpreter): negating a zero gives +0"
+
+[[comment]]
+file = "luajit2/src/lj_record.c"
+anchor = "(tvisnum(&tv[FORL_STEP]) && numV(&tv[FORL_STEP]) == 0))"
+text = "a zero for step (-0 or +0) is never traced: the interpreter handles it"
+
+[[comment]]
+file = "luajit2/src/lj_strfmt_num.c"
+anchor = "if (n == 4.9406564584124654e-324) { v = 49; e10 = -325; }"
+text = "smallest denormal prints 4.9E-324 in the game (probe sample 77)"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "|  // The game computes -x as 0 - x, so -0 is +0 (not an exact sign flip)."
+text = "BC_UNM: -x as 0 - x so a zero stays +0 (probe sample 97)"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "|  // A step of zero counts as negative in the game: store -0 instead."
+text = "FORI: a zero step becomes -0, which counts as negative (probe sample 112)"

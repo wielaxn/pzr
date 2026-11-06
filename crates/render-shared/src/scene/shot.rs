@@ -4,6 +4,12 @@ use serde_json::{Map, Value, json};
 
 use super::objects::{ExtraTile, Probe, SceneObject, VisRequest};
 use super::{Facing, SceneFile};
+use crate::view::ViewDescription;
+
+/// The name a shot made from a view description has, and the hour and weather its settings carry (only the sidecar reads them).
+const VIEW_NAME: &str = "view";
+const VIEW_HOUR: f64 = 12.0;
+const VIEW_WEATHER: &str = "clear";
 
 /// The debug option that switches lighting off.
 pub const DEBUG_NO_LIGHTING: &str = "FBORenderChunk.NoLighting";
@@ -150,6 +156,43 @@ impl SceneFile {
 }
 
 impl Shot {
+	/// The shot a view description stands for: the player at the camera's place, no scene objects, probes or extra tiles. The frame
+	/// builders take a shot; a client never sees one.
+	pub fn for_view(view: &ViewDescription) -> Shot {
+		let (square_x, square_y) = (view.camera.x.floor(), view.camera.y.floor());
+		let settings = ShotSettings {
+			x: square_x as i32,
+			y: square_y as i32,
+			z: view.camera.level.floor() as i32,
+			ox: view.camera.x - square_x,
+			oy: view.camera.y - square_y,
+			facing: view.facing,
+			zoom: view.zoom,
+			hour: VIEW_HOUR,
+			weather: VIEW_WEATHER.to_owned(),
+			ui: false,
+			player: PlayerMode::Hidden,
+		};
+		Shot {
+			scene_name: VIEW_NAME.to_owned(),
+			shot_name: VIEW_NAME.to_owned(),
+			phase: None,
+			settings,
+			settle_frames: 0,
+			objects: Vec::new(),
+			probes: Vec::new(),
+			vis: None,
+			extra_tiles: Vec::new(),
+			debug_options: std::collections::BTreeMap::from([(
+				DEBUG_NO_LIGHTING.to_owned(),
+				view.lighting.is_off(),
+			)]),
+			climate: std::collections::BTreeMap::new(),
+			scene_keys: Map::new(),
+			scene_place: (view.camera.x - square_x, view.camera.y - square_y),
+		}
+	}
+
 	/// Whether the scene switched lighting off.
 	pub fn lighting_is_off(&self) -> bool {
 		self.debug_options.get(DEBUG_NO_LIGHTING) == Some(&true)

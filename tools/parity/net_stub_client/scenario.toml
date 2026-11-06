@@ -1,0 +1,48 @@
+# Harness scenario: the STOCK game client against the replay stub server of pz-net (no world, no simulation; ledger rows
+# net.login.sequence.001, net.transport.*; roadmap step 7.2, milestone M3, owner decision 2026-11-05: try a vanilla client
+# against a server of ours early). Measures: does the client connect, pass the login, reach the game, stay connected for a
+# minute, and what does it log; it records the client packets the stub does not answer (the next work items) and takes a
+# screenshot. No golden oracle run: the stub is started by the harness. The compare script exits 3 (BLOCKED) when the
+# install, the client tooling or the replay content is missing, or the machine has no room for a 5 GB client in time.
+[harness]
+name = "net_stub_client"
+tier = "exact"
+spec = "spec/protocol/login-handshake.md"
+
+[runner]
+crates = ["pz-net", "pz-protocol"]
+inputs = [
+  "spec/protocol",
+  "tools/protocol/replay_content.py",
+  "tools/protocol/capture.py",
+  "tools/oracle_mod/client_mods/pzr_autojoin",
+  "tools/oracle/lua_errors.py",
+]
+probes = [
+  "cargo build -p pz-net --release --example net_stub_server",
+  "python3 tools/parity/net_stub_client/drive.py --out .local/engine/net_stub_client",
+]
+compare = "python3 tools/parity/net_stub_client/compare.py"
+timeout_s = 1800
+
+[engine]
+output_dir = ".local/engine/net_stub_client"   # client.json, server.json, events.jsonl, client.log, shot_*.png, blocked.json
+
+[session]
+port = 27710                 # private UDP port; nothing else listens there
+user = "stubclient"
+password = "stubclient1"
+screen = "1280x720"
+hold_s = 60                  # the client must stay connected this long after it is in the game
+timeout_s = 420              # give up on the client after this long
+min_free_gb = 8              # the stock client is about 5 GB; wait for this much available memory (the oracle guard's value)
+memory_wait_s = 900
+lock_wait_s = 900
+captures = ["cap12", "cap11", "cap10"]
+
+[compare]
+# The client must connect, pass the login and enter the game, stay connected for hold_s, and our oracle mods must log no Lua
+# errors. Whether the stub's world state is good enough is not asserted; the unanswered packets and the screenshot are the
+# result.
+require_in_game = true
+max_lua_errors = 0

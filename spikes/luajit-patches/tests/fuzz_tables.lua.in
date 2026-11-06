@@ -72,6 +72,10 @@ end
 
 local function pick(rng, list) return list[rng(#list)] end
 
+-- Units that matter to the string rules (patches 0029 to 0034).
+local UNIT_POOL = { 0, 1, 9, 32, 48, 65, 90, 97, 122, 126, 127, 128, 160, 181, 223, 233, 255, 256, 304, 931, 962, 1632, 2047, 2048,
+  8364, 55296, 55357, 56320, 56832, 57343, 57344, 65279, 65533, 65535 }
+
 local stats = { cases = 0, failures = 0, parts = {}, ub_diffs = 0, ops = 0 }
 local function note_failure(part, seed, text)
   stats.failures = stats.failures + 1
@@ -251,14 +255,19 @@ local function run_model_case(seed)
       if got ~= want and not (got ~= got and want ~= want) then
         err = err or string.format("read %s of table %d: got %s want %s", keytext(k), ti, valtext(got), valtext(want))
       end
-    elseif r <= 47 then                                   -- nil and NaN keys: errors, nothing changes
-      local bad
-      if rng(2) == 1 then bad = 0 / 0 end
-      local ok1 = pcall(function() t[bad] = 1 end)
-      local ok2 = pcall(rawset, t, bad, 1)
-      if ok1 or ok2 then err = err or "nil/nan key was accepted" end
+    elseif r <= 47 then                                   -- nil keys: accepted and forgotten, nothing changes
+      local ok1 = pcall(function() t[nil] = 1 end)
+      local ok2 = pcall(rawset, t, nil, 1)
+      if not (ok1 and ok2) then err = err or "nil key was refused" end
       if t[nil] ~= nil and ti <= NP then err = err or "read of nil key" end
       compare_all("bad key")
+      -- NaN and -0 are ordinary keys, each its own (patch 0027); a scratch table keeps the model out of it
+      local s, nz, nan = {}, -0, 0 / 0
+      s[nan] = 1; s[nz] = 2; s[0] = 3; s[-nan] = 4
+      if s[nan] ~= 4 or s[nz] ~= 2 or s[0] ~= 3 then err = err or "nan or -0 key lost" end
+      local n = 0
+      for _ in pairs(s) do n = n + 1 end
+      if n ~= 3 then err = err or "nan or -0 keys visited " .. n end
     elseif r <= 53 then                                   -- ascending / strided integer runs
       local from, cnt, stride = rng(30) - 1, rng(80), pick(rng, { 1, 1, 2, 3, 7 })
       for i = from, from + cnt * stride, stride do t[i] = i; msem_set(ti, i, i) end
@@ -660,7 +669,7 @@ local function gen_program(rng)
   local function simple_op(in_loop)
     local t, t2 = tbl(), tbl()
     local k, v = key(), val()
-    local o = rng(34)
+    local o = rng(44)
     if o <= 4 then return string.format("do local kk, vv = %s, %s; setkv(%s, kk, vv); check_store(%s, kk, vv) end", k, v, t, t)
     elseif o == 5 then return string.format("%s[%s] = %s", t, k, v)
     elseif o == 6 then return string.format("do local kk, vv = %s, %s; rawset(%s, kk, vv); check_store(%s, kk, vv) end", k, v, t, t)
@@ -676,7 +685,7 @@ local function gen_program(rng)
     elseif o == 16 then return string.format("if seq(%s) then out(tostring(pcall(table.sort, %s, cmpdesc))) end", t, t)
     elseif o == 17 then return string.format("if seq(%s) then local ok, s = pcall(table.concat, %s, ','); out(ok and s or msg(s)) end", t, t)
     elseif o == 18 then return string.format("out(tostring(select('#', pcall(unpack, %s, 1, %d))))", t, rng(12))
-    elseif o == 19 then return string.format("do local ok, e = pcall(%s, %s, %s, 1); out(msg(e)) end", pick(rng, { "rawset", "setkv" }), t, pick(rng, { "nil", "0/0" }))
+    elseif o == 19 then return string.format("do local ok, e = pcall(%s, %s, %s, 1); out(tostring(ok)) end", pick(rng, { "rawset", "setkv" }), t, "nil")   -- nil keys are accepted and forgotten (patch 0015)
     elseif o == 20 then return string.format("do local ok, e = pcall(next, %s, %s); out(ok and 'n' or msg(e)) end", t, pick(rng, { "'zz'", "{}", "nil", "-7.25", "123456.5" }))   -- keys no other operation stores (a key that was assigned nil stays as a dead key until the next rehash, and the collector decides when)
     elseif o == 21 then return string.format("do local ok, e = pcall(getk, %s, %s); out(tostring(ok)) end", t, pick(rng, { "nil", "0/0", "1", "'x'" }))
     elseif o == 22 then return string.format("%s[%s] = %s", t, pick(rng, { "'x'", "'y'", "1", "2", "3" }), val())
@@ -695,7 +704,18 @@ local function gen_program(rng)
     elseif o == 31 then return string.format("out(ktext(%s[%s]))", t, key())
     elseif o == 32 then return string.format("%s[%s] = %s; %s[%s] = nil", t, key(), val(), t, key())
     elseif o == 33 then return string.format("for j = 1, %d do %s[j] = j end", rng(60), t)
-    else return string.format("for j = %d, 1, -1 do %s[j] = j end", rng(60), t) end
+    elseif o == 34 then return string.format("for j = %d, 1, -1 do %s[j] = j end", rng(60), t)
+    -- Operations of patches 0008 to 0016 on tables with holes: the length rule, the library edges, number and object text.
+    elseif o == 35 then return string.format("out(tostring(#%s) .. ',' .. tostring(select('#', unpack(%s))))", t, t)
+    elseif o == 36 then return string.format("do local ok, r = pcall(table.remove, %s, %s); out(tostring(ok) .. tostring(r ~= nil)) end", t, pick(rng, { "0", "-1", "1", "5", "100", "nil", "#" .. t .. "+1" }))
+    elseif o == 37 then return string.format("do local ok = pcall(table.insert, %s, %s, 7, 'extra'); out(tostring(ok) .. #%s) end", t, pick(rng, { "1", "2", "#" .. t .. "+1", "100", "0" }), t)
+    elseif o == 38 then return string.format("out(string.format('%%d|%%x|%%.2f|%%.0f|%%5.1f', %s, %s, %s, %s, %s))", pick(rng, { "i", "-i", "i*1.5", "i^3", "2^(i%70)", "1e300", "-i/7" }), "i", "i/7", "i*0.5", "i/3")
+    elseif o == 39 then return string.format("out((tostring(%s):gsub('0x%%x+', 'A')))", pick(rng, { t, "print", "function() end", "-(i%3-1)", "1/-(i%3-1)" }))
+    elseif o == 40 then return string.format("out(select('#', select(%s, 1, 2, 3)))", pick(rng, { "-1", "0", "1", "i%5", "-(i%5)" }))
+    elseif o == 41 then return string.format("do local n = #%s; if n > 0 then %s[n] = nil end; out(#%s) end", t, t, t)  -- pop
+    elseif o == 42 then return string.format("do local n = #%s; rawset(%s, n + 1, %s); out(#%s) end", t, t, v, t)  -- raw push
+    elseif o == 43 then return string.format("do local n = #%s; %s[n + 1] = %s; %s[n + 2] = %s; %s[n] = nil; out(#%s) end", t, t, v, t, v, t, t)  -- push, push, pop below
+    else return string.format("do local ok, r = pcall(table.concat, %s, ','); out(tostring(ok) .. #tostring(r)) end", t) end
   end
   local function traversal_op()
     local t = tbl()
@@ -832,11 +852,12 @@ local function run_parse_case(seed)
       src = base:sub(math.max(1, take - 300), take + rng(600))
       for m = 1, rng(5) do
         local at = rng(#src)
-        local op = rng(4)
+        local op = rng(5)
         if op == 1 then src = src:sub(1, at - 1) .. src:sub(at + rng(8))
         elseif op == 2 then src = src:sub(1, at) .. pick(rng, TOKENS) .. src:sub(at + 1)
         elseif op == 3 then src = src:sub(1, at) .. src:sub(at - rng(math.min(at, 30)), at) .. src:sub(at + 1)
-        else src = src:sub(1, at - 1) .. string.char(rng(255)) .. src:sub(at + 1) end
+        elseif op == 4 then src = src:sub(1, at - 1) .. string.char(rng(255)) .. src:sub(at + 1)
+        else src = src:sub(1, at) .. string.char(UNIT_POOL[rng(#UNIT_POOL)], UNIT_POOL[rng(#UNIT_POOL)]) .. src:sub(at + 1) end
       end
     end
     local f = loadstring(src, "=parse")
@@ -845,12 +866,164 @@ local function run_parse_case(seed)
   return nil
 end
 
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- units: strings of UTF-16 units (patches 0029 to 0034). Random unit lists (ASCII, two and three byte units, lone and
+-- paired surrogates, NUL) go through the string library inside loops that start with ASCII text; the results are checked
+-- against a model on the unit list. Upper, lower, patterns and format are checked for consistency (no crash, lengths).
+-- ---------------------------------------------------------------------------------------------------------------
+local function unit_string(units)
+  local parts = {}
+  for k = 1, #units, 100 do parts[#parts + 1] = string.char(unpack(units, k, math.min(k + 99, #units))) end
+  return table.concat(parts)
+end
+local function run_units_case(seed)
+  local rng = new_rng(seed)
+  local err
+  local function fail(what, a, b) err = err or (what .. ": " .. tostring(a) .. " vs " .. tostring(b)) end
+  local function random_units(maxn)
+    local u = {}
+    for i = 1, rng(maxn) - 1 do
+      local r = rng(10)
+      if r <= 4 then u[i] = 32 + rng(90)
+      elseif r <= 8 then u[i] = UNIT_POOL[rng(#UNIT_POOL)]
+      else u[i] = rng(65536) - 1 end
+    end
+    return u
+  end
+  local lists, strs = {}, {}
+  for i = 1, 12 do
+    lists[i] = (i % 3 == 0) and { 97, 98, 99 } or random_units(14)
+    strs[i] = unit_string(lists[i])
+  end
+  local function range(n, i, j)
+    if j < 0 then j = j + n + 1 end
+    if i < 0 then i = i + n + 1 end
+    if i <= 0 then i = 1 end
+    if j > n then j = n end
+    if i > j then return nil end
+    return i, j
+  end
+  for round = 1, 120 do
+    local k = rng(#lists)
+    local u, s = lists[k], strs[k]
+    if #s ~= #u then fail("length", #s, #u) end
+    local i, j = rng(#u + 6) - 3 - 0, rng(#u + 6) - 3
+    if round % 5 == 0 then i, j = -rng(#u + 2), -rng(#u + 2) end
+    local a, b = range(#u, i, j)
+    local want = {}
+    if a then for q = a, b do want[#want + 1] = u[q] end end
+    if s:sub(i, j) ~= unit_string(want) then fail("sub " .. i .. "," .. j, #s:sub(i, j), #want) end
+    local got = { s:byte(i, j) }
+    if #got ~= #want then fail("byte count", #got, #want) else for q = 1, #want do if got[q] ~= want[q] then fail("byte value", got[q], want[q]) end end end
+    local t = lists[rng(#lists)]
+    if #(s .. unit_string(t)) ~= #u + #t then fail("concat length") end
+    if rng(4) == 1 and #u > 0 then
+      local from = rng(#u)
+      local to = math.min(#u, from + rng(3) - 1)
+      local piece = s:sub(from, to)
+      local f1, f2 = s:find(piece, 1, true)
+      if f1 == nil then fail("plain find of a piece", from, to)
+      elseif f1 > from or f2 - f1 ~= to - from then fail("plain find position", f1, from) end
+    end
+    local rev = s:reverse()
+    if #rev ~= #u then fail("reverse length", #rev, #u) end
+    if rev:reverse():len() ~= #u then fail("reverse twice") end
+    local up, lo = s:upper(), s:lower()
+    if #up == 0 and #u > 0 then fail("upper emptied the string") end
+    if #lo == 0 and #u > 0 then fail("lower emptied the string") end
+    local cnt = select(2, s:gsub(".", ""))
+    if cnt ~= #u then fail("gsub dot count", cnt, #u) end
+    local n = 0
+    for _ in s:gmatch(".") do n = n + 1 end
+    if n ~= #u then fail("gmatch dot count", n, #u) end
+    local c1 = s:match("^(.?)")
+    if #c1 ~= math.min(1, #u) then fail("match first unit", #c1, #u) end
+    local classes = select(2, s:gsub("%a", "")) + select(2, s:gsub("%A", ""))
+    if classes ~= #u then fail("%a and %A do not cover the string", classes, #u) end
+    local words = select(2, s:gsub("%w+", ""))
+    if words > #u then fail("too many words") end
+    local fw = string.format("%6.3s|%-4s|%c", s, s, u[1] or 65)
+    if #fw < 12 then fail("format too short", #fw) end
+    if #string.rep(s, 3) ~= 3 * #u then fail("rep length") end
+    if err then return err end
+  end
+  -- Literals: random bytes in quotes and escapes compile or fail cleanly and give units of 3 bytes at most.
+  for round = 1, 20 do
+    local b = {}
+    for q = 1, rng(12) do b[q] = (rng(3) == 1) and ("\\" .. (rng(256) - 1)) or string.char(rng(120) + 32) end
+    local f2 = loadstring('return "' .. table.concat(b):gsub('[%c"\\]', "") .. '"')
+    if f2 then local r = f2(); if #r > 3 * 12 then fail("literal too long") end end
+    local raw = {}
+    for q = 1, rng(8) do raw[q] = UNIT_POOL[rng(#UNIT_POOL)] end
+    local f3 = loadstring("return '" .. unit_string(raw):gsub("[%c'\\]", "") .. "'")
+    if f3 then local _ = f3() end
+  end
+  return err
+end
+
+
+-- ---------------------------------------------------------------------------------------------------------------
+-- coro (step 6.1h): random mixes of coroutines, protected calls, yields, errors and tail calls. The generated
+-- program runs twice, once with the compiler off for its functions and once as the VM sees fit; the two outputs must
+-- be equal (the rules of patches 0035 to 0044 are the same in compiled code and in the interpreter).
+-- ---------------------------------------------------------------------------------------------------------------
+local CORO_SNIPPETS = {
+  "local c = co.create(function(a) local x = co.yield(a + 1) return x end) note(co.resume(c, N)) note(co.resume(c, 5)) note(co.status(c))",
+  "local c = co.create(function() local ok, v = pcall(function() return co.yield(1) end) return ok, v end) note(co.resume(c))",
+  "local c = co.create(function() local ok, v = pcall(co.yield, 1) return ok, v end) note(co.resume(c)) note(co.status(c))",
+  "local c = co.create(function() error('boom') end) note(co.resume(c))",
+  "local c = co.create(function() local x; return x.y end) note(co.resume(c)) note(co.status(c))",
+  "local c = co.create(function() return select('#', 1, 2, N) end) note(co.resume(c)) note(co.status(c))",
+  "local c = co.create(function() local n = select('#', 1, 2, N) return n end) note(co.resume(c))",
+  "local c = co.create(function() return co.yield(N) end) note(co.resume(c)) note(co.status(c))",
+  "local c = co.create(function() return setmetatable({}, { __index = function() co.yield(1) return 2 end }).x end) note(co.resume(c)) note(co.status(c))",
+  "local c = co.create(function() return setmetatable({}, { __call = function(_, a) return co.yield(a) end })(N) end) note(co.resume(c)) note(co.resume(c, 'back'))",
+  "local c = co.create(function() for _ in function() co.yield(1) end do end return 1 end) note(co.resume(c))",
+  "local c = co.create(function() return (string.gsub('abc', '.', function(ch) return ch end)) end) note(co.resume(c)) note(co.status(c))",
+  "local c = co.create(function() local c2 = co.create(function() error('in') end) return co.resume(c2) end) note(co.resume(c))",
+  "local f = co.wrap(function() for i = 1, N do co.yield(i) end end) local s = 0 for v in f do s = s + v end note(s)",
+  "local f = co.wrap(function() error('wrapped') end) note(f())",
+  "local c = co.create(function() end) co.resume(c) note(co.resume(c))",
+  "local c; c = co.create(function() note(co.resume(c)) return 1 end) note(co.resume(c))",
+  "note(co.yield(1))",
+  "local t = {} for i = 1, N do local c = co.create(function() co.yield(i) end) local ok, v = co.resume(c) t[#t + 1] = v end note(#t)",
+  "local c = co.create(function() return pcall(error, 'e') end) note(co.resume(c))",
+}
+local function run_coro_case(seed)
+  local rng = new_rng(seed)
+  local lines = { "local co = coroutine", "local out = {}",
+    "local function note(...) local t = {} for i = 1, select('#', ...) do t[#t + 1] = tostring((select(i, ...))) end out[#out + 1] = table.concat(t, ',') end" }
+  for i = 1, 2 + rng(8) do
+    local body = pick(rng, CORO_SNIPPETS):gsub("N", tostring(rng(60)))
+    local depth = 1 + rng(3)
+    lines[#lines + 1] = "do local ok, e = " .. string.rep("pcall(function() ", depth) .. body .. string.rep(" end)", depth) .. " out[#out + 1] = 'p' .. tostring(ok) end"
+  end
+  lines[#lines + 1] = "return table.concat(out, ';')"
+  local src = table.concat(lines, "\n")
+  local fn, perr = loadstring(src)
+  if not fn then return "program did not compile: " .. tostring(perr) end
+  local results = {}
+  for pass = 1, 2 do
+    local runner = loadstring(src)
+    if pass == 1 and jit and jit.off then jit.off(runner, true) end
+    local reps = {}
+    for rep = 1, 3 do
+      local ok, r = pcall(runner)
+      reps[#reps + 1] = tostring(ok) .. ":" .. tostring(r)
+    end
+    results[pass] = table.concat(reps, "|")
+  end
+  if results[1] ~= results[2] then return "compiled and interpreted runs differ:\n" .. results[1] .. "\n" .. results[2] .. "\n" .. src end
+end
+
 -- ---------------------------------------------------------------------------------------------------------------
 -- driver
 -- ---------------------------------------------------------------------------------------------------------------
 local PARTS = {
   { "prog", run_prog_case, 5 }, { "model", run_model_case, 3 }, { "ctor", run_ctor_case, 2 },
-  { "conv", run_conv_case, 1 }, { "parse", run_parse_case, 2 },
+  { "conv", run_conv_case, 1 }, { "parse", run_parse_case, 2 }, { "units", run_units_case, 3 },
+  { "coro", run_coro_case, 3 },
 }
 local schedule = {}
 for _, p in ipairs(PARTS) do

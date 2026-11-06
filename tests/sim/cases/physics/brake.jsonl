@@ -1,0 +1,7 @@
+{"format": "pzr-physics-case/1", "id": "physics.brk_space_CarNormal_20", "rule": "B1", "tier": "statistical", "model": "brake_distance", "golden": "drive", "tag": "brk_space_CarNormal_20"}
+{"format": "pzr-physics-case/1", "id": "physics.brk_s_CarNormal_20", "rule": "B1", "tier": "statistical", "model": "brake_distance", "golden": "drive", "tag": "brk_s_CarNormal_20"}
+{"format": "pzr-physics-case/1", "id": "physics.brk_space_CarNormal_40", "rule": "B1", "tier": "statistical", "model": "brake_distance", "golden": "drive", "tag": "brk_space_CarNormal_40"}
+{"format": "pzr-physics-case/1", "id": "physics.brk_s_CarNormal_40", "rule": "B1", "tier": "statistical", "model": "brake_distance", "golden": "drive", "tag": "brk_s_CarNormal_40"}
+{"format": "pzr-physics-case/1", "id": "physics.brk_space_SmallCar_40", "rule": "B1", "tier": "statistical", "model": "brake_distance", "golden": "drive", "tag": "brk_space_SmallCar_40"}
+{"format": "pzr-physics-case/1", "id": "physics.brk_space_StepVan_40", "rule": "B1", "tier": "statistical", "model": "brake_distance", "golden": "drive", "tag": "brk_space_StepVan_40"}
+{"format": "pzr-physics-case/1", "id": "physics.brk_space_SportsCar_40", "rule": "B1", "tier": "statistical", "model": "brake_distance", "golden": "drive", "tag": "brk_space_SportsCar_40"}

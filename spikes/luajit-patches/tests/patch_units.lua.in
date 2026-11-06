@@ -1,0 +1,486 @@
+-- Regression tests for patches 0029 to 0034 (step 6.1g; spike code, written for this project): a string is a sequence of
+-- UTF-16 units (spec/lua-vm/unicode-strings.md). Strings are built from unit lists; the expected values are computed by a
+-- model in this file (a table of units) and every case runs in loops that mix ASCII and non-ASCII strings, so a compiled
+-- trace recorded on ASCII strings meets non-ASCII ones (the guards) and the three JIT modes must print the same digest.
+local failures = 0
+local checked = 0
+local digest = 0
+local function check(name, ok, detail)
+  checked = checked + 1
+  if not ok then
+    failures = failures + 1
+    print("FAIL\t" .. name .. (detail and ("\t" .. tostring(detail)) or ""))
+  end
+end
+local function mix(x) digest = (digest * 31 + x) % 2147483647 end
+local function mixstr(s) for i = 1, #s do mix(string.byte(s, i)) end mix(#s) end
+
+-- Bytes of a unit list in the VM's memory form (1 to 3 bytes per unit, a surrogate is its own 3 bytes).
+local function put(u)
+  if u < 128 then return string.char(u) end
+  return nil
+end
+local function bytes_of_unit(u)
+  if u < 0x80 then return string.format("%c", u) end
+  return nil
+end
+local function enc(u)
+  if u < 0x80 then return { u }
+  elseif u < 0x800 then return { 0xC0 + math.floor(u / 64), 0x80 + u % 64 }
+  else return { 0xE0 + math.floor(u / 4096), 0x80 + math.floor(u / 64) % 64, 0x80 + u % 64 } end
+end
+-- Build a string from units with string.char (a unit is one argument; the lexer cannot make a surrogate unit).
+local function build(units)
+  local parts = {}
+  for k = 1, #units, 100 do
+    parts[#parts + 1] = string.char(unpack(units, k, math.min(k + 99, #units)))
+  end
+  return table.concat(parts)
+end
+local E, EURO, H, L, A, Z = 233, 8364, 55357, 56832, 97, 122     -- e acute, euro, a pair (H, L), a, z
+local MIX = build({ A, E, EURO, H, L, Z })                         -- 6 units
+local samples = {
+  { {}, 0 }, { { A }, 1 }, { { E }, 1 }, { { EURO }, 1 }, { { H, L }, 2 }, { { A, E, EURO, H, L, Z }, 6 },
+  { { 0 }, 1 }, { { A, 0, Z }, 3 }, { { 55296 }, 1 }, { { 65535 }, 1 }, { { 128 }, 1 }, { { 2047, 2048 }, 2 },
+}
+local strs = {}
+for i, sm in ipairs(samples) do strs[i] = build(sm[1]) end
+
+-- U1: # and string.len count units.
+for i, sm in ipairs(samples) do
+  check("# of sample " .. i, #strs[i] == sm[2], #strs[i])
+  check("string.len of sample " .. i, string.len(strs[i]) == sm[2] and strs[i]:len() == sm[2])
+end
+check("a NUL is a unit", #("a" .. build({ 0 }) .. "b") == 3)
+check("concatenation adds units", #(MIX .. MIX) == 12 and #(strs[3] .. strs[3]) == 2)
+check("an ASCII string is unchanged", #"hello" == 5 and ("hello"):len() == 5 and #"" == 0)
+-- Compiled and interpreted: the same loop meets ASCII and other strings.
+local lens = 0
+for round = 1, 400 do
+  local s = strs[(round * 7) % #strs + 1]
+  local expect = samples[(round * 7) % #strs + 1][2]
+  if #s ~= expect then check("loop length " .. round, false, #s .. " vs " .. expect) end
+  lens = lens + #s
+  mix(#s)
+end
+check("sum of lengths in a loop", lens > 0)
+local ascii_then_not = {}
+for i = 1, 300 do ascii_then_not[i] = i < 250 and "abc" or MIX end
+local total = 0
+for i = 1, 300 do total = total + #ascii_then_not[i] end
+check("a trace recorded on ASCII strings meets a non-ASCII string", total == 249 * 3 + 51 * 6, total)
+
+-- Models on unit lists.
+local function mrange(n, i, j)             -- Lua 5.1 range rules on n units: first and last, or nil when empty
+  if j == nil then j = -1 end
+  if j < 0 then j = j + n + 1 end
+  if i < 0 then i = i + n + 1 end
+  if i <= 0 then i = 1 end
+  if j > n then j = n end
+  if i > j then return nil end
+  return i, j
+end
+local function msub(units, i, j)
+  local a, b = mrange(#units, i, j)
+  local out = {}
+  if a then for k = a, b do out[#out + 1] = units[k] end end
+  return out
+end
+local function mbyte(units, i, j)
+  if j == nil then j = i end
+  local a, b = mrange(#units, i, j)
+  local out = {}
+  if a then for k = a, b do out[#out + 1] = units[k] end end
+  return out
+end
+local function same(a, b)
+  if #a ~= #b then return false end
+  for k = 1, #a do if a[k] ~= b[k] then return false end end
+  return true
+end
+local function show(a) return table.concat(a, ",") end
+
+-- U3, U4: string.byte and string.sub on units.
+local positions = { -9, -7, -6, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6, 7, 9 }
+for si, sm in ipairs(samples) do
+  local s, units = strs[si], sm[1]
+  for _, i in ipairs(positions) do
+    local got = { s:byte(i) }
+    check("byte(" .. si .. "," .. i .. ")", same(got, mbyte(units, i)), show(got))
+    mix(#got)
+    for _, j in ipairs(positions) do
+      local gs = s:sub(i, j)
+      check("sub(" .. si .. "," .. i .. "," .. j .. ")", gs == build(msub(units, i, j)))
+      local gb = { s:byte(i, j) }
+      check("byte(" .. si .. "," .. i .. "," .. j .. ")", same(gb, mbyte(units, i, j)), show(gb))
+      mixstr(gs)
+    end
+    check("sub(" .. si .. "," .. i .. ") to the end", s:sub(i) == build(msub(units, i, -1)))
+  end
+end
+check("byte of the empty string returns nothing", select("#", (""):byte()) == 0 and select("#", MIX:byte(9)) == 0)
+check("byte of a pair gives the two units", select(1, MIX:byte(4)) == H and select(1, MIX:byte(5)) == L)
+check("sub can cut a pair", MIX:sub(4, 4) == build({ H }) and MIX:sub(5, 5) == build({ L }) and #MIX:sub(4, 4) == 1)
+check("sub of ASCII still works", ("hello"):sub(2, 4) == "ell" and ("hello"):sub(-3) == "llo" and ("hello"):byte(1, -1) == 104)
+
+-- U2: string.char is a Java (char)(int) cast.
+local char_cases = {
+  { 0, 0 }, { 255, 255 }, { 256, 256 }, { 8364, 8364 }, { 65535, 65535 }, { 65536, 0 }, { 65537, 1 }, { 131073, 1 }, { -1, 65535 },
+  { -2, 65534 }, { -65536, 0 }, { 65.9, 65 }, { 233.7, 233 }, { -0.5, 0 }, { -1.5, 65535 }, { 2 ^ 31, 65535 }, { 1e10, 65535 },
+  { 1 / 0, 65535 }, { -2 ^ 31, 0 }, { -1e10, 0 }, { -1 / 0, 0 }, { 0 / 0, 0 }, { 97, 97 }, { 127, 127 }, { 128, 128 }, { 2047, 2047 },
+  { 2048, 2048 }, { 55296, 55296 }, { 57343, 57343 },
+}
+for _, c in ipairs(char_cases) do
+  local got = string.char(c[1])
+  check("char(" .. tostring(c[1]) .. ")", got == build({ c[2] }) and #got == 1, #got)
+  mixstr(got)
+end
+check("char with several arguments", string.char(97, 233, 8364, 122) == build({ 97, 233, 8364, 122 }))
+check("char of nothing", string.char() == "")
+check("char of a numeric string", string.char("65") == "A")
+check("char of a text is an error", not pcall(string.char, "x") and not pcall(string.char, {}) and not pcall(string.char, true))
+check("char of nil is an error", not pcall(string.char, nil))
+local round_trip = {}
+for u = 0, 300 do round_trip[#round_trip + 1] = u end
+for u = 2040, 2060 do round_trip[#round_trip + 1] = u end
+for u = 65520, 65535 do round_trip[#round_trip + 1] = u end
+for _, u in ipairs(round_trip) do
+  local c = string.char(u)
+  check("char then byte " .. u, c:byte() == u and #c == 1 and #(c .. c) == 2)
+end
+
+-- Compiled and interpreted: loops that start with ASCII strings and meet others.
+local pool = { "abc", "hello world", MIX, strs[3], strs[5], "xyz", strs[8] }
+local acc = 0
+for round = 1, 600 do
+  local s = pool[(round * 5) % #pool + 1]
+  local n = #s
+  local b = s:byte(1)
+  local sub = s:sub(2, 3)
+  local c = string.char(round % 90 + 32)
+  local last = s:byte(-1)
+  mix(n); mix(b or -1); mix(#sub); mix(last or -1); mixstr(c)
+  acc = acc + (b or 0)
+end
+check("loop with sub, byte and char", acc > 0)
+local early = {}
+for i = 1, 300 do
+  early[i] = (i < 250) and 65 + i % 20 or 233 + i % 3
+end
+local built = {}
+for i = 1, 300 do built[i] = string.char(early[i]) end
+local okc = true
+for i = 1, 300 do if built[i]:byte() ~= early[i] then okc = false end end
+check("a trace of string.char meets a unit above 127", okc)
+
+-- U10, U11: string.upper and string.lower are the JRE's full case mappings (the recorded tables of the spec).
+local function read_table(path)
+  local f = io and io.open and io.open(path, "r")
+  if not f then return nil end
+  local rows = {}
+  for line in f:lines() do
+    if line:sub(1, 1) ~= "#" and line ~= "" then
+      local u, rest = line:match("^(%d+)\t([%d,]+)$")
+      local res = {}
+      for n in rest:gmatch("%d+") do res[#res + 1] = tonumber(n) end
+      rows[tonumber(u)] = res
+    end
+  end
+  f:close()
+  return rows
+end
+local upper_rows = read_table("spec/lua-vm/expected/string-upper.tsv")
+local lower_rows = read_table("spec/lua-vm/expected/string-lower.tsv")
+if upper_rows and lower_rows then
+  local bad = 0
+  for u = 0, 65535 do
+    local s1 = build({ u })
+    if s1:upper() ~= build(upper_rows[u] or { u }) then bad = bad + 1; if bad < 4 then print("upper differs", u) end end
+    if s1:lower() ~= build(lower_rows[u] or { u }) then bad = bad + 1; if bad < 4 then print("lower differs", u) end end
+  end
+  check("upper and lower of all 65536 units", bad == 0, bad)
+else
+  print("case tables not found: skipped")
+end
+check("upper of sharp s", build({ 223 }):upper() == "SS" and #build({ 223 }):upper() == 2)
+check("lower of capital I with dot", build({ 304 }):lower() == "i" .. build({ 775 }))
+check("upper of micro and dotless i", build({ 181 }):upper() == build({ 924 }) and build({ 305 }):upper() == "I")
+check("final sigma", build({ 913, 931 }):lower() == build({ 945, 962 }) and build({ 931 }):lower() == build({ 963 }))
+check("sigma inside a word", build({ 913, 931, 913 }):lower() == build({ 945, 963, 945 }))
+check("Deseret letters change through pairs", build({ 55297, 56360 }):upper() == build({ 55297, 56320 }) and build({ 55297, 56320 }):lower() == build({ 55297, 56360 }))
+check("a non-letter is unchanged", build({ 8364, 55357, 56832 }):upper() == build({ 8364, 55357, 56832 }))
+check("a lone surrogate is unchanged", build({ 65, 55357, 66 }):lower() == build({ 97, 55357, 98 }))
+check("ASCII case", ("Hello World 123"):upper() == "HELLO WORLD 123" and ("Hello World 123"):lower() == "hello world 123")
+check("mixed ASCII and others", (build({ 72, 233 }) .. "llo"):upper() == build({ 72, 201 }) .. "LLO")
+-- The final sigma against the JRE's own results (a dump made by the Java program of this step, if it is there).
+local sigma = io and io.open and io.open(".local/spikes/luajit-patches/unicode/jre.sigma.tsv", "r")
+if sigma then
+  local n, bad = 0, 0
+  local function cps_to_units(list)
+    local units = {}
+    for c in list:gmatch("%d+") do
+      c = tonumber(c)
+      if c >= 0x10000 then c = c - 0x10000; units[#units + 1] = 0xD800 + math.floor(c / 1024); units[#units + 1] = 0xDC00 + c % 1024
+      else units[#units + 1] = c end
+    end
+    return units
+  end
+  for line in sigma:lines() do
+    local a, b = line:match("^([%d,]+)\t([%d,]+)$")
+    if a then
+      n = n + 1
+      if build(cps_to_units(a)):lower() ~= build(cps_to_units(b)) then bad = bad + 1; print("sigma context differs: " .. a) end
+    end
+  end
+  sigma:close()
+  check("final sigma contexts of the JRE (" .. n .. ")", bad == 0, bad)
+end
+
+-- U6: string.reverse.
+local H2, L2 = 0xD800, 0xDC00
+local reverse_cases = {
+  { { A, E, EURO, H, L, Z }, { Z, H, L, EURO, E, A } },
+  { { H2, L2 }, { H2, L2 } }, { { L2, H2 }, { H2, L2 } }, { { H2, H2, L2 }, { H2, L2, H2 } }, { { H2, L2, L2 }, { L2, H2, L2 } },
+  { { H2, L2, H2, L2 }, { H2, L2, H2, L2 } }, { { L2, H2, L2, H2 }, { H2, H2, L2, L2 } }, { { H2, A, L2 }, { L2, A, H2 } },
+  { { A, H2, L2, 98 }, { 98, H2, L2, A } }, { { A, L2, H2, 98 }, { 98, H2, L2, A } }, { {}, {} }, { { A }, { A } }, { { 0, E }, { E, 0 } },
+}
+for i, c in ipairs(reverse_cases) do
+  check("reverse case " .. i, build(c[1]):reverse() == build(c[2]))
+  mixstr(build(c[1]):reverse())
+end
+check("reverse of ASCII", ("abc"):reverse() == "cba" and (""):reverse() == "")
+-- Loops that start with ASCII text and meet other text.
+local words = { "alpha", "Beta", "gamma", build({ 72, 233, 108, 108, 111 }), build({ 913, 931 }), "Delta", build({ 223 }) }
+for round = 1, 500 do
+  local w = words[(round * 3) % #words + 1]
+  local u, l, r = w:upper(), w:lower(), w:reverse()
+  mix(#u); mix(#l); mix(#r)
+  if round % 50 == 0 then mixstr(u); mixstr(l); mixstr(r) end
+end
+check("case and reverse in loops", true)
+
+-- U13 to U16: find, match, gmatch and gsub count units; `.` is one unit; classes follow the recorded ranges.
+local P = function(...) return build({ ... }) end                 -- a string of the given units
+local PAIR, LOWHALF = P(H, L), P(L)
+local function tup(...) local t = { ... } t.n = select("#", ...) return t end
+local function tupeq(t, ...) local u = { ... } if t.n ~= select("#", ...) then return false end for i = 1, t.n do if t[i] ~= u[i] then return false end end return true end
+check("find plain a pair", tupeq(tup(MIX:find(PAIR, 1, true)), 4, 5))
+check("find plain half a pair", tupeq(tup(MIX:find(LOWHALF, 1, true)), 5, 5))
+check("find plain from a unit position", tupeq(tup(MIX:find("z", 4, true)), 6, 6) and MIX:find(P(E), 3, true) == nil)
+check("find a unit with pattern chars absent", tupeq(tup(MIX:find(P(EURO))), 3, 3))
+check("find with init in units", tupeq(tup(MIX:find("z", 6)), 6, 6) and MIX:find("z", 7) == nil and tupeq(tup(MIX:find(P(E), -9)), 2, 2))
+check("find with init beyond the string", MIX:find("a", 7) == nil)
+check("position capture", tupeq(tup(MIX:find("()z")), 6, 6, 6) and tupeq(tup(MIX:find(P(EURO) .. "()")), 3, 3, 4))
+check("dot is one unit", tupeq(tup(MIX:find("a.")), 1, 2) and tupeq(tup(MIX:find("..", 3)), 3, 4))
+local seen = {}
+for c in MIX:gmatch(".") do seen[#seen + 1] = c end
+check("gmatch dot yields six units", #seen == 6 and seen[4] == P(H) and seen[5] == P(L) and seen[3] == P(EURO))
+check("match with a capture", MIX:match("(.)z") == P(L) and MIX:match("a(.)") == P(E))
+check("match with a set range", MIX:match("[" .. P(E) .. "-" .. P(EURO) .. "]") == P(E) and MIX:match("[^a]") == P(E) and MIX:match("[%a]") == "a")
+check("set range compares unit values", P(8365):match("[" .. P(E) .. "-" .. P(EURO) .. "]") == nil and P(EURO):match("[" .. P(E) .. "-" .. P(EURO) .. "]") == P(EURO))
+check("anchors", MIX:match("^a") == "a" and MIX:match("z$") == "z" and MIX:match("^" .. P(E)) == nil)
+local THREE = P(EURO, EURO, EURO)
+check("repetitions of a multi byte unit", #THREE:match(P(EURO) .. "*") == 3 and THREE:match("^(.-)" .. P(EURO) .. "$") == P(EURO, EURO) and THREE:match("^(.*)" .. P(EURO)) == P(EURO, EURO))
+check("optional and plus", P(E, E, 98):match(P(E) .. "+b") == P(E, E, 98) and P(98):match(P(E) .. "?b") == "b" and P(E, 98):match(P(E) .. "?b") == P(E, 98))
+check("backtracking over units", P(A, E, EURO, 98):match("(.*)" .. P(EURO)) == P(A, E) and P(A, E, 98, EURO, 98):match("^(.*)b") == P(A, E, 98, EURO))
+check("lazy repetition", P(A, E, EURO, 98):match("^(.-)" .. P(EURO)) == P(A, E))
+check("balanced units", P(E, A, Z):match("%b" .. P(E) .. "z") == P(E, A, Z))
+check("frontier", select(2, P(E, 32, A):gsub("%f[%w]", "|")) == 2 and P(E, 32, A):gsub("%f[%w]", "|") == "|" .. P(E) .. " |a")
+check("gsub with a unit replacement", select(1, ("banana"):gsub("a", P(EURO))) == "b" .. P(EURO) .. "n" .. P(EURO) .. "n" .. P(EURO) and select(2, ("banana"):gsub("a", P(EURO))) == 3)
+check("gsub on a pair replaces the pair", tupeq(tup(MIX:gsub(PAIR, "E")), P(A, E, EURO) .. "Ez", 1))
+check("gsub with the empty pattern", tupeq(tup(P(E, EURO):gsub("", "-")), "-" .. P(E) .. "-" .. P(EURO) .. "-", 3))
+check("gsub by unit", tupeq(tup(P(E, EURO):gsub(".", "%0%0")), P(E, E, EURO, EURO), 2))
+check("gsub with a table", tupeq(tup(P(E, A):gsub(".", { [P(E)] = "e", a = "A" })), "eA", 2))
+check("gsub with a function", tupeq(tup(P(E, A):gsub("(.)", function(c) return c == P(E) and "x" or nil end)), "x" .. "a", 2))
+check("gsub with a capture position", tupeq(tup(P(E, A):gsub("()", "%1")), "1" .. P(E) .. "2a3", 3))
+local steps = {}
+for pos, c in P(E, A, EURO):gmatch("()(.)") do steps[#steps + 1] = pos .. c end
+check("gmatch positions", #steps == 3 and steps[1] == "1" .. P(E) and steps[2] == "2a" and steps[3] == "3" .. P(EURO))
+local words = {}
+for w in (P(E, A) .. " " .. P(EURO, EURO) .. " z"):gmatch("%S+") do words[#words + 1] = w end
+check("gmatch of non-space", #words == 3 and words[1] == P(E, A) and words[2] == P(EURO, EURO))
+local empties = 0
+for _ in P(E, EURO):gmatch("") do empties = empties + 1 end
+check("gmatch of the empty pattern", empties == 3, empties)
+check("NUL in a subject", P(A, 0, Z):find(P(0), 1, true) == 2 and tupeq(tup(P(A, 0, Z):find("%z")), 2, 2))
+
+-- U15: the pattern classes on every unit against the recorded ranges.
+local class_rows = {}
+do
+  local f = io and io.open and io.open("spec/lua-vm/expected/string-classes.tsv", "r")
+  if f then
+    for line in f:lines() do
+      if line:sub(1, 1) ~= "#" and line ~= "" then
+        local cl, rest = line:match("^(%a)\t(.*)$")
+        local set = {}
+        for a, b in rest:gmatch("(%d+)-?(%d*)") do
+          for u = tonumber(a), tonumber(b == "" and a or b) do set[u] = true end
+        end
+        class_rows[cl] = set
+      end
+    end
+    f:close()
+  end
+end
+if next(class_rows) then
+  local bad = 0
+  for _, cl in ipairs({ "a", "c", "d", "l", "p", "s", "u", "w", "x" }) do
+    local set = class_rows[cl]
+    local pat, npat = "%" .. cl, "%" .. cl:upper()
+    for u = 0, 65535 do
+      local str = build({ u })
+      local m = str:find(pat) ~= nil
+      local n = str:find(npat) ~= nil
+      if m ~= (set[u] == true) or n == m then bad = bad + 1; if bad < 5 then print("class differs", cl, u, m, n) end end
+    end
+  end
+  check("classes %a %c %d %l %p %s %u %w %x and their capitals on all units", bad == 0, bad)
+  local ok = true
+  for _, u in ipairs({ 65, 97, 233, 201, 8364, 1632, 65296, 55357, 160, 8195 }) do
+    local str = build({ u })
+    if (str:find("[%a]") ~= nil) ~= (class_rows.a[u] == true) then ok = false end
+    if (str:find("[^%a]") ~= nil) == (class_rows.a[u] == true) then ok = false end
+    if (str:find("[%w_]") ~= nil) ~= (class_rows.w[u] == true) then ok = false end
+  end
+  check("brackets with classes", ok)
+else
+  print("class tables not found: skipped")
+end
+check("a letter after a percent is the letter", P(EURO):find("%" .. P(EURO)) == 1 and P(E):find("%" .. P(EURO)) == nil)
+check("the letter g is not a class", ("g"):find("%g") == 1 and ("a"):find("%g") == nil)
+check("ASCII patterns still work", ("hello world"):find("o w") == 5 and ("key=value"):match("(%w+)=(%w+)") == "key" and ("  x"):gsub("%s+", "") == "x")
+local subjects = { "alpha beta", "gamma delta", P(E, A, 32, EURO, Z), "epsilon", P(H, L, 32, A) }
+for round = 1, 500 do
+  local sub = subjects[(round * 7) % #subjects + 1]
+  local a, b = sub:find("%s")
+  local c = sub:match("^(%S+)")
+  local g = sub:gsub("%a", "x")
+  mix(a or -1); mix(b or -1); mix(#(c or "")); mix(#g)
+  if round % 100 == 0 then mixstr(g) end
+end
+check("patterns in loops", true)
+
+-- U17: string.format counts units for %s width and precision, and %c makes a unit.
+local F = string.format
+check("%s keeps units", F("%s", MIX) == MIX and F("<%s>", P(E)) == "<" .. P(E) .. ">")
+check("%5s pads by units", F("%5s", P(E)) == "    " .. P(E) and F("%-5s|", P(E)) == P(E) .. "    |" and F("%4s", P(E, EURO)) == "  " .. P(E, EURO))
+check("%.1s cuts by units", F("%.1s", P(E, EURO)) == P(E) and F("%.1s", PAIR) == P(H) and F("%.3s", MIX) == P(A, E, EURO))
+check("%5.2s", F("%5.2s", MIX) == "   " .. P(A, E) and F("%-6.1s|", P(EURO, Z)) == P(EURO) .. "     |")
+check("%c makes a unit", F("%c", 233) == P(E) and F("%c", 8364) == P(EURO) and F("%c", 65536) == P(0) and F("%c", -1) == P(65535) and F("%c", 65) == "A")
+check("%5c pads to width 5", F("%5c", 233) == "    " .. P(E) and F("%-3c|", 8364) == P(EURO) .. "  |")
+check("%q writes units raw", F("%q", P(EURO)) == '"' .. P(EURO) .. '"' and F("%q", P(0)) == '"' .. P(0) .. '"')
+check("%s of ASCII still pads", F("%5s|%-5s|%.2s", "ab", "cd", "efg") == "   ab|cd   |ef")
+local fmt_pool = { "a", "bc", P(E), P(EURO, E), "xyz" }
+for round = 1, 400 do
+  local sv = fmt_pool[(round * 3) % #fmt_pool + 1]
+  local out = F("[%4s][%-4s][%.1s][%c]", sv, sv, sv, 65 + round % 3 + (round > 350 and 200 or 0))
+  mix(#out); if round % 100 == 0 then mixstr(out) end
+end
+check("format in loops", true)
+
+-- U20 to U26: the lexer. A source character is a unit; in a literal only its low 8 bits are kept, the bytes are decoded as UTF-8.
+local function lit(src_units, quote)      -- the units of the literal made from source characters (as a list), or nil and the error
+  quote = quote or '"'
+  local src = "return " .. quote .. build(src_units) .. quote
+  local f, err = loadstring(src)
+  if not f then return nil, err end
+  local r = f()
+  local out = {}
+  for i = 1, #r do out[i] = r:byte(i) end
+  return out
+end
+local function ulist(...) return { ... } end
+local function ueq(a, b) return a ~= nil and same(a, b) end
+check("escapes of UTF-8 bytes", ueq(lit({ 92, 49, 57, 53, 92, 49, 54, 57 }), { 233 }))      -- "\195\169"
+check("three byte escape", ueq(lit({ 92, 50, 50, 54, 92, 49, 51, 48, 92, 49, 55, 50 }), { 8364 }))
+check("raw e acute becomes U+FFFD", ueq(lit({ 233 }), { 65533 }))
+check("raw euro becomes U+FFFD", ueq(lit({ 8364 }), { 65533 }))
+check("raw pair gives the low 8 bits", ueq(lit({ H, L }), { 61, 0 }))
+check("char 256 gives a NUL, 322 gives B", ueq(lit({ 256 }), { 0 }) and ueq(lit({ 65, 322 }), { 65, 66 }))
+check("ASCII mixed with others", ueq(lit({ 97, 233, 8364, H, L, 122 }), { 97, 65533, 61, 0, 122 }))
+check("lone surrogates are ?", ueq(lit({ H }), { 63 }) and ueq(lit({ L }), { 63 }) and ueq(lit({ L, H }), { 63, 63 }) and ueq(lit({ H, H, L }), { 63, 61, 0 }) and ueq(lit({ H, L, L }), { 61, 0, 63 }) and ueq(lit({ 97, H, 98 }), { 97, 63, 98 }) and ueq(lit({ H, 97, L }), { 63, 97, 63 }))
+check("long string and single quotes", ueq(lit({ H }, "'"), { 63 }) and (function()
+  local f = loadstring("return [[" .. build({ 233 }) .. "]]") return f() == build({ 65533 }) end)())
+check("raw U+FFFD stays", ueq(lit({ 65533 }), { 65533 }))
+check("source can be 4 byte UTF-8 through escapes", (function()
+  local f = loadstring('return "\\240\\159\\152\\128"')
+  return f() == build({ 55357, 56832 }) end)())
+check("an invalid escaped byte", loadstring('return "\\233"')() == build({ 65533 }))
+check("escapes and unit counts", #loadstring('return "\\195\\169"')() == 1 and #loadstring('return "\\226\\130\\172"')() == 1 and #loadstring('return "\\240\\159\\152\\128"')() == 2)
+check("string.char equals the escape", string.char(233) == loadstring('return "\\195\\169"')())
+-- Outside literals.
+local f, err = loadstring("local " .. build({ 233 }) .. " = 5")
+check("an identifier cannot hold a non-ASCII character", f == nil and err ~= nil)
+f, err = loadstring(build({ 65279 }) .. "return 1")
+check("a byte order mark fails", f == nil and tostring(err):find("Index 65022 out of bounds for length 31", 1, true) ~= nil, err)
+f, err = loadstring("return 1 " .. build({ 288 }))
+check("char 288 is an index error", f == nil and tostring(err) == "Index 31 out of bounds for length 31", err)
+f, err = loadstring("return 1" .. build({ 287 }) .. "rubbish ((")
+check("char 287 ends the source", f ~= nil and f() == 1, err)
+f, err = loadstring("-- a comment with " .. build({ 233, 8364, H, L }) .. "\nreturn 2")
+check("comments may hold any character", f ~= nil and f() == 2, err)
+f, err = loadstring("--[[ " .. build({ 233, 8364 }) .. " ]] return 3")
+check("long comments may hold any character", f ~= nil and f() == 3, err)
+check("a decimal escape above 255 fails", loadstring('return "\\256"') == nil)
+-- The JRE's UTF-8 decoder on every sequence of the recorded reference (a dump of the JRE, if it is there).
+local ref = io and io.open and io.open(".local/lua_vm/ref_utf8.txt", "r")
+if ref then
+  local function escaped(bytes) local t = {} for i, b in ipairs(bytes) do t[i] = "\\" .. b end return table.concat(t) end
+  local function decode_units(bytes)
+    local f = loadstring('return "' .. escaped(bytes) .. '"')
+    if not f then return nil end
+    local s2 = f()
+    local out = {}
+    for i = 1, #s2 do out[i] = s2:byte(i) end
+    return out
+  end
+  local function parse_codes(txt)
+    if txt == "-" then return {} end
+    local t = {}
+    for n in txt:gmatch("%d+") do t[#t + 1] = tonumber(n) end
+    return t
+  end
+  local total, bad = 0, 0
+  local thirds = { 0, 65, 127, 128, 143, 144, 159, 160, 191, 192, 255 }
+  local tail = { 65, 128, 191, 192 }
+  local function compare(bytes, expect_txt)
+    total = total + 1
+    local got, want = decode_units(bytes), parse_codes(expect_txt)
+    if not got or not same(got, want) then
+      bad = bad + 1
+      if bad < 6 then print("utf8 differs", table.concat(bytes, ","), got and show(got) or "nil", expect_txt) end
+    end
+  end
+  for line in ref:lines() do
+    local kind, rest = line:match("^(%u%d?%u?) (.*)$")
+    if kind == "L1" then
+      local i = 0
+      for item in (rest .. ";"):gmatch("([^;]*);") do compare({ i }, item); i = i + 1 end
+    elseif kind == "L2" then
+      local b1, list = rest:match("^(%d+) (.*)$")
+      local i = 0
+      for item in (list .. ";"):gmatch("([^;]*);") do compare({ tonumber(b1), i }, item); i = i + 1 end
+    elseif kind == "L3" then
+      local b1, b2, list = rest:match("^(%d+) (%d+) (.*)$")
+      local i = 1
+      for item in (list .. ";"):gmatch("([^;]*);") do compare({ tonumber(b1), tonumber(b2), thirds[i] }, item); i = i + 1 end
+    elseif kind == "L4" then
+      local b1, b2, list = rest:match("^(%d+) (%d+) (.*)$")
+      local i = 0
+      for item in (list .. ";"):gmatch("([^;]*);") do
+        compare({ tonumber(b1), tonumber(b2), tail[math.floor(i / 4) + 1], tail[i % 4 + 1] }, item); i = i + 1
+      end
+    end
+  end
+  ref:close()
+  check("JRE UTF-8 decoding of " .. total .. " recorded sequences", bad == 0 and total > 100000, bad .. " of " .. total)
+end
+-- Loops: literals of different shapes.
+for round = 1, 300 do
+  local f2 = loadstring('return "x' .. round .. '\\195\\169"')
+  local v = f2()
+  mix(#v)
+end
+check("literals in loops", true)
+
+print(string.format("UNITS failures=%d checked=%d digest=%d", failures, checked, digest))

@@ -1,0 +1,26 @@
+{
+ "x": 10690,
+ "y": 9377,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 300,
+ "description": "r_light_N with the server's could-see flags asked for in every phase (spec/sim/vision.md S2).",
+ "phases": [
+  {
+   "name": "lit"
+  }
+ ],
+ "facing": "N",
+ "vis": {
+  "radius": 14,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "server_sight": true
+}

@@ -33,6 +33,24 @@ pub struct TileRef {
 	pub z: i8,
 }
 
+impl TileRef {
+	/// Reads x, y and floor.
+	pub fn read(r: &mut Reader) -> Result<Self> {
+		Ok(Self {
+			x: r.i32()?,
+			y: r.i32()?,
+			z: r.i8()?,
+		})
+	}
+
+	/// Writes x, y and floor.
+	pub fn write(&self, w: &mut Writer) {
+		w.i32(self.x);
+		w.i32(self.y);
+		w.i8(self.z);
+	}
+}
+
 fn kind_carries_tile(kind: u8) -> bool {
 	matches!(kind, KIND_TILE_OBJECT | KIND_DEAD_BODY | KIND_MOVING_OBJECT)
 }
@@ -43,11 +61,7 @@ impl ObjectRef {
 		let kind = r.u8()?;
 		let id = r.i16()?;
 		let tile = if kind_carries_tile(kind) {
-			Some(TileRef {
-				x: r.i32()?,
-				y: r.i32()?,
-				z: r.i8()?,
-			})
+			Some(TileRef::read(r)?)
 		} else {
 			None
 		};
@@ -65,8 +79,6 @@ impl ObjectRef {
 			w.reject(ProtocolError::InvalidValue("object kind needs a tile"));
 			return;
 		};
-		w.i32(tile.x);
-		w.i32(tile.y);
-		w.i8(tile.z);
+		tile.write(w);
 	}
 }

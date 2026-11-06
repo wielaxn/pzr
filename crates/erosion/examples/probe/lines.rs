@@ -2,32 +2,30 @@
 
 use pz_erosion::record::Record;
 use pz_erosion::square::SquareObject;
-use pz_probe_kit::{dump::float_text, json};
+use pz_probe_kit::{dump::float_text, ordered::Json};
 
-/// `"key":value` pairs as a JSON object.
-pub fn object(fields: Vec<(&str, String)>) -> String {
-	let fields: Vec<(String, String)> = fields
-		.into_iter()
-		.map(|(key, value)| (key.to_owned(), value))
-		.collect();
-	json::object(&fields)
+/// `"key":value` pairs as the text of a JSON object line.
+pub fn object(fields: Vec<(&str, Json)>) -> String {
+	Json::object(fields).line()
 }
 
-pub fn float(value: f32) -> String {
-	float_text(value)
+/// A 32-bit float as the platform prints it (shortest text that reads back, at least one digit after the point).
+pub fn float(value: f32) -> Json {
+	let text = float_text(value);
+	Json::Float(text.parse().expect("a float prints as a number"))
 }
 
-pub fn numbers<T: ToString>(values: impl Iterator<Item = T>) -> String {
-	json::array(&values.map(|value| value.to_string()).collect::<Vec<_>>())
+pub fn numbers<T: Into<Json>>(values: impl Iterator<Item = T>) -> Json {
+	Json::array(values.map(Into::into))
 }
 
 /// `[category, kind, last step, first appearance]`.
-pub fn record(record: &Record) -> String {
-	json::array(&[
-		json::string(record.category.name()),
-		record.kind.to_string(),
-		record.last_step.to_string(),
-		record.first_appearance.to_string(),
+pub fn record(record: &Record) -> Json {
+	Json::array([
+		Json::text(record.category.name()),
+		record.kind.into(),
+		record.last_step.into(),
+		record.first_appearance.into(),
 	])
 }
 
@@ -47,11 +45,6 @@ pub fn attached(object: &SquareObject) -> Vec<String> {
 	}
 }
 
-pub fn strings(values: &[String]) -> String {
-	json::array(
-		&values
-			.iter()
-			.map(|value| json::string(value))
-			.collect::<Vec<_>>(),
-	)
+pub fn strings(values: &[String]) -> Json {
+	Json::texts(values)
 }

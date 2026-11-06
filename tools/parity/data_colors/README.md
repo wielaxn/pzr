@@ -5,7 +5,7 @@ that UI skins and the Lua read by name (ledger row `data.system.colors.001`; `sp
 K14).
 
 ```
-engine:   cargo run -p pz-data --release --example data_probe -- colors     (writes .local/engine/data_colors.jsonl)
+engine:   cargo run -p pz-data-entity-scripts --release --example data_entity_scripts_probe -- colors     (writes .local/engine/data_colors.jsonl)
 compare:  python3 tools/parity/data_colors/compare.py [--engine FILE] [--golden RUN_DIR]
 check:    python3 tools/parity/data_colors/compare.py --self-test
 runner:   python3 tools/parity.py run data_colors

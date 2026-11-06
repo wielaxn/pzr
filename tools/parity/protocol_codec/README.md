@@ -47,3 +47,14 @@ bytes. A drift in both tools together is therefore still caught.
   loss handling are not in any capture.
 - Robustness (truncated and garbage input, no panic, decode then encode is byte-identical) is tested by the unit tests
   of `crates/protocol` (`cargo test -p pz-protocol`), not by this harness.
+
+## Second-set codecs (Rust added 2026-11-05)
+
+The Python tool also decodes the second set of packet types (`tools/protocol/packets_second.py`, spec
+`spec/protocol/packets-second-set.md`: zombies, combat, item transactions, chat, vehicles, weather and small packets),
+and the Rust crate has the same 42 (direction, type) codecs, so both probes run with every codec. The headline numbers
+for cap12 in `compare.py` are the second-set ones: 4,222 packets of 80 pairs, 3,004 fully decoded, 776 with a decoded
+prefix, 442 envelope only. The per-type targets for cap12 and the twelve bot captures are `tools/protocol/expected/*.json`;
+the Rust probe checks them with `protocol_probe CAPTURE --expect tools/protocol/expected/<capture>.json`
+(the Python tool does the same with `roundtrip.py ... --expect`). The bot captures are not part of this harness run;
+compare their Python and Rust reports by hand with `compare.py`'s functions when a codec changes.

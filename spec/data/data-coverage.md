@@ -123,7 +123,7 @@ the small formats (misc-formats), system colours. Still open, highest value firs
    Lua tables the engine reads; the spec is the table schema plus the loot/zone behaviour (gameplay specs).
 2. Animation set confirmation (anim-sets X1 to X6, QUESTIONS). The harnesses named in the new specs are built and pass
    (`data_appearance`, `data_translations`, `data_radio`, `data_options`, `data_misc_formats`, `data_mods`; engine side in
-   `pz-data`, 2026-11-03).
+   `pz-data` and the crates split from it, 2026-11-03).
 3. The registered kinds `itemConfig`, `spriteModel` (script) and the xui layout family: unused in stock, named only.
 4. External formats: decide the importer crates (meshes `.X`/FBX/glTF, AngelCode fonts, FMOD banks, Bink video).
 5. The FMOD event list inside the sound banks (no server view; needs extraction tooling).
@@ -172,7 +172,7 @@ survey, specified), `data.characters.parse.001` (superseded by the verified char
 - Zone registration: the routing of `objects.lua`, `regions.lua` and `roomtones.lua` entries into the world's lists,
   the `OnLoadMapZones` order across folders, `registerNavZones`, `registerWorldGenZone` and the other registration
   functions (they are the shipped Lua's; the engine keeps the file readers and the plain list).
-- `Basements.getAPIv1()` and its registration calls are run by the small Lua reader of `pz-data` for the stock file; a
+- `Basements.getAPIv1()` and its registration calls are run by the small Lua reader of `pz-data-maps` for the stock file; a
   mod's `basements.lua` that uses other shipped functions needs the runtime.
 - Trait and profession `getDescription` (tracked as an accepted deferral), tile property `set`/`unset` (L3).
 

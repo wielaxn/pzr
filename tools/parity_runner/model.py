@@ -10,7 +10,7 @@ A harness lives in tools/parity/<name>/ and is described by its scenario.toml. T
     [runner]    crates   package names the engine side exercises
                 inputs   extra files, folders or globs (relative to the repository root) that affect the result
                 probes   shell-style command lines run first, in order, from the repository root
-                compare  the command line that compares the outputs; exit status 0 means pass
+                compare  the command line that compares the outputs; exit status 0 means pass, 3 means BLOCKED
                 timeout_s  limit per command (default 1800)
 
 Command lines may use {golden} (the golden run folder), {golden_id} and {root}.

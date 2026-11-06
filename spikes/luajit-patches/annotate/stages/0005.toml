@@ -1,0 +1,82 @@
+[header]
+title = "Lexer and parser rules of Lua 5.1 as the game has them"
+summary = "no goto, labels, continue, const, !=, +=, bit operators, 1_000, 0b101, \\x or \\u{} escapes; 1.5f and 1d are numbers; goto, continue and const are plain names"
+ids = ["probes syntax: goto and label (sample 604), syntax: number 1.5f (626), 1d (629), 0b1 (632), 0xA.8p1 (634), 1_000 (635), syntax: != (651), += (652), continue (653), bitwise & (654), <const> (656), unicode identifier (667), goto as identifier (671), value: unknown escape \\q (615)", "ledger: no row", "spike notes: docs/plans/spikes/luajit-patches.md, 0005"]
+origin = "clean"
+why = "Measured by the probe battery on the game's VM: goto, labels, continue, const, !=, +=, & and ~ as operators, //, 1_000, 0b1, 0xA.8p1, 1L, 1ULL and non-ASCII identifiers are compile errors; goto is an ordinary name; 1.5f, 1f, 1.5F and 1d are numbers (the suffix is ignored); an unknown escape keeps the character ('\\q' is q). Stock LuaJIT accepts the newer syntax and rejects the suffixed numbers."
+what = "lj_lex.c: lex_number() drops the underscore separator, rejects binary and hex-fraction literals and the FFI integer suffixes and ignores a trailing f, F, d or D on decimal numbers; lex_string() loses the \\x, \\u{} and \\z escapes and keeps the character of an unknown escape; lex_scan() rejects non-ASCII characters, '->', '<<', '>>', '~>>', '!=', '?', '&', '|', '::' ; lj_lex_init() leaves const, continue and goto unreserved. lj_parse.c: parse_compound() is switched off, so compound assignment is a syntax error."
+effects = "A shipped file with a suffixed number and one with an unknown escape now load; code written for the game parses the same here. Names such as goto and continue are free for scripts. The parser output is ordinary bytecode, so the JIT is not involved."
+risks = "Lexer only: no x86-64 dependence. Needs rework whenever upstream changes the lexer (see README, What it costs). The shipped Lua parsed with 0 syntax errors in 1,395 files after this patch."
+tests = ["probe battery", "patch_rules.lua.in", "shipped-Lua load check (run_tests.sh, load:)", "fuzz_tables.lua.in (lexer cases)"]
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "    c = lex_next(ls);"
+after = "static void lex_number(LexState *ls, TValue *tv)"
+text = "no '_' digit separators in numbers (1_000 is an error in the game)"
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "{  /* The game's number rules (pzr patch). */"
+text = "number literal rules: no 0b..., no hex fractions, trailing f/F/d/D ignored"
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "(LJ_DUALNUM ? STRSCAN_OPT_TOINT : STRSCAN_OPT_TONUM));"
+after = "fmt = lj_strscan_scan((const uint8_t *)ls->sb.b"
+text = "no FFI integer suffixes (1L, 1ULL) or imaginary numbers"
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "case '\\n': case '\\r': lex_save(ls, '\\n'); lex_newline(ls); continue;"
+text = "\\x, \\u{} and \\z escapes removed: they are not in the game's lexer"
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "break;  /* Unknown escape: keeps the character (pzr patch). */"
+text = "unknown escape keeps the character ('\\q' is q, probe sample 615)"
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "if (LJ_UNLIKELY(ls->c >= 0x80))"
+text = "non-ASCII characters outside strings are a syntax error (probe sample 667)"
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "} while (lj_char_isident(ls->c) && ls->c < 0x80);"
+text = "identifiers stop at a non-ASCII character"
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "return '-';  /* No '->' (pzr patch). */"
+text = "no '->' token"
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "if (ls->c == '=') { lex_next(ls); return TK_le; }"
+text = "no '<<' and '>>' shift tokens (bit operators are errors in the game)"
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "lj_lex_error(ls, '~', LJ_ERR_XSYMBOL);  /* Only '~=' (pzr patch). */"
+text = "'~' is only valid in '~='; no '~>>' arithmetic shift"
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "case '!': case '?': case '&': case '|': {"
+text = "'!=', '?.', '??', '&', '&&', '|', '||' removed: not Lua 5.1, all syntax errors"
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "return ':';  /* No '::' labels (pzr patch). */"
+text = "no '::' label token, so goto and labels do not parse"
+
+[[comment]]
+file = "luajit2/src/lj_lex.c"
+anchor = "/* The Lua 5.1 words only: const, continue, goto are names (pzr patch). */"
+text = "const, continue and goto stay ordinary names (probe sample 671)"
+
+[[comment]]
+file = "luajit2/src/lj_parse.c"
+anchor = "if (1 || !(e->k >= VLOCAL && e->k <= VINDEXED)) return 0;"
+text = "compound assignment (+= and friends) switched off (probe sample 652)"

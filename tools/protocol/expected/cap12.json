@@ -1,0 +1,565 @@
+{
+ "capture": "cap12",
+ "types": {
+  "c2s 0": {
+   "packets": 1,
+   "full": 1,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 0": {
+   "packets": 1,
+   "full": 1,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 1": {
+   "packets": 1,
+   "full": 1,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 2": {
+   "packets": 1,
+   "full": 1,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 2": {
+   "packets": 1,
+   "full": 1,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 3": {
+   "packets": 1,
+   "full": 1,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 3": {
+   "packets": 1,
+   "full": 1,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 4": {
+   "packets": 1,
+   "full": 1,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 4": {
+   "packets": 1,
+   "full": 1,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 5": {
+   "packets": 1,
+   "full": 0,
+   "partial": 1,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 5": {
+   "packets": 1,
+   "full": 0,
+   "partial": 1,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 6": {
+   "packets": 1,
+   "full": 1,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 7": {
+   "packets": 1,
+   "full": 0,
+   "partial": 1,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 13": {
+   "packets": 156,
+   "full": 156,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 39": {
+   "packets": 4,
+   "full": 4,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 40": {
+   "packets": 828,
+   "full": 828,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 41": {
+   "packets": 31,
+   "full": 31,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 43": {
+   "packets": 6,
+   "full": 6,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 43": {
+   "packets": 155,
+   "full": 155,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 45": {
+   "packets": 27,
+   "full": 27,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 46": {
+   "packets": 23,
+   "full": 23,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 47": {
+   "packets": 1,
+   "full": 1,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 48": {
+   "packets": 14,
+   "full": 14,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 49": {
+   "packets": 15,
+   "full": 15,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 51": {
+   "packets": 16,
+   "full": 16,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 55": {
+   "packets": 6,
+   "full": 6,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 61": {
+   "packets": 71,
+   "full": 71,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 61": {
+   "packets": 13,
+   "full": 0,
+   "partial": 0,
+   "error": 0,
+   "none": 13
+  },
+  "s2c 62": {
+   "packets": 237,
+   "full": 0,
+   "partial": 0,
+   "error": 0,
+   "none": 237
+  },
+  "s2c 75": {
+   "packets": 1,
+   "full": 1,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 87": {
+   "packets": 64,
+   "full": 64,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 94": {
+   "packets": 28,
+   "full": 28,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 100": {
+   "packets": 1,
+   "full": 1,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 100": {
+   "packets": 1,
+   "full": 1,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 106": {
+   "packets": 10,
+   "full": 10,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 110": {
+   "packets": 1,
+   "full": 1,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 117": {
+   "packets": 4,
+   "full": 4,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 125": {
+   "packets": 215,
+   "full": 0,
+   "partial": 215,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 129": {
+   "packets": 54,
+   "full": 0,
+   "partial": 0,
+   "error": 0,
+   "none": 54
+  },
+  "s2c 132": {
+   "packets": 14,
+   "full": 14,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 134": {
+   "packets": 1,
+   "full": 1,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 144": {
+   "packets": 26,
+   "full": 26,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 144": {
+   "packets": 238,
+   "full": 238,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 167": {
+   "packets": 37,
+   "full": 0,
+   "partial": 37,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 168": {
+   "packets": 73,
+   "full": 0,
+   "partial": 73,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 169": {
+   "packets": 147,
+   "full": 147,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 170": {
+   "packets": 37,
+   "full": 37,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 171": {
+   "packets": 73,
+   "full": 73,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 172": {
+   "packets": 73,
+   "full": 0,
+   "partial": 73,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 187": {
+   "packets": 2,
+   "full": 2,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 187": {
+   "packets": 2,
+   "full": 2,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 188": {
+   "packets": 1,
+   "full": 1,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 191": {
+   "packets": 4,
+   "full": 0,
+   "partial": 4,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 192": {
+   "packets": 9,
+   "full": 9,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 193": {
+   "packets": 20,
+   "full": 0,
+   "partial": 0,
+   "error": 0,
+   "none": 20
+  },
+  "c2s 194": {
+   "packets": 1,
+   "full": 1,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 197": {
+   "packets": 159,
+   "full": 6,
+   "partial": 153,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 198": {
+   "packets": 2,
+   "full": 2,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 199": {
+   "packets": 452,
+   "full": 452,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 200": {
+   "packets": 432,
+   "full": 432,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 208": {
+   "packets": 1,
+   "full": 1,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 209": {
+   "packets": 1,
+   "full": 1,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 210": {
+   "packets": 1,
+   "full": 1,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 211": {
+   "packets": 16,
+   "full": 16,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 215": {
+   "packets": 87,
+   "full": 0,
+   "partial": 0,
+   "error": 0,
+   "none": 87
+  },
+  "c2s 216": {
+   "packets": 51,
+   "full": 51,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 218": {
+   "packets": 1,
+   "full": 1,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 218": {
+   "packets": 1,
+   "full": 0,
+   "partial": 0,
+   "error": 0,
+   "none": 1
+  },
+  "s2c 222": {
+   "packets": 1,
+   "full": 1,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 244": {
+   "packets": 3,
+   "full": 0,
+   "partial": 0,
+   "error": 0,
+   "none": 3
+  },
+  "s2c 269": {
+   "packets": 1,
+   "full": 1,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 270": {
+   "packets": 5,
+   "full": 5,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 275": {
+   "packets": 5,
+   "full": 5,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 277": {
+   "packets": 1,
+   "full": 1,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "c2s 294": {
+   "packets": 1,
+   "full": 1,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 294": {
+   "packets": 1,
+   "full": 0,
+   "partial": 0,
+   "error": 0,
+   "none": 1
+  },
+  "s2c 295": {
+   "packets": 1,
+   "full": 0,
+   "partial": 0,
+   "error": 0,
+   "none": 1
+  },
+  "c2s 297": {
+   "packets": 25,
+   "full": 0,
+   "partial": 0,
+   "error": 0,
+   "none": 25
+  },
+  "c2s 301": {
+   "packets": 3,
+   "full": 3,
+   "partial": 0,
+   "error": 0,
+   "none": 0
+  },
+  "s2c 301": {
+   "packets": 218,
+   "full": 0,
+   "partial": 218,
+   "error": 0,
+   "none": 0
+  }
+ }
+}

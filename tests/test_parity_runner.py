@@ -342,6 +342,24 @@ class RunTests(FixtureTestCase):
         self.assertEqual(self.fx.runs(), ["h"])
         self.assertNotIn("RETRIED", out)
 
+    def test_a_compare_that_exits_3_is_blocked_not_failed_and_leaves_no_pass(self):
+        compare = command("print('result: 0 of 4 groups compared, no golden run'); import sys; sys.exit(3)")
+        self.fx.harness("needs_inputs", compare=compare)
+        code, out = self.fx.run("run", "needs_inputs")
+        self.assertEqual(code, 1)
+        self.assertIn("BLOCKED needs_inputs: 0 of 4 groups compared, no golden run", out)
+        self.assertNotIn("FAIL", out)
+        _, status = self.fx.run("status", "needs_inputs")
+        self.assertNotIn("up to date", status)
+
+    def test_the_last_result_line_of_a_compare_is_shown_with_pass_and_fail(self):
+        for name, exit_code, label in (("good", 0, "PASS"), ("bad", 1, "FAIL")):
+            compare = command(f"print('noise'); print('result: 7 of 7 cases'); import sys; sys.exit({exit_code})")
+            self.fx.harness(name, compare=compare)
+            _, out = self.fx.run("run", name)
+            self.assertIn(f"{label} {name}", out)
+            self.assertIn("7 of 7 cases", out)
+
     def test_a_flaky_harness_that_fails_twice_fails(self):
         self.fx.harness("flaky", compare=command("import sys; sys.exit(1)"))
         self.fx.write("tools/parity/runner.toml", '[[known_flaky]]\nname = "flaky"\nreason = "timing"\n')

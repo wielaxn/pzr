@@ -1,0 +1,31 @@
+[header]
+title = "error and coroutine rules: error and assert raise the value unchanged, dead coroutines raise, status of the running coroutine raises"
+summary = "error(v) and assert(false, v) raise v with no file:line prefix, error() raises nothing, resume of a dead coroutine raises, coroutine.status of the running coroutine raised (a defect of the game)"
+ids = ["spec/lua-vm/error-texts.md X8", "spec/lua-vm/coroutines.md Y4", "ledger lua.vm.assert.001 (amended 2026-11-04), lua.vm.coroutine.working.001", "probes error with string (sample 716), error level 0 (717), error with nil (720), assert false message (728), assert false no message (729), coroutine resume dead (747), coroutine status values (755)", "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1d, 0014 (amended in 6.1e)"]
+origin = "clean"
+why = "Measured by the probe battery on the game's VM (rules X8 and Y4): error(v) raises v unchanged for any level and type, with no position prefix; error() with no argument raises nothing (pcall returns true); assert(false, v) raises v unchanged and assert(false) raises 'assertion failed'; resume or wrap of a dead coroutine raises 'Can not resume coroutine that is in status: dead' plus the exception class; coroutine.status of the running coroutine raised a Java null-pointer text (a defect of the game; patch 0039 later changes it to answer running, because the probe was a tail call). Stock LuaJIT prefixes string errors with file:line, raises nil for error(), says 'assertion failed!' and returns false plus a message from resume."
+what = "lib_base.c: assert raises its message as it is or 'assertion failed'; error raises the value as it is and nothing without an argument; coroutine_status raises for the running coroutine; ffh_resume() raises for a dead coroutine, for resume and wrap alike."
+effects = "Scripts that match error text or catch errors with pcall see the game's values. The recorder is not involved (assert and error are not compiled on these paths)."
+risks = "The status rule is superseded by patch 0039 (probe 755 was a native tail call). The dead-coroutine text carries the exception class name as the oracle printed it."
+tests = ["patch_rules.lua.in (0014 cases)", "patch_coroutines.lua.in", "patch_errors.lua.in", "probe battery"]
+
+[[comment]]
+file = "luajit2/src/lib_base.c"
+anchor = "if (L->top == L->base+1)"
+after = "LJLIB_ASM(assert)"
+text = "assert raises its message unchanged (any type, no position); no message gives 'assertion failed' (X8)"
+
+[[comment]]
+file = "luajit2/src/lib_base.c"
+anchor = "if (L->top == L->base) return 0;"
+text = "error raises the value unchanged, no file:line prefix, any level; error() raises nothing (X8)"
+
+[[comment]]
+file = "luajit2/src/lib_base.c"
+anchor = "if (co == L)  /* A defect of the game, kept: it raises a Java null-pointer text. */"
+text = "status of the running coroutine raised in the game (replaced by patch 0039)"
+
+[[comment]]
+file = "luajit2/src/lib_base.c"
+anchor = "if (em == LJ_ERR_CODEAD)"
+text = "resume and wrap of a dead coroutine raise instead of returning false (Y4, probe sample 747)"

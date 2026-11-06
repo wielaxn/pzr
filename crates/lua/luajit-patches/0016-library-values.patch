@@ -1,0 +1,51 @@
+pzr LuaJIT patch 0016: Library values: collectgarbage() returns nothing, _VERSION is the game's text
+====================================================================================================
+
+WHY      Measured by the probe battery on the game's VM: collectgarbage() with its default option
+         returns no value (stock returns 0), and _VERSION is the game's text with its placeholders
+         unexpanded (Kahlua kahlua.major.kahlua.minor.kahlua.fix for Lua lua.version (J2SE)), not
+         'Lua 5.1'.
+
+WHAT     lib_base.c: collectgarbage returns nothing for the collect option; luaopen_base() pushes
+         the game's _VERSION text.
+
+EFFECTS  Scripts that read the version string or test the return of collectgarbage see the game's
+         values. No JIT involvement.
+
+RISKS    The version text is copied from the oracle output as measured; whether a future build
+         changes it is not recorded.
+
+ORIGIN   clean
+
+IDS      probes collectgarbage() result (sample 575), _VERSION (548); ledger: no row; spike notes:
+         docs/plans/spikes/luajit-patches.md, Step 6.1d, 0016
+
+TESTS    patch_rules.lua.in (0016 cases); probe battery
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lib_base.c b/luajit2/src/lib_base.c
+index 8f0b3a7..5cefb92 100644
+--- a/luajit2/src/lib_base.c
++++ b/luajit2/src/lib_base.c
+@@ -493,6 +493,8 @@ LJLIB_CF(collectgarbage)
+     setnumV(L->top, (lua_Number)G(L)->gc.total/1024.0);
+   } else {
+     int res = lua_gc(L, opt, data);
++    /* pzr: collectgarbage() returns nothing (probe sample 575); patch 0016 */
++    if (opt == LUA_GCCOLLECT) return 0;  /* The game returns nothing. */
+     if (opt == LUA_GCSTEP || opt == LUA_GCISRUNNING)
+       setboolV(L->top, res);
+     else
+@@ -725,7 +727,9 @@ LUALIB_API int luaopen_base(lua_State *L)
+   /* NOBARRIER: Table and value are the same. */
+   GCtab *env = tabref(L->env);
+   settabV(L, lj_tab_setstr(L, env, lj_str_newlit(L, "_G")), env);
+-  lua_pushliteral(L, LUA_VERSION);  /* top-3. */
++  /* The game's own text, including its unexpanded placeholders. */
++  /* pzr: _VERSION is the game's text, placeholders unexpanded (probe sample 548); patch 0016 */
++  lua_pushliteral(L, "Kahlua kahlua.major.kahlua.minor.kahlua.fix for Lua lua.version (J2SE)");  /* top-3. */
+   newproxy_weaktable(L);  /* top-2. */
+   LJ_LIB_REG(L, "_G", base);
+   LJ_LIB_REG(L, LUA_COLIBNAME, coroutine);

@@ -1,0 +1,15 @@
+[header]
+title = "No %g character class in patterns"
+summary = "%g in a pattern is the letter g; the game has no printable-character class"
+ids = ["spec/lua-vm/unicode-strings.md U14", "ledger lua.vm.string.rules-ascii.001", "spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1e, 0022"]
+origin = "clean"
+why = "Rule U14, measured by the probe battery on the game's VM: in a pattern there is no %g class, %g matches the letter g only, so ('a'):find('%g') is nil. Stock LuaJIT's %g matches any printable character except space."
+what = "lib_string.c: the entry of match_class_map for 'g' no longer names the graph character class."
+effects = "Patterns using %g behave as in the game. Patterns are not recorded by the JIT."
+risks = "None known; patch 0032 later rewrites this matcher on units and keeps the rule."
+tests = ["patch_rules.lua.in", "patch_units.lua.in (classes)"]
+
+[[comment]]
+file = "luajit2/src/lib_string.c"
+anchor = "0 /* no %g class in the game */"
+text = "the 'g' class slot is empty: %g is the letter g (rule U14)"

@@ -1,0 +1,28 @@
+{
+ "phase_settle": 240,
+ "x": 10700,
+ "y": 9383,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 10.0,
+ "weather": "snow:1.0",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 9000,
+ "facing": "W",
+ "look_around": 70,
+ "clock": "free",
+ "vis": {
+  "radius": 9,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "description": "Forced weather snow:1.0 at hour 10, natural climate.",
+ "phases": [
+  {
+   "name": "lit"
+  }
+ ]
+}

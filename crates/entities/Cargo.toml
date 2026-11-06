@@ -23,9 +23,20 @@ pz-probe-kit = { path = "../probe-kit" }
 # hand-written one. Benchmark only; not a dependency of the engine. Licence: MIT OR Apache-2.0
 # (THIRD_PARTY_NOTICES.md). Already in the lockfile through wgpu's dependencies.
 smallvec = "=1.16.4"
+# The worker pool the region-sharding benchmark (`shard_bench`) runs both designs on, the pool the spike measured with
+# (docs/plans/spikes/entity-store.md). Benchmark only; not a dependency of the engine. Licence: MIT OR Apache-2.0
+# (THIRD_PARTY_NOTICES.md).
+rayon = "=1.12.0"
 
 # The benchmark has a crate-specific name so that it never overwrites another crate's example in the shared target
 # folder.
 [[example]]
 name = "entities_bench"
 path = "examples/entities_bench.rs"
+
+# Crate-specific name, like the other benchmark: no clash in the shared target folder.
+[[example]]
+name = "shard_bench"
+path = "examples/shard_bench.rs"
+# Runs its small determinism test with `cargo test`.
+test = true

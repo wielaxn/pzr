@@ -49,7 +49,15 @@ Command lines are split like a shell would (no shell is involved). `{golden}` is
 chose, `{golden_id}` its id, `{root}` the repository root. Passing `{golden}` to the compare script is what makes the
 pass cache and the comparison refer to the same run. Engine probes are `crates/<crate>/examples/probe` binaries.
 Each command's output goes to `.local/parity-runner/logs/<name>.log`; the first probe or compare that exits non-zero
-fails the harness.
+fails the harness, with one exception: a compare command that exits **3** says it cannot run here (its golden runs,
+install or other inputs are missing). The harness is then BLOCKED, not failed, no pass is recorded, and the exit
+status of `run` is 1 as for any BLOCKED. Probes cannot block. The last line of the compare output that starts with
+`result: ` (prefix removed) is shown after the PASS, FAIL or BLOCKED line of the harness, for a one-line count.
+
+A harness whose golden is several case-file runs rather than one oracle scenario (`sim_items`, `sim_body`) leaves out
+`[oracle]`, lists the golden folders as `inputs` (globs such as `.local/golden/sim/items_*`) and has its compare script
+check them and exit 3 when they are missing. The probe may be `env VAR=value cargo test ...` (no shell is involved, so
+`env` sets variables; `{root}` gives an absolute path, as cargo runs tests from the package folder).
 
 `tools/parity/runner.toml` (optional, keep it short; every entry needs a reason):
 
@@ -116,3 +124,37 @@ builds with its own lock). Oracle runs happen first and one at a time, so at mos
 - Whole crates, not files a probe reaches, are hashed: any file of a dependency reruns the harness.
 - No sharding, repeat runs, remote hosts or shared passes between worktrees; no memory-aware admission.
 - Statistical-tier harnesses run as one compare command; running N seeds is the harness's job.
+
+## The data gate (`tools/parity/data_gate.py`)
+
+A second guard beside the pass cache, for changes that must not alter what the data and map readers produce (the `pz-data`
+split, [data-split](../design/data-split.md) section 6, step S0). The pass cache says a harness still passes; the gate says the
+engine dumps are **byte-equal** to a baseline and no test was lost. Model: `tools/parity/render_scene/world_gate.py`. Standard
+library plus `tools/parity_runner/` (scenario reading, golden lookup, hashing, logged runs).
+
+```
+python3 tools/parity/data_gate.py capture NAME [--only NAME ...] [--keep] [--no-tests] [--test-crates CRATE ...] [--jobs N]
+python3 tools/parity/data_gate.py compare BASELINE NEW [--allow-new] [--no-tests] [--baseline-count CRATE=N ...]
+python3 tools/parity/data_gate.py twice NAME [--only NAME ...] [--with-tests]
+python3 tools/parity/data_gate.py --self-test
+```
+
+- `capture` runs the `probes` of every harness whose `crates` list `pz-data`, `pz-content`, `pz-data-text`, `pz-data-options`, `pz-data-appearance`, `pz-data-characters`, `pz-data-entity-scripts`, `pz-data-maps`, `pz-data-tiles` or `pz-data-items` (`DATA_CRATES` in the tool; each step that moves a harness to a new crate adds its name), plus `data_items` (probe in `pz-items`), in
+  scenario order, then hashes the files its `[engine] output` / `outputs` name. Probe lines are read from `scenario.toml`, so
+  a harness edited by a step is gated with its new commands. `{golden}` is filled as the runner does; a harness with no probe
+  (`mods_load_baseline`) is listed as skipped. The extra probes in `EXTRA_PROBES` (a subcommand no harness runs) are run too:
+  when a step moves one, edit its command there. Then `cargo test -p CRATE --lib` for each of `--test-crates` (default: the
+  crates the split touches). Output: `.local/engine/data_gate/NAME/gate.json` (hash, bytes and lines of each dump; passed,
+  failed and ignored of each crate; git head, number of changed files, a hash of `crates/` and the build files), `logs/`, and
+  with `--keep` the dumps (`dumps/`, about 100 MB). A finished capture is never overwritten. A capture fails when a probe exits
+  non-zero, leaves a dump it did not rewrite, or `crates/` changes while it runs.
+- `compare` lists each dump that differs (hash, bytes, lines; with `--keep` copies on both sides, the first differing line),
+  each dump in only one capture (`--allow-new` accepts new ones in NEW), each crate whose test count changed, and the sum over
+  the recorded crates. Exit 0 only when no dump differs, no test failed and the sum did not drop (tests move between crates in a
+  split; they must not vanish). `--baseline-count CRATE=N` gives the baseline the count of a crate it did not record, measured
+  before the step, for a step that moves a test into such a crate (A3: `--baseline-count pz-sim=28`).
+- `twice NAME` captures `NAME-a` and `NAME-b` (dumps only unless `--with-tests`; both with `--keep`) and fails on any dump that
+  differs. A dump that is not deterministic must be normalised or excluded in `NORMALISERS` / `EXCLUDED_DUMPS` of the tool,
+  each with its reason; none is listed there without a measured one.
+- Do not run the gate and `tools/parity.py run` at the same time: both rewrite the same files under `.local/engine/`. Cargo
+  runs with `CARGO_BUILD_JOBS` (`--jobs`, default 4) and the gate waits while less than `--min-available-gb` (default 4) is free.

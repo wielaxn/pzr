@@ -91,10 +91,16 @@ fn check_names(switch: &SwitchDecl) -> Result<(), SettingsError> {
 	Ok(())
 }
 
-/// `Q` followed by one or more digits.
+/// `Q` followed by one or more digits, then optionally one lowercase letter for a part of a row that has several switches
+/// (`Q081a`).
 fn is_registry_id(text: &str) -> bool {
-	text.strip_prefix('Q')
-		.is_some_and(|digits| !digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit()))
+	let Some(rest) = text.strip_prefix('Q') else {
+		return false;
+	};
+	let digits = rest
+		.strip_suffix(|c: char| c.is_ascii_lowercase())
+		.unwrap_or(rest);
+	!digits.is_empty() && digits.chars().all(|c| c.is_ascii_digit())
 }
 
 fn known_namespaces(switches: &[SwitchDecl]) -> BTreeSet<String> {

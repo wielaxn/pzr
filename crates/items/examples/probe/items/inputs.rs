@@ -3,7 +3,9 @@
 
 use std::path::{Path, PathBuf};
 
-use pz_data::tables::{ClothingTable, FILE_GUID_TABLE_PATH, ITEM_NAME_TABLE_PATH, ItemNameTable};
+use pz_data::tables::{ITEM_NAME_TABLE_PATH, ItemNameTable};
+use pz_data_appearance::clothing_table::ClothingTable;
+use pz_data_appearance::guid_table::GUID_TABLE_PATH;
 
 use crate::dump::read_install_text;
 /// The sandbox option read for D15.
@@ -26,8 +28,7 @@ pub fn read_inputs(
 	discomfort_factor: Option<&str>,
 ) -> Result<ItemInputs, String> {
 	let names = ItemNameTable::from_json(&read_install_text(install, ITEM_NAME_TABLE_PATH)?);
-	let clothing =
-		ClothingTable::from_base_game_xml(&read_install_text(install, FILE_GUID_TABLE_PATH)?);
+	let clothing = ClothingTable::from_base_game_xml(&read_install_text(install, GUID_TABLE_PATH)?);
 	let (discomfort_factor, discomfort_source) = match (discomfort_factor, sandbox_vars) {
 		(Some(text), _) => (
 			text.parse()

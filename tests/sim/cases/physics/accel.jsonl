@@ -1,0 +1,8 @@
+{"format": "pzr-physics-case/1", "id": "physics.accel.gear1.CarNormal", "rule": "A1", "tier": "statistical", "model": "gear1_accel", "golden": "drive", "vehicle": "CarNormal", "rtol": 0.07}
+{"format": "pzr-physics-case/1", "id": "physics.accel.gear1.SmallCar", "rule": "A1", "tier": "statistical", "model": "gear1_accel", "golden": "drive", "vehicle": "SmallCar", "rtol": 0.07}
+{"format": "pzr-physics-case/1", "id": "physics.accel.gear1.SportsCar", "rule": "A1", "tier": "statistical", "model": "gear1_accel", "golden": "drive", "vehicle": "SportsCar", "rtol": 0.07}
+{"format": "pzr-physics-case/1", "id": "physics.accel.gear1.StepVan", "rule": "A1", "tier": "statistical", "model": "gear1_accel", "golden": "drive", "vehicle": "StepVan", "rtol": 0.07}
+{"format": "pzr-physics-case/1", "id": "physics.accel.throttle_ramp.CarNormal", "rule": "A2", "tier": "exact", "model": "throttle_ramp", "golden": "drive", "vehicle": "CarNormal", "atol": 3}
+{"format": "pzr-physics-case/1", "id": "physics.accel.throttle_ramp.SmallCar", "rule": "A2", "tier": "exact", "model": "throttle_ramp", "golden": "drive", "vehicle": "SmallCar", "atol": 3}
+{"format": "pzr-physics-case/1", "id": "physics.accel.throttle_ramp.SportsCar", "rule": "A2", "tier": "exact", "model": "throttle_ramp", "golden": "drive", "vehicle": "SportsCar", "atol": 3}
+{"format": "pzr-physics-case/1", "id": "physics.accel.throttle_ramp.StepVan", "rule": "A2", "tier": "exact", "model": "throttle_ramp", "golden": "drive", "vehicle": "StepVan", "atol": 3}

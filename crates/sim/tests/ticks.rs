@@ -205,7 +205,7 @@ fn wandering_zombies_in(mode: SimMode, seed: u64) -> World {
 				})
 				.collect();
 			// Storage order is not part of the contract, so split the work by a fixed rule: sorted by id.
-			work.sort_by_key(|wanderer| pz_entities::id_to_raw(wanderer.handle.id()));
+			work.sort_by_key(|wanderer| wanderer.handle.to_raw().0);
 			let chunk_size = work.len().div_ceil(WORKERS).max(1);
 			let mut marks: Vec<WorkerMarks> = (0..WORKERS).map(|_| WorkerMarks::new()).collect();
 			thread::scope(|scope| {
@@ -215,7 +215,7 @@ fn wandering_zombies_in(mode: SimMode, seed: u64) -> World {
 			});
 			for wanderer in &work {
 				*ctx.entities
-					.get_mut::<Position>(wanderer.handle.id())
+					.get_mut_by_handle::<Position>(wanderer.handle)
 					.unwrap() = wanderer.position;
 			}
 			ctx.dirty.merge_worker_marks(&mut marks);
@@ -250,7 +250,7 @@ fn fingerprint(world: &mut World) -> (u64, Vec<(u64, u32, u32)>, Vec<u64>) {
 	let dirty = world
 		.take_dirty(EntityKind::Zombie)
 		.into_iter()
-		.map(pz_entities::id_to_raw)
+		.map(|handle| handle.to_raw().0)
 		.collect();
 	(world.tick().0, zombies, dirty)
 }
@@ -300,18 +300,25 @@ fn each_mode_has_its_tick_rate() {
 	}
 }
 
+const STOCK_START_HOUR: f64 = 9.0;
+/// The time of day is a 32-bit float (calendar-climate K2): at 09:00 one tick of a 60 per second client adds a few thousandths of a game second of error.
+const CLOCK_ROUNDING_SECONDS: f64 = 0.1;
+
 #[test]
 fn one_simulated_second_is_one_rate_of_ticks_and_the_same_game_time_in_every_mode() {
 	const GAME_SECONDS_PER_WALL_SECOND: f64 = 16.0;
 	for mode in MODES {
 		let mut world = new_world_in(mode, 1);
+		// the stock start hour: a clock at exactly 07:00 counts a night at its first update, which moves the world age a day
+		world.set_clock_time(0, STOCK_START_HOUR);
+		let hours_before = world.game_time().hours();
 
 		world.run_seconds(1.0).unwrap();
 
 		assert_eq!(world.tick(), Tick(u64::from(mode.tick_rate().per_second())));
-		let game_seconds = world.game_time().hours() * 3600.0;
+		let game_seconds = (world.game_time().hours() - hours_before) * 3600.0;
 		assert!(
-			(game_seconds - GAME_SECONDS_PER_WALL_SECOND).abs() < 1e-6,
+			(game_seconds - GAME_SECONDS_PER_WALL_SECOND).abs() < CLOCK_ROUNDING_SECONDS,
 			"{mode:?}: {game_seconds}"
 		);
 	}

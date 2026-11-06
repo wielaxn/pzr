@@ -1,0 +1,43 @@
+# d01_depth (first run), z01_batch (d03 and d02 parts), z02_depth3 as measured
+## d01_depth
+D plain recursion (non-tail, 1+f) => max_ok=992 min_fail=993
+D plain recursion (local) => max_ok=992 min_fail=993
+D tail calls => no failure up to 1310720
+D through pcall => max_ok=496 min_fail=497
+D through __index function => max_ok=590 min_fail=591
+D through __call => max_ok=992 min_fail=993
+D through __add => max_ok=590 min_fail=591 (recheck of 590 failed once)
+D through __tostring => max_ok=495 min_fail=496
+D through string.gsub callback => max_ok=330 min_fail=331
+D through table.sort comparator => max_ok=118 min_fail=119
+## z01_batch (D3 and D2 lines)
+D3 plain recursion expected_edge=992 (edge-1) ok=true (edge) ok=true (edge+1) ok=true err=[993] repeats(edge)=true,true,true
+D3 through pcall expected_edge=496 (edge-1) ok=true (edge) ok=true (edge+1) ok=false err=[Stack overflow java.lang.RuntimeException] repeats(edge)=true,true,true
+D3 through __index function expected_edge=590 (edge-1) ok=true (edge) ok=true (edge+1) ok=true err=[591] repeats(edge)=true,true,true
+D3 through __call expected_edge=992 (edge-1) ok=true (edge) ok=true (edge+1) ok=true err=[993] repeats(edge)=true,true,true
+D3 through __add expected_edge=590 (edge-1) ok=true (edge) ok=true (edge+1) ok=true err=[591] repeats(edge)=false,false,false
+D3 through __tostring expected_edge=495 (edge-1) ok=false (edge) ok=true (edge+1) ok=false err=[Stack overflow java.lang.RuntimeException] repeats(edge)=true,true,true
+D3 through string.gsub callback expected_edge=330 (edge-1) ok=true (edge) ok=true (edge+1) ok=true err=[331] repeats(edge)=true,true,true
+D3 through table.sort comparator expected_edge=118 (edge-1) ok=true (edge) ok=true (edge+1) ok=false err=[Stack overflow java.lang.RuntimeException] repeats(edge)=true,true,true
+D3 through loadstring call expected_edge=992 (edge-1) ok=false (edge) ok=false (edge+1) ok=false err=[Stack overflow java.lang.RuntimeException] repeats(edge)=false,false,false
+D2 base shift k=0 max_ok=991
+D2 base shift k=1 max_ok=990
+D2 base shift k=5 max_ok=986
+D2 base shift k=100 max_ok=891
+D2 repeats plain 991,991,991
+D2 after warmup plain 991
+D2 closure recursion 991
+D2 error value type=string text=[Stack overflow java.lang.RuntimeException] after: true
+D2 infinite recursion ok=nil text=[nil] second=[nil]
+D2 __index simple ok 1
+D2 wide frames 700
+D2 many returns (tail) true
+D2 many locals 700
+## z02_depth3
+Z2 frame with 0 extra locals max_ok=991
+Z2 frame with 6 extra locals max_ok=368
+Z2 frame with 14 extra locals max_ok=183
+Z2 frame with 30 extra locals max_ok=91
+Z2 frame with 60 extra locals max_ok=46
+Z2 through loadstring call max_ok=423
+Z2 __index bisect twice (fresh closures): 586, 590

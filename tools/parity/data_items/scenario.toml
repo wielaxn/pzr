@@ -59,5 +59,5 @@ closes_in = "phase 6 (shipped Lua) plus the loot table reader"
 [[compare.known_differences]]
 item = "Base.Antlers_Wall"
 property = "getActualWeight"
-reason = "the moveable instance weight rule (spec D22) is implemented (pz_data::tiles::moveable_instance_weight gives 0.5 for this item from sprite constructedobjects_signs_01_96; probe moveable-weights); the golden value comes from the shipped foraging Lua instancing the item at start-up (D23), which the engine does not run yet"
+reason = "the moveable instance weight rule (spec D22) is implemented (pz_items::moveable_weight::moveable_instance_weight gives 0.5 for this item from sprite constructedobjects_signs_01_96; probe moveable-weights); the golden value comes from the shipped foraging Lua instancing the item at start-up (D23), which the engine does not run yet"
 closes_in = "phase 6 (shipped foraging Lua on our runtime)"

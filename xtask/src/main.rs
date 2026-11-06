@@ -2,6 +2,7 @@
 
 mod allowed;
 mod deps;
+mod silence;
 mod tree;
 
 use std::path::{Path, PathBuf};
@@ -12,8 +13,9 @@ fn main() -> ExitCode {
 	let result = match task.as_deref() {
 		Some("check-deps") => check_deps(),
 		Some("check-tree") => check_tree(),
+		Some("check-silence") => check_silence(),
 		_ => {
-			eprintln!("usage: cargo xtask <check-deps|check-tree>");
+			eprintln!("usage: cargo xtask <check-deps|check-tree|check-silence>");
 			return ExitCode::from(2);
 		}
 	};
@@ -86,13 +88,49 @@ fn check_tree() -> Result<Vec<String>, String> {
 		let Ok(meta) = std::fs::symlink_metadata(&full) else {
 			continue;
 		};
-		if !meta.is_file() || meta.len() > tree::MAX_SCAN_BYTES {
+		let is_engine_lua = tree::is_engine_lua_path(&path);
+		if is_engine_lua && !meta.is_file() {
+			violations.push(format!("{path}: engine script is not a regular file"));
+			continue;
+		}
+		if !meta.is_file() || (meta.len() > tree::MAX_SCAN_BYTES && !is_engine_lua) {
 			continue;
 		}
 		let bytes = std::fs::read(&full).map_err(|e| format!("cannot read {path}: {e}"))?;
+		if is_engine_lua && let Some(why) = tree::check_engine_script(&bytes) {
+			violations.push(format!("{path}: {why}"));
+		}
 		if let Some(why) = tree::check_content(&bytes) {
 			violations.push(format!("{path}: {why}"));
 		}
+	}
+	Ok(violations)
+}
+
+/// Every launcher under `tools/` that starts a client carries the silencing for it (docs/design/audio.md, task A12).
+fn check_silence() -> Result<Vec<String>, String> {
+	let root = repo_root();
+	let listing = run(Command::new("git")
+		.args([
+			"ls-files",
+			"--cached",
+			"--others",
+			"--exclude-standard",
+			"tools",
+			"-z",
+		])
+		.current_dir(&root))?;
+	let mut violations = Vec::new();
+	for path in listing.split(|&b| b == 0).filter(|p| !p.is_empty()) {
+		let path = String::from_utf8_lossy(path);
+		if !silence::is_launcher_candidate(&path) {
+			continue;
+		}
+		let Ok(text) = std::fs::read_to_string(root.join(&*path)) else {
+			continue;
+		};
+		violations.extend(silence::check_launcher(&path, &text));
+		violations.extend(silence::check_stream_watch(&path, &text));
 	}
 	Ok(violations)
 }

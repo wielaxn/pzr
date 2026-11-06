@@ -4,16 +4,12 @@
 use crate::bloom::in_bloom;
 use crate::category::Category;
 use crate::decision::{Decision, SquareInput, SquareNumbers, decide};
-use crate::display_season::{display_season, grass_floor_limit};
+use crate::display_season::{AUTUMN_DISPLAY, SPRING_DISPLAY, display_season, grass_floor_limit};
 use crate::pictures::{GRASS_NAME, Look, bush_look, grass_look, plant_look, tree_look};
 use crate::plant_pictures::{PictureList, PlantPictures};
 use crate::position::{ErosionTables, magic_number};
 use crate::record::Record;
 use crate::season::SeasonOnDate;
-
-/// Display seasons whose plant picture comes from the picture cycle: spring and autumn (R36).
-const SPRING_DISPLAY: u8 = 1;
-const AUTUMN_DISPLAY: u8 = 4;
 
 /// What a visit needs to know about the world: the tables, the erosion clock and the date.
 #[derive(Debug, Clone, Copy)]
@@ -233,4 +229,5 @@ impl SquareErosion {
 }
 
 #[cfg(test)]
+#[path = "square_tests.rs"]
 mod tests;

@@ -1,0 +1,77 @@
+[header]
+title = "Java modulo: a % b has the sign of a, exactly like C fmod"
+summary = "-7 % 3 is -1 and 7 % -3 is 1 in the game; stock Lua gives 2 and -2"
+ids = ["probes tostring(-7%3) (sample 32), tostring(7%-3) (sample 33), tostring(5.5%2) (sample 34), 5 % 0 (sample 102)", "ledger: no row", "spike notes: docs/plans/spikes/luajit-patches.md, 0004"]
+origin = "clean"
+why = "Measured by the probe battery on the game's VM: the result of % has the sign of the dividend (-7 % 3 is -1, 7 % -3 is 1, 5.5 % 2 is 1.5, 5 % 0 is nan), equal to C fmod. Stock Lua gives the result the sign of the divisor."
+what = "vm_x64.dasc: vm_mod becomes the exact x87 partial remainder (fprem repeated until complete). lj_vmmath.c: lj_vm_modi uses the dividend's sign, constant folding of MOD uses fmod, the floor-multiply helper is gone. lj_opt_narrow.c: floating-point % is recorded as a numeric IR_MOD. lj_asm.c and lj_asm_x86.h: new asm_fpmod() emits the same x87 loop inline for IR_MOD and reserves eax for fnstsw. lj_ircall.h, lj_vm.h: lj_vm_mod as a callable C-convention routine. lj_opt_fold.c: MOD of two constants folds, and the i % 2^k to AND rewrite is switched off."
+effects = "% follows the dividend's sign in the interpreter, in compiled code and in constant folding; integer % stays narrowed with a Java-rule lj_vm_modi. Floating-point % in compiled code is about 8 times slower than stock (the exact hardware remainder)."
+risks = "x86-64 only (x87 and the x64 backend); other architectures still use the old rule. The i % 2^k to AND fold is off because it is wrong for negative i under this rule."
+tests = ["patch_modulo.lua.in (digest equal with JIT on, hot and off)", "probe battery"]
+
+[[comment]]
+file = "luajit2/src/lj_asm.c"
+anchor = "asm_fpmod(as, ir);"
+text = "floating-point % is emitted inline as the exact x87 remainder"
+style = "c"
+
+[[comment]]
+file = "luajit2/src/lj_asm.c"
+anchor = "if (ir->o == IR_MOD && inloop)"
+text = "fnstsw ax in the inline remainder clobbers eax, so loops must not keep it live"
+
+[[comment]]
+file = "luajit2/src/lj_asm_x86.h"
+anchor = "static void asm_fpmod(ASMState *as, IRIns *ir)"
+text = "new: inline exact FP remainder (sign of the dividend), same method as vm_mod"
+
+[[comment]]
+file = "luajit2/src/lj_ircall.h"
+anchor = "lj_vm_mod,"
+text = "lj_vm_mod callable from compiled code (exact remainder, Java sign rule)"
+style = "trail"
+
+[[comment]]
+file = "luajit2/src/lj_opt_fold.c"
+anchor = "LJFOLD(MOD KNUM KNUM)"
+text = "fold MOD of two constants (value from lj_vm_foldarith, Java sign rule)"
+
+[[comment]]
+file = "luajit2/src/lj_opt_fold.c"
+anchor = "if (0 && k > 0 && (k & (k-1)) == 0)"
+text = "i % 2^k to AND rewrite off: wrong for negative i under the dividend-sign rule"
+
+[[comment]]
+file = "luajit2/src/lj_opt_narrow.c"
+anchor = '#include "lj_ircall.h"'
+text = "include added with the numeric MOD change below"
+
+[[comment]]
+file = "luajit2/src/lj_opt_narrow.c"
+anchor = "/* b % c ==> exact remainder with the sign of b"
+text = "FP % recorded as numeric IR_MOD instead of b - floor(b/c)*c"
+
+[[comment]]
+file = "luajit2/src/lj_vm.h"
+anchor = "LJ_ASMF double lj_vm_mod(double, double);"
+text = "declaration of the exact remainder routine used by compiled code"
+
+[[comment]]
+file = "luajit2/src/lj_vmmath.c"
+anchor = "double lj_vm_foldarith(double x, double y, int op)"
+text = "lj_vm_floormul removed: MOD no longer folds as x - floor(x/y)*y"
+
+[[comment]]
+file = "luajit2/src/lj_vmmath.c"
+anchor = "case IR_MOD - IR_ADD: return fmod(x, y);"
+text = "constant folding of % uses fmod (sign of x)"
+
+[[comment]]
+file = "luajit2/src/lj_vmmath.c"
+anchor = "ua = a < 0 ? ~(uint32_t)a+1u : (uint32_t)a;"
+text = "integer % takes the sign of a (below), not of b"
+
+[[comment]]
+file = "luajit2/src/vm_x64.dasc"
+anchor = "|// Java's rule (pzr patch)"
+text = "interpreter %: exact x87 remainder, sign of the dividend"

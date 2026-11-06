@@ -12,6 +12,8 @@ pub enum EntityError {
 	Missing,
 	/// The handle names a different kind than the entity it points at.
 	WrongKind,
+	/// The shard number is not one of this store's shards.
+	UnknownShard,
 }
 
 impl fmt::Display for EntityError {
@@ -20,6 +22,7 @@ impl fmt::Display for EntityError {
 			EntityError::Stale => write!(f, "the entity no longer exists"),
 			EntityError::Missing => write!(f, "the entity does not have that component"),
 			EntityError::WrongKind => write!(f, "the handle's kind does not match the entity"),
+			EntityError::UnknownShard => write!(f, "the store has no such shard"),
 		}
 	}
 }

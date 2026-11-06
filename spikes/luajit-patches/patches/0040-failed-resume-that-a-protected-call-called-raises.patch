@@ -1,0 +1,68 @@
+pzr LuaJIT patch 0040: A failed resume that a protected call called raises
+==========================================================================
+
+WHY      Rules Y10 and Y11 as the probes see them: when the resume call itself is the last action of
+         a function that pcall called (return coroutine.resume(c)) and the coroutine failed, the
+         pcall gets the error 'Cannot read field "prototype" because "closure" is null' plus the
+         Java exception class instead of the returned false; for a failure of the error()-class it
+         also escapes the spoiled pcall.
+
+WHAT     lib_base.c: lj_ffh_coroutine_died() raises that text when resume's frame is the function a
+         pcall called. vm_x64.dasc: resume calls lj_ffh_coroutine_died for any failed resume in that
+         position, not only for the spoiling kinds.
+
+EFFECTS  Only the tail-called resume inside a pcall changes; resume called elsewhere still returns
+         false and the message for VM errors.
+
+RISKS    x86-64 assembler only. Reason for the exact frame test (FRAME_PCALL or above) is recorded
+         only as the probe outcomes; the engine's wrapper over resume is handled in patch 0043.
+
+ORIGIN   clean
+
+IDS      spec/lua-vm/coroutines.md Y10, Y11; ledger lua.vm.coroutine.breaking.001; oracle probes
+         tests/oracle/lua_vm/probes/c01_coroutine.lua, c02_coerror.lua (the tail-called 'return
+         co.resume(c)' cases); spike notes: docs/plans/spikes/luajit-patches.md, Step 6.1h
+
+TESTS    patch_coroutines.lua.in (Y10, Y11 tail resume cases); crates/lua/tests/coroutines.rs; probe
+         battery
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+diff --git a/luajit2/src/lib_base.c b/luajit2/src/lib_base.c
+index db4efd6..083f1fd 100644
+--- a/luajit2/src/lib_base.c
++++ b/luajit2/src/lib_base.c
+@@ -754,6 +754,13 @@ void LJ_FASTCALL lj_ffh_coroutine_died(lua_State *L, lua_State *co, int status)
+     ** spoiled (see lj_err_poison). */
+     setstrV(L, co->top-1, lj_str_newz(L, CORO_CHANGED_TEXT));
+     lj_err_poison(L);
++  /* pzr: Y10, Y11: a failed resume that the pcall'd function ended with raises in the pcall instead of
++  ** returning false; patch 0040
++  */
++  } else if (frame_typep(L->base-1) >= FRAME_PCALL) {
++    /* A resume that a protected call called, when it fails, raises a
++    ** null-pointer error in the call instead of returning false. */
++    lj_err_caller(L, LJ_ERR_NULLCLOSURE);
+   }
+ }
+ 
+diff --git a/luajit2/src/vm_x64.dasc b/luajit2/src/vm_x64.dasc
+index c40d810..9f2e5a2 100644
+--- a/luajit2/src/vm_x64.dasc
++++ b/luajit2/src/vm_x64.dasc
+@@ -1754,7 +1754,13 @@ static void build_subroutines(BuildCtx *ctx)
+   |// pzr: Y10: use the coroutine's status to tell the two kinds of death apart; patch 0037
+   |  movzx eax, byte L:PC->status		// Tells the game's kinds of error apart.
+   |  cmp eax, LUA_ERRCORO
+-  |  jb >2				// An error the caller gets as a value.
++  |  jae >3
++  |  mov TMPR, SAVE_PC			// Link of resume's own frame.
++  |  and TMPRd, 6
++  |// pzr: Y10, Y11: a failed resume called by a pcall goes to lj_ffh_coroutine_died too; patch 0040
++  |  cmp TMPRd, 6			// Is resume the function a pcall called?
++  |  jne >2				// No: the caller gets the error as a value.
++  |3:
+   |  mov CARG3d, eax
+   |  mov CARG2, L:PC
+   |  mov CARG1, L:RB

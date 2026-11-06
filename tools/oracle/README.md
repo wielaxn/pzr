@@ -125,7 +125,7 @@ grid's list and its rooms, then, spread over server updates (ten chunks per upda
 chunk and one `square` line per square of it that holds objects (sample rules in spec/data/map-files.md, Harness).
 Chunks are created from the map files with a fresh chunk object; no player is needed. The runner starts the server
 with `-no-worldgen -no-foraging -no-attachment -seed=pzr`, writes `ZombieVoronoiNoise = false` into the server's
-sandbox file, an empty basement placement file into the new save and `Pathfind.UseNativeCode=false` into
+sandbox file, an empty basement placement file into the new save and the debug option that turns the native pathfinder off (set to false) into
 `debug-options.ini` (the native pathfinder keeps a growing buffer per created chunk while no player is connected and
 runs out of its 2 GB after about 120 chunks); the exception the quit handler then logs about the unstarted native
 pathfinder is ignored for map scenarios. Validity: the usual checks, counts equal to the meta and end lines, numbered
@@ -223,7 +223,8 @@ three placed objects in the images). `fit` records that, on level 0 at zoom 1, `
 `exact_y = 32 * (x + y) + c` with residual 0 over every probed square (a square is 128 by 64 pixels at zoom 1).
 
 **Checks** (all must pass): build equals `research-lock.json`; server started; the client reached the world; no mod
-error or fatal log line; **no audio stream** (the launcher of `tools/protocol/capture.py` is reused: private runtime
+error or fatal log line; **no Lua error from our mods in the client or server log and no red ERROR box in any screenshot** (see
+"Lua errors of our own mods" below); **no audio stream** (the launcher of `tools/protocol/capture.py` is reused: private runtime
 dir, ALSA null, OpenAL null backend, all volumes 0, voice off, and a watch on the real sound server that kills the
 client if a stream of its processes appears); no leftover process using the run's directories; per scene: PNG size
 equals the resolution and is not blank, the projection is linear with residual below 0.5 px, frames were logged during
@@ -251,7 +252,7 @@ per phase and gives the shot `<scene>__<phase>`; `tiles` are `{x, y, z, sprite}`
 `ox`, `oy` (the player's place inside the square, 0 to 0.99), `vis` (`{radius, zmin, zmax}`: after each phase the sidecar
 `visibility` lists every square in range with flags (1 exists, 2 can see, 4 could see, 8 seen, 16 outside, 32 room), light
 colour and every object's alpha and target alpha, and the characters' screen positions), `debug_options` (a map of the
-game's debug option names to booleans, for example `FBORenderChunk.NoLighting`; any scene with it starts the client with the
+game's debug option names to booleans, for example the lighting-off option (see the scene files under `screen_scenes`); any scene with it starts the client with the
 debug flag), `climate` (a map of `ClimateManager.FLOAT_*` names to values, overridden on the client). The runs of the first
 rendering spec are `.local/golden/screens/rend-g1` (r_cam, r_zoom, r_sprites), `rend-g2` (r_order, r_order_zombie,
 r_order_stack), `rend-g3` (light, indoor, doorway, roof, tree), `rend-g4` (trees at the right place), `rend-g5` (climate
@@ -338,6 +339,42 @@ during the same time. `--option KEY=VALUE` lines go into the profile's `options.
 `--ini` and `--zombie-speed N` into the server (solo: the sandbox object). `--discover` lists API names (`pzr_rates_api.txt`).
 `client_rates.py table [LABEL...]` prints the results. Results: `.local/rates/client-<run-id>/` (gitignored).
 
+## Client motion oracle `client_motion.py` (2026-11-05, harness author)
+
+`python3 tools/oracle/resource_guard.py run --role motion -- python3 tools/oracle/client_motion.py --accept-tos --label NAME --script tests/oracle/motion/SUITE.lua`
+runs the stock **client in its own solo world** (no server: about 4 to 5 GB; GPU route on hidden gamescope, silenced, scratch profile, the same launcher and
+`.local/client.lock` as `screens.py`, which it imports) with the client mod `tools/oracle_mod/client_mods/pzr_motion`. The mod runs a **scenario script**
+(Lua, `tests/oracle/motion/*.lua`, copied into the profile with its `lib.lua`) as a coroutine and writes, at **every client update**, a JSON row: the update
+number and wall time, the game's frame multiplier (30 times the update's frame time), the player's position, facing, state name, animation name, speed
+variables (`WalkSpeed`, `RunSpeed`, `WalkInjury`), flags, endurance, and for the tracked zombies position, facing, state, target, vision flags, speed type.
+`mod_output.jsonl` has the rows; `result.json` the checks (valid only if the script reached `Pz.done()`, no audio stream appeared and no Lua error of our mods is
+in the client log).
+
+- **Driving the player.** The script asks the runner (file `pzr_motion_keys.txt`, acknowledged in `pzr_motion_keys_ack.txt`) to press real keys on the hidden display
+  with `xdotool`: W, A, S, D (screen directions; W+D is north in the world, S+D east), Left Shift (run), Left Alt (sprint), C (crouch toggle), Left Ctrl (aim) and
+  `Pz.mouse(x, y)` for the mouse position (the aimed player faces it). The game takes these as keyboard input, so the movement is the player's own update and
+  animation. A script may also teleport the player (`Pz.tpHold`: the position is set at every update until the squares around are loaded; a single set far away is undone),
+  make and track zombies (`Pz.addZombie`, `Pz.track`), make one notice the player (`z:spotted(player, true)`), set sandbox options, hold the clock (`M.holdHour`), set
+  statistics, and record under a tag (`Pz.rec`). Helpers: `Pz.wait(n)`, `Pz.dofile`, `Pz.lib`, `Pz.log`.
+- **REPL.** `--repl` keeps the client until `<scratch>/motion-<run-id>/client/Lua/pzr_motion_stop` appears and runs Lua snippets that are written to
+  `pzr_motion_cmd.txt` (first line `#id`, then code; the answer is `pzr_motion_repl_out.txt`): exploration with the world alive. A snippet that calls a missing method
+  makes a counted Lua error, so an exploration run is `valid: false`; the golden runs are scripts only.
+- **Things learned the hard way.** `next` and `pcall` around a yielding call do not work in this Lua (a coroutine cannot yield through `pcall`); a method called with the wrong
+  argument count (`isTargetInCone` wants two) is a counted error every update; `setNoClip` is reset each update outside debug mode; the world keeps making
+  zombies when chunks load whatever the population options say, so scripts call `M.quiet()` (population multipliers 0 and every untracked zombie removed at every update);
+  the position is float and the world is near 10,000, so a 144 Hz step is quantised to 1/1024 tile.
+- **Noise (2026-11-05).** The mod also logs every world sound as a `kind: snd` line (position, radius, volume, `src` = the kind of the maker) under the current record tag, and `Pz.button(down)` presses the left mouse button. A script in another folder (`tests/oracle/noise/`) is copied with the shared `lib.lua`. Scripts, readers and the golden step are described in `spec/sim/noise-hearing.md` ("Harness"). A script error ends the script but not the run: pass a tight `--seconds` or touch `<scratch>/motion-<run-id>/client/Lua/pzr_motion_stop`.
+- **More things learned the hard way (2026-11-05, motion follow-up 2).** A REPL snippet that needs to wait must `Pz.spawn` a thread, and two threads that move the player must never
+  run at once (the second snippet of an exploration hid the player under the first one's zombies and the player died: always wait for the thread's own "done" event before the next
+  snippet; the answer line of the REPL starts with the `#id` of the command). A script thread must not call a Java method that fires game events at once (a door's toggle
+  does): the mod's tick resumes the same coroutine from inside itself ("Can not resume coroutine that is in status: normal") and the run counts thousands of Lua errors; reading
+  the door is safe, and holding the interact key (`e`) makes the character open or climb by itself. `tpHold` waits until the squares around the spot are loaded: on an upper
+  floor pass a radius of 1, or it waits its full 1,800 updates. A zombie stays hidden from `isTargetVisible` only when the game's line test says "Blocked" (a tall fence or a
+  glass front does not block it; a windowless exterior wall does). The player's first sprint stretch through bush squares falls (a bumped state) and the falls wound the legs
+  (see `spec/sim/client-rates.md`, terrain section): start such a section last, or in its own run.
+- Analysis: `tests/oracle/motion/summarize.py` (gait speeds), `caps_report.py`, `turn_report.py`, `zombie_report.py`, `zspeed_report.py`, `senses_report.py`,
+  `memory_report.py`, `memory3_report.py` (hidden-player memory), `terrain2_report.py` (climbs, stops, stairs); golden summary written by `golden.py` to `.local/golden/motion/`, checked by `tests/oracle/sim/check_motion.py`.
+
 ## Known limits
 
 - The server runs one update loop paced at 10 passes per second at most; the rate cannot be pinned, only measured. It measured
@@ -363,3 +400,209 @@ each name, `textures` lines: found, size, trimmed offsets, frame size, place in 
 (first inside runs, room as a 64 bit number: neighbouring rooms collide, use only for squares), `cut-g3a`, `cut-g5a`, `cut-g5b` (inside, rooms named by
 rectangle; run with `--dwell`), `cut-g4` (outside), `fade-g1`, `tex-g1`. Checker: `tests/oracle/render/check_cutaway.py RUN` (flags), `check_texture_lookup.py RUN`.
 Findings: `spec/render/cutaway.md`, `vision.md`.
+
+## Sim runner `sim.py` (2026-11-05)
+
+`python3 tools/oracle/sim.py --cases tests/sim/cases/items/capacity.jsonl --id items_capacity --bot` runs a file of simulation scenarios
+(`pzr-sim-scenario/1`, one per line, [scenario-format](../../spec/sim/scenario-format.md)) inside the stock server with one protocol bot connected, and
+writes `.local/golden/sim/<id>/<run-id>/{out.jsonl,meta.json,server.log,bot.log}` (`discarded/` when a check fails). `--script FILE` (repeatable) runs a Lua
+script instead (probes in `tests/oracle/sim/probes/`; the script gets `ctx.emit`, `ctx.tick(n)`, `ctx.player()`). The driver mod is
+`tools/oracle_mod/media/lua/server/PzrSim.lua` (inert unless its config file exists); the standard case runner is `tests/oracle/sim/runner/`. Server setup:
+seed `pzr`, zombie multipliers 0, sandbox `MetaEvent` and `Helicopter` never, private ports (`--port`, default 27620), scratch cache directory. A run takes
+about 15 seconds plus the script; 300 cases about 20 seconds. Checks: script started and ended, no fatal log pattern, jar equals the lock, every case answered
+once, the bot's square loaded. Limits and rules: [oracle-capabilities](../../spec/sim/oracle-capabilities.md). Checkers: `tests/oracle/sim/check_items.py`,
+`check_body.py`, `check_random.py`.
+
+`sim.py` options added 2026-11-05 (skills pass): `--bot-profession TYPE` and `--bot-trait TYPE` (repeatable) make the protocol bot create its character with that profession and those traits (default: the bot's own unemployed character with no trait), so a probe can read what the server does with a create request (`tests/oracle/skills/s2_bot_player.lua`, sweeps `tests/oracle/skills/run_create_sweep2.sh`; spec/sim/skills-traits.md rule C). The bot is the only way to reach the server's character creation: a character made by a script does not go through it.
+
+**Vehicle probes** (2026-11-05): `tests/oracle/vehicles/run.sh PROBE.lua RUNID [port] [--data NAME=PATH ...]` runs one probe of `tests/oracle/vehicles/probes/` (`vlib.lua` is the spawn helper every probe loads
+through `--data`) with `sim.py --script` behind the resource guard (role `vehicles`, one slot, fast-stop). A vehicle is made by name with the debug spawn call on a square next to the bot; check that its mass is above
+zero before using it (an unfinished spawn comes back with mass 0). An unattended vehicle is static to the physics, so probes that need movement cannot run here. Case lists: `python3 tests/sim/gen_vehicles.py`;
+checker: `python3 tests/oracle/sim/check_vehicles.py` (spec `spec/sim/vehicles.md`).
+
+## Scenarios `api_dump`, `api_signatures`, `lua_globals` (roadmap steps 6.2 and 6.3)
+
+`python3 tools/oracle/run.py --scenario api_dump` (mod file `PzrApiDump.lua`) lists the Lua-visible API of the plain server:
+one line per class (`kind:"class"`, the method names of its `__classmetatables` entry), per class table
+(`kind:"classtable"`, global and nested, members with kinds), per global function (`kind:"global_function"` with `origin`)
+and per event, sorted; the end line carries the counts. `--scenario api_signatures` starts the server with `-Ddebug=true`
+(the reflection helpers answer only then), finds one instance per class (constants, enum values, `new()`, global getters,
+one instance of each item type, zero-argument `get...` getters of reached objects) and writes the declared methods
+(modifiers, types, parameter counts) and fields of each class that has one, and `no_instance` lines for the rest;
+`via` lines say how an instance was found and are not compared. `--scenario lua_globals` lists every global at the server
+start event (name, type, entries, class) and resolves the data-script callback names that the runner scans from the install
+(`pzr_callbacks.txt`). The three use the map_dump server setup, need no clock, and are checked for identical body lines against
+the previous valid run. A getter that aborts or hangs the server stops the run; the step being run is in `Lua/pzr_trace.txt`
+of a scratch folder kept with `--keep-scratch`. Harnesses: `tools/parity/lua_api_surface/`, `tools/parity/lua_boot_globals/`.
+
+`--scenario lua_values` (2026-11-06; `runValues` in `PzrApiDump.lua`, spec `spec/lua-api/boot-values.md`) records, at the server start
+event, the printed text and class of every Java-value constant of the class tables (`kind:"constant"`, about 15,800 lines), the members
+of the engine-made tables to eight levels (`kind:"shape"`: the package tables, `Hook`, `CoopServer`, `VoiceManager`, `array` and a few
+more), 22 `kind:"probe"` lines (results of calls the shipped Lua makes while it loads: roles, holders, `copyTable`, the system count)
+and the events that fired before the start event (`kind:"event_fired"`, the weather events left out). Only this scenario adds
+handlers to the events (the file checks the scenario id when it loads). Addresses in texts become `@ADDR`; two runs are identical.
+`python3 tools/gen_lua_api/gen_lua_api.py` copies the constants, shapes and event order into the local surface list.
+
+## Real mods in batches (HB-06, step 6.4)
+
+`python3 tools/oracle/mods_load.py batch --label L --ids a,b,c` or `all --size 20` starts the stock server once per batch of installed
+Workshop mod ids (`explore` scenario, probe `tests/oracle/mods/probe_load.lua`), with a scratch cache folder that links every Workshop mod folder and
+copies the enabled ones (a linked enabled mod kills script loading). A batch whose server dies is split in halves. Results go to
+`.local/golden/mods_load/batches/<label>/`; `tools/parity/mods_load_baseline/{survey,analyze,compare}.py` turn them into the table and the check.
+See `tools/parity/mods_load_baseline/README.md`.
+
+## Lua errors of our own mods (2026-11-04, harness author)
+
+The game writes every Lua error to its log and counts it in the red `ERROR <count>` box at the bottom-right of the window (100 by 36
+pixels at x 1180..1279, y 684..719 of a 1280x720 shot, border colour 204, 0, 0), **also when a script catches the error with `pcall`**.
+A guard has to prevent the error: check for nil (`local room = sq:getRoom(); if room then ... end`) and call only methods that exist in
+this build (the list of a class is in `.local/golden/api_dump/`). `screens.py` therefore fails a run (it is discarded) when
+`tools/oracle/lua_errors.py` finds an error of a mod named `PZR ...` in `client.log` or `server.log` (check `no_lua_errors_from_our_mods`,
+its detail names the count and the three most frequent message and site pairs) or when a screenshot's corner shows the box
+(`no_error_box`). `python3 tools/oracle/lua_errors.py LOG...` counts the errors of logs; `--box PNG...` tests screenshots;
+`python3 -m unittest tests/oracle/test_lua_errors.py` is the self-test (it also lints the sources of `pzr_screens` for the calls
+below). Stock game errors are not counted (they are not ours); they would still show in the box.
+
+Causes found in the goldens before this guard (the errors per run are in the roadmap log): `p:setLx/setLy/setLz` in `teleport` do
+not exist (the player has `setLastX..Z`, `setLlx..z`), removed because the call never did anything; `sq:getRoom():getRoomDef()` on
+a square outside a room (room is nil), now guarded; `PropertyContainer:Is(IsoFlagType)` in `squareCutRow` does not exist, the
+method is `has(flag)`, so the `cutprops` column of the `cuts` rows was 0 on every square in every golden before this fix (now read
+with `has`); `o:getItem()`, `getWorldPosX/Y/Z` called on objects that are not floor items in `objectExtras` (now only for
+floor-item objects); `t:getTextureId():getName()/getWidth()/getHeight()` in the texture probe: the page object is not a
+Lua-visible class, so the `page`, `pw` and `ph` fields never held data (removed); `sq:getRoom():getName()` and the sprite-name
+fallbacks of the scout listing (guarded); `zed:setLx/setLy` of the server half (removed).
+
+## Vision scenes (2026-11-04, harness author: `make_vision_scenes.py`)
+
+`python3 tools/oracle/screen_scenes/make_vision_scenes.py` writes the `r_vis_*` scene files of `spec/render/vision.md` (third pass): an empty field at (10652, 9311) (a 29 by 29 box with no wall, fence or solid
+object but one tree), `vis` listing of every phase. Run them with `--dwell`. New in the client mod and the runner:
+
+- **Special tiles.** A phase tile (or scene tile) whose argument is `kind:sprite:edge:state` (`door:fixtures_doors_01_1:N:closed`, `curtain:...:N:open`, `window:...`) is made by the game's own constructor (`IsoDoor`, `IsoCurtain`,
+  `IsoWindow`), added as a special object of this client's square and toggled to the wanted state; plain tiles are now made from the sprite manager's sprite so they carry the tile's properties (solid, wall pieces), which the
+  game's could-see reads (a client-only object changes the client's flags: measured). Each object of the `vis` listing that is a door, curtain or window carries `#op=1` (open) or `#op=0` (closed) as the game holds it.
+  A curtain made closed by the toggle has no sprite name in the listing (only `Curtain`); build a closed curtain from the open sprite and toggle it.
+- **Player state.** Scene keys `stats` (`{"FATIGUE": 0.5}`, names of the game's stat list: FATIGUE, INTOXICATION, PANIC ...) and `traits` (`["NIGHT_VISION"]`, `EAGLE_EYED`): applied to the hidden player every frame (stats) or once (traits).
+- **Server could-see.** Scene key `server_sight: true`: in every phase the client asks the scratch server for its own flags of the `vis` box (server command `sight`); rows `server_sight` in `mod_output.jsonl`.
+- **Check.** `phase_tiles_placed` (the client placed every tile of the phase).
+- Checkers: `tests/oracle/vision/check_vision.py` (phases are `scene__phase`), `diag_report.py` (boundary variants on `r_vis_diag_*`), `doors_report.py`, `cone_angle.py` (cone half angle bracket of a scene), `check_server_sight.py`, `geometry.py`.
+
+## Resource use, the guard and faster runs (2026-11-05, harness author)
+
+Why: on 2026-11-04 nine agents ran servers, clients and fuzzers at once (58 of 60 GB in use) and one runner of `run.py` (a call-depth probe whose
+Lua errors flood the log) held 19.5 GB itself. Cause, reproduced in pieces: the server log grew by about 100 MB a second (a stack trace per Lua
+stack overflow); the runner's cap stopped *waiting* at 256 MB but then sent `quit` and waited up to 60 s for a server stuck in the recursion, so the
+log reached 6.9 GB; the checks then read it whole (`read_text`, `splitlines`, a list of every matching line: 2.6 times the log size, measured 837 MB for a
+318 MB log, so 19.5 GB is a 7.5 GB log). A Java server takes 3.2 GB resident (2 GB heap, ZGC), the runner normally 20 to 50 MB.
+
+**The guard** (`tools/oracle/resource_guard.py`, used by `run.py`, `sim.py`, `mods_load.py` and `screens.py`; `client_rates.py` is not wired yet, wrap it with `resource_guard.py run`):
+
+- *Server slots*: at most 3 stock servers at once, machine wide (`flock` files `.local/slots/server-N.lock`; the lock goes away with the process, so a
+  killed run frees its slot; a nested runner that a guarded runner starts does not take a second one). A run that finds all slots taken prints who holds
+  them and waits (message every 30 s), up to 3600 s, then exits with status 75 and starts nothing.
+- *Memory guard*: a server starts only when `MemAvailable` minus the share that servers started in the last 150 s are still expected to grow into is at least
+  8 GB. The wait is announced with the numbers; the wait time and what it waited for go to the run's meta (`resources.guard`).
+- Settings (environment, then `[limits]` in `.local/config.toml`, then default): `PZR_ORACLE_MAX_SERVERS` (3; 0 = no slot limit), `PZR_ORACLE_MIN_FREE_GB`
+  (8; 0 = no memory wait), `PZR_ORACLE_SLOT_WAIT_S` (3600), `PZR_ORACLE_SERVER_GB` (3.5), `PZR_ORACLE_RUNNER_MB` (4096),
+  `PZR_ORACLE_COUNT_UNGUARDED` (0; 1 = servers of launchers without the guard use up slots too). `PZR_ORACLE_GUARD=off` or `--no-guard` turns it all off.
+- Launchers that do not use it yet (`tests/oracle/zombies/zrun.py`, `tests/oracle/ownership/own_run.py`, `tools/protocol/capture.py`, `tools/bench/*.py`,
+  the combat runner): put them behind a slot without editing them: `python3 tools/oracle/resource_guard.py run --role zrun -- python3 tests/oracle/zombies/zrun.py ...`
+  (inside the program the same is `with guard.ServerSlot(role="x", label="y"):` around the server's life). With `PZR_ORACLE_COUNT_UNGUARDED=1` guarded runs
+  also wait for those launchers' servers; turn it on once the launchers use the guard. It never kills a process it did not start.
+- *Safety nets in the runner*: SIGTERM, SIGINT and SIGHUP (a `timeout 280 python3 ...` wrapper sends SIGTERM) now end the server this run started, by its exact
+  process group id (before, the Java process was left running); a watchdog thread ends the run, killing that server, when the runner passes 4096 MB
+  resident (`--max-runner-mb`) or after `--timeout` + 240 s in all (`--hard-timeout S`); exit status 70.
+- *Bounded reads*: the wait loop no longer re-reads and re-parses the whole snapshot file every second (it reads the new bytes only; a 100 MB `map_dump`
+  file was parsed 60 times); snapshot files are read as a stream with a per-line cap (64 MB) and a total cap (256 MB, `PZR_ORACLE_SNAPSHOT_CAP_MB`): what is
+  cut counts as an unparseable line (so `scenario_reached_last_step` fails) and `resources.snapshots_truncated` says what; server logs are streamed: the first and
+  last 4 MB are kept and every line in between that matches a validity pattern (up to 2000), so no check loses a line it needs; `resources.log` says how much
+  was left out. A log over 256 MB (`log-cap`) now ends the server at once (SIGKILL of its group) instead of asking it to quit. `screens.py` reads its logs with
+  a 512 MB cap and fails a run (`logs_read_completely`) whose logs are longer. Results are written line by line, not joined into one string.
+- *Meta*: `meta.json` of `run.py` and `sim.py` has an additive `resources` object: server peak and runner peak resident MB, server start-up phases in seconds
+  from the server's own clock (`mod_load`, `assets_start`, `assets_end`, `world_start`, `server_started`, `last_stamp`), the log and snapshot cut records,
+  the load average and the guard record (slot, wait, memory at start). Existing keys and the snapshot files are unchanged.
+
+**Faster and lighter (opt-in flags of `run.py`; `sim.py` has `--fast-stop`)**:
+
+- `--fast-stop`: after the end line, send `quit`, wait for the server's "Saving finish" line and end its process group by pid. The pinned build idles about 5 s
+  between saving and exiting; the stop dropped from 6.1 s to 0.4 to 1.1 s (stop method `fast-stop`, exit status -9). Saved files (`--save-file`) are on disk by
+  then. Not default because exceptions that the server logs after the save are no longer seen by the checks (the runner already ignores the known one).
+- `--jvm-profile lite`: `-Xms256m -Xmx2048m -XX:+UseSerialGC` instead of the install's `-Xms2048m -Xmx2048m -XX:+UseZGC`: server resident 2.1 GB instead of 3.2 GB,
+  same start-up time, api_dump and map_dump bodies identical to the previous valid runs. The 2 GB ceiling stays: a plain api_dump already holds 1.25 GB live (ZGC log),
+  so a smaller heap is not safe. Serial pauses are longer than ZGC's: use it for data and map dumps, not for scenarios that depend on frame timing. `--jvm-flags`
+  replaces the flags (experiments). Tried and rejected: a class-data archive (the game's class path contains the directory `./`, which the JVM refuses to archive;
+  changing the class path could change what is loaded) and a smaller start heap with ZGC (no change in resident size).
+- Not done: a prepared world template (the "Loading world" phase is 2.7 s of 20, about 13 percent; the saved world is a small part of it) and batching the dump
+  scenarios in one session (needs a multi-scenario mode in `PzrOracle.lua` and one output file per scenario; the sim runner and `mods_load.py` already batch).
+
+**Where a run's time goes** (stock flags, api_dump, load average 17 to 24): JVM start to the first mod line 1.4 s, to the start of asset loading 3.5 s, assets 6.3 s,
+world load 2.7 s, scenario body 1.5 to 2.5 s (dumps) or the sim script, shutdown 6.1 s. About 12 s of 21 are fixed start cost per server run, which is why
+batching cases in one session (as `sim.py` does) is the largest lever.
+
+**Tools**: `python3 tools/oracle/status.py [--json] [--watch S]` lists servers, clients, runners and display processes with memory and age, the slots, free memory
+and the biggest other processes, and counts servers started without the guard; `python3 tools/oracle/measure.py --label L -- COMMAND...` runs a command and
+records wall time, peak resident memory of Java, Python and other child processes, and the server phases (`.local/measure/` holds the 2026-11-05 runs).
+
+## Fire, power and fluid probes (2026-11-05, spec writer)
+
+`tests/oracle/fire_power_fluids/run.sh RUNNAME PORT PROBE.lua...` joins the probe files (always `probes/lib.lua` first) and runs them in one stock server session behind the guard (`sim.py --script`, one slot, bot, fast stop);
+`run_cases.sh RUNNAME` runs `tests/sim/cases/fire_power_fluids/all.jsonl`. Lint a joined script with `luac -p` before starting: a syntax error discards the whole run after the wait for a slot. Inside a probe, `ctx.tick` must not be called
+inside `pcall` (the coroutine cannot yield there). Specs: `spec/sim/fire-power-fluids.md` and its three parts; checker `python3 tests/oracle/sim/check_fpf.py`.
+
+## Animals and crops probes (2026-11-05, spec writer)
+
+`tests/oracle/animals/run.sh PROBE.lua RUNNAME [port] [sim.py options]` runs one probe of `tests/oracle/animals/probes/` (or a joined file made by `tests/oracle/animals/probes/session.py OUT.lua PROBE...`, which wraps each probe in its own block so one server start runs several) with `sim.py --script` behind the resource guard (role `animals`, one slot, fast-stop); `--data alib.lua=tests/oracle/animals/probes/alib.lua` hands the helper (add an animal by kind, read its numbers, step the clock one hour per update) to probes that load it. Things learned: the server stops an animal's hourly step at one per update, so a probe moves the clock one hour per update (`ctx.tick(1)` is enough; a jump of several hours is one step); the ten-minute event fires only when the clock's minute bucket changes, so a script that moves the clock by whole hours fires no ten-minute event (crops stand still: farming probes move the clock by 10 minutes per update); an animal's age set by a script freezes its growth unless the hours-lived counter is set to 24 x age too; the world holds no animal around the bot's spawn (10819, 9437), so a probe adds its own. Checkers: `python3 tests/oracle/sim/check_animals.py`, `check_farming.py`; case lists `python3 tests/sim/gen_animals.py`; crop tables `python3 tests/sim/gen_crops.py`. Specs: `spec/sim/animals-farming.md`, `spec/sim/farming.md`.
+
+## Doors, windows, barricades, containers and moveables probes (2026-11-05, spec writer)
+
+`tests/oracle/doors_containers/run.sh RUNNAME PORT probes/lib.lua probes/<probe>.lua...` joins the probe files (always `probes/lib.lua` first) and runs them in one stock server session behind the guard (`sim.py --script`, role `doors`, one slot, bot, fast stop); `DC_EXTRA="--data NAME=PATH ..."` hands data files to `ctx.read_lines` (the sprite lists made by `tests/oracle/doors_containers/make_lists.py` from the golden tiles_dump, under `.local/scratch/dc/`). `run_cases.sh RUNNAME` runs `tests/sim/cases/doors_containers/all.jsonl` (2,152 cases, generator `tests/sim/gen_doors_containers.py`); `show.py RUN [kind...]` prints the lines of the newest run. Things learned: **pick a private port** (the default ports of the sibling runners collide: a server that cannot bind its port leaves the runner waiting for its timeout and the other agent's bot connects to the wrong server; use 27850 to 27880 and check `ss -lun`); the loaded squares are not all there when the script starts, so `lib.lua` waits 150 updates and then finds the largest clear outdoor block (8 to 17 squares on a side) by dynamic programming; the sim server's call that adds zombies returns an empty list (every form tried), so zombie routes need `tests/oracle/zombies/zrun.py` or the client; a script-made character does not change its current square when its coordinates are set, so "which side of a building door" cannot be tested that way; a window that is only constructed has a random permanent-lock flag that adding it to a square clears; the direct damage call does nothing to a door. Client script `tests/oracle/doors_containers/client/zdoor.lua` (run it with `resource_guard.py run --role motion -- python3 tools/oracle/client_motion.py --accept-tos --label NAME --script ... --seconds 1100`): a zombie that is only sent to a noise stands idle at a closed door, so the script closes the door after the zombie has seen the player. A motion run that waits for `.local/client.lock` already holds a server slot: run it only when no server run of yours is queued. Specs: `spec/sim/doors-windows.md`, `spec/sim/containers-moveables.md`; checker `python3 tests/oracle/sim/check_doors_containers.py`.
+
+## Injury and medicine probes (2026-11-05, spec writer)
+
+`tests/oracle/injury/run.sh RUNNAME PORT PROBE.lua...` joins the probes (`probes/lib.lua` first: fresh scenario player `newp`, a part snapshot `snap`, `breathe()` to let the server run an update after 250 ms of script) in one stock-server session behind the guard (`sim.py --script`, role `injury`, one slot, bot, fast stop); `run_cases.sh RUNNAME` runs `tests/sim/cases/injury/all.jsonl` (made by `python3 tests/sim/gen_injury.py`); `show.py RUNNAME [kind...]` prints the emitted rows of the newest run. Things learned: a call of a Java method with the wrong number of arguments stalls the script thread for the rest of the run (the rows already written stay), so probes call only argument counts that were seen to work; a Lua call that passes two values from `string.gsub` is one such call. A server run can end by itself with exit 0 (run `inj_f`, 29 s in); the runner sets the run aside and the rows before the end are complete. The script-made character does not run the zombie infection (it is not in the world's update list); the connected bot's own character does (`i19_botinfect.lua`). Spec: `spec/sim/injury-medicine.md`; checker `python3 tests/oracle/sim/check_injury.py`.
+
+## Clothing probes (2026-11-05, spec writer)
+
+`tests/oracle/clothing/run.sh RUNNAME PORT PROBE.lua...` runs probes in one stock server session behind the guard (it joins the shared helpers of `tests/oracle/fire_power_fluids/probes/lib.lua`, then `tests/oracle/clothing/probes/lib.lua`
+with `newp`, `wear`, `set_m`, then the given probes); `run_cases.sh RUNNAME [PORT]` runs the case families of `tests/sim/cases/clothing/` (`python3 tests/sim/gen_clothing.py` writes them); `show.py RUN [kind]` prints the rows of the newest run. Probes c1 to c18 are listed in
+`spec/sim/clothing.md` (Harness); checker `python3 tests/oracle/sim/check_clothing.py`. Lessons: a script-made character gets a Lua error flood from the shipped event handlers every time it wears something, so a probe with tens of thousands of wears can stall (twice, after
+about ten minutes): keep a session to one probe family and check the live output file `<scratch>/Lua/pzr_sim_out.txt` while it runs; a port in use makes the server fail silently in the runner (choose a port outside 27xxx); syntax-check a probe with `luac5.1 -p` on the joined text before
+queueing (a compile error costs the whole wait for a slot).
+
+## Lighting scenes `make_light_scenes.py` (2026-11-05, lighting oracle)
+
+`python3 tools/oracle/screen_scenes/make_light_scenes.py` writes the lighting scenes `r_lt_*.json` of [`spec/render/lighting.md`](../../spec/render/lighting.md) (re-run it after
+editing; the files are generated). `python3 tests/oracle/render/check_lighting.py` checks their goldens (`--list` names the run of each part, `--run NAME=RUN_ID` overrides it).
+New runner and mod features, all optional scene keys:
+
+- `clock: free` (or `sync`): the hour is set once and the game's own clock runs from there (the server does not hold it), so the climate and the light follow the hour as in play.
+  The client's climate values lag the server's by up to about a game hour at `--sandbox DayLength=1`; settle at least 3,000 frames after setting the hour before reading
+  (`hour_runs_forward_from_start` replaces `hour_matches`, and the time and climate numbers are left out of the `camera_still` comparison). `sync` also updates the server's climate every tick.
+  Without the key both clocks are held every frame (the old way), which freezes the server's climate at the start-of-world values.
+- `climate` (as before, client-side overrides of the float channels) now also takes `FLOAT_AMBIENT`, the channel the ground light follows (the night strength, the daylight strength and the
+  global light intensity do not move the squares); `climate_colours` overrides a colour channel (`COLOR_GLOBAL_LIGHT`: `ext`, `int`, optional `alpha` pair); `"off"` gives a channel back to the
+  game but leaves the colour reading broken until the next start (use no `climate_colours` key in a natural scene instead). Overrides stay in force from scene to scene of one run: name every
+  channel the scene depends on, and run natural scenes in a run of their own.
+- Phase keys `climate` (values set for that phase and the later ones), `lamps` (plain light sources of a radius and a colour, client-side), `acts` (`switch`, `door`, `curtain`, `window`,
+  `fire`, `torch`, `generator`, `vehicle`, `power` with an `arg`; undone at the next phase) and `tiles` (as before). `phase_settle` (default 240 here) is the number of frames a phase settles
+  before it is announced; the ground light follows a change of the climate after up to about 100 frames.
+- `trace` (every N frames while the scene settles or is held, a `trace` line in `mod_output.jsonl`: the hour, the climate numbers and colours, and the light and flags of `trace_squares`
+  and of the box `trace_box`), `weather` other than `clear` (a custom weather period on the server: `rain:0.6`, `snow:1.0`, or an admin value `fog:`, `cloud:`), `dark: true` (a night scene may be nearly
+  black: the "not blank" floor is 0.0005 instead of 0.02).
+- The sidecar camera now holds `ambient`, `desaturation`, `temperature` and `colours` (`globalColour` and `fogColour`, each with `ext` and `int` as red, green, blue, alpha); the server mod logs its own climate
+  numbers (`[pzr_screens:server] clock hour ...`) every 150 ticks of a free-clock scene.
+- Server probes (no client, no lock): `tests/oracle/sim/probes/l1_light_climate.lua` (a day per month), `l2_light_weather.lua` (forced rain, snow, fog, cloud), `l3_light_colours.lua` (the
+  named colours), `l4_light_moon.lua`, `l5_colour_alpha.lua`, run with `python3 tools/oracle/sim.py --script ... --id ... --bot --fast-stop [--sandbox ClimateCycle=2]`.
+
+Runs (golden, `.local/golden/screens/`): `lt-c1` colours, `lt-e5` natural night and overrides, `lt-e6` places, alpha, windows, objects, weather floats, `lt-e8` lamps, sweep, rooms,
+torch, sources, switches, `lt-e9` night cone, `lt-day4` whole day, `lt-e11` final pass and machines, `lt-e12` natural weather, `lt-e13` Eagle Eyed.
+
+## Physics probes on the client (2026-11-05, spec writer and harness author)
+
+`tests/oracle/physics/` drives vehicles on the stock client through `client_motion.py` (the same launcher, lock and silencing as the motion oracle): `plib.lua` spawns a car on the street found near the spawn (east-west, rows 9461 to 9465, x 10840 to 10942 of the stock map),
+puts the player in the driver seat (`enter`), hot-wires and starts the engine and presses W, A, S, D and Space with the key presser; `drive1.lua` (acceleration, braking, coasting, turning), `crash1.lua` (impacts, zombies, flips, overlap spawn) and the runners `suite1.lua` and `suite2.lua`
+run each test in its own thread so that a script error loses one test, not the run (the runner then flags the run invalid; use `golden.py NAME RUN_DIR --force` after reading the errors). Run:
+`PZR_CLIENT_LOCK_POLL_S=0.05 python3 tools/oracle/resource_guard.py run --role physics -- python3 tools/oracle/client_motion.py --accept-tos --label NAME --script tests/oracle/physics/suite1.lua --seconds 3000`.
+**New environment variable `PZR_CLIENT_LOCK_POLL_S`** (default 2, read by `screens.Lock`): the seconds between tries for `.local/client.lock`. With the default a run starved for 50 minutes behind other agents' back-to-back client runs (each new process took the lock inside the 2-second gap); 0.05 won it within minutes.
+Things learned: a script's speed or angle setter changes nothing on the client; the debug spawn leaves a random yaw of up to 11.4 degrees (respawn until it is near zero, or aim obstacles along the measured heading after boarding); a car drifts across a 5-tile street within 60 tiles with a yaw of 4 degrees;
+a zombie made `setUseless(true)` is driven through without a reaction (no collision), so hits need an ordinary zombie; `getCell():getVehicles()` looped from a script threw "tried to call nil" (own list of spawned vehicles instead); the engine start takes about 100 updates; a vehicle left in the world stays and blocks the next test (remove with `permanentlyRemove` after `exit`).
+Analysis: `tests/oracle/physics/readers.py`, `golden.py`, `make_cases.py`; checker `python3 tests/oracle/sim/check_physics.py`; script numbers of the install `python3 tests/oracle/physics/script_params.py` (into `.local/golden/physics/`).

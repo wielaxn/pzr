@@ -1,0 +1,68 @@
+{
+ "phase_settle": 240,
+ "x": 10652,
+ "y": 9311,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "visible",
+ "objects": [
+  {
+   "kind": "vehicle",
+   "x": 10655,
+   "y": 9309,
+   "z": 0,
+   "arg": "Base.CarNormal"
+  }
+ ],
+ "probes": [],
+ "settle_frames": 600,
+ "facing": "E",
+ "look_around": 70,
+ "vis": {
+  "radius": 14,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "description": "A vehicle on the empty field at night, headlights switched on in the second phase.",
+ "phases": [
+  {
+   "name": "plain"
+  },
+  {
+   "name": "headlights",
+   "acts": [
+    {
+     "kind": "vehicle",
+     "x": 10655,
+     "y": 9309,
+     "arg": "on"
+    }
+   ]
+  }
+ ],
+ "climate": {
+  "FLOAT_AMBIENT": 0.0,
+  "FLOAT_NIGHT_STRENGTH": 1.0,
+  "FLOAT_DAYLIGHT_STRENGTH": 0.0,
+  "FLOAT_GLOBAL_LIGHT_INTENSITY": 0.4,
+  "FLOAT_DESATURATION": 0.0394
+ },
+ "climate_colours": {
+  "COLOR_GLOBAL_LIGHT": {
+   "ext": [
+    0.31,
+    0.31,
+    0.31
+   ],
+   "int": [
+    0.105,
+    0.1125,
+    0.3875
+   ]
+  }
+ },
+ "dark": true
+}
