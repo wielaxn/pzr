@@ -43,9 +43,13 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools"))
+from parity_runner import workspace  # noqa: E402
+
 HERE = Path(__file__).resolve().parent
 SCENARIO = HERE / "scenario.toml"
-GATE_ROOT = ROOT / ".local" / "engine" / "world_gate"
+# The gate's captures are under the engine output folder, .local/engine/new/world_gate.
+GATE_ROOT = workspace.engine_out_dir(ROOT) / "world_gate"
 EXAMPLE = "vanilla_offscreen"
 PACKAGE = "pz-render-vanilla"
 GATE_FILE = "gate.json"
@@ -72,7 +76,7 @@ def offscreen_probes():
     scenario = tomllib.loads(SCENARIO.read_text())
     probes = []
     for line in scenario["runner"]["probes"]:
-        words = shlex.split(line)
+        words = shlex.split(line.replace("{engine_out}", str(workspace.engine_out_dir(ROOT))))
         if EXAMPLE not in words or "--" not in words:
             continue
         probes.append(words[words.index("--") + 1:])
@@ -98,7 +102,8 @@ def with_out_and_adapter(args, out, software):
 
 def build_example():
     """Builds the example in release mode and returns the path of the executable cargo reports."""
-    command = ["cargo", "build", "-p", PACKAGE, "--release", "--example", EXAMPLE, "--message-format=json"]
+    command = workspace.with_manifest_path(
+        ["cargo", "build", "-p", PACKAGE, "--release", "--example", EXAMPLE, "--message-format=json"])
     result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True)
     if result.returncode != 0:
         sys.exit(f"cargo build failed:\n{result.stderr[-3000:]}")

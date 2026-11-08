@@ -22,8 +22,10 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from net_engine import engine_dir, write_verdict  # noqa: E402
 HERE = Path(__file__).resolve().parent
-ENGINE_DIR = ROOT / ".local" / "engine" / "net_session"
+ENGINE_DIR = engine_dir("net_session")
 EXIT_PASS, EXIT_DIFFERENT, EXIT_BLOCKED = 0, 1, 3
 
 
@@ -171,6 +173,7 @@ def main():
         print(f"result: {'BLOCKED' if blocked else 'FAIL'}: {reason}")
         return EXIT_BLOCKED if blocked else EXIT_DIFFERENT
     problems, summary = compare_reports(*reports, settings())
+    write_verdict(args.engine_dir, "net_session", problems)
     for line in problems[:args.show]:
         print("DIFF", line)
     print(f"result: {'FAIL: ' + str(len(problems)) + ' differences' if problems else summary}")

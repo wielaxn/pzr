@@ -1,0 +1,15 @@
+[package]
+name = "pz-input"
+description = "The input plugin: raw input, physical keys, actions with their bindings, gestures and the mouse's state, with no window library in it."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The scheduler core of this tree: the plugin, the resources and the systems.
+pz-entities = { path = "../../../core" }
+# The names of the frame's stages.
+pz-stages = { path = "../../../libs/stages" }

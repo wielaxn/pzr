@@ -1,0 +1,29 @@
+# Harness scenario: the net pump in simulated time. The Rust client session logs into the server through a simulated link (clean, then
+# lossy, with duplicates and overtaking), 45 simulated seconds each, and the probe writes every server event with its time, the server's
+# counters and a digest of every datagram that crossed the link in either direction. There is no socket and no clock, so the net plugin gives the same file
+# whenever it sends the same bytes at the same times (docs/design/ecs.md section 39). The replay content is class B data under .local/golden/net_replay; the compare
+# script exits 3 (BLOCKED) when it is missing.
+[harness]
+name = "net_pump"
+tier = "exact"
+spec = "spec/protocol/login-handshake.md"
+
+[runner]
+crates = ["pz-net"]   # pz-protocol, the wire format, is a dependency of pz-net
+inputs = [
+  "spec/protocol",
+  ".local/golden/net_replay/manifest.tsv",
+]
+probes = [
+  "cargo run -p pz-net --release --example net_pump_probe -- --out {engine_out}/net_pump",
+]
+compare = "python3 tools/parity/net_pump/compare.py"
+timeout_s = 600
+
+[engine]
+output_dir = "{engine_out}/net_pump"   # pump_report.json, blocked.json
+
+[compare]
+# Each run must end with the client in the world long enough to have every chunk, no packet that failed to decode on either side, and
+# the account freed after the client left.
+chunks_requested = 169

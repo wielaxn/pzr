@@ -1,0 +1,37 @@
+[package]
+name = "pz-server"
+description = "The dedicated server: the simulation plugins, the net plugin (vanilla backend), the save plugin and the Lua host in one app on the fixed server tick."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+# A host over the plugins: it chooses which plugins an app has, in what order, and runs the loop. The rules are in the plugins.
+[dependencies]
+pz-entities = { path = "../../core" }
+pz-stages = { path = "../../libs/stages" }
+pz-settings = { path = "../../plugins/core/settings" }
+pz-time = { path = "../../plugins/core/time" }
+pz-climate = { path = "../../plugins/simulation/climate" }
+pz-items = { path = "../../plugins/simulation/items" }
+pz-actors = { path = "../../plugins/simulation/actors" }
+pz-world = { path = "../../plugins/simulation/world" }
+pz-nav = { path = "../../plugins/simulation/nav" }
+pz-zombies = { path = "../../plugins/simulation/zombies" }
+pz-vision = { path = "../../plugins/simulation/vision" }
+pz-audio = { path = "../../plugins/runtime/audio" }
+pz-persistence = { path = "../../plugins/runtime/save" }
+pz-net = { path = "../../plugins/runtime/net" }
+pz-lua-api = { path = "../../plugins/runtime/lua" }
+# The repository root, the install named in `.local/config.toml`, the seed text and the tick rates (group A).
+pz-core = { path = "../../libs/core" }
+# The report is JSON. Licence MIT OR Apache-2.0.
+serde_json = "1"
+# The command line. The plugins know none: the server derives its flags here and passes the plugins plain options.
+clap = { workspace = true }
+
+[[bin]]
+name = "pz-server"
+path = "src/main.rs"

@@ -6,6 +6,7 @@ Every test builds a throwaway repository under a temporary folder; no game, orac
 import json
 import sys
 import tempfile
+import tomllib
 import unittest
 from pathlib import Path
 
@@ -14,10 +15,11 @@ sys.path.insert(0, str(REPO / "tools"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from parity_fixture import BUILD, JAR, PYTHON, Fixture, command  # noqa: E402
-from parity_runner import golden, keys, selection, state, tree  # noqa: E402
+from parity_runner import golden, keys, selection, state, workspace  # noqa: E402
 from parity_runner.crates import CrateGraph  # noqa: E402
 from parity_runner.model import SchemaError, discover, load_runner_config, parse_harness  # noqa: E402
 from parity_runner.repo import Repo  # noqa: E402
+from parity_runner.resources import ResourceLocks  # noqa: E402
 
 class FixtureTestCase(unittest.TestCase):
     def setUp(self):
@@ -139,7 +141,7 @@ class SelectionTests(FixtureTestCase):
         self.assertEqual(self.affected("extra/keys.txt", "docs/readme.md"), {})
 
     def test_shared_files_select_the_harnesses_they_affect(self):
-        self.assertEqual(sorted(self.affected("Cargo.lock")), ["core_h", "data_h"])
+        self.assertEqual(sorted(self.affected("crates/Cargo.lock")), ["core_h", "data_h"])
         self.assertEqual(sorted(self.affected("research-lock.json")), ["core_h", "data_h", "plain"])
         self.assertEqual(sorted(self.affected("tools/parity_runner/keys.py")), ["core_h", "data_h", "plain"])
         self.assertEqual(sorted(self.affected("tools/oracle/run.py")), ["data_h"])
@@ -259,6 +261,42 @@ class StateTests(FixtureTestCase):
         self.assertIn("a", store.load()["harnesses"])
 
 
+class ResourceLockTests(FixtureTestCase):
+    def test_harnesses_that_name_one_resource_never_overlap(self):
+        import threading
+        import time
+        locks, inside, worst, guard = ResourceLocks(), [0], [0], threading.Lock()
+
+        def work(names):
+            with locks.held(names):
+                with guard:
+                    inside[0] += 1
+                    worst[0] = max(worst[0], inside[0])
+                time.sleep(0.05)
+                with guard:
+                    inside[0] -= 1
+
+        threads = [threading.Thread(target=work, args=(["net-session"],)) for _ in range(4)]
+        [t.start() for t in threads]
+        [t.join() for t in threads]
+        self.assertEqual(worst[0], 1)
+
+    def test_different_resources_and_none_do_not_wait_for_each_other(self):
+        locks = ResourceLocks()
+        with locks.held(["a"]):
+            with locks.held(["b"]):
+                with locks.held([]):
+                    pass
+
+    def test_the_resources_field_is_read_from_the_runner_table(self):
+        folder = self.fx.root / "tools/parity/x"
+        data = {"harness": {"name": "x", "tier": "exact"}, "runner": {"compare": "true", "resources": ["net-session"]}}
+        self.assertEqual(parse_harness(folder, data).resources, ("net-session",))
+        data["runner"]["resources"] = [""]
+        with self.assertRaises(SchemaError):
+            parse_harness(folder, data)
+
+
 class RunTests(FixtureTestCase):
     def test_pass_is_cached_until_a_dependency_changes(self):
         self.fx.harness("h", crates=["pz-data"])
@@ -288,7 +326,7 @@ class RunTests(FixtureTestCase):
         self.assertEqual(code, 1)
         self.assertIn("FAIL h", out)
         self.assertIn("1 failed", out)
-        self.assertIn("mismatch", (self.fx.root / ".local/parity-runner/logs/h.log").read_text())
+        self.assertIn("mismatch", (self.fx.root / ".local/parity-runner/new/logs/h.log").read_text())
         self.assertIn("last fail", self.fx.run("status")[1])
 
     def test_a_failing_probe_stops_before_compare(self):
@@ -491,206 +529,67 @@ class OracleTests(FixtureTestCase):
         self.assertEqual(golden.running_game_processes(pgrep="no-such-pgrep-binary"), [])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
-class TreeHelperTests(unittest.TestCase):
-    def test_a_cargo_command_gets_the_manifest_of_the_new_tree_after_its_subcommand(self):
-        add = lambda argv: tree.with_manifest_path(argv, tree.NEW)  # noqa: E731
+class WorkspaceHelperTests(unittest.TestCase):
+    def test_a_cargo_command_gets_the_manifest_of_the_workspace_after_its_subcommand(self):
+        add = workspace.with_manifest_path
         self.assertEqual(add(["cargo", "run", "-p", "pz-sim", "--example", "x", "--", "--out", "o"]),
-                         ["cargo", "run", "--manifest-path", "crates1/Cargo.toml", "-p", "pz-sim", "--example", "x", "--",
+                         ["cargo", "run", "--manifest-path", "crates/Cargo.toml", "-p", "pz-sim", "--example", "x", "--",
                           "--out", "o"])
         self.assertEqual(add(["env", "A=b", "cargo", "test", "-p", "pz-x", "--", "--nocapture"]),
-                         ["env", "A=b", "cargo", "test", "--manifest-path", "crates1/Cargo.toml", "-p", "pz-x", "--",
+                         ["env", "A=b", "cargo", "test", "--manifest-path", "crates/Cargo.toml", "-p", "pz-x", "--",
                           "--nocapture"])
 
-    def test_other_commands_and_the_old_tree_are_left_alone(self):
-        argv = ["cargo", "build", "-p", "pz-net", "--release"]
-        self.assertEqual(tree.with_manifest_path(argv, tree.OLD), argv)
+    def test_other_commands_are_left_alone(self):
         for other in (["python3", "tools/x.py", "cargo"], ["cargo"], ["env", "A=b"], []):
-            self.assertEqual(tree.with_manifest_path(other, tree.NEW), other)
+            self.assertEqual(workspace.with_manifest_path(other), other)
         given = ["cargo", "build", "--manifest-path", "elsewhere/Cargo.toml"]
-        self.assertEqual(tree.with_manifest_path(given, tree.NEW), given)
+        self.assertEqual(workspace.with_manifest_path(given), given)
 
-    def test_the_choice_comes_from_the_environment_and_is_checked(self):
-        self.assertEqual(tree.default_choice({}), "old")
-        self.assertEqual(tree.default_choice({"PZR_TREE": "both"}), "both")
-        with self.assertRaises(ValueError):
-            tree.default_choice({"PZR_TREE": "sideways"})
-        self.assertEqual([t.name for t in tree.trees_for("both")], ["old", "new"])
-        self.assertEqual([t.name for t in tree.trees_for("new")], ["new"])
-
-    def test_engine_out_is_per_tree_and_the_old_one_is_where_it_always_was(self):
-        self.assertEqual(tree.engine_out_dir(Path("/r"), tree.OLD), Path("/r/.local/engine"))
-        self.assertEqual(tree.engine_out_dir(Path("/r"), tree.NEW), Path("/r/.local/engine/new"))
-        env = tree.environment(Path("/r"), tree.NEW, base={"X": "1"})
-        self.assertEqual((env["PZR_TREE"], env["PZR_ENGINE_OUT"], env["X"]), ("new", "/r/.local/engine/new", "1"))
-        self.assertEqual(tree.engine_out(Path("/r"), {}), Path("/r/.local/engine"))
-        self.assertEqual(tree.engine_out(Path("/r"), {"PZR_ENGINE_OUT": "/x/y"}), Path("/x/y"))
+    def test_engine_out_is_the_runner_folder_unless_the_runner_said_otherwise(self):
+        self.assertEqual(workspace.engine_out_dir(Path("/r")), Path("/r/.local/engine/new"))
+        env = workspace.environment(Path("/r"), base={"X": "1"})
+        self.assertEqual((env["PZR_ENGINE_OUT"], env["X"]), ("/r/.local/engine/new", "1"))
+        self.assertNotIn("PZR_TREE", env)
+        self.assertEqual(workspace.engine_out(Path("/r"), {}), Path("/r/.local/engine/new"))
+        self.assertEqual(workspace.engine_out(Path("/r"), {"PZR_ENGINE_OUT": "/x/y"}), Path("/x/y"))
 
 
-class TreeSchemaTests(FixtureTestCase):
-    def parse(self, **kwargs):
-        path = self.fx.harness("h", **kwargs)
-        return parse_harness(path.parent, __import__("tomllib").loads(path.read_text()))
+class RealScenarioTests(unittest.TestCase):
+    def test_the_two_real_group_a_harnesses_build_everything_in_the_engine_workspace(self):
+        found, problems = discover(REPO / "tools/parity")
+        self.assertEqual(problems, [])
+        for name in ("data_appearance", "data_scripts"):
+            on_workspace = [workspace.with_manifest_path(list(argv)) for argv in found[name].probes]
+            cargo = [argv for argv in on_workspace if argv[0] == "cargo"]
+            self.assertTrue(all(argv[argv.index("--manifest-path") + 1] == "crates/Cargo.toml" for argv in cargo), name)
+            self.assertTrue(all("{engine_out}" in " ".join(argv) for argv in cargo), name)
 
-    def test_a_harness_is_old_tree_only_unless_it_says_otherwise(self):
-        harness = self.parse()
-        self.assertFalse(harness.tree_aware)
-        self.assertEqual(harness.outputs, ())
-        self.assertIs(harness.for_tree(tree.NEW), harness)
-
-    def test_tree_aware_outputs_and_new_tree_overrides_are_read(self):
-        harness = self.parse(tree_aware=True, crates=["pz-sim"], outputs=["a.txt"],
-                             new_table='[runner.new]\ncrates = ["pz-tree-sim"]\noutputs = ["b.txt"]\ntimeout_s = 5\n')
-        self.assertTrue(harness.tree_aware)
-        on_new = harness.for_tree(tree.NEW)
-        self.assertEqual((on_new.crates, on_new.outputs, on_new.timeout_s), (("pz-tree-sim",), ("b.txt",), 5))
-        self.assertEqual((harness.for_tree(tree.OLD).crates, harness.for_tree(tree.OLD).outputs), (("pz-sim",), ("a.txt",)))
-        self.assertEqual(on_new.probes, harness.probes)
-
-    def test_new_tree_table_errors(self):
-        with self.assertRaisesRegex(SchemaError, "needs tree_aware"):
-            self.parse(new_table='[runner.new]\ncrates = ["x"]\n')
-        with self.assertRaisesRegex(SchemaError, "unknown keys"):
-            self.parse(tree_aware=True, new_table='[runner.new]\nbogus = 1\n')
-        with self.assertRaisesRegex(SchemaError, "list of non-empty strings"):
-            self.parse(tree_aware=True, new_table='[runner.new]\ncrates = [1]\n')
+    def test_no_scenario_uses_a_key_the_runner_no_longer_reads(self):
+        removed = ("tree_aware", "outputs", "ignore_json_keys", "new")
+        for scenario in sorted((REPO / "tools/parity").glob("*/scenario.toml")):
+            runner = tomllib.loads(scenario.read_text())["runner"]
+            self.assertEqual(sorted(set(removed) & set(runner)), [], scenario.parent.name)
 
 
-class NewTreeGraphTests(FixtureTestCase):
-    def test_shared_crates_of_the_old_tree_join_the_new_graph_with_their_dependencies(self):
-        graph = self.fx.new_tree_graph()
-        self.assertEqual(graph.workspace, "crates1")
-        self.assertEqual(graph.closure(["pz-tree-sim"]), {"pz-tree-sim", "pz-core"})
-        self.assertEqual(graph.package_of("crates/core/src/lib.rs"), "pz-core")
-        self.assertEqual(graph.package_of("crates1/sim/src/lib.rs"), "pz-tree-sim")
-
-    def test_the_new_tree_key_covers_its_build_files_and_the_shared_crate_but_not_the_old_trees_other_crates(self):
-        self.fx.write("crates1/sim/Cargo.toml", "[package]\n")
-        self.fx.write("crates1/sim/src/lib.rs", "// n1\n")
-        self.fx.write("crates1/Cargo.toml", "[workspace]\n")
-        self.fx.write("crates1/Cargo.lock", "n1\n")
-        self.fx.harness("h", crates=["pz-tree-sim"], tree_aware=True)
-        repo = Repo(self.fx.root, tree=tree.NEW)
-        harness = discover(repo.parity_dir)[0]["h"]
-        pinned = repo.pinned_build()
-
-        def key():
-            return keys.compute_key(repo, harness, self.fx.new_tree_graph(), pinned, None)
-
-        base = key()
-        files = set(base.parts["crates"])
-        self.assertIn("crates1/Cargo.lock", files)
-        self.assertIn("crates/core/src/lib.rs", files)
-        self.assertNotIn("Cargo.lock", files)
-        self.assertNotIn("crates/sim/src/lib.rs", files)
-        self.fx.write("crates1/sim/src/lib.rs", "// n2\n")
-        self.assertNotEqual(key().value, base.value)
-
-    def test_changed_files_select_by_the_new_trees_build_files_and_crates(self):
-        self.fx.harness("h", crates=["pz-tree-sim"], tree_aware=True)
-        harnesses, _ = discover(self.fx.root / "tools" / "parity")
-        graph = self.fx.new_tree_graph()
-        for path, expected in (("crates1/Cargo.lock", True), ("crates1/sim/src/lib.rs", True), ("crates/core/src/lib.rs", True),
-                               ("Cargo.lock", False), ("crates/sim/src/lib.rs", False)):
-            self.assertEqual("h" in selection.affected_by(harnesses, [path], graph), expected, path)
-
-
-class TreeRunTests(FixtureTestCase):
-    def state_dirs(self):
-        base = self.fx.root / ".local" / "parity-runner"
-        return sorted(p.name for p in base.iterdir() if p.is_dir()) if base.exists() else []
-
-    def test_without_the_flag_the_old_tree_runs_alone_and_nothing_of_the_new_tree_appears(self):
-        self.fx.harness("h", probes=[self.fx.writer("h", "x")], outputs=["h.txt"], tree_aware=True)
-        code, out, _ = self.fx.run_trees("run", "h")
-        self.assertEqual(code, 0)
-        self.assertNotIn("== tree", out)
-        self.assertEqual(self.fx.runs(), ["old:h"])
-        self.assertTrue((self.fx.root / ".local/engine/h.txt").is_file())
-        self.assertFalse((self.fx.root / ".local/engine/new").exists())
-        self.assertEqual(self.state_dirs(), ["logs"])
-
-    def test_the_new_tree_writes_under_its_own_folder_and_keeps_its_own_state(self):
-        self.fx.harness("h", probes=[self.fx.writer("h", "x")], outputs=["h.txt"], tree_aware=True)
-        code, out, _ = self.fx.run_trees("run", "h", "--tree", "new")
-        self.assertEqual((code, self.fx.runs()), (0, ["new:h"]))
+class EngineOutputTests(FixtureTestCase):
+    def test_the_probes_write_under_the_engine_output_folder_and_the_state_has_its_own_folder(self):
+        self.fx.harness("h", probes=[self.fx.writer("h", "x")])
+        code, out = self.fx.run("run", "h")
+        self.assertEqual((code, self.fx.runs()), (0, ["h"]))
         self.assertIn("PASS h", out)
         self.assertTrue((self.fx.root / ".local/engine/new/h.txt").is_file())
-        self.assertFalse((self.fx.root / ".local/engine/h.txt").exists())
         self.assertTrue((self.fx.root / ".local/parity-runner/new/state.json").is_file())
-        self.assertFalse((self.fx.root / ".local/parity-runner/state.json").exists())
-        self.assertIn("SKIP h: up to date", self.fx.run_trees("run", "h", "--tree", "new")[1])
+        self.assertIn("SKIP h: up to date", self.fx.run("run", "h")[1])
 
-    def test_the_new_trees_overrides_replace_the_shared_fields(self):
-        new_probe = self.fx.writer("h_new", "y")
-        self.fx.harness("h", probes=[self.fx.writer("h", "x")], tree_aware=True, outputs=["h.txt"],
-                        new_table=f"[runner.new]\nprobes = {json.dumps([new_probe])}\noutputs = [\"h_new.txt\"]\n")
-        self.fx.run_trees("run", "h", "--tree", "new")
-        self.assertEqual(self.fx.runs(), ["new:h_new"])
+    def test_the_tree_option_is_gone(self):
+        self.fx.harness("h")
+        with self.assertRaises(SystemExit):
+            self.fx.run("run", "h", "--tree", "new")
 
-    def test_a_harness_that_is_not_tree_aware_cannot_be_named_for_the_new_tree_and_is_left_out_otherwise(self):
-        self.fx.harness("old_only", tree_aware=False)
-        self.fx.harness("aware", tree_aware=True)
-        code, _, err = self.fx.run_trees("run", "old_only", "--tree", "new")
-        self.assertEqual(code, 2)
-        self.assertIn("not tree-aware", err)
-        code, out, _ = self.fx.run_trees("run", "--tree", "new")
-        self.assertEqual((code, self.fx.runs()), (0, ["aware"]))
-        self.assertNotIn("old_only", out)
+    def test_the_probe_and_compare_environment_has_no_tree_variable(self):
+        self.fx.harness("h", compare=command("import os,sys; sys.exit(1 if 'PZR_TREE' in os.environ else 0)"))
+        self.assertEqual(self.fx.run("run", "h")[0], 0)
 
-    def test_both_runs_old_then_new_and_compares_the_output_files(self):
-        self.fx.harness("same", probes=[self.fx.writer("same", "x")], outputs=["same.txt"], tree_aware=True)
-        self.fx.harness("legacy", probes=[self.fx.writer("legacy", "x")], outputs=["legacy.txt"], tree_aware=False)
-        code, out, _ = self.fx.run_trees("run", "--tree", "both")
-        self.assertEqual(code, 0, out)
-        self.assertLess(out.index("== tree old"), out.index("== tree new"))
-        self.assertIn("SAME same (1 files)", out)
-        self.assertNotIn("legacy", out.split("== tree new")[1])
-        self.assertEqual(sorted(self.fx.runs()), ["new:same", "old:legacy", "old:same"])
 
-    def test_both_fails_and_names_the_file_and_line_when_the_trees_differ(self):
-        self.fx.harness("diff", probes=[self.fx.writer("diff", "x", tree_marks=True)], outputs=["diff.txt"], tree_aware=True)
-        code, out, _ = self.fx.run_trees("run", "diff", "--tree", "both")
-        self.assertEqual(code, 1)
-        self.assertIn("DIFFERENT diff: 1 of 1 files differ", out)
-        self.assertIn("diff.txt: line 1: old 'xold' / new 'xnew'", out)
-
-    def test_both_says_so_when_a_harness_declares_no_outputs(self):
-        self.fx.harness("quiet", tree_aware=True)
-        code, out, _ = self.fx.run_trees("run", "quiet", "--tree", "both")
-        self.assertEqual(code, 0)
-        self.assertIn("NOCOMPARE quiet", out)
-
-    def test_both_with_only_old_tree_names_does_not_run_everything_on_the_new_tree(self):
-        self.fx.harness("old_only")
-        self.fx.harness("aware", tree_aware=True)
-        code, out, _ = self.fx.run_trees("run", "old_only", "--tree", "both")
-        self.assertEqual((code, self.fx.runs()), (0, ["old_only"]))
-        self.assertIn("NEW-SKIP old_only", out)
-        self.assertIn("nothing to run on this tree", out)
-
-    def test_a_failure_on_the_new_tree_fails_the_run_and_the_old_pass_stands(self):
-        self.fx.harness("h", tree_aware=True, compare=command(
-            "import os,sys; sys.exit(1 if os.environ['PZR_TREE']=='new' else 0)"))
-        code, out, _ = self.fx.run_trees("run", "h", "--tree", "both")
-        self.assertEqual(code, 1)
-        self.assertIn("FAIL h", out)
-        self.assertIn("up to date", self.fx.run_trees("status", "h", "--tree", "old")[1])
-
-    def test_the_environment_variable_picks_the_tree(self):
-        import os
-        self.fx.harness("h", probes=[self.fx.writer("h", "x")], outputs=["h.txt"], tree_aware=True)
-        os.environ["PZR_TREE"] = "new"
-        try:
-            self.fx.run_trees("run", "h")
-        finally:
-            del os.environ["PZR_TREE"]
-        self.assertEqual(self.fx.runs(), ["new:h"])
-
-    def test_list_marks_tree_aware_harnesses_only_when_a_tree_is_chosen(self):
-        self.fx.harness("aware", tree_aware=True)
-        self.assertNotIn("tree-aware", self.fx.run_trees("list")[1])
-        self.assertIn("tree-aware", self.fx.run_trees("list", "--tree", "new")[1])
+if __name__ == "__main__":
+    unittest.main()

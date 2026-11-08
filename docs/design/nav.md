@@ -133,26 +133,26 @@ each request: `cache.view(&world)`.
 - **Built 2026-11-06 ([zombies](zombies.md) section 4):** the follower (N16 on, `pz-zombies`): ask with `ctx.paths.request` from the Zombies phase (the answer comes back in the Nav phase of a later tick), walk the corner points, ask again at the corner it
   walks to (N22), handle `CornerFlags::CROSSING` (break, climb or open), keep the position-dependent routes (Q2, Q3) and the client's refusal of the thump-wall route (N20) in its own module.
 - Done 2026-11-06 (world.md deviation 20): a door's and a window's state in the view; an open window costs the player 20 instead of the last-resort cost, and an open garage door has no crossing flag.
-- Shared finder per thread (it is `Send`; one per worker, buffers grow once); `NavCache` is per service today.
+- Built 2026-11-07 (ecs.md section 32): one finder and cache per worker (`Searcher`), the requests of a tick accepted with their tickets and searched as one batch, in parallel from two requests; the answers are the serial ones.
 - Player-built pieces, farming plants and a lit campfire as map objects with their own kinds (they are `ThumpWall`, `ThumpBlock`, `Plant`, `LitFire` in the view and nothing produces them yet).
 
 ## 7. Verification
 
 - Unit and rule tests: `cargo test -p pz-nav` (`tests/rules.rs`: rules N1 to N15 and N27 on small arenas with the oracle's numbers; the queue in `queue.rs`; determinism; `tests/oracle_routes.rs`:
   the routes of the goldens, exact in thirteen case files and for the zombie in four more; `tests/timing.rs`: time and allocations).
-- Differential: `python3 tools/parity.py run nav_paths` (probe `crates/nav/examples/nav_probe`, compare `tools/parity/nav_paths/compare.py`, which
+- Differential: `python3 tools/parity.py run nav_paths` (probe `nav/examples/nav_probe`, compare `tools/parity/nav_paths/compare.py`, which
   runs `tests/oracle/sim/check_paths.py` on the engine's rows and compares the rows with the oracle's). Result 2026-11-06 (8,384 rows in 25 case files; 5 case files
   are stand-ins for the real map): the checker's sections have the model's numbers: N1 to N3 39 of 39, N8 3,094 of 3,094, N9 536 of 536, N10 360 of 360 (tolerance 0),
   N11 360 of 360 equal to the model (the oracle itself differs from the model in 5), N12 tables 363 of 364 (the spiral of Q3), N23 1,500 of 1,500, N24 704 of 704, N27 616 of 616,
   limits and failures 47 of 47; against the oracle row by row: result and updates 8,383 of 8,384, length 8,273 (the misses are named in the compare script: the player's ties, Q2 and Q3,
   the vehicles whose pose was not recorded, the stand-ins), corner lists 7,573 (the choice among equal routes and the original's extra points along a vehicle outline are open).
-- Real map: `python3 tools/parity.py run nav_map_paths` (probe `crates/nav/examples/nav_map_probe`: the world of the install built by `pz-world` with erosion on, the squares round each request loaded, the case `things`
+- Real map: `python3 tools/parity.py run nav_map_paths` (probe `nav/examples/nav_map_probe`: the world of the install built by `pz-world` with erosion on, the squares round each request loaded, the case `things`
   put in with the world editor and taken out after, and the case `mods` (open or lock a door, open or smash a window) applied and undone the same way, one `NavCache` for the whole run; compare `tools/parity/nav_map_paths/compare.py`). Result 2026-11-06: 168 rows of `map_openings` (22 doors and windows of real
   buildings), `map_levels` (the stairs of two buildings) and `map_distance` (5 to 126,000 squares): result and updates 168 of 168; lengths `map_openings` 132 of 132, `map_levels` 8 of 9, `map_distance` 14 of 27
   (154 of 168); corner lists 142 (the misses are named in the compare script). With the case `mods` applied (2026-11-06, world.md deviation 20) the 12 corner lists of the open garage doors agree: **corner lists 154 of 168** (`map_openings` 132 of 132), lengths unchanged. What the real map showed that the arena had not: indoor furniture blocks and outdoor furniture does not, hedge squares cost the zombie on a
-  grid route, a goal on ground that is not loaded is answered. Tests: `crates/nav/tests/world_view.rs` (20: every kind of tile and object on hand-built squares, the cache following an edit, routes over the view,
-  unloaded goals), `tests/real_map.rs` (3, on the install: the stairs of the oracle's case, a solid object put before the foot of the stairs and taken away through the same cache, a bench window), `crates/sim/tests/paths.rs` (11),
-  `crates/sim/examples/path_request.rs` (a zombie and a player ask for the way up a stairs of the real map and the answers come back at the third update; same corner points as the oracle).
+  grid route, a goal on ground that is not loaded is answered. Tests: `nav/tests/world_view.rs` (20: every kind of tile and object on hand-built squares, the cache following an edit, routes over the view,
+  unloaded goals), `tests/real_map.rs` (3, on the install: the stairs of the oracle's case, a solid object put before the foot of the stairs and taken away through the same cache, a bench window), `sim/tests/paths.rs` (11),
+  `sim/examples/path_request.rs` (a zombie and a player ask for the way up a stairs of the real map and the answers come back at the third update; same corner points as the oracle).
 - Timing (`cargo test -p pz-nav --release --test timing -- --nocapture`, a 120 by 120 square town of walled houses, 2026-11-06, release build, one thread):
   street routes of about 110 squares, 2,300 squares settled, about 260 microseconds each; corner to corner across the town (worst case, 6,000 squares settled),
   about 700 microseconds; a straight run of 120 squares along a street about 2.5 microseconds, 126,000 squares of open ground about 2.9 milliseconds; 0 allocations in all.

@@ -2,8 +2,8 @@
 # same places (ledger row sim.pathfinding.paths.001, spec spec/sim/navigation.md rules N12, N13 and N15). Exact tier.
 #
 # No [oracle] table: the goldens are the navigation case-file runs `.local/golden/zombies/NAV2_map_*` (written by `tests/oracle/zombies/navgolden.py`).
-# The engine side is the probe `crates/nav/examples/nav_map_probe`, which builds the world of the install (`pz-world`, erosion on), loads the squares
-# round each request, asks the finder through `WorldNavView` and writes `NAV2_<case file>-rust/lines.jsonl` under `.local/engine/nav_map_paths/`. The compare
+# The engine side is the probe `crates/plugins/simulation/nav/examples/nav_map_probe`, which builds the world of the install (`pz-world`, erosion on), loads the squares
+# round each request, asks the finder through `WorldNavView` and writes `NAV2_<case file>-rust/lines.jsonl` under `{engine_out}/nav_map_paths/`. The compare
 # script compares those rows with the oracle's. It exits 3 (BLOCKED) when the goldens are missing.
 [harness]
 name = "nav_map_paths"
@@ -22,8 +22,6 @@ inputs = [
 ]
 probes = ["cargo run -p pz-nav --release --example nav_map_probe -- --out {engine_out}/nav_map_paths"]
 compare = "python3 tools/parity/nav_map_paths/compare.py"
-outputs = ["nav_map_paths"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
-tree_aware = true
 timeout_s = 1800
 
 [compare]

@@ -8,6 +8,8 @@ this page covers how the code is written.
 - **Comments never cite the original.** No original class, method or field names, no "ports X", no pasted
   comments. Horizon opens each ported function with the name of the vanilla method it ports; this project does
   the opposite, because that line is a derivation record.
+- **Tag what differs.** A change that is not vanilla behaviour, even an optimization, carries a `pzr:` tag and a registry row
+  ("Tags for non-vanilla changes" below). The tag states behaviour and reason, never the original's code.
 - **Cite specs instead.** Where a rule comes from a spec, point to it: `// spec: zombie.hearing.001`. Ledger ids
   are the only cross-reference to behaviour.
 - **Names come from our own gameplay terms.** Do not mirror the original's package, class or method structure.
@@ -140,7 +142,7 @@ Where tests live (owner request 2026-11-05; new code follows it, older crates ar
 ## Lua the engine ships (owner, 2026-11-05)
 
 - **Engine Lua is a file, never a long string.** The shims, rule scripts and helper chunks that the engine itself runs
-  live in `crates/<crate>/lua/*.lua` (for example `crates/lua/lua/failure_report.lua`). Rust embeds them at compile time
+  live in `crates/<crate>/lua/*.lua` (for example `crates/libs/lua/lua/failure_report.lua`). Rust embeds them at compile time
   with `include_str!` through `pz_lua::engine_script`, so the Lua is in the binary and no file is read at run time.
   Never write such a script as a raw string in a `.rs` file; a one-line helper such as `"return t[k]"` may stay inline.
 - **The first line is the marker** `-- pzr engine script (written for this project; not game material)`.
@@ -154,7 +156,7 @@ Where tests live (owner request 2026-11-05; new code follows it, older crates ar
 
 ## LuaJIT patches (owner, 2026-11-05)
 
-Every patch in `crates/lua/luajit-patches/` says in its own text that it is ours and why it exists (the full rule and the table of
+Every patch in `crates/libs/lua/luajit-patches/` says in its own text that it is ours and why it exists (the full rule and the table of
 patches: that folder's `README.md`, "Marking convention"). In short: (1) a header block in the patch's preface, before the first
 `diff --git` line (`patch` ignores it), with TITLE, WHY (the observed behaviour of the game's Lua VM, with the spec rule ids, probe ids
 and ledger or QUESTIONS ids that measured it), WHAT, EFFECTS, RISKS, ORIGIN (`clean` or `ported`, as in the ledger) and TESTS;
@@ -164,6 +166,55 @@ all; (3) a file the patch adds starts with a header that says it is a pzr additi
 notice stays intact). The reasons use observed behaviour and spec ids only: no text of the game, no decompiled names. A reason that is
 not recorded is written `reason not recorded`, never guessed. `spikes/luajit-patches/annotate/` regenerates the series from the pinned
 tree; new patches follow the same rule from the start.
+
+## Tags for non-vanilla changes (owner, 2026-11-07)
+
+The code is clean-room, so nothing in it comes from the original's code. We still must be able to show exactly where and why we
+differ from the game. **Any change that is not vanilla behaviour gets a tag in the code and a registry row, in the same change**,
+even when it is only an optimization. The LuaJIT patch series above is the model: one greppable comment per place. The whole
+list: `grep -rn 'pzr:' crates`.
+
+**The tag** is one comment line on or directly above the first line of the difference, in the comment style of the file (`//` in
+Rust and WGSL, `--` in Lua, `#` in Python, TOML and shell). It starts `pzr:` with the kind written straight after the colon (the
+LuaJIT family has a space there: `pzr: text; patch 0007`), then the id, then the words:
+
+| Tag | Use it for | Registry | The words say |
+|---|---|---|---|
+| `pzr:fix Q### text` | A fix of a defect of the original; a crash guard; a defined order where the original has none | [fixes](../parity/fixes.md) | what the original does wrong and what we do. The row names the switch |
+| `pzr:quirk Q### faithful.x.y text` | A deliberate copy of an original quirk, as a patch on top of a correct core (status `introduced`) | fixes | the quirk, after the leaf namespace of its switch |
+| `pzr:opt D### text (proof)` | An optimization whose results are identical | [deviations](../parity/deviations.md) | the cheaper way, why results are unchanged, and in brackets the harness or test that proves it |
+| `pzr:dev D### text` | A difference with an observable effect, even a small one: an edit applied once per tick, a dropped mark, a different input rule, a known gap, a limit that a later change must lift | deviations | the vanilla behaviour, ours, the reason |
+| `pzr:ext D### text` | An extension beyond the original; off in the `faithful` profile (a render extra of fixes.md may use its `Q###`) | deviations | what it adds and how it is switched off |
+
+Examples:
+
+```
+// pzr:opt D002 finder chunk cache uses a cheap integer hash; answers unchanged (nav_paths)
+// pzr:dev D011 two zoom presses in one frame count as one; the action state keeps the newest state of a key
+// pzr:quirk Q067 faithful.sim.spawn the last point of the profession's list is never drawn
+```
+
+**Choosing the kind.** Ask in this order. Does the original do something wrong and we do it right (or guard it)? `fix`. Does the
+original do something odd that we copy on purpose? `quirk`. Is the result exactly the same and only the way is cheaper? `opt`,
+and the proof is required: if you cannot name a test or harness that shows equal output, it is a `dev`. Is there a difference
+anyone could observe, a timing, an input rule, a missing feature, a limit? `dev`. Is it something the original does not have at
+all? `ext`. A quirk we simply keep, and a structural choice with the same state and the same speed, need no tag.
+
+**What a good tag says.** Behaviour and reason in plain words, in gameplay terms, short enough for one line (about 120
+characters; the registry row carries the rest). Never the original's code: no class, method or field names, no "ports X", no quoted
+comments (the rule at the top of this page). `python3 tools/spec_names.py` runs over the tag words and a class B name fails the
+check. A reason that is not recorded is written `reason not recorded`, never guessed. Mark every place of a difference, not only
+the first.
+
+**The registry row** carries the rest: what differs, why, the proof, the switch, the status and the paths of the code. Ids are
+permanent; a removed difference becomes `closed` and its tags go. Add the row and the tag in the same change as the code. A second
+agent or a reviewer who finds a non-vanilla change without both sends it back.
+
+**The check** is `python3 tools/check_tags.py` (tests: `python3 -m unittest tests/test_check_tags.py`). It finds every tag in
+`crates`, `crates`, `xtask` and `tools`, checks the grammar, that every id has a row of the right kind and status, that every row
+marked `partial` or `tagged` has a tag and every tag has a row, that an `opt` names its proof, and that no tag holds a class B name.
+It prints a summary by kind and area, counts the LuaJIT patch marks, and `--todo` prints the retro-tag worklist. Run it with the
+other gates before a handover.
 
 ## Gameplay constants (owner, 2026-11-04)
 
@@ -197,7 +248,7 @@ One implementation of each small utility, in one shared place. Do not write a lo
   `quote` or `json::string`). A probe line whose fields must keep their order is a `pz_probe_kit::ordered::Json` (`serde_json`
   writes it; the workspace does not turn on `preserve_order`, which would also reorder the renderer's sidecars) or a struct with
   `#[derive(Serialize)]` (`pz-lua-api`'s `probe/lines.rs`, which is library code and so does not use the dev-only kit). The one exception is a reader that must accept more than JSON does because the game does
-  (`crates/data/src/json.rs`, the lenient translation reader, spec data.translations.001 R3); its module comment says
+  (`crates/libs/data/src/json.rs`, the lenient translation reader, spec data.translations.001 R3); its module comment says
   why it exists, and it is not a general JSON reader.
 - **Rust, helpers for probes and harness binaries** (repository root, `.local/config.toml`, install path, hashes, JSON lines):
   the repository root and the oracle install of `.local/config.toml` are `pz_core::local_config::{repo_root, oracle_install}`

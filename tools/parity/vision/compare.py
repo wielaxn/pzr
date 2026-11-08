@@ -4,8 +4,8 @@
     python3 tools/parity/vision/compare.py [--engine DIR] [--show]
     python3 tools/parity/vision/compare.py --self-test
 
-The engine side is `vision_probe` (crates/vision/examples/vision_probe), which writes `<scene>.sight.json` files under
-`.local/engine/vision/<family folder>`. Each family of scenes is compared with `tests/oracle/vision/check_vision.py --ours DIR` and
+The engine side is `vision_probe` (crates/plugins/simulation/vision/examples/vision_probe), which writes `<scene>.sight.json` files under
+`{engine_out}/vision/<family folder>`. Each family of scenes is compared with `tests/oracle/vision/check_vision.py --ours DIR` and
 the totals are gated at the reference model's numbers (spec/render/vision.md V12, V23 to V26, V29). The old 36 scenes are also run
 with `--strict` (could-see 98.0, can-see 97.5). The server family compares the probe's server rule (could-see only, the diagonal step
 tested from one side) with the server's own flags (rows `server_sight` of run vis-g4; spec/sim/vision.md S3a).
@@ -22,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools"))
-from parity_runner.tree import engine_out  # noqa: E402
+from parity_runner.workspace import engine_out  # noqa: E402
 GOLDEN = ROOT / ".local" / "golden" / "screens"
 CHECKER = ROOT / "tests" / "oracle" / "vision" / "check_vision.py"
 SCENE_FILES = ROOT / "tools" / "oracle" / "screen_scenes"

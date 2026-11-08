@@ -1,0 +1,11 @@
+//! The systems of the presentation plugin, in the order they run.
+
+pub mod ask_scene;
+pub mod compose_picture;
+pub mod decide_exit;
+pub mod end_wait_lap;
+pub mod present_loading;
+pub mod present_picture;
+pub mod read_window_outcome;
+pub mod resize_display;
+pub mod take_scene_messages;

@@ -11,6 +11,9 @@ cannot change vanilla behaviour. Owner idea list, started 2026-11-03.
 | Peer-to-peer hosting without steam | A host behind a NAT or on a console becomes reachable through a lobby and relay service; vanilla clients can join | `pz-ext-relay` (and a separate service) | See [platforms](platforms.md) |
 | Region-parallel simulation | True multithreading of the heavy simulation phases; baseline stays as threaded as the original. Spike 2026-11-04: one World with parallel phases over spatially ordered storage, no region sharding needed | `pz-ext-parallel` | See [architecture](../design/architecture.md), "Threading is an extension" and "True multithreading" |
 | Local splitscreen and shared-screen co-op | Two or more local players on one machine, each with their own view, input device and (optionally) profile, in a window or across monitors | `pz-ext-splitscreen` | See [below](#local-splitscreen-idea-owner-2026-11-04) |
+| Ray-traced sound | Sound travels through the world's real geometry (walls, doors, open windows, floors) for what zombies hear and for what the player hears; zombies' senses become configurable (turn senses off, strengthen others) | `pz-ext-raytraced-sound` | See [below](#ray-traced-sound-idea-owner-2026-11-07) |
+| Real plumbing and real electricity | Graph-flow simulations of pipes (pressure, flow, contamination, freezing, sewage) and wires (load, gauge, overload, short circuit, signal logic), with player-restorable city-scale water and power | `pz-ext-utilities` | See [below](#real-plumbing-and-real-electricity-idea-owner-2026-11-07) |
+| Soft-body vehicles | Car damage and handling as a soft-body simulation on the engine's physics, with physical parts, towing and repairs | `pz-ext-vehicles` | See [below](#soft-body-vehicles-idea-owner-2026-11-07) |
 | Bug-fix switches | One switch per fixed original bug | features in the owning crates | See [parity policy](../design/parity-policy.md) |
 
 Rules: an extension depends on baseline crates, never the other way; it adds no code to the baseline crates beyond
@@ -57,3 +60,39 @@ index* instead of assuming one player. Cheap rules to follow from today:
 **Open questions:** whether the original splits the screen at all in this build (see above), how the seen memory and the could-see
 flags are stored per player in the world view, and how the fixed tick interacts with several camera updates per frame (one update per
 rendered frame in client mode; the update count with two views needs the time spec).
+
+## Ray-traced sound idea (owner, 2026-11-07)
+
+Status: idea only, not scheduled. It changes the game a great deal, so it is an extension that is off in the parity baseline and must never change vanilla behaviour when off.
+
+**Zombie senses.** Zombies hear through the real geometry: a sound's path runs through the world (walls, closed and open doors, windows, floors and stairs) instead of the baseline's distance-and-places hearing rule. Senses become configurable per profile: turn a sense off (for example no sight, or no hearing) and strengthen others (hearing range and sharpness, smell, sight cone), so a server can run, for example, a blind but sharp-eared horde.
+
+**Player audio.** The same traced paths drive what the player hears: occlusion, muffling through walls, direction around corners, doors opening and closing changing the mix. It feeds the audio plugin's listener and mix changes, not the zombies' rule, so the two uses share one tracing service.
+
+**Where it plugs in (the plugin model, not a rewrite).** The zombies' hearing and sight are separate single-purpose systems (`perceive_hearing`, `perceive_sight`), so the extension replaces them with `replaces(...)` (ecs.md 28) and keeps the same typed handoffs (`Sounds` in, `HearingResponses` out). Turning a sense off is a replacement that returns no notices; strengthening is a replacement with other tunables. The player-audio side adds systems that post `MixChange` values to the audio plugin. The tracing service is a resource of the extension that reads the world plugin's terrain and object state; it is a pure read, so it can run in parallel with other readers.
+
+**Open questions.** How a traced path maps to the baseline's "worth" of a sound (the baseline rule is measured: noise N1 to N9), cost per sound at crowd size (ray count against the tick budget; the nav batch idea of running searches as one parallel batch applies), determinism (the same hash at 1, 2 and 8 threads), and whether doors and window states update the tracing structure incrementally. The parity oracle cannot judge it; it needs its own acceptance tests (a closed door must muffle, an open window must not).
+
+## Real plumbing and real electricity idea (owner, 2026-11-07)
+
+Status: idea only, not scheduled. Taken from the owner's older game design notes (outside this repository). It cannot be done from Lua: it needs a simulation of its own running every tick, so it is an engine extension, off in the parity baseline.
+
+**Electricity.** Instead of the original's radius-based generators (place an object and it powers a radius, with no routing and no failure modes), power is a graph: nodes (outlets, switches, breakers, appliances, generators, batteries, solar panels) and edges (wire runs), with real load numbers (watts and amps), wire gauge setting how much load a run carries, and two failure states with different severity. An overload trips a breaker safely and is fixed by reducing the load or upgrading the wire. A short circuit is dangerous: it can start a fire, destroy appliances, or shock a player. Generators need fuel and maintenance and make noise, smoke and heat, which feed the stealth and base-signature rules. Solar panels are quiet but depend on weather and daylight. Automation goes past switches and timers into signal logic (AND and OR gates, thresholds), for conditional traps, multi-stage alarms and automated lighting. City-scale power (substations, power plants) can be restored by the player as a large project.
+
+**Plumbing.** Pipes are a graph with flow and pressure, not a connected-or-not flag: pressure loss over distance, pumps, tanks, wells, rain collection and pumped surface water as sources, and water quality as a property that flows through the graph. Contamination is chemical (the toxicity and lacing rules) or biological (its own waterborne-illness symptoms). A frozen pipe blocks flow until it thaws, with no lasting damage. The same graph covers waste and sewage, so a backed-up line has real hygiene consequences. City-scale water can be restored by the player; the open question is where clean water comes from at that scale (a treatment facility, probably tied to the crafting chemistry and to the wiring for pumps).
+
+**One engine for both.** Wiring and plumbing are both flow graphs (nodes, edges, capacity, propagation), so one shared flow-graph engine with different node and edge types and rules per system is the likely shape. The player still sees two distinct systems.
+
+**Where it plugs in (the plugin model).**
+- It is a simulation plugin (`pz-ext-utilities`) with its own stage, running a flow solve over components on the pipe and wire entities. The world plugin's object state provides the physical objects, and the existing `ShutoffDays` resource (the day public water and power stop, already drawn at world start but read by nothing yet) is the first thing it would consume.
+- The original's generator, fluid and electricity rules (specs `sim/electricity-generators.md`, `sim/fluids-water.md`, `sim/fire-power-fluids.md`) are the parity baseline. The extension replaces those systems with `replaces(...)` and keeps their handoff types where it can, so the off state is exactly the baseline.
+- The flow solve is a pure function over a graph, so it can be batched and run in parallel, as the nav searches are.
+
+**Open questions.** How the extension's numbers map to the baseline's measured generator rates and fluid capacities (parity must hold when it is off, so the baseline rules stay as they are); how a saved game stores a wire and pipe graph next to the original's save format (the extension's data must be namespaced and refused clearly when the extension is missing); how vanilla clients see a world whose power does not follow the radius rule (a server-side extension must not change what vanilla clients expect unless it is opt-in); and the cost of solving large graphs every tick at the server's rate.
+
+## Soft-body vehicles idea (owner, 2026-11-07)
+
+Status: idea only, not scheduled. Cars as a soft-body simulation in the style of BeamNG, on the engine's physics (the owner's solver is AVBD, which stays stable at the game's tick rate without needing a rate of 2,000 Hz or more). Damage is physical, so a wrecked car needs a tow truck, and a dead battery or a bent frame are real problems with physical fixes: straightening a frame could mean chaining it to a wall and pulling with another car on a winch, with no other way to do it. Upgrades are physical too: parts must exist as objects and be compatible (engine, oil, lights), and a repair means taking the car apart and using the lifts and chains of a repair shop. It is meant to be much cheaper to run than BeamNG while being nearly as good.
+
+It depends on the physics plugin that does not exist yet (docs/design/physics.md; the owner's AVBD solver is the candidate, compared against Rapier and others in the physics spike) and on the vehicle rules (`sim/vehicles.md`) as the parity baseline. Open questions: the cost per car at server rate, and what vanilla clients see (vehicle state is part of the original's protocol, so this is for a native client or an opt-in).
+

@@ -9,7 +9,7 @@ Spec `spec/sim/items-containers.md`; case format `spec/sim/scenario-format.md`.
 
 The 1,199 committed cases in `tests/sim/cases/items/` (eleven files) run on the oracle server (golden results under
 `.local/golden/sim/items_<file>/`, made by `tools/oracle/sim.py`) and on the engine's Rust rules, directly and without
-Lua (`crates/items/tests/sim_cases`). Every read must agree; numbers compare as 32-bit floats after the scenario
+Lua (`cargo test -p pz-items --test sim_cases`). Every read must agree; numbers compare as 32-bit floats after the scenario
 format's rule. No tolerance. Groups reported, and the rows they carry:
 
 | Area | Case files | Cases | Rows |

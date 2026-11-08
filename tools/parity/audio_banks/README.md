@@ -15,7 +15,7 @@ runner:  python3 tools/parity.py run audio_banks
 
 ## What it does
 
-`run_probe.py` lists the distinct event names of the install's sound scripts, then runs `crates/audio/examples/banks_probe`,
+`run_probe.py` lists the distinct event names of the install's sound scripts, then runs `crates/plugins/runtime/audio/examples/banks_probe`,
 which opens `natives/libfmod.so` and `natives/libfmodstudio.so` of the install at run time (core first), checks the version,
 starts the system with the **no-sound, non-real-time output** (no sound device is opened; the example ignores `PZR_AUDIO` and
 always asks for this output), loads the five banks (strings bank first) and writes JSON lines: a summary, one line per event

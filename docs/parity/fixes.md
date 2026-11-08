@@ -5,6 +5,11 @@ One place for every behaviour of the original that looks like a defect or an odd
 its normal place and, if it is a quirk, cites the id below (`Q###`). This table is the single list; no other document
 keeps a second copy.
 
+Differences that are not defects of the original (optimizations, implementation differences, extensions) have their own registry,
+[deviations](deviations.md), with ids `D###`. Both registries are tied to the code by `pzr:` tags (`pzr:fix Q###`,
+`pzr:quirk Q###`, and `pzr:opt|dev|ext D###`): see [conventions](../dev/conventions.md), "Tags for non-vanilla changes", and check
+them with `python3 tools/check_tags.py`.
+
 ## Architecture rule (owner, 2026-11-03)
 
 The core is implemented correctly, so the original's accidents cannot happen in it. An emergent quirk (timing windows,
@@ -68,6 +73,9 @@ No fix may make content, data or mods work here and not in the original game, or
   exceptions are crashes and memory problems, marked "default on".
 - **Every row has a test.** `kept`: the harness case that shows the original's behaviour. `fixed`: that plus a test of
   the fixed setting.
+- **Tag the code.** The code of a `fixed`, `implemented`, `built` or `introduced` row, and of a guard, carries `pzr:fix Q###` or
+  `pzr:quirk Q### faithful.<leaf>` (a render extra may use `pzr:ext Q###`), in the change that adds it. A `kept` row needs no tag: it
+  is the core doing what the original does.
 - **Ids are permanent.** Never renumber; mark a row `dropped` instead of deleting it.
 - **Add a row when you find one.** Spec writers and implementers add the row and cite the id in the spec rule; the
   owner changes status. Renderer defects get a screenshot pair (faithful, fixed) from the screenshot oracle and our
@@ -220,7 +228,7 @@ No fix may make content, data or mods work here and not in the original game, or
 
 The game returns the JRE's intrinsic `Math` results (spec `lua-vm/math-functions.md`, M1). Neither fdlibm nor the C library reproduces them on every input, and the intrinsics
 cannot be ported without copying GPL code, so a port is not built. The owner's delegate accepted last-digit differences for the transcendental functions. Measured on the 1,850
-recorded rows (`crates/lua-api/tests/math_digits.rs` pins the counts, so a change shows up): `cosh` 10 of 57 rows differ, `sinh` 8 of 57, `atan2` 23 of 180, `log10` 4 of 57,
+recorded rows (`lua-api/tests/math_digits.rs` pins the counts, so a change shows up): `cosh` 10 of 57 rows differ, `sinh` 8 of 57, `atan2` 23 of 180, `log10` 4 of 57,
 `atan` 2 of 62, `sin` 1 of 57; every other function (`abs ceil floor sqrt fmod ldexp deg rad asin acos pow ^ exp log tan cos tanh`) equals the game on all rows, `fmod` and `ldexp` by
 the exact formulas of M4 and M5 in the boot shim. The six battery probes at `%.17g` (`sin cos tan exp log atan` of 1 or 10) stay in the list of differences. Registry: kept as a known difference, no switch.
 

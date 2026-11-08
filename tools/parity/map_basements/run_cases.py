@@ -9,10 +9,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools"))
+from parity_runner.workspace import engine_out  # noqa: E402
 COMPARE = ROOT / "tools" / "parity" / "map_basements" / "compare.py"
 E51 = ROOT / ".local/golden/map_basements/20261104T035616Z-d8d6c8"
 E52 = ROOT / ".local/golden/map_basements/discarded/20261104T041108Z-2a0b7c"
-ENGINE = ROOT / ".local" / "engine"
+ENGINE = engine_out(ROOT)
 
 
 def main():

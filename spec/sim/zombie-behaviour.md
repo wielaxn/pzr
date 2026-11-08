@@ -76,3 +76,96 @@ shares at 5 sigma (`check_lore.py`).
 ## Harness
 
 `tests/oracle/zombies/zrun.py census [--debug]` with `PzrZed.lua` and `PzrZedDebug.lua` (the stats); `zrun.py lua --lua-file tests/oracle/zombies/thump.lua` (B5); cases `tests/sim/cases/zombies/lore.jsonl`; checker `tests/oracle/sim/check_lore.py`.
+
+## Fight measurements (2026-11-07, harness author; client and server oracle)
+
+Written by a harness author who did **not** read the decompiled source or the shipped Lua's behaviour (class E: no). Every number is an oracle measurement, taken to fill the gaps of the zombie fight
+of the Rust zombie plugin (docs/design/ecs.md section 42, deviation rows D040 to D044). Triage of what the server and what the client can show: [oracle-capabilities](oracle-capabilities.md), "Triage of the zombie
+fight measurements". State names are what the game reports for a zombie's current state (oracle output); method names are the Lua-visible API (class D). Time in seconds is the sum of the update's frame time
+(thirty-frames multiplier over 30), the client-rates method; the client ran at 60 updates a second.
+
+**Runs.** Client (stock client, solo world, hidden display, silenced, scratch profile, client lock; `tools/oracle/client_motion.py`): `fight_field-20261107T235529Z-8773b2` (script `tests/oracle/motion/fight_field.lua`; **stopped by hand
+after its chase part voided itself**: the invulnerable player ended lying after the eleventh trial and every later trial was void, so only its knock-down, stagger and hit-counter parts are used, saved as `.local/motion/fight_field-partial`),
+`fight_doors_wounds-20261108T002227Z-d9cf2b` (`fight_doors_wounds.lua`, valid), `fight_chase` (`fight_chase.lua`, F1 and F8), `fight_stagger` (`fight_stagger.lua`, F3 and F7). Server (stock dedicated server in debug mode, one protocol bot,
+`tests/oracle/zombies/zrun.py lua --debug`, script `tests/oracle/zombies/thump_strength.lua`): `thump_strength-20261107T234548Z-7d4084`, `thump_strength_opt-20261107T234717Z-2f1020`, `thump_wall-20261108T001232Z-7772a3`.
+Reports: `tests/oracle/motion/fight_report.py`; harness `tools/parity/zombie_fight` (compare script: 541 server checks hold).
+
+- **F1 Where a chase lunges, attacks and stops.** One zombie of one speed option stood on one of the eight free arms of the open field at 2.2, 3.0, 4.5 or 6.5 squares from the standing, invulnerable player, facing it and made aware of it (`spotted`); the trial ended 0.5 s after the first attack state began and the
+  player's body was restored between trials. 48 trials (3 speed options x 4 distances x 4 repeats), all 48 reached an attack, in the run `fight_chase-20261108T003109Z-6a043b` (the runner marks that run invalid only for the 2,402 rows of its eating part, in which the player lies down on purpose;
+  0 Lua errors, no audio stream, script finished). Distances are centre to centre, from the rows of the update in which the state began.
+  **The lunge ends in the attack, with no stop gap: the distance at which the lunge stops and the distance at which the first attack starts are the same number.** That distance is **0.62 squares for sprinters** (0.59 to 0.65, n 16, standard deviation 0.018) and **0.68 for fast shamblers
+  and shamblers** (0.67 to 0.70, n 26, sd 0.008), the same for every start distance; the attack is therefore not a reach of 2 squares but contact. The **lunge starts** at 3.0 to 3.5 squares from a far start: fast shamblers and shamblers **3.26 to 3.49** at the starts 4.5 and 6.5 (n 16, median 3.43),
+  sprinters 3.0 to 3.4 (3.02, 3.00, 2.99 from 6.5, 3.2 to 3.4 from 4.5; they cover 0.06 squares an update, so the state is seen up to one step late); from a start nearer than that the lunge begins as soon as the zombie has a target (1.5 to 2.9 squares in the 24 trials from 2.2 and 3.0). So a chase lunges from about 3.4 squares (3.0 to 3.4 for sprinters) and lunges until it touches; at the lunge speeds of client-rates Z2 that takes 1.8 to 2.1 s for a shambler from 3.45 (110 to 126 updates), 0.5 to 0.7 s for a sprinter. The earlier
+  "0.4 to 0.8 s" was measured from starts at 2.5. The engine's placeholder (lunge start 2 squares, reach 2 squares, stop at the target's place) is wrong on all three: start about 3.4, no reach, stop 0.68 (0.62). The first 10 trials of the stopped `fight_field` run agree (0.59 to 0.62 for sprinters, 0.67 to 0.69 for the others).
+  Not measured: a target that is not standing still, the distance at which a zombie that has not yet a target starts, and crawlers.
+- **F2 Lying time after a knock-down.** 71 zombies knocked down by the script flag (`setKnockedDown`), 23, 24 and 24 of the speed options 1, 2 and 3 (sprinters, fast shamblers, shamblers), each followed through fall, on-ground and get-up states.
+  The **on-ground state lasts 0.97 to 3.10 s**: median 2.30, mean 2.12, standard deviation 0.62, quartiles 1.50 and 2.57, deciles 1.23 and 2.83. The values are not smooth: 57 of 71 lie on a grid of 0.267 s starting at 0.967
+  (0.97, 1.23, 1.50, 1.77, 2.03, 2.30, 2.57, 2.83, 3.10); counts per 0.25 s bin from 0.75: 2, 9, 4, 5, 3, 8, 17, 9, 9, 5 (a long tail toward short times, a peak at 2.25 to 2.5). The three speed options do not differ (two-sample
+  Kolmogorov-Smirnov scaled statistic 0.93, 0.64 and 0.87 against 2.75 at 5 sigma), nor does the state before the knock (idle or walking toward). **Fall** (the state before): 1.17 s in 54 of 71, 1.12 to 1.13 in 6, 1.20 in 2, and 1.38 to 1.52 in 8;
+  **get up**: 2.40 s in 55, 2.30 to 2.33 in 16. (client-rates Z4 saw 1.42 and 2.33 in six zombies: the same values, the rare ones.) So the engine's lying time of 2.3 s is the median; the spread to draw from is the 71 values in
+  `.local/golden/fight/summary.json` (`lying.all.values`-style list: `lying.<option>.values`). A knock-down set by script; a knock-down by a weapon, a shove or a fall was not run.
+- **F3 Stagger.** A hit by the game's own hit call (`Hit(weapon, attacker, 1.0, false, 1.0, false)`) on a client zombie made useless and unable to walk (health 100), the attacker with the Strength level of the row, the zombie's state read at every update. The stagger-back state
+  that follows lasts a **whole number of updates, the same for every hit of a set** (3 hits each, 6 for the first rows; the three or six hits of a set agree to one update); the lengths seen are **0.683 s (41 updates), 0.717 (43), 0.850 (51), 0.883 (53) and 1.017 (61)**. It is **not fixed at 0.68 s and not a function of the stagger-time modifier alone**:
+
+  | Weapon (push-back) | Strength level (hitting modifier) | Stagger-time modifier read | Stagger length, s |
+  |---|---|---|---|
+  | baseball bat (0.5) | 0 (0.75) | 0.375 | 0.683 (0.673 once) |
+  | baseball bat | 2 (0.85) | 0.425 | 0.850 |
+  | baseball bat | 4, 5, 6, 8, 10 (0.95 to 1.25) | 0.475, 0.5, 0.525, 0.575, 0.625 | 1.017 |
+  | crowbar (0.5), sledgehammer (1) at Strength 0, 5, 10 | 0.75 to 1.25 | 0.5, 0.75 to 1.25 | 1.017 |
+  | axe (0.3) | 0, 5, 10 (0.75, 1.0, 1.25) | 0.225, 0.3, 0.375 | 0.683, 0.717, **0.883** |
+  | hand axe, plank, machete (0.3) | 5 | 0.3 | 0.717 |
+  | kitchen knife (small blade, modifier 0) | 5 | 0 | 0.683 |
+
+  The same modifier gave two lengths: the bat at Strength 0 and the axe at Strength 10 both read 0.375, and staggered 0.683 and 0.883 s. A hit from behind staggers as long as one from the front (bat, Strength 0 and 5). The **shortest stagger is 0.683 s, the longest 1.017**;
+  the extra over 0.683 comes in steps of 0.167 s (10 updates), grows with the attacker's Strength and the weapon's push-back, and is capped at 0.333 s. A rule that fits all 18 sets was not found (a straight line of length on modifier leaves 0.2 s of error); the engine can use the table above, interpolating on
+  the hitting modifier for each weapon, with the cap, until a rule is found. A golf club item made no hit and no stagger (the hit returned 0, 3 of 3). Run `fight_stagger-20261108T003848Z-85d912` (valid) and the first rows of `fight_field`.
+
+- **F4 What one reported thump does to an object, by strength, number of thumpers and option (server; supersedes B5's table and its rule c).** The object's own hit function was called six times with the lead zombie (24 times for the wall)
+  while 1, 2 or 3 zombies were set to thump it; each zombie's strength was read back (debug mode). 541 series, every one exact (compare script, section F4):
+
+  | Object (health) | Damage per thump |
+  |---|---|
+  | window (50) | the zombie's strength 1 to 5, whatever the number of thumpers or the option |
+  | door (500) and gate (100; sprite of the fence door set) | **0 with one thumper; the strength (1, 2, 3, 4, 5) with two or three thumpers**; with the Strength option at 1 (Superhuman) **strength + 2 per thumper** (5 + 2 x 2 = 9, 5 + 2 x 3 = 11; and 1 + 2 x 2 = 5, 1 + 2 x 3 = 7 for a strength-1 zombie, so the option is read at the time of the thump) |
+  | metal sheet on a door | the strength, one thumper enough, any number; the door behind loses nothing |
+  | four planks on a door or window | the strength from the last plank per thump (the barricade's health, the average of its planks, falls by strength / 4: 1000 to 995 in six thumps of strength 3), one thumper enough; the door or window behind loses nothing |
+  | thumpable wall piece (300) | **an eighth of a point per thumper per thump whatever the strength**: one thumper loses 1 on the 8th, 16th, 24th thump; two on every 4th; three on the 3rd, 6th, 8th, 11th, 14th, 16th, ... (health shows the whole number below the running total) |
+
+  The gate and the door behave alike (health 100 and 500). So the engine's rule (3 at strength 3, 5 + 2 per thumper at 5, nothing for other strengths, walls and barricades not thumped) is right at 3 and 5 and wrong for strengths 1, 2 and 4 and for walls
+  and barricades. This also answers the "rare single point" of B5: it is the eighth.
+- **F5 Thump rate on doors and windows by kind (client; one zombie each, one trial each: small samples).** A one-square cell with very tough walls, the player inside, one zombie made aware of the player 4.5 squares away; the door is shut when the zombie is 2.4 squares
+  from it (the closed window is there from the start); a thump is the world sound of radius 20 and volume 20 at the object's square, made by the zombie, with the update number (as N10). Intervals between consecutive thumps in seconds (all are multiples of 0.267 s: 4, 5 or 10 steps):
+
+  | Kind | Door (500, lone zombie) | Window (50) |
+  |---|---|---|
+  | sprinter | 18 thumps in 25 s, intervals 1.067, 1.333, 1.333 repeating (mean 1.24); first thump 1.95 s after the shutting | 9 thumps, every 2.667; first 1.82 s after the zombie arrived; window 50 to 23 (3 each) |
+  | fast shambler | 17 thumps, 1.067, 1.333, 1.333 (mean 1.24); first 2.18 s | the zombie came **through** the window to the player's side (17 sounds from inside the cell, the window kept 50): no rate |
+  | shambler | 7 thumps, every 2.667; first 3.58 s | 8 thumps, every 2.667; first 4.63 s; 50 to 26 (3 each) |
+  | crawler | **no thump**: the zombie stood at the door in the attack state for 14 s, the door kept 500 | **no thump**: attack state for 20 s, the window kept 50 |
+
+  The door of the lone zombie never lost health (B5 a: it needs two thumpers); the window lost 3 per thump at strength 3 (the stock). Open: two or more zombies on one object (N10 had 2.67 s for each of two or three thumpers on a locked door), the rates of the other
+  walk types, and why a door is thumped faster than a window by the quick kinds. Only the thump interval is stated, not its cause.
+- **F6 The wound a zombie attack leaves (client; 10 trials of a shambler or fast shambler at 2.5 squares, the player not invulnerable and naked, a body part snapshot on every change).** Each trial ran 12 s or until six changes; 34 changes, **33 landed wounds**,
+  each on one part, with the zombie in the attack state at **0.48 to 0.53 squares** from the player (median 0.498); successive landings **163 to 164 updates apart (2.72 s)** in 22 of 23 gaps (one gap of 570 after the zombie staggered). Kinds of the
+  new wounds: **scratch 15 (0.45), laceration 13 (0.39), bite 5 (0.15)** of 33; no deep wound. This differs from W6's mix (bite 0.386, laceration 0.424, scratch 0.190; chi-square 16.7, 2 degrees of freedom): the direct body call and the real attack do not draw alike
+  (spec/QUESTIONS.md sim.zombie.attack.mix.001). Readback at the moment of the wound:
+
+  | Kind | Bleeding | Bleeding time | Wound time | Infected |
+  |---|---|---|---|---|
+  | scratch (14 on a clean part) | no | 0 | scratch time 7.4 to 14.6 | wound not infected (0 of 14) |
+  | laceration (13) | yes | 2.26 to 17.65 (median 4.8; it depends on the part: 2.3 to 3.1 on hands and forearms, 5.8 to 6.2 on upper arms and torso, 10.7 on the lower torso, 17.65 on the neck) | cut time 12.5 to 19.2 | wound not infected (0 of 13) |
+  | bite (5; 3 on a clean part) | yes | 1.75 (hand), 4.21 (forearm), 6.98 (upper torso) on a clean part | bite time 61.2 to 75.4 | **the wound is flagged infected in 5 of 5** |
+
+  Whether the character as a whole was infected cannot be attributed to single wounds here: the body's infection flag stayed set across the trials' resets (the restore of health did not always clear it: trials 5, 7 and 10 show an infected body at their first wound, a scratch or laceration, while trials 1, 4, 6, 8 and 9 do not),
+  so only the part's own flag is a clean readout. **A second wound on a part that already has one adds its flag and keeps the earlier one** (three cases: a laceration then a bite on an upper arm and on a hand, the part then showing bitten and cut with bleeding time 6.18 to 11.85
+  and 2.26 to 4.37; a laceration then a scratch on the upper torso, bleeding time 6.24 to 6.23 unchanged). The same kind twice on one part did not occur in the 33 landings. The health of the part, its pain and the later fall of the times are in the run's events
+  (`wound_change` and `wound_later` lines), not summarised.
+- **F7 The count of recent hits.** Three zombies were hit 1, 3 and 5 times with a bat (15 updates apart) and their counter (`getHitTime`) read once a second for 60 s (first run) and every 10 s for 150 s (second run). Two kinds of zombie: made useless and unable to walk next to the
+  player, and left to their own minds (poor sight and hearing, so they stayed idle) 17 squares away. **The count did not fall in either kind: 1, 3 and 5 at the first read and at the last (60 s and 150 s)**, in 77 reads of each kind. So in 150 seconds of play the count of recent hits does
+  not decay at all; the engine's "never falls" (D043) is right for that time. What resets it, or whether it falls over longer times, is not known (QUESTIONS sim.zombie.hit.counter.001).
+- **F8 Eating.** Three sprinters 2.5 squares from the standing player (it went down after 268 updates, 4.5 s) attacked it until it lay down, then ate the lying body for the 40 s the trial was watched: **all three stayed in the eat state
+  without a break for 2,397 updates (40 s)**, not in stretches of 1.5 s (client-rates Z3 saw runs of 1.4 to 1.6 s). **The creep is a single shuffle in the first 0.75 s of eating**: 45 updates with a step of about 0.0055 squares (0.33 squares a second), 0.24 and 0.25 squares in all, **straight
+  toward the body** (the cosine between the move and the line to the body is 1.000 and 0.9995, and the move is along the zombie's facing), ending 0.21 and 0.33 squares from the body's centre; the third zombie, which began 0.49 squares from the body, did not move at all. After that no zombie moved for 39 s.
+  So Z2's "eating speed 0.4 squares a second" is the speed of that shuffle, not a continuing creep; the engine's creep can be a one-time approach of at most 0.25 squares toward the body, to no nearer than about 0.2. (n 3 zombies; one trial; the body was the downed player's.) **A dead zombie's body did not draw an
+  idle zombie**: two trials with a zombie killed on the spot and a second one 1.8 squares away (poor sight and hearing options so that the player 17 squares away was not noticed), 25 s each, no zombie reached the eat state (the dead body was not even found on its square by the square's body getter in either trial); what makes an idle zombie go to a body is open (QUESTIONS).

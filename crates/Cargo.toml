@@ -1,0 +1,131 @@
+# The Cargo workspace of the engine (docs/design/ecs.md section 12 and, for the cutover of 2026-11-07, section 47): plugins, apps, the
+# scheduler core and the shared libraries under libs/, laid out like the owner's engine. Its own lock file and `target/`.
+[workspace]
+resolver = "2"
+members = [
+    "core",
+    "libs/stages",
+    "libs/core",
+    "libs/data",
+    "libs/data-items",
+    "libs/content",
+    "libs/data-text",
+    "libs/data-options",
+    "libs/data-appearance",
+    "libs/data-presentation",
+    "libs/data-vehicles",
+    "libs/data-characters",
+    "libs/data-entity-scripts",
+    "libs/data-maps",
+    "libs/data-tiles",
+    "libs/erosion",
+    "libs/save",
+    "libs/protocol",
+    "libs/lua",
+    "libs/probe-kit",
+    "plugins/core/input",
+    "plugins/core/settings",
+    "plugins/core/window",
+    "plugins/core/time",
+    "plugins/runtime/lua",
+    "plugins/runtime/lua_ports",
+    "plugins/runtime/assets",
+    "plugins/runtime/audio",
+    "plugins/runtime/light",
+    "plugins/runtime/save",
+    "plugins/runtime/net",
+    "plugins/runtime/renderer/shared",
+    "plugins/runtime/renderer/window",
+    "plugins/runtime/camera",
+    "plugins/runtime/renderer/vanilla",
+    "plugins/runtime/renderer/enhanced",
+    "plugins/simulation/climate",
+    "plugins/simulation/items",
+    "plugins/simulation/actors",
+    "plugins/simulation/world",
+    "plugins/simulation/vision",
+    "plugins/simulation/vehicles",
+    "plugins/simulation/animals",
+    "plugins/simulation/nav",
+    "plugins/simulation/zombies",
+    "apps/client",
+    "apps/server",
+    "apps/sim-determinism",
+    "apps/placebo-mods",
+]
+
+# External crates the apps share. `clap` parses the command lines of the client and the server (the plugins know no command line): derive
+# API, exact version, the features the derive needs and the help and error text, no colour or suggestions. Licence MIT OR Apache-2.0.
+[workspace.dependencies]
+clap = { version = "=4.6.7", default-features = false, features = ["derive", "std", "help", "usage", "error-context"] }
+
+[workspace.package]
+# The version of every package of the workspace.
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# `core` (pz-entities) is all safe code (ecs.md 24): the store is `hecs`'s. It forbids the lint itself (see core/Cargo.toml).
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.cargo]
+unused_dependencies = "allow"
+
+[profile.dev]
+debug = "line-tables-only"
+
+# Dependencies are built optimised even in the dev profile, so the tests run at a useful speed.
+# Per-package overrides are added with the packages they name (a name that matches no package is a warning).
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.dev.package.pz-core]
+opt-level = 1
+
+[profile.dev.package.pz-assets]
+opt-level = 1
+
+[profile.dev.package.pz-data]
+opt-level = 1
+
+[profile.dev.package.pz-data-items]
+opt-level = 1
+
+[profile.dev.package.pz-data-maps]
+opt-level = 1
+
+[profile.dev.package.pz-data-tiles]
+opt-level = 1
+
+[profile.dev.package.pz-world]
+opt-level = 1
+
+[profile.dev.package.pz-erosion]
+opt-level = 1
+
+[profile.dev.package.pz-vision]
+opt-level = 1
+
+[profile.dev.package.pz-items]
+opt-level = 1
+
+[profile.dev.package.pz-render-shared]
+opt-level = 1
+
+[profile.dev.package.pz-render-vanilla]
+opt-level = 1
+
+[profile.dev.package.pz-climate]
+opt-level = 1
+
+[profile.dev.package.pz-light]
+opt-level = 1
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+
+[profile.fast]
+inherits = "release"
+lto = false

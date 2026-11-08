@@ -19,7 +19,7 @@ GPU with Vulkan. The game is never downloaded: the port reads **your own copy** 
 
 ```sh
 git clone https://github.com/wielaxn/pzr.git
-cd pzr
+cd pzr/crates          # the Cargo workspace of the engine; the repository root has no Cargo manifest
 cargo build --workspace
 cargo test --workspace
 ```
@@ -83,12 +83,10 @@ yourself from a spec. Do not copy their code, configuration or scripts.
 Run the checks and paste their output into your pull request:
 
 ```sh
-cargo fmt --all -- --check
-cargo clippy --workspace --all-targets -- -D warnings
-cargo test --workspace
-cargo xtask check-deps        # the crate dependency graph stays one-way
+(cd crates && cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace)
+cargo xtask check-deps        # the crate dependency graph stays one-way (from the repository root)
 cargo xtask check-tree        # no game material in the repository
-cargo xtask check-shared      # files copied into crates1/ (the ECS port's second tree) still match their old originals
+cargo xtask check-silence     # launchers silence the audio
 python3 tools/parity.py run   # the harnesses your change affects (needs your own install)
 ```
 

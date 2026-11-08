@@ -56,8 +56,9 @@ PACKAGE_ROOTS = ("zombie", "java", "javax", "se", "fmod", "org", "com", "io", "s
 JAVA_CLASS_PREFIXES = ("Iso", "FBORender")
 JAVA_CLASS_SUFFIXES = ("Packet", "JNI")
 ACCESSOR_PREFIXES = ("get", "set", "is", "has")
-LUA_API_PLACES = ("spec/lua-api/", "spec/lua-bridge/", "spec/lua-vm/", "docs/design/lua.md", "crates/lua/",
-                  "crates/lua-api/", "crates/lua-ports/", "tests/")
+EXTRA_VOCAB = "tools/spec_names_extra_vocab.txt"
+LUA_API_PLACES = ("spec/lua-api/", "spec/lua-bridge/", "spec/lua-vm/", "docs/design/lua.md", "crates/libs/lua/",
+                  "crates/plugins/runtime/lua/", "crates/plugins/runtime/lua_ports/", "tests/")
 LUA_API_HEADING = re.compile(r"lua[- ]visible|lua api|lua surface|api surface|lua-side|lua side", re.I)
 MAX_LINES_PER_CLASS_AND_FILE = {"B": 12, "C": 8, "A": 3}
 CLASS_ORDER = ("B", "C", "A")
@@ -260,13 +261,25 @@ def skip_rust_char_or_lifetime(text, i):
     return i + 1
 
 
+def load_extra_vocab(root):
+    """Names of our own that no Rust file defines now: a committed list, so that the check stays stable when a name leaves the code."""
+    try:
+        lines = (root / EXTRA_VOCAB).read_text(encoding="utf-8").splitlines()
+    except OSError:
+        return set()
+    return {line.strip() for line in lines if line.strip() and not line.startswith("#")}
+
+
 def load_own_vocab(root):
     """Identifiers of our crates, xtask and tools: our own names, never the original's."""
     words = set()
     for folder in ("crates", "xtask"):
         for path in (root / folder).rglob("*.rs"):
+            if "/target/" in path.as_posix():
+                continue
             _, idents = rust_comments_and_identifiers(path.read_text(encoding="utf-8", errors="replace"))
             words |= idents
+    words |= load_extra_vocab(root)
     for path in (root / "tools").rglob("*.py"):
         words.update(re.findall(rf"(?:def|class)\s+({IDENT})", path.read_text(encoding="utf-8", errors="replace")))
     return {w for w in words if any(c.isupper() for c in w)}
@@ -444,8 +457,10 @@ def candidate_files(root):
                 yield rel, path
     for path in sorted((root / "tools").rglob("README*")):
         yield path.relative_to(root).as_posix(), path
-    for path in sorted((root / "crates").rglob("*.rs")):
-        yield path.relative_to(root).as_posix(), path
+    for top in ("crates",):
+        for path in sorted((root / top).rglob("*.rs")):
+            if "/target/" not in path.as_posix():
+                yield path.relative_to(root).as_posix(), path
 
 
 def units_of(rel, path):

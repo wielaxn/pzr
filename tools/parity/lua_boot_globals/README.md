@@ -10,7 +10,7 @@ per kind before the differences.
 
 **Update 2026-11-06 (step 6.3 boot slice).** The probe now boots the shipped Lua of the oracle install (`.local/config.toml`
 `[install] oracle`) as a dedicated server would: the game's library file, our library shim, `media/lua/shared`, then
-`media/lua/server`, errors counted and never fatal (`crates/lua-api/src/boot/`). Agreement: globals present 2,312 of 2,333,
+`media/lua/server`, errors counted and never fatal (`crates/plugins/runtime/lua/src/logic/boot/`). Agreement: globals present 2,312 of 2,333,
 equal in type, size and class 1,840 (before the boot: 1,751 and 1,301); callbacks 328 of 328 equal; 495 differences left, of
 which 446 are class tables with Java-value constants (QUESTIONS `lua.api.constants.001`), 26 shipped-Lua tables from the 53 files
 that fail on API not written yet, and the rest the globals in QUESTIONS `lua.boot.start-event.001`. The probe also writes

@@ -24,9 +24,8 @@ timeout_s = 300
 [runner]
 crates = ["pz-lua", "pz-lua-api"]
 inputs = ["spec/lua-api/boot-globals.md", "tools/oracle_mod/media/lua/server/PzrApiDump.lua", ".local/lua-api/surface.txt", ".local/lua-api/expected/lua_boot_globals.txt", ".local/oracle-install/stdlib.lua", ".local/oracle-install/media/lua"]
-probes = ["cargo run -p pz-lua-api --release --example lua_api_probe -- boot-globals"]
+probes = ["cargo run -p pz-lua-api --release --example lua_api_probe -- boot-globals --out {engine_out}/lua_boot_globals.jsonl"]
 compare = "python3 tools/parity/lua_boot_globals/compare.py --golden {golden} --expected .local/lua-api/expected/lua_boot_globals.txt"
-outputs = ["lua_boot_globals.jsonl"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 600
 
 [engine]

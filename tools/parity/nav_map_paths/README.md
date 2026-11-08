@@ -11,7 +11,7 @@ python3 tools/parity/nav_map_paths/compare.py --show     # the engine rows are a
 cargo run -p pz-nav --release --example nav_map_probe -- --erosion off --out /tmp/rows    # a world without erosion; --erosion-clock DAYS
 ```
 
-The probe is `crates/nav/examples/nav_map_probe`: it loads the squares round each request, puts the case `things` into the world with the world editor and takes them out again, so the one `NavCache`
+The probe is `crates/plugins/simulation/nav/examples/nav_map_probe`: it loads the squares round each request, puts the case `things` into the world with the world editor and takes them out again, so the one `NavCache`
 of the run must follow the chunk revisions. The case `mods` (open or lock a door, open or smash a window) are applied with the world editor before the case and undone after it (world.md deviation 20); the open garage doors carry no crossing flag, as the oracle's routes show.
 The row comparison is the one of the `nav_paths` harness (imported, not copied). The gates and the named misses are in the compare script (`GATES`, `KNOWN_MISSES`).
 

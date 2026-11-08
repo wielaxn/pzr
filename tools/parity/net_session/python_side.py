@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The Python bot's side of harness net_session: log the bot into a server, stay in the world for a few seconds and write
-the same JSON report as the Rust probe (`crates/net/examples/probe`). Standard library only.
+the same JSON report as the Rust probe (`crates/plugins/runtime/net/examples/probe`). Standard library only.
 
     python3 tools/parity/net_session/python_side.py --port 27650 --user pyplayer --world-seconds 20 --out report.json
 """

@@ -12,10 +12,9 @@ crates = ["pz-assets"]
 inputs = ["spec/data/texture-packs.md", "tools/oracle/pzpack.py"]
 probes = [
   "python3 tools/oracle/pzpack.py reference --out .local/golden/texturepacks_ref/reference.jsonl",
-  "cargo run -p pz-assets --release --example assets_probe -- texturepacks",
+  "cargo run -p pz-assets --release --example assets_probe -- texturepacks --out {engine_out}/texturepacks.jsonl",
 ]
 compare = "python3 tools/parity/data_texturepacks/compare.py"
-outputs = ["texturepacks.jsonl"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 
 [engine]
 install_packs = "media/texturepacks"

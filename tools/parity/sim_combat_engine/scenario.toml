@@ -1,12 +1,12 @@
-# Harness scenario: the combat configuration, critical chance and jam chance through the engine (`pz-sim`): a real
+# Harness scenario: the combat configuration, critical chance and jam chance through the engine (the actors plugin over its headless host): a real
 # `World` with the scenario player, a weapon in its hand, the live combat configuration and the world's random stream
 # (ledger rows sim.combat.config.001, sim.combat.crit.001, sim.combat.firearm.001). Spec spec/sim/movement-combat.md rules
 # C1, C3, F1, F3. Config and critical cases are exact; the 49 jam cases are statistical (4,000 draws each, 5 sigma, against
 # the spec's probability and against the oracle's own count).
 #
 # No [oracle] table: the goldens are three case-file runs under .local/golden/sim/combat_* (oracle side defined in
-# tests/sim/harness/sim_move_combat.toml). The engine side is the Rust test crates/sim/tests/sim_combat_cases.rs, which
-# writes one report file per case file into .local/engine/sim/sim_combat_engine_report/ when PZR_SIM_REPORT names that
+# tests/sim/harness/sim_move_combat.toml). The engine side is the test `sim_combat_cases` of `pz-actors` (`cargo test -p pz-actors --test sim_combat_cases`), which
+# writes one report file per case file into {engine_out}/sim/sim_combat_engine_report/ when PZR_SIM_REPORT names that
 # folder. It needs the install's item scripts (the weapons); without them the compare script exits 3 (BLOCKED).
 [harness]
 name = "sim_combat_engine"
@@ -14,7 +14,8 @@ tier = "exact"
 spec = "spec/sim/movement-combat.md"
 
 [runner]
-crates = ["pz-sim"]
+# The case runner is a test of the actors plugin, run over its headless host (ecs.md section 31).
+crates = ["pz-actors", "pz-items"]
 inputs = [
     "spec/sim/movement-combat.md",
     "spec/data/combat-config.tsv",
@@ -25,10 +26,9 @@ inputs = [
 ]
 probes = [
     "python3 tools/parity/sim_combat_engine/compare.py --clear",
-    "env PZR_SIM_REPORT={root}/.local/engine/sim/sim_combat_engine_report cargo test -p pz-sim --test sim_combat_cases -- --nocapture",
+    "env PZR_SIM_REPORT={engine_out}/sim/sim_combat_engine_report cargo test -p pz-actors --test sim_combat_cases -- --nocapture",
 ]
 compare = "python3 tools/parity/sim_combat_engine/compare.py"
-outputs = ["sim/sim_combat_engine_report"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 1800
 
 [compare]

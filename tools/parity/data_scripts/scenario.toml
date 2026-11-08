@@ -23,11 +23,13 @@ inputs = ["spec/data/evolved-recipes.md", "spec/data/fixing.md", "spec/data/time
           "spec/data/system-colors.tsv"]
 # The trait exclusion rule lives in pz-actors and the crawl offset rule in pz-vehicles; their probes write the values the
 # pz-content probe prints in the trait and vehicle lines (README, "Rules that live in domain crates"), so they run first.
-probes = ["cargo run -p pz-actors --release --example actors_probe -- trait-exclusions",
-          "cargo run -p pz-vehicles --release --example vehicles_probe -- crawl-offsets",
-          "cargo run -p pz-content --release --example content_probe -- scripts"]
+# The pz-content probe reads the two value files from the folder of its dump, so each tree finds its own.
+# pz-content is a shared library (group A, ecs.md 12.3a) under crates/libs; its example is built in the workspace crates/ with the plugins' own
+# probes. All write under {engine_out}.
+probes = ["cargo run -p pz-actors --release --example actors_probe -- trait-exclusions --out {engine_out}/scripts_trait_exclusions.tsv",
+          "cargo run -p pz-vehicles --release --example vehicles_probe -- crawl-offsets --out {engine_out}/scripts_crawl_offsets.tsv",
+          "cargo run -p pz-content --release --example content_probe -- scripts --out {engine_out}/scripts_dump.jsonl"]
 compare = "python3 tools/parity/data_scripts/compare.py --golden {golden}"
-outputs = ["scripts_dump.jsonl", "scripts_crawl_offsets.tsv", "scripts_trait_exclusions.tsv"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 
 [engine]
 # JSON lines in the golden format (README.md): one line per script object of the kinds below.
@@ -35,7 +37,7 @@ install_scripts = "media/scripts"          # relative to the install root in .lo
 install_translations = "media/lua/shared/Translate/EN/Recipes.json"   # evolved recipe display names (spec E5)
 install_ui_texts = "media/lua/shared/Translate/EN/UI.json"             # trait and profession names (spec C5)
 install_entity_texts = "media/lua/shared/Translate/EN/Entity.json"     # entity descriptions and names (xui-skins K17)
-output = ".local/engine/scripts_dump.jsonl"
+output = ".local/engine/new/scripts_dump.jsonl"   # under the runner's {engine_out}
 
 [compare]
 # Every property of every line, including the "extra" fields (compared as "extra:<name>"). Numbers compare as parsed

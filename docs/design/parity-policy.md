@@ -18,6 +18,14 @@ are patches on top behind one switch each, with `faithful` and `clean` profiles.
 - **The parity harness runs the faithful setting.** A fix has its own test for the fixed setting.
 - Open quirks to decide and list: the `require` cycle crash, a fixing with no `Require` breaking every item's fix list, and the ones found later. (The mod outfit spawn prefix is decided: kept, no fix; see the compatibility rule below.)
 
+## Everything that differs is tagged and listed (owner, 2026-11-07)
+
+Fixes and quirks are not the only places where we differ from the original: an optimization, an implementation difference with an
+observable effect (an edit applied once per tick, a different input rule) and an extension are differences too. Each has a registry
+row (`Q###` in fixes, `D###` in [deviations](../parity/deviations.md)) and a one-line `pzr:` tag in the code, so that we can show exactly
+where and why we differ. The rule and the tag grammar: [conventions](../dev/conventions.md), "Tags for non-vanilla changes"; the check:
+`python3 tools/check_tags.py`. An optimization needs a proof of equal results, or it is a deviation.
+
 ## Compatibility rule: no fix may make content depend on it
 
 Owner rule (2026-11-04). **The reason:** a player must be able to take a world, a save or a mod from this project back to the

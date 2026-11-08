@@ -14,8 +14,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools"))
+from parity_runner.workspace import engine_out  # noqa: E402
+
 GOLDEN = ROOT / ".local" / "golden" / "save"
-REPORT = ROOT / ".local" / "engine" / "save" / "save_roundtrip_report.json"
+REPORT = engine_out(ROOT) / "save" / "save_roundtrip_report.json"
 WORLDS = ("s1", "s2", "s2a", "s3", "s4", "s5", "s5b", "s6", "s7", "s8")
 OK, FAILED, BLOCKED = 0, 1, 3
 

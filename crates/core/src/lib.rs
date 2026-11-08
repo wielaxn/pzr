@@ -1,37 +1,41 @@
-//! Foundations shared by every crate: typed ids, simulation ticks and in-game time, the world's random number
-//! generator, and the crate error type.
+//! Partial Rust port of the author's own engine (C++).
 //!
-//! Nothing here knows about game domains. Domain crates build on these types:
+//! `pz-entities`: the scheduler core (docs/design/ecs.md section 24). Entities and components
+//! live in a plain `hecs::World`; this crate is the layer above it: systems whose access is declared by their
+//! parameter types, plugins that register systems and resources into stages, the planner that orders systems by
+//! declared access (a federated graph, one per plugin), the serial fast path, the pool that runs the plan's
+//! chains side by side, and the commands applied at a boundary; exclusive systems, per-system state, run
+//! conditions, and the clock with the fixed-step run loop. There is no world type of our own, no events, no states and no history.
 //!
-//! - [`ids`]: typed ids. [`Id`] is a number tagged with the kind of thing it names; [`IdSequence`] hands
-//!   them out.
-//! - [`time`]: [`Tick`] is the fixed simulation step and [`TickRate`] says how many run per second (it belongs to a world: [`SERVER_TICK_RATE`], [`CLIENT_TICK_RATE`]); [`GameTime`] is the in-game clock.
-//! - [`calendar`]: [`CalendarDate`], the month lengths and leap years, the calendar object's fields and what the start options (`StartYear`, `StartTime`, `DayLength`) mean.
-//! - [`player`]: [`LocalPlayerId`], the index every per-player value (vision, cut-away flags) is keyed by.
-//! - [`rng`]: [`WorldRng`] is the seedable generator all simulation randomness comes from, with per-worker
-//!   streams.
-//! - [`error`]: the crate error type, [`CoreError`].
-//! - [`hash`]: [`sha256_hex`](hash::sha256_hex), the one SHA-256 helper.
-//! - [`local_config`]: [`repo_root`](local_config::repo_root) and [`oracle_install`](local_config::oracle_install), the repository root and the install named in `.local/config.toml`.
-//! - [`seed`]: [`WorldSeed`], the text a world is made from and the number derived from it, and [`text_hash`](seed::text_hash).
+#![doc = include_str!("../README.md")]
+#![forbid(unsafe_code)]
 
-pub mod calendar;
-pub mod error;
-pub mod hash;
-pub mod ids;
-pub mod local_config;
-pub mod player;
-pub mod rng;
-pub mod seed;
-pub mod time;
+mod access;
+mod app;
+mod bitset;
+mod chaos;
+mod graph;
+mod param;
+mod plugin;
+mod replace;
+mod resources;
+mod stage;
+mod system;
+mod time;
+mod vanilla;
 
-pub use calendar::{CalendarDate, CalendarFields};
-pub use error::CoreError;
-pub use ids::{Id, IdSequence};
-pub use player::{LocalPlayerId, MAX_LOCAL_PLAYERS};
-pub use rng::WorldRng;
-pub use seed::WorldSeed;
-pub use time::{
-	CLIENT_TICK_RATE, DEFAULT_GAME_SECONDS_PER_WALL_SECOND, GameTime, SERVER_TICK_RATE, Tick,
-	TickRate,
+pub use hecs;
+
+pub use crate::access::Access;
+pub use crate::app::{App, Executor, HandoffStats, Runner};
+pub use crate::chaos::{Chaos, Disorder, random_valid_order, shuffled_waves};
+pub use crate::graph::{LocalGraph, NodeDesc, PlanError, StagePlan, Tasks, plan_federated};
+pub use crate::param::{
+	Commands, Filled, In, InitCx, Local, Out, ParamItem, Query, Res, ResMut, SystemIo, SystemParam,
 };
+pub use crate::plugin::{Condition, Plugin, PluginCtx, PluginKey, Stage, StageId, SystemBuilder};
+pub use crate::resources::{Handoff, Resource, Resources};
+pub use crate::system::{
+	ClosureSystem, ErasedSystem, ExclusiveSystem, IntoSystem, SystemOutput, SystemParamFunction,
+};
+pub use crate::time::{DEFAULT_TICK_RATE, Frame, Stepping, Time};

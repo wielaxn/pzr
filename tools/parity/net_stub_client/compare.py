@@ -17,8 +17,10 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from net_engine import engine_dir, write_verdict  # noqa: E402
 HERE = Path(__file__).resolve().parent
-ENGINE_DIR = ROOT / ".local" / "engine" / "net_stub_client"
+ENGINE_DIR = engine_dir("net_stub_client")
 EXIT_PASS, EXIT_DIFFERENT, EXIT_BLOCKED = 0, 1, 3
 
 
@@ -71,6 +73,7 @@ def run(engine_dir: Path):
         print(f"FAIL: a report is missing ({e}); the probe did not finish")
         return EXIT_DIFFERENT
     problems, summary = judge(client, server, scenario())
+    write_verdict(engine_dir, "net_stub_client", problems)
     if problems:
         print("FAIL: " + summary)
         for line in problems:

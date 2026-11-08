@@ -18,8 +18,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-ENGINE = ROOT / ".local" / "engine" / "lua_api_surface.jsonl"
-ENGINE_SIGNATURES = ROOT / ".local" / "engine" / "lua_api_signatures.jsonl"
+sys.path.insert(0, str(ROOT / "tools"))
+from parity_runner.workspace import engine_out  # noqa: E402
+ENGINE = engine_out(ROOT) / "lua_api_surface.jsonl"
+ENGINE_SIGNATURES = engine_out(ROOT) / "lua_api_signatures.jsonl"
 GOLDEN_SIGNATURES = ROOT / ".local" / "golden" / "api_signatures"
 BLOCKED = 3
 # Facts of the pinned build the golden must show (a broken golden fails loudly instead of being compared).

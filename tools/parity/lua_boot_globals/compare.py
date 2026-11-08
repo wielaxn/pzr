@@ -23,7 +23,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-ENGINE = ROOT / ".local" / "engine" / "lua_boot_globals.jsonl"
+sys.path.insert(0, str(ROOT / "tools"))
+from parity_runner.workspace import engine_out  # noqa: E402
+ENGINE = engine_out(ROOT) / "lua_boot_globals.jsonl"
 BLOCKED = 3
 EXPECTED = {"global": 2333, "callback": 328, "nonstring_key": 1}
 # The engine may differ from the stock server in the table sizes that the stock server fills at run time from

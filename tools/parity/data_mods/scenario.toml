@@ -16,7 +16,6 @@ probes = ["python3 tests/oracle/misc/mods_gen.py .local/scratch/misc_mods main",
           "python3 tests/oracle/misc/mods_gen.py .local/scratch/misc_mods_edge edge",
           "cargo run -p pz-content --release --example content_probe -- mods"]
 compare = "python3 tools/parity/data_mods/compare.py"
-outputs = ["data_mods.jsonl"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 1800
 
 [engine]

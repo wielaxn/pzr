@@ -26,9 +26,11 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools"))
+from parity_runner.workspace import engine_out  # noqa: E402
 GOLDEN = ROOT / ".local" / "golden" / "explore"
 # One pz-world probe writes each file: the readers of the extras the first, the basement rules the second.
-DEFAULT_ENGINE = [ROOT / ".local" / "engine" / "map_extras.jsonl", ROOT / ".local" / "engine" / "map_extras_basements.jsonl"]
+DEFAULT_ENGINE = [engine_out(ROOT) / "map_extras.jsonl", engine_out(ROOT) / "map_extras_basements.jsonl"]
 CONFIG = ROOT / ".local" / "config.toml"
 STOCK_FOLDER = "Muldraugh, KY"
 

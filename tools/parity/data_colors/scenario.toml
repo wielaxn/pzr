@@ -14,7 +14,6 @@ inputs = ["spec/data/system-colors.tsv",
           ".local/golden/explore/20261103T204312Z-f129c4"]
 probes = ["cargo run -p pz-data-entity-scripts --release --example data_entity_scripts_probe -- colors"]
 compare = "python3 tools/parity/data_colors/compare.py"
-outputs = ["data_colors.jsonl"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 900
 
 [engine]

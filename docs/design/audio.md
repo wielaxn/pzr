@@ -7,6 +7,8 @@ Status: design, written 2026-11-04 by a spec writer / designer (Track C; class E
 [fmod-api-subset.tsv](../../spec/audio/fmod-api-subset.tsv)). Legal reading: [legal-notes](../legal-notes.md), "FMOD (2026-11-04)".
 Not legal advice.
 
+New tree (2026-11-07, `docs/design/ecs.md` section 34): the crate is the plugin `crates/plugins/runtime/audio`. The trait, the backends and the loader are unchanged (`src/logic`, `src/backend`); the simulation posts sound requests to a mailbox and the Audio stage, last in the tick, plays them, moves the listeners and steps the backend.
+
 ## 1. Decision
 
 **Use the FMOD libraries from the user's install, loaded at run time, for everything the game plays. SDL3 stays the window, input and
@@ -54,7 +56,7 @@ runs on the fallback or stays silent, and nothing else changes.
 - `pz-platform` keeps the window, input, gamepad and the **audio device** for the fallback (an SDL3 audio stream that pulls samples). The
   mixer that fills the samples is pure Rust in `pz-audio`; the platform calls it through a closure the client passes in. So `pz-audio` never
   names SDL3 and `pz-platform` never knows about events.
-- The stand-in that existed (`AudioOutput`, `SilentAudio`, `LocalPlayerId` listeners in `crates/platform/src/audio.rs`) moved to
+- The stand-in that existed (`AudioOutput`, `SilentAudio`, `LocalPlayerId` listeners in `platform/src/audio.rs`) moved to
   `pz-audio` as the `Silent` backend and its listener rules (done 2026-11-05, task A2). The listener is named by
   `pz_core::LocalPlayerId`, which `pz-audio` may use because it depends on `pz-core`.
 
@@ -110,7 +112,7 @@ Above the trait, in `pz-audio` and also backend-independent:
 
 ## 5. The dynamic loader
 
-In `crates/audio/src/fmod/` (task A3):
+In `audio/src/fmod/` (task A3):
 
 1. **Find the files.** Directory from settings (`audio.fmod_dir`, default `<install>/natives`; the install path already comes from the settings
    file, never a constant). File names per platform: `libfmod.so` and `libfmodstudio.so` are verified; Windows and macOS names are **to verify**
@@ -217,16 +219,16 @@ silent runs, a dated roadmap entry each, the gates.
 | # | Task | Role | Edits | Needs |
 |---|---|---|---|---|
 | A1 | Ask FMOD and The Indie Stone the questions of the legal notes (no code); owner decides whether to register a free FMOD licence for the project | owner / assistant | `docs/legal-notes.md` (record replies) | none |
-| A2 | `pz-audio` skeleton: trait, ids, `Silent`, `Recording`, `SoundTable`, `Emitter`; move `AudioOutput`/`SilentAudio` from `pz-platform`; dependency rows | implementer | `crates/audio/**` (new), `crates/platform/src/audio.rs`, `Cargo.toml`, `xtask/src/allowed.rs`, `docs/design/architecture.md` crate table, `docs/dev/conventions.md` (unsafe list, crate table), `AGENTS.md` crate count | none |
-| A3 | FMOD loader and `Fmod` backend (no-sound first); harness `audio_banks` (golden counts of `banks-and-events.md`, 3,403 of 3,439 script events resolve) | implementer | `crates/audio/src/fmod/**`, `tools/parity/audio_banks/`, probe in `crates/audio/examples/probe/` | A2 |
+| A2 | `pz-audio` skeleton: trait, ids, `Silent`, `Recording`, `SoundTable`, `Emitter`; move `AudioOutput`/`SilentAudio` from `pz-platform`; dependency rows | implementer | `audio/**` (new), `platform/src/audio.rs`, `Cargo.toml`, `xtask/src/allowed.rs`, `docs/design/architecture.md` crate table, `docs/dev/conventions.md` (unsafe list, crate table), `AGENTS.md` crate count | none |
+| A3 | FMOD loader and `Fmod` backend (no-sound first); harness `audio_banks` (golden counts of `banks-and-events.md`, 3,403 of 3,439 script events resolve) | implementer | `audio/src/fmod/**`, `tools/parity/audio_banks/`, probe in `audio/examples/probe/` | A2 |
 | A4 | Call-trace interposer and `pzr-audio-trace/1`; launcher integration (`PZR_AUDIO`, forced no-sound); first trace: a menu click | harness author | `tools/audio/trace_shim/` (C), `tools/oracle/**`, `docs/dev/tool-formats.md`, `docs/parity/oracle.md` | none (parallel with A2/A3) |
 | A5 | One trace scenario and spec per category in the order of section 7 (ui, footsteps, zombies, weapons, ambience and weather, music, vehicles, radio); fill the rules in `spec/audio/categories.md` and split it | spec writer (reads class E only where a trace cannot answer) | `spec/audio/**`, `spec/ledger/audio.tsv`, `spec/PROVENANCE.md`, tests under `tests/oracle/audio/` | A4 |
-| A6 | Lua sound surface: `getSoundManager()`, emitters on every object kind that has `getEmitter()`, `getFMODSoundBank()` and the `OnLoadSoundBanks` loader, ids, silent success for the rest; harness comparing the surface with `api_dump` names | implementer | `crates/lua-api/**` (sound module) | A2, spec A5 for return values |
-| A7 | Client wiring: backend from settings, audio thread, per-frame update, listeners for local players, pause and resume, settings `audio.*` in `pz-settings` | implementer | `crates/client/**`, `crates/settings/**` | A2, A3 |
-| A8 | Options and volumes: where the game keeps its sound volumes, how they map to VCAs and buses (traces), pause-menu snapshots | spec writer then implementer | `spec/audio/options.md`, `crates/client/**` | A4, A7 |
-| A9 | Category drivers, one per spec of A5, each with a harness slice `audio_trace`: ui, footsteps, zombies, weapons, ambience/weather, music, vehicles, radio | implementer | `crates/client/src/audio/**` (presentation layer), `tools/parity/audio_trace/` | A3, A5, A6, A7 |
-| A10 | Fallback: mixer in `pz-audio`, SDL3 audio device in `pz-platform`, loose-file decoders, the 16-name map from the data; behind `audio.mode = fallback`; document the gap | implementer | `crates/audio/src/mixer/**`, `crates/platform/src/audio_device.rs`, `THIRD_PARTY_NOTICES.md` | A2 |
-| A11 | Credit line and notices: FMOD credit text in the client's credits/about, `THIRD_PARTY_NOTICES.md` entry (FMOD not distributed, loaded from the install), README line | implementer | `crates/client/**`, `THIRD_PARTY_NOTICES.md` | A1 reply (wording) |
+| A6 | Lua sound surface: `getSoundManager()`, emitters on every object kind that has `getEmitter()`, `getFMODSoundBank()` and the `OnLoadSoundBanks` loader, ids, silent success for the rest; harness comparing the surface with `api_dump` names | implementer | `lua-api/**` (sound module) | A2, spec A5 for return values |
+| A7 | Client wiring: backend from settings, audio thread, per-frame update, listeners for local players, pause and resume, settings `audio.*` in `pz-settings` | implementer | `client/**`, `settings/**` | A2, A3 |
+| A8 | Options and volumes: where the game keeps its sound volumes, how they map to VCAs and buses (traces), pause-menu snapshots | spec writer then implementer | `spec/audio/options.md`, `client/**` | A4, A7 |
+| A9 | Category drivers, one per spec of A5, each with a harness slice `audio_trace`: ui, footsteps, zombies, weapons, ambience/weather, music, vehicles, radio | implementer | `client/src/audio/**` (presentation layer), `tools/parity/audio_trace/` | A3, A5, A6, A7 |
+| A10 | Fallback: mixer in `pz-audio`, SDL3 audio device in `pz-platform`, loose-file decoders, the 16-name map from the data; behind `audio.mode = fallback`; document the gap | implementer | `audio/src/mixer/**`, `platform/src/audio_device.rs`, `THIRD_PARTY_NOTICES.md` | A2 |
+| A11 | Credit line and notices: FMOD credit text in the client's credits/about, `THIRD_PARTY_NOTICES.md` entry (FMOD not distributed, loaded from the install), README line | implementer | `client/**`, `THIRD_PARTY_NOTICES.md` | A1 reply (wording) |
 | A12 | Silence check: fail a run that starts a client without `PZR_AUDIO`; a test that every launcher sets it | harness author | `tools/oracle/**`, `tools/protocol/**`, `xtask` | A4 |
 | A13 | Version-port tooling: rerun `fmod_probe.py` on a new build, diff versions and counts (add to the version-port skill's list) | harness author | `docs/versioning.md`, `.claude/skills/version-port/` | none |
 
@@ -235,12 +237,12 @@ silent runs, a dated roadmap entry each, the gates.
 | # | Status | What exists |
 |---|---|---|
 | A1 | not started | |
-| A2 | **done** | `crates/audio` (`pz-audio`, crate 32): `SoundBackend` (`backend`), `SoundId` (never reused), `Pose`, `Silent`, `Recording` (typed call log), `EventCatalogue`, `SoundTable`, `Emitter`, `AudioMode`, `resolve_mode`, `open_backend`; `AudioOutput`/`SilentAudio` removed from `pz-platform`; rows in `xtask/src/allowed.rs` and the architecture table |
+| A2 | **done** | `audio` (`pz-audio`, crate 32): `SoundBackend` (`backend`), `SoundId` (never reused), `Pose`, `Silent`, `Recording` (typed call log), `EventCatalogue`, `SoundTable`, `Emitter`, `AudioMode`, `resolve_mode`, `open_backend`; `AudioOutput`/`SilentAudio` removed from `pz-platform`; rows in `xtask/src/allowed.rs` and the architecture table |
 | A3 | **done** (no-sound first) | `fmod` module: `sys` (the only `unsafe`: declarations, the 159-function table, `libloading` lookup, safe wrappers), `engine` (the audio thread's work), `FmodBackend` (bounded queue, drop counters, failure turns it silent); `fake` function table for unit tests; harness `audio_banks` passes (5 banks, 4,620 events, 214 buses, 17 VCAs, 43 global parameters, 3,403 of 3,439 script events, every event's facts and parameters equal to the golden listing). **Live mode** (`audio.mode = live`) is built and never exercised: no run of this project opens a sound device. Not in the table's use yet: reverb zones, callbacks, listener masks, by-id parameters, banks from memory |
 | A4, A5, A8, A9, A10, A13 | not started | |
 | A6 | **done** (2026-11-05; the unmeasured returns are stand-ins) | `pz-lua-api` `sim_api/sound/`: `SoundHost` (backend as a `SharedBackend` trait object, sound table, emitters, voice and footstep tables, mix numbers), classes `SoundManager`, `FMODSoundEmitter`, `CharacterSoundEmitter` (`getEmitter()` on characters), `FMODSoundBank`, `DummySoundBank`, `GameSounds`, `GameSound`, `AmbientStreamManager`, `FMODAudio`, 13 of the 23 sound globals, and `run_sound_bank_loader` (calls the shipped `doLoadSoundbanks`: 14 voices and 2 footstep sets, no Lua error). Harness `lua_audio_surface`: 21 classes, 23 globals and 6 events equal by name, 150 of the 284 public signatures of the 13 classes implemented by hand, 0 differences. Not built: `FMODDebugEventPlayer` (18), `WorldSoundManager` (25) and `ZomboidRadio` (42) (simulation and radio rules, S5), the music configuration classes (21), `GameSoundClip` and `getRandomClip`, `addParameter`/`setParameterValue` with a description object. The stand-ins are listed in [agent-queue](../plans/agent-queue.md), "Waiting for A5" |
 | A7 | **done** (2026-11-05) | `pz-settings` `audio` module (`[audio]` table, `audio.mode`, `audio.fmod_dir`, `audio.master_volume`, `--set audio.mode=nosound`, `explain`); `pz-client` `audio` module: the backend chosen in one place (`audio_choice`: settings, then `PZR_AUDIO`, which wins), started with the client (banks loaded when the backend is FMOD), per-frame update with the elapsed time, a listener for the first local player at the camera, pause on focus loss and resume on focus gain, shutdown on a helper thread with a 5 s limit (a stuck FMOD call is left behind, the client exits). `SoundBackend` is now `Send`. The run report gains the audio mode, backend and notes |
-| A11 | **done** (2026-11-05) | `crates/client/src/credits.rs`: the line "FMOD Studio by Firelight Technologies Pty Ltd", printed by `--credits` and once at start when FMOD runs (the client has no About screen yet; the screen shows `credit_lines()` when it comes); `THIRD_PARTY_NOTICES.md` entry (FMOD used from the install, not distributed). The wording still waits for the reply to A1 |
+| A11 | **done** (2026-11-05) | `client/src/credits.rs`: the line "FMOD Studio by Firelight Technologies Pty Ltd", printed by `--credits` and once at start when FMOD runs (the client has no About screen yet; the screen shows `credit_lines()` when it comes); `THIRD_PARTY_NOTICES.md` entry (FMOD used from the install, not distributed). The wording still waits for the reply to A1 |
 | A12 | **done** (2026-11-05) | `tools/audio/silence.py` (`require_silent_audio`, `silent_client_env`; `client_window` calls it before every client start and exports `PZR_AUDIO=nosound`), `cargo xtask check-silence` (a file under `tools/` that starts `pz-client` without `PZR_AUDIO`, or the stock game without `silent_audio_env`, or loses the `pactl` stream watch in `capture.py`, fails), tests `tests/test_audio_silence.py`. The existing stream watch is untouched |
 
 Deviations from section 4 as written (names are the implementer's): `start(settings)` is the function `open_backend(&AudioSettings)` (the

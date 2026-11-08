@@ -1,10 +1,10 @@
-# Harness scenario: the Rust rules for doors, windows and barricades (`pz-world` states and changes, `pz-sim` collision, `pz-vision` lines, `pz-nav`
+# Harness scenario: the Rust rules for doors, windows and barricades (`pz-world` states and changes, `pz-nav` collision, `pz-vision` lines, `pz-nav`
 # pieces) against the stock game's own answers for the same states (ledger rows sim.doors.edge.001, sim.windows.edge.001, sim.barricade.health.001,
 # sim.barricade.rules.001, sim.doors.health.001; spec spec/sim/doors-windows.md D1, D1b, D2, W1, B1 to B4). Exact tier: no random draw is involved.
 #
 # No [oracle] table: the golden is the case run `dc_cases` (`.local/golden/sim/dc_cases`, the 2,152 case lines of `tests/sim/cases/doors_containers/`
 # that `tests/oracle/doors_containers/run_cases.sh` ran on the stock server). The compare script's `--prepare` turns the edge, barricade and door sprite
-# cases into scenes (`.local/engine/world_doors/scenarios.jsonl`); the probe `crates/sim/examples/world_doors_probe` builds each scene with the world
+# cases into scenes (`{engine_out}/world_doors/scenarios.jsonl`); the probe `crates/plugins/simulation/nav/examples/world_doors_probe` builds each scene with the world
 # editor and asks the rules their questions (walking, reaching, sight with doors honoured and ignored, climbing, the path finder's piece, the
 # barricade's numbers, the sprite's flags); the compare script holds the answers to the golden case by case and runs the research checker's own
 # sections (`tests/oracle/sim/check_doors_containers.py`, imported, not copied) on them. It exits 3 (BLOCKED) when the golden or the probe's rows are missing.
@@ -14,7 +14,8 @@ tier = "exact"
 spec = "spec/sim/doors-windows.md"
 
 [runner]
-crates = ["pz-world", "pz-sim", "pz-vision", "pz-nav"]
+# The collision rules are the nav plugin's, and the probe is one of its examples (ecs.md section 26).
+crates = ["pz-world", "pz-nav", "pz-vision"]
 inputs = [
     "spec/sim/doors-windows.md",
     "tests/oracle/sim/check_doors_containers.py",
@@ -24,11 +25,9 @@ inputs = [
 ]
 probes = [
     "python3 tools/parity/world_doors/compare.py --prepare",
-    "cargo run -p pz-sim --release --example world_doors_probe -- --scenarios {engine_out}/world_doors/scenarios.jsonl --out {engine_out}/world_doors/rows.jsonl",
+    "cargo run -p pz-nav --release --example world_doors_probe -- --scenarios {engine_out}/world_doors/scenarios.jsonl --out {engine_out}/world_doors/rows.jsonl",
 ]
 compare = "python3 tools/parity/world_doors/compare.py"
-outputs = ["world_doors"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
-tree_aware = true
 timeout_s = 1800
 
 [compare]

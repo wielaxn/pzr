@@ -11,9 +11,10 @@ tier = "exact"
 spec = "spec/render/final-pass.md"
 
 [runner]
-crates = ["pz-client", "pz-platform", "pz-render-vanilla"]
+# The client (`pz-client`, crates/apps/client): the window and input plugins on the scheduler, the renderer's app on the scene thread and the
+# swapchain (ecs.md section 36). The offscreen reference is the `vanilla_offscreen` example of `pz-render-vanilla`, the renderer the client presents.
+crates = ["pz-client", "pz-platform", "pz-input", "pz-render-shared", "pz-render-vanilla"]
 inputs = ["spec/render/projection.md", "spec/render/final-pass.md", "tools/oracle/screen_scenes/r_cam.json"]
 probes = ["python3 tools/parity/client_window/run_client.py"]
 compare = "python3 tools/parity/client_window/compare.py"
-outputs = ["client_window"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 900

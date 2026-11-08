@@ -73,3 +73,7 @@ The baseline for our runtime is `.local/golden/mods_load/mods.tsv` (harness `mod
 
 - Mods are read from the user's folders at runtime. Nothing from a mod is committed here.
 - Workshop mods used in tests are listed by Workshop id in `tests/mods.toml`, never copied into the repository.
+
+## Rust mods tried (2026-11-07)
+
+Placeholder Rust mods written against the public API only, tested in the integrated simulation: [ecs](ecs.md) section 41 (what a Rust mod can replace, order and read, the plans it must be refused, the private-API gaps and the systems too coarse to replace a single rule).

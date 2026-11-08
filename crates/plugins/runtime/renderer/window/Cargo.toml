@@ -1,0 +1,32 @@
+[package]
+name = "pz-render-window"
+description = "The renderer's window half: the scene thread host, the swapchain and the systems that put the renderer's pictures on a window, the renderer choice, the timing log and the frame runner."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The scheduler core of this tree and the names of the frame's stages.
+pz-entities = { path = "../../../../core" }
+pz-stages = { path = "../../../../libs/stages" }
+# The window and input plugins (steps PW and PI) the frame runs on.
+pz-platform = { path = "../../../core/window" }
+pz-input = { path = "../../../core/input" }
+# The camera the presentation systems ask the scene thread about, and the keys that move it.
+pz-camera = { path = "../../camera" }
+# The renderer (step PR): its app on the scene thread, the vanilla view's GPU half, and the assets it reads.
+pz-render-shared = { path = "../shared" }
+pz-render-vanilla = { path = "../vanilla" }
+# The sound the frame loop starts and steps.
+pz-audio = { path = "../../audio" }
+# The repository root (group A).
+pz-core = { path = "../../../../libs/core" }
+# The GPU API for the window's swapchain, with the same features as the render crates; the traits a window implements so the surface
+# can be made on it. Licences MIT OR Apache-2.0 (and Zlib for the handle traits).
+wgpu = { version = "30", default-features = false, features = ["std", "parking_lot", "vulkan", "wgsl"] }
+raw-window-handle = "0.6"
+# The run report (`--report`) and the timing log are JSON; licence MIT OR Apache-2.0.
+serde_json = "1"

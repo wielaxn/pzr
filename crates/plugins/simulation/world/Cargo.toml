@@ -1,0 +1,67 @@
+[package]
+name = "pz-world"
+description = "The world: squares, chunks, cells, objects, rooms and buildings built for a seed from the install's map files, the terrain resource, and the systems that apply edits to it."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The scheduler core of this tree: the plugin, the resource and the systems; the entity store is its hecs.
+pz-entities = { path = "../../../core" }
+pz-stages = { path = "../../../libs/stages" }
+# Pure crates Shared library (group A).
+pz-core = { path = "../../../libs/core" }
+pz-data = { path = "../../../libs/data" }
+# The map folders, cell files, zones, spawn points and basement files the world is built from.
+pz-data-items = { path = "../../../libs/data-items" }
+pz-data-maps = { path = "../../../libs/data-maps" }
+# The sprite name table: object types, flags and the sprite properties the objects and terrain read.
+pz-data-tiles = { path = "../../../libs/data-tiles" }
+# The chunk pipeline dresses the natural ground of level 0 with the erosion results.
+pz-erosion = { path = "../../../libs/erosion" }
+# The save overlay: chunk files and the world dictionary are read with the save codecs.
+pz-save = { path = "../../../libs/save" }
+
+[features]
+# `FlatWorld`, the hand-built world, for the tests of crates that read the world (vision, nav, zombies).
+testing = []
+
+[dev-dependencies]
+# The rules' tests build invented map files with `pz_data_maps::testing`.
+pz-data-maps = { path = "../../../libs/data-maps", features = ["testing"] }
+# The map-extras and spawn-draw probes take the default spawn region text from the option reader.
+pz-data-options = { path = "../../../libs/data-options" }
+# Tests and probes that need the oracle install find it, and write their output, with the probe kit.
+pz-probe-kit = { path = "../../../libs/probe-kit" }
+serde_json = "1"
+
+# The probe binary has a crate-specific name, as every crate's probe has.
+[[example]]
+name = "world_probe"
+path = "examples/world_probe/main.rs"
+
+# The probes of the map rules (harnesses `map_files`, `map_basements`, `map_extras`, `map_noise`, `spawn_draw`).
+[[example]]
+name = "world_map_probe"
+path = "examples/world_map_probe/main.rs"
+
+# The stage test builds its world by hand with `FlatWorld`.
+[[test]]
+name = "world_stage"
+path = "tests/world_stage.rs"
+required-features = ["testing"]
+
+# The shutoff test builds its terrain by hand with `FlatWorld`.
+[[test]]
+name = "shutoff_days"
+path = "tests/shutoff_days.rs"
+required-features = ["testing"]
+
+# The parallel edit test builds its terrain by hand with `FlatWorld`.
+[[test]]
+name = "parallel_edits"
+path = "tests/parallel_edits.rs"
+required-features = ["testing"]

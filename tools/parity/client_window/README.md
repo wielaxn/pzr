@@ -62,7 +62,7 @@ machine, so this path is untested.
 
 ## Output
 
-`.local/engine/client_window/manifest.json`, and per case a folder with `presented.png`, `report.json`, `client.log`,
+`.local/engine/new/client_window/manifest.json`, and per case a folder with `presented.png`, `report.json`, `client.log`,
 `offscreen/` and `offscreen.log`. The manifest says `blocked` when Xvfb, xdotool or `.local/config.toml` is missing
 (compare.py then exits 3, BLOCKED in the runner).
 

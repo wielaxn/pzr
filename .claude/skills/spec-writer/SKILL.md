@@ -30,6 +30,12 @@ Read `docs/clean-room.md` and `docs/parity/spec-guide.md` first.
 7. Update the ledger row to `specified` and name the spec path.
 8. Answer the question in `spec/QUESTIONS.md` by writing the spec, not by pasting code or describing structure.
 
+## Differences we choose
+
+A rule that records a defect we fix, a quirk we copy on purpose or an extension gets its row first (`Q###` in `docs/parity/fixes.md`, `D###`
+in `docs/parity/deviations.md`) and cites the id, so the implementer can tag the code (`docs/dev/conventions.md`, "Tags for non-vanilla
+changes"). State the difference as behaviour; the tag and the row never carry the original's names.
+
 ## Do not
 
 - Put class names, method names, field names, call graphs, pseudocode or pasted code or comments in a spec.

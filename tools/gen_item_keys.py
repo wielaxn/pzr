@@ -6,9 +6,8 @@
 
 Inputs (spec, committed): spec/data/item-key-kinds.tsv (how each key's value is read: integer, float, other) and
 spec/data/item-property-map.tsv (the item property a key sets, its shown type, default and scale).
-Outputs (committed):
-  crates/data-items/src/items/key_table.rs     every known item key, its value kind and its item property
-  crates/items/examples/probe/items/getters.rs  the Lua getter that shows each item property (probe only)
+Output (committed):
+  crates/libs/data-items/src/items/key_table.rs     every known item key, its value kind and its item property
 
 Only rows whose property is on the item object (prefix "item:") give a property; "inst:" rows describe the
 runtime object and only contribute the key's value kind. Python 3.11+, standard library only.
@@ -20,8 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 KINDS_TSV = ROOT / "spec/data/item-key-kinds.tsv"
 MAP_TSV = ROOT / "spec/data/item-property-map.tsv"
-KEY_TABLE = ROOT / "crates/data-items/src/items/key_table.rs"
-GETTERS = ROOT / "crates/items/examples/probe/items/getters.rs"
+KEY_TABLE = ROOT / "crates/libs/data-items/src/items/key_table.rs"
 
 # Keys with their own merge or normalisation rule (spec item-scripts.md I7, I8, M3, M4, M5a; item-derived-properties.md
 # C4, D20, D21).
@@ -105,15 +103,6 @@ def key_table(kinds, shown_types, item_rows):
     return "\n".join(lines) + "\n"
 
 
-def getters(item_rows):
-    lines = [HEADER, "/// The Lua getter of the item object that shows each key's property, sorted by key.",
-             "#[rustfmt::skip]", f"pub const KEY_GETTERS: [(&str, &str); {len(item_rows)}] = ["]
-    for key in sorted(item_rows):
-        lines.append(f"    ({json.dumps(key)}, {json.dumps(item_rows[key]['property'][len('item:'):])}),")
-    lines.append("];")
-    return "\n".join(lines) + "\n"
-
-
 def main():
     kinds = {r["key"]: r["kind"] for r in read_tsv(KINDS_TSV)}
     kinds.update({key: "other" for key in EXTRA_KEYS if key not in kinds})
@@ -123,7 +112,7 @@ def main():
     missing = sorted(set(item_rows) - set(kinds))
     if missing:
         sys.exit(f"property map keys missing from the key kinds: {missing}")
-    outputs = {KEY_TABLE: key_table(kinds, shown_types, item_rows), GETTERS: getters(item_rows)}
+    outputs = {KEY_TABLE: key_table(kinds, shown_types, item_rows)}
     if "--check" in sys.argv[1:]:
         stale = [str(p.relative_to(ROOT)) for p, text in outputs.items() if not p.exists() or p.read_text() != text]
         if stale:

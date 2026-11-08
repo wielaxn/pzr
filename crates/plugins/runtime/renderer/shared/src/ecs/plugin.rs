@@ -1,0 +1,152 @@
+//! The renderer plugin: the resources and the systems of the five stages.
+
+use std::path::{Path, PathBuf};
+
+use pz_assets::{AssetsPlugin, TexturePacks};
+use pz_entities::{Plugin, PluginCtx, PluginKey, deps};
+
+use crate::ecs::conditions::{
+	asks_about_a_canvas, asks_whether_the_canvas_is_exact, draws_a_canvas, draws_sprites,
+};
+use crate::ecs::resources::atlas::CanvasAtlas;
+use crate::ecs::resources::context::RenderContext;
+use crate::ecs::resources::gpu::Gpu;
+use crate::ecs::resources::held::HeldSlot;
+use crate::ecs::resources::output::PictureOutput;
+use crate::ecs::resources::phase_times::PhaseTimes;
+use crate::ecs::resources::request::RenderRequest;
+use crate::ecs::resources::snapshot::Snapshot;
+use crate::ecs::stages::RenderStage;
+use crate::ecs::systems::assemble_square_lists::assemble_square_lists;
+use crate::ecs::systems::canvas_is_exact::canvas_is_exact;
+use crate::ecs::systems::choose_sprites_to_draw::choose_sprites_to_draw;
+use crate::ecs::systems::choose_squares::choose_squares;
+use crate::ecs::systems::compare_with_canvas::compare_with_canvas;
+use crate::ecs::systems::count_squares::count_squares;
+use crate::ecs::systems::cut_walls_down::cut_walls_down;
+use crate::ecs::systems::draw_with_painter::draw_with_painter;
+use crate::ecs::systems::find_images::find_images;
+use crate::ecs::systems::find_kept_lists::find_kept_lists;
+use crate::ecs::systems::find_missing_images::find_missing_images;
+use crate::ecs::systems::find_visible_squares::find_visible_squares;
+use crate::ecs::systems::find_window_area::find_window_area;
+use crate::ecs::systems::hold_canvas::hold_canvas;
+use crate::ecs::systems::keep_cuts_in_reach::keep_cuts_in_reach;
+use crate::ecs::systems::keep_missing_lists::keep_missing_lists;
+use crate::ecs::systems::load_missing_sprites::load_missing_sprites;
+use crate::ecs::systems::load_sprites::load_sprites;
+use crate::ecs::systems::make_canvas::make_canvas;
+use crate::ecs::systems::make_frame_draws::make_frame_draws;
+use crate::ecs::systems::make_frame_stats::make_frame_stats;
+use crate::ecs::systems::map_sprites::map_sprites;
+use crate::ecs::systems::order_sprites::order_sprites;
+use crate::ecs::systems::pack_atlas::pack_atlas;
+use crate::ecs::systems::place_window_sprites::place_window_sprites;
+use crate::ecs::systems::publish_picture::publish_picture;
+use crate::ecs::systems::publish_plan::publish_plan;
+use crate::ecs::systems::publish_scene_check::publish_scene_check;
+use crate::ecs::systems::raw_square_lists::raw_square_lists;
+use crate::ecs::systems::read_request::read_request;
+use crate::ecs::systems::read_square_facts::read_square_facts;
+use crate::ecs::systems::repaint_missing_west_doors::repaint_missing_west_doors;
+use crate::ecs::systems::repaint_west_doors::repaint_west_doors;
+use crate::ecs::systems::select_cuts::select_cuts;
+use crate::ecs::systems::split_missing_lists::split_missing_lists;
+use crate::frame::CanvasBudget;
+use crate::sprites::SpriteLibrary;
+
+/// Gives an app the renderer's resources and the systems that turn a request and a snapshot of the world into a picture.
+///
+/// The app is made for the scene thread and ticked once per picture asked for (ecs.md 12.10). The host adds the
+/// [`AssetsPlugin`] first (the sprite packs are its resource), puts the request and the snapshot in, ticks, and takes the output.
+pub struct RendererPlugin {
+	install: PathBuf,
+	budget: CanvasBudget,
+}
+
+impl RendererPlugin {
+	/// The client-file tables are read from the install when the plugin is built; the sprite library is made from the packs of the assets plugin.
+	pub fn open(install: &Path) -> RendererPlugin {
+		RendererPlugin {
+			install: install.to_owned(),
+			budget: CanvasBudget::FULL,
+		}
+	}
+
+	/// The side of the atlas that lasts from picture to picture.
+	pub fn with_canvas_budget(
+		self,
+		budget: CanvasBudget,
+	) -> RendererPlugin {
+		RendererPlugin {
+			budget,
+			..self
+		}
+	}
+}
+
+impl Plugin for RendererPlugin {
+	fn dependencies(&self) -> Vec<PluginKey> {
+		deps![AssetsPlugin]
+	}
+
+	fn build(
+		&self,
+		ctx: &mut PluginCtx<'_>,
+	) {
+		let packs =
+			ctx.resources.read::<TexturePacks>().expect("the assets plugin is built first").clone();
+		ctx.resources.insert(SpriteLibrary::with_packs(packs, &self.install));
+		ctx.resources.insert(RenderContext::open(&self.install));
+		ctx.resources.insert(CanvasAtlas::with_budget(self.budget));
+		ctx.resources.insert(Snapshot::default());
+		ctx.resources.insert(RenderRequest::default());
+		ctx.resources.insert(PictureOutput::default());
+		ctx.resources.insert(PhaseTimes::default());
+		ctx.resources.insert(Gpu::default());
+		ctx.resources.insert(HeldSlot::default());
+
+		ctx.add_system(RenderStage::Extract, read_request);
+		ctx.add_system(RenderStage::Extract, find_window_area);
+		ctx.add_system(RenderStage::Extract, read_square_facts);
+
+		ctx.add_system(RenderStage::Plan, select_cuts);
+		ctx.add_system(RenderStage::Plan, keep_cuts_in_reach);
+		ctx.add_system(RenderStage::Plan, find_visible_squares);
+		ctx.add_system(RenderStage::Plan, find_kept_lists);
+		ctx.add_system(RenderStage::Plan, split_missing_lists);
+		ctx.add_system(RenderStage::Plan, load_missing_sprites);
+		ctx.add_system(RenderStage::Plan, repaint_missing_west_doors);
+		ctx.add_system(RenderStage::Plan, find_missing_images);
+		ctx.add_system(RenderStage::Plan, keep_missing_lists);
+		ctx.add_system(RenderStage::Plan, choose_squares);
+		ctx.add_system(RenderStage::Plan, raw_square_lists);
+		ctx.add_system(RenderStage::Plan, load_sprites);
+		ctx.add_system(RenderStage::Plan, repaint_west_doors);
+		ctx.add_system(RenderStage::Plan, cut_walls_down);
+		ctx.add_system(RenderStage::Plan, find_images);
+		ctx.add_system(RenderStage::Plan, assemble_square_lists);
+		ctx.add_system(RenderStage::Plan, count_squares);
+		ctx.add_system(RenderStage::Plan, place_window_sprites);
+		ctx.add_system(RenderStage::Plan, order_sprites);
+		ctx.add_system(RenderStage::Plan, map_sprites);
+
+		ctx.add_system(RenderStage::Check, compare_with_canvas).run_if(asks_about_a_canvas);
+		ctx.add_system(RenderStage::Check, canvas_is_exact)
+			.run_if(asks_whether_the_canvas_is_exact);
+
+		// pzr:opt D007 the canvas steps are skipped when the picture draws nothing; every picture is byte for byte equal (render_scene, data_texturepacks)
+		ctx.add_system(RenderStage::Canvas, choose_sprites_to_draw).run_if(draws_sprites);
+		ctx.add_system(RenderStage::Canvas, pack_atlas).run_if(draws_sprites);
+		ctx.add_system(RenderStage::Canvas, make_frame_draws).run_if(draws_sprites);
+		ctx.add_system(RenderStage::Canvas, make_frame_stats).run_if(draws_sprites);
+		ctx.add_system(RenderStage::Canvas, make_canvas).run_if(draws_a_canvas);
+		ctx.add_system(RenderStage::Canvas, draw_with_painter);
+		ctx.add_system(RenderStage::Canvas, hold_canvas);
+		ctx.add_system(RenderStage::Canvas, publish_scene_check)
+			.run_if(asks_whether_the_canvas_is_exact);
+		ctx.add_system(RenderStage::Canvas, publish_plan);
+		// the canvas is held and answered first: a view's passes may stand later in the stage than this system's registration
+		ctx.add_system(RenderStage::Canvas, publish_picture).after(hold_canvas);
+	}
+}

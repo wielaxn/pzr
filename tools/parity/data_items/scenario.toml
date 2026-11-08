@@ -11,10 +11,10 @@ golden_dir = ".local/golden/items_dump" # newest valid run is used unless --gold
 runs_required = 2                       # two valid runs that compare identical before a golden is trusted
 
 [engine]
-# The engine side is a probe in crates/items/examples/probe/items.rs. It reads the install's scripts and writes
+# The engine side is a probe in crates/plugins/simulation/items/examples/probe/items.rs. It reads the install's scripts and writes
 # JSON lines in the golden format (see README.md): one "item" line per item with "full" and "props".
 install_scripts = "media/scripts"       # relative to the install root in .local/config.toml
-output = ".local/engine/items_dump.jsonl"
+output = ".local/engine/new/items_dump.jsonl"
 
 # Read by tools/parity.py (docs/parity/runner.md). Backward compatible: compare.py ignores this table.
 [runner]
@@ -24,9 +24,8 @@ inputs = ["spec/data/item-scripts.md", "spec/data/item-derived-properties.md"]  
 # compare and the pass cache refer to the same run.
 # The discomfort factor is passed explicitly: 0.8 is the oracle server's value stated by
 # spec/data/item-derived-properties.md "Inputs" (so it is covered by the inputs above, not hidden in a scratch folder).
-probes = ["cargo run -p pz-items --release --example items_probe -- items --discomfort-factor 0.8"]
+probes = ["cargo run -p pz-items --release --example items_probe -- items --discomfort-factor 0.8 --out {engine_out}/items_dump.jsonl"]
 compare = "python3 tools/parity/data_items/compare.py --strict --golden {golden}"
-outputs = ["items_dump.jsonl"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 
 [compare]
 # Properties compared. "all" means every property present in the golden dump. A subset (names from the golden

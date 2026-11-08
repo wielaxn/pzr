@@ -1,0 +1,436 @@
+//! The CPU half of a picture, shared by every view: the renderer's app on the scene thread, asked for one picture at a time.
+
+use std::path::Path;
+use std::sync::Arc;
+
+use pz_assets::AssetsPlugin;
+use pz_entities::{App, Plugin, Resources, Runner};
+
+use super::description::area_camera;
+use super::{RenderError, ViewDescription};
+use crate::ecs::resources::atlas::CanvasAtlas;
+use crate::ecs::resources::context::RenderContext;
+use crate::ecs::resources::gpu::{Gpu, PaintDevice};
+use crate::ecs::resources::held::HeldSlot;
+use crate::ecs::{
+	PictureOutput, RenderRequest, RenderStage, RendererPlugin, SharedWorld, Snapshot,
+};
+use crate::frame::{
+	CanvasBudget, CanvasChange, CutawayPlan, DepthReferences, Frame, FrameStats, MappedFrame,
+	PictureMap, WorldRect,
+};
+use crate::gpu::GpuContext;
+use crate::projection::Camera;
+use crate::rules::RenderRules;
+use crate::scene::Shot;
+use crate::sprites::SpriteLibrary;
+use crate::types::canvas::{ExactPicture, HeldCanvas};
+use crate::types::picture_request::{PictureKind, PictureRequest};
+use crate::types::picture_result::{PaintedCanvas, PictureResult};
+use crate::view::WorldPainter;
+use crate::world::{ModelledSight, OpenDoors, RenderWorld, SightSource};
+
+/// The renderer's app and the way a program asks it for a picture: put the request and the world in, tick once, take the result.
+/// Holds what does not change from picture to picture: the client-file tables, the sprite library, the squares kept and the atlas.
+pub struct FrameMaker {
+	runner: Runner,
+}
+
+impl FrameMaker {
+	/// Reads the tile tables and opens the sprite packs of an install. Canvases are drawn through a [`WorldPainter`] given with
+	/// [`FrameMaker::give_gpu`].
+	pub fn open(install: &Path) -> FrameMaker {
+		let mut app = App::new(&RenderStage::ALL);
+		app.add_plugin(AssetsPlugin::open(install));
+		app.add_plugin(RendererPlugin::open(install));
+		FrameMaker {
+			runner: app.finish().expect("the renderer's systems form a valid plan"),
+		}
+	}
+
+	/// Like [`FrameMaker::open`], with the plugin of a view whose passes are systems of the canvas stage (it depends on
+	/// [`RendererPlugin`]).
+	pub fn open_with(
+		install: &Path,
+		view: impl Plugin,
+	) -> FrameMaker {
+		let mut app = App::new(&RenderStage::ALL);
+		app.add_plugin(AssetsPlugin::open(install));
+		app.add_plugin(RendererPlugin::open(install));
+		app.add_plugin(view);
+		FrameMaker {
+			runner: app.finish().expect("the renderer's systems form a valid plan"),
+		}
+	}
+
+	/// Problems met while opening the sprite packs.
+	pub fn problems(&self) -> Vec<String> {
+		let library = self
+			.runner
+			.resources
+			.read::<SpriteLibrary>()
+			.expect("the renderer plugin inserts the library");
+		library.problems.clone()
+	}
+
+	/// The rules the pictures are made under.
+	pub fn rules(&self) -> RenderRules {
+		self.runner
+			.resources
+			.read::<RenderContext>()
+			.expect("the renderer plugin inserts the context")
+			.rules
+	}
+
+	/// Which stock quirks the pictures reproduce (`RenderRules::default()` is the faithful profile).
+	pub fn set_rules(
+		&mut self,
+		rules: RenderRules,
+	) {
+		self.runner
+			.resources
+			.write::<RenderContext>()
+			.expect("the renderer plugin inserts the context")
+			.rules = rules;
+	}
+
+	/// The frame of a description over a world, with every door closed as the map holds them. The cut-away facts of squares are kept
+	/// from picture to picture, so a camera that pans reads only the squares that came into view.
+	pub fn make(
+		&mut self,
+		view: &ViewDescription,
+		world: &SharedWorld,
+	) -> Result<(Frame, FrameStats), RenderError> {
+		let request = kept_picture(view, view.projection_camera(), PictureKind::Frame);
+		match self.picture(world, request) {
+			PictureResult::Frame(made) => Ok(*made),
+			other => Err(unexpected(other)),
+		}
+	}
+
+	/// The sprites a picture of `view` would hold, placed and in order, without drawing anything: what a cached world picture is
+	/// compared with to tell whether it can stand in for the picture of this camera.
+	pub fn map_of(
+		&mut self,
+		view: &ViewDescription,
+		world: &SharedWorld,
+	) -> PictureMap {
+		self.map(world, kept_picture(view, view.projection_camera(), PictureKind::Map))
+	}
+
+	/// The cut-away plan of the picture of `view`, with the squares and the sight kept from picture to picture as the window keeps them.
+	pub fn plan_of(
+		&mut self,
+		view: &ViewDescription,
+		world: &SharedWorld,
+	) -> Arc<CutawayPlan> {
+		self.plan(world, kept_picture(view, view.projection_camera(), PictureKind::Plan))
+	}
+
+	/// The same as [`FrameMaker::plan_of`] with nothing kept: every square is read and every line of sight worked out afresh.
+	pub fn plan_of_from_scratch(
+		&mut self,
+		view: &ViewDescription,
+		world: &SharedWorld,
+	) -> Arc<CutawayPlan> {
+		let mut request = kept_picture(view, view.projection_camera(), PictureKind::Plan);
+		request.keeps_squares = false;
+		self.plan(world, request)
+	}
+
+	/// The sprites a picture of `area` of the world (a rectangle of any size and place, the window's or a canvas's) would hold, as the
+	/// player of `view` sees it. The sprites of a crop must not depend on `area`.
+	pub fn map_of_area(
+		&mut self,
+		view: &ViewDescription,
+		area: WorldRect,
+		world: &SharedWorld,
+	) -> PictureMap {
+		self.map(world, kept_picture(view, area_camera(&area), PictureKind::Map))
+	}
+
+	/// The same as [`FrameMaker::map_of`] with nothing kept from earlier pictures: every square is read and every line of sight worked
+	/// out afresh. The reference the kept squares and the on-demand sight are checked against.
+	pub fn map_of_from_scratch(
+		&mut self,
+		view: &ViewDescription,
+		world: &SharedWorld,
+	) -> PictureMap {
+		let mut request = kept_picture(view, view.projection_camera(), PictureKind::Map);
+		request.keeps_squares = false;
+		self.map(world, request)
+	}
+
+	/// A frame for a rectangle of the world picture larger than the view's window (the client's canvas), as seen by the player of
+	/// `view`. The frame's sprites go in the persistent atlas, so frames must be drawn in the order they are made.
+	pub fn make_canvas(
+		&mut self,
+		view: &ViewDescription,
+		area: WorldRect,
+		world: &SharedWorld,
+		references: Option<DepthReferences>,
+	) -> Result<MappedFrame, RenderError> {
+		let request = kept_picture(
+			view,
+			area_camera(&area),
+			PictureKind::Canvas {
+				references,
+				must_match: None,
+			},
+		);
+		match self.picture(world, request) {
+			PictureResult::Canvas(made) => Ok(*made),
+			other => Err(unexpected(other)),
+		}
+	}
+
+	/// How the canvas that holds `previous` (a rectangle of the world, `area`) becomes the picture of the player of `view`: which part
+	/// changed and the sprites that meet it. The sprites go in the persistent atlas, so the redraw must be painted in the order it was made.
+	pub fn change_canvas(
+		&mut self,
+		view: &ViewDescription,
+		area: WorldRect,
+		world: &SharedWorld,
+		previous: &Arc<PictureMap>,
+	) -> Result<CanvasChange, RenderError> {
+		let request = kept_picture(
+			view,
+			area_camera(&area),
+			PictureKind::Change {
+				previous: previous.clone(),
+				must_match: None,
+			},
+		);
+		match self.picture(world, request) {
+			PictureResult::Change(change) => Ok(change),
+			other => Err(unexpected(other)),
+		}
+	}
+
+	/// Gives the app the GPU: from then on the canvases it is asked for are drawn on it and held ([`FrameMaker::check_canvas`],
+	/// [`FrameMaker::paint_canvas`], [`FrameMaker::repaint_canvas`]). The painter is for a view that draws through one; a view whose
+	/// passes are systems of the app (opened with [`FrameMaker::open_with`]) gives none.
+	pub fn give_gpu(
+		&mut self,
+		context: GpuContext,
+		painter: Option<Arc<dyn WorldPainter>>,
+	) {
+		self.runner
+			.resources
+			.write::<Gpu>()
+			.expect("the renderer plugin inserts the GPU slot")
+			.device = Some(PaintDevice {
+			context,
+			painter,
+		});
+	}
+
+	/// The app's resources: a view's plugin is given there what the program built elsewhere (the pipelines made on another thread
+	/// while the world loads).
+	pub fn resources(&self) -> &Resources {
+		&self.runner.resources
+	}
+
+	/// The canvas the app holds, drawn last, with the map of its sprites.
+	pub fn held_canvas(&self) -> Option<HeldCanvas> {
+		self.runner
+			.resources
+			.read::<HeldSlot>()
+			.expect("the renderer plugin inserts the held canvas")
+			.held
+			.clone()
+	}
+
+	/// The exact picture of the camera of `view` in its window, and whether the held canvas holds exactly its sprites there.
+	pub fn check_canvas(
+		&mut self,
+		view: &ViewDescription,
+		world: &SharedWorld,
+	) -> Result<(Arc<ExactPicture>, bool), RenderError> {
+		let kind = PictureKind::Scene {
+			window: view.picture_area(),
+		};
+		match self.picture(world, kept_picture(view, view.projection_camera(), kind)) {
+			PictureResult::Scene {
+				exact,
+				holds,
+			} => Ok((exact, holds)),
+			other => Err(unexpected(other)),
+		}
+	}
+
+	/// Draws the held canvas again where the picture of `view` differs from it and holds the copy. `None` when that is not possible or
+	/// does not give the exact picture of the window: the caller then paints a canvas whole.
+	pub fn repaint_canvas(
+		&mut self,
+		view: &ViewDescription,
+		world: &SharedWorld,
+		exact: &Arc<ExactPicture>,
+	) -> Option<PaintedCanvas> {
+		let held = self.held_canvas()?;
+		let kind = PictureKind::Change {
+			previous: held.map,
+			must_match: Some(exact.clone()),
+		};
+		match self.picture(world, kept_picture(view, area_camera(&held.canvas.area), kind)) {
+			PictureResult::Painted(painted) => Some(*painted),
+			PictureResult::Failed(_) => {
+				self.restart_atlas();
+				None
+			}
+			_ => None,
+		}
+	}
+
+	/// Draws a canvas of `area` of the world on the GPU, holds it, and gives it the depth references of the exact picture. `None` when the
+	/// canvas is larger than the window and its sprites in the window are not the exact picture's.
+	pub fn paint_canvas(
+		&mut self,
+		view: &ViewDescription,
+		area: WorldRect,
+		world: &SharedWorld,
+		exact: &Arc<ExactPicture>,
+	) -> Result<Option<PaintedCanvas>, RenderError> {
+		let kind = PictureKind::Canvas {
+			references: Some(exact.map.references),
+			must_match: (area != exact.window).then(|| exact.clone()),
+		};
+		match self.picture(world, kept_picture(view, area_camera(&area), kind)) {
+			PictureResult::Painted(painted) => Ok(Some(*painted)),
+			PictureResult::Disagrees => Ok(None),
+			other => Err(unexpected(other)),
+		}
+	}
+
+	/// Gives the persistent atlas the side `budget` allows. Before the first canvas: the atlas starts empty.
+	pub fn set_canvas_budget(
+		&mut self,
+		budget: CanvasBudget,
+	) {
+		*self
+			.runner
+			.resources
+			.write::<CanvasAtlas>()
+			.expect("the renderer plugin inserts the atlas") = CanvasAtlas::with_budget(budget);
+	}
+
+	/// Forgets the places of the persistent atlas: for a frame made with [`FrameMaker::make_canvas`] that will not be drawn, whose new
+	/// sprites would otherwise count as uploaded.
+	pub fn restart_atlas(&mut self) {
+		self.runner
+			.resources
+			.write::<CanvasAtlas>()
+			.expect("the renderer plugin inserts the atlas")
+			.0
+			.start_over();
+	}
+
+	/// The frame of a scene file's shot: the harness path, with the doors a golden run had open and a sight source of its choice.
+	/// Every square is read afresh, as the parity checks need.
+	pub fn make_for_shot(
+		&mut self,
+		shot: &Shot,
+		camera: &Camera,
+		world: &SharedWorld,
+		open_doors: &OpenDoors,
+		sight: Arc<dyn SightSource + Send + Sync>,
+	) -> Result<(Frame, FrameStats), RenderError> {
+		let request = PictureRequest {
+			shot: shot.clone(),
+			camera: *camera,
+			kind: PictureKind::Frame,
+			keeps_squares: false,
+			open_doors: Some(open_doors.clone()),
+			sight,
+		};
+		match self.picture(world, request) {
+			PictureResult::Frame(made) => Ok(*made),
+			other => Err(unexpected(other)),
+		}
+	}
+
+	/// Runs `read` on the world as the renderer reads it, with the doors of `open_doors` drawn open: for the squares file of the harness.
+	pub fn with_render_world<R>(
+		&self,
+		world: &SharedWorld,
+		open_doors: &OpenDoors,
+		read: impl FnOnce(&RenderWorld<'_>) -> R,
+	) -> R {
+		let context = self
+			.runner
+			.resources
+			.read::<RenderContext>()
+			.expect("the renderer plugin inserts the context");
+		let world =
+			world.read().expect("the host does not change the world while a picture is made");
+		read(&RenderWorld::new(&*world, &context.tables).with_open_doors(open_doors))
+	}
+
+	fn plan(
+		&mut self,
+		world: &SharedWorld,
+		request: PictureRequest,
+	) -> Arc<CutawayPlan> {
+		match self.picture(world, request) {
+			PictureResult::Plan(plan) => plan,
+			other => panic!("{}", unexpected(other)),
+		}
+	}
+
+	fn map(
+		&mut self,
+		world: &SharedWorld,
+		request: PictureRequest,
+	) -> PictureMap {
+		match self.picture(world, request) {
+			PictureResult::Map(map) => map,
+			other => panic!("{}", unexpected(other)),
+		}
+	}
+
+	/// Puts the request and the world in, ticks the renderer's app once and takes the picture it made.
+	fn picture(
+		&mut self,
+		world: &SharedWorld,
+		request: PictureRequest,
+	) -> PictureResult {
+		let resources = &self.runner.resources;
+		*resources.write::<Snapshot>().expect("the renderer plugin inserts the snapshot") =
+			Snapshot::of(world.clone());
+		resources
+			.write::<RenderRequest>()
+			.expect("the renderer plugin inserts the request")
+			.ask(request);
+		self.runner.tick();
+		let made = self
+			.runner
+			.resources
+			.write::<PictureOutput>()
+			.expect("the renderer plugin inserts the output")
+			.take();
+		made.expect("a picture asked for is made or fails with a message")
+	}
+}
+
+/// A picture of a view, with the squares kept from picture to picture and the sight the vision rules give.
+fn kept_picture(
+	view: &ViewDescription,
+	camera: Camera,
+	kind: PictureKind,
+) -> PictureRequest {
+	PictureRequest {
+		shot: Shot::for_view(view),
+		camera,
+		kind,
+		keeps_squares: true,
+		open_doors: None,
+		sight: Arc::new(ModelledSight),
+	}
+}
+
+fn unexpected(result: PictureResult) -> RenderError {
+	match result {
+		PictureResult::Failed(message) => RenderError(message),
+		_ => RenderError("the renderer made another kind of picture than asked for".to_owned()),
+	}
+}

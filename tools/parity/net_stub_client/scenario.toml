@@ -10,8 +10,10 @@ tier = "exact"
 spec = "spec/protocol/login-handshake.md"
 
 [runner]
-crates = ["pz-net", "pz-protocol"]
+resources = ["net-session"]   # one live session at a time: the harnesses of this group share the stock server and the private UDP ports
+crates = ["pz-net"]   # pz-protocol, the wire format, is a dependency of pz-net
 inputs = [
+  "tools/parity/net_engine.py",
   "spec/protocol",
   "tools/protocol/replay_content.py",
   "tools/protocol/capture.py",
@@ -20,14 +22,13 @@ inputs = [
 ]
 probes = [
   "cargo build -p pz-net --release --example net_stub_server",
-  "python3 tools/parity/net_stub_client/drive.py --out .local/engine/net_stub_client",
+  "python3 tools/parity/net_stub_client/drive.py --out {engine_out}/net_stub_client",
 ]
 compare = "python3 tools/parity/net_stub_client/compare.py"
-outputs = ["net_stub_client"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 1800
 
 [engine]
-output_dir = ".local/engine/net_stub_client"   # client.json, server.json, events.jsonl, client.log, shot_*.png, blocked.json
+output_dir = "{engine_out}/net_stub_client"   # client.json, server.json, events.jsonl, client.log, shot_*.png, blocked.json
 
 [session]
 port = 27710                 # private UDP port; nothing else listens there

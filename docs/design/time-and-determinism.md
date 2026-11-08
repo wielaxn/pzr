@@ -327,4 +327,4 @@ same game times at every tick rate and every day length. (4) The determinism har
 
 **Where it lands in the rewrite.** The `Time` resource (`dt`, tick index, game time), the fixed-step driver, the timer plugin and the
 rate-scaling helpers belong to the core steps K1 to K3 and the core plugin set; each ported plugin tags its rules and uses the helpers
-from its first version. Not part of the old tree.
+from its first version.

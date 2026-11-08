@@ -1,0 +1,28 @@
+[package]
+name = "pz-vision"
+description = "Vision: what a viewer can see (line of sight, the cone and circle, seen memory, the server's block) as pure rules over the world view."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The scheduler core of this tree: the plugin, the components' store, the resources and the systems.
+pz-entities = { path = "../../../core" }
+pz-stages = { path = "../../../libs/stages" }
+pz-world = { path = "../world" }
+# Shared library (group A): the player ids.
+pz-core = { path = "../../../libs/core" }
+
+[dev-dependencies]
+# `FlatWorld`, the hand-built world of the rule tests, sits behind the `testing` feature of the world crate.
+pz-world = { path = "../world", features = ["testing"] }
+# The probe finds the repository and writes its files with the probe kit (conventions: no duplicated helpers).
+pz-probe-kit = { path = "../../../libs/probe-kit" }
+serde_json = "1"
+
+[[example]]
+name = "vision_probe"
+path = "examples/vision_probe/main.rs"

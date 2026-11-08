@@ -4,8 +4,8 @@
 # recorded by `python3 tools/oracle/sim.py --cases tests/sim/cases/items/<file>.jsonl --id items_<file> --bot` into
 # .local/golden/sim/items_<file>/. The compare script checks that they exist and are valid for the pinned build and
 # exits 3 (BLOCKED) when they do not; the runner hashes them as inputs, so a new golden run reruns the harness.
-# The engine side is the Rust test crates/items/tests/sim_cases (rules run directly, no Lua), which writes
-# .local/engine/sim/sim_items_report.json when PZR_SIM_REPORT names it.
+# The engine side is the Rust test `sim_cases` of `pz-items` (`cargo test -p pz-items --test sim_cases`) (rules run directly, no Lua), which writes
+# {engine_out}/sim/sim_items_report.json when PZR_SIM_REPORT names it.
 [harness]
 name = "sim_items"
 tier = "exact"
@@ -22,10 +22,9 @@ inputs = [
 ]
 probes = [
     "python3 tools/parity/sim_items/compare.py --clear",
-    "env PZR_SIM_REPORT={root}/.local/engine/sim/sim_items_report.json cargo test -p pz-items --test sim_cases -- --nocapture",
+    "env PZR_SIM_REPORT={engine_out}/sim/sim_items_report.json cargo test -p pz-items --test sim_cases -- --nocapture",
 ]
 compare = "python3 tools/parity/sim_items/compare.py"
-outputs = ["sim/sim_items_report.json"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 1800
 
 [compare]

@@ -1,0 +1,31 @@
+# Harness scenario: the stock game client against the dedicated server app (`pz-server`, crates/apps/server) instead of the
+# replay stub example. The same driver and the same judge as net_stub_client (tools/parity/net_stub_client/): the stock client connects,
+# logs in, enters the game and must stay connected for a minute; the app serves the recorded content of the replay stub through the net
+# plugin on its fixed 10 Hz tick.
+# The harness is BLOCKED (exit 3) where the stock client cannot run (the judge's rules in net_stub_client/compare.py).
+[harness]
+name = "net_server_app"
+tier = "exact"
+spec = "spec/protocol/login-handshake.md"
+
+[runner]
+resources = ["net-session"]   # one live session at a time: the harnesses of this group share the stock server and the private UDP ports
+crates = ["pz-server", "pz-net"]
+inputs = [
+  "tools/parity/net_engine.py",
+  "tools/parity/net_stub_client",
+  "spec/protocol",
+  "tools/protocol/replay_content.py",
+  "tools/protocol/capture.py",
+  "tools/oracle_mod/client_mods/pzr_autojoin",
+  "tools/oracle/lua_errors.py",
+]
+probes = [
+  "cargo build -p pz-server@0.1.0 --release",
+  "python3 tools/parity/net_server_app/run_app.py --out {engine_out}/net_server_app",
+]
+compare = "python3 tools/parity/net_stub_client/compare.py --engine-dir {engine_out}/net_server_app"
+timeout_s = 1800
+
+[engine]
+output_dir = "{engine_out}/net_server_app"

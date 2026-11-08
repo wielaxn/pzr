@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Import matrix of `crates/data/src`: which top-level module uses which, and which edges point upward.
+"""Import matrix of `crates/libs/data/src`: which top-level module uses which, and which edges point upward.
 
-Reads every Rust file under crates/data/src (no game files), finds `crate::<module>` paths (also inside
+Reads every Rust file under crates/libs/data/src (no game files), finds `crate::<module>` paths (also inside
 `use crate::{a, b::c}` groups) and prints the edges that cross a top-level module with their counts, test
 files counted apart. An edge is "upward" when the module it points to sits in a crate of the planned split
 (docs/design/data-split.md, section 2) that the importing module's crate may not depend on.
@@ -15,7 +15,7 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-SRC = Path(__file__).resolve().parent.parent / "crates" / "data" / "src"
+SRC = Path(__file__).resolve().parent.parent / "crates" / "libs" / "data" / "src"
 
 # Planned crate of each top-level module (data-split.md section 2). Anything not listed is its own name.
 CORE = ["script", "xml", "hashing", "tables", "json", "text_number", "misc_formats", "profanity", "error", "test_support"]

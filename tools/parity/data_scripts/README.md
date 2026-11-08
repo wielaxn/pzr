@@ -26,7 +26,7 @@ same install's `media/scripts` and must produce the same lines.
 
 ```
 oracle:  python3 tools/oracle/run.py --scenario scripts_dump      (twice; the two runs must be identical)
-engine:  cargo run -p pz-content --release --example content_probe -- scripts   (writes .local/engine/scripts_dump.jsonl;
+engine:  cargo run -p pz-content --release --example content_probe -- scripts   --out {engine_out}/scripts_dump.jsonl   (the runner's {engine_out} is .local/engine/new; also reads the two rule value files from that folder;
          the Lua functions and textures a skin style names answer false: no Lua and no client here)
 compare: python3 tools/parity/data_scripts/compare.py [--kinds a,b] [--show N] [--json OUT]
 check:   python3 tools/parity/data_scripts/compare.py --self-test
@@ -93,7 +93,7 @@ once granted traits are counted (`getMutuallyExclusiveTraits`, `hasMutuallyExclu
 vehicle lines; rule `pz_vehicles::crawl`, spec vehicles V10). The `pz-content` probe cannot call a domain crate, so
 `scenario.toml` runs two probes first, `actors_probe trait-exclusions` and `vehicles_probe crawl-offsets`. Each writes a
 small tab separated file (`.local/engine/scripts_trait_exclusions.tsv`, `.local/engine/scripts_crawl_offsets.tsv`; one row per
-trait or vehicle, `pz_probe_kit::rule_values`), and `content_probe scripts` reads both and refuses to run if a trait or a
+trait or vehicle, `pz_probe_kit::rule_values`), and `content_probe scripts` reads both from the folder of its dump and refuses to run if a trait or a
 vehicle has no row. The dump `.local/engine/scripts_dump.jsonl` is still written by that one probe, so its bytes are the
 same as before the move.
 

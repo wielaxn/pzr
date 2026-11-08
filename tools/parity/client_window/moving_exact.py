@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """While the camera pans, every picture the window shows is the exact picture of its camera (roadmap step 8.4, performance).
 
-Starts `pz-client --check-exact` on a private hidden display (the helpers of run_client.py: PZR_AUDIO=nosound through `silent_client_env`, checked with `require_silent_audio`, scratch home), holds a pan key
+Starts the client (`pz-client`) with `--check-exact` on a private hidden display (the helpers of run_client.py: PZR_AUDIO=nosound through `silent_client_env`, checked with `require_silent_audio`, scratch home), holds a pan key
 for a few seconds at walking and at sprinting speed, at two window sizes, in a built-up scene. With `--check-exact` the scene thread
 compares every picture it answers with the exact picture of that camera, drawn afresh, and the report counts the pictures checked and the
 pictures with any differing pixel; the picture shown is always one of the answered ones. The run fails when a picture differed, or when
@@ -63,8 +63,7 @@ def main():
         if shutil.which(tool) is None:
             print(f"blocked: {tool} is not installed")
             return 3
-    binary = run_client.target_dir() / "release" / "pz-client"
-    subprocess.run(["cargo", "build", "--release", "-p", "pz-client"], cwd=run_client.ROOT, check=True, capture_output=True)
+    binary = run_client.build_client("release")
     scratch = Path(tempfile.mkdtemp(prefix="pzr-moving-exact-"))
     failures = 0
     try:

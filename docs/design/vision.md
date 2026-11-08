@@ -83,7 +83,7 @@ V31, settled 2026-11-05 from the oracle run `walls-g3`): the edge blocks when th
 door piece, after the joined transparent flag is dropped when some object is a cut piece of that edge that is not transparent itself (a
 wall piece), the corner post excepted; the order of the objects never matters. This is what the stair tower's railings needed (the square
 of `r_vis_levels_2` that the old per-object rule blocked). Unit test: all 58 measured cases of `tests/oracle/vision/walls_cases.tsv`,
-`crates/world/tests/wall_cases.rs`.
+`world/tests/wall_cases.rs`.
 
 ## Not done
 

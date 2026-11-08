@@ -42,7 +42,7 @@ a pass is repeatable.
 
 - Only the default region and profession are measured (602 draws), and four draws per option case. The rules for lists of one or
   two points, `WithPlayer` regions, the safehouse respawn, `center` points and the exact index range of the fallback list are
-  source only (spec S4); they are unit-tested in `crates/world/src/spawn_draw.rs`, not compared.
+  source only (spec S4); they are unit-tested in `crates/plugins/simulation/world/src/logic/spawn_draw.rs`, not compared.
 - The order of the list of all points (which point counts as the last, never drawn) follows the order of the regions and, within
   a region, the profession names sorted; the original's order of professions within a region is not measured, so the
   identity of the one point left out of the fallback draw is not compared (the oracle's four fallback squares only show the

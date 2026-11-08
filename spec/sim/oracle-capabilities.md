@@ -154,3 +154,24 @@ None in the driver. Cases of the statistical tier say how many repetitions they 
 `tests/oracle/sim/runner/` (standard case runner, reset modules), `tests/oracle/sim/probes/c1` to `c7` (the measurements above).
 Checks of the run: script started and ended, no fatal server log pattern, the jar equals the lock, every case answered once, the
 bot's square loaded. A run that fails a check is stored under `discarded/`.
+
+## Triage of the zombie fight measurements (2026-11-07, harness author)
+
+The fight (lunge, attack, stagger, knock-down, eating, wounds, thumps) has eight open numbers (docs/design/ecs.md section 42, deviation rows D040 to D044). Which stock process
+can measure each, decided from O1 to O13 and L1 to L7 above and from the earlier client oracle (`tools/oracle/client_motion.py`, [client-rates](client-rates.md)). The rule behind the
+split: the **server** runs no zombie mind (zombie-behaviour B6; L3), so it answers only what a script can call on an object or a character the script makes (the damage a reported
+thump does to an object, what a hit does to a zombie's numbers); the **client** that owns a zombie runs its state machine, so every timing, distance and decision of the fight is read there, from a
+row per client update (state name, place, facing, target) of the zombie and the player.
+
+| # | Measurement | Process | Why | Result |
+|---|---|---|---|---|
+| 1 | Distance to the target at lunge start, at first attack, at the stop of the lunge | client | The lunge and the attack are states of the zombie's own machine; the server zombie stays idle (B6). The client logs state and positions at every update | measured (Fight measurements F1) |
+| 2 | Lying time after a knock-down, 30 or more | client | The three states of a knock-down (fall, on the ground, get up) are the machine's; a script can set the knocked-down flag on a client zombie (as `zknock` did), the length is read from the states | measured (F2) |
+| 3 | Stagger length against the weapon's stagger-time modifier | client | The modifier is a number the server can read (combat-hit H5), but the length of the stagger is the length of a state. A script calls the game's own hit function on a client zombie with weapons of different push-back and Strength | measured (F3) |
+| 4 | Damage of one reported thump on a door, gate, window, wall, barricade by zombie strength 1 to 5 and by number of thumpers | server | The server applies the damage a client reports by calling the object's own hit function with the zombie; a script calls the same function (the B5 probe). The strength of each zombie is a private field, readable in the debug-mode server | measured (F4) |
+| 5 | Thump rate on doors and windows by zombie kind | client | When the zombie thumps is the machine's (the thump state and its animation); the damage per thump is item 4. The client logs the sound each thump makes (radius 20, volume 20) with the update number | measured (F5) |
+| 6 | The wound after a zombie attack: bleeding time, the infected flag, a second wound on the same part | client | Whether an attack lands and on which part is the owner client's decision (zombie-behaviour intro); the server only receives the result. The body of the client's player is readable part by part through the Lua API | measured (F6) |
+| 7 | How fast the recent-hit count falls | client | The count lives in the zombie and is decayed by the zombie's own update; combat-hit H4 measured that it does not fall on a zombie that is not in the world. A script on the client reads the counter every second after a known number of hits | measured (F7) |
+| 8 | Eating creep (direction, speed) | client | Eating is a state of a zombie that has found a downed body; the downed player is the one body a script on the client can get (a god-mode player attacked by sprinters ends lying, client-rates Z3). A dead zombie's body did not attract an idle zombie in 8 s | measured (F8), the dead-body variant not reached |
+
+Nothing in the list is impossible with the available API. What remains open, and why, is under "Fight measurements" in [zombie-behaviour](zombie-behaviour.md) and in `spec/QUESTIONS.md`.

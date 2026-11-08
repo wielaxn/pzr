@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compare side of the client_window harness: what the window showed against the offscreen render of the same view.
 
-Reads `.local/engine/client_window/manifest.json` (made by run_client.py) and checks, per case:
+Reads `client_window/manifest.json` under the engine output folder (`.local/engine/new`) (made by run_client.py) and checks, per case:
 
   start   the presented picture of the default scene at zoom 1.0 is the offscreen picture, pixel for pixel
   keys    after keys and the wheel the camera moved and the zoom changed, the client exited with status 0 on Escape, and
@@ -26,11 +26,13 @@ Exit status: 0 pass, 1 fail, 3 cannot run here (the manifest says blocked).
 """
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_MANIFEST = ROOT / ".local/engine/client_window/manifest.json"
+# The runner sets PZR_ENGINE_OUT to the engine output folder; without it `.local/engine/new` is read.
+DEFAULT_MANIFEST = Path(os.environ.get("PZR_ENGINE_OUT") or ROOT / ".local/engine/new") / "client_window/manifest.json"
 START_CAMERA = (10690.5, 9377.5)
 MOVED_AT_LEAST_TILES = 1.0
 DRAG_PIXELS = (100.0, 60.0)

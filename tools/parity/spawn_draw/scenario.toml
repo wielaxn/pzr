@@ -16,13 +16,12 @@ inputs = ["spec/data/map-extras.md",
           ".local/golden/spawn_draw/option_C.jsonl",
           ".local/golden/spawn_draw/option_D.jsonl",
           ".local/golden/spawn_draw/option_C_server_log.txt"]
-probes = ["cargo run -p pz-world --release --example world_map_probe -- spawn-draw"]
+probes = ["cargo run -p pz-world --release --example world_map_probe -- spawn-draw --out {engine_out}/spawn_draw.jsonl"]
 compare = "python3 tools/parity/spawn_draw/compare.py"
-outputs = ["spawn_draw.jsonl"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 600
 
 [engine]
-output = ".local/engine/spawn_draw.jsonl"
+output = ".local/engine/new/spawn_draw.jsonl"
 
 [compare]
 # Nothing is deferred. The option cases are compared exactly; the draws by the set of points that can be drawn (equal) and

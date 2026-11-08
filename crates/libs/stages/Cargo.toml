@@ -1,0 +1,15 @@
+[package]
+name = "pz-stages"
+description = "The simulation stages of a tick and their order, shared by every simulation plugin (it moves into pz-core at the cutover, ecs.md 12.3)."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# the `Stage` trait the stages implement
+pz-entities = { path = "../../core" }
+# The random-stream derivation (`WorldRng::for_stream`) the per-stage seeds are made with; a shared library (group A).
+pz-core = { path = "../core" }

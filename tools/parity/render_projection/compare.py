@@ -19,9 +19,11 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools"))
+from parity_runner.workspace import engine_out  # noqa: E402
 HERE = Path(__file__).resolve().parent
 GOLDEN_ROOT = ROOT / ".local" / "golden" / "screens"
-ENGINE_DIR = ROOT / ".local" / "engine" / "render_projection"
+ENGINE_DIR = engine_out(ROOT) / "render_projection"
 
 SCENE_KEYS = ("x", "y", "z", "zoom", "hour", "weather", "ui", "player", "facing", "ox", "oy", "resolution", "name",
               "shot_name", "objects", "probes")

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate crates/protocol/src/game/packet_table.rs from spec/protocol/packet-ids.tsv. Standard library only.
+"""Generate crates/libs/protocol/src/game/packet_table.rs from spec/protocol/packet-ids.tsv. Standard library only.
 
     python3 tools/protocol/gen_packet_table.py          write the Rust file
     python3 tools/protocol/gen_packet_table.py --check  exit 1 when the file differs from the TSV
@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 TSV = ROOT / "spec/protocol/packet-ids.tsv"
-OUT = ROOT / "crates/protocol/src/game/packet_table.rs"
+OUT = ROOT / "crates/libs/protocol/src/game/packet_table.rs"
 RELIABILITY = ["Unreliable", "UnreliableSequenced", "Reliable", "ReliableOrdered"]
 PRIORITY = ["Immediate", "High", "Medium", "Low"]
 

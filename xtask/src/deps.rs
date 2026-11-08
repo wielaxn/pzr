@@ -9,17 +9,8 @@ pub struct Package {
 	pub deps: BTreeSet<String>,
 }
 
-/// Which dependencies count as edges of the graph.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Edges {
-	/// Only dependencies on other members of the workspace.
-	Members,
-	/// Also dependencies by path on crates outside the workspace: the new tree's shared crates of the old tree.
-	MembersAndPathDependencies,
-}
-
 /// Reads `cargo metadata --no-deps` output into workspace packages.
-pub fn parse_metadata(json: &str, edges: Edges) -> Result<Vec<Package>, String> {
+pub fn parse_metadata(json: &str) -> Result<Vec<Package>, String> {
 	let value: serde_json::Value =
 		serde_json::from_str(json).map_err(|e| format!("invalid cargo metadata: {e}"))?;
 	let packages = value["packages"]
@@ -33,12 +24,10 @@ pub fn parse_metadata(json: &str, edges: Edges) -> Result<Vec<Package>, String> 
 			.as_array()
 			.map(|a| {
 				a.iter()
-					.filter(|d| {
-						let by_path =
-							edges == Edges::MembersAndPathDependencies && d["path"].is_string();
-						by_path || d["name"].as_str().is_some_and(|n| names.contains(n))
-					})
+					.filter(|d| d["name"].as_str().is_some_and(|n| names.contains(n)))
 					.filter_map(|d| d["name"].as_str())
+					// a crate that lists itself as a dev-dependency to switch on a test feature is no edge
+					.filter(|n| *n != name)
 					.collect::<Vec<_>>()
 			})
 			.unwrap_or_default()
@@ -186,38 +175,48 @@ mod tests {
 		let json = r#"{"packages":[
             {"name":"a","dependencies":[{"name":"serde_json"}]},
             {"name":"b","dependencies":[{"name":"a"},{"name":"serde_json"}]}]}"#;
-		let pkgs = parse_metadata(json, Edges::Members).unwrap();
+		let pkgs = parse_metadata(json).unwrap();
 		assert_eq!(pkgs, vec![pkg("a", &[]), pkg("b", &["a"])]);
 	}
 
 	#[test]
-	fn the_new_tree_counts_path_dependencies_outside_the_workspace() {
+	fn a_crate_listing_itself_as_a_dev_dependency_has_no_edge() {
 		let json = r#"{"packages":[
-            {"name":"pz-tree-check","dependencies":[
-                {"name":"pz-core","path":"/repo/crates/core"},{"name":"sha2"}]}]}"#;
-		let pkgs = parse_metadata(json, Edges::MembersAndPathDependencies).unwrap();
-		assert_eq!(pkgs, vec![pkg("pz-tree-check", &["pz-core"])]);
-		let members_only = parse_metadata(json, Edges::Members).unwrap();
-		assert_eq!(members_only, vec![pkg("pz-tree-check", &[])]);
+            {"name":"a","dependencies":[{"name":"a","path":"/repo/a"},{"name":"serde_json"}]}]}"#;
+		let pkgs = parse_metadata(json).unwrap();
+		assert_eq!(pkgs, vec![pkg("a", &[])]);
 	}
 
 	#[test]
-	fn the_new_tree_table_allows_only_what_it_lists() {
-		let g = [pkg("pz-tree-check", &["pz-core"])];
-		assert!(check(&g, crate::allowed_new::ALLOWED).is_empty());
-		let g = [pkg("pz-tree-check", &["pz-core", "pz-data"])];
-		let v = check(&g, crate::allowed_new::ALLOWED);
+	fn the_table_allows_only_what_it_lists() {
+		let from_table = || -> Vec<Package> {
+			crate::allowed::ALLOWED
+				.iter()
+				.map(|(name, deps)| pkg(name, deps))
+				.collect()
+		};
+		assert!(check(&from_table(), crate::allowed::ALLOWED).is_empty());
+		let mut g = from_table();
+		let checker = g
+			.iter_mut()
+			.find(|p| p.name == "pz-stages")
+			.expect("the stages crate is in the table");
+		checker.deps.insert("pz-world".to_owned());
+		let v = check(&g, crate::allowed::ALLOWED);
 		assert!(
 			v.iter()
-				.any(|m| m.contains("`pz-tree-check` depends on `pz-data`")),
+				.any(|m| m.contains("`pz-stages` depends on `pz-world`")),
 			"{v:?}"
 		);
 	}
 
 	#[test]
-	fn vanilla_view_may_depend_only_on_shared_and_core() {
+	fn vanilla_view_may_depend_only_on_the_shared_renderer_and_its_own_inputs() {
 		let table: BTreeMap<_, _> = crate::allowed::ALLOWED.iter().copied().collect();
-		assert_eq!(table["pz-render-vanilla"], ["pz-render-shared", "pz-core"]);
+		assert_eq!(
+			table["pz-render-vanilla"],
+			["pz-render-shared", "pz-entities", "pz-assets", "pz-core"]
+		);
 	}
 
 	#[test]
@@ -256,16 +255,5 @@ mod tests {
 	fn enhanced_view_may_depend_only_on_shared() {
 		let table: BTreeMap<_, _> = crate::allowed::ALLOWED.iter().copied().collect();
 		assert_eq!(table["pz-render-enhanced"], ["pz-render-shared"]);
-	}
-
-	#[test]
-	fn client_may_depend_on_enhanced_view_as_optional_dependency() {
-		let json = r#"{"packages":[
-            {"name":"pz-render-enhanced","dependencies":[]},
-            {"name":"pz-client","dependencies":[{"name":"pz-render-enhanced","optional":true}]}]}"#;
-		let pkgs = parse_metadata(json, Edges::Members).unwrap();
-		let table: BTreeMap<_, _> = crate::allowed::ALLOWED.iter().copied().collect();
-		assert!(table["pz-client"].contains(&"pz-render-enhanced"));
-		assert!(pkgs[1].deps.contains("pz-render-enhanced"));
 	}
 }

@@ -1,0 +1,38 @@
+[package]
+name = "pz-audio"
+description = "Played audio: the sound backend trait, the silent, recording and FMOD backends, the sound table and emitter model as logic, and the Audio stage systems that play the sim's sound requests and move the listeners."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+# `unsafe` is denied here and allowed in one module only: `backend::fmod::sys`, the calls into the FMOD libraries
+# (docs/design/audio.md, section 5). The workspace default is `forbid`, which no module could lift.
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.cargo]
+unused_dependencies = "allow"
+
+[dependencies]
+# The scheduler core of this tree: the plugin, the resources, the components' store and the systems.
+pz-entities = { path = "../../../core" }
+pz-stages = { path = "../../../libs/stages" }
+# Where a player is, for the listener; the actors plugin owns the position component.
+pz-actors = { path = "../../simulation/actors" }
+# The audio settings of the settings file and the command line.
+pz-settings = { path = "../../core/settings" }
+# Shared library (group A): the player ids.
+pz-core = { path = "../../../libs/core" }
+# Opens the user's installed FMOD libraries at run time and looks up their functions by name (dlopen on Linux and macOS,
+# LoadLibrary on Windows). Reason: a platform binding that is not worth writing by hand (docs/design/audio.md, section 5);
+# nothing of FMOD is linked at build time or shipped. Licence ISC (THIRD_PARTY_NOTICES.md). Already in the build through wgpu.
+libloading = "0.8"
+
+[[example]]
+name = "banks_probe"
+path = "examples/banks_probe/main.rs"
+
+[dev-dependencies]
+# Writes the lines of the `banks_probe` example (docs/dev/conventions.md: JSON through serde_json). Dev-only. Licence
+# MIT OR Apache-2.0 (THIRD_PARTY_NOTICES.md).
+serde_json = "1"

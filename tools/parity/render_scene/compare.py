@@ -37,6 +37,8 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools"))
+from parity_runner.workspace import engine_out  # noqa: E402
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(HERE))
@@ -48,7 +50,7 @@ import lua_errors  # noqa: E402
 import seams  # noqa: E402
 
 GOLDEN_ROOT = ROOT / ".local" / "golden" / "screens"
-ENGINE_DIR = ROOT / ".local" / "engine" / "render_scene"
+ENGINE_DIR = engine_out(ROOT) / "render_scene"
 REPORT_ROOT = ROOT / ".local" / "reports" / "imgdiff" / "render_scene"
 STALE_KEYS = ("name", "x", "y", "z")
 POSITION_LIMIT_PX = 0

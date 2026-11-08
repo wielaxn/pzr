@@ -1,0 +1,52 @@
+[package]
+name = "pz-net"
+description = "The vanilla-compatible network plugin: the RakNet-compatible link, the server's login script and content builders as single-purpose systems over sessions that are entities."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The scheduler core of this tree: the plugin, the resources, the handoffs and the systems.
+pz-entities = { path = "../../../core" }
+# The `Net` stage and `insert_unless_present`.
+pz-stages = { path = "../../../libs/stages" }
+# The terrain the net layer reads the change data of (the revision of each loaded chunk). Optional at run time: without the world plugin the
+# reader does nothing.
+pz-world = { path = "../../simulation/world" }
+# The wire protocol: packet codecs and the RakNet datagram layer, Shared library (group A).
+pz-protocol = { path = "../../../libs/protocol" }
+# The password field is bcrypt of the hex MD5 of the password (spec login-handshake L3). Blowfish with its large constant tables is a
+# risky thing to retype, so we use the widely deployed RustCrypto implementation of bcrypt (no default features: no random salt, no
+# operating system calls). Licence MIT.
+bcrypt = { version = "0.19", default-features = false, features = ["alloc"] }
+# MD5 of the password (spec L3). RustCrypto, the same digest family as `sha2`. Licence MIT OR Apache-2.0.
+md-5 = "0.10"
+# Sets the size of the UDP receive buffer, which `std::net::UdpSocket` cannot (a chunk burst of a few megabytes arrives in milliseconds).
+# The standard small socket crate, no unsafe on our side. Licence MIT OR Apache-2.0.
+socket2 = "0.5"
+# The report and event lines the net harnesses read. Licence MIT OR Apache-2.0.
+serde_json = "1"
+
+[dev-dependencies]
+# `fake` for the hand-built world the change reader's test edits.
+pz-world = { path = "../../simulation/world", features = ["testing"] }
+# The probes find the repository root.
+pz-probe-kit = { path = "../../../libs/probe-kit" }
+
+# The probe binary has a crate-specific name.
+[[example]]
+name = "net_session_probe"
+path = "examples/probe/main.rs"
+
+# The replay stub server on a UDP port, for a vanilla client or the bot to log into (harnesses net_stub_bot and net_stub_client).
+[[example]]
+name = "net_stub_server"
+path = "examples/stub_server/main.rs"
+
+# The deterministic pump probe (harness net_pump): the client session against the server through a simulated link, in simulated time.
+[[example]]
+name = "net_pump_probe"
+path = "examples/pump_probe/main.rs"

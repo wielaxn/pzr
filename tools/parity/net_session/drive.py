@@ -25,6 +25,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from net_engine import cargo_manifest_args, engine_dir, target_dir, write_verdict  # noqa: E402
 HERE = Path(__file__).resolve().parent
 GUARD = ROOT / "tools" / "oracle" / "resource_guard.py"
 CAPTURE = ROOT / "tools" / "protocol" / "capture.py"
@@ -114,7 +116,7 @@ def inner(args):
     server = start_server(port, out, run_id)
     try:
         limit = session["login_timeout_s"] + session["world_seconds"] + 120
-        rust = ["cargo", "run", "-p", "pz-net", "--release", "--example", "net_session_probe", "--"]
+        rust = ["cargo", "run", *cargo_manifest_args(), "-p", "pz-net", "--release", "--example", "net_session_probe", "--"]
         meta["clients"]["rust"] = run_client(rust + common + ["--user", "rsplayer", "--out", str(out / "rust.json")],
                                              out / "rust.log", limit)
         python = [sys.executable, str(HERE / "python_side.py")]

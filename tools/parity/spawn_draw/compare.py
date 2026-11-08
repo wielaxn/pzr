@@ -25,8 +25,10 @@ from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools"))
+from parity_runner.workspace import engine_out  # noqa: E402
 GOLDEN = ROOT / ".local" / "golden" / "spawn_draw"
-ENGINE = ROOT / ".local" / "engine" / "spawn_draw.jsonl"
+ENGINE = engine_out(ROOT) / "spawn_draw.jsonl"
 # Chi-square critical values at p = 0.001 by degrees of freedom (standard table).
 CHI_SQUARE_P001 = {8: 26.124, 9: 27.877}
 SIGMAS = 5.0

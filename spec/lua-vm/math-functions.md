@@ -106,5 +106,5 @@ None (the game has no `math.random`).
 Implemented 2026-11-05 as a documented last-digit difference, not parity: the VM (patch 0045) computes `sin cos tan asin acos atan atan2 sinh cosh tanh exp log log10 pow` and `^` with fdlibm 5.3, the JRE's `StrictMath`.
 Rows of `expected/math-results.tsv` that equal the game: sin 57 of 57, asin 16 of 16, acos 16 of 16, atan 62 of 62, atan2 180 of 180, sinh 57 of 57, cosh 57 of 57, cos 53 of 57, tan 54 of 57, exp 55 of 57,
 log 56 of 57, log10 53 of 57, tanh 55 of 57, pow 179 of 180, `^` 179 of 180 (the `StrictMath` column of M1, in rows). `abs ceil floor sqrt deg rad` equal on every row; `fmod` and `ldexp` come from the boot shim (M4, M5).
-Tests: `crates/lua/tests/math_results.rs` (every row, interpreter and compiled, and folded constants) and `crates/lua-api/tests/math_digits.rs`.
+Tests: `crates/libs/lua/tests/math_results.rs` (every row, interpreter and compiled, and folded constants) and `crates/plugins/runtime/lua/tests/math_digits.rs`.
 

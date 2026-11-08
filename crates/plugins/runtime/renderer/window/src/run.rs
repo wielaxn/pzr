@@ -1,0 +1,393 @@
+//! The client runner: builds the app, opens the window and runs the frame loop that presents the pictures.
+//!
+//! One pass of the loop is one tick of the frame app (pump, input, update, last stages), then the same presentation steps the old
+//! client's loop takes: ask the scene thread for the camera, put the newest exact picture on the window, and show it.
+
+use std::time::{Duration, Instant};
+
+use pz_audio::{AudioDevice, start_audio, update_audio};
+
+use crate::display::Display;
+use crate::ecs::present_plugin::PresentPlugin;
+use crate::ecs::resources::client_setup::ClientSetup;
+use crate::ecs::resources::composer::Composer;
+use crate::ecs::resources::frame_laps::FrameLaps;
+use crate::ecs::resources::late::Late;
+use crate::ecs::resources::presentation::Presentation;
+use crate::logic::options::Options;
+use crate::logic::renderer_kind::render_rules;
+use crate::logic::summary::{
+	IDLE_REST, LOADING_TITLE, RunSummary, SETTLE_POLL, WINDOW_TITLE, hold_frame_rate,
+};
+use crate::logic::timing::TimingLog;
+use crate::play::{Play, PlayInput};
+use crate::renderer_choice::{measure_gpu_time, open_composer, scene_painter, warm_scene};
+use crate::scene_state::SceneState;
+use crate::scene_thread::{SceneStart, SceneThread};
+use crate::window_gpu::open_for_window;
+use pz_camera::logic::actions::held_directions;
+use pz_camera::logic::zoom::ZoomLevel;
+use pz_entities::hecs::Entity;
+use pz_entities::{App, Runner};
+use pz_input::{InputPlugin, ResourceActionState, ResourceInputClock};
+use pz_platform::{
+	ClientTicks, LoopControl, PrimaryWindow, PumpMode, ResourcePumpMode, SdlBackend, Window,
+	WindowEvent, WindowEvents, WindowPlugin, WindowResolution,
+};
+use pz_render_shared::projection::FollowedPosition;
+use pz_render_shared::stopwatch::{Lap, Stopwatch};
+use pz_render_shared::view::ViewStart;
+use pz_stages::FrameStage;
+
+use pz_camera::ecs::plugin::ClientControlsPlugin;
+use pz_camera::logic::camera::Camera;
+
+/// Opens the window and runs until it is closed (or the requested number of frames is shown). `start_play` is called once the scene is
+/// known, with the place its shot looks at, and may start a game beside the window.
+pub fn run(
+	options: &Options,
+	start_play: impl FnOnce(FollowedPosition) -> Result<Option<Box<dyn Play>>, String>,
+) -> Result<RunSummary, String> {
+	let run_started = Instant::now();
+	let mut startup = Stopwatch::start();
+	let rules = render_rules(options)?;
+	let start = ViewStart::from_scene_file(&options.scene, options.shot.as_deref())?;
+	let scene = SceneThread::start(SceneStart {
+		install: options.install.clone(),
+		rules,
+		renderer: options.renderer,
+		check_exact: options.check_exact,
+		whole_canvases: options.whole_canvases,
+		canvas_memory: options.canvas_memory,
+	});
+	startup.lap("scene file and rules");
+	let (mut runner, window) = open_frame_app(options, &start)?;
+	startup.lap("window");
+	let surface = with_backend(&runner, |backend| backend.platform().surface(window))
+		.ok_or("the window has no surface")?;
+	let gpu = open_for_window(surface, &options.adapter)?;
+	startup.lap("gpu");
+	let painter = scene_painter(options.renderer, &gpu.context).map_err(|e| e.to_string())?;
+	let warmed = warm_scene(options.renderer, &gpu.context);
+	scene.give_gpu(gpu.context.clone(), painter.clone(), warmed);
+	let composer = open_composer(options.renderer, &gpu.context, painter)?;
+	measure_gpu_time(&composer, options.timing.is_some());
+	let video_driver =
+		with_backend(&runner, |backend| backend.platform().video_driver().ok()).unwrap_or_default();
+	eprintln!(
+		"adapter: {} ({}){}; video driver: {}",
+		gpu.context.adapter_name,
+		gpu.context.backend,
+		if gpu.context.software {
+			", software"
+		} else {
+			""
+		},
+		video_driver
+	);
+	let display = Display::new(
+		&gpu.context,
+		gpu.surface,
+		&gpu.adapter,
+		pixel_size(&runner, window),
+		!options.no_vsync,
+	)?;
+	startup.lap("swapchain and painter");
+	let mut audio =
+		start_audio(options.settings_file.as_deref(), &options.settings, &options.install)?;
+	startup.lap("audio");
+	let start_camera = start.camera;
+	let summary = RunSummary {
+		shot: start.shot_name.clone(),
+		renderer: options.renderer.name().to_owned(),
+		adapter: gpu.context.adapter_name.clone(),
+		backend: gpu.context.backend.clone(),
+		software: gpu.context.software,
+		video_driver,
+		surface_format: format!("{:?}", display.format()),
+		present_mode: format!("{:?}", display.present_mode()),
+		audio_asked: audio.report().asked.name().to_owned(),
+		audio_backend: format!("{:?}", audio.report().backend),
+		audio_notes: audio.report().notes.clone(),
+		audio_banks_loaded: audio.report().banks_loaded,
+		..RunSummary::default()
+	};
+	let timing =
+		options.timing.clone().map(|path| TimingLog::new(path, run_started, startup.into_laps()));
+	let first_title = format!("{WINDOW_TITLE}: {}", start.shot_name);
+	let paced_by_display = display.is_paced_by_display();
+	open_presentation(
+		&runner,
+		Opened {
+			setup: ClientSetup {
+				options: options.clone(),
+				rules,
+				start,
+				window,
+			},
+			display,
+			scene,
+			composer: Composer {
+				runner: composer,
+				context: gpu.context.clone(),
+			},
+			timing,
+			summary,
+		},
+	);
+	let mut play = start_play(start_camera)?;
+	let mut last_frame = Instant::now();
+	loop {
+		let frame_started = Instant::now();
+		restart_laps(&runner);
+		let settling = !read_resource(&runner, |state: &SceneState| state.is_settled());
+		let moving = read_camera(&runner, Camera::is_moving);
+		let needs_showing = read_resource(&runner, |p: &Presentation| p.needs_showing);
+		let waits = !needs_showing && !moving && !options.shows_every_pass();
+		let elapsed = frame_started.duration_since(last_frame);
+		last_frame = frame_started;
+		run_frame(&mut runner, run_started, elapsed, waits.then_some(wait_time(settling)));
+		if let Some(reason) = read_frame_outcome(&runner, &mut audio) {
+			return Err(reason);
+		}
+		if let Some(reason) = write_resource(&runner, |p: &mut Presentation| p.failure.take()) {
+			return Err(reason);
+		}
+		if let Some(play) = play.as_mut() {
+			step_play(&runner, play.as_mut(), elapsed);
+		}
+		let at = read_camera(&runner, Camera::position);
+		update_audio(&mut audio, (at.x, at.y, at.level), elapsed);
+		lap_pass(&runner, "input and sound");
+		let drew = read_resource(&runner, |p: &Presentation| p.drew);
+		let frames_drawn = read_resource(&runner, |summary: &RunSummary| summary.frames_drawn);
+		if drew && frames_drawn == 1 {
+			set_title(&mut runner, window, &first_title);
+		}
+		let laps = take_laps(&runner);
+		write_resource(&runner, |timing: &mut Late<TimingLog>| {
+			if let Some(log) = timing.0.as_mut() {
+				log.pass(frame_started, laps, drew);
+			}
+		});
+		let (exit_now, needs_showing) =
+			read_resource(&runner, |p: &Presentation| (p.exit_now, p.needs_showing));
+		if exit_now && !needs_showing {
+			break;
+		}
+		if !paced_by_display && (drew || read_camera(&runner, Camera::is_moving)) {
+			hold_frame_rate(frame_started);
+		}
+	}
+	finish_run(&runner, play)
+}
+
+fn wait_time(settling: bool) -> Duration {
+	if settling {
+		SETTLE_POLL
+	} else {
+		IDLE_REST
+	}
+}
+
+/// Builds the frame app with the input, window and controls plugins, makes the window entity, and runs the first frame so the real
+/// window exists.
+fn open_frame_app(
+	options: &Options,
+	start: &ViewStart,
+) -> Result<(Runner, Entity), String> {
+	let mut app = App::new(&FrameStage::ALL);
+	app.resources.insert(SdlBackend::start().map_err(|e| e.to_string())?);
+	app.resources.insert(
+		Camera::new(start.camera, ZoomLevel::nearest(start.zoom)).with_pan_speed(options.pan_speed),
+	);
+	app.add_plugin(InputPlugin);
+	app.add_plugin(WindowPlugin);
+	app.add_plugin(ClientControlsPlugin);
+	app.add_plugin(PresentPlugin);
+	let window = app.world.spawn((
+		Window {
+			title: format!("{WINDOW_TITLE}: {LOADING_TITLE}"),
+			resolution: WindowResolution {
+				width: options.size.0,
+				height: options.size.1,
+			},
+			resizable: options.resizable,
+			..Window::default()
+		},
+		PrimaryWindow,
+	));
+	let mut runner = app.finish().map_err(|e| format!("{e:?}"))?;
+	runner.tick();
+	let failure =
+		runner.resources.read::<LoopControl>().and_then(|control| control.failure.clone());
+	failure.map_or(Ok((runner, window)), Err)
+}
+
+/// Runs one frame: the clocks are set, then the stages run.
+fn run_frame(
+	runner: &mut Runner,
+	run_started: Instant,
+	elapsed: Duration,
+	wait: Option<Duration>,
+) {
+	if let Some(mut clock) = runner.resources.write::<ResourceInputClock>() {
+		clock.begin_frame(run_started.elapsed().as_secs_f64() * 1000.0);
+	}
+	if let Some(mut ticks) = runner.resources.write::<ClientTicks>() {
+		ticks.advance(elapsed);
+	}
+	// pzr:dev D016 the pump waits inside the tick, so the wait lap of the timing log also holds the input work
+	if let Some(mut pump) = runner.resources.write::<ResourcePumpMode>() {
+		pump.mode = wait.map_or(PumpMode::Poll, PumpMode::Wait);
+	}
+	runner.tick();
+}
+
+/// Pauses the sound while the window has no focus. A failure of the window ends the run: its reason.
+fn read_frame_outcome(
+	runner: &Runner,
+	audio: &mut AudioDevice,
+) -> Option<String> {
+	if let Some(events) = runner.resources.read::<WindowEvents>() {
+		for event in &events.events {
+			match event {
+				WindowEvent::FocusLost {
+					..
+				} => audio.pause_for_focus(true),
+				WindowEvent::FocusGained {
+					..
+				} => audio.pause_for_focus(false),
+				_ => {}
+			}
+		}
+	}
+	runner.resources.read::<LoopControl>().and_then(|control| control.failure.clone())
+}
+
+/// What the program makes once the window and the GPU are open, for the presentation systems.
+struct Opened {
+	setup: ClientSetup,
+	display: Display,
+	scene: SceneThread,
+	composer: Composer,
+	timing: Option<TimingLog>,
+	summary: RunSummary,
+}
+
+/// Fills the slots of the presentation plugin: from the next frame the presentation systems run.
+fn open_presentation(
+	runner: &Runner,
+	opened: Opened,
+) {
+	write_resource(runner, |display: &mut Late<Display>| display.0 = Some(opened.display));
+	write_resource(runner, |scene: &mut Late<SceneThread>| scene.0 = Some(opened.scene));
+	write_resource(runner, |composer: &mut Late<Composer>| composer.0 = Some(opened.composer));
+	write_resource(runner, |timing: &mut Late<TimingLog>| timing.0 = opened.timing);
+	write_resource(runner, |summary: &mut RunSummary| *summary = opened.summary);
+	write_resource(runner, |presentation: &mut Presentation| presentation.needs_showing = true);
+	write_resource(runner, |setup: &mut Late<ClientSetup>| setup.0 = Some(opened.setup));
+}
+
+fn read_resource<R: Send + Sync + 'static, T>(
+	runner: &Runner,
+	read: impl FnOnce(&R) -> T,
+) -> T {
+	read(&runner.resources.read::<R>().expect("the presentation plugin inserts it"))
+}
+
+fn write_resource<R: Send + Sync + 'static, T>(
+	runner: &Runner,
+	write: impl FnOnce(&mut R) -> T,
+) -> T {
+	write(&mut runner.resources.write::<R>().expect("the presentation plugin inserts it"))
+}
+
+/// Starts timing the steps of a new pass.
+fn restart_laps(runner: &Runner) {
+	write_resource(runner, |laps: &mut FrameLaps| laps.0 = Stopwatch::start());
+}
+
+fn lap_pass(
+	runner: &Runner,
+	name: &'static str,
+) {
+	write_resource(runner, |laps: &mut FrameLaps| laps.0.lap(name));
+}
+
+/// The steps of the pass that ended.
+fn take_laps(runner: &Runner) -> Vec<Lap> {
+	write_resource(runner, |laps: &mut FrameLaps| {
+		std::mem::replace(&mut laps.0, Stopwatch::start()).into_laps()
+	})
+}
+
+fn read_camera<T>(
+	runner: &Runner,
+	read: impl FnOnce(&Camera) -> T,
+) -> T {
+	read(&runner.resources.read::<Camera>().expect("the camera was inserted"))
+}
+
+fn with_backend<T>(
+	runner: &Runner,
+	use_backend: impl FnOnce(&SdlBackend) -> Option<T>,
+) -> Option<T> {
+	let backend = runner.resources.read::<SdlBackend>()?;
+	use_backend(&backend)
+}
+
+fn pixel_size(
+	runner: &Runner,
+	window: Entity,
+) -> (u32, u32) {
+	with_backend(runner, |backend| backend.platform().pixel_size(window)).unwrap_or((0, 0))
+}
+
+fn set_title(
+	runner: &mut Runner,
+	window: Entity,
+	title: &str,
+) {
+	if let Ok(config) = runner.world.query_one_mut::<&mut Window>(window) {
+		config.title = title.to_owned();
+	}
+}
+
+/// Gives the play the keys held and the time that passed, and points the camera where it says.
+fn step_play(
+	runner: &Runner,
+	play: &mut dyn Play,
+	elapsed: Duration,
+) {
+	let held = read_resource(runner, |actions: &ResourceActionState| held_directions(actions));
+	if let Some(at) = play.step(PlayInput {
+		held,
+		elapsed,
+	}) {
+		write_resource(runner, |camera: &mut Camera| camera.follow(at));
+	}
+}
+
+/// Writes the timing log, ends the play, and completes the report of the run with what the frame app and the scene state know.
+fn finish_run(
+	runner: &Runner,
+	play: Option<Box<dyn Play>>,
+) -> Result<RunSummary, String> {
+	read_resource(runner, |timing: &Late<TimingLog>| {
+		timing.0.as_ref().map_or(Ok(()), TimingLog::write)
+	})?;
+	let mut summary = write_resource(runner, |summary: &mut RunSummary| std::mem::take(summary));
+	summary.play = play.map(|mut play| {
+		let held = play.summary();
+		play.finish();
+		held
+	});
+	summary.ticks = runner.resources.read::<ClientTicks>().map_or(0, |ticks| ticks.total_ticks());
+	summary.window_size = read_resource(runner, |display: &Late<Display>| display.get().size());
+	read_resource(runner, |state: &SceneState| state.record_into(&mut summary));
+	let (camera, zoom) = read_camera(runner, |camera| (camera.position(), camera.zoom_factor()));
+	summary.zoom = zoom;
+	summary.camera = [camera.x, camera.y, camera.level];
+	Ok(summary)
+}

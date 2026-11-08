@@ -1,0 +1,11 @@
+//! The rules of the renderer as functions over plain data.
+
+pub mod fast_hash;
+pub mod frame;
+pub mod projection;
+pub mod scene;
+pub mod sidecar;
+pub mod sprites;
+pub mod stopwatch;
+pub mod switches;
+pub mod world;

@@ -8,7 +8,7 @@
 
 Sections, all read from the working tree and nothing else (no game client, no server, no network):
   ledger     spec/ledger/*.tsv: counts per area and status, and a table you can filter by text, area, status, tier, origin
-  harnesses  tools/parity/*/scenario.toml joined with the parity runner's state (.local/parity-runner/state.json: last
+  harnesses  tools/parity/*/scenario.toml joined with the parity runner's state (.local/parity-runner/new/state.json: last
              result, pass cache record) and the runner's own `status` verdict (up to date, stale and why, blocked)
   roadmap    docs/plans/roadmap.md: the milestone table and every step with its status, per phase
   imgdiff    the newest reports under .local/reports/imgdiff/ (verdict.json read, report.html linked)
@@ -41,7 +41,7 @@ LEDGER_DIR = REPO / "spec" / "ledger"
 HARNESS_DIR = REPO / "tools" / "parity"
 ROADMAP = REPO / "docs" / "plans" / "roadmap.md"
 CRATES_DIR = REPO / "crates"
-RUNNER_STATE = LOCAL / "parity-runner" / "state.json"
+RUNNER_STATE = LOCAL / "parity-runner" / "new" / "state.json"
 COMMAND_TIMEOUT_S = 120
 PS_TIMEOUT_S = 15
 RECENT_REPORTS = 25

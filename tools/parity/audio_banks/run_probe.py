@@ -2,7 +2,8 @@
 """Engine side of the audio_banks harness: runs the `banks_probe` example of pz-audio on the install, silently.
 
 It lists the install's sound script event names (the `event = ` entries of the sound scripts), then runs the example, which
-loads the five banks through the Fmod backend with the no-sound output and writes JSON lines to .local/engine/audio_banks.jsonl.
+loads the five banks through the Fmod backend with the no-sound output and writes JSON lines to audio_banks.jsonl under the
+engine output folder (.local/engine/new; PZR_ENGINE_OUT, set by the runner).
 
 Silence (docs/design/audio.md, section 6; docs/parity/oracle.md, "Audio must be silenced"): the example asks for the no-sound
 output itself; this script also sets PZR_AUDIO=nosound, a private empty runtime folder, an unreachable sound server, the null
@@ -22,7 +23,9 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_OUT = ROOT / ".local" / "engine" / "audio_banks.jsonl"
+sys.path.insert(0, str(ROOT / "tools"))
+from parity_runner.workspace import engine_out, with_manifest_path  # noqa: E402
+DEFAULT_OUT = engine_out(ROOT) / "audio_banks.jsonl"
 SCRIPTS_DIR = Path("media/scripts")
 NATIVES = ("natives/libfmod.so", "natives/libfmodstudio.so")
 BANKS_DIR = Path("media/sound/banks")
@@ -49,8 +52,9 @@ def script_event_names(install):
 
 def build_probe():
     """Builds the example with the normal environment (the silent one has a scratch home, which cargo cannot use)."""
-    subprocess.run(["cargo", "build", "--release", "-q", "-p", "pz-audio", "--example", "banks_probe"], cwd=ROOT, check=True)
-    metadata = subprocess.run(["cargo", "metadata", "--format-version", "1", "--no-deps"], cwd=ROOT,
+    subprocess.run(with_manifest_path(["cargo", "build", "--release", "-q", "-p", "pz-audio", "--example", "banks_probe"]),
+                   cwd=ROOT, check=True)
+    metadata = subprocess.run(with_manifest_path(["cargo", "metadata", "--format-version", "1", "--no-deps"]), cwd=ROOT,
                               capture_output=True, text=True, check=True)
     return Path(json.loads(metadata.stdout)["target_directory"]) / "release" / "examples" / "banks_probe"
 

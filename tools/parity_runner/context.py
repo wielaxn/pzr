@@ -11,12 +11,8 @@ class Context:
         self.store = StateStore(repo.state_dir)
         self.find_game = find_game
         self.oracle_argv = oracle_argv
-        self._load_graph = load_graph or (lambda root: CrateGraph.load(root, repo.tree.workspace))
+        self._load_graph = load_graph or CrateGraph.load
         self._graph = None
-
-    @property
-    def tree(self):
-        return self.repo.tree
 
     def graph(self):
         """The workspace crate graph, loaded on first use (cargo metadata is only needed for Rust harnesses)."""

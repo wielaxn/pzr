@@ -18,7 +18,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-DEFAULT_ENGINE = ROOT / ".local" / "engine" / "audio_banks.jsonl"
+sys.path.insert(0, str(ROOT / "tools"))
+from parity_runner.workspace import engine_out  # noqa: E402
+DEFAULT_ENGINE = engine_out(ROOT) / "audio_banks.jsonl"
 DEFAULT_GOLDEN = ROOT / ".local" / "golden" / "audio" / "fmod_probe_events.json"
 EVENT_PREFIX = "event:/"
 BLOCKED = 3
@@ -218,7 +220,7 @@ def main():
     print(f"result: {'PASS' if not problems else 'FAIL'}: {summary['banks_loaded']} banks, {summary['events']} events, "
           f"{summary['buses']} buses, {summary['vcas']} VCAs, {summary['global_parameters']} global parameters, "
           f"{script.get('resolved')} of {script.get('distinct')} script events resolve, "
-          f"library {summary['backend']['version']}, bank load {summary['bank_load_ms']:.0f} ms")
+          f"library {summary['backend']['version']}")
     return 1 if problems else 0
 
 

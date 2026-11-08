@@ -1,0 +1,65 @@
+//! The world: squares, chunks, cells, the objects on squares, rooms and buildings, built for a seed from the install's map
+//! files and read through the [`WorldView`] trait (design: `docs/design/world.md`).
+//!
+//! - [`view`]: positions and ids, the borrowed views ([`ChunkRef`], [`SquareRef`], [`ObjectRef`]) and the traits
+//!   [`WorldView`] (reading) and [`WorldLoad`] (making chunks). Reading never loads.
+//! - [`terrain`]: what a chunk holds (level slabs and one object arena of 12-byte elements per chunk), and [`SquareFlags`], the
+//!   facts worked out once from a square's objects.
+//! - [`object_state`]: the state of doors, windows, curtains and light switches ([`ObjectState`]), the changes that rules make to it
+//!   and the barricade rules.
+//! - [`objects`]: the objects a newly created chunk gets from its tile names, with the sprite definitions as the world
+//!   changes them ([`objects::TileSprites`]).
+//! - [`basements`]: the rules for basements and access stamps: placement for a seed, the buildings placed stamps make, the
+//!   stamping into new chunks.
+//! - [`edit`]: changing the world: [`edit::WorldEditor`], [`edit::WorldCommands`], the [`edit::ChangeLog`] and the promotion of
+//!   objects to entities.
+//! - [`tiles`]: the [`TileCatalog`] of sprite names and definitions.
+//! - [`rooms`]: rooms and buildings with a reverse index.
+//! - [`spawn_draw`]: where a new player starts: the `SpawnPoint` option, the draw from the region's list and the safehouse
+//!   respawn, over the spawn regions `pz-data-maps` reads.
+//! - [`intensity_noise`]: the zombie-free mask, the stored zombie intensity of a chunk kept or cut by seeded cell noise.
+//! - [`erosion`]: the erosion setup and how a chunk is dressed when it is made.
+//! - [`build`]: [`WorldBuilder`] and [`WorldRecipe`]; [`WorldMap`] is the world they make. The seed enters here: basement
+//!   placement and the access stamps ([`BasementPlan`], [`PlacedBasements`]), and a save read only ([`SaveOverlay`]: its chunk
+//!   files replace making those chunks, its placement file replaces drawing the basements).
+//! - [`zombie_map`]: the intensity of a chunk through the noise mask, as the zombie population reads it.
+//! - [`ecs`]: [`WorldPlugin`], the [`Terrain`] resource, the components of promoted objects and the systems of the World stage.
+//! - `fake` (feature `testing`): `FlatWorld`, a hand-built world for tests of the rules that read it.
+
+pub mod ecs;
+pub mod logic;
+pub mod types;
+
+pub use ecs::plugin::WorldPlugin;
+pub use ecs::resources::terrain::Terrain;
+// The modules keep the paths they had before the split (`pz_world::view::SquarePos`, `pz_world::edit::ListPlace`), so every reader of
+// the world reads the same way.
+#[cfg(any(test, feature = "testing"))]
+pub use logic::fake;
+pub use logic::{
+	basements, build, edit, erosion, intensity_noise, map, object_state, objects, rooms, shutoff,
+	spawn_draw, terrain, tiles, view, zombie_map,
+};
+
+pub use build::{
+	BasementPlan, BasementSource, PlacedBasements, SaveOverlay, WorldBuildError, WorldBuilder,
+	WorldRecipe,
+};
+pub use erosion::{ErosionSetup, ErosionSwitches, StartDate, tree_picture_prefixes};
+#[cfg(any(test, feature = "testing"))]
+pub use fake::FlatWorld;
+pub use map::WorldMap;
+pub use object_state::{Barricade, ChangeRefused, DoorLock, DoorState, StateChange, WindowState};
+pub use objects::ObjectKind;
+pub use pz_core::WorldSeed;
+pub use pz_data_maps::basements::Placement;
+pub use shutoff::{ShutoffDays, ShutoffKind, ShutoffModes};
+pub use terrain::{ObjectFlags, SquareFlags};
+pub use tiles::{
+	EdgeFacts, EdgeWalk, SpriteFacts, StairsFacing, StairsPart, StairsTile, TileCatalog, WalkFacts,
+};
+pub use view::{
+	BuildingId, CellInfo, CellPos, CellRect, ChunkIter, ChunkPos, ChunkRef, ErosionStatus, Level,
+	LoadReport, LocalPos, ObjectRef, ObjectState, ReleaseReport, RoomId, SpriteId, SquareArea,
+	SquarePos, SquareRef, WorldLoad, WorldRevision, WorldSetup, WorldView,
+};

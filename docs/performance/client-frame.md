@@ -144,7 +144,7 @@ splitting them by level or chunk band is possible after the squares are kept).
 
 ## Partition instead of guard replay: what the code allows (2026-11-05, fourth pass; analysis; steps 1 to 3 built in the fifth pass, see the last section)
 
-Read from `crates/render-shared/src/world/cutaway/*`, `cutaway_map.rs`, `player_sight.rs` and `crates/vision/src/field.rs`. The player-dependent reach of each rule:
+Read from `render-shared/src/world/cutaway/*`, `cutaway_map.rs`, `player_sight.rs` and `vision/src/field.rs`. The player-dependent reach of each rule:
 
 | Rule | Reach from the player | Depends on the exact place through |
 |---|---|---|

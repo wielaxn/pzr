@@ -1,0 +1,19 @@
+[package]
+name = "pz-camera"
+description = "The camera plugin: where the view looks and how the pan, drag, zoom and reset actions move it, with the keys that drive them and the key that quits."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pz-entities = { path = "../../../core" }
+pz-stages = { path = "../../../libs/stages" }
+# The raw input, the actions and their bindings.
+pz-input = { path = "../../core/input" }
+# The window plugin: the update clock the pan keys count ticks of, and the window the plugin depends on.
+pz-platform = { path = "../../core/window" }
+# The world-to-screen projection the pan and drag steps are converted with.
+pz-render-shared = { path = "../renderer/shared" }

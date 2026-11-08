@@ -43,7 +43,6 @@ inputs = ["spec/data/translations.md",
           ".local/golden/explore/20261103T203610Z-5c329c"]
 probes = ["cargo run -p pz-data-text --release --example data_text_probe -- translations"]
 compare = "python3 tools/parity/data_translations/compare.py"
-outputs = ["data_translations.jsonl"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 1800
 
 [engine]

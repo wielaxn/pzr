@@ -1,0 +1,33 @@
+[package]
+name = "pz-actors"
+description = "What every character shares,: body, moodles, skills, traits, injuries, movement speed, combat numbers and looks as pure logic, the characters as entities with components, and the Characters and Movement stages as single-purpose systems."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The scheduler core of this tree: the plugin, the components' store, the resources and the systems.
+pz-entities = { path = "../../../core" }
+pz-stages = { path = "../../../libs/stages" }
+# The plugins this one reads: the item store of the characters' inventories, the update pacing and the world clock.
+pz-items = { path = "../items" }
+pz-time = { path = "../../core/time" }
+pz-climate = { path = "../climate" }
+# Pure crates Shared library (group A).
+pz-core = { path = "../../../libs/core" }
+pz-data = { path = "../../../libs/data" }
+pz-data-appearance = { path = "../../../libs/data-appearance" }
+pz-data-characters = { path = "../../../libs/data-characters" }
+pz-data-items = { path = "../../../libs/data-items" }
+
+[dev-dependencies]
+# The dressing tests build invented appearance files with `pz_data_appearance::testing`.
+pz-data-appearance = { path = "../../../libs/data-appearance", features = ["testing"] }
+# The engine case runner (tests/sim_*_cases.rs) reads the scenario files and the recorded oracle results, which are JSON, and finds
+# the repository root, the install and its own report folder with the probe kit.
+pz-content = { path = "../../../libs/content" }
+pz-probe-kit = { path = "../../../libs/probe-kit" }
+serde_json = "1"

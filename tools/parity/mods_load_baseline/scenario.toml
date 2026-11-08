@@ -26,7 +26,6 @@ inputs = ["spec/mods/load-rules.md", "tests/oracle/mods", "tests/oracle/misc/mod
           "tools/parity/mods_load_baseline/survey.py", "tools/parity/mods_load_baseline/analyze.py"]
 probes = []
 compare = "python3 tools/parity/mods_load_baseline/compare.py --golden {golden}"
-outputs = []   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 1800
 
 [engine]

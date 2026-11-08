@@ -1,12 +1,16 @@
 [package]
 name = "xtask"
-description = "Repository tasks: the dependency-rule check and the public-tree check."
-version.workspace = true
-edition.workspace = true
-publish.workspace = true
+description = "Repository tasks: the dependency-rule check, the public-tree check and the silence check."
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+# Its own root: the repository has no workspace manifest at the top. The Cargo workspace of the engine is `crates/`; `cargo xtask` is
+# the alias of `.cargo/config.toml` and builds this package by its manifest path.
+[workspace]
 
 [dependencies]
 serde_json = "1"
 
-[lints]
-workspace = true
+[lints.rust]
+unsafe_code = "forbid"

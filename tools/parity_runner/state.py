@@ -1,4 +1,4 @@
-"""Runner state: .local/parity-runner/state.json, written atomically.
+"""Runner state: .local/parity-runner/new/state.json, written atomically.
 
 {"version": 1, "harnesses": {name: {"last": {...}, "pass": {...} or absent}}}
 "last" is the most recent run; "pass" is the recorded pass (key, parts, time) that stands until the key changes.

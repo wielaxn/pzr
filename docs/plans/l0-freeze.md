@@ -1,5 +1,7 @@
 # L0 and T: the frozen references and the tool changes of the ECS port
 
+*A frozen record of 2026-11-06. `tools/l0_verify.py` and `tools/l0_frozen.json` were removed with the cutover of 2026-11-07; the paths and commands below are those of the day.*
+
 Role: implementer (tooling and baselines), Track C, 2026-11-06. Steps L0 and T of [ecs](../design/ecs.md) section 12.4, run on the
 owner's checkpoint `63c348a`. Nothing under `crates/` changed except one new file, `crates/sim/examples/state_trace.rs`. The probe
 outputs, captures and traces stay under `.local/` (never committed); only counts and hashes are committed, in

@@ -9,13 +9,15 @@ no simulation and no sound yet: the picture is the offscreen render of a scene f
 The game install is read as in the offscreen example: `[install] oracle` of `.local/config.toml`, or `--install DIR`. Needs
 the system SDL3 library (`libSDL3.so`; `pkg-config --modversion sdl3` finds it) and a Vulkan GPU that can present to the window.
 
+Run the cargo commands in `crates/` (the engine's Cargo workspace; there is no manifest at the repository root).
+
 ```
 cargo run --release -p pz-client                                 # the default start scene, 1280x720
 cargo run --release -p pz-client -- --scene r_zoom --shot r_zoom__z100_wall --size 1600x900
 cargo run --release -p pz-client -- --help
 ```
 
-Build in release for the speed numbers below. A plain `cargo run` builds the dev profile, which now optimises the dependencies and the hot crates (`[profile.dev.package.*]` in the root `Cargo.toml`), so it is playable too, but a first picture takes a few seconds longer; the client says so on start-up when it was built without optimisation.
+Build in release for the speed numbers below. A plain `cargo run` builds the dev profile, which now optimises the dependencies and the hot crates (`[profile.dev.package.*]` in `crates/Cargo.toml`), so it is playable too, but a first picture takes a few seconds longer; the client says so on start-up when it was built without optimisation.
 
 | Option | Meaning |
 |---|---|
@@ -62,8 +64,21 @@ While the camera moves, the cut-away walls and the field of view follow it, as i
 
 | Piece | Where | Does |
 |---|---|---|
-| `pz-platform` | `crates/platform` | the only crate that knows SDL3: `Platform` (start, event queue, gamepads kept open), `Window`, typed `InputEvent`s (every one has a `LocalPlayerId`, 0 today; keys are physical `Key`s with their scancode; gamepad events carry a `ControllerId`), `TickDriver` (60 updates per second, fixed, whatever the display rate). (The silent audio stand-in moved to `pz-audio` as the `Silent` backend, 2026-11-05.) `WindowSurface` is the window handles a graphics API makes a surface from; it holds the window alive |
-| `pz-client` | `crates/client` | `view` (camera, keys, drag, zoom), `scene` (the scene thread: the world of the install built by `pz-world`, the sprite packs, the cut-away plan and the frames, off the main thread; the canvases), `views` (the one place that names a renderer: `choose_painter`, `choose_view`, `--renderer`), `gpu` (instance, surface, adapter, device, handed to the renderer as a `GpuContext` built `from_parts`), `display` (swapchain, the picture texture and the blit that copies it to the swapchain), `timing` (`--timing`), `app` (the loop) |
+| `pz-platform` | `crates/plugins/core/window` | the only crate that knows SDL3: `Platform` (start, event queue, gamepads kept open), `Window`, typed `InputEvent`s (every one has a `LocalPlayerId`, 0 today; keys are physical `Key`s with their scancode; gamepad events carry a `ControllerId`), `TickDriver` (60 updates per second, fixed, whatever the display rate). (The silent audio stand-in moved to `pz-audio` as the `Silent` backend, 2026-11-05.) `WindowSurface` is the window handles a graphics API makes a surface from; it holds the window alive |
+
+The client (`crates/apps/client`, package `pz-client` 0.1.0, binary `pz-client`, options read with `clap`: `--help` is clap's) is a wrapper: the loop below is `pz-render-window` (`crates/plugins/runtime/renderer/window`), the camera and its keys are `pz-camera` (`crates/plugins/runtime/camera`), the sound start-up is `pz-audio`'s, and the app keeps the command line and the game beside the window (ecs.md section 45). It runs the same loop on the window and input plugins (`crates/plugins/core/{window,input}`, ecs.md section 30): `python3 tools/parity.py run client_window` builds and runs it. The lock file holds another package named `pz-client`, so cargo commands name it `-p pz-client@0.1.0`. The scene thread (an app of its own, `SceneStage { Check, Redraw, Larger, Window, Answer }`, that asks the renderer's app, `crates/plugins/runtime/renderer`, the questions of its Check stage), the swapchain (`Display`, a resource), the presentation of pictures (nine systems of the frame app's Last stage: ask the scene thread, take its messages, compose, present), the GPU opening and the sound start-up (the audio plugin's `AudioDevice`) are in the client itself since the second and third runs of step PR (ecs.md section 36). The vanilla view's passes are systems of the renderer's app (`VanillaScenePlugin`, `VanillaComposePlugin`). `moving_exact.py`, `cadence.py` and `profiles_agree.py` drive it.
+
+**Playing.** Without more options the client is the viewer described above. Two more modes put a game beside the window (ecs.md section 45); the walking rule is the actors plugin's `WalkPlugin`, the login is the net plugin's `UdpClient`:
+
+| Option | Meaning |
+|---|---|
+| `--single-player` | a world of its own in this process: the dedicated server's assembly of plugins (`pz_server::simulation`) in the single-player mode (60 ticks a second), the player's character where the scene's shot looks, W A S D walk it, the camera follows it. The world ticks from the window's frames; the report has `play` (`mode`, `ticks`, `player`) |
+| `--save DIR` | single-player: a world save folder to read, and to save back to when the client quits |
+| `--lua` | single-player: boot the shipped Lua of the install |
+| `--connect IP:PORT` | play on a server (`pz-server`, [running the server](running-the-server.md)): log in with the net plugin's client session, walk the player the server holds, the camera follows it; the report's `play` has the login phase and the chunks received |
+| `--user NAME`, `--password TEXT` | the account for `--connect` (defaults `pzr-player` and `pzr`) |
+
+The picture is still the world of the install drawn from its files: the player, the other players, the zombies and the chunks a server sent are not drawn yet, and the player walks through walls at a stand-in speed (deviation D048). The sound of a single-player world is not routed to the client's sound device.
 
 The loop: read the events (an idle window sleeps in the event wait, one update long, and does nothing else), run the updates that are due
 (`TickDriver`; 60 per second), tell the scene thread the camera when it changed, take the canvases it has drawn, put the window's part of the
@@ -75,7 +90,7 @@ draws a new canvas centred on the camera. The picture on the screen is therefore
 it is exact (the offscreen picture of the same camera, pixel for pixel) as soon as the camera stops; a run that writes `--capture` or
 `--report`, and the smoke test, wait for that. Design and numbers: [client-frame](../performance/client-frame.md).
 `--renderer vanilla` is the default; `--renderer enhanced` needs a build with `--features enhanced` and says that the view is not built yet.
-The client names no renderer outside `crates/client/src/views.rs` (`docs/plans/agent-queue.md`, "Client must not name a renderer").
+The client names no renderer outside the one place that chooses it (`docs/plans/agent-queue.md`, "Client must not name a renderer").
 
 Measured 2026-11-05, after the scene thread and the scrolled canvas (release, RTX 5080, private Xvfb at 1920x1080, scene `r_ero_c` (a
 built-up area with cut-away walls), a script of 1.5 s of `d`, 1 s of `w`, wheel steps and 5 s idle; load average 11 to 13 on 32 cores,
@@ -127,8 +142,8 @@ Measured 2026-11-04 (release, RTX 5080): building and drawing one new picture to
 ## Test it
 
 ```
-cargo test -p pz-platform -p pz-client         # event conversion, tick driver, camera, options, no window needed
 python3 tools/parity.py run client_window      # window smoke test on a private hidden display (needs Xvfb, xdotool, a GPU)
+cargo test --manifest-path crates/Cargo.toml -p pz-client   # the client: options, walking, and the smoke tests on a private Xvfb (viewer, single-player, a login to a server)
 python3 tools/parity/client_window/moving_exact.py      # every picture of a panning camera equals the exact one (--check-exact)
 python3 tools/parity/client_window/cadence.py           # how fast new exact pictures come while a key is held (--render-profile faithful-cosmetic for the default look)
 cargo run --release -p pz-client --example check_bench -- --size 1920x1080 --warm --phases   # CPU only: the check and the canvas steps per camera step

@@ -1,10 +1,10 @@
-# Harness scenario: item and container rules through the engine (`pz-sim`). Same cases, goldens and compare logic as
+# Harness scenario: item and container rules through the engine (the actors plugin over its headless host). Same cases, goldens and compare logic as
 # sim_items; the engine side is a real `World` with the scenario player, its inventory, the clock and the free-standing
 # fluid containers instead of the bare rules (ledger rows sim.items.*). Exact tier, spec spec/sim/items-containers.md.
 #
 # No [oracle] table, as for sim_items: the goldens are eleven case-file runs under .local/golden/sim/items_*. The engine
-# side is the Rust test crates/sim/tests/sim_items_cases.rs, which writes one report file per case file into
-# .local/engine/sim/sim_items_engine_report/ when PZR_SIM_REPORT names that folder. It needs the install's item and fluid
+# side is the test `sim_items_cases` of `pz-actors` (`cargo test -p pz-actors --test sim_items_cases`), which writes one report file per case file into
+# {engine_out}/sim/sim_items_engine_report/ when PZR_SIM_REPORT names that folder. It needs the install's item and fluid
 # scripts (the oracle copy named in .local/config.toml); without them the compare script exits 3 (BLOCKED).
 [harness]
 name = "sim_items_engine"
@@ -12,7 +12,8 @@ tier = "exact"
 spec = "spec/sim/items-containers.md"
 
 [runner]
-crates = ["pz-sim"]
+# The case runner is a test of the actors plugin, run over its headless host (ecs.md section 31).
+crates = ["pz-actors", "pz-items"]
 inputs = [
     "spec/sim/items-containers.md",
     "spec/sim/scenario-format.md",
@@ -24,10 +25,9 @@ inputs = [
 ]
 probes = [
     "python3 tools/parity/sim_items_engine/compare.py --clear",
-    "env PZR_SIM_REPORT={root}/.local/engine/sim/sim_items_engine_report cargo test -p pz-sim --test sim_items_cases -- --nocapture",
+    "env PZR_SIM_REPORT={engine_out}/sim/sim_items_engine_report cargo test -p pz-actors --test sim_items_cases -- --nocapture",
 ]
 compare = "python3 tools/parity/sim_items_engine/compare.py"
-outputs = ["sim/sim_items_engine_report"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 1800
 
 [compare]

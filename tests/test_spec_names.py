@@ -201,5 +201,19 @@ class AllowFileTests(unittest.TestCase):
         self.assertEqual(allow.unused(), ["Other*", "Unused"])
 
 
+class ExtraVocabularyTests(unittest.TestCase):
+    def test_the_committed_list_of_extra_names_is_part_of_our_vocabulary(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "tools").mkdir()
+            (root / "tools" / "spec_names_extra_vocab.txt").write_text("# a comment\nExtraName\n\n  SecondName  \n")
+            self.assertEqual(spec_names.load_extra_vocab(root), {"ExtraName", "SecondName"})
+            self.assertTrue({"ExtraName", "SecondName"} <= spec_names.load_own_vocab(root))
+
+    def test_a_missing_list_gives_no_names_and_no_error(self):
+        with tempfile.TemporaryDirectory() as folder:
+            self.assertEqual(spec_names.load_extra_vocab(Path(folder)), set())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -14,9 +14,8 @@ spec = "spec/audio/banks-and-events.md"
 crates = ["pz-audio"]
 inputs = ["spec/audio/banks-and-events.md", "spec/audio/fmod-runtime.md", "spec/audio/fmod-api-subset.tsv",
           ".local/golden/audio/fmod_probe_events.json"]
-probes = ["python3 tools/parity/audio_banks/run_probe.py"]
+probes = ["python3 tools/parity/audio_banks/run_probe.py"]   # reads PZR_ENGINE_OUT, which the runner sets
 compare = "python3 tools/parity/audio_banks/compare.py"
-outputs = ["audio_banks.jsonl"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 900
 
 [engine]

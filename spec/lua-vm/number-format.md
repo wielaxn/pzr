@@ -80,5 +80,5 @@ None.
 Implemented 2026-11-05 (patch 0046, `lj_numfmt_ported.c`, origin ported): rules F1 to F8 for `%e %E %f %g %G` with flags, width and precision; `tostring` and `..` are unchanged (F10). Agreement with the expected strings:
 `expected/number-format.tsv` 3,772 of 3,772 (the index-error row included), the 24 float rows of `expected/format-grid.tsv` 552 of 552 (the 368 of probe `n01_format` included), and all 6,532 strings of the `m01_math` run.
 Differences by decision: F9 is not reproduced (the cases that never return in the original print the exact digits and return at once; tested); a digit below 0 raises the index error too (F4 reads "outside 0 to 9").
-Tests: `crates/lua/tests/number_format.rs`.
+Tests: `crates/libs/lua/tests/number_format.rs`.
 

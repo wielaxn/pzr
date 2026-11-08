@@ -19,6 +19,8 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools"))
+from parity_runner.workspace import engine_out  # noqa: E402
 GOLDEN_DIR = ROOT / ".local" / "golden" / "scripts_dump"
 
 _spec = importlib.util.spec_from_file_location("data_recipes_compare", ROOT / "tools/parity/data_recipes/compare.py")
@@ -83,7 +85,7 @@ def self_test():
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--golden", type=Path, default=None, help="golden run directory or snapshots.jsonl")
-    ap.add_argument("--engine", type=Path, default=ROOT / ".local" / "engine" / "scripts_dump.jsonl")
+    ap.add_argument("--engine", type=Path, default=engine_out(ROOT) / "scripts_dump.jsonl")
     ap.add_argument("--kinds", default=None, help="compare only these line kinds (comma list)")
     ap.add_argument("--pending", action="store_true",
                     help="also compare the kinds of [compare] pending_kinds (golden kinds the probe may not write yet)")

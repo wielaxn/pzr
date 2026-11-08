@@ -23,10 +23,9 @@ inputs = ["spec/data/map-extras.md",
           "tools/oracle/pzmap_worldmap.py",
           "tools/oracle/pzmap_chunkdata.py",
           "spec/data/map-files.md"]
-probes = ["cargo run -p pz-world --release --example world_map_probe -- map-extras --spawn-regions tests/oracle/options/inputs/e47_spawnregions.lua --server-file pzr_oracle_spawnpoints.lua=tests/oracle/options/inputs/e47_spawnpoints.lua",
-          "cargo run -p pz-world --release --example world_map_probe -- map-extras-basements --saves .local/golden/basement_saves"]
+probes = ["cargo run -p pz-world --release --example world_map_probe -- map-extras --spawn-regions tests/oracle/options/inputs/e47_spawnregions.lua --server-file pzr_oracle_spawnpoints.lua=tests/oracle/options/inputs/e47_spawnpoints.lua --out {engine_out}/map_extras.jsonl",
+          "cargo run -p pz-world --release --example world_map_probe -- map-extras-basements --saves .local/golden/basement_saves --out {engine_out}/map_extras_basements.jsonl"]
 compare = "python3 tools/parity/map_extras/compare.py"
-outputs = ["map_extras.jsonl", "map_extras_basements.jsonl"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 1800
 
 [engine]

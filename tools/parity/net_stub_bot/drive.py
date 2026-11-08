@@ -19,11 +19,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from net_engine import target_dir  # noqa: E402
 HERE = Path(__file__).resolve().parent
 CONTENT_DIR = ROOT / ".local" / "golden" / "net_replay"
 PREPARE = ROOT / "tools" / "protocol" / "replay_content.py"
-STUB = ROOT / "target" / "release" / "examples" / "net_stub_server"
-SESSION_PROBE = ROOT / "target" / "release" / "examples" / "net_session_probe"
+STUB = ROOT / "crates" / "target" / "release" / "examples" / "net_stub_server"
+SESSION_PROBE = ROOT / "crates" / "target" / "release" / "examples" / "net_session_probe"
 STUB_START_TIMEOUT_S = 20
 STUB_STOP_TIMEOUT_S = 10
 
@@ -49,16 +51,6 @@ def prepare_content(captures):
         return f"no replay content under {CONTENT_DIR} and the stock-client capture {paths[0]} is missing"
     subprocess.run([sys.executable, str(PREPARE), *map(str, present)], cwd=ROOT, check=True)
     return None
-
-
-def target_dir():
-    """Cargo's target directory (the workspace may redirect it)."""
-    try:
-        text = subprocess.run(["cargo", "metadata", "--no-deps", "--format-version", "1"], cwd=ROOT, capture_output=True,
-                              text=True, check=True).stdout
-        return Path(json.loads(text)["target_directory"])
-    except (OSError, subprocess.CalledProcessError, ValueError, KeyError):
-        return ROOT / "target"
 
 
 def start_stub(binary: Path, port: int, out: Path):

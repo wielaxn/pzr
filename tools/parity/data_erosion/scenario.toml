@@ -6,7 +6,7 @@
 # The draw table the engine loads comes from the local prepare step (tools/erosion_prepare.py, check 0 verifies its hash).
 #
 # STATUS: runs in the normal selection since 2026-11-04. The engine side is the crate `pz-erosion`; its probe is the
-# `erosion` command of the example binary `erosion_probe` (crates/erosion/examples/probe).
+# `erosion` command of the example binary `erosion_probe` (crates/libs/erosion/examples/probe).
 [harness]
 name = "data_erosion"
 tier = "exact"
@@ -27,7 +27,6 @@ inputs = ["spec/data/erosion.md",
 probes = ["python3 tools/parity/data_erosion/compare.py --write-inputs",
           "cargo run -p pz-erosion --release --example erosion_probe -- erosion --input .local/engine/data_erosion/input.jsonl --out .local/engine/data_erosion/output.jsonl"]
 compare = "python3 tools/parity/data_erosion/compare.py"
-outputs = ["data_erosion/input.jsonl", "data_erosion/output.jsonl"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 900
 
 [engine]

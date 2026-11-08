@@ -22,6 +22,12 @@ run the same way; the Rust engine provides the API that Lua calls. There is no J
 - **Specs state behaviour, not structure.** No pasted code, no class or method names from decompiled source.
   Never copy comments or text from the original's source, on either track.
   Every constant needs an oracle, data-file or public-doc source.
+- **Tag every difference from vanilla.** Any non-vanilla change, even an optimization, gets a one-line `pzr:` comment tag and a registry row in
+  the same change (docs/dev/conventions.md, "Tags for non-vanilla changes"; registries `docs/parity/fixes.md` and `docs/parity/deviations.md`;
+  check `python3 tools/check_tags.py`). Tags state behaviour and reason, never the original's code.
+- **Tag every difference from vanilla.** Any non-vanilla change, even an optimization, gets a one-line `pzr:` comment tag and a registry row in
+  the same change (docs/dev/conventions.md, "Tags for non-vanilla changes"; registries `docs/parity/fixes.md` and `docs/parity/deviations.md`;
+  check `python3 tools/check_tags.py`). Tags state behaviour and reason, never the original's code.
 - **Parity is statistical where the game is random.** Do not chase random-draw order.
 - **Silence the game.** Xvfb does not mute audio; a game client started by an agent plays on the owner's real
   speakers unless the launcher silences it (zero volumes, null sink). See docs/parity/oracle.md, "Audio must be
@@ -38,8 +44,8 @@ run the same way; the Rust engine provides the API that Lua calls. There is no J
 | Path | Purpose |
 |---|---|
 | `spec/` | Behavioural specs and `PROVENANCE.md` |
-| `crates/` | Rust code, 43 crates plus `xtask` (44 workspace members) in a one-way dependency graph ([docs/design/architecture.md](docs/design/architecture.md)). Simulation domains first, headless; client last |
-| `crates1/` | The ECS port's second Cargo workspace (new tree, same package names, own lock file and `target/`), empty but for a placeholder until step K1; `TAKEN_OVER.tsv` is the sync guard. [docs/design/ecs.md](docs/design/ecs.md) section 12; tools take `--tree old\|new` |
+| `crates/` | The engine: one Cargo workspace of 49 packages (own lock file and `target/`; `cd crates && cargo build --release --workspace`). `core/` is the scheduler (`pz-entities`), `plugins/{core,runtime,simulation}/` the plugins, `apps/` the client, the server and the checks that run whole apps, `libs/` the shared libraries of group A (`pz-core`, the `pz-data-*` readers, `pz-content`, `pz-erosion`, `pz-save`, `pz-protocol`, the Lua VM `pz-lua`, `pz-probe-kit`) and `pz-stages`. [docs/design/ecs.md](docs/design/ecs.md) sections 12 and 47, [docs/design/architecture.md](docs/design/architecture.md), `crates/DIRECTORIES.md`; `crates/PORTED.md` is a frozen record of the cutover of 2026-11-07 (where the old tests went) |
+| `xtask/` | The repository checks (`cargo xtask check-deps\|check-tree\|check-silence`); a package of its own, there is no Cargo manifest at the repository root |
 | `tools/` | Harness drivers, oracle runner, similarity gate, public-tree check |
 | `tests/` | Unit tests; harness tests |
 | `docs/` | Process and design docs; `docs/clean-room.md` is the rulebook |
@@ -58,7 +64,7 @@ run the same way; the Rust engine provides the API that Lua calls. There is no J
 - [docs/clean-room.md](docs/clean-room.md): roles, source classes, provenance. Read first.
 - [docs/design/architecture.md](docs/design/architecture.md): decisions, crate layout, entity storage, Lua boundary.
 - [docs/design/data-split.md](docs/design/data-split.md): how `pz-data` was split into the thin core plus the `pz-data-*` kind crates and `pz-content` (done 2026-11-05): crate list, what each holds, corrections found by each step.
-- [docs/design/ecs.md](docs/design/ecs.md): proposal (owner decides): the ECS port from the owner's eldritch engine into a second tree `crates1/` (plugins, stages, systems with declared access, single-purpose systems with typed handoff, window and input plugins, networking, cutover plan, storage `hecs` versus an own port, Rust-side modding).
+- [docs/design/ecs.md](docs/design/ecs.md): proposal (owner decides): the ECS port from the owner's eldritch engine into a second tree `crates1/`, cut over to `crates/` on 2026-11-07 (section 47) (plugins, stages, systems with declared access, single-purpose systems with typed handoff, window and input plugins, networking, cutover plan, storage `hecs` versus an own port, Rust-side modding).
 - [docs/design/world.md](docs/design/world.md): `pz-world`, the `WorldView` trait, how a world is built for a seed (map files, basement placement, erosion, saves), migration from the render loader.
 - [docs/design/vision.md](docs/design/vision.md): `pz-vision`, the one shared vision implementation (line of sight, cone and circle, seen memory, the server's block): API, measured agreement, what is modelled.
 - [docs/design/nav.md](docs/design/nav.md): `pz-nav`, the path finder: API (pure query over a read-only view, costs as data, the answer-delay queue), how a route is made, open extension points, timing.
@@ -74,6 +80,8 @@ run the same way; the Rust engine provides the API that Lua calls. There is no J
 - [docs/design/parity-policy.md](docs/design/parity-policy.md): original bugs (keep or fix behind one switch each), English reference, render similarity floor.
 - [docs/plans/agent-queue.md](docs/plans/agent-queue.md): the queue of agent tasks for the restart after a pause: state check first, ready tasks, later research.
 - [docs/parity/sim-coverage.md](docs/parity/sim-coverage.md): how spot-on simulation parity is checked, about 1,760 cases by area, scenario generator.
+- [docs/parity/deviations.md](docs/parity/deviations.md): the registry of non-vanilla differences that are not defects (optimizations, implementation differences, extensions), `D###`, tied to `pzr:` tags; includes the retro-tag worklist.
+- [docs/parity/deviations.md](docs/parity/deviations.md): the registry of non-vanilla differences that are not defects (optimizations, implementation differences, extensions), `D###`, tied to `pzr:` tags; includes the retro-tag worklist.
 - [docs/design/engine-settings.md](docs/design/engine-settings.md): run-time switches for fixes and extras, who decides (server or client), settings file and menu.
 - [docs/parity/fixes.md](docs/parity/fixes.md): fixes to original bugs, one switch each; candidates list (renderer included).
 - [docs/legal-notes.md](docs/legal-notes.md): how the project reads The Indie Stone's terms (not legal advice), risks, what to ask before release.

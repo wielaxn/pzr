@@ -8,7 +8,7 @@ Exact-tier harness for the body, moodle and skill rules: ledger rows `sim.body.r
 
 The 670 committed cases in `tests/sim/cases/body/` and `tests/sim/cases/skills/` (four files) run on the oracle server
 (golden results under `.local/golden/sim/<area>_<file>/`) and on the engine's Rust rules, directly and without Lua
-(`crates/actors/tests/sim_cases`). Every read must agree; numbers compare as 32-bit floats unless a case gives a
+(`cargo test -p pz-actors --test sim_cases`). Every read must agree; numbers compare as 32-bit floats unless a case gives a
 tolerance.
 
 | Group | Case file | Cases | Rows |

@@ -20,13 +20,15 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools"))
+from parity_runner.workspace import engine_out  # noqa: E402
 sys.path.insert(0, str(ROOT / "tests" / "oracle" / "render"))
 import check_door_open  # noqa: E402
 
 SCENARIO = ROOT / "tools" / "parity" / "render_scene" / "scenario.toml"
 CUT_SCENES = ROOT / "tools" / "parity" / "render_scene" / "scenes_cut.txt"
 GOLDEN_SCREENS = ROOT / ".local" / "golden" / "screens"
-DEFAULT_OUT_DIR = ROOT / ".local" / "engine" / "door_states"
+DEFAULT_OUT_DIR = engine_out(ROOT) / "door_states"
 CUT_RUNS = ("cut-g5a", "cut-g5b", "cut-g4")
 
 

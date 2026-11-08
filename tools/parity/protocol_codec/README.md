@@ -46,7 +46,7 @@ bytes. A drift in both tools together is therefore still caught.
 - Packet types never seen in a capture (235 of 303) have no codec and are kept as raw bytes. NAK, resends and
   loss handling are not in any capture.
 - Robustness (truncated and garbage input, no panic, decode then encode is byte-identical) is tested by the unit tests
-  of `crates/protocol` (`cargo test -p pz-protocol`), not by this harness.
+  of `crates/libs/protocol` (`cargo test -p pz-protocol`), not by this harness.
 
 ## Second-set codecs (Rust added 2026-11-05)
 

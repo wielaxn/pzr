@@ -113,4 +113,4 @@ Today a door is shaded as one piece (objects.md D2a, D3, registry Q076). The wan
 - The sides of the door, where the two faces meet, carry a gradient between the two.
 - An open door seen from inside a building is all bright.
 - What it needs: a rule for which side the viewer is on (the room and building facts the renderer already reads for the cut-away: the door's square, its edge and the viewer's room), a shading input per door face, and a look that has to be tried by eye. Compare with the stock picture so the faithful profile stays pixel-identical; this is a cosmetic switch, off in `faithful`, proposed on in `clean` (registry Q181, `extra.render.door-sides-shaded`).
-- Not before the rewrite: the renderer is moving into the new tree as a pz-specific plugin; build this there.
+- Not before the rewrite: the renderer is a pz-specific plugin; build this there.

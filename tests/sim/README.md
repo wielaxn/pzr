@@ -15,7 +15,7 @@ and a fresh clone makes it:
     python3 tools/regen_tables.py --list           # groups, generator, what each reads, ignored or kept
 
 The runners call it for a missing file: `tools/parity.py run`, `tools/oracle/sim.py --cases`, `tests/oracle/sim/simcheck.py`, `check_vehicles.py`,
-`tests/oracle/census/sweep.py`, `tools/parity/sim_report.py`. The Rust test helpers (`crates/*/tests/**`, `crates/probe-kit`) only read the files; if one is missing they
+`tests/oracle/census/sweep.py`, `tools/parity/sim_report.py`. The Rust test helpers (`crates/*/tests/**`, `crates/libs/probe-kit`) only read the files; if one is missing they
 name the path, and the command is the one above.
 
 Four groups read a local golden dump of the install's data (`.local/golden/items_dump`, `recipes_dump`, `scripts_dump`, `tiles_dump`, and the sprite lists

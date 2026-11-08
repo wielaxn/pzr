@@ -17,7 +17,6 @@ inputs = ["spec/data/unused-kinds.md",
 probes = ["python3 tests/oracle/legacy/make_legacy_mod.py",
           "cargo run -p pz-content --release --example content_probe -- legacy-kinds --mod T48=.local/scratch/legacy_mod/T48"]
 compare = "python3 tools/parity/data_legacy_kinds/compare.py"
-outputs = ["data_legacy_kinds.jsonl"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 900
 
 [engine]

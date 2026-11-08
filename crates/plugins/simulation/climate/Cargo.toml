@@ -1,0 +1,18 @@
+[package]
+name = "pz-climate"
+description = "Time of day and the calendar: the world clock as pure logic and a resource, advanced by a system in the Clock stage, and the world age derived from it."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The scheduler core of this tree: the plugin, the resources and the systems.
+pz-entities = { path = "../../../core" }
+pz-stages = { path = "../../../libs/stages" }
+# The pacing resource that gives each update its multiplier.
+pz-time = { path = "../../core/time" }
+# The calendar date and the start-option mappings; a shared library (group A).
+pz-core = { path = "../../../libs/core" }

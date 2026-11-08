@@ -5,7 +5,7 @@ is never copied into this repository. The Rust engine provides the functions and
 
 ## VM
 
-Why the VM is patched at all, in plain words, and what each of the twenty patches is for: [crates/lua/luajit-patches/README.md](../../crates/lua/luajit-patches/README.md).
+Why the VM is patched at all, in plain words, and what each of the twenty patches is for: [crates/libs/lua/luajit-patches/README.md](../../crates/lua/luajit-patches/README.md).
 
 - Use an existing Rust-embeddable Lua, `mlua`. Do not port the original's Java Lua VM (Kahlua). Check Kahlua's
   licence before relying on anything from it.
@@ -19,7 +19,7 @@ Why the VM is patched at all, in plain words, and what each of the twenty patche
 - **Decision update (2026-11-03, step 2.8, [findings](../plans/spikes/luajit-patches.md)):** the VM is a patched
   LuaJIT with the JIT on. The owner wants JIT support and accepts changes to LuaJIT's assembly interpreter. The
   first seven patches of the series reached 680 of 751 probes (patched 5.1: 665; step 6.1d later added ten patches, 0008 to 0017, for 732 of 751
-  lenient and 665 strict, same in every JIT mode, see the spike notes; step 6.1e added 0018 to 0020, behaviour-neutral memory and length-speed patches plus one JIT consistency fix; the series is now 46 patches, 0001 to 0046 (0045 the fdlibm math functions, 0046 the ported digits of `%e %f %g`), canonical in `crates/lua/luajit-patches`, which `build.rs` reads, with `spikes/luajit-patches/patches` kept as a mirror while the spike `build.sh` reads it; decided by the assistant under the owner's delegation, 2026-11-05), identically with the JIT on, off and with every
+  lenient and 665 strict, same in every JIT mode, see the spike notes; step 6.1e added 0018 to 0020, behaviour-neutral memory and length-speed patches plus one JIT consistency fix; the series is now 46 patches, 0001 to 0046 (0045 the fdlibm math functions, 0046 the ported digits of `%e %f %g`), canonical in `crates/libs/lua/luajit-patches`, which `build.rs` reads, with `spikes/luajit-patches/patches` kept as a mirror while the spike `build.sh` reads it; decided by the assistant under the owner's delegation, 2026-11-05), identically with the JIT on, off and with every
   loop compiled; table order passes a randomised model check (about 700,000 comparisons, JIT on and off); traces
   and allocation sinking still work; compiled code beats the same build interpreted on every per-tick workload
   (0.38 to 0.92 of the time) and beats patched 5.1 (0.25 to 0.87). This removes the blocker named in the
@@ -32,7 +32,7 @@ Why the VM is patched at all, in plain words, and what each of the twenty patche
   (still 8x faster than interpreted); memory +14% to +28% on tables; x86-64 only (ARM64 about 150 to 250 lines).
   Patched Lua 5.1.5 below remains the reference baseline and the fallback if the LuaJIT series becomes too costly
   to maintain; the probe battery, trace diff and load check are VM-independent.
-- **Update (2026-11-04, step 6.1, owner):** the binding is our own thin direct one over the patched LuaJIT (`crates/lua`, unsafe confined to `src/vm/`), not `mlua`; the decision below is kept as history and its other parts stand.
+- **Update (2026-11-04, step 6.1, owner):** the binding is our own thin direct one over the patched LuaJIT (`crates/libs/lua`, unsafe confined to `src/vm/`), not `mlua`; the decision below is kept as history and its other parts stand.
 - **Decision (2026-11-03, step 2.6, [findings](../plans/spikes/lua-vm-approach.md)):** option (a): `mlua` over
   stock Lua 5.1.5 with a patch series to the interpreter, plus the game's `stdlib.lua` and a library-surface shim
   at VM start. The prototype's four patches add 131 lines in 5 C files, build through `mlua` unchanged, and raise
@@ -103,13 +103,13 @@ read as copying game material, so the repository does not carry it.
   `lua_api_surface` and `lua_boot_globals` need it (it is one of their declared inputs) and are red without it.
 - **Later:** the same file is made by a `pz-prepare` step from the user's own install, as the other caches are
   ([architecture](architecture.md)); the Python tool is the stand-in until then. The format is described at the top of the
-  tool and read by `crates/lua-api/src/surface/text.rs`.
+  tool and read by `lua-api/src/surface/text.rs`.
 - **Not covered by the list:** constant values (only the kind is observed), class parents, constructor shapes, and the
   parameter lists of the 431 classes with no instance. Those need spec answers (spec/QUESTIONS.md, `lua.api.*`).
 
 ## What is implemented (step 6.2, second slice, 2026-11-05)
 
-`crates/lua-api/src/sim_api/` is the first set of real classes over the placeholders: the calls the sim scenario runner makes,
+`lua-api/src/sim_api/` is the first set of real classes over the placeholders: the calls the sim scenario runner makes,
 backed by `pz-sim`. `SimApi::install(lua, surface)` installs them over the surface list's placeholders (`install_surface_with`:
 a class of the list keeps a placeholder for each name and each listed signature that is not implemented here), and
 `install_sim_api` installs them without a list. It needs no boot and runs before it.
@@ -135,8 +135,8 @@ a class of the list keeps a placeholder for each name and each listed signature 
 ## Lua the engine ships (2026-11-05)
 
 The engine runs a few Lua chunks of its own: the failure rules behind `pcall`, `error` and `coroutine.resume`
-(`crates/lua/lua/failure_report.lua`), and at boot the library-surface shim, the time library, the module loader, the
-function lister and the table survey helper (`crates/lua-api/lua/*.lua`). They are real `.lua` files, embedded at compile
+(`crates/libs/lua/lua/failure_report.lua`), and at boot the library-surface shim, the time library, the module loader, the
+function lister and the table survey helper (`lua-api/lua/*.lua`). They are real `.lua` files, embedded at compile
 time with `include_str!` through `pz_lua::engine_script`; none is read at run time and none is held in a Rust string.
 Each starts with the marker line `-- pzr engine script (written for this project; not game material)`, which is what
 lets `cargo xtask check-tree` accept `.lua` under `crates/*/lua/` (see [conventions](../dev/conventions.md), "Lua the
@@ -146,10 +146,10 @@ tracebacks are those of the text without it (line `n` of the chunk is line `n + 
 ## The world-free API and the server start (step 6.2 and 6.3, phase 2, 2026-11-06)
 
 - **Object text.** An engine object prints through a host function that the VM calls for a userdata without `__tostring` (patch
-  0047, `crates/lua/luajit-patches/`); the class metatable holds only `__index` (bridge M1), and a script-added `__tostring` wins (M5).
+  0047, `crates/libs/lua/luajit-patches/`); the class metatable holds only `__index` (bridge M1), and a script-added `__tostring` wins (M5).
 - **Constants that are Java values** (enum values, numbers of types other than double) are userdata objects of their class that print
   as the text the golden gives (`Lua::java_value`, `Constant::JavaValue`; the surface list's `constant` records). They never go stale.
-- **`HostApi`** (`crates/lua-api/src/host/`): the role (`isServer`, `isClient`, `getDebug`), the holder objects the shipped Lua
+- **`HostApi`** (`lua-api/src/host/`): the role (`isServer`, `isClient`, `getDebug`), the holder objects the shipped Lua
   fetches while it loads (one object per holder or key), a list and a vector with the methods the load needs, `copyTable`, `getText`
   (returns the key until translations load), and the event registry (`Events.X.Add/Remove`, `triggerEvent`, `LuaEventManager`).
   Everything it does not give stays a placeholder.

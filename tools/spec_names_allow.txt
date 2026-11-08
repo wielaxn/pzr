@@ -791,3 +791,10 @@ ZombieSet::AfterHear planned example set label of pz-zombies (docs/design/ecs.md
 ZombieSet::Decide planned example set label of pz-zombies (docs/design/ecs.md), our own name
 Plugin::dependencies planned Rust API of pz-entities (docs/design/ecs.md), our own method
 MasterScheduler::link_cross_plugin_dependencies a name in the owner's own engine eldritch (docs/design/ecs.md), not the original game
+SystemBuilder::replaces Rust API of pz-entities (docs/design/ecs.md section 28), our own method
+StageId Rust API of pz-entities (docs/design/ecs.md section 28), our own type
+SimStage::Vision our own stage of pz-stages (docs/design/ecs.md section 33), not a name from the original game
+AudioDevice::backend our own method of the audio plugin's device resource (docs/design/ecs.md section 34), not a name from the original game
+MixChange::PauseForFocus our own variant of the audio plugin's mix change type (docs/design/ecs.md section 34), not a name from the original game
+SimStage::Audio our own stage of pz-stages (docs/design/ecs.md section 34), not a name from the original game
+WorldPlugin::drawing_shutoff_days our own builder method of the world plugin (docs/design/ecs.md section 43), not a name from the original game

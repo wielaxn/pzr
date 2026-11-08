@@ -23,7 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools"))
-from parity_runner.tree import engine_out  # noqa: E402
+from parity_runner.workspace import engine_out  # noqa: E402
 sys.path.insert(0, str(ROOT / "tests" / "oracle" / "sim"))
 import check_paths as C  # noqa: E402
 

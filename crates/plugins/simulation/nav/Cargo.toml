@@ -1,0 +1,40 @@
+[package]
+name = "pz-nav"
+description = "Pathfinding: the finder and the answer queue as pure logic, the path service as a resource, and the delivery system."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The scheduler core of this tree: the plugin, the resource and the systems.
+pz-entities = { path = "../../../core" }
+pz-stages = { path = "../../../libs/stages" }
+# The terrain and the world view come from the world plugin; pz-core is Shared library (group A).
+pz-core = { path = "../../../libs/core" }
+pz-world = { path = "../world" }
+# The worker threads that answer a burst of requests side by side (the same pinned version as the scheduler core).
+rayon = "=1.12.0"
+
+[dev-dependencies]
+# The probes and the case tests find the repository and read the generated case lines with the probe kit; the case lines are JSON.
+pz-probe-kit = { path = "../../../libs/probe-kit" }
+# `testing` for `FlatWorld`, the hand-built world the view tests read.
+pz-world = { path = "../world", features = ["testing"] }
+serde_json = "1"
+# The doors probe asks the vision rules what a line sees across an edge.
+pz-vision = { path = "../vision" }
+
+[[example]]
+name = "nav_probe"
+path = "examples/nav_probe/main.rs"
+
+[[example]]
+name = "nav_map_probe"
+path = "examples/nav_map_probe/main.rs"
+
+[[example]]
+name = "world_doors_probe"
+path = "examples/world_doors_probe/main.rs"

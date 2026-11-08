@@ -1,4 +1,4 @@
-# Harness scenario: the REPLAY STUB server of pz-net (crates/net/examples/stub_server, no world and no simulation behind
+# Harness scenario: the REPLAY STUB server of pz-net (crates/plugins/runtime/net/examples/stub_server, no world and no simulation behind
 # it) against the Python bot (tools/protocol/bot.py) and the Rust ClientSession, over real UDP on a private port (ledger
 # rows net.login.sequence.001, net.transport.*; roadmap step 7.2, owner decision 2026-11-05). No stock server and no game
 # client are started, so no memory guard is needed. The replay content is class B data under .local/golden/net_replay,
@@ -10,8 +10,10 @@ tier = "exact"
 spec = "spec/protocol/login-handshake.md"
 
 [runner]
-crates = ["pz-net", "pz-protocol"]
+resources = ["net-session"]   # one live session at a time: the harnesses of this group share the stock server and the private UDP ports
+crates = ["pz-net"]   # pz-protocol, the wire format, is a dependency of pz-net
 inputs = [
+  "tools/parity/net_engine.py",
   "spec/protocol",
   "tools/protocol/bot.py",
   "tools/protocol/wire.py",
@@ -23,14 +25,13 @@ inputs = [
 ]
 probes = [
   "cargo build -p pz-net --release --example net_stub_server --example net_session_probe",
-  "python3 tools/parity/net_stub_bot/drive.py --out .local/engine/net_stub_bot",
+  "python3 tools/parity/net_stub_bot/drive.py --out {engine_out}/net_stub_bot",
 ]
 compare = "python3 tools/parity/net_stub_bot/compare.py"
-outputs = ["net_stub_bot"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 900
 
 [engine]
-output_dir = ".local/engine/net_stub_bot"   # rust.json, python.json, server.json, events.jsonl, blocked.json
+output_dir = "{engine_out}/net_stub_bot"   # rust.json, python.json, server.json, events.jsonl, blocked.json
 
 [session]
 port = 27700            # private UDP port; nothing else listens there

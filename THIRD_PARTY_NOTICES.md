@@ -8,25 +8,6 @@ scripts on a developer machine, are not linked and are not listed.
 The table was last checked on 2026-11-03 with `cargo tree -p pz-assets -e normal,dev`; the wgpu rows (added the same day with the first renderer slice) come from `cargo tree -p pz-render-vanilla -p pz-render-shared -e normal --target x86_64-unknown-linux-gnu`. The sdl3 rows (and the build-time pkg-config and vcpkg rows) were added 2026-11-04 from `cargo tree -p pz-platform -e normal,build --target x86_64-unknown-linux-gnu`; sdl3 also has macOS-only dependencies (`objc2`) that Linux builds do not link. The hecs and spin rows (and the hecs mention on foldhash and hashbrown) were added 2026-11-03 from `cargo tree -p pz-entities -e normal`. The rayon rows were added 2026-11-04 from `cargo tree -p pz-entities -e normal,dev`. Crates used only by
 `xtask` and the spikes are not listed yet.
 
-## The ECS core: a port of the author's own engine (planned: `crates1/core`, from 2026-11)
-
-The entity store, scheduler, plugin model, events, resources, command buffer, window and input plugins and (later) the network
-plugin of the new engine tree are a Rust port of **eldritch engine**, the author's own C++ engine
-(<https://git.desp.lol/desp/el>, Copyright 2026 eldritch engine contributors, licensed under the Apache License 2.0). The
-design and the code structure come from that engine because pzr is architected on it and is a test of its core ideas; the port is
-written for pzr, keeps el's folder and plugin layout, and uses Rust idioms. Each ported file carries a header saying so, and each
-plugin folder has a `REFERENCE.md` naming what it was derived from.
-
-The engine's own third-party credits apply to the parts that are ported:
-
-- **lightyear** and **replicon** (Bevy plugins; the networking design that el's net plugin is based on): licensed MIT or Apache-2.0
-  by their authors; their copyright and licence notices travel with any code or structure taken from them.
-- Any other third-party component of el that a ported part depends on (listed in el's `NOTICE` and `LICENSE-THIRD`: for example the
-  SDL3 window layer) keeps the notice el gives it.
-
-The author may release the engine as a project of its own, in this and in other languages; the pzr-specific game code stays out
-of the core so that the core can be extracted.
-
 ## FMOD (not distributed, not linked)
 
 FMOD Studio by Firelight Technologies Pty Ltd. The client plays sound through the FMOD core and Studio libraries (2.03.09) that are already in the user's own
@@ -44,7 +25,7 @@ These are linked into the engine, the client or the server, and ship with them. 
 |---|---|---|---|---|
 | png | 0.18.1 | MIT OR Apache-2.0 | pz-assets, pz-render-shared | PNG decoding of texture pack pages and depth pictures (spec texture-packs.md D1, D2; draw-order.md D1); the offscreen render writes its picture with the same crate's encoder |
 | sha2 | 0.10.9 | MIT OR Apache-2.0 | pz-core (`hash::sha256_hex`, the one hash helper), pz-render-shared (own copy until the render crates switch to pz-core) | pixel hashes in the harness output (pz-assets probe through pz-core); the offscreen render hashes its own PNG for the sidecar; pz-erosion checks the SHA-256 fingerprint of the draw table file (spec erosion.md, Constants) through pz-core |
-| hecs | 0.11.2 (pinned with `=`) | MIT OR Apache-2.0 | pz-entities | the component store behind the entity facade (architecture "Simulation storage"; spike `docs/plans/spikes/entity-store.md`). No other crate depends on it |
+| hecs | 0.11.2 (pinned with `=`) | MIT OR Apache-2.0 | pz-entities (old tree), pz-entities (new tree, `crates/core`) | the component store behind the entity facade (architecture "Simulation storage"; spike `docs/plans/spikes/entity-store.md`); in the new tree the `hecs::World` that the scheduler core (BUSL-1.1, `crates/core`) uses directly as its storage (ecs.md section 24). hecs is not part of the Licensed Work and keeps its own licence. No other crate depends on it |
 | serde_json | 1.0.154 | MIT OR Apache-2.0 | pz-probe-kit (`ordered` and `files`, dev-only crate), pz-lua-api (the probe lines and the boot report), pz-save (golden round trip test, dev-dependency only), pz-actors and pz-items (oracle case runners `tests/sim_cases`, dev-dependency only), pz-settings (tests, dev-dependency only), pz-protocol (`protocol_probe` example, dev-dependency only), pz-erosion (`erosion_probe` example, dev-dependency only), pz-audio (`banks_probe` example, dev-dependency only), pz-render-shared, pz-render-vanilla (example), pz-client (the run report of the smoke test) | reads `datagrams.jsonl` and writes the harness report; reads scene files and writes render sidecars |
 | libloading | 0.8.9 | ISC | pz-audio (also pulled in by wgpu) | opens the user's installed FMOD libraries at run time and looks their functions up by name (dlopen on Linux and macOS, LoadLibrary on Windows); nothing of FMOD is linked at build time or shipped (docs/design/audio.md, section 5; docs/legal-notes.md, "FMOD (2026-11-04)"). Added 2026-11-05 with roadmap step 8.1, task A3; it was already in the build through wgpu, so the lock file is unchanged |
 | crc32fast | 1.5.4 | MIT OR Apache-2.0 | png, flate2, pz-protocol | chunk checksums; pz-protocol checks the CRC-32 in the inflated chunk header (spec P3.6) |
@@ -57,11 +38,11 @@ These are linked into the engine, the client or the server, and ship with them. 
 | sdl3-sys | 0.7.3+SDL-3.4.20 | Zlib | sdl3 | the raw bindings. SDL itself (the native library, `libSDL3.so`, 3.4.16 on the development machine) is Zlib licensed and is **not** built or shipped by the workspace yet: a release must ship it (or build it with the `build-from-source` feature) with its licence text |
 | serde | 1.0.229 | MIT OR Apache-2.0 | pz-settings, pz-probe-kit, pz-lua-api | derives the settings file layout and the serialisable server-wide switch values |
 | toml | 1.2.0 | MIT OR Apache-2.0 | pz-settings | reads the settings file `pzr-settings.toml` and reports the line and column of a mistake (docs/design/engine-settings.md); reader and serde support only, no writer |
-| luajit-src (LuaJIT 2.1, git c6ffc14) | 210.7.4+c6ffc14 (pinned with `=`) | MIT (LuaJIT is Copyright 2005-2026 Mike Pall, MIT) | pz-lua | the Lua VM: the build script copies this source, applies the project's 46-patch series (`crates/lua/luajit-patches/`, `0001` to `0046`, one behaviour each: table order, number text and `string.format`, Java `%`, lexer and string-library rules, error texts, call-depth limit, negative-zero and NaN keys, Unicode string units, coroutine and protected-call rules, the fdlibm math routines, the ported digits of `%e %f %g`; steps 2.8 and 6.1a to 6.1i, listed in that folder's README) and links the result statically. The licence text (`luajit2/COPYRIGHT` in the crate) must ship with binaries. The crate's Rust code is not used, only its source tree |
+| luajit-src (LuaJIT 2.1, git c6ffc14) | 210.7.4+c6ffc14 (pinned with `=`) | MIT (LuaJIT is Copyright 2005-2026 Mike Pall, MIT) | pz-lua | the Lua VM: the build script copies this source, applies the project's 46-patch series (`crates/libs/lua/luajit-patches/`, `0001` to `0046`, one behaviour each: table order, number text and `string.format`, Java `%`, lexer and string-library rules, error texts, call-depth limit, negative-zero and NaN keys, Unicode string units, coroutine and protected-call rules, the fdlibm math routines, the ported digits of `%e %f %g`; steps 2.8 and 6.1a to 6.1i, listed in that folder's README) and links the result statically. The licence text (`luajit2/COPYRIGHT` in the crate) must ship with binaries. The crate's Rust code is not used, only its source tree |
 
 ## fdlibm (source copied into the VM patch series)
 
-Patch `0045-fdlibm-math-functions.patch` (`crates/lua/luajit-patches/`) adds the file `lj_fdlibm.c` to the VM. It is the C source of **fdlibm 5.3**, the
+Patch `0045-fdlibm-math-functions.patch` (`crates/libs/lua/luajit-patches/`) adds the file `lj_fdlibm.c` to the VM. It is the C source of **fdlibm 5.3**, the
 freely distributable math library of Sun Microsystems that the JRE's `StrictMath` is, taken from netlib (`https://www.netlib.org/fdlibm/`, 2026-11-05):
 `s_scalbn.c k_rem_pio2.c e_rem_pio2.c k_sin.c k_cos.c k_tan.c s_sin.c s_cos.c s_tan.c s_atan.c e_atan2.c e_asin.c e_acos.c e_exp.c e_log.c e_log10.c s_expm1.c
 e_sinh.c e_cosh.c s_tanh.c e_pow.c` (and the trivial `copysign`), used for `math.sin cos tan asin acos atan atan2 sinh cosh tanh exp log log10 pow` and the
@@ -111,7 +92,7 @@ Used only by tests, benchmarks, probes or examples (`dev-dependencies`). They ar
 | roxmltree | 0.21.2 | MIT OR Apache-2.0 | pz-data (`xml_bench` example, dev-dependency only) | same |
 | xmlparser | 0.13.6 | MIT OR Apache-2.0 | pz-data (`xml_bench` example, dev-dependency only) | same |
 | smallvec | 1.16.4 (pinned with `=`) | MIT OR Apache-2.0 | pz-entities (`entities_bench` example, dev-dependency only) | one of the square-list layouts the edit-rate benchmark compares; not used by the engine (already in the lockfile through wgpu's dependencies) |
-| rayon | 1.12.0 (pinned with `=`) | MIT OR Apache-2.0 | pz-entities (`shard_bench` example, dev-dependency only) | the worker pool the region-sharding benchmark runs both designs on (the pool the entity-store spike measured with); not used by the engine |
+| rayon | 1.12.0 (pinned with `=`) | MIT OR Apache-2.0 | pz-entities (old tree: `shard_bench` example, dev-dependency only); pz-entities (new tree, `crates/core`: normal dependency, added 2026-11-07 for K3) | the worker pool. Old tree: the region-sharding benchmark runs both designs on it (the pool the entity-store spike measured with). New tree: the parallel executor of the scheduler core runs the chains of a wave on it; it runs closures that borrow the stage in safe code, so the core keeps `#![forbid(unsafe_code)]` (docs/design/ecs.md section 25). rayon, rayon-core, crossbeam-deque, crossbeam-epoch, crossbeam-utils and either below are therefore linked into the new tree's engine |
 
 ## Build-time dependencies (build scripts only)
 
@@ -125,6 +106,8 @@ Run while building `pz-lua`; not linked into the program.
 | which | 8.0.6 | MIT | luajit-src | dependency of the crate's own build code, which pz-lua does not call |
 | pkg-config | 0.3.34 | MIT OR Apache-2.0 | sdl3-sys (build script) | finds the system SDL3 library (the one `libSDL3.so` of the machine) |
 | vcpkg | 0.2.15 | MIT OR Apache-2.0 | sdl3-sys (build script) | looks for SDL3 in a vcpkg tree; unused on Linux |
+| clap | 4.6.7 (pinned with `=`; `derive`, `std`, `help`, `usage`, `error-context`) | MIT OR Apache-2.0 | pz-client (new tree), pz-server (new tree) | the command lines of the client and the server (derive API); the plugins know no command line, the apps derive their flags and hand the plugins plain options |
+| signal-hook | 0.3.18 | MIT OR Apache-2.0 | pz-time (new tree; the run loop's signals) | catches SIGINT, SIGTERM and SIGUSR1 into flags without `unsafe` on our side, so a server stops and saves on a signal |
 
 ## Dependencies of the program's dependencies (transitive)
 
@@ -149,6 +132,13 @@ Pulled in by the crates above, grouped by the dependency that brings them (the `
 | serde_core | 1.0.229 | MIT OR Apache-2.0 | serde_json, serde, toml | serialization traits |
 | zmij | 1.0.23 | MIT | serde_json | float formatting |
 | cpufeatures | 0.2.17 | MIT OR Apache-2.0 | sha2 | CPU feature detection |
+| clap_builder | 4.6.7 | MIT OR Apache-2.0 | clap | the parser behind the derive |
+| clap_derive | 4.6.7 | MIT OR Apache-2.0 | clap | derive macros (build time) |
+| clap_lex | 1.1.1 | MIT OR Apache-2.0 | clap_builder | splits raw arguments |
+| anstyle | 1.0.14 | MIT OR Apache-2.0 | clap_builder | text styles of the help output |
+| heck | 0.5.0 | MIT OR Apache-2.0 | clap_derive | case conversion of flag names (build time) |
+| signal-hook-registry | 1.4.8 | MIT OR Apache-2.0 | signal-hook | the table of handlers |
+| errno | 0.3.14 | MIT OR Apache-2.0 | signal-hook-registry | the thread's error number |
 | digest | 0.10.7 | MIT OR Apache-2.0 | sha2 | hashing traits |
 | serde_spanned | 1.1.2 | MIT OR Apache-2.0 | toml | source spans in TOML errors |
 | toml_datetime | 1.1.2 | MIT OR Apache-2.0 | toml | TOML date types |

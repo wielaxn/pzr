@@ -1,0 +1,31 @@
+[package]
+name = "pz-lua-api"
+description = "The Lua host: the Lua-visible API surface and boot as logic, the sim API classes over the characters, items, clock and sound of the other plugins, and the hooks that carry Rust events to Lua."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The scheduler core of this tree: the plugin, the mailbox resource and the boundary systems.
+pz-entities = { path = "../../../core" }
+pz-stages = { path = "../../../libs/stages" }
+# The plugins whose state the Lua classes read and write: characters, items, the clock and pacing, the sound backend.
+pz-actors = { path = "../../simulation/actors" }
+pz-items = { path = "../../simulation/items" }
+pz-climate = { path = "../../simulation/climate" }
+pz-time = { path = "../../core/time" }
+pz-audio = { path = "../audio" }
+# Shared library (group A): the patched LuaJIT host has no world coupling, so it stays one crate.
+pz-lua = { path = "../../../libs/lua" }
+pz-core = { path = "../../../libs/core" }
+# The probe lines and the boot report are written as JSON by serde_json, the one JSON writer of the workspace; derive(Serialize)
+# keeps the fields in the order the harness files list them. Licence: MIT OR Apache-2.0.
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[dev-dependencies]
+# The probes and the sim case runner read the oracle install path from `.local/config.toml` and write the dump lines.
+pz-probe-kit = { path = "../../../libs/probe-kit" }

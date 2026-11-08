@@ -1,0 +1,12 @@
+# Formatting of the workspace (owner request, 2026-11-07): the spread-out style of the original engine, not the dense one-liners.
+# Parameters go one per line, calls and literals break per element instead of packing into one line, and the code keeps blank
+# lines between its blocks. Tabs, width and line endings are the repository's (the file in the repository root is not read when
+# this one exists, so they are repeated here).
+hard_tabs = true
+tab_spaces = 4
+max_width = 100
+newline_style = "Unix"
+use_small_heuristics = "Off"
+fn_params_layout = "Vertical"
+fn_single_line = false
+where_single_line = false

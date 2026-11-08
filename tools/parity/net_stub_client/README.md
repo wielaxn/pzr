@@ -2,7 +2,7 @@
 
 Smoke harness for the server role of `pz-net` (roadmap step 7.2, milestone M3 "Join"; owner decision 2026-11-05: test a vanilla
 client against a server of ours early, with no game logic). It starts the **replay stub server**
-(`crates/net/examples/stub_server`) on a private UDP port and the **stock game client** hidden in a headless gamescope, joined
+(`crates/plugins/runtime/net/examples/stub_server`) on a private UDP port and the **stock game client** hidden in a headless gamescope, joined
 to it with the autojoin client mod (`tools/oracle_mod/client_mods/pzr_autojoin`, the Join button's own call), and measures what
 the client does.
 

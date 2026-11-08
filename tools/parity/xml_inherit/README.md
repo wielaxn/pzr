@@ -1,6 +1,6 @@
 # Harness xml_inherit
 
-Exact-tier harness for the XML inheritance of the animation set and action group readers (`crates/data-characters/src/animsets/`; spec
+Exact-tier harness for the XML inheritance of the animation set and action group readers (`crates/libs/data-characters/src/animsets/`; spec
 `spec/data/anim-sets.md` X1 to X5; ledger rows `data.animsets.format.001`, `data.actiongroups.format.001`). It starts no game
 server.
 

@@ -7,7 +7,7 @@ beard and voice styles, the sorted style lists, the hair/beard/hair colour draws
 `data.voice.styles.001`; specs `spec/data/clothing-outfits.md`, `spec/data/hair-voice.md`).
 
 ```
-engine:  cargo run -p pz-data-appearance --release --example data_appearance_probe -- appearance   (writes .local/engine/data_appearance.jsonl)
+engine:  cargo run -p pz-data-appearance --release --example data_appearance_probe -- appearance   --out {engine_out}/data_appearance.jsonl   (the runner's {engine_out} is .local/engine/new)
          cargo run -p pz-actors --release --example actors_probe -- looks --append   (adds the dressing and hair lines to it)
 compare: python3 tools/parity/data_appearance/compare.py [--show N]
 check:   python3 tools/parity/data_appearance/compare.py --self-test

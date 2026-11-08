@@ -18,10 +18,10 @@ check:   python3 tools/parity/net_session/compare.py --self-test
 `drive.py` runs behind `tools/oracle/resource_guard.py run` (one server slot, 8 GB free memory, a hard deadline;
 a stock server takes about 3 GB). Inside the guard it starts ONE stock server with `tools/protocol/capture.py
 --serve-only --no-proxy` (scratch cache directory under `.local/scratch`, private UDP port 27650 and 27651, no Steam,
-headless so no audio device is opened), runs the Rust probe (`crates/net/examples/probe`, user `rsplayer`) and then the
+headless so no audio device is opened), runs the Rust probe (`crates/plugins/runtime/net/examples/probe`, user `rsplayer`) and then the
 Python bot (`python_side.py`, user `pyplayer`), each for 20 seconds in the world, and stops the server with SIGTERM to
 its process group and then by exact group id. No game client is started; nothing touches `~/Zomboid`. Reports:
-`.local/engine/net_session/{rust,python}.json` (format `pzr-net-session/1`), `server.log`, `meta.json`, client logs.
+`{engine_out}/net_session/{rust,python}.json` (format `pzr-net-session/1`), `server.log`, `meta.json`, client logs.
 
 ## What is compared
 

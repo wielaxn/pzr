@@ -19,8 +19,10 @@ import numpy as np
 from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools"))
+from parity_runner.workspace import engine_out  # noqa: E402
 GOLDEN_ROOT = ROOT / ".local" / "golden" / "screens"
-ENGINE_DIR = ROOT / ".local" / "engine" / "render_scene"
+ENGINE_DIR = engine_out(ROOT) / "render_scene"
 BLACK_LEVEL = 2          # a stock pixel with every channel at most this is black
 BLACK_GROW_PIXELS = 3    # the black area is grown by this, so its soft edge and dark shadows next to it are left out
 

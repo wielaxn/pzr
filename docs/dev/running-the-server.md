@@ -1,0 +1,57 @@
+# Running the server
+
+`pz-server` (`crates/apps/server`) is the dedicated server: one app made of the simulation plugins (world, items, actors,
+zombies with their population, nav, vision, climate, time), the settings plugin, the net plugin (the vanilla backend, UDP), the save plugin
+when a save folder is named, the audio plugin with no device (so it is silent), and the Lua plugin when asked for. It ticks at the server
+rate, 10 a second, on the scheduler's fixed run loop. The examples below use the `-p pz-server@0.1.0` spelling (the lock file holds another package of that name). Run the commands in `crates/` or with `--manifest-path crates/Cargo.toml`.
+
+What the clients see is the recorded world of the replay stub (`.local/golden/net_replay`, prepared by `tools/protocol/replay_content.py`):
+building the connection details, the chunk streams and the player from the world's own resources needs packet writers that do not exist yet
+(ecs.md section 39, "Left" 1; section 45 lists what else is missing). The simulation underneath runs, but no client is a character in it yet.
+
+## Start it
+
+```
+cargo run --release --manifest-path crates/Cargo.toml -p pz-server@0.1.0 -- --port 16261
+cargo run --release --manifest-path crates/Cargo.toml -p pz-server@0.1.0 -- --help
+```
+
+The game install is read from `[install] oracle` of `.local/config.toml`, or `--install DIR`. The server prints `listening ADDRESS` when the
+socket is open. Use a scratch folder for anything it writes; the server never looks at `~/Zomboid`.
+
+| Option | Meaning |
+|---|---|
+| `--bind IP`, `--port P` | where to listen (default 127.0.0.1:16261; port 0 picks a free one) |
+| `--settings FILE`, `--set KEY=VALUE` | the engine settings file and command-line settings (`docs/design/engine-settings.md`) |
+| `--save DIR` | a world save folder (`map/` and `WorldDictionary.bin`): its chunk files are read, and the dirty chunks are written back |
+| `--save-every SECONDS` | also save on a timer; without it a save happens on SIGUSR1 and at shutdown |
+| `--content DIR`, `--missing-chunk MODE`, `--max-players N` | the recorded content to serve, what to do with a chunk it lacks, the player limit |
+| `--random-seed N` | the seed of the world's random streams |
+| `--lua`, `--lua-list FILE` | boot the shipped Lua of the install (needs the install; `.local/lua-api/surface.txt` gives it its API) |
+| `--ticks N` | headless: N ticks back to back on a simulated net clock, no socket, then stop (tests and benches) |
+| `--seconds N` | stop after N seconds |
+| `--report FILE`, `--events FILE` | a JSON report every second and at the end (the net counters of the harnesses, plus `server_ticks`, `saves`, `lua_files_loaded`); one JSON line per net event |
+
+The command line is read with `clap` (`--help` lists every flag). SIGINT and SIGTERM (`pz-time`'s `Signals`) stop it cleanly after the tick that is running (exit status 0; a save is made first when `--save` is given). SIGUSR1 asks
+for a save.
+
+## Play on it
+
+```
+cargo run --release --manifest-path crates/Cargo.toml -p pz-client@0.1.0 -- --connect 127.0.0.1:16261 --user ann --password secret
+```
+
+The new client logs in with the net plugin's client session, walks the player the server holds with W A S D, and follows it with the camera
+([running the client](running-the-client.md)). A stock game client joins too: it logs in, enters the game and stays connected
+(`python3 tools/parity.py run net_server_app`, below).
+
+## Test it
+
+```
+cargo test --manifest-path crates/Cargo.toml -p pz-server@0.1.0                    # options, a headless run, a save at shutdown, a login over UDP and SIGTERM
+python3 tools/parity.py run net_server_app                                    # the stock client against the server app, 60 s in the game
+```
+
+`net_server_app` reuses the driver and the judge of `net_stub_client` with the server app in the place of the stub example
+(`tools/parity/net_server_app/run_app.py`). It needs the stock client, Xvfb-less
+gamescope, 8 GB of free memory and the client lock, and is blocked where they are missing.

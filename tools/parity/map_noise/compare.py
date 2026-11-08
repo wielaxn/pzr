@@ -17,6 +17,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools"))
+from parity_runner.workspace import engine_out  # noqa: E402
 GOLDEN = ROOT / ".local" / "golden" / "explore"
 # seed text -> (golden run, values the mask cuts, spec map-files Z3e)
 CASES = {
@@ -101,7 +103,7 @@ def self_test():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--engine", type=Path, default=ROOT / ".local" / "engine" / "map_noise.jsonl")
+    ap.add_argument("--engine", type=Path, default=engine_out(ROOT) / "map_noise.jsonl")
     ap.add_argument("--show", type=int, default=5)
     ap.add_argument("--self-test", action="store_true")
     args = ap.parse_args()

@@ -14,6 +14,8 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools"))
+from parity_runner.workspace import engine_out  # noqa: E402
 REFERENCE = ROOT / ".local" / "golden" / "texturepacks_ref" / "reference.jsonl"
 FIELDS = ("page", "page_w", "page_h", "page_alpha", "x", "y", "w", "h", "ox", "oy", "fw", "fh", "rgba_sha256")
 
@@ -70,7 +72,7 @@ def self_test():
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--reference", type=Path, default=REFERENCE)
-    ap.add_argument("--engine", type=Path, default=ROOT / ".local" / "engine" / "texturepacks.jsonl")
+    ap.add_argument("--engine", type=Path, default=engine_out(ROOT) / "texturepacks.jsonl")
     ap.add_argument("--show", type=int, default=5)
     ap.add_argument("--self-test", action="store_true")
     args = ap.parse_args()

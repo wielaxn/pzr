@@ -10,8 +10,8 @@ python3 tools/regen_tables.py          # makes the generated case files first, w
 python3 tools/parity/nav_paths/compare.py --show     # the engine rows are already written: lists the routes whose length differs
 ```
 
-The probe is `crates/nav/examples/nav_probe` (`cargo run -p pz-nav --release --example nav_probe`); it writes the engine rows to
-`.local/engine/nav_paths/`. Two comparisons, from `tests/oracle/sim/check_paths.py` (imported, not copied):
+The probe is `crates/plugins/simulation/nav/examples/nav_probe` (`cargo run -p pz-nav --release --example nav_probe`); it writes the engine rows to
+`{engine_out}/nav_paths/`. Two comparisons, from `tests/oracle/sim/check_paths.py` (imported, not copied):
 
 - **A**: the checker's own sections run on the engine's rows. The Python model and the measured tables are the reference, so the
   numbers are the model's: 0 differing routes in N1 to N3, N8, N9, N10 (360 zombie routes, tolerance 0), N11 (360 player routes, equal to the model),

@@ -1,0 +1,30 @@
+//! The vision rules, with their tests.
+
+pub mod block;
+pub mod client;
+pub mod cone;
+pub mod field;
+pub mod lazy;
+pub mod line;
+pub mod memory;
+pub mod objects;
+pub mod server;
+pub mod step;
+pub mod tunables;
+pub mod viewer;
+
+pub use block::{SightBlock, SightSquares};
+pub use client::{DEFAULT_VIEW_RADIUS_SQUARES, view_field};
+pub use cone::{
+	ConeState, ViewShape, cone_cosine_threshold, near_circle_radius, target_cone_degrees,
+	target_darkness,
+};
+pub use field::{SightField, could_see_field};
+pub use lazy::{LazyBlock, LazySight};
+pub use line::{LineOptions, LineWalk, line_between, line_clear};
+pub use memory::{ChunkSeen, SeenChange, SeenKey, SeenMemory};
+pub use objects::{EdgeEffect, EdgeObject, EdgeObjectKind, SightSquare};
+pub use server::{ServerSight, ServerSightUpdate};
+pub use step::{DiagonalTest, LineResult, StepRules, level_step_blocked};
+pub use tunables::{CircleTunables, ConeTunables, ServerTunables, VisionTunables};
+pub use viewer::{LookDirection, VehicleSeat, ViewPoint, ViewerState, ViewerTraits, WornGear};

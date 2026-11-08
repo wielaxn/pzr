@@ -20,6 +20,8 @@ import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools"))
+from parity_runner.workspace import engine_out  # noqa: E402
 GOLDEN_DIR = ROOT / ".local" / "golden" / "items_dump"
 
 
@@ -232,7 +234,7 @@ def self_test_deferrals(golden):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--golden", type=Path, default=None, help="golden run directory or snapshots.jsonl")
-    ap.add_argument("--engine", type=Path, default=ROOT / ".local" / "engine" / "items_dump.jsonl")
+    ap.add_argument("--engine", type=Path, default=engine_out(ROOT) / "items_dump.jsonl")
     ap.add_argument("--props", default=None, help="compare only these property names (comma list or @file)")
     ap.add_argument("--ignore", default=None, help="do not compare these property names (comma list or @file)")
     ap.add_argument("--strict", action="store_true", help="also compare the properties listed as pending in scenario.toml")

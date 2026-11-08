@@ -1,0 +1,40 @@
+[package]
+name = "pz-persistence"
+description = "Saving and loading: the chunk files of a save written back from the dirty chunks of the world plugin, as single-purpose systems over the shared save codecs."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The scheduler core of this tree: the plugin, the resources and the systems.
+pz-entities = { path = "../../../core" }
+pz-stages = { path = "../../../libs/stages" }
+# The terrain (its dirty bits and revisions are what the save layer reads) and the save overlay that opens a save folder.
+pz-world = { path = "../../simulation/world" }
+# The codecs of the vanilla save formats, Shared library (group A).
+pz-save = { path = "../../../libs/save" }
+
+[dev-dependencies]
+# `testing` for `FlatWorld`, the hand-built world the stage test saves.
+pz-world = { path = "../../simulation/world", features = ["testing"] }
+# The golden round trip finds the repository root and writes its report with the probe kit; the report is JSON.
+pz-probe-kit = { path = "../../../libs/probe-kit" }
+serde_json = "1"
+
+# The golden round trip of the harness `save_roundtrip`.
+[[test]]
+name = "golden_roundtrip"
+path = "tests/golden_roundtrip.rs"
+
+# Save time: the plugin's chain of systems against the same steps written as plain loops, and the cost of a tick when nothing is saved.
+[[example]]
+name = "save_bench"
+path = "examples/save_bench.rs"
+
+# The rewrite of real chunks: every chunk of a golden world, loaded into the world, is written back to the bytes of its own file.
+[[test]]
+name = "golden_world_rewrite"
+path = "tests/golden_world_rewrite.rs"

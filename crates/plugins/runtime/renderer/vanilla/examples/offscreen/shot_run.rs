@@ -1,0 +1,236 @@
+//! Rendering one shot and writing its picture and sidecar.
+
+use std::path::Path;
+use std::sync::{Arc, RwLock};
+use std::time::Instant;
+
+use pz_render_shared::ecs::SharedWorld;
+use pz_render_shared::frame::{Frame, FrameStats, areas_to_load};
+use pz_render_shared::output::{Picture, write_png_file};
+use pz_render_shared::projection::{Camera, FollowedPosition};
+use pz_render_shared::scene::{Shot, unsupported_features};
+use pz_render_shared::sidecar::{RunInfo, SidecarParts, sidecar_json, sight_json, squares_json};
+use pz_render_shared::view::{RenderTarget, RenderView};
+use pz_render_shared::world::{ModelledSight, OpenDoors, WorldLoad, WorldMap};
+use pz_render_vanilla::TileRenderer;
+
+use crate::options::Options;
+use crate::pixel_probe;
+use crate::seam_checks::{self, SeamChecks};
+use crate::stock_sight;
+
+/// What the world of this renderer leaves out whatever the scene asks (listed in every sidecar's `unsupported`).
+const WORLD_GAPS: [&str; 1] = [
+	"loot: floor items and container contents are not placed (random per world, items-on-surfaces.md I6), so no floor item and no container overlay (overlays.md V7) is drawn",
+];
+
+/// What happened to one shot.
+pub struct ShotOutcome {
+	pub shot_name: String,
+	pub result: Result<RenderedShot, String>,
+}
+
+/// The numbers kept for the manifest.
+pub struct RenderedShot {
+	pub stats: FrameStats,
+	pub unsupported: Vec<String>,
+	pub checks_ok: bool,
+	pub seconds: f64,
+	pub seams: SeamChecks,
+}
+
+impl ShotOutcome {
+	pub fn passed(&self) -> bool {
+		self.result.as_ref().is_ok_and(|r| r.checks_ok)
+	}
+
+	pub fn summary(&self) -> String {
+		match &self.result {
+			Ok(r) => format!(
+				"{}: {} sprites, {} squares, {:.2} s{}{}",
+				self.shot_name,
+				r.stats.sprites_drawn,
+				r.stats.squares,
+				r.seconds,
+				if r.checks_ok {
+					""
+				} else {
+					", a check failed"
+				},
+				if r.unsupported.is_empty() {
+					String::new()
+				} else {
+					format!(", unsupported: {}", r.unsupported.len())
+				},
+			),
+			Err(e) => format!("{}: FAILED: {e}", self.shot_name),
+		}
+	}
+}
+
+/// Renders a shot and writes `<name>.png` and `<name>.json`.
+pub fn render_shot(
+	shot: &Shot,
+	options: &Options,
+	world: &Arc<RwLock<WorldMap>>,
+	view: &mut dyn RenderView,
+	renderer: &TileRenderer,
+) -> ShotOutcome {
+	let result = render(shot, options, world, view, renderer);
+	ShotOutcome {
+		shot_name: shot.shot_name.clone(),
+		result,
+	}
+}
+
+fn render(
+	shot: &Shot,
+	options: &Options,
+	map: &Arc<RwLock<WorldMap>>,
+	view: &mut dyn RenderView,
+	renderer: &TileRenderer,
+) -> Result<RenderedShot, String> {
+	let started = Instant::now();
+	let camera = camera_of(shot, options.size);
+	for area in areas_to_load(shot, &camera) {
+		map.write().expect("nothing else holds the world").ensure_area(area);
+	}
+	let world: SharedWorld = map.clone();
+	let open_doors = options.open_doors_for(&shot.shot_name)?;
+	let (frame, stats) = make_frame(shot, options, &world, view, &camera, &open_doors)?;
+	pixel_probe::report(&shot.shot_name, &frame, &options.probes);
+	if let Some(path) = &options.ties {
+		pixel_probe::write_ties(
+			&shot.shot_name,
+			&frame,
+			&path.join(format!("{}.tsv", shot.shot_name)),
+		);
+	}
+	let mut picture = Picture {
+		width: 0,
+		height: 0,
+		rgba: Vec::new(),
+	};
+	view.draw_frame(&frame, RenderTarget::Picture(&mut picture)).map_err(|e| e.to_string())?;
+	let seams = seam_checks::measure(renderer, &frame, shot.settings.z)?;
+	let png_name = format!("{}.png", shot.shot_name);
+	let sha = write_picture(&options.out.join(&png_name), &picture)?;
+	let mut unsupported = unsupported_features(shot);
+	unsupported.extend(map.read().expect("nothing else holds the world").erosion_unsupported());
+	unsupported.extend(WORLD_GAPS.iter().map(|gap| (*gap).to_owned()));
+	let sidecar = sidecar_json(&SidecarParts {
+		shot,
+		camera: &camera,
+		run: &run_info(options),
+		png_name: &png_name,
+		png_sha256: &sha,
+		png_width: picture.width,
+		png_height: picture.height,
+		png_stddev: picture.grey_stddev(),
+		unsupported: unsupported.clone(),
+		objects_drawn: stats.objects_drawn,
+		visibility: None,
+		grab_ms: (now_ms(), now_ms()),
+		seed: options.seed.text(),
+	});
+	let checks_ok = all_checks_hold(&sidecar, &unsupported);
+	write_json(&options.out.join(format!("{}.json", shot.shot_name)), &sidecar)?;
+	if shot.vis.is_some() {
+		write_json(
+			&options.out.join(format!("{}.sight.json", shot.shot_name)),
+			&sight_json(shot, &stats.cutaway),
+		)?;
+	}
+	let squares = view.frame_maker().with_render_world(&world, &open_doors, |render_world| {
+		squares_json(shot, render_world, &stats.cutaway)
+	});
+	if let Some(squares) = squares {
+		write_json(&options.out.join(format!("{}.squares.json", shot.shot_name)), &squares)?;
+	}
+	Ok(RenderedShot {
+		stats,
+		unsupported,
+		checks_ok,
+		seconds: started.elapsed().as_secs_f64(),
+		seams,
+	})
+}
+
+/// The object checks only say that every scene object is in the draw list; they may fail when the sidecar names the
+/// object kinds it does not draw. Every other check must be ok.
+fn all_checks_hold(
+	sidecar: &serde_json::Value,
+	unsupported: &[String],
+) -> bool {
+	let objects_explained = unsupported.iter().any(|u| u.starts_with("objects:"));
+	let object_checks = ["objects_placed", "objects_seen_by_client"];
+	sidecar["checks"].as_array().is_some_and(|checks| {
+		checks.iter().all(|c| {
+			let name = c["check"].as_str().unwrap_or_default();
+			c["ok"] == true || (objects_explained && object_checks.contains(&name))
+		})
+	})
+}
+
+/// The frame of a shot, with the sight the options choose: the model, or the flags a golden run recorded.
+fn make_frame(
+	shot: &Shot,
+	options: &Options,
+	world: &SharedWorld,
+	view: &mut dyn RenderView,
+	camera: &Camera,
+	open_doors: &OpenDoors,
+) -> Result<(Frame, FrameStats), String> {
+	let maker = view.frame_maker();
+	let result = if let Some(run_dir) = &options.stock_sight {
+		let sight = stock_sight::read(run_dir, &shot.shot_name)?;
+		maker.make_for_shot(shot, camera, world, open_doors, Arc::new(sight))
+	} else if !options.stock_can_see.is_empty() {
+		let sight = stock_sight::read_can_see(&options.stock_can_see, &shot.shot_name)?;
+		maker.make_for_shot(shot, camera, world, open_doors, Arc::new(sight))
+	} else {
+		maker.make_for_shot(shot, camera, world, open_doors, Arc::new(ModelledSight))
+	};
+	result.map_err(|e| e.to_string())
+}
+
+fn camera_of(
+	shot: &Shot,
+	size: (u32, u32),
+) -> Camera {
+	let (x, y) = shot.settings.player_position();
+	let at = FollowedPosition {
+		x,
+		y,
+		level: f64::from(shot.settings.z),
+	};
+	Camera::following(at, shot.settings.zoom, size.0, size.1)
+}
+
+fn write_picture(
+	path: &Path,
+	picture: &Picture,
+) -> Result<String, String> {
+	write_png_file(path, &picture.to_png()?)
+}
+
+fn write_json(
+	path: &Path,
+	value: &serde_json::Value,
+) -> Result<(), String> {
+	let text = serde_json::to_string_pretty(value).map_err(|e| e.to_string())?;
+	std::fs::write(path, text + "\n").map_err(|e| format!("cannot write {}: {e}", path.display()))
+}
+
+fn run_info(options: &Options) -> RunInfo {
+	RunInfo {
+		run_id: options.run_id.clone(),
+		jar_sha256: crate::manifest::pinned_jar_sha256(),
+	}
+}
+
+fn now_ms() -> i64 {
+	std::time::SystemTime::now()
+		.duration_since(std::time::UNIX_EPOCH)
+		.map_or(0, |d| d.as_millis() as i64)
+}

@@ -12,20 +12,15 @@ A harness lives in tools/parity/<name>/ and is described by its scenario.toml. T
                 probes   shell-style command lines run first, in order, from the repository root
                 compare  the command line that compares the outputs; exit status 0 means pass, 3 means BLOCKED
                 timeout_s  limit per command (default 1800)
-                outputs  files, folders or globs under the engine output folder (.local/engine, `{engine_out}`) that the probes write
-                tree_aware  true when the harness also runs on the new tree (`--tree new`): its commands use {engine_out} and its
-                         compare script reads PZR_ENGINE_OUT (parity_runner/tree.py)
-    [runner.new]  optional; crates, inputs, probes, compare, timeout_s and outputs that replace the [runner] ones on the new tree
-                (package names are the same in both trees, so most harnesses need none)
+                resources  names of shared resources (a UDP port, the stock server); harnesses that name one run one at a time
 
-Command lines may use {golden} (the golden run folder), {golden_id}, {root} and {engine_out}.
+Command lines may use {golden} (the golden run folder), {golden_id}, {root} and {engine_out}
+(the engine output folder, .local/engine/new; compare scripts read it from PZR_ENGINE_OUT).
 """
 import shlex
 import tomllib
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass
 from pathlib import Path
-
-from .tree import NEW
 
 TIERS = ("exact", "statistical", "free")
 COMMANDS = ("list", "status", "run")
@@ -53,19 +48,11 @@ class Harness:
     probes: tuple[tuple[str, ...], ...]
     compare: tuple[str, ...]
     timeout_s: int
-    outputs: tuple[str, ...] = ()
-    tree_aware: bool = False
-    new_tree: dict = field(default_factory=dict)      # the parsed [runner.new] overrides
+    resources: tuple[str, ...] = ()
 
     @property
     def needs_oracle(self):
         return self.oracle_scenario is not None
-
-    def for_tree(self, tree):
-        """This harness as it runs on `tree`: the new tree's [runner.new] overrides replace the shared fields."""
-        if tree is NEW and self.new_tree:
-            return replace(self, **self.new_tree)
-        return self
 
 
 @dataclass(frozen=True)
@@ -106,50 +93,6 @@ def _positive_int(table, key, default, where):
     return value
 
 
-NEW_TREE_KEYS = ("crates", "inputs", "probes", "compare", "timeout_s", "outputs")
-
-
-def _tree_fields(runner, where):
-    """crates, inputs, probes, compare, timeout_s and outputs of a [runner] table, only those it has, as Harness field values."""
-    fields = {}
-    if "crates" in runner:
-        fields["crates"] = _string_list(runner, "crates", where)
-    if "inputs" in runner:
-        fields["inputs"] = tuple(_relative_path(p, where) for p in _string_list(runner, "inputs", where))
-    if "probes" in runner:
-        fields["probes"] = tuple(_command(c, where) for c in _string_list(runner, "probes", where))
-    if "compare" in runner:
-        if not isinstance(runner["compare"], str):
-            raise SchemaError(f"{where}: compare must be a command line (a string)")
-        fields["compare"] = _command(runner["compare"], where)
-    if "timeout_s" in runner:
-        fields["timeout_s"] = _positive_int(runner, "timeout_s", 0, where)
-    if "outputs" in runner:
-        fields["outputs"] = _string_list(runner, "outputs", where)
-    return fields
-
-
-def _new_tree_overrides(runner, where):
-    table = runner.get("new")
-    if table is None:
-        return {}
-    if not isinstance(table, dict):
-        raise SchemaError(f"{where}: [runner.new] must be a table")
-    unknown = sorted(set(table) - set(NEW_TREE_KEYS))
-    if unknown:
-        raise SchemaError(f"{where}: [runner.new] has unknown keys {', '.join(unknown)}; allowed: {', '.join(NEW_TREE_KEYS)}")
-    if runner.get("tree_aware") is not True:
-        raise SchemaError(f"{where}: a [runner.new] table needs tree_aware = true in [runner]")
-    return _tree_fields(table, f"{where} [runner.new]")
-
-
-def _boolean(table, key, where):
-    value = table.get(key, False)
-    if not isinstance(value, bool):
-        raise SchemaError(f"{where}: {key} must be true or false")
-    return value
-
-
 def parse_harness(folder, data):
     """Builds a Harness from the parsed scenario.toml of `folder`; raises SchemaError on any schema problem."""
     where = f"{folder.name}/scenario.toml"
@@ -176,9 +119,7 @@ def parse_harness(folder, data):
         probes=tuple(_command(c, where) for c in _string_list(runner, "probes", where)),
         compare=_command(runner["compare"], where),
         timeout_s=_positive_int(runner, "timeout_s", DEFAULT_COMMAND_TIMEOUT_S, where),
-        outputs=_string_list(runner, "outputs", where),
-        tree_aware=_boolean(runner, "tree_aware", where),
-        new_tree=_new_tree_overrides(runner, where),
+        resources=_string_list(runner, "resources", where),
     )
 
 

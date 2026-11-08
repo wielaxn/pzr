@@ -6,8 +6,8 @@
 #
 # No [oracle] table on purpose: the golden worlds are copies of ten stock-server scratch worlds
 # (.local/golden/save/{s1,s2,s2a,s3,s4,s5,s5b,s6,s7,s8}/world, see tools/save/README.md), not a snapshots file. The compare script checks
-# they exist and exits 3 (BLOCKED) when they do not. The engine side is the Rust test
-# crates/save/tests/golden_roundtrip, which writes .local/engine/save/save_roundtrip_report.json when
+# they exist and exits 3 (BLOCKED) when they do not. The engine side is the test `golden_roundtrip` of the save plugin's package,
+# `pz-persistence` (the codecs are the shared save crate; ecs.md section 36, step PP), which writes {engine_out}/save/save_roundtrip_report.json when
 # PZR_SAVE_REPORT names it. Small files and dictionaries are also counted over the oracle scratch worlds
 # (.local/scratch/*/Saves/Multiplayer/pzr_oracle), which are not hashed into the pass key.
 [harness]
@@ -16,7 +16,7 @@ tier = "exact"
 spec = "spec/save/layout.md"
 
 [runner]
-crates = ["pz-save"]
+crates = ["pz-persistence"]
 inputs = [
     "spec/save",
     "tools/save",
@@ -25,10 +25,10 @@ inputs = [
 ]
 probes = [
     "python3 tools/parity/save_roundtrip/compare.py --clear",
-    "env PZR_SAVE_REPORT={root}/.local/engine/save/save_roundtrip_report.json cargo test -p pz-save --test golden_roundtrip -- --nocapture",
+    "env PZR_SAVE_REPORT={engine_out}/save/save_roundtrip_report.json cargo test -p pz-persistence --test golden_roundtrip -- --nocapture",
+    "cargo test -p pz-persistence --test golden_world_rewrite -- --nocapture",
 ]
 compare = "python3 tools/parity/save_roundtrip/compare.py"
-outputs = ["save/save_roundtrip_report.json"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 1800
 
 [compare]

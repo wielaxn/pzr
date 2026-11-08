@@ -1,2 +1,4 @@
 [alias]
-xtask = "run --package xtask --"
+# The repository has no workspace manifest at the top: the engine is the workspace `crates/`.
+# xtask is a package of its own, so the alias names it by manifest path.
+xtask = "run --manifest-path xtask/Cargo.toml --"

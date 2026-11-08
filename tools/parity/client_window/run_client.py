@@ -42,15 +42,34 @@ SCENE = "r_cam"
 SHOT = "r_cam__base"
 
 
+MANIFEST = ["--manifest-path", "crates/Cargo.toml"]
+# The client is the package `pz-client` (crates/apps/client); the offscreen reference is the example of the renderer crate that the client presents.
+CLIENT_PACKAGE, CLIENT_BINARY = ("pz-client", "pz-client")
+OFFSCREEN_PACKAGE, OFFSCREEN_EXAMPLE = ("pz-render-vanilla", "vanilla_offscreen")
+
+
+def engine_out():
+    """The folder the runner chose for the outputs (PZR_ENGINE_OUT), else `.local/engine/new`."""
+    return Path(os.environ.get("PZR_ENGINE_OUT") or ROOT / ".local/engine/new")
+
+
 def target_dir():
-    out = subprocess.run(["cargo", "metadata", "--format-version", "1", "--no-deps"], cwd=ROOT,
+    out = subprocess.run(["cargo", "metadata", "--format-version", "1", "--no-deps", *MANIFEST], cwd=ROOT,
                          capture_output=True, text=True, check=True)
     return Path(json.loads(out.stdout)["target_directory"])
 
 
+def build_client(profile="release"):
+    """Builds the client in `profile` ("release" or "dev") and returns its binary's path."""
+    flags = ["--release"] if profile == "release" else []
+    subprocess.run(["cargo", "build", *flags, *MANIFEST, "-p", CLIENT_PACKAGE, "-j", "4"], cwd=ROOT, check=True, capture_output=True)
+    return target_dir() / ("release" if profile == "release" else "debug") / CLIENT_BINARY
+
+
 def build(log):
-    for argv in (["cargo", "build", "--release", "-p", "pz-client"],
-                 ["cargo", "build", "--release", "-p", "pz-render-vanilla", "--example", "vanilla_offscreen"]):
+    """Builds the client and the offscreen reference, the renderer example that draws the same view without a window."""
+    for argv in (["cargo", "build", "--release", *MANIFEST, "-p", CLIENT_PACKAGE],
+                 ["cargo", "build", "--release", *MANIFEST, "-p", OFFSCREEN_PACKAGE, "--example", OFFSCREEN_EXAMPLE]):
         done = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True)
         log.write(f"$ {' '.join(argv)}\n{done.stdout}{done.stderr}\n")
         if done.returncode != 0:
@@ -221,7 +240,7 @@ class Context:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--out", default=str(ROOT / ".local/engine/client_window"))
+    parser.add_argument("--out", default=str(engine_out() / "client_window"))
     parser.add_argument("--adapter-name", default=os.environ.get("PZR_CLIENT_ADAPTER", ""),
                         help="pin the GPU: its name contains this text (default: the best hardware adapter)")
     parser.add_argument("--software", action="store_true",
@@ -255,7 +274,7 @@ def main():
             print(f"error: {error}")
             return
         target = target_dir() / "release"
-        ctx.client, ctx.offscreen = target / "pz-client", target / "examples" / "vanilla_offscreen"
+        ctx.client, ctx.offscreen = target / CLIENT_BINARY, target / "examples" / OFFSCREEN_EXAMPLE
         # The client's player default is the cleaner look; this harness compares it with the stock-like offscreen picture, so both are forced to `faithful`.
         ctx.client_args = [*FORCE_FAITHFUL, *(["--adapter-name", args.adapter_name] if args.adapter_name else [])]
         ctx.install_args = [*FORCE_FAITHFUL, *(["--install", args.install] if args.install else [])]

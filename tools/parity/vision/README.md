@@ -6,8 +6,8 @@ game's own flags in the screenshot oracle's square listings (specs `spec/render/
 `render.vision.levels.air.001`, `sim.vision.server.002`).
 
 ```
-engine:   cargo run -p pz-vision --release --example vision_probe -- --out .local/engine/vision/old
-          (and --runs vis-g1 | vis-g4 | vis-g8 into .local/engine/vision/<run>, and --server --runs vis-g4 into server-vis-g4;
+engine:   cargo run -p pz-vision --release --example vision_probe -- --out {engine_out}/vision/old
+          (and --runs vis-g1 | vis-g4 | vis-g8 into {engine_out}/vision/<run>, and --server --runs vis-g4 into server-vis-g4;
            the five commands are in scenario.toml)
 compare:  python3 tools/parity/vision/compare.py [--engine DIR]
 check:    python3 tools/parity/vision/compare.py --self-test
@@ -43,4 +43,4 @@ per object, the difference being the railings and the stair piece on the square 
 Blocked (exit 3) when a golden run or the tile dump is missing. The runs and the dump are local goldens, never committed.
 
 Walls of one square (2026-11-05): the oracle side of the edge-combining rule (spec V31) is `python3 tests/oracle/vision/walls_report.py walls-g3` (58 of 58 phases with the stated rule); the measured cases as
-flag lists are `tests/oracle/vision/walls_cases.tsv`, read by the unit test `crates/world/tests/wall_cases.rs` (all 58 cases, in every rotation of the object order).
+flag lists are `tests/oracle/vision/walls_cases.tsv`, read by the unit test `crates/plugins/simulation/world/tests/wall_cases.rs` (all 58 cases, in every rotation of the object order).

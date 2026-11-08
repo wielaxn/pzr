@@ -8,7 +8,7 @@ Exact-tier harness for the Lua-visible sound surface (spec `spec/audio/lua-audio
 
 **Engine side.** `cargo run -p pz-lua-api --release --example lua_audio_probe` installs the surface list with the sim API's
 hand-written sound classes over it, boots the install's shipped Lua over the silent recording backend (a `Recording`
-backend: no library, no device), runs the sound bank loader, and writes `.local/engine/lua_audio_surface.jsonl`: the surface
+backend: no library, no device), runs the sound bank loader, and writes `{engine_out}/lua_audio_surface.jsonl`: the surface
 lines of `lua_api_surface`, one `implemented` line per hand-written class (its overloads), and one `loader` line.
 
 **Compared** (`compare.py`, the report style of `lua_api_surface`, its name comparison is reused):
@@ -30,4 +30,4 @@ python3 tools/parity/lua_audio_surface/compare.py --self-test
 
 Exit status 0 equal, 1 differences, 2 bad golden, 3 blocked (no golden run, or no engine file). The loader line is skipped (not a
 difference) when the install's Lua was not booted. What the calls do (ids, play, stop, volume, position, parameters) is
-tested in `crates/lua-api/tests/sound_api.rs`.
+tested in `crates/plugins/runtime/lua/tests/sound_api.rs`.

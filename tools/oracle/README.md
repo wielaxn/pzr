@@ -375,6 +375,8 @@ in the client log).
 - Analysis: `tests/oracle/motion/summarize.py` (gait speeds), `caps_report.py`, `turn_report.py`, `zombie_report.py`, `zspeed_report.py`, `senses_report.py`,
   `memory_report.py`, `memory3_report.py` (hidden-player memory), `terrain2_report.py` (climbs, stops, stairs); golden summary written by `golden.py` to `.local/golden/motion/`, checked by `tests/oracle/sim/check_motion.py`.
 
+**Fight measurements (2026-11-07, harness author).** The motion oracle also ran the zombie fight scripts `tests/oracle/motion/fight_field.lua` (knock-down lying time, stagger, hit counter), `fight_chase.lua` (distances of a lunge and attack, eating the downed player), `fight_stagger.lua` (stagger by weapon and Strength, the hit count for 150 s) and `fight_doors_wounds.lua` (thump intervals at a door and a window by zombie kind, the wound of a real attack part by part); the server side (door, gate, window, wall and barricade damage by strength) is `tests/oracle/zombies/thump_strength.lua` through `zrun.py lua --debug`. Analysis: `tests/oracle/motion/fight_report.py`; harness `tools/parity/zombie_fight`; results in `spec/sim/zombie-behaviour.md` "Fight measurements". Things learned: an invulnerable player still ends in the lying state when its wounds pile up, and then every later trial is void (restore the body between trials: `RestoreToFullHealth` and `setHealth`); the runner calls a run invalid when many rows show the player down, even when that was the point of the trial; the square's body getter found the body of a zombie killed on the spot in one smoke trial and in neither of the two real ones.
+
 ## Known limits
 
 - The server runs one update loop paced at 10 passes per second at most; the rate cannot be pinned, only measured. It measured

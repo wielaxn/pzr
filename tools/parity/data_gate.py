@@ -82,7 +82,7 @@ class ExtraProbe:
 
 
 EXTRA_PROBES = (
-    ExtraProbe("moveable_weights", ("cargo", "run", "-p", "pz-items", "--release", "--example", "items_probe", "--",
+    ExtraProbe("moveable_weights", ("cargo", "run", "--manifest-path", "crates/Cargo.toml", "-p", "pz-items", "--release", "--example", "items_probe", "--",
                                     "moveable-weights", "--items", "Base.Antlers_Wall"), (".local/engine/moveable_weights.jsonl",),
                "step A3 moves the moveable weight rule; no harness runs this subcommand"),
 )
@@ -167,7 +167,7 @@ def wait_for_memory(minimum_gb):
 def source_tree_sha256():
     """One hash over every file of crates/ and the workspace build files, so a capture says which code it ran."""
     digest = hashlib.sha256()
-    paths = files_under(ROOT / "crates") + [ROOT / "Cargo.toml", ROOT / "Cargo.lock"]
+    paths = files_under(ROOT / "crates") + [ROOT / "crates" / "Cargo.toml", ROOT / "crates" / "Cargo.lock"]
     for path in sorted(paths):
         digest.update(path.relative_to(ROOT).as_posix().encode() + b"\0" + digest_file(path).encode() + b"\n")
     return digest.hexdigest()
@@ -243,7 +243,7 @@ def parse_test_counts(text):
 
 def count_tests(crate, target, env):
     log = target / LOGS_FOLDER / f"test_{crate}.log"
-    status = run_logged(["cargo", "test", "-p", crate, "--lib"], ROOT, log, TEST_TIMEOUT_S, env=env)
+    status = run_logged(["cargo", "test", "--manifest-path", "crates/Cargo.toml", "-p", crate, "--lib"], ROOT, log, TEST_TIMEOUT_S, env=env)
     counts = parse_test_counts(log.read_text(errors="replace"))
     if counts is None:
         raise GateError(f"{crate}: cargo test --lib printed no result (exit {status}); see {log}")
@@ -497,9 +497,9 @@ def self_test():
         moved = fake_gate(temp / "moved", hashes, {"pz-data": 700, "pz-world": 100, "pz-data-text": 70})
         _, failures, _ = compare_captures(base, moved)
         assert not failures, "tests moved to a new crate (equal total) are not lost"
-        unrecorded = fake_gate(temp / "unrecorded", hashes, {"pz-data": 769, "pz-world": 100, "pz-sim": 2})
+        unrecorded = fake_gate(temp / "unrecorded", hashes, {"pz-data": 769, "pz-world": 100, "pz-nav": 2})
         counted = json.loads((temp / "base" / GATE_FILE).read_text())
-        add_baseline_counts(counted, {"pz-sim": 1})
+        add_baseline_counts(counted, {"pz-nav": 1})
         _, failures, _ = compare_captures(counted, json.loads((temp / "unrecorded" / GATE_FILE).read_text()))
         assert not failures, "a baseline count of an unrecorded crate must balance a test moved into it"
         _, failures, _ = compare_captures(base, json.loads((temp / "unrecorded" / GATE_FILE).read_text()))

@@ -22,6 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 import regen_tables  # noqa: E402  (makes the generated case files that are not committed)
+from parity_runner.workspace import engine_out  # noqa: E402
 GOLDEN_SIM = ROOT / ".local" / "golden" / "sim"
 CASES = ROOT / "tests" / "sim" / "cases"
 OK, FAILED, BLOCKED = 0, 1, 3
@@ -107,7 +108,7 @@ def input_problems(harness):
 
 def report_path(harness):
     suffix = "" if harness.report_is_folder else ".json"
-    return ROOT / ".local" / "engine" / "sim" / f"{harness.name}_report{suffix}"
+    return engine_out(ROOT) / "sim" / f"{harness.name}_report{suffix}"
 
 
 def clear_report(harness):

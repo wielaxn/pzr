@@ -24,12 +24,10 @@ probes = ["cargo run -p pz-vision --release --example vision_probe -- --out {eng
           "cargo run -p pz-vision --release --example vision_probe -- --runs vis-g8 --out {engine_out}/vision/vis-g8",
           "cargo run -p pz-vision --release --example vision_probe -- --server --runs vis-g4 --out {engine_out}/vision/server-vis-g4"]
 compare = "python3 tools/parity/vision/compare.py"
-outputs = ["vision"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
-tree_aware = true
 timeout_s = 1800
 
 [engine]
-output = ".local/engine/vision"
+output = ".local/engine/new/vision"
 
 [compare]
 # Agreement shares (percent), per family, at the reference model's numbers rounded down (spec V12, V23, V24, V25, V26, V29):

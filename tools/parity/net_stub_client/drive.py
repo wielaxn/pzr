@@ -27,6 +27,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from net_engine import target_dir  # noqa: E402
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "tools" / "protocol"))
 sys.path.insert(0, str(ROOT / "tools" / "oracle"))
@@ -71,15 +73,6 @@ def wait_for_memory(need_gb, wait_s, say):
             announced = time.time()
         time.sleep(5)
     return True
-
-
-def target_dir():
-    try:
-        text = subprocess.run(["cargo", "metadata", "--no-deps", "--format-version", "1"], cwd=ROOT, capture_output=True,
-                              text=True, check=True).stdout
-        return Path(json.loads(text)["target_directory"])
-    except (OSError, subprocess.CalledProcessError, ValueError, KeyError):
-        return ROOT / "target"
 
 
 def prepare_content(captures):

@@ -1,0 +1,37 @@
+# Harness scenario: the zombie fight (lunge, attack, stagger, knock-down, eating, wounds, thumps) of the Rust zombie plugin against the stock
+# client's and server's measurements (docs/design/ecs.md section 42, deviation rows D040 to D044; spec spec/sim/zombie-behaviour.md "Fight measurements").
+# Statistical tier: the lengths and distances are distributions, the damage numbers are exact.
+#
+# No [oracle] table: the goldens are two client runs (`fight_field`, `fight_doors_wounds`, scripts tests/oracle/motion/) and two server runs
+# (`thump_strength`, `thump_strength_opt`, script tests/oracle/zombies/thump_strength.lua), named in `.local/golden/fight/runs.json`; the summary
+# `.local/golden/fight/summary.json` is made from them by `tests/oracle/motion/fight_report.py`. The compare script exits 3 (BLOCKED) when they are missing.
+#
+# Engine side: the probe (the example `fight_probe` of `pz-zombies`) replays the scenes `compare.py --prepare` writes to
+# `{engine_out}/zombie_fight/scenarios.jsonl` through the fight plugin and writes `rows.jsonl`; the compare script holds the rows to the goldens. Without
+# engine rows the compare script checks the oracle side only and says "engine rows pending".
+[harness]
+name = "zombie_fight"
+tier = "statistical"
+spec = "spec/sim/zombie-behaviour.md"
+
+[runner]
+# The probe is an example of the zombies plugin over its headless host (like zombie_senses): it replays the scenes `--prepare` writes through the fight plugin.
+crates = ["pz-zombies"]
+inputs = [
+    "spec/sim/zombie-behaviour.md",
+    "tests/oracle/motion/fight_report.py",
+    "tests/oracle/motion/fight_field.lua",
+    "tests/oracle/motion/fight_doors_wounds.lua",
+    "tests/oracle/zombies/thump_strength.lua",
+    ".local/golden/fight",
+]
+probes = [
+    "python3 tools/parity/zombie_fight/compare.py --prepare",
+    "cargo run -p pz-zombies --release --example fight_probe -- --scenarios {engine_out}/zombie_fight/scenarios.jsonl --out {engine_out}/zombie_fight/rows.jsonl",
+]
+compare = "python3 tools/parity/zombie_fight/compare.py"
+timeout_s = 600
+
+[compare]
+# Oracle side: every number the spec appendix states is re-derived from the goldens (explicit bounds in compare.py, each with its reason).
+# Engine side (when rows exist): distances and lengths by a two-sample Kolmogorov-Smirnov test at 5 sigma (2.75 on the scaled statistic), damage numbers exact.

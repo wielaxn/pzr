@@ -45,7 +45,7 @@ namespaces to include and a list to exclude:
   the profile's rule on the same namespace). One list may not include and exclude the same namespace.
 - A per-switch override then sets the final value.
 
-Built-in profiles, as data in `crates/settings/src/profile.rs`: `faithful` (include `faithful`; every parity harness
+Built-in profiles, as data in `settings/src/profile.rs`: `faithful` (include `faithful`; every parity harness
 forces it), `faithful-cosmetic` (include `faithful`, exclude `faithful.render.cosmetic` and `faithful.render.sampling`; the player default: the stock picture's content with the cleaner look) and `clean`
 (nothing included). A settings file adds more by name with a `[profiles.<name>]` table, no code change. One name per
 profile, no aliases; a file may not reuse a built-in name. Valid namespaces are the built-in areas (`faithful`,

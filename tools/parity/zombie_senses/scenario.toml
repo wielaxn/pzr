@@ -1,4 +1,4 @@
-# Harness scenario: the Rust zombie rules (`pz-zombies` in a `pz-sim` world) against the stock client's zombies (ledger rows
+# Harness scenario: the Rust zombie rules (`pz-zombies` over its headless host) against the stock client's zombies (ledger rows
 # sim.zombies.hearing.001, sim.zombies.hearing.002, sim.noise.spread.001, sim.zombies.senses.002, sim.zombies.speed.002,
 # sim.pathfinding.follow.001; specs spec/sim/noise-hearing.md N3 to N9, spec/sim/client-rates.md Z1 and S1 to S8,
 # spec/sim/navigation.md N16 to N22). Statistical tier; the spread law and the speeds are exact.
@@ -6,7 +6,7 @@
 # No [oracle] table: the goldens are the client noise and motion runs under `.local/golden/noise/` and `.local/golden/motion/`, read through
 # the research checkers `tests/oracle/sim/check_noise.py` and `check_motion.py` (imported, not copied). The compare script first writes the
 # scenes (`--prepare`: the zombies' places and the sounds of every golden trial, the sight cells, the speed and follow scenes) to
-# `.local/engine/zombie_senses/scenarios.jsonl`; the probe `crates/sim/examples/zombie_probe` runs them in a world and writes the rows; the
+# `{engine_out}/zombie_senses/scenarios.jsonl`; the probe `crates/plugins/simulation/zombies/examples/zombie_probe` runs them in a world and writes the rows; the
 # compare script then holds the rows to the checkers and to the spec's numbers. It exits 3 (BLOCKED) when the goldens are missing.
 [harness]
 name = "zombie_senses"
@@ -14,7 +14,8 @@ tier = "statistical"
 spec = "spec/sim/noise-hearing.md"
 
 [runner]
-crates = ["pz-zombies", "pz-sim"]
+# The probe is an example of the zombies plugin, run over its headless host (ecs.md section 26).
+crates = ["pz-zombies", "pz-nav"]
 inputs = [
     "spec/sim/noise-hearing.md",
     "spec/sim/client-rates.md",
@@ -33,11 +34,9 @@ inputs = [
 ]
 probes = [
     "python3 tools/parity/zombie_senses/compare.py --prepare",
-    "cargo run -p pz-sim --release --example zombie_probe -- --scenarios {engine_out}/zombie_senses/scenarios.jsonl --out {engine_out}/zombie_senses/rows.jsonl",
+    "cargo run -p pz-zombies --release --example zombie_probe -- --scenarios {engine_out}/zombie_senses/scenarios.jsonl --out {engine_out}/zombie_senses/rows.jsonl",
 ]
 compare = "python3 tools/parity/zombie_senses/compare.py"
-outputs = ["zombie_senses"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
-tree_aware = true
 timeout_s = 1800
 
 [compare]

@@ -15,7 +15,6 @@ crates = ["pz-data-tiles"]
 inputs = ["spec/data/tile-definitions.md"]
 probes = ["cargo run -p pz-data-tiles --release --example data_tiles_probe -- tiles"]
 compare = "python3 tools/parity/data_tiles/compare.py --golden {golden}"
-outputs = ["tiles_dump.jsonl"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 
 [engine]
 # JSON lines in the golden format (README.md): one "sprite" line per sprite in the name table.

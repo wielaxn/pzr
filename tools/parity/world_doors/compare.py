@@ -5,7 +5,7 @@
     python3 tools/parity/world_doors/compare.py [--show]      reads the probe's rows and holds them to the golden and the checker
 
 The scenes come from the ids of the case lines (`tests/sim/cases/doors_containers/all.jsonl`): `dc.edge.<door|window>.<n|w>.<state>`,
-`dc.bar.<kind>...` and `dc.doorsprite.<sprite>`. The probe is `crates/sim/examples/world_doors_probe`. Three comparisons:
+`dc.bar.<kind>...` and `dc.doorsprite.<sprite>`. The probe is `crates/plugins/simulation/nav/examples/world_doors_probe`. Three comparisons:
 
   A. the engine's answer of each case against the golden's (`dc_cases`), field by field;
   B. the research checker's own sections (`check_doors_containers.py`: `case_edges`, `case_barricades`, imported, not copied) run on the engine's
@@ -22,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools"))
-from parity_runner.tree import engine_out  # noqa: E402
+from parity_runner.workspace import engine_out  # noqa: E402
 sys.path.insert(0, str(ROOT / "tests" / "oracle" / "sim"))
 sys.path.insert(0, str(ROOT / "tests" / "oracle" / "doors_containers"))
 import check_doors_containers as C  # noqa: E402

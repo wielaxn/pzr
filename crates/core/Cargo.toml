@@ -1,14 +1,21 @@
 [package]
-name = "pz-core"
-description = "IDs, math, time and tick types, RNG types and error types shared by every crate."
+name = "pz-entities"
+description = "The scheduler core (docs/design/ecs.md section 24): systems with access declared by their parameter types, plugins with their own graphs, and the planner, on plain hecs."
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
-[lints]
-workspace = true
+# the whole crate is safe code: the store is `hecs`'s (ecs.md 23) and the pool is `rayon`'s; K3 needed no `unsafe` and no lint change (ecs.md 25)
+[lints.rust]
+unsafe_code = "forbid"
+unused_must_use = "deny"
 
 [dependencies]
-# SHA-256 of data files and pixels (`src/hash.rs`): the one hash helper, so no crate keeps its own. Reason: a hash is not worth
-# writing by hand. Licence: MIT OR Apache-2.0 (THIRD_PARTY_NOTICES.md).
-sha2 = "0.10"
+# the store (ecs.md 23, 24): a dependency under its own licence (MIT OR Apache-2.0)
+hecs = "=0.11.2"
+# the worker pool of the parallel executor: it runs closures that borrow the stage (non-static) in safe code, so the crate stays free of unsafe (MIT OR Apache-2.0; ecs.md 25)
+rayon = "=1.12.0"
+
+[[bench]]
+name = "tick"
+harness = false

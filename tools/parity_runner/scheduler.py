@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from .assess import assess
 from .execute import Outcome, now_text, run_harness
 from .golden import OracleBusy, run_oracle
+from .resources import ResourceLocks
 
 
 def record_outcome(context, assessment, outcome):
@@ -56,17 +57,18 @@ def _oracle_phase(context, waiting, allow_oracle, emit):
     return ready, blocked
 
 
-def _run_guarded(context, assessment):
+def _run_guarded(context, assessment, locks):
     try:
-        return run_harness(context, assessment)
+        with locks.held(assessment.harness.resources):
+            return run_harness(context, assessment)
     except Exception as error:  # a runner bug must not hide the other harnesses' results
         return Outcome(assessment.harness.name, "fail", f"runner error: {error!r}")
 
 
 def _run_parallel(context, ready, jobs, emit, report):
-    outcomes = []
+    outcomes, locks = [], ResourceLocks()
     with ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
-        futures = {pool.submit(_run_guarded, context, a): a for a in ready}
+        futures = {pool.submit(_run_guarded, context, a, locks): a for a in ready}
         for future in as_completed(futures):
             assessment, outcome = futures[future], future.result()
             record_outcome(context, assessment, outcome)

@@ -1,0 +1,28 @@
+[package]
+name = "pz-settings"
+description = "Engine settings: the registry of quirk, fix and cosmetic switches, namespace-tree profiles and the settings file as pure logic, and the resolved settings as a resource."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The scheduler core of this tree: the plugin and the resource.
+pz-entities = { path = "../../../core" }
+# The settings file is TOML (docs/design/engine-settings.md). Reason: a TOML reader that reports line and column of
+# a mistake is not worth writing by hand. Only the reader is enabled (no writer). Licence: MIT OR Apache-2.0
+# (THIRD_PARTY_NOTICES.md).
+toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
+# Derives the file layout for the reader above and makes the server-wide values a plain serialisable struct.
+# Licence: MIT OR Apache-2.0 (THIRD_PARTY_NOTICES.md).
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+# The tests round-trip the server-wide values through JSON, the format the network layer will pick between.
+serde_json = "1"
+
+[[example]]
+name = "settings_probe"
+path = "examples/settings_probe/main.rs"

@@ -7,7 +7,7 @@ record decision for a natural square, growth by the erosion clock, the pictures 
 by square against the oracle dumps.
 
 **Status: engine probe built (2026-11-04); the harness runs in the normal selection.** The engine side is the crate
-`pz-erosion` (`crates/erosion`); its probe is the `erosion` command of the example binary `erosion_probe`.
+`pz-erosion` (`crates/libs/erosion`); its probe is the `erosion` command of the example binary `erosion_probe`.
 
 ```
 prepare:  python3 tools/erosion_prepare.py                              (once; makes .local/cache/erosion/draw-table.bin)
@@ -126,7 +126,7 @@ square and a damaged cache file are each found.
 ## Turning it on (done 2026-11-04)
 
 1. The prepare step's file is built once: `python3 tools/erosion_prepare.py` (about 20 s; waits while another game process runs).
-2. The probe is the `erosion` command of `crates/erosion/examples/probe` (binary `erosion_probe`); `scenario.toml` names the crate
+2. The probe is the `erosion` command of `crates/libs/erosion/examples/probe` (binary `erosion_probe`); `scenario.toml` names the crate
    `pz-erosion` and the cargo command, and the `named_only` entry of `tools/parity/runner.toml` is gone.
 3. `python3 tools/parity.py run data_erosion` passes with 0 differences and the spec's counts; the ledger rows are verified.
 

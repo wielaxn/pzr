@@ -1,0 +1,43 @@
+[package]
+name = "pz-render-shared"
+description = "The renderer: the render rules as logic, the stages Extract, Plan, Check, Canvas and Compose with their systems and resources, the scene snapshot, and the GPU device and drawing interface the views use."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints.rust]
+unsafe_code = "warn"
+
+[lints.cargo]
+unused_dependencies = "allow"
+
+[dependencies]
+# The scheduler core of this tree: the renderer is an `App` of its own on the scene thread.
+pz-entities = { path = "../../../../core" }
+# Shared library (group A): hashes and the local configuration, the tile definitions and the client files of the install.
+pz-core = { path = "../../../../libs/core" }
+pz-data-tiles = { path = "../../../../libs/data-tiles" }
+# The plugins of this tree the renderer reads: the packs and images, the squares of the world, the sight law, the render switches.
+pz-assets = { path = "../../assets" }
+pz-world = { path = "../../../simulation/world" }
+pz-vision = { path = "../../../simulation/vision" }
+pz-settings = { path = "../../../core/settings" }
+
+# The GPU API: the device every view draws on lives here (`gpu`), so the client can open its own device and hand it to any view.
+# Only the Vulkan backend and the WGSL front end, as in `pz-render-vanilla`. Licence MIT OR Apache-2.0 (THIRD_PARTY_NOTICES.md).
+wgpu = { version = "30", default-features = false, features = ["std", "parking_lot", "vulkan", "wgsl"] }
+
+# Scene files, sidecars and the render manifest are JSON (docs/dev/tool-formats.md section 1). serde_json is the
+# standard reader and writer; licence MIT OR Apache-2.0 (THIRD_PARTY_NOTICES.md).
+serde_json = "1"
+# Writes the offscreen PNG (the `png` encoder is the same crate pz-assets decodes with) and reads depth pictures
+# with their palettes; licence MIT OR Apache-2.0.
+png = "0.18"
+
+[dev-dependencies]
+# Tests draw from a hand-built world (`FlatWorld`) instead of the install.
+pz-world = { path = "../../../simulation/world", features = ["testing"] }
+
+[[example]]
+name = "check_bench"
+path = "examples/check_bench.rs"

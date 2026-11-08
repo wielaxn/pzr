@@ -4,7 +4,7 @@ import tomllib
 from dataclasses import dataclass
 from pathlib import Path
 
-from .tree import OLD
+from .workspace import STATE_SUBDIR
 
 
 @dataclass(frozen=True)
@@ -19,14 +19,12 @@ class PinnedBuild:
 
 
 class Repo:
-    """Paths of the repository for one source tree (docs/parity/runner.md, "Two trees"). The new tree keeps its own state
-    and logs in .local/parity-runner/new/, so a run on one tree never disturbs the other's pass records."""
+    """Paths of the repository (docs/parity/runner.md). The runner state and logs are in .local/parity-runner/new/."""
 
-    def __init__(self, root, state_dir=None, golden_root=None, tree=OLD):
+    def __init__(self, root, state_dir=None, golden_root=None):
         self.root = Path(root)
-        self.tree = tree
         self.parity_dir = self.root / "tools" / "parity"
-        default_state = self.root / ".local" / "parity-runner" / tree.state_subdir
+        default_state = self.root / ".local" / "parity-runner" / STATE_SUBDIR
         self.state_dir = Path(state_dir) if state_dir else default_state
         self._golden_root = Path(golden_root) if golden_root else None
 

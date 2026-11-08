@@ -45,12 +45,8 @@ def main():
         if shutil.which(tool) is None:
             print(f"blocked: {tool} is not installed")
             return 3
-    target = run_client.target_dir()
-    debug, release = target / "debug" / "pz-client", target / "release" / "pz-client"
-    for profile, binary in (("dev", debug), ("release", release)):
-        flags = ["--release"] if profile == "release" else []
-        subprocess.run(["cargo", "build", "-p", "pz-client", *flags], cwd=run_client.ROOT, check=True,
-                       capture_output=True)
+    debug, release = run_client.build_client("dev"), run_client.build_client("release")
+    for binary in (debug, release):
         if not binary.exists():
             print(f"blocked: {binary} was not built")
             return 3

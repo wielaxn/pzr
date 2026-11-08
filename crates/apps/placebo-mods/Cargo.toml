@@ -1,0 +1,20 @@
+[package]
+name = "pz-placebo-mods"
+description = "Rust mods that change nothing or little, written against the public API of the plugins only: what a Rust mod can reach and what it cannot (ecs.md section 41)."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+# Public API only: the scheduler, the stage names and the simulation plugins' exported items. No path into a crate's private parts.
+[dependencies]
+pz-entities = { path = "../../core" }
+pz-stages = { path = "../../libs/stages" }
+pz-world = { path = "../../plugins/simulation/world" }
+pz-zombies = { path = "../../plugins/simulation/zombies" }
+pz-actors = { path = "../../plugins/simulation/actors" }
+pz-climate = { path = "../../plugins/simulation/climate" }
+pz-time = { path = "../../plugins/core/time" }
+pz-core = { path = "../../libs/core" }

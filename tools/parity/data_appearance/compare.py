@@ -18,10 +18,12 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / "tools"))
+from parity_runner.workspace import engine_out  # noqa: E402
 HERE = Path(__file__).resolve().parent
 GOLDEN = ROOT / ".local" / "golden" / "explore"
 RUNS = ROOT / "tests" / "oracle" / "appearance" / "runs.json"
-DEFAULT_ENGINE = ROOT / ".local" / "engine" / "data_appearance.jsonl"
+DEFAULT_ENGINE = engine_out(ROOT) / "data_appearance.jsonl"
 DEFAULT_CASES = HERE / "cases.tsv"
 INSTALL_MEDIA = ROOT / ".local" / "oracle-install" / "media"
 

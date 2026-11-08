@@ -1,0 +1,18 @@
+[package]
+name = "pz-time"
+description = "How much one update counts for: the mode a world runs in and the frame-time multiplier as pure logic, and the pacing as a resource."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The scheduler core of this tree: the plugin, the resource and the system.
+pz-entities = { path = "../../../core" }
+pz-stages = { path = "../../../libs/stages" }
+# The tick rate type and the two tick rates; a shared library (group A).
+pz-core = { path = "../../../libs/core" }
+# Catches SIGINT, SIGTERM and SIGUSR1 into flags without `unsafe` code on our side (the workspace forbids it). Licence MIT OR Apache-2.0.
+signal-hook = "0.3"

@@ -6,7 +6,7 @@
 
 The scenes are the oracle's own trials: the places of the zombies and the sound of every golden sound trial (`.local/golden/noise/react`),
 the rows of the sound manager (`attract`), the cells of the sight tables (`.local/golden/motion/sight*`), and, from the spec's tables, the
-speed kinds and the follow scenes. The probe is `crates/sim/examples/zombie_probe`. The comparison reuses the research checkers
+speed kinds and the follow scenes. The probe is `crates/plugins/simulation/zombies/examples/zombie_probe`. The comparison reuses the research checkers
 (`tests/oracle/sim/check_noise.py`, `check_motion.py`: imported, not copied), so a section here is the checker's own test run on the Rust
 zombies instead of on the model, plus a two-sample test of the distributions the checkers only bound.
 
@@ -22,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tools"))
-from parity_runner.tree import engine_out  # noqa: E402
+from parity_runner.workspace import engine_out  # noqa: E402
 sys.path.insert(0, str(ROOT / "tests" / "oracle" / "sim"))
 import check_motion as M  # noqa: E402
 import check_noise as N  # noqa: E402

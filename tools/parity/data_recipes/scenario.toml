@@ -16,7 +16,6 @@ crates = ["pz-content"]
 inputs = ["spec/data/craft-recipes.md", "spec/data/item-tag-hashes.tsv", "spec/data/perks.tsv"]
 probes = ["cargo run -p pz-content --release --example content_probe -- recipes"]
 compare = "python3 tools/parity/data_recipes/compare.py --golden {golden}"
-outputs = ["recipes_dump.jsonl"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 
 [engine]
 # The engine side writes JSON lines in the golden format (README.md): one "recipe" line per craft recipe and

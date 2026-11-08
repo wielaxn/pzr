@@ -13,7 +13,7 @@ must produce the same item list with the same values. Property names are the get
 ```
 oracle:  python3 tools/oracle/run.py --scenario items_dump      (twice; the two runs must be identical)
 engine:  cargo run -p pz-items --release --example items_probe -- items [--sandbox-vars FILE] [--mod ID=MOD_FOLDER ...]
-         (writes .local/engine/items_dump.jsonl; the discomfort factor comes from the newest oracle run's
+         (writes {engine_out}/items_dump.jsonl; the discomfort factor comes from the newest oracle run's
          Server/pzr_oracle_SandboxVars.lua unless --sandbox-vars is given)
 compare: python3 tools/parity/data_items/compare.py --strict [--props @list] [--ignore a,b] [--show N]
 check:   python3 tools/parity/data_items/compare.py --self-test

@@ -33,10 +33,18 @@ Read `docs/clean-room.md`, `docs/dev/conventions.md` and `docs/design/architectu
    delete a harness to pass.
 6. Move the ledger row to `implemented`, then `verified` when the harness passes repeatedly.
 
+## Tag every difference from vanilla
+
+Any change that is not vanilla behaviour, even an optimization, gets a one-line `pzr:` tag in the code and a registry row, in the same
+change (`docs/dev/conventions.md`, "Tags for non-vanilla changes"): `pzr:fix Q###` and `pzr:quirk Q### faithful.x.y` for rows of
+`docs/parity/fixes.md`, `pzr:opt D### text (proof)`, `pzr:dev D###` and `pzr:ext D###` for rows of `docs/parity/deviations.md`. An `opt`
+names the harness or test that shows equal results. The tag says behaviour and reason in plain words and never the original's code.
+Run `python3 tools/check_tags.py` with your gates.
+
 ## Do not
 
 - Guess a number the spec does not give. Ask.
-- Add behaviour not in a spec, or "improve" behaviour. The only intended difference from the original is speed.
+- Add behaviour not in a spec, or "improve" behaviour. The only intended difference from the original is speed, and it is tagged `pzr:opt` with its proof.
 - Commit game material, golden outputs or `.local/` content.
 
 ## Progress log

@@ -1,12 +1,12 @@
 # Harness zombie_senses
 
-The Rust zombie rules (`pz-zombies`, run in a `pz-sim` world) against the stock client's zombies: hearing and the reaction timing
+The Rust zombie rules (`pz-zombies`, run over its headless host) against the stock client's zombies: hearing and the reaction timing
 (noise-hearing N3 to N9), sight (client-rates S1 to S8), walking speeds (Z1) and how a zombie follows a route (navigation N16 to N22).
 
 ```
 python3 tools/parity.py run zombie_senses
-python3 tools/parity/zombie_senses/compare.py --prepare     # writes .local/engine/zombie_senses/scenarios.jsonl from the goldens
-cargo run -p pz-sim --release --example zombie_probe        # runs the scenes, writes rows.jsonl
+python3 tools/parity/zombie_senses/compare.py --prepare     # writes {engine_out}/zombie_senses/scenarios.jsonl from the goldens
+cargo run -p pz-zombies --release --example zombie_probe        # runs the scenes, writes rows.jsonl
 python3 tools/parity/zombie_senses/compare.py               # holds the rows to the checkers and the spec's numbers
 ```
 

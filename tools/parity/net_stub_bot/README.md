@@ -2,7 +2,7 @@
 
 Exact-tier harness for the server role of `pz-net` (roadmap step 7.2, milestone M3 "Join"; owner decision 2026-11-05: try a
 vanilla client against a server of ours early, with no game logic). It starts the **replay stub server**
-(`crates/net/examples/stub_server`, `net_stub_server`) on a private UDP port and logs two clients into it over real UDP: the
+(`crates/plugins/runtime/net/examples/stub_server`, `net_stub_server`) on a private UDP port and logs two clients into it over real UDP: the
 Rust `ClientSession` (`net_session_probe`, 20 s in the world) and the Python bot (`tools/protocol/bot.py`, 30 s in the world).
 
 The stub has **no world and no simulation**. Everything a client is sent that comes from a world (connection details, spawn

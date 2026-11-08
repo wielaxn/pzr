@@ -6,9 +6,9 @@
 
 `--prepare` turns each golden census run (`.local/golden/zombies/<label>-*`) into one scenario line: the options of its case line, and its
 steps in the order the oracle ran them (a census with its world age, the chunks that were loaded and the chunks it listed; the clear and
-modify steps; the console commands before the event censuses). The probe `crates/zombies/examples/population_probe` replays them on the
+modify steps; the console commands before the event censuses). The probe `crates/plugins/simulation/zombies/examples/population_probe` replays them on the
 Rust population over the real map, several times with other random streams, and writes the censuses in the oracle's line format into
-`.local/engine/zombie_population/r<k>/<label>-engine-run/`.
+`{engine_out}/zombie_population/r<k>/<label>-engine-run/`.
 
 The comparison reuses the research checker (`tests/oracle/sim/check_population.py` and `model_population.py`: imported, not copied): the
 checker's `main()` is run with its golden folder pointed at one replicate, and its PASS/FAIL verdicts are read. A verdict of an exact rule
@@ -31,7 +31,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "tests" / "oracle" / "sim"))
 sys.path.insert(0, str(ROOT / "tools"))
-from parity_runner.tree import engine_out  # noqa: E402
+from parity_runner.workspace import engine_out  # noqa: E402
 import check_population as cp  # noqa: E402
 import model_population as mp  # noqa: E402
 

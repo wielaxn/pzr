@@ -92,9 +92,7 @@ def main():
         if shutil.which(tool) is None:
             print(f"blocked: {tool} is not installed")
             return 3
-    flags = ["--release"] if args.profile == "release" else []
-    subprocess.run(["cargo", "build", *flags, "-p", "pz-client", "-j", "4"], cwd=run_client.ROOT, check=True, capture_output=True)
-    binary = run_client.target_dir() / args.profile / "pz-client"
+    binary = run_client.build_client(args.profile)
     scratch = Path(tempfile.mkdtemp(prefix="pzr-cadence-"))
     rows = []
     try:

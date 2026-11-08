@@ -7,8 +7,8 @@ and the oracle goldens only; the decompiled source and the shipped Lua were not 
 `.virtual.001`, `.events.001`; harness `tools/parity/zombie_population/`).
 
 Scope of this step: a zombie that is made by a test or a script stands, notices a player by sight, hears sounds, reacts with the measured timing,
-follows a route to a target or to the spot it chose, and crosses windows, fences and doors as the spec says. No combat (lunge, attack, bite,
-stagger, eat), no wandering, no animation. The population (how many zombies there are and where they come and go) is section 7.
+follows a route to a target or to the spot it chose, and crosses windows, fences and doors as the spec says. No combat, no wandering, no animation.
+(Combat, the lunge, attack, stagger, knock-down and eating, wounds and thumps, is the separate fight plugin: ecs.md section 42.) The population (how many zombies there are and where they come and go) is section 7.
 
 ## 1. Components and the system
 
@@ -102,7 +102,7 @@ square's middle first. Names of states (`ZombieState`): idle, turn alerted, walk
 - `cargo test -p pz-zombies` (24 unit tests: stats draws, the worth law and the places, whole-number square, the spot, the sight law, the cone, the line, reaction ranges, crossing kinds), `cargo test -p pz-sim --test zombies`
   (17 tests in a running world: hearing, sight, walking speed, a corner, the next-corner rule, no route, the drop distance, window, closed window, fence, door, determinism).
 - `python3 tools/parity.py run zombie_senses`: `compare.py --prepare` writes the oracle's trials as scenes (the places of every zombie and the sound of the golden
-  react trials, the rows of the sound manager, the cells of the sight tables), `crates/sim/examples/zombie_probe` runs them in a world (the probe is in `pz-sim`
+  react trials, the rows of the sound manager, the cells of the sight tables), `sim/examples/zombie_probe` runs them in a world (the probe is in `pz-sim`
   because the world is: `pz-zombies` may not depend on `pz-sim`; it shares `examples/shared/zombie_scenes.rs` with the tests) and `compare.py` holds the rows to
   the checkers of `tests/oracle/sim/check_noise.py` and `check_motion.py` (imported) and to a two-sample test of the reaction distributions and of each sight cell at 5 sigma.
   The follow rules (N16 to N22) have no stored golden trial; the harness holds the probe's numbers to the spec's. Two cases are named known (N7 control, walking player from behind).
@@ -111,7 +111,7 @@ square's middle first. Names of states (`ZombieState`): idle, turn alerted, walk
 
 Built by an implementer on Track C from `spec/sim/zombie-population.md` (P1 to P22), `zombie-behaviour.md` B3, the oracle goldens under
 `.local/golden/zombies/` (labels `B_ R_ M_ H_ T_ A_ PM_ PQ_ PR_ PC_ PP_ PT_ HORDE_30`) and `pz-world`'s map; no decompiled source and no shipped Lua read.
-The code is `crates/zombies/src/population/`, the world's side is `pz-world::zombie_map`, the wrapper in the simulation is `pz-sim::PopulationService`.
+The code is `zombies/src/population/`, the world's side is `pz-world::zombie_map`, the wrapper in the simulation is `pz-sim::PopulationService`.
 
 ### 7.1 Shape: state, rules, wrapper
 
@@ -162,7 +162,7 @@ Redistribution and respawn are decided when an area is loaded again, from how lo
 - `cargo test -p pz-zombies` (58 unit tests: 34 are the population: options, streams, counts, outfits, a sitting zombie beside a wall, and one test per rule P1 to P5, P7, P8/P12 to P15, P16 to P18, P19, P20, P21, P22, P10, determinism),
   `cargo test -p pz-sim --test population` (5: a player's area is populated, a watched area stays, leaving and returning, a second player on the same square, determinism).
 - `python3 tools/parity.py run zombie_population`: `compare.py --prepare` turns each of 69 golden runs into a replay (the options of its case line; the ages, the loaded chunks and the listed chunks of each census; the oracle's clear and modify steps; the console commands before the event censuses; the east area the player walked to between the emptied census and the return);
-  `crates/zombies/examples/population_probe` replays them on the population over the real map (`WorldBuilder`, erosion on, the noise mask of the seed `pzr`) five times each with other streams and writes the censuses in the oracle's own line format; `compare.py` points the research checker `check_population.py` at each replicate (its 18 verdicts, exact ones in 5 of 5, statistical ones in at least 4 of 5) and adds 5-sigma sections: per-chunk counts and chances by value (P2), the multiplier rows (P5), the world-day runs (P19), the kinds of zombie (P6, P7), reloads (P12 to P14), away areas (P16 to P18), events, horde and second player (P10, P21, P22), and the map (every listed chunk's intensity equals the oracle's, the oracle's zombies stand on squares the engine calls open, its sitters beside a wall).
+  `zombies/examples/population_probe` replays them on the population over the real map (`WorldBuilder`, erosion on, the noise mask of the seed `pzr`) five times each with other streams and writes the censuses in the oracle's own line format; `compare.py` points the research checker `check_population.py` at each replicate (its 18 verdicts, exact ones in 5 of 5, statistical ones in at least 4 of 5) and adds 5-sigma sections: per-chunk counts and chances by value (P2), the multiplier rows (P5), the world-day runs (P19), the kinds of zombie (P6, P7), reloads (P12 to P14), away areas (P16 to P18), events, horde and second player (P10, P21, P22), and the map (every listed chunk's intensity equals the oracle's, the oracle's zombies stand on squares the engine calls open, its sitters beside a wall).
   Result 2026-11-06: 59 checks hold, 0 fail (19200 of 19200 intensities equal; P2 shares of chunks with none, one, two or more: oracle 0.473, 0.517, 0.011, engine 0.499, 0.492, 0.009; P12 on the old square 0.90 and 0.90; P16 24 of 118 against 151 of 570 in place; respawn 8 to 36 back; the horde exactly 30 at the border in 5 of 5).
   The engine's outdoor rate per chunk with intensity is 0.52 against the oracle's 0.56 (z -1.8), consistently a little under in every row: the wall seat moves a few zombies across chunk edges and the cell spread is a guess.
 

@@ -1,11 +1,11 @@
-# Harness scenario: movement speed variables through the engine (`pz-sim`): a real `World` with the scenario player, its
+# Harness scenario: movement speed variables through the engine (the actors plugin over its headless host): a real `World` with the scenario player, its
 # injuries, shoes and bags, the Characters update and the Movement update (ledger rows sim.movement.speedvars.001,
 # sim.movement.speeds.001). Exact tier (tolerance 3e-5 for single precision, the case key `tol`), spec
 # spec/sim/movement-combat.md rules V1 to V9.
 #
 # No [oracle] table: the goldens are ten case-file runs under .local/golden/sim/move_* (oracle side defined in
-# tests/sim/harness/sim_move_combat.toml). The engine side is the Rust test crates/sim/tests/sim_move_cases.rs, which
-# writes one report file per case file into .local/engine/sim/sim_move_engine_report/ when PZR_SIM_REPORT names that
+# tests/sim/harness/sim_move_combat.toml). The engine side is the test `sim_move_cases` of `pz-actors` (`cargo test -p pz-actors --test sim_move_cases`), which
+# writes one report file per case file into {engine_out}/sim/sim_move_engine_report/ when PZR_SIM_REPORT names that
 # folder. It needs the install's item scripts (shoes, bags, load items: the oracle copy named in .local/config.toml);
 # without them the compare script exits 3 (BLOCKED).
 [harness]
@@ -14,7 +14,8 @@ tier = "exact"
 spec = "spec/sim/movement-combat.md"
 
 [runner]
-crates = ["pz-sim"]
+# The case runner is a test of the actors plugin, run over its headless host (ecs.md section 31).
+crates = ["pz-actors", "pz-items"]
 inputs = [
     "spec/sim/movement-combat.md",
     "spec/sim/scenario-format.md",
@@ -24,10 +25,9 @@ inputs = [
 ]
 probes = [
     "python3 tools/parity/sim_move_engine/compare.py --clear",
-    "env PZR_SIM_REPORT={root}/.local/engine/sim/sim_move_engine_report cargo test -p pz-sim --test sim_move_cases -- --nocapture",
+    "env PZR_SIM_REPORT={engine_out}/sim/sim_move_engine_report cargo test -p pz-actors --test sim_move_cases -- --nocapture",
 ]
 compare = "python3 tools/parity/sim_move_engine/compare.py"
-outputs = ["sim/sim_move_engine_report"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 1800
 
 [compare]

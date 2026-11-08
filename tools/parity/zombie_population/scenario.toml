@@ -7,7 +7,7 @@
 # No [oracle] table: the goldens are the population census runs under `.local/golden/zombies/` (labels B_, M_, R_, H_, T_, PM_, PQ_, PR_,
 # PC_, PP_, PT_, HORDE_30), read through the research checker `tests/oracle/sim/check_population.py` and `model_population.py`
 # (imported, not copied). `compare.py --prepare` turns each golden run into a replay (the ages and the loaded chunks of its censuses, the
-# options of its case line, the clear and modify steps); the probe `crates/zombies/examples/population_probe` replays them on the Rust
+# options of its case line, the clear and modify steps); the probe `crates/plugins/simulation/zombies/examples/population_probe` replays them on the Rust
 # population over the real map, five times each with other random streams, and writes the censuses in the oracle's own line format; the
 # compare script runs the checker on each replicate and adds the 5-sigma tests of the statistical rules. It exits 3 (BLOCKED) when the
 # goldens are missing.
@@ -42,8 +42,6 @@ probes = [
     "cargo run -p pz-zombies --release --example population_probe -- --scenarios {engine_out}/zombie_population/scenarios.jsonl --out {engine_out}/zombie_population --replicates 5",
 ]
 compare = "python3 tools/parity/zombie_population/compare.py"
-outputs = ["zombie_population"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
-tree_aware = true
 timeout_s = 3600
 
 [compare]

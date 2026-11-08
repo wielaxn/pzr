@@ -16,9 +16,8 @@ timeout_s = 900
 [runner]
 crates = ["pz-data-maps", "pz-world"]
 inputs = ["spec/data/map-files.md"]
-probes = ["cargo run -p pz-world --release --example world_map_probe -- maps"]
+probes = ["cargo run -p pz-world --release --example world_map_probe -- maps --out {engine_out}/map_dump.jsonl"]
 compare = "python3 tools/parity/map_files/compare.py --golden {golden}"
-outputs = ["map_dump.jsonl"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 
 [engine]
 # JSON lines in the golden format (README.md): meta, cell, building, room, chunk and square lines.

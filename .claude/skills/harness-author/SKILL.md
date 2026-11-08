@@ -27,6 +27,12 @@ engine code in the same session.
 6. Write the harness README: what behaviour it covers, which ledger rows it can close.
 7. Run it at least twice. Record flakiness and its cause; do not hide it.
 
+## Harnesses are the proof of tags
+
+An optimization is tagged `pzr:opt D### text (harness_name)` and its registry row (`docs/parity/deviations.md`) names the same harness as its
+proof, so keep harness names stable and make a harness that shows equal output (same files on both trees) where an `opt` has none. A fix or
+a quirk has a harness case for its switch setting (`docs/parity/fixes.md`). `python3 tools/check_tags.py` checks the tags and rows.
+
 ## Do not
 
 - Tune a tolerance until a failing run passes. Change a tolerance only with a recorded reason.

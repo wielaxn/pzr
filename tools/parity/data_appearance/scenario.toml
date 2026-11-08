@@ -25,17 +25,18 @@ inputs = ["spec/data/clothing-outfits.md",
           ".local/golden/explore/20261103T203712Z-3169a2",
           ".local/golden/explore/20261103T203734Z-9e31ee",
           ".local/golden/explore/20261103T215546Z-57741a"]
+# pz-data-appearance is a shared library (group A, ecs.md 12.3a) under crates/libs; its example is built in the workspace crates/ with the plugins' own
+# probes. All write under {engine_out}.
 probes = ["python3 tests/oracle/appearance/build_mods.py",
-          "cargo run -p pz-data-appearance --release --example data_appearance_probe -- appearance",
-          "cargo run -p pz-actors --release --example actors_probe -- looks --append"]
+          "cargo run -p pz-data-appearance --release --example data_appearance_probe -- appearance --out {engine_out}/data_appearance.jsonl",
+          "cargo run -p pz-actors --release --example actors_probe -- looks --append --out {engine_out}/data_appearance.jsonl"]
 compare = "python3 tools/parity/data_appearance/compare.py"
-outputs = ["data_appearance.jsonl"]   # files, folders or globs under .local/engine/ (the {engine_out} folder) this harness's probes write; docs/parity/runner.md
 timeout_s = 1800
 
 [engine]
 # One dump: the file readers' lines from pz-data-appearance (written first), then the dressing and hair draw lines from pz-actors
 # (appended).
-output = ".local/engine/data_appearance.jsonl"
+output = ".local/engine/new/data_appearance.jsonl"   # under the runner's {engine_out}
 cases = "tools/parity/data_appearance/cases.tsv"
 
 [compare]
