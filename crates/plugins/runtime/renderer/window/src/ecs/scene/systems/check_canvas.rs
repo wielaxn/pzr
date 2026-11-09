@@ -20,6 +20,9 @@ pub fn check_canvas(
 			laps.0.lap("compare");
 			outcome.0 = Some((exact, holds));
 		}
-		Err(error) => outbox.failure = Some(error.to_string()),
+		// pzr:dev D055 a check that fails leaves the request unanswered (the picture on the window stays as it is) and the client goes on
+		Err(error) => {
+			outbox.degrade("the check of the canvas", &error.to_string());
+		}
 	}
 }

@@ -1,0 +1,32 @@
+{
+ "x": 10690,
+ "y": 9377,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 6.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 1800,
+ "description": "Stock lighting on at hour 6.0: the player hidden and visible, free clock.",
+ "phases": [
+  {
+   "name": "hidden",
+   "player": "hidden"
+  },
+  {
+   "name": "visible",
+   "player": "visible"
+  }
+ ],
+ "clock": "free",
+ "look_around": 70,
+ "phase_settle": 240,
+ "vis": {
+  "radius": 3,
+  "zmin": 0,
+  "zmax": 0
+ }
+}

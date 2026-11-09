@@ -11,8 +11,18 @@ pub enum ClientAction {
 	PanRight,
 	ZoomIn,
 	ZoomOut,
+	/// The aim input (default left control; the right mouse button aims too).
+	Aim,
+	/// The pan key; unbound by default, as in the original.
+	PanCamera,
 	ResetView,
 	Quit,
+	/// The run key (default left shift), held while the player moves.
+	Run,
+	/// The sprint key (default left alt), held while the player moves.
+	Sprint,
+	/// The sneak key (default C): each press flips the sneaking flag.
+	Sneak,
 }
 
 action_enum!(ClientAction);

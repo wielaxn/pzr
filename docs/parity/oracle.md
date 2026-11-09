@@ -114,3 +114,80 @@ server about 8 GB. The tools enforce these rules (`tools/oracle/resource_guard.p
 - Golden outputs go under `.local/golden/<scenario>/<run-id>/`. Gitignored; never committed.
 - Each run records the build id, jar checksum, scenario file hash, tick rate and seed.
 - The oracle runner caches results by those keys so unchanged scenarios are not rerun.
+
+## Player motion (2026-11-08)
+
+The player's movement and animation of the stock against ours, update by update, from a key script, with no recording. The harness is
+`tools/parity/player_motion/` (README there; plan [motion-oracle](../plans/motion-oracle.md)). Nothing here is game material; the stock's
+logs are under `.local/golden/player_motion/`.
+
+**How the stock is driven (Lua, no Java).** A script of the client mod `pzr_motion` (`tests/oracle/player_motion/replay.lua`, started by
+`tools/oracle/player_motion_stock.py`, which runs `tools/oracle/client_motion.py` behind the resource guard and the client lock) places the
+player, stands it still for 120 updates, plays a key script and logs one line for each update. The input is applied at update granularity:
+before update `u` the script sets the movement vector the held keys would make (the rule of the keyboard: forward over backward, left over
+right, length 1.95, or 2.0 running) through the player's auto-walk, and the run and sprint flags through the player's force flags. No key
+event is sent, so no window system and no polling delay sits between the script and the update. The run flag needs the toggle-to-run option
+on (the game clears the flag every frame otherwise; measured with `tests/oracle/player_motion/probe_input.lua`). A script may also ask for
+real key events (`"input":"keys"` in its first line, scenarios `keysmode_*`) to measure what that path costs.
+The state per update (what Lua can read): position (full precision), forward direction, body angle (the animation angle, the lagging
+one), action and animator state names, every animation layer's live nodes, every track of every layer (clip, time, blend weight),
+the deferred movement and rotation of the update (root motion), the animation variables (the animator's own listing of about 150 names is
+parsed), the movement flags. Screenshots: the world is paused after update N (game speed 0; the world and the player stand still, the
+paused tick event still runs) and the runner grabs the window; with the player hidden through the API the same frame is grabbed again, which
+gives an exact mask of the player on any scenery (`frames.py`).
+
+**What Lua cannot do (gap list, with evidence).**
+
+| Gap | Evidence | What it costs |
+|---|---|---|
+| Real key events at an update | the key path is the window system's: the runner polls every 20 ms and types the key with a tool; the scenarios `keysmode_*` measure the delay (`keys_latency.py`) | measured (six runs, `keysmode_*`): the movement starts 1 to 3 updates after the update the script names and the delay differs by 1 to 2 updates between two runs of the same script; the stop likewise: too coarse for a reversal that takes 29 updates, hence the auto-walk input |
+| The key path itself is not exercised | the animation variables `pressedMovement` and `pressedRunButton` read the keys only and stay false under auto-walk; no player animation condition of the install reads them | none for locomotion; a state that waits for a key press (getting up, interrupting an action) needs real keys |
+| A turbo clock | no Lua call advances updates faster than the frame loop without changing the speed multiplier | a scenario runs in real time (60 updates a second; a session of dozens of scenarios is minutes); the start of the client (minutes, 4 GB) dominates, so all scenarios of a call share one session |
+| Bone transforms | the animation player and its bone transforms are not among the Lua-visible classes (`.local/lua-api/surface.txt`) | **built 2026-11-09 as a java agent that only reads** (reflection, no patch, the install untouched), see "Bone dumps" below; without the agent the pose is compared by silhouette (`frames.py`) |
+| Aim with the mouse | the aim input is read from the keyboard and mouse state; no Lua setter | aim and strafe scenarios are not in the catalog |
+| Track speed and per-track clip time scale | the debug readers give name, time and weight only | the node speed is not logged on the stock side |
+
+Java was not needed for the movement case. It was for the pose: see "Bone dumps".
+
+**Bone dumps (2026-11-09; the stock draws the aiming strafe front on and ours in profile, [animation-clips](../../spec/render/animation-clips.md) AC19b to AC20b).** A screen measurement of the drawn yaw could
+not say which bone turns by how much, so the cheaper decisive tool was a java agent that reads the stock client's own animation data and writes it when the replay pauses the world for a picture.
+It is `JAVA_TOOL_OPTIONS="-javaagent:<jar>=<output dir>"` in the shell that starts `tools/oracle/player_motion_stock.py`: no bytecode is patched, no file of the install changes, nothing is sent; the hook table
+(which fields and methods it reads) is `.local/oracle-hooks/hooks.md`, the source in `.local/oracle-hooks/src/` (both gitignored). At every `shot` request (the pause of `frames.py`, or the `shots` list of a
+scenario) it writes `<dir>/<shot name>.json`: for the 35 bones the final local and model matrices, for every live track its own local matrices, blend weight and bone weights, and the animation player's angle
+variables (body angle, twist, shoulder twist and weight, maximum twist, step and twist deltas, the twist switch). The scenarios `pose_*` of `tools/parity/player_motion/scripts.py` (the aim grid, 8 pointer directions by the 8 move keys
+and standing, the no-aim walks, the same with the spine twist switched off through the debug option `Character.Debug.Animate.NoBoneTwists` (`notwist` in the script's first line; the client runs with -debug), walking turns, and armed aims) take
+a picture (with and without the player) and a dump at update 90 (a turn: the updates 62 to 90). `tools/parity/player_motion/twist_check.py` rebuilds the final pose of a dump from its tracks and compares: that is the check of
+animation-clips AC19b and AC20b (largest matrix element difference 0.0006 over the rebuilt dumps). The dumps and pictures are kept in `.local/golden/player_motion/pose-a/` (`bones/`, `shots/`). What the agent cannot give: a pose at an
+update the world is not paused at (each dump costs a pause), and the previous update's pose (a dump with weight left to it cannot be rebuilt alone). The agent works for the local player only (the player of split-screen slot 0).
+
+**Run-to-run noise of the stock (measured 2026-11-08, machine under load from other agents).** Two findings, both set the tolerances.
+(1) The stock's time step follows the real frame time: the step multiplier is 0.5 at a steady 60 frames a second and the movement of an update
+scales with it. On a loaded machine 21 of the 38 core scenario runs of a session had at least one update with a multiplier further than 0.03 from 0.5
+(up to 2.5: a 20 square a second burst at run), and those runs differ from each other by tiles. So a run is **clean** only when every update
+had the 60-a-second step; the replay checks it per update, repeats an unclean scenario up to four times, and the log's end line says
+`hitches`; `compare.py` and `aim_table.py` use clean runs only. (2) Clean runs of one scenario in one session agree to: base node sequence
+identical, every node switch at the same update, body angle within 0.0001 rad, position (as the displacement from the place at update 0)
+within 0.044 tiles (mostly 0.000 to 0.004), speed rms within 0.11 squares a second (0 to 0.02 except the first updates of a run start), the
+animation tracks' weights within 0.0001 except one update of a blend that can fall one update earlier (largest difference 0.31 in a track's
+weight), and the place the player stands at update 0 differs by 0.02 to 0.055 tiles (the placement), hence the `start_offset` metric. The
+update-exact input itself does not add noise: the first session's three gait reversals, two runs each, were within 0.006 (walk), 0.012 (sprint)
+tiles. The stock goldens are in `.local/golden/player_motion/` (`noise-a`: first session, `core-b`: the core scenarios, `aim-a`, `aim-b`).
+
+**Events for later kinds (stubs, not implemented).** A script line `{"u":N,"event":"<name>",...}` is refused by both sides today, naming the
+event; `tools/parity/player_motion/scripts.py` `EVENTS` is the list. What each would need on the stock side (Lua-visible API names, from the
+surface list; the handler goes in `replay.lua`, ours in `crates/apps/client/src/play/script_run.rs`):
+
+| Event | Stock Lua API it would use | Ours needs |
+|---|---|---|
+| `spawn` zombie | `addZombiesInOutfit` (as `tests/oracle/motion/lib.lua` does), `setForwardDirection`, `setWalkType` | the zombie plugin's spawn and its log line (`"actor":"zombie:<index>"`) |
+| `spawn` animal | the animal-spawning global functions of the surface list, the animal definitions table | the animal plugin (M10) |
+| `spawn` / `vehicle` | `addVehicle`, `addVehicleDebug`, the vehicle's `setCurrentSteering`, `getEngineSpeed`, wheel readers; the drive keys through the same force/auto-walk idea do not exist for vehicles, so a drive needs a Java input hook | the vehicle plugin (M11) |
+| `use_item` | `ISTimedActionQueue.add` with the shipped timed actions (`ISEatFoodAction`, `ISEquipWeaponAction`...), the player's inventory | the player's timed actions and the Lua client role |
+| `attack` | `setIsAiming`, `playerAttack`-style calls are not Lua-visible; the swing needs the attack key path | combat plugin; probably a Java input hook on the stock side |
+| `door` | `IsoDoor:ToggleDoor` on a square's door | doors plugin |
+| `set_variable` | `setVariable` | animation variables resource (exists) |
+| `set_time` | `getGameTime():setTimeOfDay` (exists in `Pz.time`) | the calendar plugin |
+
+The API names in the middle column are pointers (from the shipped Lua and the surface list), none has been called yet; check each against
+`.local/lua-api/surface.txt` before relying on it. Frame isolation and the plain background need nothing more for these: the camera follows the actor the script names and the runner hides
+that actor through the API for the mask.

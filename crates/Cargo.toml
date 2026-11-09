@@ -18,6 +18,8 @@ members = [
     "libs/data-entity-scripts",
     "libs/data-maps",
     "libs/data-tiles",
+    "libs/data-models",
+    "libs/skeleton",
     "libs/erosion",
     "libs/save",
     "libs/protocol",
@@ -25,8 +27,10 @@ members = [
     "libs/probe-kit",
     "plugins/core/input",
     "plugins/core/settings",
+    "plugins/core/options",
     "plugins/core/window",
     "plugins/core/time",
+    "plugins/runtime/lua_classes",
     "plugins/runtime/lua",
     "plugins/runtime/lua_ports",
     "plugins/runtime/assets",
@@ -37,17 +41,21 @@ members = [
     "plugins/runtime/renderer/shared",
     "plugins/runtime/renderer/window",
     "plugins/runtime/camera",
+    "plugins/runtime/engine-settings",
     "plugins/runtime/renderer/vanilla",
     "plugins/runtime/renderer/enhanced",
     "plugins/simulation/climate",
     "plugins/simulation/items",
     "plugins/simulation/actors",
+    "plugins/simulation/player",
+    "plugins/simulation/collision",
     "plugins/simulation/world",
     "plugins/simulation/vision",
     "plugins/simulation/vehicles",
     "plugins/simulation/animals",
     "plugins/simulation/nav",
     "plugins/simulation/zombies",
+    "plugins/simulation/animation",
     "apps/client",
     "apps/server",
     "apps/sim-determinism",
@@ -97,6 +105,10 @@ opt-level = 1
 
 [profile.dev.package.pz-data-tiles]
 opt-level = 1
+
+# The model and clip readers parse 400 MB of text in the stock-install tests.
+[profile.dev.package.pz-data-models]
+opt-level = 3
 
 [profile.dev.package.pz-world]
 opt-level = 1

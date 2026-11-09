@@ -1,10 +1,10 @@
-# Harness scenario: item and container rules through the Lua API (`pz-lua-api`). Same cases, goldens and compare logic as the engine
+# Harness scenario: item and container rules through the Lua API (`pz-lua-classes`). Same cases, goldens and compare logic as the engine
 # path (sim_items_engine); the difference is how the cases run: the SAME runner Lua the stock server runs
 # (tests/oracle/sim/runner/) calls the game's Lua API on our engine, so the classes, conversions and handles of
-# `pz-lua-api` are what is checked. Exact tier, spec spec/sim/items-containers.md.
+# `pz-lua-classes` are what is checked. Exact tier, spec spec/sim/items-containers.md.
 #
 # No [oracle] table, as for the engine path: the goldens are case-file runs under .local/golden/sim/. The engine side is
-# the test `sim_items_lua` of `pz-lua-api` (`cargo test -p pz-lua-api --test sim_items_lua`), which writes one report file per case file into
+# the test `sim_items_lua` of `pz-lua-classes` (`cargo test -p pz-lua-classes --test sim_items_lua`), which writes one report file per case file into
 # {engine_out}/sim/sim_items_lua_report/ when PZR_SIM_REPORT names that folder. It needs the install's item and fluid scripts (the oracle copy named in .local/config.toml); without them the compare script exits 3 (BLOCKED).
 [harness]
 name = "sim_items_lua"
@@ -12,7 +12,7 @@ tier = "exact"
 spec = "spec/sim/items-containers.md"
 
 [runner]
-crates = ["pz-lua-api"]
+crates = ["pz-lua-classes"]
 inputs = [
     "spec/sim/items-containers.md",
     "spec/sim/scenario-format.md",
@@ -24,7 +24,7 @@ inputs = [
 ]
 probes = [
     "python3 tools/parity/sim_items_lua/compare.py --clear",
-    "env PZR_SIM_REPORT={engine_out}/sim/sim_items_lua_report cargo test -p pz-lua-api --test sim_items_lua -- --nocapture",
+    "env PZR_SIM_REPORT={engine_out}/sim/sim_items_lua_report cargo test -p pz-lua-classes --test sim_items_lua -- --nocapture",
 ]
 compare = "python3 tools/parity/sim_items_lua/compare.py"
 timeout_s = 1800

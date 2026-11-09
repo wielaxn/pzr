@@ -553,3 +553,52 @@ window box (880,60,1010,200) 0.0033 mean absolute difference off and 0.0093 on; 
 
 **Furniture order check (2026-11-05, after the owner saw a broken chair leg).** Painting every translucent tile in square order (first version of Q115) made 67 of the 132 main shots worse than the faithful picture by at least 50 pixels (sum over the list: 13,923 pixels worse and 20,660 better; one cause: two late-pass sprites of different squares, such as a plastic chair and the table leg or wall beside it, no longer covered each other in list order; in `r_cut_a_1` a whole bath tub vanished). The switch now keeps furniture that shares a drawn pixel with another late sprite or other furniture of another square in the late pass; lone furniture (the crate in grass) stays in square order. Remaining worse pixels over the 132 shots: 3,263 (against 4,100 better), over the 34 cut-away shots 1,356 (against 1,214), nearly all at crates and pallets (the intended difference from the stock) and grass blades beside them; the crate box of `r_ero_c` is still 0 pixels from the old frame. `furniture_strays.py OFF_DIR ON_DIR [--run cut-g5a ...]` lists the worse and better places; `compare.py` runs it as a check: two extra probes render the scene lists with `--profile faithful --setting fix-furniture-in-ordinary-pass=true` into `render_scene_furniture` and `render_scene_cut_furniture`, `[furniture_order]` of `scenario.toml` limits the worse pixels per shot (default 60, six shots with their exact measurement) and holds three patches on the chair legs (`r_doorway` 0 and 5 pixels, `r_indoor_full` 0). Against the first version the check fails in 63 shots (over its limits) and in all three patches.
 RMSE of the player default after the fix against the stock (faithful, then player default): r_ero_c 4.09, 4.10; r_doorway 4.01, 4.01; r_house_out 15.25, 15.25; r_int_house_a 5.07, 5.06; r_indoor_full 21.07, 21.07. Crops (8x nearest, stock, off, on before the fix, on after): `.local/renders/cosmetic/furniture_fix_*_8x.png`.
+
+## Jumbo trees (2026-11-07, owner report of tile-clipped orange foliage)
+
+`r_spawn_foliage` (the spawn house of the replay content, the red maple of 10768, 9774 six squares from the camera) and `r_spawn_foliage_far`
+(the same tree from 16 squares, zoom 2.5, goldens `foliage-spawn-1` and `foliage-spawn-far`, default start date, made with
+`tools/oracle/screens.py --dwell`). Before the fix every sprite whose frame is not 128 by 256 (the jumbo and XXL trees) was drawn with
+the default frame's anchor, so an 896 by 1024 crown lay 384 pixels right and 768 pixels below its trunk and was cut into tile diamonds by the floors in front of
+it (stock against ours at zoom 2.5: 16.47 percent of the pixels changed by more than 24 of 255, RMSE 8.58, SSIM 0.762); the frame is centred on the tile with its
+bottom on the south corner (spec QUESTIONS, R-jumbo), after: 8.08 percent, RMSE 6.22, SSIM 0.902 (3.25 percent outside the faded crown). What stays different is
+the tree fade (R-tree): the stock draws the crown of a tree near the player at alpha about 0.1 with an outline, and shows a stump where it is gone (`r_spawn_foliage`
+is 11.0 percent changed, RMSE 7.53, because we draw the whole crown there).
+
+Update 2026-11-08 (jumbo trees): the centred frame applies to tree objects only (the object's picture is a tile of type `tree`); the jumbo pictures a scene places as plain objects (`r_sprites`) keep the default anchor and pass again. The shots that still fail with the fade not built (20, listed in the roadmap log of 2026-11-08) fail for that and no limit was changed; `[limits.r_spawn_foliage]` stays provisional.
+
+## The tree fade (2026-11-08)
+
+The fade of trees near the player is built (`pz-render-shared` `logic/world/trees/fade.rs`, the painter's `tile.wgsl`; spec `edges-and-shadows.md` E6). Oracle scenes
+`r_tf_*` (run `tf-grid-1`; not compared by this harness: they are measurement scenes read by `tests/oracle/render/check_tree_fade.py`). Before and after
+of the shots that carry trees, rmse percent with the limit, stray score with the limit: r_ero_b 11.18 then 2.18 (2.88), 134 then 14.1 (13.1);
+r_ero_c 5.07 then 2.90 (4.09), 25.0 then 23.9 (25.0); r_roof_z1 passes (rmse 5.83, ssim 0.888); r_doorway 4.082 then 4.02 (4.02);
+r_spawn_foliage 7.53 then 3.20, stray 22.8 then 29.3 (22.8); r_spawn_foliage_far 6.22 then 3.64, stray 280 then 326.6 (280); r_int_house_b2/b4/b5/b6
+15.71, 10.65, 6.74, 6.21 then 5.85, 6.68, 5.71, 4.54 (limits 2.6, 5.96, 3.42, 3.18). No limit was changed or raised, and `[limits.r_spawn_foliage]` stays
+provisional: the thin-line score rose where the stock stipples the edge of the fade (D052) and ours blends. The tree branch outlines are the extra
+`extra-tree-branch-outlines` (Q215), off in every profile.
+
+### Ours before the tree fade against the stock, and which profile gets which (2026-11-08)
+
+Policy (owner, 2026-11-08): `faithful` and `faithful-cosmetic` reproduce the stock, `clean` keeps ours as it was. The switch is `quirk-tree-fade` (Q216; `RenderRules::trees_fade_near_player`): on in the two faithful profiles, off in `clean`, where the code path of the earlier picture is the plain one (every tree drawn whole, in the ordinary pass, no outline). The branch outline is the extra `extra-tree-branch-outlines` (Q215), off everywhere.
+
+| Situation (measured) | Stock | Ours before (now `clean`) | Ours now (faithful profiles) |
+|---|---|---|---|
+| ordinary tree east and south, near (`r_tf_ord` 28 places) | alpha 0.05 over the whole picture, leaf outline | whole | as the stock, error one square at the edge of the reach |
+| ordinary tree west or north (36 places) | whole | whole | whole |
+| tall tree inside the zone round the player (27 places) | crown above 220 units cut (alpha 0), foot whole (west, north) or 0.05 (east, south) | whole | cut; the foot of ours keeps the base sprite's lowest rows, the stock draws a stump piece |
+| tall tree east and south, far (`r_ero_b`, `r_ero_c`, `foliage-spawn-far`, `r_roof_z1`) | faded in the upper-left part of the crown | whole | faded inside a ground-square limit (7.5 east, 7.5 south), good to about two squares |
+| leaf layer and bare branches of a faded tree | outline on the leaves only | no outline | same; the branches outlined only with Q215 |
+| soft edge of the fade | random dither | none | smooth blend (D052) |
+| what lies behind a faded tree | shows through | covered | shows through (a faded tree is in the late pass and writes no depth) |
+| tree 16 east, 2 north at zoom 1.5 (`r_zoom z150`, `r_cam zoom150`) | nothing of its edge at the picture's edge, whole at 1.75 and over | whole | whole: differs (open) |
+| trees 15 and more squares west or north in the interior shots (`r_int_house_b2`, `b4`) | not drawn at all | whole | whole: differs (open) |
+| time of the fade | not measured (a placed tree was at its alpha in the first picture, 2 frames later) | none | none: the picture is the settled one |
+
+The live client's symptoms of the owner (2026-11-08, three screenshots of the street with the mailbox): the top half of an ordinary tree is missing; a crown is gone and only outline strokes stay; the trees are whole again a few steps later; the transition is reported broken, its nature not yet measured. Those came from the far-fade rule (a partly faded ordinary tree) before the last change of this entry; since then an ordinary tree fades whole or not at all in the code, which has not been checked in the live client.
+
+### The tree fade rebuilt from spec/render/tree-fade.md (2026-11-08, later)
+
+The fitted build above is replaced: the stock's own see-through picture (read from the install), the memoryless flag, the screen box, the per-tree numbers with the clock, the crown cut of tall trees as crown piece and stump picture. `clean` differs only in the crown cut (switch `quirk-tree-crown-cut`, Q265, off there) and in the optional branch outlines (Q215); the earlier fitted ellipse, near and far rules and the 512-unit tall test are gone. The side margin of TF2 is fitted (128 units, 70 to 255 measured) against the spec's source-only 384.
+
+`render_scene`, shots that carry trees, rmse percent (limit): `r_roof_z1` 5.83 then 1.26, ssim and changed pass, and its stray score passes; `r_ero_b` 11.18 then 1.98 (2.88) and its stray score passes (14.1 before this rebuild, over 13.1); `r_ero_c` 5.07 then 2.48 (4.09); `r_doorway` 4.08 then 4.01 (4.02); `r_spawn_foliage` 7.53 then 2.85, stray 29.3 (limit 22.8, still over); `r_spawn_foliage_far` 6.22 then 2.96, stray 328.8 (280, still over); `r_int_house_b2` 15.71, b4 10.65, b5 6.74, b6 6.21 all pass now; `r_zoom` z150 and `r_cam` zoom150 pass now. Still failing of the 20 listed on 2026-11-08: `r_zoom z175_wall` (stray 222.4 against 221.4) and `r_cam zoom175` (200.7 against 199.7), both one over, unchanged by the trees; `r_int_office` partly_covered_px 14 against 6 (unchanged). Failures that are not the trees' (no tree in the picture or another agent's change): `r_int_house_b3` 6.91 against 6.9 and `r_int_items_b3` ssim 0.8649 against 0.865 (no tree in either), the `furniture_order` rows of `r_int_house_b3`, `r_int_items_b3` and `r_roof_z1`, and `patch/r_roof_z1/gate_from_model`. Still ours: `r_spawn_foliage` and `_far` stray scores, `clock90:r_ero_b` stray 17.36 against 16.3, `furniture_order/r_spawn_foliage` 146 against 60.

@@ -1,10 +1,10 @@
-# Harness scenario: body rates, moodles, experience and strength through the Lua API (`pz-lua-api`). Same cases, goldens and compare logic as the engine
+# Harness scenario: body rates, moodles, experience and strength through the Lua API (`pz-lua-classes`). Same cases, goldens and compare logic as the engine
 # path (sim_body_engine); the difference is how the cases run: the SAME runner Lua the stock server runs
 # (tests/oracle/sim/runner/) calls the game's Lua API on our engine, so the classes, conversions and handles of
-# `pz-lua-api` are what is checked. Exact tier, spec spec/sim/body-skills.md.
+# `pz-lua-classes` are what is checked. Exact tier, spec spec/sim/body-skills.md.
 #
 # No [oracle] table, as for the engine path: the goldens are case-file runs under .local/golden/sim/. The engine side is
-# the test `sim_body_lua` of `pz-lua-api` (`cargo test -p pz-lua-api --test sim_body_lua`), which writes one report file per case file into
+# the test `sim_body_lua` of `pz-lua-classes` (`cargo test -p pz-lua-classes --test sim_body_lua`), which writes one report file per case file into
 # {engine_out}/sim/sim_body_lua_report/ when PZR_SIM_REPORT names that folder.
 [harness]
 name = "sim_body_lua"
@@ -12,7 +12,7 @@ tier = "exact"
 spec = "spec/sim/body-skills.md"
 
 [runner]
-crates = ["pz-lua-api"]
+crates = ["pz-lua-classes"]
 inputs = [
     "spec/sim/body-skills.md",
     "spec/sim/scenario-format.md",
@@ -27,7 +27,7 @@ inputs = [
 ]
 probes = [
     "python3 tools/parity/sim_body_lua/compare.py --clear",
-    "env PZR_SIM_REPORT={engine_out}/sim/sim_body_lua_report cargo test -p pz-lua-api --test sim_body_lua -- --nocapture",
+    "env PZR_SIM_REPORT={engine_out}/sim/sim_body_lua_report cargo test -p pz-lua-classes --test sim_body_lua -- --nocapture",
 ]
 compare = "python3 tools/parity/sim_body_lua/compare.py"
 timeout_s = 1800

@@ -16,6 +16,9 @@ pz-world = { path = "../../plugins/simulation/world", features = ["testing"] }
 pz-nav = { path = "../../plugins/simulation/nav" }
 pz-zombies = { path = "../../plugins/simulation/zombies" }
 pz-actors = { path = "../../plugins/simulation/actors" }
+pz-player = { path = "../../plugins/simulation/player" }
+# The animation plugin: the walker is animated, and its animator is part of the state hash.
+pz-animation = { path = "../../plugins/simulation/animation" }
 pz-items = { path = "../../plugins/simulation/items" }
 pz-time = { path = "../../plugins/core/time" }
 pz-climate = { path = "../../plugins/simulation/climate" }

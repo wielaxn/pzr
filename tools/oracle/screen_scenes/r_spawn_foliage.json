@@ -1,0 +1,32 @@
+{
+ "x": 10772,
+ "y": 9770,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "The spawn house of the replay content and the orange foliage mass west of it (owner report 2026-11-07, viewer free camera and connect mode): survey of all squares within 28 tiles on level 0 with their objects, lighting off. Default start date (July 9, 1993).",
+ "phases": [
+  {
+   "name": "spot"
+  }
+ ],
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "vis": {
+  "radius": 28,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "season_table": 1993,
+ "look_around": 70,
+ "ox": 0.5,
+ "oy": 0.5
+}

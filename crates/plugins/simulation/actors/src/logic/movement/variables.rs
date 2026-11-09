@@ -46,6 +46,8 @@ pub struct SpeedInputs<'a> {
 	pub adrenaline_junkie: bool,
 	pub sprinting_level: u8,
 	pub gear: GearFactors,
+	/// PL-V2: what wet natural ground and sand take off the base speed.
+	pub ground_penalty: f32,
 	pub injuries: &'a Injuries,
 }
 
@@ -57,6 +59,7 @@ impl<'a> SpeedInputs<'a> {
 			panic_level: self.panic_level,
 			adrenaline_junkie: self.adrenaline_junkie,
 			gear_factor: self.gear.full,
+			ground_penalty: self.ground_penalty,
 			injuries: self.injuries,
 		}
 	}
@@ -149,6 +152,7 @@ mod tests {
 			adrenaline_junkie: false,
 			sprinting_level: 0,
 			gear,
+			ground_penalty: 0.0,
 			injuries,
 		}
 	}

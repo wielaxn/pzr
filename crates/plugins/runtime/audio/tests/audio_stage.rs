@@ -203,3 +203,49 @@ fn a_plugin_without_a_host_device_runs_silent() {
 	let device = runner.resources.read::<AudioDevice>().unwrap();
 	assert_eq!(device.report().backend, BackendKind::Silent);
 }
+
+/// An `options.ini` with volumes reaches the mix through the stage: the posted changes become one `set_vca` call per handle, with the
+/// option over ten (the ambience stays full).
+#[test]
+fn the_volumes_of_an_options_file_reach_the_backend_as_the_spec_says() {
+	use pz_audio::UserVolumes;
+	use pz_options::{OptionFiles, OptionOverrides, load_options};
+	let folder = std::env::temp_dir().join(format!("pz-audio-volumes-{}", std::process::id()));
+	std::fs::create_dir_all(&folder).expect("a scratch folder");
+	let file = folder.join("options.ini");
+	std::fs::write(
+		&file,
+		"VERSION=1\nsoundVolume=6\nmusicVolume=2\nambientVolume=0\nvehicleEngineVolume=10\n",
+	)
+	.expect("the options file");
+	let files = OptionFiles::NONE.with_client_file(file);
+	let loaded = load_options(&files, &OptionOverrides::default()).expect("options");
+	let sound = pz_options::SoundOptions::from_options(loaded.client.options());
+	let recording = WatchedRecording::new();
+	let mut runner = runner_on(&recording);
+	for change in UserVolumes::from_sound_options(&sound).mix_changes() {
+		post_mix(&runner, change);
+	}
+	runner.tick();
+	let vcas: Vec<(String, f32)> = recording
+		.calls()
+		.into_iter()
+		.filter_map(|call| match call {
+			RecordedCall::SetVca {
+				path,
+				volume,
+			} => Some((path, volume)),
+			_ => None,
+		})
+		.collect();
+	assert_eq!(
+		vcas,
+		[
+			("vca:/Settings_Sfx".to_owned(), 0.6),
+			("vca:/Settings_Music".to_owned(), 0.2),
+			("vca:/Settings_Ambience".to_owned(), 1.0),
+			("vca:/Settings_VehicleEngines".to_owned(), 1.0),
+		]
+	);
+	let _ = std::fs::remove_dir_all(&folder);
+}

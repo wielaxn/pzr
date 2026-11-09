@@ -14,6 +14,7 @@
 //! keeps the shots whose name contains the text. Exit status 0 only when every shot wrote its files and every
 //! check of its sidecar passed.
 
+mod character_shot;
 mod manifest;
 mod options;
 mod pixel_probe;
@@ -29,6 +30,7 @@ use pz_render_shared::scene::SceneFile;
 use pz_render_shared::world::{WorldView, open_recipe};
 use pz_render_vanilla::{GpuContext, TileRenderer, create_view};
 
+use character_shot::CharacterRig;
 use manifest::Manifest;
 use options::Options;
 use shot_run::ShotOutcome;
@@ -78,9 +80,16 @@ fn run(options: Options) -> Result<bool, String> {
 	eprintln!("world and packs loaded in {:.1} s", load_started.elapsed().as_secs_f64());
 	let renderer = TileRenderer::new(&context);
 	let mut outcomes: Vec<ShotOutcome> = Vec::new();
+	let mut character_rig: Option<CharacterRig> = None;
 	for scene in &scenes {
 		for shot in scene.shots().iter().filter(|s| options.wants(&s.shot_name)) {
-			let outcome = shot_run::render_shot(shot, &options, &world, view.as_mut(), &renderer);
+			let outcome = if shot.character_drawing().is_some() {
+				let rig =
+					character_rig.get_or_insert_with(|| CharacterRig::new(&context, &options));
+				shot_run::render_character_shot(shot, &options, &world, rig)
+			} else {
+				shot_run::render_shot(shot, &options, &world, view.as_mut(), &renderer)
+			};
 			eprintln!("{}", outcome.summary());
 			outcomes.push(outcome);
 		}

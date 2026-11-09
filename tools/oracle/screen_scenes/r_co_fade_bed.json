@@ -1,0 +1,96 @@
+{
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "look_around": 70,
+ "description": "Player four squares from a bed, next to it, away again; per-frame alpha of the bed. Lighting off.",
+ "phases": [
+  {
+   "name": "far",
+   "px": 10694,
+   "py": 9380
+  },
+  {
+   "name": "near",
+   "px": 10697,
+   "py": 9380,
+   "watch": [
+    {
+     "x": 10698,
+     "y": 9379,
+     "z": 0
+    },
+    {
+     "x": 10698,
+     "y": 9380,
+     "z": 0
+    },
+    {
+     "x": 10699,
+     "y": 9379,
+     "z": 0
+    },
+    {
+     "x": 10699,
+     "y": 9380,
+     "z": 0
+    },
+    {
+     "x": 10699,
+     "y": 9381,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "far_again",
+   "px": 10694,
+   "py": 9380,
+   "watch": [
+    {
+     "x": 10698,
+     "y": 9379,
+     "z": 0
+    },
+    {
+     "x": 10698,
+     "y": 9380,
+     "z": 0
+    },
+    {
+     "x": 10699,
+     "y": 9379,
+     "z": 0
+    },
+    {
+     "x": 10699,
+     "y": 9380,
+     "z": 0
+    },
+    {
+     "x": 10699,
+     "y": 9381,
+     "z": 0
+    }
+   ]
+  }
+ ],
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "x": 10694,
+ "y": 9380,
+ "z": 0,
+ "facing": "S",
+ "vis": {
+  "radius": 6,
+  "zmin": 0,
+  "zmax": 0
+ }
+}

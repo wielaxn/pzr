@@ -26,7 +26,10 @@ These are linked into the engine, the client or the server, and ship with them. 
 | png | 0.18.1 | MIT OR Apache-2.0 | pz-assets, pz-render-shared | PNG decoding of texture pack pages and depth pictures (spec texture-packs.md D1, D2; draw-order.md D1); the offscreen render writes its picture with the same crate's encoder |
 | sha2 | 0.10.9 | MIT OR Apache-2.0 | pz-core (`hash::sha256_hex`, the one hash helper), pz-render-shared (own copy until the render crates switch to pz-core) | pixel hashes in the harness output (pz-assets probe through pz-core); the offscreen render hashes its own PNG for the sidecar; pz-erosion checks the SHA-256 fingerprint of the draw table file (spec erosion.md, Constants) through pz-core |
 | hecs | 0.11.2 (pinned with `=`) | MIT OR Apache-2.0 | pz-entities (old tree), pz-entities (new tree, `crates/core`) | the component store behind the entity facade (architecture "Simulation storage"; spike `docs/plans/spikes/entity-store.md`); in the new tree the `hecs::World` that the scheduler core (BUSL-1.1, `crates/core`) uses directly as its storage (ecs.md section 24). hecs is not part of the Licensed Work and keeps its own licence. No other crate depends on it |
-| serde_json | 1.0.154 | MIT OR Apache-2.0 | pz-probe-kit (`ordered` and `files`, dev-only crate), pz-lua-api (the probe lines and the boot report), pz-save (golden round trip test, dev-dependency only), pz-actors and pz-items (oracle case runners `tests/sim_cases`, dev-dependency only), pz-settings (tests, dev-dependency only), pz-protocol (`protocol_probe` example, dev-dependency only), pz-erosion (`erosion_probe` example, dev-dependency only), pz-audio (`banks_probe` example, dev-dependency only), pz-render-shared, pz-render-vanilla (example), pz-client (the run report of the smoke test) | reads `datagrams.jsonl` and writes the harness report; reads scene files and writes render sidecars |
+| serde_json | 1.0.154 | MIT OR Apache-2.0 | pz-probe-kit (`ordered` and `files`, dev-only crate), pz-lua-api (the probe lines and the boot report), pz-save (golden round trip test, dev-dependency only), pz-actors and pz-items (oracle case runners `tests/sim_cases`, dev-dependency only), pz-settings (tests, dev-dependency only), pz-protocol (`protocol_probe` example, dev-dependency only), pz-erosion (`erosion_probe` example, dev-dependency only), pz-data-models (the stock-install test reads the golden survey, dev-dependency only), pz-audio (`banks_probe` example, dev-dependency only), pz-render-shared, pz-render-vanilla (example), pz-client (the run report of the smoke test) | reads `datagrams.jsonl` and writes the harness report; reads scene files and writes render sidecars |
+| glam | 0.34.3 (pinned with `=`, `default-features = false`, feature `std`) | MIT OR Apache-2.0 | pz-skeleton (public API: `Vec3`, `Quat`, `Mat4`), pz-data-models (through pz-skeleton) | vectors, quaternions and matrices for the pose maths of animated models (roadmap 8.2b, task M2; owner decision 2026-11-08: no linear-algebra code of our own); 32-bit float types only, pure Rust, no C toolchain, no dependencies of its own. The game's rules (clip sampling, mixing, root motion) are our code over its types |
+| ufbx | 0.11.5 (pinned with `=`) | MIT OR Unlicense (the vendored C library ufbx: MIT OR public domain) | pz-data-models (`fbx`) | reads the 2,031 FBX files of the install, binary 7.2 to 7.5 and ASCII (spec models-formats MF5; owner decision 2026-11-08: a third-party crate for the standard formats). The Rust binding compiles the single-file C library with the `cc` crate, so **a C compiler is needed at build time** (gcc 16 on the development machine: no issue); no network step, no system library |
+| gltf | 1.4.1 (pinned with `=`, `default-features = false`, features `utils` and `names`) | MIT OR Apache-2.0 | pz-data-models (`glb`) | reads the 59 binary glTF files of the install (MF6). The `import` feature (image decoding) is off. Brings gltf-json, gltf-derive (proc macro), byteorder and lazy_static; serde and serde_json are already in the build |
 | libloading | 0.8.9 | ISC | pz-audio (also pulled in by wgpu) | opens the user's installed FMOD libraries at run time and looks their functions up by name (dlopen on Linux and macOS, LoadLibrary on Windows); nothing of FMOD is linked at build time or shipped (docs/design/audio.md, section 5; docs/legal-notes.md, "FMOD (2026-11-04)"). Added 2026-11-05 with roadmap step 8.1, task A3; it was already in the build through wgpu, so the lock file is unchanged |
 | crc32fast | 1.5.4 | MIT OR Apache-2.0 | png, flate2, pz-protocol | chunk checksums; pz-protocol checks the CRC-32 in the inflated chunk header (spec P3.6) |
 | flate2 | 1.1.10 | MIT OR Apache-2.0 | png, pz-protocol | inflate; pz-protocol inflates the zlib stream of a map chunk download (spec packets-first-set P3.2) |
@@ -34,6 +37,7 @@ These are linked into the engine, the client or the server, and ship with them. 
 | md-5 | 0.10.6 | MIT OR Apache-2.0 | pz-net | MD5 of the password before bcrypt (spec login-handshake L3) |
 | socket2 | 0.5.10 | MIT OR Apache-2.0 | pz-net (`socket`) | sets the UDP receive buffer to 8 MB, which `std::net::UdpSocket` cannot; chunk bursts of megabytes arrive in milliseconds |
 | wgpu | 30.0.1 | MIT OR Apache-2.0 | pz-render-vanilla, pz-client | GPU API for the vanilla view and the offscreen render (pz-client also makes the window's swapchain with it) (docs/design/architecture.md: wgpu with WGSL); Vulkan backend and WGSL front end only |
+| wesl | 0.6.0 (pinned with `=`) | MIT OR Apache-2.0 | pz-render-vanilla (build dependency) | assembles each shader module from its WESL parts (WGSL with `import`, one job to a file) into the WGSL string wgpu takes, at build time (`build.rs`); pure Rust, no extra toolchain, output validated by wgpu's naga at pipeline creation. Pre-1.0: pinned exactly. Added 2026-11-08 with the shader split |
 | sdl3 | 0.22.0 | MIT | pz-platform | the window, the event queue and the gamepads (docs/dev/conventions.md: decided 2026-11-03; added 2026-11-04 with roadmap step 8.1). Features: `raw-window-handle` only; no audio, image, ttf or mixer feature. Dynamic link to the system SDL3 library through pkg-config (default features), so the build needs no network and no C compiler |
 | sdl3-sys | 0.7.3+SDL-3.4.20 | Zlib | sdl3 | the raw bindings. SDL itself (the native library, `libSDL3.so`, 3.4.16 on the development machine) is Zlib licensed and is **not** built or shipped by the workspace yet: a release must ship it (or build it with the `build-from-source` feature) with its licence text |
 | serde | 1.0.229 | MIT OR Apache-2.0 | pz-settings, pz-probe-kit, pz-lua-api | derives the settings file layout and the serialisable server-wide switch values |
@@ -128,7 +132,7 @@ Pulled in by the crates above, grouped by the dependency that brings them (the `
 | miniz_oxide | 0.8.9, 0.9.1 | MIT OR Zlib OR Apache-2.0 | png, flate2 | inflate |
 | serde_derive | 1.0.229 | MIT OR Apache-2.0 | serde | derive macros (build time) |
 | itoa | 1.0.18 | MIT OR Apache-2.0 | serde_json | integer formatting |
-| memchr | 2.8.3 | Unlicense OR MIT | serde_json | byte search |
+| memchr | 2.8.3 | Unlicense OR MIT | serde_json, pz-data-models | byte search (the DirectX text reader skips blocks with it) |
 | serde_core | 1.0.229 | MIT OR Apache-2.0 | serde_json, serde, toml | serialization traits |
 | zmij | 1.0.23 | MIT | serde_json | float formatting |
 | cpufeatures | 0.2.17 | MIT OR Apache-2.0 | sha2 | CPU feature detection |
@@ -202,3 +206,47 @@ Pulled in by the crates above, grouped by the dependency that brings them (the `
 | crossbeam-epoch | 0.9.21 | MIT OR Apache-2.0 | crossbeam-deque | memory reclamation for the queues |
 | crossbeam-utils | 0.8.23 | MIT OR Apache-2.0 | rayon-core, crossbeam-deque, crossbeam-epoch | supporting crate of crossbeam |
 | either | 1.19.0 | MIT OR Apache-2.0 | rayon | two-way enum |
+
+## Pulled in by wesl at build time (added 2026-11-08)
+
+From `cargo tree -p wesl@0.6.0` on x86_64-unknown-linux-gnu; they are used by the build script only and are not in the program.
+
+| Crate | Version | Licence | Brought in by | What it is |
+|---|---|---|---|---|
+| aho-corasick | 1.1.5 | Unlicense OR MIT | wesl (build time) | supporting crate of wesl |
+| annotate-snippets | 0.12.17 | MIT OR Apache-2.0 | wesl (build time) | supporting crate of wesl |
+| anstream | 1.0.0 | MIT OR Apache-2.0 | wesl (build time) | supporting crate of wesl |
+| anstyle-parse | 1.0.0 | MIT OR Apache-2.0 | wesl (build time) | supporting crate of wesl |
+| anstyle-query | 1.1.5 | MIT OR Apache-2.0 | wesl (build time) | supporting crate of wesl |
+| autocfg | 1.5.1 | Apache-2.0 OR MIT | wesl (build time) | supporting crate of wesl |
+| colorchoice | 1.0.5 | MIT OR Apache-2.0 | wesl (build time) | supporting crate of wesl |
+| convert_case | 0.10.0 | MIT | wesl (build time) | supporting crate of wesl |
+| derive_more | 2.1.1 | MIT | wesl (build time) | supporting crate of wesl |
+| derive_more-impl | 2.1.1 | MIT | wesl (build time) | supporting crate of wesl |
+| fnv | 1.0.7 | Apache-2.0 / MIT | wesl (build time) | supporting crate of wesl |
+| glob | 0.3.4 | MIT OR Apache-2.0 | wesl (build time) | supporting crate of wesl |
+| is_terminal_polyfill | 1.70.2 | MIT OR Apache-2.0 | wesl (build time) | supporting crate of wesl |
+| itertools | 0.15.0 | MIT OR Apache-2.0 | wesl (build time) | supporting crate of wesl |
+| lalrpop-util | 0.23.2 | Apache-2.0 OR MIT | wesl (build time) | supporting crate of wesl |
+| lexical | 7.0.5 | MIT/Apache-2.0 | wesl (build time) | supporting crate of wesl |
+| lexical-core | 1.0.6 | MIT/Apache-2.0 | wesl (build time) | supporting crate of wesl |
+| lexical-parse-float | 1.0.6 | MIT/Apache-2.0 | wesl (build time) | supporting crate of wesl |
+| lexical-parse-integer | 1.0.6 | MIT/Apache-2.0 | wesl (build time) | supporting crate of wesl |
+| lexical-util | 1.0.7 | MIT/Apache-2.0 | wesl (build time) | supporting crate of wesl |
+| lexical-write-float | 1.0.6 | MIT/Apache-2.0 | wesl (build time) | supporting crate of wesl |
+| lexical-write-integer | 1.0.6 | MIT/Apache-2.0 | wesl (build time) | supporting crate of wesl |
+| logos | 0.16.1 | MIT OR Apache-2.0 | wesl (build time) | supporting crate of wesl |
+| logos-codegen | 0.16.1 | MIT OR Apache-2.0 | wesl (build time) | supporting crate of wesl |
+| logos-derive | 0.16.1 | MIT OR Apache-2.0 | wesl (build time) | supporting crate of wesl |
+| regex-automata | 0.4.18 | MIT OR Apache-2.0 | wesl (build time) | supporting crate of wesl |
+| regex-syntax | 0.8.11 | MIT OR Apache-2.0 | wesl (build time) | supporting crate of wesl |
+| rustc_version | 0.4.1 | MIT OR Apache-2.0 | wesl (build time) | supporting crate of wesl |
+| semver | 1.0.28 | MIT OR Apache-2.0 | wesl (build time) | supporting crate of wesl |
+| toml_writer | 1.2.0+spec-1.1.0 | MIT OR Apache-2.0 | wesl (build time) | supporting crate of wesl |
+| unicode-segmentation | 1.13.3 | MIT OR Apache-2.0 | wesl (build time) | supporting crate of wesl |
+| unicode-xid | 0.2.6 | MIT OR Apache-2.0 | wesl (build time) | supporting crate of wesl |
+| utf8parse | 0.2.2 | Apache-2.0 OR MIT | wesl (build time) | supporting crate of wesl |
+| wesl-core | 0.1.0 | MIT OR Apache-2.0 | wesl (build time) | supporting crate of wesl |
+| wesl-macros | 0.6.0 | MIT OR Apache-2.0 | wesl (build time) | supporting crate of wesl |
+| wgsl-parse | 0.6.0 | MIT OR Apache-2.0 | wesl (build time) | supporting crate of wesl |
+| wgsl-types | 0.6.0 | MIT OR Apache-2.0 | wesl (build time) | supporting crate of wesl |

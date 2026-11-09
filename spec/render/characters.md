@@ -8,6 +8,10 @@ Status: **partly specified, source only.** This pass found no new oracle result 
 the cut-away walls and vision, `cutaway.md`, `vision.md`). What follows is what the game's code does for the three questions of the task,
 with the numbers it holds, each marked source only until a scene reproduces it. Question R-chardepth stays open.
 
+Update 2026-11-08 (spec writer): the whole 3D model system is now specified in [models-scene](models-scene.md) (pass order MS1: players are drawn first, then corpses and items, then
+all other moving objects; camera MS3; depth MS6 and its open offset MS7; shadow MS13; fade MS16) and its sibling specs. Where this file differs, models-scene wins; CH1's
+single pass and "after the translucent layer" wording is corrected by MS1, CH2 is MS6, CH3 is MS13 with a measured silhouette.
+
 ## Behaviour
 
 The chunks are drawn first (floors, then the wall and object layers with depth, then the translucent layer); then the moving characters are

@@ -1,0 +1,322 @@
+screen	name	classes	sites
+world map	setBoolean	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	34
+world map	getBoolean	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	26
+world map	worldToUIX	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	14
+world map	worldToUIY	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	14
+world map	getZoomF	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	10
+world map	centerOn	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	6
+world map	setZoom	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	6
+world map	zoomAt	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	5
+world map	getSymbolsAPIv2	UIWorldMapV2/UIWorldMapV3	4
+world map	uiToWorldX	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	4
+world map	uiToWorldY	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	4
+world map	getCenterWorldX	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	3
+world map	getCenterWorldY	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	3
+world map	getDouble	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	3
+world map	getStyleAPI	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	3
+world map	resetView	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	3
+world map	setDouble	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	3
+world map	clearData	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	2
+world map	getAuthor	WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	2
+world map	getBaseZoom	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	2
+world map	getOptionByIndex	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	2
+world map	getOptionCount	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	2
+world map	getSymbolsAPI	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	2
+world map	setMapItem	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	2
+world map	setMouseOverStreet	EditStreetsV1/WorldMapStreetsV1	2
+world map	Reset	WorldMapClient	1
+world map	canPickStreet	EditStreetsV1/WorldMapStreetsV1	1
+world map	clear	StreetPoints/WorldMapMarkers/WorldMapMarkersV1	1
+world map	getDataCount	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+world map	getFileVersion	WorldMapSettings	1
+world map	getImagesCount	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+world map	getMarkersAPI	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+world map	getMaxXInSquares	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+world map	getMaxYInSquares	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+world map	getMinXInSquares	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+world map	getMinYInSquares	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+world map	getStreetsAPI	UIWorldMapV3	1
+world map	getVisibleToPlayerByIndex	WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	1
+world map	getVisibleToPlayerCount	WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	1
+world map	getWorldScale	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+world map	isAuthorLocalPlayer	WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	1
+world map	isPrivate	WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	1
+world map	isShared	WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	1
+world map	isVisibleToEveryone	WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	1
+world map	isVisibleToFaction	WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	1
+world map	isVisibleToSafehouse	WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	1
+world map	newPyramidLayer	WorldMapStyleV2	1
+world map	pickStreet	EditStreetsV1/WorldMapStreetsV1	1
+world map	save	EditStreetsV1/MapItem/WorldMapEditorState	1
+world map	setBoundsFromData	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+world map	setBoundsFromWorld	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+world map	setMaxZoom	UIWorldMapV3/WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	1
+world map	transitionTo	UIWorldMapV3	1
+minimap	setBoolean	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	16
+minimap	getBoolean	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	8
+minimap	centerOn	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	3
+minimap	uiToWorldX	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	3
+minimap	uiToWorldY	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	3
+minimap	zoomAt	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	3
+minimap	getOptionByIndex	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	2
+minimap	getOptionCount	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	2
+minimap	getZoomF	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	2
+minimap	setZoom	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	2
+minimap	addData	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+minimap	addImages	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+minimap	clear	StreetPoints/WorldMapMarkers/WorldMapMarkersV1	1
+minimap	endDirectoryData	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+minimap	getCenterWorldX	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+minimap	getCenterWorldY	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+minimap	getDouble	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+minimap	getFileVersion	WorldMapSettings	1
+minimap	getStyleAPI	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+minimap	getSymbolsAPIv2	UIWorldMapV2/UIWorldMapV3	1
+minimap	newPyramidLayer	WorldMapStyleV2	1
+minimap	save	EditStreetsV1/MapItem/WorldMapEditorState	1
+minimap	setBoundsFromWorld	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+minimap	setDouble	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+minimap	setMapItem	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+minimap	setMaxZoom	UIWorldMapV3/WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	1
+style definitions	setBoundsInSquares	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	142
+style definitions	addFill	WorldMapStyleV1$WorldMapLineStyleLayerV1/WorldMapStyleV1$WorldMapPolygonStyleLayerV1/WorldMapStyleV1$WorldMapTextureStyleLayerV1	78
+style definitions	addTexture	MapSymbolDefinitions/WorldMapStyleV1$WorldMapPolygonStyleLayerV1/WorldMapStyleV1$WorldMapTextureStyleLayerV1	19
+style definitions	setMinZoom	WorldMapStyleV1$WorldMapLineStyleLayerV1/WorldMapStyleV1$WorldMapPolygonStyleLayerV1/WorldMapStyleV1$WorldMapStyleLayerV1	18
+style definitions	setFilter	WorldMapStyleV1$WorldMapLineStyleLayerV1/WorldMapStyleV1$WorldMapPolygonStyleLayerV1	16
+style definitions	newPolygonLayer	WorldMapStyleV1/WorldMapStyleV2	15
+style definitions	addScale	WorldMapStyleV1$WorldMapPolygonStyleLayerV1	10
+style definitions	getLayerByName	WorldMapStyleV1/WorldMapStyleV2	9
+style definitions	newTextLayer	WorldMapStyleV2	9
+style definitions	setFont	WorldMapStyleV2$WorldMapTextStyleLayerV1	9
+style definitions	setLineHeight	WorldMapStyleV2$WorldMapTextStyleLayerV1	9
+style definitions	getStyleAPI	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	7
+style definitions	setBoolean	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	3
+style definitions	addData	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	2
+style definitions	getMapID	MapItem	2
+style definitions	getMaxXInSquares	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	2
+style definitions	getMaxYInSquares	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	2
+style definitions	getMinXInSquares	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	2
+style definitions	getMinYInSquares	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	2
+style definitions	getStreetsAPI	UIWorldMapV3	2
+style definitions	indexOfLayer	WorldMapStyleV1/WorldMapStyleV2	2
+style definitions	newTextureLayer	WorldMapStyleV1/WorldMapStyleV2	2
+style definitions	addImages	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+style definitions	addStreetData	WorldMapStreetsV1	1
+style definitions	clear	StreetPoints/WorldMapMarkers/WorldMapMarkersV1	1
+style definitions	clearData	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+style definitions	clearStreetData	WorldMapStreetsV1	1
+style definitions	endDirectoryData	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+style definitions	getStashMap	MapItem	1
+style definitions	moveLayer	WorldMapStyleV1/WorldMapStyleV2	1
+style definitions	removeAllFill	WorldMapStyleV1$WorldMapTextureStyleLayerV1/WorldMapStyleV2$WorldMapPyramidStyleLayerV1/WorldMapStyleV2$WorldMapTextStyleLayerV1	1
+style definitions	removeAllTexture	WorldMapStyleV1$WorldMapTextureStyleLayerV1	1
+style definitions	removeLayerById	WorldMapStyleV1/WorldMapStyleV2	1
+style definitions	setBackgroundRGBA	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+style definitions	setTile	WorldMapStyleV1$WorldMapTextureStyleLayerV1	1
+style definitions	setUnvisitedGridRGBA	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+style definitions	setUnvisitedRGBA	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+style definitions	setUseWorldBounds	WorldMapStyleV1$WorldMapTextureStyleLayerV1	1
+map item	getZoomF	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	8
+map item	centerOn	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	3
+map item	uiToWorldX	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	3
+map item	uiToWorldY	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	3
+map item	zoomAt	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	3
+map item	getCenterWorldX	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	2
+map item	getCenterWorldY	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	2
+map item	getID	MapItem/WorldMapStyleV1$WorldMapLineStyleLayerV1/WorldMapStyleV1$WorldMapPolygonStyleLayerV1	2
+map item	getMaxXInSquares	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	2
+map item	getMaxYInSquares	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	2
+map item	getMinXInSquares	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	2
+map item	getMinYInSquares	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	2
+map item	getSymbolsAPI	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	2
+map item	resetView	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	2
+map item	getLayerByIndex	WorldMapStyleV1/WorldMapStyleV2	1
+map item	getLayerCount	WorldMapStyleV1/WorldMapStyleV2	1
+map item	getStashMap	MapItem	1
+map item	getStyleAPI	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+map item	getSymbolsAPIv2	UIWorldMapV2/UIWorldMapV3	1
+map item	getTypeString	WorldMapStyleV1$WorldMapLineStyleLayerV1/WorldMapStyleV1$WorldMapPolygonStyleLayerV1/WorldMapStyleV1$WorldMapStyleLayerV1	1
+map item	getWorldScale	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+map item	setBoolean	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+map item	setMapItem	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+symbols UI	getSymbolByIndex	MapSymbolDefinitions/WorldMapSymbolsV1/WorldMapSymbolsV2	14
+symbols UI	uiToWorldX	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	14
+symbols UI	uiToWorldY	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	14
+symbols UI	sendModifySymbol	WorldMapClient/WorldMapSymbolsV2	7
+symbols UI	centerOn	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	6
+symbols UI	getWorldX	WorldMapSymbolsV1$WorldMapTextSymbolV1/WorldMapSymbolsV1$WorldMapTextureSymbolV1/WorldMapSymbolsV2$WorldMapTextSymbolV2	6
+symbols UI	getWorldY	WorldMapSymbolsV1$WorldMapTextSymbolV1/WorldMapSymbolsV1$WorldMapTextureSymbolV1/WorldMapSymbolsV2$WorldMapTextSymbolV2	6
+symbols UI	getWorldScale	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	5
+symbols UI	getZoomF	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	5
+symbols UI	getDisplayX	WorldMapSymbolsV1$WorldMapTextSymbolV1/WorldMapSymbolsV1$WorldMapTextureSymbolV1/WorldMapSymbolsV2$WorldMapTextSymbolV2	4
+symbols UI	getDisplayY	WorldMapSymbolsV1$WorldMapTextSymbolV1/WorldMapSymbolsV1$WorldMapTextureSymbolV1/WorldMapSymbolsV2$WorldMapTextSymbolV2	4
+symbols UI	getRotation	WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	4
+symbols UI	getScale	WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	4
+symbols UI	setVisible	UIWorldMap/WorldMapSymbolsV1$WorldMapTextSymbolV1/WorldMapSymbolsV1$WorldMapTextureSymbolV1	4
+symbols UI	getAnchorY	WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	3
+symbols UI	getDefaultTextLayerID	WorldMapSymbolsV2	3
+symbols UI	getDisplayHeight	WorldMapSymbolsV1$WorldMapTextSymbolV1/WorldMapSymbolsV1$WorldMapTextureSymbolV1/WorldMapSymbolsV2$WorldMapTextSymbolV2	3
+symbols UI	getLayerID	WorldMapSymbolsV2$WorldMapTextSymbolV2	3
+symbols UI	getSymbolID	WorldMapSymbolsV1$WorldMapTextureSymbolV1/WorldMapSymbolsV2$WorldMapTextureSymbolV2	3
+symbols UI	getTranslatedText	EditStreetV1/WorldMapStreet/WorldMapStreetV1	3
+symbols UI	isText	WorldMapSymbolsV1$WorldMapTextSymbolV1/WorldMapSymbolsV1$WorldMapTextureSymbolV1/WorldMapSymbolsV2$WorldMapTextSymbolV2	3
+symbols UI	isTexture	WorldMapSymbolsV1$WorldMapTextSymbolV1/WorldMapSymbolsV1$WorldMapTextureSymbolV1/WorldMapSymbolsV2$WorldMapTextSymbolV2	3
+symbols UI	removeSymbolByIndex	WorldMapSymbolsV1/WorldMapSymbolsV2	3
+symbols UI	setRGBA	WorldMapSymbolsV1$WorldMapTextSymbolV1/WorldMapSymbolsV1$WorldMapTextureSymbolV1/WorldMapSymbolsV2$WorldMapTextSymbolV2	3
+symbols UI	setRotation	WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	3
+symbols UI	setZoom	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	3
+symbols UI	worldToUIX	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	3
+symbols UI	worldToUIY	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	3
+symbols UI	canClientModify	WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	2
+symbols UI	getBlue	WorldMapSymbolsV1$WorldMapTextSymbolV1/WorldMapSymbolsV1$WorldMapTextureSymbolV1/WorldMapSymbolsV2$WorldMapTextSymbolV2	2
+symbols UI	getDisplayScale	WorldMapSymbolsV2/WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	2
+symbols UI	getDisplayWidth	WorldMapSymbolsV1$WorldMapTextSymbolV1/WorldMapSymbolsV1$WorldMapTextureSymbolV1/WorldMapSymbolsV2$WorldMapTextSymbolV2	2
+symbols UI	getGreen	WorldMapSymbolsV1$WorldMapTextSymbolV1/WorldMapSymbolsV1$WorldMapTextureSymbolV1/WorldMapSymbolsV2$WorldMapTextSymbolV2	2
+symbols UI	getLayerByName	WorldMapStyleV1/WorldMapStyleV2	2
+symbols UI	getRed	WorldMapSymbolsV1$WorldMapTextSymbolV1/WorldMapSymbolsV1$WorldMapTextureSymbolV1/WorldMapSymbolsV2$WorldMapTextSymbolV2	2
+symbols UI	getUntranslatedText	WorldMapStreet/WorldMapSymbolsV1$WorldMapTextSymbolV1/WorldMapSymbolsV2$WorldMapTextSymbolV2	2
+symbols UI	isMatchPerspective	WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	2
+symbols UI	removeSymbol	WorldMapSymbolsV2	2
+symbols UI	setBoolean	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	2
+symbols UI	setMatchPerspective	WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	2
+symbols UI	setMaxZoom	UIWorldMapV3/WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	2
+symbols UI	setMinZoom	WorldMapStyleV1$WorldMapLineStyleLayerV1/WorldMapStyleV1$WorldMapPolygonStyleLayerV1/WorldMapStyleV1$WorldMapStyleLayerV1	2
+symbols UI	setPosition	WorldMapSymbolsV1$WorldMapTextSymbolV1/WorldMapSymbolsV1$WorldMapTextureSymbolV1/WorldMapSymbolsV2$WorldMapTextSymbolV2	2
+symbols UI	setScale	WorldMapSymbolsV1$WorldMapTextSymbolV1/WorldMapSymbolsV1$WorldMapTextureSymbolV1/WorldMapSymbolsV2$WorldMapTextSymbolV2	2
+symbols UI	addTexture	MapSymbolDefinitions/WorldMapStyleV1$WorldMapPolygonStyleLayerV1/WorldMapStyleV1$WorldMapTextureStyleLayerV1	1
+symbols UI	addTranslatedText	WorldMapSymbolsV1/WorldMapSymbolsV2	1
+symbols UI	addUntranslatedText	WorldMapSymbolsV1/WorldMapSymbolsV2	1
+symbols UI	getAnchorX	WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	1
+symbols UI	getDefaultLayerID	WorldMapSymbolsV2	1
+symbols UI	getFont	WorldMapStreet/WorldMapStyleV2$WorldMapTextStyleLayerV1/WorldMapSymbolsV2$WorldMapTextSymbolV2	1
+symbols UI	getStyleAPI	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+symbols UI	getSymbolsAPIv2	UIWorldMapV2/UIWorldMapV3	1
+symbols UI	getTextLayoutHeight	WorldMapSymbolsV2	1
+symbols UI	hasCustomColor	WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	1
+symbols UI	hitTest	WorldMapSymbolsV1/WorldMapSymbolsV2	1
+symbols UI	isApplyZoom	WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	1
+symbols UI	isShared	WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	1
+symbols UI	renderOutline	WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	1
+symbols UI	sendRemoveSymbol	WorldMapClient/WorldMapSymbolsV2	1
+symbols UI	setLayerID	WorldMapSymbolsV2$WorldMapTextSymbolV2	1
+symbols UI	setTranslatedText	WorldMapSymbolsV1$WorldMapTextSymbolV1/WorldMapSymbolsV2$WorldMapTextSymbolV2	1
+symbols UI	setUntranslatedText	EditStreetV1/WorldMapStreet/WorldMapSymbolsV1$WorldMapTextSymbolV1	1
+symbols UI	setUserEditing	WorldMapSymbolsV2	1
+symbols UI	syncItemFields	MapItem	1
+map editor (debug)	worldToUIX	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	16
+map editor (debug)	worldToUIY	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	16
+map editor (debug)	setBoolean	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	12
+map editor (debug)	uiToWorldX	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	12
+map editor (debug)	uiToWorldY	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	12
+map editor (debug)	getTypeString	WorldMapStyleV1$WorldMapLineStyleLayerV1/WorldMapStyleV1$WorldMapPolygonStyleLayerV1/WorldMapStyleV1$WorldMapStyleLayerV1	10
+map editor (debug)	getMinXInSquares	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	7
+map editor (debug)	getMinYInSquares	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	7
+map editor (debug)	getSymbolCount	MapSymbolDefinitions/WorldMapSymbolsV1/WorldMapSymbolsV2	7
+map editor (debug)	getMaxXInSquares	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	6
+map editor (debug)	getMaxYInSquares	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	6
+map editor (debug)	setBoundsInSquares	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	6
+map editor (debug)	addTexture	MapSymbolDefinitions/WorldMapStyleV1$WorldMapPolygonStyleLayerV1/WorldMapStyleV1$WorldMapTextureStyleLayerV1	4
+map editor (debug)	getFillAlpha	WorldMapStyleV1$WorldMapPolygonStyleLayerV1/WorldMapStyleV1$WorldMapTextureStyleLayerV1/WorldMapStyleV2$WorldMapPyramidStyleLayerV1	4
+map editor (debug)	getFillBlue	WorldMapStyleV1$WorldMapPolygonStyleLayerV1/WorldMapStyleV1$WorldMapTextureStyleLayerV1/WorldMapStyleV2$WorldMapPyramidStyleLayerV1	4
+map editor (debug)	getFillGreen	WorldMapStyleV1$WorldMapPolygonStyleLayerV1/WorldMapStyleV1$WorldMapTextureStyleLayerV1/WorldMapStyleV2$WorldMapPyramidStyleLayerV1	4
+map editor (debug)	getFillRed	WorldMapStyleV1$WorldMapPolygonStyleLayerV1/WorldMapStyleV1$WorldMapTextureStyleLayerV1/WorldMapStyleV2$WorldMapPyramidStyleLayerV1	4
+map editor (debug)	getId	MapSymbolDefinitions$MapSymbolDefinition/WorldMapStyleV1$WorldMapLineStyleLayerV1/WorldMapStyleV1$WorldMapPolygonStyleLayerV1	4
+map editor (debug)	getNumPoints	EditStreetV1/WorldMapStreet	4
+map editor (debug)	getPointX	EditStreetV1/WorldMapStreet	4
+map editor (debug)	getPointY	EditStreetV1/WorldMapStreet	4
+map editor (debug)	getSymbolByIndex	MapSymbolDefinitions/WorldMapSymbolsV1/WorldMapSymbolsV2	4
+map editor (debug)	getWorldX	WorldMapSymbolsV1$WorldMapTextSymbolV1/WorldMapSymbolsV1$WorldMapTextureSymbolV1/WorldMapSymbolsV2$WorldMapTextSymbolV2	4
+map editor (debug)	getWorldY	WorldMapSymbolsV1$WorldMapTextSymbolV1/WorldMapSymbolsV1$WorldMapTextureSymbolV1/WorldMapSymbolsV2$WorldMapTextSymbolV2	4
+map editor (debug)	isText	WorldMapSymbolsV1$WorldMapTextSymbolV1/WorldMapSymbolsV1$WorldMapTextureSymbolV1/WorldMapSymbolsV2$WorldMapTextSymbolV2	4
+map editor (debug)	setAnchor	WorldMapSymbolsV1$WorldMapTextSymbolV1/WorldMapSymbolsV1$WorldMapTextureSymbolV1/WorldMapSymbolsV2$WorldMapTextSymbolV2	4
+map editor (debug)	setBoundsFromData	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	4
+map editor (debug)	setFilter	WorldMapStyleV1$WorldMapLineStyleLayerV1/WorldMapStyleV1$WorldMapPolygonStyleLayerV1	4
+map editor (debug)	setMinZoom	WorldMapStyleV1$WorldMapLineStyleLayerV1/WorldMapStyleV1$WorldMapPolygonStyleLayerV1/WorldMapStyleV1$WorldMapStyleLayerV1	4
+map editor (debug)	setRGBA	WorldMapSymbolsV1$WorldMapTextSymbolV1/WorldMapSymbolsV1$WorldMapTextureSymbolV1/WorldMapSymbolsV2$WorldMapTextSymbolV2	4
+map editor (debug)	setScale	WorldMapSymbolsV1$WorldMapTextSymbolV1/WorldMapSymbolsV1$WorldMapTextureSymbolV1/WorldMapSymbolsV2$WorldMapTextSymbolV2	4
+map editor (debug)	centerOn	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	3
+map editor (debug)	clear	StreetPoints/WorldMapMarkers/WorldMapMarkersV1	3
+map editor (debug)	getBlue	WorldMapSymbolsV1$WorldMapTextSymbolV1/WorldMapSymbolsV1$WorldMapTextureSymbolV1/WorldMapSymbolsV2$WorldMapTextSymbolV2	3
+map editor (debug)	getFillZoom	WorldMapStyleV1$WorldMapPolygonStyleLayerV1/WorldMapStyleV1$WorldMapTextureStyleLayerV1/WorldMapStyleV2$WorldMapPyramidStyleLayerV1	3
+map editor (debug)	getFilterKey	WorldMapStyleV1$WorldMapPolygonStyleLayerV1	3
+map editor (debug)	getFilterValue	WorldMapStyleV1$WorldMapPolygonStyleLayerV1	3
+map editor (debug)	getGreen	WorldMapSymbolsV1$WorldMapTextSymbolV1/WorldMapSymbolsV1$WorldMapTextureSymbolV1/WorldMapSymbolsV2$WorldMapTextSymbolV2	3
+map editor (debug)	getMinZoom	WorldMapStyleV1$WorldMapLineStyleLayerV1/WorldMapStyleV1$WorldMapPolygonStyleLayerV1/WorldMapStyleV1$WorldMapStyleLayerV1	3
+map editor (debug)	getRed	WorldMapSymbolsV1$WorldMapTextSymbolV1/WorldMapSymbolsV1$WorldMapTextureSymbolV1/WorldMapSymbolsV2$WorldMapTextSymbolV2	3
+map editor (debug)	getStreetsAPI	UIWorldMapV3	3
+map editor (debug)	getSymbolID	WorldMapSymbolsV1$WorldMapTextureSymbolV1/WorldMapSymbolsV2$WorldMapTextureSymbolV2	3
+map editor (debug)	getTexturePath	MapSymbolDefinitions$MapSymbolDefinition/WorldMapStyleV1$WorldMapPolygonStyleLayerV1/WorldMapStyleV1$WorldMapTextureStyleLayerV1	3
+map editor (debug)	getTextureZoom	WorldMapStyleV1$WorldMapPolygonStyleLayerV1/WorldMapStyleV1$WorldMapTextureStyleLayerV1	3
+map editor (debug)	getTranslatedText	EditStreetV1/WorldMapStreet/WorldMapStreetV1	3
+map editor (debug)	getUntranslatedText	WorldMapStreet/WorldMapSymbolsV1$WorldMapTextSymbolV1/WorldMapSymbolsV2$WorldMapTextSymbolV2	3
+map editor (debug)	getZoomF	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	3
+map editor (debug)	isTexture	WorldMapSymbolsV1$WorldMapTextSymbolV1/WorldMapSymbolsV1$WorldMapTextureSymbolV1/WorldMapSymbolsV2$WorldMapTextSymbolV2	3
+map editor (debug)	resetView	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	3
+map editor (debug)	setMaxZoom	UIWorldMapV3/WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	3
+map editor (debug)	addData	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	2
+map editor (debug)	addFill	WorldMapStyleV1$WorldMapLineStyleLayerV1/WorldMapStyleV1$WorldMapPolygonStyleLayerV1/WorldMapStyleV1$WorldMapTextureStyleLayerV1	2
+map editor (debug)	addStreetData	WorldMapStreetsV1	2
+map editor (debug)	addUntranslatedText	WorldMapSymbolsV1/WorldMapSymbolsV2	2
+map editor (debug)	getAnchorX	WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	2
+map editor (debug)	getAnchorY	WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	2
+map editor (debug)	getBoolean	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	2
+map editor (debug)	getCenterWorldX	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	2
+map editor (debug)	getCenterWorldY	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	2
+map editor (debug)	getDataCount	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	2
+map editor (debug)	getDataFileByIndex	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	2
+map editor (debug)	getFillStops	WorldMapStyleV1$WorldMapPolygonStyleLayerV1/WorldMapStyleV1$WorldMapTextureStyleLayerV1/WorldMapStyleV2$WorldMapPyramidStyleLayerV1	2
+map editor (debug)	getPyramidFileName	WorldMapStyleV2$WorldMapPyramidStyleLayerV1	2
+map editor (debug)	getRotation	WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	2
+map editor (debug)	getStyleAPI	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	2
+map editor (debug)	getSymbolsAPIv2	UIWorldMapV2/UIWorldMapV3	2
+map editor (debug)	getTextureStops	WorldMapStyleV1$WorldMapPolygonStyleLayerV1/WorldMapStyleV1$WorldMapTextureStyleLayerV1	2
+map editor (debug)	isTile	WorldMapStyleV1$WorldMapTextureStyleLayerV1	2
+map editor (debug)	isUseWorldBounds	WorldMapStyleV1$WorldMapTextureStyleLayerV1	2
+map editor (debug)	moveFill	WorldMapStyleV1$WorldMapPolygonStyleLayerV1/WorldMapStyleV1$WorldMapTextureStyleLayerV1/WorldMapStyleV2$WorldMapPyramidStyleLayerV1	2
+map editor (debug)	moveLayer	WorldMapStyleV1/WorldMapStyleV2	2
+map editor (debug)	moveTexture	WorldMapStyleV1$WorldMapPolygonStyleLayerV1/WorldMapStyleV1$WorldMapTextureStyleLayerV1	2
+map editor (debug)	setApplyZoom	WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	2
+map editor (debug)	setMapID	MapItem	2
+map editor (debug)	setMatchPerspective	WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	2
+map editor (debug)	setPyramidFileName	WorldMapStyleV2$WorldMapPyramidStyleLayerV1	2
+map editor (debug)	setRotation	WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	2
+map editor (debug)	setTile	WorldMapStyleV1$WorldMapTextureStyleLayerV1	2
+map editor (debug)	setUseWorldBounds	WorldMapStyleV1$WorldMapTextureStyleLayerV1	2
+map editor (debug)	setUserDefined	WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	2
+map editor (debug)	addTranslatedText	WorldMapSymbolsV1/WorldMapSymbolsV2	1
+map editor (debug)	clearData	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+map editor (debug)	clearStreetData	WorldMapStreetsV1	1
+map editor (debug)	getAlpha	WorldMapSymbolsV1$WorldMapTextSymbolV1/WorldMapSymbolsV1$WorldMapTextureSymbolV1/WorldMapSymbolsV2$WorldMapTextSymbolV2	1
+map editor (debug)	getDefaultLayerID	WorldMapSymbolsV2	1
+map editor (debug)	getEditorAPI	WorldMapStreetsV1	1
+map editor (debug)	getFont	WorldMapStreet/WorldMapStyleV2$WorldMapTextStyleLayerV1/WorldMapSymbolsV2$WorldMapTextSymbolV2	1
+map editor (debug)	getHeightInSquares	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+map editor (debug)	getLayerByIndex	WorldMapStyleV1/WorldMapStyleV2	1
+map editor (debug)	getLayerCount	WorldMapStyleV1/WorldMapStyleV2	1
+map editor (debug)	getLayerID	WorldMapSymbolsV2$WorldMapTextSymbolV2	1
+map editor (debug)	getMaxZoom	UIWorldMapV3/WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	1
+map editor (debug)	getScale	WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	1
+map editor (debug)	getStreetDataByRelativeFileName	WorldMapStreetsV1	1
+map editor (debug)	getTexture	MapItem/WorldMapStyleV1$WorldMapPolygonStyleLayerV1/WorldMapStyleV1$WorldMapTextureStyleLayerV1	1
+map editor (debug)	getWidthInSquares	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+map editor (debug)	isApplyZoom	WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	1
+map editor (debug)	isMatchPerspective	WorldMapSymbolsV2$WorldMapTextSymbolV2/WorldMapSymbolsV2$WorldMapTextureSymbolV2	1
+map editor (debug)	newLineLayer	WorldMapStyleV1/WorldMapStyleV2	1
+map editor (debug)	newPolygonLayer	WorldMapStyleV1/WorldMapStyleV2	1
+map editor (debug)	newPyramidLayer	WorldMapStyleV2	1
+map editor (debug)	newTextLayer	WorldMapStyleV2	1
+map editor (debug)	newTextureLayer	WorldMapStyleV1/WorldMapStyleV2	1
+map editor (debug)	pickPoint	EditStreetV1/WorldMapStreet	1
+map editor (debug)	reinitDefaultAnnotations	WorldMapSymbolsV2	1
+map editor (debug)	removeFill	WorldMapStyleV1$WorldMapPolygonStyleLayerV1/WorldMapStyleV1$WorldMapTextureStyleLayerV1/WorldMapStyleV2$WorldMapPyramidStyleLayerV1	1
+map editor (debug)	removeLayerByIndex	WorldMapStyleV1/WorldMapStyleV2	1
+map editor (debug)	removeTexture	WorldMapStyleV1$WorldMapPolygonStyleLayerV1/WorldMapStyleV1$WorldMapTextureStyleLayerV1	1
+map editor (debug)	setFillRGBA	WorldMapStyleV1$WorldMapPolygonStyleLayerV1/WorldMapStyleV1$WorldMapTextureStyleLayerV1/WorldMapStyleV2$WorldMapPyramidStyleLayerV1	1
+map editor (debug)	setFillZoom	WorldMapStyleV1$WorldMapPolygonStyleLayerV1/WorldMapStyleV1$WorldMapTextureStyleLayerV1/WorldMapStyleV2$WorldMapPyramidStyleLayerV1	1
+map editor (debug)	setFont	WorldMapStyleV2$WorldMapTextStyleLayerV1	1
+map editor (debug)	setId	WorldMapStyleV1$WorldMapLineStyleLayerV1/WorldMapStyleV1$WorldMapPolygonStyleLayerV1/WorldMapStyleV1$WorldMapStyleLayerV1	1
+map editor (debug)	setMapItem	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1
+map editor (debug)	setMouseOverStreet	EditStreetsV1/WorldMapStreetsV1	1
+map editor (debug)	setTexturePath	WorldMapStyleV1$WorldMapPolygonStyleLayerV1/WorldMapStyleV1$WorldMapTextureStyleLayerV1	1
+map editor (debug)	setTextureZoom	WorldMapStyleV1$WorldMapPolygonStyleLayerV1/WorldMapStyleV1$WorldMapTextureStyleLayerV1	1
+map editor (debug)	zoomAt	UIWorldMapV1/UIWorldMapV2/UIWorldMapV3	1

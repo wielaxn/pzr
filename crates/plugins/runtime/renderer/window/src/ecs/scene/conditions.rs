@@ -1,11 +1,11 @@
 //! When a stage of a request runs. A condition is read once at the start of its stage, after the stages before it have run.
 
 use pz_entities::{Handoff, Resources};
-use pz_render_shared::frame::canvas_area;
 
 use crate::ecs::resources::late::Late;
 use crate::ecs::scene::handoffs::{CheckOutcome, LargerCanvas, RedrawnCanvas};
 use crate::ecs::scene::resources::{SceneFrames, SceneRequest, SceneSettings};
+use crate::logic::texture_fit::larger_area;
 
 /// The check was made and the held canvas does not hold the picture.
 fn needs_a_canvas(resources: &Resources) -> bool {
@@ -47,7 +47,7 @@ pub fn can_draw_larger(resources: &Resources) -> bool {
 		resources.read::<SceneSettings>().expect("the scene plugin inserts the settings");
 	let request = resources.read::<Late<SceneRequest>>().expect("the thread puts the request in");
 	let window = request.get().view.picture_area();
-	canvas_area(&window, &settings.budget) != window
+	larger_area(&window, &settings.budget, settings.texture_limit) != window
 }
 
 /// Neither a part nor a larger canvas was drawn.

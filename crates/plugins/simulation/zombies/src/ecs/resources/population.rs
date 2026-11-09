@@ -36,7 +36,29 @@ impl Population {
 		centre: (i32, i32),
 		reach_chunks: i32,
 	) -> Population {
-		let mask = IntensityMask::new(GOLDEN_SEED_TEXT, true);
+		Population::around_with(
+			world,
+			seed,
+			centre,
+			reach_chunks,
+			PopulationOptions::default(),
+			ZombieLore::STOCK,
+			true,
+		)
+	}
+
+	/// The same population with the options and lore a game's sandbox variables give; `voronoi_noise` is the sandbox option
+	/// `ZombieVoronoiNoise` (the stock: on), which decides whether the seeded noise mask thins the stored intensity.
+	pub fn around_with(
+		world: &WorldMap,
+		seed: u64,
+		centre: (i32, i32),
+		reach_chunks: i32,
+		options: PopulationOptions,
+		lore: ZombieLore,
+		voronoi_noise: bool,
+	) -> Population {
+		let mask = IntensityMask::new(GOLDEN_SEED_TEXT, voronoi_noise);
 		let reader = MapIntensity::new(world, &mask);
 		let (chunk_x, chunk_y) =
 			(centre.0.div_euclid(CHUNK_SQUARES), centre.1.div_euclid(CHUNK_SQUARES));
@@ -44,7 +66,9 @@ impl Population {
 			(chunk_x - reach_chunks..=chunk_x + reach_chunks).map(move |cx| (cx, cy))
 		});
 		let table = IntensityTable::read(&reader, chunks);
-		Population::new(seed, PopulationOptions::default(), Box::new(table))
+		let mut population = Population::new(seed, options, Box::new(table));
+		population.lore = lore;
+		population
 	}
 
 	/// A population with these options, reading the stored intensity of chunks from `intensity`.

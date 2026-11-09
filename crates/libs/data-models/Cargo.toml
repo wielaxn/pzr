@@ -1,0 +1,29 @@
+[package]
+name = "pz-data-models"
+description = "Readers for the model and animation files of the install: DirectX text meshes and clips, the game's own text model, binary FBX and binary glTF."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# Binary and ASCII FBX (MF5): the most used reader of the format, the single-file C library ufbx built by its build script (needs a C
+# compiler at build time). Exact version. Licence of the binding MIT OR Unlicense; the vendored C library is MIT OR public domain.
+ufbx = "=0.11.5"
+# glTF binary (MF6): the glTF 2.0 loader of gltf-rs. Exact version. No `import` feature: that pulls an image decoder, and the textures
+# of the stock files are not read here. Licence MIT OR Apache-2.0.
+gltf = { version = "=1.4.1", default-features = false, features = ["utils", "names"] }
+# Searching for a byte with the vector instructions of the processor: the DirectX text reader skips the blocks it does not keep (the leftover
+# mesh of a clip file is most of the file) by looking for the next brace, quote or comment. Exact version; already in the tree (serde_json
+# uses it). Licence Unlicense OR MIT.
+memchr = "=2.8.3"
+# The clip types a reader fills: a clip from a DirectX file, an FBX file or a glTF file is one type, which the sampler reads.
+pz-skeleton = { path = "../skeleton" }
+
+[dev-dependencies]
+# The install of `.local/config.toml`: the tests and the survey example read the stock files at run time.
+pz-core = { path = "../core" }
+# The golden survey `.local/golden/anim/formats.json` (never committed) is compared by the stock-install test.
+serde_json = "1"

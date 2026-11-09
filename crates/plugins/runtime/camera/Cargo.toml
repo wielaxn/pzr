@@ -17,3 +17,12 @@ pz-input = { path = "../../core/input" }
 pz-platform = { path = "../../core/window" }
 # The world-to-screen projection the pan and drag steps are converted with.
 pz-render-shared = { path = "../renderer/shared" }
+# The switches of the camera's quirks, and the registry that resolves them.
+pz-settings = { path = "../../core/settings" }
+# The stock's client options the camera reads (zoom, zoom levels, auto zoom, the aim pan): the options plugin's typed groups.
+pz-options = { path = "../../core/options" }
+
+[dev-dependencies]
+# The oracle traces of the replay tests are JSON lines; the repository root finds them.
+pz-core = { path = "../../../libs/core" }
+serde_json = "1"

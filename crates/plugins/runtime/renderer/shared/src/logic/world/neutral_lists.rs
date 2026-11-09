@@ -24,6 +24,8 @@ pub struct ListRules {
 	pub translucent_objects_are_ordinary: bool,
 	/// Closed west-edge doors are drawn from their skin (they change a door sprite's name).
 	pub west_doors_from_skin: bool,
+	/// Gates and fence doors are drawn from their model (they change a gate sprite's name).
+	pub gates_from_model: bool,
 }
 
 /// The sprites of one square in drawing order with their images, and the second sprites of its lit lamps.
@@ -34,8 +36,9 @@ pub struct SquareSprites {
 	pub images: Vec<Option<Arc<SpriteImage>>>,
 	pub overlays: Vec<DrawnOverlay>,
 	pub overlay_images: Vec<Option<Arc<SpriteImage>>>,
-	/// Some object is a gutter or eave of a roof edge, which a collapsed building fades.
-	pub has_roof_edge: bool,
+	/// Some object is a roof piece that a collapsed building may fade: a roof piece that overhangs (tile type `WestRoofB`, `M` or `T`) or a
+	/// gutter or eave of the roof-edge sheets.
+	pub has_roof_overhang: bool,
 	/// Some object is an open door, whose look depends on what the player sees: the list is never kept.
 	pub has_open_door: bool,
 }

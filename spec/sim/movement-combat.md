@@ -90,8 +90,11 @@ variable is read as it is computed for running; the sprint state uses the same r
 - **V10 Thermoregulator and trees.** The movement modifier of the body's thermoregulator is exactly 1 for the scenario player (read once); wet ground
   (outdoors, `0.25 * wetness`), sand (-0.05) and standing in a tree (a factor on both variables) are source only. In a tutorial the run variable is at
   least 1 (source only).
-- **V11 Strafing and aiming.** While aiming the client also sets a strafe variable `max(min(0.9 + Nimble / 10, 1.5) * min(2.5 * v, 1), 0.48) * 0.8`
-  with `v` the walk or run variable; a script cannot hold the aiming flag through an update, so this is source only.
+- **V11 Strafing and aiming.** While the player aims (the aim key or the right mouse button held, any hands; [player-aiming](player-aiming.md) AIM-A) the client also writes a strafe variable
+  `max(min(0.9 + Nimble / 10, 1.5) * min(2.5 * v, 1), 0.48) * 0.8` with `v` the walk variable (the run variable when the run key is down); it is the speed scale of the strafe clips and it is not written when the player
+  does not aim (it keeps its last value). 0.72 for the scenario player in every aim stretch (walk 0.65 or 0.5 read at the time, run 0.5 to 0.65: both give min(2.5 v, 1) = 1). Measured as a variable in the stock (golden
+  `clean-20261105T080005Z-f14431`, 16 aim stretches: `StrafeSpeed` 0.72, `DeltaX`/`DeltaY` the move direction in the body's frame); the Nimble and load terms are source only until the `nimble` and `load` parts of the aiming grid are read
+  (player-aiming AIM-S2). **There is no 0.7 aim factor and no Nimble factor on the step: the "movement multiplier" of the player update that holds them is discarded (player-locomotion PL-V7).**
 - **V12 Idle variable** (the animation speed while standing) is `0.01 + 0.25 E`: measured 0.01, 0.26, 0.51, 0.76, 1.01 for the five endurance levels.
 
 ## Rules: who moves the character and how far per second (observed; needs the client)
@@ -104,10 +107,32 @@ variable is read as it is computed for running; the sprint state uses the same r
   the packet speed field was 2.18 in all walking packets and 0 when standing; over 5 walking stretches of 4 or more packets the straight-line rate was
   1.04 to 1.30 tiles per second (mean 1.10 over 52 s). The pauses of a keyboard walk are inside these stretches, so this is a lower bound, not the
   walking speed. **Unconfirmed**; the speeds of walk, run, sprint and sneak in tiles per second, and the clip travel they scale, need a client run with a
-  straight corridor (`tools/oracle/client_rates.py` and the `pzr_rates` client mod exist; the client lock was held by another agent in this session).
+  straight corridor (`tools/oracle/client_rates.py` and the `pzr_rates` client mod exist; the client lock was held by another agent in this session). **Superseded 2026-11-05 by client-rates G1 to G9 and summarised in M4 below** (walk 2.168, run 4.219, sprint 5.273 tiles per second; the 1.04 to 1.30 of this capture was the walk with pauses, as the text above says).
 - **M3 Update rates.** The client sends its player update every 0.4 s standing and 0.2 s walking in the bot; the stock client's median was 0.40 s (min
   0.09, max 0.81, packets-first-set P1.1). The server applies each at once. The rate of the client's own movement update is the frame rate with the
   multiplier of [frame-time-multiplier](../time/frame-time-multiplier.md) M3 (30 times the frame time).
+
+- **M4 Speeds in tiles per second, the numbers the engine needs (added 2026-11-07, spec writer, camera pass; SUPERSEDES the lower bound of M2, which stays above as the record of the first look).**
+  The stock client's measured speeds are in [client-rates](client-rates.md) G1 to G9 (real key presses, 60 updates per second, open grass, shoes off or on, all moodles and injuries at neutral, endurance 4 and no load);
+  this rule collects them in one place and adds an independent confirmation from the camera traces. Neutral variables: walk 0.8, run 0.65, idle 0.01 (V2, V12).
+
+  | Movement | Tiles per second | Source |
+  |---|---|---|
+  | Walk (WASD, the four screen directions and the diagonals) | 2.168 (step 0.036133 per update at 60 Hz); direction changes it by at most 1.3 percent (2.154 to 2.196) | client-rates G2, G3 |
+  | Run (Shift) | 4.219 after the start-up curve of about 50 updates (overshoot to 4.92 at update 50) | G2, G4 |
+  | Sprint (Alt) | 5.273 after about 40 updates | G2, G4 |
+  | Sneak (C toggles), walk keys | 1.641 | G7 |
+  | Sneak, run key (the sprint key plays the same run) | 2.989 | G7 |
+  | Aiming (aim key or right mouse button, bare hands), moving toward the facing or directly away from it ("backwards") | 0.994 (0.92 to 0.99 within 25 degrees of it); the run key changes nothing; **not** the walk speed | G5, player-aiming AIM-S6 |
+  | Aiming, 45 or 135 degrees off the facing | 0.938 | player-aiming AIM-S6 |
+  | Aiming, moving across the facing ("strafing", left or right) | 0.746 | G5, player-aiming AIM-S6 |
+  | Bushes (walking) | about 0.76 (35 percent of the walk) | G8 |
+  | Stairs, from a standing start: walk / run / sprint down / sneak | 1.50 / 2.86 / 4.62 / 0.93 | client-rates O3 |
+
+  The speed is the same at 30, 60 and 144 updates per second; one update moves the player by `speed * frame multiplier / 30` (G1). The camera suite (`tests/oracle/camera/check_speeds.py`, legs `f_*` of
+  `follow.lua`, steady medians): walk north 2.169, run north 4.236, sprint north 5.263 tiles per second (client-rates G2: 2.168, 4.219, 5.273; all within 0.4 percent; medians of 14, 10 and 10 samples of 10 updates, run `camsuite3`), walk east 2.164 (the bush stretch slows the east legs of run and sprint, G8). **The two sneak legs did not reproduce G7**: 1.813 and 3.334 against 1.641 and 2.989 (10.5 percent high; the suite did not log the sneaking flag or the variables: QUESTIONS render.camera.sneak.001), so the sneak rows above stay G7's until that is settled. The engine's stand-in of 1.6 squares per second (D048) is replaced by the walk row and the gait rows of this table; the client's player must also move
+  by the start-up curves of G4 (a held key does not reach its speed at once). Backwards and strafing exist only while aiming (without the aim key or the right mouse button the character turns toward the walking direction and moves at the walk or run line: [player-aiming](player-aiming.md) AIM-F1).
+  Source: oracle; no class E reading was needed for this rule.
 
 ## Rules: endurance (source only; the scenario player cannot move)
 

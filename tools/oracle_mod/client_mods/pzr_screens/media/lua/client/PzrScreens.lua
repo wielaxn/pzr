@@ -453,14 +453,28 @@ local phaseTilesPlaced = 0
 -- A tile argument is a sprite name, or "kind:sprite:edge:state" for a special object the game treats by class (kind door, curtain or window;
 -- edge N or W, for a curtain also E or S as the sprite's side; state open or closed): "door:fixtures_doors_01_1:N:closed". The object is made
 -- by the game's own constructor and added as a special object of this client's square; nothing is sent to the server.
-local SPECIAL_CLASSES = { door = "IsoDoor", curtain = "IsoCurtain", window = "IsoWindow" }
+local SPECIAL_CLASSES = { door = "IsoDoor", curtain = "IsoCurtain", window = "IsoWindow", tree = "IsoTree" }
 local function parseSpecial(arg)
 	local kind, sprite, edge, state = arg:match("^(%a+):([^:]+):(%a):(%a+)$")
 	if kind and SPECIAL_CLASSES[kind] then return kind, sprite, edge, state end
 	return nil
 end
 
+-- tree ("tree:e_redmapleJUMBOXXL_1_0:N:closed", edge and state unused): a real tree object of this client's square, so it fades near the player like a map tree.
+local function makeTreeObject(sq, sprite)
+	local class = _G[SPECIAL_CLASSES.tree]
+	if not class then return nil end
+	local ok, obj = pcall(function() return class.new(sq, sprite) end)
+	if not ok or not obj then
+		ok, obj = pcall(function() return class.new(getCell(), sq, getSprite(sprite)) end)
+	end
+	if not ok or not obj then return nil end
+	sq:AddTileObject(obj)
+	return obj
+end
+
 local function makeSpecialObject(sq, kind, sprite, edge, state)
+	if kind == "tree" then return makeTreeObject(sq, sprite) end
 	local class = _G[SPECIAL_CLASSES[kind]]
 	if not class then return nil end
 	local north = (edge == "N" or edge == "S")
@@ -1372,6 +1386,25 @@ end
 -- After the phase's tiles are placed the world needs a few frames to draw them before the phase is announced.
 -- opt: a phase may name watched squares (pwatch lines); while the phase settles, every frame lists the alpha and target alpha of their objects
 -- (fade speed measurements: the phase before puts the player elsewhere, so the targets change when the phase starts).
+-- a private number of a tree object, through the Lua reflection helpers (they exist only when the client runs with -debug; nil otherwise)
+local reflected = {}
+local function treeField(o, name)
+	local ok, v = pcall(function()
+		local key = tostring(o:getClass()) .. "/" .. name
+		if reflected[key] == nil then
+			reflected[key] = false
+			for i = 0, getNumClassFields(o) - 1 do
+				local f = getClassField(o, i)
+				if tostring(f):find("%." .. name .. "$") then reflected[key] = f break end
+			end
+		end
+		if not reflected[key] then return nil end
+		return getClassFieldVal(o, reflected[key])
+	end)
+	if ok then return v end
+	return nil
+end
+
 local function emitFadeFrame(ph)
 	if #ph.watch == 0 then return end
 	local rows = {}
@@ -1384,7 +1417,8 @@ local function emitFadeFrame(ph)
 				local name, a, t = spriteNameOf(o) or "?", -1, -1
 				pcall(function() a = o:getAlpha(0) end)
 				pcall(function() t = o:getTargetAlpha(0) end)
-				rows[#rows + 1] = { w.x, w.y, w.z, i, tostring(name), a, t }
+				local fade, cut = treeField(o, "fadeAlpha"), treeField(o, "cutawayAlpha")
+				rows[#rows + 1] = { w.x, w.y, w.z, i, tostring(name), a, t, fade, cut }
 			end
 		end
 	end
@@ -1411,6 +1445,7 @@ local function onHold(p)
 	emitTrace(p, stateFrame)
 	holdFrames = holdFrames + 1
 	emitFrame(p)
+	emitFadeFrame(scene.phases[phaseIndex])    -- a phase that watches squares lists them while the shot is taken too (fade state at the grab)
 	if holdFrames % ACK_POLL_FRAMES == 0 and acknowledged() then
 		if phaseIndex < #scene.phases then
 			phaseIndex = phaseIndex + 1

@@ -53,6 +53,7 @@ pub fn with_state<T>(
 }
 
 /// The quick limits the el tests used: a tap within 15 ms, a hold from 30 ms, a double tap within 30 ms.
+#[allow(dead_code)] // only the gesture tests need it
 pub fn fast_timing(runner: &Runner) {
 	let mut timing = runner.resources.write::<ResourceInputTimingConfig>().expect("timing");
 	timing.max_tap_duration_ms = 15;

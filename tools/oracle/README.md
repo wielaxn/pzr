@@ -621,3 +621,50 @@ Analysis: `tests/oracle/physics/readers.py`, `golden.py`, `make_cases.py`; check
 them in one stock server session behind the guard (role `worldwave`, bot, fast stop). Use `--sandbox Zombies=3` when a probe makes zombies (`addZombiesInOutfit` returns an empty list at the runner's default 6), and `--data alib.lua=tests/oracle/animals/probes/alib.lua` for the
 animal probes. A script cannot yield inside `pcall` in this driver ("Can not yield outside of a coroutine"): probes call `section(name, fn)` of `probes/wlib.lua`, which runs unprotected, so check every file with `luac5.1 -p` first. The `SpawnPoint` ini line does not move the bot
 (four runs, four places). Notes, results per item and traps: `tests/oracle/world_wave/NOTES.md`.
+
+## Multiplayer research harness (2026-11-08)
+
+`tools/oracle/mp_run.py` (class `MpRun`) starts a scratch stock dedicated server with the command mod `tests/oracle/ownership/PzrOwn.lua`, a logging proxy (every run is also a capture in `.local/captures/net-<run id>`), protocol bots (`run.bot(user)`, `run.admin_bot()`),
+server-console lines (`run.console(...)`) and server-side Lua blocks (`run.lua(...)`). It takes one of two slot locks (`.local/mp-slot-N.lock`) so at most two scratch servers of the multiplayer research run at once. Drivers built on it:
+`mp_replication.py` (rates, relevance, zombies, join, leave), `mp_zombie_relay.py`, `mp_cells.py`, `mp_persist.py` and `mp_persist_restart.py`, `mp_small_packets.py` (replication and persistence, packets-misc), `mp_objects_run.py`, `mp_people_*.py`, `mp_access_run.py`, `mp_vehicles_run.py`, `mp_world_run.py` (the other areas).
+Their checkers are in `tests/oracle/multiplayer/<area>/`; golden output in `.local/golden/multiplayer/<area>/`. `tools/protocol/gen_packet_capabilities.py` regenerates `spec/protocol/packet-capabilities.tsv` (spec writer only: it reads the decompiled game).
+
+## Model and animation readers and scenes (2026-11-08, spec writer)
+
+`tools/oracle/pzmodel_read.py FILE...` / `--survey`: reads DirectX text meshes and clips, binary and ASCII FBX, glTF binary and the game's own text models of the install (6,149 files, 41 s,
+standard library only) and prints structure summaries; `tests/oracle/anim/check_formats.py` is its survey with the numbers the specs quote. `tools/oracle/screen_scenes/make_char_scenes.py` writes
+the scenes `r_char_depth`, `r_char_zoom`, `r_char_face_*` and `r_char_lit_*` (the player against wall pieces, at nine zooms, in eight facings, at three hours); run 
+`python3 tools/oracle/screens.py --accept-tos --run-id char-g1 --scene r_char_depth --scene r_char_zoom ...` (about 20 minutes, one client). Checkers and the animator trace are in
+`tests/oracle/anim/` (README there). Finding to know: in run `char-g1` every client-side wall piece was drawn as a low cut-away stub, unlike the older `r_order` runs.
+
+## User-interface oracle `ui_oracle.py` (2026-11-07, UI research)
+
+`python3 tools/oracle/resource_guard.py run --role ui -- python3 tools/oracle/ui_oracle.py --accept-tos --label NAME --script tests/oracle/ui/probes/X.lua [--script ...] [--census] [--size WxH] [--option KEY=VALUE]`
+runs the stock **client** (GPU route on hidden gamescope, silenced, scratch profile, the launcher and `.local/client.lock` of `screens.py`) at its main menu and, for scripts that need it, in its own solo world, with the client mod
+`tools/oracle_mod/client_mods/pzr_ui` (`PzrUi.lua`; the header of the Lua file documents the config lines and the helper table `P`). Each `--script` is a Lua file run as a coroutine; its first line `-- context: menu` or
+`-- context: world` says where (the mod presses Play and Next on the creation screens for `world`; scripts run in the order given, menu scripts first). Helpers: `P.emit(tag, table)` (a JSON row), `P.wait(frames)`, `P.waitMs(ms)`,
+`P.mouse(x, y)`, `P.click(b)`, `P.mousedown(b)`, `P.mouseup(b)`, `P.wheel(dir)`, `P.key(name)`, `P.keydown/keyup`, `P.type(text)` (real events through xdotool on the hidden display), `P.shot(name)` (a screenshot of the game window
+into `shots/`), `P.phase(name)`, `P.trace(name, max)` / `P.traceStop()` (an ordered call trace, census runs only), `P.surface()` (the Lua-visible surface), `P.call`, `P.spawn`. The frame step in a game runs on the post-render event
+(the render-tick event is off or on at the game's will); the pointer the game reads is the injected row minus one (finding of the input probes). `--census` wraps every engine function reachable from Lua (instance methods of all
+exposed classes, class-table functions, global functions, library functions, the Lua callbacks the engine invokes on interface tables) with a counter and puts a counting listener on every event; `P.phase` writes the counts since
+the last mark as `census` rows (ids differ between runs: the report keys by name). `--repl` waits for Lua snippets as the motion oracle does. `--lock-held` skips the lock for a series run under `flock`:
+`tests/oracle/ui/run_series.sh LABEL` (census, all probes, the sized runs at 1920x1080 and 1024x768, the Chinese-interface run; environment `SKIP_CENSUS`, `SKIP_PROBES`, `SKIP_EXTRA`, `ONLY="name name"`).
+Results `.local/ui/<label>-<run-id>/`: `mod_output.jsonl`, `shots/*.png`, `result.json`, `client.log`, `client_options.ini` (gitignored). A run is valid when no audio stream appeared, no Lua error of our own is in the client log and every script reached
+its end. Reports: `tests/oracle/ui/census_report.py [--merge-runs] RUN...` then `census_status.py` (writes `spec/ui/call-census.md` from the runs and the server-context list), the checkers `check_A.py`, `check_B.py`, `check_C.py RUN`
+(per rule id PASS / FAIL / NOT-OBSERVED), `static_lua_names.py` and `static_census.py` (names the shipped Lua can call). Specs: `spec/ui/`, ledger `spec/ledger/ui.tsv`.
+
+## Tree fade traces and scenes (2026-11-08, spec `spec/render/tree-fade.md`)
+
+- `tests/oracle/render/treefade/tf_trace.lua`, `tf_trace2.lua`, `tf_trace3.lua`: solo-client scripts that make real tree objects, move the player and write, at every
+  rendered frame, the tree's own fade and crown numbers and flag (the Lua reflection helpers, so the client needs `--debug`), the frame multipliers and the player's
+  place: `python3 tools/oracle/client_motion.py --accept-tos --debug --label tf --script tests/oracle/render/treefade/tf_trace3.lua`; read with
+  `tests/oracle/render/treefade/tf_report.py FILE [--tag PREFIX]`. A script must not wait for update events while the game is paused (the pause stops them): drive that part from the render event.
+- Screen scenes `r_tf_*` (made by `screen_scenes/make_render_scenes.py`): grids of one tree at known offsets, zoom and box scenes, the slow-motion scenes `r_tf_slow` and
+  `r_tf_slownt` (game debug options `GameTime.Speed.Half`, `.Quarter`, `.Eighth`: 1/64 speed, so a fade is frozen part way for the grab; the twin without the tree is the background,
+  because a tree blocks sight and the ground behind it is black in the frame with the tree), `r_tf_slowcut` and `r_tf_slowcutbg` (the end of a tall tree's cut). `pzr_screens` lists
+  the fade and crown numbers of watched squares at every frame of a phase and of its hold. Checkers: `tests/oracle/render/check_tree_mask.py`, `fit_tree_mask_scale.py`, `check_tree_slow.py`.
+
+## Character depth against objects (2026-11-08, implementer)
+
+`make_char_scenes.py` also writes `r_char_ar_<class>` (one object moved over the 17 squares at 0 to 2 squares round the standing player on the open field (10652, 9311): ordinary, jumbo and XXL trees as `tree:` objects, a bush, a hedge, jumbo stumps as plain sprites), `r_char_arf_stump_roots` (the player at the corners and edge middles of its square next to the stump) and `r_char_rm_<place>` (the player at places of one square round real fences and house walls of the town). Every place is a frame with the player hidden and one visible; the scenes carry the scene key `character: "body"`, which the stock mod ignores and `vanilla_offscreen` uses to draw ours through the canvas path with the 3D body. Placed wall pieces, fences, doors and windows are not generated: the stock cuts each of them near the player to a low stub (a client tile as much as a map one). Runs: `chararound-2p`, `-3`, `-4`. Reading and gate: `tools/parity/render_char_depth/` (`body_profile.py`, `table.py`, `sheet.py`, `sweep.py` for fitting a constant, `compare.py`, `limits.tsv`); `python3 tools/parity.py run render_char_depth`. A phase tile `tree:<picture>:N:closed` needs a picture that exists in the packs: a missing one fails the run (`no_lua_errors_from_our_mods`) and draws nothing.
+

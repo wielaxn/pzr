@@ -2,6 +2,7 @@
 
 mod allowed;
 mod deps;
+mod layout;
 mod silence;
 mod tree;
 
@@ -12,7 +13,7 @@ use std::process::{Command, ExitCode};
 const WORKSPACE_DIR: &str = "crates";
 
 const USAGE: &str = "usage: cargo xtask <check-deps|check-tree|check-silence>
-  check-deps reads the workspace crates/; check-tree and check-silence scan the whole repository.";
+  check-deps reads the workspace crates/; check-tree (also: the package count in AGENTS.md) and check-silence scan the whole repository.";
 
 fn main() -> ExitCode {
 	let args: Vec<String> = std::env::args().skip(1).collect();
@@ -91,7 +92,7 @@ fn check_tree() -> Result<Vec<String>, String> {
 			"-z",
 		])
 		.current_dir(&root))?;
-	let mut violations = Vec::new();
+	let mut violations = check_package_count(&root)?;
 	for path in listing.split(|&b| b == 0).filter(|p| !p.is_empty()) {
 		let path = String::from_utf8_lossy(path);
 		let full = root.join(&*path);
@@ -119,6 +120,15 @@ fn check_tree() -> Result<Vec<String>, String> {
 		}
 	}
 	Ok(violations)
+}
+
+/// The package count in `AGENTS.md` equals the members of the engine workspace.
+fn check_package_count(root: &Path) -> Result<Vec<String>, String> {
+	let manifest = std::fs::read_to_string(root.join(WORKSPACE_DIR).join("Cargo.toml"))
+		.map_err(|e| format!("cannot read the workspace manifest: {e}"))?;
+	let agents = std::fs::read_to_string(root.join("AGENTS.md"))
+		.map_err(|e| format!("cannot read AGENTS.md: {e}"))?;
+	Ok(layout::check(&manifest, &agents))
 }
 
 /// Every launcher under `tools/` that starts a client carries the silencing for it (docs/design/audio.md, task A12).

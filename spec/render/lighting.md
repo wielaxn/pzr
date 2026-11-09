@@ -354,3 +354,15 @@ colours 9 of 9; places 24 of 24; alpha 10 of 10; natural night 7 of 7; natural t
 the torch lobe, daylight in rooms and the lamp's blocked squares. The scenes are made by `tools/oracle/screen_scenes/make_light_scenes.py` and run by `tools/oracle/screens.py` (commands and run ids in `tests/oracle/render/LIGHTING_NOTES.md`);
 the server probes are `tests/oracle/sim/probes/l1` to `l5`. The first-pass harness (`r_light_dark` and its facings, the listing exact inside the cone and 0.05 at the edge, screenshots by `draw-order.md` Harness 3 over the mask of squares with
 light 1) is unchanged.
+
+
+## Notes and corrections of 2026-11-08 (spec writer; the whole-lighting research, `lighting-sky.md`, `lighting-grid.md`, `lighting-sources.md`, `lighting-draw.md`, `lighting-switches.md`, `vision-darkening.md`, `lighting-coverage.md`)
+
+- Li10 and Li11 are the ground light written out: `lighting-sky.md` LS1 to LS3 give the law from the render numbers (ambient floor `base(NightDarkness) + 0.075 x moon x night`, the doubling, the colour factor); 138 of 138 climate rows of a whole-day trace agree to one byte. The "constant 0.1125 = 0.15 x moon float" of Li10 is `2 x 0.075 x moon`.
+- Li11's "the colour's red reaches the squares as blue" is the byte order of the packed sky light (LS6). Li11's exact colour tests held the desaturation at 0; the desaturation of the climate colour (`desaturation x daylight strength`, LS2) is a second effect on the ground light, verified in five phases.
+- **Correction of Li8:** "a plain source takes its colour as whole numbers per channel" is wrong: the engine receives `min(1, 2 x channel)` for every source and a radius held at 20 (LT2: colour 0.25 gives byte 127).
+- Li6 / R-night: closed; the hour is set in a solo world by `setTimeOfDay` plus 600 updates (LS12). R-fullbright: `setAlwaysDayCheat` for a role with the climate-manager capability gives ambient 1 (LS5); unseen squares stay black.
+- Li7: the lamps of a world start are all on; whether one shines depends on power around it (`lighting-switches.md` LS-S5); 16 of 408 lamps are on but dark. The room light state of Li17 is a per-room 25 percent draw (LS-S1).
+- Li5 and `vision.md` V21 (b): the vision polygon (R-vispoly) **is drawn in a normal client**; with a visible player it darkens its shadow region to 0.922 of the picture (`vision-darkening.md` VD7). The earlier A/B test of the indoor scene saw 0 differing pixels because the hidden player's shadow fell on black unseen floor, where a 7.8 percent darkening of black is invisible.
+- Li22: the cone's darkness term and `vision-darkening.md` VD6/VD11 agree; the always-day cheat sets the term to 0.
+- The unexplained "history" of the squares (R-history) and the "seen squares fully lit by day" of V8 are the same fact as VD3: a seen square keeps its ground light day and night; nothing fades.

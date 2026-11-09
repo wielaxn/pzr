@@ -1,0 +1,18 @@
+[package]
+name = "pz-skeleton"
+description = "Skeleton, animation clip sampler, pose mixer, skin matrices and root-motion extraction: the pure maths of animated models, with no file reading and no ECS."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# Vectors, quaternions and matrices; the game's own rules (sampling, mixing, root motion) are written over its types. Exact version,
+# `f32` types only (no `f64` or integer types), no C toolchain. Licence MIT OR Apache-2.0.
+glam = { version = "=0.34.3", default-features = false, features = ["std"] }
+
+[dev-dependencies]
+# Reads the stock's bone dumps (JSON) in the golden-dump test. Licence MIT OR Apache-2.0.
+serde_json = "1"

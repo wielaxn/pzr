@@ -3,6 +3,7 @@
 use std::path::PathBuf;
 
 use pz_core::local_config::{oracle_install, repo_root};
+use pz_engine_settings::resolve_engine_settings;
 use pz_render_shared::rules::RenderRules;
 use pz_render_shared::settings::FAITHFUL_PROFILE;
 use pz_render_shared::world::{ErosionSetup, StartDate, WorldRecipe, WorldSeed};
@@ -46,6 +47,19 @@ pub struct Options {
 	/// The rules the profile and the `--setting` overrides give (`pz-settings`; docs/design/engine-settings.md).
 	pub rules: RenderRules,
 	pub command_line: Vec<String>,
+}
+
+/// The render rules of a profile with `--setting` pairs on top. Every switch, number and key of the engine is accepted (the names are
+/// the engine's one registry: the client takes the same), though only the render ones change the picture.
+fn rules_for(
+	profile: &str,
+	setting_overrides: &[String],
+) -> Result<RenderRules, String> {
+	let mut pairs = vec![format!("profile={profile}")];
+	pairs.extend(setting_overrides.iter().cloned());
+	let settings =
+		resolve_engine_settings(None, &pairs).map_err(|e| format!("--profile {profile}: {e}"))?;
+	Ok(RenderRules::from_settings(&settings.switches).with_numbers(&settings.numbers))
 }
 
 impl Options {
@@ -100,8 +114,7 @@ impl Options {
 			}
 		}
 		let run_id = run_id.unwrap_or_else(default_run_id);
-		let rules = RenderRules::for_profile(&profile, &setting_overrides)
-			.map_err(|e| format!("--profile {profile}: {e}"))?;
+		let rules = rules_for(&profile, &setting_overrides)?;
 		Ok(Options {
 			scenes,
 			out: out.unwrap_or_else(|| repo_root().join(RENDERS_FOLDER).join(&run_id)),
@@ -250,4 +263,22 @@ fn default_run_id() -> String {
 		.duration_since(std::time::UNIX_EPOCH)
 		.map_or(0, |d| d.as_secs());
 	format!("offscreen-{seconds}")
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+
+	#[test]
+	fn a_setting_of_any_plugin_is_accepted_and_a_render_one_changes_the_rules() {
+		let set = |pairs: &[&str]| {
+			let pairs: Vec<String> = pairs.iter().map(|p| (*p).to_owned()).collect();
+			rules_for("faithful", &pairs)
+		};
+		assert!(set(&["extra-wall-clearance=true", "quirk-camera-pan-clock=false"]).is_ok());
+		assert!(set(&["toggle-to-sneak=false", "number.extra-wall-clearance-tiles=0.2"]).is_ok());
+		assert!(set(&["extra-3d-character=true"]).expect("rules").character_model_3d);
+		let text = set(&["extra-nonsense=true"]).unwrap_err();
+		assert!(text.contains("extra-nonsense") && text.contains("extra-3d-character"), "{text}");
+	}
 }

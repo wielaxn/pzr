@@ -112,3 +112,17 @@ fn the_hash_notices_the_smallest_change() {
 	drop(query);
 	assert_ne!(before, hash_of(&scene.runner), "one bit of one position did not change the hash");
 }
+
+/// The player plugin's player, held by keys in the script, walks: it ends the run well away from where it started (the sneak, run and
+/// sprint legs of the script included), and the state hash above covers its place.
+#[test]
+fn the_key_driven_player_walks() {
+	let scene = run_scene(&Variation::REFERENCE);
+	let place = scene.runner.world.get::<&Position>(scene.cast.walker).expect("the walker's place");
+	let (x, y) = pz_sim_determinism::scene::PLAYER_STARTS[0];
+	let from = (f64::from(x + 3) + 0.5, f64::from(y + 2) + 0.5);
+	let travelled = (place.x - from.0).hypot(place.y - from.1);
+	println!("the walker is {travelled:.2} squares from where it started");
+	assert!(place.x != from.0 || place.y != from.1);
+	assert!(travelled > 1.0, "{travelled}");
+}

@@ -15,6 +15,8 @@ scene it renders. This script writes those files, one folder per probe of `scena
 Scenes whose golden run lists no doors get no file and are drawn with every door closed.
 """
 import argparse
+import json
+import re
 import sys
 import tomllib
 from pathlib import Path
@@ -49,6 +51,41 @@ def scene_runs(scenario):
     return folders
 
 
+GATE = re.compile(r"(fixtures_doors_fences_01_\d+):([\d.]+):([\d.]+)")
+GATE_PLACED = re.compile(r"fixtures_doors_fences_01_\d+$")
+
+
+def read_gate_runs(run_ids):
+    """{(x, y, z): {run: listed sprite}} for the gates and fence doors (sheet `fixtures_doors_fences_01`) the sidecars of the runs list."""
+    out = {}
+    for run in run_ids:
+        for path in sorted((GOLDEN_SCREENS / run).glob("*.json")):
+            if path.name == "meta.json":
+                continue
+            data = json.loads(path.read_text())
+            vis = data.get("visibility") if isinstance(data, dict) else None
+            if not vis or "squares" not in vis:
+                continue
+            for x, y, z, _, _, _, _, objs in vis["squares"]:
+                for obj in str(objs).split("|"):
+                    match = GATE.match(obj)
+                    if match:
+                        out.setdefault((x, y, z), {}).setdefault(run, match.group(1))
+    return out
+
+
+def gate_lines(run, gates, mp):
+    """The tsv lines of the gates of one run: x y z placed listed open. The map holds a gate closed or open as built, and the stock
+    shows some gates in the other state in some runs (the sidecar lists the sprite the run showed), as for the doors above."""
+    lines = []
+    for (x, y, z), per_run in sorted(gates.items()):
+        placed = [t for t in mp.tiles(x, y, z) if GATE_PLACED.match(t)]
+        if run in per_run and len(placed) == 1:
+            listed = per_run[run]
+            lines.append("\t".join(map(str, [x, y, z, placed[0], listed, int(mp.flag(listed, "open"))])))
+    return lines
+
+
 def door_lines(run, states, mp):
     """The tsv lines of one run: x y z placed listed open."""
     lines = []
@@ -70,11 +107,12 @@ def main():
     runs = sorted({run for scenes in folders.values() for run in scenes.values()})
     mp = check_door_open.Map()
     states = check_door_open.read_runs(runs)
+    gates = read_gate_runs(runs)
     written = 0
     for folder, scenes in folders.items():
         (args.out_dir / folder).mkdir(parents=True, exist_ok=True)
         for scene, run in scenes.items():
-            lines = door_lines(run, states, mp)
+            lines = door_lines(run, states, mp) + gate_lines(run, gates, mp)
             if lines:
                 (args.out_dir / folder / f"{scene}.tsv").write_text("\n".join(lines) + "\n")
                 written += 1

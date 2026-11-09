@@ -365,3 +365,8 @@ V34. **What the native part sees.** The could-see flags are produced by the game
      define (and the up and down bits), not from the objects. So the shadow-edge rule of V13, V29, V30 cannot depend on object types, only on those bits and the player's position, and a boundary
      rule must be fitted by oracle (the routine is not in the game's Java). Not derived in this pass: `render.vision.boundary.002` stays open (the walls scenes add no shadow-edge data: a straight row has
      no free end inside the box, and the row's ends at x = -8 and +8 were not analysed).
+
+
+## Note of 2026-11-08 (spec writer)
+
+V21 (b): the vision polygon is drawn in a normal client; the equal frames of the hidden-player indoor scene hid a darkening of black floor. With a visible player the polygon darkens its shadow (behind sight-blocking walls and solids, outside the cone) to 0.922 of the picture: `vision-darkening.md` VD7. V21: the black of squares never seen, the memory without fade, the edge fractions and the black-out of far collapsed buildings are in `vision-darkening.md` VD2 to VD9. V8's "seen squares fully lit by day" holds at night too (VD3).

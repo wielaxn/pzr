@@ -2,3 +2,4 @@
 
 pub mod audio_device;
 pub mod sound_requests;
+pub mod user_volumes;

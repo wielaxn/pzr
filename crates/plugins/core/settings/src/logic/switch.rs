@@ -15,17 +15,28 @@ pub enum SwitchKind {
 	/// An option the original does not offer, such as a look that imitates part of the original's picture on top of the cleaner one.
 	/// Off in every profile; a settings file or the command line turns it on.
 	Extra,
+	/// A choice about how the game is controlled (a key held or toggled), not a fix and not a quirk. The same value in every profile,
+	/// the one inside: `Option(true)` is on, `Option(false)` is off; the declaring crate sets it to the original's own default.
+	Option(bool),
 }
 
 impl SwitchKind {
-	/// The value that reproduces the original: quirk patches on, fixes off.
+	/// The value that reproduces the original: quirk patches on, fixes off, an option at its own default.
 	pub const fn faithful_value(self) -> bool {
-		matches!(self, SwitchKind::Quirk)
+		match self {
+			SwitchKind::Quirk => true,
+			SwitchKind::Option(on) => on,
+			SwitchKind::Fix | SwitchKind::Cosmetic | SwitchKind::Extra => false,
+		}
 	}
 
-	/// The value of the clean core: quirk patches off, fixes on, extras off.
+	/// The value of the clean core: quirk patches off, fixes on, extras off, an option at its own default.
 	pub const fn clean_value(self) -> bool {
-		matches!(self, SwitchKind::Fix | SwitchKind::Cosmetic)
+		match self {
+			SwitchKind::Fix | SwitchKind::Cosmetic => true,
+			SwitchKind::Option(on) => on,
+			SwitchKind::Quirk | SwitchKind::Extra => false,
+		}
 	}
 
 	/// The word the list and the settings file use.
@@ -35,6 +46,7 @@ impl SwitchKind {
 			SwitchKind::Fix => "fix",
 			SwitchKind::Cosmetic => "cosmetic",
 			SwitchKind::Extra => "extra",
+			SwitchKind::Option(_) => "option",
 		}
 	}
 }

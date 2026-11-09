@@ -55,8 +55,11 @@ pub struct MappingDetails {
 /// A chord and the action it triggers.
 #[derive(Debug, Clone)]
 pub struct ChordMapping {
+	/// Every key that must be down.
 	pub keys: Chord,
 	pub action: Action,
+	/// The keys the chord takes from their plain bindings while it is active: all of them, or only the main key of a modified key.
+	pub taken_keys: Chord,
 }
 
 /// Options of a tap, hold or double tap binding.

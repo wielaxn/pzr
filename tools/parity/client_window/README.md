@@ -24,6 +24,11 @@ the swapchain after the blit) and a report. The script then renders the same vie
 | `drag` | left button held while the mouse moves by (+100, +60) pixels, then Escape | the camera moved by exactly the inverse-projected drag (world follows the mouse), and the picture equals the offscreen one |
 | `resize` | the window is made 960 by 540 | the swapchain is 960 by 540 and the picture equals the offscreen picture at that size |
 | `term` | SIGTERM | exit status 0 (the library turns the signal into a quit event; clean shutdown) |
+| `idle` | nothing touched for 3 s | the window keeps presenting (the default since 2026-11-07): at least 30 and at most 500 pictures a second |
+| `zoom_filter` | walking pictures at zoom 0.75 and 1.5 with the player's default profile and with the stock zoom filter | the default changes at most 2 percent more per step than the stock filter (nearest neighbour at a ratio that is not whole crawls; `shimmer.py --all-levels` prints every level) |
+| `idle_rest` | the same with `--idle-rest` | at most 10 pictures presented and an idle pass at most 0.5 ms (95th percentile): the limit that bound every case before now binds this one |
+
+Escape is held for 0.15 s: by default a pass of the loop takes 25 ms or more on the hidden display and a tap shorter than a pass can fall between two passes and be lost.
 
 Every case also requires: a hardware adapter (a software one fails unless `--allow-software`), a plain 8-bit surface format
 (`Rgba8Unorm` or `Bgra8Unorm`, so the swapchain applies no colour conversion), and video driver `x11`.
@@ -40,11 +45,13 @@ limits set on 2026-11-05 from three measurements at a load average of 11 to 22, 
 | Limit | Value | Measured |
 |---|---|---|
 | time from the start of the process to the first picture (case `start`) | 4000 ms | 1100 to 1450 ms |
-| a pass with nothing to draw, 95th percentile | 0.5 ms | 0.011 ms |
+| a pass with nothing to draw, 95th percentile (case `idle_rest` only; the other cases present on every pass) | 0.5 ms | 0.011 ms |
 | putting a new picture of a moving camera together (step `compose`, cases `keys` and `drag`), 95th percentile | 3 ms | 0.2 ms |
 
 `cadence.py` (not in the runner) holds `d` then `s` and prints, per window size and pan speed, the interval between new exact pictures, the time the scene thread took to answer a camera (median, 90th and 95th percentile), and how many cameras needed a canvas; `--render-profile faithful-cosmetic` measures the player's default look, `--client-args=--whole-canvases` the client without the part redraw. `moving_exact.py` (not in the runner) pans a built-up scene at walking and sprinting speed at two window sizes with `--check-exact` and fails when any picture the scene thread answered differs in one pixel from the exact picture of its camera. `profiles_agree.py` (not in the runner) checks that the debug and the release build present the same picture, and
 `cargo run --release -p pz-client --example canvas_probe` that a picture shown from a scrolled canvas equals the exact one.
+
+`jitter.py` (not in the runner) holds `d` in `--single-player` and `--connect` (a `pz-server` of its own on a free port) and reads the client's `--frame-trace`: the pass intervals, the camera's step per pass and per 60 Hz refresh, and the speed the camera shows; `--check` gates `--connect` on a speed within a tenth of 2.168 squares a second (the walking speed of the shod player) and a spread of at most a tenth. Options: `--modes`, `--seconds`, `--size`, `--keys` (X key names held together, e.g. `a,Shift_L`), `--steady-speed` (the speed the held keys make after the start-up curve, for `--check`), `--profile` (the render profile, `faithful` by default; `faithful-cosmetic` is the player's default and draws the 3D body), `--client-args` (more client options, e.g. `--idle-rest`), `--binary` (a client binary to compare two builds), `--grid-hz` (read the screen as a display of that refresh rate, 60 by default), `--keep DIR` (copy the traces and logs), `--from-trace FILE` (analyse a trace, no run) and `--json FILE`. `shimmer.py` measures the change from step to step of a walking camera at a zoom (offscreen renderer, or the client's own pictures with `--client BINARY`). `zoom_spikes.py` prints the pass intervals of a still and a moving camera, and the scene thread's answer and canvas times, at every zoom level.
 
 ## Silence and scratch
 
@@ -68,3 +75,26 @@ machine, so this path is untested.
 
 Measured 2026-11-04 on the development machine (RTX 5080, Xvfb 1280x720, proprietary driver, Vulkan, `Bgra8Unorm`,
 `Fifo`): 5 of 5 cases pass; a whole run takes about 30 s with the release build ready.
+
+## The tree fade in the live client (2026-11-08)
+
+`tree_fade.py [--scene r_roof_z1] [--check] [--set KEY=VALUE ...]` (`--set extra-tree-dither-fade=true` shows the dissolving ramp against the same settled picture) starts the client on the hidden display at a scene with trees near the player, with `--frames N` for N from 3 to 120,
+and prints the share of pixels that differ from the settled offscreen picture. The scene thread gives the renderer the frame number and the 30-frame multiplier of
+each drawn frame (`FrameMaker::set_tree_clock`; `m` is 30 times the seconds since the previous drawn frame, at most 0.1 s) and draws the same camera again every 16
+ms while a tree is still fading. Measured on `r_roof_z1` (a tree object drawn for the first time has crown value 0 and fades in): 3.9, 11.9, 17.0, 16.7, 9.8 and 0.0
+percent at 3, 10, 20, 30, 45 and 60 frames, 0.0 at 120; with `--check-exact` 11 frames are checked and 0 inexact. Cost of a fading frame on the scene thread
+(timing log of that run): 29 canvas answers, p50 7.6 ms, p90 9.7 ms, 95th 14.2 ms, of which "redraw and submit" 2.6 ms p50; nothing is drawn while nothing fades.
+`--check` fails unless the picture changes while the trees fade in (over 1 percent), the share only falls after its peak and the last frame count is the settled picture.
+
+## open_ground.py and wiggle.py
+
+Two live-client checks of the simulated place of the player (`--single-player` on the private hidden display, silent, scratch home; a client of the owner is never touched). Neither is part of the harness run.
+
+`open_ground.py [--seconds 20] [--every 150] [--keys a,d] [--gait Shift_L] [--profile faithful-cosmetic] [--json FILE] [--dump FILE]` runs about on open ground, holding the gait key (`Shift_L` run, `Alt_L` sprint, `none`) and alternating the two keys every `--every` milliseconds (one key given is held), then reads the client's position log (`--position-log`, one line per update) and frame trace (one line per pass). It reports the stretches of updates with keys held in which the place did not move (with the blocker the collision named and the square's state) and the stretches in which the picture's place did not change although the simulated one did. A stall in the first is a hold of the player (collision or loading); a stall in the second only is the renderer's. `--dump` copies the position log.
+
+`wiggle.py [--check] [--profile faithful-cosmetic] [--json FILE]` taps and holds key pairs against the wall 4.5 squares north of the scene's start (walking, running and sprinting, and a slide along it with nudges in), reads the frame trace and reports the least distance of the followed place from the wall's line and whether it was ever beyond it. `--check` exits 1 when the player was ever beyond the line. `--profile` picks the settings profile: `faithful` has no wall clearance (Q302), the default and `clean` have a wall clearance of 0.3.
+
+## aim_pan.py
+
+The aim pan of the live client against the stock's model: right button held at pointers inside and outside the dead zone at zoom 0.5, 1 and 2 and 60 and 144 passes a second, with and without a held walk key; prints the live pan against the model (worst, mean), the approach and return rates over their models, the offsets asked of the picture against the published ones, and how far the picture on the screen is behind the camera. Options: `--zooms` (default `0.5,1,2`), `--rates` (passes a second, default `60,144`), `--walk` (also hold the walk key `d` together with the right button), `--stock`, `--check` (exit 1 when a bound is exceeded: worst pan difference 5 percent, mean 0.2 percent, rate error 5 percent, offsets within 1 unit, picture behind the camera by at most 80 ms), `--json FILE` and `--keep DIR` (copy each run's frame trace and logs). `--stock` prints the same numbers for the stock runs of `camsuite3`. Not part of the harness run (about 10 minutes); run it after a change to the camera. See the roadmap entry of 2026-11-08 for the numbers.
+

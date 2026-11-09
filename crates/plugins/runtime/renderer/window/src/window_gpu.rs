@@ -35,6 +35,7 @@ where
 		label: Some("pzr window device"),
 		// Timestamp queries time the passes for `--timing`, where the GPU has them.
 		required_features: adapter.features() & wgpu::Features::TIMESTAMP_QUERY,
+		required_limits: device_limits(&adapter),
 		..Default::default()
 	}))
 	.map_err(|e| format!("cannot open {}: {e}", info.name))?;
@@ -43,6 +44,22 @@ where
 		surface,
 		adapter,
 	})
+}
+
+/// The environment variable that lowers the device's texture side limit, to try the client the way it runs on a small GPU.
+pub const TEXTURE_LIMIT_VARIABLE: &str = "PZR_TEXTURE_LIMIT";
+
+/// The device's limits: the defaults, with the largest texture side lowered to the value of [`TEXTURE_LIMIT_VARIABLE`] when it is set
+/// to a number (never beyond what the adapter has).
+fn device_limits(adapter: &wgpu::Adapter) -> wgpu::Limits {
+	// pzr:dev D054 the variable PZR_TEXTURE_LIMIT lowers the texture side limit of the device, so a small GPU can be tried on any machine
+	let lowered =
+		std::env::var(TEXTURE_LIMIT_VARIABLE).ok().and_then(|text| text.trim().parse::<u32>().ok());
+	let mut limits = wgpu::Limits::default();
+	if let Some(side) = lowered {
+		limits.max_texture_dimension_2d = side.min(adapter.limits().max_texture_dimension_2d);
+	}
+	limits
 }
 
 fn pick_adapter(

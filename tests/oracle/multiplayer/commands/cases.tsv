@@ -1,0 +1,331 @@
+# Command cases for commands_run.py. Columns (tab separated): channel, wait seconds, line.
+# channel: C = server console, A = chat line typed by the logged-in admin account, U = chat line typed by user "ann",
+# R = RCON, L = server Lua block (setup only, line is Lua), Z = marker "@group name" starts a group (ids are group + number).
+# Lines starting with # are comments. The groups run in order; later groups use state made by earlier ones.
+Z	0	@help
+C	0.8	help
+C	0.8	help kick
+C	0.8	help adduser
+C	0.8	help nosuchcommand
+C	0.8	help 1 2
+C	0.8	help servermsg
+C	0.8	help setaccesslevel
+C	0.8	HELP kick
+Z	0	@unknown
+C	0.8	nosuchcommand
+C	0.8	connections
+C	0.8	addalltowhitelist
+C	0.8	addusertowhitelist ann
+C	0.8	kickx ann
+C	0.8	players extra
+Z	0	@info
+C	0.8	players
+C	0.8	list animals
+C	0.8	list bogus
+C	0.8	list
+C	0.8	stats help
+C	0.8	stats none
+C	0.8	stats
+C	0.8	log
+C	0.8	log bogus bogus
+C	0.8	log All Debug
+C	0.8	log Packet bogus
+C	0.8	clear
+C	2.5	showoptions
+C	0.8	checkModsNeedUpdate
+Z	0	@users
+C	0.8	adduser u1 p1
+C	0.8	adduser u1 p1
+C	0.8	adduser U1 p1
+C	0.8	adduser u2
+C	0.8	adduser "bad;name" p
+C	0.8	adduser a p
+C	0.8	adduser admin2 p
+C	0.8	adduser
+C	0.8	adduser "two words" pw
+C	0.8	setpassword u1 newpass
+C	0.8	setpassword nouser newpass
+C	0.8	setpassword u1
+C	0.8	setaccesslevel u1 moderator
+C	0.8	setaccesslevel u1 bogus
+C	0.8	setaccesslevel nouser admin
+C	0.8	setaccesslevel u1
+C	0.8	setaccesslevel u1 Observer
+C	0.8	setaccesslevel u1 user
+C	0.8	grantadmin u1
+C	0.8	removeadmin u1
+C	0.8	removeuserfromwhitelist u2
+C	0.8	removeuserfromwhitelist nobody
+C	0.8	addsteamid 76561198000000001
+C	0.8	addsteamid 76561198000000001
+C	0.8	removesteamid 76561198000000001
+C	0.8	removesteamid 76561198000000001
+C	0.8	addsteamid
+Z	0	@bans
+C	0.8	banuser u1
+C	0.8	banuser u1 -r testing
+C	0.8	banuser u1 -ip
+C	0.8	banuser u1 -ip -r because
+C	0.8	banuser nobody
+C	0.8	banuser
+C	0.8	unbanuser u1
+C	0.8	unbanuser nobody
+C	0.8	banip 10.9.8.7
+C	0.8	banip 10.9.8.7
+C	0.8	banip notanip
+C	0.8	unbanip 10.9.8.7
+C	0.8	unbanip 10.9.8.7
+C	0.8	banid 76561198000000002
+C	0.8	unbanid 76561198000000002
+C	0.8	voiceban ann
+C	0.8	voiceban ann -true
+C	0.8	voiceban ann -false
+C	0.8	voiceban nobody -true
+C	0.8	voiceban
+Z	0	@players
+C	0.8	additem ann Base.Axe
+C	0.8	additem ann Base.Axe 3
+C	0.8	additem ann Base.NoSuchItem
+C	0.8	additem Base.Axe
+C	0.8	additem nobody Base.Axe
+C	1.2	additem ann Base.Pen 150
+C	0.8	additem ann
+C	0.8	addkey ann 1234
+C	0.8	addkey ann 1234 MyKey
+C	0.8	addkey 1234
+C	0.8	addkey nobody 1
+C	0.8	addxp ann Woodwork=100
+C	0.8	addxp ann Woodwork=100 -true
+C	0.8	addxp ann Woodwork=x
+C	0.8	addxp ann Woodwork
+C	0.8	addxp ann Bogus=5
+C	0.8	addxp nobody Woodwork=1
+C	0.8	addxp ann
+C	0.8	removeitem Base.Axe 1
+C	0.8	removeitem Base.Axe 0
+C	0.8	removeitem Base.Axe
+C	0.8	godmod
+C	0.8	godmod -true
+C	0.8	godmodplayer ann -true
+C	0.8	godmodplayer ann -false
+C	0.8	godmodplayer ann
+C	0.8	godmodplayer nobody -true
+C	0.8	godmodeplayer ann -true
+C	0.8	godmodeplayer ann -false
+C	0.8	invisible -true
+C	0.8	invisibleplayer ann -true
+C	0.8	invisibleplayer ann -false
+C	0.8	invisibleplayer ann
+C	0.8	invisibleplayer nobody -true
+C	0.8	noclip ann -true
+C	0.8	noclip ann -false
+C	0.8	noclip ann
+C	0.8	noclip nobody -true
+C	0.8	noclip -true
+C	0.8	debugplayer ann
+C	0.8	debugplayer nobody
+C	0.8	debugplayer
+C	0.8	removemapsymbolsforuser ann
+C	0.8	removemapsymbolsforuser nobody
+Z	0	@teleport
+C	0.8	teleportplayer ann bob
+C	0.8	teleportplayer ann nobody
+C	0.8	teleportplayer nobody bob
+C	0.8	tpp ann bob
+C	0.8	teleport ann bob
+C	0.8	teleport ann
+C	0.8	teleport nobody bob
+C	0.8	teleportto 10650,9410,0
+C	0.8	teleportto ann 10650,9410,0
+C	0.8	teleportto bogus
+C	0.8	tpto 10650,9410,0
+C	0.8	tp ann bob
+Z	0	@world
+C	3.0	save
+C	0.8	alarm
+C	0.8	chopper
+C	0.8	chopper start
+C	0.8	chopper stop
+C	0.8	chopper bogus
+C	0.8	gunshot
+C	0.8	startrain
+C	0.8	startrain 50
+C	0.8	startrain x
+C	0.8	stoprain
+C	0.8	startstorm 2
+C	0.8	startstorm x
+C	0.8	stopweather
+C	0.8	thunder ann
+C	0.8	thunder
+C	0.8	thunder nobody
+C	0.8	lightning ann
+C	0.8	lightning
+C	0.8	servermsg Hello world
+C	0.8	servermsg
+C	0.8	setTimeSpeed 5
+C	0.8	sts 1
+C	0.8	sts x
+C	0.8	worldgen status
+C	0.8	worldgen
+C	0.8	worldgen bogus
+Z	0	@horde
+C	0.8	createhorde 3 ann
+C	0.8	createhorde 3
+C	0.8	createhorde 3 nobody
+C	0.8	createhorde
+C	0.8	createhorde x ann
+C	0.8	createhorde2
+C	0.8	createhorde2 -count 2 -x 10650 -y 9410 -z 0
+C	0.8	removezombies
+C	0.8	removezombies -x 10650 -y 9410 -z 0 -radius 5
+C	0.8	remove bogus
+C	0.8	remove animals
+C	0.8	addvehicle Base.CarNormal ann
+C	0.8	addvehicle Base.NoSuchVehicle ann
+C	0.8	addvehicle Base.CarNormal nobody
+C	0.8	addvehicle Base.CarNormal
+C	0.8	addvehicle Base.CarNormal 10660,9410,0
+Z	0	@options
+C	0.8	changeoption PVP false
+C	0.8	changeoption PVP
+C	0.8	changeoption PVP maybe
+C	0.8	changeoption Bogus x
+C	0.8	changeoption MaxPlayers abc
+C	0.8	changeoption MaxPlayers 32
+C	0.8	changeoption BadWordPolicy 2
+C	0.8	changeoption BadWordPolicy 9
+C	0.8	changeoption PublicName "My Test Server"
+C	0.8	changeoption Open true
+C	1.5	reloadoptions
+C	0.8	reloadlua nosuchfile.lua
+C	0.8	reloadlua
+Z	0	@safehouse
+L	0	local sh=SafeHouse.addSafeHouse(10640,9395,5,5,"admin") if sh then sh:setTitle("Hut") emit("safehouse "..tostring(sh:getTitle())) else emit("no safehouse") end
+C	0.8	addtosafehouse Hut ann
+C	0.8	addtosafehouse Hut ann
+C	0.8	addtosafehouse Nohut ann
+C	0.8	addtosafehouse Hut nobody
+C	0.8	addtosafehouse Hut
+C	0.8	kickfromsafehouse Hut ann
+C	0.8	kickfromsafehouse Nohut ann
+C	0.8	releasesafehouse Hut
+C	0.8	releasesafehouse Hut
+C	0.8	releasesafehouse
+Z	0	@chat_admin
+A	1.0	/help
+A	1.0	/players
+A	1.0	/additem ann Base.Axe
+A	1.0	/additem Base.Axe
+A	1.0	/additem Base.Axe 2
+A	1.0	/addkey 99 Door
+A	1.0	/addxp admin Cooking=10
+A	1.0	/removeitem Base.Axe 1
+A	1.0	/alarm
+A	1.0	/godmod
+A	1.0	/godmod -false
+A	1.0	/invisible
+A	1.0	/invisible -false
+A	1.0	/noclip
+A	1.0	/noclip -false
+A	1.0	/noclip ann -true
+A	1.0	/noclip ann -false
+A	1.0	/teleport ann
+A	1.0	/teleportto 10650,9410,0
+A	1.0	/teleportplayer ann bob
+A	1.0	/addvehicle Base.CarNormal
+A	1.0	/createhorde 2
+A	1.0	/thunder
+A	1.0	/lightning
+A	1.0	/gunshot
+A	1.0	/servermsg from admin chat
+A	1.0	/startrain 20
+A	1.0	/stoprain
+A	1.0	/kick nobody
+A	1.0	/banuser nobody
+A	1.0	/unbanuser nobody
+A	1.0	/setaccesslevel nobody user
+A	1.0	/grantadmin nobody
+A	1.0	/showoptions
+A	1.0	/changeoption PVP true
+A	1.0	/save
+A	1.0	/quit extra
+A	1.0	/roll 6
+A	1.0	/roll
+A	1.0	/card
+A	1.0	/changepwd pwadmin pwadmin
+A	1.0	/nosuchcommand
+A	1.0	/
+A	1.0	/ help
+Z	0	@chat_user
+U	1.0	/help
+U	1.0	/players
+U	1.0	/kick bob
+U	1.0	/additem Base.Axe
+U	1.0	/godmod
+U	1.0	/showoptions
+U	1.0	/servermsg x
+U	1.0	/save
+U	1.0	/banuser bob
+U	1.0	/setaccesslevel ann admin
+U	1.0	/grantadmin ann
+U	1.0	/teleportto 10650,9410,0
+U	1.0	/roll 6
+U	1.0	/card
+U	1.0	/roll abc
+U	1.0	/changepwd pwann pwann
+U	1.0	/changepwd wrong newpw
+U	1.0	/nosuchcommand
+U	1.0	/safehouse
+U	1.0	/releasesafehouse
+U	1.0	/clear
+U	1.0	/changeoption PVP false
+U	1.0	/additem
+Z	0	@rcon
+R	0.5	players
+R	0.5	help kick
+R	0.5	nosuchcommand
+R	0.5	showoptions
+R	0.5	additem ann Base.Axe
+R	0.5	servermsg via rcon
+R	0.5	adduser rconuser rp
+R	0.5	setaccesslevel rconuser observer
+R	0.5	
+Z	0	@bans2
+C	0.8	adduser u3 p3
+C	0.8	banuser u3
+C	0.8	banuser u3 -r "bad word"
+C	0.8	unbanuser u3
+C	0.8	banuser u3 -ip
+C	0.8	unbanuser u3 -ip
+C	0.8	kick u3
+C	0.8	kickuser u3 -r "x y"
+C	0.8	kick
+C	0.8	banuser admin
+Z	0	@quoting
+C	0.8	servermsg "Hello world"
+C	0.8	adduser "three words" "pass word"
+C	0.8	additem "ann" Base.Pen
+C	0.8	changeoption PublicDescription "a b c"
+C	0.8	changeoption ServerWelcomeMessage hello
+C	0.8	changeoption   PVP   true
+R	0.5	servermsg "via rcon"
+A	1.0	/servermsg "from admin chat"
+A	1.0	/kick "no body" -r "why not"
+Z	0	@kick
+C	0.8	kick bob
+C	0.8	kick bob
+C	0.8	kickuser ann -r "testing"
+Z	0	@extra
+C	0.8	stats list
+C	0.8	stats version
+C	0.8	stats bogus list
+C	0.8	debugplayer ann
+C	0.8	debugplayer ann
+C	0.8	reloadlua PzrOwn.lua
+C	0.8	list animals
+C	0.8	setaccesslevel ann none
+C	0.8	setaccesslevel ann observer
+C	0.8	setaccesslevel ann user
+C	0.8	tp bob ann
+C	0.8	teleport admin bob
+Z	0	@end

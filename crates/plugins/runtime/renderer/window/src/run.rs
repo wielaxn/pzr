@@ -13,23 +13,32 @@ use crate::ecs::resources::client_setup::ClientSetup;
 use crate::ecs::resources::composer::Composer;
 use crate::ecs::resources::frame_laps::FrameLaps;
 use crate::ecs::resources::late::Late;
+use crate::ecs::resources::played_body_state::PlayedBodyState;
+use crate::ecs::resources::played_place::PlayedCharacter;
 use crate::ecs::resources::presentation::Presentation;
+use crate::logic::engine_settings::{camera_rules, key_bindings, render_rules};
+use crate::logic::frame_trace::{CameraSample, FrameSample, FrameTrace};
 use crate::logic::options::Options;
-use crate::logic::renderer_kind::render_rules;
 use crate::logic::summary::{
-	IDLE_REST, LOADING_TITLE, RunSummary, SETTLE_POLL, WINDOW_TITLE, hold_frame_rate,
+	IDLE_REST, LOADING_TITLE, RunSummary, SETTLE_POLL, WINDOW_TITLE, rest_pass,
 };
 use crate::logic::timing::TimingLog;
-use crate::play::{Play, PlayInput};
+use crate::play::{CameraFacts, Play, PlayInput};
 use crate::renderer_choice::{measure_gpu_time, open_composer, scene_painter, warm_scene};
 use crate::scene_state::SceneState;
 use crate::scene_thread::{SceneStart, SceneThread};
 use crate::window_gpu::open_for_window;
-use pz_camera::logic::actions::held_directions;
+use pz_camera::ecs::resources::aim_input::AimInput;
+use pz_camera::ecs::resources::frame::CameraFrame;
+use pz_camera::ecs::resources::surface::ViewSurface;
+use pz_camera::logic::actions::{held_directions, held_gait_keys};
+use pz_camera::logic::aim_point::{AIM_ORIGIN_HEIGHT, MouseView, mouse_world_point};
 use pz_camera::logic::zoom::ZoomLevel;
 use pz_entities::hecs::Entity;
 use pz_entities::{App, Runner};
-use pz_input::{InputPlugin, ResourceActionState, ResourceInputClock};
+use pz_input::{
+	InputPlugin, PhysicalKey, ResourceActionState, ResourceInputClock, ResourceMouseState,
+};
 use pz_platform::{
 	ClientTicks, LoopControl, PrimaryWindow, PumpMode, ResourcePumpMode, SdlBackend, Window,
 	WindowEvent, WindowEvents, WindowPlugin, WindowResolution,
@@ -92,9 +101,11 @@ pub fn run(
 		pixel_size(&runner, window),
 		!options.no_vsync,
 	)?;
+	let window_size = display.size();
 	startup.lap("swapchain and painter");
 	let mut audio =
 		start_audio(options.settings_file.as_deref(), &options.settings, &options.install)?;
+	options.user_volumes.apply_to_device(&mut audio);
 	startup.lap("audio");
 	let start_camera = start.camera;
 	let summary = RunSummary {
@@ -115,7 +126,6 @@ pub fn run(
 	let timing =
 		options.timing.clone().map(|path| TimingLog::new(path, run_started, startup.into_laps()));
 	let first_title = format!("{WINDOW_TITLE}: {}", start.shot_name);
-	let paced_by_display = display.is_paced_by_display();
 	open_presentation(
 		&runner,
 		Opened {
@@ -133,16 +143,19 @@ pub fn run(
 			},
 			timing,
 			summary,
+			window_size,
 		},
 	);
 	let mut play = start_play(start_camera)?;
 	let mut last_frame = Instant::now();
+	let mut frame_trace = options.frame_trace.clone().map(FrameTrace::new);
 	loop {
 		let frame_started = Instant::now();
 		restart_laps(&runner);
 		let settling = !read_resource(&runner, |state: &SceneState| state.is_settled());
-		let moving = read_camera(&runner, Camera::is_moving);
+		let moving = read_resource(&runner, |frame: &CameraFrame| frame.changing);
 		let needs_showing = read_resource(&runner, |p: &Presentation| p.needs_showing);
+		// pzr:opt D008 only with --idle-rest does an idle window wait for events and present nothing; by default every pass presents (client_window idle_rest)
 		let waits = !needs_showing && !moving && !options.shows_every_pass();
 		let elapsed = frame_started.duration_since(last_frame);
 		last_frame = frame_started;
@@ -153,10 +166,21 @@ pub fn run(
 		if let Some(reason) = write_resource(&runner, |p: &mut Presentation| p.failure.take()) {
 			return Err(reason);
 		}
+		let shown = read_resource(&runner, |frame: &CameraFrame| frame.view_centre);
 		if let Some(play) = play.as_mut() {
 			step_play(&runner, play.as_mut(), elapsed);
 		}
-		let at = read_camera(&runner, Camera::position);
+		let at = followed_place(&runner);
+		if let Some(trace) = frame_trace.as_mut() {
+			let note = play.as_ref().and_then(|play| play.trace_note());
+			trace.record(sample_of_pass(
+				&runner,
+				frame_started.duration_since(run_started),
+				elapsed,
+				shown,
+				note,
+			));
+		}
 		update_audio(&mut audio, (at.x, at.y, at.level), elapsed);
 		lap_pass(&runner, "input and sound");
 		let drew = read_resource(&runner, |p: &Presentation| p.drew);
@@ -175,11 +199,57 @@ pub fn run(
 		if exit_now && !needs_showing {
 			break;
 		}
-		if !paced_by_display && (drew || read_camera(&runner, Camera::is_moving)) {
-			hold_frame_rate(frame_started);
+		// pzr:dev D051 no 60 a second cap: a pass with a new picture is held only to --fps-limit, one with nothing new to a 2 ms floor; vertical sync paces it to the display's rate
+		if options.shows_every_pass()
+			|| drew
+			|| read_resource(&runner, |frame: &CameraFrame| frame.changing)
+		{
+			rest_pass(options.fps_limit, drew, frame_started);
 		}
 	}
+	if let Some(trace) = &frame_trace {
+		trace.write()?;
+	}
 	finish_run(&runner, play)
+}
+
+/// What the pass just run did, for the frame trace: `shown` is where the camera looked while the pass made its picture.
+fn sample_of_pass(
+	runner: &Runner,
+	at: Duration,
+	elapsed: Duration,
+	shown: FollowedPosition,
+	note: Option<String>,
+) -> FrameSample {
+	FrameSample {
+		at,
+		elapsed,
+		ticks_due: read_resource(runner, |ticks: &ClientTicks| ticks.due().ticks),
+		shown,
+		followed: read_resource(runner, |frame: &CameraFrame| frame.view_centre),
+		picture: read_resource(runner, |p: &Presentation| p.picture_camera),
+		drew: read_resource(runner, |p: &Presentation| p.drew),
+		presented: read_resource(runner, |p: &Presentation| p.presented),
+		note,
+		camera: camera_sample(runner),
+	}
+}
+
+/// The camera's numbers of the pass and the pointer, for the frame trace.
+fn camera_sample(runner: &Runner) -> CameraSample {
+	let frame = read_resource(runner, |frame: &CameraFrame| *frame);
+	let right_button = read_resource(runner, |mouse: &ResourceMouseState| {
+		mouse.is_down(PhysicalKey::MouseButtonRight)
+	});
+	let aim = read_resource(runner, |aim: &AimInput| *aim);
+	CameraSample {
+		offsets: frame.offsets,
+		pan: frame.pan,
+		zoom: frame.zoom,
+		mouse: aim.mouse,
+		right_button,
+		aim_input: aim.held,
+	}
 }
 
 fn wait_time(settling: bool) -> Duration {
@@ -203,7 +273,10 @@ fn open_frame_app(
 	);
 	app.add_plugin(InputPlugin);
 	app.add_plugin(WindowPlugin);
-	app.add_plugin(ClientControlsPlugin);
+	app.add_plugin(
+		ClientControlsPlugin::new(camera_rules(options)?, options.camera.clone())
+			.with_key_bindings(key_bindings(options)?),
+	);
 	app.add_plugin(PresentPlugin);
 	let window = app.world.spawn((
 		Window {
@@ -273,6 +346,8 @@ struct Opened {
 	composer: Composer,
 	timing: Option<TimingLog>,
 	summary: RunSummary,
+	/// The picture's size at the first frame: the window's size when the world loads (the camera's Z9).
+	window_size: (u32, u32),
 }
 
 /// Fills the slots of the presentation plugin: from the next frame the presentation systems run.
@@ -286,6 +361,7 @@ fn open_presentation(
 	write_resource(runner, |timing: &mut Late<TimingLog>| timing.0 = opened.timing);
 	write_resource(runner, |summary: &mut RunSummary| *summary = opened.summary);
 	write_resource(runner, |presentation: &mut Presentation| presentation.needs_showing = true);
+	write_resource(runner, |surface: &mut ViewSurface| surface.0 = Some(opened.window_size));
 	write_resource(runner, |setup: &mut Late<ClientSetup>| setup.0 = Some(opened.setup));
 }
 
@@ -322,13 +398,6 @@ fn take_laps(runner: &Runner) -> Vec<Lap> {
 	})
 }
 
-fn read_camera<T>(
-	runner: &Runner,
-	read: impl FnOnce(&Camera) -> T,
-) -> T {
-	read(&runner.resources.read::<Camera>().expect("the camera was inserted"))
-}
-
 fn with_backend<T>(
 	runner: &Runner,
 	use_backend: impl FnOnce(&SdlBackend) -> Option<T>,
@@ -354,19 +423,56 @@ fn set_title(
 	}
 }
 
-/// Gives the play the keys held and the time that passed, and points the camera where it says.
+/// Gives the play the keys held and the time that passed, and keeps where it says the character is. The next frame's follow system
+/// points the camera at the place between the last two updates.
 fn step_play(
 	runner: &Runner,
 	play: &mut dyn Play,
 	elapsed: Duration,
 ) {
-	let held = read_resource(runner, |actions: &ResourceActionState| held_directions(actions));
-	if let Some(at) = play.step(PlayInput {
+	let (held, gait) = read_resource(runner, |actions: &ResourceActionState| {
+		(held_directions(actions), held_gait_keys(actions))
+	});
+	let camera = camera_facts(runner);
+	if let Some(place) = play.step(PlayInput {
 		held,
+		gait,
 		elapsed,
+		camera,
 	}) {
-		write_resource(runner, |camera: &mut Camera| camera.follow(at));
+		write_resource(runner, |character: &mut PlayedCharacter| character.0 = Some(place));
 	}
+	if let Some(body) = play.played_body() {
+		write_resource(runner, |state: &mut PlayedBodyState| state.set(body));
+	}
+}
+
+/// The camera's numbers of this pass and the aim input the camera sampled (one sample, shared with the pan), for a game that aims with it:
+/// while aiming, the world point the mouse is over at the height of the player's chest (player-locomotion PL-T1).
+fn camera_facts(runner: &Runner) -> CameraFacts {
+	let aim = read_resource(runner, |aim: &AimInput| *aim);
+	read_resource(runner, |frame: &CameraFrame| CameraFacts {
+		centre: (frame.view_centre.x, frame.view_centre.y),
+		pan: frame.pan,
+		zoom: frame.zoom,
+		aiming: aim.held,
+		aim_point: aim.held.then(|| {
+			let view = MouseView {
+				offsets: frame.offsets,
+				zoom: frame.zoom,
+				viewport: frame.viewport,
+				level: f64::from(frame.camera_level),
+			};
+			mouse_world_point(&view, aim.mouse, AIM_ORIGIN_HEIGHT)
+		}),
+	})
+}
+
+/// Where the camera follows the character as of the pass that just ended: the place its next picture is drawn at, or the camera's own
+/// place when nothing is played.
+fn followed_place(runner: &Runner) -> FollowedPosition {
+	read_resource(runner, |character: &PlayedCharacter| character.0.map(|place| place.shown()))
+		.unwrap_or_else(|| read_resource(runner, |frame: &CameraFrame| frame.view_centre))
 }
 
 /// Writes the timing log, ends the play, and completes the report of the run with what the frame app and the scene state know.
@@ -386,8 +492,9 @@ fn finish_run(
 	summary.ticks = runner.resources.read::<ClientTicks>().map_or(0, |ticks| ticks.total_ticks());
 	summary.window_size = read_resource(runner, |display: &Late<Display>| display.get().size());
 	read_resource(runner, |state: &SceneState| state.record_into(&mut summary));
-	let (camera, zoom) = read_camera(runner, |camera| (camera.position(), camera.zoom_factor()));
-	summary.zoom = zoom;
+	let (camera, zoom) =
+		read_resource(runner, |frame: &CameraFrame| (frame.view_centre, frame.zoom));
+	summary.zoom = f64::from(zoom);
 	summary.camera = [camera.x, camera.y, camera.level];
 	Ok(summary)
 }

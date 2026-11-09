@@ -1,0 +1,32 @@
+[package]
+name = "pz-animation"
+description = "The animation plugin shared by every animated actor: the action state machine over the action group data, the animator that turns states and variables into weighted clip tracks and a pose, root motion and animation events, as pure rules and single-purpose systems."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pz-entities = { path = "../../../core" }
+pz-stages = { path = "../../../libs/stages" }
+# The pose maths: clips, the sampler, the ease curve, the mixer, root motion.
+pz-skeleton = { path = "../../../libs/skeleton" }
+# The action groups and animation sets as plain data.
+pz-data-characters = { path = "../../../libs/data-characters" }
+# The clip files, read from the install by the loader module.
+pz-data-models = { path = "../../../libs/data-models" }
+# The characters' movement variables and the local player's locomotion, which the player's animation variables are made from.
+pz-actors = { path = "../actors" }
+pz-player = { path = "../player" }
+# Seeded random streams for the speed multipliers of nodes.
+pz-core = { path = "../../../libs/core" }
+
+[dev-dependencies]
+# The app of the player speed test: a floor, the items, the clock and the pacing the actors plugin needs.
+pz-world = { path = "../world", features = ["testing"] }
+pz-items = { path = "../items" }
+pz-climate = { path = "../climate" }
+pz-time = { path = "../../core/time" }
+serde_json = "1"

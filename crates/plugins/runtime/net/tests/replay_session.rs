@@ -9,7 +9,7 @@ mod common;
 
 use common::{Message, Replay, Row, config_from, decode_rows, load_connection};
 use pz_net::session::character::{build_request, parse_request};
-use pz_net::{Phase, SessionEvent};
+use pz_net::{Phase, PlayerReport, SessionEvent};
 use pz_protocol::Direction;
 use std::collections::BTreeMap;
 
@@ -301,6 +301,75 @@ fn walking_sends_the_state_changes_and_faster_updates_the_bot_sends() {
 	assert!(updates.iter().any(|m| m.body().windows(2).any(|w| w == moving_flags)));
 	let (after, _, _) = replay.session.position();
 	assert!((after - (x + 4.0)).abs() < 1e-6, "the walk ends at the target");
+}
+
+/// A host that simulates its own player reports it: the session sends that place and moving state (the state packets when the movement
+/// starts and stops, the updates at the walking rate) and walks nothing itself.
+#[test]
+fn a_reported_player_is_sent_as_the_host_simulated_it() {
+	let Some((_, mut replay)) = replay(BOT_CAPTURE, false) else {
+		return;
+	};
+	let (x, y, z) = replay.session.position();
+	let before = replay.sent.messages.len();
+	let start = replay.now;
+	let moving = PlayerReport {
+		moving: true,
+		speed: 4.2,
+		running: true,
+		walk_speed_variable: 0.8,
+		..PlayerReport::standing_at(x + 1.5, y, z, 0.0)
+	};
+	replay.session.report_player(moving);
+	replay.advance_to(start + 1000);
+	assert_eq!(
+		replay.session.position(),
+		(x + 1.5, y, z),
+		"the session does not walk a reported player"
+	);
+	replay.session.report_player(PlayerReport::standing_at(x + 1.5, y, z, 0.0));
+	replay.advance_to(start + 2000);
+	let sent = &replay.sent.messages[before..];
+	let states = sent.iter().filter(|m| m.is_game() && m.type_id() == 87).count();
+	assert_eq!(states, 3, "movement started, movement stopped, standing again");
+	let updates: Vec<&Message> = sent.iter().filter(|m| m.is_game() && m.type_id() == 13).collect();
+	let reported_x =
+		|message: &Message| f32::from_be_bytes(message.body()[3..7].try_into().expect("x"));
+	assert!(updates.len() >= 5, "{} player updates in 2 s", updates.len());
+	assert!(
+		updates.iter().all(|m| (f64::from(reported_x(m)) - (x + 1.5)).abs() < 1e-3),
+		"every update carries the host's place"
+	);
+	let speed_of =
+		|message: &Message| f32::from_be_bytes(message.body()[23..27].try_into().expect("speed"));
+	assert!(
+		updates.iter().any(|m| (speed_of(m) - 4.2).abs() < 1e-6),
+		"the moving updates carry the host's speed"
+	);
+}
+
+/// A frame loop on a 144 Hz display steps the walk every 6.94 ms. Counted in whole milliseconds that is 6 and 7 in turn, so the player
+/// would move by a different step on almost every frame; given the real length of the frame it moves by the same step each time.
+#[test]
+fn the_walk_covers_the_real_seconds_it_is_given_in_equal_steps() {
+	let Some((_, mut replay)) = replay(BOT_CAPTURE, false) else {
+		return;
+	};
+	let (x, y, _) = replay.session.position();
+	replay.session.walk_to(x + 50.0, y);
+	let frame_seconds = 1.0 / 144.0;
+	let mut steps = Vec::new();
+	let mut last = x;
+	for _ in 0..144 {
+		replay.session.update_walking(replay.now, frame_seconds);
+		let (at, _, _) = replay.session.position();
+		steps.push(at - last);
+		last = at;
+	}
+	let first = steps[0];
+	assert!(first > 0.0, "the player walks");
+	assert!(steps.iter().all(|step| (step - first).abs() < 1e-9), "every frame steps the same");
+	assert!((last - x - 1.6).abs() < 1e-9, "a second of frames is a second of walking");
 }
 
 #[test]

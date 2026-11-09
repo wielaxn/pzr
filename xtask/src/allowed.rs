@@ -24,6 +24,12 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 	),
 	("pz-data-maps", &["pz-data", "pz-probe-kit"]),
 	("pz-data-tiles", &["pz-data", "pz-probe-kit"]),
+	// pz-skeleton: the clip types the readers fill (a clip from any file format is one type); pz-core: dev only (the install of
+	// `.local/config.toml` for the tests that read the stock files)
+	("pz-data-models", &["pz-core", "pz-skeleton"]),
+	// The pure pose maths (skeleton, sampler, mixer, skin matrices, root motion): reads no file; its only dependency is glam, which is
+	// not a workspace crate.
+	("pz-skeleton", &[]),
 	(
 		"pz-data-appearance",
 		&[
@@ -90,6 +96,7 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-core",
 			"pz-actors",
 			"pz-settings",
+			"pz-options",
 		],
 	),
 	// The vision plugin (PM): the rules over the world plugin's view and the Vision stage systems.
@@ -141,6 +148,8 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 		],
 	),
 	// The input plugin (ecs.md section 30): raw input, physical keys, actions and gestures, with no window library in it.
+	// The stock game's own options (options.ini, the server ini, the sandbox variables) as resources, over the option readers of group A.
+	("pz-options", &["pz-entities", "pz-data-options"]),
 	("pz-input", &["pz-entities", "pz-stages"]),
 	// The window plugin on SDL3 (ecs.md section 30): windows as entities, the event pump and flush, and the typed events of the old
 	// `pz-platform` taken over. `pz-core` (group A) gives it the client's tick rate.
@@ -148,7 +157,9 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 		"pz-platform",
 		&["pz-entities", "pz-stages", "pz-input", "pz-core"],
 	),
-	// The camera plugin: the view's place and zoom and the systems that move it from the actions (pan, drag, zoom, reset, quit).
+	// The camera plugin: the stock camera (follow, pan, zoom, viewport) and the viewer's free camera, and the systems that move them from
+	// the actions. `pz-settings` declares the camera's quirk switches; `pz-core` (group A) is a dev-dependency, the repository root the
+	// oracle replays find the golden traces from.
 	(
 		"pz-camera",
 		&[
@@ -157,6 +168,69 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-input",
 			"pz-platform",
 			"pz-render-shared",
+			"pz-settings",
+			"pz-options",
+			"pz-core",
+		],
+	),
+	// The collision crate (spec player-collision, owner decision 2026-11-08): the step against the squares, the sliding, the diagonal rule,
+	// the separation of characters and the sprint fall rule as pure rules over the `CollisionView` trait, and the view over the world's
+	// squares. It reads the world plugin's squares and the nav plugin's facts of a square and depends on nothing above them (no player, no
+	// actors). `pz-core` (group A) is the matrix test's dev dependency (the repository root).
+	("pz-collision", &["pz-world", "pz-nav", "pz-core"]),
+	// The player plugin (spec player-locomotion, player-collision): the keys, the gait, the speed with its start-up curves, the turning,
+	// and the systems that run the step against the squares and the separation of characters, over the characters of the actors plugin
+	// and the collision crate's rules. The items, climate and time plugins are the tests' dev dependencies (the app the actors plugin
+	// needs); `pz-core` (group A) gives the golden tests the repository root.
+	(
+		"pz-player",
+		&[
+			"pz-entities",
+			"pz-stages",
+			"pz-actors",
+			"pz-world",
+			"pz-collision",
+			"pz-settings",
+			"pz-options",
+			"pz-items",
+			"pz-climate",
+			"pz-time",
+			"pz-core",
+		],
+	),
+	// The animation plugin (animation-state, animation-clips; docs/design/animation.md): the action state machine over the action groups
+	// of `pz-data-characters`, the animator over the pose maths of `pz-skeleton`, and the clip files of `pz-data-models` (read by its
+	// install module). It reads the actors plugin's movement variables and the player plugin's locomotion for the local player's
+	// variables, and writes the clip speed the player's step may read. The world, items, climate and time plugins are the player speed
+	// test's dev dependencies (the app the actors plugin needs); `pz-core` (group A) gives the random streams, the repository root and
+	// the install path.
+	(
+		"pz-animation",
+		&[
+			"pz-entities",
+			"pz-stages",
+			"pz-skeleton",
+			"pz-data-characters",
+			"pz-data-models",
+			"pz-actors",
+			"pz-player",
+			"pz-core",
+			"pz-world",
+			"pz-items",
+			"pz-climate",
+			"pz-time",
+		],
+	),
+	// The one registry of the engine's settings: joins the switches, numbers and key actions the owners declare (the renderer, the camera,
+	// the player), and lists the stock's options (`pz-options`) beside them. The programs that read settings depend on it.
+	(
+		"pz-engine-settings",
+		&[
+			"pz-settings",
+			"pz-options",
+			"pz-render-shared",
+			"pz-camera",
+			"pz-player",
 		],
 	),
 	// The renderer's window half: the frame runner, the scene thread, the swapchain and the presentation systems, the renderer choice, the
@@ -169,9 +243,12 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-platform",
 			"pz-input",
 			"pz-camera",
+			"pz-player",
+			"pz-engine-settings",
 			"pz-render-shared",
 			"pz-render-vanilla",
 			"pz-audio",
+			"pz-options",
 			"pz-core",
 		],
 	),
@@ -184,6 +261,8 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-entities",
 			"pz-stages",
 			"pz-render-window",
+			"pz-engine-settings",
+			"pz-options",
 			"pz-camera",
 			"pz-platform",
 			"pz-input",
@@ -191,10 +270,16 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-audio",
 			"pz-server",
 			"pz-actors",
+			"pz-player",
+			"pz-animation",
 			"pz-items",
+			"pz-collision",
+			"pz-world",
 			"pz-persistence",
 			"pz-lua-api",
 			"pz-net",
+			"pz-time",
+			"pz-climate",
 			"pz-core",
 		],
 	),
@@ -206,6 +291,7 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-entities",
 			"pz-stages",
 			"pz-settings",
+			"pz-options",
 			"pz-time",
 			"pz-climate",
 			"pz-items",
@@ -231,6 +317,8 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-nav",
 			"pz-zombies",
 			"pz-actors",
+			"pz-player",
+			"pz-animation",
 			"pz-items",
 			"pz-time",
 			"pz-climate",
@@ -299,18 +387,34 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-probe-kit",
 		],
 	),
-	// The Lua plugin (PL): the host over the characters, items, clock and sound of the plugins before it. The patched LuaJIT host
-	// `pz-lua` has no world coupling and is a shared library (group A); `pz-probe-kit` is the probes' and case runner's
-	// dev dependency.
+	// The Lua-visible classes (owner decision 2026-11-08): one file per class over the characters, items, clock and sound of the
+	// plugins before it, and the generator of the placeholders for every other name of the install's list. It sits below the host,
+	// depends on the domain plugins directly, and is the only crate besides the host that knows the surface list. The patched LuaJIT
+	// host `pz-lua` has no world coupling and is a shared library (group A); `pz-core` gives the calendar date;
+	// `pz-probe-kit` is the case runner's dev dependency.
+	(
+		"pz-lua-classes",
+		&[
+			"pz-entities",
+			"pz-actors",
+			"pz-items",
+			"pz-climate",
+			"pz-time",
+			"pz-audio",
+			"pz-lua",
+			"pz-core",
+			"pz-probe-kit",
+		],
+	),
+	// The Lua plugin (PL): the host that boots the shipped Lua over the classes of `pz-lua-classes`, fires the events and carries the
+	// Rust events to Lua. `pz-actors` and `pz-probe-kit` are the probes' dev dependencies.
 	(
 		"pz-lua-api",
 		&[
 			"pz-entities",
 			"pz-stages",
+			"pz-lua-classes",
 			"pz-actors",
-			"pz-items",
-			"pz-climate",
-			"pz-time",
 			"pz-audio",
 			"pz-lua",
 			"pz-core",
@@ -329,6 +433,8 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-entities",
 			"pz-core",
 			"pz-data-tiles",
+			"pz-data-models",
+			"pz-skeleton",
 			"pz-assets",
 			"pz-world",
 			"pz-vision",
@@ -336,10 +442,11 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 		],
 	),
 	// The vanilla view: the GPU half that draws the frames of the renderer plugin. Its passes are systems of the renderer's app
-	// (pz-entities); pz-assets is for the test of the app's order.
+	// (pz-entities); pz-assets is for the test of the app's order; pz-engine-settings is a dev dependency (the offscreen example takes
+	// every switch of the engine in `--setting`).
 	(
 		"pz-render-vanilla",
-		&["pz-render-shared", "pz-entities", "pz-assets", "pz-core"],
+		&["pz-render-shared", "pz-entities", "pz-assets", "pz-core", "pz-engine-settings"],
 	),
 	// The far-future enhanced view: a placeholder that does nothing.
 	("pz-render-enhanced", &["pz-render-shared"]),

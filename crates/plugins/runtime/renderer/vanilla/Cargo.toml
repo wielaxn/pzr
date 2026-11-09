@@ -19,7 +19,14 @@ pz-entities = { path = "../../../../core" }
 # no display server. Licence MIT OR Apache-2.0 (THIRD_PARTY_NOTICES.md).
 wgpu = { version = "30", default-features = false, features = ["std", "parking_lot", "vulkan", "wgsl"] }
 
+[build-dependencies]
+# Assembles the shaders from their parts (WESL: WGSL with `import`), at build time. Exact version (pre-1.0: the syntax and the API can change in a
+# minor release). Pure Rust, no extra toolchain. Licence MIT OR Apache-2.0 (THIRD_PARTY_NOTICES.md).
+wesl = "=0.6.0"
+
 [dev-dependencies]
+# The offscreen example takes every switch of the engine in `--setting`, so a run can turn on any of them.
+pz-engine-settings = { path = "../../engine-settings" }
 pz-assets = { path = "../../assets" }
 # The example finds the repository root and the oracle install through `pz_core::local_config`.
 pz-core = { path = "../../../../libs/core" }
@@ -41,3 +48,13 @@ path = "examples/canvas_probe.rs"
 [[example]]
 name = "partition_probe"
 path = "examples/partition_probe.rs"
+
+# Finds the canvases of a stretch of the map whose sprites need the largest atlas.
+[[example]]
+name = "atlas_scan"
+path = "examples/atlas_scan.rs"
+
+# The played character on the real map at chosen places, through the client's canvas path (the 3D pass between the sprites).
+[[example]]
+name = "body_on_map"
+path = "examples/body_on_map.rs"

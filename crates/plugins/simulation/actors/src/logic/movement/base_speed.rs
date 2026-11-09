@@ -22,6 +22,8 @@ pub struct BaseSpeedInputs<'a> {
 	pub adrenaline_junkie: bool,
 	/// V4: the shoe-and-bag factor.
 	pub gear_factor: f32,
+	/// PL-V2: what wet natural ground and sand take off the base speed, from `ground_speed_penalty`.
+	pub ground_penalty: f32,
 	pub injuries: &'a Injuries,
 }
 
@@ -67,6 +69,7 @@ pub fn base_speed(inputs: &BaseSpeedInputs<'_>) -> f32 {
 	speed += adrenaline_gain(inputs);
 	speed += torso_terms(inputs.injuries);
 	speed -= leg_pain_term(inputs.injuries);
+	speed -= inputs.ground_penalty;
 	speed * (1.0 - (1.0 - inputs.gear_factor).abs() * FACTOR_DISTANCE_SHARE)
 }
 
@@ -81,6 +84,7 @@ mod tests {
 			panic_level: 0,
 			adrenaline_junkie: false,
 			gear_factor: 1.0,
+			ground_penalty: 0.0,
 			injuries,
 		}
 	}

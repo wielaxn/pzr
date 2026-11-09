@@ -45,7 +45,7 @@ Also: an idle window drew and presented in a loop with one thread at 100 % (the 
    its own passes). The main thread reads events, composes the picture from the newest canvas and presents, so a slow build or a
    pack load never stops the window. The window opens first and shows a plain loading picture until the first canvas is ready.
 4. **One atlas for the whole run.** Sprites get a place in a persistent 4096 x 4096 atlas the first time they are drawn and are
-   uploaded once (a full atlas starts over); a frame carries only the new sprites. Pages of the sprite packs are decoded once, in
+   uploaded once (a full atlas starts over); a frame carries only the new sprites. A canvas whose sprites do not fit even an empty atlas (a 2560x1440 window at zoom 2.5 in a forest) is drawn in runs, each run reading its own atlas inside the one world pass (2026-11-08, `atlas_split.rs`, roadmap log); the picture is the same. Pages of the sprite packs are decoded once, in
    parallel, with every sprite cut out.
 5. **Draw calls.** The world pass keeps the stock's per-sprite stencil reference (one draw per sprite and rule), because the
    tile-membership test is what gives the same pixels; it now runs only when a canvas is built, on the worker. Batching it

@@ -1,6 +1,6 @@
 [package]
 name = "pz-lua-api"
-description = "The Lua host: the Lua-visible API surface and boot as logic, the sim API classes over the characters, items, clock and sound of the other plugins, and the hooks that carry Rust events to Lua."
+description = "The Lua host: the boot of the shipped Lua as logic, the event registry, the Lua event mailbox and the hooks that carry Rust events to Lua; the Lua-visible classes are in pz-lua-classes."
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
@@ -12,12 +12,10 @@ workspace = true
 # The scheduler core of this tree: the plugin, the mailbox resource and the boundary systems.
 pz-entities = { path = "../../../core" }
 pz-stages = { path = "../../../libs/stages" }
-# The plugins whose state the Lua classes read and write: characters, items, the clock and pacing, the sound backend.
-pz-actors = { path = "../../simulation/actors" }
-pz-items = { path = "../../simulation/items" }
-pz-climate = { path = "../../simulation/climate" }
-pz-time = { path = "../../core/time" }
+# The sound backend the app shares with the Lua sound classes.
 pz-audio = { path = "../audio" }
+# The Lua-visible classes (one file per class) and the generator of the placeholders; the host boots them.
+pz-lua-classes = { path = "../lua_classes" }
 # Shared library (group A): the patched LuaJIT host has no world coupling, so it stays one crate.
 pz-lua = { path = "../../../libs/lua" }
 pz-core = { path = "../../../libs/core" }
@@ -27,5 +25,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
 [dev-dependencies]
+# The audio probe builds a headless world for the classes.
+pz-actors = { path = "../../simulation/actors" }
 # The probes and the sim case runner read the oracle install path from `.local/config.toml` and write the dump lines.
 pz-probe-kit = { path = "../../../libs/probe-kit" }

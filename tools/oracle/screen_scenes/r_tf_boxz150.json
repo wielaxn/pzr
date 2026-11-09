@@ -1,0 +1,199 @@
+{
+ "x": 10784,
+ "y": 9778,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "Ordinary trees far along the row, the column and the diagonals at zoom 1.5. Open field. Lighting off.",
+ "phases": [
+  {
+   "name": "z150_bg",
+   "zoom": 1.5
+  },
+  {
+   "name": "z150_whole",
+   "zoom": 1.5,
+   "tiles": [
+    {
+     "x": 10778,
+     "y": 9772,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "z150_ord_+12_+0",
+   "zoom": 1.5,
+   "tiles": [
+    {
+     "x": 10796,
+     "y": 9778,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "z150_ord_+0_+12",
+   "zoom": 1.5,
+   "tiles": [
+    {
+     "x": 10784,
+     "y": 9790,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "z150_ord_+13_+0",
+   "zoom": 1.5,
+   "tiles": [
+    {
+     "x": 10797,
+     "y": 9778,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "z150_ord_+0_+13",
+   "zoom": 1.5,
+   "tiles": [
+    {
+     "x": 10784,
+     "y": 9791,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "z150_ord_+14_+0",
+   "zoom": 1.5,
+   "tiles": [
+    {
+     "x": 10798,
+     "y": 9778,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "z150_ord_+0_+14",
+   "zoom": 1.5,
+   "tiles": [
+    {
+     "x": 10784,
+     "y": 9792,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "z150_ord_+15_+0",
+   "zoom": 1.5,
+   "tiles": [
+    {
+     "x": 10799,
+     "y": 9778,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "z150_ord_+0_+15",
+   "zoom": 1.5,
+   "tiles": [
+    {
+     "x": 10784,
+     "y": 9793,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "z150_ord_+20_+10",
+   "zoom": 1.5,
+   "tiles": [
+    {
+     "x": 10804,
+     "y": 9788,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "z150_ord_+24_+12",
+   "zoom": 1.5,
+   "tiles": [
+    {
+     "x": 10808,
+     "y": 9790,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "z150_ord_+30_+16",
+   "zoom": 1.5,
+   "tiles": [
+    {
+     "x": 10814,
+     "y": 9794,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "z150_ord_+14_+14",
+   "zoom": 1.5,
+   "tiles": [
+    {
+     "x": 10798,
+     "y": 9792,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "z150_ord_+20_+20",
+   "zoom": 1.5,
+   "tiles": [
+    {
+     "x": 10804,
+     "y": 9798,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  }
+ ],
+ "phase_settle": 180,
+ "vis": {
+  "radius": 1,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "look_around": 70
+}

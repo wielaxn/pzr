@@ -7,9 +7,11 @@ use crate::ecs::resources::action_state::ResourceActionState;
 use crate::ecs::resources::input_map::ResourceInputMap;
 use crate::logic::action_state::*;
 use crate::logic::input_map::*;
+use crate::logic::modified_key::input_map_bind_modified_key;
 use crate::types::action::IntoAction;
 use crate::types::device::DeviceId;
 use crate::types::mapping::{AxisPairBindOptions, TapHoldOpts};
+use crate::types::modifier_set::ModifierSet;
 use crate::types::physical_key::{Chord, PhysicalKey};
 
 /// Adds bindings to the input map.
@@ -34,6 +36,16 @@ impl InputBindings<'_> {
 		chord: &Chord,
 	) {
 		input_map_bind_chord(self.input_map, action.into_action(), chord);
+	}
+
+	/// Binds a key that counts only while the modifier keys are held (either side of each); no modifier is a plain button.
+	pub fn bind_modified_key(
+		&mut self,
+		action: impl IntoAction,
+		modifiers: ModifierSet,
+		key: PhysicalKey,
+	) {
+		input_map_bind_modified_key(self.input_map, action.into_action(), modifiers, key);
 	}
 
 	/// Binds a single physical axis (mouse motion, trigger, stick) to an action.

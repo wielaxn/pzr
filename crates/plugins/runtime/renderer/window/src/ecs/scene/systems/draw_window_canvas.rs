@@ -3,15 +3,22 @@
 use pz_entities::{In, Out, Res, ResMut};
 use pz_render_shared::stopwatch::Stopwatch;
 
+use crate::canvas_guard::guarded;
 use crate::ecs::resources::late::Late;
 use crate::ecs::scene::handoffs::{CheckOutcome, WindowCanvas};
-use crate::ecs::scene::resources::{SceneFrames, SceneOutbox, SceneRequest, SceneWorld};
+use crate::ecs::scene::resources::{
+	SceneFrames, SceneOutbox, SceneRequest, SceneSettings, SceneWorld,
+};
+use crate::logic::texture_fit::fits_texture;
 
+const STEP: &str = "the window's canvas";
 const NO_CANVAS: &str = "no canvas could be drawn";
+const TOO_LARGE: &str = "the window's picture is larger than the device's texture limit";
 
 pub fn draw_window_canvas(
 	check: In<CheckOutcome>,
 	request: Res<Late<SceneRequest>>,
+	settings: Res<SceneSettings>,
 	mut world: ResMut<SceneWorld>,
 	mut frames: ResMut<SceneFrames>,
 	mut outbox: ResMut<SceneOutbox>,
@@ -21,16 +28,25 @@ pub fn draw_window_canvas(
 		return;
 	};
 	let window = request.get().view.picture_area();
+	// pzr:dev D055 a window canvas that cannot be made (too large for the device, or an error) leaves the picture on the window as it is
+	// and the next camera tries again; the client does not end
+	if !fits_texture(&window, settings.texture_limit) {
+		outbox.degrade(STEP, TOO_LARGE);
+		return;
+	}
 	let mut watch = Stopwatch::start();
 	world.load_for(&request.get().view, window);
 	watch.lap("load chunks");
-	match frames.0.paint_canvas(&request.get().view, window, &world.shared, exact) {
-		Ok(Some(painted)) => {
-			watch.absorb(painted.stats.phases.clone());
-			watch.absorb(painted.steps.clone());
-			window_canvas.0 = Some((painted.canvas, watch.into_laps()));
-		}
-		Ok(None) => outbox.failure = Some(NO_CANVAS.to_owned()),
-		Err(error) => outbox.failure = Some(error.to_string()),
+	let painted = guarded(&settings.context, || {
+		frames.0.paint_canvas(&request.get().view, window, &world.shared, exact)
+	});
+	let painted = match painted {
+		Ok(None) => Err(NO_CANVAS.to_owned()),
+		other => other,
+	};
+	if let Some(painted) = outbox.settle(STEP, painted) {
+		watch.absorb(painted.stats.phases.clone());
+		watch.absorb(painted.steps.clone());
+		window_canvas.0 = Some((painted.canvas, watch.into_laps()));
 	}
 }

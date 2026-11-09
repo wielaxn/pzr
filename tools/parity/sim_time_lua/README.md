@@ -5,7 +5,7 @@ the 466 cases of `tests/sim/cases/time/` against the recorded oracle results (`.
 `python3 tools/oracle/sim.py --cases tests/sim/cases/time/<name>.jsonl --id time_<name> --bot`).
 
 Same shape as [sim_body_lua](../sim_body_lua/README.md): the runner Lua is the one the stock server runs (`tests/oracle/sim/runner/`, the
-reset modules included), a small driver stands in for the oracle's driver mod, and every step is a call of the Lua API on a `pz-lua-api` class
+reset modules included), a small driver stands in for the oracle's driver mod, and every step is a call of the Lua API on a `pz-lua-classes` class
 backed by a headless engine world. The calls these cases make: `GameTime` (`getYear`, `getMonth`, `getDay`, `getDayPlusOne`, `getHour`, `getTimeOfDay`,
 `getNightsSurvived`, `getWorldAgeHours`, `getMinutesPerDay`, `update`, `init`, `getCalender`, and the setters and start fields the reset module
 uses), `SandboxOptions:applySettings` and the clock's calendar object (`get`). The clock and its date are the climate plugin's clock; the month

@@ -4,8 +4,9 @@ use std::net::Ipv4Addr;
 use std::path::PathBuf;
 
 use clap::Parser;
-use pz_core::local_config::oracle_install;
+use pz_core::local_config::{cache_dir, oracle_install};
 use pz_net::MissingChunk;
+use pz_options::{DEFAULT_SERVER_NAME, OptionFiles, load_options, parse_option_overrides};
 
 use crate::simulation::{DEFAULT_RANDOM_SEED, SimulationSetup};
 
@@ -31,7 +32,16 @@ pub struct Args {
 	/// Read this settings file (pzr-settings.toml)
 	#[arg(long, value_name = "FILE")]
 	settings: Option<PathBuf>,
-	/// A setting for this run (a switch or audio.*); repeatable
+	/// The stock game's cache folder: the server options `Server/NAME.ini` and the sandbox variables `Server/NAME_SandboxVars.lua` in it
+	/// (a file that is not there is the stock's defaults). Default: `PZR_CACHE_DIR`, else `cache_dir` of the `[paths]` table of
+	/// `.local/config.toml`, else no folder and the stock's defaults (the real ~/Zomboid is never read by itself)
+	#[arg(long, value_name = "DIR")]
+	cache_dir: Option<PathBuf>,
+	/// The server's name, which names its files in the cache folder
+	#[arg(long, value_name = "NAME", default_value = DEFAULT_SERVER_NAME)]
+	servername: String,
+	/// A setting for this run (a switch or audio.*, or a stock option as `option.server.NAME=VALUE` or
+	/// `option.sandbox.NAME=VALUE`); repeatable
 	#[arg(long = "set", value_name = "KEY=VALUE")]
 	settings_pairs: Vec<String>,
 	/// The world save folder: its chunk files are read, and saved back to
@@ -94,7 +104,15 @@ impl Args {
 			Some(path) => path,
 			None => oracle_install().map_err(|why| format!("{why}; pass --install DIR"))?,
 		};
+		let files = self.cache_dir.or_else(cache_dir).map_or(OptionFiles::NONE, |folder| {
+			OptionFiles::server_files(&folder, &self.servername)
+		});
+		let overrides =
+			parse_option_overrides(&self.settings_pairs).map_err(|why| why.to_string())?;
+		let stock = load_options(&files, &overrides).map_err(|why| why.to_string())?;
 		let mut setup = SimulationSetup::server(install);
+		setup.server_settings = stock.server;
+		setup.sandbox = stock.sandbox;
 		setup.settings_file = self.settings;
 		setup.settings = self.settings_pairs;
 		setup.save = self.save;
@@ -143,6 +161,54 @@ mod tests {
 		assert_eq!(options.bind, Ipv4Addr::LOCALHOST);
 		assert_eq!(options.setup.random_seed, DEFAULT_RANDOM_SEED);
 		assert!(!options.setup.lua);
+	}
+
+	fn scratch(name: &str) -> PathBuf {
+		let folder =
+			std::env::temp_dir().join(format!("pz-server-args-{}-{name}", std::process::id()));
+		let _ = std::fs::remove_dir_all(&folder);
+		std::fs::create_dir_all(folder.join("Server")).expect("a scratch folder");
+		folder
+	}
+
+	#[test]
+	fn with_no_cache_folder_the_stock_defaults_stand() {
+		let options = options(&[]).unwrap();
+		assert_eq!(options.setup.sandbox.value("DayLength").as_deref(), Some("4"));
+		assert_eq!(options.setup.server_settings.value("PVP").as_deref(), Some("true"));
+		assert!(options.setup.sandbox.path().is_none());
+	}
+
+	#[test]
+	fn a_cache_folder_gives_the_server_files_of_the_named_server() {
+		let folder = scratch("named");
+		std::fs::write(folder.join("Server/mine.ini"), "PVP=false\n").unwrap();
+		std::fs::write(
+			folder.join("Server/mine_SandboxVars.lua"),
+			"SandboxVars = {\n    VERSION = 6,\n    DayLength = 7,\n}\n",
+		)
+		.unwrap();
+		let dir = folder.to_str().unwrap();
+		let options = options(&["--cache-dir", dir, "--servername", "mine"]).unwrap();
+		assert_eq!(options.setup.server_settings.value("PVP").as_deref(), Some("false"));
+		assert_eq!(options.setup.sandbox.value("DayLength").as_deref(), Some("7"));
+		let other = self::options(&["--cache-dir", dir]).unwrap();
+		assert_eq!(
+			other.setup.sandbox.value("DayLength").as_deref(),
+			Some("4"),
+			"servertest has no file"
+		);
+		let _ = std::fs::remove_dir_all(&folder);
+	}
+
+	#[test]
+	fn option_pairs_set_stock_options_for_the_run_and_a_bad_one_is_an_error() {
+		let options =
+			options(&["--set", "option.sandbox.DayLength=2", "--set", "option.server.PVP=false"])
+				.unwrap();
+		assert_eq!(options.setup.sandbox.value("DayLength").as_deref(), Some("2"));
+		assert_eq!(options.setup.server_settings.value("PVP").as_deref(), Some("false"));
+		assert!(self::options(&["--set", "option.sandbox.NoSuchOption=1"]).is_err());
 	}
 
 	#[test]

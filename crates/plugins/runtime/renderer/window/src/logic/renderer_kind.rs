@@ -1,9 +1,4 @@
-//! Which view draws (`--renderer`) and the render rules the settings decide.
-
-use pz_render_shared::rules::RenderRules;
-use pz_render_shared::switches::resolve_render_settings;
-
-use crate::logic::options::Options;
+//! Which view draws (`--renderer`).
 
 /// Which view the player asked for (`--renderer`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -34,21 +29,6 @@ impl RendererKind {
 			other => Err(format!("--renderer is one of {}, not {other:?}", RendererKind::NAMES)),
 		}
 	}
-}
-
-/// The render rules the settings file and the `--set` and `--profile` pairs decide. With nothing written down the profile is
-/// `faithful-cosmetic`: the stock picture's content with the cleaner look. `--profile faithful` gives the stock picture.
-pub fn render_rules(options: &Options) -> Result<RenderRules, String> {
-	let file_text = match &options.settings_file {
-		Some(path) => Some(
-			std::fs::read_to_string(path)
-				.map_err(|e| format!("cannot read {}: {e}", path.display()))?,
-		),
-		None => None,
-	};
-	let settings = resolve_render_settings(file_text.as_deref(), &options.settings)
-		.map_err(|e| e.to_string())?;
-	Ok(RenderRules::from_settings(&settings))
 }
 
 #[cfg(test)]

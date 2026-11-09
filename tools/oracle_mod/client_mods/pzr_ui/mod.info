@@ -1,0 +1,3 @@
+name=PZR UI
+id=pzr_ui
+description=User-interface probe and call census for the pzr oracle: runs Lua scripts in the stock client at the main menu and in its own solo world, and counts the calls the interface Lua makes into the engine. Test use only.

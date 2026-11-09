@@ -1,6 +1,6 @@
 # Edges, sub-pixel placement and outlines: what the stock draws at sprite borders
 
-Ledger ids: render.edges.alpha.001, render.edges.latepass.001, render.edges.tree.001, render.edges.shadow.001
+Ledger ids: render.edges.alpha.001, render.edges.latepass.001, render.edges.tree.001 (outline E5; the fade E6 moved to render.treefade.* and tree-fade.md), render.edges.shadow.001
 Tier: exact for the blend rule (E1, E2) and the tree outline (E5); statistical for the sub-pixel shift (E3: the amount is a fit, the
 members of the group are only partly known); the shadow numbers (E7) are a measured profile
 Pinned build: 42.22 (Steam build 26221929; `research-lock.json`)
@@ -112,7 +112,7 @@ E4. **Bilinear reads weight the colour by alpha.** At the shifted objects' edges
 
 **Trees: outline and fade**
 
-E5. **The tree outline.** In the screen zone where a tree is faded (E6) the stock draws, after the faded canopy, a dark outline made
+E5. **The tree outline.** Where a tree is faded (inside the see-through picture, tree-fade.md TF6 and TF12) the stock draws, after the faded canopy, a dark outline made
     from the sprite's own alpha channel: for each texel the value `4 a - a(left) - a(right) - a(above) - a(below)` is formed from the
     texel and its four neighbours one texel away in the page (a is alpha 0 to 1; outside the sprite alpha is 0), multiplied by 0.8,
     clamped to 0 to 1, and used as the alpha of the colour (25.5, 25.5, 25.5) of 255 (grey 0.1). Negative values draw nothing.
@@ -127,15 +127,26 @@ E5. **The tree outline.** In the screen zone where a tree is faded (E6) the stoc
     golden `ero-e0`). Source: oracle for the rule and the numbers; the shader of `media/shaders/vboRenderer_Tree.frag` (class A) has the
     same form (a four-neighbour difference of alpha, colour 0.1 grey with strength 0.8 as constants set by the caller, step one texel
     of a 1024 page) and the 0.8 and 0.1 are confirmed by the oracle above.
-E6. **The faded canopy.** The same tree is drawn at an alpha of **0.09 to 0.11 in the zone** (measured over the interior texels of
-    the same sprite, effective alpha median 0.093 to 0.111 in 20-pixel columns from x = 1140 to 1260; full alpha 0.98 in the column
-    1100 to 1120 outside the zone; 0.46 in 1120 to 1140 where the zone's border cuts), and at 1.0 outside it. The zone is the
-    stencil area the camera character's screen position defines (it rises to the right and below; the tree here is five tiles
-    south-east of the camera character and fully inside). A tree is drawn faded and outlined only when its square is not west or north
-    of the camera character's square and the tree's screen place lies in the zone (source only; the zone's shape is not measured:
-    R-tree). The interior alpha is the value the fade reached; the earlier source-only figure in draw-order.md A3 (target 0.05) and
-    this measured 0.09 to 0.11 disagree: the measured number is for a tree whose fade has run for many seconds, so either the
-    target is about 0.1 for trees or the fade stops above 0.05; unconfirmed which. Source: oracle (`ero-e0`), the zone's rule source only.
+E6. **Which trees fade, where, and how much: replaced by `spec/render/tree-fade.md` (2026-11-08, second pass).** The first pass fitted the
+    fade by rules of thumb to pictures of trees at known places (scenes `r_tf_ord`, `r_tf_xxl`, `r_tf_zoom_*`, run `tf-grid-1`,
+    `check_tree_fade.py`). The second pass read the stock's own numbers at every frame and found the cause of each fit; the fits stay as
+    measurements and the rules are those of tree-fade.md. What each earlier item turned out to be:
+    a. *"east and south, near, whole at 0.05; near = at most 13 squares and x minus y between -10 and 7.5".* The flag is the player's square
+       (tree-fade TF3: tree x and y not below the floor of the player's x and y) and the "near" edge is the edge of the stock's see-through
+       picture (TF5): a faded tree is faded in the pixels the picture covers and whole elsewhere, so "faded at (9, 3), whole at (9, 0)" is the
+       picture's lower right edge. The alpha 0.05 is the lowest fade value (TF9).
+    b. *"far fade by the ground square of the pixel, 7.5 east and 7.5 south".* The same picture's edge, seen as two lines through the ground
+       squares; no ground-square rule exists. A ground square is not read anywhere.
+    c. *"cut crown: a tall tree's pixels higher than 220 units above its foot, inside an ellipse of 880 by 440 units, are not drawn".* That is
+       the crown piece of a `JUMBOXL` or `JUMBOXXL` tree, not drawn (alpha 0) while the player is near a building (within 9 squares of the
+       tree's square, with a room of the map within 20 squares of the player) or inside one; the trunk piece (the lowest 220 units, rows 804 to 1,024
+       of an XXL frame) stays (TF13, TF14). The ellipse is the 9-square circle seen in the projection. The ordinary `JUMBO` trees are not
+       cut (the first pass's threshold of 512 units of frame height included them: their frame is 512 high, XL is 768).
+    d. *"the leaf layer is outlined, the bare branches under it are not".* Kept (tree-fade TF12).
+    e. *"the edge is stippled".* It is the picture's own speckle (TF6), a binary dither of 2 by 2 pixel cells; not a blend.
+    f. *"time not measured".* TF8 to TF11: 0.045 times the 30-frame multiplier a frame, linear both ways, from 1 to 0.05 in 43 frames at 60 frames
+       a second; a new tree appears by a 44-frame fade from nothing.
+    Source: oracle, as listed in tree-fade.md; class E for the reading that led to the second pass (provenance entry of tree-fade.md).
 
 **What is not an edge effect (the same heatmaps)**
 

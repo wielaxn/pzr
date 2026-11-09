@@ -1,0 +1,43 @@
+{
+ "x": 10794,
+ "y": 9788,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [
+  {
+   "kind": "tile",
+   "x": 10788,
+   "y": 9782,
+   "z": 0,
+   "arg": "tree:e_americanholly_1_2:N:closed"
+  }
+ ],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "An ordinary tree at (4, 4) of the near place; the hidden player starts at the far place, rests, then is put at the near place and the shot is taken 24 frames after. Lighting off.",
+ "phases": [
+  {
+   "name": "rest"
+  },
+  {
+   "name": "moved",
+   "px": 10784,
+   "py": 9778
+  }
+ ],
+ "phase_settle": 24,
+ "vis": {
+  "radius": 1,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "look_around": 70
+}

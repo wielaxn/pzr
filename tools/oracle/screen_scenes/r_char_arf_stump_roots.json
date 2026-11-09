@@ -1,0 +1,636 @@
+{
+ "x": 10652,
+ "y": 9311,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "The object stump_roots next to the player, who stands at corners and edges of its square. Lighting off.",
+ "phases": [
+  {
+   "name": "p10_10_bg_hid",
+   "player": "hidden",
+   "ox": 0.1,
+   "oy": 0.1
+  },
+  {
+   "name": "p10_10_bg_vis",
+   "player": "visible",
+   "ox": 0.1,
+   "oy": 0.1
+  },
+  {
+   "name": "p10_10_xp0yp0_hid",
+   "player": "hidden",
+   "ox": 0.1,
+   "oy": 0.1,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9311,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p10_10_xp0yp0_vis",
+   "player": "visible",
+   "ox": 0.1,
+   "oy": 0.1,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9311,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p10_10_xp1yp0_hid",
+   "player": "hidden",
+   "ox": 0.1,
+   "oy": 0.1,
+   "tiles": [
+    {
+     "x": 10653,
+     "y": 9311,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p10_10_xp1yp0_vis",
+   "player": "visible",
+   "ox": 0.1,
+   "oy": 0.1,
+   "tiles": [
+    {
+     "x": 10653,
+     "y": 9311,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p10_10_xp0yp1_hid",
+   "player": "hidden",
+   "ox": 0.1,
+   "oy": 0.1,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9312,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p10_10_xp0yp1_vis",
+   "player": "visible",
+   "ox": 0.1,
+   "oy": 0.1,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9312,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p10_10_xm1yp0_hid",
+   "player": "hidden",
+   "ox": 0.1,
+   "oy": 0.1,
+   "tiles": [
+    {
+     "x": 10651,
+     "y": 9311,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p10_10_xm1yp0_vis",
+   "player": "visible",
+   "ox": 0.1,
+   "oy": 0.1,
+   "tiles": [
+    {
+     "x": 10651,
+     "y": 9311,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p10_10_xp0ym1_hid",
+   "player": "hidden",
+   "ox": 0.1,
+   "oy": 0.1,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9310,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p10_10_xp0ym1_vis",
+   "player": "visible",
+   "ox": 0.1,
+   "oy": 0.1,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9310,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p90_90_bg_hid",
+   "player": "hidden",
+   "ox": 0.9,
+   "oy": 0.9
+  },
+  {
+   "name": "p90_90_bg_vis",
+   "player": "visible",
+   "ox": 0.9,
+   "oy": 0.9
+  },
+  {
+   "name": "p90_90_xp0yp0_hid",
+   "player": "hidden",
+   "ox": 0.9,
+   "oy": 0.9,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9311,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p90_90_xp0yp0_vis",
+   "player": "visible",
+   "ox": 0.9,
+   "oy": 0.9,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9311,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p90_90_xp1yp0_hid",
+   "player": "hidden",
+   "ox": 0.9,
+   "oy": 0.9,
+   "tiles": [
+    {
+     "x": 10653,
+     "y": 9311,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p90_90_xp1yp0_vis",
+   "player": "visible",
+   "ox": 0.9,
+   "oy": 0.9,
+   "tiles": [
+    {
+     "x": 10653,
+     "y": 9311,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p90_90_xp0yp1_hid",
+   "player": "hidden",
+   "ox": 0.9,
+   "oy": 0.9,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9312,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p90_90_xp0yp1_vis",
+   "player": "visible",
+   "ox": 0.9,
+   "oy": 0.9,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9312,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p90_90_xm1yp0_hid",
+   "player": "hidden",
+   "ox": 0.9,
+   "oy": 0.9,
+   "tiles": [
+    {
+     "x": 10651,
+     "y": 9311,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p90_90_xm1yp0_vis",
+   "player": "visible",
+   "ox": 0.9,
+   "oy": 0.9,
+   "tiles": [
+    {
+     "x": 10651,
+     "y": 9311,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p90_90_xp0ym1_hid",
+   "player": "hidden",
+   "ox": 0.9,
+   "oy": 0.9,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9310,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p90_90_xp0ym1_vis",
+   "player": "visible",
+   "ox": 0.9,
+   "oy": 0.9,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9310,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p50_05_bg_hid",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.05
+  },
+  {
+   "name": "p50_05_bg_vis",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.05
+  },
+  {
+   "name": "p50_05_xp0yp0_hid",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.05,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9311,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p50_05_xp0yp0_vis",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.05,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9311,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p50_05_xp1yp0_hid",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.05,
+   "tiles": [
+    {
+     "x": 10653,
+     "y": 9311,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p50_05_xp1yp0_vis",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.05,
+   "tiles": [
+    {
+     "x": 10653,
+     "y": 9311,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p50_05_xp0yp1_hid",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.05,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9312,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p50_05_xp0yp1_vis",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.05,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9312,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p50_05_xm1yp0_hid",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.05,
+   "tiles": [
+    {
+     "x": 10651,
+     "y": 9311,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p50_05_xm1yp0_vis",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.05,
+   "tiles": [
+    {
+     "x": 10651,
+     "y": 9311,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p50_05_xp0ym1_hid",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.05,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9310,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p50_05_xp0ym1_vis",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.05,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9310,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p95_50_bg_hid",
+   "player": "hidden",
+   "ox": 0.95,
+   "oy": 0.5
+  },
+  {
+   "name": "p95_50_bg_vis",
+   "player": "visible",
+   "ox": 0.95,
+   "oy": 0.5
+  },
+  {
+   "name": "p95_50_xp0yp0_hid",
+   "player": "hidden",
+   "ox": 0.95,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9311,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p95_50_xp0yp0_vis",
+   "player": "visible",
+   "ox": 0.95,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9311,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p95_50_xp1yp0_hid",
+   "player": "hidden",
+   "ox": 0.95,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10653,
+     "y": 9311,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p95_50_xp1yp0_vis",
+   "player": "visible",
+   "ox": 0.95,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10653,
+     "y": 9311,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p95_50_xp0yp1_hid",
+   "player": "hidden",
+   "ox": 0.95,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9312,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p95_50_xp0yp1_vis",
+   "player": "visible",
+   "ox": 0.95,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9312,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p95_50_xm1yp0_hid",
+   "player": "hidden",
+   "ox": 0.95,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10651,
+     "y": 9311,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p95_50_xm1yp0_vis",
+   "player": "visible",
+   "ox": 0.95,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10651,
+     "y": 9311,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p95_50_xp0ym1_hid",
+   "player": "hidden",
+   "ox": 0.95,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9310,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  },
+  {
+   "name": "p95_50_xp0ym1_vis",
+   "player": "visible",
+   "ox": 0.95,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9310,
+     "z": 0,
+     "sprite": "e_stumps_JUMBOXXL_8"
+    }
+   ]
+  }
+ ],
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "character": "body",
+ "phase_settle": 70,
+ "vis": {
+  "radius": 1,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "look_around": 70
+}

@@ -66,12 +66,14 @@ C3. Consequence: the player's feet (px, py, pz) land at x = W/2 exactly (for the
     Source: oracle, rend-g1 `r_cam` (characters list).
 C4. The camera does not smooth or lag in a held scene: all frames of a held scene have identical numbers. (While the
     player walks, the original moves the camera toward the target; that motion is not specified here.)
+    **Corrected 2026-11-07 ([camera](camera.md) F2): the stock camera does not smooth or lag at draw time while the player walks either; the offsets are C1 of the
+    player's current position in every frame, and only the update-time readers see the previous update's position (camera.md O2). The pan and the zoom are the smoothed parts.**
 C5. Window size changes only W and H in C1. Checked at 1280 by 720 and 1920 by 1080. Other aspect ratios are not
     measured.
 
 **Zoom**
 
-Z1. The reachable zoom factors in the stock options are 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0 and 2.5 (all nine
+Z1. (The complete rules of the zoom list, steps and automatic zoom are in [camera](camera.md) Z1 to Z12; the built-in list has ten levels, 2.25 included.) The reachable zoom factors in the stock options are 0.25, 0.5, 0.75, 1.0, 1.25, 1.5, 1.75, 2.0 and 2.5 (all nine
     measured; the shipped option list `zoomLevels2x` 50 to 200 plus the built-in 1.0 are the ones a player can pick).
     The screens scene sets the zoom with the scroll function until the game reports the wanted value. Source:
     oracle, rend-g1 `r_cam` and `r_zoom`.

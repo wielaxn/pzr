@@ -1,11 +1,13 @@
 //! What lasts from picture to picture besides the sprites: the client-file tables, the squares kept, the rules.
 
 use std::path::Path;
+use std::sync::Arc;
 
 use pz_world::WorldView;
 
 use crate::rules::RenderRules;
 use crate::types::picture_request::PictureRequest;
+use crate::world::trees::mask::TreeMask;
 use crate::world::{RenderTables, RenderWorld, SquareFactsCache};
 
 /// The tables of the install's client files, the cut-away facts and plain lists of squares kept from picture to picture, and the rules
@@ -14,6 +16,8 @@ pub struct RenderContext {
 	pub tables: RenderTables,
 	pub kept_squares: SquareFactsCache,
 	pub rules: RenderRules,
+	/// The stock's see-through picture of the tree fade, read from the install.
+	pub tree_mask: Option<Arc<TreeMask>>,
 }
 
 impl RenderContext {
@@ -23,6 +27,7 @@ impl RenderContext {
 			tables: RenderTables::open(install),
 			kept_squares: SquareFactsCache::default(),
 			rules: RenderRules::default(),
+			tree_mask: TreeMask::open(install),
 		}
 	}
 

@@ -15,6 +15,10 @@ pz-entities = { path = "../../core" }
 # and the sound start-up: the client only wires them.
 pz-render-window = { path = "../../plugins/runtime/renderer/window" }
 pz-camera = { path = "../../plugins/runtime/camera" }
+# The one registry of the engine's settings (single-player hands it to the simulation; `--list-settings` prints it).
+pz-engine-settings = { path = "../../plugins/runtime/engine-settings" }
+# The stock's own options (options.ini, the server ini, the sandbox variables): read at start-up, given to the simulation, listed by `--list-settings`.
+pz-options = { path = "../../plugins/core/options" }
 pz-audio = { path = "../../plugins/runtime/audio" }
 # The projection types the camera follows a position with.
 pz-render-shared = { path = "../../plugins/runtime/renderer/shared" }
@@ -22,11 +26,22 @@ pz-render-shared = { path = "../../plugins/runtime/renderer/shared" }
 # assembly), with the characters, items and the save plugin's trigger the player needs.
 pz-server = { path = "../server" }
 pz-actors = { path = "../../plugins/simulation/actors" }
+pz-player = { path = "../../plugins/simulation/player" }
+# The animation of the player: the action state machine, the animator and the clip speed; the drawing pass reads its pose.
+pz-animation = { path = "../../plugins/simulation/animation" }
 pz-items = { path = "../../plugins/simulation/items" }
+# The position log: the collision rules and the squares they read, to note what stops the player, and the stages the logging system runs in.
+pz-collision = { path = "../../plugins/simulation/collision" }
+pz-world = { path = "../../plugins/simulation/world" }
+pz-stages = { path = "../../libs/stages" }
 pz-persistence = { path = "../../plugins/runtime/save" }
 pz-lua-api = { path = "../../plugins/runtime/lua" }
 # Connect: the client session of the net plugin plays the login over a UDP socket.
 pz-net = { path = "../../plugins/runtime/net" }
+# Connect: the world the client simulates round its own player runs at the client's update rate (the single-player mode's), with the clock
+# the body's stats read.
+pz-time = { path = "../../plugins/core/time" }
+pz-climate = { path = "../../plugins/simulation/climate" }
 # The repository root and the install named in `.local/config.toml`, and the player ids (group A).
 pz-core = { path = "../../libs/core" }
 # The command line. The plugins know none: the client derives its flags here and passes the plugins plain options.
@@ -36,7 +51,6 @@ serde_json = "1"
 
 [dev-dependencies]
 # The tests build the window and input plugins.
-pz-stages = { path = "../../libs/stages" }
 pz-platform = { path = "../../plugins/core/window" }
 pz-input = { path = "../../plugins/core/input" }
 

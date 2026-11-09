@@ -14,6 +14,13 @@
 //!
 //! [audio]                            # the `audio` module: mode, fmod_dir, master_volume
 //! mode = "nosound"
+//!
+//! [numbers]                          # quantities by name, such as a fade's length in seconds
+//! tree-fade-out-seconds = 0.25
+//!
+//! [keys]                             # key names by action, one name or a list (`keys.rs`)
+//! sneak = "X"
+//! run = ["Left Shift", "Right Shift"]
 //! ```
 //!
 //! Every key is optional. An unknown key is an error, so a misspelling cannot pass silently.
@@ -24,6 +31,7 @@ use serde::Deserialize;
 
 use crate::logic::audio::{AudioLayer, AudioText};
 use crate::logic::error::SettingsError;
+use crate::logic::keys::KeyNames;
 use crate::logic::layer::{FILE_ORIGIN, Layer};
 use crate::logic::profile::Profile;
 
@@ -36,6 +44,10 @@ pub struct SettingsFile {
 	pub profiles: Vec<Profile>,
 	/// The `[audio]` table.
 	pub audio: AudioLayer,
+	/// The `[numbers]` table: quantities by name (`numbers.rs`).
+	pub numbers: BTreeMap<String, f64>,
+	/// The `[keys]` table: key names by action (`keys.rs`).
+	pub keys: KeyNames,
 }
 
 #[derive(Deserialize)]
@@ -52,6 +64,18 @@ struct FileText {
 	profiles: BTreeMap<String, ProfileText>,
 	#[serde(default)]
 	audio: AudioText,
+	#[serde(default)]
+	numbers: BTreeMap<String, f64>,
+	#[serde(default)]
+	keys: BTreeMap<String, KeyList>,
+}
+
+/// One key name or a list of them, as the `[keys]` table writes an action.
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum KeyList {
+	One(String),
+	Many(Vec<String>),
 }
 
 #[derive(Deserialize)]
@@ -88,6 +112,15 @@ pub fn parse_settings_file(text: &str) -> Result<SettingsFile, SettingsError> {
 		layer,
 		profiles,
 		audio,
+		numbers: file.numbers,
+		keys: file
+			.keys
+			.into_iter()
+			.map(|(action, list)| match list {
+				KeyList::One(name) => (action, vec![name]),
+				KeyList::Many(names) => (action, names),
+			})
+			.collect(),
 	})
 }
 

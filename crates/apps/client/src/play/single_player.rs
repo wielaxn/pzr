@@ -1,30 +1,23 @@
 //! A single-player game: the simulation plugins in this process (the server's own assembly, in the single-player mode), the player's
-//! character, and the keys walking it. The camera follows the character.
+//! character, and the keys moving it (walk, run, sprint and sneak, stopped by the squares of the world). The camera follows the character.
 
-use pz_actors::ecs::components::character::new_character;
-use pz_actors::placement::{Facing, Position};
-use pz_actors::{CharacterSpec, LocalPlayer, WalkIntent, WalkPlugin};
-use pz_audio::LocalListener;
-use pz_core::LocalPlayerId;
-use pz_entities::hecs::Entity;
-use pz_entities::{Runner, Stepping};
-use pz_items::inventory::ItemStore;
+use pz_engine_settings::engine_registry;
 use pz_lua_api::LuaHost;
 use pz_persistence::save_now;
+use pz_render_shared::ecs::resources::played_body::PlayedBody;
 use pz_render_shared::projection::FollowedPosition;
 use pz_server::simulation::{SimulationSetup, build_simulation};
 
 use crate::args::ClientRun;
-use crate::play::{Play, PlayInput};
+use crate::play::animation_data::load_player_animation;
+use crate::play::played_player::PlayedPlayer;
+use crate::play::player_plugins::add_player_plugins;
+use crate::play::{Play, PlayInput, PlayedPlace};
 use crate::types::play_summary::PlaySummary;
-
-/// Whole ticks one frame may run to catch up; the rest of a long stall is dropped.
-const MAX_CATCH_UP: u32 = 5;
 
 /// The world and the player.
 pub struct SinglePlayer {
-	runner: Runner,
-	player: Entity,
+	played: PlayedPlayer,
 	saves_on_exit: bool,
 	// Held for as long as the world ticks: the VM belongs to this thread.
 	_lua: Option<LuaHost>,
@@ -42,32 +35,23 @@ impl SinglePlayer {
 		} else {
 			None
 		};
+		let animation = if run.animation {
+			load_player_animation(&setup.install)
+		} else {
+			None
+		};
 		let simulation = build_simulation(&setup, None, |app| {
-			app.add_plugin(WalkPlugin);
+			add_player_plugins(app, run, animation);
 		})?;
 		for problem in &simulation.problems {
 			eprintln!("WARNING: save: {problem}");
 		}
-		let mut runner = simulation.runner;
-		runner.set_stepping(Stepping::Fixed {
-			tick_rate: f64::from(setup.mode.tick_rate().per_second()),
-			max_catch_up: MAX_CATCH_UP,
-		});
-		let player = spawn_player(&mut runner, at);
+		let tick_rate = f64::from(setup.mode.tick_rate().per_second());
+		let played = PlayedPlayer::start(simulation.runner, run, at, tick_rate)?;
 		Ok(SinglePlayer {
-			runner,
-			player,
+			played,
 			saves_on_exit: setup.save.is_some(),
 			_lua: lua,
-		})
-	}
-
-	fn player_at(&self) -> Option<FollowedPosition> {
-		let position = self.runner.world.get::<&Position>(self.player).ok()?;
-		Some(FollowedPosition {
-			x: position.x,
-			y: position.y,
-			level: f64::from(position.level),
 		})
 	}
 }
@@ -76,59 +60,42 @@ fn setup_from(run: &ClientRun) -> SimulationSetup {
 	let mut setup = SimulationSetup::single_player(run.window.install.clone());
 	setup.settings_file = run.window.settings_file.clone();
 	setup.settings = run.window.settings.clone();
+	// the one registry of the engine, so the simulation accepts every switch, number and key the client does
+	setup.registry = Some(engine_registry());
 	setup.save = run.save.clone();
 	setup.lua = run.lua;
+	// the stock's server options and sandbox variables of the cache folder (the stock's defaults without one)
+	setup.server_settings = run.options.server.clone();
+	setup.sandbox = run.options.sandbox.clone();
 	setup
-}
-
-/// The local player's character, standing at `at`, heard from.
-fn spawn_player(
-	runner: &mut Runner,
-	at: FollowedPosition,
-) -> Entity {
-	let bundle = {
-		let mut items =
-			runner.resources.write::<ItemStore>().expect("the actors plugin's item store");
-		new_character(&mut items, CharacterSpec::default())
-	};
-	let place = Position {
-		x: at.x,
-		y: at.y,
-		level: at.level as i32,
-	};
-	let player = runner.world.spawn(bundle);
-	runner
-		.world
-		.insert(player, (place, Facing(0.0), LocalListener(LocalPlayerId(0)), LocalPlayer))
-		.expect("the player was just made");
-	player
 }
 
 impl Play for SinglePlayer {
 	fn step(
 		&mut self,
 		input: PlayInput,
-	) -> Option<FollowedPosition> {
-		if let Some(mut intent) = self.runner.resources.write::<WalkIntent>() {
-			intent.direction = input.held.world_direction();
-		}
-		self.runner.run_frame(input.elapsed);
-		self.player_at()
+	) -> Option<PlayedPlace> {
+		self.played.step(&input)
+	}
+
+	fn played_body(&self) -> Option<PlayedBody> {
+		Some(self.played.played_body())
 	}
 
 	fn summary(&self) -> serde_json::Value {
 		PlaySummary {
 			mode: "single-player",
-			ticks: self.runner.ticks(),
-			player: self.player_at().map(|at| [at.x, at.y, at.level]),
+			ticks: self.played.ticks(),
+			player: self.played.at().map(|at| [at.x, at.y, at.level]),
 			..PlaySummary::default()
 		}
 		.to_json()
 	}
 
 	fn finish(&mut self) {
+		self.played.finish();
 		if self.saves_on_exit {
-			save_now(&mut self.runner);
+			save_now(&mut self.played.runner);
 		}
 	}
 }

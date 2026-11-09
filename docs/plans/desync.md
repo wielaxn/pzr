@@ -63,3 +63,22 @@ vanilla clients joining our server keep their own frame-rate behaviour.
 - Add a ledger area `net-desync` when this starts.
 - Any early design choice that would make state hashing, resync or replay harder is recorded as a risk in
   [architecture](../design/architecture.md). Nothing is built for this now.
+
+## Measured leads from the multiplayer replication research (2026-11-07, spec writer)
+
+Recorded in [replication](../../spec/protocol/replication.md); observations only, no causes claimed and no design:
+
+- Relevance is a square of 64 tiles (view range 13) around the receiver's last reported position, not its character's server position (R1). An event
+  near a player who is outside every other player's square is delivered to nobody else; nothing restates it later except the per-chunk object state
+  request a client makes when a chunk arrives (R8.2, R8.3).
+- Only the reliable player update (13) is ever sent, so one lost datagram stalls the player's ordering channel (R9.3); the unreliable twin (14) is unused.
+- Remote characters are followed by the viewer's own movement code at 0.9 to 1.1 times the walking speed toward a predicted target, snapped beyond 7 tiles
+  (source only, R7); nothing is interpolated between reports. Two viewers on different frame rates therefore follow at different effective lags.
+- Zombie and animal state is restated by an unreliable stream with a reliable twin every 5 s (zombies) or 2 s (animals), so a missed unreliable report
+  is repaired within that time (R8.1).
+- The stats and damage packets are sent on fixed timers whether or not a value changed (167 is 2,350 bytes every 2 s: 73 percent of an idle client's
+  downstream), which gives a baseline cost per client independent of play (R6.1, R9.1).
+- State-hash style detection: the server never compares client state with its own; the only correction a client receives about its own position is a
+  teleport packet from the server (admin or script).
+
+Open (needs the stock client): the real lag of a viewer behind a walking player, how often the 7-tile snap fires on a lossy link, and vehicle interpolation (QUESTIONS mp.repl.002, mp.repl.003).

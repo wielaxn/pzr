@@ -10,9 +10,13 @@
 //! [`WorldPipelines`] is what does not change from picture to picture and [`GpuAtlasSlot`] the atlas that lasts for the run. The caller
 //! keeps both and gives them to [`WorldPipelines::record`] with the views to draw into.
 
-use pz_render_shared::frame::{ATLAS_PADDING, AtlasDelta, AtlasUpload, Frame, KEY_RANGE, TileDraw};
+use pz_render_shared::frame::{
+	ATLAS_PADDING, Atlas, AtlasDelta, AtlasUpload, Frame, KEY_RANGE, OUTLINE_GREY,
+	OUTLINE_STRENGTH, TileDraw,
+};
 use pz_render_shared::gpu::GpuContext;
 use pz_render_shared::view::PixelRegion;
+use pz_render_shared::world::trees::mask::MASK_SIDE;
 
 use crate::targets::{COLOUR_FORMAT, RGBA_BYTES, upload_texture};
 use crate::tile_pipelines::{
@@ -23,14 +27,24 @@ use crate::vertices::{VERTEX_BYTES, VERTICES_PER_QUAD, push_quad};
 const DEPTH_ATLAS_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::R8Unorm;
 /// Pixels with less alpha than this are not drawn (one 8-bit alpha step).
 const ALPHA_CUTOFF: f32 = 1.0 / 255.0;
-const UNIFORM_FLOATS: usize = 8;
-const SHADER: &str = include_str!("shaders/tile.wgsl");
+const UNIFORM_FLOATS: usize = 12;
+const SHADER: &str = include_str!(concat!(env!("OUT_DIR"), "/tile.wgsl"));
+const CLEAR_SHADER: &str = include_str!(concat!(env!("OUT_DIR"), "/clear_region.wgsl"));
 
 /// How the world pass starts: with every pixel cleared, or with a canvas that is kept outside a region that is cleared and drawn again.
 #[derive(Clone, Copy)]
 pub enum WorldPass {
 	Whole(wgpu::Color),
 	Region(PixelRegion),
+}
+
+/// What the render passes of one picture's sprites share.
+struct SpritePasses<'a> {
+	views: (&'a wgpu::TextureView, &'a wgpu::TextureView),
+	bindings: &'a [(usize, wgpu::BindGroup)],
+	vertices: &'a wgpu::Buffer,
+	draws: &'a [TileDraw],
+	world_pass: WorldPass,
 }
 
 /// The pipelines of the world pass.
@@ -55,6 +69,8 @@ pub struct WorldPipelines {
 #[derive(Default)]
 pub struct GpuAtlasSlot {
 	held: Option<GpuAtlas>,
+	/// The tree fade's see-through picture on the device, with the address of the shared picture it was made from.
+	mask: Option<(usize, wgpu::Texture)>,
 }
 
 struct GpuAtlas {
@@ -71,6 +87,10 @@ impl WorldPipelines {
 			label: Some("tile shader"),
 			source: wgpu::ShaderSource::Wgsl(SHADER.into()),
 		});
+		let clear_module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
+			label: Some("region clear shader"),
+			source: wgpu::ShaderSource::Wgsl(CLEAR_SHADER.into()),
+		});
 		let bind_group_layout = device.create_bind_group_layout(&bind_group_layout_description());
 		let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
 			label: Some("tile pipeline layout"),
@@ -85,7 +105,7 @@ impl WorldPipelines {
 			late_nearer_pipeline: pipeline(DrawRule::LateWhereNearer),
 			cover_nearer_pipeline: pipeline(DrawRule::CoverIsAbsent),
 			cover_same_tile_pipeline: pipeline(DrawRule::CoverIsPresent),
-			clear_region_pipeline: make_clear_pipeline(device, &module, &layout),
+			clear_region_pipeline: make_clear_pipeline(device, &clear_module, &layout),
 			bind_group_layout,
 		}
 	}
@@ -97,12 +117,74 @@ impl WorldPipelines {
 		atlas: &mut GpuAtlasSlot,
 		encoder: &mut wgpu::CommandEncoder,
 		frame: &Frame,
-		(colour_view, depth_view): (&wgpu::TextureView, &wgpu::TextureView),
+		views: (&wgpu::TextureView, &wgpu::TextureView),
 		pass: WorldPass,
 	) {
+		self.record_between(context, atlas, encoder, frame, views, pass, &mut |_| {});
+	}
+
+	/// Like [`WorldPipelines::record`], and where the frame says the 3D bodies belong (`Frame::body_after_draw`: after the ordinary sprites of the
+	/// body's level, before its late pass) the sprites are cut in two render passes and `between` records what goes between them: the bodies, which
+	/// then stand in the depth the late sprites are tested against, as the stock's models do. Without such a place `between` is never called.
+	#[allow(clippy::too_many_arguments)]
+	pub fn record_between(
+		&self,
+		context: &GpuContext,
+		atlas: &mut GpuAtlasSlot,
+		encoder: &mut wgpu::CommandEncoder,
+		frame: &Frame,
+		(colour_view, depth_view): (&wgpu::TextureView, &wgpu::TextureView),
+		pass: WorldPass,
+		between: &mut dyn FnMut(&mut wgpu::CommandEncoder),
+	) {
+		let mask = atlas.mask_view(context, frame);
+		let mut bindings = vec![(
+			0,
+			self.bind_group(
+				context,
+				frame,
+				(frame.atlas.width, frame.atlas.height),
+				(atlas.views(context, frame), mask.clone()),
+			),
+		)];
+		for run in &frame.later_atlases {
+			let views = whole_views(context, &run.atlas);
+			let size = (run.atlas.width, run.atlas.height);
+			bindings.push((
+				run.first_draw,
+				self.bind_group(context, frame, size, (views, mask.clone())),
+			));
+		}
+		let vertices = vertex_buffer(context, &frame.draws);
+		let cut = frame.body_after_draw.map(|at| at.min(frame.draws.len()));
+		let first_part = 0..cut.unwrap_or(frame.draws.len());
+		let sprites = SpritePasses {
+			views: (colour_view, depth_view),
+			bindings: &bindings,
+			vertices: &vertices,
+			draws: &frame.draws,
+			world_pass: pass,
+		};
+		self.draw_sprites(encoder, &sprites, first_part, true);
+		if let Some(at) = cut {
+			between(encoder);
+			self.draw_sprites(encoder, &sprites, at..frame.draws.len(), false);
+		}
+	}
+
+	/// The bindings of the draws that read one atlas: the frame's uniforms with that atlas's size, and the atlas's two pictures.
+	fn bind_group(
+		&self,
+		context: &GpuContext,
+		frame: &Frame,
+		atlas_size: (u32, u32),
+		((colour_atlas, depth_atlas), mask): (
+			(wgpu::TextureView, wgpu::TextureView),
+			wgpu::TextureView,
+		),
+	) -> wgpu::BindGroup {
 		let device = &context.device;
-		let (colour_atlas, depth_atlas) = atlas.views(context, frame);
-		let uniforms = uniform_bytes(frame);
+		let uniforms = uniform_bytes(frame, atlas_size);
 		let uniform_buffer = device.create_buffer(&wgpu::BufferDescriptor {
 			label: Some("frame uniforms"),
 			size: uniforms.len() as u64,
@@ -110,7 +192,7 @@ impl WorldPipelines {
 			mapped_at_creation: false,
 		});
 		context.queue.write_buffer(&uniform_buffer, 0, &uniforms);
-		let bind_group = device.create_bind_group(&wgpu::BindGroupDescriptor {
+		device.create_bind_group(&wgpu::BindGroupDescriptor {
 			label: Some("frame bindings"),
 			layout: &self.bind_group_layout,
 			entries: &[
@@ -126,33 +208,29 @@ impl WorldPipelines {
 					binding: 2,
 					resource: wgpu::BindingResource::TextureView(&depth_atlas),
 				},
+				wgpu::BindGroupEntry {
+					binding: 3,
+					resource: wgpu::BindingResource::TextureView(&mask),
+				},
 			],
-		});
-		let vertices = vertex_buffer(context, &frame.draws);
-		self.draw_sprites(
-			encoder,
-			(colour_view, depth_view),
-			&bind_group,
-			&vertices,
-			&frame.draws,
-			pass,
-		);
+		})
 	}
 
+	/// One render pass over `range` of the draws. The first pass of a picture starts as the world pass says (cleared, or the kept canvas with its
+	/// region cleared); a pass that continues it loads everything.
 	fn draw_sprites(
 		&self,
 		encoder: &mut wgpu::CommandEncoder,
-		(colour_view, depth_view): (&wgpu::TextureView, &wgpu::TextureView),
-		bindings: &wgpu::BindGroup,
-		vertices: &wgpu::Buffer,
-		draws: &[TileDraw],
-		world_pass: WorldPass,
+		sprites: &SpritePasses<'_>,
+		range: std::ops::Range<usize>,
+		starts_the_picture: bool,
 	) {
-		let (colour_load, depth_load, stencil_load) = match world_pass {
-			WorldPass::Whole(background) => {
+		let (colour_view, depth_view) = sprites.views;
+		let (colour_load, depth_load, stencil_load) = match sprites.world_pass {
+			WorldPass::Whole(background) if starts_the_picture => {
 				(wgpu::LoadOp::Clear(background), wgpu::LoadOp::Clear(1.0), wgpu::LoadOp::Clear(0))
 			}
-			WorldPass::Region(_) => (wgpu::LoadOp::Load, wgpu::LoadOp::Load, wgpu::LoadOp::Load),
+			_ => (wgpu::LoadOp::Load, wgpu::LoadOp::Load, wgpu::LoadOp::Load),
 		};
 		let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
 			label: Some("world pass"),
@@ -180,15 +258,28 @@ impl WorldPipelines {
 			occlusion_query_set: None,
 			multiview_mask: None,
 		});
-		pass.set_bind_group(0, bindings, &[]);
-		if let WorldPass::Region(region) = world_pass {
-			pass.set_scissor_rect(region.x, region.y, region.width, region.height);
-			pass.set_pipeline(&self.clear_region_pipeline);
-			pass.set_stencil_reference(0);
-			pass.draw(0..3, 0..1);
+		let bindings = sprites.bindings;
+		// the atlas the first draw of the range reads
+		let mut next_atlas = 1;
+		while next_atlas < bindings.len() && bindings[next_atlas].0 <= range.start {
+			next_atlas += 1;
 		}
-		pass.set_vertex_buffer(0, vertices.slice(..));
-		for (index, draw) in draws.iter().enumerate() {
+		pass.set_bind_group(0, &bindings[next_atlas - 1].1, &[]);
+		if let WorldPass::Region(region) = sprites.world_pass {
+			pass.set_scissor_rect(region.x, region.y, region.width, region.height);
+			if starts_the_picture {
+				pass.set_pipeline(&self.clear_region_pipeline);
+				pass.set_stencil_reference(0);
+				pass.draw(0..3, 0..1);
+			}
+		}
+		pass.set_vertex_buffer(0, sprites.vertices.slice(..));
+		for index in range {
+			let draw = &sprites.draws[index];
+			while next_atlas < bindings.len() && bindings[next_atlas].0 <= index {
+				pass.set_bind_group(0, &bindings[next_atlas].1, &[]);
+				next_atlas += 1;
+			}
 			let range = quad_vertices(index);
 			pass.set_stencil_reference(u32::from(draw.tile_id));
 			let (over_own_tile, elsewhere) = self.pipelines_of(draw);
@@ -217,6 +308,21 @@ impl WorldPipelines {
 }
 
 impl GpuAtlasSlot {
+	/// The tree fade's see-through picture as a texture: the frame's picture uploaded once and kept while the frames carry the same one; a
+	/// one-texel empty picture (no zone anywhere) when the frame has none.
+	fn mask_view(
+		&mut self,
+		context: &GpuContext,
+		frame: &Frame,
+	) -> wgpu::TextureView {
+		let wanted = frame.tree_mask.as_ref().map(|mask| std::sync::Arc::as_ptr(mask) as usize);
+		if self.mask.as_ref().map(|(address, _)| *address) != wanted || self.mask.is_none() {
+			self.mask = Some((wanted.unwrap_or(0), make_mask_texture(context, frame)));
+		}
+		let (_, texture) = self.mask.as_ref().expect("the picture was just made");
+		texture.create_view(&Default::default())
+	}
+
 	/// The atlas views a frame draws with: a new atlas holding the frame's whole atlas, or the persistent one with the frame's new
 	/// sprites written in.
 	fn views(
@@ -226,30 +332,7 @@ impl GpuAtlasSlot {
 	) -> (wgpu::TextureView, wgpu::TextureView) {
 		match &frame.atlas_delta {
 			Some(delta) => self.persistent_views(context, delta),
-			None => {
-				let size = wgpu::Extent3d {
-					width: frame.atlas.width,
-					height: frame.atlas.height,
-					depth_or_array_layers: 1,
-				};
-				let colour = upload_texture(
-					context,
-					"colour atlas",
-					COLOUR_FORMAT,
-					size,
-					&frame.atlas.rgba,
-					RGBA_BYTES,
-				);
-				let depth = upload_texture(
-					context,
-					"depth atlas",
-					DEPTH_ATLAS_FORMAT,
-					size,
-					&frame.atlas.depth,
-					1,
-				);
-				(colour.create_view(&Default::default()), depth.create_view(&Default::default()))
-			}
+			None => whole_views(context, &frame.atlas),
 		}
 	}
 
@@ -344,14 +427,37 @@ fn quad_vertices(index: usize) -> std::ops::Range<u32> {
 	first..first + VERTICES_PER_QUAD
 }
 
-fn uniform_bytes(frame: &Frame) -> Vec<u8> {
+/// The views of an atlas that belongs to the picture alone: its pixels uploaded into new textures.
+fn whole_views(
+	context: &GpuContext,
+	atlas: &Atlas,
+) -> (wgpu::TextureView, wgpu::TextureView) {
+	let size = wgpu::Extent3d {
+		width: atlas.width,
+		height: atlas.height,
+		depth_or_array_layers: 1,
+	};
+	let colour =
+		upload_texture(context, "colour atlas", COLOUR_FORMAT, size, &atlas.rgba, RGBA_BYTES);
+	let depth = upload_texture(context, "depth atlas", DEPTH_ATLAS_FORMAT, size, &atlas.depth, 1);
+	(colour.create_view(&Default::default()), depth.create_view(&Default::default()))
+}
+
+fn uniform_bytes(
+	frame: &Frame,
+	(atlas_width, atlas_height): (u32, u32),
+) -> Vec<u8> {
 	let values: [f32; UNIFORM_FLOATS] = [
 		frame.width as f32,
 		frame.height as f32,
-		frame.atlas.width as f32,
-		frame.atlas.height as f32,
+		atlas_width as f32,
+		atlas_height as f32,
 		KEY_RANGE,
 		ALPHA_CUTOFF,
+		0.0,
+		0.0,
+		OUTLINE_STRENGTH,
+		OUTLINE_GREY,
 		0.0,
 		0.0,
 	];
@@ -374,4 +480,49 @@ fn vertex_buffer(
 	});
 	context.queue.write_buffer(&buffer, 0, &bytes);
 	buffer
+}
+
+/// The see-through picture of the trees on the device (R8: 255 where set), or one empty texel for a frame without it.
+fn make_mask_texture(
+	context: &GpuContext,
+	frame: &Frame,
+) -> wgpu::Texture {
+	let (side, data): (u32, Vec<u8>) = match &frame.tree_mask {
+		Some(mask) => (MASK_SIDE as u32, mask.alpha.clone()),
+		None => (1, vec![0]),
+	};
+	let texture = context.device.create_texture(&wgpu::TextureDescriptor {
+		label: Some("tree see-through picture"),
+		size: wgpu::Extent3d {
+			width: side,
+			height: side,
+			depth_or_array_layers: 1,
+		},
+		mip_level_count: 1,
+		sample_count: 1,
+		dimension: wgpu::TextureDimension::D2,
+		format: wgpu::TextureFormat::R8Unorm,
+		usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
+		view_formats: &[],
+	});
+	context.queue.write_texture(
+		wgpu::TexelCopyTextureInfo {
+			texture: &texture,
+			mip_level: 0,
+			origin: wgpu::Origin3d::ZERO,
+			aspect: wgpu::TextureAspect::All,
+		},
+		&data,
+		wgpu::TexelCopyBufferLayout {
+			offset: 0,
+			bytes_per_row: Some(side),
+			rows_per_image: Some(side),
+		},
+		wgpu::Extent3d {
+			width: side,
+			height: side,
+			depth_or_array_layers: 1,
+		},
+	);
+	texture
 }

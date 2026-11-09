@@ -1104,6 +1104,7 @@ def build_parser():
     ap.add_argument("--female", action="store_true")
     ap.add_argument("--profession", default=CC.DEFAULT_PROFESSION)
     ap.add_argument("--trait", action="append", default=[], help="trait type name; repeat for several")
+    ap.add_argument("--boost", action="append", default=[], help="Perk=level experience boost of the description (repeatable; env PZR_BOT_BOOSTS=\"Perk=level,Perk=level\" does the same)")
     ap.add_argument("--region", default=CC.DEFAULT_REGION)
     ap.add_argument("--hair")
     ap.add_argument("--beard")
@@ -1136,7 +1137,8 @@ def main(argv=None):
     say = (lambda m: None) if a.quiet else (lambda m: print(m, flush=True))
     checks = checksums_from_capture(a.checksums_from) if a.checksums_from else parse_checksums(a.checksums)
     spec = CC.CharacterSpec(forename=a.forename, surname=a.surname, female=a.female, profession=a.profession,
-                            traits=a.trait, region=a.region, hair=a.hair or "", beard=a.beard or "")
+                            traits=a.trait, region=a.region, hair=a.hair or "", beard=a.beard or "",
+                            boosts=dict((x.split("=")[0], int(x.split("=")[1])) for x in (a.boost + [b for b in os.environ.get("PZR_BOT_BOOSTS", "").split(",") if b])))
     bot = Bot(a.host, a.port, a.user, a.password, character=spec, view_range=a.view_range, checksums=checks,
               request_chunks=not a.no_chunks, log=say)
     status = open(a.status_file, "a", buffering=1) if a.status_file else None

@@ -1,144 +1,12 @@
 //! The window library's scancodes, mouse buttons and gamepad inputs to the input plugin's physical inputs.
 
-use pz_input::PhysicalKey;
-use sdl3::keyboard::Scancode;
-
 use crate::types::event::{GamepadAxis, GamepadButton, MouseButton};
+use pz_input::PhysicalKey;
 
-/// The physical key of a scancode as an event carries it; `None` for a key the input plugin has no name for.
+/// The physical key of a scancode as an event carries it; `None` for a key the key table has no row for. The table is the input
+/// plugin's (`pz_input::KEY_TABLE`): the scancode numbers are SDL's.
 pub fn physical_key_of_scancode(scancode: u32) -> Option<PhysicalKey> {
-	let scancode = Scancode::from_i32(i32::try_from(scancode).ok()?)?;
-	letter_or_digit_key(scancode).or_else(|| function_key(scancode)).or_else(|| other_key(scancode))
-}
-
-fn letter_or_digit_key(scancode: Scancode) -> Option<PhysicalKey> {
-	Some(match scancode {
-		Scancode::A => PhysicalKey::KeyA,
-		Scancode::B => PhysicalKey::KeyB,
-		Scancode::C => PhysicalKey::KeyC,
-		Scancode::D => PhysicalKey::KeyD,
-		Scancode::E => PhysicalKey::KeyE,
-		Scancode::F => PhysicalKey::KeyF,
-		Scancode::G => PhysicalKey::KeyG,
-		Scancode::H => PhysicalKey::KeyH,
-		Scancode::I => PhysicalKey::KeyI,
-		Scancode::J => PhysicalKey::KeyJ,
-		Scancode::K => PhysicalKey::KeyK,
-		Scancode::L => PhysicalKey::KeyL,
-		Scancode::M => PhysicalKey::KeyM,
-		Scancode::N => PhysicalKey::KeyN,
-		Scancode::O => PhysicalKey::KeyO,
-		Scancode::P => PhysicalKey::KeyP,
-		Scancode::Q => PhysicalKey::KeyQ,
-		Scancode::R => PhysicalKey::KeyR,
-		Scancode::S => PhysicalKey::KeyS,
-		Scancode::T => PhysicalKey::KeyT,
-		Scancode::U => PhysicalKey::KeyU,
-		Scancode::V => PhysicalKey::KeyV,
-		Scancode::W => PhysicalKey::KeyW,
-		Scancode::X => PhysicalKey::KeyX,
-		Scancode::Y => PhysicalKey::KeyY,
-		Scancode::Z => PhysicalKey::KeyZ,
-		Scancode::_1 => PhysicalKey::KeyDigit1,
-		Scancode::_2 => PhysicalKey::KeyDigit2,
-		Scancode::_3 => PhysicalKey::KeyDigit3,
-		Scancode::_4 => PhysicalKey::KeyDigit4,
-		Scancode::_5 => PhysicalKey::KeyDigit5,
-		Scancode::_6 => PhysicalKey::KeyDigit6,
-		Scancode::_7 => PhysicalKey::KeyDigit7,
-		Scancode::_8 => PhysicalKey::KeyDigit8,
-		Scancode::_9 => PhysicalKey::KeyDigit9,
-		Scancode::_0 => PhysicalKey::KeyDigit0,
-		_ => return None,
-	})
-}
-
-fn function_key(scancode: Scancode) -> Option<PhysicalKey> {
-	Some(match scancode {
-		Scancode::F1 => PhysicalKey::KeyF1,
-		Scancode::F2 => PhysicalKey::KeyF2,
-		Scancode::F3 => PhysicalKey::KeyF3,
-		Scancode::F4 => PhysicalKey::KeyF4,
-		Scancode::F5 => PhysicalKey::KeyF5,
-		Scancode::F6 => PhysicalKey::KeyF6,
-		Scancode::F7 => PhysicalKey::KeyF7,
-		Scancode::F8 => PhysicalKey::KeyF8,
-		Scancode::F9 => PhysicalKey::KeyF9,
-		Scancode::F10 => PhysicalKey::KeyF10,
-		Scancode::F11 => PhysicalKey::KeyF11,
-		Scancode::F12 => PhysicalKey::KeyF12,
-		_ => return None,
-	})
-}
-
-fn other_key(scancode: Scancode) -> Option<PhysicalKey> {
-	Some(match scancode {
-		Scancode::Escape => PhysicalKey::KeyEscape,
-		Scancode::PrintScreen => PhysicalKey::KeyPrintScreen,
-		Scancode::ScrollLock => PhysicalKey::KeyScrollLock,
-		Scancode::Pause => PhysicalKey::KeyPause,
-		Scancode::Application => PhysicalKey::KeyContextMenu,
-		Scancode::Grave => PhysicalKey::KeyBackquote,
-		Scancode::Minus => PhysicalKey::KeyMinus,
-		Scancode::Equals => PhysicalKey::KeyEqual,
-		Scancode::Backspace => PhysicalKey::KeyBackspace,
-		Scancode::Tab => PhysicalKey::KeyTab,
-		Scancode::LeftBracket => PhysicalKey::KeyBracketLeft,
-		Scancode::RightBracket => PhysicalKey::KeyBracketRight,
-		Scancode::Backslash => PhysicalKey::KeyBackslash,
-		Scancode::CapsLock => PhysicalKey::KeyCapsLock,
-		Scancode::Semicolon => PhysicalKey::KeySemicolon,
-		Scancode::Apostrophe => PhysicalKey::KeyQuote,
-		Scancode::Return => PhysicalKey::KeyEnter,
-		Scancode::LShift => PhysicalKey::KeyShiftLeft,
-		Scancode::Comma => PhysicalKey::KeyComma,
-		Scancode::Period => PhysicalKey::KeyPeriod,
-		Scancode::Slash => PhysicalKey::KeySlash,
-		Scancode::RShift => PhysicalKey::KeyShiftRight,
-		Scancode::Insert => PhysicalKey::KeyInsert,
-		Scancode::Home => PhysicalKey::KeyHome,
-		Scancode::PageUp => PhysicalKey::KeyPageUp,
-		Scancode::Delete => PhysicalKey::KeyDelete,
-		Scancode::End => PhysicalKey::KeyEnd,
-		Scancode::PageDown => PhysicalKey::KeyPageDown,
-		Scancode::LCtrl => PhysicalKey::KeyControlLeft,
-		Scancode::LAlt => PhysicalKey::KeyAltLeft,
-		Scancode::Space => PhysicalKey::KeySpace,
-		Scancode::RAlt => PhysicalKey::KeyAltRight,
-		Scancode::RCtrl => PhysicalKey::KeyControlRight,
-		Scancode::Up => PhysicalKey::KeyArrowUp,
-		Scancode::Left => PhysicalKey::KeyArrowLeft,
-		Scancode::Down => PhysicalKey::KeyArrowDown,
-		Scancode::Right => PhysicalKey::KeyArrowRight,
-		Scancode::MediaPlayPause => PhysicalKey::KeyMediaPlayPause,
-		Scancode::MediaStop => PhysicalKey::KeyMediaStop,
-		Scancode::MediaNextTrack => PhysicalKey::KeyMediaNextTrack,
-		Scancode::MediaPreviousTrack => PhysicalKey::KeyMediaPreviousTrack,
-		other => return numpad_key(other),
-	})
-}
-
-fn numpad_key(scancode: Scancode) -> Option<PhysicalKey> {
-	Some(match scancode {
-		Scancode::NumLockClear => PhysicalKey::KeyNumLock,
-		Scancode::Kp0 => PhysicalKey::KeyNumpad0,
-		Scancode::Kp1 => PhysicalKey::KeyNumpad1,
-		Scancode::Kp2 => PhysicalKey::KeyNumpad2,
-		Scancode::Kp3 => PhysicalKey::KeyNumpad3,
-		Scancode::Kp4 => PhysicalKey::KeyNumpad4,
-		Scancode::Kp5 => PhysicalKey::KeyNumpad5,
-		Scancode::Kp6 => PhysicalKey::KeyNumpad6,
-		Scancode::Kp7 => PhysicalKey::KeyNumpad7,
-		Scancode::Kp8 => PhysicalKey::KeyNumpad8,
-		Scancode::Kp9 => PhysicalKey::KeyNumpad9,
-		Scancode::KpPlus => PhysicalKey::KeyNumpadAdd,
-		Scancode::KpMinus => PhysicalKey::KeyNumpadSubtract,
-		Scancode::KpMultiply => PhysicalKey::KeyNumpadMultiply,
-		Scancode::KpDivide => PhysicalKey::KeyNumpadDivide,
-		Scancode::KpPeriod => PhysicalKey::KeyNumpadDecimal,
-		Scancode::KpEnter => PhysicalKey::KeyNumpadEnter,
-		_ => return None,
-	})
+	pz_input::physical_key_of_sdl_scancode(scancode)
 }
 
 /// The physical input of a mouse button.
@@ -187,6 +55,8 @@ pub fn physical_key_of_gamepad_axis(axis: GamepadAxis) -> PhysicalKey {
 
 #[cfg(test)]
 mod tests {
+	use sdl3::keyboard::Scancode;
+
 	use super::*;
 
 	#[test]
@@ -200,6 +70,44 @@ mod tests {
 			physical_key_of_scancode(Scancode::KpPlus as i32 as u32),
 			Some(PhysicalKey::KeyNumpadAdd)
 		);
+	}
+
+	#[test]
+	fn the_keys_the_stock_can_bind_are_scancodes_of_the_window_library() {
+		for row in pz_input::KEY_TABLE {
+			let Some(number) = row.sdl_scancode else {
+				continue;
+			};
+			let scancode = Scancode::from_i32(i32::from(number));
+			assert!(scancode.is_some(), "{row:?} is no scancode of the window library");
+		}
+	}
+
+	#[test]
+	fn the_scancodes_of_the_library_find_the_keys_that_were_unnamed_before() {
+		let keys = [
+			(Scancode::F13, PhysicalKey::KeyF13),
+			(Scancode::F19, PhysicalKey::KeyF19),
+			(Scancode::KpEquals, PhysicalKey::KeyNumpadEqual),
+			(Scancode::KpComma, PhysicalKey::KeyNumpadComma),
+			(Scancode::International2, PhysicalKey::KeyKana),
+			(Scancode::International3, PhysicalKey::KeyYen),
+			(Scancode::International4, PhysicalKey::KeyConvert),
+			(Scancode::International5, PhysicalKey::KeyNoConvert),
+			(Scancode::NonUsBackslash, PhysicalKey::KeyIntlBackslash),
+			(Scancode::Stop, PhysicalKey::KeyStop),
+			(Scancode::Clear, PhysicalKey::KeyClear),
+			(Scancode::LGui, PhysicalKey::KeyMetaLeft),
+			(Scancode::RGui, PhysicalKey::KeyMetaRight),
+			(Scancode::Power, PhysicalKey::KeyPower),
+			(Scancode::Sleep, PhysicalKey::KeySleep),
+			(Scancode::Application, PhysicalKey::KeyContextMenu),
+			(Scancode::PrintScreen, PhysicalKey::KeyPrintScreen),
+			(Scancode::MediaPlayPause, PhysicalKey::KeyMediaPlayPause),
+		];
+		for (scancode, key) in keys {
+			assert_eq!(physical_key_of_scancode(scancode as i32 as u32), Some(key), "{scancode:?}");
+		}
 	}
 
 	#[test]

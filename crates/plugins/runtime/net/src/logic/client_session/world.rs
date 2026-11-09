@@ -11,6 +11,7 @@ use pz_protocol::messages::world::TimeSync;
 use crate::logic::client_session::events::{Phase, SessionEvent};
 use crate::logic::client_session::movement::MoveChange;
 use crate::logic::client_session::{ClientSession, ids};
+use crate::types::clock::Millis;
 
 /// The "speed" field of player updates while walking (2.18 in cap12).
 const MOVING_SPEED_FIELD: f32 = 2.181;
@@ -19,7 +20,9 @@ const FLAGS_STANDING: u16 = 0x4000;
 const FLAGS_MOVING: u16 = 0x4100;
 /// Animation variable ids: idle speed 0, walk injury 1, walk speed 2 (cap12).
 const VARIABLES_STANDING: [(u8, f32); 1] = [(0, 0.01)];
-const VARIABLES_MOVING: [(u8, f32); 2] = [(1, 0.0), (2, 0.8)];
+const VARIABLES_MOVING: [(u8, f32); 2] = [(VARIABLE_WALK_INJURY, 0.0), (VARIABLE_WALK_SPEED, 0.8)];
+const VARIABLE_WALK_INJURY: u8 = 1;
+const VARIABLE_WALK_SPEED: u8 = 2;
 /// Prediction kind 0: the plain position update.
 const PREDICTION_PLAIN: u8 = 0;
 /// No vehicle hit the player.
@@ -97,19 +100,25 @@ impl ClientSession {
 		}
 	}
 
+	/// The seconds from the last walk step to `now`, on the whole-millisecond clock of the session.
+	pub(super) fn seconds_since_last_tick(
+		&self,
+		now: Millis,
+	) -> f64 {
+		now.saturating_sub(self.last_tick) as f64 / MILLIS_PER_SECOND
+	}
+
 	/// Runs once per update while in the world: walk, send the update when due, keep the chunks coming.
-	pub(super) fn tick_in_world(&mut self) {
+	pub(super) fn tick_in_world(
+		&mut self,
+		walked_seconds: f64,
+	) {
 		if self.phase != Phase::InWorld {
 			return;
 		}
-		let seconds = (self.now.saturating_sub(self.last_tick) as f64 / MILLIS_PER_SECOND)
-			.min(LONGEST_STEP_SECONDS);
 		self.last_tick = self.now;
-		match self.player.advance(seconds) {
-			Some(MoveChange::Started) => self.announce_walk_started(),
-			Some(MoveChange::Stopped) => self.announce_walk_stopped(),
-			None => {}
-		}
+		let change = self.player.advance(walked_seconds.clamp(0.0, LONGEST_STEP_SECONDS));
+		self.announce(change);
 		if self.player_update_is_due() {
 			self.send_player_update();
 		}
@@ -118,15 +127,43 @@ impl ClientSession {
 		}
 	}
 
+	/// Tells the server that the player started or stopped moving.
+	pub(super) fn announce(
+		&mut self,
+		change: Option<MoveChange>,
+	) {
+		match change {
+			Some(MoveChange::Started) => self.announce_walk_started(),
+			Some(MoveChange::Stopped) => self.announce_walk_stopped(),
+			None => {}
+		}
+	}
+
 	fn announce_walk_started(&mut self) {
-		self.send_state(STATE_MOVING, STAGE_ENTER, walking_parameters());
+		let parameters = self.walking_parameters();
+		self.send_state(STATE_MOVING, STAGE_ENTER, parameters);
 		self.send_player_update();
 	}
 
 	fn announce_walk_stopped(&mut self) {
-		self.send_state(STATE_MOVING, STAGE_EXIT, walking_parameters());
+		let parameters = self.walking_parameters();
+		self.send_state(STATE_MOVING, STAGE_EXIT, parameters);
 		self.send_state(STATE_IDLE, STAGE_ENTER, StateTable::default());
 		self.send_player_update();
+	}
+
+	/// The state parameters of the walking state: sprint and run, off for a player the session walks itself (cap12).
+	fn walking_parameters(&self) -> StateTable {
+		let (running, sprinting) = self
+			.player
+			.reported
+			.map_or((false, false), |report| (report.running, report.sprinting));
+		let flag = |name: &str, on: bool| {
+			(StateValue::Text(name.to_owned()), StateValue::Flag(Flag::new(on)))
+		};
+		StateTable {
+			entries: vec![flag("sprint", sprinting), flag("run", running)],
+		}
 	}
 
 	fn player_update_is_due(&self) -> bool {
@@ -153,7 +190,7 @@ impl ClientSession {
 				0.0
 			},
 			speed: if moving {
-				MOVING_SPEED_FIELD
+				self.player.reported.map_or(MOVING_SPEED_FIELD, |report| report.speed as f32)
 			} else {
 				0.0
 			},
@@ -164,16 +201,29 @@ impl ClientSession {
 			} else {
 				FLAGS_STANDING
 			},
-			variables: if moving {
-				VARIABLES_MOVING.to_vec()
-			} else {
-				VARIABLES_STANDING.to_vec()
-			},
+			variables: self.animation_variables(),
 			disconnected: Flag::new(false),
 			hit_vehicle: NO_VEHICLE,
 		};
 		self.send_message(ids::PLAYER_UPDATE, &Message::PlayerUpdate(update));
 		self.last_update_sent = Some(self.now);
+	}
+
+	/// The animation variables the update carries: the idle speed standing, the walk injury and walk speed moving (the values of a
+	/// reported player are the host's own).
+	fn animation_variables(&self) -> Vec<(u8, f32)> {
+		if !self.player.moving {
+			return VARIABLES_STANDING.to_vec();
+		}
+		match self.player.reported {
+			Some(report) => {
+				vec![
+					(VARIABLE_WALK_INJURY, report.walk_injury),
+					(VARIABLE_WALK_SPEED, report.walk_speed_variable),
+				]
+			}
+			None => VARIABLES_MOVING.to_vec(),
+		}
 	}
 
 	fn send_state(
@@ -237,13 +287,5 @@ impl ClientSession {
 				chunk_y,
 			});
 		}
-	}
-}
-
-/// The state parameters of the walking state: sprint and run are both off (cap12).
-fn walking_parameters() -> StateTable {
-	let off = |name: &str| (StateValue::Text(name.to_owned()), StateValue::Flag(Flag::new(false)));
-	StateTable {
-		entries: vec![off("sprint"), off("run")],
 	}
 }

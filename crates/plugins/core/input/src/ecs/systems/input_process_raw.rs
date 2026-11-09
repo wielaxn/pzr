@@ -18,6 +18,7 @@ pub fn input_process_raw(
 	input_map: Res<ResourceInputMap>,
 ) {
 	for event in raw_input.events.clone() {
+		remember_first_press(&mut tracking_state, &event);
 		remember_latest_state(&mut tracking_state, &event);
 		record_physical_state(&mut raw_input, &mut tracking_state, &event);
 		if !event.physical_input.is_relative() {
@@ -30,6 +31,16 @@ fn tracker_key_of(event: &RawInputEvent) -> PhysicalInputTrackerKey {
 	PhysicalInputTrackerKey {
 		physical_input: event.physical_input,
 		device_id: event.device_id,
+	}
+}
+
+/// Keeps the first press of each button in the frame, whatever becomes of it later in the frame.
+fn remember_first_press(
+	tracking_state: &mut ResourceInputTrackingState,
+	event: &RawInputEvent,
+) {
+	if event.pressed && !event.physical_input.is_relative() {
+		tracking_state.presses_this_frame.entry(tracker_key_of(event)).or_insert(*event);
 	}
 }
 

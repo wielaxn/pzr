@@ -1,11 +1,11 @@
-# Harness scenario: the calendar and the night count through the Lua API (`pz-lua-api`). The cases (tests/sim/cases/time/) and goldens
+# Harness scenario: the calendar and the night count through the Lua API (`pz-lua-classes`). The cases (tests/sim/cases/time/) and goldens
 # (.local/golden/sim/time_*) are those of the Python model check (tests/oracle/sim/check_time.py); the engine side runs them the way the
 # other `sim_*_lua` harnesses do: the SAME runner Lua the stock server runs (tests/oracle/sim/runner/) calls the game's Lua API on our
 # engine (`GameTime`, `SandboxOptions:applySettings`, the clock's calendar object), backed by the climate plugin's clock.
 # Exact tier, spec spec/sim/calendar-climate.md part 1 (K1 to K7).
 #
 # No [oracle] table: the goldens are case-file runs under .local/golden/sim/. The engine side is the test
-# `sim_time_lua` of `pz-lua-api` (`cargo test -p pz-lua-api --test sim_time_lua`), which writes one report file per case file into {engine_out}/sim/sim_time_lua_report/
+# `sim_time_lua` of `pz-lua-classes` (`cargo test -p pz-lua-classes --test sim_time_lua`), which writes one report file per case file into {engine_out}/sim/sim_time_lua_report/
 # when PZR_SIM_REPORT names that folder. The climate manager is not built, so the climate and temperature cases are not here.
 [harness]
 name = "sim_time_lua"
@@ -14,7 +14,7 @@ spec = "spec/sim/calendar-climate.md"
 
 [runner]
 # The clock is the climate plugin's, reached through the Lua plugin's host.
-crates = ["pz-lua-api", "pz-core"]
+crates = ["pz-lua-classes", "pz-core"]
 inputs = [
     "spec/sim/calendar-climate.md",
     "spec/sim/scenario-format.md",
@@ -26,7 +26,7 @@ inputs = [
 ]
 probes = [
     "python3 tools/parity/sim_time_lua/compare.py --clear",
-    "env PZR_SIM_REPORT={engine_out}/sim/sim_time_lua_report cargo test -p pz-lua-api --test sim_time_lua -- --nocapture",
+    "env PZR_SIM_REPORT={engine_out}/sim/sim_time_lua_report cargo test -p pz-lua-classes --test sim_time_lua -- --nocapture",
 ]
 compare = "python3 tools/parity/sim_time_lua/compare.py"
 timeout_s = 1800

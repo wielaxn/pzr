@@ -1,0 +1,19 @@
+//! The components of a player's movement, one to a file.
+
+pub mod adjusted_variables;
+pub mod aiming;
+pub mod body_turn;
+pub mod clip_speed;
+pub mod ground_underfoot;
+pub mod locomotion;
+pub mod separation;
+pub mod strafe_variables;
+
+pub use adjusted_variables::AdjustedVariables;
+pub use aiming::Aiming;
+pub use body_turn::BodyTurn;
+pub use clip_speed::{ClipSpeed, ClipTurn};
+pub use ground_underfoot::GroundUnderfoot;
+pub use locomotion::Locomotion;
+pub use separation::Separation;
+pub use strafe_variables::StrafeVariables;

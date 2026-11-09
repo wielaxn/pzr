@@ -19,15 +19,15 @@ pub use ecs::components::character::{
 	CarryState, CharacterBundle, CharacterSpec, DEFAULT_CARRY_FACTOR, Inventory, Surroundings,
 	capacity_traits, new_character,
 };
+pub use ecs::components::local_player::LocalPlayer;
 pub use ecs::components::player_kind::PlayerKind;
 pub use ecs::components::skills::Skills;
 pub use ecs::plugin::ActorsPlugin;
 pub use ecs::resources::options::{OptionSource, SimOptions};
 pub use ecs::resources::tunables::{SimTunables, TableLookup, TunablesError};
-pub use ecs::walk::{LocalPlayer, WalkIntent, WalkPlugin};
 pub use logic::combat::CombatConfig;
 pub use logic::movement::MovementQuirks;
 pub use logic::{
 	body_parts, body_rates, carrying, combat, experience, looks, moodles, movement, perks,
-	placement, stats, trait_exclusions, traits, tunables, walk,
+	placement, stats, trait_exclusions, traits, tunables,
 };

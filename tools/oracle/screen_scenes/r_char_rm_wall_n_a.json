@@ -1,0 +1,47 @@
+{
+ "x": 10695,
+ "y": 9377,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "The player at places round a real fence or wall on the map (wall_n_a). Lighting off.",
+ "phases": [
+  {
+   "name": "p50_50_hid",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "p50_50_vis",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "p50_90_hid",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.9
+  },
+  {
+   "name": "p50_90_vis",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.9
+  }
+ ],
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "character": "body",
+ "phase_settle": 70,
+ "look_around": 70
+}

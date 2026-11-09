@@ -1,0 +1,304 @@
+id	label	capability	handling	handled_by_table	agrees
+0	checksum	LoginOnServer	7	SCL	yes
+1	login	None	1	S	yes
+2	login queue request	LoginOnServer	5	SL	yes
+3	login queue done	LoginOnServer	5	SL	yes
+4	load player profile	LoginOnServer	3	SC	yes
+5	create player	LoginOnServer	7	SCL	yes
+6	player connect	LoginOnServer	1	S	yes
+7	connected player	LoginOnServer	2	C	yes
+8	connect coop	LoginOnServer	1	S	yes
+9	connected coop	LoginOnServer	2	C	yes
+10	google auth key	None	7	SCL	yes
+11	google auth	None	1	S	yes
+12	google auth request	None	4	L	yes
+13	player update reliable	LoginOnServer	3	SC	yes
+14	player update unreliable	LoginOnServer	3	SC	yes
+15	player data request	LoginOnServer	1	S	yes
+16	human visual	LoginOnServer	3	SC	yes
+17	sync clothing	LoginOnServer	3	SC	yes
+18	sync visuals	LoginOnServer	3	SC	yes
+19	equip	LoginOnServer	3	SC	yes
+20	add xp multiplier	LoginOnServer	2	C	yes
+21	halo text	LoginOnServer	2	C	yes
+22	player death	LoginOnServer	2	C	yes
+23	change safety	LoginOnServer	3	SC	yes
+24	body damage update	LoginOnServer	3	SC	yes
+25	game character attached item	LoginOnServer	3	SC	yes
+26	variable sync	LoginOnServer	7	SCL	yes
+27	sync player stats	CanModifyBodyStats	3	SC	yes
+28	sync player fields	LoginOnServer	2	C	yes
+29	forage item found	LoginOnServer	1	S	yes
+30	forage request zone	LoginOnServer	1	S	yes
+31	forage pool	LoginOnServer	2	C	yes
+32	forage spot	LoginOnServer	1	S	yes
+33	player drop held items	LoginOnServer	1	S	yes
+34	clothing wetness	LoginOnServer	2	C	yes
+35	request medical check	LoginOnServer	3	SC	yes
+36	accept medical check	LoginOnServer	3	SC	yes
+37	reject medical check	LoginOnServer	1	S	yes
+38	hidden authors	LoginOnServer	3	SC	yes
+39	server map	LoginOnServer	6	CL	yes
+40	sent chunk	LoginOnServer	0	-	yes
+41	request zip list	LoginOnServer	1	S	yes
+42	not required in zip	LoginOnServer	1	S	yes
+43	request data	LoginOnServer	7	SCL	yes
+44	chunk not ready	LoginOnServer	0	-	yes
+45	zombie list	LoginOnServer	2	C	yes
+46	zombie simulation unreliable	LoginOnServer	1	S	yes
+47	zombie simulation reliable	LoginOnServer	1	S	yes
+48	zombie synchronization unreliable	LoginOnServer	2	C	yes
+49	zombie synchronization reliable	LoginOnServer	2	C	yes
+50	zombie delete on client	LoginOnServer	2	C	yes
+51	zombie request	LoginOnServer	1	S	yes
+52	zombie stagger	LoginOnServer	3	SC	yes
+53	zombie death	LoginOnServer	2	C	yes
+54	slow factor	LoginOnServer	2	C	yes
+55	zombie control	LoginOnServer	2	C	yes
+56	thump	LoginOnServer	3	SC	yes
+57	zombie fall	LoginOnServer	3	SC	yes
+58	animal command	AnimalCheats	3	SC	yes
+59	animal ownership	LoginOnServer	2	C	yes
+60	animal packet	LoginOnServer	3	SC	yes
+61	animal update reliable	LoginOnServer	3	SC	yes
+62	animal update unreliable	LoginOnServer	3	SC	yes
+63	animal event	LoginOnServer	3	SC	yes
+64	animal death	LoginOnServer	2	C	yes
+65	animal tracks	LoginOnServer	3	SC	yes
+66	add track	LoginOnServer	2	C	yes
+67	manage animal track on world map	AnimalCheats	2	C	yes
+68	vehicle request	LoginOnServer	1	S	yes
+69	vehicle full update	LoginOnServer	2	C	yes
+70	vehicle update	LoginOnServer	2	C	yes
+71	vehicle physics reliable	LoginOnServer	3	SC	yes
+72	vehicle physics unreliable	LoginOnServer	3	SC	yes
+73	vehicle towing attach	LoginOnServer	2	C	yes
+74	vehicle towing detach	LoginOnServer	2	C	yes
+75	vehicle towing state	LoginOnServer	2	C	yes
+76	vehicle remove	LoginOnServer	2	C	yes
+77	vehicle collide	LoginOnServer	1	S	yes
+78	vehicle passenger position	LoginOnServer	3	SC	yes
+79	vehicle passenger request	LoginOnServer	1	S	yes
+80	vehicle passenger response	LoginOnServer	2	C	yes
+81	vehicle enter	LoginOnServer	3	SC	yes
+82	vehicle exit	LoginOnServer	3	SC	yes
+83	vehicle switch seat	LoginOnServer	3	SC	yes
+84	vehicle sound add vehicle	LoginOnServer	6	CL	yes
+85	vehicle sound remove vehicle	LoginOnServer	6	CL	yes
+86	vehicle sound update vehicle	LoginOnServer	6	CL	yes
+87	state	LoginOnServer	3	SC	yes
+88	helicopter	LoginOnServer	2	C	yes
+89	smash window	LoginOnServer	3	SC	yes
+90	eat food	LoginOnServer	3	SC	yes
+91	drink	LoginOnServer	1	S	yes
+92	burn corpse	LoginOnServer	1	S	yes
+93	sneeze cough	LoginOnServer	2	C	yes
+94	add blood	LoginOnServer	2	C	yes
+95	remove blood	LoginOnServer	3	SC	yes
+96	wake up player	LoginOnServer	3	SC	yes
+97	eat body	LoginOnServer	3	SC	yes
+98	read annoted map	LoginOnServer	1	S	yes
+99	zombie helmet falling	LoginOnServer	2	C	yes
+100	time sync	LoginOnServer	7	SCL	yes
+101	set multiplier	LoginOnServer	2	C	yes
+102	access denied	LoginOnServer	4	L	yes
+103	start pause	LoginOnServer	2	C	yes
+104	stop pause	LoginOnServer	2	C	yes
+105	player timeout	LoginOnServer	6	CL	yes
+106	sync clock	LoginOnServer	6	CL	yes
+107	sandbox options	SandboxOptions	3	SC	yes
+108	server quit	LoginOnServer	2	C	yes
+109	message for admin	CanSeeMessageForAdmin	2	C	yes
+110	meta data	None	6	CL	yes
+111	meta grid	LoginOnServer	2	C	yes
+112	world message	WorkWithUserlog	1	S	yes
+113	receive command	LoginOnServer	1	S	yes
+114	reload options	LoginOnServer	2	C	yes
+115	kicked	LoginOnServer	6	CL	yes
+116	ping	None	7	SCL	yes
+117	spawn region	LoginOnServer	6	CL	yes
+118	world map player position	LoginOnServer	3	SC	yes
+119	world map	LoginOnServer	7	SCL	yes
+120	item transaction	LoginOnServer	3	SC	yes
+121	general action	LoginOnServer	1	S	yes
+122	net timed action	LoginOnServer	3	SC	yes
+123	build action	LoginOnServer	3	SC	yes
+124	fishing action	LoginOnServer	3	SC	yes
+125	add inventory item to container	LoginOnServer	2	C	yes
+126	remove inventory item from container	EditItem	3	SC	yes
+127	replace inventory item in container	LoginOnServer	2	C	yes
+128	sync item delete	EditItem	3	SC	yes
+129	add item to map	LoginOnServer	2	C	yes
+130	add object to map	AddItem	3	SC	yes
+131	add corpse to map	LoginOnServer	3	SC	yes
+132	remove item from square	LoginOnServer	2	C	yes
+133	remove corpse from map	LoginOnServer	3	SC	yes
+134	request items for container	LoginOnServer	1	S	yes
+135	remove contested items from inventory	LoginOnServer	2	C	yes
+136	item stats	LoginOnServer	3	SC	yes
+137	add broken glass	LoginOnServer	3	SC	yes
+138	add explosive trap	LoginOnServer	2	C	yes
+139	sledgehammer destroy	UseDebugContextMenu	3	SC	yes
+140	sync player alarm clock	LoginOnServer	3	SC	yes
+141	sync world alarm clock	LoginOnServer	3	SC	yes
+142	sync extended placement	LoginOnServer	3	SC	yes
+143	sync item activated	LoginOnServer	3	SC	yes
+144	global objects	LoginOnServer	3	SC	yes
+145	receive mod data	LoginOnServer	3	SC	yes
+146	receive container mod data	LoginOnServer	3	SC	yes
+147	global mod data	LoginOnServer	3	SC	yes
+148	global mod data request	LoginOnServer	1	S	yes
+149	sync item fields	LoginOnServer	3	SC	yes
+150	sync item mod data	LoginOnServer	2	C	yes
+151	sync hand weapon fields	LoginOnServer	2	C	yes
+152	player hit	LoginOnServer	3	SC	yes
+153	player hit square	LoginOnServer	0	-	yes
+154	player hit object	LoginOnServer	0	-	yes
+155	player hit vehicle	LoginOnServer	0	-	yes
+156	player hit zombie	LoginOnServer	0	-	yes
+157	player hit player	LoginOnServer	0	-	yes
+158	player hit animal	LoginOnServer	0	-	yes
+159	zombie hit player	LoginOnServer	3	SC	yes
+160	animal hit player	LoginOnServer	2	C	yes
+161	animal hit animal	LoginOnServer	2	C	yes
+162	animal hit thumpable	LoginOnServer	2	C	yes
+163	zombie hit thumpable	LoginOnServer	3	SC	yes
+164	vehicle hit zombie	LoginOnServer	3	SC	yes
+165	vehicle hit player	LoginOnServer	3	SC	yes
+166	vehicle hit animal	LoginOnServer	1	S	yes
+167	player damage	LoginOnServer	2	C	yes
+168	player stats	LoginOnServer	2	C	yes
+169	player health	LoginOnServer	2	C	yes
+170	player injuries	LoginOnServer	2	C	yes
+171	player effects	LoginOnServer	2	C	yes
+172	player xp	CanModifyPlayerStatsInThePlayerStatsUI	3	SC	yes
+173	attack collision check packet	LoginOnServer	1	S	yes
+174	player empty shot	LoginOnServer	3	SC	yes
+175	player stepped on glass	LoginOnServer	1	S	yes
+176	hit statistic	LoginOnServer	2	C	yes
+177	play sound	LoginOnServer	3	SC	yes
+178	ranged weapon sound	LoginOnServer	3	SC	yes
+179	looped ranged weapon sound	LoginOnServer	3	SC	yes
+180	world sound packet	LoginOnServer	3	SC	yes
+181	add ambient	LoginOnServer	2	C	yes
+182	zombie sound	LoginOnServer	2	C	yes
+183	play world sound	LoginOnServer	3	SC	yes
+184	stop sound	LoginOnServer	3	SC	yes
+185	play sound every player	LoginOnServer	2	C	yes
+186	statistics	GetStatistic	3	SC	yes
+187	scoreboard update	LoginOnServer	3	SC	yes
+188	weather	LoginOnServer	2	C	yes
+189	start rain	LoginOnServer	2	C	yes
+190	stop rain	LoginOnServer	2	C	yes
+191	climate manager packet	ClimateManager	3	SC	yes
+192	sync puddles	LoginOnServer	2	C	yes
+193	iso region server packet	LoginOnServer	2	C	yes
+194	iso region client request full update	LoginOnServer	1	S	yes
+195	sync non pvp zone	CanSetupNonPVPZone	3	SC	yes
+196	sync thumpable	LoginOnServer	3	SC	yes
+197	sync iso object	LoginOnServer	3	SC	yes
+198	client command	LoginOnServer	3	SC	yes
+199	object mod data	LoginOnServer	3	SC	yes
+200	object change	LoginOnServer	2	C	yes
+201	blood splatter	LoginOnServer	2	C	yes
+202	zombie descriptors	LoginOnServer	2	C	yes
+203	start fire	LoginOnServer	2	C	yes
+204	stop fire	LoginOnServer	3	SC	yes
+205	update item sprite	LoginOnServer	3	SC	yes
+206	send custom color	LoginOnServer	2	C	yes
+207	sync compost	LoginOnServer	3	SC	yes
+208	get mod data	LoginOnServer	1	S	yes
+209	sync perks	LoginOnServer	3	SC	yes
+210	sync equipped radio freq	LoginOnServer	3	SC	yes
+211	update overlay sprite	LoginOnServer	3	SC	yes
+212	add alarm	LoginOnServer	2	C	yes
+213	change text color	LoginOnServer	3	SC	yes
+214	sync custom light settings	LoginOnServer	3	SC	yes
+215	chunk object state response	LoginOnServer	2	C	yes
+216	chunk object state request	LoginOnServer	1	S	yes
+217	start fish splash	LoginOnServer	3	SC	yes
+218	fishing data	LoginOnServer	3	SC	yes
+219	toxic building	LoginOnServer	2	C	yes
+220	add item in inventory	LoginOnServer	2	C	yes
+221	player inventory	InspectPlayerInventory	3	SC	yes
+222	extra info	LoginOnServer	3	SC	yes
+223	teleport	TeleportToCoordinates	3	SC	yes
+224	inv mng req item	InspectPlayerInventory	1	S	yes
+225	inv mng remove item	InspectPlayerInventory	3	SC	yes
+226	inv mng update item	InspectPlayerInventory	1	S	yes
+227	change player stats	CanSeePlayersStats	3	SC	yes
+228	network users	SeeNetworkUsers	2	C	yes
+229	pvp events	PVPLogTool	3	SC	yes
+230	request network users	SeeNetworkUsers	1	S	yes
+231	network user action	ModifyNetworkUsers	1	S	yes
+232	ban unban user action	BanUnbanUser	1	S	yes
+233	teleport user action	TeleportPlayerToAnotherPlayer	1	S	yes
+234	teleport to him user action	TeleportToPlayer	1	S	yes
+235	roles	LoginOnServer	2	C	yes
+236	request roles	RolesRead	1	S	yes
+237	roles edit	RolesWrite	1	S	yes
+238	request user log	ReadUserLog	3	SC	yes
+239	add userlog	AddUserlog	1	S	yes
+240	remove userlog	WorkWithUserlog	1	S	yes
+241	add warning point	AddUserlog	1	S	yes
+242	constructed zone	LoginOnServer	3	SC	yes
+243	register zone	LoginOnServer	3	SC	yes
+244	sync zone	LoginOnServer	3	SC	yes
+245	faction invite	LoginOnServer	3	SC	yes
+246	faction accept	LoginOnServer	3	SC	yes
+247	faction remove member	LoginOnServer	1	S	yes
+248	faction change owner	LoginOnServer	1	S	yes
+249	faction change tag	LoginOnServer	1	S	yes
+250	faction change title	LoginOnServer	3	SC	yes
+251	faction disband	LoginOnServer	3	SC	yes
+252	faction create	LoginOnServer	1	S	yes
+253	faction sync	LoginOnServer	2	C	yes
+254	faction stats	LoginOnServer	3	SC	yes
+255	add ticket	LoginOnServer	1	S	yes
+256	viewed ticket	AnswerTickets	1	S	yes
+257	view tickets	LoginOnServer	3	SC	yes
+258	remove ticket	AnswerTickets	1	S	yes
+259	view banned ips	BanUnbanUser	3	SC	yes
+260	view banned steam ids	BanUnbanUser	3	SC	yes
+261	request trading	LoginOnServer	3	SC	yes
+262	accept trading	LoginOnServer	3	SC	yes
+263	reject trading	LoginOnServer	3	SC	yes
+264	trading ui add item	LoginOnServer	3	SC	yes
+265	trading ui remove item	LoginOnServer	3	SC	yes
+266	trading ui update state	LoginOnServer	3	SC	yes
+267	war state sync	LoginOnServer	1	S	yes
+268	war sync	LoginOnServer	2	C	yes
+269	init player chat	LoginOnServer	2	C	yes
+270	player join chat	LoginOnServer	2	C	yes
+271	player leave chat	LoginOnServer	2	C	yes
+272	chat message from player	LoginOnServer	1	S	yes
+273	chat message to player	LoginOnServer	2	C	yes
+274	player start private chat	LoginOnServer	1	S	yes
+275	add chat tab	LoginOnServer	2	C	yes
+276	remove chat tab	LoginOnServer	2	C	yes
+277	player connected to chat	LoginOnServer	2	C	yes
+278	player not found	LoginOnServer	2	C	yes
+279	safehouse invite	LoginOnServer	3	SC	yes
+280	safehouse accept	LoginOnServer	3	SC	yes
+281	safehouse change member	LoginOnServer	1	S	yes
+282	safehouse change owner	LoginOnServer	1	S	yes
+283	safehouse change respawn	LoginOnServer	1	S	yes
+284	safehouse change title	LoginOnServer	1	S	yes
+285	safehouse release	LoginOnServer	3	SC	yes
+286	safehouse claim	LoginOnServer	1	S	yes
+287	safezone claim	CanSetupSafehouses	1	S	yes
+288	safehouse sync	LoginOnServer	2	C	yes
+289	popman debug command	ConnectWithDebug	3	SC	yes
+290	server debug info	ConnectWithDebug	3	SC	yes
+291	server los	ConnectWithDebug	3	SC	yes
+292	wave signal	LoginOnServer	3	SC	yes
+293	player listens channel	LoginOnServer	1	S	yes
+294	radio server data	LoginOnServer	3	SC	yes
+295	radio device data state	LoginOnServer	3	SC	yes
+296	radio post silence event	LoginOnServer	2	C	yes
+297	sync radio data	LoginOnServer	3	SC	yes
+298	body part sync	LoginOnServer	2	C	yes
+299	debug story	CreateStory	1	S	yes
+300	send item list net	LoginOnServer	3	SC	yes
+301	game entity	LoginOnServer	3	SC	yes
+302	sync entity resource	LoginOnServer	2	C	yes

@@ -76,6 +76,7 @@ fn read_settings(raw: &Map<String, Value>) -> Result<ShotSettings, SceneError> {
 	let player = match string_or(raw, "player", "hidden").as_str() {
 		"hidden" => PlayerMode::Hidden,
 		"visible" => PlayerMode::Visible,
+		"absent" => PlayerMode::Absent,
 		other => return Err(SceneError::new(format!("unknown player mode {other:?}"))),
 	};
 	Ok(ShotSettings {
@@ -192,6 +193,7 @@ fn read_phase(
 		None => None,
 		Some("hidden") => Some(PlayerMode::Hidden),
 		Some("visible") => Some(PlayerMode::Visible),
+		Some("absent") => Some(PlayerMode::Absent),
 		Some(other) => return Err(SceneError::new(format!("unknown player mode {other:?}"))),
 	};
 	Ok(PhaseSpec {

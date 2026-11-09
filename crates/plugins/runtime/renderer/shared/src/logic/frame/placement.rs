@@ -6,6 +6,7 @@
 
 use std::sync::Arc;
 
+use super::TreeLook;
 use super::build::tie_bias_class;
 use super::{Frame, FrameStats};
 use crate::fast_hash::FastMap;
@@ -30,6 +31,12 @@ pub struct Placement {
 	pub late_shifted: bool,
 	/// The first sprite of its tile that is drawn in the ordinary pass (the same-tile order rule reads it).
 	pub first_in_tile: bool,
+	/// The tree fade the sprite is drawn with (E6): it moves with the player, so a cached picture is stale when it changes.
+	pub tree: Option<TreeLook>,
+	/// Levels added to the sprite's depth (the placeholder character stands between whole keys); zero for the sprites of the world.
+	pub depth_shift_levels: f32,
+	/// The signature of a 3D body's footprint (zero for the sprites of the world): equal signatures draw the same body.
+	pub model_signature: u64,
 }
 
 impl Placement {
@@ -48,6 +55,9 @@ impl Placement {
 			&& self.lamp_glow == other.lamp_glow
 			&& self.late_shifted == other.late_shifted
 			&& self.first_in_tile == other.first_in_tile
+			&& self.tree == other.tree
+			&& self.depth_shift_levels == other.depth_shift_levels
+			&& self.model_signature == other.model_signature
 	}
 }
 
@@ -298,6 +308,9 @@ impl PictureMap {
 			("another lamp glow", a.lamp_glow == b.lamp_glow),
 			("another late shift", a.late_shifted == b.late_shifted),
 			("another first of its tile", a.first_in_tile == b.first_in_tile),
+			("another tree fade", same_tree_fade(a, &self.area, b, &other.area)),
+			("another depth shift", a.depth_shift_levels == b.depth_shift_levels),
+			("another body signature", a.model_signature == b.model_signature),
 			(
 				"another tie bias class",
 				tie_bias_class(a, self.references, rules)
@@ -305,6 +318,27 @@ impl PictureMap {
 			),
 		];
 		checks.into_iter().find(|(_, same)| !same).map(|(what, _)| what)
+	}
+}
+
+/// Whether two placements carry the same tree fade, the places in it read in the world (each picture's area added).
+fn same_tree_fade(
+	a: &Placement,
+	a_area: &WorldRect,
+	b: &Placement,
+	b_area: &WorldRect,
+) -> bool {
+	let (left_a, top_a) = (a_area.left as f32, a_area.top as f32);
+	let (left_b, top_b) = (b_area.left as f32, b_area.top as f32);
+	match (a.tree, b.tree) {
+		(None, None) => true,
+		(Some(x), Some(y)) => {
+			(x.fade, x.crown, x.zone, x.outline, x.piece, x.dissolve)
+				== (y.fade, y.crown, y.zone, y.outline, y.piece, y.dissolve)
+				&& x.zone_centre.0 + left_a == y.zone_centre.0 + left_b
+				&& x.zone_centre.1 + top_a == y.zone_centre.1 + top_b
+		}
+		_ => false,
 	}
 }
 
@@ -350,6 +384,9 @@ mod tests {
 			lamp_glow: false,
 			late_shifted: false,
 			first_in_tile: false,
+			tree: None,
+			depth_shift_levels: 0.0,
+			model_signature: 0,
 		}
 	}
 

@@ -1,5 +1,7 @@
 # Questions for a lawyer (optional): licence of the Rust engine port
 
+> Status 2026-11-08: superseded. The owner removed the per-directory Business Source License arrangement this list was written for; the cutover removed the directory LICENSE files, `tools/licence_dirs.tsv`, `tools/check_licences.py` and `crates1/`. The current state is in `docs/legal-notes.md` ("Licence of the Rust engine port"). Kept as a record; the open questions apply again only if the owner picks a licence for the published tree.
+
 Prepared 2026-11-07. A lawyer is optional insurance, not a gate: the licence is the standard Business Source License 1.1, unmodified, with one sentence that only adds permission, so no custom terms
 remain to be reviewed. These are questions and facts, not conclusions. Files: `crates1/core/LICENSE` (the same text is in `spikes/ecs-core/LICENSE`), `docs/legal-notes.md` ("Licence of the Rust
 engine port"), `crates1/DIRECTORIES.md` (licence by directory and the README statement), `crates1/THIRD_PARTY_EXCLUSIONS.md`, `docs/plans/licence-todo.md`. Nothing is published.

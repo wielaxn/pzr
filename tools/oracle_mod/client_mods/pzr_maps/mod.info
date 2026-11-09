@@ -1,0 +1,3 @@
+name=PZR Maps
+id=pzr_maps
+description=Map oracle for pzr: builds map panes at chosen sizes, drives zoom, pan and knowledge, logs the engine's own numbers and asks the runner for screenshots. Test use only.

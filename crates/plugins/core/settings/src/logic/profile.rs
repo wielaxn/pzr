@@ -6,7 +6,7 @@
 
 /// Every parity harness and heatmap check forces this one.
 pub const FAITHFUL_PROFILE: &str = "faithful";
-/// The player-facing default: faithful except for the look-only fixes (`faithful.render.cosmetic`) and the stock's sampling
+/// The player-facing default: faithful except for the look-only fixes (`faithful.render.cosmetic`, `faithful.sim.cosmetic`) and the stock's sampling
 /// behaviours (`faithful.render.sampling`), which give the cleaner picture.
 pub const FAITHFUL_COSMETIC_PROFILE: &str = "faithful-cosmetic";
 /// Nothing included: quirk patches off, fixes on.
@@ -77,13 +77,15 @@ pub fn rules_from_lists(
 
 /// `faithful`, `faithful-cosmetic` and `clean`.
 pub fn built_in_profiles() -> Vec<Profile> {
-	use crate::logic::namespace::{COSMETIC_NAMESPACE, ROOT_NAMESPACE, SAMPLING_NAMESPACE};
+	use crate::logic::namespace::{
+		COSMETIC_NAMESPACE, ROOT_NAMESPACE, SAMPLING_NAMESPACE, SIM_COSMETIC_NAMESPACE,
+	};
 	vec![
 		Profile::new(FAITHFUL_PROFILE, &[ROOT_NAMESPACE], &[]),
 		Profile::new(
 			FAITHFUL_COSMETIC_PROFILE,
 			&[ROOT_NAMESPACE],
-			&[COSMETIC_NAMESPACE, SAMPLING_NAMESPACE],
+			&[COSMETIC_NAMESPACE, SIM_COSMETIC_NAMESPACE, SAMPLING_NAMESPACE],
 		),
 		Profile::new(CLEAN_PROFILE, &[], &[]),
 	]

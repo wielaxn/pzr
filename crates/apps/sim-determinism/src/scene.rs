@@ -1,8 +1,13 @@
 //! The scene: an app with every simulation plugin over the real map, three players in the town and a crowd of zombies.
 
+use pz_actors::LocalPlayer;
 use pz_actors::ecs::components::character::new_character;
 use pz_actors::placement::{Facing, Position};
 use pz_actors::{ActorsPlugin, CharacterSpec, SimTunables};
+use pz_animation::logic::player_variables::player_defaults;
+use pz_animation::{
+	ActorAnimationPlugin, AnimationLibrary, AnimationPlugin, animation_bundle, person_twist,
+};
 use pz_audio::{AudioPlugin, LocalListener};
 use pz_climate::ClimatePlugin;
 use pz_core::local_config::{oracle_install, repo_root};
@@ -14,6 +19,7 @@ use pz_items::ItemsPlugin;
 use pz_items::inventory::ItemStore;
 use pz_items::quirks::Quirks;
 use pz_nav::NavPlugin;
+use pz_player::{PlayerPlugin, player_movement};
 use pz_stages::{SimStage, WorldSeedNumber};
 use pz_time::{SimMode, TimePlugin};
 use pz_vision::VisionPlugin;
@@ -47,6 +53,8 @@ const HORDE_PER_PLAYER: usize = 90;
 const NOTICE_EVERY: usize = 3;
 /// The ring around a player the horde stands on, in squares from the player.
 const HORDE_RING: (f64, f64) = (8.0, 24.0);
+/// Where the key-driven player starts, in squares from the first player.
+const WALKER_OFFSET: (i32, i32) = (3, 2);
 /// How many doors the script opens and closes.
 pub const SCRIPTED_DOORS: usize = 4;
 /// How far from the first player the script looks for doors.
@@ -71,6 +79,8 @@ pub struct Cast {
 	pub horde: Vec<Entity>,
 	/// Doors found near the first player.
 	pub doors: Vec<DoorSpot>,
+	/// A local player the keys walk (the player plugin), next to the first player.
+	pub walker: Entity,
 }
 
 /// An app ready to tick and the cast of its script.
@@ -122,6 +132,7 @@ pub fn vanilla_app() -> Result<(App, Vec<DoorSpot>), SceneError> {
 	let intensity = read_intensity(&world);
 	let mut app = App::new(&SimStage::ALL);
 	app.resources.insert(WorldSeedNumber(SCENE_SEED));
+	insert_walker_animation(&mut app)?;
 	app.resources.insert(Population::new(
 		SCENE_SEED,
 		PopulationOptions::default(),
@@ -132,12 +143,33 @@ pub fn vanilla_app() -> Result<(App, Vec<DoorSpot>), SceneError> {
 	app.add_plugin(ItemsPlugin::new(Quirks::default(), SimTunables::default().items));
 	app.add_plugin(ActorsPlugin);
 	app.add_plugin(WorldPlugin::with_terrain(Terrain::new(world)));
+	app.add_plugin(PlayerPlugin);
+	app.add_plugin(ActorAnimationPlugin);
+	app.add_plugin(AnimationPlugin);
 	app.add_plugin(NavPlugin);
 	app.add_plugin(ZombiesPlugin);
 	app.add_plugin(VisionPlugin);
 	app.add_plugin(AudioPlugin);
 	app.begin_mods();
 	Ok((app, doors))
+}
+
+/// The clips the walker's locomotion plays: its idle, walk, run and sprint nodes and the clips between them.
+const WALKER_CLIP_PREFIXES: [&str; 6] =
+	["Bob_Idle", "Bob_Walk", "Bob_Run", "Bob_Sprint", "Bob_Sneak", "Bob_Turn"];
+
+/// Gives the app the animation data of the player kind from the install, so that the script's walker is animated.
+fn insert_walker_animation(app: &mut App) -> Result<(), SceneError> {
+	let media =
+		oracle_install().map_err(|why| SceneError::NoInstall(format!("{why:?}")))?.join("media");
+	let library = pz_animation::install::load_animation_library(&media, &["player"])
+		.map_err(SceneError::World)?;
+	let keep = |name: &str| WALKER_CLIP_PREFIXES.iter().any(|prefix| name.starts_with(prefix));
+	let clips = pz_animation::install::load_clip_store_where(&media, &["Bob"], 1, keep)
+		.map_err(SceneError::World)?;
+	app.resources.insert(library);
+	app.resources.insert(clips);
+	Ok(())
 }
 
 fn build_world() -> Result<WorldMap, SceneError> {
@@ -202,6 +234,7 @@ fn populate(
 		blocks: Vec::new(),
 		horde: Vec::new(),
 		doors,
+		walker: spawn_walker(runner),
 	};
 	for (index, &(x, y)) in PLAYER_STARTS.iter().enumerate() {
 		let id = LocalPlayerId(index as u8);
@@ -235,6 +268,31 @@ fn spawn_player(
 		.insert(player, (place, Facing(0.0), LocalListener(id)))
 		.expect("the player was just made");
 	player
+}
+
+/// The local player the script holds keys for: a character with the player plugin's movement parts, a few squares from the first player.
+fn spawn_walker(runner: &mut Runner) -> Entity {
+	let bundle = {
+		let mut items = runner.resources.write::<ItemStore>().expect("the item store");
+		new_character(&mut items, CharacterSpec::default())
+	};
+	let (x, y) = PLAYER_STARTS[0];
+	let walker = runner.world.spawn(bundle);
+	runner
+		.world
+		.insert(
+			walker,
+			(Position::middle_of_square(x + WALKER_OFFSET.0, y + WALKER_OFFSET.1, 0), LocalPlayer),
+		)
+		.expect("the walker was just made");
+	runner.world.insert(walker, player_movement(0.0)).expect("the walker was just made");
+	let animation = {
+		let library = runner.resources.read::<AnimationLibrary>().expect("the animation library");
+		animation_bundle(&library, "player", player_defaults()).expect("the player kind")
+	};
+	runner.world.insert(walker, animation).expect("the walker was just made");
+	runner.world.insert(walker, person_twist()).expect("the walker was just made");
+	walker
 }
 
 fn spawn_view(

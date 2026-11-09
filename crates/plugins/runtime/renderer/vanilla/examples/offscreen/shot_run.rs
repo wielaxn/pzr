@@ -14,6 +14,7 @@ use pz_render_shared::view::{RenderTarget, RenderView};
 use pz_render_shared::world::{ModelledSight, OpenDoors, WorldLoad, WorldMap};
 use pz_render_vanilla::TileRenderer;
 
+use crate::character_shot::CharacterRig;
 use crate::options::Options;
 use crate::pixel_probe;
 use crate::seam_checks::{self, SeamChecks};
@@ -66,6 +67,45 @@ impl ShotOutcome {
 			Err(e) => format!("{}: FAILED: {e}", self.shot_name),
 		}
 	}
+}
+
+/// Renders a shot of a scene that draws the character through the canvas path and writes `<name>.png` and a short `<name>.json`.
+pub fn render_character_shot(
+	shot: &Shot,
+	options: &Options,
+	world: &Arc<RwLock<WorldMap>>,
+	rig: &mut CharacterRig,
+) -> ShotOutcome {
+	let result = render_with_character(shot, options, world, rig);
+	ShotOutcome {
+		shot_name: shot.shot_name.clone(),
+		result,
+	}
+}
+
+fn render_with_character(
+	shot: &Shot,
+	options: &Options,
+	world: &Arc<RwLock<WorldMap>>,
+	rig: &mut CharacterRig,
+) -> Result<RenderedShot, String> {
+	let started = Instant::now();
+	let drawing = shot.character_drawing().ok_or("the shot's scene draws no character")?;
+	let picture = rig.picture(shot, drawing, options, world)?;
+	let png_name = format!("{}.png", shot.shot_name);
+	let sha = write_picture(&options.out.join(&png_name), &picture)?;
+	let sidecar = serde_json::json!({
+		"shot": shot.shot_name, "png": png_name, "png_sha256": sha, "character": format!("{drawing:?}"),
+		"character_shown": shot.character_is_shown(), "player": shot.settings.player_position(), "run_id": options.run_id,
+	});
+	write_json(&options.out.join(format!("{}.json", shot.shot_name)), &sidecar)?;
+	Ok(RenderedShot {
+		stats: FrameStats::default(),
+		unsupported: Vec::new(),
+		checks_ok: true,
+		seconds: started.elapsed().as_secs_f64(),
+		seams: SeamChecks::none(),
+	})
 }
 
 /// Renders a shot and writes `<name>.png` and `<name>.json`.

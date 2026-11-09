@@ -12,7 +12,7 @@ Sections, all read from the working tree and nothing else (no game client, no se
              result, pass cache record) and the runner's own `status` verdict (up to date, stale and why, blocked)
   roadmap    docs/plans/roadmap.md: the milestone table and every step with its status, per phase
   imgdiff    the newest reports under .local/reports/imgdiff/ (verdict.json read, report.html linked)
-  crates     crates/*: package name, Rust files and lines (src, examples, tests, benches)
+  crates     the members of crates/Cargo.toml by layout group (core, libs, plugins/{core,simulation,runtime}, apps): package name, Rust files and lines (src, examples, tests, benches)
   processes  game, gamescope, Xvfb or Xwayland processes and the project's tools that run now; one whose scratch folder
              has no running tool is marked ORPHAN, one older than --stale-hours is marked OLD; the lock files under
              .local/ with their holders. A lock file that names a dead pid is shown as a warning at the top.
@@ -246,17 +246,43 @@ def count_lines(path):
         return 0
 
 
+# The groups of the workspace layout, in the order the dashboard lists them (docs/design/ecs.md section 12.2, crates/DIRECTORIES.md).
+CRATE_GROUPS = ("core", "libs", "plugins/core", "plugins/simulation", "plugins/runtime", "apps")
+
+
+def crate_group(member):
+    """The layout group of a workspace member path: `plugins/<kind>` for plugins, the first folder otherwise."""
+    parts = member.split("/")
+    return "/".join(parts[:2]) if parts[0] == "plugins" and len(parts) > 2 else parts[0]
+
+
+def crate_members(directory):
+    """The member folders of the workspace manifest in `directory`, or every folder with a Cargo.toml when there is no workspace."""
+    manifest = Path(directory) / "Cargo.toml"
+    try:
+        members = tomllib.loads(read_text(manifest)).get("workspace", {}).get("members", [])
+    except (OSError, tomllib.TOMLDecodeError):
+        members = []
+    if members:
+        return list(members)
+    return sorted(p.name for p in Path(directory).iterdir() if (p / "Cargo.toml").is_file())
+
+
 def crate_line_counts(directory):
-    """[{dir, name, files, lines}] for each crate folder, Rust files only, `target/` skipped."""
+    """[{dir, group, name, files, lines}] for each member of the workspace in `directory` (path from the manifest), Rust files only,
+    `target/` skipped, ordered by layout group and then by path."""
     crates = []
-    for folder in sorted(p for p in Path(directory).iterdir() if (p / "Cargo.toml").is_file()):
+    for member in crate_members(directory):
+        folder = Path(directory) / member
         files = [f for f in folder.rglob("*.rs") if "target" not in f.relative_to(folder).parts]
         try:
             name = tomllib.loads(read_text(folder / "Cargo.toml")).get("package", {}).get("name", folder.name)
-        except tomllib.TOMLDecodeError:
+        except (OSError, tomllib.TOMLDecodeError):
             name = folder.name
-        crates.append({"dir": folder.name, "name": name, "files": len(files), "lines": sum(count_lines(f) for f in files)})
-    return crates
+        crates.append({"dir": member, "group": crate_group(member), "name": name, "files": len(files),
+                       "lines": sum(count_lines(f) for f in files)})
+    order = {group: index for index, group in enumerate(CRATE_GROUPS)}
+    return sorted(crates, key=lambda c: (order.get(c["group"], len(order)), c["dir"]))
 
 
 # ---------------------------------------------------------------- processes and locks

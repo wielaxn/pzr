@@ -131,6 +131,8 @@ fn main() {
 			zoom: 1.0,
 			target_size: settings.size,
 			lighting: start.lighting,
+			character_place: None,
+			pose_serial: 0,
 		};
 		let window = view.picture_area();
 		for area in view.areas_needed_for(window) {

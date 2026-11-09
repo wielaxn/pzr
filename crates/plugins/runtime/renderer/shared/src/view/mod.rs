@@ -21,7 +21,7 @@ mod painter;
 mod target;
 mod traits;
 
-pub use description::{Lighting, ViewDescription, ViewStart};
+pub use description::{Lighting, NO_CHARACTER, ViewDescription, ViewStart};
 pub use frame_maker::FrameMaker;
 pub use painter::{CANVAS_FORMAT, PixelRegion, WorldPainter, canvas_description};
 pub use target::RenderTarget;

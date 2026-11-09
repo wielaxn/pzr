@@ -1,0 +1,223 @@
+{
+ "x": 10784,
+ "y": 9778,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "Ordinary trees on and beside the diagonal at zoom 1.5. Lighting off.",
+ "phases": [
+  {
+   "name": "z150_bg",
+   "zoom": 1.5
+  },
+  {
+   "name": "z150_whole",
+   "zoom": 1.5,
+   "tiles": [
+    {
+     "x": 10778,
+     "y": 9772,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "z150_ord_+5_+5",
+   "zoom": 1.5,
+   "tiles": [
+    {
+     "x": 10789,
+     "y": 9783,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "z150_ord_+6_+6",
+   "zoom": 1.5,
+   "tiles": [
+    {
+     "x": 10790,
+     "y": 9784,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "z150_ord_+7_+7",
+   "zoom": 1.5,
+   "tiles": [
+    {
+     "x": 10791,
+     "y": 9785,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "z150_ord_+8_+8",
+   "zoom": 1.5,
+   "tiles": [
+    {
+     "x": 10792,
+     "y": 9786,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "z150_ord_+9_+9",
+   "zoom": 1.5,
+   "tiles": [
+    {
+     "x": 10793,
+     "y": 9787,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "z150_ord_+10_+10",
+   "zoom": 1.5,
+   "tiles": [
+    {
+     "x": 10794,
+     "y": 9788,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "z150_ord_+11_+11",
+   "zoom": 1.5,
+   "tiles": [
+    {
+     "x": 10795,
+     "y": 9789,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "z150_ord_+12_+12",
+   "zoom": 1.5,
+   "tiles": [
+    {
+     "x": 10796,
+     "y": 9790,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "z150_ord_+13_+13",
+   "zoom": 1.5,
+   "tiles": [
+    {
+     "x": 10797,
+     "y": 9791,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "z150_ord_+10_+2",
+   "zoom": 1.5,
+   "tiles": [
+    {
+     "x": 10794,
+     "y": 9780,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "z150_ord_+2_+10",
+   "zoom": 1.5,
+   "tiles": [
+    {
+     "x": 10786,
+     "y": 9788,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "z150_ord_+12_+4",
+   "zoom": 1.5,
+   "tiles": [
+    {
+     "x": 10796,
+     "y": 9782,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "z150_ord_+4_+12",
+   "zoom": 1.5,
+   "tiles": [
+    {
+     "x": 10788,
+     "y": 9790,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "z150_ord_+14_+6",
+   "zoom": 1.5,
+   "tiles": [
+    {
+     "x": 10798,
+     "y": 9784,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "z150_ord_+6_+14",
+   "zoom": 1.5,
+   "tiles": [
+    {
+     "x": 10790,
+     "y": 9792,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  }
+ ],
+ "phase_settle": 180,
+ "vis": {
+  "radius": 1,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "look_around": 70
+}

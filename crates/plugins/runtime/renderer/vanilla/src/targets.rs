@@ -64,7 +64,8 @@ pub fn make_world_target(
 		"depth and stencil",
 		DEPTH_FORMAT,
 		size,
-		wgpu::TextureUsages::RENDER_ATTACHMENT,
+		// the 3D pass reads the depth the tiles left, for the depth test of the body's own samples
+		wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
 	));
 	WorldTarget {
 		colour_view: colour.create_view(&Default::default()),

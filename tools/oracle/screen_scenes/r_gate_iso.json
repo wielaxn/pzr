@@ -1,0 +1,860 @@
+{
+ "x": 10690,
+ "y": 9377,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 460,
+ "look_around": 70,
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "description": "Every gate tile with a model, one at a time on the square diagonally below the player, after an empty frame. Lighting off.",
+ "phases": [
+  {
+   "name": "empty"
+  },
+  {
+   "name": "t0",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_0"
+    }
+   ]
+  },
+  {
+   "name": "t1",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_1"
+    }
+   ]
+  },
+  {
+   "name": "t2",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_2"
+    }
+   ]
+  },
+  {
+   "name": "t3",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_3"
+    }
+   ]
+  },
+  {
+   "name": "t4",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_4"
+    }
+   ]
+  },
+  {
+   "name": "t5",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_5"
+    }
+   ]
+  },
+  {
+   "name": "t6",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_6"
+    }
+   ]
+  },
+  {
+   "name": "t7",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_7"
+    }
+   ]
+  },
+  {
+   "name": "t8",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_8"
+    }
+   ]
+  },
+  {
+   "name": "t9",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_9"
+    }
+   ]
+  },
+  {
+   "name": "t10",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_10"
+    }
+   ]
+  },
+  {
+   "name": "t11",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_11"
+    }
+   ]
+  },
+  {
+   "name": "t12",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_12"
+    }
+   ]
+  },
+  {
+   "name": "t13",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_13"
+    }
+   ]
+  },
+  {
+   "name": "t14",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_14"
+    }
+   ]
+  },
+  {
+   "name": "t15",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_15"
+    }
+   ]
+  },
+  {
+   "name": "t16",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_16"
+    }
+   ]
+  },
+  {
+   "name": "t17",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_17"
+    }
+   ]
+  },
+  {
+   "name": "t18",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_18"
+    }
+   ]
+  },
+  {
+   "name": "t19",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_19"
+    }
+   ]
+  },
+  {
+   "name": "t20",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_20"
+    }
+   ]
+  },
+  {
+   "name": "t21",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_21"
+    }
+   ]
+  },
+  {
+   "name": "t22",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_22"
+    }
+   ]
+  },
+  {
+   "name": "t23",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_23"
+    }
+   ]
+  },
+  {
+   "name": "t24",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_24"
+    }
+   ]
+  },
+  {
+   "name": "t25",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_25"
+    }
+   ]
+  },
+  {
+   "name": "t26",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_26"
+    }
+   ]
+  },
+  {
+   "name": "t27",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_27"
+    }
+   ]
+  },
+  {
+   "name": "t28",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_28"
+    }
+   ]
+  },
+  {
+   "name": "t29",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_29"
+    }
+   ]
+  },
+  {
+   "name": "t30",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_30"
+    }
+   ]
+  },
+  {
+   "name": "t31",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_31"
+    }
+   ]
+  },
+  {
+   "name": "t33",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_33"
+    }
+   ]
+  },
+  {
+   "name": "t34",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_34"
+    }
+   ]
+  },
+  {
+   "name": "t36",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_36"
+    }
+   ]
+  },
+  {
+   "name": "t39",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_39"
+    }
+   ]
+  },
+  {
+   "name": "t40",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_40"
+    }
+   ]
+  },
+  {
+   "name": "t43",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_43"
+    }
+   ]
+  },
+  {
+   "name": "t44",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_44"
+    }
+   ]
+  },
+  {
+   "name": "t47",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_47"
+    }
+   ]
+  },
+  {
+   "name": "t49",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_49"
+    }
+   ]
+  },
+  {
+   "name": "t50",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_50"
+    }
+   ]
+  },
+  {
+   "name": "t52",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_52"
+    }
+   ]
+  },
+  {
+   "name": "t55",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_55"
+    }
+   ]
+  },
+  {
+   "name": "t56",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_56"
+    }
+   ]
+  },
+  {
+   "name": "t59",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_59"
+    }
+   ]
+  },
+  {
+   "name": "t60",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_60"
+    }
+   ]
+  },
+  {
+   "name": "t63",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_63"
+    }
+   ]
+  },
+  {
+   "name": "t65",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_65"
+    }
+   ]
+  },
+  {
+   "name": "t66",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_66"
+    }
+   ]
+  },
+  {
+   "name": "t68",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_68"
+    }
+   ]
+  },
+  {
+   "name": "t71",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_71"
+    }
+   ]
+  },
+  {
+   "name": "t72",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_72"
+    }
+   ]
+  },
+  {
+   "name": "t75",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_75"
+    }
+   ]
+  },
+  {
+   "name": "t76",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_76"
+    }
+   ]
+  },
+  {
+   "name": "t79",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_79"
+    }
+   ]
+  },
+  {
+   "name": "t81",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_81"
+    }
+   ]
+  },
+  {
+   "name": "t82",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_82"
+    }
+   ]
+  },
+  {
+   "name": "t84",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_84"
+    }
+   ]
+  },
+  {
+   "name": "t87",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_87"
+    }
+   ]
+  },
+  {
+   "name": "t88",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_88"
+    }
+   ]
+  },
+  {
+   "name": "t91",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_91"
+    }
+   ]
+  },
+  {
+   "name": "t92",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_92"
+    }
+   ]
+  },
+  {
+   "name": "t95",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_95"
+    }
+   ]
+  },
+  {
+   "name": "t97",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_97"
+    }
+   ]
+  },
+  {
+   "name": "t98",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_98"
+    }
+   ]
+  },
+  {
+   "name": "t100",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_100"
+    }
+   ]
+  },
+  {
+   "name": "t103",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_103"
+    }
+   ]
+  },
+  {
+   "name": "t104",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_104"
+    }
+   ]
+  },
+  {
+   "name": "t107",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_107"
+    }
+   ]
+  },
+  {
+   "name": "t108",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_108"
+    }
+   ]
+  },
+  {
+   "name": "t111",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_111"
+    }
+   ]
+  },
+  {
+   "name": "t128",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_128"
+    }
+   ]
+  },
+  {
+   "name": "t129",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_129"
+    }
+   ]
+  },
+  {
+   "name": "t130",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_130"
+    }
+   ]
+  },
+  {
+   "name": "t131",
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_131"
+    }
+   ]
+  }
+ ]
+}

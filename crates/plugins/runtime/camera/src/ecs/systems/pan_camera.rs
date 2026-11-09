@@ -1,4 +1,4 @@
-//! Update stage: the held pan keys move the camera for the updates this frame owes.
+//! Update stage: the held pan keys move the camera for the real time this frame owes.
 
 use pz_entities::{Res, ResMut};
 use pz_input::ResourceActionState;
@@ -12,5 +12,5 @@ pub fn pan_camera(
 	ticks: Res<ClientTicks>,
 	mut camera: ResMut<Camera>,
 ) {
-	camera.pan_held(held_directions(&action_state), ticks.due().ticks);
+	camera.pan_held_for(held_directions(&action_state), ticks.due().elapsed.as_secs_f64());
 }

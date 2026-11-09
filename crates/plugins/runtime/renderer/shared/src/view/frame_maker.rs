@@ -12,6 +12,8 @@ use crate::ecs::resources::atlas::CanvasAtlas;
 use crate::ecs::resources::context::RenderContext;
 use crate::ecs::resources::gpu::{Gpu, PaintDevice};
 use crate::ecs::resources::held::HeldSlot;
+use crate::ecs::resources::played_body::PlayedBody;
+use crate::ecs::resources::tree_fades::TreeFades;
 use crate::ecs::{
 	PictureOutput, RenderRequest, RenderStage, RendererPlugin, SharedWorld, Snapshot,
 };
@@ -22,18 +24,27 @@ use crate::frame::{
 use crate::gpu::GpuContext;
 use crate::projection::Camera;
 use crate::rules::RenderRules;
-use crate::scene::Shot;
+use crate::scene::{ExtraTile, SceneObject, Shot};
 use crate::sprites::SpriteLibrary;
 use crate::types::canvas::{ExactPicture, HeldCanvas};
 use crate::types::picture_request::{PictureKind, PictureRequest};
 use crate::types::picture_result::{PaintedCanvas, PictureResult};
 use crate::view::WorldPainter;
+use crate::world::trees::fade::TreeClock;
 use crate::world::{ModelledSight, OpenDoors, RenderWorld, SightSource};
 
 /// The renderer's app and the way a program asks it for a picture: put the request and the world in, tick once, take the result.
 /// Holds what does not change from picture to picture: the client-file tables, the sprite library, the squares kept and the atlas.
 pub struct FrameMaker {
 	runner: Runner,
+	/// What a harness adds to the pictures of views: the objects and tiles of a scene file's shot (see [`FrameMaker::set_scene_of_views`]).
+	scene_of_views: Option<SceneOfViews>,
+}
+
+/// The objects and tiles a harness puts in the pictures of views.
+struct SceneOfViews {
+	objects: Vec<SceneObject>,
+	tiles: Vec<ExtraTile>,
 }
 
 impl FrameMaker {
@@ -45,6 +56,7 @@ impl FrameMaker {
 		app.add_plugin(RendererPlugin::open(install));
 		FrameMaker {
 			runner: app.finish().expect("the renderer's systems form a valid plan"),
+			scene_of_views: None,
 		}
 	}
 
@@ -60,7 +72,20 @@ impl FrameMaker {
 		app.add_plugin(view);
 		FrameMaker {
 			runner: app.finish().expect("the renderer's systems form a valid plan"),
+			scene_of_views: None,
 		}
+	}
+
+	/// The harness's hook: the pictures of views (the canvas path) also show the objects and tiles of `shot`, as the stock scene placed them, so a
+	/// scene file's character can be drawn through the same systems as the client's. Not for a client.
+	pub fn set_scene_of_views(
+		&mut self,
+		shot: Option<&Shot>,
+	) {
+		self.scene_of_views = shot.map(|shot| SceneOfViews {
+			objects: shot.objects.clone(),
+			tiles: shot.extra_tiles.clone(),
+		});
 	}
 
 	/// Problems met while opening the sprite packs.
@@ -71,6 +96,53 @@ impl FrameMaker {
 			.read::<SpriteLibrary>()
 			.expect("the renderer plugin inserts the library");
 		library.problems.clone()
+	}
+
+	/// Tells the renderer how the played character's body stands: its sex, its pose from the animation plugin and the angle it faces. Without a
+	/// call the body is the male one in its bind pose facing the view's facing.
+	pub fn set_played_body(
+		&mut self,
+		body: PlayedBody,
+	) {
+		self.runner
+			.resources
+			.write::<TreeFades>()
+			.expect("the renderer plugin inserts the tree fades")
+			.aiming = body.aiming;
+		*self
+			.runner
+			.resources
+			.write::<PlayedBody>()
+			.expect("the renderer plugin inserts the played body") = body;
+	}
+
+	/// Gives the trees the clock of the frame about to be drawn (tree-fade.md TF8): the frame's number, which counts drawn frames, and the
+	/// game's 30-frame multiplier. Without a call the pictures show the settled fade, as the harness needs.
+	pub fn set_tree_clock(
+		&mut self,
+		frame: u64,
+		multiplier: f32,
+	) {
+		let mut fades = self
+			.runner
+			.resources
+			.write::<TreeFades>()
+			.expect("the renderer plugin inserts the tree fades");
+		fades.clock = Some(TreeClock {
+			frame,
+			multiplier,
+		});
+	}
+
+	/// Whether a tree drawn in the frame last given to [`FrameMaker::set_tree_clock`] is still fading: the host should draw another frame
+	/// even when nothing else changed.
+	pub fn trees_are_fading(&self) -> bool {
+		let fades = self
+			.runner
+			.resources
+			.read::<TreeFades>()
+			.expect("the renderer plugin inserts the tree fades");
+		fades.clock.is_some_and(|clock| fades.states.any_fading_in(clock.frame))
 	}
 
 	/// The rules the pictures are made under.
@@ -394,6 +466,11 @@ impl FrameMaker {
 		world: &SharedWorld,
 		request: PictureRequest,
 	) -> PictureResult {
+		let mut request = request;
+		if let Some(scene) = &self.scene_of_views {
+			request.shot.objects = scene.objects.clone();
+			request.shot.extra_tiles = scene.tiles.clone();
+		}
 		let resources = &self.runner.resources;
 		*resources.write::<Snapshot>().expect("the renderer plugin inserts the snapshot") =
 			Snapshot::of(world.clone());

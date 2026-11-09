@@ -4,6 +4,7 @@
 //! `pz-render-vanilla` turns it into draw calls without knowing where squares or sprites came from.
 
 mod atlas;
+mod atlas_split;
 mod build;
 mod canvas_area;
 mod canvas_budget;
@@ -12,14 +13,18 @@ mod cutaway_plan;
 mod furniture_order;
 mod gather;
 mod load_area;
+#[cfg(test)]
+mod pack_tests;
 mod placement;
 mod region;
 mod sampling;
-mod tree_depth;
 
+pub use crate::world::trees::fade::{FADED_ALPHA, OUTLINE_GREY, OUTLINE_STRENGTH, Piece, TreeLook};
 pub use atlas::{
-	ATLAS_PADDING, Atlas, AtlasDelta, AtlasEntry, AtlasError, AtlasPacker, AtlasRect, AtlasUpload,
+	ATLAS_PADDING, Atlas, AtlasDelta, AtlasEntry, AtlasError, AtlasLimits, AtlasPacker, AtlasRect,
+	AtlasUpload,
 };
+pub use atlas_split::LaterAtlas;
 pub use build::{
 	AtlasPacking, AtlasSource, CanvasChange, CanvasRedraw, DepthRules, FrameStats, PlacedSprite,
 	count_drawn_objects, depth_keys_fit, make_draws, pack_sprites, pass_order_of, picture_map,
@@ -27,11 +32,11 @@ pub use build::{
 };
 pub use canvas_area::{canvas_area, region_in_canvas};
 pub use canvas_budget::CanvasBudget;
-pub use cutaway_plan::{CutawayPlan, area_of_window, keep_cuts_in_reach, player_of};
+pub use cutaway_plan::{CutawayPlan, area_of_window, keep_cuts_in_reach, player_of, selection_for};
 pub use gather::{
 	DrawOrder, Entry, LevelTiles, MissingShapes, PlainGrid, PlainWanted, RawSquare, SquareList,
 	assemble_square_lists, choose_square_entries, cut_walls_down, draw_order, find_kept_lists,
-	find_square_images, keep_missing_lists, load_square_sprites, raw_square_lists,
+	find_square_images, keep_missing_lists, load_square_sprites, model_gates, raw_square_lists,
 	repaint_west_doors, split_missing_lists, visible_tiles,
 };
 pub use load_area::areas_to_load;
@@ -74,6 +79,8 @@ pub struct SpriteQuad {
 	pub shift_down_pixels: f32,
 	/// The sprite is read with a bilinear filter that weights colour by alpha (E4) instead of nearest.
 	pub bilinear: bool,
+	/// The sprite is a tree near the player: the painter gives it the fade, the cut crown and the outline its look says (E5, E6).
+	pub tree: Option<TreeLook>,
 }
 
 /// A sprite with the tile it belongs to.
@@ -108,9 +115,32 @@ pub struct Frame {
 	pub atlas: Atlas,
 	/// With a persistent atlas: the sprites to add to it. Then `atlas` holds no pixels, only the persistent atlas's size.
 	pub atlas_delta: Option<AtlasDelta>,
+	/// When the sprites did not fit one atlas: the atlases of the later runs of draws. `atlas` serves the draws before the first run.
+	pub later_atlases: Vec<LaterAtlas>,
 	/// The rules the frame was made under; a view reads the ones that change how the picture is put on the screen.
 	pub rules: RenderRules,
 	/// In submission order: levels from the bottom up, tiles from the back to the front, each tile's sprites in
 	/// the order of its object list.
 	pub draws: Vec<TileDraw>,
+	/// Where the 3D bodies of characters are drawn among the draws: after this many of them (the ordinary sprites of the body's level), before its
+	/// late pass, so the late sprites (trees, windows) are tested against the body's depth. `None`: no body is drawn in this frame.
+	pub body_after_draw: Option<usize>,
+	/// The key the draws' tile keys are counted from (`DepthReferences::smallest_key`): a 3D body's depth is counted from it too.
+	pub smallest_key: i32,
+	/// The stock's see-through picture of the tree fade (tree-fade.md TF5), read from the install; `None` when it has none.
+	pub tree_mask: Option<std::sync::Arc<crate::world::trees::mask::TreeMask>>,
+}
+
+impl Frame {
+	/// The atlas the draw at `index` reads its sprite from: the frame's own, or the one of the later run the draw belongs to.
+	pub fn atlas_of_draw(
+		&self,
+		index: usize,
+	) -> &Atlas {
+		self.later_atlases
+			.iter()
+			.rev()
+			.find(|run| run.first_draw <= index)
+			.map_or(&self.atlas, |run| &run.atlas)
+	}
 }

@@ -144,14 +144,24 @@ Rules that touch this project:
 
 To do: read Valve's two documents; decide the licence statement on commercial reuse in light of 2.4; the permission email asks about Lua mods (question 3 of the short email, or the follow-up).
 
-## Licence of the Rust engine port (owner decision, 2026-11-06, corrected 2026-11-07; not legal advice)
+## Licence of the Rust engine port (decisions of 2026-11-06 and 2026-11-07, since superseded; current state below; not legal advice)
 
-**Decision.** The Rust port of the author's own engine (`crates/core/`, the engine-level plugins and the libraries derived from them: `pz-entities` and its
-plugins, see docs/design/ecs.md section 18) is **not** licensed under Apache-2.0. It is **source-available** under the **Business Source License 1.1** (BUSL-1.1, a standard text, used
-unmodified), with one **Additional Use Grant** that adds permission, a **Change Date** and a **Change License**. The owner chose BUSL over PolyForm texts (Strict: noncommercial only and no
-changes or distribution; Internal Use: no distribution; neither says "only with this project", and neither converts) and over a handwritten licence (hardest to enforce and to trust).
+**Current state (2026-11-08).** There are no per-directory licences. The owner removed the Business Source License arrangement that is described below, and the cutover of 2026-11-07 removed
+what went with it: the `LICENSE` files in single directories, the directory table `tools/licence_dirs.tsv`, the checker `tools/check_licences.py` and the file-header rule. What the repository
+has now is the single `LICENSE` at its root and the "Licence" section of the root `README.md`, which says the same for the whole project: the licence file covers the project's original work,
+dependencies keep their own licences (`THIRD_PARTY_NOTICES.md`), and nothing of the game is in the repository. The files of the Rust engine port carry the one-line header "Partial Rust port of the
+author's own engine (C++)." as attribution, not as a licence marker. Nothing is published, so the licence question is not live: the owner asks The Indie Stone first (docs/clean-room.md), and the licence statement
+for the published tree is decided then, together with what `docs/plans/licence-todo.md` and `docs/plans/licence-questions.md` list (both were written for the earlier arrangement and say so at their top).
+Third-party code keeps its own licence and notice: dependencies are listed in `THIRD_PARTY_NOTICES.md`, and anything derived from another project's code stays under that project's licence.
 
-**What the official text allows and requires (read 2026-11-07 from the BUSL 1.1 page of its steward, https://mariadb.com/bsl11/; stored in `tools/licence_texts/`).**
+**What was decided and read before the change (kept as a record, because the facts about the official text are still correct).** The owner had chosen the Business Source License 1.1 (BUSL-1.1, a
+standard text, used unmodified) for the port of the author's own engine, with one Additional Use Grant that only adds permission, a Change Date and a Change License, over the PolyForm texts (Strict:
+noncommercial only and no changes or distribution; Internal Use: no distribution; neither says "only with this project", and neither converts) and over a handwritten licence (hardest to enforce
+and to trust). "Production use" is not defined in the official text. The README statement of that time said in plain words, as a non-binding explanation and not a licence term, what the port is (a
+port of the author's own engine, used to build this game; not the finished or best engine) and what the owner meant by production use. BUSL-licensed code is "source-available", not "open source".
+The text of the official page, as read:
+
+**What the official text allows and requires (read 2026-11-07 from the BUSL 1.1 page of its steward, https://mariadb.com/bsl11/; the stored copy went with the cutover).**
 
 - The base grant: "The Licensor hereby grants you the right to copy, modify, create derivative works, redistribute, and make non-production use of the Licensed Work. The Licensor may make an
   Additional Use Grant, above, permitting limited production use." So copying, modifying, forking and redistributing are allowed to everyone by the base text (the licence travels with every
@@ -175,56 +185,6 @@ plugins and its servers (the grant); anyone who wants to use it in production in
 non-production use, forking or redistribution with the licence attached, and it **cannot stop a reimplementation of the ideas**: copyright covers expression, not architecture. The owner's remedy for
 the ideas is publishing the real engine, and the Change License makes that promise binding by the licence's own terms.
 
-**Decided (owner, 2026-11-07).** The owner accepts that plain BUSL allows non-production forks, ports and experiments, and adds no restriction beyond the standard text: a fork or port that can only
-be used without production use is of little practical use to anyone, and the owner's protection is that production use elsewhere needs his permission. **"Production use" is not defined in the
-official text.** The README statement (`crates1/DIRECTORIES.md`) says in plain words, as a non-binding explanation and not a licence term, what the owner means: running or shipping the port, or
-hosting a server of it, in any product or service other than this game. Whether an explanatory FAQ of that kind is enough is on the lawyer's list (docs/plans/licence-questions.md).
+## No ownership check (owner decision, 2026-11-08)
 
-**Licence by directory (owner decision, 2026-11-07).** The licence is attached to directories, not to single files, and there is no per-file "not derived from the engine" marker. A directory
-belongs to exactly one of three kinds, listed in `tools/licence_dirs.tsv` and explained in `crates1/DIRECTORIES.md`: **engine port** (BUSL-1.1 with the project grant: `crates1/core`, the
-engine-level plugin directories that are ports of the C++ engine's plugins as they appear, `spikes/ecs-core`), **pzr game code** (every other directory: game plugins, renderer, rules, libraries
-shared by path from the earlier implementation; not offered under any licence) and **third-party** (own LICENSE file, outside the Licensed Work). Rule: a directory belongs to exactly one kind; a file derived from
-the C++ engine never lives outside an engine-port directory, and pzr game code never lives inside one. Each engine-port directory has a `LICENSE` file (the official BUSL text with the
-parameters below) and every `.rs` file in it begins with the attribution header ("Rust port of eldritch engine (C++) by its author; source-available under BUSL-1.1 with the project grant
-(docs/legal-notes.md)"); the header is attribution, not a separation marker. `python3 tools/check_licences.py` checks all of this (`--list` prints the table with each directory's status);
-its tests are `tests/test_check_licences.py`.
-
-**Parameters (in the `LICENSE` of `crates1/core` and `spikes/ecs-core`; the owner fills the open ones).**
-
-| BUSL parameter | Value |
-|---|---|
-| Licensor | open: `[OWNER TO FILL: licensor name]` (the copyright holder; no handle and no personal URL in any repository file) |
-| Licensed Work | the Rust port of the eldritch engine core in the directory of the LICENSE file (`crates1/core`: pz-entities; `spikes/ecs-core`: the throwaway spike); the version is open (`[OWNER TO FILL: version of the Licensed Work]`); directories with their own LICENSE file are not part of it |
-| Additional Use Grant | written, exactly: "You may make production use of the Licensed Work to build, run, test, host servers for, or develop mods and plugins for the Project Zomboid port project contained in this repository." Nothing else may be added to it (the checker compares the sentence) |
-| Change Date | open: `[OWNER TO FILL: at most four years after the first public release of each version]` |
-| Change License | open: `[OWNER TO FILL: Apache-2.0 or MIT, or both as 'Apache-2.0 OR MIT']` |
-
-**Open parameters (the table the owner works from; the same list with the order of work is docs/plans/licence-todo.md).**
-
-| # | Placeholder | Where | Who |
-|---|---|---|---|
-| 1 | `[OWNER TO FILL: licensor name]` | `Licensor` in both LICENSE files | owner |
-| 2 | `[OWNER TO FILL: version of the Licensed Work]` | `Licensed Work` in both LICENSE files | owner, at the first publication |
-| 3 | `[OWNER TO FILL: at most four years after the first public release of each version]` | `Change Date` in both LICENSE files | owner |
-| 4 | `[OWNER TO FILL: Apache-2.0 or MIT, or both as 'Apache-2.0 OR MIT']` | `Change License` in both LICENSE files | owner |
-
-**Things to keep straight.**
-
-- **The BUSL text is used unmodified** and copied from the official source, never retyped from memory. Done 2026-11-07 for both LICENSE files; the checker compares the terms with the stored official
-  copy and the grant with the sentence above, so an edited text or an added restriction fails. Recheck against the page just before publication.
-- **A lawyer is optional insurance, not a gate**, because no custom terms remain: the licence is a standard text with one added-permission sentence. What is still worth a read: the header of the LICENSE
-  files (see below), the Change License wording, contributions, relicensing the ported code (sole copyright holder), the third-party exclusions and the README wording (docs/plans/licence-questions.md).
-- **Third-party parts keep their own licences.** Anything in the port derived from lightyear or replicon (MIT or Apache-2.0), from the vendored libraries listed in the C++ engine's `NOTICE` and
-  `LICENSE-THIRD`, or from other dependencies stays under its own licence with its notice; those directories carry their own LICENSE files and are excluded from the Licensed Work (`crates1/THIRD_PARTY_EXCLUSIONS.md`).
-- **The owner must be the sole copyright holder** of the ported C++ code (its NOTICE says "eldritch engine contributors": confirm that nobody else contributed code, or get their permission) before
-  relicensing it.
-- **The page's header.** The official page now shows the terms but not the licence's parameter block or a copyright line; the LICENSE files carry a parameter block written from the licence's defined
-  terms (Licensor, Licensed Work, Additional Use Grant, Change Date, Change License) and no copyright line. The owner may add the steward's copyright and trademark line from another copy of the text.
-- **Where it applies.** The licence applies to the engine port directories only; the rest of the repository stays private and unlicensed, and the game-side rules about the original's material
-  (docs/clean-room.md and the sections above) are unaffected. BUSL-licensed code is "source-available", not "open source" (the licence says so itself); the docs must not call it open source.
-- The C++ engine's own licence (its repository currently carries Apache-2.0 files) is the owner's separate decision; this section is about the Rust port.
-
-**README statement (owner, 2026-11-06 and 2026-11-07).** `crates1/DIRECTORIES.md` carries the short statement: what the port is (a port of the author's own engine, used to build this game; not the finished
-or best engine), the licence by directory, the production-use grant, the Change Date and Change License once filled, and that the engine will be released later under Apache-2.0 OR MIT. It does not go into
-the language of that release, and it does not claim that others may not port the ideas. To make the promise binding and not only a statement of intent, the Change License is Apache-2.0 or MIT (or both) and
-the Change Date is the planned release or at most four years: the conversion then happens by the licence's own terms.
+The engine does not check that the install is a purchased copy: no Steamworks subscription query, no GOG ownership check, no source detection. Reasons: the source is open to the user and a check could be compiled out by anyone, so it would add work and friction for owners without stopping anyone; and the legal position rests on what the project does not do (it never ships or hosts the game's assets or code, row 3.2: the user supplies their own install, the README points to Steam or GOG), not on a technical gate. The only check the engine keeps is the compatibility one: the install must be the pinned build (`research-lock.json`), so that the specs and tables apply; that is about correct behaviour, not about ownership, and it is not meant as copy protection. What the multiplayer specs document about Steam (validated sessions on Steam servers, Steam ids in bans) is server behaviour to reproduce for vanilla clients, not a check on the local copy. Revisit only if the owner asks TIS for permission and they set a condition.

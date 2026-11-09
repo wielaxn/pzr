@@ -104,6 +104,7 @@ class CharacterSpec:
     voice: str = ""
     clothes: list = None           # None = default_clothes(female)
     unknown_count: int = 0
+    boosts: dict = field(default_factory=dict)   # experience boost map of the description, perk id -> level (the profession's boosts); {} as the stock bot sent
 
     def resolved(self) -> "CharacterSpec":
         s = CharacterSpec(**{k: getattr(self, k) for k in self.__dataclass_fields__})
@@ -140,7 +141,10 @@ def build_request(spec: CharacterSpec) -> bytes:
     w.u8(s.slot); w.utf(s.region)
     w.i32(1); w.utf(s.forename); w.utf(s.surname); w.utf(MODEL_WOMAN if s.female else MODEL_MAN)
     w.i32(1 if s.female else 0); w.utf(s.profession)
-    w.bytes(bytes(8)); w.utf(s.voice); w.bytes(bytes(4)); w.i32(s.unknown_count)
+    w.i32(0); w.i32(len(s.boosts))
+    for perk, level in s.boosts.items():
+        w.utf(perk); w.i32(level)
+    w.utf(s.voice); w.bytes(bytes(4)); w.i32(s.unknown_count)
     w.u16(len(s.clothes))
     for it in s.clothes:
         _write_item(w, it)
@@ -169,7 +173,12 @@ def parse_request(body: bytes) -> CharacterSpec:
     if (model == MODEL_WOMAN) != s.female:
         raise ValueError(f"body model {model!r} does not match the female flag")
     s.profession = r.utf()
-    r.raw(8)
+    if r.i32():
+        raise ValueError("description extras are not supported")
+    s.boosts = {}
+    for _ in range(r.i32()):
+        perk = r.utf()
+        s.boosts[perk] = r.i32()
     s.voice = r.utf()
     r.raw(4)
     s.unknown_count = r.i32()

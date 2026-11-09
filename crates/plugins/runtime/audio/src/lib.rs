@@ -28,6 +28,9 @@ pub use ecs::components::local_listener::LocalListener;
 pub use ecs::plugin::AudioPlugin;
 pub use ecs::resources::audio_device::{AudioDevice, AudioReport};
 pub use ecs::resources::sound_requests::{MixChanges, SoundRequests};
+pub use ecs::resources::user_volumes::{
+	AMBIENCE_VCA, EFFECTS_VCA, MUSIC_VCA, OPTION_VOLUME_STEPS, UserVolumes, VEHICLE_ENGINES_VCA,
+};
 pub use ecs::startup::{start_audio, update_audio};
 pub use logic::banks::{BANK_FILES, bank_paths, natives_folder};
 pub use logic::catalogue::{CatalogueCounts, EventCatalogue, EventInfo, ParameterInfo};

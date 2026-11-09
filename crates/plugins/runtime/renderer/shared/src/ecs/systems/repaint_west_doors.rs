@@ -2,7 +2,7 @@
 
 use pz_entities::{In, Out, Res, ResMut};
 
-use crate::ecs::handoffs::{DoorsRepainted, SquaresLoaded};
+use crate::ecs::handoffs::{DoorsRepainted, GatesModelled};
 use crate::ecs::resources::context::RenderContext;
 use crate::ecs::resources::phase_times::PhaseTimes;
 use crate::ecs::resources::request::RenderRequest;
@@ -12,7 +12,7 @@ use crate::sprites::SpriteLibrary;
 
 /// When the rules ask for it, a plain closed west door takes the colours of its group's north picture turned left to right.
 pub fn repaint_west_doors(
-	loaded: In<SquaresLoaded>,
+	loaded: In<GatesModelled>,
 	snapshot: Res<Snapshot>,
 	request: Res<RenderRequest>,
 	context: Res<RenderContext>,

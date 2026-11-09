@@ -82,10 +82,20 @@ pub fn cut_flags(
 	select_cuts(map, player).flags
 }
 
-/// C1 to C7 with the collapsed buildings.
+/// C1 to C7 with the collapsed buildings, the roof parapet cut with its building as in the stock picture (Q240).
 pub fn select_cuts(
 	map: &SquareMap,
 	player: &Player,
+) -> CutSelection {
+	select_cuts_under(map, player, true)
+}
+
+/// C1 to C7 with the collapsed buildings; `parapet_is_cut` says whether the walls on the level above a collapsed building are cut with it
+/// (Q240).
+pub fn select_cuts_under(
+	map: &SquareMap,
+	player: &Player,
+	parapet_is_cut: bool,
 ) -> CutSelection {
 	let rooms = interior::players_rooms(map, player);
 	let mut flags = interior::interior_flags(map, player, &rooms);
@@ -94,6 +104,10 @@ pub fn select_cuts(
 	let collapsed = if rooms.is_empty() {
 		let collapsed = collapsed::collapsed_buildings(map, player);
 		flags.merge(collapsed::collapsed_wall_flags(map, player, &collapsed));
+		if parapet_is_cut {
+			// pzr:quirk Q240 faithful.render.cutout.roof-parapet the south and east parapet of a roof over a collapsed building is cut with the building
+			flags.merge(collapsed::roof_parapet_flags(map, player, &collapsed));
+		}
 		collapsed.into_iter().collect()
 	} else {
 		// A player in a room still sees the roofs of the buildings in front of him gone (C15, measured on the interior scenes); the

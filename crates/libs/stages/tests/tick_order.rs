@@ -36,6 +36,7 @@ recorders! {
 	in_zombies => Zombies,
 	in_animals => Animals,
 	in_vehicles => Vehicles,
+	in_animation => Animation,
 	in_vision => Vision,
 	in_audio => Audio,
 	in_net => Net,

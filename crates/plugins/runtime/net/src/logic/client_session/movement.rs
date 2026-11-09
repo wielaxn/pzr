@@ -3,6 +3,8 @@
 
 use std::f64::consts::FRAC_PI_4;
 
+use crate::logic::client_session::report::PlayerReport;
+
 /// Walking speed in tiles per second: the mean over the walking packets of cap12 (1.5 to 2.0).
 pub const WALK_SPEED_TILES_PER_SECOND: f64 = 1.6;
 /// The facing angle takes the eight compass values, multiples of a quarter pi (cap12: +-0.785, +-2.356).
@@ -38,6 +40,8 @@ pub struct Movement {
 	pub moving: bool,
 	target: Option<(f64, f64)>,
 	speed: f64,
+	/// The host's own report of the player: while there is one the player does not walk itself.
+	pub reported: Option<PlayerReport>,
 }
 
 impl Movement {
@@ -57,7 +61,23 @@ impl Movement {
 			moving: false,
 			target: None,
 			speed: speed_tiles_per_second,
+			reported: None,
 		}
+	}
+
+	/// Takes the place and movement the host simulated. Returns the change of walking state, if any.
+	pub fn place(
+		&mut self,
+		report: PlayerReport,
+	) -> Option<MoveChange> {
+		self.target = None;
+		(self.x, self.y, self.z) = (report.x, report.y, report.z);
+		self.facing = report.facing;
+		if report.moving {
+			self.move_direction = report.move_direction;
+		}
+		self.reported = Some(report);
+		self.set_moving(report.moving)
 	}
 
 	/// Starts walking to a tile position.
@@ -67,6 +87,14 @@ impl Movement {
 		y: f64,
 	) {
 		self.target = Some((x, y));
+	}
+
+	/// Sets how fast the player walks from now on, in tiles per second (the client changes gait while it walks).
+	pub fn set_speed(
+		&mut self,
+		speed_tiles_per_second: f64,
+	) {
+		self.speed = speed_tiles_per_second;
 	}
 
 	/// Stops where the player is.
@@ -84,6 +112,9 @@ impl Movement {
 		&mut self,
 		seconds: f64,
 	) -> Option<MoveChange> {
+		if self.reported.is_some() {
+			return None;
+		}
 		let Some((target_x, target_y)) = self.target else {
 			return self.set_moving(false);
 		};

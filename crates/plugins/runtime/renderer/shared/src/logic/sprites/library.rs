@@ -11,6 +11,7 @@ use pz_assets::{SubTextureRef, TexturePacks, decode_png, sub_texture_pixels};
 
 use super::cut_masks::{CutMasks, MaskPart};
 use super::depth_source::{DepthAssignments, DepthSheets};
+use crate::models::ModelPicture;
 
 /// Decoding more pages side by side than this gains little and takes the cores of the rest of the game.
 const MAX_DECODE_THREADS: usize = 8;
@@ -232,6 +233,44 @@ impl SpriteLibrary {
 		repainted_name
 	}
 
+	/// A loaded sprite replaced by the picture the stock's model camera makes of its tile (objects.md D2a, models-scene.md MS22), under a new
+	/// name. The picture is the model's own: its colours, its shape (a gate of two squares reaches into the next one) and the depth of its
+	/// surface at each pixel, not the flat sprite's (a flat sprite has none, and the floors of the squares in front cut it). Returns the
+	/// sprite's own name when it is not loaded or the model cannot be drawn; either answer is remembered.
+	pub fn drawn_from_model(
+		&mut self,
+		name: &str,
+		draw: impl FnOnce() -> Option<ModelPicture>,
+	) -> String {
+		let modelled_name = format!("{name}{MODEL_SUFFIX}");
+		if let Some(made) = self.images.get(&modelled_name) {
+			return if made.is_some() {
+				modelled_name
+			} else {
+				name.to_owned()
+			};
+		}
+		let image = self.get(name).and_then(|own| {
+			let picture = draw()?;
+			Some(SpriteImage {
+				name: modelled_name.clone(),
+				width: picture.width,
+				height: picture.height,
+				offset: picture.offset,
+				frame: own.frame,
+				depth: Some(picture.depth),
+				rgba: picture.rgba,
+			})
+		});
+		let kept = image.is_some();
+		self.images.insert(modelled_name.clone(), image.map(Arc::new));
+		if kept {
+			modelled_name
+		} else {
+			name.to_owned()
+		}
+	}
+
 	/// A loaded sprite; `None` when the name has no image (or was not loaded).
 	pub fn get(
 		&self,
@@ -241,6 +280,8 @@ impl SpriteLibrary {
 	}
 }
 
+/// The suffix of the name of a sprite replaced by the picture of its model.
+const MODEL_SUFFIX: &str = "@model";
 /// The suffix of the name of a sprite repainted with a mirrored picture.
 const REPAINT_SUFFIX: &str = "@repaint:";
 /// Opaque enough to give its colour to a sprite: any alpha above zero.
@@ -363,5 +404,73 @@ mod tests {
 		assert_eq!(repainted.rgba, [[9, 9, 9, 200], [0, 255, 0, 255]].concat());
 		assert_eq!(repainted.depth, own.depth);
 		assert_eq!(repainted.offset, own.offset);
+	}
+
+	fn model_picture(
+		offset: (i32, i32),
+		width: u32,
+		height: u32,
+	) -> ModelPicture {
+		ModelPicture {
+			width,
+			height,
+			offset,
+			rgba: [10, 20, 30, 255].repeat((width * height) as usize),
+			depth: vec![77; (width * height) as usize],
+		}
+	}
+
+	fn library_with(sprite: SpriteImage) -> SpriteLibrary {
+		let mut library = SpriteLibrary::with_packs(
+			TexturePacks::open(Path::new("no install here")),
+			Path::new("no install here"),
+		);
+		library.images.insert(sprite.name.clone(), Some(Arc::new(sprite)));
+		library
+	}
+
+	#[test]
+	fn a_model_picture_replaces_the_flat_sprite_with_its_own_shape_and_depth() {
+		let flat = SpriteImage {
+			name: "gate".to_owned(),
+			width: 4,
+			height: 4,
+			offset: (10, 20),
+			frame: (128, 256),
+			rgba: [1, 2, 3, 255].repeat(16),
+			depth: None,
+		};
+		let mut library = library_with(flat);
+		let name = library.drawn_from_model("gate", || Some(model_picture((11, 20), 4, 4)));
+		assert_eq!(name, "gate@model");
+		let image = library.get(&name).expect("the replacement is stored");
+		assert_eq!((image.width, image.offset, image.frame), (4, (11, 20), (128, 256)));
+		assert_eq!(
+			image.depth.as_deref(),
+			Some(&[77u8; 16][..]),
+			"the depth is the model's, though the flat sprite had none"
+		);
+	}
+
+	#[test]
+	fn a_model_that_cannot_be_drawn_leaves_the_flat_sprite_and_the_try_is_remembered() {
+		let flat = SpriteImage {
+			name: "gate".to_owned(),
+			width: 4,
+			height: 4,
+			offset: (10, 20),
+			frame: (128, 256),
+			rgba: [1, 2, 3, 255].repeat(16),
+			depth: None,
+		};
+		let mut library = library_with(flat);
+		assert_eq!(library.drawn_from_model("gate", || None), "gate");
+		let mut asked_again = false;
+		let again = library.drawn_from_model("gate", || {
+			asked_again = true;
+			Some(model_picture((11, 20), 4, 4))
+		});
+		assert_eq!(again, "gate");
+		assert!(!asked_again, "the model is not drawn again for a sprite whose drawing failed");
 	}
 }

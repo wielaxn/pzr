@@ -1,0 +1,16 @@
+[package]
+name = "pz-options"
+description = "The stock game's own options as resources: the client options.ini, the server ini and the sandbox variables, read in the stock's formats, with typed groups, command-line overrides and write-back."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The plugin and the resources.
+pz-entities = { path = "../../../core" }
+# The readers and writers of the three option files (tables, ranges, load and save rules of the specs in spec/data); this crate adds no
+# parsing of its own.
+pz-data-options = { path = "../../../libs/data-options" }

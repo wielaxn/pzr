@@ -24,13 +24,16 @@ impl Lighting {
 	}
 }
 
+/// The `player` of a view with no character at all: a free camera over the world, nobody stands where it looks.
+pub const NO_CHARACTER: u8 = u8::MAX;
+
 /// One picture of the world for one local player.
 ///
 /// The cut-away walls and the field of view are worked out for the player standing where the camera looks. With split screen
 /// each local player has a description of its own, with its own `player`, camera and target size.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ViewDescription {
-	/// Which local player the picture is for (0 for the only player).
+	/// Which local player the picture is for (0 for the only player), or [`NO_CHARACTER`] for a free camera.
 	pub player: u8,
 	/// Where the camera looks: x and y in squares, and the level.
 	pub camera: FollowedPosition,
@@ -41,9 +44,21 @@ pub struct ViewDescription {
 	/// The size of the target in pixels.
 	pub target_size: (u32, u32),
 	pub lighting: Lighting,
+	/// Where the played character stands, when the picture may draw it (the placeholder capsule, when the render rule for it is on): the
+	/// level is its own. The cut-away walls, the field of view, the tree fade and the character read this place; the projection reads
+	/// `camera`, which an aim pan moves away from the character. `None`: no character is drawn, and the player (for the rules that read
+	/// one) stands where the camera looks. Only a window that plays a game sets it.
+	pub character_place: Option<FollowedPosition>,
+	/// Counts the changes of the played body's pose and facing (the window keeps it); a picture of the same camera is drawn again when it differs.
+	pub pose_serial: u64,
 }
 
 impl ViewDescription {
+	/// Whether a character of a local player stands where the camera looks (false for a free camera).
+	pub fn has_character(&self) -> bool {
+		self.player != NO_CHARACTER
+	}
+
 	/// The projection camera of the description.
 	pub fn projection_camera(&self) -> Camera {
 		Camera::following(self.camera, self.zoom, self.target_size.0, self.target_size.1)
@@ -147,6 +162,8 @@ mod tests {
 			zoom,
 			target_size: (1280, 720),
 			lighting: Lighting::Off,
+			character_place: None,
+			pose_serial: 0,
 		}
 	}
 

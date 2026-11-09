@@ -1,0 +1,48 @@
+{
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "look_around": 70,
+ "phase_settle": 240,
+ "description": "Visible player, vision polygon False, lighting True.",
+ "x": 10697,
+ "y": 9383,
+ "z": 0,
+ "ox": 0.5,
+ "oy": 0.5,
+ "facing": "S",
+ "phases": [
+  {
+   "name": "room",
+   "px": 10697,
+   "py": 9383,
+   "player": "visible"
+  },
+  {
+   "name": "door",
+   "px": 10700,
+   "py": 9383,
+   "player": "visible"
+  },
+  {
+   "name": "yard",
+   "px": 10695,
+   "py": 9396,
+   "player": "visible"
+  }
+ ],
+ "debug_options": {
+  "FBORenderChunk.RenderVisionPolygon": false,
+  "FBORenderChunk.NoLighting": false
+ },
+ "vis": {
+  "radius": 9,
+  "zmin": 0,
+  "zmax": 0
+ }
+}

@@ -1,0 +1,217 @@
+{
+ "x": 10784,
+ "y": 9778,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "One ordinary tree at places round the edge of the see-through picture, each frame after 3 seconds, after a frame without a tree and one with the tree where it is whole. Open field. Lighting off.",
+ "phases": [
+  {
+   "name": "bg"
+  },
+  {
+   "name": "whole",
+   "tiles": [
+    {
+     "x": 10778,
+     "y": 9772,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "ord_+8_+0",
+   "tiles": [
+    {
+     "x": 10792,
+     "y": 9778,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "ord_+9_+0",
+   "tiles": [
+    {
+     "x": 10793,
+     "y": 9778,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "ord_+10_+0",
+   "tiles": [
+    {
+     "x": 10794,
+     "y": 9778,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "ord_+11_+0",
+   "tiles": [
+    {
+     "x": 10795,
+     "y": 9778,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "ord_+0_+8",
+   "tiles": [
+    {
+     "x": 10784,
+     "y": 9786,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "ord_+0_+9",
+   "tiles": [
+    {
+     "x": 10784,
+     "y": 9787,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "ord_+0_+10",
+   "tiles": [
+    {
+     "x": 10784,
+     "y": 9788,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "ord_+5_+5",
+   "tiles": [
+    {
+     "x": 10789,
+     "y": 9783,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "ord_+6_+6",
+   "tiles": [
+    {
+     "x": 10790,
+     "y": 9784,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "ord_+7_+7",
+   "tiles": [
+    {
+     "x": 10791,
+     "y": 9785,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "ord_+8_+4",
+   "tiles": [
+    {
+     "x": 10792,
+     "y": 9782,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "ord_+4_+8",
+   "tiles": [
+    {
+     "x": 10788,
+     "y": 9786,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "ord_+7_+3",
+   "tiles": [
+    {
+     "x": 10791,
+     "y": 9781,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "ord_+3_+7",
+   "tiles": [
+    {
+     "x": 10787,
+     "y": 9785,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "ord_+9_+4",
+   "tiles": [
+    {
+     "x": 10793,
+     "y": 9782,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "ord_+4_+9",
+   "tiles": [
+    {
+     "x": 10788,
+     "y": 9787,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  }
+ ],
+ "phase_settle": 180,
+ "vis": {
+  "radius": 1,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "look_around": 70
+}

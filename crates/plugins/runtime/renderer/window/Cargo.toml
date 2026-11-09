@@ -17,11 +17,16 @@ pz-platform = { path = "../../../core/window" }
 pz-input = { path = "../../../core/input" }
 # The camera the presentation systems ask the scene thread about, and the keys that move it.
 pz-camera = { path = "../../camera" }
+pz-player = { path = "../../../simulation/player" }
+# The one registry of the engine's settings: the switches, numbers and key actions of every plugin.
+pz-engine-settings = { path = "../../engine-settings" }
 # The renderer (step PR): its app on the scene thread, the vanilla view's GPU half, and the assets it reads.
 pz-render-shared = { path = "../shared" }
 pz-render-vanilla = { path = "../vanilla" }
 # The sound the frame loop starts and steps.
 pz-audio = { path = "../../audio" }
+# The stock's key bindings (`Lua/keysB42.ini`) a run starts with.
+pz-options = { path = "../../../core/options" }
 # The repository root (group A).
 pz-core = { path = "../../../../libs/core" }
 # The GPU API for the window's swapchain, with the same features as the render crates; the traits a window implements so the surface

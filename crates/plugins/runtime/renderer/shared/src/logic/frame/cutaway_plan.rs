@@ -4,9 +4,12 @@ use std::sync::Arc;
 
 use super::region::tiles_in_window;
 use crate::projection::{Camera, LEVEL_HEIGHT_UNITS, TILE_HEIGHT_UNITS, TILE_WIDTH_UNITS};
-use crate::scene::Shot;
+use crate::rules::RenderRules;
+use crate::scene::{PlayerMode, Shot};
 use crate::world::Area;
-use crate::world::cutaway::{BuildingRect, CutFlags, Player, SquareMap};
+use crate::world::cutaway::{
+	BuildingRect, CutFlags, CutSelection, Player, SquareMap, select_cuts_under,
+};
 
 /// C4b: only the chunks whose picture reaches the window get flags. A chunk's box runs from the leftmost to the rightmost corner of its
 /// floor diamond widened by this many units, and from this far above its highest corner to this far below its lowest.
@@ -18,10 +21,15 @@ pub(super) const CHUNK_SQUARES: i32 = 8;
 /// The cut flags the picture is drawn with.
 #[derive(Debug, Clone, Default)]
 pub struct CutawayPlan {
+	/// The level the picture's player stands on: the camera's level.
+	pub level: i32,
+	/// Q226: the roof pieces of the tile types `WestRoofB`, `M` and `T` fade beside a collapsed building by the tile-type rule. Off: the
+	/// gutters and eaves of the `roofs_accents_` sheets fade within two squares of it, on any level (the picture of the `clean` profile).
+	pub roof_overhangs_by_tile_type: bool,
 	pub flags: CutFlags,
 	/// The squares the rules worked on, with what the player could see and can see of them.
 	pub squares: Arc<SquareMap>,
-	/// The buildings that are collapsed: no upper floors, roof edges faded (C15).
+	/// The buildings that are collapsed: no upper floors, overhanging roof pieces beside them faded (C15, CO-L5).
 	pub collapsed: Vec<BuildingRect>,
 }
 
@@ -34,6 +42,21 @@ pub fn player_of(shot: &Shot) -> Player {
 		level: shot.settings.z,
 		facing: shot.settings.facing,
 	}
+}
+
+/// C1 to C7 for the picture's player; a view with no character, under the rule of Q182, has nothing cut and nothing collapsed.
+pub fn selection_for(
+	shot: &Shot,
+	rules: &RenderRules,
+	map: &SquareMap,
+	player: &Player,
+) -> CutSelection {
+	let nobody_stands_there = shot.settings.player == PlayerMode::Absent;
+	// pzr:fix Q182 a free camera with no character cuts no wall and collapses no building, so no roof or wall is drawn cut for nobody
+	if nobody_stands_there && rules.free_camera_shows_whole_buildings {
+		return CutSelection::default();
+	}
+	select_cuts_under(map, player, rules.roof_parapet_is_cut_with_its_building)
 }
 
 /// The squares that can show in the window, as a rectangle on the player's level (all levels use it).
@@ -95,4 +118,84 @@ pub fn keep_cuts_in_reach(
 		chunk_reaches_window((x.div_euclid(CHUNK_SQUARES), y.div_euclid(CHUNK_SQUARES)), z, camera)
 	});
 	kept
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+	use crate::projection::FollowedPosition;
+	use crate::scene::Facing;
+	use crate::view::{Lighting, NO_CHARACTER, ViewDescription};
+	use crate::world::cutaway::{SquareFacts, WallPieces};
+
+	const ROOM_ID: i64 = 7;
+	/// A room of 4 by 4 squares at (10, 10) with the north wall of the row y = 14 south of it: the wall a player in the room has cut.
+	fn room_with_a_south_wall() -> SquareMap {
+		let mut map = SquareMap::new();
+		for x in 8..16 {
+			for y in 6..16 {
+				let in_room = (10..14).contains(&x) && (10..14).contains(&y);
+				let facts = SquareFacts {
+					object_count: 1,
+					room: in_room.then_some(ROOM_ID),
+					building: in_room.then_some((10, 10, 4, 4)),
+					walls: WallPieces {
+						north_wall_like: y == 14,
+						..WallPieces::default()
+					},
+				};
+				map.insert_with_sight((x, y, 0), facts, (true, true));
+			}
+		}
+		map
+	}
+
+	fn view_of(player: u8) -> ViewDescription {
+		ViewDescription {
+			player,
+			camera: FollowedPosition {
+				x: 11.5,
+				y: 11.5,
+				level: 0.0,
+			},
+			facing: Facing::South,
+			zoom: 1.0,
+			target_size: (1280, 720),
+			lighting: Lighting::Off,
+			character_place: None,
+			pose_serial: 0,
+		}
+	}
+
+	fn selection(
+		view: &ViewDescription,
+		free_camera_shows_whole_buildings: bool,
+	) -> CutSelection {
+		let shot = Shot::for_view(view);
+		let rules = RenderRules {
+			free_camera_shows_whole_buildings,
+			..RenderRules::FAITHFUL
+		};
+		selection_for(&shot, &rules, &room_with_a_south_wall(), &player_of(&shot))
+	}
+
+	#[test]
+	fn a_character_in_a_room_has_the_wall_in_front_of_it_cut() {
+		let selection = selection(&view_of(0), true);
+		assert_eq!(selection.flags.of(11, 14, 0), 1);
+		assert!(!selection.collapsed.is_empty());
+	}
+
+	#[test]
+	fn a_free_camera_cuts_nothing_when_the_rule_is_on() {
+		let selection = selection(&view_of(NO_CHARACTER), true);
+		assert_eq!(selection.flags.of(11, 14, 0), 0);
+		assert!(selection.collapsed.is_empty());
+	}
+
+	#[test]
+	fn a_free_camera_stands_in_for_a_player_when_the_rule_is_off() {
+		let selection = selection(&view_of(NO_CHARACTER), false);
+		assert_eq!(selection.flags.of(11, 14, 0), 1);
+	}
 }

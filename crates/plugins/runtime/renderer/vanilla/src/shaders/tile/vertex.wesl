@@ -1,0 +1,65 @@
+// The vertex stage: a sprite's corner on the picture, and what the fragment stage needs of the sprite carried along.
+
+import package::tile::globals::globals;
+
+struct VertexIn {
+    @location(0) position: vec2<f32>,
+    @location(1) texel: vec2<f32>,
+    @location(2) frame_row: f32,
+    @location(3) tile_key: f32,
+    @location(4) flat_sprite: f32,
+    @location(5) light: f32,
+    @location(6) tie_bias: f32,
+    @location(7) alpha: f32,
+    @location(8) faint_tie_bias: f32,
+    @location(9) single_depth: f32,
+    @location(10) shift_down: f32,
+    @location(11) bilinear: f32,
+    // A tree near the player: fade value, crown value, the zone applies, the outline is drawn.
+    @location(12) tree_a: vec4<f32>,
+    // ... and the piece of a cut tree (0 whole, 1 crown piece, 2 trunk piece), the fade dissolves (Q297), the window's middle on the picture.
+    @location(13) tree_b: vec4<f32>,
+}
+
+struct VertexOut {
+    @builtin(position) clip: vec4<f32>,
+    @location(0) texel: vec2<f32>,
+    @location(1) frame_row: f32,
+    @location(2) @interpolate(flat) tile_key: f32,
+    @location(3) @interpolate(flat) flat_sprite: f32,
+    @location(4) @interpolate(flat) light: f32,
+    @location(5) @interpolate(flat) tie_bias: f32,
+    @location(6) @interpolate(flat) alpha: f32,
+    @location(7) @interpolate(flat) faint_tie_bias: f32,
+    @location(8) @interpolate(flat) single_depth: f32,
+    @location(9) @interpolate(flat) shift_down: f32,
+    @location(10) @interpolate(flat) bilinear: f32,
+    @location(11) @interpolate(flat) tree_a: vec4<f32>,
+    @location(12) picture: vec2<f32>,
+    @location(13) @interpolate(flat) tree_b: vec4<f32>,
+}
+
+
+fn vertex_stage(in: VertexIn) -> VertexOut {
+    var out: VertexOut;
+    let ndc = vec2<f32>(
+        in.position.x / globals.viewport.x * 2.0 - 1.0,
+        1.0 - in.position.y / globals.viewport.y * 2.0,
+    );
+    out.clip = vec4<f32>(ndc, 0.0, 1.0);
+    out.texel = in.texel;
+    out.frame_row = in.frame_row;
+    out.tile_key = in.tile_key;
+    out.flat_sprite = in.flat_sprite;
+    out.light = in.light;
+    out.tie_bias = in.tie_bias;
+    out.alpha = in.alpha;
+    out.faint_tie_bias = in.faint_tie_bias;
+    out.single_depth = in.single_depth;
+    out.shift_down = in.shift_down;
+    out.bilinear = in.bilinear;
+    out.tree_a = in.tree_a;
+    out.tree_b = in.tree_b;
+    out.picture = in.position;
+    return out;
+}

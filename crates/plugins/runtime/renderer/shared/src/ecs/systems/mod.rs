@@ -1,9 +1,11 @@
 //! The systems of the renderer's app, one job each, in the stage they belong to.
 
+pub mod add_character_sprite;
 pub mod assemble_square_lists;
 pub mod canvas_is_exact;
 pub mod choose_sprites_to_draw;
 pub mod choose_squares;
+pub mod collect_character_models;
 pub mod compare_with_canvas;
 pub mod count_squares;
 pub mod cut_walls_down;
@@ -22,9 +24,14 @@ pub mod make_canvas;
 pub mod make_frame_draws;
 pub mod make_frame_stats;
 pub mod map_sprites;
+pub mod model_gates;
+pub mod model_missing_gates;
 pub mod order_sprites;
 pub mod pack_atlas;
+pub mod place_body_footprint;
+pub mod place_placeholder_character;
 pub mod place_window_sprites;
+pub mod pose_characters;
 pub mod publish_picture;
 pub mod publish_plan;
 pub mod publish_scene_check;

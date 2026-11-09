@@ -1,0 +1,19 @@
+# Harness scenario: the played character (the 3D body) against objects placed round it, the stock's frames against ours, by the rows of the body each frame
+# still shows (ledger row render.chardepth.objects.001). Tier "free": the check is a measured limit per class of object, not parity.
+# The goldens are the screenshot runs `chararound-*` under .local/golden/screens (scenes r_char_ar_* of tools/oracle/screen_scenes/make_char_scenes.py);
+# there is no [oracle] section. Our side draws the same scenes through the client's canvas path (scene key `character`: the 3D body, drawn when the player is visible).
+[harness]
+name = "render_char_depth"
+tier = "free"
+spec = "spec/render/models-scene.md"
+
+[runner]
+crates = ["pz-render-vanilla"]
+inputs = ["spec/render/models-scene.md", "spec/render/draw-order.md", "tools/oracle/screen_scenes/r_char_ar_*.json", "tools/parity/render_char_depth/limits.tsv",
+          "tools/parity/render_char_depth/body_profile.py", ".local/golden/screens/chararound-*/*"]
+probes = ["cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --profile faithful --seed pzr --scene-list tools/parity/render_char_depth/scenes.txt --out {engine_out}/render_char_depth --run-id render_char_depth"]
+compare = "python3 tools/parity/render_char_depth/compare.py"
+timeout_s = 1800
+
+[compare]
+runs = ["chararound-4", "chararound-3", "chararound-2p"]

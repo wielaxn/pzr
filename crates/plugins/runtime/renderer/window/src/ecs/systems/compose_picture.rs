@@ -31,7 +31,7 @@ pub fn compose_picture(
 ) {
 	presentation.drew = false;
 	let started = Instant::now();
-	let Some(show) = picture_to_show(
+	let Some((show, camera)) = picture_to_show(
 		&mut state,
 		&setup.get().rules,
 		display.get_mut(),
@@ -48,6 +48,7 @@ pub fn compose_picture(
 		.put(show);
 	composer.runner.tick();
 	presentation.drew = true;
+	presentation.picture_camera = Some(camera);
 	presentation.needs_showing = true;
 	summary.draw_seconds += started.elapsed().as_secs_f64();
 	summary.frames_drawn += 1;

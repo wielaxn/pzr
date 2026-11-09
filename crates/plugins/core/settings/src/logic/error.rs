@@ -34,6 +34,24 @@ pub enum SettingsError {
 	UnknownSwitch {
 		slug: String,
 		origin: String,
+		known: String,
+	},
+	/// A `number.NAME` or `[numbers]` entry that no owner declares.
+	UnknownNumber {
+		name: String,
+		origin: String,
+		known: String,
+	},
+	/// A `key.ACTION` or `[keys]` entry for an action no owner declares.
+	UnknownKeyAction {
+		action: String,
+		origin: String,
+		known: String,
+	},
+	/// A `[keys]` entry of the settings file for an action the stock binds in its own file.
+	StockKeyInFile {
+		action: String,
+		origin: String,
 	},
 	/// A profile name that is neither built in nor defined by the settings file.
 	UnknownProfile {
@@ -112,9 +130,28 @@ impl fmt::Display for SettingsError {
 			SettingsError::UnknownSwitch {
 				slug,
 				origin,
-			} => {
-				write!(f, "unknown switch `{slug}` in {origin} (use the slug, as `list` shows it)")
-			}
+				known,
+			} => write!(
+				f,
+				"unknown switch `{slug}` in {origin} (use the slug; the switches are: {known}; `--list-settings` prints them with their meaning)"
+			),
+			SettingsError::UnknownNumber {
+				name,
+				origin,
+				known,
+			} => write!(f, "unknown number `{name}` in {origin} (the numbers are: {known})"),
+			SettingsError::UnknownKeyAction {
+				action,
+				origin,
+				known,
+			} => write!(f, "unknown key action `{action}` in {origin} (the actions are: {known})"),
+			SettingsError::StockKeyInFile {
+				action,
+				origin,
+			} => write!(
+				f,
+				"key action `{action}` in {origin} is a stock binding: change it in the game's own bindings file (Lua/keysB42.ini), or for one run with --set key.{action}=KEY"
+			),
 			SettingsError::UnknownProfile {
 				name,
 				origin,

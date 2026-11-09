@@ -5,7 +5,7 @@ is never copied into this repository. The Rust engine provides the functions and
 
 ## VM
 
-Why the VM is patched at all, in plain words, and what each of the twenty patches is for: [crates/libs/lua/luajit-patches/README.md](../../crates/lua/luajit-patches/README.md).
+Why the VM is patched at all, in plain words, and what each of the twenty patches is for: [crates/libs/lua/luajit-patches/README.md](../../crates/libs/lua/luajit-patches/README.md).
 
 - Use an existing Rust-embeddable Lua, `mlua`. Do not port the original's Java Lua VM (Kahlua). Check Kahlua's
   licence before relying on anything from it.
@@ -94,7 +94,7 @@ read as copying game material, so the repository does not carry it.
   `api_signatures`, `lua_globals`) and writes one text file, `.local/lua-api/surface.txt` (gitignored with the rest of
   `.local/`). There is no build script and no generated Rust source, so a fresh checkout builds and tests with nothing
   extra.
-- **The crate loads the list at run time.** `pz-lua-api` reads that file (`SurfaceList::read_file_or_empty`; a missing
+- **The crate loads the list at run time.** `pz-lua-api` (the reader and the install now live in `pz-lua-classes`, see "The class crate") reads that file (`SurfaceList::read_file_or_empty`; a missing
   file is the empty list) and `install_surface` registers every class, class table, global function and event with the
   VM. Every name starts as a placeholder: calling it logs "not implemented yet" and returns no values (a constructor
   raises). Where the list knows a method's parameter types, the placeholder takes exactly those; elsewhere it takes any
@@ -106,6 +106,23 @@ read as copying game material, so the repository does not carry it.
   tool and read by `lua-api/src/surface/text.rs`.
 - **Not covered by the list:** constant values (only the kind is observed), class parents, constructor shapes, and the
   parameter lists of the 431 classes with no instance. Those need spec answers (spec/QUESTIONS.md, `lua.api.*`).
+
+## The class crate (owner decision 2026-11-08)
+
+The Lua-visible classes live in their own crate, `pz-lua-classes` (`crates/plugins/runtime/lua_classes`), below the host `pz-lua-api`. Reason:
+the classes depend on every domain package (characters, items, clock, sound, later the world, vision, zombies, climate), which the VM crate
+`pz-lua` must not; the host (boot, events, hooks, `LuaPlugin`) depends on the classes, not the other way round. The crate depends on the domain
+plugins directly (the simple way first).
+
+- **One file per class**, in folders after the package of the class (the folders follow the dotted package name of the class, one folder per segment). Only implemented classes
+  and methods are committed. 58 classes and 2 holders of global functions were moved there from the host; behaviour is unchanged (the engine
+  output of the Lua harnesses is byte for byte the same).
+- **The generator is a run-time step.** The complete list of classes and methods is the install's (`.local/lua-api/surface.txt`, never
+  committed); `logic::surface` reads it and `logic::install` registers a placeholder for every name, then lays the hand-written classes over
+  them. No `build.rs`: the VM takes class descriptions at run time, the host already reads the list at boot, and generated Rust source would
+  bake the install's names into the build. Without the list the crate builds and runs with the hand-written classes alone.
+- **Layout rule** (test `class_files`): the registry and the folder list the same files, a file declares one class, its long name gives its path.
+- How to add a class: `crates/plugins/runtime/lua_classes/README.md`.
 
 ## What is implemented (step 6.2, second slice, 2026-11-05)
 
@@ -158,6 +175,35 @@ tracebacks are those of the text without it (line `n` of the chunk is line `n + 
 - **Server start** (`boot/start.rs`): after the Lua files, the spawn region file, each loaded map's `spawnpoints.lua`, then the
   events that fire before the start event, in the order the stock server fires them (the list's `fired` records). Errors go to the log.
 - Spec: `spec/lua-api/boot-values.md`. The remaining differences are in the local expected list of the boot harness, each with a reason.
+
+## Client context status (2026-11-07, UI research; numbers from the call census `spec/ui/call-census.md`, runs s3 to s5)
+
+Question: how far does `pz-lua-api` get on the client context, the part the shipped UI Lua needs. Read-only look at `crates/plugins/runtime/lua` and
+`lua_ports`; no Rust was written. Findings:
+
+- **No client role.** `HostRole` has one variant, the dedicated server. `boot_dedicated_server` runs the shared then server folders; its doc says "Not done yet:
+  mod folders and the client pass". `isClient()` is false, no client folder is run, no main screen is made. The only client-side evidence is the older bare-VM load
+  test (spike 2.6: 1,082 of 1,101 client files load with a fake engine).
+- **Names.** The census (the stock client at the main menu, the options pages, the new-game screens, the loading, the HUD, the inventory with tooltip, context menus
+  and drag, equipment, crafting, the health and character windows, the map, a dialog, text entry, the pause menu and walking; 43 stretches) saw the shipped UI Lua
+  call **1,664 distinct engine names**: 1,443 instance methods on 177 receiver classes, 136 functions of 76 class tables, 85 global functions; plus 29 library
+  functions, 14 global functions the Lua itself defines and 745 Lua-callback pairs (union of three runs of the visit). **Every one of the 1,664 is already in the server-context list** (`surface.txt`):
+  none is client-only, so the dedicated server exposes the same names and `install_surface` registers them all as placeholders.
+- **Behaviour.** Only **24 of the 1,664** have a hand-written implementation today (all from the simulation API: `ItemContainer` weight and item calls,
+  `IsoGridSquare` position, `IsoCell.getGridSquare`, `GameTime` clock getters, list size/get/isEmpty). The other 1,640 log "not implemented yet" and return nothing.
+  No UI class (`UIElement`, `UIManager`, `TextManager`, `Texture`, `Core` options, `Mouse`, `Keyboard`, `NewHealthPanel`, ...) is implemented, so the UI Lua cannot get past
+  creating its first panel.
+- **By area, ordered by how many of the 43 screens need them** (names / of which needed on 30 or more screens): UI elements 196 / 28; fonts and text 33 / 7; input
+  106 / 6; options and core 145 / 4; textures and drawing 117 / 3; world (squares, cell, clock, climate, weather, vehicles, radio) 401 / 2; players and characters
+  157 / 0; items and inventory 293 / 0; Java utilities 26 / 1; audio 12 / 0; network and mods 6 / 0; other 172 / 2. The most-used single names: `UIElement` draw calls
+  (`DrawTextureScaledColor` is the rectangle and border), `getHeight/getWidth/getX/getY`, scroll getters, `isMouseOver`, `TextManager` measuring, `getCore`, `getTexture`,
+  `UITransition`. The engine side of a frame is about 350 to 2,500 engine calls per frame in menus and the HUD (about 950 in the HUD at rest), up to 6,000 in the crafting window.
+- **Order of work** (also `docs/plans/agent-queue.md`, "User interface"): client role and boot to the main menu with the placeholders (the first check, harness
+  `ui_boot_main_menu`); then the element tree and manager, drawing, text and textures, `Core` options, input, `Events` for the client; then the world-facing names
+  (players, items, clock) the HUD reads, which the sim API already starts.
+- **Runtime facts found on the way** (for `spec/lua-vm/`): the game's `table.sort` once overflowed the stack on a table of 541 strings inside a game-start handler, though a probe
+  sorted up to 2,000 strings in a script without failing (open question `ui.census.sort.001`); the render-tick event fires in menus and in the game; the event table has 270 names
+  at the menu and 272 in a game (270 is the number the client list must reach, not the server's 267).
 
 ## Hooks referenced from data scripts
 

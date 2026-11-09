@@ -1,0 +1,32 @@
+{
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "look_around": 70,
+ "description": "Player outside, west of the building at 10636, 9342, 4 squares. Lighting off; run with --dwell.",
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "x": 10632,
+ "y": 9345,
+ "z": 0,
+ "ox": 0.5,
+ "oy": 0.5,
+ "facing": "S",
+ "vis": {
+  "radius": 14,
+  "zmin": 0,
+  "zmax": 1
+ },
+ "phases": [
+  {
+   "name": "stand"
+  }
+ ]
+}

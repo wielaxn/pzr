@@ -1,8 +1,12 @@
-//! The camera plugin: the place the view looks at and its zoom, and the systems that move them from the player's actions.
+//! The camera plugin: the stock camera whole (follow, pan, zoom, viewport; spec `spec/render/camera.md`) and the free viewer camera of
+//! this client.
 //!
 //! - [`types`]: [`types::client_action::ClientAction`], the things the player can ask of the view (and the key that quits).
-//! - [`logic`]: the [`logic::camera::Camera`] (pan, drag, zoom, follow), the [`logic::zoom::ZoomLevel`] steps and how actions are asked about.
-//! - [`ecs`]: [`ecs::plugin::ClientControlsPlugin`] binds the keys and runs the quit, reset, zoom, drag and pan systems each frame.
+//! - [`logic`]: the rules as functions over plain numbers: the offsets, the pan targets and rates, the zoom list and steps, the viewports;
+//!   and the viewer's [`logic::camera::Camera`].
+//! - [`ecs`]: [`ecs::plugin::ClientControlsPlugin`] binds the keys and runs the frame systems; [`ecs::resources::frame::CameraFrame`] is the
+//!   state it publishes each frame for the renderer, the picker, the Lua API and the audio parameter. The program tells the camera
+//!   whom to follow through [`ecs::resources::follow::FollowedCharacter`].
 
 pub mod ecs;
 pub mod logic;

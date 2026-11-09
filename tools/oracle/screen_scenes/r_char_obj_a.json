@@ -1,0 +1,57 @@
+{
+ "x": 10701,
+ "y": 9381,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "The player beside the grill and the chair on the squares of the house's east wall. Lighting off.",
+ "phases": [
+  {
+   "name": "o50_50_hidden",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "o50_50_visible",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "o10_50_hidden",
+   "player": "hidden",
+   "ox": 0.1,
+   "oy": 0.5
+  },
+  {
+   "name": "o10_50_visible",
+   "player": "visible",
+   "ox": 0.1,
+   "oy": 0.5
+  },
+  {
+   "name": "o50_95_hidden",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.95
+  },
+  {
+   "name": "o50_95_visible",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.95
+  }
+ ],
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "look_around": 70
+}

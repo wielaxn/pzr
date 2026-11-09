@@ -17,6 +17,7 @@ use crate::types::action::Action;
 use crate::types::device::DeviceId;
 use crate::types::mapping::AxisPairBinding;
 use crate::types::physical_key::PhysicalKey;
+use crate::types::raw_event::RawInputEvent;
 use crate::types::tracker::PhysicalInputTrackerKey;
 
 pub fn input_update_actions(
@@ -43,20 +44,45 @@ pub fn input_update_actions(
 		if skipped {
 			continue;
 		}
-		let change = ActionChange {
+		let lost_press = lost_press_of(&tracking_state, tracker_key, event);
+		let latest = ActionChange {
 			pressed: event.pressed,
 			value: event.value,
 			timestamp: event.timestamp,
 			tick_start_timestamp: tracking_state.current_tick_start_ms,
 			window: event.window,
 		};
-		if let Some(action) = input_map_get_button_action(&input_map, event.physical_input) {
-			action_state_update(&mut action_state, action, event.device_id, change);
-		}
-		if let Some(action) = lone_axis_action(&input_map, event.physical_input) {
-			action_state_update(&mut action_state, action, event.device_id, change);
+		let actions = [
+			input_map_get_button_action(&input_map, event.physical_input),
+			lone_axis_action(&input_map, event.physical_input),
+		];
+		for action in actions.into_iter().flatten() {
+			if let Some(press) = lost_press {
+				action_state_update(&mut action_state, action, event.device_id, press);
+			}
+			action_state_update(&mut action_state, action, event.device_id, latest);
 		}
 	}
+}
+
+/// The press of a button that went down and up again inside the frame: only the release is the newest event, but the press happened, so
+/// it is applied first (the action is then pressed and released in the frame, and `just_pressed` with the latch sees it).
+fn lost_press_of(
+	tracking_state: &ResourceInputTrackingState,
+	tracker_key: &PhysicalInputTrackerKey,
+	latest: &RawInputEvent,
+) -> Option<ActionChange> {
+	if latest.pressed {
+		return None;
+	}
+	let press = tracking_state.presses_this_frame.get(tracker_key)?;
+	Some(ActionChange {
+		pressed: true,
+		value: press.value,
+		timestamp: press.timestamp,
+		tick_start_timestamp: tracking_state.current_tick_start_ms,
+		window: press.window,
+	})
 }
 
 /// The action of an analog input that is not part of any axis pair.

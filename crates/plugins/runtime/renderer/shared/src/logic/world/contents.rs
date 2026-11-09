@@ -1,6 +1,7 @@
 //! What one square of the world holds as the renderer reads it: its objects in list order with the sprites each shows and the
 //! render rules applied to them (stack offsets, passes, roles). Made by [`RenderWorld::square_at`](super::RenderWorld::square_at).
 
+use super::trees::fade::{is_tall, trunk_piece_name};
 use pz_world::ObjectKind;
 
 use crate::sprites::MaskPart;
@@ -25,6 +26,9 @@ pub struct ObjectSprites {
 	pub pass: DrawPass,
 	/// What the object is when walls are cut (cutaway.md C9 to C13).
 	pub role: ObjectRole,
+	/// The object is a tree (its picture's tile has the object type `tree`): its frame is centred on the tile whatever its size, and it
+	/// fades near the player (projection.md S2, edges-and-shadows.md E6). A sprite the scene adds as an object of its own is not one.
+	pub is_tree: bool,
 	/// The object fades to 0.66 when it covers the player's picture (cutaway.md C14): furniture, containers, pieces that block.
 	pub near_fade: bool,
 	/// Where the object's sprite sits in its sprite grid, as squares from the grid's corner: a piece of several squares (a bed) fades whole
@@ -32,6 +36,9 @@ pub struct ObjectSprites {
 	pub grid_offset: Option<(i32, i32)>,
 	/// The door is open (objects.md D4): it shows the open picture.
 	pub door_open: bool,
+	/// The picture's tile has the object type `WestRoofB`, `WestRoofM` or `WestRoofT`: a roof piece that overhangs and fades beside a
+	/// collapsed building (cutout-audit.md CO-L5).
+	pub roof_overhang: bool,
 }
 
 /// A sprite to draw with the placement and layer of the object it belongs to.
@@ -42,6 +49,15 @@ pub struct DrawnSprite {
 	pub pass: DrawPass,
 	/// The object's alpha, 0 to 1 (a cut-away door, window or piece of furniture is drawn with less).
 	pub alpha: f32,
+	/// See [`ObjectSprites::is_tree`].
+	pub is_tree: bool,
+	/// The sprite is the bare branches of a tree that has leaves attached: the fade draws no dark outline on it (edges-and-shadows.md E5).
+	pub branch_layer: bool,
+	/// The sprite is a leaf layer attached to the branches of a tree object: when the crown of a tall tree is cut away the leaves go with it
+	/// down to the foot, and only the base sprite keeps its lowest rows (the stock draws a stump there).
+	pub leaf_layer: bool,
+	/// The sprite is the trunk piece of a tall tree's picture (tree-fade.md TF14): drawn only while the tree is cut.
+	pub stump_piece: bool,
 	/// See [`ObjectSprites::near_fade`].
 	pub near_fade: bool,
 	/// See [`ObjectSprites::grid_offset`].
@@ -140,20 +156,40 @@ impl SquareContents {
 					o.pass
 				};
 				let late_shifted = is_in_the_shifted_group(o, look.alpha);
-				std::iter::once(&o.shown)
+				let mut drawn: Vec<DrawnSprite> = std::iter::once(&o.shown)
 					.chain(&o.attached)
-					.map(move |name| DrawnSprite {
+					.enumerate()
+					.map(|(index, name)| DrawnSprite {
 						name: name.clone(),
 						lift_units: o.lift_units,
 						pass,
 						alpha: look.alpha,
+						is_tree: o.is_tree,
+						branch_layer: o.is_tree && index == 0 && !o.attached.is_empty(),
+						leaf_layer: o.is_tree && index > 0,
+						stump_piece: false,
 						near_fade: o.near_fade,
 						grid_offset: o.grid_offset,
 						shift_pixels: open_door_shift(o),
 						cut: look.cut.clone(),
 						late_shifted,
 					})
-					.collect::<Vec<_>>()
+					.collect();
+				if o.is_tree && is_tall(&o.shown) {
+					let stumps: Vec<DrawnSprite> = drawn
+						.iter()
+						.filter_map(|sprite| {
+							let name = trunk_piece_name(&sprite.name)?;
+							Some(DrawnSprite {
+								name,
+								stump_piece: true,
+								..sprite.clone()
+							})
+						})
+						.collect();
+					drawn.extend(stumps);
+				}
+				drawn
 			})
 			.filter(|sprite| !sprite.name.is_empty() && sprite.alpha > 0.0)
 			.collect();
@@ -163,7 +199,11 @@ impl SquareContents {
 
 	/// The sprite names in drawing order.
 	pub fn sprite_names(&self) -> Vec<String> {
-		self.drawn_sprites(&|_| ObjectLook::plain()).into_iter().map(|s| s.name).collect()
+		self.drawn_sprites(&|_| ObjectLook::plain())
+			.into_iter()
+			.filter(|s| !s.stump_piece)
+			.map(|s| s.name)
+			.collect()
 	}
 
 	/// The overlay sprites of the square's lit lamps. A lamp that is not drawn (alpha 0, cutaway.md C22) has no glow.
@@ -201,9 +241,11 @@ mod tests {
 			kind: None,
 			pass: DrawPass::Ordinary,
 			role: ObjectRole::Other,
+			is_tree: false,
 			near_fade: false,
 			grid_offset: None,
 			door_open: false,
+			roof_overhang: false,
 		}
 	}
 

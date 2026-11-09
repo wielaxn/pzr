@@ -11,6 +11,8 @@ Cases:
   drag     a left-button drag of (+100, +60) pixels, then Escape
   resize   the window is made 960 by 540, then Escape
   term     the process is sent SIGTERM and must exit with status 0
+  idle     nothing is touched for 3 s: the window must keep presenting (the default)
+  idle_rest  the same with --idle-rest: the idle window presents nothing and a pass costs almost nothing
 
 Silence: the environment sets PZR_AUDIO=nosound, so the client's sound backend is FMOD with no output device (or silent
 when FMOD is not found), and it gives the client no sound server (a private empty runtime folder, an unreachable
@@ -113,6 +115,16 @@ def xdo(env, *args, check=True, timeout=20):
                           timeout=timeout)
 
 
+ESCAPE_HOLD_S = 0.15  # a tap shorter than one pass of the loop (about 25 ms on the hidden display) can fall between two passes
+
+
+def press_escape(env):
+    """Escape held for longer than a pass of the loop, which presents on every pass by default."""
+    xdo(env, "keydown", "Escape")
+    time.sleep(ESCAPE_HOLD_S)
+    xdo(env, "keyup", "Escape")
+
+
 def wait_for_window(env, client):
     deadline = time.time() + WINDOW_WAIT_S
     while time.time() < deadline:
@@ -165,7 +177,7 @@ def case_keys(ctx, case_dir):
         xdo(ctx.env, "click", button)
         time.sleep(0.2)
     time.sleep(1.0)
-    xdo(ctx.env, "key", "Escape")
+    press_escape(ctx.env)
     return {"exit": finish(client, "Escape", case_dir), "scene": "from-report"}
 
 
@@ -180,7 +192,7 @@ def case_drag(ctx, case_dir):
         time.sleep(0.05)
     xdo(ctx.env, "mouseup", 1)
     time.sleep(1.0)
-    xdo(ctx.env, "key", "Escape")
+    press_escape(ctx.env)
     return {"exit": finish(client, "Escape", case_dir), "scene": "from-report", "drag_pixels": [100, 60]}
 
 
@@ -190,8 +202,49 @@ def case_resize(ctx, case_dir):
     xdo(ctx.env, "windowsize", window, 960, 540)
     time.sleep(2.0)
     xdo(ctx.env, "mousemove", 100, 100)
-    xdo(ctx.env, "key", "Escape")
+    press_escape(ctx.env)
     return {"exit": finish(client, "Escape", case_dir), "scene": SCENE, "shot": SHOT}
+
+
+IDLE_SECONDS = 3.0
+
+
+def case_idle(ctx, case_dir):
+    """Nothing is touched for a few seconds: by default the window keeps presenting, paced by the display."""
+    client = start_client(ctx.client, ctx.env, case_dir, ctx.client_args)
+    wait_for_window(ctx.env, client)
+    time.sleep(IDLE_SECONDS)
+    press_escape(ctx.env)
+    return {"exit": finish(client, "Escape", case_dir), "scene": None, "idle_seconds": IDLE_SECONDS}
+
+
+def case_idle_rest(ctx, case_dir):
+    """The same with `--idle-rest`: the idle window waits for events and presents nothing."""
+    client = start_client(ctx.client, ctx.env, case_dir, [*ctx.client_args, "--idle-rest"])
+    wait_for_window(ctx.env, client)
+    time.sleep(IDLE_SECONDS)
+    press_escape(ctx.env)
+    return {"exit": finish(client, "Escape", case_dir), "scene": None, "idle_seconds": IDLE_SECONDS}
+
+
+ZOOM_FILTER_LEVELS = (0.75, 1.5)   # a zoomed-in level with a ratio that is not whole, and a zoomed-out one
+ZOOM_FILTER_STEPS = 4
+
+
+def case_zoom_filter(ctx, case_dir):
+    """The client's walking pictures at levels where nearest neighbour would crawl: the player's default profile against the same profile
+    with the stock zoom filter (the change per step, as `shimmer.py --all-levels` measures it)."""
+    import shimmer
+    levels = {}
+    for zoom in ZOOM_FILTER_LEVELS:
+        means = {}
+        for label, extra in (("ours", ()), ("stock", ("--set", "fix-zoom-filter=false"))):
+            out = case_dir / f"{zoom}-{label}"
+            out.mkdir()
+            scene = shimmer.scene_with_walk(zoom, ZOOM_FILTER_STEPS, 2.4)
+            means[label] = shimmer.measure(shimmer.client_pictures(ctx.client, scene, "960x540", "faithful-cosmetic", out, extra))["mean_change"]
+        levels[str(zoom)] = means
+    return {"exit": 0, "scene": None, "zoom_filter": levels}
 
 
 def case_term(ctx, case_dir):
@@ -246,7 +299,7 @@ def main():
     parser.add_argument("--software", action="store_true",
                         help="draw the client and the offscreen reference on a software Vulkan driver (compare with --allow-software)")
     parser.add_argument("--install", default="", help="game install (default: [install] oracle of .local/config.toml)")
-    parser.add_argument("--cases", default="start,keys,drag,resize,term")
+    parser.add_argument("--cases", default="start,keys,drag,resize,term,idle,idle_rest,zoom_filter")
     args = parser.parse_args()
     out = Path(args.out)
     shutil.rmtree(out, ignore_errors=True)

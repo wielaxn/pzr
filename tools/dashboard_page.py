@@ -146,9 +146,14 @@ def imgdiff_section(reports):
 def crates_section(crates):
     total_lines = sum(c["lines"] for c in crates)
     biggest = max((c["lines"] for c in crates), default=1) or 1
-    rows = [[f'<code>{esc(c["name"])}</code>', esc(c["dir"]), str(c["files"]), f'{c["lines"]:,}',
-             f'<span class="bar" style="width:{round(200 * c["lines"] / biggest)}px"></span>'] for c in crates]
-    rows.append(["<b>total</b>", "", f'<b>{sum(c["files"] for c in crates)}</b>', f"<b>{total_lines:,}</b>", ""])
+    rows = []
+    for group in dict.fromkeys(c.get("group", "") for c in crates):
+        members = [c for c in crates if c.get("group", "") == group]
+        rows.append([f"<b>{esc(group)}</b>", f"{len(members)} packages", f'<b>{sum(c["files"] for c in members)}</b>',
+                     f'<b>{sum(c["lines"] for c in members):,}</b>', ""])
+        rows += [[f'<code>{esc(c["name"])}</code>', esc(c["dir"]), str(c["files"]), f'{c["lines"]:,}',
+                  f'<span class="bar" style="width:{round(200 * c["lines"] / biggest)}px"></span>'] for c in members]
+    rows.append(["<b>total</b>", f"{len(crates)} packages", f'<b>{sum(c["files"] for c in crates)}</b>', f"<b>{total_lines:,}</b>", ""])
     return '<div class="card">' + table(["package", "folder", "files", "lines", ""], rows, numeric=(2, 3)) + "</div>"
 
 

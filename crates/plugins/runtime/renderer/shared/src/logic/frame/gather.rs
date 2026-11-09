@@ -11,7 +11,7 @@ use std::sync::Arc;
 use pz_world::{ChunkPos, Level, SquarePos};
 
 use super::build::HIGHEST_DRAWN_LEVEL;
-use super::cutaway_look::{FLAG_READERS, in_roof_edge_reach, is_roof_edge_sprite, look_of};
+use super::cutaway_look::{FLAG_READERS, is_roof_edge_sprite, look_of, roof_pieces_fade_at};
 use super::cutaway_plan::{CutawayPlan, player_of};
 use super::region::tiles_in_window;
 use crate::fast_hash::FastMap;
@@ -20,10 +20,10 @@ use crate::rules::RenderRules;
 use crate::scene::{SceneObjectKind, Shot};
 use crate::sprites::SpriteLibrary;
 use crate::stopwatch::Stopwatch;
-use crate::world::cutaway::{BuildingRect, Place, Player};
+use crate::world::cutaway::{Place, Player};
 use crate::world::{
-	DoorSkins, DrawnOverlay, DrawnSprite, ListRules, NeutralChunk, NeutralLists, NeutralSlot,
-	ObjectLook, ObjectSprites, RenderWorld, SquareContents, SquareSprites,
+	DoorSkins, DrawnOverlay, DrawnSprite, GateModels, ListRules, NeutralChunk, NeutralLists,
+	NeutralSlot, ObjectLook, ObjectSprites, RenderWorld, SquareContents, SquareSprites,
 	keep_list_order_after_late_sprites, plan_levels,
 };
 
@@ -53,7 +53,7 @@ pub struct SquareList {
 pub struct RawSquare {
 	sprites: Vec<DrawnSprite>,
 	overlays: Vec<DrawnOverlay>,
-	has_roof_edge: bool,
+	has_roof_overhang: bool,
 	has_open_door: bool,
 }
 
@@ -63,7 +63,7 @@ impl RawSquare {
 		RawSquare {
 			sprites: Vec::new(),
 			overlays: Vec::new(),
-			has_roof_edge: false,
+			has_roof_overhang: false,
 			has_open_door: false,
 		}
 	}
@@ -93,7 +93,10 @@ impl RawSquare {
 		RawSquare {
 			sprites,
 			overlays,
-			has_roof_edge: contents.objects.iter().any(|o| is_roof_edge_sprite(&o.shown)),
+			has_roof_overhang: contents
+				.objects
+				.iter()
+				.any(|o| o.roof_overhang || is_roof_edge_sprite(&o.shown)),
 			has_open_door: contents.objects.iter().any(|o| o.door_open),
 		}
 	}
@@ -103,7 +106,7 @@ impl RawSquare {
 struct TouchedSquares<'a> {
 	/// The squares with a cut flag and the squares whose look reads one.
 	by_flags: FastMap<Place, ()>,
-	collapsed: &'a [BuildingRect],
+	plan: &'a CutawayPlan,
 }
 
 impl<'a> TouchedSquares<'a> {
@@ -116,7 +119,7 @@ impl<'a> TouchedSquares<'a> {
 		}
 		TouchedSquares {
 			by_flags,
-			collapsed: &plan.collapsed,
+			plan,
 		}
 	}
 
@@ -126,7 +129,7 @@ impl<'a> TouchedSquares<'a> {
 		list: &SquareSprites,
 	) -> bool {
 		self.by_flags.contains_key(&place)
-			|| (list.has_roof_edge && in_roof_edge_reach(place, self.collapsed))
+			|| (list.has_roof_overhang && roof_pieces_fade_at(place, self.plan))
 	}
 }
 
@@ -315,6 +318,7 @@ fn list_rules(rules: &RenderRules) -> ListRules {
 	ListRules {
 		translucent_objects_are_ordinary: rules.translucent_objects_are_ordinary,
 		west_doors_from_skin: rules.west_doors_from_skin,
+		gates_from_model: rules.gates_from_model,
 	}
 }
 
@@ -510,7 +514,7 @@ pub fn find_square_images(
 			overlay_images: raw.overlays.iter().map(|o| library.get(&o.name)).collect(),
 			sprites: raw.sprites,
 			overlays: raw.overlays,
-			has_roof_edge: raw.has_roof_edge,
+			has_roof_overhang: raw.has_roof_overhang,
 			has_open_door: raw.has_open_door,
 		})
 		.collect()
@@ -547,7 +551,7 @@ pub fn assemble_square_lists(
 		if let Ok(at) = squares
 			.binary_search_by_key(&key, |s| draw_order(s.position.0, s.position.1, s.position.2))
 		{
-			squares[at].scene_objects.push(sprite.clone());
+			squares[at].scene_objects.push(tree_tile_picture(sprite).unwrap_or(sprite).to_owned());
 		}
 	}
 	squares
@@ -584,16 +588,28 @@ fn add_extra_tiles(
 	entries.sort_by_key(|(key, _, _)| *key);
 }
 
+/// The picture of an extra tile that stands for a real tree object (the oracle's `tree:<picture>:N:closed`, made by the client as a tree, which
+/// fades and is cut like a map tree), `None` for any other tile.
+fn tree_tile_picture(tile: &str) -> Option<&str> {
+	tile.strip_prefix("tree:")?.split(':').next()
+}
+
 /// An extra tile as a sprite of its square: plain, in the pass its tile's geometry gives it.
 fn extra_sprite(
 	name: &str,
 	world: &RenderWorld<'_>,
 ) -> DrawnSprite {
+	let tree = tree_tile_picture(name);
+	let name = tree.unwrap_or(name);
 	DrawnSprite {
 		pass: world.pass_of_plain_sprite(name),
 		name: name.to_owned(),
 		lift_units: 0,
 		alpha: 1.0,
+		is_tree: tree.is_some(),
+		branch_layer: false,
+		leaf_layer: false,
+		stump_piece: false,
 		near_fade: false,
 		grid_offset: None,
 		shift_pixels: (0, 0),
@@ -631,6 +647,33 @@ pub fn repaint_west_doors(
 				north_picture,
 				WEST_DOOR_LEFT_OF_MIRROR_PIXELS,
 			);
+		}
+	}
+}
+
+/// objects.md D2a, models-scene.md MS22, Q272: a gate or fence door the stock draws from its 3D model takes the picture, shape and depth the
+/// model camera makes of it, in place of the flat sprite the artists made. Only a gate drawn whole and fully opaque (as for the west
+/// doors): a gate that fades or is cut keeps its flat sprite.
+pub fn model_gates(
+	raws: &mut [RawSquare],
+	library: &mut SpriteLibrary,
+	gates: &GateModels,
+) {
+	let names: BTreeSet<String> = raws
+		.iter()
+		.flat_map(|raw| raw.sprites.iter())
+		.filter(|sprite| is_plain_closed_door(sprite) && gates.has_model(&sprite.name))
+		.map(|sprite| sprite.name.clone())
+		.collect();
+	library.load(names.iter().map(String::as_str));
+	for sprite in raws.iter_mut().flat_map(|raw| raw.sprites.iter_mut()) {
+		if is_plain_closed_door(sprite) && gates.has_model(&sprite.name) {
+			let own_name = sprite.name.clone();
+			let modelled = library.drawn_from_model(&own_name, || gates.picture_of(&own_name));
+			// The stock draws the model with its float camera, 0.44 pixel lower than the whole-pixel place like the late-pass group
+			// (edges-and-shadows.md E3): measured on the `r_roof_z1` gate, 6.3 of 255 against 8.7 without. Only the shift extra applies it.
+			sprite.late_shifted |= modelled != own_name;
+			sprite.name = modelled;
 		}
 	}
 }

@@ -16,7 +16,7 @@ pub fn present_loading(
 ) {
 	if presentation.composed.is_some()
 		|| !presentation.needs_showing
-		|| setup.get().options.shows_every_pass()
+		|| setup.get().options.counts_frames()
 	{
 		return;
 	}

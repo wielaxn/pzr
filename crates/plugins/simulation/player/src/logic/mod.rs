@@ -1,0 +1,24 @@
+//! The pure rules of the local player's movement.
+//!
+//! - [`keys`]: the four direction keys to a world direction (PL-I1).
+//! - [`gait`]: walk, run or sprint from the keys and the character's state (PL-G1 to PL-G4), and the sprint toggle (PL-I4).
+//! - [`speed`]: the speed of a gait in squares a second from the speed variables (client-rates G2, G7, I2).
+//! - [`startup`]: how the speed climbs after the keys go down and falls after they are released (client-rates G4).
+//! - [`variables`]: the factors on the walk and run variables that are not the body's (PL-V4, PL-V5, PL-V9).
+//! - [`aiming`]: the facing an aiming player takes (PL-T1, PL-T5).
+//! - [`strafe`]: the strafe variable, the move direction in the body's frame and the speed at each angle to the facing (PL-A2, AIM-S6).
+//! - [`strafe_ramp`]: how an aiming player without the strafe clips picks up speed and loses it (AIM-S8).
+//! - [`turning`]: the body angle turning towards the facing (PL-T1 to PL-T3, PL-T6).
+//!
+//! The step against the squares, the separation of characters and the sprint fall at a wall are in `pz-collision`.
+
+pub mod aiming;
+pub mod gait;
+pub mod keys;
+pub mod rules;
+pub mod speed;
+pub mod startup;
+pub mod strafe;
+pub mod strafe_ramp;
+pub mod turning;
+pub mod variables;

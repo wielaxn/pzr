@@ -43,6 +43,25 @@ fn a_raw_button_press_becomes_action_state() {
 	});
 }
 
+/// A key pressed and let go again inside one frame is up when the frame ends, but it was pressed: the latched press and the count of
+/// presses the game has not taken yet show it (a short tap on a slow frame must not be lost).
+#[test]
+fn a_tap_shorter_than_a_frame_still_counts_as_a_press() {
+	let mut runner = input_runner();
+	bind(&runner, |map| {
+		input_map_bind_button(map, action(InputAction::Fire), PhysicalKey::MouseButtonLeft)
+	});
+	push(&runner, button(PhysicalKey::MouseButtonLeft, true, 1000.0, DEVICE_ID_MOUSE));
+	push(&runner, button(PhysicalKey::MouseButtonLeft, false, 1004.0, DEVICE_ID_MOUSE));
+	run_frame(&mut runner, 1016.0);
+	with_state(&runner, |state| {
+		let fire = action(InputAction::Fire);
+		assert!(!action_state_pressed(state, fire, DEVICE_ID_MOUSE));
+		assert!(action_state_just_pressed(state, fire, DEVICE_ID_MOUSE, true));
+		assert!(action_state_just_released(state, fire, DEVICE_ID_MOUSE, true));
+	});
+}
+
 #[test]
 fn just_released_is_true_in_the_frame_with_the_release() {
 	let mut runner = input_runner();

@@ -51,6 +51,7 @@ Not one of them checks simulation behaviour. All 25 are data, format, protocol-c
 | protocol_codec | exact | RakNet layer, envelope, 62 direction/type pairs round trip | 3,727 + 1,886 datagrams |
 | render_projection | exact | world-to-screen numbers | 82 points |
 | render_scene | free (picture) | offscreen renderer against stock screenshots | 93 shots of 20 scenes |
+| render_char_depth | free (rows of the body) | the 3D body against placed objects and real fences and walls, stock against ours | 173 places, 23 classes |
 
 Other checkers (not in the runner): `tests/oracle/<area>/check_*.py` (spec-writer experiments E1 to E56 and the bridge probes b01 to b13),
 `tools/oracle/luavm_compare.py` (Lua VM probe battery, 751 probes), `tools/bench/` (benchmarks).

@@ -1,0 +1,21 @@
+-- context: world
+-- Rule V4: speed control state machine: SetCurrentGameSpeed, ButtonClicked, multiplier, pause toggle, resume with 5.
+P.wait(30)
+local sc = UIManager.getSpeedControls()
+local function snap(tag)
+	P.emit(tag, { speed = sc:getCurrentGameSpeed(), paused = sc:isPaused(), multiplier = getGameTime():getMultiplier(), trueMultiplier = getGameTime():getTrueMultiplier() })
+end
+snap("initial")
+sc:ButtonClicked("Fast Forward x 1"); P.wait(2); snap("ffwd1")
+sc:ButtonClicked("Fast Forward x 2"); P.wait(2); snap("ffwd2")
+sc:ButtonClicked("Wait"); P.wait(2); snap("wait")
+sc:ButtonClicked("Pause"); P.wait(2); snap("pause_from_wait")
+sc:ButtonClicked("Pause"); P.wait(2); snap("pause_again_resumes")
+sc:ButtonClicked("Play"); P.wait(2); snap("play")
+sc:SetCurrentGameSpeed(2); P.wait(2); snap("set_speed_2")
+sc:SetCurrentGameSpeed(0); P.wait(2); snap("set_speed_0")
+sc:SetCurrentGameSpeed(5); P.wait(2); snap("set_speed_5_restores")
+sc:Pause(); P.wait(2); snap("Pause_method")
+sc:stepForward(); P.wait(1); snap("step_forward_frame_1"); P.wait(3); snap("step_forward_after_3")
+sc:SetCurrentGameSpeed(1); P.wait(2)
+snap("end")

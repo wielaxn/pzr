@@ -16,6 +16,10 @@ pub const COMMAND_LINE_ORIGIN: &str = "command line";
 
 const PROFILE_KEY: &str = "profile";
 const AUDIO_KEY_PREFIX: &str = "audio.";
+const NUMBER_KEY_PREFIX: &str = "number.";
+const KEY_BINDING_PREFIX: &str = "key.";
+/// The pairs of the stock's own options (`option.toggleToRun=true`), read by `pz-options`, not by the engine settings.
+const STOCK_OPTION_PREFIX: &str = "option.";
 const INCLUDE_KEY: &str = "include";
 const EXCLUDE_KEY: &str = "exclude";
 
@@ -84,6 +88,12 @@ fn apply_pair(
 	match key {
 		// The `audio.*` pairs are read by `audio::parse_audio_overrides`.
 		audio_key if audio_key.starts_with(AUDIO_KEY_PREFIX) => {}
+		// The `number.*` pairs are read by `numbers::parse_number_overrides`.
+		number_key if number_key.starts_with(NUMBER_KEY_PREFIX) => {}
+		// The `option.*` pairs are the stock's options (options.ini, the server ini, the sandbox variables): `pz-options` reads them.
+		stock if stock.starts_with(STOCK_OPTION_PREFIX) => {}
+		// The `key.*` pairs are read by `keys::parse_key_overrides`.
+		binding if binding.starts_with(KEY_BINDING_PREFIX) => {}
 		PROFILE_KEY if is_well_formed_word(value) => layer.profile = Some(value.to_owned()),
 		PROFILE_KEY => return Err(bad("a profile name is lowercase words joined by hyphens")),
 		INCLUDE_KEY => layer.include.extend(split_list(value)),
@@ -131,6 +141,14 @@ mod tests {
 		assert_eq!(layer.exclude, ["faithful.sim.combat"]);
 		assert!(!layer.switches["quirk-x"]);
 		assert_eq!(layer.origin, COMMAND_LINE_ORIGIN);
+	}
+
+	#[test]
+	fn the_stock_option_pairs_are_left_to_the_options_plugin() {
+		let layer =
+			parse_command_line_overrides(&["option.toggleToRun=true", "option.server.PVP=false"])
+				.unwrap();
+		assert!(layer.switches.is_empty() && layer.profile.is_none());
 	}
 
 	#[test]

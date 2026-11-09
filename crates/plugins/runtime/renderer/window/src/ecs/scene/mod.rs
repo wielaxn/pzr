@@ -8,3 +8,6 @@ pub mod plugin;
 pub mod resources;
 pub mod stages;
 pub mod systems;
+
+#[cfg(test)]
+mod fallback_tests;

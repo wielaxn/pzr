@@ -67,6 +67,7 @@ fn quad(
 		alpha: 1.0,
 		shift_down_pixels: 0.0,
 		bilinear: false,
+		tree: None,
 	}
 }
 
@@ -126,8 +127,12 @@ fn frame(
 		window: (SIZE, SIZE),
 		atlas,
 		atlas_delta: None,
+		later_atlases: Vec::new(),
 		rules: RenderRules::FAITHFUL,
 		draws,
+		body_after_draw: None,
+		smallest_key: 0,
+		tree_mask: None,
 	}
 }
 

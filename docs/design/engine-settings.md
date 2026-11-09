@@ -4,6 +4,113 @@ Owner request, 2026-11-03: fixes and extras need run-time switches, not only bui
 settings menu for engine-specific options. This page is the design; the switch list is the registry
 ([fixes](../parity/fixes.md)).
 
+## Two layers: the stock's options and ours (owner decision, 2026-11-08)
+
+There are two kinds of settings and a name lives in exactly one of them.
+
+1. **The stock game's own options.** The client options `options.ini` (graphics, sound, interface, controls helpers; 157 keys), the server options
+   `<server>.ini` (144) and the sandbox variables (269). Names, defaults, ranges, word lists and the load and save rules are measured and specified in
+   `spec/data/client-options.md`, `server-options.md` and `sandbox-options.md`; the readers are `pz-data-options`; the plugin that holds them is
+   `pz-options` (`plugins/core/options`). The shipped Lua reads and writes them through the Lua-visible API and its options screens are Lua, so the
+   engine only keeps the values and the files: the Lua class crate calls the setter API later.
+2. **The engine's own settings** (this page: `pz-settings`, `pz-engine-settings`): the parity switches (Q###), the `extra-*` extras, tuning
+   numbers, key rebinding, profiles. Only what the stock does **not** have.
+
+**The rule.** A setting the stock has is a stock option and nothing else: it is not also a switch, a number or a key action of the engine. The sneak toggle is ours: the stock has no option for it (a press flips sneaking), so the hold variant is an extra (`toggle-to-sneak`, Q306, D110).
+
+**What `pz-options` holds.**
+
+- `ClientOptionsStore` (all 157 keys), `ServerSettings` and `SandboxVariables`: each with the file path it was read from, the current values, `set`
+  (the stock's range and word-list rules decide; a refused value changes nothing), `file_text()` (the stock's format: version line, keys in
+  alphabetical order ignoring case, no comments) and `save()` (a temporary file in the same folder and a rename).
+- Typed groups of the client options, one resource each, with the stock's names and defaults: `ControlOptions`, `SoundOptions`, `GraphicsOptions`,
+  `ZoomOptions`. A group is added when an engine rule reads it; every other option is reached by name through the store.
+- The setter API for the Lua class: `set_client_option(resources, name, text)` (store and groups in step) and `save_client_options(resources)`
+  (writes only when a change is waiting).
+- No file means the stock's defaults and nothing is written. The files are named by the host (the client: `--cache-dir DIR`, `--options FILE`),
+  never found by the engine; the real `~/Zomboid` is not read unless the owner names it. The stock rewrites `options.ini` after every read; we write
+  only after a change (the format is the same).
+
+**Precedence**, lowest first, per kind.
+
+| | Stock options | Engine settings |
+|---|---|---|
+| Built-in default | the stock's table default | the profile `faithful-cosmetic` and each declaration's start |
+| The player's file | `options.ini` (`--cache-dir`, `--options`) | `pzr-settings.toml` (`--settings`) |
+| Profile | none (a profile is about the parity switches) | `--profile` / `profile=` |
+| This run | `--set option.NAME=VALUE` (also `option.server.NAME`, `option.sandbox.NAME`) | `--set SLUG=...`, `number.NAME=`, `key.ACTION=`, `audio.*` |
+
+A stock option is never in the settings file and an engine setting is never in `options.ini`. A value given with `--set option.` is for the run: it is
+not written back when another option is saved. What is sensible for each kind: a stock option is the player's, kept in the stock's own file so
+that a world, a mod or the Lua options screen sees the same value as in the original; an engine setting that changes parity is a choice of the
+profile; an extra or a tuning number is the player's or the server owner's choice in the settings file; a server-wide setting the server decides.
+`--list-settings` prints the two layers in two sections, so the owner sees which layer a name belongs to. The camera reads the stock's `zoom`,
+`zoomLevels2x`, the first player's `autozoom`, `panCameraWhileAiming` and `panCameraWhileDriving` (`CameraOptions::from_stock_options`); the old flags
+`--zoom-levels`, `--no-zoom`, `--auto-zoom`, `--no-aim-pan` still win for a run. The sound volumes (`SoundOptions`) are read by the audio plugin
+(section "Sound volumes" below); `audio.mode`, `audio.fmod_dir` and `audio.master_volume` are engine settings (the stock has no master volume or FMOD folder option).
+
+**Key bindings (2026-11-08).** The stock keeps its bindings in `Lua/keysB42.ini` of the cache folder (written by the shipped Lua; format: `VERSION=2`, `[Section]`
+labels, `Name=key:CODE[;altCode:CODE][;shift:true][;ctrl:true][;alt:true]`, `spec/ui/options.md` O14, `spec/ui/input.md` I30), with its own binding names (83; `Forward`,
+`Backward`, `Left`, `Right`, `Run`, `Sprint`, `Crouch`, `Aim`, `Zoom in`, `Zoom out`, `PanCamera`, ...) and its own key numbers (the LWJGL scan codes of the
+key code table in `spec/ui/input.md`; 10000 plus the button for a mouse button). `pz-options` reads the file once (`StockKeyBindings`, with the
+other files of the cache folder; none is no bindings) and `pz-input` maps the codes to its keys (`stock_key_code`, see "Key names" below). The rule is the same as for options: **a binding the stock has lives in the stock's file**. The
+client's actions for those bindings (`pz_camera::logic::stock_keys`: forward, backward, left, right as the four pan and walk directions, run, sprint,
+crouch for sneak, aim, zoom-in, zoom-out, pan-camera) take their keys from the file, or from the stock's defaults for an action the file does not name
+(the codes of a fresh profile's file). They are not in `CLIENT_KEYS`; the settings registry knows them as *stock key actions*
+(`Registry::with_stock_keys`): `key.crouch=X` rebinds one for a run, and the `[keys]` table of the settings file refuses them with a pointer to the
+bindings file. `CLIENT_KEYS` holds only what the stock has no binding for: the arrow keys that also walk and pan (`arrow-up` ... `arrow-right`), `reset-view`
+and `quit`. The stock's 83 binding names are `pz_options::STOCK_BINDING_NAMES`. A binding with shift, control or alt held (`;shift:true`, `;ctrl:true`, `;alt:true`) is a **modified key** (2026-11-08): its main key and its alternate key each count only while the modifiers are held, bound in the input map as chords (`pz_input::input_map_bind_modified_key`; one chord for each choice of the left or the right key of each modifier, so either shift meets `shift:true`). The rules, from `spec/ui/input.md` I29: a mouse button as a code counts whatever is held; a modifier key as the key is its own modifier (`Sprint=56;alt:true` is plain alt); a plain binding of the same key keeps working while a modifier is held, and gives way only while a modified variant of that key is down (the variant wins); the modifier keys keep driving their own actions (shift still runs while shift and a shift key are held); a chord needs all its keys down and extra keys held do not stop it. `key.NAME=KEY` for one run takes single keys only. Still not supported (D112): the eight stock keys SDL has no scancode for (left out with a `keys:` note), the old `keys.ini`, and a change made in the Lua options screen while the client runs.
+
+**Key names: one table (2026-11-08).** A key's identity is written down once, in `pz_input::KEY_TABLE` (`plugins/core/input/src/logic/key_table.rs`, one `KeyRow` per
+key): our `PhysicalKey`, the name in the stock's key table (`LCONTROL`, `NUMPAD7`) and its code in `keysB42.ini` (the LWJGL 2 scan codes of `spec/ui/input.md`), the SDL
+3 scancode number, the display name (`Left Ctrl`, `Keypad 7`) and the aliases (`Ctrl`, `Esc`, `KP_7`, `LWIN`). Everything else is derived from it: `physical_key_from_name`
+(settings files and `key.ACTION=KEY`: the stock's names, the display names and the aliases all work, case, spaces, underscores and hyphens ignored),
+`stock_key_code` (a bindings file's number), `physical_key_of_sdl_scancode` (the window plugin's scancode events; `pz-platform` has no key list of its own and its old `Key`
+enum is gone, events carry `Option<PhysicalKey>` and the scancode). Tests: every name of every key finds its own row and the display name comes back; no two keys share a
+name or a scancode; every row of the spec's code table is in the table under its name and code; every SDL number is a scancode of the window library.
+Of the 130 keys of the stock's table, 122 map to an SDL scancode (the Japanese keyboard's `KANA`, `CONVERT`, `NOCONVERT` and `YEN` are SDL's International 2, 4, 5, 3; `SECTION` is
+the non-US backslash; `SYSRQ` and the print screen key are one; `LMETA`/`LWIN` and `RMETA`/`RWIN` are the left and right GUI keys; `F13` to `F19`, `STOP`, `CLEAR`, `POWER`, `SLEEP`,
+`NUMPADEQUALS` and `NUMPADCOMMA` have scancodes). Eight have none and stay in the table as unsupported with the reason, so a bindings file that names one loads (the action is
+unbound there, with a note) and `key.ACTION=KANJI` says why it fails: `CIRCUMFLEX`, `AT`, `COLON`, `UNDERLINE`, `KANJI` (NEC PC-98 keys), `AX`, `UNLABELED` (Japanese keyboard
+keys) and `FUNCTION` (the Fn key of Apple keyboards). The mouse buttons 10000 to 10002 are left, right, middle and 10003, 10004 are SDL's two extra buttons in order (the
+extra buttons' numbering is not confirmed by the oracle); the stock binds no wheel direction (the wheel has its own events). The media keys have SDL scancodes and no stock code.
+
+**Sound volumes.** `pz-audio` turns `SoundOptions` into `UserVolumes` (`from_sound_options`): the effects, music and vehicle engine volumes are the option over 10
+(0 to 1), the ambience handle is full whatever `ambientVolume` says and `jumpScareVolume` moves nothing (`spec/ui/options.md` O7); the four are set as the
+mix's user-volume handles (`vca:/Settings_Sfx`, `_Music`, `_Ambience`, `_VehicleEngines`; the link from an option to a handle is belief from the names, the
+call-trace run has not confirmed it, `spec/audio/banks-and-events.md`). The window client applies them after the sound starts
+(`UserVolumes::apply_to_device`); a sim app can post `UserVolumes::mix_changes()`. The silent default is unchanged: `audio.mode`/`PZR_AUDIO` choose the backend,
+and on the silent backend the volumes are only remembered. Not yet: a volume changed by the Lua option screen while the game runs (the setter API does not post).
+
+**The cache folder.** The host names the folder: `--cache-dir DIR` (client and server), else `PZR_CACHE_DIR`, else `cache_dir` of the `[paths]` table of
+`.local/config.toml` (`pz_core::local_config::cache_dir`; a relative path is from the repository root), else no folder: the stock's defaults, nothing read, nothing
+written. There is no default to `~/Zomboid`.
+
+## Sandbox options read by the engine today vs the 269 options
+
+The server app (`SimulationSetup` of `pz-server`, used by the dedicated server and by the client's single-player game) holds the `ServerSettings` and the
+`SandboxVariables` of `pz-options` (the server: `--cache-dir`, `--servername`, `--set option.server.NAME=` and `option.sandbox.NAME=`; the client:
+the same files of its cache folder) and puts both in the app as resources. `SandboxLookup` (`apps/server/src/sandbox_lookup.rs`) answers the plugins' questions
+from them. With the stock variables every consumer gets the stock values it had before (tested).
+
+| Consumer | Options it reads (22 of 269) |
+|---|---|
+| Climate clock (`WorldClock::for_new_world`) | `StartYear`, `StartMonth`, `StartDay`, `StartTime`, `DayLength` |
+| Zombie population (`PopulationOptions::from_lookup`) | `Zombies`, `Distribution`, `ZombieConfig.PopulationMultiplier`, `PopulationStartMultiplier`, `PopulationPeakMultiplier`, `PopulationPeakDay`, `RespawnHours`, `RespawnUnseenHours`, `RespawnMultiplier`, `RedistributeHours`, and `ZombieLore.Toughness` |
+| Zombie stats when a zombie is made (`ZombieLore::from_lookup`) | `ZombieLore.Speed`, `SprinterPercentage`, `Sight`, `Hearing`, `Strength` |
+| World, the stored zombie intensity (`Population::around_with`) | `ZombieVoronoiNoise` |
+
+**Server options (144):** no plugin reads one. The app's own flags decide what they would (`--port`, `--max-players`, `--save`); the resource is there for the Lua class.
+
+**Written in a plugin, not fed from the files yet (the plugin has the input, the server app has no caller):**
+
+- World: `ShutoffModes` (`WaterShut`, `ElecShut`, `AlarmDecay`) and `WorldPlugin::drawing_shutoff_days`: needs the world's seed text, which the server app does not hold (it has a number); nothing reads `ShutoffDays` yet.
+- Items: `AgingSettings` (`FoodRotSpeed`, `FridgeFactor`, `ElecShutModifier`) and the use rules' `DiscomfortFactor`: no system ages food or reads them from a resource yet.
+
+**Nothing reads the other options yet:** the rest of the 269 (the loot options, `Temperature`, `Rain`, `ErosionSpeed`, `ErosionDays`, `NightLength` and the other
+climate and weather options, `Farming*`, vehicle options, `Animal*`, `MultiplierConfig.*`, the other `ZombieLore.*`, `ZombieConfig.Rally*` and
+`FollowSoundDistance`, `Basement.SpawnFrequency`, `Map.*` and the rest). They are held and listed (`--list-settings`); a plugin that starts to read one adds its row here.
+
 ## Switch levels
 
 - **Run-time setting (default for every fix).** All fixes are compiled in and chosen at run time by a settings key, so a
@@ -88,6 +195,13 @@ The environment variable `PZR_AUDIO` overrides `audio.mode`; every tool, harness
 `off`, so a client the owner starts without a settings file is silent; `live` and `auto` are an explicit choice. Per-category volumes are not here until the
 spec of the options (task A8) says which volume handle each one moves.
 
+## Numbers
+
+A few settings are a quantity and not a yes or no (the length of a tree's fade in seconds). They are not switches: the settings file has a
+`[numbers]` table (`extra-tree-fade-out-seconds = 0.25`) and the command line takes `number.extra-tree-fade-out-seconds=0.25`; the command line
+beats the file. `pz-settings` only carries them (`load_numbers`, module `numbers`); the crate that owns a number says its name, its starting value
+and its range, and a number that is not given keeps the starting value. The numbers of the tree fade are in `docs/parity/fixes.md` (Q300).
+
 ## Server-wide and client-local
 
 Each switch is declared `ServerWide` or `ClientLocal`, plus a restart-required flag. Resolving for a server (or a
@@ -119,8 +233,27 @@ profile reads everything by nearest and the harness limits hold), and `faithful.
 table of values by profile and the explanation of one switch: `cargo run -p pz-render-shared --example render_settings` and
 `... -- --explain fix-zoom-filter --profile faithful-cosmetic`. Every program that renders for a comparison passes `--profile faithful`
 (the offscreen example, whose default it is, and the client, whose default is `faithful-cosmetic`; `--set slug=true|false` overrides one
-switch). Programs that load `pzr-settings.toml` for the render side resolve with the render registry alone until one registry joins
-every owner's switches.
+switch). Programs that load `pzr-settings.toml` resolve against the one registry of every owner (next section).
+
+## One registry for the whole engine (2026-11-08)
+
+Every plugin declares its own switches (`SwitchDecl`), numbers (`NumberDecl`: name, starting value, range, one line) and key actions (`KeyDecl`: name, default key
+names, one line) as constants in its own crate. The crate `pz-engine-settings` (`plugins/runtime/engine-settings`) lists those declarations once
+(`logic/owners.rs`: the renderer's `SWITCHES` and `NUMBERS`, the camera's `CAMERA_SWITCHES` and `CLIENT_KEYS`, the player's `PLAYER_SWITCHES` and
+`PLAYER_NUMBERS`) and builds `engine_registry()`. A new owner adds its constants there and nowhere else. Every program that reads settings takes
+its registry from it: the client (`--set`, `--profile`, the settings file, `--list-settings`), the single-player simulation (the client hands the registry to
+`SimulationSetup::registry`; before this the in-process server resolved the same pairs against an empty registry and refused every switch as unknown), and
+`vanilla_offscreen --setting`. The dedicated server has no registry of its own yet, so it takes none. `pz_settings::Settings::resolve` returns the switches, the
+numbers (each declared number with its value, the starting one when none was given), the key names and the audio values together. An unknown switch, number
+or key action is an error that names where it was written and lists the names that exist. `pz_settings::catalog_text` prints `--list-settings`.
+
+**Kinds.** Besides `Quirk`, `Fix`, `Cosmetic` and `Extra`, `SwitchKind::Option(default)` is a choice about how the game is controlled that the stock does not
+offer: the same value in every profile, the one inside. Its only user is `toggle-to-sneak` (Q306, on; off is the extension D110). The stock's own control
+options (`toggleToRun`, `toggleToSprint`, `dblTapJogToSprint`) are not switches: they are read from `options.ini` (section "Two layers").
+
+**Keys.** The settings file has a `[keys]` table and the command line `key.ACTION=KEY[,KEY]` (an empty value unbinds). `pz-settings` only carries the names; `pz-input`
+(`physical_key_from_name`) turns a name into a key (SDL's names, case/space/hyphen-insensitive, a few aliases) and `pz-camera` (`KeyBindings::with_rebound`)
+builds the bindings, refusing a name that is no key and a key that drives two actions.
 
 ## Defaults
 

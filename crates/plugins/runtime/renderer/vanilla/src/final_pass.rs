@@ -9,7 +9,7 @@
 use pz_render_shared::gpu::GpuContext;
 use pz_render_shared::rules::RenderRules;
 
-const SHADER: &str = include_str!("shaders/final_pass.wgsl");
+const SHADER: &str = include_str!(concat!(env!("OUT_DIR"), "/final_pass.wgsl"));
 const SETTINGS_FLOATS: usize = 4;
 
 /// Where the final pass draws: the picture, the window's size, and where to put timestamps when its time is measured.

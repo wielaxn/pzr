@@ -1019,3 +1019,5 @@ def encode_body(direction: str, type_id: int, d: dict) -> bytes:
 # ---------------------------------------------------------------- second set (combat, items, chat, vehicles, ...)
 FIRST_SET_CODECS = dict(CODECS)   # the codecs the Rust crate has (parity harness protocol_codec compares against these)
 import packets_second  # noqa: E402,F401  (registers its codecs in CODECS)
+
+import mp_codecs  # noqa: E402,F401  (the multiplayer research codecs: tools/protocol/mp_codecs/*.py)

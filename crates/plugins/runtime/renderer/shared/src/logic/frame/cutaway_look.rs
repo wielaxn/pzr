@@ -23,8 +23,12 @@ const OTHER_ALPHA_UNSEEN: f32 = 0.0;
 /// window's when the window itself is nearly see-through (the outline takes what the window leaves, twice over).
 const OUTLINE_ALPHA_MOST: f32 = 0.35;
 const OUTLINE_ALPHA_WINDOW_SLOPE: f32 = 2.0;
-/// C15: the lowest alpha a fading object has, for the roof edges of a collapsed building, which reach this far round its rectangle.
-const COLLAPSED_ROOF_EDGE_ALPHA: f32 = 0.05;
+/// CO-L5: the alpha of a roof piece that overhangs beside a collapsed building (the same for the roof edges of the older rule below), and
+/// how far round its rectangle the pieces of the tile-type rule reach.
+const ROOF_OVERHANG_ALPHA: f32 = 0.05;
+const ROOF_OVERHANG_REACH: i32 = 1;
+/// The roof edges of the older rule (profile `clean`): the gutter and eave sprites of the `roofs_accents_` sheets, on any level, this far
+/// round the rectangle of a collapsed building.
 const COLLAPSE_REACH: i32 = 2;
 const ROOF_EDGE_SHEET_PREFIX: &str = "roofs_accents_";
 /// The frame columns the two mask blocks cover (C9): a corner piece is cut by the west block on its left part and the north block on its
@@ -47,6 +51,16 @@ pub fn look_of(
 	player: &Player,
 ) -> ObjectLook {
 	let flags = plan.flags.of(place.0, place.1, place.2);
+	// pzr:quirk Q226 faithful.render.cutout.roofs overhanging roof pieces of the tile types B, M and T beside a collapsed building fade to 0.05 on the camera's level
+	if plan.roof_overhangs_by_tile_type
+		&& object.roof_overhang
+		&& roof_overhang_fades_at(place, plan)
+	{
+		return ObjectLook {
+			alpha: ROOF_OVERHANG_ALPHA,
+			cut: None,
+		};
+	}
 	match object.role {
 		ObjectRole::Wall {
 			north,
@@ -91,9 +105,12 @@ pub fn look_of(
 			alpha: curtain_alpha(edge, window_square, place, plan, player),
 			cut: None,
 		},
-		ObjectRole::Other if is_roof_edge_of_a_collapsed_building(object, place, plan) => {
+		ObjectRole::Other
+			if !plan.roof_overhangs_by_tile_type
+				&& is_roof_edge_of_a_collapsed_building(object, place, plan) =>
+		{
 			ObjectLook {
-				alpha: COLLAPSED_ROOF_EDGE_ALPHA,
+				alpha: ROOF_OVERHANG_ALPHA,
 				cut: None,
 			}
 		}
@@ -138,7 +155,7 @@ fn post_is_cut(
 		|| own_flags & edge_bit(Edge::West) != 0
 }
 
-/// C15: a roof edge of a collapsed building: the gutter and eave sprites along its walls.
+/// The older rule: a roof edge of a collapsed building, the gutter and eave sprites along its walls.
 fn is_roof_edge_of_a_collapsed_building(
 	object: &ObjectSprites,
 	place: Place,
@@ -152,7 +169,7 @@ pub(super) fn is_roof_edge_sprite(sprite_name: &str) -> bool {
 	sprite_name.starts_with(ROOF_EDGE_SHEET_PREFIX)
 }
 
-/// C15: whether a square lies within the reach of a collapsed building's roof edges: its rectangle grown by [`COLLAPSE_REACH`] squares.
+/// The older rule: whether a square lies within [`COLLAPSE_REACH`] squares of a collapsed building's rectangle.
 pub(super) fn in_roof_edge_reach(
 	place: Place,
 	collapsed: &[BuildingRect],
@@ -160,6 +177,41 @@ pub(super) fn in_roof_edge_reach(
 	collapsed.iter().any(|&(x, y, w, h)| {
 		(x - COLLAPSE_REACH..x + w + COLLAPSE_REACH).contains(&place.0)
 			&& (y - COLLAPSE_REACH..y + h + COLLAPSE_REACH).contains(&place.1)
+	})
+}
+
+/// Whether the squares' roof pieces can fade on this square under the rule the plan holds: the kept list of a square the rule reaches is
+/// made again for the picture.
+pub(super) fn roof_pieces_fade_at(
+	place: Place,
+	plan: &CutawayPlan,
+) -> bool {
+	if plan.roof_overhangs_by_tile_type {
+		roof_overhang_fades_at(place, plan)
+	} else {
+		in_roof_edge_reach(place, &plan.collapsed)
+	}
+}
+
+/// CO-L5: whether the roof pieces that overhang fade on this square: it is on the camera's level, belongs to no building, and lies inside
+/// the rectangle of a collapsed building grown by [`ROOF_OVERHANG_REACH`] squares on every side. No other level, and no square of a
+/// building (a roof room's own roof), fades.
+pub(super) fn roof_overhang_fades_at(
+	place: Place,
+	plan: &CutawayPlan,
+) -> bool {
+	place.2 == plan.level
+		&& plan.squares.building_of(place.0, place.1, place.2).is_none()
+		&& in_overhang_reach(place, &plan.collapsed)
+}
+
+fn in_overhang_reach(
+	place: Place,
+	collapsed: &[BuildingRect],
+) -> bool {
+	collapsed.iter().any(|&(x, y, w, h)| {
+		(x - ROOF_OVERHANG_REACH..x + w + ROOF_OVERHANG_REACH).contains(&place.0)
+			&& (y - ROOF_OVERHANG_REACH..y + h + ROOF_OVERHANG_REACH).contains(&place.1)
 	})
 }
 

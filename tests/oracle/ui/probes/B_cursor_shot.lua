@@ -1,0 +1,16 @@
+-- context: menu
+-- Software mouse cursor: drawn by the engine only when the lock-cursor option is on. Spec: render-stage G13.
+local core = getCore()
+P.emit("cursor_opt", {lock = core:getOptionLockCursorToWindow() and true or false})
+pcall(function() Mouse.setCursorVisible(true) end)
+pcall(function() core:setDisplayCursor(true) end)
+P.emit("cursor_visible", {visible = Mouse.isCursorVisible() and true or false})
+P.mouse(300, 200)
+P.wait(5)
+P.shot("cursor_default_option")
+local ok = pcall(function() core:setOptionLockCursorToWindow(true) end)
+P.emit("cursor_set", {ok = ok, lock = core:getOptionLockCursorToWindow() and true or false})
+P.mouse(320, 220)
+P.wait(5)
+P.shot("cursor_locked_option")
+pcall(function() core:setOptionLockCursorToWindow(false) end)

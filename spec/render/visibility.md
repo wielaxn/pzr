@@ -113,3 +113,7 @@ lighting off, compared with the golden screenshots by the tolerance metric of `d
 pixels outside the cutaway area; the per-square flags (cone) compared exactly with the golden `visibility` listing for
 `r_light_*` (squares in the open). The cutaway region is compared as a set of cut walls (which wall sprites are drawn low),
 as in `cutaway.md` (Harness).
+
+## Note of the cutout audit (2026-11-08)
+
+L1 and B1 above are the first pass: negative levels are drawn (unless the occlusion culling skips them), bridges and decks above level 0 are drawn or hidden by the orphan rule, and a building collapses because a line of squares from a point of interest hits it (or because of a peek), not because the player's square has a room; the player's own building is the case j = 0. Roofs of a collapsed building are not drawn except west-roof pieces on the player's level, which go to target 0.05. See `spec/render/cutout-audit.md` CO-L1 to CO-L9.

@@ -1,0 +1,20 @@
+[package]
+name = "pz-collision"
+description = "The step of a character against the squares: the edge and square tests, the sliding along what blocks, the pushing apart of characters and the sprint fall rule, as pure rules over the CollisionView trait, with the view over the world's squares."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The squares and their edges come from the world plugin, and the path finder's facts of a square (what fills it, what is on an edge)
+# from the nav plugin; the view over the world reads them.
+pz-world = { path = "../world" }
+pz-nav = { path = "../nav" }
+
+[dev-dependencies]
+# The matrix test finds the repository root from `pz-core` and reads the golden rows as JSON.
+pz-core = { path = "../../../libs/core" }
+serde_json = "1"

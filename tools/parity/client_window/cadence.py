@@ -59,7 +59,7 @@ def run_case(binary, scene, size, speed, seconds, env, scratch, name, render_pro
         time.sleep(seconds / len(KEYS))
         run_client.xdo(env, "keyup", key)
     time.sleep(1.0)
-    run_client.xdo(env, "key", "Escape")
+    run_client.press_escape(env)
     code = client.wait(timeout=600)
     frames, summary = load_timing(case_dir / "timing.jsonl")
     report = json.loads((case_dir / "report.json").read_text())

@@ -1,0 +1,32 @@
+{
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "look_around": 70,
+ "description": "Player on the flat roof of the office on level 1, 5 squares north of the place of r_roof_z1, near the north edge of the roof. Lighting off.",
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "x": 10628,
+ "y": 9380,
+ "z": 1,
+ "ox": 0.5,
+ "oy": 0.5,
+ "facing": "S",
+ "vis": {
+  "radius": 14,
+  "zmin": 0,
+  "zmax": 2
+ },
+ "phases": [
+  {
+   "name": "stand"
+  }
+ ]
+}

@@ -341,3 +341,16 @@ fn malformed_text_is_listed_and_never_panics() {
 	assert_eq!(t.unreadable.len(), 4);
 	assert!(t.resolve("fine.xml").is_err());
 }
+
+#[test]
+fn the_other_clips_of_a_node_are_read_from_text_or_from_a_named_child() {
+	let node = tree(&[(
+		"set/state/n.xml",
+		"<animNode><m_Name>N</m_Name><m_AnimName>A</m_AnimName><m_AlternateAnims>B</m_AlternateAnims><m_AlternateAnims><m_AnimName>C</m_AnimName></m_AlternateAnims><m_AlternateAnims/></animNode>",
+	)])
+	.resolved("set/state/n.xml")
+	.unwrap();
+	let read = AnimNode::read(&node);
+	assert_eq!(read.clip, "A");
+	assert_eq!(read.alternate_clips, ["B", "C"]);
+}

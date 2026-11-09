@@ -215,7 +215,7 @@ mod tests {
 		let table: BTreeMap<_, _> = crate::allowed::ALLOWED.iter().copied().collect();
 		assert_eq!(
 			table["pz-render-vanilla"],
-			["pz-render-shared", "pz-entities", "pz-assets", "pz-core"]
+			["pz-render-shared", "pz-entities", "pz-assets", "pz-core", "pz-engine-settings"]
 		);
 	}
 

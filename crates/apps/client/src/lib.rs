@@ -3,9 +3,11 @@
 //! here is what is the client's alone:
 //!
 //! - [`args`]: the command line (`clap`), turned into the plain options the plugins take.
+//! - [`ecs`]: the client's own plugin, the one that notes the player's updates for the position log (`--position-log`).
 //! - [`play`]: the game beside the window, a single-player world of its own or a session with a server.
 
 pub mod args;
+pub mod ecs;
 pub mod logic;
 pub mod play;
 pub mod types;

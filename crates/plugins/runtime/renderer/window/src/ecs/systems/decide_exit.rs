@@ -18,7 +18,7 @@ pub fn decide_exit(
 	let options = &setup.get().options;
 	let wants_exit =
 		presentation.quit_requested || reaches_frame_limit(options, summary.frames_presented + 1);
-	let must_settle = options.capture_or_report() || options.shows_every_pass();
+	let must_settle = options.capture_or_report() || options.counts_frames();
 	presentation.exit_now = wants_exit
 		&& (!must_settle
 			|| state.is_settled()

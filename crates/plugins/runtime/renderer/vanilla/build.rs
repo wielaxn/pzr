@@ -1,0 +1,23 @@
+//! Assembles the WGSL of each shader module from its WESL parts (one job to a file, `import`s between them) into `$OUT_DIR`, where the passes
+//! include it with `include_wesl!`. The parts are in `src/shaders/`; a module is a root file there and the folder of the same name.
+
+/// The root files of the shader modules (below `src/shaders/`) and the name of the assembled artifact.
+const MODULES: [(&str, &str); 4] = [
+	("tile", "tile"),
+	("clear_region", "clear_region"),
+	("final_pass", "final_pass"),
+	("character", "character"),
+];
+
+fn main() {
+	for (file, artifact) in MODULES {
+		let root = format!("src/shaders/{file}.wesl");
+		let result = wesl::Compiler::default()
+			.compile(&root)
+			.inspect_err(|e| eprintln!("{e}"))
+			.unwrap_or_else(|_| panic!("the shader {root} does not compile"));
+		result.emit_rerun_if_changed();
+		result.write_artifact(artifact);
+	}
+	println!("cargo:rerun-if-changed=build.rs");
+}

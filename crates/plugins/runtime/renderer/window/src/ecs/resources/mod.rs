@@ -5,4 +5,6 @@ pub mod client_setup;
 pub mod composer;
 pub mod frame_laps;
 pub mod late;
+pub mod played_body_state;
+pub mod played_place;
 pub mod presentation;

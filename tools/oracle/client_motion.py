@@ -45,6 +45,7 @@ MOD_ID = "pzr_motion"
 RESULT_DIR = ROOT / ".local" / "motion"
 CLICK_EVERY_S = 3
 KEY_POLL_S = 0.02
+SHOT_SETTLE_S = 0.25      # frames drawn after the world paused, before the grab (the picture of a paused world does not change)
 XDO_KEYS = {"w": "w", "a": "a", "s": "s", "d": "d", "shift": "Shift_L", "ctrl": "Control_L", "space": "space", "c": "c", "x": "x", "q": "q", "e": "e",
             "z": "z", "f": "f", "v": "v", "r": "r", "tab": "Tab", "esc": "Escape", "up": "Up", "down": "Down", "left": "Left", "right": "Right"}
 
@@ -85,6 +86,7 @@ class KeyPresser(threading.Thread):
         super().__init__(daemon=True)
         self.req, self.ack, self.display_file, self.event = cli / "Lua" / "pzr_motion_keys.txt", cli / "Lua" / "pzr_motion_keys_ack.txt", display_file, event
         self.stop_flag, self.done, self.log = threading.Event(), 0, []
+        self.grab, self.shot_dir = None, Path("/nonexistent")      # set by main() once the client runs
 
     def env(self):
         if not self.display_file.exists():
@@ -106,9 +108,19 @@ class KeyPresser(threading.Thread):
                     break
                 key = XDO_KEYS.get(parts[2], parts[2])
                 t0 = time.time()
+                if parts[1] == "shot":      # a screenshot of the paused frame (the player-motion replay asks for one per chosen update)
+                    time.sleep(SHOT_SETTLE_S)
+                    self.shot_dir.mkdir(parents=True, exist_ok=True)
+                    ok = self.grab(self.shot_dir / (parts[2] + ".png"))
+                    self.log.append({"seq": int(parts[0]), "act": "shot", "key": key, "rc": 0 if ok else 1, "ms": int((time.time() - t0) * 1000)})
+                    self.done = int(parts[0])
+                    tmp = self.ack.with_suffix(".tmp")
+                    tmp.write_text(f"{self.done}\n")
+                    os.replace(tmp, self.ack)
+                    continue
                 if parts[1] == "move":
                     command = ["xdotool", "mousemove", *key.split(",")]
-                elif parts[1] in ("mousedown", "mouseup"):
+                elif parts[1] in ("mousedown", "mouseup", "click"):
                     command = ["xdotool", parts[1], key]
                 else:
                     command = ["xdotool", "key" + parts[1], key]
@@ -155,6 +167,8 @@ def drive(args, cli, out_dir, client_proc, click, event):
                 ended = True
             elif kind == "error":
                 event(f"mod error: {row}")
+                if row.get("where") == "script":      # the script thread is dead: nothing more will come
+                    ended = True
     return tail, audio_seen, ended
 
 
@@ -174,9 +188,10 @@ def parse_args():
     ap.add_argument("--run-id")
     ap.add_argument("--keep-scratch", action="store_true")
     ap.add_argument("--accept-tos", action="store_true")
+    ap.add_argument("--debug", action="store_true", help="start the client with -debug (the Lua reflection helpers need it)")
     ap.add_argument("--llvm-lib", default=str(ROOT / ".local" / "protocol" / "llvm22" / "usr" / "lib"))
     args = ap.parse_args()
-    args.route, args.use_debug = "gpu", False
+    args.route, args.use_debug = "gpu", args.debug
     return args
 
 
@@ -205,6 +220,7 @@ def main():
         event(f"scratch profile {cli}")
         audio_dir, grab, click = scr.launch_client(args, inst, cli, out_dir, procs, event)
         keys = KeyPresser(cli, cli / "display.txt", event)
+        keys.grab, keys.shot_dir = grab, out_dir / "shots"
         keys.start()
         tail, audio_seen, ended = drive(args, cli, out_dir, procs["client"], click, event)
         meta["finished"] = ended

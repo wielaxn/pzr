@@ -8,8 +8,9 @@ use crate::logic::options::Options;
 
 pub const WINDOW_TITLE: &str = "pzr";
 pub const LOADING_TITLE: &str = "pzr: loading the world";
-/// When the display does not pace the frames, they are held to this length (60 per second).
-pub const UNPACED_FRAME: Duration = Duration::from_nanos(16_666_667);
+/// The shortest a pass of the loop may take when no frame-rate limit was asked for (`--fps-limit`), so a display whose present call does
+/// not wait (a hidden or covered window, or `--no-vsync`) cannot make the loop spin. Vertical sync paces a pass above it.
+pub const PASS_FLOOR: Duration = Duration::from_millis(2);
 /// How long to rest when the window cannot be drawn to (minimised).
 pub const SKIPPED_FRAME_REST: Duration = Duration::from_millis(50);
 /// How long an idle window waits for an event before it looks at the clock and the sound again (one update).
@@ -106,9 +107,33 @@ pub fn reaches_frame_limit(
 	options.frames > 0 && frames_shown_after_this >= options.frames
 }
 
-pub fn hold_frame_rate(frame_started: Instant) {
-	if let Some(rest) = UNPACED_FRAME.checked_sub(frame_started.elapsed()) {
-		std::thread::sleep(rest);
+/// The length a pass of the loop is held to. A pass that put a new picture on the window is held only to the interval of the frame-rate
+/// limit (`--fps-limit`, 0 for none): without a limit the loop runs as fast as the scene thread's pictures come, and vertical sync makes the
+/// present call wait for the display. A pass with nothing new to show (the scene thread has not answered, or nothing changed) is held to
+/// at least [`PASS_FLOOR`], and to the limit's interval.
+pub fn pass_length(
+	fps_limit: u32,
+	drew: bool,
+) -> Duration {
+	let interval = match fps_limit {
+		0 => Duration::ZERO,
+		limit => Duration::from_secs_f64(1.0 / f64::from(limit)),
+	};
+	if drew {
+		interval
+	} else {
+		interval.max(PASS_FLOOR)
+	}
+}
+
+/// Sleeps out the rest of a pass that began at `frame_started`.
+pub fn rest_pass(
+	fps_limit: u32,
+	drew: bool,
+	frame_started: Instant,
+) {
+	if let Some(left) = pass_length(fps_limit, drew).checked_sub(frame_started.elapsed()) {
+		std::thread::sleep(left);
 	}
 }
 
@@ -134,4 +159,43 @@ pub fn write_report(
 	};
 	let text = serde_json::to_string_pretty(&summary.to_json()).map_err(|e| e.to_string())?;
 	std::fs::write(path, text + "\n").map_err(|e| format!("cannot write {}: {e}", path.display()))
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+
+	#[test]
+	fn a_pass_with_a_new_picture_is_not_held_without_a_limit() {
+		assert_eq!(pass_length(0, true), Duration::ZERO);
+	}
+
+	#[test]
+	fn a_pass_with_nothing_new_is_held_to_the_floor_so_it_cannot_spin() {
+		assert_eq!(pass_length(0, false), PASS_FLOOR);
+	}
+
+	#[test]
+	fn a_limit_holds_every_pass_to_its_interval() {
+		assert_eq!(pass_length(100, true), Duration::from_millis(10));
+		assert_eq!(pass_length(100, false), Duration::from_millis(10));
+		assert_eq!(pass_length(30, true).as_micros(), 33_333);
+	}
+
+	#[test]
+	fn a_limit_above_the_floors_rate_still_holds_a_pass_without_a_picture_to_the_floor() {
+		assert_eq!(pass_length(100_000, true), Duration::from_micros(10));
+		assert_eq!(pass_length(100_000, false), PASS_FLOOR);
+	}
+
+	#[test]
+	fn the_floor_is_shorter_than_any_real_refresh_interval() {
+		assert!(PASS_FLOOR < Duration::from_micros(2778), "360 Hz is 2.78 ms");
+	}
+
+	#[test]
+	fn a_limit_above_sixty_is_not_held_to_sixty() {
+		assert!(pass_length(144, true) < Duration::from_millis(7));
+		assert!(pass_length(240, true) < Duration::from_millis(5));
+	}
 }

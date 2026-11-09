@@ -11,15 +11,18 @@
 //! | `clean` | every quirk off, every fix on |
 
 use pz_settings::{
-	Registry, ResolvedSettings, SettingsError, SwitchDecl, SwitchKind, SwitchScope, load,
+	NumberDecl, Registry, ResolvedSettings, SettingsError, SwitchDecl, SwitchKind, SwitchScope,
+	load,
 };
 
-use crate::rules::RenderRules;
+use crate::rules::{DEFAULT_QUICK_FADE_IN_MILLIS, DEFAULT_QUICK_FADE_OUT_MILLIS, RenderRules};
 
 /// Q112: one depth for a whole tree picture.
 pub const TREE_SINGLE_DEPTH: &str = "quirk-tree-single-depth";
 /// Q076: closed west doors take the colours of the door model's skin.
 pub const WEST_DOOR_SKIN: &str = "quirk-west-door-skin";
+/// Q272: gates and fence doors take the picture of the door model.
+pub const GATE_MODEL: &str = "quirk-gate-from-model";
 /// Q082: the plain tie rule for the faint pixels of roof edges.
 pub const FAINT_ROOF_TIES: &str = "fix-faint-roof-ties";
 /// Q063: no blend with the right and upper neighbours in the last pass. In `faithful.render.final-pass-filter`, outside the sampling
@@ -39,6 +42,38 @@ pub const FURNITURE_IN_ORDINARY_PASS: &str = "fix-furniture-in-ordinary-pass";
 pub const STRAYS_DEPTH_HOLES: &str = "fix-sprite-strays-depth-holes";
 /// Q082a: the faint pixel of one tile beating the opaque pixel of the next.
 pub const STRAYS_EXACT_TIES: &str = "fix-sprite-strays-exact-ties";
+
+/// Q226: the roof pieces of the tile types B, M and T beside a collapsed building fade (the whole roof of `r_roof_z1` goes faint).
+pub const ROOF_OVERHANG: &str = "quirk-cutout-roof-overhang";
+/// Q240: the parapet of a roof over a collapsed building is cut away with it.
+pub const ROOF_PARAPET: &str = "quirk-cutout-roof-parapet";
+
+/// Q265: tall trees lose their crown near buildings, inside rooms, when aimed at and beside a vehicle (Q266 to Q268 ride on this switch).
+pub const TREE_CROWN_CUT: &str = "quirk-tree-crown-cut";
+/// Q215: the bare branches of a faded tree get the dark outline too. An extension: off in every profile.
+pub const TREE_BRANCH_OUTLINES: &str = "extra-tree-branch-outlines";
+/// Q300: the fade of a tree near the character runs at its own lengths (the numbers below) instead of the original's 0.70 s both ways. Look only.
+pub const TREE_QUICK_FADE: &str = "extra-tree-quick-fade";
+/// Q300: the number (settings file `[numbers]`, command line `number.NAME=seconds`): how long a tree takes to fade out, in seconds.
+pub const TREE_FADE_OUT_SECONDS: &str = "extra-tree-fade-out-seconds";
+/// Q300: the number: how long a tree takes to fade in, in seconds.
+pub const TREE_FADE_IN_SECONDS: &str = "extra-tree-fade-in-seconds";
+/// The longest and the shortest fade a number may ask for, in seconds.
+const QUICK_FADE_SECONDS: (f64, f64) = (0.05, 5.0);
+/// Q298: a tree drawn for the first time fades in from nothing.
+pub const TREE_NEW_FADE_IN: &str = "quirk-tree-new-fade-in";
+/// Q299: a tree is not drawn when the middle of its square is outside the window by more than a margin, though its crown reaches in.
+pub const TREE_CULL_BY_FOOT: &str = "quirk-tree-cull-by-foot";
+/// Q297: the ramp of a tree's fade is a dissolve of single pixels. Look only: off in `faithful`, on in `faithful-cosmetic` and `clean`.
+pub const TREE_DITHER_FADE: &str = "extra-tree-dither-fade";
+/// Q182: a free camera with no character cuts nothing away.
+pub const FREE_CAMERA_WHOLE_BUILDINGS: &str = "fix-free-camera-whole-buildings";
+
+/// Q301: the played character is drawn as the stock body model (unclothed, bind pose until a pose is given) in the 3D pass. Owner task, 2026-11-08.
+pub const CHARACTER_MODEL_3D: &str = "extra-3d-character";
+
+/// Q296: the played character is drawn as a capsule with a facing mark until the real model exists. Owner decision, 2026-11-08.
+pub const PLACEHOLDER_CHARACTER: &str = "extra-placeholder-character";
 
 const fn render_switch(
 	registry_id: &'static str,
@@ -73,6 +108,13 @@ pub const SWITCHES: &[SwitchDecl] = &[
 		"faithful.render.west-doors",
 		SwitchKind::Quirk,
 		"A closed door on a west wall is drawn in the lighter colours of the original's door model, not the darker flat picture.",
+	),
+	render_switch(
+		"Q272",
+		GATE_MODEL,
+		"faithful.render.gates",
+		SwitchKind::Quirk,
+		"A gate or fence door is drawn the way the original's door model draws it, a little higher and read through the model's own texture, not as the flat picture the artists made of it.",
 	),
 	render_switch(
 		"Q082",
@@ -137,6 +179,99 @@ pub const SWITCHES: &[SwitchDecl] = &[
 		SwitchKind::Cosmetic,
 		"A few wall pixels no longer show through a roof edge where a faint pixel and a solid one are exactly as near.",
 	),
+	render_switch(
+		"Q265",
+		TREE_CROWN_CUT,
+		"faithful.render.trees",
+		SwitchKind::Quirk,
+		"A tall tree (the big jumbo pictures) loses its whole crown near a building, inside a room, when aimed at and beside a vehicle, as in the original; off, it only fades like any tree.",
+	),
+	render_switch(
+		"Q215",
+		TREE_BRANCH_OUTLINES,
+		"faithful.render.cosmetic.tree-branch-outlines",
+		SwitchKind::Extra,
+		"The bare branches under the leaves of a faded tree get the dark outline too, a thin dark drawing of the branches that the original does not show. Off unless asked for.",
+	),
+	render_switch(
+		"Q300",
+		TREE_QUICK_FADE,
+		"faithful.render.cosmetic.tree-quick-fade",
+		SwitchKind::Cosmetic,
+		"The fade of a tree near the character (becoming see-through, becoming whole again, a new tree appearing) takes the lengths set by the numbers extra-tree-fade-out-seconds and extra-tree-fade-in-seconds (starting values 0.25 and 0.5 seconds, the same at any frame rate) instead of the original's 0.70 seconds both ways.",
+	),
+	render_switch(
+		"Q298",
+		TREE_NEW_FADE_IN,
+		"faithful.render.trees",
+		SwitchKind::Quirk,
+		"A tree that comes into the picture for the first time fades in from nothing over about three quarters of a second, as every tree of the map does in the original; off, it appears whole.",
+	),
+	render_switch(
+		"Q299",
+		TREE_CULL_BY_FOOT,
+		"faithful.render.trees",
+		SwitchKind::Quirk,
+		"A tree is left out of the picture when the middle of its square is a little outside the window (about 100 units at the sides, 64 above), though the crown of a big tree may reach well into the window, as in the original; off, a tree is drawn whenever any of it is in the window.",
+	),
+	render_switch(
+		"Q297",
+		TREE_DITHER_FADE,
+		"faithful.render.cosmetic.tree-dither-fade",
+		SwitchKind::Cosmetic,
+		"The fade of a tree near the character (out when he walks near it, back in when he leaves, and a new tree appearing) dissolves pixel by pixel in a fixed random pattern, as the edge of the see-through area does, instead of the whole picture turning to one see-through level as in the original.",
+	),
+	render_switch(
+		"Q182",
+		FREE_CAMERA_WHOLE_BUILDINGS,
+		"faithful.render.cosmetic.free-camera-whole-buildings",
+		SwitchKind::Cosmetic,
+		"A free camera with no character shows every roof and wall whole, instead of cutting away the buildings in front of an imagined player under the camera.",
+	),
+	render_switch(
+		"Q226",
+		ROOF_OVERHANG,
+		"faithful.render.cutout.roofs",
+		SwitchKind::Quirk,
+		"The roof pieces that overhang beside a building that is cut away (the red roof of a flat-roofed office) fade to almost nothing, as in the original. Off: only the gutters and eaves fade and the whole roof stays drawn.",
+	),
+	render_switch(
+		"Q240",
+		ROOF_PARAPET,
+		"faithful.render.cutout.roof-parapet",
+		SwitchKind::Quirk,
+		"The low wall along the south and east edge of a roof is cut away with the building under it, as in the original. Off: it is cut only where something could be seen over it, so the east wall of a roof stays at full height.",
+	),
+	render_switch(
+		"Q296",
+		PLACEHOLDER_CHARACTER,
+		"faithful.render.cosmetic.placeholder-character",
+		SwitchKind::Cosmetic,
+		"The character you play is drawn as a plain coloured capsule with a dark mark on the side it faces, until its real model and animations are built. Off in the faithful profile, which draws no character in the picture.",
+	),
+	render_switch(
+		"Q301",
+		CHARACTER_MODEL_3D,
+		"faithful.render.cosmetic.3d-character",
+		SwitchKind::Cosmetic,
+		"The character you play is drawn as the game's own body model (unclothed, in its bind pose until the animation is wired in) instead of the plain capsule; the capsule stays when the model cannot be read. Off in the faithful profile, which draws no character in the picture.",
+	),
+];
+
+/// Every render number, as the renderer declares them to the registry: the two lengths of the quick tree fade (Q300).
+pub const NUMBERS: &[NumberDecl] = &[
+	NumberDecl {
+		name: TREE_FADE_OUT_SECONDS,
+		default: DEFAULT_QUICK_FADE_OUT_MILLIS as f64 / 1000.0,
+		range: QUICK_FADE_SECONDS,
+		description: "How long a tree takes to fade out when the character comes near it, in seconds (used when extra-tree-quick-fade is on).",
+	},
+	NumberDecl {
+		name: TREE_FADE_IN_SECONDS,
+		default: DEFAULT_QUICK_FADE_IN_MILLIS as f64 / 1000.0,
+		range: QUICK_FADE_SECONDS,
+		description: "How long a tree takes to fade back in when the character leaves it, in seconds (used when extra-tree-quick-fade is on).",
+	},
 ];
 
 /// The registry of the render switches alone, for a program that has no other owners yet.
@@ -161,6 +296,8 @@ impl RenderRules {
 		RenderRules {
 			trees_have_one_depth: on(TREE_SINGLE_DEPTH, stock.trees_have_one_depth),
 			west_doors_from_skin: on(WEST_DOOR_SKIN, stock.west_doors_from_skin),
+			// pzr:quirk Q272 faithful.render.gates a gate or fence door shows its 3D model's picture; the clean profile keeps the flat sprite
+			gates_from_model: on(GATE_MODEL, stock.gates_from_model),
 			// pzr:fix Q082 a faint roof-edge pixel that ties in depth with a solid pixel to the south loses to it, so no wall pixel shows through
 			faint_roof_edge_pixels_lose_to_the_south: on(FAINT_ROOF_TIES, false)
 				|| on(STRAYS_EXACT_TIES, false),
@@ -177,7 +314,55 @@ impl RenderRules {
 			depth_picture_holes_are_closed: on(STRAYS_DEPTH_HOLES, false),
 			// pzr:fix Q115 translucent furniture is painted in square order with the rest, so faint grass edges cannot cut holes in it
 			translucent_objects_are_ordinary: on(FURNITURE_IN_ORDINARY_PASS, false),
+			// pzr:fix Q182 a view with no character cuts no wall and collapses no building, where the stock has no such view to copy
+			free_camera_shows_whole_buildings: on(FREE_CAMERA_WHOLE_BUILDINGS, false),
+			// pzr:ext Q215 the bare branches under a faded tree's leaves get the dark outline too, where the stock draws none; off in every profile
+			tree_branches_get_outlines: on(TREE_BRANCH_OUTLINES, false),
+			tall_trees_lose_their_crown: on(TREE_CROWN_CUT, stock.tall_trees_lose_their_crown),
+			// Q298 (kept in the registry) faithful.render.trees: a tree drawn for the first time starts at crown value 0 and fades in; the clean profile shows it whole
+			new_trees_fade_in: on(TREE_NEW_FADE_IN, stock.new_trees_fade_in),
+			// Q299 (kept in the registry) faithful.render.trees: a tree whose square's middle is outside the window by more than a margin is not drawn; the clean profile draws a tree whenever any of it is in the window
+			trees_are_culled_by_their_foot: on(
+				TREE_CULL_BY_FOOT,
+				stock.trees_are_culled_by_their_foot,
+			),
+			// pzr:ext Q300 faithful.render.cosmetic.tree-quick-fade a tree's fade takes the lengths of the two numbers, where the stock takes 0.70 s both ways; on in the player default and clean
+			tree_fade_is_quick: on(TREE_QUICK_FADE, stock.tree_fade_is_quick),
+			tree_fade_out_millis: stock.tree_fade_out_millis,
+			tree_fade_in_millis: stock.tree_fade_in_millis,
+			// pzr:ext Q297 faithful.render.cosmetic.tree-dither-fade the fade of a tree near the character dissolves pixel by pixel, where the stock turns the whole picture to one alpha; on in the player default and clean
+			tree_fade_dissolves: on(TREE_DITHER_FADE, stock.tree_fade_dissolves),
+			// pzr:quirk Q226 faithful.render.cutout.roofs overhanging roof pieces of the tile types B, M and T beside a collapsed building fade; the clean profile keeps the whole roof
+			roof_overhangs_fade_by_tile_type: on(
+				ROOF_OVERHANG,
+				stock.roof_overhangs_fade_by_tile_type,
+			),
+			// pzr:quirk Q240 faithful.render.cutout.roof-parapet the parapet of a roof over a collapsed building is cut away with it; the clean profile keeps the east parapet whole
+			roof_parapet_is_cut_with_its_building: on(
+				ROOF_PARAPET,
+				stock.roof_parapet_is_cut_with_its_building,
+			),
+			// pzr:ext Q296 the played character is drawn as a placeholder capsule with a facing mark where the stock draws its 3D model; on in the player default and the clean profile, off in the faithful one
+			placeholder_character: on(PLACEHOLDER_CHARACTER, stock.placeholder_character),
+			// pzr:ext Q301 the played character is drawn as the stock's unclothed body model in its bind pose, where the stock draws the clothed animated model; on in the player default and the clean profile, off in the faithful one
+			character_model_3d: on(CHARACTER_MODEL_3D, stock.character_model_3d),
 		}
+	}
+
+	/// These rules with the numbers the settings file and the command line gave (`pz_settings::load_numbers`): the quick fade's two lengths, in
+	/// seconds, kept between 0.05 and 5. A number that is not given keeps the starting value.
+	pub fn with_numbers(
+		mut self,
+		numbers: &std::collections::BTreeMap<String, f64>,
+	) -> RenderRules {
+		let millis = |name: &str, fallback: u32| {
+			numbers.get(name).map_or(fallback, |seconds| {
+				(seconds.clamp(QUICK_FADE_SECONDS.0, QUICK_FADE_SECONDS.1) * 1000.0).round() as u32
+			})
+		};
+		self.tree_fade_out_millis = millis(TREE_FADE_OUT_SECONDS, self.tree_fade_out_millis);
+		self.tree_fade_in_millis = millis(TREE_FADE_IN_SECONDS, self.tree_fade_in_millis);
+		self
 	}
 
 	/// The rules of a profile by name, with `overrides` (`slug=true|false`, `include=...`) on top: the command line of a program.
@@ -220,6 +405,15 @@ mod tests {
 	}
 
 	#[test]
+	fn the_crown_cut_of_tall_trees_is_on_in_the_faithful_profiles_and_off_in_clean() {
+		assert!(rules(FAITHFUL_PROFILE).tall_trees_lose_their_crown);
+		assert!(rules(FAITHFUL_COSMETIC_PROFILE).tall_trees_lose_their_crown);
+		assert!(!rules(CLEAN_PROFILE).tall_trees_lose_their_crown);
+		let on = RenderRules::for_profile(CLEAN_PROFILE, &["quirk-tree-crown-cut=true"]).unwrap();
+		assert!(on.tall_trees_lose_their_crown);
+	}
+
+	#[test]
 	fn furniture_keeps_the_stock_order_only_in_the_faithful_profile() {
 		assert!(!rules(FAITHFUL_PROFILE).translucent_objects_are_ordinary);
 		assert!(rules(FAITHFUL_COSMETIC_PROFILE).translucent_objects_are_ordinary);
@@ -237,6 +431,19 @@ mod tests {
 	}
 
 	#[test]
+	fn a_free_camera_shows_whole_buildings_in_the_player_default_but_not_in_the_faithful_profile() {
+		assert!(!rules(FAITHFUL_PROFILE).free_camera_shows_whole_buildings);
+		assert!(rules(FAITHFUL_COSMETIC_PROFILE).free_camera_shows_whole_buildings);
+		assert!(rules(CLEAN_PROFILE).free_camera_shows_whole_buildings);
+		let back = RenderRules::for_profile(
+			FAITHFUL_COSMETIC_PROFILE,
+			&["fix-free-camera-whole-buildings=false"],
+		)
+		.unwrap();
+		assert!(!back.free_camera_shows_whole_buildings);
+	}
+
+	#[test]
 	fn the_clean_profile_has_every_quirk_off_and_every_fix_on() {
 		let clean = rules(CLEAN_PROFILE);
 		assert!(!clean.trees_have_one_depth && !clean.west_doors_from_skin);
@@ -245,6 +452,56 @@ mod tests {
 			clean.depth_picture_holes_are_closed && clean.faint_roof_edge_pixels_lose_to_the_south
 		);
 		assert!(clean.translucent_objects_are_ordinary);
+		assert!(!clean.tall_trees_lose_their_crown);
+	}
+
+	#[test]
+	fn the_roof_quirks_are_on_in_both_faithful_profiles_and_off_in_the_clean_one() {
+		for profile in [FAITHFUL_PROFILE, FAITHFUL_COSMETIC_PROFILE] {
+			let rules = rules(profile);
+			assert!(
+				rules.roof_overhangs_fade_by_tile_type
+					&& rules.roof_parapet_is_cut_with_its_building
+			);
+		}
+		let clean = rules(CLEAN_PROFILE);
+		assert!(
+			!clean.roof_overhangs_fade_by_tile_type && !clean.roof_parapet_is_cut_with_its_building
+		);
+		let back =
+			RenderRules::for_profile(CLEAN_PROFILE, &["quirk-cutout-roof-parapet=true"]).unwrap();
+		assert!(
+			back.roof_parapet_is_cut_with_its_building && !back.roof_overhangs_fade_by_tile_type
+		);
+	}
+
+	#[test]
+	fn the_placeholder_character_is_drawn_by_default_and_never_in_the_faithful_profile() {
+		assert!(!rules(FAITHFUL_PROFILE).placeholder_character);
+		assert!(rules(FAITHFUL_COSMETIC_PROFILE).placeholder_character);
+		assert!(rules(CLEAN_PROFILE).placeholder_character);
+		let off = RenderRules::for_profile(
+			FAITHFUL_COSMETIC_PROFILE,
+			&["extra-placeholder-character=false"],
+		)
+		.unwrap();
+		assert!(!off.placeholder_character);
+		let on = RenderRules::for_profile(FAITHFUL_PROFILE, &["extra-placeholder-character=true"])
+			.unwrap();
+		assert!(on.placeholder_character);
+	}
+
+	#[test]
+	fn the_3d_character_is_drawn_by_default_and_never_in_the_faithful_profile() {
+		assert!(!rules(FAITHFUL_PROFILE).character_model_3d);
+		assert!(rules(FAITHFUL_COSMETIC_PROFILE).character_model_3d);
+		assert!(rules(CLEAN_PROFILE).character_model_3d);
+		let off =
+			RenderRules::for_profile(FAITHFUL_COSMETIC_PROFILE, &["extra-3d-character=false"])
+				.unwrap();
+		assert!(!off.character_model_3d);
+		let on = RenderRules::for_profile(FAITHFUL_PROFILE, &["extra-3d-character=true"]).unwrap();
+		assert!(on.character_model_3d);
 	}
 
 	#[test]
@@ -272,5 +529,25 @@ mod tests {
 		let rules =
 			RenderRules::for_profile(FAITHFUL_PROFILE, &["fix-faint-roof-ties=true"]).unwrap();
 		assert!(rules.faint_roof_edge_pixels_lose_to_the_south);
+	}
+
+	#[test]
+	fn the_tree_fade_rules_follow_the_profile_and_the_numbers_only_matter_when_the_fade_is_quick() {
+		let stock = rules(FAITHFUL_PROFILE);
+		assert!(!stock.tree_fade_is_quick && !stock.tree_fade_dissolves);
+		assert!(stock.trees_are_culled_by_their_foot && stock.new_trees_fade_in);
+		let player = rules(FAITHFUL_COSMETIC_PROFILE);
+		assert!(player.tree_fade_is_quick && player.tree_fade_dissolves);
+		assert!(player.trees_are_culled_by_their_foot && player.new_trees_fade_in);
+		let clean = rules(CLEAN_PROFILE);
+		assert!(clean.tree_fade_is_quick && clean.tree_fade_dissolves);
+		assert!(!clean.trees_are_culled_by_their_foot && !clean.new_trees_fade_in);
+		assert_eq!((clean.tree_fade_out_millis, clean.tree_fade_in_millis), (250, 500));
+		let numbers = std::collections::BTreeMap::from([
+			(TREE_FADE_OUT_SECONDS.to_owned(), 0.4),
+			(TREE_FADE_IN_SECONDS.to_owned(), 100.0),
+		]);
+		let tuned = clean.with_numbers(&numbers);
+		assert_eq!((tuned.tree_fade_out_millis, tuned.tree_fade_in_millis), (400, 5000));
 	}
 }

@@ -134,7 +134,7 @@ fn camera_json(
 	let (px, py) = shot.settings.player_position();
 	let alpha = match shot.settings.player {
 		PlayerMode::Visible => PLAYER_VISIBLE_ALPHA,
-		PlayerMode::Hidden => PLAYER_HIDDEN_ALPHA,
+		PlayerMode::Hidden | PlayerMode::Absent | PlayerMode::Placeholder => PLAYER_HIDDEN_ALPHA,
 	};
 	json!({
 		"offX": camera.offset_x, "offY": camera.offset_y, "zoom": camera.zoom,

@@ -4,6 +4,7 @@ pub mod ask_scene;
 pub mod compose_picture;
 pub mod decide_exit;
 pub mod end_wait_lap;
+pub mod follow_played_character;
 pub mod present_loading;
 pub mod present_picture;
 pub mod read_window_outcome;

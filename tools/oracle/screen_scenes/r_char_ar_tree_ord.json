@@ -1,0 +1,516 @@
+{
+ "x": 10652,
+ "y": 9311,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "The object tree_ord ['tree:e_americanholly_1_2:N:closed'] at squares around the standing player (open field). Lighting off.",
+ "phases": [
+  {
+   "name": "bg_hid",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "bg_vis",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "xp0yp0_hid",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9311,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xp0yp0_vis",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9311,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xp0ym1_hid",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9310,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xp0ym1_vis",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9310,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xp0ym2_hid",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9309,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xp0ym2_vis",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9309,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xp0yp1_hid",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9312,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xp0yp1_vis",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9312,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xp0yp2_hid",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9313,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xp0yp2_vis",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10652,
+     "y": 9313,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xp1yp0_hid",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10653,
+     "y": 9311,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xp1yp0_vis",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10653,
+     "y": 9311,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xp2yp0_hid",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10654,
+     "y": 9311,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xp2yp0_vis",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10654,
+     "y": 9311,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xm1yp0_hid",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10651,
+     "y": 9311,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xm1yp0_vis",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10651,
+     "y": 9311,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xm2yp0_hid",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10650,
+     "y": 9311,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xm2yp0_vis",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10650,
+     "y": 9311,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xp1ym1_hid",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10653,
+     "y": 9310,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xp1ym1_vis",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10653,
+     "y": 9310,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xp2ym2_hid",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10654,
+     "y": 9309,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xp2ym2_vis",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10654,
+     "y": 9309,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xp1yp1_hid",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10653,
+     "y": 9312,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xp1yp1_vis",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10653,
+     "y": 9312,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xp2yp2_hid",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10654,
+     "y": 9313,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xp2yp2_vis",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10654,
+     "y": 9313,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xm1yp1_hid",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10651,
+     "y": 9312,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xm1yp1_vis",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10651,
+     "y": 9312,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xm2yp2_hid",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10650,
+     "y": 9313,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xm2yp2_vis",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10650,
+     "y": 9313,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xm1ym1_hid",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10651,
+     "y": 9310,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xm1ym1_vis",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10651,
+     "y": 9310,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xm2ym2_hid",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10650,
+     "y": 9309,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xm2ym2_vis",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5,
+   "tiles": [
+    {
+     "x": 10650,
+     "y": 9309,
+     "z": 0,
+     "sprite": "tree:e_americanholly_1_2:N:closed"
+    }
+   ]
+  }
+ ],
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "character": "body",
+ "phase_settle": 200,
+ "vis": {
+  "radius": 1,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "look_around": 70
+}

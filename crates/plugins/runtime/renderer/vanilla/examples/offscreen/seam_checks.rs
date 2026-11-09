@@ -25,6 +25,17 @@ pub struct SeamChecks {
 	pub lamp_glow_under_upper_level_pixels: u64,
 }
 
+impl SeamChecks {
+	/// No check was made (a picture of the canvas path has no frame to check).
+	pub fn none() -> SeamChecks {
+		SeamChecks {
+			partly_covered_pixels: 0,
+			lamp_glow_pixels: 0,
+			lamp_glow_under_upper_level_pixels: 0,
+		}
+	}
+}
+
 pub fn measure(
 	renderer: &TileRenderer,
 	frame: &Frame,
@@ -86,8 +97,8 @@ fn upper_level_coverage(
 ) -> Vec<bool> {
 	let (width, height) = (frame.width as i64, frame.height as i64);
 	let mut covered = vec![false; (width * height) as usize];
-	let atlas = &frame.atlas;
-	for draw in frame.draws.iter().filter(|d| d.level > player_level) {
+	for (index, draw) in frame.draws.iter().enumerate().filter(|(_, d)| d.level > player_level) {
+		let atlas = frame.atlas_of_draw(index);
 		let rect = draw.quad.rect;
 		let (left, top) = (rect.left.round() as i64, rect.top.round() as i64);
 		for row in 0..draw.quad.atlas.height as i64 {

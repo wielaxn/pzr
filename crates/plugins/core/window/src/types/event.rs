@@ -1,7 +1,7 @@
 //! The typed input events the client reads. Nothing here names the window library.
 
-use crate::types::keys::Key;
 use crate::types::player::{ControllerId, LocalPlayerId};
+use pz_input::PhysicalKey;
 
 /// A mouse button.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -79,7 +79,8 @@ impl InputEvent {
 pub enum InputKind {
 	/// A key went down (`pressed`) or up. `repeat` is set for the repeats a held key sends.
 	Key {
-		key: Key,
+		/// The key of this engine the scancode stands for; none for a key the key table has no row for.
+		key: Option<PhysicalKey>,
 		scancode: u32,
 		pressed: bool,
 		repeat: bool,

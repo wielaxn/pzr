@@ -132,6 +132,8 @@ fn check_scene(
 			zoom: 1.0,
 			target_size: settings.size,
 			lighting: start.lighting,
+			character_place: None,
+			pose_serial: 0,
 		};
 		for area in view.areas_needed_for(view.picture_area()) {
 			world.ensure_area(area);

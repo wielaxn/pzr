@@ -10,7 +10,8 @@
 //! - [`boot_dedicated_server`]: runs the game's library file, our library shim, then the install's shared and server Lua,
 //!   with load errors logged and counted in a [`BootReport`].
 //! - [`probe`]: lists what the VM then holds, in the harness file formats (`lua_api_surface`, `lua_boot_globals`).
-//! - [`sim_api`]: the classes the scenario runner and the shipped Lua call, over the characters, items, clock and sound.
+//! - [`sim_api`]: the classes the scenario runner and the shipped Lua call, over the characters, items, clock and sound; they live in
+//!   `pz-lua-classes`, one file per class, and are re-exported here.
 //!
 //! The crate is laid out like the other plugins: `logic` is the pure part, `ecs` the part that touches the world.
 //!
@@ -20,13 +21,11 @@ pub mod ecs;
 pub mod logic;
 pub mod types;
 
-pub use ecs::handles::{CHARACTER_KIND, character_bits, character_of, handle_status};
 pub use ecs::lua_host::{DEFAULT_SURFACE_LIST, LuaHost};
 pub use ecs::lua_thread::{DeliveryFailure, clear_registry, deliver, install_registry};
 pub use ecs::plugin::LuaPlugin;
 pub use ecs::resources::lua_events::{LuaEventErrors, LuaEvents};
 pub use ecs::shared_sound_backend::SharedSoundBackend;
-pub use ecs::sim_api;
 pub use logic::boot::{
 	BootError, BootReport, FileOutcome, FileReport, LuaFile, MissingModule, MissingName, Pass,
 	StartOptions, boot_dedicated_server, boot_dedicated_server_then, collect_files,
@@ -38,5 +37,9 @@ pub use logic::probe;
 pub use logic::surface::{
 	ClassEntry, ClassTableEntry, ConstantEntry, FiredEvent, FunctionOrigin, GlobalFunctionEntry,
 	Member, MemberKind, ShapeEntry, SignatureEntry, SurfaceError, SurfaceList,
+};
+pub use pz_lua_classes::sim_api;
+pub use pz_lua_classes::support::handles::{
+	CHARACTER_KIND, character_bits, character_of, handle_status,
 };
 pub use types::lua_event::{EventArgument, LuaEvent};

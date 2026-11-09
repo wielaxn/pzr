@@ -20,6 +20,7 @@ impl Default for ClientTicks {
 				ticks: 0,
 				blend: 0.0,
 				dropped: Duration::ZERO,
+				elapsed: Duration::ZERO,
 			},
 		}
 	}

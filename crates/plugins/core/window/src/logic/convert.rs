@@ -2,64 +2,19 @@
 
 use sdl3::event::{Event, WindowEvent};
 use sdl3::gamepad::{Axis, Button};
-use sdl3::keyboard::{Mod, Scancode};
+use sdl3::keyboard::Mod;
 use sdl3::mouse::{MouseButton as LibraryMouseButton, MouseWheelDirection};
 
+use crate::logic::key_mapping::physical_key_of_scancode;
 use crate::types::event::{
 	GamepadAxis, GamepadButton, InputEvent, InputKind, KeyModifiers, MouseButton,
 };
-use crate::types::keys::Key;
 use crate::types::player::ControllerId;
 
 /// A stick reads -32768 to 32767; this turns it into -1 to 1.
 const STICK_FULL_SCALE: f32 = 32768.0;
 /// A trigger reads 0 to 32767.
 const TRIGGER_FULL_SCALE: f32 = 32767.0;
-/// The letter keys in alphabetical order.
-const LETTER_KEYS: [Scancode; 26] = [
-	Scancode::A,
-	Scancode::B,
-	Scancode::C,
-	Scancode::D,
-	Scancode::E,
-	Scancode::F,
-	Scancode::G,
-	Scancode::H,
-	Scancode::I,
-	Scancode::J,
-	Scancode::K,
-	Scancode::L,
-	Scancode::M,
-	Scancode::N,
-	Scancode::O,
-	Scancode::P,
-	Scancode::Q,
-	Scancode::R,
-	Scancode::S,
-	Scancode::T,
-	Scancode::U,
-	Scancode::V,
-	Scancode::W,
-	Scancode::X,
-	Scancode::Y,
-	Scancode::Z,
-];
-/// F1 to F12 in order.
-const FUNCTION_KEYS: [Scancode; 12] = [
-	Scancode::F1,
-	Scancode::F2,
-	Scancode::F3,
-	Scancode::F4,
-	Scancode::F5,
-	Scancode::F6,
-	Scancode::F7,
-	Scancode::F8,
-	Scancode::F9,
-	Scancode::F10,
-	Scancode::F11,
-	Scancode::F12,
-];
-
 /// The event for the first local player that a library event means, or `None` for the many events the client does
 /// not use (touch, pen, drops, joystick events of gamepads, window moves).
 pub fn convert_event(event: &Event) -> Option<InputEvent> {
@@ -145,7 +100,7 @@ fn convert_key(event: &Event) -> Option<InputKind> {
 	};
 	let scancode = (*scancode)?;
 	Some(InputKind::Key {
-		key: key_of(scancode),
+		key: physical_key_of_scancode(scancode as i32 as u32),
 		scancode: scancode as i32 as u32,
 		pressed,
 		repeat: *repeat,
@@ -159,72 +114,6 @@ fn modifiers_of(keymod: Mod) -> KeyModifiers {
 		control: keymod.intersects(Mod::LCTRLMOD | Mod::RCTRLMOD),
 		alt: keymod.intersects(Mod::LALTMOD | Mod::RALTMOD),
 	}
-}
-
-/// The physical key of a scancode.
-pub fn key_of(scancode: Scancode) -> Key {
-	if let Some(letter) = letter_of(scancode) {
-		return Key::Letter(letter);
-	}
-	if let Some(digit) = digit_of(scancode) {
-		return Key::Digit(digit);
-	}
-	if let Some(index) = FUNCTION_KEYS.iter().position(|&f| f == scancode) {
-		return Key::Function(index as u8 + 1);
-	}
-	named_key_of(scancode).unwrap_or(Key::Other(scancode as i32 as u32))
-}
-
-fn letter_of(scancode: Scancode) -> Option<char> {
-	let index = LETTER_KEYS.iter().position(|&k| k == scancode)?;
-	char::from_u32(u32::from(b'A') + index as u32)
-}
-
-fn digit_of(scancode: Scancode) -> Option<char> {
-	match scancode {
-		Scancode::_0 => Some('0'),
-		Scancode::_1 => Some('1'),
-		Scancode::_2 => Some('2'),
-		Scancode::_3 => Some('3'),
-		Scancode::_4 => Some('4'),
-		Scancode::_5 => Some('5'),
-		Scancode::_6 => Some('6'),
-		Scancode::_7 => Some('7'),
-		Scancode::_8 => Some('8'),
-		Scancode::_9 => Some('9'),
-		_ => None,
-	}
-}
-
-fn named_key_of(scancode: Scancode) -> Option<Key> {
-	Some(match scancode {
-		Scancode::Up => Key::ArrowUp,
-		Scancode::Down => Key::ArrowDown,
-		Scancode::Left => Key::ArrowLeft,
-		Scancode::Right => Key::ArrowRight,
-		Scancode::Space => Key::Space,
-		Scancode::Return | Scancode::KpEnter => Key::Enter,
-		Scancode::Escape => Key::Escape,
-		Scancode::Tab => Key::Tab,
-		Scancode::Backspace => Key::Backspace,
-		Scancode::Delete => Key::Delete,
-		Scancode::Insert => Key::Insert,
-		Scancode::Home => Key::Home,
-		Scancode::End => Key::End,
-		Scancode::PageUp => Key::PageUp,
-		Scancode::PageDown => Key::PageDown,
-		Scancode::Minus => Key::Minus,
-		Scancode::Equals => Key::Equals,
-		Scancode::KpPlus => Key::KeypadPlus,
-		Scancode::KpMinus => Key::KeypadMinus,
-		Scancode::LShift => Key::LeftShift,
-		Scancode::RShift => Key::RightShift,
-		Scancode::LCtrl => Key::LeftControl,
-		Scancode::RCtrl => Key::RightControl,
-		Scancode::LAlt => Key::LeftAlt,
-		Scancode::RAlt => Key::RightAlt,
-		_ => return None,
-	})
 }
 
 fn convert_mouse_button(event: &Event) -> Option<InputKind> {
@@ -376,7 +265,9 @@ fn axis_value(
 #[cfg(test)]
 mod tests {
 	use super::*;
+	use pz_input::PhysicalKey;
 	use sdl3::joystick::JoystickId;
+	use sdl3::keyboard::Scancode;
 	use sdl3::mouse::MouseState;
 
 	fn key_down(
@@ -403,19 +294,32 @@ mod tests {
 	}
 
 	#[test]
-	fn wasd_and_the_arrows_are_physical_keys() {
-		assert_eq!(key_of(Scancode::W), Key::Letter('W'));
-		assert_eq!(key_of(Scancode::Z), Key::Letter('Z'));
-		assert_eq!(key_of(Scancode::Left), Key::ArrowLeft);
-		assert_eq!(key_of(Scancode::_5), Key::Digit('5'));
-		assert_eq!(key_of(Scancode::F12), Key::Function(12));
-		assert_eq!(key_of(Scancode::LShift), Key::LeftShift);
+	fn a_key_press_names_its_physical_key() {
+		let kind = kind_of(key_down(Scancode::W, Mod::NOMOD, false));
+		assert!(matches!(
+			kind,
+			InputKind::Key {
+				key: Some(PhysicalKey::KeyW),
+				..
+			}
+		));
+		let kind = kind_of(key_down(Scancode::F13, Mod::NOMOD, false));
+		assert!(matches!(
+			kind,
+			InputKind::Key {
+				key: Some(PhysicalKey::KeyF13),
+				..
+			}
+		));
 	}
 
 	#[test]
-	fn a_key_without_a_name_keeps_its_scancode() {
-		let key = key_of(Scancode::Pause);
-		assert_eq!(key, Key::Other(Scancode::Pause as i32 as u32));
+	fn a_key_without_a_name_keeps_its_scancode_and_has_no_physical_key() {
+		let kind = kind_of(key_down(Scancode::Help, Mod::NOMOD, false));
+		assert!(matches!(
+			kind,
+			InputKind::Key { key: None, scancode, .. } if scancode == Scancode::Help as i32 as u32
+		));
 	}
 
 	#[test]
@@ -424,7 +328,7 @@ mod tests {
 		assert_eq!(
 			kind,
 			InputKind::Key {
-				key: Key::Letter('A'),
+				key: Some(PhysicalKey::KeyA),
 				scancode: Scancode::A as i32 as u32,
 				pressed: true,
 				repeat: true,
@@ -452,7 +356,7 @@ mod tests {
 		assert!(matches!(
 			kind_of(event),
 			InputKind::Key {
-				key: Key::Letter('D'),
+				key: Some(PhysicalKey::KeyD),
 				pressed: false,
 				..
 			}

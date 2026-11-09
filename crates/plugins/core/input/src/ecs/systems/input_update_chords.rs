@@ -1,4 +1,5 @@
-//! Input stage: chords whose keys are all down become active, and take their keys away from the single-key actions.
+//! Input stage: chords whose keys are all down become active, and take their keys away from the single-key actions. A chord that
+//! is no longer down releases its action; an action may have several chords and is down while any one of them is.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -8,8 +9,9 @@ use pz_entities::{Res, ResMut};
 use crate::ecs::resources::action_state::ResourceActionState;
 use crate::ecs::resources::input_map::ResourceInputMap;
 use crate::ecs::resources::tracking_state::ResourceInputTrackingState;
-use crate::logic::action_state::{ActionChange, action_state_ensure_entry, action_state_update};
+use crate::logic::action_state::{ActionChange, action_state_update};
 use crate::logic::input_map::input_map_get_all_chords;
+use crate::types::action::ActionDevice;
 use crate::types::device::DeviceId;
 use crate::types::mapping::ChordMapping;
 use crate::types::physical_key::PhysicalKey;
@@ -23,17 +25,26 @@ pub fn input_update_chords(
 	let pressed_per_device = pressed_keys_per_device(&tracking_state);
 	let mut chords = input_map_get_all_chords(&input_map);
 	chords.sort_by_key(|mapping| std::cmp::Reverse(mapping.keys.len()));
+	let mut active_now = BTreeSet::new();
 	for mapping in chords {
 		for (device_id, pressed_keys) in &pressed_per_device {
-			update_chord_on_device(
-				&mut action_state,
-				&mut tracking_state,
-				mapping,
-				*device_id,
-				pressed_keys,
-			);
+			let reading = read_chord(&tracking_state, mapping, *device_id, pressed_keys);
+			if reading.fully_active {
+				activate_chord(
+					&mut action_state,
+					&mut tracking_state,
+					mapping,
+					*device_id,
+					&reading,
+				);
+				active_now.insert(ActionDevice {
+					action: mapping.action,
+					device_id: *device_id,
+				});
+			}
 		}
 	}
+	release_chords_that_ended(&mut action_state, &mut tracking_state, active_now);
 }
 
 fn pressed_keys_per_device(
@@ -93,41 +104,50 @@ fn read_chord(
 	reading
 }
 
-fn update_chord_on_device(
+/// Holds the chord's action down and takes the chord's keys from the plain bindings.
+fn activate_chord(
 	action_state: &mut ResourceActionState,
 	tracking_state: &mut ResourceInputTrackingState,
 	mapping: &ChordMapping,
 	device_id: DeviceId,
-	pressed_keys: &BTreeSet<PhysicalKey>,
+	reading: &ChordReading,
 ) {
-	let reading = read_chord(tracking_state, mapping, device_id, pressed_keys);
-	let was_pressed = action_state_ensure_entry(action_state, mapping.action, device_id).pressed;
-	if reading.fully_active {
+	action_state_update(
+		action_state,
+		mapping.action,
+		device_id,
+		ActionChange {
+			pressed: true,
+			value: 1.0,
+			timestamp: reading.latest_event_time,
+			tick_start_timestamp: tracking_state.current_tick_start_ms,
+			window: reading.latest_window,
+		},
+	);
+	for taken in &mapping.taken_keys {
+		let tracker_key = PhysicalInputTrackerKey {
+			physical_input: *taken,
+			device_id,
+		};
+		tracking_state.consumed_inputs.insert(tracker_key);
+		tracking_state.suppressed_keys.insert(tracker_key);
+	}
+}
+
+/// Releases the actions a chord held in the last frame and no chord holds now. An action of one device that a plain key holds is not
+/// touched, and an action with several chords stays down while any one of them is.
+fn release_chords_that_ended(
+	action_state: &mut ResourceActionState,
+	tracking_state: &mut ResourceInputTrackingState,
+	active_now: BTreeSet<ActionDevice>,
+) {
+	let ended: Vec<ActionDevice> =
+		tracking_state.held_by_chord.difference(&active_now).copied().collect();
+	for held in ended {
 		action_state_update(
 			action_state,
-			mapping.action,
-			device_id,
-			ActionChange {
-				pressed: true,
-				value: 1.0,
-				timestamp: reading.latest_event_time,
-				tick_start_timestamp: tracking_state.current_tick_start_ms,
-				window: reading.latest_window,
-			},
-		);
-		for required in &mapping.keys {
-			let tracker_key = PhysicalInputTrackerKey {
-				physical_input: *required,
-				device_id,
-			};
-			tracking_state.consumed_inputs.insert(tracker_key);
-			tracking_state.suppressed_keys.insert(tracker_key);
-		}
-	} else if was_pressed {
-		action_state_update(
-			action_state,
-			mapping.action,
-			device_id,
+			held.action,
+			held.device_id,
 			ActionChange {
 				pressed: false,
 				value: 0.0,
@@ -137,4 +157,5 @@ fn update_chord_on_device(
 			},
 		);
 	}
+	tracking_state.held_by_chord = active_now;
 }

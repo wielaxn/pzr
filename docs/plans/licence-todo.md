@@ -1,5 +1,7 @@
 # Licence checklist for the Rust engine port (owner)
 
+> Status 2026-11-08: superseded. The owner removed the per-directory Business Source License arrangement this list was written for; the cutover removed the directory LICENSE files, `tools/licence_dirs.tsv`, `tools/check_licences.py` and `crates1/`. The current state is in `docs/legal-notes.md` ("Licence of the Rust engine port"). Kept as a record; the open questions apply again only if the owner picks a licence for the published tree.
+
 Status 2026-11-07. Not legal advice. Nothing is published or pushed until the owner asks. Background: `docs/legal-notes.md` ("Licence of the Rust engine port"); optional questions for a lawyer:
 `docs/plans/licence-questions.md`; the rule "licence by directory": `crates1/DIRECTORIES.md`.
 

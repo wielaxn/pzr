@@ -324,6 +324,28 @@ def cut_out_scenes():
               vis={"radius": 14, "zmin": 0, "zmax": 1}, x=x, y=y, ox=ox, oy=oy)
 
 
+CUT_STORE = {   # name: (x, y, ox, oy, facing, description); the storage-unit block (rooms 10603..10624 by 9360..9382): the viewer's report of 2026-11-08
+    "road": (10600, 9368, 0.5, 0.5, "S", "on the pavement north-west of the storage units, outside every room"),
+    "lot": (10614, 9374, 0.5, 0.5, "S", "in the storage yard south-east of the units, outside every room"),
+    "far": (10592, 9350, 0.5, 0.5, "S", "far north-west of the storage units, outside every room"),
+    "in_s": (10606, 9372, 0.5, 0.5, "S", "inside one storage unit, facing south"),
+    "in_e": (10606, 9372, 0.5, 0.5, "E", "inside one storage unit, facing east"),
+    "in_n": (10606, 9372, 0.5, 0.5, "N", "inside one storage unit, facing north"),
+}
+
+
+def cut_store_scenes():
+    """The cut-away of a block of storage units for a player outside, inside one unit and far away (spec/render/cutaway.md C1 to C7)."""
+    for name, (x, y, ox, oy, facing, text) in CUT_STORE.items():
+        scene(f"r_cutstore_{name}", text + ". Lighting off; run with --dwell.", [{"name": "stand"}], debug_options=FULLBRIGHT,
+              vis={"radius": 14, "zmin": 0, "zmax": 1}, x=x, y=y, ox=ox, oy=oy, facing=facing)
+    # Our own scene, not for the stock runner (the stock has always a character): the same place as `road` with no character at all,
+    # which only the offscreen renderer can draw (a free camera, Q182).
+    scene("r_cutstore_free", "On the pavement north-west of the storage units with no character at all (a free camera). Lighting off.",
+          [{"name": "stand", "player": "absent"}], debug_options=FULLBRIGHT, vis={"radius": 14, "zmin": 0, "zmax": 1},
+          x=10600, y=9368, ox=0.5, oy=0.5, facing="S")
+
+
 FADE_WATCH = [(10700, 9383, 0), (10700, 9385, 0), (10700, 9380, 0), (10700, 9384, 0), (10697, 9382, 1), (10694, 9380, 1), (10699, 9384, 1),
               (10696, 9386, 1), (10695, 9381, 0), (10696, 9381, 0)]
 
@@ -370,12 +392,201 @@ def furn_pairs():
           debug_options=FULLBRIGHT)
 
 
+# The tree fade scenes (R-tree): one real tree object placed on the client at an offset from the camera player, the player hidden
+# and still at TF_P, so one frame without a tree is the background of every frame with one. The fade of a tree depends on where the
+# tree stands against the player; moving the tree instead of the player keeps the camera, and so the background, the same.
+TF_P = (10784, 9778)
+TREE_SPRITES = {"ord": "e_americanholly_1_2", "xxl": "e_redmapleJUMBOXXL_1_0", "xl": "e_redmapleJUMBOXL_1_0", "jumbo": "e_redmapleJUMBO_1_1"}
+
+
+def tree_tile(kind, dx, dy, dz=0):
+    return {"x": TF_P[0] + dx, "y": TF_P[1] + dy, "z": dz, "sprite": f"tree:{TREE_SPRITES[kind]}:N:closed"}
+
+
+def tree_scene(name, description, phases, zoom=1.0, psettle=180, **extra):
+    extra.setdefault("x", TF_P[0])
+    extra.setdefault("y", TF_P[1])
+    extra.setdefault("debug_options", FULLBRIGHT)
+    scene(name, description, phases, zoom=zoom, phase_settle=psettle, vis={"radius": 1, "zmin": 0, "zmax": 0}, **extra)
+
+
+TF_ORD_OFFSETS = (-6, -3, -1, 0, 1, 3, 6, 9)       # the grid of tree places against the player, both axes
+TF_XXL_OFFSETS = (-6, -3, 0, 3, 6, 9)
+TF_SPEED_FRAMES = (2, 4, 6, 8, 12, 16, 24, 36)       # frames a fade-speed scene waits before its shot
+TF_FADED_SPOT = (4, 4)                                # an ordinary tree here is faded at rest
+TF_WHOLE_SPOT = (-6, -6)                              # and here it is whole
+
+
+def tree_grid(kind, offsets, name, zoom=1.0):
+    phases = [{"name": "bg"}, {"name": "whole", "tiles": [tree_tile(kind, *TF_WHOLE_SPOT)]}]
+    for dx in offsets:
+        for dy in offsets:
+            phases.append({"name": f"{kind}_{dx:+d}_{dy:+d}", "tiles": [tree_tile(kind, dx, dy)]})
+    tree_scene(name, f"One {TREE_SPRITES[kind]} tree object at a grid of places against the hidden player (offsets {list(offsets)} on both axes), "
+               "each frame after 3 seconds, after a frame without a tree and one with the tree where it is whole. Lighting off.", phases, zoom=zoom)
+
+
+def tree_zoom():
+    spots = [(4, 4), (0, 3), (3, 0), (6, 6), (-3, 3), (3, -3), (9, 3), (3, 9)]
+    for kind in ("ord", "xxl"):
+        phases = []
+        for zoom in (0.5, 1.5, 2.0, 2.5):
+            tag = f"z{int(zoom * 100):03d}"
+            phases.append({"name": f"{tag}_bg", "zoom": zoom})
+            phases.append({"name": f"{tag}_whole", "zoom": zoom, "tiles": [tree_tile(kind, *TF_WHOLE_SPOT)]})
+            for dx, dy in spots:
+                phases.append({"name": f"{tag}_{kind}_{dx:+d}_{dy:+d}", "zoom": zoom, "tiles": [tree_tile(kind, dx, dy)]})
+        tree_scene(f"r_tf_zoom_{kind}", f"The {kind} tree at {len(spots)} places at four zooms, each preceded by a frame without a tree and with the tree where it is whole. Lighting off.", phases)
+
+
+def tree_speed():
+    near, far = TF_P, (TF_P[0] + 10, TF_P[1] + 10)
+    tree = {"kind": "tile", "x": TF_P[0] + TF_FADED_SPOT[0], "y": TF_P[1] + TF_FADED_SPOT[1], "z": 0, "arg": f"tree:{TREE_SPRITES['ord']}:N:closed"}
+    for n in TF_SPEED_FRAMES:
+        for direction, start, end in (("in", far, near), ("out", near, far)):
+            phases = [{"name": "rest"}, {"name": "moved", "px": end[0], "py": end[1]}]
+            tree_scene(f"r_tf_{direction}_{n:02d}", f"An ordinary tree at (4, 4) of the near place; the hidden player starts at the {'far' if direction == 'in' else 'near'} "
+                       f"place, rests, then is put at the {'near' if direction == 'in' else 'far'} place and the shot is taken {n} frames after. Lighting off.",
+                       phases, psettle=n, objects=[tree], x=start[0], y=start[1])
+
+
+# The confirmation scenes of the tree fade rules (spec tree-fade.md): the place of the first grid (the game's own objects of this place that
+# cover a tree are left out by the checkers: a tree under them has alpha 0, a faded one 0.05), the player on a square's middle.
+TF_FIELD = TF_P
+TF_EDGE_SPOTS = [(8, 0), (9, 0), (10, 0), (11, 0), (0, 8), (0, 9), (0, 10), (5, 5), (6, 6), (7, 7), (8, 4), (4, 8), (7, 3), (3, 7), (9, 4), (4, 9)]
+TF_CORNER_SPOTS = [(4, 0), (5, 0), (5, 1), (6, 2), (4, 2), (3, 3), (2, 6), (6, 0)]
+
+
+def field_scene(name, description, phases, **extra):
+    extra.setdefault("x", TF_FIELD[0])
+    extra.setdefault("y", TF_FIELD[1])
+    tree_scene(name, description, phases, **extra)
+
+
+def tree_mask():
+    """Where a flagged ordinary tree is faded: places round the edge of the player's see-through picture at zoom 1, and places near the corners
+    of the window at zooms 0.5, 0.75 and 1.25 (is the picture fixed in window pixels?)."""
+    phases = [{"name": "bg"}, {"name": "whole", "tiles": [tree_tile("ord", *TF_WHOLE_SPOT)]}]
+    for dx, dy in TF_EDGE_SPOTS:
+        phases.append({"name": f"ord_{dx:+d}_{dy:+d}", "tiles": [tree_tile("ord", dx, dy)]})
+    field_scene("r_tf_mask", "One ordinary tree at places round the edge of the see-through picture, each frame after 3 seconds, after a frame "
+                "without a tree and one with the tree where it is whole. Open field. Lighting off.", phases)
+    for zoom in (0.5, 0.75, 1.25):
+        tag = f"z{int(zoom * 100):03d}"
+        phases = [{"name": f"{tag}_bg", "zoom": zoom}, {"name": f"{tag}_whole", "zoom": zoom, "tiles": [tree_tile("ord", *TF_WHOLE_SPOT)]}]
+        for dx, dy in TF_CORNER_SPOTS:
+            phases.append({"name": f"{tag}_ord_{dx:+d}_{dy:+d}", "zoom": zoom, "tiles": [tree_tile("ord", dx, dy)]})
+        field_scene(f"r_tf_maskz{int(zoom * 100):03d}", f"Ordinary tree near the corners of the window at zoom {zoom}. Open field. Lighting off.", phases)
+
+
+def tree_box():
+    """The trees that are far to one side at the zooms that show them: is there a limit on how far from the player's column a tree is still
+    chosen for the fade (the XXL tree 21 squares east on the player's row stayed whole)? Ordinary trees along the player's row and column and a
+    diagonal, at zooms 2.0 and 2.5 (and 1.5)."""
+    for zoom, reach in ((1.5, 15), (2.0, 19), (2.5, 24)):
+        tag = f"z{int(zoom * 100):03d}"
+        phases = [{"name": f"{tag}_bg", "zoom": zoom}, {"name": f"{tag}_whole", "zoom": zoom, "tiles": [tree_tile("ord", *TF_WHOLE_SPOT)]}]
+        for n in range(12, reach + 1):
+            phases.append({"name": f"{tag}_ord_{n:+d}_+0", "zoom": zoom, "tiles": [tree_tile("ord", n, 0)]})
+            phases.append({"name": f"{tag}_ord_+0_{n:+d}", "zoom": zoom, "tiles": [tree_tile("ord", 0, n)]})
+        for dx, dy in ((20, 10), (24, 12), (30, 16), (14, 14), (20, 20)):
+            if abs(dx - dy) * 64 / zoom < 640 + 100:
+                phases.append({"name": f"{tag}_ord_{dx:+d}_{dy:+d}", "zoom": zoom, "tiles": [tree_tile("ord", dx, dy)]})
+        field_scene(f"r_tf_boxz{int(zoom * 100):03d}", f"Ordinary trees far along the row, the column and the diagonals at zoom {zoom}. Open field. Lighting off.", phases)
+
+
+def tree_boxfine():
+    """Where exactly the box of the flag ends along the x axis of the screen: trees 9 to 12 squares to the side at zoom 1.5, and the player's place
+    inside its square moved (the tree's offset in x - y then changes by a fraction)."""
+    zoom, tag = 1.5, "z150"
+    phases = [{"name": f"{tag}_bg", "zoom": zoom}, {"name": f"{tag}_whole", "zoom": zoom, "tiles": [tree_tile("ord", *TF_WHOLE_SPOT)]}]
+    for n in (9, 10, 11, 12):
+        phases.append({"name": f"{tag}_ord_{n:+d}_+0", "zoom": zoom, "tiles": [tree_tile("ord", n, 0)]})
+        phases.append({"name": f"{tag}_ord_+0_{n:+d}", "zoom": zoom, "tiles": [tree_tile("ord", 0, n)]})
+    for n in (10, 11, 12):
+        phases.append({"name": f"{tag}_ord_{n + 1:+d}_+1", "zoom": zoom, "tiles": [tree_tile("ord", n + 1, 1)]})
+    for ox, oy, label in ((0.05, 0.95, "a"), (0.95, 0.05, "b")):   # x - y of the player shifts by -0.9 and +0.9
+        for n in (10, 11):
+            phases.append({"name": f"{tag}_ord_{n:+d}_+0_{label}", "zoom": zoom, "ox": ox, "oy": oy, "tiles": [tree_tile("ord", n, 0)]})
+    field_scene("r_tf_boxfine", "Ordinary trees 9 to 12 squares to the side at zoom 1.5, and with the player at other places of its square. Lighting off.", phases)
+
+
+def tree_zoomedge():
+    """The size of the see-through picture at the zooms above 1: ordinary trees on the diagonal (their pixels reach the lower edge of the picture
+    as they go south) at zooms 1.5, 2 and 2.5, one frame without a tree and one with the tree where it is whole at each zoom."""
+    for zoom in (1.5, 2.0, 2.5):
+        tag = f"z{int(zoom * 100):03d}"
+        phases = [{"name": f"{tag}_bg", "zoom": zoom}, {"name": f"{tag}_whole", "zoom": zoom, "tiles": [tree_tile("ord", *TF_WHOLE_SPOT)]}]
+        for n in range(5, 14):
+            phases.append({"name": f"{tag}_ord_{n:+d}_{n:+d}", "zoom": zoom, "tiles": [tree_tile("ord", n, n)]})
+        for n in (6, 8, 10):
+            phases.append({"name": f"{tag}_ord_{n + 4:+d}_{n - 4:+d}", "zoom": zoom, "tiles": [tree_tile("ord", n + 4, n - 4)]})
+            phases.append({"name": f"{tag}_ord_{n - 4:+d}_{n + 4:+d}", "zoom": zoom, "tiles": [tree_tile("ord", n - 4, n + 4)]})
+        field_scene(f"r_tf_zoomedge{int(zoom * 100):03d}", f"Ordinary trees on and beside the diagonal at zoom {zoom}. Lighting off.", phases)
+
+
+SLOW = {"GameTime.Speed.Half": True, "GameTime.Speed.Quarter": True, "GameTime.Speed.Eighth": True}   # the game's debug slow motion: 1/64
+TF_SLOW_STEPS = 6
+TF_SLOW_FRAMES = 300
+
+
+def tree_slow():
+    """The fade frozen part way: the game's clock at 1/64 so the fade of 0.0225 a frame moves 0.00035 a frame; the tree's own fade and crown
+    numbers are listed at every frame of the shot (the mod reads them) and the shot shows what they look like. The player starts where the tree is
+    unflagged (the tree at (-2, -2) of it), then stands where it is flagged (the tree at (4, 4) of it) for six shots, then goes back for six.
+    `r_tf_slownt` is the same scene without a tree: its frames are the backgrounds."""
+    tree = {"kind": "tile", "x": TF_FIELD[0] + 4, "y": TF_FIELD[1] + 4, "z": 0, "arg": f"tree:{TREE_SPRITES['ord']}:N:closed"}
+    watch = [{"x": TF_FIELD[0] + 4, "y": TF_FIELD[1] + 4, "z": 0}]
+    far = (TF_FIELD[0] + 6, TF_FIELD[1] + 6)
+    phases = [{"name": "rest", "watch": watch}]
+    phases += [{"name": f"out_{i:02d}", "px": TF_FIELD[0], "py": TF_FIELD[1], "watch": watch} for i in range(TF_SLOW_STEPS)]
+    phases += [{"name": f"in_{i:02d}", "px": far[0], "py": far[1], "watch": watch} for i in range(TF_SLOW_STEPS)]
+    tree_scene("r_tf_slow", "An ordinary tree at (4, 4) of the near place; the hidden player starts at the far place (tree whole), is put at the near place "
+               "for six shots and then back at the far place for six; slow motion 1/64; one shot every 300 frames; the tree's numbers are listed at every frame.",
+               phases, psettle=TF_SLOW_FRAMES, objects=[tree], x=far[0], y=far[1], settle_frames=3600, debug_options=dict(FULLBRIGHT, **SLOW))
+    tree_scene("r_tf_slownt", "The same scene as r_tf_slow with no tree (the same black squares of never-seen ground, at the same moments: the background of every shot).",
+               phases, psettle=TF_SLOW_FRAMES, objects=[], x=far[0], y=far[1], settle_frames=3600, debug_options=dict(FULLBRIGHT, **SLOW))
+
+
+TF_HOUSE = (10704, 9383)
+
+
+def tree_slowcut():
+    """The end of a tall tree's cut, frozen part way (tree-fade.md TF15): the game's clock at 1/64; a JUMBOXL tree 3 squares north-west of the
+    player outside the house east of the road (cut: crown value 0), then the player 6 squares east of it (the tree 9.2 squares away: not cut), the crown
+    value rising 0.00035 a frame; one shot every 300 frames at zoom 2. `r_tf_slowcutbg` holds the two places without a tree."""
+    away = (TF_HOUSE[0] + 6, TF_HOUSE[1])
+    tree = {"kind": "tile", "x": TF_HOUSE[0] - 3, "y": TF_HOUSE[1] - 3, "z": 0, "arg": f"tree:{TREE_SPRITES['xl']}:N:closed"}
+    watch = [{"x": TF_HOUSE[0] - 3, "y": TF_HOUSE[1] - 3, "z": 0}]
+    phases = [{"name": "cut", "watch": watch}] + [{"name": f"away_{i:02d}", "px": away[0], "py": away[1], "watch": watch} for i in range(6)]
+    scene("r_tf_slowcut", "A JUMBOXL tree 3 squares north-west of the player beside the house (cut), then the player 6 squares east (not cut); slow motion 1/64; "
+          "one shot every 300 frames; zoom 2; the tree's numbers are listed at every frame.", phases, phase_settle=TF_SLOW_FRAMES, objects=[tree], x=TF_HOUSE[0],
+          y=TF_HOUSE[1], zoom=2.0, settle_frames=600, debug_options=dict(FULLBRIGHT, **SLOW), vis={"radius": 1, "zmin": 0, "zmax": 0})
+    scene("r_tf_slowcutbg", "The same scene as r_tf_slowcut with no tree (same moments, same black squares): the background of every shot.", phases,
+          phase_settle=TF_SLOW_FRAMES, objects=[], x=TF_HOUSE[0], y=TF_HOUSE[1], zoom=2.0, settle_frames=600, debug_options=dict(FULLBRIGHT, **SLOW),
+          vis={"radius": 1, "zmin": 0, "zmax": 0})
+
+
+def tree_scenes():
+    tree_grid("ord", TF_ORD_OFFSETS, "r_tf_ord")
+    tree_grid("xxl", TF_XXL_OFFSETS, "r_tf_xxl")
+    tree_zoom()
+    tree_speed()
+    tree_mask()
+    tree_box()
+    tree_boxfine()
+    tree_zoomedge()
+    tree_slow()
+    tree_slowcut()
+
+
 def main():
     erosion()
     interiors()
     item_scenes()
     cut_scenes()
     cut_out_scenes()
+    cut_store_scenes()
     fade_scenes()
     furn_pairs()
     depth_pairs()
@@ -388,6 +599,7 @@ def main():
     order_items()
     order_stack()
     light()
+    tree_scenes()
 
 
 if __name__ == "__main__":

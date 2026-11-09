@@ -1,0 +1,183 @@
+{
+ "x": 10790,
+ "y": 9784,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 3600,
+ "description": "The same scene as r_tf_slow with no tree (the same black squares of never-seen ground, at the same moments: the background of every shot).",
+ "phases": [
+  {
+   "name": "rest",
+   "watch": [
+    {
+     "x": 10788,
+     "y": 9782,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "out_00",
+   "px": 10784,
+   "py": 9778,
+   "watch": [
+    {
+     "x": 10788,
+     "y": 9782,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "out_01",
+   "px": 10784,
+   "py": 9778,
+   "watch": [
+    {
+     "x": 10788,
+     "y": 9782,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "out_02",
+   "px": 10784,
+   "py": 9778,
+   "watch": [
+    {
+     "x": 10788,
+     "y": 9782,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "out_03",
+   "px": 10784,
+   "py": 9778,
+   "watch": [
+    {
+     "x": 10788,
+     "y": 9782,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "out_04",
+   "px": 10784,
+   "py": 9778,
+   "watch": [
+    {
+     "x": 10788,
+     "y": 9782,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "out_05",
+   "px": 10784,
+   "py": 9778,
+   "watch": [
+    {
+     "x": 10788,
+     "y": 9782,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "in_00",
+   "px": 10790,
+   "py": 9784,
+   "watch": [
+    {
+     "x": 10788,
+     "y": 9782,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "in_01",
+   "px": 10790,
+   "py": 9784,
+   "watch": [
+    {
+     "x": 10788,
+     "y": 9782,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "in_02",
+   "px": 10790,
+   "py": 9784,
+   "watch": [
+    {
+     "x": 10788,
+     "y": 9782,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "in_03",
+   "px": 10790,
+   "py": 9784,
+   "watch": [
+    {
+     "x": 10788,
+     "y": 9782,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "in_04",
+   "px": 10790,
+   "py": 9784,
+   "watch": [
+    {
+     "x": 10788,
+     "y": 9782,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "in_05",
+   "px": 10790,
+   "py": 9784,
+   "watch": [
+    {
+     "x": 10788,
+     "y": 9782,
+     "z": 0
+    }
+   ]
+  }
+ ],
+ "phase_settle": 300,
+ "vis": {
+  "radius": 1,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false,
+  "GameTime.Speed.Half": true,
+  "GameTime.Speed.Quarter": true,
+  "GameTime.Speed.Eighth": true
+ }
+}

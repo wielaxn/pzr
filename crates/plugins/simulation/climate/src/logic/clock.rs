@@ -194,6 +194,17 @@ impl WorldClock {
 		}
 	}
 
+	/// The clock of a world about to begin under these sandbox options: the start date, the time of day and the day length they say, at
+	/// night 0. With the stock options it is the clock the climate plugin makes when the host gives none.
+	pub fn for_new_world(options: &dyn StartOptions) -> WorldClock {
+		let mut clock =
+			WorldClock::at(0, f64::from(ClockStart::default().hour), DEFAULT_DAY_LENGTH_MINUTES)
+				.expect("the default day length is positive");
+		clock.apply_start_options(options);
+		clock.restart();
+		clock
+	}
+
 	/// K1: the date and the time of day go to the start fields (a world beginning). The night count stays.
 	pub fn restart(&mut self) {
 		self.date = self.start.date;
@@ -253,6 +264,34 @@ mod tests {
 		assert_eq!(clock.age_hours(), 78.5);
 		assert_eq!(clock.nights_survived(), 3);
 		assert_eq!(clock.hour_of_day(), 13.5);
+	}
+
+	struct Listed(Vec<(&'static str, i64)>);
+
+	impl StartOptions for Listed {
+		fn sandbox_whole(
+			&self,
+			name: &str,
+		) -> Option<i64> {
+			self.0.iter().find(|(own, _)| *own == name).map(|(_, value)| *value)
+		}
+	}
+
+	#[test]
+	fn a_new_world_without_options_starts_on_the_stock_clock() {
+		let stock = WorldClock::at_age(world_age_in_hours(0, 9.0), DEFAULT_DAY_LENGTH_MINUTES);
+		assert_eq!(WorldClock::for_new_world(&Listed(Vec::new())), stock.unwrap());
+	}
+
+	#[test]
+	fn a_new_world_starts_on_the_date_time_and_day_length_the_options_say() {
+		let options =
+			Listed(vec![("StartMonth", 12), ("StartDay", 25), ("StartTime", 1), ("DayLength", 1)]);
+		let clock = WorldClock::for_new_world(&options);
+		assert_eq!((clock.date().month, clock.date().day), (11, 24));
+		assert_eq!(clock.nights_survived(), 0);
+		assert!(clock.minutes_per_day() < DEFAULT_DAY_LENGTH_MINUTES);
+		assert_eq!(clock.hour_of_day(), 7.0);
 	}
 
 	#[test]

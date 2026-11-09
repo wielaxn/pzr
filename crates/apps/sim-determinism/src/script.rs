@@ -6,6 +6,8 @@ use pz_audio::{Placement, Pose, SoundRequest, SoundRequests};
 use pz_core::{LocalPlayerId, WorldRng};
 use pz_entities::Runner;
 use pz_entities::hecs::Entity;
+use pz_player::PlayerKeys;
+use pz_player::logic::keys::MoveKeys;
 use pz_stages::WorldAgeHours;
 use pz_vision::ecs::components::player_square::PlayerSquare;
 use pz_vision::ecs::components::viewer::Viewer;
@@ -25,6 +27,8 @@ const TICKS_PER_SQUARE: u64 = 6;
 const LEG_TICKS: u64 = 150;
 /// The four directions a player turns through: east, south, west, north.
 const DIRECTIONS: [(f64, f64); 4] = [(1.0, 0.0), (0.0, 1.0), (-1.0, 0.0), (0.0, -1.0)];
+/// The ticks the walker's player presses the sneak key.
+const SNEAK_TICKS: (u64, u64) = (60, 200);
 /// A sound is made near a player every this many ticks.
 const NOISE_EVERY: u64 = 40;
 /// The reach of those sounds, in squares, and their volume.
@@ -96,6 +100,7 @@ impl Script {
 		tick: u64,
 	) {
 		move_players(runner, cast, tick);
+		hold_walker_keys(runner, tick);
 		demand_chunks(runner, tick);
 		self.change_doors(runner, cast, tick);
 		make_noise(runner, tick);
@@ -191,6 +196,33 @@ fn heading(
 	tick: u64,
 ) -> (f64, f64) {
 	DIRECTIONS[((tick / LEG_TICKS) as usize + index) % DIRECTIONS.len()]
+}
+
+/// The keys the walker's player holds: a direction for a leg, run on every second leg, the sprint key on every third, and the sneak key
+/// pressed at two ticks.
+fn hold_walker_keys(
+	runner: &Runner,
+	tick: u64,
+) {
+	let leg = (tick / LEG_TICKS) as usize;
+	let (forward, backward, left, right) = [
+		(true, false, false, true),
+		(false, true, false, true),
+		(false, true, true, false),
+		(true, false, true, false),
+	][leg % DIRECTIONS.len()];
+	let mut keys = runner.resources.write::<PlayerKeys>().expect("the player keys");
+	keys.moves = MoveKeys {
+		forward,
+		backward,
+		left,
+		right,
+	};
+	keys.run = leg % 2 == 1;
+	keys.sprint = leg % 3 == 2;
+	if tick == SNEAK_TICKS.0 || tick == SNEAK_TICKS.1 {
+		keys.sneak_presses += 1;
+	}
 }
 
 fn move_players(

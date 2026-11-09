@@ -191,7 +191,6 @@ pub fn releases_for_held_inputs(
 mod tests {
 	use super::*;
 	use crate::types::event::{GamepadAxis, KeyModifiers, MouseButton};
-	use crate::types::keys::Key;
 	use crate::types::player::ControllerId;
 	use sdl3::keyboard::Scancode;
 
@@ -201,7 +200,7 @@ mod tests {
 		repeat: bool,
 	) -> InputKind {
 		InputKind::Key {
-			key: Key::Other(0),
+			key: None,
 			scancode: scancode as i32 as u32,
 			pressed,
 			repeat,

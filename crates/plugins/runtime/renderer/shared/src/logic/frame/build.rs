@@ -3,19 +3,21 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
-use super::atlas::{Atlas, AtlasDelta, AtlasEntry, AtlasError, AtlasPacker, AtlasRect, upload_of};
+use super::atlas::{Atlas, AtlasDelta, AtlasEntry, AtlasLimits, AtlasPacker, AtlasRect, upload_of};
+use super::atlas_split::{LaterAtlas, SplitInput, drawn_runs, pack_in_runs};
 use super::cutaway_plan::CutawayPlan;
 use super::furniture_order::{LateCandidate, paints_late};
 use super::gather::{SquareList, draw_order};
 use super::placement::{DepthReferences, PictureMap, Placement, WorldRect};
 use super::sampling::snap_to_pixels;
-use super::tree_depth::TreeSprites;
-use super::{Frame, KEY_RANGE, SpriteQuad, TileDraw};
-use crate::projection::Camera;
+use super::{Frame, KEY_RANGE, SpriteQuad, TileDraw, TreeLook};
+use crate::projection::{Camera, TILE_HEIGHT_UNITS, anchor_frame};
 use crate::rules::RenderRules;
 use crate::scene::Shot;
 use crate::sprites::{SpriteImage, SpriteLibrary, close_depth_holes};
 use crate::stopwatch::Lap;
+use crate::world::trees::depth::TreeSprites;
+use crate::world::trees::env::{TreeEnv, TreeSprite};
 use crate::world::vision::Viewpoint;
 use pz_world::SquarePos;
 
@@ -34,12 +36,23 @@ const TILE_ID_ROW_STEP: i32 = 15;
 /// Mixing a level into the id so tiles one level apart (whose frames overlap) differ.
 const TILE_ID_LEVEL_MIX: i32 = 7;
 /// Tie-breaking (draw-order.md O4b), in depth levels. A level above is this much nearer, so an exact tie between a sprite of
-/// an upper level and one below goes to the upper one.
-const TIE_BONUS_LEVELS_PER_FLOOR: f32 = 0.5;
+/// an upper level and one below goes to the upper one, and the top edge of a wall of the level below does not show through the
+/// floor above (cutout-audit.md CO-D3: at half a level 838 pixels of `r_roof_z1` showed the line, at one level none; two levels and more
+/// move pixels of other scenes).
+const TIE_BONUS_LEVELS_PER_FLOOR: f32 = 1.0;
 /// The sprites of the roof-edge sheets (gutters and eaves) win exact ties against the walls of the neighbouring tiles; far below
 /// one level, so no pair that differs by a whole level changes.
 const TIE_BONUS_LEVELS_ROOF_EDGE: f32 = 0.25;
 const ROOF_EDGE_SHEET_PREFIX: &str = "roofs_accents_";
+/// A faint pixel (alpha 1 to 254) of a roof sprite on an upper level counts as this many depth levels farther than the sprite's opaque
+/// pixels, so it never blocks the opaque pixel of the next roof tile where the two lie within two levels of each other. The stock shows
+/// the opaque roof pixel there (the hip and ridge lines of a roof are dark, never the ground behind), and ours let a faint pixel of alpha 2
+/// to 12 win by two levels (`r_int_house_b2`: grass-coloured lines along the hips, 28 pixels more than 30 of 255 off the stock in a
+/// 100 by 36 crop, 6 with the rule); fitted on the roofs of the goldens (1: 22 of 28, 2: the best, 3 and more: 22 and worse elsewhere).
+const FAINT_ROOF_PIXEL_LEVELS_FARTHER: f32 = 2.0;
+/// The sheets of roof tiles.
+const ROOF_SHEET_PREFIX: &str = "roofs_";
+
 /// On the ground level each tile step south is this much farther, so of two tiles one step apart in y with exactly equal depth
 /// the northern one wins (upper levels: the later drawn one). Times the 16 rows of the tallest overlap it stays below
 /// TIE_BONUS_LEVELS_ROOF_EDGE.
@@ -141,6 +154,9 @@ pub fn picture_map(
 			lamp_glow: p.lamp_glow,
 			late_shifted: p.late_shifted,
 			first_in_tile: p.first_in_tile,
+			tree: p.tree,
+			depth_shift_levels: p.depth_shift_levels,
+			model_signature: p.model_signature,
 		})
 		.collect();
 	PictureMap {
@@ -179,6 +195,7 @@ pub fn count_drawn_objects(
 }
 
 /// A sprite placed in the window, before it gets an atlas position.
+#[derive(Clone)]
 pub struct PlacedSprite {
 	pub image: Arc<SpriteImage>,
 	pub tile: (i32, i32, i32),
@@ -192,6 +209,14 @@ pub struct PlacedSprite {
 	pub late_shifted: bool,
 	pub rect: crate::projection::PixelRect,
 	pub light: f32,
+	/// The fade of a tree near the player (edges-and-shadows.md E6).
+	pub tree: Option<TreeLook>,
+	/// Levels added to the depth of every pixel (64 to a key, `draw-order.md` O2a): a sprite that stands between whole keys, as the
+	/// placeholder character does. Zero for every sprite of the world.
+	pub depth_shift_levels: f32,
+	/// Zero for every sprite of the world. The footprint of a 3D body (`character_model::footprint`) carries the signature of the body's exact
+	/// place, facing and pose: the sprite draws nothing, and a change of signature makes the canvas draw its part again.
+	pub model_signature: u64,
 }
 
 /// Places the sprites of the squares in the window, in square order. The names of sprites that have no image go to `missing_sprites`.
@@ -201,6 +226,7 @@ pub fn place_sprites(
 	view: &Viewpoint,
 	lighting_off: bool,
 	rules: &RenderRules,
+	trees: &mut TreeEnv<'_>,
 	missing_sprites: &mut BTreeSet<String>,
 ) -> Vec<PlacedSprite> {
 	let mut placed = Vec::new();
@@ -222,12 +248,19 @@ pub fn place_sprites(
 		let mut late_in_square = false;
 		let list = &square.sprites;
 		for (index, sprite) in list.sprites.iter().enumerate() {
-			let Some(image) = list.images[index].clone() else {
+			let image = list.images[index].clone();
+			let foot = ((corner.0) as f32, (corner.1 + TILE_HEIGHT_UNITS / 2.0) as f32);
+			let tree = match trees.look_of_sprite(sprite, square.position, foot) {
+				TreeSprite::NotDrawn => continue,
+				TreeSprite::Plain => None,
+				TreeSprite::Tree(look) => look,
+			};
+			let Some(image) = image else {
 				missing_sprites.insert(sprite.name.clone());
 				continue;
 			};
 			let rect = shifted(
-				placed_rect(camera, corner, &image, sprite.lift_units),
+				placed_rect(camera, corner, &image, sprite.lift_units, sprite.is_tree),
 				sprite.shift_pixels,
 			);
 			let near = sprite.near_fade
@@ -238,6 +271,9 @@ pub fn place_sprites(
 				&& furniture_stays_late.contains(&(square.position, index));
 			let (pass, alpha) = if near {
 				(DrawPass::Late, sprite.alpha.min(NEAR_PLAYER_ALPHA))
+			} else if tree.is_some() {
+				// A faded tree is seen through: it writes no depth, so what lies behind it shows (E6).
+				(DrawPass::Late, sprite.alpha)
 			} else if furniture_is_late || after_late_furniture {
 				(DrawPass::Late, sprite.alpha)
 			} else {
@@ -263,6 +299,9 @@ pub fn place_sprites(
 				late_shifted,
 				rect,
 				light,
+				tree,
+				depth_shift_levels: 0.0,
+				model_signature: 0,
 			});
 		}
 		if view.sees_square_on(x, y, z) {
@@ -300,7 +339,7 @@ fn furniture_in_the_late_pass(
 				continue;
 			};
 			let rect = shifted(
-				placed_rect(camera, corner, &image, sprite.lift_units),
+				placed_rect(camera, corner, &image, sprite.lift_units, sprite.is_tree),
 				sprite.shift_pixels,
 			);
 			places.push((square.position, index));
@@ -322,9 +361,15 @@ fn placed_rect(
 	corner: (f64, f64),
 	image: &SpriteImage,
 	lift_units: i32,
+	is_tree: bool,
 ) -> crate::projection::PixelRect {
 	lifted(
-		snap_to_pixels(camera.sprite_rect(corner, sprite_offset(image), sprite_size(image))),
+		snap_to_pixels(camera.sprite_rect(
+			corner,
+			anchor_frame(sprite_frame(image), is_tree),
+			sprite_offset(image),
+			sprite_size(image),
+		)),
 		lift_units,
 	)
 }
@@ -368,7 +413,7 @@ fn pieces_covering_the_player(
 			else {
 				continue;
 			};
-			let rect = placed_rect(camera, corner, image, sprite.lift_units);
+			let rect = placed_rect(camera, corner, image, sprite.lift_units, sprite.is_tree);
 			if covers_the_player(square.position, &rect, camera, view) {
 				covering.insert(key);
 			}
@@ -409,7 +454,12 @@ fn place_lamp_overlays(
 		};
 		Some((list.overlay_images[index].clone()?, o.lift_units, pass))
 	}) {
-		let placement = camera.sprite_rect(corner, sprite_offset(&image), sprite_size(&image));
+		let placement = camera.sprite_rect(
+			corner,
+			anchor_frame(sprite_frame(&image), false),
+			sprite_offset(&image),
+			sprite_size(&image),
+		);
 		let rect = lifted(snap_to_pixels(placement), lift_units);
 		if meets_window(&rect, camera) {
 			placed.push(PlacedSprite {
@@ -422,6 +472,9 @@ fn place_lamp_overlays(
 				late_shifted: false,
 				rect,
 				light: LIGHT_SEEN,
+				tree: None,
+				depth_shift_levels: 0.0,
+				model_signature: 0,
 			});
 		}
 	}
@@ -429,6 +482,10 @@ fn place_lamp_overlays(
 
 fn sprite_offset(image: &SpriteImage) -> (f64, f64) {
 	(f64::from(image.offset.0), f64::from(image.offset.1))
+}
+
+fn sprite_frame(image: &SpriteImage) -> (f64, f64) {
+	(f64::from(image.frame.0), f64::from(image.frame.1))
 }
 
 fn sprite_size(image: &SpriteImage) -> (f64, f64) {
@@ -541,16 +598,20 @@ pub struct AtlasPacking {
 	pub atlas: Atlas,
 	/// With a persistent atlas: the sprites to add to it.
 	pub delta: Option<AtlasDelta>,
-	/// The atlas rectangle of each sprite, in the order the sprites were given.
-	pub rect_of_sprite: Vec<AtlasRect>,
+	/// The atlas rectangle of each sprite, in the order the sprites were given; `None` for a sprite too large for any atlas, which is
+	/// left out of the picture.
+	pub rect_of_sprite: Vec<Option<AtlasRect>>,
+	/// When the sprites needed more than one atlas: the atlases of the later runs of sprites. The first run reads from `atlas`.
+	pub later: Vec<LaterAtlas>,
 }
 
-/// Gives the sprites a place in the atlas: a new atlas for the picture, or the persistent one.
+/// Gives the sprites a place in the atlas: a new atlas for the picture, or the persistent one. Sprites that do not fit one atlas are
+/// drawn in runs with an atlas each (`atlas_split`); this never fails.
 pub fn pack_sprites(
 	ordered: &[&PlacedSprite],
 	depth_rules: &DepthRules,
 	atlas_source: AtlasSource<'_>,
-) -> Result<AtlasPacking, AtlasError> {
+) -> AtlasPacking {
 	let mut unique: Vec<&Arc<SpriteImage>> = Vec::new();
 	let mut slot_of: BTreeMap<&str, usize> = BTreeMap::new();
 	for sprite in ordered {
@@ -559,9 +620,11 @@ pub fn pack_sprites(
 			unique.len() - 1
 		});
 	}
-	let (atlas, delta, rects) = match atlas_source {
-		AtlasSource::Persistent(packer) => match place_persistently(packer, &unique, depth_rules) {
-			Some((delta, rects)) => {
+	let slot_of_draw: Vec<usize> =
+		ordered.iter().map(|sprite| slot_of[sprite.image.name.as_str()]).collect();
+	let (limits, persistent) = match atlas_source {
+		AtlasSource::Persistent(packer) => {
+			if let Some((delta, rects)) = place_persistently(packer, &unique, depth_rules) {
 				let (width, height) = packer.size();
 				let atlas = Atlas {
 					width,
@@ -569,25 +632,40 @@ pub fn pack_sprites(
 					rgba: Vec::new(),
 					depth: Vec::new(),
 				};
-				(atlas, Some(delta), rects)
+				return AtlasPacking {
+					atlas,
+					delta: Some(delta),
+					rect_of_sprite: slot_of_draw.iter().map(|&slot| Some(rects[slot])).collect(),
+					later: Vec::new(),
+				};
 			}
-			None => {
-				let (atlas, rects) = pack_whole_atlas(&unique, depth_rules)?;
-				(atlas, None, rects)
-			}
-		},
-		AtlasSource::PerFrame => {
-			let (atlas, rects) = pack_whole_atlas(&unique, depth_rules)?;
-			(atlas, None, rects)
+			let (width, height) = packer.size();
+			(AtlasLimits::within_side(width.min(height)), Some(packer))
 		}
+		AtlasSource::PerFrame => (AtlasLimits::HARNESS, None),
 	};
-	let rect_of_sprite =
-		ordered.iter().map(|sprite| rects[slot_of[sprite.image.name.as_str()]]).collect();
-	Ok(AtlasPacking {
-		atlas,
-		delta,
-		rect_of_sprite,
-	})
+	let closed_depths: Vec<Option<Vec<u8>>> =
+		unique.iter().map(|image| depth_with_holes_closed(image, &depth_rules.rules)).collect();
+	let entries: Vec<AtlasEntry<'_>> = unique
+		.iter()
+		.zip(&closed_depths)
+		.map(|(i, closed)| entry_of(i, closed.as_deref()))
+		.collect();
+	if let Ok((atlas, rects)) = Atlas::pack_within(&entries, limits) {
+		return AtlasPacking {
+			atlas,
+			delta: None,
+			rect_of_sprite: slot_of_draw.iter().map(|&slot| Some(rects[slot])).collect(),
+			later: Vec::new(),
+		};
+	}
+	let names: Vec<&str> = unique.iter().map(|image| image.name.as_str()).collect();
+	let sprites = SplitInput {
+		slot_of_draw: &slot_of_draw,
+		entries: &entries,
+		names: &names,
+	};
+	pack_in_runs(&sprites, limits, persistent)
 }
 
 /// The draws of a picture: the sprites in drawing order with their place in the atlas and their depth.
@@ -599,10 +677,17 @@ pub fn make_draws(
 	depth_rules: &DepthRules,
 	references: DepthReferences,
 ) -> Frame {
-	let draws = ordered
+	let later_atlases = drawn_runs(packing.later, &packing.rect_of_sprite);
+	let drawn: Vec<_> = ordered
 		.iter()
 		.zip(&packing.rect_of_sprite)
-		.map(|(p, &rect)| TileDraw {
+		.filter_map(|(p, rect)| Some((p, (*rect)?)))
+		.collect();
+	// the footprint of a 3D body is a draw of its own (it draws nothing): the body goes right after it
+	let body_after_draw = drawn.iter().position(|(p, _)| p.model_signature != 0).map(|at| at + 1);
+	let draws = drawn
+		.into_iter()
+		.map(|(p, rect)| TileDraw {
 			tile_id: tile_id(p.tile),
 			first_in_tile: p.first_in_tile,
 			late_pass: p.pass.is_late() && !p.lamp_glow,
@@ -618,25 +703,14 @@ pub fn make_draws(
 		height: camera.height,
 		atlas: packing.atlas,
 		atlas_delta: packing.delta,
+		later_atlases,
 		rules: depth_rules.rules,
 		window,
 		draws,
+		body_after_draw,
+		smallest_key: references.smallest_key,
+		tree_mask: None,
 	}
-}
-
-/// A new atlas holding the sprites, each with its stray depth holes closed when the rule is on.
-fn pack_whole_atlas(
-	unique: &[&Arc<SpriteImage>],
-	depth_rules: &DepthRules,
-) -> Result<(Atlas, Vec<AtlasRect>), AtlasError> {
-	let closed_depths: Vec<Option<Vec<u8>>> =
-		unique.iter().map(|image| depth_with_holes_closed(image, &depth_rules.rules)).collect();
-	let entries: Vec<AtlasEntry<'_>> = unique
-		.iter()
-		.zip(&closed_depths)
-		.map(|(i, closed)| entry_of(i, closed.as_deref()))
-		.collect();
-	Atlas::pack(&entries)
 }
 
 fn entry_of<'a>(
@@ -675,18 +749,19 @@ fn try_place_persistently(
 	unique: &[&Arc<SpriteImage>],
 	depth_rules: &DepthRules,
 ) -> Option<(AtlasDelta, Vec<AtlasRect>)> {
+	// The sprites the atlas does not hold yet go in tallest first, so the shelves fill evenly and little room is lost; where a sprite
+	// stands does not change its pixels.
+	let mut new_sprites: Vec<&Arc<SpriteImage>> =
+		unique.iter().copied().filter(|image| packer.place_of(&image.name).is_none()).collect();
+	new_sprites.sort_by_key(|image| std::cmp::Reverse(image.height));
 	let mut uploads = Vec::new();
-	let mut rects = Vec::with_capacity(unique.len());
-	for image in unique {
-		if let Some(rect) = packer.place_of(&image.name) {
-			rects.push(rect);
-			continue;
-		}
+	for image in new_sprites {
 		let rect = packer.reserve(&image.name, image.width, image.height)?;
 		let closed = depth_with_holes_closed(image, &depth_rules.rules);
 		uploads.push(upload_of(&entry_of(image, closed.as_deref()), rect));
-		rects.push(rect);
 	}
+	let rects: Vec<AtlasRect> =
+		unique.iter().map(|image| packer.place_of(&image.name)).collect::<Option<_>>()?;
 	let (width, height) = packer.size();
 	let delta = AtlasDelta {
 		generation: packer.generation(),
@@ -732,13 +807,14 @@ fn quad_of(
 		atlas,
 		frame_rows: (top_row, top_row + sprite.image.height as f32),
 		tile_key: key,
-		tie_bias_levels: tie_bias_levels(&sprite.image.name, sprite.tile, northmost_row),
+		tie_bias_levels: tie_bias_levels(&sprite.image.name, sprite.tile, northmost_row)
+			+ sprite.depth_shift_levels,
 		faint_tie_bias_levels: faint_tie_bias_levels(
 			&sprite.image.name,
 			sprite.tile,
 			northmost_row,
 			&depth_rules.rules,
-		),
+		) + sprite.depth_shift_levels,
 		single_depth: depth_rules.rules.trees_have_one_depth
 			&& !sprite.lamp_glow
 			&& depth_rules.trees.is_tree(&sprite.image.name),
@@ -751,6 +827,7 @@ fn quad_of(
 			0.0
 		},
 		bilinear: depth_rules.rules.late_pass_reads_bilinear && sprite.late_shifted,
+		tree: sprite.tree,
 	}
 }
 
@@ -781,6 +858,14 @@ fn tie_bias_levels(
 		- TIE_BIAS_LEVELS_PER_ROW * southward
 }
 
+/// Whether the faint pixels of the sprite sit farther than its opaque ones: a roof tile above the ground level.
+fn faint_pixels_sit_farther(
+	sprite_name: &str,
+	tile: (i32, i32, i32),
+) -> bool {
+	tile.2 >= 1 && sprite_name.starts_with(ROOF_SHEET_PREFIX)
+}
+
 /// spec draw-order.md O4b (d), Q082: the tie bias of the faint pixels of a sprite. A faint pixel of a ground-level roof-edge sprite counts
 /// as one tile row further south than the sprite's opaque pixels, so it loses an exact tie to the opaque pixel of the next tile south
 /// (equal depth passes for the later drawn tile). Other sprites, and the rule switched off, keep the ordinary bias.
@@ -791,6 +876,10 @@ fn faint_tie_bias_levels(
 	rules: &RenderRules,
 ) -> f32 {
 	let ordinary = tie_bias_levels(sprite_name, tile, northmost_row);
+	if faint_pixels_sit_farther(sprite_name, tile) {
+		// pzr:dev D090 a faint pixel of an upper-level roof tile counts two levels farther, so it never blocks the opaque pixel of the next roof tile
+		return ordinary - FAINT_ROOF_PIXEL_LEVELS_FARTHER;
+	}
 	let applies = rules.faint_roof_edge_pixels_lose_to_the_south
 		&& tile.2 == 0
 		&& sprite_name.starts_with(ROOF_EDGE_SHEET_PREFIX);
@@ -866,9 +955,31 @@ mod tests {
 	}
 
 	#[test]
+	fn a_floor_one_level_up_is_a_whole_depth_level_nearer_than_the_same_square_below() {
+		let wall = |tile| tie_bias_levels("walls_exterior_house_02_32", tile, 0);
+		assert!(wall((5, 9, 1)) - wall((5, 9, 0)) >= 1.0);
+	}
+
+	#[test]
 	fn back_tiles_are_drawn_before_front_tiles_and_levels_bottom_up() {
 		assert!(draw_order(10, 10, 0) < draw_order(10, 11, 0));
 		assert!(draw_order(10, 11, 0) < draw_order(11, 11, 0));
 		assert!(draw_order(50, 50, 0) < draw_order(0, 0, 1));
+	}
+
+	#[test]
+	fn the_faint_pixels_of_an_upper_roof_tile_sit_two_levels_farther_than_its_opaque_ones() {
+		let rules = RenderRules::FAITHFUL;
+		let ordinary = tie_bias_levels("roofs_02_5", (10, 10, 1), 0);
+		let faint = faint_tie_bias_levels("roofs_02_5", (10, 10, 1), 0, &rules);
+		assert_eq!(ordinary - faint, FAINT_ROOF_PIXEL_LEVELS_FARTHER);
+		assert_eq!(
+			faint_tie_bias_levels("roofs_02_5", (10, 10, 0), 0, &rules),
+			tie_bias_levels("roofs_02_5", (10, 10, 0), 0)
+		);
+		assert_eq!(
+			faint_tie_bias_levels("walls_exterior_house_01_1", (10, 10, 1), 0, &rules),
+			tie_bias_levels("walls_exterior_house_01_1", (10, 10, 1), 0)
+		);
 	}
 }

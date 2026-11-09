@@ -1,0 +1,128 @@
+//! The sim API: the hand-written classes and global functions the scenario runner and the shipped Lua call, over the characters, items,
+//! clock and sound of the other plugins, ready to install over the placeholders of the surface list.
+//!
+//! [`SimApi`] holds the description of every class (one file each under `classes/`, listed in [`registry`](crate::registry)) and the
+//! global functions, all closures over one [`Host`]. Installing it puts the classes over the placeholders of
+//! [`install_surface`](crate::logic::install::install_surface) (a class the list knows keeps a placeholder for every name this API does
+//! not implement) or, with no list, installs the classes alone. Either way it runs before the shipped Lua boots, so the boot sees the real
+//! classes.
+//!
+//! Design: the simulation plugins stay free of Lua. The world is lent to the calls as an `Rc<RefCell<World>>` ([`host`](crate::support::host));
+//! Lua objects are generation-checked handles ([`target`](crate::support::target)); a stale or foreign handle is a bridge-style Lua error that is
+//! also logged ([`resolver`](crate::support::resolver)).
+
+use std::rc::Rc;
+
+use pz_lua::{ClassDef, Lua, LuaError, MethodDef, Value};
+
+use crate::logic::install::{Installed, install_surface_with};
+use crate::logic::surface::SurfaceList;
+use crate::registry::{all_classes, all_functions};
+
+pub use crate::support::enums::{EnumClass, EnumValue};
+pub use crate::support::host::{CellLayout, Host, Profession, SharedWorld, SimInputs};
+pub use crate::support::options::{OptionBook, OptionKind, OptionSpec, OptionValue};
+pub use crate::support::resolver::WorldHandleResolver;
+pub use crate::support::sound::{
+	BANK_LOADER_FUNCTION, FootstepSet, LoaderRun, Mix, SharedBackend, SoundHost, Voice,
+};
+pub use crate::support::target::{API_OBJECT_KIND, Target};
+pub use crate::support::world_calls::WorldCalls;
+
+/// The classes and global functions of the sim API, ready to install.
+pub struct SimApi {
+	host: Rc<Host>,
+	classes: Vec<ClassDef>,
+	functions: Vec<MethodDef>,
+}
+
+impl SimApi {
+	/// The API over `world`, with the options, professions and cell of `inputs`.
+	pub fn new(
+		world: SharedWorld,
+		inputs: SimInputs,
+	) -> SimApi {
+		let host = Host::new(world, inputs);
+		let classes = all_classes(&host);
+		let functions = all_functions(&host);
+		SimApi {
+			host,
+			classes,
+			functions,
+		}
+	}
+
+	/// The host the classes run against.
+	pub fn host(&self) -> &Rc<Host> {
+		&self.host
+	}
+
+	/// The hand-written classes (the signatures the harnesses compare with the oracle's).
+	pub fn classes(&self) -> &[ClassDef] {
+		&self.classes
+	}
+
+	/// The sound state: give it a backend, a sound table, or run the sound bank loader through it.
+	pub fn sound(&self) -> &SoundHost {
+		self.host.sound()
+	}
+
+	/// Runs the shipped Lua's sound bank loader (the handler of `OnLoadSoundBanks`) once the Lua is booted. Does
+	/// nothing when the loader is not defined.
+	pub fn run_sound_bank_loader(
+		&self,
+		lua: &Lua,
+	) -> Result<LoaderRun, LuaError> {
+		crate::support::sound::run_sound_bank_loader(&self.host, lua)
+	}
+
+	/// Installs the surface list's placeholders with this API's classes over them, the global functions, the enum
+	/// members and the stale-handle check.
+	pub fn install(
+		&self,
+		lua: &Lua,
+		surface: &SurfaceList,
+	) -> Result<Installed, LuaError> {
+		lua.set_handle_resolver(Rc::new(WorldHandleResolver::new(self.host.clone())));
+		let installed = install_surface_with(lua, surface, &self.classes)?;
+		for function in &self.functions {
+			lua.register_global_function(function.clone())?;
+		}
+		self.install_enum_members(lua)?;
+		Ok(installed)
+	}
+
+	/// `CharacterStat.HUNGER` and the other members: objects in the class table.
+	fn install_enum_members(
+		&self,
+		lua: &Lua,
+	) -> Result<(), LuaError> {
+		for class in EnumClass::ALL {
+			let Value::Table(table) = lua.globals().get_str(class.table_name())? else {
+				return Err(LuaError::host(format!("no class table {}", class.table_name())));
+			};
+			for (ordinal, member) in class.member_names().iter().enumerate() {
+				let value = EnumValue {
+					class,
+					ordinal: ordinal as u16,
+				};
+				let bits = self.host.bits_of(Target::Enum(value));
+				table.set_str(member, &lua.make_object(bits, class.class_name())?)?;
+			}
+		}
+		Ok(())
+	}
+}
+
+/// Installs the sim API alone, without the surface list: the classes and global functions, nothing else. For a host
+/// that has no list (tests, tools); with a list, use [`SimApi::install`] so the names this API does not implement keep
+/// their placeholders.
+pub fn install_sim_api(
+	lua: &Lua,
+	world: SharedWorld,
+	inputs: SimInputs,
+) -> Result<SimApi, LuaError> {
+	let api = SimApi::new(world, inputs);
+	api.install(lua, &SurfaceList::default())?;
+	Ok(api)
+}

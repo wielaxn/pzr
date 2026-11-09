@@ -1,11 +1,8 @@
-//! The pure part of the Lua host: the API surface list, installing it into a VM, booting the shipped Lua, the event registry and
-//! the probe lines. None of it knows a world; it runs over a [`pz_lua::Lua`] alone.
+//! The pure part of the Lua host: booting the shipped Lua, the event registry and the probe lines. None of it knows a world; it runs
+//! over a [`pz_lua::Lua`] alone. The API surface list, its install into a VM and the placeholders come from `pz-lua-classes`.
 
 pub mod boot;
 pub mod host;
-pub mod install;
-pub mod oddities;
-pub mod packages;
 pub mod probe;
-pub mod stubs;
-pub mod surface;
+
+pub use pz_lua_classes::logic::{install, oddities, packages, stubs, surface};

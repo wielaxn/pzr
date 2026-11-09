@@ -798,3 +798,41 @@ AudioDevice::backend our own method of the audio plugin's device resource (docs/
 MixChange::PauseForFocus our own variant of the audio plugin's mix change type (docs/design/ecs.md section 34), not a name from the original game
 SimStage::Audio our own stage of pz-stages (docs/design/ecs.md section 34), not a name from the original game
 WorldPlugin::drawing_shutoff_days our own builder method of the world plugin (docs/design/ecs.md section 43), not a name from the original game
+onScrollPosChanged callback or function the shipped Lua defines or the engine invokes by name on interface tables (interface to Lua, spec/ui/); not a name of the original's Java structure
+onFocus callback or function the shipped Lua defines or the engine invokes by name on interface tables (interface to Lua, spec/ui/); not a name of the original's Java structure
+onMouseDownOutside callback or function the shipped Lua defines or the engine invokes by name on interface tables (interface to Lua, spec/ui/); not a name of the original's Java structure
+onRightMouseDownOutside callback or function the shipped Lua defines or the engine invokes by name on interface tables (interface to Lua, spec/ui/); not a name of the original's Java structure
+onRightMouseUpOutside callback or function the shipped Lua defines or the engine invokes by name on interface tables (interface to Lua, spec/ui/); not a name of the original's Java structure
+onMouseDoubleClick callback or function the shipped Lua defines or the engine invokes by name on interface tables (interface to Lua, spec/ui/); not a name of the original's Java structure
+setOnMouseDoubleClick callback or function the shipped Lua defines or the engine invokes by name on interface tables (interface to Lua, spec/ui/); not a name of the original's Java structure
+onJoypadDown callback or function the shipped Lua defines or the engine invokes by name on interface tables (interface to Lua, spec/ui/); not a name of the original's Java structure
+onJoypadButtonReleased callback or function the shipped Lua defines or the engine invokes by name on interface tables (interface to Lua, spec/ui/); not a name of the original's Java structure
+getJoypadNavigateStartDelay callback or function the shipped Lua defines or the engine invokes by name on interface tables (interface to Lua, spec/ui/); not a name of the original's Java structure
+setJoypadFocus callback or function the shipped Lua defines or the engine invokes by name on interface tables (interface to Lua, spec/ui/); not a name of the original's Java structure
+onGainJoypadFocus callback or function the shipped Lua defines or the engine invokes by name on interface tables (interface to Lua, spec/ui/); not a name of the original's Java structure
+onLoseJoypadFocus callback or function the shipped Lua defines or the engine invokes by name on interface tables (interface to Lua, spec/ui/); not a name of the original's Java structure
+wasBumped event name the data (media/actiongroups/player) and the shipped Lua use; not a name of the original's Java structure
+EventFallClimb event name of the data (action group player); not a name of the original's Java structure
+# Names of the map specs (spec/ui/map-*.md): functions defined by the shipped Lua (class A) and option names of the map settings file
+MapUtils.* functions defined by the shipped Lua (ISMapDefinitions.lua) that the map specs name as what the Lua calls
+ISWorldMap.* functions defined by the shipped Lua (ISWorldMap.lua) that the map specs name
+ISMiniMap.* functions defined by the shipped Lua (ISMiniMap.lua) that the map specs name
+mapUI.javaObject field of the Lua table that owns a map pane (the shipped Lua's name for its engine element)
+MiniMap.* option names written in the map settings file InGameMap.ini (data, spec/ui/map-view.md M5)
+WorldMap.* option names written in the map settings file InGameMap.ini (data, spec/ui/map-view.md M5)
+getBones command string of the module animalCorpse, sent on the wire by the shipped Lua (sync lua-command-channel.md table)
+getBuildingKey command string of the module debugAction, sent on the wire by the shipped Lua
+getDoorKey command string of the module debugAction, sent on the wire by the shipped Lua
+OnForagePool Lua event name raised by the shipped client (forageClient.lua)
+setBombTimer command string of the module object, sent on the wire by the shipped Lua
+setHSV command string of the module vehicle, sent on the wire by the shipped Lua
+setHunger command string of the module animal, sent on the wire by the shipped Lua
+setMilk command string of the module animal, sent on the wire by the shipped Lua
+setOvenParamsAndToggle command string of the module stove, sent on the wire by the shipped Lua
+setPartCondition command string of the module vehicle, sent on the wire by the shipped Lua
+setStress command string of the module animal, sent on the wire by the shipped Lua
+setThirst command string of the module animal, sent on the wire by the shipped Lua
+setTimeSpeed console command name (observed; its alias sts), a server command, not a code name
+setWaterAmount command string of the module object, sent on the wire by the shipped Lua
+setWool command string of the module animal, sent on the wire by the shipped Lua
+zombie/animal prose slash in the sound table, not a name

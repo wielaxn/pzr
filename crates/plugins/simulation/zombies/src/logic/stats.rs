@@ -5,6 +5,7 @@
 
 use pz_core::WorldRng;
 
+use crate::logic::population::OptionLookup;
 use crate::logic::tunables::SpeedTunables;
 
 /// How a zombie moves: its kind of speed.
@@ -68,6 +69,36 @@ impl ZombieLore {
 		hearing: AcuityOption::RandomNormalOrPoor,
 		strength_option: 2,
 	};
+}
+
+impl ZombieLore {
+	/// The lore a game's sandbox variables give; an option the source does not have keeps the stock's value.
+	pub fn from_lookup(source: &dyn OptionLookup) -> ZombieLore {
+		let number = |name: &str, default: u8| source.number(name).map_or(default, |n| n as u8);
+		let stock = ZombieLore::STOCK;
+		ZombieLore {
+			speed: match number("ZombieLore.Speed", 4) {
+				1 => SpeedOption::Sprinters,
+				2 => SpeedOption::FastShamblers,
+				3 => SpeedOption::Shamblers,
+				_ => SpeedOption::Random,
+			},
+			sprinter_percentage: number("ZombieLore.SprinterPercentage", stock.sprinter_percentage)
+				.min(100),
+			sight: acuity_of(number("ZombieLore.Sight", 5)),
+			hearing: acuity_of(number("ZombieLore.Hearing", 5)),
+			strength_option: number("ZombieLore.Strength", stock.strength_option),
+		}
+	}
+}
+
+/// The acuity options 1 to 5 (`ZombieLore.Sight`, `ZombieLore.Hearing`).
+fn acuity_of(option: u8) -> AcuityOption {
+	match option {
+		1..=3 => AcuityOption::Fixed(option),
+		4 => AcuityOption::Random,
+		_ => AcuityOption::RandomNormalOrPoor,
+	}
 }
 
 impl Default for ZombieLore {
@@ -199,6 +230,34 @@ mod tests {
 		keep: impl Fn(&ZombieStats) -> bool,
 	) -> f64 {
 		stats.iter().filter(|s| keep(s)).count() as f64 / stats.len() as f64
+	}
+
+	struct Listed(Vec<(&'static str, f64)>);
+
+	impl OptionLookup for Listed {
+		fn number(
+			&self,
+			name: &str,
+		) -> Option<f64> {
+			self.0.iter().find(|(own, _)| *own == name).map(|(_, value)| *value)
+		}
+	}
+
+	#[test]
+	fn the_lore_follows_the_sandbox_options_and_keeps_the_stock_for_the_missing() {
+		assert_eq!(ZombieLore::from_lookup(&Listed(Vec::new())), ZombieLore::STOCK);
+		let lore = ZombieLore::from_lookup(&Listed(vec![
+			("ZombieLore.Speed", 1.0),
+			("ZombieLore.Sight", 2.0),
+			("ZombieLore.Hearing", 4.0),
+			("ZombieLore.Strength", 1.0),
+			("ZombieLore.SprinterPercentage", 250.0),
+		]));
+		assert_eq!(lore.speed, SpeedOption::Sprinters);
+		assert_eq!(lore.sight, AcuityOption::Fixed(2));
+		assert_eq!(lore.hearing, AcuityOption::Random);
+		assert_eq!(lore.strength_option, 1);
+		assert_eq!(lore.sprinter_percentage, 100);
 	}
 
 	// spec: zombie-behaviour B1. The options 1, 2 and 3 make every zombie one kind.

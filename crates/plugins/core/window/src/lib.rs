@@ -29,7 +29,6 @@ pub use logic::tick::{FrameTicks, TickDriver};
 pub use types::event::{
 	GamepadAxis, GamepadButton, InputEvent, InputKind, KeyModifiers, MouseButton,
 };
-pub use types::keys::Key;
 pub use types::platform_error::PlatformError;
 pub use types::player::{ControllerId, LocalPlayerId};
 pub use types::window_event::WindowEvent;

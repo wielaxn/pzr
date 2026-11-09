@@ -1,64 +1,90 @@
-//! A session with a server: the login of `pz-net`'s UDP client, the keys walking the player the server holds, and the camera following it.
+//! A session with a server: the login of `pz-net`'s UDP client, the local player the keys walk in a world of the client's own, and the
+//! camera following it.
 //!
-//! What the window shows is still the world of the install drawn from the files, not the chunks the server sent: the session counts them
-//! (the report says how many) and nothing draws from them yet. The other players, the zombies and the items of the server are not shown.
+//! The client owns its player's place (spec simulation-ownership P1): the player is simulated here, by the same systems as a
+//! single-player game's (the gaits, the squares of the install's map that stop it, the animation), and the session only reports where
+//! it stands and how it moves; the server checks the speed. What the window shows is still the world of the install drawn from the
+//! files, not the chunks the server sent: the session counts them (the report says how many) and nothing draws from them yet. The other
+//! players, the zombies and the items of the server are not shown.
 
 use std::net::SocketAddrV4;
 
-use pz_actors::walk::{WALK_SQUARES_PER_SECOND, walk_step};
-use pz_camera::logic::camera::HeldDirections;
 use pz_net::session::password::password_field;
-use pz_net::{Phase, SessionConfig, SessionEvent, UdpClient};
+use pz_net::{Phase, PlayerReport, SessionConfig, SessionEvent, UdpClient};
+use pz_render_shared::ecs::resources::played_body::PlayedBody;
 use pz_render_shared::projection::FollowedPosition;
 
 use crate::args::ClientRun;
-use crate::play::{Play, PlayInput};
+use crate::play::connected_world::{build_connected_runner, client_tick_rate};
+use crate::play::played_player::{PlayedPlayer, PlayerMotion};
+use crate::play::{Play, PlayInput, PlayedPlace};
 use crate::types::play_summary::PlaySummary;
 
-/// How far ahead of the player, in seconds of walking, a held key sets the destination.
-const WALK_AHEAD_SECONDS: f64 = 1.0;
-
-/// A login and the keys that walk the player.
+/// A login, the world of the client, and the player the keys walk in it.
 pub struct Connected {
 	client: UdpClient,
-	was_walking: bool,
+	/// The world, until the login puts the player in it.
+	world: Option<pz_entities::Runner>,
+	run: ClientRun,
+	played: Option<PlayedPlayer>,
 }
 
 impl Connected {
-	/// Opens the socket and starts the login; the answers come in the frames that follow.
+	/// Builds the world of the client and opens the socket; the login starts with the frames.
 	pub fn start(
 		run: &ClientRun,
 		server: SocketAddrV4,
 	) -> Result<Connected, String> {
-		let mut config = SessionConfig::new(
+		// the world first: it takes seconds, and the login's timers start with the socket
+		let world = build_connected_runner(run)?;
+		let config = SessionConfig::new(
 			server,
 			guid_for_this_connection(),
 			&run.user,
 			&password_field(&run.password),
 		);
-		config.walk_speed = WALK_SQUARES_PER_SECOND;
 		Ok(Connected {
 			client: UdpClient::connect(config)?,
-			was_walking: false,
+			world: Some(world),
+			run: run.clone(),
+			played: None,
 		})
 	}
 
-	/// Sets the walk the held keys ask for: toward the place a second of walking away, or standing when nothing is held.
-	fn walk(
+	/// Puts the player into the world at the place the server gave it, the first time the session is in the world.
+	fn enter_world(&mut self) -> Result<(), String> {
+		let Some(world) = self.world.take() else {
+			return Ok(());
+		};
+		let (x, y, level) = self.client.session().position();
+		let at = FollowedPosition {
+			x,
+			y,
+			level,
+		};
+		let tick_rate = client_tick_rate();
+		self.played = Some(PlayedPlayer::start(world, &self.run, at, tick_rate)?);
+		Ok(())
+	}
+
+	/// Tells the session where the simulated player stands and how it moves.
+	fn report(
 		&mut self,
-		held: HeldDirections,
+		motion: PlayerMotion,
 	) {
-		let direction = held.world_direction();
-		let walking = direction != (0.0, 0.0);
-		let session = self.client.session_mut();
-		if walking {
-			let (east, south) = walk_step(direction, WALK_AHEAD_SECONDS);
-			let (x, y, _) = session.position();
-			session.walk_to(x + east, y + south);
-		} else if self.was_walking {
-			session.stand();
-		}
-		self.was_walking = walking;
+		self.client.session_mut().report_player(PlayerReport {
+			x: motion.at.x,
+			y: motion.at.y,
+			z: motion.at.level,
+			facing: motion.facing,
+			move_direction: motion.facing,
+			moving: motion.moving,
+			speed: motion.speed,
+			running: motion.running,
+			sprinting: motion.sprinting,
+			walk_speed_variable: motion.walk_variable,
+			walk_injury: motion.walk_injury,
+		});
 	}
 }
 
@@ -66,8 +92,8 @@ impl Play for Connected {
 	fn step(
 		&mut self,
 		input: PlayInput,
-	) -> Option<FollowedPosition> {
-		for event in self.client.step() {
+	) -> Option<PlayedPlace> {
+		for event in self.client.step_walking(Some(input.elapsed)) {
 			if let SessionEvent::PhaseChanged(phase) = event {
 				eprintln!("net: {phase:?}");
 			}
@@ -75,13 +101,18 @@ impl Play for Connected {
 		if self.client.session().phase() != Phase::InWorld {
 			return None;
 		}
-		self.walk(input.held);
-		let (x, y, level) = self.client.session().position();
-		Some(FollowedPosition {
-			x,
-			y,
-			level,
-		})
+		if let Err(why) = self.enter_world() {
+			eprintln!("ERROR: {why}");
+			return None;
+		}
+		let shown = self.played.as_mut()?.step(&input)?;
+		let motion = self.played.as_ref()?.motion()?;
+		self.report(motion);
+		Some(shown)
+	}
+
+	fn played_body(&self) -> Option<PlayedBody> {
+		self.played.as_ref().map(PlayedPlayer::played_body)
 	}
 
 	fn summary(&self) -> serde_json::Value {
@@ -97,7 +128,20 @@ impl Play for Connected {
 		.to_json()
 	}
 
+	fn trace_note(&self) -> Option<String> {
+		let session = self.client.session();
+		Some(format!(
+			"now_ms={} moving={} datagrams={}",
+			self.client.now(),
+			session.is_walking(),
+			self.client.datagrams_sent()
+		))
+	}
+
 	fn finish(&mut self) {
+		if let Some(played) = self.played.as_mut() {
+			played.finish();
+		}
 		self.client.leave();
 	}
 }

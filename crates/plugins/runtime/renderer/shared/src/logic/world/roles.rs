@@ -82,6 +82,16 @@ fn has_any(
 	keys.iter().any(|key| sprite.property(key).is_some())
 }
 
+/// The tile types of the roof pieces that overhang and fade beside a collapsed building (cutout-audit.md CO-L5).
+const ROOF_OVERHANG_TYPES: [&str; 3] = ["WestRoofB", "WestRoofM", "WestRoofT"];
+
+/// Whether the tile of a picture is one of the roof pieces that fade beside a collapsed building: its object type is `WestRoofB`,
+/// `WestRoofM` or `WestRoofT`, whatever sheet it comes from.
+pub fn is_roof_overhang_sprite(sprite: &Sprite) -> bool {
+	sprite.object_type.is_some()
+		&& ROOF_OVERHANG_TYPES.iter().any(|name| sprite.object_type == object_type_index(name))
+}
+
 /// The role of an object made from a sprite.
 pub fn role_of(
 	kind: Option<ObjectKind>,

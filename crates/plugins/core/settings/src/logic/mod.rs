@@ -7,6 +7,9 @@
 //! returns a [`ResolvedSettings`] with a boolean and a reason for every switch.
 //!
 //! - [`audio`]: the `audio.*` values (mode, FMOD folder, master volume) and their precedence chain.
+//! - [`numbers`]: quantities that are not yes or no (`[numbers]` and `number.*` pairs), declared as [`NumberDecl`].
+//! - [`keys`]: key bindings (`[keys]` and `key.*` pairs), declared as [`KeyDecl`].
+//! - [`catalog`]: the text `--list-settings` prints: every switch with its kind and default per profile, every number, every key.
 //! - [`switch`]: the declaration of one switch and its kind and scope.
 //! - [`registry`]: all declarations, checked.
 //! - [`namespace`]: the dotted namespace tree.
@@ -16,26 +19,37 @@
 //! - [`server`]: the values a server sends to joining clients, and the client-side resolution.
 
 pub mod audio;
+pub mod catalog;
 pub mod error;
 pub mod file;
+pub mod key_decl;
+pub mod keys;
 pub mod layer;
 pub mod namespace;
+pub mod number_decl;
+pub mod numbers;
 pub mod profile;
 pub mod registry;
 mod render;
 pub mod resolve;
 pub mod server;
+pub mod stock_key_decl;
 pub mod switch;
 
 pub use self::audio::{
 	AUDIO_MODES, AudioLayer, ResolvedAudio, parse_audio_overrides, resolve_audio,
 };
+pub use self::catalog::catalog_text;
 pub use self::error::SettingsError;
 pub use self::file::{SettingsFile, parse_settings_file};
+pub use self::key_decl::KeyDecl;
+pub use self::keys::{KeyNames, load_keys, parse_key_overrides};
 pub use self::layer::{
 	COMMAND_LINE_ORIGIN, DEFAULT_ORIGIN, FILE_ORIGIN, Layer, default_layer,
 	parse_command_line_overrides,
 };
+pub use self::number_decl::NumberDecl;
+pub use self::numbers::{load_declared_numbers, load_numbers, parse_number_overrides};
 pub use self::profile::{
 	CLEAN_PROFILE, DEFAULT_PROFILE, FAITHFUL_COSMETIC_PROFILE, FAITHFUL_PROFILE, Profile, Rule,
 	built_in_profiles,
@@ -43,6 +57,7 @@ pub use self::profile::{
 pub use self::registry::Registry;
 pub use self::resolve::{Reason, ResolvedSettings, ResolvedSwitch, resolve};
 pub use self::server::{ServerSwitchValues, resolve_as_client};
+pub use self::stock_key_decl::StockKeyDecl;
 pub use self::switch::{SwitchDecl, SwitchKind, SwitchScope};
 
 /// The whole precedence chain: built-in default, then the settings file text (if any), then command-line

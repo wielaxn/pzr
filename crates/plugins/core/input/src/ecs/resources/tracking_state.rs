@@ -33,6 +33,11 @@ pub struct ResourceInputTrackingState {
 	pub hold_stops_this_tick: BTreeMap<ActionDevice, Option<Entity>>,
 	/// The newest state of each input processed from the raw queue this frame.
 	pub latest_physical_states: BTreeMap<PhysicalInputTrackerKey, RawInputEvent>,
+	/// The first press of each input in this frame, kept even when the input was let go again inside the frame, so a tap shorter than a frame
+	/// still counts as a press of its action.
+	pub presses_this_frame: BTreeMap<PhysicalInputTrackerKey, RawInputEvent>,
+	/// The actions a chord holds down, so that a chord that ends releases its action and a plain key of the same action is left alone.
+	pub held_by_chord: BTreeSet<ActionDevice>,
 	/// Inputs a chord has taken this frame.
 	pub consumed_inputs: BTreeSet<PhysicalInputTrackerKey>,
 	/// The clock at the start of this frame's processing, in milliseconds.

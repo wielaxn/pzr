@@ -27,7 +27,7 @@ pub fn unsupported_features(shot: &Shot) -> Vec<String> {
 	}) {
 		missing.push(format!("objects: {unknown}"));
 	}
-	if shot.settings.player == PlayerMode::Visible {
+	if shot.settings.player == PlayerMode::Visible && shot.character_drawing().is_none() {
 		missing.push("player: visible (the player is not drawn)".to_owned());
 	}
 	if shot.settings.weather != WEATHER_CLEAR {

@@ -37,13 +37,13 @@ fn describe(
 	if column < 0.0 || row < 0.0 || column >= rect.width || row >= rect.height {
 		return None;
 	}
-	let atlas = draw.quad.atlas;
-	let texel = ((atlas.y + row as u32) * frame.atlas.width + atlas.x + column as u32) as usize;
-	let colour = &frame.atlas.rgba[texel * 4..texel * 4 + 4];
+	let (atlas, pixels) = (draw.quad.atlas, frame.atlas_of_draw(index));
+	let texel = ((atlas.y + row as u32) * pixels.width + atlas.x + column as u32) as usize;
+	let colour = &pixels.rgba[texel * 4..texel * 4 + 4];
 	if colour[3] == 0 {
 		return None;
 	}
-	let grey = i32::from(frame.atlas.depth[texel]);
+	let grey = i32::from(pixels.depth[texel]);
 	let level = draw.quad.tile_key * LEVELS_PER_KEY + (PICTURE_LEVELS - grey) as f32;
 	Some(format!(
 		"  draw {index:5} tile_id {:3} first {} late {} level z {} key {:6.1} flat {} lamp_glow {} rgba {:3},{:3},{:3},{:3} grey {grey:3} depth level {level:8.1}",
@@ -86,15 +86,15 @@ fn candidate_at(
 	if column < 0.0 || row < 0.0 || column >= rect.width || row >= rect.height {
 		return None;
 	}
-	let atlas = draw.quad.atlas;
-	let texel = ((atlas.y + row as u32) * frame.atlas.width + atlas.x + column as u32) as usize;
+	let (atlas, pixels) = (draw.quad.atlas, frame.atlas_of_draw(index));
+	let texel = ((atlas.y + row as u32) * pixels.width + atlas.x + column as u32) as usize;
 	let colour = [
-		frame.atlas.rgba[texel * 4],
-		frame.atlas.rgba[texel * 4 + 1],
-		frame.atlas.rgba[texel * 4 + 2],
-		frame.atlas.rgba[texel * 4 + 3],
+		pixels.rgba[texel * 4],
+		pixels.rgba[texel * 4 + 1],
+		pixels.rgba[texel * 4 + 2],
+		pixels.rgba[texel * 4 + 3],
 	];
-	let grey = i32::from(frame.atlas.depth[texel]);
+	let grey = i32::from(pixels.depth[texel]);
 	if colour[3] == 0 || (!draw.quad.flat && grey == 0) {
 		return None;
 	}

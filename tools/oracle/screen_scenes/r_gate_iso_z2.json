@@ -1,0 +1,217 @@
+{
+ "x": 10690,
+ "y": 9377,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 460,
+ "look_around": 70,
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "description": "A gate of each family at zoom 2.",
+ "phases": [
+  {
+   "name": "empty",
+   "zoom": 2.0
+  },
+  {
+   "name": "t0",
+   "zoom": 2.0,
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_0"
+    }
+   ]
+  },
+  {
+   "name": "t1",
+   "zoom": 2.0,
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_1"
+    }
+   ]
+  },
+  {
+   "name": "t2",
+   "zoom": 2.0,
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_2"
+    }
+   ]
+  },
+  {
+   "name": "t3",
+   "zoom": 2.0,
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_3"
+    }
+   ]
+  },
+  {
+   "name": "t4",
+   "zoom": 2.0,
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_4"
+    }
+   ]
+  },
+  {
+   "name": "t5",
+   "zoom": 2.0,
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_5"
+    }
+   ]
+  },
+  {
+   "name": "t6",
+   "zoom": 2.0,
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_6"
+    }
+   ]
+  },
+  {
+   "name": "t7",
+   "zoom": 2.0,
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_7"
+    }
+   ]
+  },
+  {
+   "name": "t16",
+   "zoom": 2.0,
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_16"
+    }
+   ]
+  },
+  {
+   "name": "t17",
+   "zoom": 2.0,
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_17"
+    }
+   ]
+  },
+  {
+   "name": "t18",
+   "zoom": 2.0,
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_18"
+    }
+   ]
+  },
+  {
+   "name": "t19",
+   "zoom": 2.0,
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_19"
+    }
+   ]
+  },
+  {
+   "name": "t128",
+   "zoom": 2.0,
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_128"
+    }
+   ]
+  },
+  {
+   "name": "t129",
+   "zoom": 2.0,
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_129"
+    }
+   ]
+  },
+  {
+   "name": "t130",
+   "zoom": 2.0,
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_130"
+    }
+   ]
+  },
+  {
+   "name": "t131",
+   "zoom": 2.0,
+   "tiles": [
+    {
+     "x": 10691,
+     "y": 9378,
+     "z": 0,
+     "sprite": "fixtures_doors_fences_01_131"
+    }
+   ]
+  }
+ ]
+}

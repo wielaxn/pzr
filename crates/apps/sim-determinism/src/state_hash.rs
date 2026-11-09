@@ -11,6 +11,7 @@ use pz_actors::logic::moodles::Moodles;
 use pz_actors::logic::movement::Movement;
 use pz_actors::logic::stats::BodyStats;
 use pz_actors::placement::{Facing, Position};
+use pz_animation::{ActionMachine, AnimationPose, AnimationVariables, Animator, RootMotion};
 use pz_audio::{AudioDevice, LocalListener, SoundId};
 use pz_climate::WorldClock;
 use pz_entities::hecs::{Component, EntityRef};
@@ -189,6 +190,11 @@ fn hash_components(
 		LocalListener,
 		WorldObject,
 		CurrentState,
+		ActionMachine,
+		Animator,
+		AnimationVariables,
+		AnimationPose,
+		RootMotion,
 	);
 }
 

@@ -14,6 +14,7 @@ mod canvas_depth;
 pub mod ecs;
 mod final_pass;
 mod gpu_timer;
+pub mod model_pass;
 pub mod renderer;
 mod targets;
 mod tile_pipelines;

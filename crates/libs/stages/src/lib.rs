@@ -4,7 +4,9 @@
 //! the same random-stream keys. Changing it changes behaviour and needs a note in the roadmap. `Vision` is the one stage the old
 //! tree had no phase for (its vision crate was only called); it comes last, so no earlier stream key moves. `Audio` follows it for the same
 //! reason: the simulation never calls the audio crate, the client did, once per frame after the update. `Net` is last for the same
-//! reason: the network loop runs beside the simulation, never inside a phase.
+//! reason: the network loop runs beside the simulation, never inside a phase. `Animation` (2026-11-08) runs after the movement and the
+//! behaviour of the characters, before `Vision`: it turns the variables they set into clips, root motion and events that the vision, audio and net
+//! stages read in the same tick. It is placed by what it reads, and its stream key is the next number after the others, so no existing key moves.
 
 use pz_core::WorldRng;
 use pz_entities::Stage;
@@ -40,6 +42,8 @@ pub enum SimStage {
 	Animals,
 	/// Vehicles, parts and physics.
 	Vehicles,
+	/// Action states, animation nodes, clip time, root motion and animation events of every animated actor, after what sets their variables.
+	Animation,
 	/// What each viewer sees, after everything has moved this tick.
 	Vision,
 	/// The sounds the tick asked for, the listeners and the sound backend's step, after everything the sounds depend on.
@@ -49,7 +53,7 @@ pub enum SimStage {
 }
 
 /// How many stages a tick has.
-pub const STAGE_COUNT: usize = 14;
+pub const STAGE_COUNT: usize = 15;
 
 impl SimStage {
 	/// Every stage, in the order a tick runs them.
@@ -65,6 +69,7 @@ impl SimStage {
 		SimStage::Zombies,
 		SimStage::Animals,
 		SimStage::Vehicles,
+		SimStage::Animation,
 		SimStage::Vision,
 		SimStage::Audio,
 		SimStage::Net,
@@ -77,7 +82,14 @@ impl SimStage {
 
 	/// The number that keeps this stage's random streams apart from the other stages' (the stream key).
 	pub const fn stream_key(self) -> u64 {
-		1 + self.index() as u64
+		match self {
+			// The stages added after the first eleven keep the keys they had before `Animation` was placed in the middle.
+			SimStage::Vision => 12,
+			SimStage::Audio => 13,
+			SimStage::Net => 14,
+			SimStage::Animation => 15,
+			other => 1 + other.index() as u64,
+		}
 	}
 }
 
@@ -133,6 +145,20 @@ mod tests {
 		let seed = WorldSeedNumber(7);
 		assert_ne!(seed.phase_seed(1, SimStage::Zombies), seed.phase_seed(2, SimStage::Zombies));
 		assert_ne!(seed.phase_seed(1, SimStage::Zombies), seed.phase_seed(1, SimStage::Nav));
+	}
+
+	#[test]
+	fn the_animation_stage_runs_before_vision_and_moves_no_stream_key() {
+		assert!(SimStage::Vehicles.index() < SimStage::Animation.index());
+		assert!(SimStage::Animation.index() < SimStage::Vision.index());
+		assert_eq!(SimStage::Vision.stream_key(), 12);
+		assert_eq!(SimStage::Audio.stream_key(), 13);
+		assert_eq!(SimStage::Net.stream_key(), 14);
+		assert_eq!(SimStage::Animation.stream_key(), 15);
+		let mut keys: Vec<u64> = SimStage::ALL.iter().map(|stage| stage.stream_key()).collect();
+		keys.sort_unstable();
+		keys.dedup();
+		assert_eq!(keys.len(), STAGE_COUNT, "every stage has a key of its own");
 	}
 
 	#[test]

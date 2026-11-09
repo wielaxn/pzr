@@ -11,7 +11,8 @@ use crate::ecs::resources::world_gpu::WorldGpu;
 use crate::ecs::systems::keep_canvas_depth::keep_canvas_depth;
 use crate::ecs::systems::world_pass::world_pass;
 
-/// Adds the depth and stencil system and the world pass to the Canvas stage, in place of the system that draws through a painter.
+/// Adds the depth and stencil system and the world pass to the Canvas stage, in place of the system that draws through a painter. The world pass
+/// draws the 3D bodies of characters between the ordinary sprites and the late pass.
 pub struct VanillaScenePlugin;
 
 impl Plugin for VanillaScenePlugin {

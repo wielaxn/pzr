@@ -1,4 +1,7 @@
 //! One atlas holding the colour and the depth of every sprite a frame draws.
+//!
+//! A picture whose sprites do not fit one atlas is cut into runs of draws that each get an atlas of their own (`atlas_split`); the
+//! limits of one atlas are [`AtlasLimits`].
 
 use std::fmt;
 
@@ -7,6 +10,38 @@ pub const ATLAS_PADDING: u32 = 1;
 const ATLAS_WIDTH: u32 = 4096;
 const ATLAS_MAX_HEIGHT: u32 = 8192;
 const RGBA_BYTES: usize = 4;
+
+/// The size one atlas may have: its width, and the height it may grow to (the height is rounded up to a power of two).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AtlasLimits {
+	pub width: u32,
+	pub max_height: u32,
+}
+
+impl AtlasLimits {
+	/// What the atlas of a harness frame may be: 4096 wide, up to 8192 tall.
+	pub const HARNESS: AtlasLimits = AtlasLimits {
+		width: ATLAS_WIDTH,
+		max_height: ATLAS_MAX_HEIGHT,
+	};
+
+	/// The limits of a whole atlas on a GPU whose textures may be `side` texels on a side: the harness's, cut down to the side.
+	pub fn within_side(side: u32) -> AtlasLimits {
+		AtlasLimits {
+			width: ATLAS_WIDTH.min(side),
+			max_height: ATLAS_MAX_HEIGHT.min(side),
+		}
+	}
+
+	/// Whether a sprite of `width` by `height` fits an empty atlas of these limits, with its border.
+	pub fn can_hold(
+		&self,
+		width: u32,
+		height: u32,
+	) -> bool {
+		width + ATLAS_PADDING * 2 <= self.width && height + ATLAS_PADDING * 2 <= self.max_height
+	}
+}
 
 /// A sprite's place in the atlas, in texels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,6 +56,7 @@ pub struct AtlasRect {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AtlasError {
 	pub needed_height: u32,
+	pub max_height: u32,
 }
 
 impl fmt::Display for AtlasError {
@@ -30,8 +66,8 @@ impl fmt::Display for AtlasError {
 	) -> fmt::Result {
 		write!(
 			f,
-			"the sprites need an atlas {} texels tall, more than {ATLAS_MAX_HEIGHT}",
-			self.needed_height
+			"the sprites need an atlas {} texels tall, more than {}",
+			self.needed_height, self.max_height
 		)
 	}
 }
@@ -58,7 +94,16 @@ pub struct AtlasEntry<'a> {
 impl Atlas {
 	/// Packs the entries in rows (tallest first) and returns the atlas with each entry's rect, in entry order.
 	pub fn pack(entries: &[AtlasEntry<'_>]) -> Result<(Atlas, Vec<AtlasRect>), AtlasError> {
-		let rects = place_in_rows(entries)?;
+		Atlas::pack_within(entries, AtlasLimits::HARNESS)
+	}
+
+	/// [`Atlas::pack`] for an atlas of at most the given size.
+	pub fn pack_within(
+		entries: &[AtlasEntry<'_>],
+		limits: AtlasLimits,
+	) -> Result<(Atlas, Vec<AtlasRect>), AtlasError> {
+		let sizes: Vec<(u32, u32)> = entries.iter().map(|e| (e.width, e.height)).collect();
+		let rects = place_in_rows(&sizes, limits)?;
 		let height = rects
 			.iter()
 			.map(|r| r.y + r.height + ATLAS_PADDING)
@@ -66,10 +111,10 @@ impl Atlas {
 			.unwrap_or(1)
 			.next_power_of_two();
 		let mut atlas = Atlas {
-			width: ATLAS_WIDTH,
+			width: limits.width,
 			height,
-			rgba: vec![0; (ATLAS_WIDTH * height) as usize * RGBA_BYTES],
-			depth: vec![0; (ATLAS_WIDTH * height) as usize],
+			rgba: vec![0; (limits.width * height) as usize * RGBA_BYTES],
+			depth: vec![0; (limits.width * height) as usize],
 		};
 		for (entry, rect) in entries.iter().zip(&rects) {
 			atlas.paint(entry, rect);
@@ -107,9 +152,12 @@ impl Atlas {
 }
 
 /// Shelf packing: sprites sorted by height, placed left to right, a new row when the width is used up.
-fn place_in_rows(entries: &[AtlasEntry<'_>]) -> Result<Vec<AtlasRect>, AtlasError> {
-	let mut order: Vec<usize> = (0..entries.len()).collect();
-	order.sort_by_key(|&i| std::cmp::Reverse(entries[i].height));
+pub fn place_in_rows(
+	sizes: &[(u32, u32)],
+	limits: AtlasLimits,
+) -> Result<Vec<AtlasRect>, AtlasError> {
+	let mut order: Vec<usize> = (0..sizes.len()).collect();
+	order.sort_by_key(|&i| std::cmp::Reverse(sizes[i].1));
 	let mut rects = vec![
 		AtlasRect {
 			x: 0,
@@ -117,12 +165,12 @@ fn place_in_rows(entries: &[AtlasEntry<'_>]) -> Result<Vec<AtlasRect>, AtlasErro
 			width: 0,
 			height: 0
 		};
-		entries.len()
+		sizes.len()
 	];
 	let (mut x, mut y, mut row_height) = (ATLAS_PADDING, ATLAS_PADDING, 0);
 	for i in order {
-		let (w, h) = (entries[i].width, entries[i].height);
-		if x + w + ATLAS_PADDING > ATLAS_WIDTH {
+		let (w, h) = sizes[i];
+		if x + w + ATLAS_PADDING > limits.width {
 			x = ATLAS_PADDING;
 			y += row_height + ATLAS_PADDING * 2;
 			row_height = 0;
@@ -137,9 +185,11 @@ fn place_in_rows(entries: &[AtlasEntry<'_>]) -> Result<Vec<AtlasRect>, AtlasErro
 		row_height = row_height.max(h);
 	}
 	let needed = y + row_height + ATLAS_PADDING;
-	if needed > ATLAS_MAX_HEIGHT {
+	let too_wide = sizes.iter().any(|&(w, _)| w + ATLAS_PADDING * 2 > limits.width);
+	if needed > limits.max_height || too_wide {
 		Err(AtlasError {
 			needed_height: needed,
+			max_height: limits.max_height,
 		})
 	} else {
 		Ok(rects)
@@ -148,6 +198,9 @@ fn place_in_rows(entries: &[AtlasEntry<'_>]) -> Result<Vec<AtlasRect>, AtlasErro
 
 /// Shelf heights are rounded up to a multiple of this, so a shelf serves sprites of nearly the same height.
 const SHELF_HEIGHT_STEP: u32 = 16;
+/// A sprite may stand on a shelf taller than itself by up to this share of its height (one in this many), but at least two steps: a tall
+/// sprite of a height of its own then does not take a whole shelf for itself.
+const SHELF_SLACK_DIVISOR: u32 = 4;
 
 /// The new pixels of one sprite for a persistent atlas: the sprite grown by [`ATLAS_PADDING`] on every side, to be written at
 /// `(rect.x - ATLAS_PADDING, rect.y - ATLAS_PADDING)`.
@@ -184,6 +237,8 @@ pub struct AtlasPacker {
 	next_shelf_top: u32,
 	places: crate::fast_hash::FastMap<String, AtlasRect>,
 	generation: u64,
+	/// The sprites too large for any atlas that were reported already.
+	skipped: std::collections::HashSet<String>,
 }
 
 impl AtlasPacker {
@@ -198,7 +253,16 @@ impl AtlasPacker {
 			next_shelf_top: ATLAS_PADDING,
 			places: crate::fast_hash::FastMap::default(),
 			generation: 0,
+			skipped: std::collections::HashSet::new(),
 		}
+	}
+
+	/// Remembers that a sprite too large for any atlas is left out; true the first time for this name.
+	pub fn note_skipped(
+		&mut self,
+		name: &str,
+	) -> bool {
+		self.skipped.insert(name.to_owned())
 	}
 
 	pub fn generation(&self) -> u64 {
@@ -250,20 +314,26 @@ impl AtlasPacker {
 	) -> Option<(u32, u32)> {
 		let step = width + ATLAS_PADDING * 2;
 		let atlas_width = self.width;
+		let tallest_wanted = height + (height / SHELF_SLACK_DIVISOR).max(SHELF_HEIGHT_STEP * 2);
 		let fits = |shelf: &Shelf| {
 			shelf.height >= height
-				&& shelf.height < height + SHELF_HEIGHT_STEP * 2
+				&& shelf.height < tallest_wanted
 				&& shelf.next_x + step <= atlas_width
 		};
-		if let Some(shelf) = self.shelves.iter_mut().find(|s| fits(s)) {
+		if let Some(shelf) =
+			self.shelves.iter_mut().filter(|s| fits(s)).min_by_key(|shelf| shelf.height)
+		{
 			let at = (shelf.next_x, shelf.top);
 			shelf.next_x += step;
 			return Some(at);
 		}
 		let shelf_height = height.div_ceil(SHELF_HEIGHT_STEP) * SHELF_HEIGHT_STEP;
 		let top = self.next_shelf_top;
-		if step + ATLAS_PADDING > self.width || top + shelf_height + ATLAS_PADDING > self.height {
+		if step + ATLAS_PADDING > self.width {
 			return None;
+		}
+		if top + shelf_height + ATLAS_PADDING > self.height {
+			return self.find_room_on_taller_shelf(width, height);
 		}
 		self.next_shelf_top = top + shelf_height + ATLAS_PADDING * 2;
 		self.shelves.push(Shelf {
@@ -272,6 +342,25 @@ impl AtlasPacker {
 			next_x: ATLAS_PADDING + step,
 		});
 		Some((ATLAS_PADDING, top))
+	}
+
+	/// With no room for a new shelf, a sprite may stand on any shelf at least as tall as it that has width left: wasteful, but better than
+	/// starting the atlas over while there is room.
+	fn find_room_on_taller_shelf(
+		&mut self,
+		width: u32,
+		height: u32,
+	) -> Option<(u32, u32)> {
+		let step = width + ATLAS_PADDING * 2;
+		let atlas_width = self.width;
+		let shelf = self
+			.shelves
+			.iter_mut()
+			.filter(|s| s.height >= height && s.next_x + step <= atlas_width)
+			.min_by_key(|s| s.height)?;
+		let at = (shelf.next_x, shelf.top);
+		shelf.next_x += step;
+		Some(at)
 	}
 }
 
@@ -412,6 +501,56 @@ mod tests {
 		assert_eq!(packer.generation(), generation + 1);
 		assert_eq!(packer.place_of("big"), None);
 		assert!(packer.reserve("more", 60, 60).is_some());
+	}
+
+	#[test]
+	fn tall_sprites_of_unlike_heights_share_a_shelf_when_little_is_lost() {
+		let mut packer = AtlasPacker::new(4096, 4096);
+		let first = packer.reserve("a", 700, 1000).expect("room");
+		let second = packer.reserve("b", 700, 850).expect("room");
+		assert_eq!(first.y, second.y);
+		let small = packer.reserve("c", 50, 20).expect("room");
+		assert_ne!(small.y, first.y, "a small sprite does not take a tall shelf");
+	}
+
+	#[test]
+	fn a_full_atlas_still_takes_a_sprite_on_a_taller_shelf_with_width_left() {
+		let mut packer = AtlasPacker::new(256, 128);
+		let tall = packer.reserve("tall", 100, 100).expect("room");
+		assert!(packer.reserve("another tall", 100, 100).is_some());
+		assert!(packer.reserve("third tall", 100, 100).is_none(), "the shelf is full");
+		let small = packer.reserve("small", 10, 10).expect("the shelf has width left");
+		assert_eq!(small.y, tall.y);
+	}
+
+	#[test]
+	fn whole_atlas_limits_follow_the_texture_side_of_the_gpu() {
+		let limits = AtlasLimits::within_side(2048);
+		assert_eq!((limits.width, limits.max_height), (2048, 2048));
+		assert_eq!(AtlasLimits::within_side(16384), AtlasLimits::HARNESS);
+		assert!(limits.can_hold(2046, 2046));
+		assert!(!limits.can_hold(2047, 10));
+		assert!(!limits.can_hold(10, 2047));
+	}
+
+	#[test]
+	fn an_atlas_that_cannot_hold_the_entries_says_how_tall_it_would_have_to_be() {
+		let big = solid(40, 40, [1, 2, 3, 255]);
+		let entries: Vec<_> = (0..3)
+			.map(|_| AtlasEntry {
+				width: 40,
+				height: 40,
+				rgba: &big,
+				depth: None,
+			})
+			.collect();
+		let limits = AtlasLimits {
+			width: 64,
+			max_height: 64,
+		};
+		let error = Atlas::pack_within(&entries, limits).unwrap_err();
+		assert_eq!(error.max_height, 64);
+		assert!(error.needed_height > 64);
 	}
 
 	#[test]

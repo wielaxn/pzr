@@ -23,6 +23,9 @@ pub struct FrameTicks {
 	pub blend: f64,
 	/// Time lost to a stall, not run later.
 	pub dropped: Duration,
+	/// The real time this frame owes: the time since the previous frame less what a stall lost. Free movement that is not part of the
+	/// simulation (the free camera's pan) advances by this, so it moves a little every frame instead of in whole updates.
+	pub elapsed: Duration,
 }
 
 /// Turns the real time between frames into a number of updates.
@@ -67,10 +70,12 @@ impl TickDriver {
 		let dropped_units = (due - ticks) * NANOS_PER_SECOND;
 		self.carried_units -= ticks * NANOS_PER_SECOND + dropped_units;
 		self.total_ticks += ticks as u64;
+		let dropped = Duration::from_nanos((dropped_units / rate) as u64);
 		FrameTicks {
 			ticks: ticks as u32,
 			blend: self.carried_units as f64 / NANOS_PER_SECOND as f64,
-			dropped: Duration::from_nanos((dropped_units / rate) as u64),
+			dropped,
+			elapsed: elapsed.saturating_sub(dropped),
 		}
 	}
 }
@@ -141,6 +146,15 @@ mod tests {
 		let expected = Duration::from_secs_f64(115.0 / 60.0);
 		assert!(result.dropped.abs_diff(expected) <= Duration::from_nanos(1));
 		assert_eq!(driver.advance(frame(0)).ticks, 0);
+	}
+
+	#[test]
+	fn a_frame_owes_its_real_time_less_what_a_stall_lost() {
+		let mut driver = TickDriver::new(CLIENT_TICK_RATE);
+		assert_eq!(driver.advance(frame(6_944_444)).elapsed, frame(6_944_444));
+		let stalled = driver.advance(Duration::from_secs(2));
+		assert_eq!(stalled.elapsed + stalled.dropped, Duration::from_secs(2));
+		assert!(stalled.elapsed < Duration::from_millis(100));
 	}
 
 	#[test]

@@ -1,0 +1,92 @@
+//! The Lua class `zombie.inventory.types.Food`.
+//!
+//! `InventoryItem` and its kinds: bags (`InventoryContainer`), food, drainables, weapons and clothing (spec
+//! items-containers W, F, D, K; movement-combat C2, F1).
+//!
+//! An item of the world is one `Target::Item`; the class Lua sees depends on what the item is ([`item_class`]), and a
+//! kind's class inherits the methods of `InventoryItem`.
+
+use std::rc::Rc;
+
+use pz_lua::{ClassDef, Exception, Return};
+
+use crate::support::builder::{ClassBuilder, Ctx};
+use crate::support::host::{Host, fail};
+use crate::support::item_calls::this_item;
+use crate::support::params::{BOOLEAN, FLOAT, nothing};
+
+pub const LONG_NAME: &str = "zombie.inventory.types.Food";
+
+pub fn build(host: &Rc<Host>) -> ClassDef {
+	let b = ClassBuilder::new(host, "Food", LONG_NAME).parent("InventoryItem");
+	let b = food_reads(b);
+	food_changes(b).build()
+}
+
+fn food_value(
+	c: &Ctx<'_, '_>,
+	read: impl Fn(&pz_items::food::Food, &pz_items::quirks::Quirks) -> f32,
+) -> Result<Return, Exception> {
+	let item = this_item(c)?;
+	let world = c.host.world()?;
+	let quirks = *world.items().quirks();
+	let items = world.items();
+	let food = items.item(item).food().ok_or_else(|| fail("the item is not food"))?;
+	Ok(Return::Float(read(food, &quirks)))
+}
+
+fn food_flag(
+	c: &Ctx<'_, '_>,
+	read: impl Fn(&pz_items::food::Food) -> bool,
+) -> Result<Return, Exception> {
+	let item = this_item(c)?;
+	let world = c.host.world()?;
+	let items = world.items();
+	let food = items.item(item).food().ok_or_else(|| fail("the item is not food"))?;
+	Ok(Return::Bool(read(food)))
+}
+
+/// What the state and values of a food read (spec F1 to F5).
+fn food_reads(b: ClassBuilder) -> ClassBuilder {
+	b.method("getAge", &[], "float", |c| food_value(c, |f, _| f.age()))
+		.method("isFresh", &[], "boolean", |c| food_flag(c, |f| f.is_fresh()))
+		.method("isRotten", &[], "boolean", |c| food_flag(c, |f| f.is_rotten()))
+		.method("isCooked", &[], "boolean", |c| food_flag(c, |f| f.is_cooked()))
+		.method("isBurnt", &[], "boolean", |c| food_flag(c, |f| f.is_burnt()))
+		.method("getHungChange", &[], "float", |c| food_value(c, |f, _| f.stored_hunger()))
+		.method("getHungerChange", &[], "float", |c| {
+			food_value(c, |f, quirks| f.hunger_change(quirks))
+		})
+		.method("getThirstChange", &[], "float", |c| food_value(c, |f, _| f.thirst_change()))
+		.method("getStressChange", &[], "float", |c| food_value(c, |f, _| f.stress_change()))
+		.method("getEnduranceChange", &[], "float", |c| food_value(c, |f, _| f.endurance_change()))
+		.method("getBoredomChange", &[], "float", |c| food_value(c, |f, _| f.boredom_change()))
+		.method("getUnhappyChange", &[], "float", |c| food_value(c, |f, _| f.unhappy_change()))
+}
+
+fn food_changes(b: ClassBuilder) -> ClassBuilder {
+	b.method("updateAge", &[], "void", |c| {
+		let item = this_item(c)?;
+		let mut world = c.host.world_mut()?;
+		world.update_food_age(item);
+		nothing()
+	})
+	.method("setAge", &[FLOAT], "void", |c| change_food(c, |f| f.set_age(c.float32(0))))
+	.method("setHungChange", &[FLOAT], "void", |c| {
+		change_food(c, |f| f.set_stored_hunger(c.float32(0)))
+	})
+	.method("setCooked", &[BOOLEAN], "void", |c| change_food(c, |f| f.set_cooked(c.bool(0))))
+	.method("setBurnt", &[BOOLEAN], "void", |c| change_food(c, |f| f.set_burnt(c.bool(0))))
+}
+
+fn change_food(
+	c: &Ctx<'_, '_>,
+	change: impl FnOnce(&mut pz_items::food::Food),
+) -> Result<Return, Exception> {
+	let item = this_item(c)?;
+	let mut world = c.host.world_mut()?;
+	let mut items = world.items_mut();
+	let food = items.item_mut(item).food_mut().ok_or_else(|| fail("the item is not food"))?;
+	change(food);
+	nothing()
+}

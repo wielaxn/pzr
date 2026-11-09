@@ -56,6 +56,11 @@ Record the reason next to the dependency in `Cargo.toml`, the licence in `THIRD_
 | `hecs` | entity storage behind the `pz-entities` facade | in use in `pz-entities` only, pinned `=0.11.2` (2026-11-03, milestone M2 foundation; [architecture](../design/architecture.md)) |
 | `wgpu` | renderer (`pz-render-vanilla` so far; Vulkan backend and WGSL only, no window) | in use (2026-11-03, milestone M1 first slice) |
 | `sdl3` (with `raw-window-handle`) | window, input, gamepad (`pz-platform`; audio later) | in use (2026-11-04, roadmap step 8.1): version 0.22, links the system SDL3 library through pkg-config (no network or C build at build time; the SDL library itself must ship with a release, Zlib licence), features `raw-window-handle` only |
+| `glam` | vectors, quaternions and matrices of the pose maths (`pz-skeleton`: `Vec3`, `Quat`, `Mat4`, `Affine3A` in its public API, so the animation plugin and the renderer share them); pinned `=0.34.3`, `f32` types only (`default-features = false`, `std`), pure Rust, no C toolchain; the game's own rules (sampler, mixer, root motion) are ours on top | in use (2026-11-08, roadmap 8.2b, task M2) |
+| `ufbx` | FBX reading (`pz-data-models`): the binding of the C library ufbx, which the build script compiles with the `cc` crate (a C compiler is needed); pinned `=0.11.5`; reads all 2,031 stock FBX files | in use (2026-11-08, roadmap 8.2b, task M1) |
+| `gltf` | glb reading (`pz-data-models`): gltf-rs, pinned `=1.4.1`, no `import` feature (no image decoder); reads all 59 stock glb files | in use (2026-11-08, roadmap 8.2b, task M1) |
+| `memchr` | SIMD byte search (`pz-data-models`): the DirectX text reader finds the next brace, quote or comment when it skips a block, and the end of a line; pinned `=2.8.3`, already in the tree through `serde_json`; skipping is most of the clip files, and the change took the clips from 450 to 338 ms on one thread | in use (2026-11-08, roadmap 8.2b, DirectX reader speed-up) |
+| `wesl` | build dependency of `pz-render-vanilla`: assembles the shaders from their WESL parts (`src/shaders/<module>.wesl` and its folder, `import package::...`) into one WGSL string per module at build time (`build.rs`), exact version `=0.6.0` (pre-1.0), pure Rust | in use (2026-11-08, the shader split) |
 | `libloading` | opens the user's installed FMOD libraries at run time and resolves their functions by name (`pz-audio`, `fmod::sys`); ISC licence; nothing of FMOD is linked at build time or shipped | in use (2026-11-05, roadmap step 8.1, task A3; [audio](../design/audio.md) section 5). Already in the build through `wgpu` |
 | `luajit-src` (source only, build dependency) and `cc` | the patched LuaJIT built by `pz-lua`'s build script; direct bindings, no `mlua` (2026-11-05) | in use |
 | An XML crate (`quick-xml`, `roxmltree`, `xmlparser`) | animation sets, action groups, mod XML | measured 2026-11-03 and not added: on the 6231 install files (3.03 MB) the in-house reader in `pz-data` takes 8.1 ms, quick-xml 9.2, xmlparser 9.5, roxmltree 12.1 (with the same `Element` tree built), and all four give equal trees. Reopen only if mod XML needs namespaces or DTD entities, or the in-house reader fails a robustness case. [Numbers](../plans/spikes/xml-crates.md); rerun with `cargo run --release -p pz-data --example xml_bench` |
@@ -240,6 +245,10 @@ Lua table value must change it here too (compatibility rule, [parity-policy](../
   worn weight factor); the constants that are not in a Lua table stay engine constants. The Lua-boundary loader is
   still to come: each struct has `from_table` over a small `TableLookup` trait, which the Lua crate implements.
 
+## One component per file (owner, 2026-11-08)
+
+Components are never defined together in one file. Every plugin has `ecs/components/` with one component per file, named after the component; `mod.rs` only declares and re-exports, and each component is implemented on its own in its file. The same holds for resources (`ecs/resources/`), for handoffs (`ecs/handoffs/` once a plugin has more than one), for systems (`ecs/systems/`, one system per file) and for shared types (`types/`). The Lua classes crate follows it too (one class per file). A file that holds several is split when it is next touched, with the public paths kept by re-exports.
+
 ## No duplicated helpers (owner, 2026-11-04)
 
 One implementation of each small utility, in one shared place. Do not write a local copy because the shared one is a crate away.
@@ -267,3 +276,12 @@ One implementation of each small utility, in one shared place. Do not write a lo
 - **Before adding a helper,** search for an existing one (`grep` the name and the behaviour). Review rejects a second copy.
 - Existing duplicates are tracked in `docs/plans/agent-queue.md` ("Remove duplicated helpers"); fix them when the files are free
   of other agents' edits.
+
+## No tombstones for things that never shipped (owner, 2026-11-08)
+
+The project is private and nothing is released, so nobody has an old name, file, setting or behaviour to migrate from. Do not keep a list,
+a function, a test or a comment whose job is to remember a thing that was removed or renamed ("retired names", "moved to X, must never come
+back", "no longer supported", compatibility shims, old-format readers nobody writes). Delete the thing and its trace. A guard that checks
+the rule itself (for example, no name is in both settings layers) stays; a guard for one named past mistake goes, because the rule already
+catches it and the list only confuses the next reader. A thing the stock really has and we do not support is not a tombstone: it belongs
+in the deviation registry.

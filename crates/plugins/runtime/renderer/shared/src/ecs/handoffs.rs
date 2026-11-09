@@ -10,8 +10,10 @@ use crate::frame::{
 	AtlasPacking, CutawayPlan, DrawOrder, Entry, Frame, FrameStats, LevelTiles, MissingShapes,
 	PictureMap, PlacedSprite, PlainGrid, PlainWanted, RawSquare, SquareList, WorldRect,
 };
+use crate::types::body_to_draw::BodyToDraw;
 use crate::types::canvas::CanvasJob;
 use crate::types::picture_setup::PictureSetup;
+use crate::types::posed_body::PosedBody;
 use crate::view::RenderError;
 use crate::world::Area;
 use crate::world::SquareSprites;
@@ -170,6 +172,12 @@ moved_handoff!(
 );
 
 moved_handoff!(
+	/// The raw lists of the made squares once the gates the stock draws from a model show the model's picture.
+	GatesModelled,
+	Vec<RawSquare>
+);
+
+moved_handoff!(
 	/// The raw lists of the made squares once the plain closed west doors are repainted from their skin.
 	DoorsRepainted,
 	Vec<RawSquare>
@@ -206,6 +214,12 @@ moved_handoff!(
 );
 
 moved_handoff!(
+	/// The raw plain lists of the missing chunks once the gates the stock draws from a model show the model's picture.
+	MissingGatesModelled,
+	Vec<RawSquare>
+);
+
+moved_handoff!(
 	/// The raw plain lists of the missing chunks once the plain closed west doors are repainted from their skin.
 	MissingDoorsRepainted,
 	Vec<RawSquare>
@@ -223,7 +237,47 @@ list_handoff!(
 	SquareList
 );
 
-/// The sprites placed in the window, in square order, and the names of the sprites that have no image.
+moved_handoff!(
+	/// The sprites of the squares placed in the window, in square order, before the character's sprite joins them.
+	TileSprites,
+	PlacedSprites
+);
+
+/// The placeholder character's sprite, when the picture draws one.
+#[derive(Default)]
+pub struct PlaceholderCharacter(pub Option<PlacedSprite>);
+
+impl Handoff for PlaceholderCharacter {
+	fn clear(&mut self) {
+		self.0 = None;
+	}
+}
+
+list_handoff!(
+	/// The bodies of 3D character models the picture draws, with the place of their feet; empty when the picture draws none (the rule is off, no
+	/// character is played, or the model cannot be read).
+	CharacterBodies,
+	BodyToDraw
+);
+
+list_handoff!(
+	/// The bodies once they have their pose: what the 3D pass of the view draws after the world pass.
+	PosedBodies,
+	PosedBody
+);
+
+/// The invisible sprite that stands for the 3D body in the picture's map, when the picture draws a body.
+#[derive(Default)]
+pub struct BodyFootprintSprite(pub Option<PlacedSprite>);
+
+impl Handoff for BodyFootprintSprite {
+	fn clear(&mut self) {
+		self.0 = None;
+	}
+}
+
+/// The sprites placed in the window, in square order, and the names of the sprites that have no image. The character's sprite, when there
+/// is one, is the last.
 #[derive(Default)]
 pub struct PlacedSprites {
 	pub sprites: Vec<PlacedSprite>,

@@ -6,7 +6,7 @@ use pz_input::{
 	ResourceRawInput, ResourceTextInput,
 };
 use pz_platform::{
-	InputEvent, InputKind, Key, KeyModifiers, LoopControl, MouseButton, PlatformQueue, QueuedEvent,
+	InputEvent, InputKind, KeyModifiers, LoopControl, MouseButton, PlatformQueue, QueuedEvent,
 	WindowEvent, WindowEvents, WindowPlugin,
 };
 use pz_stages::FrameStage;
@@ -34,7 +34,7 @@ fn key(
 	pressed: bool,
 ) -> InputKind {
 	InputKind::Key {
-		key: Key::Other(0),
+		key: None,
 		scancode: scancode as i32 as u32,
 		pressed,
 		repeat: false,

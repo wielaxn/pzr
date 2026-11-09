@@ -8,6 +8,8 @@
 use pz_render_shared::gpu::GpuContext;
 use pz_render_shared::output::Picture;
 
+use crate::logic::texture_fit::size_within_limit;
+
 const SHADER: &str = include_str!("blit.wgsl");
 const PICTURE_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 const BYTES_PER_PIXEL: u32 = 4;
@@ -62,6 +64,8 @@ impl Display {
 		if capabilities.usages.contains(wgpu::TextureUsages::COPY_SRC) {
 			usage |= wgpu::TextureUsages::COPY_SRC;
 		}
+		// pzr:dev D054 a window larger than the device's texture limit gets a swapchain and picture at the limit instead of a device error
+		let size = size_within_limit(size, context.max_texture_side());
 		let mut config = surface
 			.get_default_config(adapter, size.0, size.1)
 			.ok_or("the window cannot be drawn to by this GPU")?;
@@ -87,6 +91,11 @@ impl Display {
 		(self.config.width, self.config.height)
 	}
 
+	/// The largest side of a texture the device makes: the pictures asked for are cut to it.
+	pub fn texture_limit(&self) -> u32 {
+		self.context.max_texture_side()
+	}
+
 	/// The mode pictures are shown with, for logs.
 	pub fn present_mode(&self) -> wgpu::PresentMode {
 		self.config.present_mode
@@ -97,7 +106,7 @@ impl Display {
 		self.config.format
 	}
 
-	/// Whether the display's refresh paces the frames (otherwise the caller must hold the frame rate down).
+	/// Whether the display's refresh paces the frames (vertical sync); otherwise only `--fps-limit` and the pass floor hold the loop.
 	pub fn is_paced_by_display(&self) -> bool {
 		self.paced_by_display
 	}
@@ -107,6 +116,8 @@ impl Display {
 		&mut self,
 		size: (u32, u32),
 	) -> bool {
+		// pzr:dev D054 as in `Display::new`: no swapchain side beyond the device's texture limit
+		let size = size_within_limit(size, self.context.max_texture_side());
 		if size.0 == 0 || size.1 == 0 || size == self.size() {
 			return false;
 		}

@@ -44,7 +44,7 @@ run the same way; the Rust engine provides the API that Lua calls. There is no J
 | Path | Purpose |
 |---|---|
 | `spec/` | Behavioural specs and `PROVENANCE.md` |
-| `crates/` | The engine: one Cargo workspace of 49 packages (own lock file and `target/`; `cd crates && cargo build --release --workspace`). `core/` is the scheduler (`pz-entities`), `plugins/{core,runtime,simulation}/` the plugins, `apps/` the client, the server and the checks that run whole apps, `libs/` the shared libraries of group A (`pz-core`, the `pz-data-*` readers, `pz-content`, `pz-erosion`, `pz-save`, `pz-protocol`, the Lua VM `pz-lua`, `pz-probe-kit`) and `pz-stages`. [docs/design/ecs.md](docs/design/ecs.md) sections 12 and 47, [docs/design/architecture.md](docs/design/architecture.md), `crates/DIRECTORIES.md`; `crates/PORTED.md` is a frozen record of the cutover of 2026-11-07 (where the old tests went) |
+| `crates/` | The engine: one Cargo workspace of 57 packages (own lock file and `target/`; `cd crates && cargo build --release --workspace`). `core/` is the scheduler (`pz-entities`), `plugins/{core,runtime,simulation}/` the plugins, `apps/` the client, the server and the checks that run whole apps, `libs/` the shared libraries of group A (`pz-core`, the `pz-data-*` readers, `pz-content`, `pz-erosion`, `pz-save`, `pz-protocol`, the Lua VM `pz-lua`, `pz-probe-kit`, `pz-data-models` for the model files and `pz-skeleton` for the pose maths) and `pz-stages`. [docs/design/ecs.md](docs/design/ecs.md) sections 12 and 47, [docs/design/architecture.md](docs/design/architecture.md), `crates/DIRECTORIES.md`; `crates/PORTED.md` is a frozen record of the cutover of 2026-11-07 (where the old tests went) |
 | `xtask/` | The repository checks (`cargo xtask check-deps\|check-tree\|check-silence`); a package of its own, there is no Cargo manifest at the repository root |
 | `tools/` | Harness drivers, oracle runner, similarity gate, public-tree check |
 | `tests/` | Unit tests; harness tests |
@@ -92,6 +92,9 @@ run the same way; the Rust engine provides the API that Lua calls. There is no J
 - [docs/dev/running-the-client.md](docs/dev/running-the-client.md): running the window client (`pz-client`), its keys and options, how it presents the renderer's picture, the hidden-display smoke test.
 - [docs/dev/tools.md](docs/dev/tools.md): planned dev tools and their models.
 - [docs/dev/tool-formats.md](docs/dev/tool-formats.md): shared formats for the render scene and sidecar, scripted input, world snapshot, debug console and profiler output.
+- [docs/plans/motion-oracle.md](docs/plans/motion-oracle.md): the motion oracle: stock against ours per update from a key script, without recordings; frame isolation, plain background, Lua first with Java only for gaps; phases from the player's movement to zombies, animals, vehicles and item use.
+- [docs/plans/potential-oracles.md](docs/plans/potential-oracles.md): ideas for more oracles with the structure of the motion oracle (zombies, combat, item use, vehicles, animals, scripted render capture, UI capture, audio trace, packet scripts, save round trips, replay recorder, auto-bisect). Not scheduled.
+- [docs/plans/to-playable.md](docs/plans/to-playable.md): the order of work from today's engine to a playable game (phases 1 to 5; vehicles, animals and deep crafting after everything else).
 - [docs/plans/roadmap.md](docs/plans/roadmap.md): project steps, status and progress log. Update it when you start or finish a step.
 - [docs/plans/enhanced-rendering.md](docs/plans/enhanced-rendering.md): late idea for an opt-in enhanced rendering layer over a parity baseline. Not scheduled.
 - [docs/plans/desync.md](docs/plans/desync.md): far-future plan to reduce multiplayer desync. Not scheduled.

@@ -21,6 +21,8 @@ pz-stages = { path = "../../../libs/stages" }
 pz-actors = { path = "../../simulation/actors" }
 # The audio settings of the settings file and the command line.
 pz-settings = { path = "../../core/settings" }
+# The stock's sound volumes (`SoundOptions` of `options.ini`), turned into the mix's user-volume handles.
+pz-options = { path = "../../core/options" }
 # Shared library (group A): the player ids.
 pz-core = { path = "../../../libs/core" }
 # Opens the user's installed FMOD libraries at run time and looks up their functions by name (dlopen on Linux and macOS,

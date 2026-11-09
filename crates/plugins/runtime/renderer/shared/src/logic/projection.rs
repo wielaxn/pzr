@@ -110,21 +110,47 @@ impl Camera {
 		(exact.0 / self.zoom, exact.1 / self.zoom)
 	}
 
-	/// S1: the pixels a trimmed sprite image covers, for the tile whose north corner is at `corner` (an exact
-	/// position). `offset` is the image's offset inside its frame, `size` its own pixel size.
+	/// S1, S2: the pixels a trimmed sprite image covers, for the tile whose north corner is at `corner` (an exact
+	/// position). `frame` is the size of the image's untrimmed frame, `offset` the image's offset inside it, `size` its
+	/// own pixel size.
 	pub fn sprite_rect(
 		&self,
 		corner: (f64, f64),
+		frame: (f64, f64),
 		offset: (f64, f64),
 		size: (f64, f64),
 	) -> PixelRect {
+		let (frame_left, frame_top) = frame_origin(frame);
 		PixelRect {
-			left: (corner.0 - FRAME_ANCHOR_X_UNITS + offset.0) / self.zoom,
-			top: (corner.1 - FRAME_ANCHOR_Y_UNITS + offset.1) / self.zoom,
+			left: (corner.0 + frame_left + offset.0) / self.zoom,
+			top: (corner.1 + frame_top + offset.1) / self.zoom,
 			width: size.0 / self.zoom,
 			height: size.1 / self.zoom,
 		}
 	}
+}
+
+/// S2: the frame that places a sprite. A tree's own frame is its place (below); every other sprite is placed as if its frame were the
+/// default 128 by 256, whatever its size: the scene's plain objects with a jumbo tree's picture and the large blood pools measure that
+/// way (`r_sprites`: the jumbo pictures as plain objects keep the S1 anchor).
+pub fn anchor_frame(
+	frame: (f64, f64),
+	is_tree: bool,
+) -> (f64, f64) {
+	if is_tree {
+		frame
+	} else {
+		(FRAME_WIDTH_UNITS, FRAME_HEIGHT_UNITS)
+	}
+}
+
+/// S2: where a sprite's untrimmed frame has its top-left unit, from the tile's north corner. A tree's frame is centred on the tile and
+/// its bottom edge lies on the tile's south corner, whatever its size: the default 128 by 256 frame gives S1's (-64, -192), and
+/// the 896 by 1024 frame of the biggest jumbo trees puts the trunk's foot on the tile. Source: oracle (`r_spawn_foliage`, the
+/// stump `e_redmapleJUMBOXXL_1_14` at its tile: frame at (-448, -960) from the corner, mean colour difference 11.6 of 255) and
+/// `r_spawn_foliage_far`, the whole tree centred over its trunk.
+fn frame_origin(frame: (f64, f64)) -> (f64, f64) {
+	(-frame.0 / 2.0, TILE_HEIGHT_UNITS - frame.1)
 }
 
 /// A step on the screen (right, down, in units) as the step of the world's x and y that makes it. The inverse of the
@@ -237,8 +263,33 @@ mod tests {
 			width: 1280,
 			height: 720,
 		};
-		let rect = camera.sprite_rect((640.0, 384.0), (10.0, 20.0), (100.0, 200.0));
+		let rect = camera.sprite_rect((640.0, 384.0), (128.0, 256.0), (10.0, 20.0), (100.0, 200.0));
 		assert_eq!((rect.left, rect.top, rect.width, rect.height), (586.0, 212.0, 100.0, 200.0));
+	}
+
+	#[test]
+	fn only_a_tree_keeps_its_own_frame_for_its_place() {
+		assert_eq!(anchor_frame((896.0, 1024.0), true), (896.0, 1024.0));
+		assert_eq!(anchor_frame((896.0, 1024.0), false), (128.0, 256.0));
+		assert_eq!(anchor_frame((128.0, 256.0), false), (128.0, 256.0));
+	}
+
+	#[test]
+	fn a_big_frame_is_centred_on_the_tile_with_its_bottom_on_the_south_corner() {
+		let camera = Camera {
+			offset_x: 0,
+			offset_y: 0,
+			zoom: 1.0,
+			width: 1280,
+			height: 720,
+		};
+		// The stump of the biggest jumbo trees: frame 896 by 1024, image 82 by 227 at offset (405, 785).
+		let rect =
+			camera.sprite_rect((128.0, 384.0), (896.0, 1024.0), (405.0, 785.0), (82.0, 227.0));
+		assert_eq!((rect.left, rect.top), (85.0, 209.0));
+		// The image's bottom edge is the frame's bottom edge less the 12 rows the frame keeps under the stump:
+		// the tile's south corner is at y 448.
+		assert_eq!(rect.top + rect.height, 436.0);
 	}
 
 	#[test]

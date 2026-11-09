@@ -19,6 +19,9 @@ pub struct RenderRules {
 	/// spec objects.md D2a, Q076, ledger `render.objects.door.001`: a closed west-edge door is drawn from its skin, the picture of the
 	/// model the stock draws, not from its flat west sprite. Off: the flat (darker) sprite.
 	pub west_doors_from_skin: bool,
+	/// spec objects.md D2a, models-scene.md MS22, Q272: a gate or fence door the stock draws from a 3D model shows the picture the model
+	/// camera makes of it, not the flat sprite the artists made of the model. Off: the flat sprite.
+	pub gates_from_model: bool,
 	/// spec final-pass.md F2, Q063: the last pass mixes each pixel with its right and upper neighbours (weights 1/6). Off: the colour
 	/// curve alone.
 	pub final_pass_blends_neighbours: bool,
@@ -44,7 +47,54 @@ pub struct RenderRules {
 	/// late pass, so the faint edge pixels of grass on the squares in front of a crate cannot cut holes in it. Windows, doors, curtains
 	/// and the fade near the player stay in the late pass. Look only; off in `FAITHFUL`, which keeps the stock order of objects.md T1.
 	pub translucent_objects_are_ordinary: bool,
+	/// Q182: a view with no character (the viewer's free camera) cuts no wall and collapses no building: every roof and wall is drawn whole.
+	/// Off: the camera stands in for a player, and the buildings in front of that stand-in are cut away as for a real player.
+	pub free_camera_shows_whole_buildings: bool,
+	/// spec edges-and-shadows.md E5: the dark outline of a faded tree is drawn on the leaf layer only; the bare branches under the leaves
+	/// get none, as in the stock picture. On: the branches get the outline too (an extension the owner likes, off in `FAITHFUL`).
+	pub tree_branches_get_outlines: bool,
+	/// spec tree-fade.md TF13 to TF15, Q265: a tall tree (JUMBOXL, JUMBOXXL) loses its crown near a building, inside a room, when aiming at it and
+	/// beside a vehicle: only its trunk piece is drawn. Off (the `clean` profile): a tall tree has the ordinary fade only and never loses its crown.
+	pub tall_trees_lose_their_crown: bool,
+	/// Q297: the fade of a tree near the player (in and out, and a new tree's fade-in) is drawn as a dissolve: each pixel of the picture inside the
+	/// zone is whole or at the faded floor by a fixed noise against the fade value, so the tree dissolves as the value moves, instead of one alpha
+	/// over the whole picture as in the stock picture. Off in `FAITHFUL`.
+	pub tree_fade_dissolves: bool,
+	/// Q300: the fade of a tree near the player runs at the lengths below (going out, coming in) instead of the stock's 0.70 s both ways. Off in
+	/// `FAITHFUL`, which keeps 0.045 per unit of the frame multiplier exactly.
+	pub tree_fade_is_quick: bool,
+	/// Q300: the length of a fade going out (a tree becoming see-through), in milliseconds, when the fade is quick.
+	pub tree_fade_out_millis: u32,
+	/// Q300: the length of a fade coming in (a tree becoming whole, and a new tree appearing), in milliseconds, when the fade is quick.
+	pub tree_fade_in_millis: u32,
+	/// Q298, tree-fade.md TF11: a tree drawn for the first time (every tree of the map when a world is first drawn, in the stock's road trace)
+	/// has crown value 0 and fades in over 44 frames, where it comes into view. Off (the `clean` profile): it comes whole.
+	pub new_trees_fade_in: bool,
+	/// Q299, tree-fade.md TF2: a tree whose square's middle is outside the window by more than the margins (about 100 units to the sides, 64
+	/// above) is not drawn at all, though its crown may reach well into the window. Off (the `clean` profile): a tree is drawn whenever any of
+	/// its picture is in the window.
+	pub trees_are_culled_by_their_foot: bool,
+	/// Q226, cutout-audit.md CO-L5: the roof pieces of the tile types `WestRoofB`, `WestRoofM` and `WestRoofT` on the camera's level, outside
+	/// every building, inside a collapsed building's rectangle grown by one square, fade to alpha 0.05, as in the stock picture. Off (the
+	/// `clean` profile): only the gutters and eaves of the `roofs_accents_` sheets fade, within two squares of it, on any level, so the whole
+	/// roof stays drawn.
+	pub roof_overhangs_fade_by_tile_type: bool,
+	/// Q240, cutout-audit.md CO-W9: the parapet along the south and east edge of a roof on the level above a collapsed building is cut away
+	/// with the building, as in the stock picture. Off (the `clean` profile): only the free-wall rule cuts it, so the east parapet stays
+	/// at full height.
+	pub roof_parapet_is_cut_with_its_building: bool,
+	/// The played character is drawn as the placeholder capsule with a facing mark, standing at its feet, until the real model and animations
+	/// exist (`logic/character`). The stock draws the 3D character; the parity harnesses and offscreen shots force this off (`FAITHFUL`).
+	pub placeholder_character: bool,
+	/// The played character is drawn as the stock body model (unclothed, in the bind pose until a pose is given) through the 3D pass, where the stock
+	/// draws its clothed and animated one; when the model cannot be read the placeholder capsule stays. The parity harnesses and offscreen shots force this off
+	/// (`FAITHFUL`).
+	pub character_model_3d: bool,
 }
+
+/// Q300: the starting lengths of the quick fade, for the owner to tune by eye: out 0.25 s, in 0.5 s.
+pub const DEFAULT_QUICK_FADE_OUT_MILLIS: u32 = 250;
+pub const DEFAULT_QUICK_FADE_IN_MILLIS: u32 = 500;
 
 impl RenderRules {
 	/// The stock picture: the rules the stock shows on, the fixes off.
@@ -52,6 +102,7 @@ impl RenderRules {
 		trees_have_one_depth: true,
 		faint_roof_edge_pixels_lose_to_the_south: false,
 		west_doors_from_skin: true,
+		gates_from_model: true,
 		final_pass_blends_neighbours: true,
 		zoom_filter_is_the_stocks: true,
 		late_pass_reads_bilinear: false,
@@ -59,6 +110,19 @@ impl RenderRules {
 		ground_cover_stays_behind_objects: false,
 		depth_picture_holes_are_closed: false,
 		translucent_objects_are_ordinary: false,
+		free_camera_shows_whole_buildings: false,
+		tree_branches_get_outlines: false,
+		tall_trees_lose_their_crown: true,
+		tree_fade_dissolves: false,
+		trees_are_culled_by_their_foot: true,
+		new_trees_fade_in: true,
+		tree_fade_is_quick: false,
+		tree_fade_out_millis: DEFAULT_QUICK_FADE_OUT_MILLIS,
+		tree_fade_in_millis: DEFAULT_QUICK_FADE_IN_MILLIS,
+		roof_overhangs_fade_by_tile_type: true,
+		roof_parapet_is_cut_with_its_building: true,
+		placeholder_character: false,
+		character_model_3d: false,
 	};
 }
 

@@ -1,0 +1,33 @@
+[package]
+name = "pz-player"
+description = "The local player: keys to a move direction and a gait, the speed from the variables with the start-up curves, turning, and the systems that run the collision and the separation of characters (the rules are in pz-collision), as pure rules and single-purpose systems."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The scheduler core of this tree: the plugin, the components' store, the resources, the handoffs and the systems.
+pz-entities = { path = "../../../core" }
+pz-stages = { path = "../../../libs/stages" }
+# The plugins this one reads: the character components (position, moodles, the speed variables), the squares, and the collision rules.
+pz-actors = { path = "../actors" }
+pz-world = { path = "../world" }
+pz-collision = { path = "../collision" }
+# The player's switches are declared to the settings registry, and its rules are read from the resolved settings.
+pz-settings = { path = "../../core/settings" }
+# The run, sprint and double-tap toggles are the stock's client options (options.ini), read from the options plugin's resource.
+pz-options = { path = "../../core/options" }
+
+[dev-dependencies]
+# `FlatWorld`, the hand-built world of the collision tests, sits behind the `testing` feature of the world crate.
+pz-world = { path = "../world", features = ["testing"] }
+# The tests build the app the actors plugin needs: the item store, the world clock and the update pacing.
+pz-items = { path = "../items" }
+pz-climate = { path = "../climate" }
+pz-time = { path = "../../core/time" }
+# The golden traces and case files are found from the repository root and read as JSON.
+pz-core = { path = "../../../libs/core" }
+serde_json = "1"

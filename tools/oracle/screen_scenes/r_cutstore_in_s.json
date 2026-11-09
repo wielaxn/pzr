@@ -1,0 +1,32 @@
+{
+ "x": 10606,
+ "y": 9372,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "inside one storage unit, facing south. Lighting off; run with --dwell.",
+ "phases": [
+  {
+   "name": "stand"
+  }
+ ],
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "vis": {
+  "radius": 14,
+  "zmin": 0,
+  "zmax": 1
+ },
+ "ox": 0.5,
+ "oy": 0.5,
+ "facing": "S",
+ "look_around": 70
+}

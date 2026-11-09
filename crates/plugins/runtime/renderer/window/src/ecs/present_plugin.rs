@@ -2,6 +2,7 @@
 //! exact canvas on the picture texture and shows it on the window. The program fills the late slots once the window and the GPU are open;
 //! until then the systems do not run.
 
+use pz_camera::ecs::systems::sample_camera_input::sample_camera_input;
 use pz_entities::{Plugin, PluginCtx, PluginKey, Resources, deps};
 use pz_platform::WindowPlugin;
 use pz_render_shared::stopwatch::Stopwatch;
@@ -12,11 +13,14 @@ use crate::ecs::resources::client_setup::ClientSetup;
 use crate::ecs::resources::composer::Composer;
 use crate::ecs::resources::frame_laps::FrameLaps;
 use crate::ecs::resources::late::Late;
+use crate::ecs::resources::played_body_state::PlayedBodyState;
+use crate::ecs::resources::played_place::PlayedCharacter;
 use crate::ecs::resources::presentation::Presentation;
 use crate::ecs::systems::ask_scene::ask_scene;
 use crate::ecs::systems::compose_picture::compose_picture;
 use crate::ecs::systems::decide_exit::decide_exit;
 use crate::ecs::systems::end_wait_lap::end_wait_lap;
+use crate::ecs::systems::follow_played_character::follow_played_character;
 use crate::ecs::systems::present_loading::present_loading;
 use crate::ecs::systems::present_picture::present_picture;
 use crate::ecs::systems::read_window_outcome::read_window_outcome;
@@ -52,8 +56,13 @@ impl Plugin for PresentPlugin {
 		ctx.resources.insert(Late::<TimingLog>::default());
 		ctx.resources.insert(SceneState::default());
 		ctx.resources.insert(Presentation::default());
+		ctx.resources.insert(PlayedCharacter::default());
+		ctx.resources.insert(PlayedBodyState::default());
 		ctx.resources.insert(RunSummary::default());
 		ctx.resources.insert(FrameLaps(Stopwatch::start()));
+
+		// The camera reads the followed character in the same frame, so the follow system runs before the first system of the camera's frame.
+		ctx.add_system(FrameStage::Update, follow_played_character).before(sample_camera_input);
 
 		let stage = FrameStage::Last;
 		ctx.add_system(stage, end_wait_lap);

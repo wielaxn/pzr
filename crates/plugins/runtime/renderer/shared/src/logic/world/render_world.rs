@@ -14,14 +14,16 @@ use pz_world::{ObjectFlags, ObjectKind, ObjectRef, ObjectState, SquarePos, World
 use super::contents::{ObjectSprites, SquareContents};
 use super::door_skins::DoorSkins;
 use super::door_states::open_picture_of;
+use super::gate_models::GateModels;
 use super::lamps::lit_lamp_overlay;
 use super::neutral_lists::NeutralLists;
 use super::overlays::OverlayTables;
 use super::passes::{DrawPass, pass_of};
-use super::roles::{ObjectRole, role_of};
+use super::roles::{ObjectRole, is_roof_overhang_sprite, role_of};
 use super::square_cache::SquareFactsCache;
 use super::stacking::height_offsets;
 use super::tile_facts::{StackFacts, TileGeometry};
+use super::trees::is_tree_sprite;
 
 /// The doors that are open in the picture being made, by square (objects.md D4): the map holds every door closed.
 pub type OpenDoors = HashSet<(i32, i32, i32)>;
@@ -37,6 +39,7 @@ const OPEN_DOOR_FLAG: &str = "open";
 pub struct RenderTables {
 	geometry: TileGeometry,
 	door_skins: DoorSkins,
+	gate_models: GateModels,
 	overlays: OverlayTables,
 }
 
@@ -46,6 +49,7 @@ impl RenderTables {
 		RenderTables {
 			geometry: TileGeometry::open(install),
 			door_skins: DoorSkins::open(install),
+			gate_models: GateModels::open(install),
 			overlays: OverlayTables::open(install),
 		}
 	}
@@ -150,6 +154,11 @@ impl<'a> RenderWorld<'a> {
 		&self.tables.door_skins
 	}
 
+	/// The gate and fence-door tiles the stock draws from a model, and the picture of each (objects.md D2a, models-scene.md MS22).
+	pub fn gate_models(&self) -> &'a GateModels {
+		&self.tables.gate_models
+	}
+
 	/// The definition of the sprite with this name.
 	pub fn sprite_named(
 		&self,
@@ -219,10 +228,15 @@ impl<'a> RenderWorld<'a> {
 			lift_units: 0,
 			kind,
 			pass: DrawPass::Ordinary,
+			is_tree: false,
 			near_fade: false,
 			grid_offset: None,
 			door_open: false,
+			roof_overhang: false,
 		};
+		sprites.is_tree = self.sprite_named(&sprites.shown).is_some_and(is_tree_sprite);
+		sprites.roof_overhang =
+			self.sprite_named(&sprites.shown).is_some_and(is_roof_overhang_sprite);
 		if kind == Some(ObjectKind::Door) && matches!(state, ObjectState::Door(door) if door.open) {
 			self.show_open_picture(&mut sprites);
 		}

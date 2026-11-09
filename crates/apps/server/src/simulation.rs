@@ -7,9 +7,10 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
+use crate::sandbox_lookup::SandboxLookup;
 use pz_actors::{ActorsPlugin, SimTunables};
 use pz_audio::AudioPlugin;
-use pz_climate::ClimatePlugin;
+use pz_climate::{ClimatePlugin, WorldClock};
 use pz_core::local_config::repo_root;
 use pz_entities::{App, Runner};
 use pz_items::ItemsPlugin;
@@ -17,13 +18,15 @@ use pz_items::quirks::Quirks;
 use pz_lua_api::LuaPlugin;
 use pz_nav::NavPlugin;
 use pz_net::{Millis, NetPlugin, ServerContent, ServerOptions};
+use pz_options::{SandboxVariables, ServerSettings};
 use pz_persistence::SavePlugin;
-use pz_settings::SettingsPlugin;
+use pz_settings::{Registry, SettingsPlugin};
 use pz_stages::{SimStage, WorldSeedNumber};
 use pz_time::{SimMode, TimePlugin};
 use pz_vision::VisionPlugin;
 use pz_world::{ErosionSetup, Terrain, WorldBuilder, WorldMap, WorldPlugin, WorldRecipe};
-use pz_zombies::{Population, ZombiesPlugin};
+use pz_zombies::logic::population::PopulationOptions;
+use pz_zombies::{Population, ZombieLore, ZombiesPlugin};
 
 /// The seed of the world's random streams when the command line names none.
 pub const DEFAULT_RANDOM_SEED: u64 = 0x5EED_0001;
@@ -42,6 +45,9 @@ pub struct SimulationSetup {
 	pub settings_file: Option<PathBuf>,
 	/// `key=value` settings from the command line.
 	pub settings: Vec<String>,
+	/// The switches, numbers and key actions the settings may name: the host assembles them from every owner (the client does, for
+	/// single-player). None: the dedicated server's own, which has none yet, so every switch, number and key in its file or pairs is refused.
+	pub registry: Option<Registry>,
 	/// A world save folder: read when chunks are made, written back by the save plugin.
 	pub save: Option<PathBuf>,
 	/// Save by timer as well as on request.
@@ -52,6 +58,12 @@ pub struct SimulationSetup {
 	/// Boot the shipped Lua of the install and add the Lua plugin.
 	pub lua: bool,
 	pub lua_list: Option<PathBuf>,
+	/// The stock's server options (`<server>.ini`) the game is set up with: the stock's defaults unless the host read a file. Held as
+	/// a resource; the options no plugin reads yet are listed in `docs/design/engine-settings.md`.
+	pub server_settings: ServerSettings,
+	/// The stock's sandbox variables (`<server>_SandboxVars.lua`): the start date and day length reach the clock, the zombie options
+	/// reach the population (`docs/design/engine-settings.md`, "Sandbox options read by the engine today").
+	pub sandbox: SandboxVariables,
 }
 
 impl SimulationSetup {
@@ -62,12 +74,15 @@ impl SimulationSetup {
 			mode: SimMode::Server,
 			settings_file: None,
 			settings: Vec::new(),
+			registry: None,
 			save: None,
 			save_every_seconds: None,
 			save_flag: None,
 			random_seed: DEFAULT_RANDOM_SEED,
 			lua: false,
 			lua_list: None,
+			server_settings: ServerSettings::defaults(),
+			sandbox: SandboxVariables::defaults(),
 		}
 	}
 
@@ -94,6 +109,17 @@ pub struct Simulation {
 	pub problems: Vec<String>,
 }
 
+/// The settings of the run against the registry the host gave, or the empty one of a dedicated server.
+fn settings_plugin(setup: &SimulationSetup) -> Result<SettingsPlugin, String> {
+	let resolved = match &setup.registry {
+		Some(registry) => {
+			SettingsPlugin::resolve_with(registry, setup.settings_file.as_deref(), &setup.settings)
+		}
+		None => SettingsPlugin::resolve(setup.settings_file.as_deref(), &setup.settings),
+	};
+	resolved.map_err(|why| why.to_string())
+}
+
 /// Builds the app: settings, time, climate, items, actors, world, the save, nav, zombies with their population, vision, audio, then the
 /// net and Lua plugins when asked for. The audio plugin has no device, so the server is silent.
 ///
@@ -105,15 +131,15 @@ pub fn build_simulation(
 ) -> Result<Simulation, String> {
 	let mut problems = Vec::new();
 	let world = build_world(setup)?;
-	let population =
-		Population::around(&world, setup.random_seed, INTENSITY_CENTRE, INTENSITY_REACH_CHUNKS);
+	let sandbox = SandboxLookup::new(&setup.sandbox);
+	let population = build_population(&world, setup, &sandbox);
 	let mut app = App::new(&SimStage::ALL);
 	app.resources.insert(WorldSeedNumber(setup.random_seed));
 	app.resources.insert(population);
-	app.add_plugin(
-		SettingsPlugin::resolve(setup.settings_file.as_deref(), &setup.settings)
-			.map_err(|why| why.to_string())?,
-	);
+	app.resources.insert(setup.server_settings.clone());
+	app.resources.insert(setup.sandbox.clone());
+	app.resources.insert(WorldClock::for_new_world(&sandbox));
+	app.add_plugin(settings_plugin(setup)?);
 	app.add_plugin(TimePlugin::new(setup.mode));
 	app.add_plugin(ClimatePlugin);
 	app.add_plugin(ItemsPlugin::new(Quirks::default(), SimTunables::default().items));
@@ -138,6 +164,24 @@ pub fn build_simulation(
 		runner,
 		problems,
 	})
+}
+
+/// The zombie population the sandbox variables ask for: the `Zombies`, `Distribution` and `ZombieConfig.*` options, the `ZombieLore.*`
+/// options a new zombie's stats are drawn from, and `ZombieVoronoiNoise`. With the stock variables it is the stock population.
+fn build_population(
+	world: &WorldMap,
+	setup: &SimulationSetup,
+	sandbox: &SandboxLookup<'_>,
+) -> Population {
+	Population::around_with(
+		world,
+		setup.random_seed,
+		INTENSITY_CENTRE,
+		INTENSITY_REACH_CHUNKS,
+		PopulationOptions::from_lookup(sandbox),
+		ZombieLore::from_lookup(sandbox),
+		sandbox.voronoi_noise(),
+	)
 }
 
 fn build_world(setup: &SimulationSetup) -> Result<WorldMap, String> {

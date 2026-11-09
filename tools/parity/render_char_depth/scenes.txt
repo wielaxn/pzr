@@ -1,0 +1,24 @@
+# The scenes of the golden runs chararound-*: an object over the squares round the standing player (ar), the player at places of a square (arf), and real fences and walls (rm).
+r_char_ar_tree_ord
+r_char_ar_tree_jumbo
+r_char_ar_tree_xxl
+r_char_ar_stump
+r_char_ar_stump_roots
+r_char_ar_bush
+r_char_ar_hedge
+r_char_arf_stump_roots
+r_char_rm_fence_n_a
+r_char_rm_fence_n_b
+r_char_rm_fence_s_a
+r_char_rm_fence_s_b
+r_char_rm_hfence_n_a
+r_char_rm_hfence_n_b
+r_char_rm_hfence_s_a
+r_char_rm_wfence_w_a
+r_char_rm_wfence_w_b
+r_char_rm_wfence_e_a
+r_char_rm_wfence_e_b
+r_char_rm_wall_n_a
+r_char_rm_wall_n_b
+r_char_rm_wall_e_a
+r_char_rm_wall_w_a

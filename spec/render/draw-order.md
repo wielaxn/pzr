@@ -319,12 +319,11 @@ A2. (fade steps now measured for windows and roofs: `spec/render/cutaway.md` C16
     0.02 times the multiplier per frame; the multiplier is 1 at normal speed). The lowest value an object fades to is
     0.05. These constants are read from the original and must be reproduced by a timed oracle scene before use
     (question R-fadespeed).
-A3. A tree that stands between the camera and the player fades: when the player stands behind a tree (tile (x + 1,
-    y + 1) relative to the player, in `r_tree_behind` of rend-g4) the tree's pixels are almost gone (mean colour
-    distance to the tree's own pixels 112 against 31 for a tree beside the player in `r_tree_aside`); the fade is
-    toward 0.05 at 0.045 per 30th of a second (source only) and back toward 1 when the player moves away. A tree
-    counts as "between" when its tile has x and y not smaller than the player's and its picture overlaps the
-    player's stencil area (source only; the area's size is not measured: question R-tree).
+A3. A tree that stands east and south of the player fades (replaced 2026-11-08 by `spec/render/tree-fade.md`, rules TF1 to TF18: the flag, the
+    see-through picture that decides which pixels of a flagged tree are faded, the fade value moving 0.045 times the 30-frame multiplier a frame
+    down to 0.05 and back, the crown cut of the tall trees near a house, and a new tree's fade-in). The earlier text of this rule, an alpha of
+    0.05 "near enough" and the E6 fits, is explained there. A faded tree is drawn in the translucent pass (draw-order O1) with its own depth
+    (O4c); what stands behind it shows through its faded pixels (bushes behind the crown of `r_spawn_foliage` are visible in the stock).
 
 ## Ranges and edge cases
 

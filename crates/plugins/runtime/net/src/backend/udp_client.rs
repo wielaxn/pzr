@@ -2,7 +2,7 @@
 
 use std::io::ErrorKind;
 use std::net::{SocketAddrV4, UdpSocket};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use crate::logic::client_session::{ClientSession, SessionConfig, SessionEvent};
 use crate::types::clock::Millis;
@@ -44,6 +44,15 @@ impl UdpClient {
 
 	/// Takes in what the server sent, runs the session's timers and sends what it wants sent. Returns the phase changes seen.
 	pub fn step(&mut self) -> Vec<SessionEvent> {
+		self.step_walking(None)
+	}
+
+	/// Like [`UdpClient::step`], with the real time the player walked since the last step (a frame loop knows it to the nanosecond;
+	/// the session's clock counts whole milliseconds). Without it the walk uses the milliseconds that passed.
+	pub fn step_walking(
+		&mut self,
+		walked: Option<Duration>,
+	) -> Vec<SessionEvent> {
 		let now = self.now();
 		loop {
 			match self.socket.recv_from(&mut self.buffer) {
@@ -55,7 +64,10 @@ impl UdpClient {
 				}
 			}
 		}
-		self.session.update(now);
+		match walked {
+			Some(walked) => self.session.update_walking(now, walked.as_secs_f64()),
+			None => self.session.update(now),
+		}
 		while let Some(datagram) = self.session.pop_datagram() {
 			if self.socket.send_to(&datagram, self.server).is_ok() {
 				self.datagrams_sent += 1;

@@ -4,12 +4,19 @@
 //! The flags keep their names and defaults (the harness scripts pass them); some start a game.
 
 use std::net::SocketAddrV4;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use clap::Parser;
+use pz_audio::UserVolumes;
+use pz_camera::ecs::resources::options::CameraOptions;
 use pz_camera::logic::camera::PAN_PIXELS_PER_SECOND;
-use pz_core::local_config::oracle_install;
+use pz_core::local_config::{cache_dir, oracle_install};
+use pz_options::{
+	ControlOptions, LoadedOptions, OptionFiles, SoundOptions, ZoomOptions, load_options,
+	parse_option_overrides,
+};
 use pz_render_shared::gpu::CanvasMemory;
+use pz_render_window::logic::engine_settings::{client_settings, key_bindings};
 use pz_render_window::logic::options::{AdapterChoice, DEFAULT_SCENE, Options, scene_path};
 use pz_render_window::logic::renderer_kind::RendererKind;
 
@@ -24,7 +31,8 @@ pub const DEFAULT_PASSWORD: &str = "pzr";
 ///
 /// Sound is off unless the settings say otherwise (audio.mode = off, nosound, fallback, live or auto); the environment variable PZR_AUDIO
 /// overrides the setting, and every tool and test sets it to nosound. Keys: W A S D or the arrow keys pan (or walk the player), hold the
-/// left mouse button and move to drag, the wheel or + and - zoom, R or Home resets the view, Escape quits.
+/// left mouse button and move to drag, the wheel or = and - zoom, R or Home resets the view, Escape quits.
+/// While a character is played the camera is the stock camera: it follows the character, the aim input (left control or the right mouse button) pans toward the mouse near the window's edge, and the zoom walks to its level.
 #[derive(Parser, Debug)]
 #[command(name = "pz-client", version)]
 pub struct Args {
@@ -49,9 +57,13 @@ pub struct Args {
 	/// The view that draws: vanilla (default) or enhanced (needs a build with --features enhanced)
 	#[arg(long, value_name = "NAME", value_parser = RendererKind::parse, default_value = "vanilla")]
 	renderer: RendererKind,
-	/// Do not wait for the display's refresh
+	/// Do not wait for the display's refresh (the frame rate is then held only by --fps-limit)
 	#[arg(long)]
 	no_vsync: bool,
+	/// The most frames a second (0: none; with vertical sync the display's rate decides, without it the loop runs as fast as the
+	/// pictures come)
+	#[arg(long, value_name = "N", default_value_t = 0)]
+	fps_limit: u32,
 	/// The window cannot be resized
 	#[arg(long)]
 	fixed_size: bool,
@@ -67,6 +79,19 @@ pub struct Args {
 	/// How fast a held key pans, in screen pixels a second
 	#[arg(long, value_name = "PIXELS", default_value_t = PAN_PIXELS_PER_SECOND)]
 	pan_speed: f64,
+	/// The zoom levels as percentages, `;` between them (`50;75;125;150;175;200` is a fresh install's list); 100 is always added. Default:
+	/// all ten levels, 25 to 250
+	#[arg(long, value_name = "LIST")]
+	zoom_levels: Option<String>,
+	/// Switch the zoom off: it stays at 1.0
+	#[arg(long)]
+	no_zoom: bool,
+	/// Let the camera pick the zoom: zoomed in indoors, zoomed out outdoors
+	#[arg(long)]
+	auto_zoom: bool,
+	/// Switch the pan toward the mouse while aiming off (the aim input is the left control key or the right mouse button)
+	#[arg(long)]
+	no_aim_pan: bool,
 	/// Compare every picture shown with the exact picture of its camera, count the differences (slow, for tests)
 	#[arg(long)]
 	check_exact: bool,
@@ -80,10 +105,30 @@ pub struct Args {
 	/// Write the timing log (start-up steps, the steps of every drawn frame, a summary) when the run ends
 	#[arg(long, value_name = "FILE.jsonl")]
 	timing: Option<PathBuf>,
+	/// Let an idle window rest: with nothing changed on the screen, wait for events and present nothing (default: present every pass,
+	/// paced by the display)
+	#[arg(long)]
+	idle_rest: bool,
+	/// Write the frame trace (frame time and camera place of every pass, for measuring smoothness) when the run ends
+	#[arg(long, value_name = "FILE.jsonl")]
+	frame_trace: Option<PathBuf>,
 	/// Read this settings file (pzr-settings.toml)
 	#[arg(long, value_name = "FILE")]
 	settings: Option<PathBuf>,
-	/// A setting for this run (audio.mode, audio.fmod_dir, audio.master_volume, a switch such as fix-zoom-filter=false); repeatable
+	/// The stock game's cache folder: the client options `options.ini` in it, the key bindings `Lua/keysB42.ini`, and
+	/// `Server/servertest.ini` and `Server/servertest_SandboxVars.lua` for a single-player game. A file that is not there is the stock's
+	/// defaults. Changes are written back only by the options screens (not yet built). Default: `PZR_CACHE_DIR`, else `cache_dir` of the
+	/// `[paths]` table of `.local/config.toml`, else no folder and the stock's defaults (the real ~/Zomboid is never read by itself)
+	#[arg(long, value_name = "DIR")]
+	cache_dir: Option<PathBuf>,
+	/// The stock's client options file to read (and to write back), instead of `options.ini` of --cache-dir
+	#[arg(long, value_name = "FILE")]
+	options: Option<PathBuf>,
+	/// A setting for this run; repeatable. The stock game's own options as `option.NAME=VALUE` (`option.toggleToRun=true`,
+	/// `option.server.PVP=false`, `option.sandbox.ZombieLore.Toughness=1`: the names of options.ini, the server ini and the sandbox
+	/// variables), or the engine's own: any switch by its slug (`fix-zoom-filter=false`, `extra-3d-character=false`,
+	/// `toggle-to-sneak=false`), a number (`number.extra-wall-clearance-tiles=0.2`), a key (`key.sneak=X`, `key.run="Left Shift,Right Shift"`),
+	/// `audio.mode`, `audio.fmod_dir`, `audio.master_volume`, `profile`, `include`, `exclude`. `--list-settings` prints them all
 	#[arg(long = "set", value_name = "KEY=VALUE")]
 	settings_pairs: Vec<String>,
 	/// The render profile: faithful-cosmetic (default, the cleaner look), faithful (the stock picture, what the parity harnesses force) or
@@ -93,6 +138,10 @@ pub struct Args {
 	/// Print the credit lines and exit
 	#[arg(long)]
 	pub credits: bool,
+	/// Print every setting in two sections and exit: the stock game's options (the files they come from, their values) and the engine's own
+	/// (switches with their kind and value in each profile, numbers, keys), each with a line of what it does
+	#[arg(long)]
+	pub list_settings: bool,
 	/// Play: a world of its own in this process with the player's character; the keys walk it, the camera follows
 	#[arg(long, conflicts_with = "connect")]
 	single_player: bool,
@@ -111,27 +160,86 @@ pub struct Args {
 	/// Single-player: boot the shipped Lua of the install
 	#[arg(long)]
 	lua: bool,
+	/// Single-player: do not load the animation data (the action groups and animation sets of the player, 0.1 s) and do not animate the player
+	#[arg(long)]
+	no_animation: bool,
+	/// Single-player or connected: write a log of the player's positions to this file as the run goes (one JSON line for each update: the keys, the
+	/// simulated and the drawn place, the collision facts and the camera; see docs/dev/running-the-client.md). Summarise it with
+	/// tools/position_log_summary.py
+	#[arg(long, value_name = "FILE.jsonl")]
+	position_log: Option<PathBuf>,
+	/// With --position-log: note only every Nth update (the first, then each Nth after it; 60 updates make a second)
+	#[arg(long, value_name = "N", default_value_t = 1, value_parser = clap::value_parser!(u32).range(1..), requires = "position_log")]
+	position_log_every: u32,
+	/// Single-player, without a window: play the key script (JSON lines, `tools/parity/player_motion/scripts.py`) from the start place it
+	/// names, one update at a time, write the --position-log, and exit. The same file drives the stock replay of the player-motion harness
+	#[arg(long, value_name = "FILE.jsonl", requires = "single_player")]
+	input_script: Option<PathBuf>,
+	/// With --input-script: leave when the script ends (the only way a script runs for now; the flag makes a command line say so)
+	#[arg(long, requires = "input_script")]
+	exit_after_script: bool,
+	/// With --input-script and a window (--capture or --frames): run one update a frame with the script's keys and hold the world after script
+	/// update N (the first update after the settle is 0), so --capture writes the picture of that update
+	#[arg(long, value_name = "N", requires = "input_script")]
+	step_to: Option<u64>,
+}
+
+/// The position log a run was asked for: where it goes and how many updates it skips between two notes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PositionLogRequest {
+	pub path: PathBuf,
+	pub every: u32,
 }
 
 /// What a run is: the window's options and the game beside it.
 #[derive(Debug, Clone)]
 pub struct ClientRun {
 	pub window: Options,
+	/// The stock game's options this run starts with (the client options file, the server ini, the sandbox variables, and the
+	/// `option.` overrides of the command line).
+	pub options: LoadedOptions,
 	pub mode: Mode,
 	pub save: Option<PathBuf>,
 	pub lua: bool,
+	/// Single-player: the player is animated (the action state machine and the animator run for it).
+	pub animation: bool,
 	pub user: String,
 	pub password: String,
+	/// Single-player: the log of the player's positions.
+	pub position_log: Option<PositionLogRequest>,
+	/// Single-player: the key script to play (without a window, or in the window when a capture or a frame count is asked for).
+	pub input_script: Option<PathBuf>,
+	/// With a script in the window: the script update to hold at.
+	pub step_to: Option<u64>,
 }
 
 impl Args {
+	/// The stock options this command line asks for (`--cache-dir`, `--options`, the `option.` pairs of `--set`): what `--list-settings`
+	/// shows, and what a run starts with.
+	pub fn stock_options(&self) -> Result<LoadedOptions, String> {
+		load_stock_options(
+			self.cache_folder().as_deref(),
+			self.options.clone(),
+			&self.settings_pairs,
+		)
+	}
+
+	/// The cache folder of this run: `--cache-dir`, else the machine's (`PZR_CACHE_DIR`, `[paths] cache_dir`), else none.
+	fn cache_folder(&self) -> Option<PathBuf> {
+		self.cache_dir.clone().or_else(cache_dir)
+	}
+
 	/// The plain options the plugins take. Fails when no install can be found.
 	pub fn into_run(self) -> Result<ClientRun, String> {
+		let cache_folder = self.cache_folder();
 		let mode = match (self.single_player, self.connect) {
 			(_, Some(address)) => Mode::Connect(address),
 			(true, None) => Mode::SinglePlayer,
 			(false, None) => Mode::Viewer,
 		};
+		if self.position_log.is_some() && mode == Mode::Viewer {
+			return Err("--position-log needs a game: --single-player or --connect".to_owned());
+		}
 		let adapter = match (self.software, self.adapter_name) {
 			(true, _) => AdapterChoice::SoftwareOnly,
 			(false, Some(name)) => AdapterChoice::Named(name),
@@ -139,11 +247,19 @@ impl Args {
 		};
 		let mut settings = self.settings_pairs;
 		settings.extend(self.profile.map(|name| format!("profile={name}")));
+		let options = load_stock_options(cache_folder.as_deref(), self.options, &settings)?;
+		let camera = camera_options_of(
+			&options,
+			self.zoom_levels,
+			self.no_zoom,
+			self.auto_zoom,
+			self.no_aim_pan,
+		);
 		let install = match self.install {
 			Some(path) => path,
 			None => oracle_install().map_err(|why| format!("{why}; give --install DIR"))?,
 		};
-		Ok(ClientRun {
+		let run = ClientRun {
 			window: Options {
 				scene: scene_path(&self.scene),
 				shot: self.shot,
@@ -153,24 +269,88 @@ impl Args {
 				renderer: self.renderer,
 				resizable: !self.fixed_size,
 				no_vsync: self.no_vsync,
+				fps_limit: self.fps_limit,
 				frames: self.frames,
 				capture: self.capture,
 				report: self.report,
 				pan_speed: self.pan_speed,
+				camera,
 				check_exact: self.check_exact,
 				whole_canvases: self.whole_canvases,
 				canvas_memory: self.canvas_memory,
 				timing: self.timing,
+				idle_rest: self.idle_rest,
+				frame_trace: self.frame_trace,
 				settings_file: self.settings,
 				settings,
+				stock_keys: options.keys.clone(),
+				user_volumes: UserVolumes::from_sound_options(&SoundOptions::from_options(
+					options.client.options(),
+				)),
 			},
+			options,
 			mode,
 			save: self.save,
 			lua: self.lua,
+			animation: !self.no_animation,
 			user: self.user,
 			password: self.password,
-		})
+			position_log: self.position_log.map(|path| PositionLogRequest {
+				path,
+				every: self.position_log_every,
+			}),
+			input_script: self.input_script,
+			step_to: self.step_to,
+		};
+		check_settings(&run.window)?;
+		Ok(run)
 	}
+}
+
+/// Reads the stock's options: the files of the cache folder (or the one client file named), then the `option.` pairs of the command line.
+/// With neither a folder nor a file every option is the stock's default.
+fn load_stock_options(
+	cache_dir: Option<&Path>,
+	options_file: Option<PathBuf>,
+	pairs: &[String],
+) -> Result<LoadedOptions, String> {
+	let mut files = cache_dir.map_or(OptionFiles::NONE, OptionFiles::in_cache_folder);
+	if let Some(file) = options_file {
+		files = files.with_client_file(file);
+	}
+	let overrides = parse_option_overrides(pairs).map_err(|why| why.to_string())?;
+	load_options(&files, &overrides).map_err(|why| why.to_string())
+}
+
+/// The camera's options: the stock's (`zoom`, `zoomLevels2x`, `autozoom`, `panCameraWhileAiming`, `panCameraWhileDriving`), then the
+/// flags of this run on top (`--zoom-levels`, `--no-zoom`, `--auto-zoom`, `--no-aim-pan`).
+fn camera_options_of(
+	options: &LoadedOptions,
+	zoom_levels: Option<String>,
+	no_zoom: bool,
+	auto_zoom: bool,
+	no_aim_pan: bool,
+) -> CameraOptions {
+	let stock = options.client.options();
+	let mut camera = CameraOptions::from_stock_options(
+		&ZoomOptions::from_options(stock),
+		&ControlOptions::from_options(stock),
+	);
+	camera.zoom_levels_text = zoom_levels.unwrap_or(camera.zoom_levels_text);
+	camera.zoom_enabled &= !no_zoom;
+	camera.auto_zoom |= auto_zoom;
+	camera.pan_while_aiming &= !no_aim_pan;
+	camera
+}
+
+/// Reads every setting once, so a name no plugin declares, a value that is not one, or a key that is no key stops the program before a
+/// window opens, with an error that lists the names that exist.
+fn check_settings(options: &Options) -> Result<(), String> {
+	client_settings(options)?;
+	for note in key_bindings(options)?.notes {
+		eprintln!("keys: {note}");
+	}
+	Ok(())
 }
 
 fn parse_size(text: &str) -> Result<(u32, u32), String> {
@@ -188,6 +368,18 @@ mod tests {
 		let mut args = vec!["pz-client", "--install", "/game"];
 		args.extend(words);
 		Args::try_parse_from(args).map_err(|why| why.to_string())?.into_run()
+	}
+
+	#[test]
+	fn the_window_presents_on_every_pass_unless_it_is_told_to_rest() {
+		let default = run(&[]).expect("no options").window;
+		assert!(!default.idle_rest);
+		assert!(default.shows_every_pass());
+		assert!(!default.counts_frames());
+		let resting = run(&["--idle-rest"]).expect("--idle-rest").window;
+		assert!(resting.idle_rest);
+		assert!(!resting.shows_every_pass());
+		assert!(run(&["--idle-rest", "--frames", "3"]).expect("both").window.shows_every_pass());
 	}
 
 	#[test]
@@ -224,9 +416,18 @@ mod tests {
 		assert_eq!(options.size, (1280, 720));
 		assert_eq!(options.frames, 0);
 		assert!(options.resizable && !options.no_vsync && !options.check_exact);
+		assert_eq!(options.fps_limit, 0, "no frame-rate limit unless asked for");
 		assert_eq!(options.adapter, AdapterChoice::Automatic);
 		assert_eq!(options.pan_speed, PAN_PIXELS_PER_SECOND);
 		assert_eq!(options.canvas_memory, CanvasMemory::Auto);
+	}
+
+	#[test]
+	fn the_frame_rate_limit_is_read_and_zero_means_none() {
+		assert_eq!(run(&["--fps-limit", "144"]).unwrap().window.fps_limit, 144);
+		assert_eq!(run(&["--fps-limit", "0"]).unwrap().window.fps_limit, 0);
+		assert!(run(&["--fps-limit", "-5"]).is_err());
+		assert!(run(&["--fps-limit", "fast"]).is_err());
 	}
 
 	#[test]
@@ -274,6 +475,39 @@ mod tests {
 		let connected = run(&["--connect", "127.0.0.1:16261"]).unwrap();
 		assert_eq!(connected.mode, Mode::Connect("127.0.0.1:16261".parse().unwrap()));
 		assert!(run(&["--single-player", "--connect", "127.0.0.1:16261"]).is_err());
+	}
+
+	#[test]
+	fn the_position_log_is_a_flag_of_a_game_with_a_thinning_step() {
+		assert_eq!(run(&["--single-player"]).unwrap().position_log, None);
+		let logged = run(&["--single-player", "--position-log", "p.jsonl"]).unwrap();
+		assert_eq!(
+			logged.position_log,
+			Some(PositionLogRequest {
+				path: PathBuf::from("p.jsonl"),
+				every: 1
+			})
+		);
+		let thinned =
+			run(&["--single-player", "--position-log", "p.jsonl", "--position-log-every", "6"]);
+		assert_eq!(thinned.unwrap().position_log.unwrap().every, 6);
+		assert!(run(&["--position-log", "p.jsonl"]).is_err(), "no game, nothing to log");
+		let connected = run(&["--connect", "127.0.0.1:16261", "--position-log", "p.jsonl"]);
+		assert!(connected.unwrap().position_log.is_some(), "a connected game logs too");
+		assert!(run(&["--single-player", "--position-log-every", "6"]).is_err());
+		assert!(
+			run(&["--single-player", "--position-log", "p", "--position-log-every", "0"]).is_err()
+		);
+	}
+
+	#[test]
+	fn a_key_script_is_a_single_player_flag() {
+		assert_eq!(run(&["--single-player"]).unwrap().input_script, None);
+		let scripted =
+			run(&["--single-player", "--input-script", "k.jsonl", "--exit-after-script"]);
+		assert_eq!(scripted.unwrap().input_script, Some(PathBuf::from("k.jsonl")));
+		assert!(run(&["--input-script", "k.jsonl"]).is_err(), "no game, nothing to play");
+		assert!(run(&["--single-player", "--exit-after-script"]).is_err(), "no script to leave");
 	}
 
 	#[test]

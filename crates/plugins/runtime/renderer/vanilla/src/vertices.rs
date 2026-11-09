@@ -1,9 +1,9 @@
-//! The vertex data of the sprites of a frame: six vertices per sprite, fourteen 32-bit floats each.
+//! The vertex data of the sprites of a frame: six vertices per sprite, twenty-two 32-bit floats each.
 
-use pz_render_shared::frame::SpriteQuad;
+use pz_render_shared::frame::{Piece, SpriteQuad};
 
-/// Floats per vertex: position (2), atlas texel (2), frame row, tile key, flat flag, light, tie bias, alpha, faint tie bias, single depth flag, shift down, bilinear flag.
-pub const FLOATS_PER_VERTEX: usize = 14;
+/// Floats per vertex: position (2), atlas texel (2), frame row, tile key, flat flag, light, tie bias, alpha, faint tie bias, single depth flag, shift down, bilinear flag, the tree look (eight floats, see `tree_fields`).
+pub const FLOATS_PER_VERTEX: usize = 22;
 /// Bytes per vertex.
 pub const VERTEX_BYTES: usize = FLOATS_PER_VERTEX * 4;
 /// Two triangles per sprite.
@@ -12,6 +12,36 @@ pub const VERTICES_PER_QUAD: u32 = 6;
 /// The corners of a quad in the order its two triangles use them: (column, row) with 0 left/top and 1 right/bottom.
 const CORNERS: [(f32, f32); 6] =
 	[(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)];
+
+/// What the shader is told of a tree near the player: (fade value, crown value, the see-through zone applies, the outline is drawn) and
+/// (the piece of a cut tree: 0 whole, 1 base, 2 leaves; the fade is a dissolve; the window's middle on the picture). A sprite that is
+/// no tree near the player gets values that change nothing.
+fn tree_fields(quad: &SpriteQuad) -> [f32; 8] {
+	let flag = |on: bool| {
+		if on {
+			1.0
+		} else {
+			0.0
+		}
+	};
+	match quad.tree {
+		None => [1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+		Some(look) => [
+			look.fade,
+			look.crown,
+			flag(look.zone),
+			flag(look.outline),
+			match look.piece {
+				Piece::Whole => 0.0,
+				Piece::Crown => 1.0,
+				Piece::Trunk => 2.0,
+			},
+			flag(look.dissolve),
+			look.zone_centre.0,
+			look.zone_centre.1,
+		],
+	}
+}
 
 /// Appends the six vertices of a sprite as little-endian floats.
 ///
@@ -30,6 +60,7 @@ pub fn push_quad(
 	} else {
 		0.0
 	};
+	let tree = tree_fields(quad);
 	let height = rect.height as f32 + extra_rows;
 	let atlas_height = atlas.height as f32 + extra_rows;
 	for (column, row) in CORNERS {
@@ -68,6 +99,14 @@ pub fn push_quad(
 			} else {
 				0.0
 			},
+			tree[0],
+			tree[1],
+			tree[2],
+			tree[3],
+			tree[4],
+			tree[5],
+			tree[6],
+			tree[7],
 		];
 		for value in floats {
 			bytes.extend_from_slice(&value.to_le_bytes());
@@ -105,6 +144,7 @@ mod tests {
 			alpha: 0.75,
 			shift_down_pixels: 0.0,
 			bilinear: false,
+			tree: None,
 		}
 	}
 
@@ -113,7 +153,7 @@ mod tests {
 	}
 
 	#[test]
-	fn a_quad_is_six_vertices_of_fourteen_floats() {
+	fn a_quad_is_six_vertices_of_twenty_two_floats() {
 		let mut bytes = Vec::new();
 		push_quad(&mut bytes, &quad());
 		assert_eq!(bytes.len(), VERTICES_PER_QUAD as usize * VERTEX_BYTES);
@@ -141,7 +181,10 @@ mod tests {
 		let last = &all[4 * FLOATS_PER_VERTEX..5 * FLOATS_PER_VERTEX];
 		assert_eq!(
 			last,
-			[14.0, 26.0, 104.0, 206.0, 36.0, 5.0, 1.0, 0.5, 0.25, 0.75, 0.125, 1.0, 0.0, 0.0]
+			[
+				14.0, 26.0, 104.0, 206.0, 36.0, 5.0, 1.0, 0.5, 0.25, 0.75, 0.125, 1.0, 0.0, 0.0,
+				1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
+			]
 		);
 	}
 }

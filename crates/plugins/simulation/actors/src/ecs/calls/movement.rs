@@ -18,6 +18,7 @@ pub fn current_base_speed(
 		panic_level: moodles.level(MoodleType::Panic),
 		adrenaline_junkie: traits.has(Trait::AdrenalineJunkie),
 		gear_factor,
+		ground_penalty: 0.0,
 		injuries,
 	})
 }

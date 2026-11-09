@@ -1,0 +1,35 @@
+# Harness scenario: the stock camera (crate pz-camera) against the oracle's per-frame trace of the same scripted runs: follow and the
+# one-frame-old value at the tick event, camera level, scrolls and zoom steps, the automatic zoom, resize and the reported zoom, the aim
+# pan at every mouse position, zoom and frame rate, the pan key, pause and the option off, and the player's gait speeds
+# (ledger rows camera.*, specs spec/render/camera.md rules O, F, P, Z, V and spec/sim/movement-combat.md M4). Exact tier for the offsets,
+# the zoom and the targets; the pan is compared frame by frame within the bounds in the replay test (the stock's millisecond clock is
+# replayed, the moment of the update inside the frame is not recorded).
+#
+# There is no [oracle] section: the golden is the camera suite run `camsuite3` under .local/golden/camera/ (tests/oracle/camera/suite.lua),
+# hashed as an input. The engine side is the test `oracle_replay` of pz-camera and `oracle_speeds` of pz-player, which feed the recorded
+# inputs of each frame to the real plugin and append one line per check to the file PZR_CAMERA_REPORT names. Without the golden run
+# the tests skip, and the compare script exits 3 (BLOCKED).
+[harness]
+name = "camera"
+tier = "exact"
+spec = "spec/render/camera.md"
+
+[runner]
+crates = ["pz-camera", "pz-player"]
+inputs = [
+    "spec/render/camera.md",
+    "spec/ledger/camera.tsv",
+    "spec/sim/movement-combat.md",
+    "tests/oracle/camera/*.py",
+    ".local/golden/camera/camsuite3/mod_output.jsonl",
+]
+probes = [
+    "python3 tools/parity/camera/compare.py --clear",
+    "env PZR_CAMERA_REPORT={engine_out}/camera/report.jsonl cargo test -p pz-camera --release --test oracle_replay",
+    "env PZR_CAMERA_REPORT={engine_out}/camera/report.jsonl cargo test -p pz-player --release --test oracle_speeds",
+]
+compare = "python3 tools/parity/camera/compare.py"
+timeout_s = 1800
+
+[engine]
+output = ".local/engine/new/camera"

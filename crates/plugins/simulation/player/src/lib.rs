@@ -1,0 +1,72 @@
+//! The local player: how the keys move the character (spec `sim/player-locomotion.md`, `sim/player-collision.md`, `sim/player-update.md`).
+//!
+//! - [`logic`]: the pure rules. Keys to a move direction (PL-I1), the gait (PL-G1 to PL-G4), the speed of a gait from the speed variables
+//!   and the start-up curves (client-rates G2, G4, G7), the body angle turning towards the facing (PL-T), the step against the squares
+//!   (PK1 to PK5) and the separation of characters (PK10, PK11), the last two by `pz-collision`.
+//! - [`ecs`]: [`PlayerPlugin`], the components of a player's movement, the keys as a resource, the handoffs between the systems, and the
+//!   systems of the Movement stage, one rule each, in the order of the spec's update: `player_input`, `player_speed_variables`,
+//!   `player_gait`, `player_turning`, `player_step`, `player_collision`, `character_separation`; and in the World stage the one that asks
+//!   for the squares round the player.
+//!
+//! Aiming (PL-A, PL-T5): `player_aim` (the aim input of [`PlayerAim`] to the [`Aiming`] flag and the facing the mouse point gives),
+//! the strafe variables for the animation ([`StrafeVariables`]) and the strafe speed at each angle to the facing.
+//!
+//! Not here yet (later slices of the player plugin): the state machine (bump and wall falls, hops, climbing, stairs, falling), the
+//! trait and body effects on the move that are not speed variables, the states that end an aim, the walk-to action, the tree and bare-feet
+//! wounds, and the vehicles.
+
+pub mod ecs;
+pub mod logic;
+pub mod types;
+
+pub use ecs::components::{
+	AdjustedVariables, Aiming, BodyTurn, ClipSpeed, ClipTurn, GroundUnderfoot, Locomotion,
+	Separation, StrafeVariables,
+};
+pub use ecs::handoffs::{Aim, Aims};
+pub use ecs::plugin::PlayerPlugin;
+pub use ecs::resources::aim_rules::AimRules;
+pub use ecs::resources::keys::PlayerKeys;
+pub use ecs::resources::player_aim::PlayerAim;
+pub use ecs::resources::player_speed_source::PlayerSpeedSource;
+pub use ecs::resources::strafe_by_clips::StrafeByClips;
+pub use ecs::resources::wall_clearance::WallClearance;
+pub use logic::gait::Gait;
+pub use pz_collision::{Collided, CollidedSides, CollisionView, Side};
+pub use types::{GaitToggles, PlayerControls, PlayerRules};
+
+use logic::turning::BodyAngle;
+use pz_actors::placement::Facing;
+
+/// The components a local player carries beside a character's own and the position: spawn them with the character. The player faces
+/// `facing` (radians, east 0, south a quarter turn) and stands on open ground.
+pub type PlayerMovementBundle = (
+	Locomotion,
+	BodyTurn,
+	AdjustedVariables,
+	GroundUnderfoot,
+	Collided,
+	Separation,
+	Facing,
+	ClipSpeed,
+	ClipTurn,
+	Aiming,
+	StrafeVariables,
+);
+
+/// The movement components of a player at rest facing `facing`.
+pub fn player_movement(facing: f64) -> PlayerMovementBundle {
+	(
+		Locomotion::default(),
+		BodyTurn(BodyAngle::facing(facing)),
+		AdjustedVariables::default(),
+		GroundUnderfoot::default(),
+		Collided::default(),
+		Separation::PLAYER,
+		Facing(facing),
+		ClipSpeed::default(),
+		ClipTurn::default(),
+		Aiming::default(),
+		StrafeVariables::OFF,
+	)
+}

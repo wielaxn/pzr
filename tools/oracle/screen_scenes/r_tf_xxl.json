@@ -1,0 +1,437 @@
+{
+ "x": 10784,
+ "y": 9778,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "One e_redmapleJUMBOXXL_1_0 tree object at a grid of places against the hidden player (offsets [-6, -3, 0, 3, 6, 9] on both axes), each frame after 3 seconds, after a frame without a tree and one with the tree where it is whole. Lighting off.",
+ "phases": [
+  {
+   "name": "bg"
+  },
+  {
+   "name": "whole",
+   "tiles": [
+    {
+     "x": 10778,
+     "y": 9772,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_-6_-6",
+   "tiles": [
+    {
+     "x": 10778,
+     "y": 9772,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_-6_-3",
+   "tiles": [
+    {
+     "x": 10778,
+     "y": 9775,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_-6_+0",
+   "tiles": [
+    {
+     "x": 10778,
+     "y": 9778,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_-6_+3",
+   "tiles": [
+    {
+     "x": 10778,
+     "y": 9781,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_-6_+6",
+   "tiles": [
+    {
+     "x": 10778,
+     "y": 9784,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_-6_+9",
+   "tiles": [
+    {
+     "x": 10778,
+     "y": 9787,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_-3_-6",
+   "tiles": [
+    {
+     "x": 10781,
+     "y": 9772,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_-3_-3",
+   "tiles": [
+    {
+     "x": 10781,
+     "y": 9775,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_-3_+0",
+   "tiles": [
+    {
+     "x": 10781,
+     "y": 9778,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_-3_+3",
+   "tiles": [
+    {
+     "x": 10781,
+     "y": 9781,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_-3_+6",
+   "tiles": [
+    {
+     "x": 10781,
+     "y": 9784,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_-3_+9",
+   "tiles": [
+    {
+     "x": 10781,
+     "y": 9787,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_+0_-6",
+   "tiles": [
+    {
+     "x": 10784,
+     "y": 9772,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_+0_-3",
+   "tiles": [
+    {
+     "x": 10784,
+     "y": 9775,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_+0_+0",
+   "tiles": [
+    {
+     "x": 10784,
+     "y": 9778,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_+0_+3",
+   "tiles": [
+    {
+     "x": 10784,
+     "y": 9781,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_+0_+6",
+   "tiles": [
+    {
+     "x": 10784,
+     "y": 9784,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_+0_+9",
+   "tiles": [
+    {
+     "x": 10784,
+     "y": 9787,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_+3_-6",
+   "tiles": [
+    {
+     "x": 10787,
+     "y": 9772,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_+3_-3",
+   "tiles": [
+    {
+     "x": 10787,
+     "y": 9775,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_+3_+0",
+   "tiles": [
+    {
+     "x": 10787,
+     "y": 9778,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_+3_+3",
+   "tiles": [
+    {
+     "x": 10787,
+     "y": 9781,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_+3_+6",
+   "tiles": [
+    {
+     "x": 10787,
+     "y": 9784,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_+3_+9",
+   "tiles": [
+    {
+     "x": 10787,
+     "y": 9787,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_+6_-6",
+   "tiles": [
+    {
+     "x": 10790,
+     "y": 9772,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_+6_-3",
+   "tiles": [
+    {
+     "x": 10790,
+     "y": 9775,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_+6_+0",
+   "tiles": [
+    {
+     "x": 10790,
+     "y": 9778,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_+6_+3",
+   "tiles": [
+    {
+     "x": 10790,
+     "y": 9781,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_+6_+6",
+   "tiles": [
+    {
+     "x": 10790,
+     "y": 9784,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_+6_+9",
+   "tiles": [
+    {
+     "x": 10790,
+     "y": 9787,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_+9_-6",
+   "tiles": [
+    {
+     "x": 10793,
+     "y": 9772,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_+9_-3",
+   "tiles": [
+    {
+     "x": 10793,
+     "y": 9775,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_+9_+0",
+   "tiles": [
+    {
+     "x": 10793,
+     "y": 9778,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_+9_+3",
+   "tiles": [
+    {
+     "x": 10793,
+     "y": 9781,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_+9_+6",
+   "tiles": [
+    {
+     "x": 10793,
+     "y": 9784,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  },
+  {
+   "name": "xxl_+9_+9",
+   "tiles": [
+    {
+     "x": 10793,
+     "y": 9787,
+     "z": 0,
+     "sprite": "tree:e_redmapleJUMBOXXL_1_0:N:closed"
+    }
+   ]
+  }
+ ],
+ "phase_settle": 180,
+ "vis": {
+  "radius": 1,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "look_around": 70
+}

@@ -2,7 +2,7 @@
 
 use pz_entities::{In, Out, Res, ResMut};
 
-use crate::ecs::handoffs::{MissingDoorsRepainted, MissingLoaded};
+use crate::ecs::handoffs::{MissingDoorsRepainted, MissingGatesModelled};
 use crate::ecs::resources::context::RenderContext;
 use crate::ecs::resources::phase_times::PhaseTimes;
 use crate::ecs::resources::request::RenderRequest;
@@ -12,7 +12,7 @@ use crate::sprites::SpriteLibrary;
 
 /// The same rule as for the made lists; a kept plain list has no cut walls, so none are cut here.
 pub fn repaint_missing_west_doors(
-	loaded: In<MissingLoaded>,
+	loaded: In<MissingGatesModelled>,
 	snapshot: Res<Snapshot>,
 	request: Res<RenderRequest>,
 	context: Res<RenderContext>,

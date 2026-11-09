@@ -40,12 +40,23 @@ pub fn input_map_bind_chord(
 		}
 		return;
 	}
+	input_map_bind_chord_taking(input_map, action, chord, chord);
+}
+
+/// Binds a chord that, while active, takes only `taken` of its keys from their plain bindings. One action may have several chords.
+pub fn input_map_bind_chord_taking(
+	input_map: &mut ResourceInputMap,
+	action: Action,
+	chord: &Chord,
+	taken: &[PhysicalKey],
+) {
 	let chord_key = input_map_get_chord_key(chord);
 	input_map.chord_action_map.insert(
 		chord_key,
 		ChordMapping {
 			keys: chord.clone(),
 			action,
+			taken_keys: taken.to_vec(),
 		},
 	);
 	input_map.keys_in_chords.extend(chord.iter().copied());

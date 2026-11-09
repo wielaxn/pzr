@@ -1,4 +1,5 @@
 //! Asking the action state about the client's keyboard actions.
+pub use crate::types::held_gait_keys::HeldGaitKeys;
 
 use pz_input::logic::action_state::{action_state_just_pressed, action_state_pressed};
 use pz_input::{DEVICE_ID_KEYBOARD, IntoAction, ResourceActionState};
@@ -13,6 +14,18 @@ pub fn held_directions(action_state: &ResourceActionState) -> HeldDirections {
 		down: is_held(action_state, ClientAction::PanDown),
 		left: is_held(action_state, ClientAction::PanLeft),
 		right: is_held(action_state, ClientAction::PanRight),
+	}
+}
+
+/// The run, sprint and sneak keys held, and which of them went down in this frame.
+pub fn held_gait_keys(action_state: &ResourceActionState) -> HeldGaitKeys {
+	HeldGaitKeys {
+		run: is_held(action_state, ClientAction::Run),
+		sprint: is_held(action_state, ClientAction::Sprint),
+		run_pressed: was_pressed(action_state, ClientAction::Run),
+		sprint_pressed: was_pressed(action_state, ClientAction::Sprint),
+		sneak: is_held(action_state, ClientAction::Sneak),
+		sneak_pressed: was_pressed(action_state, ClientAction::Sneak),
 	}
 }
 

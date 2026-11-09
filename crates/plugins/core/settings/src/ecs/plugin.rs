@@ -7,7 +7,7 @@ use std::path::Path;
 use pz_entities::{Plugin, PluginCtx};
 
 use crate::ecs::resources::settings::Settings;
-use crate::logic::{Registry, SettingsError, load, load_audio};
+use crate::logic::{Registry, SettingsError};
 
 /// Gives an app the [`Settings`] resource.
 ///
@@ -24,10 +24,18 @@ impl SettingsPlugin {
 		path: Option<&Path>,
 		command_line: &[S],
 	) -> Result<SettingsPlugin, SettingsError> {
-		let registry = Registry::new(&[])?;
+		SettingsPlugin::resolve_with(&Registry::new(&[])?, path, command_line)
+	}
+
+	/// Like [`SettingsPlugin::resolve`] against the registry the host assembled: the switches, numbers and key actions every owner declared.
+	pub fn resolve_with<S: AsRef<str>>(
+		registry: &Registry,
+		path: Option<&Path>,
+		command_line: &[S],
+	) -> Result<SettingsPlugin, SettingsError> {
 		match path {
-			Some(path) => SettingsPlugin::from_file(&registry, path, command_line),
-			None => SettingsPlugin::from_text(&registry, None, command_line),
+			Some(path) => SettingsPlugin::from_file(registry, path, command_line),
+			None => SettingsPlugin::from_text(registry, None, command_line),
 		}
 	}
 
@@ -37,10 +45,7 @@ impl SettingsPlugin {
 		file_text: Option<&str>,
 		command_line: &[S],
 	) -> Result<SettingsPlugin, SettingsError> {
-		let settings = Settings {
-			switches: load(registry, file_text, command_line)?,
-			audio: load_audio(file_text, command_line)?,
-		};
+		let settings = Settings::resolve(registry, file_text, command_line)?;
 		Ok(SettingsPlugin {
 			settings,
 		})

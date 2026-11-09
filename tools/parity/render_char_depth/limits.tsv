@@ -1,0 +1,24 @@
+# class	bands more than half apart (measured over runs chararound-4, -3, -2p)	mean band difference (measured, rounded up at 0.0001)
+ar_tree_ord	0	0.0370
+ar_tree_jumbo	0	0.0158
+ar_tree_xxl	0	0.0881
+ar_stump	0	0.0861
+ar_stump_roots	0	0.0919
+ar_bush	0	0.0185
+ar_hedge	0	0.0217
+arf_stump_roots	0	0.0772
+rm_fence_n_a	0	0.0497
+rm_fence_n_b	0	0.0431
+rm_fence_s_a	2	0.1338
+rm_fence_s_b	0	0.0909
+rm_hfence_n_a	0	0.0310
+rm_hfence_n_b	0	0.0229
+rm_hfence_s_a	0	0.1053
+rm_wfence_w_a	0	0.0478
+rm_wfence_w_b	0	0.0133
+rm_wfence_e_a	0	0.0656
+rm_wfence_e_b	0	0.0354
+rm_wall_n_a	0	0.0241
+rm_wall_n_b	0	0.0273
+rm_wall_e_a	0	0.1266
+rm_wall_w_a	2	0.2173

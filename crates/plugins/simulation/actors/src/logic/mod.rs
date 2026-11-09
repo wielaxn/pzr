@@ -15,4 +15,3 @@ pub mod stats;
 pub mod trait_exclusions;
 pub mod traits;
 pub mod tunables;
-pub mod walk;

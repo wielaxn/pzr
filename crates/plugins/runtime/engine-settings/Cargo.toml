@@ -1,0 +1,19 @@
+[package]
+name = "pz-engine-settings"
+description = "The one registry of the engine's settings: the switches, numbers and key actions every plugin declares, assembled in one place for the programs that read the settings."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The registry, the settings file and the command-line pairs.
+pz-settings = { path = "../../core/settings" }
+# The stock's own options: the other layer, listed beside the engine settings, and the names this registry must not repeat.
+pz-options = { path = "../../core/options" }
+# The owners of switches, numbers and keys: each declares its own, this crate only joins them.
+pz-render-shared = { path = "../renderer/shared" }
+pz-camera = { path = "../camera" }
+pz-player = { path = "../../simulation/player" }

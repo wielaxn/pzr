@@ -17,6 +17,10 @@ pz-entities = { path = "../../../../core" }
 # Shared library (group A): hashes and the local configuration, the tile definitions and the client files of the install.
 pz-core = { path = "../../../../libs/core" }
 pz-data-tiles = { path = "../../../../libs/data-tiles" }
+# Shared libraries (group A) for the character's 3D body: the model file reader, and the pose maths (skeleton, sampler, skin palette) whose glam
+# types the body's placement uses.
+pz-data-models = { path = "../../../../libs/data-models" }
+pz-skeleton = { path = "../../../../libs/skeleton" }
 # The plugins of this tree the renderer reads: the packs and images, the squares of the world, the sight law, the render switches.
 pz-assets = { path = "../../assets" }
 pz-world = { path = "../../../simulation/world" }

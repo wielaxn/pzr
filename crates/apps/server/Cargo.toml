@@ -13,6 +13,8 @@ workspace = true
 pz-entities = { path = "../../core" }
 pz-stages = { path = "../../libs/stages" }
 pz-settings = { path = "../../plugins/core/settings" }
+# The stock's server options and sandbox variables a game is set up with.
+pz-options = { path = "../../plugins/core/options" }
 pz-time = { path = "../../plugins/core/time" }
 pz-climate = { path = "../../plugins/simulation/climate" }
 pz-items = { path = "../../plugins/simulation/items" }

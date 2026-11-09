@@ -165,6 +165,7 @@ fn apply_layer(
 			return Err(SettingsError::UnknownSwitch {
 				slug: slug.clone(),
 				origin: layer.origin.clone(),
+				known: registry.slugs_text(),
 			});
 		}
 		effective.overrides.insert(slug.clone(), (*value, layer.origin.clone()));

@@ -117,6 +117,23 @@ class DashboardTests(unittest.TestCase):
         self.assertIn("Warnings", page)
         self.assertIn("pz-core", page)
 
+    def test_crates_are_the_manifest_members_by_layout_group(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            members = ["apps/client", "plugins/simulation/nav", "libs/data", "core"]
+            (root / "Cargo.toml").write_text("[workspace]\nmembers = [" + ", ".join(f'"{m}"' for m in members) + "]\n")
+            for member in members:
+                (root / member / "src").mkdir(parents=True)
+                (root / member / "src" / "lib.rs").write_text("fn a() {}\n")
+                (root / member / "Cargo.toml").write_text(f'[package]\nname = "pz-{member.split("/")[-1]}"\n')
+            (root / "libs" / "unlisted").mkdir()
+            (root / "libs" / "unlisted" / "Cargo.toml").write_text('[package]\nname = "pz-unlisted"\n')
+            crates = dashboard.crate_line_counts(root)
+        self.assertEqual([c["dir"] for c in crates], ["core", "libs/data", "plugins/simulation/nav", "apps/client"])
+        self.assertEqual([c["group"] for c in crates], ["core", "libs", "plugins/simulation", "apps"])
+        self.assertEqual(crates[2]["name"], "pz-nav")
+        self.assertIn("plugins/simulation", dashboard_page.crates_section(crates))
+
     def test_recent_imgdiff_reports_read_verdicts_newest_first(self):
         with tempfile.TemporaryDirectory() as tmp:
             for index, name in enumerate(("old", "new")):

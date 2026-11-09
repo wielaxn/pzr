@@ -16,11 +16,16 @@ pub const DEBUG_NO_LIGHTING: &str = "FBORenderChunk.NoLighting";
 /// The debug option that draws the vision polygon.
 pub const DEBUG_VISION_POLYGON: &str = "FBORenderChunk.RenderVisionPolygon";
 
-/// Whether the player is drawn.
+/// Whether the player is drawn, or there is no character at all (a free camera over the world).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PlayerMode {
 	Hidden,
 	Visible,
+	/// No character stands in the world: the picture is of a free camera, which a scene file cannot ask for.
+	Absent,
+	/// The played character stands there and is drawn as the placeholder capsule when the rule for it is on; hidden otherwise. A scene
+	/// file cannot ask for it.
+	Placeholder,
 }
 
 impl PlayerMode {
@@ -28,8 +33,20 @@ impl PlayerMode {
 		match self {
 			PlayerMode::Hidden => "hidden",
 			PlayerMode::Visible => "visible",
+			PlayerMode::Absent => "absent",
+			PlayerMode::Placeholder => "placeholder",
 		}
 	}
+}
+
+/// How a scene file draws the played character in its shots where the player is visible (scene key `character`): the harness then draws the
+/// shot through the client's canvas path, with the character's rule on, instead of the stock-equal tile path that has no character.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CharacterDrawing {
+	/// The stock's unclothed body through the 3D pass (`"body"`).
+	Body,
+	/// The placeholder capsule (`"capsule"`).
+	Capsule,
 }
 
 /// What a phase may replace in the scene, and the tiles it adds.
@@ -93,6 +110,10 @@ pub struct Shot {
 	pub debug_options: std::collections::BTreeMap<String, bool>,
 	pub climate: std::collections::BTreeMap<String, f64>,
 	scene_keys: Map<String, Value>,
+	/// Where the camera looks, in squares, when that is not where the player stands (an aim pan moves the view away from the player); `None`:
+	/// at the player. The settings' place is always the player's: the cut-away walls, the field of view, the tree fade and the character
+	/// read it, the projection reads the request's camera.
+	pub view_centre: Option<(f64, f64)>,
 	/// The scene's own `ox` and `oy`: the stock sidecar keeps these even when a phase moves the player.
 	scene_place: (f64, f64),
 }
@@ -150,28 +171,37 @@ impl SceneFile {
 			debug_options: self.debug_options.clone(),
 			climate: self.climate.clone(),
 			scene_keys: self.raw.clone(),
+			view_centre: None,
 			scene_place: (self.settings.ox, self.settings.oy),
 		}
 	}
 }
 
 impl Shot {
-	/// The shot a view description stands for: the player at the camera's place, no scene objects, probes or extra tiles. The frame
+	/// The shot a view description stands for: the player (or, for a view with no character, the stand-in) at the character's place, which
+	/// is the camera's unless the view says otherwise, no scene objects, probes or extra tiles. The frame
 	/// builders take a shot; a client never sees one.
 	pub fn for_view(view: &ViewDescription) -> Shot {
-		let (square_x, square_y) = (view.camera.x.floor(), view.camera.y.floor());
+		let place = view.character_place.unwrap_or(view.camera);
+		let (square_x, square_y) = (place.x.floor(), place.y.floor());
 		let settings = ShotSettings {
 			x: square_x as i32,
 			y: square_y as i32,
-			z: view.camera.level.floor() as i32,
-			ox: view.camera.x - square_x,
-			oy: view.camera.y - square_y,
+			z: place.level.floor() as i32,
+			ox: place.x - square_x,
+			oy: place.y - square_y,
 			facing: view.facing,
 			zoom: view.zoom,
 			hour: VIEW_HOUR,
 			weather: VIEW_WEATHER.to_owned(),
 			ui: false,
-			player: PlayerMode::Hidden,
+			player: if view.has_character() && view.character_place.is_some() {
+				PlayerMode::Placeholder
+			} else if view.has_character() {
+				PlayerMode::Hidden
+			} else {
+				PlayerMode::Absent
+			},
 		};
 		Shot {
 			scene_name: VIEW_NAME.to_owned(),
@@ -189,8 +219,24 @@ impl Shot {
 			)]),
 			climate: std::collections::BTreeMap::new(),
 			scene_keys: Map::new(),
-			scene_place: (view.camera.x - square_x, view.camera.y - square_y),
+			view_centre: view.character_place.map(|_| (view.camera.x, view.camera.y)),
+			scene_place: (place.x - square_x, place.y - square_y),
 		}
+	}
+
+	/// How the scene draws the character (scene key `character`): every shot of such a scene, those with the player hidden too, is drawn through the
+	/// canvas path, so that a frame with the character and one without differ by the character only.
+	pub fn character_drawing(&self) -> Option<CharacterDrawing> {
+		match self.scene_keys.get("character").and_then(Value::as_str) {
+			Some("body") => Some(CharacterDrawing::Body),
+			Some("capsule") => Some(CharacterDrawing::Capsule),
+			_ => None,
+		}
+	}
+
+	/// Whether the character is in this shot's picture: its scene draws one and the player is visible.
+	pub fn character_is_shown(&self) -> bool {
+		self.character_drawing().is_some() && self.settings.player == PlayerMode::Visible
 	}
 
 	/// Whether the scene switched lighting off.
@@ -276,5 +322,19 @@ mod tests {
 		assert_eq!(scene["facing"], "S");
 		assert_eq!(scene["shot_name"], "r__wide");
 		assert_eq!(scene["resolution"], "1280x720");
+	}
+
+	#[test]
+	fn a_scene_that_names_a_character_draws_it_in_every_shot_and_shows_it_where_the_player_is_visible()
+	 {
+		let text = r#"{"character": "body", "phases": [{"name": "hid", "player": "hidden"}, {"name": "vis", "player": "visible"}]}"#;
+		let shots = SceneFile::parse(text, "c").unwrap().shots();
+		assert_eq!(shots[0].character_drawing(), Some(CharacterDrawing::Body));
+		assert_eq!(shots[1].character_drawing(), Some(CharacterDrawing::Body));
+		assert!(!shots[0].character_is_shown());
+		assert!(shots[1].character_is_shown());
+		let plain = SceneFile::parse(r#"{"player": "visible"}"#, "p").unwrap().shots();
+		assert_eq!(plain[0].character_drawing(), None);
+		assert!(!plain[0].character_is_shown());
 	}
 }

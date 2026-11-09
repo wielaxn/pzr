@@ -10,7 +10,9 @@ use crate::frame::{area_of_window, keep_cuts_in_reach};
 use crate::projection::FollowedPosition;
 use crate::scene::Facing;
 use crate::view::{Lighting, ViewDescription};
-use crate::world::cutaway::{CutFlags, SquareFacts, SquareMap, WallPieces, select_cuts};
+use crate::world::cutaway::{
+	BuildingRect, CutFlags, SquareFacts, SquareMap, WallPieces, select_cuts,
+};
 use crate::world::{
 	DrawPass, Edge, ModelledSight, ObjectRole, Opening, RenderTables, SquareFactsCache,
 	build_square_map,
@@ -28,9 +30,11 @@ fn object(
 		kind: None,
 		pass: DrawPass::Ordinary,
 		role,
+		is_tree: false,
 		near_fade: false,
 		grid_offset: None,
 		door_open: false,
+		roof_overhang: false,
 	}
 }
 
@@ -59,7 +63,10 @@ fn objects_of_every_role() -> Vec<ObjectSprites> {
 		curtain("curtains_01_3", Edge::North, (0, 1)),
 		curtain("curtains_01_4", Edge::West, (1, 0)),
 		object("furniture_01_1", ObjectRole::Other),
-		object("roofs_accents_01_1", ObjectRole::Other),
+		ObjectSprites {
+			roof_overhang: true,
+			..object("roofs_30_09_1", ObjectRole::Other)
+		},
 	]
 }
 
@@ -115,6 +122,8 @@ fn plan_with(
 		flags.add(place, bits);
 	}
 	CutawayPlan {
+		level: 0,
+		roof_overhangs_by_tile_type: true,
 		flags,
 		squares: std::sync::Arc::new(walled_block()),
 		collapsed,
@@ -167,20 +176,22 @@ fn a_cut_flag_changes_the_look_of_the_squares_the_readers_table_names_and_of_no_
 }
 
 #[test]
-fn a_roof_edge_is_faded_inside_the_reach_of_a_collapsed_building_and_only_there() {
+fn an_overhanging_roof_piece_fades_on_the_camera_level_inside_the_grown_rectangle_of_a_collapsed_building_and_only_there()
+ {
 	let square = contents();
 	let building = (8, 8, 4, 4);
 	let faded = |place| {
 		let plan = plan_with(None, vec![building]);
 		let under = RawSquare::under(&square, place, &plan, &player());
 		let plain = RawSquare::plain(&square);
-		(under.sprites != plain.sprites, in_roof_edge_reach(place, &[building]))
+		(under.sprites != plain.sprites, roof_pieces_fade_at(place, &plan))
 	};
-	assert_eq!(faded((6, 8, 0)), (true, true), "two squares west of the building");
-	assert_eq!(faded((5, 8, 0)), (false, false), "three squares west of it");
-	assert_eq!(faded((11, 13, 0)), (true, true));
-	assert_eq!(faded((13, 12, 0)), (true, true), "two squares past its far edge");
-	assert_eq!(faded((14, 12, 0)), (false, false), "three squares past it");
+	assert_eq!(faded((7, 8, 0)), (true, true), "one square west of the building");
+	assert_eq!(faded((6, 8, 0)), (false, false), "two squares west of it");
+	assert_eq!(faded((11, 11, 0)), (true, true));
+	assert_eq!(faded((12, 12, 0)), (true, true), "one square past its far edge");
+	assert_eq!(faded((13, 12, 0)), (false, false), "two squares past it");
+	assert_eq!(faded((7, 8, 1)), (false, false), "another level than the camera's");
 }
 
 /// A field of grass with a row of north walls, a table and a curtain, in a world that keeps nothing or keeps its squares.
@@ -243,6 +254,8 @@ fn the_squares_of_a_world_that_keeps_its_lists_are_the_squares_of_one_that_keeps
 			zoom: 1.0,
 			target_size: (640, 360),
 			lighting: Lighting::Off,
+			character_place: None,
+			pose_serial: 0,
 		};
 		let shot = Shot::for_view(&view);
 		let camera = view.projection_camera();
@@ -282,6 +295,8 @@ fn cutaway_of(
 	let map = build_square_map(world, area, &player, &ModelledSight);
 	let chosen = select_cuts(&map, &player);
 	CutawayPlan {
+		level: player.level,
+		roof_overhangs_by_tile_type: true,
 		flags: keep_cuts_in_reach(&chosen.flags, camera),
 		squares: std::sync::Arc::new(map),
 		collapsed: chosen.collapsed,

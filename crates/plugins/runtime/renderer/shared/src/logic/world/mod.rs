@@ -14,6 +14,7 @@ mod cutaway_facts;
 mod cutaway_map;
 mod door_skins;
 pub mod door_states;
+mod gate_models;
 mod lamps;
 mod levels;
 mod neutral_lists;
@@ -27,6 +28,7 @@ mod sight_cache;
 mod square_cache;
 mod stacking;
 mod tile_facts;
+pub mod trees;
 pub mod vision;
 
 pub use contents::{
@@ -38,6 +40,7 @@ pub use cutaway_map::{
 	Area, GivenSight, ModelledSight, ModelledSightWithGivenCanSee, SightSource, build_square_map,
 };
 pub use door_skins::DoorSkins;
+pub use gate_models::GateModels;
 pub use levels::{LevelPlan, plan_levels};
 pub use neutral_lists::{ListRules, NeutralChunk, NeutralLists, NeutralSlot, SquareSprites};
 pub use open::{WorldOpenError, open_recipe, open_world};

@@ -279,3 +279,15 @@ None.
 Our renderer's version: for each scene `r_cut_*` and `r_cutout_*` compute the flags of C1 to C7 from the scene's squares and compare with
 the golden flags, all equal; draw the walls through the masks and compare the picture over the wall boxes with the golden frame by
 the colour test of `maskfit` (to be written as a harness check by the harness author).
+
+## Notes of the cutout audit (2026-11-08; nothing above is changed; each note names the rule it corrects or adds to; full text in `spec/render/cutout-audit.md`)
+
+- C1: the block is always four squares per axis (floor(px - 1.5) to floor(px + 1.5)), not "three or four"; the facing is the continuous forward vector, not one of four (CO-W1).
+- C4: the stock does not work the flags out every frame: it uses events and shows a could-see change one frame late (CO-W2, quirks Q217, Q218). C4b: the source's margins differ from the measured ones (CO-W4).
+- C6: the "half by the player's fractions" belongs to the old renderer; the chunk renderer takes the left list first and the right only when the left finds nothing for every point, the player's own included (CO-W7).
+- C8: **measured** (`co-g1`): a player in the doorway of house_a facing the house has the same flags as a player inside at the adjacent square (12 of 12), the building collapses, and the other buildings in front keep their walls (CO-W8, Q219).
+- C7: the squares one level above a building belong to it for the collapse test (associated building by the rectangle grown by one on every level), so the parapet of a roof the player stands on is cut though no room is under it (CO-W9, `co-g1` `r_co_roof_a/b/c`).
+- C12: the formula applies only when the window's base target is above 0.75; the test of the near-zero base reads the window's own previous target, not its alpha (CO-O2, Q223).
+- C14: the box is 128 wide and 224 above and 32 below the feet (not 256 above); the list is per square and is extended to multi-square sprites and stair runs; more kinds can obscure (CO-O7, Q238).
+- C15: the rule is by tile type (`WestRoofB`, `WestRoofM`, `WestRoofT`: 70, 24 and 2,160 sprites) on the camera's level, no building, inside a collapsed building's rectangle grown by one on each side; measured: the 21 pieces `roofs_30_09_*` at 0.05 in `r_roof_z1` and all three `r_co_roof_*` (CO-L5, Q226).
+- C16: furniture fades by the same step (measured, `r_co_fade_bed`: down 0.016, up 0.112 in a room); `m` is the game multiplier, 0.8 at speed 1 (CO-F1, Q220).

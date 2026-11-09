@@ -26,7 +26,7 @@ tools/parity/<name>/
   scenario.toml     the shared scenario (see oracle.md)
   compare.py        loads both outputs, applies the tier's comparison, prints a verdict
   README.md         what behaviour this covers and which ledger rows it closes
-crates/pz-harness/examples/<name>.rs      our engine's side: runs the scenario, writes the snapshot
+crates/<package>/examples/<name>.rs      our engine's side (a probe of the package that owns the behaviour): runs the scenario, writes the snapshot
 ```
 
 The oracle side needs no per-harness code beyond the scenario, because the scenario mod is generic.

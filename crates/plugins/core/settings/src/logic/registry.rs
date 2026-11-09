@@ -3,7 +3,10 @@
 use std::collections::BTreeSet;
 
 use crate::logic::error::SettingsError;
+use crate::logic::key_decl::KeyDecl;
 use crate::logic::namespace::{self, BUILT_IN_NAMESPACES, ROOT_NAMESPACE};
+use crate::logic::number_decl::NumberDecl;
+use crate::logic::stock_key_decl::StockKeyDecl;
 use crate::logic::switch::SwitchDecl;
 
 /// All switches of one run, collected from the crates that own them.
@@ -11,6 +14,9 @@ use crate::logic::switch::SwitchDecl;
 pub struct Registry {
 	switches: Vec<SwitchDecl>,
 	namespaces: BTreeSet<String>,
+	numbers: Vec<NumberDecl>,
+	keys: Vec<KeyDecl>,
+	stock_keys: Vec<StockKeyDecl>,
 }
 
 impl Registry {
@@ -38,7 +44,76 @@ impl Registry {
 		Ok(Registry {
 			switches,
 			namespaces,
+			numbers: Vec::new(),
+			keys: Vec::new(),
+			stock_keys: Vec::new(),
 		})
+	}
+
+	/// This registry with the numbers of every owner added.
+	pub fn with_numbers(
+		mut self,
+		declarations: &[&[NumberDecl]],
+	) -> Registry {
+		self.numbers = declarations.iter().flat_map(|d| d.iter().copied()).collect();
+		self
+	}
+
+	/// This registry with the key actions of every owner added.
+	pub fn with_keys(
+		mut self,
+		declarations: &[&[KeyDecl]],
+	) -> Registry {
+		self.keys = declarations.iter().flat_map(|d| d.iter().copied()).collect();
+		self
+	}
+
+	/// This registry with the key actions the stock owns added: the stock keeps those bindings in its own file
+	/// (`Lua/keysB42.ini`), so they are not declared here with keys of ours. They are accepted as `key.NAME=KEY` on the command line (a
+	/// binding for one run) and refused in the settings file's `[keys]` table.
+	pub fn with_stock_keys(
+		mut self,
+		declarations: &[&[StockKeyDecl]],
+	) -> Registry {
+		self.stock_keys = declarations.iter().flat_map(|d| d.iter().copied()).collect();
+		self
+	}
+
+	/// The key actions the stock owns, in declaration order.
+	pub fn stock_keys(&self) -> &[StockKeyDecl] {
+		&self.stock_keys
+	}
+
+	/// Every declared number, in declaration order.
+	pub fn numbers(&self) -> &[NumberDecl] {
+		&self.numbers
+	}
+
+	/// Every declared key action, in declaration order.
+	pub fn keys(&self) -> &[KeyDecl] {
+		&self.keys
+	}
+
+	/// The slugs of all switches, sorted, joined for an error message.
+	pub fn slugs_text(&self) -> String {
+		sorted_text(self.switches.iter().map(|s| s.slug))
+	}
+
+	/// The names of all numbers, sorted, joined for an error message.
+	pub fn number_names_text(&self) -> String {
+		sorted_text(self.numbers.iter().map(|n| n.name))
+	}
+
+	/// The names of all key actions of ours, sorted, joined for an error message.
+	pub fn key_actions_text(&self) -> String {
+		sorted_text(self.keys.iter().map(|k| k.action))
+	}
+
+	/// The names of every key action the command line accepts (ours and the stock's), sorted, joined for an error message.
+	pub fn all_key_actions_text(&self) -> String {
+		sorted_text(
+			self.keys.iter().map(|k| k.action).chain(self.stock_keys.iter().map(|k| k.action)),
+		)
 	}
 
 	/// Every switch, in declaration order.
@@ -104,4 +179,10 @@ fn is_registry_id(text: &str) -> bool {
 fn known_namespaces(switches: &[SwitchDecl]) -> BTreeSet<String> {
 	let declared = switches.iter().flat_map(|s| namespace::with_parents(s.namespace));
 	BUILT_IN_NAMESPACES.iter().copied().chain(declared).map(str::to_owned).collect()
+}
+
+fn sorted_text<'a>(words: impl Iterator<Item = &'a str>) -> String {
+	let mut words: Vec<&str> = words.collect();
+	words.sort_unstable();
+	words.join(", ")
 }

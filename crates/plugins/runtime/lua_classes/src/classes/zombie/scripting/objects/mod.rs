@@ -1,0 +1,6 @@
+//! The classes of the package `zombie.scripting.objects`, one file per class.
+
+#[path = "CharacterProfession.rs"]
+pub mod character_profession;
+#[path = "ItemBodyLocation.rs"]
+pub mod item_body_location;

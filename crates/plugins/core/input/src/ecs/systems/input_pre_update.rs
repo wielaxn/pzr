@@ -21,4 +21,5 @@ pub fn input_pre_update(
 	tracking_state.hold_stops_this_tick.clear();
 	tracking_state.consumed_inputs.clear();
 	tracking_state.latest_physical_states.clear();
+	tracking_state.presses_this_frame.clear();
 }

@@ -10,11 +10,13 @@ use pz_render_shared::frame::Frame;
 use pz_render_shared::gpu::{GpuContext, GpuError};
 use pz_render_shared::output::Picture;
 use pz_render_shared::rules::RenderRules;
+use pz_render_shared::types::posed_body::PosedBody;
 use pz_render_shared::view::{PixelRegion, RenderError, WorldPainter};
 
 use crate::canvas_depth::CanvasDepth;
 use crate::final_pass::{FinalPass, FinalPassTarget};
 use crate::gpu_timer::GpuTimer;
+use crate::model_pass::{ModelPass, draw_bodies};
 use crate::targets::{
 	COLOUR_FORMAT, WorldTarget, copy_out, make_screen_target, make_world_target, read_back,
 };
@@ -35,6 +37,8 @@ pub struct TileRenderer {
 	/// The copy of the window's part of a canvas the final pass reads.
 	window_part: Mutex<WindowPart>,
 	timer: Option<GpuTimer>,
+	/// The 3D pass of the bodies, built when a picture first asks for one.
+	models: Mutex<Option<ModelPass>>,
 }
 
 fn locked<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -51,6 +55,7 @@ impl TileRenderer {
 			final_pass: FinalPass::new(context, COLOUR_FORMAT),
 			window_part: Mutex::new(WindowPart::default()),
 			timer: GpuTimer::new(context),
+			models: Mutex::new(None),
 			context: context.clone(),
 		}
 	}
@@ -126,6 +131,42 @@ impl TileRenderer {
 	) -> Result<Picture, GpuError> {
 		let mut encoder = self.context.device.create_command_encoder(&Default::default());
 		let world = self.record_world_pass(&mut encoder, frame, BLACK);
+		self.finish(encoder, &world.colour, frame.width, frame.height)
+	}
+
+	/// Draws the frame's world pass and then the 3D bodies over it with the depth the tiles left, and reads the scene picture back (before the
+	/// final pass). `smallest_key` is the key the frame's depths are counted from (`DepthReferences::smallest_key`).
+	pub fn render_world_pass_with_bodies(
+		&self,
+		frame: &Frame,
+		bodies: &[PosedBody],
+		smallest_key: i32,
+	) -> Result<Picture, GpuError> {
+		let mut encoder = self.context.device.create_command_encoder(&Default::default());
+		let target = make_world_target(&self.context, frame.width, frame.height);
+		let mut models = locked(&self.models);
+		let models = models.get_or_insert_with(|| ModelPass::new(&self.context));
+		let views = (&target.colour_view, &target.depth_view);
+		self.pipelines.record_between(
+			&self.context,
+			&mut locked(&self.persistent_atlas),
+			&mut encoder,
+			frame,
+			views,
+			WorldPass::Whole(BLACK),
+			&mut |encoder| {
+				draw_bodies(
+					models,
+					&self.context,
+					encoder,
+					bodies,
+					views,
+					(frame.width, frame.height),
+					(smallest_key, 0, None),
+				);
+			},
+		);
+		let world = target;
 		self.finish(encoder, &world.colour, frame.width, frame.height)
 	}
 

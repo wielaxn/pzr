@@ -1,0 +1,304 @@
+id	label	status_before	status_after	spec
+0	checksum	verified	verified	protocol/login-handshake.md
+1	login	verified	verified	protocol/login-handshake.md
+2	login queue request	verified	verified	protocol/login-handshake.md
+3	login queue done	verified	verified	protocol/login-handshake.md
+4	load player profile	verified	verified	protocol/login-handshake.md
+5	create player	verified	verified	protocol/login-handshake.md
+6	player connect	verified	verified	protocol/login-handshake.md
+7	connected player	verified	verified	protocol/login-handshake.md
+8	connect coop	unspecified	verified	protocol/accounts-and-access.md
+9	connected coop	unspecified	verified	protocol/accounts-and-access.md
+10	google auth key	unspecified	verified	protocol/accounts-and-access.md
+11	google auth	unspecified	verified	protocol/accounts-and-access.md
+12	google auth request	unspecified	verified	protocol/accounts-and-access.md
+13	player update reliable	verified	verified	protocol/packets-first-set.md
+14	player update unreliable	unspecified	verified	protocol/sync-player.md
+15	player data request	unspecified	verified	protocol/sync-player.md
+16	human visual	unspecified	verified	protocol/sync-player.md
+17	sync clothing	unspecified	verified	protocol/sync-player.md
+18	sync visuals	unspecified	verified	protocol/sync-player.md
+19	equip	implemented	implemented	protocol/sync-player.md; protocol/packets-second-set.md
+20	add xp multiplier	unspecified	verified	protocol/sync-player.md
+21	halo text	unspecified	verified	protocol/sync-player.md
+22	player death	unspecified	verified	protocol/pvp.md
+23	change safety	unspecified	verified	protocol/pvp.md
+24	body damage update	unspecified	verified	protocol/factions-safehouses.md
+25	game character attached item	unspecified	verified	protocol/sync-player.md
+26	variable sync	unspecified	verified	protocol/sync-player.md
+27	sync player stats	unspecified	verified	protocol/sync-player.md
+28	sync player fields	unspecified	source-only	protocol/sync-player.md
+29	forage item found	unspecified	verified	protocol/sync-player.md
+30	forage request zone	unspecified	verified	protocol/sync-player.md
+31	forage pool	unspecified	verified	protocol/sync-player.md
+32	forage spot	unspecified	verified	protocol/sync-player.md
+33	player drop held items	unspecified	verified	protocol/sync-player.md
+34	clothing wetness	unspecified	verified	protocol/sync-player.md
+35	request medical check	unspecified	verified	protocol/factions-safehouses.md
+36	accept medical check	unspecified	verified	protocol/factions-safehouses.md
+37	reject medical check	unspecified	verified	protocol/factions-safehouses.md
+38	hidden authors	unspecified	specified	protocol/sync-player.md
+39	server map	verified	verified	protocol/packets-first-set.md
+40	sent chunk	verified	verified	protocol/packets-first-set.md
+41	request zip list	verified	verified	protocol/packets-first-set.md
+42	not required in zip	unspecified	verified	protocol/packets-misc.md M2.1,M3.7
+43	request data	verified	verified	protocol/login-handshake.md
+44	chunk not ready	unspecified	source-only	protocol/packets-misc.md M2.2
+45	zombie list	implemented	implemented	protocol/packets-second-set.md
+46	zombie simulation unreliable	implemented	implemented	protocol/packets-second-set.md
+47	zombie simulation reliable	implemented	implemented	protocol/packets-second-set.md
+48	zombie synchronization unreliable	implemented	implemented	protocol/packets-second-set.md
+49	zombie synchronization reliable	implemented	implemented	protocol/packets-second-set.md
+50	zombie delete on client	unspecified	source-only	protocol/packets-misc.md M2.3
+51	zombie request	verified	verified	protocol/packets-first-set.md
+52	zombie stagger	unspecified	source-only	protocol/pvp.md
+53	zombie death	unspecified	verified	protocol/pvp.md
+54	slow factor	unspecified	source-only	protocol/pvp.md
+55	zombie control	verified	verified	protocol/packets-first-set.md
+56	thump	unspecified	source-only	protocol/pvp.md
+57	zombie fall	unspecified	source-only	protocol/pvp.md
+58	animal command	unspecified	source-only	protocol/sync-animals.md AN1.5, section C
+59	animal ownership	unspecified	source-only	protocol/sync-animals.md AN1.7
+60	animal packet	unspecified	verified	protocol/sync-animals.md AN1.3
+61	animal update reliable	verified	verified	protocol/packets-first-set.md
+62	animal update unreliable	unspecified	verified	protocol/sync-animals.md AN1.1
+63	animal event	unspecified	specified	protocol/sync-animals.md AN1.6
+64	animal death	unspecified	verified	protocol/sync-animals.md AN1.8, AN5.1
+65	animal tracks	unspecified	source-only	protocol/sync-animals.md AN1.9
+66	add track	unspecified	source-only	protocol/sync-animals.md AN1.9
+67	manage animal track on world map	unspecified	source-only	protocol/sync-animals.md AN1.9
+68	vehicle request	unspecified	verified	protocol/sync-vehicles.md VE1.2-VE1.3
+69	vehicle full update	unspecified	verified	protocol/sync-vehicles.md VE1.7-VE1.8
+70	vehicle update	unspecified	verified	protocol/sync-vehicles.md VE1.4-VE1.6
+71	vehicle physics reliable	unspecified	verified	protocol/sync-vehicles.md VE1.10, VE2.7-VE2.8
+72	vehicle physics unreliable	unspecified	verified	protocol/sync-vehicles.md VE1.10, VE2.7-VE2.8
+73	vehicle towing attach	unspecified	verified	protocol/sync-vehicles.md VE1.11, VE3.5
+74	vehicle towing detach	unspecified	verified	protocol/sync-vehicles.md VE1.11, VE3.5
+75	vehicle towing state	verified	verified	protocol/packets-first-set.md
+76	vehicle remove	implemented	implemented	protocol/sync-vehicles.md VE1.3, VE1.9; protocol/packets-second-set.md
+77	vehicle collide	unspecified	specified	protocol/sync-vehicles.md VE1.12, VE3.4
+78	vehicle passenger position	unspecified	verified	protocol/sync-vehicles.md VE1.13
+79	vehicle passenger request	unspecified	verified	protocol/sync-vehicles.md VE1.14
+80	vehicle passenger response	unspecified	verified	protocol/sync-vehicles.md VE1.14
+81	vehicle enter	implemented	implemented	protocol/sync-vehicles.md VE3.0-VE3.1; protocol/packets-second-set.md
+82	vehicle exit	implemented	implemented	protocol/sync-vehicles.md VE3.2, VE2.6; protocol/packets-second-set.md
+83	vehicle switch seat	unspecified	verified	protocol/sync-vehicles.md VE3.3
+84	vehicle sound add vehicle	unspecified	verified	protocol/sync-vehicles.md VE1.16
+85	vehicle sound remove vehicle	unspecified	verified	protocol/sync-vehicles.md VE1.16
+86	vehicle sound update vehicle	unspecified	verified	protocol/sync-vehicles.md VE1.16
+87	state	verified	verified	protocol/packets-first-set.md
+88	helicopter	unspecified	verified	protocol/sync-vehicles.md VE1.17
+89	smash window	unspecified	source-only	protocol/pvp.md
+90	eat food	unspecified	source-only	protocol/packets-misc.md M2.4
+91	drink	unspecified	verified	protocol/packets-misc.md M2.5,M3.1-M3.3
+92	burn corpse	unspecified	source-only	protocol/corpses-and-bodies-mp.md CB2.1
+93	sneeze cough	unspecified	source-only	protocol/packets-misc.md M2.6
+94	add blood	verified	verified	protocol/packets-first-set.md
+95	remove blood	unspecified	verified	protocol/packets-misc.md M2.7,M3.4-M3.5
+96	wake up player	unspecified	verified	protocol/packets-misc.md M2.8,M3.6
+97	eat body	unspecified	specified	protocol/corpses-and-bodies-mp.md CB3.1
+98	read annoted map	unspecified	source-only	protocol/packets-misc.md M2.9
+99	zombie helmet falling	unspecified	source-only	protocol/packets-misc.md M2.10
+100	time sync	verified	verified	protocol/packets-first-set.md
+101	set multiplier	unspecified	verified	protocol/sync-world.md
+102	access denied	verified	verified	protocol/login-handshake.md
+103	start pause	unspecified	specified	protocol/sync-world.md
+104	stop pause	unspecified	specified	protocol/sync-world.md
+105	player timeout	implemented	implemented	protocol/accounts-and-access.md; protocol/packets-second-set.md
+106	sync clock	verified	verified	protocol/packets-first-set.md
+107	sandbox options	unspecified	verified	protocol/sync-world.md
+108	server quit	unspecified	verified	protocol/accounts-and-access.md
+109	message for admin	unspecified	verified	protocol/chat.md
+110	meta data	implemented	implemented	protocol/sync-world.md; protocol/packets-second-set.md
+111	meta grid	unspecified	source-only	protocol/sync-world.md
+112	world message	unspecified	verified	protocol/chat.md
+113	receive command	implemented	implemented	protocol/sync-world.md; protocol/packets-second-set.md
+114	reload options	unspecified	verified	protocol/sync-world.md
+115	kicked	implemented	implemented	protocol/accounts-and-access.md; protocol/packets-second-set.md
+116	ping	unspecified	verified	protocol/accounts-and-access.md
+117	spawn region	verified	verified	protocol/login-handshake.md
+118	world map player position	unspecified	verified	protocol/sync-world.md
+119	world map	unspecified	verified	protocol/sync-world.md
+120	item transaction	implemented	implemented	protocol/sync-items.md; protocol/packets-second-set.md
+121	general action	unspecified	specified	protocol/sync-items.md
+122	net timed action	unspecified	verified	protocol/sync-items.md
+123	build action	unspecified	source-only	protocol/sync-items.md
+124	fishing action	unspecified	source-only	protocol/sync-items.md
+125	add inventory item to container	implemented	implemented	protocol/sync-items.md; protocol/packets-second-set.md
+126	remove inventory item from container	implemented	implemented	protocol/sync-items.md; protocol/packets-second-set.md
+127	replace inventory item in container	unspecified	verified	protocol/sync-items.md
+128	sync item delete	unspecified	source-only	protocol/sync-items.md
+129	add item to map	unspecified	verified	protocol/sync-items.md
+130	add object to map	unspecified	verified	protocol/sync-items.md
+131	add corpse to map	unspecified	source-only	protocol/sync-items.md
+132	remove item from square	verified	verified	protocol/packets-first-set.md
+133	remove corpse from map	unspecified	source-only	protocol/sync-items.md
+134	request items for container	implemented	implemented	protocol/sync-items.md; protocol/packets-second-set.md
+135	remove contested items from inventory	unspecified	verified	protocol/sync-items.md
+136	item stats	unspecified	verified	protocol/sync-items.md
+137	add broken glass	unspecified	verified	protocol/sync-items.md
+138	add explosive trap	unspecified	source-only	protocol/sync-items.md
+139	sledgehammer destroy	unspecified	verified	protocol/sync-items.md
+140	sync player alarm clock	unspecified	verified	protocol/sync-items.md
+141	sync world alarm clock	unspecified	source-only	protocol/sync-items.md
+142	sync extended placement	unspecified	verified	protocol/sync-items.md
+143	sync item activated	unspecified	verified	protocol/sync-items.md
+144	global objects	verified	verified	protocol/packets-first-set.md
+145	receive mod data	unspecified	verified	protocol/lua-command-channel.md
+146	receive container mod data	unspecified	specified	protocol/lua-command-channel.md
+147	global mod data	unspecified	verified	protocol/lua-command-channel.md
+148	global mod data request	unspecified	verified	protocol/lua-command-channel.md
+149	sync item fields	unspecified	verified	protocol/sync-items.md
+150	sync item mod data	unspecified	source-only	protocol/sync-items.md
+151	sync hand weapon fields	unspecified	verified	protocol/sync-items.md
+152	player hit	implemented	implemented	protocol/pvp.md; protocol/packets-second-set.md
+153	player hit square	unspecified	specified	protocol/pvp.md
+154	player hit object	unspecified	specified	protocol/pvp.md
+155	player hit vehicle	unspecified	specified	protocol/pvp.md
+156	player hit zombie	unspecified	verified	protocol/pvp.md
+157	player hit player	unspecified	verified	protocol/pvp.md
+158	player hit animal	unspecified	specified	protocol/pvp.md
+159	zombie hit player	implemented	implemented	protocol/packets-second-set.md
+160	animal hit player	unspecified	source-only	protocol/sync-animals.md AN1.10
+161	animal hit animal	unspecified	source-only	protocol/pvp.md
+162	animal hit thumpable	unspecified	source-only	protocol/pvp.md
+163	zombie hit thumpable	unspecified	source-only	protocol/pvp.md
+164	vehicle hit zombie	unspecified	source-only	protocol/pvp.md
+165	vehicle hit player	unspecified	source-only	protocol/pvp.md
+166	vehicle hit animal	unspecified	source-only	protocol/pvp.md
+167	player damage	verified	verified	protocol/packets-first-set.md
+168	player stats	verified	verified	protocol/packets-first-set.md
+169	player health	verified	verified	protocol/packets-first-set.md
+170	player injuries	verified	verified	protocol/packets-first-set.md
+171	player effects	verified	verified	protocol/packets-first-set.md
+172	player xp	implemented	implemented	protocol/packets-second-set.md
+173	attack collision check packet	unspecified	source-only	protocol/pvp.md
+174	player empty shot	unspecified	source-only	protocol/pvp.md
+175	player stepped on glass	unspecified	source-only	protocol/pvp.md
+176	hit statistic	unspecified	source-only	protocol/pvp.md
+177	play sound	unspecified	verified	protocol/sync-world.md
+178	ranged weapon sound	unspecified	verified	protocol/sync-world.md
+179	looped ranged weapon sound	unspecified	verified	protocol/sync-world.md
+180	world sound packet	unspecified	verified	protocol/sync-world.md
+181	add ambient	unspecified	verified	protocol/sync-world.md
+182	zombie sound	unspecified	source-only	protocol/sync-world.md
+183	play world sound	unspecified	verified	protocol/sync-world.md
+184	stop sound	unspecified	verified	protocol/sync-world.md
+185	play sound every player	unspecified	verified	protocol/sync-world.md
+186	statistics	unspecified	verified	protocol/sync-world.md
+187	scoreboard update	verified	verified	protocol/packets-first-set.md
+188	weather	implemented	implemented	protocol/sync-world.md; protocol/packets-second-set.md
+189	start rain	unspecified	source-only	protocol/sync-world.md
+190	stop rain	unspecified	source-only	protocol/sync-world.md
+191	climate manager packet	verified	verified	protocol/packets-first-set.md
+192	sync puddles	verified	verified	protocol/packets-first-set.md
+193	iso region server packet	unspecified	verified	protocol/sync-world-objects.md
+194	iso region client request full update	verified	verified	protocol/packets-first-set.md
+195	sync non pvp zone	unspecified	verified	protocol/pvp.md
+196	sync thumpable	unspecified	source-only	protocol/sync-world-objects.md
+197	sync iso object	verified	verified	protocol/packets-first-set.md
+198	client command	verified	verified	protocol/packets-first-set.md
+199	object mod data	verified	verified	protocol/packets-first-set.md
+200	object change	verified	verified	protocol/packets-first-set.md
+201	blood splatter	unspecified	verified	protocol/sync-world-objects.md
+202	zombie descriptors	unspecified	source-only	protocol/packets-misc.md M2.11
+203	start fire	unspecified	verified	protocol/sync-world-objects.md
+204	stop fire	unspecified	verified	protocol/sync-world-objects.md
+205	update item sprite	unspecified	verified	protocol/sync-world-objects.md
+206	send custom color	unspecified	source-only	protocol/chat.md
+207	sync compost	unspecified	verified	protocol/sync-world-objects.md
+208	get mod data	verified	verified	protocol/packets-first-set.md
+209	sync perks	verified	verified	protocol/packets-first-set.md
+210	sync equipped radio freq	verified	verified	protocol/packets-first-set.md
+211	update overlay sprite	verified	verified	protocol/packets-first-set.md
+212	add alarm	unspecified	source-only	protocol/sync-world-objects.md
+213	change text color	unspecified	verified	protocol/chat.md
+214	sync custom light settings	unspecified	verified	protocol/sync-world-objects.md
+215	chunk object state response	unspecified	verified	protocol/sync-world-objects.md
+216	chunk object state request	verified	verified	protocol/packets-first-set.md
+217	start fish splash	unspecified	verified	protocol/sync-world.md
+218	fishing data	verified	verified	protocol/packets-first-set.md
+219	toxic building	unspecified	source-only	protocol/sync-world-objects.md
+220	add item in inventory	unspecified	verified	protocol/admin-tools.md
+221	player inventory	unspecified	verified	protocol/admin-tools.md
+222	extra info	verified	verified	protocol/packets-first-set.md
+223	teleport	unspecified	verified	protocol/admin-tools.md
+224	inv mng req item	unspecified	verified	protocol/admin-tools.md
+225	inv mng remove item	unspecified	verified	protocol/admin-tools.md
+226	inv mng update item	unspecified	source-only	protocol/admin-tools.md
+227	change player stats	unspecified	verified	protocol/admin-tools.md
+228	network users	unspecified	verified	protocol/admin-tools.md
+229	pvp events	unspecified	verified	protocol/pvp.md
+230	request network users	unspecified	verified	protocol/admin-tools.md
+231	network user action	unspecified	verified	protocol/admin-tools.md
+232	ban unban user action	unspecified	verified	protocol/accounts-and-access.md
+233	teleport user action	unspecified	verified	protocol/admin-tools.md
+234	teleport to him user action	unspecified	verified	protocol/admin-tools.md
+235	roles	unspecified	verified	protocol/admin-tools.md
+236	request roles	unspecified	verified	protocol/admin-tools.md
+237	roles edit	unspecified	source-only	protocol/admin-tools.md
+238	request user log	unspecified	verified	protocol/admin-tools.md
+239	add userlog	unspecified	verified	protocol/admin-tools.md
+240	remove userlog	unspecified	verified	protocol/admin-tools.md
+241	add warning point	unspecified	verified	protocol/admin-tools.md
+242	constructed zone	unspecified	source-only	protocol/sync-world-objects.md
+243	register zone	unspecified	source-only	protocol/sync-world-objects.md
+244	sync zone	unspecified	verified	protocol/sync-world-objects.md
+245	faction invite	unspecified	verified	protocol/factions-safehouses.md
+246	faction accept	unspecified	verified	protocol/factions-safehouses.md
+247	faction remove member	unspecified	verified	protocol/factions-safehouses.md
+248	faction change owner	unspecified	verified	protocol/factions-safehouses.md
+249	faction change tag	unspecified	verified	protocol/factions-safehouses.md
+250	faction change title	unspecified	verified	protocol/factions-safehouses.md
+251	faction disband	unspecified	verified	protocol/factions-safehouses.md
+252	faction create	unspecified	verified	protocol/factions-safehouses.md
+253	faction sync	unspecified	verified	protocol/factions-safehouses.md
+254	faction stats	unspecified	verified	protocol/factions-safehouses.md
+255	add ticket	unspecified	verified	protocol/admin-tools.md
+256	viewed ticket	unspecified	verified	protocol/admin-tools.md
+257	view tickets	unspecified	verified	protocol/admin-tools.md
+258	remove ticket	unspecified	verified	protocol/admin-tools.md
+259	view banned ips	unspecified	verified	protocol/accounts-and-access.md
+260	view banned steam ids	unspecified	verified	protocol/accounts-and-access.md
+261	request trading	unspecified	verified	protocol/factions-safehouses.md
+262	accept trading	unspecified	verified	protocol/factions-safehouses.md
+263	reject trading	unspecified	verified	protocol/factions-safehouses.md
+264	trading ui add item	unspecified	verified	protocol/factions-safehouses.md
+265	trading ui remove item	unspecified	verified	protocol/factions-safehouses.md
+266	trading ui update state	unspecified	verified	protocol/factions-safehouses.md
+267	war state sync	unspecified	verified	protocol/factions-safehouses.md
+268	war sync	unspecified	verified	protocol/factions-safehouses.md
+269	init player chat	implemented	implemented	protocol/chat.md; protocol/packets-second-set.md
+270	player join chat	implemented	implemented	protocol/chat.md; protocol/packets-second-set.md
+271	player leave chat	implemented	implemented	protocol/chat.md; protocol/packets-second-set.md
+272	chat message from player	implemented	implemented	protocol/chat.md; protocol/packets-second-set.md
+273	chat message to player	implemented	implemented	protocol/chat.md; protocol/packets-second-set.md
+274	player start private chat	implemented	implemented	protocol/chat.md; protocol/packets-second-set.md
+275	add chat tab	implemented	implemented	protocol/chat.md; protocol/packets-second-set.md
+276	remove chat tab	unspecified	verified	protocol/chat.md
+277	player connected to chat	implemented	implemented	protocol/chat.md; protocol/packets-second-set.md
+278	player not found	implemented	implemented	protocol/chat.md; protocol/packets-second-set.md
+279	safehouse invite	unspecified	verified	protocol/factions-safehouses.md
+280	safehouse accept	unspecified	verified	protocol/factions-safehouses.md
+281	safehouse change member	unspecified	verified	protocol/factions-safehouses.md
+282	safehouse change owner	unspecified	verified	protocol/factions-safehouses.md
+283	safehouse change respawn	unspecified	verified	protocol/factions-safehouses.md
+284	safehouse change title	unspecified	verified	protocol/factions-safehouses.md
+285	safehouse release	unspecified	verified	protocol/factions-safehouses.md
+286	safehouse claim	unspecified	verified	protocol/factions-safehouses.md
+287	safezone claim	unspecified	verified	protocol/factions-safehouses.md
+288	safehouse sync	unspecified	verified	protocol/factions-safehouses.md
+289	popman debug command	unspecified	specified	protocol/sync-world.md
+290	server debug info	unspecified	verified	protocol/sync-world.md
+291	server los	unspecified	specified	protocol/sync-world.md
+292	wave signal	unspecified	verified	protocol/sync-world.md
+293	player listens channel	unspecified	verified	protocol/sync-world.md
+294	radio server data	verified	verified	protocol/packets-first-set.md
+295	radio device data state	unspecified	verified	protocol/sync-world.md
+296	radio post silence event	unspecified	source-only	protocol/sync-world.md
+297	sync radio data	unspecified	verified	protocol/sync-world.md
+298	body part sync	unspecified	verified	protocol/pvp.md
+299	debug story	unspecified	specified	protocol/sync-world.md
+300	send item list net	unspecified	source-only	protocol/sync-items.md
+301	game entity	verified	verified	protocol/packets-first-set.md
+302	sync entity resource	unspecified	source-only	protocol/sync-world-objects.md

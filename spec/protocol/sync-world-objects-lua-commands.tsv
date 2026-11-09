@@ -1,0 +1,131 @@
+system_or_module	kind	direction	command	source_file	notes
+farming	global object system (144)	c2s	cureFlies	server/Farming/farmingCommands.lua	
+farming	global object system (144)	c2s	cureMildew	server/Farming/farmingCommands.lua	
+farming	global object system (144)	c2s	cureAphids	server/Farming/farmingCommands.lua	
+farming	global object system (144)	c2s	cureSlugs	server/Farming/farmingCommands.lua	
+farming	global object system (144)	c2s	fertilize	server/Farming/farmingCommands.lua	
+farming	global object system (144)	c2s	harvest	server/Farming/farmingCommands.lua	
+farming	global object system (144)	c2s	plow	server/Farming/farmingCommands.lua	
+farming	global object system (144)	c2s	removePlant	server/Farming/farmingCommands.lua	
+farming	global object system (144)	c2s	seed	server/Farming/farmingCommands.lua	
+farming	global object system (144)	c2s	water	server/Farming/farmingCommands.lua	
+farming	global object system (144)	c2s	kill	server/Farming/farmingCommands.lua	
+farming	global object system (144)	c2s	destroy	server/Farming/farmingCommands.lua	
+farming	global object system (144)	c2s	cheat	server/Farming/farmingCommands.lua	
+trap	global object system (144)	c2s	add	server/Traps/trappingCommands.lua	
+trap	global object system (144)	c2s	remove	server/Traps/trappingCommands.lua	
+trap	global object system (144)	c2s	removeAnimal	server/Traps/trappingCommands.lua	
+trap	global object system (144)	c2s	addBait	server/Traps/trappingCommands.lua	
+trap	global object system (144)	c2s	addAnimalDebug	server/Traps/trappingCommands.lua	
+trap	global object system (144)	c2s	checkTrap	server/Traps/trappingCommands.lua	
+trap	global object system (144)	c2s	removeBait	server/Traps/trappingCommands.lua	
+trap	global object system (144)	c2s	destroy	server/Traps/trappingCommands.lua	
+campfire	global object system (144)	c2s	addFuel	server/Camping/SCampfireSystemCommands.lua	
+campfire	global object system (144)	c2s	lightFire	server/Camping/SCampfireSystemCommands.lua	
+campfire	global object system (144)	c2s	putOutCampfire	server/Camping/SCampfireSystemCommands.lua	
+campfire	global object system (144)	c2s	removeCampfire	server/Camping/SCampfireSystemCommands.lua	
+campfire	global object system (144)	c2s	setFuel	server/Camping/SCampfireSystemCommands.lua	
+feedingTrough	global object system (144)	c2s	addFeed	server/FeedingTrough/SFeedingTroughSystemCommands.lua	
+feedingTrough	global object system (144)	c2s	addWater	server/FeedingTrough/SFeedingTroughSystemCommands.lua	
+object	client command module (198)	c2s	addFireOnSquare	server/ClientCommands.lua	removeWorldItem needs Capability.EditItem
+object	client command module (198)	c2s	addSmokeOnSquare	server/ClientCommands.lua	removeWorldItem needs Capability.EditItem
+object	client command module (198)	c2s	addExplosionOnSquare	server/ClientCommands.lua	removeWorldItem needs Capability.EditItem
+object	client command module (198)	c2s	rotate	server/ClientCommands.lua	removeWorldItem needs Capability.EditItem
+object	client command module (198)	c2s	openCloseCurtain	server/ClientCommands.lua	removeWorldItem needs Capability.EditItem
+object	client command module (198)	c2s	plumbObject	server/ClientCommands.lua	removeWorldItem needs Capability.EditItem
+object	client command module (198)	c2s	removeBush	server/ClientCommands.lua	removeWorldItem needs Capability.EditItem
+object	client command module (198)	c2s	removeWorldItem	server/ClientCommands.lua	removeWorldItem needs Capability.EditItem
+object	client command module (198)	c2s	removeWorldItemsInArea	server/ClientCommands.lua	removeWorldItem needs Capability.EditItem
+object	client command module (198)	c2s	shovelGround	server/ClientCommands.lua	removeWorldItem needs Capability.EditItem
+object	client command module (198)	c2s	OnDestroyIsoThumpable	server/ClientCommands.lua	removeWorldItem needs Capability.EditItem
+object	client command module (198)	c2s	triggerRemote	server/ClientCommands.lua	removeWorldItem needs Capability.EditItem
+object	client command module (198)	c2s	emptyTrash	server/ClientCommands.lua	removeWorldItem needs Capability.EditItem
+object	client command module (198)	c2s	setWaterAmount	server/ClientCommands.lua	removeWorldItem needs Capability.EditItem
+object	client command module (198)	c2s	addFluidDebug	server/ClientCommands.lua	removeWorldItem needs Capability.EditItem
+object	client command module (198)	c2s	clearContainerExplore	server/ClientCommands.lua	removeWorldItem needs Capability.EditItem
+object	client command module (198)	c2s	updateOverlaySprite	server/ClientCommands.lua	removeWorldItem needs Capability.EditItem
+object	client command module (198)	c2s	addWaterContainer	server/ClientCommands.lua	removeWorldItem needs Capability.EditItem
+object	client command module (198)	c2s	removeFluidContainer	server/ClientCommands.lua	removeWorldItem needs Capability.EditItem
+object	client command module (198)	c2s	setBombTimer	server/ClientCommands.lua	removeWorldItem needs Capability.EditItem
+fireplace	client command module (198)	c2s	setFuel	server/ClientCommands.lua	
+bbq	client command module (198)	c2s	setFuel	server/ClientCommands.lua	
+stove	client command module (198)	c2s	setOvenParamsAndToggle	server/ClientCommands.lua	
+item	client command module (198)	c2s	changeRecording	server/ClientCommands.lua	
+map	client command module (198)	c2s	setKnownInSquares	server/ClientCommands.lua	
+map	client command module (198)	c2s	forget	server/ClientCommands.lua	
+fishing	client command module (198)	c2s	brokeRodLine	server/ClientCommands.lua	
+fishing	client command module (198)	c2s	missFish	server/ClientCommands.lua	
+erosion	client command module (198)	c2s	disableForSquare	server/ClientCommands.lua	
+event	client command module (198)	c2s	thunder	server/ClientCommands.lua	
+hutch	client command module (198)	c2s	dirt	server/ClientCommands.lua	
+hutch	client command module (198)	c2s	nestBoxDirt	server/ClientCommands.lua	
+deadBody	client command module (198)	c2s	addBody	server/ClientCommands.lua	
+player	client command module (198)	c2s	onHealthCheat	server/ClientCommands.lua	
+player	client command module (198)	c2s	onHealthCheatCurrentPlayer	server/ClientCommands.lua	
+player	client command module (198)	c2s	setWeight	server/ClientCommands.lua	
+player	client command module (198)	c2s	onVehicleSleep	server/ClientCommands.lua	
+player	client command module (198)	c2s	onDropHeavyItem	server/ClientCommands.lua	
+debugAction	client command module (198)	c2s	getBuildingKey	server/ClientCommands.lua	debug only
+debugAction	client command module (198)	c2s	getDoorKey	server/ClientCommands.lua	debug only
+debugAction	client command module (198)	c2s	mannequinCreateItem	server/ClientCommands.lua	debug only
+debugAction	client command module (198)	c2s	spawnStashMap	server/ClientCommands.lua	debug only
+debugAction	client command module (198)	c2s	reinitStashes	server/ClientCommands.lua	debug only
+debugIsoRegions	client command module (198)	c2s	editSquare	server/ClientCommands.lua	debug only
+debugScenario	client command module (198)	c2s	addEnclosure	server/ClientCommands.lua	debug only
+feedingThrough	client command module (198)	c2s	addWaterDebug	server/ClientCommands.lua	debug only; the module name is spelled with this typo in the Lua
+feedingThrough	client command module (198)	c2s	removeWaterDebug	server/ClientCommands.lua	debug only; the module name is spelled with this typo in the Lua
+feedingThrough	client command module (198)	c2s	addFoodDebug	server/ClientCommands.lua	debug only; the module name is spelled with this typo in the Lua
+feedingThrough	client command module (198)	c2s	removeFoodDebug	server/ClientCommands.lua	debug only; the module name is spelled with this typo in the Lua
+animal	client command module (198)	c2s	add	server/ClientCommands.lua	animals area
+animal	client command module (198)	c2s	addBaby	server/ClientCommands.lua	animals area
+animal	client command module (198)	c2s	addEgg	server/ClientCommands.lua	animals area
+animal	client command module (198)	c2s	forceEgg	server/ClientCommands.lua	animals area
+animal	client command module (198)	c2s	remove	server/ClientCommands.lua	animals area
+animal	client command module (198)	c2s	removeFromHutch	server/ClientCommands.lua	animals area
+animal	client command module (198)	c2s	removeEggFromNestBox	server/ClientCommands.lua	animals area
+animal	client command module (198)	c2s	forceHutch	server/ClientCommands.lua	animals area
+animal	client command module (198)	c2s	forceWander	server/ClientCommands.lua	animals area
+animal	client command module (198)	c2s	forceSit	server/ClientCommands.lua	animals area
+animal	client command module (198)	c2s	hutch	server/ClientCommands.lua	animals area
+animal	client command module (198)	c2s	invincible	server/ClientCommands.lua	animals area
+animal	client command module (198)	c2s	kill	server/ClientCommands.lua	animals area
+animal	client command module (198)	c2s	killInTrailer	server/ClientCommands.lua	animals area
+animal	client command module (198)	c2s	setWool	server/ClientCommands.lua	animals area
+animal	client command module (198)	c2s	setMilk	server/ClientCommands.lua	animals area
+animal	client command module (198)	c2s	setStress	server/ClientCommands.lua	animals area
+animal	client command module (198)	c2s	setAge	server/ClientCommands.lua	animals area
+animal	client command module (198)	c2s	setHunger	server/ClientCommands.lua	animals area
+animal	client command module (198)	c2s	setThirst	server/ClientCommands.lua	animals area
+animal	client command module (198)	c2s	addBucketMilk	server/ClientCommands.lua	animals area
+animal	client command module (198)	c2s	acceptance	server/ClientCommands.lua	animals area
+animal	client command module (198)	c2s	updateStatsAway	server/ClientCommands.lua	animals area
+animal	client command module (198)	c2s	fertilized	server/ClientCommands.lua	animals area
+animal	client command module (198)	c2s	fertilizedTime	server/ClientCommands.lua	animals area
+animal	client command module (198)	c2s	pregnant	server/ClientCommands.lua	animals area
+animal	client command module (198)	c2s	pregnancyTime	server/ClientCommands.lua	animals area
+animal	client command module (198)	c2s	dung	server/ClientCommands.lua	animals area
+animal	client command module (198)	c2s	randomIdle	server/ClientCommands.lua	animals area
+animal	client command module (198)	c2s	happy	server/ClientCommands.lua	animals area
+animal	client command module (198)	c2s	attackPlayer	server/ClientCommands.lua	animals area
+animal	client command module (198)	c2s	rename	server/ClientCommands.lua	animals area
+fishing	server command module (198)	s2c	attachLure	client/ServerCommands.lua	
+fishing	server command module (198)	s2c	removeLure	client/ServerCommands.lua	
+fishing	server command module (198)	s2c	consumeLure	client/ServerCommands.lua	
+fishing	server command module (198)	s2c	addChumToWater	client/ServerCommands.lua	
+erosion	server command module (198)	s2c	disableForSquare	client/ServerCommands.lua	
+character	server command module (198)	s2c	rested	client/ServerCommands.lua	
+literature	server command module (198)	s2c	readLiterature	client/ServerCommands.lua	
+square	server command module (198)	s2c	removeGrass	client/ServerCommands.lua	
+animal	server command module (198)	s2c	removeDung	client/ServerCommands.lua	
+animalCorpse	server command module (198)	s2c	butcher	client/ServerCommands.lua	
+animalCorpse	server command module (198)	s2c	getBones	client/ServerCommands.lua	
+hutch	server command module (198)	s2c	dirt	client/ServerCommands.lua	
+hutch	server command module (198)	s2c	nestBoxDirt	client/ServerCommands.lua	
+ui	server command module (198)	s2c	DirtyUI	client/ServerCommands.lua	
+ui	server command module (198)	s2c	dirtyUI	client/ServerCommands.lua	
+recipe	server command module (198)	s2c	OpenMysteryCan	client/ServerCommands.lua	
+recipe	server command module (198)	s2c	OpenDentedCan	client/ServerCommands.lua	
+recipe	server command module (198)	s2c	SayText	client/ServerCommands.lua	
+recipe	server command module (198)	s2c	openAndEat	client/ServerCommands.lua	
+forage	server command module (198)	s2c	complete	client/ServerCommands.lua	
+farming	global object system (144)	s2c	hoursElapsed	server/Farming (system:sendCommand)	sent with sub-kind 1 of packet 144

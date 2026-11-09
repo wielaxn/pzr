@@ -1,0 +1,23 @@
+//! The keys the host holds down for the local player.
+
+use crate::logic::keys::MoveKeys;
+
+/// What the local player's keys are doing. The host (the client) sets it before it runs the ticks owed; the player's input system reads it
+/// each tick and takes the sneak presses.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct PlayerKeys {
+	pub moves: MoveKeys,
+	/// The run key is down.
+	pub run: bool,
+	/// The sprint key is down.
+	pub sprint: bool,
+	/// How many times the run key and the sprint key went down since the last tick: a press switches the gait on when its toggle option is
+	/// on (PL-I4), and two presses are a double tap; a tap that is up again at the tick counts.
+	pub run_presses: u32,
+	pub sprint_presses: u32,
+	/// The sneak key is down.
+	pub sneak: bool,
+	/// How many times the sneak key went down since the last tick. Each press flips the sneaking flag (PL-I3), unless the sneak key is a
+	/// hold (setting `toggle-to-sneak` off).
+	pub sneak_presses: u32,
+}

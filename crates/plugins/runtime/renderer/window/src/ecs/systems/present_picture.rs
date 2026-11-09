@@ -17,6 +17,7 @@ pub fn present_picture(
 	mut laps: ResMut<FrameLaps>,
 ) {
 	let options = &setup.get().options;
+	presentation.presented = false;
 	let showable = presentation.composed.is_some() || !options.shows_every_pass();
 	if !(showable
 		&& (presentation.needs_showing || presentation.exit_now || options.shows_every_pass()))
@@ -27,6 +28,7 @@ pub fn present_picture(
 	match display.get_mut().present(capture) {
 		Ok(Presented::Shown(captured)) => {
 			summary.frames_presented += 1;
+			presentation.presented = true;
 			presentation.needs_showing = false;
 			if let Some(captured) = captured
 				&& let Err(message) = handle_capture(options, &captured, &mut summary)

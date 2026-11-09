@@ -21,6 +21,7 @@ pub mod events;
 pub mod ids;
 pub mod movement;
 pub mod password;
+pub mod report;
 
 mod login;
 mod world;
@@ -40,6 +41,7 @@ pub use character::CharacterSpec;
 pub use chunks::{ChunkStats, ChunkTracker};
 pub use config::{ChecksumDigests, SessionConfig};
 pub use events::{CloseReason, Phase, ReceivedPacket, SessionEvent};
+pub use report::PlayerReport;
 
 use downloads::Downloads;
 use movement::Movement;
@@ -135,10 +137,22 @@ impl ClientSession {
 		&mut self,
 		now: Millis,
 	) {
+		let walked_seconds = self.seconds_since_last_tick(now);
+		self.update_walking(now, walked_seconds);
+	}
+
+	/// Like [`ClientSession::update`], for a caller that knows the time since its last call more exactly than the whole milliseconds of
+	/// `now`: the player walks `walked_seconds`. A frame loop passes the real length of the frame, so the walk does not step by 6 and
+	/// 7 milliseconds in turn on a display of 144 Hz.
+	pub fn update_walking(
+		&mut self,
+		now: Millis,
+		walked_seconds: f64,
+	) {
 		self.now = now;
 		self.transport.update(now);
 		self.drain_transport();
-		self.tick_in_world();
+		self.tick_in_world(walked_seconds);
 		self.transport.update(now);
 		self.drain_transport();
 		self.publish();
@@ -200,6 +214,11 @@ impl ClientSession {
 		(self.player.x, self.player.y, self.player.z)
 	}
 
+	/// True while the player walks toward a target.
+	pub fn is_walking(&self) -> bool {
+		self.player.moving
+	}
+
 	/// The connection details, once downloaded.
 	pub fn details(&self) -> Option<&ConnectionDetails> {
 		self.details.as_ref()
@@ -244,6 +263,29 @@ impl ClientSession {
 		y: f64,
 	) {
 		self.player.walk_to(x, y);
+	}
+
+	/// Sets the walking speed in tiles per second (the stock client walks, runs and sprints).
+	pub fn set_walk_speed(
+		&mut self,
+		speed_tiles_per_second: f64,
+	) {
+		self.player.set_speed(speed_tiles_per_second);
+	}
+
+	/// Gives the session the place and movement of the player the host simulates (a client with a world of its own). From the first report
+	/// on the session no longer walks the player itself: it sends what the host reports, announcing the start and the end of a movement
+	/// with the state packets and the place with the player update at the usual rate.
+	pub fn report_player(
+		&mut self,
+		report: PlayerReport,
+	) {
+		// pzr:dev D093 only the start and the end of a movement are announced with state packets, and the player update carries the walk variables only; the other action states of the stock are not announced
+		let change = self.player.place(report);
+		if self.phase != Phase::InWorld {
+			return;
+		}
+		self.announce(change);
 	}
 
 	/// Stops walking (`Bot.stand`).

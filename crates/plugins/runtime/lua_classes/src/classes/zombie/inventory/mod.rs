@@ -1,0 +1,8 @@
+//! The classes of the package `zombie.inventory`, one file per class.
+
+#[path = "InventoryItem.rs"]
+pub mod inventory_item;
+#[path = "ItemContainer.rs"]
+pub mod item_container;
+#[path = "types/mod.rs"]
+pub mod types;

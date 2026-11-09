@@ -1,0 +1,191 @@
+{
+ "x": 10790,
+ "y": 9784,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [
+  {
+   "kind": "tile",
+   "x": 10788,
+   "y": 9782,
+   "z": 0,
+   "arg": "tree:e_americanholly_1_2:N:closed"
+  }
+ ],
+ "probes": [],
+ "settle_frames": 3600,
+ "description": "An ordinary tree at (4, 4) of the near place; the hidden player starts at the far place (tree whole), is put at the near place for six shots and then back at the far place for six; slow motion 1/64; one shot every 300 frames; the tree's numbers are listed at every frame.",
+ "phases": [
+  {
+   "name": "rest",
+   "watch": [
+    {
+     "x": 10788,
+     "y": 9782,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "out_00",
+   "px": 10784,
+   "py": 9778,
+   "watch": [
+    {
+     "x": 10788,
+     "y": 9782,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "out_01",
+   "px": 10784,
+   "py": 9778,
+   "watch": [
+    {
+     "x": 10788,
+     "y": 9782,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "out_02",
+   "px": 10784,
+   "py": 9778,
+   "watch": [
+    {
+     "x": 10788,
+     "y": 9782,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "out_03",
+   "px": 10784,
+   "py": 9778,
+   "watch": [
+    {
+     "x": 10788,
+     "y": 9782,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "out_04",
+   "px": 10784,
+   "py": 9778,
+   "watch": [
+    {
+     "x": 10788,
+     "y": 9782,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "out_05",
+   "px": 10784,
+   "py": 9778,
+   "watch": [
+    {
+     "x": 10788,
+     "y": 9782,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "in_00",
+   "px": 10790,
+   "py": 9784,
+   "watch": [
+    {
+     "x": 10788,
+     "y": 9782,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "in_01",
+   "px": 10790,
+   "py": 9784,
+   "watch": [
+    {
+     "x": 10788,
+     "y": 9782,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "in_02",
+   "px": 10790,
+   "py": 9784,
+   "watch": [
+    {
+     "x": 10788,
+     "y": 9782,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "in_03",
+   "px": 10790,
+   "py": 9784,
+   "watch": [
+    {
+     "x": 10788,
+     "y": 9782,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "in_04",
+   "px": 10790,
+   "py": 9784,
+   "watch": [
+    {
+     "x": 10788,
+     "y": 9782,
+     "z": 0
+    }
+   ]
+  },
+  {
+   "name": "in_05",
+   "px": 10790,
+   "py": 9784,
+   "watch": [
+    {
+     "x": 10788,
+     "y": 9782,
+     "z": 0
+    }
+   ]
+  }
+ ],
+ "phase_settle": 300,
+ "vis": {
+  "radius": 1,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false,
+  "GameTime.Speed.Half": true,
+  "GameTime.Speed.Quarter": true,
+  "GameTime.Speed.Eighth": true
+ }
+}

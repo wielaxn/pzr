@@ -1,0 +1,24 @@
+# Harness scenario: the player's movement and animation, per update, ours against the stock, from key scripts (JSONL, scripts.py) with no
+# recording. The stock side is the replay client mod (tests/oracle/player_motion/replay.lua, run by tools/oracle/player_motion_stock.py);
+# its logs are the golden, `.local/golden/player_motion/<set>/` (not committed). Ours is `pz-client --single-player --input-script` with no
+# window, one position log per scenario. Tolerances come from the stock's run-to-run spread (compare.py), never from our result.
+#
+# There is no [oracle] section: the stock capture is started by hand (README) because it needs the client lock and minutes of a real
+# client; the compare exits 3 (BLOCKED) without a golden. Statistical tier: the stock repeats are the noise.
+[harness]
+name = "player_motion"
+tier = "statistical"
+spec = "spec/sim/movement-combat.md"
+
+[runner]
+crates = ["pz-client", "pz-player", "pz-animation", "pz-actors"]
+inputs = [
+    "tools/parity/player_motion/scripts.py",
+    "tools/parity/player_motion/logs.py",
+    "tools/parity/player_motion/metrics/*.py",
+    "tests/oracle/player_motion/replay.lua",
+    ".local/golden/player_motion/current/meta.json",
+]
+probes = ["python3 tools/parity/player_motion/probe.py --out {engine_out}/player_motion --scenarios core"]
+compare = "python3 tools/parity/player_motion/compare.py --golden .local/golden/player_motion/current --ours {engine_out}/player_motion --scenarios core --strict"
+timeout_s = 1200

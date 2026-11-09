@@ -300,6 +300,9 @@ end
 function Pz.key(name, down) return sendInput(down and "down" or "up", name) end
 function Pz.mouse(x, y) return sendInput("move", x .. "," .. y) end
 function Pz.button(down) return sendInput(down and "mousedown" or "mouseup", "1") end
+-- mouse button n (1 left, 2 middle, 3 right) pressed or released; and wheel notches (up > 0 is button 4, down is button 5; the camera scripts use them)
+function Pz.mouseButton(n, down) return sendInput(down and "mousedown" or "mouseup", tostring(n)) end
+function Pz.wheel(up) return sendInput("click", up and "4" or "5") end
 function Pz.done()
 	if cfg.repl then emit({ kind = "ev", ev = "script_end", ms = getTimestampMs(), n = updateNo }) flush() return end
 	emit({ kind = "end", ms = getTimestampMs(), n = updateNo }) flush() state = "done"

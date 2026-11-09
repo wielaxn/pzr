@@ -198,6 +198,8 @@ fn run(settings: Settings) -> Result<usize, String> {
 			zoom: settings.zoom,
 			target_size: settings.size,
 			lighting: rig.start.lighting,
+			character_place: None,
+			pose_serial: 0,
 		};
 		let window = view.picture_area();
 		for area in view.areas_needed() {
@@ -326,6 +328,8 @@ fn run_pairs(
 			zoom: 1.0,
 			target_size: size,
 			lighting: rig.start.lighting,
+			character_place: None,
+			pose_serial: 0,
 		};
 		let window = view.picture_area();
 		let area = window_around(&window, &mut walk.dice);

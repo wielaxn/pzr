@@ -26,10 +26,13 @@ pub struct CarryState {
 }
 
 /// Where the character stands, as far as the rules read it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Surroundings {
 	/// B5: whether the character stands inside a room (boredom and idleness differ outdoors).
 	pub in_room: bool,
+	/// PL-V2: what the ground under the character (wet natural ground outdoors, sand) takes off the base speed. Zero until the plugin
+	/// that knows the ground sets it.
+	pub ground_speed_penalty: f32,
 }
 
 /// The character's own inventory: a container in the world's item store.
@@ -91,6 +94,7 @@ pub fn new_character(
 		},
 		Surroundings {
 			in_room: spec.in_room,
+			ground_speed_penalty: 0.0,
 		},
 		inventory,
 		Injuries::new(),

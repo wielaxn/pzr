@@ -1,0 +1,27 @@
+[package]
+name = "pz-lua-classes"
+description = "The Lua-visible classes: one hand-written file per class over the characters, items, clock and sound of the other plugins, and the generator that makes a placeholder for every other name of the install's API list."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The scheduler core of this tree: the entity store (`hecs`) the character handles use.
+pz-entities = { path = "../../../core" }
+# The plugins whose state the Lua classes read and write: characters, items, the clock and pacing, the sound backend.
+pz-actors = { path = "../../simulation/actors" }
+pz-items = { path = "../../simulation/items" }
+pz-climate = { path = "../../simulation/climate" }
+pz-time = { path = "../../core/time" }
+pz-audio = { path = "../audio" }
+# Shared library (group A): the patched LuaJIT host has no world coupling.
+pz-lua = { path = "../../../libs/lua" }
+pz-core = { path = "../../../libs/core" }
+
+[dev-dependencies]
+# The sim case runner reads the oracle install path from `.local/config.toml` and the case files.
+pz-probe-kit = { path = "../../../libs/probe-kit" }
+serde_json = "1"

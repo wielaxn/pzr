@@ -26,8 +26,8 @@ pub use backend::udp_client::UdpClient;
 pub use ecs::host::ServerHost;
 pub use ecs::plugin::NetPlugin;
 pub use logic::client_session::{
-	self as session, CharacterSpec, ClientSession, Phase, ReceivedPacket, SessionConfig,
-	SessionEvent,
+	self as session, CharacterSpec, ClientSession, Phase, PlayerReport, ReceivedPacket,
+	SessionConfig, SessionEvent,
 };
 pub use logic::transport::{
 	self, ClientTransport, Connection, Delivery, ServerTransport, Settings, TransportEvent,

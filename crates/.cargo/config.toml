@@ -1,0 +1,3 @@
+[alias]
+# Cargo merges this with the repository's own `.cargo/config.toml`; from inside `crates/` the xtask package is one level up.
+xtask = "run --manifest-path ../xtask/Cargo.toml --"

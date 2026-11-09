@@ -28,13 +28,15 @@ pub fn make_frame_draws(
 	let sprites: Vec<_> = to_draw.0.iter().map(|&at| &placed.sprites[at]).collect();
 	let setup = setup.value();
 	let references = map.with(|map| map.references);
-	drawn.put(make_draws(
+	let mut made = make_draws(
 		&sprites,
 		packed.take(),
 		&setup.world_camera,
 		setup.window,
 		&DepthRules::of(&context.rules),
 		references,
-	));
+	);
+	made.tree_mask = context.tree_mask.clone();
+	drawn.put(made);
 	times.0.lap("atlas and draws");
 }

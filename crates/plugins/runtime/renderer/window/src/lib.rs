@@ -12,6 +12,7 @@
 // wgpu's handle types are checked for `Send` through a long chain of types.
 #![recursion_limit = "256"]
 
+pub mod canvas_guard;
 pub mod client_world;
 pub mod display;
 pub mod ecs;

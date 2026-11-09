@@ -9,6 +9,10 @@ use crate::scene_state::ComposedFrom;
 pub struct Presentation {
 	/// What the picture to show was made from last.
 	pub composed: Option<ComposedFrom>,
+	/// Where the camera looked for the picture on the screen (the camera of the request the scene thread answered), for the frame trace.
+	pub picture_camera: Option<pz_render_shared::projection::FollowedPosition>,
+	/// A picture was put on the window in this pass.
+	pub presented: bool,
 	/// The window must be given a picture again (a new one, or the window was uncovered).
 	pub needs_showing: bool,
 	/// The window was uncovered during this pass.

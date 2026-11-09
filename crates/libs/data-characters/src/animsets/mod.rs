@@ -3,14 +3,37 @@
 //!
 //! The spec rests on the decompiled source with no oracle confirmation (its own status note); this reader keeps
 //! to the stated rules and records the open points in `spec/QUESTIONS.md`. Nothing here evaluates states or
-//! conditions (phase 5).
+//! conditions: the typed readers below ([`ActionGroup`], [`AnimSet`]) only turn the resolved files into plain data, the animation plugin
+//! evaluates it.
 
 use std::collections::HashMap;
 use std::fmt;
 use std::path::{Component, Path, PathBuf};
 
+mod action_condition;
+mod action_group;
+mod action_state;
+mod action_transition;
+mod anim_node;
+mod anim_set;
+mod blend_entry;
+mod node_condition;
+mod node_event;
+mod node_transition;
+
 #[cfg(test)]
 mod tests;
+
+pub use action_condition::{ActionCondition, CompareOp};
+pub use action_group::ActionGroup;
+pub use action_state::ActionState;
+pub use action_transition::ActionTransition;
+pub use anim_node::{AnimNode, NodeSpeed};
+pub use anim_set::{AnimSet, AnimState};
+pub use blend_entry::{BlendEntry, BoneWeight};
+pub use node_condition::{NodeCondition, NodeConditionKind};
+pub use node_event::{EventTime, NodeEvent};
+pub use node_transition::NodeTransition;
 
 use pz_data::xml::{Element, XmlError, parse_xml, resolve_against};
 
@@ -34,8 +57,23 @@ pub struct XmlTree {
 impl XmlTree {
 	/// Reads every `.xml` file below a folder, at any depth.
 	pub fn read_folder(root: &Path) -> std::io::Result<XmlTree> {
+		XmlTree::read_below(root, &[root.to_path_buf()])
+	}
+
+	/// Reads the files below the named sub-folders of `root` only (the paths still start at `root`, like `player/idle/Idle.xml`): an app
+	/// that animates one kind of actor does not need the 28 sets.
+	pub fn read_subfolders(root: &Path, names: &[&str]) -> std::io::Result<XmlTree> {
+		let folders: Vec<PathBuf> = names
+			.iter()
+			.map(|name| root.join(name))
+			.filter(|path| path.is_dir())
+			.collect();
+		XmlTree::read_below(root, &folders)
+	}
+
+	fn read_below(root: &Path, start: &[PathBuf]) -> std::io::Result<XmlTree> {
 		let mut tree = XmlTree::default();
-		let mut folders = vec![root.to_path_buf()];
+		let mut folders = start.to_vec();
 		while let Some(folder) = folders.pop() {
 			for entry in std::fs::read_dir(&folder)? {
 				let path = entry?.path();
@@ -106,6 +144,15 @@ impl XmlTree {
 
 	fn file(&self, relative: &str) -> Result<&Element, InheritError> {
 		if let Some(root) = self.files.get(relative) {
+			return Ok(root);
+		}
+		// The install's files are named by a case-insensitive file system (the stock `x_extends` writes `loadHandgun.xml` for `LoadHandgun.xml`).
+		if let Some(root) = self
+			.files
+			.iter()
+			.find(|(path, _)| path.eq_ignore_ascii_case(relative))
+			.map(|(_, root)| root)
+		{
 			return Ok(root);
 		}
 		if self.unreadable.iter().any(|(path, _)| path == relative) {

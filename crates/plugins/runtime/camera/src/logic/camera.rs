@@ -1,8 +1,9 @@
 //! Where the camera is and how the player's actions move it: pan, drag and zoom.
 //!
-//! This is the client's free camera for looking at the map. It is not a rule of the original (which follows the player), so its speed
-//! is a plain constant. The rules are those of the view state, without the event handling: the systems of the controls plugin
-//! read the action state and call these methods.
+//! This is the client's free viewer camera for looking at the map when nobody is played. It is not a rule of the original (which follows
+//! the player; the stock camera is the other modules of this folder), so its speed is a plain constant. The rules are those of the
+//! view state, without the event handling: the systems of the controls plugin read the action state and call these methods.
+pub use crate::types::held_directions::HeldDirections;
 
 use pz_render_shared::projection::{FollowedPosition, screen_units_to_world};
 
@@ -13,38 +14,6 @@ pub const PAN_PIXELS_PER_SECOND: f64 = 600.0;
 
 /// Updates per second of the client (the tick driver's rate).
 const TICKS_PER_SECOND: f64 = 60.0;
-
-/// The four directions of the picture a key pans toward.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct HeldDirections {
-	pub up: bool,
-	pub down: bool,
-	pub left: bool,
-	pub right: bool,
-}
-
-impl HeldDirections {
-	/// The direction on screen as (right, down), each -1, 0 or 1.
-	pub fn on_screen(self) -> (f64, f64) {
-		let axis =
-			|positive: bool, negative: bool| f64::from(i8::from(positive) - i8::from(negative));
-		(axis(self.right, self.left), axis(self.down, self.up))
-	}
-}
-
-impl HeldDirections {
-	/// The direction of the held keys in the world's axes (east, south), a vector of length 1, or (0, 0) when nothing is held or the keys
-	/// cancel. The world's axes run diagonally across the picture; two keys give a diagonal on the screen of the same length.
-	pub fn world_direction(self) -> (f64, f64) {
-		let (right, down) = self.on_screen();
-		if right == 0.0 && down == 0.0 {
-			return (0.0, 0.0);
-		}
-		let (east, south) = screen_units_to_world(right, down);
-		let length = east.hypot(south);
-		(east / length, south / length)
-	}
-}
 
 /// The camera: the place it looks at, the zoom and the directions held down.
 #[derive(Debug, Clone)]
@@ -108,13 +77,24 @@ impl Camera {
 		held: HeldDirections,
 		ticks: u32,
 	) {
+		self.pan_held_for(held, f64::from(ticks) / TICKS_PER_SECOND);
+	}
+
+	// pzr:dev D050 the free camera pans by the real time of each frame, not in whole updates
+	/// Moves the camera for `seconds` of real time of the directions held down, and remembers them. The free camera is not part of the
+	/// simulation, so it moves a little on every frame of the display, not in whole updates.
+	pub fn pan_held_for(
+		&mut self,
+		held: HeldDirections,
+		seconds: f64,
+	) {
 		self.held = held;
 		let (right, down) = held.on_screen();
-		if ticks == 0 || (right == 0.0 && down == 0.0) {
+		if seconds <= 0.0 || (right == 0.0 && down == 0.0) {
 			return;
 		}
 		let length = right.hypot(down);
-		let pixels = self.pan_pixels_per_second / TICKS_PER_SECOND * f64::from(ticks);
+		let pixels = self.pan_pixels_per_second * seconds;
 		self.pan_on_screen(right / length * pixels, down / length * pixels);
 	}
 
@@ -157,17 +137,6 @@ impl Camera {
 	) {
 		if zoom != self.zoom {
 			self.zoom = zoom;
-			self.changed = true;
-		}
-	}
-
-	/// Looks at `position` (the player the camera follows).
-	pub fn follow(
-		&mut self,
-		position: FollowedPosition,
-	) {
-		if position != self.position {
-			self.position = position;
 			self.changed = true;
 		}
 	}

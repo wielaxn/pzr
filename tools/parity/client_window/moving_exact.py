@@ -45,7 +45,7 @@ def run_case(binary, scene, size, speed, seconds, env, scratch, name, render_pro
         run_client.xdo(env, "keyup", key)
     elapsed = time.time() - started
     time.sleep(1.0)
-    run_client.xdo(env, "key", "Escape")
+    run_client.press_escape(env)
     code = client.wait(timeout=600)
     report = json.loads((case_dir / "report.json").read_text())
     return code, report, elapsed
