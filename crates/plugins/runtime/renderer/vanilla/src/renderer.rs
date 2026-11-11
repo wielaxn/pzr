@@ -275,6 +275,7 @@ impl WorldPainter for TileRenderer {
 				window,
 				rules,
 				target,
+				marker: &[],
 			},
 		);
 	}

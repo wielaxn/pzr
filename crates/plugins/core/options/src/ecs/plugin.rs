@@ -2,6 +2,7 @@
 
 use pz_entities::{Plugin, PluginCtx};
 
+use crate::ecs::resources::aim_marker_options::AimMarkerOptions;
 use crate::ecs::resources::control_options::ControlOptions;
 use crate::ecs::resources::graphics_options::GraphicsOptions;
 use crate::ecs::resources::sound_options::SoundOptions;
@@ -55,6 +56,7 @@ impl Plugin for OptionsPlugin {
 		ctx.resources.insert(SoundOptions::from_options(options));
 		ctx.resources.insert(GraphicsOptions::from_options(options));
 		ctx.resources.insert(ZoomOptions::from_options(options));
+		ctx.resources.insert(AimMarkerOptions::from_options(options));
 		ctx.resources.insert(self.loaded.client.clone());
 		ctx.resources.insert(self.loaded.server.clone());
 		ctx.resources.insert(self.loaded.sandbox.clone());

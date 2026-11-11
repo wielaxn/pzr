@@ -55,7 +55,7 @@ Differences from the stock:
 
 | # | stock | ours | effect |
 |---|---|---|---|
-| 1 | every lamp tile (any tileset: `lighting_indoor_01_10`..., `lighting_indoor_02_*`, `lighting_indoor_03_*`, `walls_decoration_01_88` to `_91`) starts on | only the `lighting_outdoor` family starts on | indoor lamps and wall lights are dark in ours where the stock has them on (150 of 150 on) |
+| 1 | every lamp tile (any tileset: `lighting_indoor_01_10`..., `lighting_indoor_02_*`, `lighting_indoor_03_*`, `walls_decoration_01_88` to `_91`) starts on | built 2026-11-11: every switch whose tile has light data starts on | indoor lamps and wall lights are dark in ours where the stock has them on (150 of 150 on) |
 | 2 | a room's lights are on in 25 percent of rooms (random per new world, same for all switches of the room), saved | every room switch starts off, no room state | no lit rooms at all; room light squares never lit (Li17) |
 | 3 | a lamp shines only when it has power around it (building squares, fascia, generator, battery) | an on lamp always draws its overlay | 16 of 408 stock lamps (free posts) are dark and show no overlay; ours draws it; after the shut-off day all of them are dark in the stock |
 | 4 | the overlay shows only when the lamp's square has been seen | drawn for any on lamp in the view | glow shown through walls of unseen buildings (Li7 note) |
@@ -90,3 +90,10 @@ Room lights: one yes-or-no draw with chance 0.25 per room per new world, unseede
 ## Harness
 
 `python3 tests/oracle/render/lighting/read_l7.py l7_a l7_b ...` (per run: switches, rooms, rooms on). Our version: the state of every light switch of the same map region (the doorway house, the shop block of `r_lt_*` scenes) read from our world, compared with these rules: lamps on; room lights 25 percent over many worlds; street lamps by night strength.
+
+
+## As built, 2026-11-11 (round 3)
+
+Rows 1 to 5 of the difference list are built (lamps on at start by their tile's light data, the room roll of one in four per room, the seen rule, the street lights by night strength, grid power by the building squares round a lamp); rows 6 (shut-off day, generators), 7 (the roll kept in the save),
+8 (bulbs) and 9 are not. The room roll is made from the world seed and the room (deviation D210), not unseeded, and is not saved (it is the same on every start of one seed). A picture of a scene that lists switch states (`--stock-lights`) takes them as given and counts a room switch it does not list as off.
+See `lighting-sources.md`, "As built, 2026-11-11 (round 3)", for the numbers.

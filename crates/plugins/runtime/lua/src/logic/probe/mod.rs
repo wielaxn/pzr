@@ -46,6 +46,23 @@ pub fn boot_global_lines(
 	installed: &Installed,
 	surface: &SurfaceList,
 ) -> Result<Vec<String>, LuaError> {
+	let mut lines = global_lines(lua, installed)?;
+	for name in &surface.callbacks {
+		let found = resolve_dotted(lua, name)?;
+		lines.push(line(&CallbackLine {
+			kind: "callback",
+			name,
+			type_word: survey::type_word(&found),
+		}));
+	}
+	Ok(lines)
+}
+
+/// One `global` line for each text-named global of the VM: its type, the number of entries of a table and the class a class table stands for.
+pub fn global_lines(
+	lua: &Lua,
+	installed: &Installed,
+) -> Result<Vec<String>, LuaError> {
 	let survey = Survey::new(lua)?;
 	let mut lines = Vec::new();
 	for (name, value) in survey.entries(&lua.globals())? {
@@ -61,14 +78,6 @@ pub fn boot_global_lines(
 			type_word: survey::type_word(&value),
 			size: &size,
 			class: &class,
-		}));
-	}
-	for name in &surface.callbacks {
-		let found = resolve_dotted(lua, name)?;
-		lines.push(line(&CallbackLine {
-			kind: "callback",
-			name,
-			type_word: survey::type_word(&found),
 		}));
 	}
 	Ok(lines)

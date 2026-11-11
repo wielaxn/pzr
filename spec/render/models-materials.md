@@ -1,9 +1,9 @@
 # Model textures and materials: body, clothing, blood, dirt, hair, shaders
 
 Ledger ids: anim.materials.body.001, anim.materials.compose.001, anim.materials.blood.001, anim.materials.hair.001, anim.materials.shader.001,
-anim.materials.light.001, anim.materials.clothing.001
+anim.materials.light.001, anim.materials.clothing.001, anim.materials.makeup.001 to anim.materials.makeup.005
 Tier: exact for the file facts and the shader arithmetic (the shader files are install data and are read as such); source only for the order in which
-the layers are composed (no Lua call returns the composed texture; the screenshots of the client show the result: tier "screenshot" where named)
+the layers are composed (no Lua call returns the composed texture; the screenshots of the client show the result: tier "screenshot" where named; make-up, MM19 to MM30: measured on stock frames)
 Pinned build: 42.22 (Steam build 26221929; `research-lock.json`)
 Provenance: `spec/PROVENANCE.md`, entry "spec/render/models-materials.md". Related: [models-assembly](models-assembly.md) (which models a character wears),
 [models-scene](models-scene.md) (depth, lighting, shadows in the frame), [clothing](../sim/clothing.md) (wetness, dirt and blood amounts as game state),
@@ -85,7 +85,7 @@ MM8b. **Wounds, bandages and zombie damage are texture-only clothing items.** A 
       a mesh item, then applied onto the body texture, `modelInstance == null`). The stock set: 60 `Wound_*` items (bites, lacerations and scratches per body part, for the
       male and female body: pictures `media/textures/BodyDmg/<Male|Female>Body01_<bites|lacerations|scratches>_<part>.png`, 32 + 32 + 32 files for the two bodies), the
       `bandages` pictures (34), and 74 `ZedDmg_*` items for zombie injuries (62 pictures `M_ZedDmg_*`: bullet, shotgun, slash, skull, neck bite, missing nose, chin and ears).
-      They are the character's **body visuals** (models-assembly MA6) and are added after the clothes. Source: data (counts of `check_assets.py`'s family), class E.
+      They are the character's **body visuals** (models-assembly MA6) when the game adds them to the visual (wounds, zombie damage); the same kind of item can also be worn (the bandage, wound, belt, belly-button, make-up and damage body locations are worn locations). Body visuals are drawn into the body texture **before** the worn texture-only items, so a worn make-up is over them and a worn damage item is over a make-up (MM25). Source: data (counts of `check_assets.py`'s family), class E, oracle (MM25).
 
 ## Hair, beard and tinting
 
@@ -133,6 +133,95 @@ MM18. **Other shaders used for models**: `door` (map door models: skin of the do
       `vehicle`, `vehicle_multiuv`, `vehicle_norandom_multiuv`, `vehicle_noreflect`, `vehiclewheel` (vehicles, [models-vehicles](models-vehicles.md)). Source: data
       (the file list), class E (the use).
 
+## Make-up (texture-only worn items on the face)
+
+Make-up is not a feature of its own in the renderer: it is a worn clothing item with no mesh (MM8b), worn at one of four make-up body locations, whose
+picture is one more layer of the body's generated texture. The rules below say what the items are (data), who wears them (data and the outfit
+oracle), and how the picture gets onto the face (the stock frames of `tests/oracle/appearance/probes/makeup_face.lua`, the order and mask rules from class E).
+
+MM19. **The items** (tier exact, data). `media/clothing/clothingItems/MakeUp_*.xml`: 28 files, all with blank male and female model names, no tint or
+      hue flag, no mask list, no shader and one `m_BaseTextures` entry (the 28th, `MakeUp_RedLipStick`, has none and no item script: it is never worn).
+      The 27 item scripts (`media/scripts/generated/items/clothing.txt`, `MakeUp_*`, `ItemType = base:clothing`, `DisplayCategory = Appearance`,
+      `hidden = true`, no `ClothingItem` flags beyond the file name) sit at one of four body locations of the `Human` group: `base:makeup_fullface` (7),
+      `base:makeup_eyes` (7), `base:makeup_eyesshadow` (7) and `base:makeup_lips` (6). Pictures: `media/textures/Body/MakeUp/<name>.png`, all 256 by 256
+      texels, in the **layout of the skin textures** (the same texels as `MaleBody01.png` and `FemaleBody01.png`), RGBA with straight (not premultiplied) alpha;
+      the file text names them with backslashes and lower case (`body\makeup\makeup_0015_lipstickred`; the install's folders are `Body/MakeUp`: the lookup
+      ignores case, I7 of [clothing-outfits](../data/clothing-outfits.md)). The text of `MakeUp_CamoFullFace1.xml` ends in a space and so does its picture's
+      file name (`makeup_0006_camo .png`): the name is kept exactly (X3) and the file is found. Every picture lies **inside the Head part of the body mask**
+      (the opaque area of `Masks/Head.png`: 7,832 texels in x 46 to 208, y 0 to 75; every non-transparent texel of every make-up picture is inside it) and
+      over skin texels that are opaque in both sexes' skin pictures. Lists (item, location, picture, texels with alpha above 0, bounding box x0 y0 x1 y1):
+
+      | Location | Item and picture | Texels | Box |
+      |---|---|---|---|
+      | fullface | `MakeUp_CamoFullFace1` `0006_camo ` / `CamoFullFace2` `0007_camo2` | 901 / 611 | 109 23 146 56 / 110 21 146 55 |
+      | fullface | `BraveHeart` `0010_braveheart` / `ClownFace1` `0011_clown1` / `ClownFace2` `0012_clown2` | 1258 / 639 / 1266 | 111 17 147 57 / 111 18 147 56 / 111 17 147 57 |
+      | fullface | `SkullFace1` `0013_skull1` / `SkullFace2` `0014_skull2` | 1074 / 1080 | 110 20 144 56 / 110 20 144 57 |
+      | eyes | `Crow` `0001_crow` / `RedStripes1` `0003_redstripes` / `RedStripes2` `0002_redstripes2` | 239 / 108 / 152 | 115 30 140 47 / 119 24 136 47 / 114 37 141 54 |
+      | eyes | `CamoEyes1` `0005_camo3` / `CamoEyes2` `0004_camo4` / `CamoStripes` `0008_stripes` / `Football` `0009_football` | 182 / 234 / 183 / 56 | 112 36 142 47 / 112 35 143 51 / 114 36 141 48 / 117 37 138 40 |
+      | eyesshadow | `EyesShadow` + `White`, `LightBlue`, `Blue`, `Red`, `Pink`, `Green`, `Yellow`: `0015_eyeshadow<colour>` | 77 each (the same alpha) | 117 30 137 35 |
+      | lips | `Lips` + `Red`, `LightBlue`, `Blue`, `Black`, `Green`, `Pink`: `0015_lipstick<colour>` | 29 each (the same alpha) | 124 45 131 48 |
+
+      Three more pictures lie in the folder and no item names them (`LipStick.png`, `RedNails.png`, `makeup_0015_lipstick.png`). Source: data (the files, counted by
+      `tests/oracle/appearance/check_makeup.py` and the probe `makeup_data.lua`, run `20261111T052943Z-01bcd8`: location, `hasModel` false, one base texture, tint and hue flags false for 26 items).
+MM20. **Who wears make-up** (tier: data, oracle). (a) **Outfits** (`media/clothing/clothing.xml`; the items are named by guid): 18 outfit entries of 14 names name make-up
+      items, and wear them by the ordinary rules O2 to O6 of [clothing-outfits](../data/clothing-outfits.md) (probability of the reference, equal chance among
+      the item and its subitems, the item inserted by location order): male and female `CostumeScarecrow` (a clown face one time in five each: 758 and 837 of 4,000,
+      767 and 791 female), `CostumeWildWestClown` (one of the two clown faces always), `Goth`
+      (a make-up reference of probability 0.3 among `Crow`, `RedStripes1`, `RedStripes2`, `SkullFace1` and for women `SkullFace2`, and one of 0.3 for men (0.5 women) with `LipsBlack`, women also `LipsRed`),
+      `Punk` (men: `Football` at 0.1; women: a reference of 0.5 among the seven eye shadows, `Football`, `RedStripes1`, `RedStripes2`, and one of 0.5 among six lipsticks),
+      male `ArmorTest_Bone` (`SkullFace1` at one half), male `Football_Black`, `Football_Gold`, `Football_White` (`Football`, always), and the women `CostumeWildWestFancy`, `Jackie_Jaye`, `Joan`, `Kirsty_Kormick`
+      (`LipsRed`, always), `Gaudy` (`LipsRed` at 0.5) and `TutorialMom` (`EyesShadowGreen` and `LipsRed`, always). Measured with 4,000 dressings of each (`makeup_data.lua`,
+      run `20261111T052943Z-01bcd8`): `Football_*` 4000 of 4000, `Joan`, `Jackie_Jaye`, `Kirsty_Kormick`, `CostumeWildWestFancy` `LipsRed` 4000, `TutorialMom` both 4000, `Gaudy` 2034 (0.5),
+      `Punk` men 379 (0.1), `Punk` women 3028 with at least one item (972 none: 0.25 for neither of two independent halves), 1996 with an eye or face item (the seven eye shadows 172 to 217 each, `Football` 203, `RedStripes1` 213,
+      `RedStripes2` 211) and 2038 with a lipstick (six colours 310 to 348 each), `Goth` men 1199 with a `Crow`, `RedStripes` or `SkullFace1` item (295, 299, 314, 291; 0.3) and 1214 with `LipsBlack` (0.3), women 1224 with an eye or face item and 1991 with a lipstick
+      (`LipsBlack` 1000, `LipsRed` 991; 0.5), `CostumeScarecrow` 758 `ClownFace1` and 837 `ClownFace2` of 4,000 (men; women 767 and 791: one choice in five each) and `CostumeWildWestClown` a clown face always (1981 and 2019). The items of an outfit are independent of each other,
+      so a `Goth` or `Punk` face can wear two or three. A zombie wears what the outfit it was made with
+      gave (the zombie spawn rules: [zombie-population](../sim/zombie-population.md)); none of the other 391 of the 409 outfit entries names a make-up item (the first dressing of the stock survivor `Generic01` gave none in 4,000 for either sex).
+      (b) **The player**, through the interface: the make-up window and the timed action of the shipped Lua (`ISMakeUpUI`, `ISApplyMakeUp`, run unmodified) make the item with `instanceItem`, put it at
+      its body location with `setWornItem` (the item at that location before goes), keep it in the inventory and spend one use of the cosmetic (`Lipstick` makeup type `Lips`, `MakeupEyeshadow` `Eyes`,
+      `MakeupFoundation` `Foundation`: three drainable items of 5 uses each, `UseDelta` 0.2, the type read with `InventoryItem:getMakeUpType()`); the washing action removes all four. The table `MakeUpDefinitions`
+      (global of `shared/Definitions/MakeUpDefinitions.lua`: `categories` with `name`, `avatarZoom`, `avatarYOffset`, `avatarXOffset`, and `makeup` entries with `name`, `category`, `item` and the set `makeuptypes`:
+      27 entries, 7 `FullFace`, 7 `Eyes`, 7 `EyesShadow`, 6 `Lips`) is Lua data the engine only runs. (c) **Nothing else**: no character-creation choice, no random make-up independent of an outfit, no survivor or NPC rule: the shipped Lua
+      and the engine name make-up in no other place (searched in both, class E read below).
+MM21. **The locations** (tier exact, oracle `makeup_data.lua`). The four make-up locations are numbers 5 to 8 of the 114 of the `Human` group, after bandage (0), wound (1), belt extra (2), belt (3) and belly button (4) and
+      before mask (9), mask eyes, mask full, the underwear and everything that is worn over the body. None of them is a multi-item location, none hides, makes an alternate of or excludes another
+      location or is hidden by one (0 pairs of 114 by 114 in both directions), so a character can wear one make-up item at each of the four at once and nothing worn hides it from the list. The worn list is ordered
+      by location number (clothing W1), so make-up comes after the bandage, wound, belt and belly-button items and before every other worn item (samples: `Belt2 > MakeUp_Football > Earring... > Tshirt...`).
+
+MM22. **The picture is drawn into the head's part of the body texture** (tier: measured on the stock frames, the texel layout from data). A worn make-up item adds nothing to the mesh list; its base texture
+      (the only entry of `m_BaseTextures`: a texture-only item shows its base texture, not a texture choice) is drawn into the character's generated texture over the same texels, so it lands on the face of the body mesh and
+      follows every pose and facing. Frames `mk_se_*` of the stock at the largest zoom-in (zoom factor 0.25, the world paused, lighting off, the head bald, a 1280 by 720 window; female body, front view, `makeup-20261111T054442Z-8c90b3`): each of the 27
+      single pictures changes pixels only inside one box, x 612 to 669 and y 155 to 216 at that zoom (the face; 0 changed pixels elsewhere on the character, 0 to 7 of 85,000 outside it from the frame's own noise): lips 99 pixels
+      (x 632 to 650, y 203 to 210, the six colours 99 to 101), eye shadows 205 to 223 (x 617 to 664, y 173 to 186), `Crow` 608, `RedStripes1` 376, `RedStripes2` 321, `CamoEyes1` 401, `CamoEyes2` 533, `CamoStripes` 529, `Football` 228, `ClownFace1` 1046,
+      `ClownFace2` 2202, `BraveHeart` 2226, `CamoFullFace1` 1660, `CamoFullFace2` 1257, `SkullFace1` 2129, `SkullFace2` 2135 (a pixel counts as changed when a channel differs by more than 3 of 255 from the frame with no make-up). In the east view the
+      full-face pictures wrap onto the side of the head (`ClownFace1` 861 pixels x 623 to 670; the lips 42 pixels at the mouth's corner), as the texels do on the mesh. The same pictures appear on the male body (skin `MaleBody01`, `ClownFace1` 827 pixels, `Crow` 584,
+      `EyesShadowBlue` 161, `SkullFace2` 2,059, x 612 to 670): one picture serves both bodies because the head texels are the same (an opaque skin under every texel of every picture in both skin files).
+MM23. **The blend** (tier: measured, exact for an opaque skin). The picture is drawn with the usual straight-alpha source-over blend: the new texel colour is `picture.rgb * a + below.rgb * (1 - a)` and the new alpha `a + below.a * (1 - a)`, `a` the picture's alpha
+      (the combiner draws with the factors source alpha and one minus source alpha for colour, one and one minus source alpha for alpha). No tint, no hue shift (white tint and zero hue: the 27 items allow neither), no decal, no blood, dirt, hole or patch of its own: the picture is used as it is. Over the head's skin
+      (alpha 1 everywhere under every picture) this is the ordinary over operator. Measured on the six lipsticks (same alpha, six colours): with the fraction `a` fitted per pixel, the change of every changed pixel lies on the line from the pixel without make-up toward the picture's colour,
+      mean residual 3.3 to 4.5 of 255 over the six colours, against 4.0 to 12.3 for a multiply blend (`check_makeup.py`, frames of run `makeup-20261111T054145Z-f164a5`); fractions 0 to 1 (1.1 at the edges, filtering); a multiply or additive law does not fit. Where the texture below has alpha under 1
+      (outside the visible parts) the stock's result is not the over operator (it keeps the colour weighted by `a`); no make-up texel is there.
+MM24. **Which parts it is drawn through** (tier: source only for the rule, measured for the usual case). A worn texture-only item is drawn through the mask images (MM5) of the body parts that no item **worn after it in the worn list** hides, in the mask folder in effect at its place in the list
+      (the folder set by an item worn after it, else the default folder; a folder text `none` or a hat folder draws through all parts). Make-up sits early in the list (MM21), so every garment with a mask list that is worn over the face takes part; of the 1,795 stock items only the hazmat suit lists the Head part (number 0), so it is the only stock item
+      that removes a make-up from the texture; the suit's own mesh covers the head completely, so the stock frames cannot show it (`se_face_hazmat` equals `se_hazmat_only`; question `anim.materials.makeup.hidehead.001`). No other stock item hides the Head part, so in the stock a make-up
+      is always drawn through the whole Head mask, which contains every texel of every picture (MM19). Items whose mask lists name arms, hands, legs, feet, chest, waist, belt, crotch or dress do not touch it.
+MM25. **Order of the layers** (tier: measured; the order of the lists is source). The body's generated texture is built in this order: (1) the skin, then for each blood body part its dirt and then its blood layer, cut to the visible parts (MM7); (2) the **body visuals** (wounds, zombie damage: `getBodyVisuals`) in
+      list order; (3) the worn texture-only items in worn-list order, that is by location number (MM21): bandage, wound, belt extra, belt and belly button items first, then the four make-up locations (full face, eyes, eye shadow, lips), then any texture-only item at a later location (the zombie-damage location is the last of the 114). Later layers are over earlier ones.
+      Consequences, all measured on the stock frames: (a) make-up is over the skin's dirt and blood on the head (a full clown face over a head with blood 1.0 or dirt 1.0: where the picture is strong the frame equals the frame of the picture alone, mean difference 15.5 and 12.5 of 255, against 37.0 and 42.7 from the stained head alone; 206 and 54 pixels);
+      (b) among the four locations the later location is on top: lips over a full face (74 pixels: error of the model "lips over face" 9.1 levels against 59.3 for "face alone"), eyes over a full face (405 pixels: 4.9 against 71.6), eye shadow over a full face (106 pixels: 21.4 against 48.8) and eye shadow over eyes (155 pixels: 21.4 against 33.5; the
+      two dark pictures differ little, the smaller error is the evidence); (c) **body visuals are under make-up**: skull-damage picture under a clown face: where the two overlap the frame equals the make-up alone (173 pixels: mean difference 0.1 of 255 from the make-up alone, 131.0 from the damage alone), under an eye shadow 51 pixels 0.1 against 92.8, a mouth-damage picture under the lips 103 pixels 18.8 against 29.9 (the pictures are translucent at their edges) and under the clown face 109 pixels 21.3 against 62.7; (d) a damage picture **worn as an item at the damage location** (after the make-up locations) is over the make-up: mouth damage over lips 103 pixels, 14.4 from the frame of the damage alone against 36.7 from the make-up alone, over the clown face 109 pixels 24.8 against 71.1 (frames of run `makeup_layers-20261111T055045Z-932d4f`, the only frames with the body visuals and worn items kept apart; `plain` states equal the clean base: 0 changed pixels).
+      The mesh layers are not part of this order: hair, glasses, masks and hats are meshes drawn over the finished body texture (MA8), so they cover the face picture where they are (frames `hair_clown` against `hair_only`: the hair mesh covers part of the forehead and one eye's make-up; `face_bandana`: the bandana mesh covers the lower face and the eye shadow stays;
+      `shadow_glasses`: the glasses' mesh is over the shadow; `face_hat`: the skull face shows below the hat).
+MM26. **Rebuild.** The body's texture is made again when the worn list or a body visual changes (MA16); the make-up appears in the next picture the model is rebuilt for. In the stock frames a paused world kept the old texture after `resetModelNextFrame` (20 frames) and rebuilt at once after `resetModel`, so the rebuild
+      is tied to the model reset and not to the world update; an implementation rebuilds the body texture for any change of the worn list at the next frame.
+MM27. **Items and the Lua** (tier: data, oracle). `setWornItem(location, item)` at a make-up location replaces the item of that location (the four are single-item locations, MM21); items at different make-up locations stay together (frames `all4`: four pictures at once); `removeWornItem(item)` takes it off; `instanceItem("Base.MakeUp_LipsRed")` makes the item
+      (`getBodyLocation()` is `base:makeup_lips`, `getType()` `MakeUp_LipsRed`, `getMakeUpType()` nil: the type belongs to the three cosmetics). The item's asset allows no random tint and no random hue (white tint, no hue shift) and has one base texture. Make-up items are not shown in item lists (`hidden`). What the shipped Lua does with them: MM20.
+MM28. **Other bodies** (tier: source only, open). The picture is drawn for every human body (any skin texture of the sex's list and both sexes: measured for the two default skins) when the character's worn list holds it, zombies included; whether it also lands correctly on the skeleton zombie skins
+      (a different picture) and on a zombie with the "simple clothing textures" option on (the option skips decals, blood, dirt, patches and holes of items, not their picture) was not measured: `anim.materials.makeup.skeleton.001`. Animals have no worn list.
+MM29. **Light.** The frames above are with the lighting off, so the colour of a pixel is the texel (MM14 with ambient 1); the make-up is part of the texture and is lit like it (`anim.materials.makeup.lit.001`).
+MM30. **What an implementation needs, in one place.** (1) Read the worn list of the character (from an outfit, the interface Lua or a script) and the body visuals; (2) for each worn item with no mesh draw its base texture into the body texture in the order MM25 through the parts MM24; (3) draw the body visuals first;
+      (4) meshes as MA4 to MA8; (5) rebuild at the next frame after a change. No tables of make-up in the engine: the choice of what to wear comes from the outfit data or the shipped interface Lua.
+
 ## Not covered
 
 The exact filtering of the generated textures (mip-maps are off by default: option `modelTextureMipmaps`), the texture size of the generated character texture
@@ -149,9 +238,10 @@ Skin index, rot stage, random tint and hue (`m_AllowRandomTint`, `m_AllowRandomH
 `IsoGameCharacter:getVisual()`, `getItemVisuals(ItemVisuals)`, `HumanVisual:getSkinTexture()`, `getHairModel()`, `getBeardModel()`, `getHairColor()`, `getBeardColor()`,
 `getBlood(BloodBodyPartType)`, `getDirt(BloodBodyPartType)`, `setBlood`, `setDirt`, `getBodyVisuals()`, `ItemVisual:getTint()`, `getBaseTexture`, `getTextureChoice`,
 `getHole`, `getBlood`, `getDirt`, `addHole`, `BloodBodyPartType` (values as MM6), `BloodClothingType`, `IsoGameCharacter:addDirt`, `addLotsOfDirt`, `addVisualDamage`,
-`addBodyVisualFromItemType`, `hasDirtyClothing`, `checkUpdateModelTextures`, `postUpdateModelTextures`. See [animation-api](animation-api.md).
+`addBodyVisualFromItemType`, `removeBodyVisualFromItemType`, `getBodyVisuals():size()/clear()`, `hasDirtyClothing`, `checkUpdateModelTextures`, `postUpdateModelTextures`, `resetModel`, `resetModelNextFrame`; for make-up: `instanceItem`, `IsoGameCharacter:setWornItem`, `getWornItem`, `getWornItems`, `removeWornItem`, `clearWornItems`, `InventoryItem:getBodyLocation`, `getMakeUpType`, `ItemBodyLocation.MAKE_UP_FULL_FACE`, `MAKE_UP_EYES`, `MAKE_UP_EYES_SHADOW`, `MAKE_UP_LIPS`, the global table `MakeUpDefinitions`. See [animation-api](animation-api.md).
 
 ## Harness
 
 Data counts: the clothing XML counts of MM4 come from the scripts in `tests/oracle/anim/check_assets.py`. Pixels: render scenes `r_char_*` through
-`tools/oracle/screens.py` (models-scene Harness).
+`tools/oracle/screens.py` (models-scene Harness). Make-up: `tests/oracle/appearance/probes/makeup_data.lua` (server explore run through `run_makeup.py`: items, locations, outfit counts) and the client scripts
+`makeup_face.lua` and `makeup_layers.lua` (the stock client in a paused world through `tools/oracle/client_motion.py`, `--debug`; frames in `.local/golden/makeup/`), read by `tests/oracle/appearance/check_makeup.py` (`--layers` for the order checks).

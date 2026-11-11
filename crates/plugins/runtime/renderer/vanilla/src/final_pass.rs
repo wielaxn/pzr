@@ -102,6 +102,12 @@ impl FinalPass {
 		}
 	}
 
+	/// The buffer of the last picture's settings (the window's size and the zoom filter), for the passes that read the world picture as this
+	/// pass did.
+	pub fn settings(&self) -> &wgpu::Buffer {
+		&self.settings
+	}
+
 	/// Reads the world picture, scales it to the window, and draws the screen picture into `output`.
 	pub fn record(
 		&self,

@@ -8,7 +8,7 @@ use pz_entities::hecs::Entity;
 use pz_entities::{Runner, Stepping};
 use pz_player::logic::keys::MoveKeys;
 use pz_player::{
-	Aiming, BodyTurn, Locomotion, PlayerAim, PlayerControls, PlayerKeys, WallClearance,
+	Aiming, BodyTurn, Locomotion, PlayerAim, PlayerControls, PlayerKeys, SmoothStop, WallClearance,
 };
 use pz_render_shared::character_model::{BodyPose, Skeleton};
 use pz_render_shared::ecs::resources::played_body::PlayedBody;
@@ -74,6 +74,9 @@ impl PlayedPlayer {
 		let rules = player_rules(&run.window)?;
 		*runner.resources.write::<WallClearance>().expect("the player plugin's clearance") =
 			WallClearance(rules.wall_clearance);
+		// pzr:ext Q310 whether a player that lets go of every key while its body still turns glides to a stop (on in the player default and clean, off in faithful)
+		*runner.resources.write::<SmoothStop>().expect("the player plugin's smooth stop") =
+			SmoothStop(rules.smooth_stop);
 		// the sneak key acts as the engine setting says (a toggle unless changed); the run and sprint keys follow the stock's options
 		*runner.resources.write::<PlayerControls>().expect("the player plugin's controls") =
 			rules.controls;

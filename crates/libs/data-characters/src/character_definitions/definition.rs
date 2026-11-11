@@ -68,15 +68,16 @@ pub struct CharacterDefinition {
 	pub mutually_exclusive: Vec<String>,
 	/// C4: level by perk id.
 	pub xp_boosts: BTreeMap<String, i32>,
+	/// C3: the picture of the definition as written (`Texture` of a trait, `IconPathName` of a profession); none when the entry is missing.
+	pub texture_path: Option<String>,
 }
 
 impl CharacterDefinition {
-	/// C1 to C4, C9: reads one block. `Err` when the definition is not created: no registered type (C9) or a
-	/// cost that is not an integer (C3).
-	pub fn read(kind: DefinitionKind, block: &Block<'_>) -> Result<CharacterDefinition, String> {
-		let mut definition = CharacterDefinition {
+	/// A definition of this type with no cost, texts, boosts or links.
+	pub fn new(kind: DefinitionKind, type_id: &str) -> CharacterDefinition {
+		CharacterDefinition {
 			kind,
-			type_id: String::new(),
+			type_id: type_id.to_owned(),
 			ui_name_key: None,
 			ui_description_key: None,
 			cost: 0,
@@ -86,7 +87,14 @@ impl CharacterDefinition {
 			granted_traits: Vec::new(),
 			mutually_exclusive: Vec::new(),
 			xp_boosts: BTreeMap::new(),
-		};
+			texture_path: None,
+		}
+	}
+
+	/// C1 to C4, C9: reads one block. `Err` when the definition is not created: no registered type (C9) or a
+	/// cost that is not an integer (C3).
+	pub fn read(kind: DefinitionKind, block: &Block<'_>) -> Result<CharacterDefinition, String> {
+		let mut definition = CharacterDefinition::new(kind, "");
 		for (key, value) in block.entries().filter_map(split_at_first_equals) {
 			definition.apply_entry(&key.to_ascii_lowercase(), value)?;
 		}
@@ -121,6 +129,12 @@ impl CharacterDefinition {
 			"grantedtraits" => self.granted_traits.extend(identifiers(value)),
 			"mutuallyexclusivetraits" => self.mutually_exclusive.extend(identifiers(value)),
 			"xpboosts" => self.add_boosts(value),
+			"texture" if self.kind == DefinitionKind::Trait => {
+				self.texture_path = Some(value.to_owned());
+			}
+			"iconpathname" if self.kind == DefinitionKind::Profession => {
+				self.texture_path = Some(value.to_owned());
+			}
 			_ => {}
 		}
 		Ok(())

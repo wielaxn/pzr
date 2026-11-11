@@ -1,0 +1,5 @@
+# What the harness cannot judge yet, one per line: `<ledger id or "shot NAME"> | until <what>`. An entry whose row or picture matches the stock is stale and fails the run.
+shot stencil_leak_repaired | until the engine draws the menu background (D184): the picture is the main menu behind the probe, and the stock's video background is most of its lit pixels
+shot draw_geometry_all | until the engine draws the menu background (D184): the probe's boxes are exact, the menu behind them has the stock's dimmed background video
+shot tree_clip_child_sticks_out | until the engine draws the menu background (D184): the probe's boxes are exact, the menu behind them has the stock's dimmed background video
+shot tree_clip_nested_stencil | until the engine draws the menu background (D184): the probe's boxes are exact, the menu behind them has the stock's dimmed background video

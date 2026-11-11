@@ -44,6 +44,7 @@ pub use placement::{DepthReferences, MappedFrame, PictureMap, Placement, WorldRe
 pub use region::tiles_in_window;
 pub use sampling::snap_to_pixels;
 
+use crate::lighting::SpriteLight;
 use crate::projection::PixelRect;
 use crate::rules::RenderRules;
 
@@ -71,8 +72,8 @@ pub struct SpriteQuad {
 	pub single_depth: bool,
 	/// The sprite has no depth picture and is placed on the ground plane of its tile.
 	pub flat: bool,
-	/// The square's light, 0 to 1.
-	pub light: f32,
+	/// The colours the sprite is multiplied by: its square's colour, the corner colours of a floor or a wall (`lighting-draw.md` LD1 to LD3).
+	pub light: SpriteLight,
 	/// The object's alpha, 0 to 1: what a fading object (a cut-away door, window or furniture) is drawn with.
 	pub alpha: f32,
 	/// How far below its whole-pixel place the sprite is drawn, in pixels (edges-and-shadows.md E3). 0: whole pixels.
@@ -129,6 +130,10 @@ pub struct Frame {
 	pub smallest_key: i32,
 	/// The stock's see-through picture of the tree fade (tree-fade.md TF5), read from the install; `None` when it has none.
 	pub tree_mask: Option<std::sync::Arc<crate::world::trees::mask::TreeMask>>,
+	/// The vision polygon (`vision-darkening.md` VD7): the shadow the floors of the player's level are darkened by; `None` when it is not drawn.
+	pub vision_shadow: Option<std::sync::Arc<crate::lighting::vision_shadow::VisionShadow>>,
+	/// The light grids the draws were coloured with; a check reads the colour of every square from them.
+	pub square_lights: Option<std::sync::Arc<crate::lighting::SquareLights>>,
 }
 
 impl Frame {

@@ -115,6 +115,11 @@ impl ItemScript {
 		}
 	}
 
+	/// The icons the script lists for its texture, in order (`getIconsForTexture`; empty when it lists none).
+	pub fn icons_for_texture(&self) -> &[String] {
+		self.list_of("iconsfortexture")
+	}
+
 	/// The `DisplayName` key, when set and not empty (N1).
 	pub fn display_name_key(&self) -> Option<&str> {
 		self.key_text("displayname").filter(|name| !name.is_empty())

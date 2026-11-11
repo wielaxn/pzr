@@ -44,9 +44,9 @@ MA4. For each visible clothing item (in reverse of the list order, from the last
      to other bones), otherwise a **skinned** mesh sharing the body skeleton. Source: class E, data (counts).
 MA5. A clothing mesh that cannot be built yet (its file or texture is not loaded) is skipped; the character shows what it has until the missing model
      arrives. Source: class E.
-MA6. **Body visuals**: the character's own body visual list (wounds, bandages' texture layers, tattoos and similar; `BODY_VISUALS`) is added after the clothes
-     the same way (`getBodyVisuals`). They are items of locations `BANDAGE`, `WOUND`, `MAKE_UP_*`, `BELLY_BUTTON` that have a texture and no mesh (blank model)
-     or a mesh. Source: class E.
+MA6. **Body visuals**: the character's own body visual list (`BODY_VISUALS`: wounds and zombie damage that the game adds to the visual, `getBodyVisuals`, `addBodyVisualFromItemType`) is added after the clothes
+     for the mesh list (MA8), and its pictures are put into the body's generated texture **before** the worn items' pictures (models-materials MM25). They are clothing items with a texture and no mesh (blank model) or with a mesh.
+     The worn items at the `BANDAGE`, `WOUND`, `BELLY_BUTTON` and `MAKE_UP_*` locations are ordinary worn items (MA3), not body visuals: texture-only ones add a layer to the body texture in worn-list order (make-up: models-materials MM19 to MM30). Source: class E; oracle (MM25).
 MA7. **Hair and beard**: added first, only when the **Head** part of the combined clothing mask is visible (a full-head cover hides hair). A woman gets her
      female hair style; a man his male hair style and, as a second mesh, his beard style. The hair style is replaced by the alternate for the hat's category
      when a hat is worn (hair styles list an alternate per hat category: hairStyles.xml, [hair-voice](../data/hair-voice.md)); an item at location `MASK`

@@ -2,3 +2,5 @@
 
 #[path = "objects/mod.rs"]
 pub mod objects;
+#[path = "ScriptManager.rs"]
+pub mod script_manager;

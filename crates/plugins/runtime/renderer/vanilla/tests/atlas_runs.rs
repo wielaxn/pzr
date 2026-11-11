@@ -6,6 +6,7 @@ use std::sync::Mutex;
 use pz_render_shared::frame::{
 	Atlas, AtlasEntry, AtlasRect, Frame, LaterAtlas, SpriteQuad, TileDraw,
 };
+use pz_render_shared::lighting::SpriteLight;
 use pz_render_shared::output::Picture;
 use pz_render_shared::projection::PixelRect;
 use pz_render_shared::rules::RenderRules;
@@ -87,7 +88,7 @@ fn draw(
 			faint_tie_bias_levels: 0.0,
 			single_depth: false,
 			flat: false,
-			light: 1.0,
+			light: SpriteLight::FULL,
 			alpha: 1.0,
 			shift_down_pixels: 0.0,
 			bilinear: false,
@@ -113,6 +114,8 @@ fn frame(
 		body_after_draw: None,
 		smallest_key: 0,
 		tree_mask: None,
+		vision_shadow: None,
+		square_lights: None,
 	}
 }
 

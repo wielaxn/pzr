@@ -2,6 +2,7 @@
 
 use std::sync::{Arc, Mutex};
 
+use crate::aim_marker::MarkerDraw;
 use crate::gpu::GpuContext;
 use crate::rules::RenderRules;
 use crate::view::WorldPainter;
@@ -38,6 +39,8 @@ pub struct Show {
 	pub window: (u32, u32),
 	pub rules: RenderRules,
 	pub target: wgpu::Texture,
+	/// The aim marker laid on the picture after the final pass (empty when the player does not aim), in drawing order.
+	pub marker: Vec<MarkerDraw>,
 }
 
 /// What the Compose stage puts on the target next. The host puts a request in before it ticks; the system that draws it takes it out.

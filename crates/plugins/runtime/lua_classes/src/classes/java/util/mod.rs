@@ -2,3 +2,6 @@
 
 #[path = "ArrayList.rs"]
 pub mod array_list;
+
+#[path = "HashMap.rs"]
+pub mod hash_map;

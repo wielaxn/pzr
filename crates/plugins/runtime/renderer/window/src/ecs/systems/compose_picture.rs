@@ -30,12 +30,14 @@ pub fn compose_picture(
 	mut summary: ResMut<RunSummary>,
 ) {
 	presentation.drew = false;
+	let marker = presentation.marker.clone();
 	let started = Instant::now();
 	let Some((show, camera)) = picture_to_show(
 		&mut state,
 		&setup.get().rules,
 		display.get_mut(),
 		&mut presentation.composed,
+		&marker,
 	) else {
 		return;
 	};

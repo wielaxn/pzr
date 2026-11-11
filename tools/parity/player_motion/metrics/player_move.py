@@ -11,10 +11,14 @@ NEEDS = ("su", "x", "y", "speed", "body", "facing", "gait", "node", "turn_nodes"
 TOLERANCE = "per metric: max(FLOORS[metric], NOISE_FACTOR x the spread of the stock's repeated runs of the scenario)"
 STEADY_SHARE = 0.9          # a reversal is timed from +90 percent to -90 percent of the steady speed along the axis
 STOP_SPEED = 0.05           # squares a second below which the player counts as standing
+STANDING_UPDATES = 6        # the player stands still when it stays under STOP_SPEED this many updates running (a stop clip's pause between
+                            # a turn clip and the stop travel dips under it for one update: not a stop)
 START_WINDOW = 20           # updates after a start or a turn in which the displacement is taken
+HEADING_MIN_SPEED = 0.8     # squares a second both runs must move at for the direction of their travel to count
 FLOORS = {
     "pos_err_max": 0.02, "pos_err_rms": 0.01, "speed_err_rms": 0.05, "speed_err_max": 0.15,
     "body_err_max": 0.03, "body_err_rms": 0.02, "track_err_rms": 0.02, "track_err_max": 0.05, "root_err_rms": 0.003, "root_err_max": 0.01,
+    "heading_err_rms": 0.05, "heading_err_max": 0.17,
     "end_distance": 0.02, "reversal_time": 1.0, "reversal_min_speed": 0.1, "reversal_overshoot": 0.05,
     "steady_speed": 0.05, "stop_distance": 0.02, "stop_updates": 1.0, "start_disp20": 0.03, "node_switch_err": 1.0,
     "node_sequence_diff": 0.0, "turn_node_updates": 2.0, "hold_speed": 0.05, "start_offset": 0.1, "hold_facing_err": 0.05,
@@ -44,6 +48,7 @@ def pair_metrics(mine, ref):
     body = error_series(mine, ref, lambda a, b: logs.angle_difference(a["body"], b["body"]) if a["body"] is not None and b["body"] is not None else 0.0)
     track = error_series(mine, ref, track_distance)
     root = error_series(mine, ref, root_difference)
+    heading = heading_errors(mine, ref)
     return {
         "pos_err_max": max(pos, default=None), "pos_err_rms": rms(pos),
         "speed_err_rms": rms(speed), "speed_err_max": max((abs(v) for v in speed), default=None),
@@ -51,7 +56,30 @@ def pair_metrics(mine, ref):
         "track_err_rms": rms(track), "track_err_max": max(track, default=None),
         "end_distance": pos[-1] if pos else None, "start_offset": math.hypot(ox, oy),
         "root_err_rms": rms(root), "root_err_max": max(root, default=None),
+        "heading_err_rms": rms(heading), "heading_err_max": max(heading, default=None),
     }
+
+
+def travel_directions(records):
+    """Per update: (direction of the step in radians, speed) from the places, None for the first update."""
+    out, previous = [None], None
+    for r in records:
+        if previous is not None:
+            dx, dy = r["x"] - previous["x"], r["y"] - previous["y"]
+            out.append((math.atan2(dy, dx), math.hypot(dx, dy) * logs.UPDATES_PER_SECOND))
+        previous = r
+    return out[:len(records)]
+
+
+def heading_errors(mine, ref):
+    """The angle between the two runs' directions of travel, in radians, over the updates in which both move faster than
+    HEADING_MIN_SPEED: it shows a path that goes along another line than the stock's (a snap of the path at the end of a turn-around)
+    where the places only show the sum."""
+    errors = []
+    for a, b in zip(travel_directions(mine), travel_directions(ref)):
+        if a and b and a[1] >= HEADING_MIN_SPEED and b[1] >= HEADING_MIN_SPEED:
+            errors.append(logs.angle_difference(a[0], b[0]))
+    return errors
 
 
 def root_length(record):
@@ -134,7 +162,7 @@ def stop_metrics(records, script_lines):
         return {}
     at = records[release]
     for i in range(release, len(records)):
-        if records[i]["speed"] < STOP_SPEED:
+        if all(r["speed"] < STOP_SPEED for r in records[i:i + STANDING_UPDATES]) and i + STANDING_UPDATES <= len(records):
             return {"stop_distance": math.hypot(records[i]["x"] - at["x"], records[i]["y"] - at["y"]), "stop_updates": float(i - release)}
     return {"stop_distance": None, "stop_updates": None}
 

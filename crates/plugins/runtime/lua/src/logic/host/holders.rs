@@ -13,26 +13,51 @@ use pz_lua::{
 use super::HostRole;
 
 /// The classes whose single instance a global function or a static `getInstance` hands out.
-const GLOBAL_HOLDERS: [(&str, &str); 6] = [
+const GLOBAL_HOLDERS: [(&str, &str); 7] = [
 	("getCore", "Core"),
 	("getTileOverlays", "TileOverlays"),
 	("getContainerOverlays", "ContainerOverlays"),
 	("getWorld", "IsoWorld"),
 	("getTextManager", "TextManager"),
 	("getSandboxOptions", "SandboxOptions"),
+	("getServerSettingsManager", "ServerSettingsManager"),
 ];
-const INSTANCE_CLASSES: [&str; 3] = ["BentFences", "BrokenFences", "MapSymbolDefinitions"];
+const INSTANCE_CLASSES: [&str; 5] = [
+	"BentFences",
+	"BrokenFences",
+	"MapSymbolDefinitions",
+	"MusicIntensityConfig",
+	"MusicThreatConfig",
+];
 const GET_INSTANCE: &str = "getInstance";
-/// (holder class, group class, location class): `BodyLocations.getGroup(name)` and `group:getOrCreateLocation(x)`.
-const KEYED_GROUPS: [(&str, &str, &str); 2] = [
-	("BodyLocations", "BodyLocationGroup", "BodyLocation"),
-	("AttachedLocations", "AttachedLocationGroup", "AttachedLocation"),
+/// The character states the shipped Lua fetches while it loads: each has one object, `State.instance()`.
+const STATE_CLASSES: [&str; 8] = [
+	"ClimbDownState",
+	"ClimbOverFenceState",
+	"ClimbOverWallState",
+	"ClimbState",
+	"ClimbThroughWindowState",
+	"CloseWindowState",
+	"ForceOpenState",
+	"OpenWindowState",
 ];
+const STATE_INSTANCE: &str = "instance";
+/// (holder class, group class, location class): `AttachedLocations.getGroup(name)` and `group:getOrCreateLocation(x)`. The body locations
+/// are the real classes of `pz-lua-classes`.
+const KEYED_GROUPS: [(&str, &str, &str); 1] =
+	[("AttachedLocations", "AttachedLocationGroup", "AttachedLocation")];
 const GET_OR_CREATE_LOCATION: &str = "getOrCreateLocation";
 const GET_GROUP: &str = "getGroup";
-const SYSTEMS_CLASS: &str = "SGlobalObjects";
-/// A class without a global name is registered under its long name (spec surface R1).
-const SYSTEM_CLASS: &str = "zombie.globalObjects.SGlobalObjectSystem";
+/// The registries of global object systems: the server's and the client's, each with the name its systems' class is registered under and that
+/// class's long name. A class without a global name is registered under its long name (spec surface R1); the client's has one.
+const SYSTEM_REGISTRIES: [(&str, &str, &str); 2] = [
+	(
+		"SGlobalObjects",
+		"zombie.globalObjects.SGlobalObjectSystem",
+		"zombie.globalObjects.SGlobalObjectSystem",
+	),
+	("CGlobalObjects", "CGlobalObjectSystem", "zombie.globalObjects.CGlobalObjectSystem"),
+];
 
 /// The objects handed out so far: each (class, key) names one object.
 #[derive(Default)]
@@ -82,6 +107,7 @@ pub(super) fn install_role(
 ) -> Result<(), LuaError> {
 	let (is_server, is_client) = match role {
 		HostRole::DedicatedServer => (true, false),
+		HostRole::Client => (false, false),
 	};
 	let answer = |name: &str, value: bool| {
 		MethodDef::single(name, Overload::new(&[], "boolean", move |_| Ok(Return::Bool(value))))
@@ -91,12 +117,21 @@ pub(super) fn install_role(
 	lua.register_global_function(answer("getDebug", false))
 }
 
+/// The holders the client does not make itself: its world and sandbox options are the sim API's classes and its text manager and core
+/// object are the client's own classes.
+const CLIENT_OWN_HOLDERS: [&str; 4] =
+	["getWorld", "getSandboxOptions", "getTextManager", "getCore"];
+
 /// `getTileOverlays()` and the other global functions that return the one holder of a class.
 pub(super) fn install_holder_getters(
 	lua: &Lua,
 	state: &Rc<HolderState>,
+	role: HostRole,
 ) -> Result<(), LuaError> {
 	for (function, class) in GLOBAL_HOLDERS {
+		if role == HostRole::Client && CLIENT_OWN_HOLDERS.contains(&function) {
+			continue;
+		}
 		let state = state.clone();
 		let method = MethodDef::single(
 			function,
@@ -119,6 +154,15 @@ pub(super) fn holder_classes(state: &Rc<HolderState>) -> Vec<ClassDef> {
 		));
 		classes.push(class);
 	}
+	for name in STATE_CLASSES {
+		let state = state.clone();
+		let mut class = ClassDef::new(name, name);
+		class.statics.push(MethodDef::single(
+			STATE_INSTANCE,
+			Overload::new(&[], name, move |_| Ok(state.object(name, ""))),
+		));
+		classes.push(class);
+	}
 	for (name, group_class, location_class) in KEYED_GROUPS {
 		let group_state = state.clone();
 		let mut class = ClassDef::new(name, name);
@@ -131,8 +175,10 @@ pub(super) fn holder_classes(state: &Rc<HolderState>) -> Vec<ClassDef> {
 		classes.push(class);
 		classes.push(location_holder(state, group_class, location_class));
 	}
-	classes.push(global_object_systems(state));
-	classes.push(system_object_class(state));
+	for (registry, system_class, system_long_name) in SYSTEM_REGISTRIES {
+		classes.push(global_object_systems(state, registry, system_class));
+		classes.push(system_object_class(state, system_class, system_long_name));
+	}
 	classes
 }
 
@@ -162,27 +208,35 @@ fn text_argument(call: &Call<'_>) -> Result<String, Exception> {
 }
 
 /// `SGlobalObjects.registerSystem(name)` makes (or finds) the system of that name; `getSystemCount()` counts them.
-fn global_object_systems(state: &Rc<HolderState>) -> ClassDef {
-	let mut class = ClassDef::new(SYSTEMS_CLASS, SYSTEMS_CLASS);
+fn global_object_systems(
+	state: &Rc<HolderState>,
+	registry: &'static str,
+	system_class: &'static str,
+) -> ClassDef {
+	let mut class = ClassDef::new(registry, registry);
 	let register = state.clone();
 	class.statics.push(MethodDef::single(
 		"registerSystem",
-		Overload::new(&[ParamType::Text], SYSTEM_CLASS, move |call| {
-			Ok(register.object(SYSTEM_CLASS, &text_argument(call)?))
+		Overload::new(&[ParamType::Text], system_class, move |call| {
+			Ok(register.object(system_class, &text_argument(call)?))
 		}),
 	));
 	let count = state.clone();
 	class.statics.push(MethodDef::single(
 		"getSystemCount",
-		Overload::new(&[], "int", move |_| Ok(Return::Int(count.count_of(SYSTEM_CLASS) as i64))),
+		Overload::new(&[], "int", move |_| Ok(Return::Int(count.count_of(system_class) as i64))),
 	));
 	class
 }
 
 /// `system:getModData()`: the table a global object system keeps its saved data in; the same table every time.
-fn system_object_class(state: &Rc<HolderState>) -> ClassDef {
+fn system_object_class(
+	state: &Rc<HolderState>,
+	system_class: &'static str,
+	system_long_name: &'static str,
+) -> ClassDef {
 	let state = state.clone();
-	let mut class = ClassDef::new(SYSTEM_CLASS, SYSTEM_CLASS);
+	let mut class = ClassDef::new(system_class, system_long_name);
 	class.methods.push(MethodDef::single(
 		"getModData",
 		Overload::new(&[], "KahluaTable", move |call| {

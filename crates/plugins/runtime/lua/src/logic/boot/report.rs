@@ -94,6 +94,20 @@ pub struct MissingModule {
 	pub module: String,
 }
 
+/// What the terms screen did on entry (spec/ui/boot-and-flow.md B5).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum TermsScreen {
+	/// The boot did not enter the terms screen (the dedicated server).
+	#[default]
+	NotEntered,
+	/// The Lua did not take the screen over, so it left at once.
+	LeftAtOnce,
+	/// The Lua took the screen over and asked it to leave.
+	Exited,
+	/// The Lua took the screen over and the dialog still waits for an answer.
+	Waiting,
+}
+
 /// Everything a boot recorded.
 #[derive(Clone, Debug, Default)]
 pub struct BootReport {
@@ -102,6 +116,16 @@ pub struct BootReport {
 	pub missing_modules: Vec<MissingModule>,
 	/// How often each placeholder was called by shipped Lua during the boot.
 	pub placeholder_calls: BTreeMap<String, usize>,
+	/// How often each not-yet name answered with its neutral value (the client's names of later steps), by label.
+	pub not_yet_calls: BTreeMap<String, usize>,
+	/// What the boot was doing when each not-yet name was first called: `load` for the Lua files, else the event.
+	pub not_yet_first_context: BTreeMap<String, String>,
+	/// The errors the listeners of the start events raised, with the Lua stack at the failing call.
+	pub event_errors: Vec<crate::logic::host::EventError>,
+	/// The names of the events fired during the boot, in order (the client boot).
+	pub fired_events: Vec<String>,
+	/// What the terms screen did (the client boot).
+	pub terms_screen: TermsScreen,
 	/// Global functions the shipped Lua defined (names that were not functions before the file passes).
 	pub lua_defined_functions: Vec<String>,
 	/// The log lines, in the original's style: `SEVERE` for a file that does not compile, `ERROR` for an exception,

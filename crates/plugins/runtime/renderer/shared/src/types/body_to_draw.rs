@@ -2,12 +2,15 @@
 
 use std::sync::Arc;
 
-use crate::character_model::{BodyFootprint, BodyModel, BodyPlacement};
+use crate::character_model::{BindPose, BodyFootprint, BodyPlacement, DressedMesh};
 
-/// A body model standing at a place of the world picture.
+/// A character's meshes standing at a place of the world picture.
 #[derive(Debug, Clone)]
 pub struct BodyToDraw {
-	pub model: Arc<BodyModel>,
+	/// The body mesh first, then the garments, beard and hair in drawing order (`spec/render/models-assembly.md` MA8).
+	pub meshes: Arc<[DressedMesh]>,
+	/// The skeleton of the body and where its bones stand in the bind pose: the pose of a character that has none.
+	pub rest: Arc<BindPose>,
 	pub placement: BodyPlacement,
 	pub footprint: BodyFootprint,
 	/// The tile the feet are on, for the footprint's tile and stencil number.

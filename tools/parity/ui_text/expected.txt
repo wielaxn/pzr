@@ -1,0 +1,3 @@
+# What the harness cannot judge yet, one per line: `<ledger id or "shot NAME"> | until <what>`. An entry whose row or picture matches the stock is stale and fails the run.
+ui.scale.census.002 | until the options step (U5): the performance settings object (`getPerformance()` and its setters) is not built yet
+ui.font.size.001 | until the options step (U5): one of its two rows is read by the scaling probe `B_scaling_getters.lua` with `getScreenModes`, the zoom getters and the per-player rectangles, which the engine does not answer yet; the other row (the font size level at 1280 by 720) passes

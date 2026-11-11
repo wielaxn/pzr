@@ -22,6 +22,13 @@ pub use ecs::resources::text_input::ResourceTextInput;
 pub use ecs::resources::timing_config::ResourceInputTimingConfig;
 pub use ecs::resources::tracking_state::{PhysicalInputTimingState, ResourceInputTrackingState};
 pub use logic::api::{ActionConsumer, ActionQuery, InputBindings};
+pub use logic::joypad_bindings::{
+	AXES_1D, AXES_2D, BUTTONS, CharacterBindings, JoypadInput, control_defaults,
+};
+pub use logic::joypad_values::{
+	AIMING_STICK, JoypadSnapshot, MOVEMENT_STICK, StickConfig, dpad_from_hat, stick_is_applied,
+	stick_values, trigger_value,
+};
 pub use logic::key_names::{
 	display_name_of, key_names_text, key_row_from_name, physical_key_from_name,
 };

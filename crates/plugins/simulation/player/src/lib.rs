@@ -20,8 +20,8 @@ pub mod logic;
 pub mod types;
 
 pub use ecs::components::{
-	AdjustedVariables, Aiming, BodyTurn, ClipSpeed, ClipTurn, GroundUnderfoot, Locomotion,
-	Separation, StrafeVariables,
+	AdjustedVariables, Aiming, BodyTurn, ClipSpeed, ClipTurn, ClipTurnTravel, GroundUnderfoot,
+	Locomotion, Separation, StrafeVariables, TurnTravel,
 };
 pub use ecs::handoffs::{Aim, Aims};
 pub use ecs::plugin::PlayerPlugin;
@@ -29,6 +29,7 @@ pub use ecs::resources::aim_rules::AimRules;
 pub use ecs::resources::keys::PlayerKeys;
 pub use ecs::resources::player_aim::PlayerAim;
 pub use ecs::resources::player_speed_source::PlayerSpeedSource;
+pub use ecs::resources::smooth_stop::SmoothStop;
 pub use ecs::resources::strafe_by_clips::StrafeByClips;
 pub use ecs::resources::wall_clearance::WallClearance;
 pub use logic::gait::Gait;
@@ -50,6 +51,7 @@ pub type PlayerMovementBundle = (
 	Facing,
 	ClipSpeed,
 	ClipTurn,
+	ClipTurnTravel,
 	Aiming,
 	StrafeVariables,
 );
@@ -66,6 +68,7 @@ pub fn player_movement(facing: f64) -> PlayerMovementBundle {
 		Facing(facing),
 		ClipSpeed::default(),
 		ClipTurn::default(),
+		ClipTurnTravel::default(),
 		Aiming::default(),
 		StrafeVariables::OFF,
 	)

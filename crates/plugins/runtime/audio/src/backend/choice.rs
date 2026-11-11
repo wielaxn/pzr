@@ -66,9 +66,9 @@ mod tests {
 	}
 
 	#[test]
-	fn with_nothing_written_down_and_no_variable_the_choice_is_silent() {
+	fn with_nothing_written_down_and_no_variable_the_choice_is_auto() {
 		let chosen = choice(None, &[], None);
-		assert_eq!(chosen.settings.mode, AudioMode::Off);
+		assert_eq!(chosen.settings.mode, AudioMode::Auto);
 		assert_eq!(chosen.master_volume, 1.0);
 		assert!(chosen.notes.is_empty());
 	}

@@ -1,0 +1,32 @@
+{
+ "x": 10706,
+ "y": 9409,
+ "z": 0,
+ "ox": 0.5,
+ "oy": 0.5,
+ "facing": "S",
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "the shed at (10703, 9408): the player inside its room on the ground floor, the pitched roof one level above has no floor. Lighting off.",
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "vis": {
+  "radius": 14,
+  "zmin": 0,
+  "zmax": 2
+ },
+ "look_around": 70,
+ "phases": [
+  {
+   "name": "stand"
+  }
+ ]
+}

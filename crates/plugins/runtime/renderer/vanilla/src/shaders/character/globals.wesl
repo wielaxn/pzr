@@ -7,7 +7,7 @@ struct Body {
     row_key: vec4<f32>,
     // The size of the picture in pixels (x, y) and the depth keys of one frame in [0, key_range) (a key is 1 / key_range of the buffer, as in tile.wgsl).
     picture: vec4<f32>,
-    // The character's alpha (MS16), the hue shift (0: none), and two spare.
+    // The character's alpha (MS16), the mesh's hue shift (0: none, MM14), and two spare.
     look: vec4<f32>,
     tint: vec4<f32>,
     // The ambient light (MM15: 0.45 times the square's colour) and the five lights: direction in the model's frame, colour times falloff.

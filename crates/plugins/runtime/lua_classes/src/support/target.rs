@@ -39,8 +39,6 @@ pub enum Target {
 	ItemList(ContainerId),
 	Tank(FluidTankId),
 	Fluid(FluidId),
-	/// A colour as the bits of its three 32-bit float components.
-	Colour([u32; 3]),
 	/// The views of one character.
 	Stats(Entity),
 	Moodles(Entity),
@@ -53,7 +51,13 @@ pub enum Target {
 	GameTime,
 	/// The clock's calendar object, as the date it was built from.
 	Calendar(CalendarDate),
+	/// The calendar of the wall clock (`Calendar.getInstance()`), as the milliseconds since 1970-01-01 UTC when it was made.
+	WallCalendar(i64),
 	SandboxOptions,
+	/// A separate sandbox options object made by `SandboxOptions.new()`, by its number in the host's list of copies.
+	SandboxCopy(u32),
+	/// An option of such a copy: the copy and the position in the option book.
+	SandboxCopyOption(u32, u32),
 	ServerOptions,
 	/// An option of the sandbox or server set, by its position in the host's option book.
 	SandboxOption(u32),
@@ -63,11 +67,11 @@ pub enum Target {
 	World,
 	Square(Square),
 	SurvivorDescription,
-	/// The list `CharacterProfessionDefinition.getProfessions` returns.
-	ProfessionList,
-	/// A profession definition, by its position in the host's professions.
+	/// A profession definition, by its position in the client state's definition book.
 	Profession(u32),
-	/// The identifier object of a profession.
+	/// A trait definition, by its position in the definition book.
+	TraitDefinition(u32),
+	/// The identifier object of a profession (when the class table has no constant for it), by its position in the book.
 	ProfessionType(u32),
 	/// A body location of the item registry (`Shoes`), by its position in the host's list of names.
 	Location(u32),

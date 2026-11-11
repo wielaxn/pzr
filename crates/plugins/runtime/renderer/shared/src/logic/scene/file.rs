@@ -5,6 +5,7 @@ use std::path::Path;
 
 use serde_json::{Map, Value};
 
+use super::climate::{GlobalLightOverride, read_global_light};
 use super::objects::{ExtraTile, Probe, SceneObject, SceneObjectKind, VisRequest};
 use super::shot::{PhaseSpec, PlayerMode, ShotSettings};
 use super::{Facing, SceneError};
@@ -30,6 +31,8 @@ pub struct SceneFile {
 	pub debug_options: BTreeMap<String, bool>,
 	/// `ClimateManager` float overrides by name (scene key `climate`).
 	pub climate: BTreeMap<String, f64>,
+	/// The exterior colour of the climate's global light that the scene sets (scene key `climate_colours`).
+	pub global_light: Option<GlobalLightOverride>,
 	/// The file's own keys, kept for the sidecar's resolved scene.
 	pub raw: Map<String, Value>,
 }
@@ -66,6 +69,7 @@ impl SceneFile {
 			phases: read_list(&raw, "phases", |v| read_phase(v, scene_level))?,
 			debug_options: read_flags(&raw, "debug_options")?,
 			climate: read_numbers(&raw, "climate")?,
+			global_light: read_global_light(&raw)?,
 			settings,
 			raw,
 		})
@@ -203,6 +207,8 @@ fn read_phase(
 		oy: optional_number(map, "oy")?,
 		player,
 		tiles,
+		climate: read_numbers(map, "climate")?,
+		global_light: read_global_light(map)?,
 	})
 }
 

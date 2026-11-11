@@ -1,0 +1,8 @@
+# Ledger rows of the input rules that this harness cannot judge, and the step or work that closes each (`<ledger id> | until <what>`).
+# A listed row that the engine run judges as the stock does is stale and fails the run, so the list can only shrink.
+# The engine side runs the menu scripts only. The rows whose scripts need a game world (a first player, picked objects) wait for the world step.
+ui.input.world.001 | until the game states (U6) give the client a world: the probe A_input_world_events runs in a game
+ui.input.world.002 | until the game states (U6) give the client a world: the probe A_input_world_events runs in a game
+ui.input.move.001 | until the game states (U6) give the client a first player: OnMouseMove fires only with one (probe A_input_move_world)
+ui.input.over.001 | until the game states (U6) give the client a world (probe A_input_move_world)
+ui.joypad.bind.001 | until the game states (U6) give the client a first player (probe A_input_player_joypad)

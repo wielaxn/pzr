@@ -3,6 +3,7 @@
 use std::sync::{Arc, Mutex};
 
 use super::chunk_facts::ChunkFacts;
+use super::peek::OpenSides;
 use super::runs::CHUNK_SQUARES;
 use crate::fast_hash::FastMap;
 
@@ -25,6 +26,35 @@ pub struct WallPieces {
 	pub corner_post: bool,
 }
 
+/// C28: the room a square above level 0 has when it has none of its own, lies in a building's rectangle grown by one and has a solid
+/// floor: one room for every such square of one building and level.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct RoofRoom {
+	pub room: RoomKey,
+	pub building: BuildingRect,
+}
+
+impl RoofRoom {
+	/// C28: the roof room of a building on a level. Its key is negative, so no room of the map has it: the map's own rooms have positive ids.
+	pub fn of_building(
+		building: BuildingRect,
+		level: i32,
+	) -> RoofRoom {
+		let (x, y, _, _) = building;
+		let packed = (i64::from(x) << ROOF_ROOM_KEY_X_SHIFT)
+			| (i64::from(y) << ROOF_ROOM_KEY_Y_SHIFT)
+			| i64::from(level);
+		RoofRoom {
+			room: -1 - packed,
+			building,
+		}
+	}
+}
+
+/// How the corner of a building and a level pack into a roof room's key: 4 bits of level, 20 bits of y, the rest x.
+const ROOF_ROOM_KEY_Y_SHIFT: i64 = 4;
+const ROOF_ROOM_KEY_X_SHIFT: i64 = 24;
+
 /// What the rules know about one square.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SquareFacts {
@@ -33,11 +63,22 @@ pub struct SquareFacts {
 	pub room: Option<RoomKey>,
 	pub building: Option<BuildingRect>,
 	pub walls: WallPieces,
+	pub roof_room: Option<RoofRoom>,
 }
 
 impl SquareFacts {
 	pub fn has_objects(&self) -> bool {
 		self.object_count > 0
+	}
+
+	/// The room the cut-away rules give the square: its own, else its roof room (C28).
+	pub fn cutaway_room(&self) -> Option<RoomKey> {
+		self.room.or(self.roof_room.map(|roof| roof.room))
+	}
+
+	/// The building of the room the cut-away rules give the square: the room's own, else the roof room's (C28).
+	pub fn cutaway_building(&self) -> Option<BuildingRect> {
+		self.building.or(self.roof_room.map(|roof| roof.building))
 	}
 }
 
@@ -136,6 +177,7 @@ pub struct SquareMap {
 	bounds: Bounds,
 	grid: ChunkGrid,
 	sight: Sight,
+	open_sides: OpenSides,
 }
 
 /// A rectangle of squares: x and y from `low` up to but not including `high`.
@@ -239,6 +281,7 @@ impl Default for SquareMap {
 			bounds: Bounds::EVERYWHERE,
 			grid: ChunkGrid::default(),
 			sight: Sight::Listed(ListedSight::default()),
+			open_sides: OpenSides::default(),
 		}
 	}
 }
@@ -299,7 +342,20 @@ impl SquareMap {
 				chunks,
 			},
 			sight,
+			open_sides: OpenSides::default(),
 		}
+	}
+
+	/// The sides of the player's square that sight passes across (the look-in of cutaway.md C8 reads them).
+	pub fn set_open_sides(
+		&mut self,
+		sides: OpenSides,
+	) {
+		self.open_sides = sides;
+	}
+
+	pub fn open_sides(&self) -> OpenSides {
+		self.open_sides
 	}
 
 	/// The chunks that cover a rectangle of squares: the first chunk and how many there are across and down.
@@ -395,6 +451,26 @@ impl SquareMap {
 		z: i32,
 	) -> Option<RoomKey> {
 		self.get(x, y, z)?.room
+	}
+
+	/// The room of a square for the cut-away rules: its own or its roof room (C28).
+	pub fn cutaway_room_of(
+		&self,
+		x: i32,
+		y: i32,
+		z: i32,
+	) -> Option<RoomKey> {
+		self.get(x, y, z)?.cutaway_room()
+	}
+
+	/// The building of the square's room for the cut-away rules: the room's own or the roof room's (C28).
+	pub fn cutaway_building_of(
+		&self,
+		x: i32,
+		y: i32,
+		z: i32,
+	) -> Option<BuildingRect> {
+		self.get(x, y, z)?.cutaway_building()
 	}
 
 	pub fn building_of(

@@ -6,7 +6,7 @@ mod ops;
 
 use std::path::{Path, PathBuf};
 
-use pz_data_text::translations::language::{Language, read_language_json, sorted_languages};
+use pz_data_text::translations::language::{Language, discover_languages};
 use pz_data_text::translations::translator::TranslationSources;
 
 use crate::{Json, dump, probe_options};
@@ -94,18 +94,7 @@ impl World {
 }
 
 fn read_languages(game_root: &Path) -> Result<Vec<Language>, String> {
-	let entries =
-		std::fs::read_dir(game_root).map_err(|e| format!("{}: {e}", game_root.display()))?;
-	let mut languages = Vec::new();
-	for entry in entries.flatten() {
-		let name = entry.file_name().to_string_lossy().into_owned();
-		if let Ok(bytes) = std::fs::read(entry.path().join("language.json"))
-			&& let Some(language) = read_language_json(&name, &String::from_utf8_lossy(&bytes))
-		{
-			languages.push(language);
-		}
-	}
-	Ok(sorted_languages(languages))
+	discover_languages(game_root).map_err(|e| format!("{}: {e}", game_root.display()))
 }
 
 fn read_cases(path: &Path) -> Result<Vec<Case>, String> {

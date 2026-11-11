@@ -21,24 +21,32 @@ pub mod ecs;
 pub mod logic;
 pub mod types;
 
-pub use ecs::lua_host::{DEFAULT_SURFACE_LIST, LuaHost};
+pub use ecs::lua_host::{DEFAULT_SURFACE_LIST, ImplementedApi, ImplementedClass, LuaHost};
 pub use ecs::lua_thread::{DeliveryFailure, clear_registry, deliver, install_registry};
 pub use ecs::plugin::LuaPlugin;
 pub use ecs::resources::lua_events::{LuaEventErrors, LuaEvents};
 pub use ecs::shared_sound_backend::SharedSoundBackend;
 pub use logic::boot::{
-	BootError, BootReport, FileOutcome, FileReport, LuaFile, MissingModule, MissingName, Pass,
-	StartOptions, boot_dedicated_server, boot_dedicated_server_then, collect_files,
-	spawn_regions_text, start_dedicated_server,
+	BootError, BootReport, ClientStart, FileOutcome, FileReport, LuaFile, MissingModule,
+	MissingName, Pass, ResolutionChange, StartOptions, TermsScreen, boot_client_then,
+	boot_dedicated_server, boot_dedicated_server_then, collect_files, spawn_regions_text,
+	start_client, start_dedicated_server,
+};
+pub use logic::frame::{
+	FrameReport, UpdateResult, begin_frame, render_interface, run_menu_frame, update_interface,
 };
 pub use logic::host::{EventError, EventRegistry, HostApi, HostRole};
-pub use logic::install::{Installed, InstalledClass, install_surface, install_surface_with};
+pub use logic::install::{
+	Installed, InstalledClass, install_surface, install_surface_in, install_surface_with,
+};
 pub use logic::probe;
+pub use logic::stubs::{NotYetLog, PlaceholderStyle};
 pub use logic::surface::{
 	ClassEntry, ClassTableEntry, ConstantEntry, FiredEvent, FunctionOrigin, GlobalFunctionEntry,
 	Member, MemberKind, ShapeEntry, SignatureEntry, SurfaceError, SurfaceList,
 };
 pub use pz_lua_classes::sim_api;
+pub use pz_lua_classes::support::client::key_names::key_code_of_name;
 pub use pz_lua_classes::support::handles::{
 	CHARACTER_KIND, character_bits, character_of, handle_status,
 };

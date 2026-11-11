@@ -283,14 +283,17 @@ fn spamming_a_and_d_at_run_does_not_throw_the_drawn_body() {
 	assert!(worst_step < 0.1, "the player jumped by {worst_step}");
 }
 
-/// The distance the player keeps moving after the keys go up, from a steady walk, run and sprint heading east (the trace `anim_loco2`,
-/// `walk_stop`, `run_stop`, `sprint_stop`: 0.178, 0.622 and 1.814 tiles in the 90 updates after the release). With the clips as the speed
-/// source the movement after the release is the stop clip's root motion and then nothing.
+/// The distance the player keeps moving after both keys of east go up in the same update, from a steady walk, run and sprint (the stock's
+/// `reststeady_walk_e`, `reststeady_run_e`, `reststeady_sprint_e` of `player_motion`, golden `rest-b`: 0.345, 1.812 and 3.532 tiles in the 90
+/// updates after the release, the body and facing staying on east). With the clips as the speed source the movement after the release is
+/// the fade of the gait's clips. A real keyboard never lets go of two keys in the same update: the stock then turns 45 degrees to the key
+/// that is up last, plays the turn clip and coasts shorter (the same scenarios through key events, golden `rest-c`: run 1.135, sprint 2.462,
+/// walk 0.266 tiles), and the earlier trace `anim_loco2` (0.178, 0.622 and 1.814) was of that kind; `release_turn.rs` has those.
 #[test]
 fn the_player_stops_where_the_stock_does() {
 	let mut worst: f64 = 0.0;
 	for (name, run, sprint, stock) in
-		[("walk", false, false, 0.178), ("run", true, false, 0.622), ("sprint", false, true, 1.814)]
+		[("walk", false, false, 0.345), ("run", true, false, 1.812), ("sprint", false, true, 3.532)]
 	{
 		let Some(mut game) = new_game(SE) else {
 			return;

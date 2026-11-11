@@ -12,6 +12,7 @@ here first, with a note in the roadmap log.
 | [3](#3-world-snapshot) | World snapshot (state snapshot diff) | M2 | static part exists: scenario `world_region` |
 | [4](#4-debug-console) | Debug console and admin commands | M2 | none (our engine only) |
 | [5](#5-profiler-output) | Profiler output | all | a thin subset can be derived from the oracle probe |
+| [6](#6-audio-call-trace) | Audio call trace `pzr-audio-trace/1` (FMOD calls per scenario) | A4 (stock), A9 (ours) | exists: `tools/audio/trace_shim/`, `tools/audio/trace_stock.py` |
 
 Nothing in this page is game material. Examples use made-up values or coordinates already in the committed scene
 files. Output that holds game-derived content (screenshots, snapshots, sidecars of real scenes) goes under `.local/`.
@@ -689,3 +690,65 @@ about 50 MB; the `.profile.jsonl` keeps everything the level asked for.
 runner starts a scenario with profiling on, reads the summary and appends a row to its report; quiet and loaded runs are
 reported separately ([performance](../performance/approach.md), benchmark gate). A regression check compares `tick_ns`
 and the per-phase `mean_ns` of two summaries of the same scenario and machine.
+
+## 6. Audio call trace
+
+`pzr-audio-trace/1`: every call a client makes to FMOD (docs/design/audio.md, sections 6 and 9). Parity is the sequence of these commands per
+scenario, not the sound. The stock side is written by a shim preloaded into the stock client's JVM (`tools/audio/trace_shim/`, taken with
+`python3 tools/audio/trace_stock.py --scenario NAME`); our side is written by the `Recording` backend (task A9) in the same lines. The scenario,
+its marks and the comparison are in `tools/parity/audio_trace/`. Output of stock runs goes to `.local/golden/audio/<scenario>-<run id>/trace.jsonl`.
+
+### 6.1 Lines
+
+One JSON object per line, field `k` first. Times: `t` is microseconds since the start of the shim, `ms` is Unix milliseconds. Fractions follow the rule of
+section 0 (fixed notation, six decimals, trailing zeros removed). Handles are never addresses: each is a label `kind#n` where `n` counts the handles of
+that kind in order of appearance (a label is never reused for a later object at the same address); kinds are `studio`, `sys`, `bank`, `desc` (event
+description), `inst` (event instance), `bus`, `vca`, `snd`, `ch`, `grp`, `rev`.
+
+| `k` | Fields (in order) | Meaning |
+|---|---|---|
+| `header` | `format` (`pzr-audio-trace/1`), `producer` (`stock` or `pzr`), `tool`, `tool_version`, `pid`, `start_unix_ms`, `functions_intercepted` | first line |
+| `thread` | `th`, `tid`, `name` | first call of a thread; `th` is a counter in order of first call |
+| `call` | `n`, `t`, `ms`, `fr`, `th`, `fn`, then `a`, `o`, `name`, `param` or `raw`, then `r`, `us`, `nested` | one call, see below |
+| `info` | `t`, `ms`, `what` and fields | facts the shim learned: `output_forced` (`output`, `result`, `fmod_version`, `fmod_build`), `output_override` (`requested`, `used`, written when the client asked for another output type), `output_type` (the type read back after initialisation) |
+| `mark` | `name`, `ms`, `gf` | a scenario step, written by the scenario's Lua script, merged in by time (`trace_stock.py`) |
+| `end` | `t`, `calls`, `updates`, `errors` | last line; missing when the process was killed |
+
+A `call` line:
+
+- `n` completion order (calls of different threads can finish out of order; the form to compare orders by `fr`, function and arguments, not by `n`);
+  `t` and `ms` are the time the call started; `us` its duration; `th` the thread counter.
+- `fr` the **audio frame**: the number of Studio updates finished before the call started (the audio tick). `gf` (added by `trace_stock.py` to each
+  call after the first sample of the Lua mod) is the game's frame number, interpolated between the mod's `ms`/frame samples (an error of a frame or two).
+- `fn` the public C name of the function (`FMOD_Studio_EventInstance_Start`, `FMOD_System_SetOutput`); the C++ Studio methods the client's bridge
+  calls are named by the C name of the same function. The vocabulary is `spec/audio/fmod-api-subset.tsv` plus every other name the bridge imports.
+- `a` the argument values in order, outputs left out; `o` the values the call wrote (out parameters, out handles, out strings) in order, after the
+  call, `null` where the call failed. Value kinds: integers, `true`/`false`, fractions, strings, `[x,y,z]` for a vector, `{"pos":..,"vel":..,"fwd":..,"up":..}` for
+  3D attributes, `[data1,data2]` for a parameter id, a handle label, an enum as its name where known (`NOSOUND`, `IMMEDIATE`, `STARTING`; else the
+  number), `"ptr"` for an opaque pointer that is not null, `null`. A call with no typed argument list (about 300 of the bridge's 430 imports, none of
+  them used by the first scenarios) has `raw`, the first six integer registers, and no `a` or `o`.
+- `name` the event path, bus or VCA path, bank file or other string the call is about: the string argument, else the name of the first handle argument. An
+  event description learns its path from the client's own path query or, when it creates an instance, from one read-only path query by the shim. `param`
+  the parameter name when the call gives a parameter id (ids are learnt from the parameter descriptions the client reads).
+- `r` the FMOD result (0 success). `nested` is `true` when the call was made by FMOD library code inside another traced call.
+
+### 6.2 What is left out and what is forced
+
+The shim logs public calls only: calls inside the libraries, callbacks FMOD makes into the client (only their registration is seen) and the client's
+other audio paths (anything that does not go through FMOD) are not in the trace. It **forces the no-sound output type** on every start of the core
+system and records the type the client asked for (`output_override`), so a stock client under the shim cannot reach a sound device even if the launcher
+rules failed; the launcher rules stay.
+
+### 6.3 Canonical form and comparison
+
+`tools/audio/audio_trace.py` is the only reader. The commands of a scenario are the calls that are not queries (`Get`, `Is`, `Has`, `Lookup`), not
+catalogue calls (the start-up listing of every bank, event, parameter and VCA), not the update pump, and an idempotent setter (the listener count, the
+listener pose) only when its value changes. Within one audio frame the commands are ordered by function, name and arguments, and handle labels are renamed
+by first use. Times, thread numbers, durations and results are not compared. Per phase of the scenario (`<name>_start` and `<name>_end` marks) the lists
+of (function, name) must be equal; the delay in audio frames from the start of a phase to an event's start must lie within the range of the stock runs,
+widened on each side by their spread (at least one frame). Both are checked by `tools/parity/audio_trace/compare.py`.
+
+Validity of a stock run (the run is discarded when one fails): the output type read back is no-sound and no audio stream belongs to the process tree; the
+library version is 2.03.09 and every bank load returned success; every mark the scenario names is present; the update rate over the scenario is within 20
+percent of 60 per second; no FMOD result other than 74 (event not found).
+

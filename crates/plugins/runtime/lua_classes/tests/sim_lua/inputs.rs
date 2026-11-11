@@ -1,14 +1,15 @@
 //! What the Lua runner needs besides the case lines: the item scripts, the option tables, the professions' boosts and
 //! the stand-in for the shipped accept functions.
 
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use pz_actors::experience::ProfessionBoosts;
+use pz_data_characters::character_definitions::{CharacterDefinition, DefinitionKind};
 use pz_items::environment::ItemEnvironment;
 use pz_items::inventory::{AcceptAnything, Item, ItemAcceptor, ItemCategory};
-use pz_lua_classes::sim_api::{CellLayout, OptionBook, Profession, SimInputs};
+use pz_lua_classes::sim_api::{CellLayout, OptionBook, SimInputs};
 use pz_probe_kit::config::repo_root;
 use pz_probe_kit::files::read_json_lines;
 use pz_probe_kit::sim_cases::newest_run;
@@ -39,7 +40,7 @@ impl ItemAcceptor for ShippedAcceptFunctions {
 /// The inputs of a case file's run.
 pub struct Inputs {
 	pub item_data: Option<Arc<ItemEnvironment>>,
-	pub professions: Vec<Profession>,
+	pub professions: Vec<CharacterDefinition>,
 }
 
 impl Inputs {
@@ -90,7 +91,7 @@ fn option_book() -> OptionBook {
 }
 
 /// The professions of the newest script dump of the install, in the order of the dump (empty when absent).
-fn professions() -> Vec<Profession> {
+fn professions() -> Vec<CharacterDefinition> {
 	let dir: PathBuf = repo_root().join(".local/golden/scripts_dump");
 	let Some(lines) =
 		newest_run(&dir).and_then(|run| read_json_lines(&run.join("snapshots.jsonl")))
@@ -101,21 +102,20 @@ fn professions() -> Vec<Profession> {
 		.iter()
 		.filter(|line| line["kind"] == "profession")
 		.filter_map(|line| {
-			Some(Profession {
-				id: line["name"].as_str()?.to_owned(),
-				boosts: boosts_of(line),
-			})
+			let mut definition =
+				CharacterDefinition::new(DefinitionKind::Profession, line["name"].as_str()?);
+			definition.xp_boosts = boosts_of(line);
+			Some(definition)
 		})
 		.collect()
 }
 
 /// The `Perk=level` pieces of a profession line.
-fn boosts_of(line: &Json) -> ProfessionBoosts {
+fn boosts_of(line: &Json) -> BTreeMap<String, i32> {
 	let pieces = line["extra"]["xpBoosts"].as_array().cloned().unwrap_or_default();
-	let pairs: Vec<(String, i32)> = pieces
+	pieces
 		.iter()
 		.filter_map(|piece| piece.as_str()?.split_once('='))
 		.filter_map(|(perk, level)| Some((perk.to_owned(), level.parse().ok()?)))
-		.collect();
-	ProfessionBoosts::from_levels(pairs.iter().map(|(perk, level)| (perk.as_str(), *level)))
+		.collect()
 }

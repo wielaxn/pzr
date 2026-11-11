@@ -26,8 +26,8 @@ inputs = ["spec/render/projection.md", "spec/render/draw-order.md", "spec/render
 # the basement placement and so the stairs and access stamps in the picture; compare.py refuses a shot whose seed is not its golden run's.
 probes = ["python3 tools/parity/render_scene/door_states.py",
           "cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --profile faithful --seed pzr --scene-list tools/parity/render_scene/scenes_cut.txt --out {engine_out}/render_scene_cut --run-id render_scene_cut --door-states-dir {engine_out}/door_states/cut --stock-can-see .local/golden/screens/cut-g5a --stock-can-see .local/golden/screens/cut-g5b --stock-can-see .local/golden/screens/cut-g4",
-          "cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --profile faithful --seed pzr --scene-list tools/parity/render_scene/scenes.txt --out {engine_out}/render_scene --run-id render_scene --door-states-dir {engine_out}/door_states/main",
-          "cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --profile faithful --setting fix-furniture-in-ordinary-pass=true --seed pzr --scene-list tools/parity/render_scene/scenes.txt --out {engine_out}/render_scene_furniture --run-id render_scene_furniture --door-states-dir {engine_out}/door_states/main",
+          "cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --profile faithful --seed pzr --scene-list tools/parity/render_scene/scenes.txt --out {engine_out}/render_scene --run-id render_scene --door-states-dir {engine_out}/door_states/main --stock-seen .local/golden/screens/fresh-light-dark --stock-seen .local/golden/screens/fresh-light-e --stock-seen .local/golden/screens/fresh-light-n --stock-seen .local/golden/screens/fresh-light-w --stock-seen .local/golden/screens/lt2-night --stock-seen .local/golden/screens/lt2-indoor --stock-seen .local/golden/screens/lt2-co-night --stock-seen .local/golden/screens/int-g1 --stock-seen .local/golden/screens/int-g3 --stock-seen .local/golden/screens/gates-2 --stock-lights .local/golden/screens/lt2-indoor --stock-lights .local/golden/screens/lt2-co-night --stock-lights .local/golden/screens/lt2-night --stock-lights .local/golden/screens/lt-e8 --stock-lights .local/golden/screens/fresh-light-dark --stock-lights .local/golden/screens/fresh-light-e --stock-lights .local/golden/screens/fresh-light-n --stock-lights .local/golden/screens/fresh-light-w --stock-lights .local/golden/screens/int-g1 --stock-lights .local/golden/screens/int-g3 --stock-lights .local/golden/screens/gates-1 --stock-lights .local/golden/screens/gates-2 --stock-lights .local/golden/screens/fresh-cam --stock-lights .local/golden/screens/fresh-indoor-full --stock-lights .local/golden/screens/fresh-roof --stock-lights .local/golden/screens/fresh-doorway --stock-climate .local/golden/screens/lt2-indoor --stock-climate .local/golden/screens/lt2-co-night --stock-climate .local/golden/screens/lt2-night --stock-climate .local/golden/screens/fresh-light-dark --stock-climate .local/golden/screens/fresh-light-e --stock-climate .local/golden/screens/fresh-light-n --stock-climate .local/golden/screens/fresh-light-w --stock-climate .local/golden/screens/int-g1 --stock-climate .local/golden/screens/int-g3 --stock-climate .local/golden/screens/gates-1 --stock-climate .local/golden/screens/gates-2 --stock-climate .local/golden/screens/rend-g1 --stock-climate .local/golden/screens/rend-g3 --stock-climate .local/golden/screens/rend-g5 --stock-climate .local/golden/screens/fresh-indoor-full --stock-climate .local/golden/screens/fresh-cam --stock-climate .local/golden/screens/fresh-zoom --stock-climate .local/golden/screens/fresh-roof --stock-climate .local/golden/screens/fresh-doorway --stock-climate .local/golden/screens/co-g1 --stock-climate .local/golden/screens/fresh-order --stock-climate .local/golden/screens/fresh-sprites --stock-climate .local/golden/screens/fresh-house-out",
+          "cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --profile faithful --setting fix-furniture-in-ordinary-pass=true --seed pzr --scene-list tools/parity/render_scene/scenes.txt --out {engine_out}/render_scene_furniture --run-id render_scene_furniture --door-states-dir {engine_out}/door_states/main --stock-seen .local/golden/screens/fresh-light-dark --stock-seen .local/golden/screens/fresh-light-e --stock-seen .local/golden/screens/fresh-light-n --stock-seen .local/golden/screens/fresh-light-w --stock-seen .local/golden/screens/lt2-night --stock-seen .local/golden/screens/lt2-indoor --stock-seen .local/golden/screens/lt2-co-night --stock-seen .local/golden/screens/int-g1 --stock-seen .local/golden/screens/int-g3 --stock-seen .local/golden/screens/gates-2 --stock-lights .local/golden/screens/lt2-indoor --stock-lights .local/golden/screens/lt2-co-night --stock-lights .local/golden/screens/lt2-night --stock-lights .local/golden/screens/lt-e8 --stock-lights .local/golden/screens/fresh-light-dark --stock-lights .local/golden/screens/fresh-light-e --stock-lights .local/golden/screens/fresh-light-n --stock-lights .local/golden/screens/fresh-light-w --stock-lights .local/golden/screens/int-g1 --stock-lights .local/golden/screens/int-g3 --stock-lights .local/golden/screens/gates-1 --stock-lights .local/golden/screens/gates-2 --stock-lights .local/golden/screens/fresh-cam --stock-lights .local/golden/screens/fresh-indoor-full --stock-lights .local/golden/screens/fresh-roof --stock-lights .local/golden/screens/fresh-doorway --stock-climate .local/golden/screens/lt2-indoor --stock-climate .local/golden/screens/lt2-co-night --stock-climate .local/golden/screens/lt2-night --stock-climate .local/golden/screens/fresh-light-dark --stock-climate .local/golden/screens/fresh-light-e --stock-climate .local/golden/screens/fresh-light-n --stock-climate .local/golden/screens/fresh-light-w --stock-climate .local/golden/screens/int-g1 --stock-climate .local/golden/screens/int-g3 --stock-climate .local/golden/screens/gates-1 --stock-climate .local/golden/screens/gates-2 --stock-climate .local/golden/screens/rend-g1 --stock-climate .local/golden/screens/rend-g3 --stock-climate .local/golden/screens/rend-g5 --stock-climate .local/golden/screens/fresh-indoor-full --stock-climate .local/golden/screens/fresh-cam --stock-climate .local/golden/screens/fresh-zoom --stock-climate .local/golden/screens/fresh-roof --stock-climate .local/golden/screens/fresh-doorway --stock-climate .local/golden/screens/co-g1 --stock-climate .local/golden/screens/fresh-order --stock-climate .local/golden/screens/fresh-sprites --stock-climate .local/golden/screens/fresh-house-out",
           "cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --profile faithful --setting fix-furniture-in-ordinary-pass=true --seed pzr --scene-list tools/parity/render_scene/scenes_cut.txt --out {engine_out}/render_scene_cut_furniture --run-id render_scene_cut_furniture --door-states-dir {engine_out}/door_states/cut --stock-can-see .local/golden/screens/cut-g5a --stock-can-see .local/golden/screens/cut-g5b --stock-can-see .local/golden/screens/cut-g4",
           "cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --profile faithful --seed pzr --scene r_ero_a --scene r_ero_b --start-date 1-9 --out {engine_out}/render_scene_jan --run-id render_scene_jan --door-states-dir {engine_out}/door_states/jan",
           "cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --profile faithful --seed pzr --scene r_ero_a --scene r_ero_b --start-date 4-9 --out {engine_out}/render_scene_apr --run-id render_scene_apr --door-states-dir {engine_out}/door_states/apr",
@@ -41,7 +41,7 @@ timeout_s = 1800
 runs = ["rend-g1", "rend-g2", "rend-g3", "rend-g4", "rend-g5",
         "fresh-cam", "fresh-doorway", "fresh-house-out", "fresh-indoor", "fresh-indoor-full", "fresh-light-dark",
         "ero-e0", "fresh-light-e", "fresh-light-full", "fresh-light-n", "fresh-light-w", "fresh-order", "fresh-tree-aside",
-        "fresh-tree-behind", "fresh-tree-far", "int-g1", "int-g3", "foliage-spawn-1", "foliage-spawn-far", "co-g1", "gates-1", "gates-2"]
+        "fresh-tree-behind", "fresh-tree-far", "lt2-night", "lt2-indoor", "lt2-co-night", "int-g1", "int-g3", "foliage-spawn-1", "foliage-spawn-far", "co-g1", "gates-1", "gates-2"]
 
 # Golden runs whose final screenshots carry the red ERROR box of the oracle screenshot mod bug (fixed 2026-11-04; the runs are not
 # re-captured yet): the box's corner (x 1180..1279, y 684..719) is left out of every score of a shot where the box is really there
@@ -95,12 +95,17 @@ r_order_zombie = "fresh-order"
 r_order_stack = "fresh-order"
 r_doorway = "fresh-doorway"
 r_house_out = "fresh-house-out"
-r_indoor = "fresh-indoor"
+r_indoor = "lt2-indoor"
 r_indoor_full = "fresh-indoor-full"
 r_light_E = "fresh-light-e"
 r_light_N = "fresh-light-n"
 r_light_W = "fresh-light-w"
 r_light_dark = "fresh-light-dark"
+# The night and dusk scenes of the lighting round of 2026-11-11 were re-captured in fresh worlds with the seen flags of every square within 14 listed (`--stock-seen`).
+r_light_dusk = "lt2-night"
+r_light_night = "lt2-night"
+r_light_dusk2 = "lt2-night"
+r_light_night2 = "lt2-night"
 r_light_full = "fresh-light-full"
 r_tree_aside = "fresh-tree-aside"
 r_tree_behind = "fresh-tree-behind"
@@ -118,7 +123,7 @@ r_co_peek_n = "co-g1"
 r_co_peek_e = "co-g1"
 r_co_peek_s = "co-g1"
 r_co_fade_bed = "co-g1"
-r_co_night_a1 = "co-g1"
+r_co_night_a1 = "lt2-co-night"
 r_co_new_n1 = "co-g1"
 r_co_new_n2 = "co-g1"
 r_co_new_n3 = "co-g1"
@@ -300,17 +305,20 @@ max_partly_covered_px = 9   # measured 9 (2026-11-06, render round 3); was 10
 max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof covers the picture
 
 [limits.r_light_dusk]   # 1 shot(s) vs rend-g3; measured rmse 26.42 to 26.42 percent, ssim 0.415 to 0.415, changed 52.8 percent at most
+# Owner bar of 2026-11-11 (lighting parity): the three limits below are the renderer's own noise, not our output; they are NOT loosened to fit it.
+max_rmse_percent = 1.5   # the stock's noise floor measured by tools/parity/render_scene/lit_metrics.py is MAE 0.2 per channel
+min_ssim = 0.985
+max_changed_percent = 3.0
 # max_rmse_percent dropped: measured 26.42 is above the first limit 26.0 (see the note above)
-min_ssim = 0.649   # measured 0.65 (2026-11-05, world seam W3 to W5); was 0.648
-max_changed_percent = 28.67   # PROVISIONAL RAISE, exact measured 28.66 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 28.44
 max_stray_score = 0   # measured 0 (2026-11-06, render round 3); was 4.4
 max_partly_covered_px = 567   # PROVISIONAL RAISE, exact measured 567 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 6
 max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof covers the picture
 
 [limits.r_light_night]   # 1 shot(s) vs rend-g3; measured rmse 25.38 to 25.38 percent, ssim 0.414 to 0.414, changed 51.9 percent at most
-# max_rmse_percent dropped: measured 25.38 is above the first limit 25.1 (see the note above)
-min_ssim = 0.608   # measured 0.608 (2026-11-05, world seam W3 to W5); was 0.607
-max_changed_percent = 33.88   # PROVISIONAL RAISE, exact measured 33.87 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 33.65
+# Owner bar of 2026-11-11 (lighting parity): the three limits below are the renderer's own noise, not our output; they are NOT loosened to fit it.
+max_rmse_percent = 1.5   # the stock's noise floor measured by tools/parity/render_scene/lit_metrics.py is MAE 0.2 per channel
+min_ssim = 0.985
+max_changed_percent = 3.0
 max_stray_score = 1.1   # measured 1.085 (2026-11-06, render round 3); was 5.5
 max_partly_covered_px = 567   # PROVISIONAL RAISE, exact measured 567 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 6
 max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof covers the picture
@@ -394,9 +402,10 @@ max_partly_covered_px = 1   # measured 1 (2026-11-08)
 max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof covers the picture
 
 [limits.r_co_night_a1]   # 1 shot(s) vs co-g1; measured rmse 31.62 to 31.62 percent, ssim 0.482, changed 51.90 percent at most (2026-11-08)
-max_rmse_percent = 31.63   # measured 31.62 (2026-11-08)
-min_ssim = 0.482   # measured 0.4823 (2026-11-08)
-max_changed_percent = 51.9   # measured 51.90 (2026-11-08)
+# Owner bar of 2026-11-11 (lighting parity): the three limits below are the renderer's own noise, not our output; they are NOT loosened to fit it.
+max_rmse_percent = 1.5   # the stock's noise floor measured by tools/parity/render_scene/lit_metrics.py is MAE 0.2 per channel
+min_ssim = 0.985
+max_changed_percent = 3.0
 max_stray_score = 7.6   # measured 7.60 (2026-11-08)
 max_partly_covered_px = 11   # measured 11 (2026-11-08)
 max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof covers the picture
@@ -458,17 +467,19 @@ max_partly_covered_px = 0   # measured 0 (2026-11-08)
 max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof covers the picture
 
 [limits.r_light_dusk2]   # 1 shot(s) vs rend-g5; measured rmse 22.93 to 22.93 percent, ssim 0.504 to 0.504, changed 46.2 percent at most
-# max_rmse_percent dropped: measured 22.93 is above the first limit 22.5 (see the note above)
-min_ssim = 0.686   # measured 0.686 (2026-11-05, world seam W3 to W5); was 0.682
-max_changed_percent = 29.15   # measured 29.15 (2026-11-05, world seam W3 to W5); was 30.14
+# Owner bar of 2026-11-11 (lighting parity): the three limits below are the renderer's own noise, not our output; they are NOT loosened to fit it.
+max_rmse_percent = 1.5   # the stock's noise floor measured by tools/parity/render_scene/lit_metrics.py is MAE 0.2 per channel
+min_ssim = 0.985
+max_changed_percent = 3.0
 max_stray_score = 7.6   # measured 7.595 (2026-11-06, render round 3); was 8.7
 max_partly_covered_px = 567   # PROVISIONAL RAISE, exact measured 567 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 6
 max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof covers the picture
 
 [limits.r_light_night2]   # 1 shot(s) vs rend-g5; measured rmse 22.93 to 22.93 percent, ssim 0.504 to 0.504, changed 46.2 percent at most
-# max_rmse_percent dropped: measured 22.93 is above the first limit 22.5 (see the note above)
-min_ssim = 0.686   # measured 0.686 (2026-11-05, world seam W3 to W5); was 0.682
-max_changed_percent = 29.15   # measured 29.14 (2026-11-05, world seam W3 to W5); was 30.14
+# Owner bar of 2026-11-11 (lighting parity): the three limits below are the renderer's own noise, not our output; they are NOT loosened to fit it.
+max_rmse_percent = 1.5   # the stock's noise floor measured by tools/parity/render_scene/lit_metrics.py is MAE 0.2 per channel
+min_ssim = 0.985
+max_changed_percent = 3.0
 max_stray_score = 7.6   # measured 7.595 (2026-11-06, render round 3); was 8.7
 max_partly_covered_px = 567   # PROVISIONAL RAISE, exact measured 567 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 6
 max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof covers the picture
@@ -530,9 +541,10 @@ max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof c
 min_all_pixel_sharp_ratio = 1.04   # ratio ours / stock of the Laplacian energy over every pixel but the stock's black ones (extra_checks.py), measured 2026-11-04 after erosion; it was 0.41 to 0.75 before in the vegetation scenes and only rises
 
 [limits.r_indoor]   # 1 shot(s) vs fresh-indoor; measured rmse 23.70 to 23.70 percent, ssim 0.564 to 0.564, changed 61.5 percent at most
-max_rmse_percent = 19.1   # RAISED, provisional (2026-11-06, render round 3): measured 19.09; was 18.97. Cause: the line-of-sight model (vision.md V12) cuts two wall squares at the door of the office front wall that the stock leaves whole (our could-see has one square more at a shadow edge, V13). Return when: the stock's boundary rule of vision.md V13 (R-los-native)
-min_ssim = 0.687   # measured 0.6877 (2026-11-06, render round 3); was 0.678
-max_changed_percent = 60.24   # measured 60.24 (2026-11-06, render round 3); was 60.4
+# Owner bar of 2026-11-11 (lighting parity): the three limits below are the renderer's own noise, not our output; they are NOT loosened to fit it.
+max_rmse_percent = 1.5   # the stock's noise floor measured by tools/parity/render_scene/lit_metrics.py is MAE 0.2 per channel
+min_ssim = 0.985
+max_changed_percent = 3.0
 max_stray_score = 14.2   # measured 14.11 (2026-11-06, render round 3); was 19.6
 max_partly_covered_px = 6   # measured 6 (2026-11-06, render round 3); was 10
 max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof covers the picture
@@ -549,9 +561,10 @@ max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof c
 min_all_pixel_sharp_ratio = 1.08   # LOWERED again, provisional (2026-11-05, world seam W3 to W5, README 'World seam'): measured 1.080 (the stairs row of house_a now matches the stock, so the ratio fell further toward 1); was 1.083. Earlier: measured 1.084 (2026-11-04, cut-away walls and tile overlays: the roof, walls and overhang the stock does not draw no longer add edge energy, so the ratio fell toward 1); was 1.17
 
 [limits.r_light_dark]   # 1 shot(s) vs fresh-light-dark; measured rmse 22.93 to 22.93 percent, ssim 0.504 to 0.504, changed 46.2 percent at most
-# max_rmse_percent dropped: measured 22.93 is above the first limit 22.5 (see the note above)
-min_ssim = 0.686   # measured 0.686 (2026-11-05, world seam W3 to W5); was 0.682
-max_changed_percent = 29.15   # measured 29.15 (2026-11-05, world seam W3 to W5); was 30.14
+# Owner bar of 2026-11-11 (lighting parity): the three limits below are the renderer's own noise, not our output; they are NOT loosened to fit it.
+max_rmse_percent = 1.5   # the stock's noise floor measured by tools/parity/render_scene/lit_metrics.py is MAE 0.2 per channel
+min_ssim = 0.985
+max_changed_percent = 3.0
 max_stray_score = 7.6   # measured 7.595 (2026-11-06, render round 3); was 8.7
 min_sharp_ratio = 0.95   # frame-wide Laplacian ratio ours / stock over same-content pixels away from vegetation (extra_checks.py); owner target 0.95 to 1.05
 max_sharp_ratio = 1.06   # measured 1.033 (2026-11-04); ours is not sharper than this either
@@ -560,9 +573,10 @@ max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof c
 min_all_pixel_sharp_ratio = 0.61   # ratio ours / stock of the Laplacian energy over every pixel but the stock's black ones (extra_checks.py), measured 2026-11-04 after erosion; it was 0.41 to 0.75 before in the vegetation scenes and only rises
 
 [limits.r_light_E]   # 1 shot(s) vs fresh-light-e; measured rmse 23.07 to 23.07 percent, ssim 0.511 to 0.511, changed 46.6 percent at most
-max_rmse_percent = 20.5   # measured 20.5 (2026-11-05, world seam W3 to W5); was 21.42
-min_ssim = 0.674   # measured 0.674 (2026-11-05, world seam W3 to W5); was 0.663
-max_changed_percent = 32.8   # measured 32.79 (2026-11-05, world seam W3 to W5); was 33.69
+# Owner bar of 2026-11-11 (lighting parity): the three limits below are the renderer's own noise, not our output; they are NOT loosened to fit it.
+max_rmse_percent = 1.5   # the stock's noise floor measured by tools/parity/render_scene/lit_metrics.py is MAE 0.2 per channel
+min_ssim = 0.985
+max_changed_percent = 3.0
 max_stray_score = 6.6   # PROVISIONAL RAISE, exact measured 6.51 (2026-11-05, world seam W3 to W5): README 'World seam W3 to W5'; was 2.2
 min_sharp_ratio = 0.95   # frame-wide Laplacian ratio ours / stock over same-content pixels away from vegetation (extra_checks.py); owner target 0.95 to 1.05
 max_sharp_ratio = 1.10   # measured 1.080 (2026-11-04); ours is not sharper than this either
@@ -582,9 +596,10 @@ max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof c
 min_all_pixel_sharp_ratio = 0.73   # ratio ours / stock of the Laplacian energy over every pixel but the stock's black ones (extra_checks.py), measured 2026-11-04 after erosion; it was 0.41 to 0.75 before in the vegetation scenes and only rises
 
 [limits.r_light_N]   # 1 shot(s) vs fresh-light-n; measured rmse 22.35 to 22.35 percent, ssim 0.515 to 0.515, changed 46.0 percent at most
-max_rmse_percent = 18.26   # measured 18.26 (2026-11-05, world seam W3 to W5); was 18.44
-min_ssim = 0.641   # measured 0.642 (2026-11-05, world seam W3 to W5); was 0.637
-max_changed_percent = 33.99   # measured 33.98 (2026-11-05, world seam W3 to W5); was 34.98
+# Owner bar of 2026-11-11 (lighting parity): the three limits below are the renderer's own noise, not our output; they are NOT loosened to fit it.
+max_rmse_percent = 1.5   # the stock's noise floor measured by tools/parity/render_scene/lit_metrics.py is MAE 0.2 per channel
+min_ssim = 0.985
+max_changed_percent = 3.0
 max_stray_score = 13.1   # measured 13.02 per million (2026-11-05, stray-line score; the old thin-line score 47.3 per 10,000 is printed, no limit)
 min_sharp_ratio = 0.95   # frame-wide Laplacian ratio ours / stock over same-content pixels away from vegetation (extra_checks.py); owner target 0.95 to 1.05
 max_sharp_ratio = 1.08   # measured 1.053 (2026-11-04); ours is not sharper than this either
@@ -593,9 +608,10 @@ max_lamp_glow_under_roof_px = 0   # a lit lamp's glow never shows where a roof c
 min_all_pixel_sharp_ratio = 0.68   # ratio ours / stock of the Laplacian energy over every pixel but the stock's black ones (extra_checks.py), measured 2026-11-04 after erosion; it was 0.41 to 0.75 before in the vegetation scenes and only rises
 
 [limits.r_light_W]   # 1 shot(s) vs fresh-light-w; measured rmse 21.63 to 21.63 percent, ssim 0.522 to 0.522, changed 44.1 percent at most
-max_rmse_percent = 17.01   # measured 17 (2026-11-05, world seam W3 to W5); was 17.21
-min_ssim = 0.636   # measured 0.636 (2026-11-05, world seam W3 to W5); was 0.632
-max_changed_percent = 33.25   # measured 33.25 (2026-11-05, world seam W3 to W5); was 34.25
+# Owner bar of 2026-11-11 (lighting parity): the three limits below are the renderer's own noise, not our output; they are NOT loosened to fit it.
+max_rmse_percent = 1.5   # the stock's noise floor measured by tools/parity/render_scene/lit_metrics.py is MAE 0.2 per channel
+min_ssim = 0.985
+max_changed_percent = 3.0
 max_stray_score = 8.7   # measured 8.68 per million (2026-11-05, stray-line score; the old thin-line score 35.1 per 10,000 is printed, no limit)
 min_sharp_ratio = 0.95   # frame-wide Laplacian ratio ours / stock over same-content pixels away from vegetation (extra_checks.py); owner target 0.95 to 1.05
 max_sharp_ratio = 1.04   # measured 1.019 (2026-11-04); ours is not sharper than this either

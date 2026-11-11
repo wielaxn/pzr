@@ -7,5 +7,7 @@ pub mod fmod;
 pub mod globals;
 #[path = "java/mod.rs"]
 pub mod java;
+#[path = "org/mod.rs"]
+pub mod org;
 #[path = "zombie/mod.rs"]
 pub mod zombie;

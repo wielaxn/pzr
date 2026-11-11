@@ -8,7 +8,9 @@ const OTHERWISE_WEIGHT: f32 = 0.75;
 /// AC19a: without the aim the twist is applied while the target twist is more than this many degrees.
 const APPLIES_OVER_DEGREES: f32 = 1.0;
 /// AC19a: the action states during which a person is not twisted: attacking, knocked down, getting up and performing a timed action. The
-/// names are those of the player's states in the install; only the aim, walking and running cases are checked against the stock.
+/// names are those of the player's states in the install. While the aim input is held the main state stays `aim` through a swing and a
+/// timed action, which run as its child states (the aim state's child tags), so the children are read as well as the main state: measured
+/// on the stock for the timed action (eating), a swing and `getup` (the twist-states run).
 const UNTWISTED_STATES: [&str; 9] = [
 	"melee",
 	"ranged",
@@ -21,6 +23,10 @@ const UNTWISTED_STATES: [&str; 9] = [
 	"actions",
 ];
 
+fn forbids_twist(state: &str) -> bool {
+	UNTWISTED_STATES.iter().any(|untwisted| untwisted.eq_ignore_ascii_case(state))
+}
+
 /// What the switch depends on.
 #[derive(Debug, Clone, Copy)]
 pub struct TwistFacts<'a> {
@@ -28,6 +34,8 @@ pub struct TwistFacts<'a> {
 	pub sneaking: bool,
 	/// The action state the character is in.
 	pub state: &'a str,
+	/// Its child states that are running (an aimed swing, a timed action).
+	pub children: &'a [String],
 	/// The target twist in radians (the signed turn from the body angle to the wanted angle).
 	pub target_twist: f32,
 }
@@ -36,7 +44,9 @@ pub struct TwistFacts<'a> {
 /// target twist is more than a degree, with weight 0.75. (The stock's sneak weight is 0.6 but a sneak is never twisted in this rule, so
 /// that value is not needed.)
 pub fn twist_switch(facts: &TwistFacts<'_>) -> TwistSwitch {
-	let forbidden = UNTWISTED_STATES.iter().any(|state| state.eq_ignore_ascii_case(facts.state));
+	let forbidden = std::iter::once(facts.state)
+		.chain(facts.children.iter().map(String::as_str))
+		.any(forbids_twist);
 	let on = !forbidden
 		&& (facts.aiming
 			|| (!facts.sneaking && facts.target_twist.to_degrees().abs() > APPLIES_OVER_DEGREES));
@@ -65,6 +75,7 @@ mod tests {
 			aiming,
 			sneaking,
 			state,
+			children: &[],
 			target_twist: degrees.to_radians(),
 		}
 	}
@@ -94,5 +105,24 @@ mod tests {
 		for state in ["melee", "ranged", "shove", "knockeddown", "getup", "actions"] {
 			assert!(!twist_switch(&facts(true, false, state, 30.0)).on, "{state}");
 		}
+	}
+
+	/// The stock's aim state stays `aim` through an aimed swing and an eating action; the switch is off while one runs as a child, on again
+	/// after, and off in `getup`.
+	#[test]
+	fn a_swing_or_a_timed_action_that_runs_as_a_child_of_the_aim_turns_the_twist_off() {
+		let aim = |children: &[String], state: &str| {
+			twist_switch(&TwistFacts {
+				children,
+				..facts(true, false, state, 0.0)
+			})
+		};
+		assert!(!aim(&["actions".to_owned()], "aim").on);
+		assert!(!aim(&["melee".to_owned()], "aim").on);
+		assert!(!aim(&["turning".to_owned(), "ranged".to_owned()], "aim").on);
+		let free = aim(&[], "aim");
+		assert!(free.on && free.weight == 1.0);
+		assert!(aim(&["turning".to_owned()], "aim").on, "a turn clip is not an action");
+		assert!(!aim(&[], "getup").on);
 	}
 }

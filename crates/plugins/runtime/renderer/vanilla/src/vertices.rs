@@ -1,11 +1,19 @@
-//! The vertex data of the sprites of a frame: six vertices per sprite, twenty-two 32-bit floats each.
+//! The vertex data of the sprites of a frame: six vertices per sprite, twenty-seven 32-bit words each.
 
 use pz_render_shared::frame::{Piece, SpriteQuad};
+use pz_render_shared::lighting::{LightShape, SpriteLight};
+use pz_render_shared::projection::{TILE_HEIGHT_UNITS, TILE_WIDTH_UNITS};
 
-/// Floats per vertex: position (2), atlas texel (2), frame row, tile key, flat flag, light, tie bias, alpha, faint tie bias, single depth flag, shift down, bilinear flag, the tree look (eight floats, see `tree_fields`).
-pub const FLOATS_PER_VERTEX: usize = 22;
+/// Words per vertex: position (2 floats), atlas texel (2), frame row, tile key, flat flag, the four corner colours of the light (4 packed words, see
+/// `packed_light`), tie bias, alpha, faint tie bias, single depth flag, shift down, bilinear flag, the tree look (eight floats, see `tree_fields`),
+/// and the place of the corner in the light's shape (2 floats, see `light_place`).
+pub const FLOATS_PER_VERTEX: usize = 27;
 /// Bytes per vertex.
 pub const VERTEX_BYTES: usize = FLOATS_PER_VERTEX * 4;
+/// The mark in the top byte of the first packed colour that says the four colours lie on a floor tile's diamond, not on the sprite's rectangle.
+const DIAMOND_MARK: u32 = 1 << 24;
+/// The mark in the top byte of the second packed colour: the vision polygon darkens the sprite where it lies in the shadow.
+const VISION_SHADOW_MARK: u32 = 1 << 24;
 /// Two triangles per sprite.
 pub const VERTICES_PER_QUAD: u32 = 6;
 
@@ -43,7 +51,39 @@ fn tree_fields(quad: &SpriteQuad) -> [f32; 8] {
 	}
 }
 
-/// Appends the six vertices of a sprite as little-endian floats.
+/// The four corner colours of a sprite's light, one word each: red in the low byte, then green and blue. The top byte of the first word marks a
+/// light that lies on a floor tile's diamond, the top byte of the second a sprite the vision polygon darkens.
+fn packed_light(light: &SpriteLight) -> [u32; 4] {
+	let mut words = light.corners.map(|corner| corner.packed_red_low());
+	if matches!(light.shape, LightShape::Diamond { .. }) {
+		words[0] |= DIAMOND_MARK;
+	}
+	if light.in_vision_shadow {
+		words[1] |= VISION_SHADOW_MARK;
+	}
+	words
+}
+
+/// Where a corner of the sprite's quad lies in the shape its light is spread over, 0 to 1 across it: the corner's own column and row for a
+/// light on the sprite's rectangle; the position over the tile's 128 by 64 diamond for a floor, whatever part of the tile the trimmed picture covers.
+fn light_place(
+	light: &SpriteLight,
+	position: [f32; 2],
+	column: f32,
+	row: f32,
+) -> [f32; 2] {
+	match light.shape {
+		LightShape::Rectangle => [column, row],
+		LightShape::Diamond {
+			top_left,
+		} => [
+			(position[0] - top_left.0) / TILE_WIDTH_UNITS as f32,
+			(position[1] - top_left.1) / TILE_HEIGHT_UNITS as f32,
+		],
+	}
+}
+
+/// Appends the six vertices of a sprite as little-endian words.
 ///
 /// A sprite drawn lower than its whole-pixel place (`shift_down_pixels`, edges-and-shadows.md E3) gets one more row of pixels at the
 /// bottom, which the shifted picture reaches into, and its texel coordinates run that much earlier, so the pixel row at `top + r` reads
@@ -61,6 +101,7 @@ pub fn push_quad(
 		0.0
 	};
 	let tree = tree_fields(quad);
+	let light = packed_light(&quad.light);
 	let height = rect.height as f32 + extra_rows;
 	let atlas_height = atlas.height as f32 + extra_rows;
 	for (column, row) in CORNERS {
@@ -72,44 +113,39 @@ pub fn push_quad(
 		];
 		let frame_row =
 			quad.frame_rows.0 + row * (quad.frame_rows.1 - quad.frame_rows.0 + extra_rows);
-		let floats = [
-			position[0],
-			position[1],
-			texel[0],
-			texel[1],
-			frame_row,
-			quad.tile_key,
-			if quad.flat {
-				1.0
+		let flag = |on: bool| {
+			if on {
+				1.0f32
 			} else {
 				0.0
-			},
-			quad.light,
-			quad.tie_bias_levels,
-			quad.alpha,
-			quad.faint_tie_bias_levels,
-			if quad.single_depth {
-				1.0
-			} else {
-				0.0
-			},
-			quad.shift_down_pixels,
-			if quad.bilinear {
-				1.0
-			} else {
-				0.0
-			},
-			tree[0],
-			tree[1],
-			tree[2],
-			tree[3],
-			tree[4],
-			tree[5],
-			tree[6],
-			tree[7],
+			}
+		};
+		let place = light_place(&quad.light, position, column, row);
+		let mut words = vec![
+			position[0].to_bits(),
+			position[1].to_bits(),
+			texel[0].to_bits(),
+			texel[1].to_bits(),
+			frame_row.to_bits(),
+			quad.tile_key.to_bits(),
+			flag(quad.flat).to_bits(),
 		];
-		for value in floats {
-			bytes.extend_from_slice(&value.to_le_bytes());
+		words.extend(light);
+		words.extend(
+			[
+				quad.tie_bias_levels,
+				quad.alpha,
+				quad.faint_tie_bias_levels,
+				flag(quad.single_depth),
+				quad.shift_down_pixels,
+				flag(quad.bilinear),
+			]
+			.map(f32::to_bits),
+		);
+		words.extend(tree.map(f32::to_bits));
+		words.extend(place.map(f32::to_bits));
+		for word in words {
+			bytes.extend_from_slice(&word.to_le_bytes());
 		}
 	}
 }
@@ -118,6 +154,7 @@ pub fn push_quad(
 mod tests {
 	use super::*;
 	use pz_render_shared::frame::AtlasRect;
+	use pz_render_shared::lighting::Light;
 	use pz_render_shared::projection::PixelRect;
 
 	fn quad() -> SpriteQuad {
@@ -140,7 +177,7 @@ mod tests {
 			faint_tie_bias_levels: 0.125,
 			single_depth: true,
 			flat: true,
-			light: 0.5,
+			light: SpriteLight::uniform(Light::grey(128)),
 			alpha: 0.75,
 			shift_down_pixels: 0.0,
 			bilinear: false,
@@ -148,43 +185,94 @@ mod tests {
 		}
 	}
 
-	fn floats(bytes: &[u8]) -> Vec<f32> {
-		bytes.as_chunks::<4>().0.iter().map(|b| f32::from_le_bytes(*b)).collect()
+	fn words(bytes: &[u8]) -> Vec<u32> {
+		bytes.as_chunks::<4>().0.iter().map(|b| u32::from_le_bytes(*b)).collect()
+	}
+
+	fn vertex(
+		quad: &SpriteQuad,
+		index: usize,
+	) -> Vec<u32> {
+		let mut bytes = Vec::new();
+		push_quad(&mut bytes, quad);
+		words(&bytes)[index * FLOATS_PER_VERTEX..(index + 1) * FLOATS_PER_VERTEX].to_vec()
+	}
+
+	fn float(word: u32) -> f32 {
+		f32::from_bits(word)
 	}
 
 	#[test]
-	fn a_quad_is_six_vertices_of_twenty_two_floats() {
+	fn a_quad_is_six_vertices_of_twenty_seven_words() {
 		let mut bytes = Vec::new();
 		push_quad(&mut bytes, &quad());
 		assert_eq!(bytes.len(), VERTICES_PER_QUAD as usize * VERTEX_BYTES);
+		assert_eq!(VERTEX_BYTES, 108);
 	}
 
 	#[test]
 	fn a_shifted_sprite_gets_one_more_row_and_texels_that_run_earlier() {
 		let mut shifted = quad();
 		shifted.shift_down_pixels = 0.5;
-		let mut bytes = Vec::new();
-		push_quad(&mut bytes, &shifted);
-		let all = floats(&bytes);
-		let last = &all[4 * FLOATS_PER_VERTEX..5 * FLOATS_PER_VERTEX];
-		assert_eq!(last[1], 27.0, "the quad is one pixel row taller");
-		assert_eq!(last[3], 206.5, "206 + 1 - 0.5 texels down");
-		assert_eq!(last[12], 0.5);
-		assert_eq!(last[13], 0.0);
+		let last = vertex(&shifted, 4);
+		assert_eq!(float(last[1]), 27.0, "the quad is one pixel row taller");
+		assert_eq!(float(last[3]), 206.5, "206 + 1 - 0.5 texels down");
+		assert_eq!(float(last[15]), 0.5);
+		assert_eq!(float(last[16]), 0.0);
 	}
 
 	#[test]
 	fn the_far_corner_carries_the_far_position_texel_and_frame_row() {
-		let mut bytes = Vec::new();
-		push_quad(&mut bytes, &quad());
-		let all = floats(&bytes);
-		let last = &all[4 * FLOATS_PER_VERTEX..5 * FLOATS_PER_VERTEX];
+		let last = vertex(&quad(), 4);
+		let numbers: Vec<f32> = last[..7].iter().chain(&last[11..]).map(|w| float(*w)).collect();
 		assert_eq!(
-			last,
+			numbers,
 			[
-				14.0, 26.0, 104.0, 206.0, 36.0, 5.0, 1.0, 0.5, 0.25, 0.75, 0.125, 1.0, 0.0, 0.0,
-				1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
+				14.0, 26.0, 104.0, 206.0, 36.0, 5.0, 1.0, 0.25, 0.75, 0.125, 1.0, 0.0, 0.0, 1.0,
+				1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0
 			]
 		);
+	}
+
+	#[test]
+	fn the_four_corner_colours_are_packed_red_in_the_low_byte() {
+		let mut lit = quad();
+		lit.light = SpriteLight::wall([
+			Light::new(1, 2, 3),
+			Light::new(4, 5, 6),
+			Light::new(7, 8, 9),
+			Light::new(10, 11, 12),
+		]);
+		let first = vertex(&lit, 0);
+		assert_eq!(&first[7..11], [0x0003_0201, 0x0006_0504, 0x0009_0807, 0x000c_0b0a]);
+	}
+
+	#[test]
+	fn a_floor_is_marked_and_places_its_corners_over_the_tiles_diamond() {
+		let mut floor = quad();
+		floor.light = SpriteLight::floor([Light::FULL; 4], (6.0, 4.0));
+		let near = vertex(&floor, 0);
+		assert_eq!(near[7] >> 24, 1, "the diamond mark");
+		assert_eq!((float(near[25]), float(near[26])), ((10.0 - 6.0) / 128.0, (20.0 - 4.0) / 64.0));
+		let far = vertex(&floor, 4);
+		assert_eq!((float(far[25]), float(far[26])), ((14.0 - 6.0) / 128.0, (26.0 - 4.0) / 64.0));
+	}
+
+	#[test]
+	fn a_sprite_the_vision_polygon_darkens_is_marked_in_the_second_colour() {
+		let mut floor = quad();
+		floor.light = SpriteLight::floor([Light::FULL; 4], (6.0, 4.0)).darkened_by_vision();
+		let near = vertex(&floor, 0);
+		assert_eq!(near[8] >> 24, 1);
+		assert_eq!(vertex(&quad(), 0)[8] >> 24, 0);
+	}
+
+	#[test]
+	fn a_wall_places_its_corners_over_its_own_rectangle() {
+		let mut wall = quad();
+		wall.light = SpriteLight::wall([Light::FULL; 4]);
+		assert_eq!(vertex(&wall, 0)[7] >> 24, 0);
+		let far = vertex(&wall, 4);
+		assert_eq!((float(far[25]), float(far[26])), (1.0, 1.0));
 	}
 }

@@ -1,0 +1,28 @@
+[package]
+name = "pz-render-ui"
+description = "The painter of the interface: turns the draw list of one interface frame (quads and clip changes, from pz-ui) into pixels on a texture, batched by picture and clip state."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.cargo]
+unused_dependencies = "allow"
+
+[dependencies]
+# The draw list and its types.
+pz-ui = { path = "../../ui" }
+# The pictures of the install the quads sample from, decoded when first drawn.
+pz-assets = { path = "../../assets" }
+# The GPU device and the read-back of a finished picture.
+pz-render-shared = { path = "../shared" }
+# The GPU API of the renderer (docs/design/architecture.md: wgpu with WGSL). Vulkan backend and WGSL only; the same version and features as
+# `pz-render-vanilla`. Licence MIT OR Apache-2.0 (THIRD_PARTY_NOTICES.md).
+wgpu = { version = "30", default-features = false, features = ["std", "parking_lot", "vulkan", "wgsl"] }
+
+[dev-dependencies]
+# The tests find the install through `pz_core::local_config`, and write a picture as PNG.
+pz-core = { path = "../../../../libs/core" }
+png = "0.18"

@@ -354,6 +354,7 @@ O16. On a client a sprite without a texture shows a stand-in image and a plain o
      missing; the server keeps it (source only).
 O17. Random values given here, not in the dump: plant tints (flag `vegitation`), window locks (sandbox locked houses),
      door locks, light switch state. Their distributions belong to later specs.
+O18. Floors on roof levels are not placed when a chunk is created: a roof-level square over a room whose tiles are sloped roof pieces has no floor until a player stands over the room, then the game adds one (the rule, its trigger, the squares and the sprites are in `spec/render/cutaway.md` C31). Source: the golden listings with and without the player at the roof level.
 
 ## Collision summary (`chunkdata_X_Y.bin`)
 

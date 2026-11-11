@@ -6,19 +6,25 @@ use pz_actors::logic::movement::Movement;
 use pz_actors::placement::Facing;
 use pz_entities::{Res, Time};
 use pz_player::logic::turning::shortest_turn;
-use pz_player::{AdjustedVariables, Aiming, BodyTurn, Locomotion, StrafeVariables};
+use pz_player::{
+	AdjustedVariables, Aiming, BodyTurn, ClipSpeed, Locomotion, SmoothStop, StrafeVariables,
+};
 
 use crate::ecs::components::animation_variables::AnimationVariables;
 use crate::ecs::components::reported_events::ReportedEvents;
 use crate::logic::aim_variables::apply_aim_variables;
-use crate::logic::player_variables::{PlayerFacts, apply_player_variables, turn_around_plays};
+use crate::logic::player_variables::{
+	PlayerFacts, apply_player_variables, glides_to_a_stop, turn_around_plays,
+	with_standing_aim_turning, without_turn_in_place,
+};
 
 /// The event the turn-around states wait for (`idle` and `movement` add `turning180` as a child on it).
 const TURN_STARTED_EVENT: &str = "Turn180Started";
 
 /// The momentum (`momentumScalar`) climbs to 1 in this many seconds while the player moves and falls to 0 in the second number while it
-/// does not (30 and 15 updates in the trace `anim_turns`: +0.0333 and -0.0667 an update).
-const MOMENTUM_RISE_SECONDS: f32 = 0.5;
+/// does not: the stock's debug variable rises 0.0303 an update (33 updates, every start of the `player_motion` core and `owner2` captures)
+/// and falls 0.0667 an update (15 updates, `anim_turns`; the earlier trace of the rise there read 0.0333, 30 updates).
+const MOMENTUM_RISE_SECONDS: f32 = 0.55;
 const MOMENTUM_FALL_SECONDS: f32 = 0.25;
 
 type PlayerParts<'a> = (
@@ -29,6 +35,7 @@ type PlayerParts<'a> = (
 	&'a Facing,
 	&'a Aiming,
 	&'a StrafeVariables,
+	Option<&'a ClipSpeed>,
 	&'a Moodles,
 	&'a mut AnimationVariables,
 	&'a mut ReportedEvents,
@@ -73,6 +80,7 @@ fn momentum(
 
 pub fn player_animation_variables(
 	time: Res<Time>,
+	smooth_stop: Res<SmoothStop>,
 	mut players: pz_entities::Query<PlayerParts<'_>>,
 ) {
 	let seconds = time.delta() as f32;
@@ -84,6 +92,7 @@ pub fn player_animation_variables(
 		facing,
 		aiming,
 		strafe,
+		clip_speed,
 		moodles,
 		variables,
 		events,
@@ -94,14 +103,13 @@ pub fn player_animation_variables(
 		// The turn-around ends one update after the twist is within 45 degrees: the stock's flag follows the twist of the update before
 		// (`reversal_walk_da`: 47.1 and 39.3 degrees still turning, 31.9 not).
 		let was_turning_around = variables.flag("isTurningAround");
-		let twist_that_counts = if was_turning_around {
-			variables.number("targetTwist")
-		} else {
-			target_twist
-		};
-		let turning_around =
-			turn_around_plays(was_turning_around, body.0.is_turning_with_clip(), twist_that_counts);
 		let twist_before = variables.number("targetTwist");
+		let turning_around = turn_around_plays(
+			was_turning_around,
+			body.0.is_turning_with_clip(),
+			target_twist,
+			twist_before,
+		);
 		let turn_began = apply_player_variables(
 			variables,
 			&PlayerFacts {
@@ -119,6 +127,15 @@ pub fn player_animation_variables(
 				),
 			},
 		);
+		// pzr:ext Q310 a player that has let go of every key and still moves fast does not start the turn-in-place clip; the sprint or run fades out as it does for a straight body
+		let speed =
+			clip_speed.and_then(|clip| clip.0).map_or(0.0, |(side, forward)| side.hypot(forward));
+		if smooth_stop.0 && glides_to_a_stop(locomotion.gait.is_none(), speed, turning_around) {
+			without_turn_in_place(variables);
+		}
+		if aiming.0 && locomotion.gait.is_none() {
+			with_standing_aim_turning(variables, body.0.is_turning_to_aim(), turning_around);
+		}
 		keep_the_turn_heading(variables, body.0.angle as f32, target_twist, twist_before);
 		apply_aim_variables(variables, aiming.0, strafe, moodles.level(MoodleType::Endurance));
 		if turn_began {

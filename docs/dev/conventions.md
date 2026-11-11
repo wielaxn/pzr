@@ -285,3 +285,15 @@ back", "no longer supported", compatibility shims, old-format readers nobody wri
 the rule itself (for example, no name is in both settings layers) stays; a guard for one named past mistake goes, because the rule already
 catches it and the list only confuses the next reader. A thing the stock really has and we do not support is not a tombstone: it belongs
 in the deviation registry.
+
+## Audio is a dedicated pass (owner, 2026-11-11)
+
+Sound is not added feature by feature. It is one dedicated pass, started when the agents running now have reported and the work has
+reached a good stopping point (the owner says when). The pass is done properly, in this order: the call-trace tool (A4), the audio specs
+per category from stock traces (A5), then the drivers (A9) with the interface first, the volumes (A8) and the fallback mixer (A10);
+the plan and the order are in `docs/design/audio.md` and `docs/plans/agent-queue.md` ("Audio pass"). Until then:
+
+- Work already running when the rule was made (2026-11-11) continues in full; the rule is for agents and passes started after it. No new player or character pass (player, animation, clothing, character look) starts: those areas wait for the audio pass so their
+  sound hooks are designed with the traces and not retrofitted. Lighting, cut-away, vision, UI work, specs, harness and audit work with
+  no player change continue.
+- A feature with a sound in the original lists the missing sound as an open item in its report, so the pass has the list.

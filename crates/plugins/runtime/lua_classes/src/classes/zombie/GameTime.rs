@@ -7,7 +7,7 @@ use std::rc::Rc;
 use pz_core::CalendarDate;
 use pz_lua::{ClassDef, Return};
 
-use crate::support::builder::ClassBuilder;
+use crate::support::builder::{ClassBuilder, Ctx};
 use crate::support::host::{Host, fail};
 use crate::support::params::{BOOLEAN, FLOAT, INT};
 use crate::support::target::Target;
@@ -24,25 +24,73 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 /// O8: the day-length factor of every rate is this many minutes divided by the minutes of a day.
 const DAY_LENGTH_REFERENCE_MINUTES: f32 = 30.0;
 
+/// The frame multipliers outside a game follow the time of the last frame: 48 a second for the clock's multiplier (0.8 at 60 frames a second) and
+/// 30 a second for the thirty-per-second one (0.5), measured at the stock's main menu (oracle run `u3clock-20261111T064856Z-c64233`, probe
+/// `U3_menu_clock.lua`).
+const MENU_MULTIPLIER_PER_SECOND: f64 = 48.0;
+const THIRTY_FPS_MULTIPLIER_PER_SECOND: f64 = 30.0;
+/// The multiplier of the speed that counts in real time, which the menu has (measured, same run).
+const MENU_TRUE_MULTIPLIER: f32 = 1.0;
+/// The frame time before the second update: one frame of the default frame rate of 60 (spec/ui/boot-and-flow.md B20).
+const FIRST_FRAME_SECONDS: f64 = 1.0 / 60.0;
+
+/// The time of the last frame in seconds, when the client runs interface frames (the menu); none in a world driven by the simulation alone.
+fn frame_seconds(c: &Ctx<'_, '_>) -> Option<f64> {
+	let client = c.host.client();
+	client.last_update_ms.get()?;
+	Some(client.frame_seconds.get().unwrap_or(FIRST_FRAME_SECONDS))
+}
+
+/// A frame multiplier that follows the frame time: `per_second` times the seconds of the last frame.
+// pzr:dev D187 the clock's frame multipliers answer from the interface frame time at the menu and 0 elsewhere; the stock follows its frame time in a game too
+fn frame_multiplier(
+	c: &Ctx<'_, '_>,
+	per_second: f64,
+) -> Return {
+	Return::Float(frame_seconds(c).map_or(0.0, |seconds| (per_second * seconds) as f32))
+}
+
+/// The frame multipliers of the menu (spec/ui/boot-and-flow.md B20: the game's update runs once a frame).
+fn frame_multipliers(b: ClassBuilder) -> ClassBuilder {
+	b.method("getMultiplierInMenu", &[], "float", |c| {
+		Ok(frame_multiplier(c, MENU_MULTIPLIER_PER_SECOND))
+	})
+	.method("getThirtyFPSMultiplier", &[], "float", |c| {
+		Ok(frame_multiplier(c, THIRTY_FPS_MULTIPLIER_PER_SECOND))
+	})
+	.method("getThirtyFPSMultiplierInMenu", &[], "float", |c| {
+		Ok(frame_multiplier(c, THIRTY_FPS_MULTIPLIER_PER_SECOND))
+	})
+	.method("getTrueMultiplier", &[], "float", |_| Ok(Return::Float(MENU_TRUE_MULTIPLIER)))
+	.method("getRealworldSecondsSinceLastUpdate", &[], "float", |c| {
+		Ok(Return::Float(frame_seconds(c).unwrap_or(0.0) as f32))
+	})
+}
+
 /// The raw multiplier of an update is the factor a script set times the multiplier the world works out. The world
-/// is told the product, so the rules and the clock read it; a factor of 1 leaves the world to work it out itself.
+/// is told the product, so the rules and the clock read it; a factor of 1 leaves the world to work it out itself. At the menu there is no world
+/// update: the multiplier follows the frame time.
 fn multiplier(b: ClassBuilder) -> ClassBuilder {
-	b.method("getMultiplier", &[], "float", |c| {
-		let world = c.host.world()?;
-		Ok(Return::Float(world.raw_multiplier() as f32))
-	})
-	.method("setMultiplier", &[FLOAT], "void", |c| {
-		let factor = c.float32(0);
-		let mut world = c.host.world_mut()?;
-		world.fix_raw_multiplier(None);
-		// The game holds the multiplier and the factor as 32-bit floats and multiplies them as such.
-		let worked_out = world.raw_multiplier() as f32;
-		c.host.set_multiplier_factor(factor);
-		if factor != 1.0 {
-			world.fix_raw_multiplier(Some(f64::from(factor * worked_out)));
-		}
-		Ok(Return::Void)
-	})
+	frame_multipliers(b)
+		.method("getMultiplier", &[], "float", |c| {
+			if frame_seconds(c).is_some() {
+				return Ok(frame_multiplier(c, MENU_MULTIPLIER_PER_SECOND));
+			}
+			let world = c.host.world()?;
+			Ok(Return::Float(world.raw_multiplier() as f32))
+		})
+		.method("setMultiplier", &[FLOAT], "void", |c| {
+			let factor = c.float32(0);
+			let mut world = c.host.world_mut()?;
+			world.fix_raw_multiplier(None);
+			// The game holds the multiplier and the factor as 32-bit floats and multiplies them as such.
+			let worked_out = world.raw_multiplier() as f32;
+			c.host.set_multiplier_factor(factor);
+			if factor != 1.0 {
+				world.fix_raw_multiplier(Some(f64::from(factor * worked_out)));
+			}
+			Ok(Return::Void)
+		})
 }
 
 fn clock(b: ClassBuilder) -> ClassBuilder {

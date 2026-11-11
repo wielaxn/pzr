@@ -10,6 +10,7 @@
 
 #![recursion_limit = "256"]
 
+mod aim_marker_pass;
 mod canvas_depth;
 pub mod ecs;
 mod final_pass;

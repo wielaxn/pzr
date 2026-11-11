@@ -61,6 +61,17 @@ impl ClothingScripts {
 	) -> Option<&ClothingScript> {
 		self.by_clothing_item.get(clothing_item)
 	}
+
+	/// The clothing item file that the item with the full type (`Base.MakeUp_LipsRed`) names.
+	pub fn clothing_item_of_type(
+		&self,
+		item_type: &str,
+	) -> Option<&str> {
+		self.by_clothing_item
+			.iter()
+			.find(|(_, script)| script.item_type == item_type)
+			.map(|(clothing_item, _)| clothing_item.as_str())
+	}
 }
 
 #[cfg(test)]

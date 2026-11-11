@@ -303,6 +303,8 @@ function Pz.button(down) return sendInput(down and "mousedown" or "mouseup", "1"
 -- mouse button n (1 left, 2 middle, 3 right) pressed or released; and wheel notches (up > 0 is button 4, down is button 5; the camera scripts use them)
 function Pz.mouseButton(n, down) return sendInput(down and "mousedown" or "mouseup", tostring(n)) end
 function Pz.wheel(up) return sendInput("click", up and "4" or "5") end
+-- a screenshot of the running (unpaused) frame, saved by the runner as <run>/shots/<name>.png (the world is not paused: a paused world draws no aim marker)
+function Pz.shot(name) return sendInput("shot", name) end
 function Pz.done()
 	if cfg.repl then emit({ kind = "ev", ev = "script_end", ms = getTimestampMs(), n = updateNo }) flush() return end
 	emit({ kind = "end", ms = getTimestampMs(), n = updateNo }) flush() state = "done"

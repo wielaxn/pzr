@@ -363,6 +363,7 @@ fn boosts_come_from_a_profession_definition() {
 		granted_traits: Vec::new(),
 		mutually_exclusive: Vec::new(),
 		xp_boosts: [("Cooking".to_owned(), 4), ("Butchering".to_owned(), 2)].into(),
+		texture_path: None,
 	};
 	let boosts = ProfessionBoosts::from_definition(&definition);
 	let stock = SandboxExperienceMultipliers::default();

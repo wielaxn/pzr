@@ -17,6 +17,22 @@ pz-items = { path = "../../simulation/items" }
 pz-climate = { path = "../../simulation/climate" }
 pz-time = { path = "../../core/time" }
 pz-audio = { path = "../audio" }
+# The interface tree the element classes run over, and the textures of the install by name.
+pz-ui = { path = "../ui" }
+# The stock key table (names and codes of the keys) and the character joypad bindings.
+pz-input = { path = "../../core/input" }
+pz-assets = { path = "../assets" }
+# The item scripts of the install, found by name, and the trait and profession definitions the character creation lists.
+pz-data-items = { path = "../../../libs/data-items" }
+pz-data-characters = { path = "../../../libs/data-characters" }
+# The translation tables by language: `getText` and the named lookups of the interface Lua.
+pz-data-text = { path = "../../../libs/data-text" }
+# The named system colours (`Colors.GetColorByName`).
+pz-data-entity-scripts = { path = "../../../libs/data-entity-scripts" }
+pz-data = { path = "../../../libs/data" }
+# The client options (`options.ini`): the store the options screen reads and writes through `getCore()`, and the table of the 157 keys.
+pz-options = { path = "../../core/options" }
+pz-data-options = { path = "../../../libs/data-options" }
 # Shared library (group A): the patched LuaJIT host has no world coupling.
 pz-lua = { path = "../../../libs/lua" }
 pz-core = { path = "../../../libs/core" }

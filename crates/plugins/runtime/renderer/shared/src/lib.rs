@@ -25,7 +25,7 @@ pub mod view;
 // The modules keep the paths they had before the split (`pz_render_shared::frame::Frame`, `pz_render_shared::world::RenderWorld`), so
 // the views, the harness programs and the client read the same way.
 pub use logic::{
-	character, character_model, fast_hash, frame, models, projection, scene, sidecar, sprites,
-	stopwatch, switches, world,
+	aim_marker, character, character_model, fast_hash, frame, lighting, models, projection, scene,
+	sidecar, sprites, stopwatch, switches, world,
 };
 pub use types::rules;

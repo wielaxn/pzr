@@ -2,6 +2,12 @@
 
 #[path = "BodyDamage/mod.rs"]
 pub mod body_damage;
+#[path = "CharacterInputBindingSet.rs"]
+pub mod character_input_binding_set;
+#[path = "CharacterJoypadAxis2dBinding.rs"]
+pub mod character_joypad_axis_2d_binding;
+#[path = "CharacterJoypadButtonBinding.rs"]
+pub mod character_joypad_button_binding;
 #[path = "CharacterSoundEmitter.rs"]
 pub mod character_sound_emitter;
 #[path = "IsoGameCharacter.rs"]
@@ -10,6 +16,8 @@ pub mod iso_game_character;
 pub mod iso_game_character_xp;
 #[path = "IsoPlayer.rs"]
 pub mod iso_player;
+#[path = "IsoSurvivor.rs"]
+pub mod iso_survivor;
 #[path = "IsoZombie.rs"]
 pub mod iso_zombie;
 #[path = "Moodles/mod.rs"]
@@ -26,3 +34,5 @@ pub mod survivor_desc;
 pub mod survivor_factory;
 #[path = "traits/mod.rs"]
 pub mod traits;
+#[path = "WornItems/mod.rs"]
+pub mod worn_items;

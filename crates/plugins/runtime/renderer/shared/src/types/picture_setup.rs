@@ -13,4 +13,10 @@ pub struct PictureSetup {
 	pub world_camera: Camera,
 	pub player: Player,
 	pub viewpoint: Viewpoint,
+	/// A character of the player stands in the picture's world (false for a free camera).
+	pub has_character: bool,
+	/// Where the camera looks, in squares, when that is not where the player stands (an aim pan); `None`: at the player.
+	pub view_centre: Option<(f64, f64)>,
+	/// The zoom factor of the window's camera.
+	pub zoom: f32,
 }

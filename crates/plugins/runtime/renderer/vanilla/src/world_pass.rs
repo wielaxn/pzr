@@ -27,7 +27,7 @@ use crate::vertices::{VERTEX_BYTES, VERTICES_PER_QUAD, push_quad};
 const DEPTH_ATLAS_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::R8Unorm;
 /// Pixels with less alpha than this are not drawn (one 8-bit alpha step).
 const ALPHA_CUTOFF: f32 = 1.0 / 255.0;
-const UNIFORM_FLOATS: usize = 12;
+const UNIFORM_FLOATS: usize = 16;
 const SHADER: &str = include_str!(concat!(env!("OUT_DIR"), "/tile.wgsl"));
 const CLEAR_SHADER: &str = include_str!(concat!(env!("OUT_DIR"), "/clear_region.wgsl"));
 
@@ -138,13 +138,14 @@ impl WorldPipelines {
 		between: &mut dyn FnMut(&mut wgpu::CommandEncoder),
 	) {
 		let mask = atlas.mask_view(context, frame);
+		let shadow = shadow_view(context, frame);
 		let mut bindings = vec![(
 			0,
 			self.bind_group(
 				context,
 				frame,
 				(frame.atlas.width, frame.atlas.height),
-				(atlas.views(context, frame), mask.clone()),
+				(atlas.views(context, frame), mask.clone(), shadow.clone()),
 			),
 		)];
 		for run in &frame.later_atlases {
@@ -152,7 +153,7 @@ impl WorldPipelines {
 			let size = (run.atlas.width, run.atlas.height);
 			bindings.push((
 				run.first_draw,
-				self.bind_group(context, frame, size, (views, mask.clone())),
+				self.bind_group(context, frame, size, (views, mask.clone(), shadow.clone())),
 			));
 		}
 		let vertices = vertex_buffer(context, &frame.draws);
@@ -178,8 +179,9 @@ impl WorldPipelines {
 		context: &GpuContext,
 		frame: &Frame,
 		atlas_size: (u32, u32),
-		((colour_atlas, depth_atlas), mask): (
+		((colour_atlas, depth_atlas), mask, shadow): (
 			(wgpu::TextureView, wgpu::TextureView),
+			wgpu::TextureView,
 			wgpu::TextureView,
 		),
 	) -> wgpu::BindGroup {
@@ -211,6 +213,10 @@ impl WorldPipelines {
 				wgpu::BindGroupEntry {
 					binding: 3,
 					resource: wgpu::BindingResource::TextureView(&mask),
+				},
+				wgpu::BindGroupEntry {
+					binding: 4,
+					resource: wgpu::BindingResource::TextureView(&shadow),
 				},
 			],
 		})
@@ -447,6 +453,11 @@ fn uniform_bytes(
 	frame: &Frame,
 	(atlas_width, atlas_height): (u32, u32),
 ) -> Vec<u8> {
+	// the vision polygon: world picture pixels to a texel of its mask and the strength of its black (0: none)
+	let shadow = frame
+		.vision_shadow
+		.as_ref()
+		.map_or((1.0, 0.0, 0.0), |shadow| (shadow.picture_pixels_per_texel, 0.0, shadow.alpha));
 	let values: [f32; UNIFORM_FLOATS] = [
 		frame.width as f32,
 		frame.height as f32,
@@ -459,6 +470,10 @@ fn uniform_bytes(
 		OUTLINE_STRENGTH,
 		OUTLINE_GREY,
 		0.0,
+		0.0,
+		shadow.0,
+		shadow.1,
+		shadow.2,
 		0.0,
 	];
 	values.iter().flat_map(|v| v.to_le_bytes()).collect()
@@ -525,4 +540,28 @@ fn make_mask_texture(
 		},
 	);
 	texture
+}
+
+/// The vision polygon's coverage mask on the device (R8, 255 inside the shadow), or one empty texel for a frame without a polygon.
+fn shadow_view(
+	context: &GpuContext,
+	frame: &Frame,
+) -> wgpu::TextureView {
+	let (width, height, data) = match &frame.vision_shadow {
+		Some(shadow) => (shadow.width, shadow.height, shadow.coverage.clone()),
+		None => (1, 1, vec![0]),
+	};
+	upload_texture(
+		context,
+		"vision polygon",
+		wgpu::TextureFormat::R8Unorm,
+		wgpu::Extent3d {
+			width,
+			height,
+			depth_or_array_layers: 1,
+		},
+		&data,
+		1,
+	)
+	.create_view(&Default::default())
 }

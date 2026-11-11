@@ -32,12 +32,12 @@ const BUILT_SWITCHES: &[&str] = &[
 	"extra-tree-dither-fade",
 	"fix-free-camera-whole-buildings",
 	"quirk-cutout-roof-overhang",
-	"quirk-cutout-roof-parapet",
 	"extra-placeholder-character",
 	"extra-3d-character",
 	"quirk-camera-pan-clock",
 	"quirk-camera-wide-window-zoom",
 	"extra-wall-clearance",
+	"extra-smooth-stop",
 	"toggle-to-sneak",
 ];
 
@@ -194,12 +194,32 @@ fn an_options_file_decides_the_toggles_the_zoom_and_the_aim_pan() {
 fn with_no_options_file_the_defaults_are_the_stocks_and_the_cameras_are_unchanged() {
 	let run = parse(&[]).expect("no file");
 	assert!(run.options.client.path().is_none());
+	let fresh_install = pz_camera::ecs::resources::camera_options::CameraOptions {
+		zoom_levels_text: "50;75;125;150;175;200".to_owned(),
+		..Default::default()
+	};
 	assert_eq!(
-		run.window.camera,
-		pz_camera::ecs::resources::camera_options::CameraOptions::default()
+		run.window.camera, fresh_install,
+		"a game with no options file zooms like a fresh install"
 	);
 	let controls = pz_options::ControlOptions::from_options(run.options.client.options());
 	assert_eq!(controls, pz_options::ControlOptions::default());
+}
+
+#[test]
+fn an_options_file_without_a_zoom_list_keeps_all_ten_levels_and_a_flag_beats_the_fresh_list() {
+	let folder = std::env::temp_dir().join(format!("pzr-client-zoom-test-{}", std::process::id()));
+	std::fs::create_dir_all(&folder).expect("a scratch folder");
+	let file = folder.join("options.ini");
+	std::fs::write(&file, "version=8\n").expect("the file");
+	let path = file.to_str().expect("a path");
+	let from_file = parse(&["--options", path]).expect("the options file");
+	assert_eq!(from_file.window.camera.zoom_levels_text, "");
+	std::fs::remove_dir_all(&folder).ok();
+	let flagged = parse(&["--zoom-levels", "100;200"]).expect("a flag");
+	assert_eq!(flagged.window.camera.zoom_levels_text, "100;200");
+	let paired = parse(&["--set", "option.zoomLevels2x=100;150"]).expect("an option pair");
+	assert_eq!(paired.window.camera.zoom_levels_text, "100;150");
 }
 
 fn cache_folder_with(
@@ -292,4 +312,15 @@ fn the_sandbox_variables_of_the_cache_folder_are_read_for_the_single_player_game
 	let run = parse(&["--cache-dir", folder.to_str().expect("a path")]).expect("a cache folder");
 	assert_eq!(run.options.sandbox.value("DayLength").as_deref(), Some("7"));
 	std::fs::remove_dir_all(&folder).ok();
+}
+
+#[test]
+fn sound_is_on_by_default_and_no_sound_turns_it_off_for_a_run() {
+	let default = parse(&[]).expect("no flags");
+	assert!(
+		!default.window.settings.iter().any(|pair| pair.starts_with("audio.mode")),
+		"nothing silences a run that did not ask for it"
+	);
+	let silent = parse(&["--no-sound"]).expect("the flag");
+	assert!(silent.window.settings.iter().any(|pair| pair == "audio.mode=nosound"));
 }

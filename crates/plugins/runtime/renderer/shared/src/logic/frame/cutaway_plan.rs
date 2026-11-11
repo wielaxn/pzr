@@ -7,9 +7,7 @@ use crate::projection::{Camera, LEVEL_HEIGHT_UNITS, TILE_HEIGHT_UNITS, TILE_WIDT
 use crate::rules::RenderRules;
 use crate::scene::{PlayerMode, Shot};
 use crate::world::Area;
-use crate::world::cutaway::{
-	BuildingRect, CutFlags, CutSelection, Player, SquareMap, select_cuts_under,
-};
+use crate::world::cutaway::{BuildingRect, CutFlags, CutSelection, Player, SquareMap, select_cuts};
 
 /// C4b: only the chunks whose picture reaches the window get flags. A chunk's box runs from the leftmost to the rightmost corner of its
 /// floor diamond widened by this many units, and from this far above its highest corner to this far below its lowest.
@@ -56,7 +54,7 @@ pub fn selection_for(
 	if nobody_stands_there && rules.free_camera_shows_whole_buildings {
 		return CutSelection::default();
 	}
-	select_cuts_under(map, player, rules.roof_parapet_is_cut_with_its_building)
+	select_cuts(map, player)
 }
 
 /// The squares that can show in the window, as a rectangle on the player's level (all levels use it).
@@ -143,6 +141,7 @@ mod tests {
 						north_wall_like: y == 14,
 						..WallPieces::default()
 					},
+					..SquareFacts::default()
 				};
 				map.insert_with_sight((x, y, 0), facts, (true, true));
 			}

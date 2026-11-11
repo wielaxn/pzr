@@ -178,21 +178,27 @@ tracebacks are those of the text without it (line `n` of the chunk is line `n + 
 
 ## Client context status (2026-11-07, UI research; numbers from the call census `spec/ui/call-census.md`, runs s3 to s5)
 
-Question: how far does `pz-lua-api` get on the client context, the part the shipped UI Lua needs. Read-only look at `crates/plugins/runtime/lua` and
-`lua_ports`; no Rust was written. Findings:
+Question: how far does `pz-lua-api` get on the client context, the part the shipped UI Lua needs. Findings (written as a read-only look on 2026-11-07, updated
+where the boot step changed them):
 
-- **No client role.** `HostRole` has one variant, the dedicated server. `boot_dedicated_server` runs the shared then server folders; its doc says "Not done yet:
-  mod folders and the client pass". `isClient()` is false, no client folder is run, no main screen is made. The only client-side evidence is the older bare-VM load
-  test (spike 2.6: 1,082 of 1,101 client files load with a fake engine).
+- **The client role** (interface step U0, 2026-11-10). `HostRole::Client` and `LuaHost::boot_client` run the install's shared then client Lua after the library
+  file, with a folder known to `require` only once its own loading has started (a shared file that requires a client file gets the stock's warning), then
+  fire `OnLoadSoundBanks`, `OnGameBoot`, `OnResolutionChange`, enter the terms screen and the main menu (`OnMainMenuEnter`). `isClient()` and `isServer()`
+  are both false at the menu. The client's classes run over the sim API of an empty world plus `support/client/` of `pz-lua-classes` (the interface tree of
+  `pz-ui`, textures, item scripts, trait and profession definitions, fonts, the user's Lua files). All 1,101 shared and client files load and the whole main menu
+  is built (2026-11-11: the definitions of the character creation come from the install's scripts, the screens finish, `MainScreen` is in the root list).
+  `LuaHost::run_menu_frame` runs a frame of the menu (interface update, `OnFETick`, `OnPreUIDraw`, the roots, `OnPostUIDraw`, `OnRenderTick`); the update and
+  the render order are `pz-ui`'s and call the Lua table of each element (step U1). Names of later steps answer with the neutral value of their type
+  (`PlaceholderStyle::NotYet`, listed by step in the roadmap entry of 2026-11-11 and in `logic/not_yet_names.rs`). Harnesses: `ui_boot_main_menu`, `ui_tree`.
 - **Names.** The census (the stock client at the main menu, the options pages, the new-game screens, the loading, the HUD, the inventory with tooltip, context menus
   and drag, equipment, crafting, the health and character windows, the map, a dialog, text entry, the pause menu and walking; 43 stretches) saw the shipped UI Lua
   call **1,664 distinct engine names**: 1,443 instance methods on 177 receiver classes, 136 functions of 76 class tables, 85 global functions; plus 29 library
   functions, 14 global functions the Lua itself defines and 745 Lua-callback pairs (union of three runs of the visit). **Every one of the 1,664 is already in the server-context list** (`surface.txt`):
   none is client-only, so the dedicated server exposes the same names and `install_surface` registers them all as placeholders.
-- **Behaviour.** Only **24 of the 1,664** have a hand-written implementation today (all from the simulation API: `ItemContainer` weight and item calls,
-  `IsoGridSquare` position, `IsoCell.getGridSquare`, `GameTime` clock getters, list size/get/isEmpty). The other 1,640 log "not implemented yet" and return nothing.
-  No UI class (`UIElement`, `UIManager`, `TextManager`, `Texture`, `Core` options, `Mouse`, `Keyboard`, `NewHealthPanel`, ...) is implemented, so the UI Lua cannot get past
-  creating its first panel.
+- **Behaviour.** Of the 374 names of the boot and menu-idle phases, 184 are written by hand (the interface elements and manager, the fade clock, the font heights,
+  textures, colours, `Core` window and version answers, the item scripts, the sound bank, the sandbox and server option objects, lists, the client globals) and 53 more
+  answer with the neutral value of their type until their step; the rest of the 1,664 names are placeholders that answer the same way on the client and raise an error
+  on the dedicated server.
 - **By area, ordered by how many of the 43 screens need them** (names / of which needed on 30 or more screens): UI elements 196 / 28; fonts and text 33 / 7; input
   106 / 6; options and core 145 / 4; textures and drawing 117 / 3; world (squares, cell, clock, climate, weather, vehicles, radio) 401 / 2; players and characters
   157 / 0; items and inventory 293 / 0; Java utilities 26 / 1; audio 12 / 0; network and mods 6 / 0; other 172 / 2. The most-used single names: `UIElement` draw calls

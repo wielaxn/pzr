@@ -13,6 +13,7 @@ use crate::ecs::resources::keys::PlayerKeys;
 use crate::ecs::resources::player_aim::PlayerAim;
 use crate::ecs::resources::player_demand::PlayerDemand;
 use crate::ecs::resources::player_speed_source::PlayerSpeedSource;
+use crate::ecs::resources::smooth_stop::SmoothStop;
 use crate::ecs::resources::strafe_by_clips::StrafeByClips;
 use crate::ecs::resources::wall_clearance::WallClearance;
 use crate::ecs::systems::character_separation::character_separation;
@@ -47,6 +48,7 @@ impl Plugin for PlayerPlugin {
 		insert_unless_present(ctx, PlayerDemand::default());
 		insert_unless_present(ctx, PlayerSpeedSource::default());
 		insert_unless_present(ctx, WallClearance::default());
+		insert_unless_present(ctx, SmoothStop::default());
 		insert_unless_present(ctx, PlayerControls::default());
 		insert_unless_present(ctx, ControlOptions::default());
 		ctx.add_system(SimStage::World, demand_squares_around_players).before(make_demanded_chunks);

@@ -2,10 +2,13 @@
 
 use std::path::Path;
 
-use pz_assets::decode_png;
+use pz_assets::{RgbaImage, decode_png};
+use pz_data_models::types::{Mesh, XFile};
 use pz_data_models::x_text::read_model_file;
+use pz_skeleton::Skeleton;
 
 use super::body_model::{BodyModel, BodySex, ModelVertex};
+use super::compose::install_files::find_file;
 
 /// The model file of each body, below `media/models_X` (`models-assembly.md` MA1).
 const MALE_MESH: &str = "media/models_X/Skinned/MaleBody.x";
@@ -23,22 +26,64 @@ pub fn load_body_model(
 		BodySex::Male => (MALE_MESH, MALE_SKIN),
 		BodySex::Female => (FEMALE_MESH, FEMALE_SKIN),
 	};
-	let read = |relative: &str| {
-		let path = install.join(relative);
-		std::fs::read(&path).map_err(|e| format!("cannot read {}: {e}", path.display()))
+	let file = read_model_at(install, mesh_path)?;
+	let texture = read_texture_at(install, skin_path)?;
+	skinned_model(sex, file, texture, mesh_path)
+}
+
+/// The skeleton of the body file of `sex` at rest: the pose the body is drawn in until an animation gives another.
+pub fn load_body_skeleton(
+	install: &Path,
+	sex: BodySex,
+) -> Result<Skeleton, String> {
+	let mesh_path = match sex {
+		BodySex::Male => MALE_MESH,
+		BodySex::Female => FEMALE_MESH,
 	};
-	let file = read_model_file(&read(mesh_path)?).map_err(|e| format!("{mesh_path}: {e}"))?;
-	let texture = decode_png(&read(skin_path)?).map_err(|e| format!("{skin_path}: {e}"))?;
-	let mesh = file.meshes.into_iter().next().ok_or_else(|| format!("{mesh_path} has no mesh"))?;
-	let skin = mesh.skin.as_ref().ok_or_else(|| format!("{mesh_path} is not skinned"))?;
+	read_model_at(install, mesh_path)?.skeleton().map_err(|e| format!("{mesh_path}: {e}"))
+}
+
+/// A model file below `install`, read in any letter case of its path.
+pub(super) fn read_model_at(
+	install: &Path,
+	relative: &str,
+) -> Result<XFile, String> {
+	let bytes = read_install_file(install, relative)?;
+	read_model_file(&bytes).map_err(|e| format!("{relative}: {e}"))
+}
+
+/// A picture below `install`, read in any letter case of its path.
+pub(super) fn read_texture_at(
+	install: &Path,
+	relative: &str,
+) -> Result<RgbaImage, String> {
+	let bytes = read_install_file(install, relative)?;
+	decode_png(&bytes).map_err(|e| format!("{relative}: {e}"))
+}
+
+fn read_install_file(
+	install: &Path,
+	relative: &str,
+) -> Result<Vec<u8>, String> {
+	let path = find_file(install, relative).ok_or_else(|| format!("no file {relative}"))?;
+	std::fs::read(&path).map_err(|e| format!("cannot read {}: {e}", path.display()))
+}
+
+/// The first mesh of a model file, as a skinned model with `texture`: the four strongest bone influences of each vertex.
+pub(super) fn skinned_model(
+	sex: BodySex,
+	file: XFile,
+	texture: RgbaImage,
+	name: &str,
+) -> Result<BodyModel, String> {
+	let mesh = file.meshes.into_iter().next().ok_or_else(|| format!("{name} has no mesh"))?;
+	let skin = mesh.skin.as_ref().ok_or_else(|| format!("{name} is not skinned"))?;
 	let influences = skin.limit_influences(mesh.positions.len());
 	let vertices = (0..mesh.positions.len())
 		.map(|i| ModelVertex {
-			position: mesh.positions[i],
-			normal: mesh.normals.get(i).copied().unwrap_or([0.0, 1.0, 0.0]),
-			uv: mesh.texture_coords.get(i).copied().unwrap_or([0.0, 0.0]),
 			bones: influences.bones[i].map(u32::from),
 			weights: influences.weights[i],
+			..vertex_without_bones(&mesh, i)
 		})
 		.collect();
 	Ok(BodyModel {
@@ -49,6 +94,20 @@ pub fn load_body_model(
 		bone_names: skin.bones.iter().map(|b| b.bone.clone()).collect(),
 		bone_offsets: skin.bones.iter().map(|b| b.offset).collect(),
 	})
+}
+
+/// The position, normal and texture coordinate of a vertex; the bones are the caller's.
+pub(super) fn vertex_without_bones(
+	mesh: &Mesh,
+	index: usize,
+) -> ModelVertex {
+	ModelVertex {
+		position: mesh.positions[index],
+		normal: mesh.normals.get(index).copied().unwrap_or([0.0, 1.0, 0.0]),
+		uv: mesh.texture_coords.get(index).copied().unwrap_or([0.0, 0.0]),
+		bones: [0; 4],
+		weights: [1.0, 0.0, 0.0, 0.0],
+	}
 }
 
 #[cfg(test)]

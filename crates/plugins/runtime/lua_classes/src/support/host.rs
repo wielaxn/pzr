@@ -13,10 +13,12 @@ use std::collections::HashMap;
 use std::fmt::Display;
 use std::rc::Rc;
 
-use pz_actors::experience::ProfessionBoosts;
 use pz_actors::headless::CharacterHost;
+use pz_data_characters::character_definitions::CharacterDefinition;
 use pz_lua::{Exception, HandleBits, Return};
 
+use super::client::{ClientState, SharedClient};
+use super::location_book::{LocationBook, SharedLocationBook};
 use super::options::{OptionBook, OptionStore};
 use super::sound::SoundHost;
 use super::target::{API_OBJECT_KIND, ObjectTable, Target};
@@ -24,14 +26,6 @@ use crate::support::handles::character_of;
 
 /// The world as the Lua side shares it with the simulation.
 pub type SharedWorld = Rc<RefCell<CharacterHost>>;
-
-/// A profession the scenario runner can give the player: its identifier and the experience boosts it grants.
-#[derive(Clone, Debug)]
-pub struct Profession {
-	/// The registered identifier, `base:chef`.
-	pub id: String,
-	pub boosts: ProfessionBoosts,
-}
 
 /// Where the rooms of the stub cell are. Every other square of the loaded area is outdoors ground.
 #[derive(Clone, Copy, Debug)]
@@ -58,8 +52,8 @@ impl CellLayout {
 pub struct SimInputs {
 	/// The sandbox and server options Lua can read and write.
 	pub options: OptionBook,
-	/// The professions `CharacterProfessionDefinition.getProfessions` lists.
-	pub professions: Vec<Profession>,
+	/// The profession definitions `CharacterProfessionDefinition.getProfessions` lists (the client's boot reads them from the install).
+	pub professions: Vec<CharacterDefinition>,
 	/// The stub cell `getCell()` returns.
 	pub cell: CellLayout,
 }
@@ -69,7 +63,6 @@ pub struct Host {
 	world: SharedWorld,
 	objects: RefCell<ObjectTable>,
 	options: RefCell<OptionStore>,
-	professions: Vec<Profession>,
 	cell: CellLayout,
 	positions: RefCell<HashMap<Target, [f64; 3]>>,
 	zombies_made: Cell<u32>,
@@ -77,6 +70,8 @@ pub struct Host {
 	multiplier_factor: Cell<f32>,
 	random: RefCell<SplitMix>,
 	sound: SoundHost,
+	location_book: SharedLocationBook,
+	client: SharedClient,
 }
 
 /// The seed of the generator behind `ZombRand` when no script overrides it. The Java generators cannot be pinned
@@ -109,11 +104,12 @@ impl Host {
 		world: SharedWorld,
 		inputs: SimInputs,
 	) -> Rc<Host> {
+		let client = ClientState::shared();
+		client.definitions.borrow_mut().use_professions(inputs.professions);
 		Rc::new(Host {
 			world,
 			objects: RefCell::new(ObjectTable::default()),
 			options: RefCell::new(OptionStore::new(inputs.options)),
-			professions: inputs.professions,
 			cell: inputs.cell,
 			positions: RefCell::new(HashMap::new()),
 			zombies_made: Cell::new(0),
@@ -121,12 +117,24 @@ impl Host {
 			multiplier_factor: Cell::new(DEFAULT_MULTIPLIER_FACTOR),
 			random: RefCell::new(SplitMix(RANDOM_SEED)),
 			sound: SoundHost::silent(),
+			location_book: LocationBook::shared(),
+			client,
 		})
 	}
 
 	/// The sound state the Lua sound classes run against (the silent backend until the program gives it another).
 	pub fn sound(&self) -> &SoundHost {
 		&self.sound
+	}
+
+	/// The state of the client's classes: the interface tree and what its classes share.
+	pub fn client(&self) -> &SharedClient {
+		&self.client
+	}
+
+	/// The body-location groups the Lua builds, with the objects that stand for them.
+	pub fn location_book(&self) -> &SharedLocationBook {
+		&self.location_book
 	}
 
 	/// The shared world.
@@ -150,10 +158,6 @@ impl Host {
 
 	pub fn options_mut(&self) -> RefMut<'_, OptionStore> {
 		self.options.borrow_mut()
-	}
-
-	pub fn professions(&self) -> &[Profession] {
-		&self.professions
 	}
 
 	pub fn cell(&self) -> &CellLayout {
@@ -274,10 +278,9 @@ impl Host {
 			Target::Zombie(_) => "IsoZombie",
 			Target::Item(id) => super::item_calls::item_class(world.items().item(id)),
 			Target::Container(_) => "ItemContainer",
-			Target::ItemList(_) | Target::ProfessionList => "ArrayList",
+			Target::ItemList(_) => "ArrayList",
 			Target::Tank(_) => "FluidContainer",
 			Target::Fluid(_) => "Fluid",
-			Target::Colour(_) => "Color",
 			Target::Stats(_) => "Stats",
 			Target::Moodles(_) => "Moodles",
 			Target::Experience(_) => "XP",
@@ -287,8 +290,12 @@ impl Host {
 			Target::BodyPart(..) => "BodyPart",
 			Target::Enum(value) => value.class.class_name(),
 			Target::GameTime => "GameTime",
-			Target::Calendar(_) => "PZCalendar",
-			Target::SandboxOptions => "SandboxOptions",
+			Target::Calendar(_) | Target::WallCalendar(_) => "PZCalendar",
+			Target::SandboxOptions | Target::SandboxCopy(_) => "SandboxOptions",
+			Target::SandboxCopyOption(_, at) => {
+				let options = self.options.borrow();
+				super::option_classes::sandbox_option_class(options.sandbox.spec(at as usize).kind)
+			}
 			Target::ServerOptions => "ServerOptions",
 			Target::SandboxOption(at) => {
 				let options = self.options.borrow();
@@ -303,6 +310,7 @@ impl Host {
 			Target::World => "IsoWorld",
 			Target::Square(_) => "IsoGridSquare",
 			Target::Profession(_) => "CharacterProfessionDefinition",
+			Target::TraitDefinition(_) => "CharacterTraitDefinition",
 			Target::ProfessionType(_) => "CharacterProfession",
 			Target::Location(_) => "ItemBodyLocation",
 			Target::SoundManager

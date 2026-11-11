@@ -10,21 +10,26 @@ use std::path::{Path, PathBuf};
 const LUA_FOLDER: &str = "media/lua";
 const LUA_EXTENSION: &str = "lua";
 
-/// One folder of Lua files. A dedicated server runs `Shared`, then `Server` (rule L1); a client folder is not run there.
+/// One folder of Lua files. A dedicated server runs `Shared`, then `Server` (rule L1); a client runs `Shared`, then `Client` at
+/// start-up (spec/ui/boot-and-flow.md B2) and `Server` only when a game is loaded.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Pass {
 	Shared,
+	Client,
 	Server,
 }
 
 impl Pass {
 	/// The passes of a dedicated server, in run order.
 	pub const DEDICATED_SERVER: [Pass; 2] = [Pass::Shared, Pass::Server];
+	/// The passes of a client at start-up, in run order.
+	pub const CLIENT: [Pass; 2] = [Pass::Shared, Pass::Client];
 
 	/// The folder name under `media/lua`.
 	pub fn folder(self) -> &'static str {
 		match self {
 			Pass::Shared => "shared",
+			Pass::Client => "client",
 			Pass::Server => "server",
 		}
 	}

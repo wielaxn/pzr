@@ -30,6 +30,12 @@ local function heal()
     p:getStats():set(CharacterStat.ENDURANCE, 1.0)
 end
 local function state() return Pz.call(p, "getCurrentStateName") end
+-- the action context is not a Lua-visible object in this build (the call fails with "reportEvent of non-table"): the event is tried and the failure logged,
+-- the state machine is then driven by the variables the same lines set
+local function report(name)
+    local ok, err = pcall(function() p:getActionContext():reportEvent(name) end)
+    if not ok then Pz.log({ ev = "event_unavailable", name = name, error = tostring(err) }) end
+end
 local function stand()
     Pz.tpHold(C.x, C.y, 0, 60, 6)
     Pz.wait(60)
@@ -56,7 +62,7 @@ local function empty_load() local inv = p:getInventory(); while inv:contains("Ba
 
 -- ---- A. falls: set the height above the floor and let the player drop
 local HEIGHTS = { 0.4, 0.6, 1.0, 1.6, 2.0, 2.6 }
-for _, load in ipairs({ 0, 1.0 }) do
+for _, load in ipairs({ 0 }) do      -- loaded falls are measured on the server (pf1_doland); 300 hammers froze the client at the first loaded fall (2026-11-10)
     for _, h in ipairs(HEIGHTS) do
         for rep = 1, (load == 0 and 1 or 2) do
             stand(); heal(); empty_load(); if load > 0 then fill_to(load) end
@@ -87,7 +93,7 @@ Pz.rec("sit")
 Pz.wait(10)
 Pz.log({ ev = "sit_start" })
 p:setSitOnGround(true)
-p:getActionContext():reportEvent("EventSitOnGround")
+report("EventSitOnGround")
 Pz.wait(240)
 Pz.log({ ev = "sit_pressed_key", state = state() })
 M.hold({ "w" }, true); Pz.wait(120); M.release({ "w" }); settle(600)
@@ -117,7 +123,7 @@ for _, fall in ipairs({ false, true }) do
         p:setBumpType("left")
         p:setVariable("BumpDone", false)
         if fall then p:setBumpFall(true); p:setVariable("TripObstacleType", "zombie") end
-        p:getActionContext():reportEvent("wasBumped")
+        report("wasBumped")
         local n = settle(900)
         Pz.log({ ev = "bump_end", tag = tag, updates = n, wounds = wounds() })
         Pz.rec(nil)
@@ -130,7 +136,7 @@ for rep = 1, 3 do
     Pz.rec("hitreact_" .. rep)
     Pz.wait(10)
     p:setHitReaction("HitReaction")
-    p:getActionContext():reportEvent("washit")
+    report("washit")
     local n = settle(600)
     Pz.log({ ev = "hitreact_end", rep = rep, updates = n })
     Pz.rec(nil)

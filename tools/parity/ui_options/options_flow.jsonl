@@ -1,0 +1,64 @@
+{"frame": 120, "do": "move", "x": 160, "y": 523}
+{"frame": 124, "do": "down", "button": 0}
+{"frame": 128, "do": "up", "button": 0}
+{"frame": 172, "do": "shot", "name": "options_tab1"}
+{"frame": 175, "do": "move", "x": 461, "y": 115}
+{"frame": 179, "do": "down", "button": 0}
+{"frame": 183, "do": "up", "button": 0}
+{"frame": 207, "do": "shot", "name": "options_tab2"}
+{"frame": 210, "do": "move", "x": 574, "y": 115}
+{"frame": 214, "do": "down", "button": 0}
+{"frame": 218, "do": "up", "button": 0}
+{"frame": 242, "do": "shot", "name": "options_tab3"}
+{"frame": 245, "do": "move", "x": 671, "y": 115}
+{"frame": 249, "do": "down", "button": 0}
+{"frame": 253, "do": "up", "button": 0}
+{"frame": 277, "do": "shot", "name": "options_tab4"}
+{"frame": 280, "do": "move", "x": 787, "y": 115}
+{"frame": 284, "do": "down", "button": 0}
+{"frame": 288, "do": "up", "button": 0}
+{"frame": 312, "do": "shot", "name": "options_tab5"}
+{"frame": 315, "do": "move", "x": 903, "y": 115}
+{"frame": 319, "do": "down", "button": 0}
+{"frame": 323, "do": "up", "button": 0}
+{"frame": 347, "do": "shot", "name": "options_tab6"}
+{"frame": 350, "do": "move", "x": 1015, "y": 115}
+{"frame": 354, "do": "down", "button": 0}
+{"frame": 358, "do": "up", "button": 0}
+{"frame": 382, "do": "shot", "name": "options_tab7"}
+{"frame": 385, "do": "move", "x": 461, "y": 115}
+{"frame": 389, "do": "down", "button": 0}
+{"frame": 393, "do": "up", "button": 0}
+{"frame": 417, "do": "move", "x": 690, "y": 368}
+{"frame": 421, "do": "down", "button": 0}
+{"frame": 425, "do": "up", "button": 0}
+{"frame": 429, "do": "move", "x": 753, "y": 443}
+{"frame": 433, "do": "down", "button": 0}
+{"frame": 437, "do": "up", "button": 0}
+{"frame": 451, "do": "shot", "name": "combo_open"}
+{"frame": 453, "do": "move", "x": 753, "y": 514}
+{"frame": 457, "do": "down", "button": 0}
+{"frame": 461, "do": "up", "button": 0}
+{"frame": 470, "do": "shot", "name": "combo_chosen"}
+{"frame": 472, "do": "move", "x": 574, "y": 115}
+{"frame": 476, "do": "down", "button": 0}
+{"frame": 480, "do": "up", "button": 0}
+{"frame": 504, "do": "move", "x": 705, "y": 140}
+{"frame": 508, "do": "down", "button": 0}
+{"frame": 512, "do": "up", "button": 0}
+{"frame": 521, "do": "shot", "name": "slider_set"}
+{"frame": 523, "do": "move", "x": 297, "y": 115}
+{"frame": 527, "do": "down", "button": 0}
+{"frame": 531, "do": "up", "button": 0}
+{"frame": 555, "do": "move", "x": 703, "y": 244}
+{"frame": 559, "do": "down", "button": 0}
+{"frame": 563, "do": "up", "button": 0}
+{"frame": 567, "do": "move", "x": 703, "y": 269}
+{"frame": 571, "do": "down", "button": 0}
+{"frame": 575, "do": "up", "button": 0}
+{"frame": 589, "do": "shot", "name": "options_changed"}
+{"frame": 591, "do": "lua", "chunk": "local core = getCore() PZR_BEFORE = { vsync = core:getOptionVSync(), pause = core:getOptionPauseOnFocusloss(), crafting = core:getOptionShowCraftingXP(), inventory = core:getOptionInventoryFont(), sound = core:getOptionSoundVolume() }"}
+{"frame": 592, "do": "move", "x": 635, "y": 633}
+{"frame": 596, "do": "down", "button": 0}
+{"frame": 600, "do": "up", "button": 0}
+{"frame": 664, "do": "shot", "name": "after_accept"}

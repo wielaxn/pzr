@@ -1,12 +1,16 @@
 //! Languages: the folders of `Translate` that hold a `language.json`, and which one is selected.
 //! spec: data.translations.001 L1 to L5.
 
+use std::path::Path;
+
 use pz_data::json::{JsonValue, read_object};
 
 /// The default language, always in the list (L1).
 pub const DEFAULT_LANGUAGE: &str = "EN";
 /// Only this `language.json` version is accepted (L2).
 const SUPPORTED_LANGUAGE_VERSION: &str = "1";
+/// The file in each language folder that makes it a language (L1).
+const LANGUAGE_FILE: &str = "language.json";
 /// The languages whose keyboards are AZERTY (L7).
 pub const AZERTY_LANGUAGES: [&str; 1] = ["FR"];
 
@@ -58,6 +62,20 @@ fn value_text(value: &JsonValue) -> Option<String> {
 		JsonValue::Text(text) => Some(text.clone()),
 		_ => None,
 	}
+}
+
+/// L1: the languages of a `Translate` folder: each sub-folder with a usable `language.json`, English first and the others by name.
+pub fn discover_languages(game_root: &Path) -> std::io::Result<Vec<Language>> {
+	let mut languages = Vec::new();
+	for entry in std::fs::read_dir(game_root)?.flatten() {
+		let name = entry.file_name().to_string_lossy().into_owned();
+		if let Ok(bytes) = std::fs::read(entry.path().join(LANGUAGE_FILE))
+			&& let Some(language) = read_language_json(&name, &String::from_utf8_lossy(&bytes))
+		{
+			languages.push(language);
+		}
+	}
+	Ok(sorted_languages(languages))
 }
 
 /// L1: orders a language list with EN first and the others by name (the game's order is the directory order).

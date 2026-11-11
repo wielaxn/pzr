@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use super::build::PlacedSprite;
 use super::{AtlasPacker, AtlasRect, AtlasSource, DepthRules, pack_sprites};
+use crate::lighting::SpriteLight;
 use crate::projection::PixelRect;
 use crate::rules::RenderRules;
 use crate::sprites::SpriteImage;
@@ -44,7 +45,7 @@ fn placed(image: &Arc<SpriteImage>) -> PlacedSprite {
 			width: f64::from(image.width),
 			height: f64::from(image.height),
 		},
-		light: 1.0,
+		light: SpriteLight::FULL,
 		tree: None,
 		depth_shift_levels: 0.0,
 		model_signature: 0,

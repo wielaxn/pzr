@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 
+use pz_render_shared::aim_marker::MarkerDraw;
 use pz_render_shared::ecs::resources::gpu::Show;
 use pz_render_shared::projection::FollowedPosition;
 use pz_render_shared::rules::RenderRules;
@@ -16,12 +17,14 @@ use crate::logic::timing::TimingLog;
 use crate::logic::zoom_rules::rules_for_zoom;
 use crate::scene_thread::{SceneMessage, SceneThread};
 
-/// What the picture on the screen was made from, so a step that changes none of it shows nothing new.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// What the picture on the screen was made from, so a step that changes none of it shows nothing new. The aim marker is part of it: a
+/// pointer that moved, or an aim that began or ended, makes a new picture.
+#[derive(Debug, Clone, PartialEq)]
 pub struct ComposedFrom {
 	request: u64,
 	canvas: u64,
 	window: (u32, u32),
+	marker: Vec<MarkerDraw>,
 }
 
 /// What the loop knows of the scene thread.
@@ -202,6 +205,7 @@ pub fn picture_to_show(
 	rules: &RenderRules,
 	display: &mut Display,
 	composed: &mut Option<ComposedFrom>,
+	marker: &[MarkerDraw],
 ) -> Option<(Show, FollowedPosition)> {
 	let (request, canvas) = state.exact.as_ref()?;
 	let description = state.views.get(request)?;
@@ -214,8 +218,9 @@ pub fn picture_to_show(
 		request: *request,
 		canvas: canvas.number,
 		window,
+		marker: marker.to_vec(),
 	};
-	if *composed == Some(from) {
+	if composed.as_ref() == Some(&from) {
 		return None;
 	}
 	let show = Show {
@@ -225,6 +230,7 @@ pub fn picture_to_show(
 		window,
 		rules: rules_for_zoom(rules, description.zoom),
 		target: display.picture_target().clone(),
+		marker: marker.to_vec(),
 	};
 	*composed = Some(from);
 	let shown = *request;

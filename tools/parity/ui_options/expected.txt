@@ -1,0 +1,2 @@
+# Rules of tests/oracle/ui/check_C.py that this harness cannot judge on the engine yet, and the step or work that closes each (`<rule> | until <what>`).
+# A listed rule that the engine judges as the stock does is stale and fails the run, so the list can only shrink.

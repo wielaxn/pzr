@@ -2,6 +2,7 @@
 // left in the canvas, with the depth key (relative to the feet) and a coverage mark for the resolve.
 
 import package::character::globals::{ALPHA_TEST, body, canvas_depth, skin_sampler, skin_texture};
+import package::character::hue_shift::hue_shift;
 import package::character::lighting::lighting;
 import package::character::vertex::VertexOut;
 
@@ -21,9 +22,14 @@ fn fragment_stage(in: VertexOut) -> FragmentOut {
     if (depth >= behind) {
         discard;
     }
+    var colour = texel.rgb;
+    // models-materials.md MM14: the hue shift is applied to the texel when the mesh has one.
+    if (body.look.y != 0.0) {
+        colour = hue_shift(colour, body.look.y);
+    }
     let alpha = body.look.x * texel.a;
     var out: FragmentOut;
-    out.colour = vec4<f32>(alpha * texel.rgb * body.tint.rgb * lighting(in.normal), alpha);
+    out.colour = vec4<f32>(alpha * colour * body.tint.rgb * lighting(in.normal), alpha);
     out.key = vec4<f32>(in.key - body.row_key.w, 1.0, 0.0, 0.0);
     return out;
 }

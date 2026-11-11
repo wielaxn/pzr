@@ -49,7 +49,7 @@ def main():
         rc.build(log)
     target = rc.target_dir() / "release"
     ctx.client, ctx.offscreen = target / rc.CLIENT_BINARY, target / "examples" / rc.OFFSCREEN_EXAMPLE
-    ctx.client_args = [*rc.FORCE_FAITHFUL, *[part for pair in args.set for part in ("--set", pair)]]
+    ctx.client_args = [*rc.FORCE_FAITHFUL, *rc.CLIENT_FOLLOWS_SCENE, *[part for pair in args.set for part in ("--set", pair)]]
     scratch = Path(tempfile.mkdtemp(prefix="pzr-client-window-"))
     display = rc.Display(scratch)
     ctx.env = rc.client_env(display, scratch)

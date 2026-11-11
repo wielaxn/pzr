@@ -35,6 +35,7 @@ fn object(
 		grid_offset: None,
 		door_open: false,
 		roof_overhang: false,
+		ambient_lit: false,
 	}
 }
 

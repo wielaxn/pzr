@@ -69,6 +69,15 @@ impl Translator {
 		self.tables.get(table)?.get(key).map(String::as_str)
 	}
 
+	/// Every key of a table with its stored text, in no particular order.
+	pub fn table_entries(&self, table: &str) -> impl Iterator<Item = (&str, &str)> {
+		self.tables.get(table).into_iter().flat_map(|entries| {
+			entries
+				.iter()
+				.map(|(key, text)| (key.as_str(), text.as_str()))
+		})
+	}
+
 	/// The number of keys in a table.
 	pub fn table_len(&self, table: &str) -> usize {
 		self.tables.get(table).map_or(0, HashMap::len)

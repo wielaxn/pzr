@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use pz_settings::ResolvedSettings;
 
-use crate::logic::rules::{TOGGLE_TO_SNEAK, WALL_CLEARANCE, WALL_CLEARANCE_TILES};
+use crate::logic::rules::{SMOOTH_STOP, TOGGLE_TO_SNEAK, WALL_CLEARANCE, WALL_CLEARANCE_TILES};
 use crate::types::PlayerControls;
 
 /// The clearance the setting starts with, in squares: the stock's head-on stop is 0.43 to 0.5 from a wall and the drift after the keys
@@ -18,6 +18,9 @@ pub const WALL_CLEARANCE_RANGE: (f64, f64) = (0.0, 0.5);
 pub struct PlayerRules {
 	/// Q302: how far from the line of a wall the player is kept while it moves, in squares; nothing reproduces the original.
 	pub wall_clearance: f64,
+	/// Q310: a player that releases every key while its body still turns glides to a stop with no turn-in-place clip; off reproduces the
+	/// original's stop-dead-and-slide.
+	pub smooth_stop: bool,
 	/// Q306: how the sneak key acts (the run and sprint keys follow the stock's client options, not the rules).
 	pub controls: PlayerControls,
 }
@@ -26,6 +29,7 @@ impl PlayerRules {
 	/// The stock's behaviour: the player may come right up to a wall it slides along.
 	pub const FAITHFUL: PlayerRules = PlayerRules {
 		wall_clearance: 0.0,
+		smooth_stop: false,
 		controls: PlayerControls::STOCK,
 	};
 
@@ -44,6 +48,8 @@ impl PlayerRules {
 			} else {
 				0.0
 			},
+			// pzr:ext Q310 faithful.sim.cosmetic.smooth-stop a player that lets go of every key while its body still turns glides to a stop with no turn-in-place clip; on in the player default and the clean profile, off in the faithful one
+			smooth_stop: settings.value(SMOOTH_STOP).unwrap_or(false),
 			controls: controls_of(settings),
 		}
 	}

@@ -49,6 +49,7 @@ pub fn event_flush(
 	};
 	targets.window_events.events.clear();
 	targets.text.typed.clear();
+	targets.text.repeated_keys.clear();
 	let backend: Option<RwLockReadGuard<'_, SdlBackend>> = resources.read::<SdlBackend>();
 	for queued in std::mem::take(&mut queue.events) {
 		let window = window_entity(backend.as_deref(), &queued);
@@ -73,6 +74,12 @@ fn route(
 	targets.raw_input.events.extend(raw_events_of(kind, targets.now_ms, window));
 	match kind {
 		InputKind::Text(typed) => targets.text.typed.push(typed.clone()),
+		InputKind::Key {
+			key: Some(key),
+			pressed: true,
+			repeat: true,
+			..
+		} => targets.text.repeated_keys.push(*key),
 		InputKind::Resized {
 			width,
 			height,

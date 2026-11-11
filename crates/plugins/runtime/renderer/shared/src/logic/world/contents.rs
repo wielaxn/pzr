@@ -8,6 +8,7 @@ use crate::sprites::MaskPart;
 
 use super::passes::DrawPass;
 use super::roles::{Edge, ObjectRole};
+use crate::lighting::{LitAs, lit_as};
 
 /// One object of a square: the sprite it shows and the sprites attached to it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -39,6 +40,9 @@ pub struct ObjectSprites {
 	/// The picture's tile has the object type `WestRoofB`, `WestRoofM` or `WestRoofT`: a roof piece that overhangs and fades beside a
 	/// collapsed building (cutout-audit.md CO-L5).
 	pub roof_overhang: bool,
+	/// The picture's tile has the property `ForceAmbient` (roof pieces): its sprites are drawn with the sky's ambient grey instead of the
+	/// light of the square (`lighting-draw.md` LD6).
+	pub ambient_lit: bool,
 }
 
 /// A sprite to draw with the placement and layer of the object it belongs to.
@@ -69,6 +73,9 @@ pub struct DrawnSprite {
 	/// The sprite belongs to the group the stock draws each frame, 0.44 pixel low and bilinear (edges-and-shadows.md E3a): furniture and
 	/// other tiles with the geometry property `Translucent`, windows, curtains, and anything that is fading. Not closed doors.
 	pub late_shifted: bool,
+	/// How the sprite takes its colour from its square: a floor by the four vertex colours, a wall piece as a quad, anything else by the
+	/// square's own colour (`lighting-draw.md` LD1 to LD3).
+	pub lit_as: LitAs,
 }
 
 /// How an object looks on this picture beyond its sprites: its alpha and whether its sprites are cut down.
@@ -173,6 +180,11 @@ impl SquareContents {
 						shift_pixels: open_door_shift(o),
 						cut: look.cut.clone(),
 						late_shifted,
+						lit_as: if o.ambient_lit {
+							LitAs::Ambient
+						} else {
+							lit_as(o.role)
+						},
 					})
 					.collect();
 				if o.is_tree && is_tall(&o.shown) {
@@ -246,6 +258,7 @@ mod tests {
 			grid_offset: None,
 			door_open: false,
 			roof_overhang: false,
+			ambient_lit: false,
 		}
 	}
 

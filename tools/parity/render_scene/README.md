@@ -602,3 +602,126 @@ The live client's symptoms of the owner (2026-11-08, three screenshots of the st
 The fitted build above is replaced: the stock's own see-through picture (read from the install), the memoryless flag, the screen box, the per-tree numbers with the clock, the crown cut of tall trees as crown piece and stump picture. `clean` differs only in the crown cut (switch `quirk-tree-crown-cut`, Q265, off there) and in the optional branch outlines (Q215); the earlier fitted ellipse, near and far rules and the 512-unit tall test are gone. The side margin of TF2 is fitted (128 units, 70 to 255 measured) against the spec's source-only 384.
 
 `render_scene`, shots that carry trees, rmse percent (limit): `r_roof_z1` 5.83 then 1.26, ssim and changed pass, and its stray score passes; `r_ero_b` 11.18 then 1.98 (2.88) and its stray score passes (14.1 before this rebuild, over 13.1); `r_ero_c` 5.07 then 2.48 (4.09); `r_doorway` 4.08 then 4.01 (4.02); `r_spawn_foliage` 7.53 then 2.85, stray 29.3 (limit 22.8, still over); `r_spawn_foliage_far` 6.22 then 2.96, stray 328.8 (280, still over); `r_int_house_b2` 15.71, b4 10.65, b5 6.74, b6 6.21 all pass now; `r_zoom` z150 and `r_cam` zoom150 pass now. Still failing of the 20 listed on 2026-11-08: `r_zoom z175_wall` (stray 222.4 against 221.4) and `r_cam zoom175` (200.7 against 199.7), both one over, unchanged by the trees; `r_int_office` partly_covered_px 14 against 6 (unchanged). Failures that are not the trees' (no tree in the picture or another agent's change): `r_int_house_b3` 6.91 against 6.9 and `r_int_items_b3` ssim 0.8649 against 0.865 (no tree in either), the `furniture_order` rows of `r_int_house_b3`, `r_int_items_b3` and `r_roof_z1`, and `patch/r_roof_z1/gate_from_model`. Still ours: `r_spawn_foliage` and `_far` stray scores, `clock90:r_ero_b` stray 17.36 against 16.3, `furniture_order/r_spawn_foliage` 146 against 60.
+
+## Light and the seen squares (2026-11-11, implementer)
+
+The renderer now lights the world: the squares the player has not seen are black, the seen ones carry the sky light and the light that flows into buildings
+(`pz-light`, `spec/render/lighting-*.md`, `vision-darkening.md`). **Owner bar (2026-11-11): the light is to match the stock frame to renderer noise, nothing else
+allowed. No limit was loosened for this change; the rows that fail stay failing and are listed below with their cause.** The scenes differ in how it shows.
+
+**Scenes with the lighting switched off** (the debug option in the scene file: most of them) are drawn at full light as before. What changed for them is only the
+glow of a lit lamp (Li7, LS-S6): it is drawn when the lamp's square has been seen, which is now worked out as the stock does (line of sight and the cone, the squares just
+ahead of the player, and for a scene with `look_around` the four turns north, east, south and west first) and no longer as a cone and a circle without walls. Rows that
+now fail because of it (listed, not raised): `max_lamp_glow_under_roof_px` 1 against 0 for `r_zoom` (z200, z250), `r_cam` (zoom 200, 250) and `r_gate_iso_z2` (17 shots: a
+lamp that is now seen by line of sight leaves one pixel of its glow under a roof's faint edge pixel); `r_co_fade_bed` rmse 2.52 (2.41), ssim 0.9797 (0.98), changed
+2.98 (2.94); `r_gate_map_10624_9390` changed 46.05 (46.02).
+
+**Scenes with the lighting on** (`r_light_dark`, `r_light_E`, `r_light_N`, `r_light_W`, `r_light_dusk`, `r_light_dusk2`, `r_light_night`, `r_light_night2`, `r_indoor`,
+`r_co_night_a1`). The seen squares now come from the vision rules, so the black region has the stock's shape and a soft edge. RMSE against the stock fell for all but
+two: r_light_dark 20.92 to 8.11, r_light_E 20.50 to 10.29, r_light_N 18.26 to 12.92, r_light_W 17.00 to 12.42, r_light_dusk2 and r_light_night2 20.9 to 8.10, r_light_night
+20.65 to 13.80, r_indoor 19.09 to 9.63 (SSIM 0.61 to 0.69 before, 0.80 to 0.87 now); their `max_rmse_percent` and `min_ssim` are tightened to the new measurements. Worse:
+`r_light_dusk` (16.12 to 19.68) and `r_co_night_a1` (31.62 to 46.68). Rows that fail now (listed, not raised): the stray score of the nine scenes (r_light_dark 22.8
+against 7.6, r_light_E 40.2 against 6.6, r_light_N 15.2 against 13.1, r_light_W 13.0 against 8.7, r_light_dusk 15.2 against 0, r_light_night 16.3 against 1.1, r_light_dusk2 23.9 and
+r_light_night2 22.8 against 7.6, r_indoor 54.3 against 14.2), the partly covered pixels of r_light_E (558 against 550), r_light_N (569 against 568), r_light_W (570 against
+561) and r_indoor (7 against 6), and `r_co_night_a1` (rmse 46.68 against 31.63, ssim 0.156 against 0.482, changed 92.6 against 51.9). Causes: a few thin pixels along the edge of
+the seen region where the stock's soft edge has none (19 of 921,600 pixels in r_light_dark); the vision polygon (VD7) is not built, and it darkens the stock's picture by about
+7.8 percent outside the cone and behind walls (measured: where both pictures are lit, the median pixel ratio ours/stock is 1.0009 in r_light_dark, and 1.078, 1.088 and 1.121
+over the grass ahead, the grass to the right and the fence area that lie in the polygon's shadow); the sources (lamps, room lights) are not built (the wall by the lamp
+reads 0.938); and the old goldens remember (below).
+
+**Measured against the stock at the bar's metric** (mean absolute error per channel, the share of pixels differing by more than 2 levels, the 99th percentile of the largest
+channel error, over the pixels lit in both pictures):
+
+| Where | Pixels | MAE R / G / B | > 2 levels | p99 |
+|---|---|---|---|---|
+| empty field, lighting off in both (the renderer's noise, `r_lt_field_off`, run `lt-e6`, the region ahead of the player) | 67,200 | 0.75 / 0.75 / 0.68 | 11.6 % | 5 |
+| empty field, light on, 87 states of the ground sweep (`r_lt_sweep`, run `lt-e8`), the same region: mean / worst phase | 67,200 each | 0.81 / 0.78 / 0.69 mean; 1.88 / 1.79 / 1.58 worst | 10.1 % mean; 25.2 % worst | 10.8 mean; 13 worst |
+| the same 87 states: mean brightness ratio ours / stock | | 1.002 to 1.030 | | |
+| objects on the field (`r_lt_obj_on`, ground 76 to 249), region ahead of the player | 66,700 to 67,200 | 2.6 to 6.2 / 2.3 to 5.4 / 3.2 to 8.8 | 29 to 51 % | 23 to 91 |
+| `r_light_dark` (fresh-light-dark), both lit | 475,000 | 5.60 / 5.39 / 3.87 | 46.3 % | 64 |
+| `r_light_E` / `r_light_N` / `r_light_W` | 460,000 / 660,000 / 650,000 | 7.86 / 7.47 / 6.05, 8.43 / 8.16 / 6.90, 7.61 / 7.48 / 5.78 | 51.7, 46.9, 42.2 % | 96, 95, 96 |
+| `r_indoor` (fresh-indoor) | 483,000 | 16.17 / 13.03 / 16.30 | 99.4 % | 81 |
+
+The open ground at the 87 light levels is at the renderer's noise (MAE 0.8 against the floor 0.75, a few phases to 1.9, ours up to 3 percent brighter in the mean:
+open). Everything with objects, walls, a cone edge, a lamp or an interior is not at the bar: the polygon, the sources, the objects scene's own differences (`r_lt_obj_off`,
+lighting off in both, already has MAE 6.6 and p99 89 there) and the history of the goldens account for the gap; none of it is yet separated per region.
+
+**The old goldens remember.** The `lt-*` runs and the older `rend-g*`, `co-g1` runs were taken in one session at one place, so a square seen in an earlier scene stays lit in a
+later picture; our harness starts each shot in a fresh world (`SeenBefore::Nothing`, plus the scene's `look_around`). The fresh-state run of `r_light_dark` has 39.2 percent
+black pixels against our 47.1 (8.8 percent of the pixels lit in the stock and dark in ours, 1.0 the other way); adding a turn east before the shot covers the stock's lit region
+(0.6 percent missing) but lights 6.7 percent that the stock keeps dark, so the stock's history before the shot is not one turn. The stock's `can-see` flags themselves match our
+cone (the probe's open field facing east: every square beyond the near circle and within 60 degrees of the facing is can-see, 6 of 14 in the 70 to 80 degree bin, none beyond 80); what differs is the seen memory. Question
+`render.lighting.oldgoldens.001` in `spec/QUESTIONS.md`; the remedy is new stock captures in fresh worlds with the seen flags in the listing.
+
+`compare.py` printed only the first twenty failures; it prints all of them now.
+
+## Light round 2 (2026-11-11, later: stock seen flags, the vision polygon, the floor shading)
+
+**Owner bar and how it is checked now.** `python3 tools/parity/render_scene/lit_metrics.py --engine DIR --golden RUN [--classes DIR]` prints, per shot, mean absolute error per channel, the
+share of pixels more than 2 levels off and the 99th percentile of the largest channel error over the pixels lit in either picture, and the same per region (floor, wall, object, tree, ground
+cover, lamp glow, sprite edges); `vanilla_offscreen --classes` writes the class picture (`<shot>.classes.png`, the kind of sprite drawn at each pixel, depth and alpha decide) and the light of
+every floor tile (`<shot>.floors.json`). The limits of the lit scenes in `scenario.toml` are set at the stock's own noise (`max_rmse_percent` 1.5, `min_ssim` 0.985, `max_changed_percent` 3.0) and
+are **not** loosened to fit our output; they fail until the sources, the wall colours and the interiors are done (below).
+
+**Stock seen flags (render.lighting.oldgoldens.001).** The sidecar of every stock shot lists, for the squares within `vis.radius`, the game's own seen flag (bit 8). `vanilla_offscreen --stock-seen RUN`
+(repeatable) starts the picture's memory from those flags for the squares listed and from the vision rules for the rest. Radius 14 covers a 1280 by 720 picture at zoom 1, so the scenes of the
+lighting round list 14 (`r_light_dusk`, `_night`, `_dusk2`, `_night2`, `r_indoor`, `r_lt_obj_*`, `r_lt_field_off`; `r_co_night_a1` already did). New fresh-world captures (silenced, scratch profiles,
+client lock): `lt2-night` (the four dusk and night scenes, one world, the flags are listed per shot), `lt2-indoor`, `lt2-co-night`, `lt2-obj` (`r_lt_obj_on` five phases, `r_lt_obj_off`,
+`r_lt_field_off`), `lt2-nl` (the lit scenes with lighting and polygon off), `cw1` (four scenes outside the window of house_a; its check `r_cutwin_e:camera_still` failed, the run is in
+`.local/golden/screens/discarded/cw1`). **Old goldens replaced as references**: `rend-g3` (`r_light_dusk`, `r_light_night`) and `rend-g5` (`r_light_dusk2`, `r_light_night2`) by `lt2-night`; `fresh-indoor`
+(`r_indoor`) by `lt2-indoor`; `co-g1` (`r_co_night_a1`) by `lt2-co-night`; reason: their listings had radius 8 or none and the runs shared one session's memory. `lt-e6`/`lt-e8` stay for the
+sweep (its memory is the same as `lt2-obj`'s, same place and `look_around`). **Finding**: the `hour` 19 and 0 scenes and their `climate` overrides draw the same noon picture in the stock (mean luma
+52.0 in all four, daylight 0.84 at hour 0): they are not night scenes; darkness is covered by `r_lt_sweep` and `r_lt_obj_on`.
+
+**Another finding: stale chunks.** A stock picture taken with the lighting switched off, after lit phases in the same world, keeps the lit pictures of the chunks away from the player (about 2.8
+percent darker, the last phase's ground 249 of 255, outside a rhombus of chunks round him; with the lighting off and the squares black or lit as its seen flags do not say, `lt2-nl`). So a
+lighting-off stock picture is comparable only near the player; the renderer's noise floor below is taken over the cells where the two pictures are the same chunk picture.
+
+**Renderer noise floor** (`r_lt_field_off` and `r_lt_obj_off` of `lt2-obj`, lighting and polygon off in both, 40 by 30 pixel cells whose pictures are not stale, 430,000 and 385,000 pixels): floor
+0.18 / 0.18 / 0.16, 2.3 percent over 2 levels, p99 5; objects 0.16 / 0.14 / 0.08, 0.0 percent, p99 1 (obj scene 0.29 / 0.24 / 0.26, 1.0 percent, p99 2); sprite edges 2.3 / 2.1 / 1.7, 26.8
+percent, p99 32; the whole 0.26 / 0.24 / 0.20, 2.7 percent, p99 5. (The cells are chosen by their own small difference: the floor is a lower bound of the noise.)
+
+**What was built (Track P for the polygon)**: the vision polygon (D190, D191; `crates/plugins/runtime/renderer/shared/src/logic/lighting/ported/`, shader `vision_shadow.wesl`): hard edge, floors of
+the player's level only, 0.934 before the final pass, 93 percent of the shadowed floor pixels of the stock picture `r_lg_vp room` agree. The floor shading split (D155): the stock shades a floor
+tile's four colours as two triangles cut from the left corner to the right one. Both measured on `r_light_dark`, stock seen flags as the memory:
+
+| `r_light_dark`, region (pixels) | before this round (round 1 model memory, no polygon, top-bottom split) | now | the noise floor |
+|---|---|---|---|
+| lit in both (550,000) | 5.60 / 5.39 / 3.87, 46.3 %, p99 64 | 1.64 / 1.52 / 2.10, 12.8 %, p99 32 | 0.26 / 0.24 / 0.20, 2.7 %, p99 5 |
+| floor (444,000) | not split | 0.85 / 0.76 / 1.50, 7.7 %, p99 12 | 0.18 / 0.18 / 0.16, 2.3 %, p99 5 |
+| wall (23,000) | not split | 10.0 / 9.5 / 9.1, 40.6 %, p99 80 | not measured (no wall in the lighting-off scenes) |
+| object (15,000) | not split | 1.84 / 1.64 / 1.82, 9.8 %, p99 45 | 0.16 / 0.14 / 0.08, 0.0 %, p99 1 |
+| sprite edges (71,000) | not split | 3.76 / 3.60 / 3.60, 35.8 %, p99 47 | 2.3 / 2.1 / 1.7, 26.8 %, p99 32 |
+
+The same for the other scenes (lit in both): `r_light_E` 2.04 / 1.93 / 2.80, 17.8 %, p99 40; `r_light_N` 1.77 / 1.67 / 2.67, 18.1 %, p99 30; `r_light_W` 1.56 / 1.45 / 2.28, 15.1 %, p99 29; `r_indoor`
+6.17 / 6.01 / 6.04, 37.2 %, p99 72 (floor 2.17, wall 6.4, object 10.1 with ours 3.7 brighter); `r_co_night_a1` 6.74 / 6.64 / 6.42, 42.6 %, p99 35 (object 11.9, ours 10 brighter);
+`r_light_dusk` and `_night` as `r_light_dark` (the stock's picture is the same noon). **None of these is at the bar yet.** Causes by region: floor, a blue deficit of 0.9 percent in
+lit pictures that the lighting-off pictures do not have (open), the polygon border (a 1 to 2 pixel line, a shift of the mask by half a texel changes nothing), the one-square ramp of the edge fractions
+(D154), the lamp spill on the lit squares at the lower right (sources); wall, the stock lights wall pieces beside unseen squares (a drain pipe, a door frame) that ours draws black: its upper vertex
+colours are not the floor vertices (every wall with the upper corners at the sky made the wall region worse, 15.6; the rule is between); object, ours about 1 level darker; interiors, the
+room lights and lamps (task 5) and the objects' brightness; sprite edges, our raster against the stock's.
+
+**The 36 failures of round 1** (`.local/parity-runner/new/logs/render_scene.log`, the run of this round, before the new limits): unchanged in count. 24 are `max_lamp_glow_under_roof_px` 1 against 0
+(`r_zoom` z200 and z250, `r_cam` zoom 200 and 250, `r_gate_iso_z2` seventeen shots): a lamp seen by line of sight leaves one pixel of its glow where a roof's faint edge pixel is; cause named
+(the glow's depth ordering against the roof's edge pixel; the stock draws no glow under a roof), not fixed this round. The stray score and partly covered pixels of the lit scenes, the `r_co_fade_bed`
+and `r_gate_map_10624_9390` fractions, `r_co_night_a1` and the rest: listed, not raised.
+
+## Light round 3 (2026-11-11, later: ForceAmbient roofs, lamps and room lights, the per-square check)
+
+**New harness inputs** (`vanilla_offscreen`): `--stock-climate RUN` takes the ambient, night, daylight, desaturation and global light colour of the stock sidecar's `projection.camera` as the picture's climate (the roofs' grey and the sky are then the stock picture's, whatever its weather was);
+`--stock-lights RUN` takes the stock's `visibility.lights` list (each switch's `activated`) as the states of the switches and counts the room switches it does not list as off (the stock's room roll is unseeded and cannot be reproduced); `--classes` also writes `<shot>.lights.json`, the colour of
+every square of every level the light grids hold (`[x, y, level, r, g, b]`). The check that makes the grid exact or not independent of the picture: our square colours against the stock sidecar's own `squares` r, g, b (a stock value is a float with four decimals, round it times 255):
+`r_indoor` 911 squares on levels 0 and 1, 99.8 percent exact; `r_co_night_a1` 879, 100 percent; `r_light_dark` 739, 100 percent; `r_lt_switch` (20 states of the doorway house at night, run `lt-e8`, 346 squares each) `asis` 84.7 percent exact, mean error 6.4 levels (it was 40 before lamps and rooms).
+
+**What the numbers said.** The square grid was already right at noon (the sky is 255 outdoors, the flow indoors); the 5 to 10 level error of the interiors was the roofs: the tiles with the property `ForceAmbient` are drawn with the sky's ambient, not their square's light (`lighting-draw.md` LD6),
+and the level above the player needs no seen rule of its own (the stock lists 0 for its unseen squares): deviation D152 is removed. The owner's metric, lit in both, stock seen flags, stock climate and switch states:
+
+| scene | before this round | now | floor | wall | object | edges |
+|---|---|---|---|---|---|---|
+| `r_indoor` | 6.17 / 6.01 / 6.04, 37.2 %, p99 72 | 4.26 / 4.19 / 4.23, 29.7 %, p99 72 | 2.17 / 2.25 / 2.33 | 6.42 / 6.33 / 6.56 | 4.25 / 4.03 / 4.02 (was 10.1) | 7.8 / 7.7 / 7.2 |
+| `r_co_night_a1` | 6.74 / 6.64 / 6.42, 42.6 %, p99 35 | 3.05 / 3.06 / 2.84, 25.4 %, p99 31 | 1.45 / 1.24 / 0.99 | 4.35 / 4.29 / 3.96 | 1.66 / 1.94 / 1.98 (was 11.9) | 6.9 / 6.8 / 6.1 |
+| `r_light_dark` | 1.64 / 1.52 / 2.10, 12.8 %, p99 32 | unchanged | 0.85 / 0.76 / 1.50 | 10.0 / 9.5 / 9.1 | 1.84 / 1.64 / 1.82 | 3.8 / 3.6 / 3.6 |
+
+Noise floor (round 2): floor 0.18 / 0.18 / 0.16, objects 0.16 / 0.14 / 0.08, edges 2.3 / 2.1 / 1.7. **Nothing is at the bar yet.** Causes left: wall pieces (a pole or door frame on a square beside unseen ones is lit by the stock at 0.42 where ours is black: its vertex colours are neither the
+floor vertices nor the plain largest of the four squares round a corner, which made it worse, 16.3 against 10.0 in `r_light_dark`); the blue deficit of 0.8 percent in lit floors (only in lit pictures: not the sky light, whose blue is 255); the room light's spill off the straight line; the room states
+beyond the stock's list; `r_indoor` objects 2 levels dark on average in the room (cells at the doors and windows, which the stock draws lighter: not lighting); the clock hands and the switch's pip.

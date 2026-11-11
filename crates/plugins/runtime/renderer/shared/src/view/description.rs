@@ -13,7 +13,8 @@ use crate::scene::{DEBUG_NO_LIGHTING, Facing, SceneFile, Shot};
 pub enum Lighting {
 	/// Every square is drawn lit (the stock screenshots of the controlled scenes have lighting off).
 	Off,
-	/// Squares outside the player's field of view are drawn black (spec `spec/render/lighting.md` Li3).
+	/// The world is lit as the stock lights it: the squares the player has not seen are black, the ones he has seen carry the sky light and
+	/// the light that flows into buildings from it (`spec/render/lighting.md` Li3, `lighting-grid.md`, `vision-darkening.md`).
 	FieldOfView,
 }
 

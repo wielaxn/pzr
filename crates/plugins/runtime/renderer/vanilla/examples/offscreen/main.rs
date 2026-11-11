@@ -6,7 +6,7 @@
 //!                   [--software] [--run-id ID] [--only TEXT] [--draw-table FILE] [--start-date [YEAR-]MONTH-DAY]
 //!                   [--erosion-clock N] [--profile faithful|faithful-cosmetic|clean] [--setting SLUG=true|false] [--door-states [SCENES=]FILE]
 //!                   [--door-states-dir DIR]
-//!                   [--stock-sight DIR] [--stock-can-see DIR]
+//!                   [--stock-sight DIR] [--stock-can-see DIR] [--stock-seen DIR] [--classes]
 //! ```
 //!
 //! `NAME` is a file of `tools/oracle/screen_scenes/`; anything with a `/` or a `.json` ending is a path;
@@ -15,11 +15,14 @@
 //! check of its sidecar passed.
 
 mod character_shot;
+mod class_map;
 mod manifest;
 mod options;
 mod pixel_probe;
 mod seam_checks;
 mod shot_run;
+mod stock_climate;
+mod stock_lights;
 mod stock_sight;
 
 use std::process::ExitCode;

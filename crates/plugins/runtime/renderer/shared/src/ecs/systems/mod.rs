@@ -2,7 +2,9 @@
 
 pub mod add_character_sprite;
 pub mod assemble_square_lists;
+pub mod attach_vision_shadow;
 pub mod canvas_is_exact;
+pub mod cast_vision_shadow;
 pub mod choose_sprites_to_draw;
 pub mod choose_squares;
 pub mod collect_character_models;
@@ -18,6 +20,7 @@ pub mod find_window_area;
 pub mod hold_canvas;
 pub mod keep_cuts_in_reach;
 pub mod keep_missing_lists;
+pub mod light_the_squares;
 pub mod load_missing_sprites;
 pub mod load_sprites;
 pub mod make_canvas;
@@ -38,8 +41,10 @@ pub mod publish_scene_check;
 pub mod raw_square_lists;
 pub mod read_request;
 pub mod read_square_facts;
+pub mod remember_seen_squares;
 pub mod repaint_missing_west_doors;
 pub mod repaint_west_doors;
 pub mod select_cuts;
 pub mod show_canvas;
 pub mod split_missing_lists;
+pub mod work_out_sky_light;

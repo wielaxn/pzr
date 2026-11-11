@@ -1,0 +1,225 @@
+//! The light grids of one picture, one per level it draws, and the colour of a sprite on a square (`spec/render/lighting-grid.md`,
+//! `lighting-draw.md`).
+
+use std::collections::BTreeMap;
+
+use pz_light::{FLOW_REACH_SQUARES, Light, LightArea, LightGrid, WallSides, wall_corner_lights};
+use pz_world::Level;
+
+use super::SeenSquares;
+use super::lamp_sources::{LampRules, SwitchStates};
+use super::sky::SkyColours;
+use super::level_facts::LevelFacts;
+use super::sprite_light::{LightRole, LitAs, SpriteLight};
+use crate::projection::TILE_WIDTH_UNITS;
+use crate::world::RenderWorld;
+
+/// Half the width of a tile's diamond, in pixels of the world picture.
+const HALF_TILE_WIDTH_PIXELS: f64 = TILE_WIDTH_UNITS / 2.0;
+
+/// The colours the squares of a picture are lit with.
+#[derive(Debug)]
+pub struct SquareLights {
+	/// `None`: nothing is darkened, every sprite is drawn at full strength.
+	grids: Option<BTreeMap<Level, LightGrid>>,
+	/// Whether a wall's corners are nudged (Q295).
+	nudges_walls: bool,
+	/// What a sprite whose tile forces the ambient is multiplied by (LD6).
+	ambient: Light,
+	/// The squares the player has seen as of this picture.
+	seen: SeenSquares,
+	/// The level whose floors the vision polygon darkens (the player's), when the polygon is drawn.
+	vision_shadow_level: Option<Level>,
+}
+
+impl SquareLights {
+	/// Every sprite at full strength: the lighting is switched off.
+	pub fn everything_lit(seen: SeenSquares) -> SquareLights {
+		SquareLights {
+			grids: None,
+			nudges_walls: false,
+			ambient: Light::FULL,
+			seen,
+			vision_shadow_level: None,
+		}
+	}
+
+	/// The same lights, with the floors of `level` darkened by the vision polygon (VD7) where it lies in the shadow.
+	pub fn with_vision_shadow_on(
+		self,
+		level: Option<Level>,
+	) -> SquareLights {
+		SquareLights {
+			vision_shadow_level: level,
+			..self
+		}
+	}
+
+	/// The light of the squares the picture draws: `drawn` lists each level with the rectangle of squares drawn on it, `sky` is the sky light,
+	/// and `seen` says which squares the player has seen.
+	pub fn of_picture(
+		world: &RenderWorld<'_>,
+		drawn: &[(Level, LightArea)],
+		sky: SkyColours,
+		seen: SeenSquares,
+		nudges_walls: bool,
+		listed_switches: &SwitchStates,
+		unlisted_rooms_are_dark: bool,
+	) -> SquareLights {
+		let lamp_rules = LampRules {
+			listed: listed_switches,
+			unlisted_rooms_are_dark,
+			seed_text: world.view().seed().text(),
+			street_lights_are_on: sky.street_lights_are_on,
+		};
+		let grids = drawn
+			.iter()
+			.filter(|(level, area)| holds_squares(world, *level, *area))
+			.map(|&(level, area)| {
+				(level, grid_of_level(world, level, area, sky.ground, &seen, &lamp_rules))
+			})
+			.collect();
+		SquareLights {
+			grids: Some(grids),
+			nudges_walls,
+			ambient: sky.ambient,
+			seen,
+			vision_shadow_level: None,
+		}
+	}
+
+	/// Whether the player has seen the square.
+	pub fn is_seen(
+		&self,
+		(x, y, level): (i32, i32, Level),
+	) -> bool {
+		self.seen.is_seen(x, y, level)
+	}
+
+	/// The colours a sprite of the square at (`x`, `y`, `level`) is multiplied by. A square the grids do not hold (a tile a scene adds where the
+	/// world has no square) is drawn at full strength.
+	///
+	/// `north_corner` is where the square's diamond starts at the top, in the world picture's pixels: a floor is shaded over the diamond.
+	pub fn sprite_light(
+		&self,
+		place: (i32, i32, Level),
+		lit_as: LitAs,
+		north_corner: (f64, f64),
+	) -> SpriteLight {
+		let light = self.lit(place, lit_as, north_corner);
+		if lit_as == LitAs::Floor && self.vision_shadow_level == Some(place.2) {
+			light.darkened_by_vision()
+		} else {
+			light
+		}
+	}
+
+	fn lit(
+		&self,
+		place: (i32, i32, Level),
+		lit_as: LitAs,
+		north_corner: (f64, f64),
+	) -> SpriteLight {
+		let role = match lit_as {
+			LitAs::Floor => LightRole::Floor,
+			LitAs::Wall(_) => LightRole::Wall,
+			LitAs::Object | LitAs::Ambient => LightRole::Object,
+		};
+		self.lit_by_the_grids(place, lit_as, north_corner).of_role(role)
+	}
+
+	fn lit_by_the_grids(
+		&self,
+		(x, y, level): (i32, i32, Level),
+		lit_as: LitAs,
+		north_corner: (f64, f64),
+	) -> SpriteLight {
+		let Some(grids) = &self.grids else {
+			return SpriteLight::FULL;
+		};
+		if lit_as == LitAs::Ambient {
+			return SpriteLight::uniform(self.ambient);
+		}
+		let Some(grid) = grids.get(&level) else {
+			return SpriteLight::FULL;
+		};
+		let (Some(colour), Some(vertices)) = (grid.square_light(x, y), grid.floor_vertices(x, y))
+		else {
+			return SpriteLight::FULL;
+		};
+		match lit_as {
+			LitAs::Object | LitAs::Ambient => SpriteLight::uniform(colour),
+			LitAs::Floor => SpriteLight::floor(
+				vertices,
+				((north_corner.0 - HALF_TILE_WIDTH_PIXELS) as f32, north_corner.1 as f32),
+			),
+			LitAs::Wall(sides) => SpriteLight::wall(self.wall_corners(vertices, sides)),
+		}
+	}
+
+	/// The colour of the square itself, the one objects are lit with.
+	pub fn square_colour(
+		&self,
+		x: i32,
+		y: i32,
+		level: Level,
+	) -> Light {
+		self.grids
+			.as_ref()
+			.and_then(|grids| grids.get(&level))
+			.and_then(|grid| grid.square_light(x, y))
+			.unwrap_or(Light::FULL)
+	}
+
+	/// The colour of every square the grid of `level` holds, with its place.
+	pub fn colours_of_level(
+		&self,
+		level: Level,
+	) -> Vec<((i32, i32), Light)> {
+		let Some(grid) = self.grids.as_ref().and_then(|grids| grids.get(&level)) else {
+			return Vec::new();
+		};
+		grid.area().squares().filter_map(|(x, y)| Some(((x, y), grid.square_light(x, y)?))).collect()
+	}
+
+	/// LG4: the four upper vertices are the four floor vertices.
+	fn wall_corners(
+		&self,
+		vertices: [Light; 4],
+		sides: WallSides,
+	) -> [Light; 4] {
+		wall_corner_lights(vertices, vertices, sides, self.nudges_walls)
+	}
+}
+
+fn grid_of_level(
+	world: &RenderWorld<'_>,
+	level: Level,
+	area: LightArea,
+	sky: Light,
+	seen: &SeenSquares,
+	lamp_rules: &LampRules<'_>,
+) -> LightGrid {
+	// the facts cover what the grid reads: the flow reaches 16 squares beyond the squares, and an edge of the outermost one a square further
+	let facts =
+		LevelFacts::of(world, area.grown(FLOW_REACH_SQUARES + 1), level, seen, lamp_rules, area.grown(1));
+	LightGrid::compute(area, &facts, sky)
+}
+
+/// Whether any chunk under the area holds squares on the level (an empty level has nothing to light).
+fn holds_squares(
+	world: &RenderWorld<'_>,
+	level: Level,
+	area: LightArea,
+) -> bool {
+	const CHUNK_SIDE: i32 = 8;
+	let (low, high) = (area.low, (area.high.0 - 1, area.high.1 - 1));
+	(low.1.div_euclid(CHUNK_SIDE)..=high.1.div_euclid(CHUNK_SIDE)).any(|chunk_y| {
+		(low.0.div_euclid(CHUNK_SIDE)..=high.0.div_euclid(CHUNK_SIDE)).any(|chunk_x| {
+			world
+				.view()
+				.chunk((chunk_x, chunk_y))
+				.is_some_and(|chunk| chunk.levels().contains(&level))
+		})
+	})
+}

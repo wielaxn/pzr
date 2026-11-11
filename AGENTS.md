@@ -29,9 +29,14 @@ run the same way; the Rust engine provides the API that Lua calls. There is no J
   the same change (docs/dev/conventions.md, "Tags for non-vanilla changes"; registries `docs/parity/fixes.md` and `docs/parity/deviations.md`;
   check `python3 tools/check_tags.py`). Tags state behaviour and reason, never the original's code.
 - **Parity is statistical where the game is random.** Do not chase random-draw order.
-- **Silence the game.** Xvfb does not mute audio; a game client started by an agent plays on the owner's real
-  speakers unless the launcher silences it (zero volumes, null sink). See docs/parity/oracle.md, "Audio must be
-  silenced". Never touch other apps' streams.
+- **Silence the game.** Our client plays sound **by default** (owner, 2026-11-10), and Xvfb does not mute audio: every
+  client an agent or tool starts must pass `--no-sound` or set `PZR_AUDIO=nosound`, or it plays on the owner's real
+  speakers. The stock game needs `silent_audio_env`. See docs/parity/oracle.md, "Audio must be silenced". Never touch
+  other apps' streams.
+- **No windows on the owner's screen.** SDL3 opens a Wayland window when `WAYLAND_DISPLAY` is set, even with a private
+  `DISPLAY`. Start a window client only through `tools/parity/client_window/run_client.py` (private Xvfb, `WAYLAND_DISPLAY`
+  removed) or window-less (`--input-script ... --exit-after-script`, offscreen examples); never straight from the shell.
+  `.claude/settings.json` points the display variables at nothing so an unguarded start fails.
 - **Keep runs away from the real `~/Zomboid`.** Use a scratch directory per run.
 - The project is private. Do not publish, push or share anything outside this machine without the owner asking.
   The owner asks TIS for permission when the project looks good enough to publicise, not only when it is release
@@ -44,7 +49,7 @@ run the same way; the Rust engine provides the API that Lua calls. There is no J
 | Path | Purpose |
 |---|---|
 | `spec/` | Behavioural specs and `PROVENANCE.md` |
-| `crates/` | The engine: one Cargo workspace of 57 packages (own lock file and `target/`; `cd crates && cargo build --release --workspace`). `core/` is the scheduler (`pz-entities`), `plugins/{core,runtime,simulation}/` the plugins, `apps/` the client, the server and the checks that run whole apps, `libs/` the shared libraries of group A (`pz-core`, the `pz-data-*` readers, `pz-content`, `pz-erosion`, `pz-save`, `pz-protocol`, the Lua VM `pz-lua`, `pz-probe-kit`, `pz-data-models` for the model files and `pz-skeleton` for the pose maths) and `pz-stages`. [docs/design/ecs.md](docs/design/ecs.md) sections 12 and 47, [docs/design/architecture.md](docs/design/architecture.md), `crates/DIRECTORIES.md`; `crates/PORTED.md` is a frozen record of the cutover of 2026-11-07 (where the old tests went) |
+| `crates/` | The engine: one Cargo workspace of 59 packages (own lock file and `target/`; `cd crates && cargo build --release --workspace`). `core/` is the scheduler (`pz-entities`), `plugins/{core,runtime,simulation}/` the plugins, `apps/` the client, the server and the checks that run whole apps, `libs/` the shared libraries of group A (`pz-core`, the `pz-data-*` readers, `pz-content`, `pz-erosion`, `pz-save`, `pz-protocol`, the Lua VM `pz-lua`, `pz-probe-kit`, `pz-data-models` for the model files and `pz-skeleton` for the pose maths) and `pz-stages`. [docs/design/ecs.md](docs/design/ecs.md) sections 12 and 47, [docs/design/architecture.md](docs/design/architecture.md), `crates/DIRECTORIES.md`; `crates/PORTED.md` is a frozen record of the cutover of 2026-11-07 (where the old tests went) |
 | `xtask/` | The repository checks (`cargo xtask check-deps\|check-tree\|check-silence`); a package of its own, there is no Cargo manifest at the repository root |
 | `tools/` | Harness drivers, oracle runner, similarity gate, public-tree check |
 | `tests/` | Unit tests; harness tests |
@@ -94,6 +99,7 @@ run the same way; the Rust engine provides the API that Lua calls. There is no J
 - [docs/dev/tool-formats.md](docs/dev/tool-formats.md): shared formats for the render scene and sidecar, scripted input, world snapshot, debug console and profiler output.
 - [docs/plans/motion-oracle.md](docs/plans/motion-oracle.md): the motion oracle: stock against ours per update from a key script, without recordings; frame isolation, plain background, Lua first with Java only for gaps; phases from the player's movement to zombies, animals, vehicles and item use.
 - [docs/plans/potential-oracles.md](docs/plans/potential-oracles.md): ideas for more oracles with the structure of the motion oracle (zombies, combat, item use, vehicles, animals, scripted render capture, UI capture, audio trace, packet scripts, save round trips, replay recorder, auto-bisect). Not scheduled.
+- [docs/plans/logging.md](docs/plans/logging.md): plan for logging on par with the original's logs and better: one facade with levels and categories, zero cost when off (feature flags, null sink), the stock's `console.txt` and `Logs/` files, JSON output, ring buffer on panic. Not scheduled.
 - [docs/plans/to-playable.md](docs/plans/to-playable.md): the order of work from today's engine to a playable game (phases 1 to 5; vehicles, animals and deep crafting after everything else).
 - [docs/plans/roadmap.md](docs/plans/roadmap.md): project steps, status and progress log. Update it when you start or finish a step.
 - [docs/plans/enhanced-rendering.md](docs/plans/enhanced-rendering.md): late idea for an opt-in enhanced rendering layer over a parity baseline. Not scheduled.

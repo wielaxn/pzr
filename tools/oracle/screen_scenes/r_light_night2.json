@@ -22,7 +22,7 @@
   "FLOAT_GLOBAL_LIGHT_INTENSITY": 0.0
  },
  "vis": {
-  "radius": 8,
+  "radius": 14,
   "zmin": 0,
   "zmax": 0
  }

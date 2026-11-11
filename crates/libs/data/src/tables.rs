@@ -35,6 +35,13 @@ impl TranslationTable {
 		}
 	}
 
+	/// A table of the given key and text pairs.
+	pub fn from_pairs(pairs: impl IntoIterator<Item = (String, String)>) -> TranslationTable {
+		TranslationTable {
+			names: pairs.into_iter().collect(),
+		}
+	}
+
 	/// The text of a key, when the table has it.
 	pub fn text(&self, key: &str) -> Option<&str> {
 		self.names.get(key).map(String::as_str)

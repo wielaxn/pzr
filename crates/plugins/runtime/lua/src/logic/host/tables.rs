@@ -35,26 +35,3 @@ pub(super) fn install_copy_table(lua: &Lua) -> Result<(), LuaError> {
 	};
 	lua.register_global_function(method)
 }
-
-/// The number of extra arguments `getText` takes after the key (it fills `%1` to `%4` of the text).
-const GET_TEXT_FILLERS: usize = 4;
-
-/// `getText(key, ...)`: the text of a translation key. No translation tables are loaded here, so every key gives its
-/// own text, which is what the game shows for a key it does not know (spec boot-values B7).
-pub(super) fn install_get_text(lua: &Lua) -> Result<(), LuaError> {
-	let run = |call: &mut Call<'_>| {
-		let key = call.text(0).unwrap_or_default().to_string();
-		Ok(Return::Text(key))
-	};
-	let overloads = (0..=GET_TEXT_FILLERS)
-		.map(|fillers| {
-			let mut params = vec![ParamType::Text];
-			params.extend(std::iter::repeat_n(ParamType::Object, fillers));
-			Overload::new(&params, "String", run)
-		})
-		.collect();
-	lua.register_global_function(MethodDef {
-		name: "getText".to_string(),
-		overloads,
-	})
-}

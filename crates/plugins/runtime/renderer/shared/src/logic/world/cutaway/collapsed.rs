@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use super::fences::points_of_interest;
 use super::flags::CutFlags;
 use super::runs::{Direction, runs_on_level};
-use super::squares::{BuildingRect, Place, SquareMap};
+use super::squares::{BuildingRect, SquareMap};
 use super::{Half, Player};
 
 /// C6: the highest level the screen lines are followed up to.
@@ -17,8 +17,6 @@ const LEFT_SIDE: [(i32, i32); 3] = [(0, 1), (1, 2), (2, 3)];
 const RIGHT_SIDE: [(i32, i32); 3] = [(1, 0), (2, 1), (3, 2)];
 /// C7: a collapsed building's walls are cut inside its rectangle grown by this many squares on every side.
 const CUT_MARGIN: i32 = 1;
-/// CO-W9: the lowest level whose walls belong to a building by the ring round its rectangle and not by a room.
-const FIRST_LEVEL_OVER_A_BUILDING: i32 = 1;
 
 type Buildings = BTreeSet<BuildingRect>;
 
@@ -162,110 +160,4 @@ pub fn collapsed_wall_flags(
 		}
 	}
 	flags
-}
-
-/// CO-W9: the walls on the level above a collapsed building (its roof's parapet) belong to the building by the ring round its rectangle
-/// and are cut though no room lies under them. Measured on the roof of the office (`co-g1`, `r_co_roof_a` to `c`): the south line of the ring
-/// (the north walls of the row just south of the building) and the east line (the west walls of the column just east of it) are cut where
-/// they lie strictly between the building's own first and last squares along the line; the walls of its own squares (the north line of the
-/// roof and the west line of the patio) and the ends of the lines stay whole. The north and west lines of the ring are not measured (the
-/// roof has no square there) and are left alone.
-pub fn roof_parapet_flags(
-	map: &SquareMap,
-	player: &Player,
-	collapsed: &Buildings,
-) -> CutFlags {
-	let mut flags = CutFlags::default();
-	if player.level < FIRST_LEVEL_OVER_A_BUILDING {
-		return flags;
-	}
-	for direction in Direction::BOTH {
-		for run in runs_on_level(map, player.level, direction) {
-			for place in run.places() {
-				let on_the_ring =
-					collapsed.iter().any(|&b| is_on_south_or_east_ring(place, direction, b));
-				let has_objects =
-					map.get(place.0, place.1, place.2).is_some_and(|s| s.has_objects());
-				if on_the_ring && has_objects {
-					flags.add(place, direction.flag());
-				}
-			}
-		}
-	}
-	flags
-}
-
-/// CO-W9: a north wall on the row just south of the building, or a west wall on the column just east of it, strictly between the
-/// building's first and last squares along that line.
-fn is_on_south_or_east_ring(
-	place: Place,
-	direction: Direction,
-	(bx, by, bw, bh): BuildingRect,
-) -> bool {
-	match direction {
-		Direction::North => place.1 == by + bh && place.0 > bx && place.0 < bx + bw,
-		Direction::West => place.0 == bx + bw && place.1 > by && place.1 < by + bh,
-	}
-}
-
-#[cfg(test)]
-mod tests {
-	use super::*;
-	use crate::scene::Facing;
-	use crate::world::cutaway::{SquareFacts, WallPieces};
-
-	/// A roof one level up over the building (10, 10, 4, 4): wall pieces on the south row, the east column, the north row and a column inside.
-	fn roof_over_a_building() -> SquareMap {
-		let mut map = SquareMap::new();
-		for x in 8..16 {
-			for y in 8..16 {
-				let facts = SquareFacts {
-					object_count: 1,
-					walls: WallPieces {
-						north_wall_like: y == 14 || y == 10,
-						west_wall_like: x == 14 || x == 11,
-						..WallPieces::default()
-					},
-					..SquareFacts::default()
-				};
-				map.insert_with_sight((x, y, 1), facts, (true, true));
-			}
-		}
-		map
-	}
-
-	fn player_on_the_roof() -> Player {
-		Player {
-			x: 12.5,
-			y: 12.5,
-			level: 1,
-			facing: Facing::South,
-		}
-	}
-
-	#[test]
-	fn the_parapet_on_the_south_and_east_ring_of_a_collapsed_building_is_cut_between_its_ends_only()
-	{
-		let collapsed: Buildings = [(10, 10, 4, 4)].into_iter().collect();
-		let flags = roof_parapet_flags(&roof_over_a_building(), &player_on_the_roof(), &collapsed);
-		assert_eq!(flags.of(11, 14, 1), 1, "south row, inside the building's width");
-		assert_eq!(flags.of(13, 14, 1), 1);
-		assert_eq!(flags.of(14, 14, 1), 0, "the corner at the east end of the south row");
-		assert_eq!(flags.of(14, 11, 1), 2, "east column, inside the building's depth");
-		assert_eq!(flags.of(14, 10, 1), 0, "the north end of the east column");
-		assert_eq!(
-			flags.of(14, 14, 1) | flags.of(12, 10, 1),
-			0,
-			"the roof's own north row stays whole"
-		);
-		assert_eq!(flags.of(11, 12, 1), 0, "a column inside the roof stays whole");
-	}
-
-	#[test]
-	fn no_parapet_is_cut_on_the_ground_level() {
-		let collapsed: Buildings = [(10, 10, 4, 4)].into_iter().collect();
-		let mut player = player_on_the_roof();
-		player.level = 0;
-		assert!(roof_parapet_flags(&roof_over_a_building(), &player, &collapsed).is_empty());
-	}
 }

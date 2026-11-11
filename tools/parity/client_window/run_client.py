@@ -149,6 +149,9 @@ def finish(client, how, case_dir):
 
 
 FORCE_FAITHFUL = ["--profile", "faithful"]
+# The offscreen reference of a scene is lit as the scene says (the stock's controlled scenes switch the lighting off); the player's window lights the
+# world whatever the scene says, so the harness asks the client to follow the scene.
+CLIENT_FOLLOWS_SCENE = ["--set", "extra-honour-scene-lighting-option=true"]
 
 
 def start_client(bin_path, env, case_dir, extra):
@@ -329,7 +332,7 @@ def main():
         target = target_dir() / "release"
         ctx.client, ctx.offscreen = target / CLIENT_BINARY, target / "examples" / OFFSCREEN_EXAMPLE
         # The client's player default is the cleaner look; this harness compares it with the stock-like offscreen picture, so both are forced to `faithful`.
-        ctx.client_args = [*FORCE_FAITHFUL, *(["--adapter-name", args.adapter_name] if args.adapter_name else [])]
+        ctx.client_args = [*FORCE_FAITHFUL, *CLIENT_FOLLOWS_SCENE, *(["--adapter-name", args.adapter_name] if args.adapter_name else [])]
         ctx.install_args = [*FORCE_FAITHFUL, *(["--install", args.install] if args.install else [])]
         if args.software:
             ctx.client_args += ["--software"]

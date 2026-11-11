@@ -6,6 +6,7 @@
 use pz_lua::{Lua, LuaError, Table, Value};
 
 use crate::logic::install::{Installed, placeholder_function_value};
+use crate::logic::stubs::PlaceholderStyle;
 use crate::logic::surface::{ClassEntry, SurfaceList};
 
 const INDEX_KEY: &str = "__index";
@@ -52,13 +53,16 @@ fn reshape(
 			RESTRICTED_KEY => Value::text(RESTRICTED_TEXT),
 			_ => match library_function(lua, key)? {
 				Some(function) => function,
-				None => placeholder_function_value(lua, &label(key))?,
+				None => placeholder_function_value(lua, &label(key), &PlaceholderStyle::Failing)?,
 			},
 		};
 		metatable.set_str(key, &value)?;
 	}
 	if entry.index_type == "function" {
-		metatable.set_str(INDEX_KEY, &placeholder_function_value(lua, &label(INDEX_KEY))?)?;
+		metatable.set_str(
+			INDEX_KEY,
+			&placeholder_function_value(lua, &label(INDEX_KEY), &PlaceholderStyle::Failing)?,
+		)?;
 		lua.globals().set_str(ARRAY_GLOBAL, &Value::Table(metatable.clone()))?;
 	} else if entry.methods.iter().any(|m| m == INDEX_KEY) {
 		metatable.set_str(INDEX_KEY, &Value::Table(metatable.clone()))?;

@@ -373,6 +373,8 @@ fn the_turn_around_while_walking_plays_the_recorded_clips() {
 				was,
 				twist.abs() > 110.0,
 				twist as f32,
+				// the trace of this test was fitted with the flag following the twist of the same update
+				twist as f32,
 			);
 		let began = apply_player_variables(
 			&mut variables,

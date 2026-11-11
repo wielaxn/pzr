@@ -6,7 +6,7 @@ use std::rc::Rc;
 
 use pz_lua::{Function, LogEntry, LogKind, Lua, LuaError, Value};
 
-use super::files::LuaFile;
+use super::files::{LuaFile, Pass};
 use super::report::{BootReport, FileOutcome, FileReport, MissingModule, missing_name_in};
 use super::shim_source::LOADER_CHUNK;
 
@@ -14,6 +14,17 @@ use super::shim_source::LOADER_CHUNK;
 const PLACEHOLDER_SUFFIX: &str = " is not implemented yet";
 /// Log entries other than placeholder calls are kept only up to this many lines.
 const OTHER_LOG_LIMIT: usize = 500;
+
+/// When the folders of a boot become known to `require`.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Registration {
+	/// Every folder of the boot is known from the start (the dedicated server).
+	#[default]
+	AllAtOnce,
+	/// A folder is known only once its own loading has started, so a file of an earlier folder that requires a file of a later one
+	/// gets a warning and nothing back (the client; spec/ui/boot-and-flow.md B2).
+	FolderByFolder,
+}
 
 /// A file that is running right now.
 struct Running {
@@ -32,9 +43,24 @@ struct Shared {
 	placeholder_calls: BTreeMap<String, usize>,
 	log: Vec<String>,
 	other_log_entries: usize,
+	registration: Registration,
+	/// The folder whose files are being run; none before the first file.
+	opened: Option<Pass>,
 }
 
 impl Shared {
+	/// Whether `require` may find the file now.
+	fn is_known(
+		&self,
+		index: usize,
+	) -> bool {
+		match (self.registration, self.opened) {
+			(Registration::FolderByFolder, Some(opened)) => self.files[index].pass <= opened,
+			(Registration::FolderByFolder, None) => false,
+			(Registration::AllAtOnce, _) => true,
+		}
+	}
+
 	fn current_path(&self) -> String {
 		self.running
 			.last()
@@ -59,7 +85,7 @@ impl Shared {
 		self.other_log_entries += 1;
 		if self.other_log_entries <= OTHER_LOG_LIMIT {
 			let path = self.current_path();
-			self.log.push(format!("ERROR: {path}> {}", entry.message));
+			self.log.push(format!("ERROR: {path}> {}\n{}", entry.message, entry.lua_stack));
 		}
 	}
 }
@@ -73,8 +99,12 @@ impl Runner {
 	pub fn new(
 		lua: &Lua,
 		files: Vec<LuaFile>,
+		registration: Registration,
 	) -> Runner {
-		let mut shared = Shared::default();
+		let mut shared = Shared {
+			registration,
+			..Shared::default()
+		};
 		for (index, file) in files.iter().enumerate() {
 			shared.modules.entry(file.module_name().to_ascii_lowercase()).or_insert(index);
 		}
@@ -87,23 +117,50 @@ impl Runner {
 		}
 	}
 
-	/// Installs `require`, then runs every file in order and moves the results into `report`.
+	/// Installs `require`, then runs every file in order.
 	pub fn run_all(
 		&self,
 		lua: &Lua,
-		report: &mut BootReport,
 	) -> Result<(), LuaError> {
 		let load_index = self.install_loader(lua)?;
 		let count = self.shared.borrow().files.len();
 		for index in 0..count {
+			self.open_folder_of(index);
 			load_index.call(&[Value::Number(index as f64)])?;
 		}
+		Ok(())
+	}
+
+	/// Moves what the runner recorded into `report`: the files, the failed requires, the placeholders the files called and the log.
+	pub fn collect_into(
+		&self,
+		report: &mut BootReport,
+	) {
 		let mut shared = self.shared.borrow_mut();
 		report.files.append(&mut shared.finished);
 		report.missing_modules.append(&mut shared.missing_modules);
 		report.placeholder_calls = std::mem::take(&mut shared.placeholder_calls);
 		report.log.append(&mut shared.log);
-		Ok(())
+	}
+
+	/// Adds the placeholders called since [`Runner::collect_into`] (by the start events, say) to the report's counts.
+	pub fn add_late_placeholders_to(
+		&self,
+		report: &mut BootReport,
+	) {
+		let mut shared = self.shared.borrow_mut();
+		for (name, calls) in std::mem::take(&mut shared.placeholder_calls) {
+			*report.placeholder_calls.entry(name).or_default() += calls;
+		}
+		report.log.append(&mut shared.log);
+	}
+
+	fn open_folder_of(
+		&self,
+		index: usize,
+	) {
+		let mut shared = self.shared.borrow_mut();
+		shared.opened = Some(shared.files[index].pass);
 	}
 
 	/// Compiles the loader chunk with the three host functions, sets the global `require`, returns `load_index`.
@@ -150,9 +207,10 @@ fn find_module(
 	let Some(name) = args.first().and_then(Value::as_text) else {
 		return Vec::new();
 	};
-	match shared.borrow().modules.get(&name.to_ascii_lowercase()) {
-		Some(&index) => vec![Value::Number(index as f64)],
-		None => Vec::new(),
+	let shared = shared.borrow();
+	match shared.modules.get(&name.to_ascii_lowercase()) {
+		Some(&index) if shared.is_known(index) => vec![Value::Number(index as f64)],
+		_ => Vec::new(),
 	}
 }
 

@@ -302,6 +302,11 @@ impl Lua {
 		self.inner.classes.borrow().id_of(name)
 	}
 
+	/// The simple name of the class an object belongs to.
+	pub fn class_name_of(&self, object: &crate::value::Object) -> String {
+		self.inner.classes.borrow().name(object.class).to_string()
+	}
+
 	/// The values 1..#t of a table (raw access); empty for other values.
 	pub(crate) fn array_items(&self, table: &Value) -> Vec<Value> {
 		let Value::Table(_) = table else {

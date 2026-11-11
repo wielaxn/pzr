@@ -7,7 +7,7 @@
 
 use pz_vision::{
 	ConeState, EdgeObjectKind, LazySight, LineOptions, LookDirection, SightBlock, SightField,
-	SightSquare, ViewShape, ViewerState, VisionTunables, could_see_field,
+	SightSquare, SightSquares, ViewShape, ViewerState, VisionTunables, could_see_field,
 };
 use pz_world::{Level, SquareArea, SquarePos};
 
@@ -116,6 +116,54 @@ pub fn player_sight(
 	PlayerSight {
 		level: player.level,
 		flags,
+	}
+}
+
+/// The player's field of view as the vision polygon needs it: the direction he looks in and the smallest cosine of the angle from it inside the cone
+/// (the cone a player settles to with the default stats, as the flags of `player_sight` use).
+pub fn player_cone(player: &Player) -> ((f64, f64), f64) {
+	let square = SquarePos::new(player.x.floor() as i32, player.y.floor() as i32, player.level);
+	let viewer = viewer_of(player, square);
+	let tunables = VisionTunables::default();
+	let mut cone = ConeState::default();
+	cone.settle(&viewer, &tunables.cone);
+	let shape = ViewShape::of(&viewer, &cone, &tunables);
+	let threshold = pz_vision::cone_cosine_threshold(shape.cone_degrees, &tunables.cone);
+	((shape.axis.x, shape.axis.y), threshold)
+}
+
+/// The squares of one level of an area as the line rules read them, for the rules that follow the sight law (the flow of light follows it):
+/// the squares kept from picture to picture when the world keeps them, else read afresh with the doors the picture shows open.
+pub enum LevelSightSquares {
+	Kept(CachedSightBlock),
+	Read(SightBlock),
+}
+
+impl SightSquares for LevelSightSquares {
+	fn square(
+		&self,
+		pos: SquarePos,
+	) -> Option<&SightSquare> {
+		match self {
+			LevelSightSquares::Kept(block) => block.square(pos),
+			LevelSightSquares::Read(block) => block.square(pos),
+		}
+	}
+}
+
+/// The sight squares of `area` on `level` of a picture's world.
+pub fn level_sight_squares(
+	world: &RenderWorld<'_>,
+	area: SquareArea,
+	level: Level,
+) -> LevelSightSquares {
+	match world.facts_cache() {
+		Some(cache) => LevelSightSquares::Kept(cache.sights.block(world.view(), area, level)),
+		None => {
+			let mut block = SightBlock::read(world.view(), area, level..=level);
+			open_the_doors_the_picture_shows(&mut block, world, area, level);
+			LevelSightSquares::Read(block)
+		}
 	}
 }
 

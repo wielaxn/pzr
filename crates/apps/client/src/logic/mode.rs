@@ -2,7 +2,7 @@
 
 use std::net::SocketAddrV4;
 
-/// The three ways to run the client.
+/// The ways to run the client.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub enum Mode {
 	/// The free camera over the scene file's world; no simulation, no player.
@@ -12,6 +12,8 @@ pub enum Mode {
 	SinglePlayer,
 	/// A session with a server: the camera follows the player the server holds.
 	Connect(SocketAddrV4),
+	/// A dev mode: the window shows the main menu the shipped interface Lua builds, and no game runs (interface step U2; not the game's start).
+	Menu,
 }
 
 /// The server named by `--connect HOST:PORT` (an IPv4 address and a port).

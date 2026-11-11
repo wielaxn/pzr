@@ -1,68 +1,17 @@
 //! A plain list (`ArrayList`) and a two-number vector (`Vector2`), with the methods the shipped Lua uses while it
 //! loads. Every other method of these classes stays a placeholder.
 
-use std::cell::RefCell;
 use std::rc::Rc;
 
-use pz_lua::{
-	Arg, Call, ClassDef, Exception, HOST_OBJECT_KIND, HandleBits, MethodDef, Overload, ParamType,
-	Return, Value,
-};
+use pz_lua::{Arg, Call, ClassDef, Exception, MethodDef, Overload, ParamType, Return, Value};
+use pz_lua_classes::support::client::object_store::ObjectStore;
 
 const LIST_CLASS: &str = "ArrayList";
 const VECTOR_CLASS: &str = "Vector2";
 
 /// The list and vector classes over their own storage.
-pub(super) fn list_classes() -> Vec<ClassDef> {
-	vec![array_list(), vector2()]
-}
-
-fn new_object(
-	class: &str,
-	raw: usize,
-) -> Return {
-	Return::Object {
-		bits: HandleBits {
-			raw: raw as u64,
-			kind: HOST_OBJECT_KIND,
-		},
-		class: class.to_string(),
-	}
-}
-
-/// Storage of one class: slot `n` belongs to the object with raw name `n`.
-struct Store<T>(RefCell<Vec<T>>);
-
-impl<T> Store<T> {
-	fn new() -> Rc<Store<T>> {
-		Rc::new(Store(RefCell::new(Vec::new())))
-	}
-
-	/// Adds a slot and returns the object for it.
-	fn make(
-		&self,
-		class: &str,
-		slot: T,
-	) -> Return {
-		let mut all = self.0.borrow_mut();
-		all.push(slot);
-		new_object(class, all.len() - 1)
-	}
-
-	/// Runs `f` on the slot of the object the method was called on. An object this API did not make (a constant that
-	/// is a list, say) has no slot, and the call fails as an exception.
-	fn with<R>(
-		&self,
-		call: &Call<'_>,
-		f: impl FnOnce(&mut T) -> R,
-	) -> Result<R, Exception> {
-		let mut all = self.0.borrow_mut();
-		let slot = call
-			.this
-			.filter(|bits| bits.kind == HOST_OBJECT_KIND)
-			.and_then(|bits| all.get_mut(bits.raw as usize));
-		slot.map(f).ok_or_else(|| Exception("the object is not one this API made".to_string()))
-	}
+pub(super) fn list_classes(lists: &Rc<ObjectStore<Vec<Value>>>) -> Vec<ClassDef> {
+	vec![array_list(lists), vector2()]
 }
 
 fn value_argument(
@@ -79,8 +28,8 @@ fn value_argument(
 	}
 }
 
-fn array_list() -> ClassDef {
-	let lists: Rc<Store<Vec<Value>>> = Store::new();
+fn array_list(lists: &Rc<ObjectStore<Vec<Value>>>) -> ClassDef {
+	let lists = lists.clone();
 	let mut class = ClassDef::new(LIST_CLASS, LIST_CLASS);
 	let made = lists.clone();
 	let create = move |_: &mut Call<'_>| Ok(made.make(LIST_CLASS, Vec::new()));
@@ -150,7 +99,7 @@ fn array_list() -> ClassDef {
 }
 
 fn vector2() -> ClassDef {
-	let vectors: Rc<Store<(f32, f32)>> = Store::new();
+	let vectors: Rc<ObjectStore<(f32, f32)>> = ObjectStore::new();
 	let mut class = ClassDef::new(VECTOR_CLASS, VECTOR_CLASS);
 	let made = vectors.clone();
 	class

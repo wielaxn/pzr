@@ -15,6 +15,9 @@ pz-entities = { path = "../../core" }
 # and the sound start-up: the client only wires them.
 pz-render-window = { path = "../../plugins/runtime/renderer/window" }
 pz-camera = { path = "../../plugins/runtime/camera" }
+# The interface painter: the dev mode `--menu` shows the main menu of the shipped interface Lua; the draw list and texture types come through it.
+pz-lua = { path = "../../libs/lua" }
+pz-render-ui = { path = "../../plugins/runtime/renderer/ui" }
 # The one registry of the engine's settings (single-player hands it to the simulation; `--list-settings` prints it).
 pz-engine-settings = { path = "../../plugins/runtime/engine-settings" }
 # The stock's own options (options.ini, the server ini, the sandbox variables): read at start-up, given to the simulation, listed by `--list-settings`.
@@ -57,3 +60,8 @@ pz-input = { path = "../../plugins/core/input" }
 [[bin]]
 name = "pz-client"
 path = "src/main.rs"
+
+# The engine side of the harness `ui_draw`: the probe scripts of the oracle run on the client Lua, every frame painted, `P.shot` written as PNG.
+[[example]]
+name = "ui_draw_probe"
+path = "examples/ui_draw_probe.rs"

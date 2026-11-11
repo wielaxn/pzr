@@ -16,6 +16,7 @@ pub fn set_twist_switch(
 			aiming: aiming.0,
 			sneaking: locomotion.sneaking,
 			state: &machine.0.current,
+			children: &machine.0.children,
 			target_twist: twist.target,
 		});
 	}

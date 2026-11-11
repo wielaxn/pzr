@@ -1,0 +1,32 @@
+{
+ "x": 10693,
+ "y": 9387,
+ "z": 0,
+ "ox": 0.5,
+ "oy": 0.5,
+ "facing": "N",
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "outside the south window, adjacent, facing it. Lighting off.",
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "vis": {
+  "radius": 14,
+  "zmin": -1,
+  "zmax": 2
+ },
+ "look_around": 70,
+ "phases": [
+  {
+   "name": "stand"
+  }
+ ]
+}

@@ -9,7 +9,6 @@ use pz_entities::{In, Query, Res, Time};
 use crate::ecs::components::{BodyTurn, ClipTurn, Locomotion};
 use crate::ecs::handoffs::{Aims, MoveIntents};
 use crate::ecs::resources::player_speed_source::PlayerSpeedSource;
-use crate::logic::turning::resting_facing;
 
 type TurnParts<'a> = (
 	Entity,
@@ -41,14 +40,18 @@ pub fn player_turning(
 				}
 			}
 			(None, Some((east, south))) => *facing = Facing::along(east, south),
-			(None, None) => {
-				if let Some(resting) = resting_facing(facing.0) {
-					*facing = Facing(resting);
-				}
-			}
+			// PL-T1: with no key and no aim nothing sets the facing, the body keeps the last direction it was asked to (the stock's body and
+			// facing stayed on south for 140 updates after the keys went up: `release_*`, 2026-11-11)
+			(None, None) => {}
 		}
 		let clip_turn =
 			clip_turn.and_then(|clip| clip.0).filter(|_| *source == PlayerSpeedSource::ClipTravel);
-		body.0.turn_towards_with_clips(facing.0, locomotion.gait, time.delta(), clip_turn);
+		let standing_aim = aims.of(entity).is_some() && locomotion.gait.is_none();
+		if standing_aim {
+			body.0.turn_towards_standing_aim(facing.0, time.delta(), clip_turn);
+		} else {
+			body.0.stop_aim_turn();
+			body.0.turn_towards_with_clips(facing.0, locomotion.gait, time.delta(), clip_turn);
+		}
 	}
 }

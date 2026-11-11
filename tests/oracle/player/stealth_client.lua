@@ -11,4 +11,6 @@ Pz.sightCfg = {
 }
 Pz.dofile("senses3.lua")
 Pz.log({ ev = "section_done", file = "senses3.lua (stealth conditions)" })
+Pz.dofile("stealth_values.lua")
+Pz.log({ ev = "section_done", file = "stealth_values.lua" })
 Pz.done()

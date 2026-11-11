@@ -14,7 +14,7 @@
  "facing": "N",
  "look_around": 70,
  "vis": {
-  "radius": 8,
+  "radius": 14,
   "zmin": 0,
   "zmax": 0
  },

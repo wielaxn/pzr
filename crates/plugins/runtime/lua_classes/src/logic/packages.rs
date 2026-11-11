@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use pz_lua::{Lua, LuaError, Table, Value};
 
 use crate::logic::install::placeholder_function_value;
+use crate::logic::stubs::PlaceholderStyle;
 use crate::logic::surface::{MemberKind, ShapeEntry, SurfaceList};
 
 /// Interfaces carry this word in front of their qualified name (spec surface S1).
@@ -21,6 +22,7 @@ pub(crate) fn place_package_tables(
 	lua: &Lua,
 	surface: &SurfaceList,
 	table_of_class: &HashMap<String, Value>,
+	style: &PlaceholderStyle,
 ) -> Result<(), LuaError> {
 	let mut shapes: Vec<&ShapeEntry> = surface
 		.shapes
@@ -30,7 +32,7 @@ pub(crate) fn place_package_tables(
 	shapes.sort_by_key(|shape| shape.path.matches('.').count());
 	for shape in shapes {
 		let table = table_at(lua, &shape.path)?;
-		fill_from_shape(lua, &table, shape, table_of_class)?;
+		fill_from_shape(lua, &table, shape, table_of_class, style)?;
 	}
 	Ok(())
 }
@@ -65,6 +67,7 @@ fn fill_from_shape(
 	table: &Table,
 	shape: &ShapeEntry,
 	table_of_class: &HashMap<String, Value>,
+	style: &PlaceholderStyle,
 ) -> Result<(), LuaError> {
 	for member in &shape.members {
 		match member.kind {
@@ -82,7 +85,7 @@ fn fill_from_shape(
 			}
 			MemberKind::Function => {
 				let label = format!("{}.{}", shape.path, member.name);
-				table.set_str(&member.name, &placeholder_function_value(lua, &label)?)?;
+				table.set_str(&member.name, &placeholder_function_value(lua, &label, style)?)?;
 			}
 			_ => {}
 		}

@@ -4,7 +4,9 @@
 pub mod animation_data;
 pub mod connected;
 pub mod connected_world;
+pub mod look_choice;
 pub mod played_player;
+pub mod player_look;
 pub mod player_plugins;
 pub mod position_log;
 pub mod script_run;
@@ -25,7 +27,7 @@ pub fn start(
 	at: FollowedPosition,
 ) -> Result<Option<Box<dyn Play>>, String> {
 	match &run.mode {
-		Mode::Viewer => Ok(None),
+		Mode::Viewer | Mode::Menu => Ok(None),
 		Mode::SinglePlayer => Ok(Some(Box::new(single_player::SinglePlayer::start(run, at)?))),
 		Mode::Connect(address) => Ok(Some(Box::new(connected::Connected::start(run, *address)?))),
 	}

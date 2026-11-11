@@ -46,6 +46,12 @@ LD15. **Debug and quality switches.** The debug option that turns the lighting o
 LD16. **When a square's picture is redrawn.** The chunk-level picture of a square is redrawn when the engine reports a different colour, dark multiplier, light level or vertex colour for it, when its could-see flag changes (the cut-away flags), when a light source changes, and for every chunk when a building's doors or windows changed. Light does not "fade": the picture changes in one frame to the new colour (`lighting-grid.md` LG12).
      Status: source only.
 
+LD6. **A sprite whose tile has the property `ForceAmbient` takes the sky's ambient as its light, not its square's.** The roof tiles of the stock sheets (2,166 tiles of 25 sheets: `roofs_01` to `roofs_05`, `roofs_30_01` to `_10`, `roofs_shallow_01`, the roof snow
+     sheets, the burnt roofs, tents, trailer and bunker pieces) are drawn with one grey, the ambient of LS1 (not doubled), the same in every channel, whatever the light of the square under them is. Measured on the roofs of the house at the lower left of `r_indoor` and
+     `r_co_night_a1` (stock pictures `lt2-indoor`, `lt2-co-night`): the stock's roof pixels are the unlit pixels times 0.848 and 0.874 where the climate rows of the sidecar say ambient 0.8211 and 0.8515 (`0.15 + 0.85 x ambient`); ours drawn with the square's light (255) were
+     25 levels too bright, objects of `r_co_night_a1` 10 levels. The square's own light listed by the stock for the squares above the player is 0 (unseen) or the plain rules (seen 1.0, edge fractions 0.498 and 0.667), so the roofs are not lit by their squares; a level above the player has no
+     seen rule of its own. A snow-covered roof reads the ambient times 1.2, held at 1 (source only, not drawn yet). Source: class E read (the property and its use in the draw), oracle (the roof pixels of two runs). Origin: ported. Status: verified on two scenes (roof pixel mean error 0.25 levels in `r_indoor`, 0.5 in `r_co_night_a1`).
+
 ## Edge cases
 
 - A black vertex colour next to a lit one gives a gradient across the tile; an object (LD3) next to it is uniformly lit: the seam is visible. Not a quirk: the same in the stock.

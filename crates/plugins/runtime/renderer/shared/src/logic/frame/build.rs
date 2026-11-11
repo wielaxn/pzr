@@ -11,6 +11,7 @@ use super::gather::{SquareList, draw_order};
 use super::placement::{DepthReferences, PictureMap, Placement, WorldRect};
 use super::sampling::snap_to_pixels;
 use super::{Frame, KEY_RANGE, SpriteQuad, TileDraw, TreeLook};
+use crate::lighting::{SpriteLight, SquareLights};
 use crate::projection::{Camera, TILE_HEIGHT_UNITS, anchor_frame};
 use crate::rules::RenderRules;
 use crate::scene::Shot;
@@ -25,9 +26,6 @@ use crate::world::{DrawPass, DrawnSprite};
 
 /// The highest level drawn (the tallest stock buildings have fewer levels).
 pub(super) const HIGHEST_DRAWN_LEVEL: i32 = 16;
-/// Squares dark enough to be black are drawn with this light, and lit squares with the other.
-const LIGHT_SEEN: f32 = 1.0;
-const LIGHT_UNSEEN: f32 = 0.0;
 /// Tile ids for the same-tile rule: 255 distinct values (1 to 255) along rows of tiles, repeated across the map. Tiles within 14
 /// squares of each other in x and y never share an id, so the tall sprites of the jumbo trees do not meet their own id.
 const TILE_ID_COUNT: i32 = 255;
@@ -208,7 +206,8 @@ pub struct PlacedSprite {
 	/// Drawn each frame in the stock, 0.44 pixel low (edges-and-shadows.md E3a).
 	pub late_shifted: bool,
 	pub rect: crate::projection::PixelRect,
-	pub light: f32,
+	/// The colours the sprite is multiplied by (`lighting-draw.md` LD1 to LD3); full strength for a lamp's glow and a character.
+	pub light: SpriteLight,
 	/// The fade of a tree near the player (edges-and-shadows.md E6).
 	pub tree: Option<TreeLook>,
 	/// Levels added to the depth of every pixel (64 to a key, `draw-order.md` O2a): a sprite that stands between whole keys, as the
@@ -220,11 +219,13 @@ pub struct PlacedSprite {
 }
 
 /// Places the sprites of the squares in the window, in square order. The names of sprites that have no image go to `missing_sprites`.
+/// `lights` says what each sprite is multiplied by and which squares the player has seen (only a seen square shows the glow of a lit lamp,
+/// `lighting-switches.md` LS-S6).
 pub fn place_sprites(
 	squares: &[SquareList],
 	camera: &Camera,
 	view: &Viewpoint,
-	lighting_off: bool,
+	lights: &SquareLights,
 	rules: &RenderRules,
 	trees: &mut TreeEnv<'_>,
 	missing_sprites: &mut BTreeSet<String>,
@@ -235,14 +236,6 @@ pub fn place_sprites(
 	for square in squares {
 		let (x, y, z) = square.position;
 		let corner = camera.exact_position(f64::from(x), f64::from(y), f64::from(z));
-		// With lighting switched off the stock client still blacks out squares the player never saw, and which
-		// squares those are depends on where the session looked before. We light every square then (open
-		// question R-fullbright, `spec/render/lighting.md` Li5).
-		let light = if lighting_off || view.sees_square(x, y) {
-			LIGHT_SEEN
-		} else {
-			LIGHT_UNSEEN
-		};
 		let mut first_ordinary = true;
 		let mut after_late_furniture = false;
 		let mut late_in_square = false;
@@ -298,13 +291,13 @@ pub fn place_sprites(
 				lamp_glow: false,
 				late_shifted,
 				rect,
-				light,
+				light: lights.sprite_light(square.position, sprite.lit_as, corner),
 				tree,
 				depth_shift_levels: 0.0,
 				model_signature: 0,
 			});
 		}
-		if view.sees_square_on(x, y, z) {
+		if lights.is_seen(square.position) {
 			place_lamp_overlays(square, corner, camera, late_in_square, &mut placed);
 		}
 	}
@@ -471,7 +464,7 @@ fn place_lamp_overlays(
 				lamp_glow: true,
 				late_shifted: false,
 				rect,
-				light: LIGHT_SEEN,
+				light: SpriteLight::FULL,
 				tree: None,
 				depth_shift_levels: 0.0,
 				model_signature: 0,
@@ -710,6 +703,8 @@ pub fn make_draws(
 		body_after_draw,
 		smallest_key: references.smallest_key,
 		tree_mask: None,
+		vision_shadow: None,
+		square_lights: None,
 	}
 }
 

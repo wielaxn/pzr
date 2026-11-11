@@ -1,0 +1,9 @@
+# The ledger rows of the element tree that this harness cannot judge yet, and the step that closes each (`<ledger id> | until <what closes it>`).
+# A listed row that the engine run now judges as the stock does is stale and fails the run, so the list can only shrink.
+ui.tree.callback.001 | until the harness ui_input judges it (its probes press the buttons; the verdict equals the stock's there)
+ui.tree.clip.001 | until the harness ui_draw judges it (its probes take the pictures; the verdict equals the stock's there)
+ui.tree.draw.002 | until the harness ui_draw judges it (its probes take the pictures; the verdict equals the stock's there)
+ui.tree.hit.001 | until the harness ui_input judges it (its probes press the buttons; the verdict equals the stock's there)
+ui.tree.hit.002 | until the harness ui_input judges it (its probes press the buttons; the verdict equals the stock's there)
+ui.tree.hit.003 | until the harness ui_input judges it (its probes move the pointer; the verdict equals the stock's there)
+ui.tree.stacktrace.001 | until the census probe A_census_misc is run on the engine (the call stack text, T39)

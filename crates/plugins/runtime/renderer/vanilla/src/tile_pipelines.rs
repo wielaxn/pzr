@@ -22,7 +22,7 @@ pub enum DrawRule {
 }
 
 pub fn bind_group_layout_description() -> wgpu::BindGroupLayoutDescriptor<'static> {
-	const ENTRIES: [wgpu::BindGroupLayoutEntry; 4] = [
+	const ENTRIES: [wgpu::BindGroupLayoutEntry; 5] = [
 		layout_entry(
 			0,
 			wgpu::BindingType::Buffer {
@@ -34,6 +34,7 @@ pub fn bind_group_layout_description() -> wgpu::BindGroupLayoutDescriptor<'stati
 		layout_entry(1, texture_binding()),
 		layout_entry(2, texture_binding()),
 		layout_entry(3, texture_binding()),
+		layout_entry(4, texture_binding()),
 	];
 	wgpu::BindGroupLayoutDescriptor {
 		label: Some("tile bindings"),
@@ -122,7 +123,7 @@ pub fn make_pipeline(
 		pass_op: settings.stencil_pass,
 	};
 	let attributes = wgpu::vertex_attr_array![
-		0 => Float32x2, 1 => Float32x2, 2 => Float32, 3 => Float32, 4 => Float32, 5 => Float32, 6 => Float32, 7 => Float32, 8 => Float32, 9 => Float32, 10 => Float32, 11 => Float32, 12 => Float32x4, 13 => Float32x4
+		0 => Float32x2, 1 => Float32x2, 2 => Float32, 3 => Float32, 4 => Float32, 5 => Uint32x4, 6 => Float32, 7 => Float32, 8 => Float32, 9 => Float32, 10 => Float32, 11 => Float32, 12 => Float32x4, 13 => Float32x4, 14 => Float32x2
 	];
 	device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
 		label: Some("tile pipeline"),

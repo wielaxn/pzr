@@ -11,6 +11,9 @@ pub const WALL_CLEARANCE: &str = "extra-wall-clearance";
 /// The number that sets that distance, in squares (starting value 0.3, between 0 and 0.5).
 pub const WALL_CLEARANCE_TILES: &str = "extra-wall-clearance-tiles";
 
+/// Q310: a player that lets go of every key while its body still turns glides to a stop without the turn-in-place clip.
+pub const SMOOTH_STOP: &str = "extra-smooth-stop";
+
 /// Q306 (D110): a press of the sneak key flips sneaking (the stock's way, on); off, the player sneaks while the key is held. The stock has
 /// no option for it, so it is the engine's own switch. The run, sprint and double-tap toggles are the stock's client options
 /// (`toggleToRun`, `toggleToSprint`, `dblTapJogToSprint`), read from `pz-options`, not switches.
@@ -46,6 +49,7 @@ pub const PLAYER_SWITCHES: &[SwitchDecl] = &[
 		"One press of the sneak key flips sneaking (the stock's way). Off: the player sneaks only while the key is held.",
 	),
 	WALL_CLEARANCE_SWITCH,
+	SMOOTH_STOP_SWITCH,
 ];
 
 /// Every player number, as the player plugin declares them to the registry.
@@ -62,6 +66,16 @@ const WALL_CLEARANCE_SWITCH: SwitchDecl = SwitchDecl {
 	namespace: "faithful.sim.cosmetic.wall-clearance",
 	kind: SwitchKind::Cosmetic,
 	description: "The player is kept at least the distance set by the number extra-wall-clearance-tiles (starting value 0.3 of a square) from the line of a wall, a window or a shut door while it moves, so that its feet do not sit against the wall it slides along; the original lets it come right up to it. A doorway or gap is never narrowed, and a corridor narrower than twice the distance keeps half its width.",
+	scope: SwitchScope::ClientLocal,
+	restart_required: false,
+};
+
+const SMOOTH_STOP_SWITCH: SwitchDecl = SwitchDecl {
+	registry_id: "Q310",
+	slug: SMOOTH_STOP,
+	namespace: "faithful.sim.cosmetic.smooth-stop",
+	kind: SwitchKind::Cosmetic,
+	description: "A player that lets go of every key while it still runs or sprints and its body still turns towards the last key keeps gliding to a stop, the body turning as it goes; the original plays the turn-in-place clip at once, which stops the player dead for about ten updates and lets it slide on again.",
 	scope: SwitchScope::ClientLocal,
 	restart_required: false,
 };
@@ -100,13 +114,25 @@ mod tests {
 			0.2
 		);
 		assert_eq!(rules_of("clean", &["number.extra-wall-clearance-tiles=2"]).wall_clearance, 0.5);
-		assert_eq!(rules_of("clean", &["extra-wall-clearance=false"]), PlayerRules::FAITHFUL);
+		assert_eq!(
+			rules_of("clean", &["extra-wall-clearance=false", "extra-smooth-stop=false"]),
+			PlayerRules::FAITHFUL
+		);
 		assert_eq!(
 			rules_of("faithful", &["extra-wall-clearance=true"]).wall_clearance,
 			0.3,
 			"{:?}",
 			BTreeMap::<String, f64>::new()
 		);
+	}
+
+	#[test]
+	fn the_smooth_stop_is_off_in_the_faithful_profile_and_on_in_the_player_default_and_clean() {
+		assert!(!rules_of("faithful", &[]).smooth_stop);
+		assert!(rules_of("faithful-cosmetic", &[]).smooth_stop);
+		assert!(rules_of("clean", &[]).smooth_stop);
+		assert!(!rules_of("faithful-cosmetic", &["extra-smooth-stop=false"]).smooth_stop);
+		assert!(rules_of("faithful", &["extra-smooth-stop=true"]).smooth_stop);
 	}
 
 	#[test]

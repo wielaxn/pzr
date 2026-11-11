@@ -15,6 +15,7 @@ use super::cutaway_look::{FLAG_READERS, is_roof_edge_sprite, look_of, roof_piece
 use super::cutaway_plan::{CutawayPlan, player_of};
 use super::region::tiles_in_window;
 use crate::fast_hash::FastMap;
+use crate::lighting::LitAs;
 use crate::projection::Camera;
 use crate::rules::RenderRules;
 use crate::scene::{SceneObjectKind, Shot};
@@ -139,6 +140,22 @@ pub struct LevelTiles {
 	tiles: Vec<(i32, i32)>,
 }
 
+impl LevelTiles {
+	pub fn level(&self) -> Level {
+		self.level
+	}
+
+	/// The rectangle of squares that holds every square of the level the picture draws (x and y from the first up to, not including, the second);
+	/// `None` when it draws none.
+	pub fn bounds(&self) -> Option<((i32, i32), (i32, i32))> {
+		let first = *self.tiles.first()?;
+		let (low, high) = self.tiles.iter().fold((first, first), |(low, high), &(x, y)| {
+			((low.0.min(x), low.1.min(y)), (high.0.max(x), high.1.max(y)))
+		});
+		Some((low, (high.0 + 1, high.1 + 1)))
+	}
+}
+
 /// The squares the picture draws on each level: those in the window that the level plan and the collapsed buildings do not hide.
 pub fn visible_tiles(
 	shot: &Shot,
@@ -148,7 +165,7 @@ pub fn visible_tiles(
 ) -> Vec<LevelTiles> {
 	let s = &shot.settings;
 	let plan = plan_levels(world, s.x, s.y, s.z);
-	(s.z.min(0)..=HIGHEST_DRAWN_LEVEL)
+	(s.z.min(0)..=plan.highest_level_drawn(HIGHEST_DRAWN_LEVEL))
 		.map(|level| LevelTiles {
 			level,
 			tiles: tiles_in_window(camera, level)
@@ -615,6 +632,7 @@ fn extra_sprite(
 		shift_pixels: (0, 0),
 		cut: None,
 		late_shifted: false,
+		lit_as: LitAs::Object,
 	}
 }
 

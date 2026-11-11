@@ -94,3 +94,36 @@ fn the_zombie_gait_node_is_named_by_the_walk_type() {
 		assert_eq!(names(&library, "zombie", "walktoward", &variables), [node]);
 	}
 }
+
+/// PH3: the sneaking walk node plays at the speed of the variable `sneakLimpSpeedScale`: 0.6 for a sneaking walker with a leg injury,
+/// 1 for the same walker uninjured.
+#[test]
+fn the_sneak_walk_node_plays_at_the_limp_scale() {
+	let Some(media) = media() else {
+		return;
+	};
+	let library = load_animation_library(&media, &["player"]).unwrap();
+	let nodes = &library.kind("player").unwrap().set.state("movement").unwrap().nodes;
+	let speed_with_injury = |injury: f32| {
+		let mut variables = player_defaults();
+		apply_player_variables(
+			&mut variables,
+			&PlayerFacts {
+				gait: Some(Gait::Walk),
+				sneaking: true,
+				walk_variable: 0.8,
+				run_variable: 0.65,
+				walk_injury: injury,
+				turning_around: false,
+				target_twist: 0.0,
+				momentum: 1.0,
+			},
+		);
+		let chosen = choose_nodes(nodes, &variables);
+		assert_eq!(nodes[chosen[0]].name, "sneakWalk");
+		pz_animation::logic::node_speed::node_speed(&nodes[chosen[0]], &variables, || 0.5)
+	};
+	assert_eq!(speed_with_injury(0.0), 1.0);
+	assert_eq!(speed_with_injury(0.215), 0.6);
+	assert_eq!(speed_with_injury(1.0), 0.6);
+}

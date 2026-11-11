@@ -4,12 +4,17 @@
 //!
 //! The second half is the rows of the body that real fences and a house wall cover or leave, against run `chararound-3` (scenes `r_char_rm_*`): the share
 //! of the body of an open place that a place still shows, in bands of ten rows from the soles up (the same reading as `tools/parity/render_char_depth`).
+//! The last test dresses the played character as the client does (`PlayedBody::look`) and saves a crop of the real map's picture.
 //! Skipped, with a note, without a GPU or the install.
+
+mod common;
 
 use std::sync::{Arc, RwLock};
 
+use common::look_files::{built_in_look, looks_of_folder};
 use pz_core::local_config::{oracle_install, repo_root};
 use pz_render_shared::ecs::SharedWorld;
+use pz_render_shared::ecs::resources::played_body::PlayedBody;
 use pz_render_shared::gpu::{AdapterPreference, GpuContext};
 use pz_render_shared::projection::FollowedPosition;
 use pz_render_shared::rules::RenderRules;
@@ -288,4 +293,58 @@ fn a_west_fence_behind_the_character_does_not_cover_it_above_the_bushes() {
 	};
 	let east = shares(&mut rig, (10642.5, 9375.5));
 	assert!(mean(&east, 3..=12) > 0.8, "{east:?}");
+}
+
+/// The folder the clothed pictures are saved in.
+const OUT_FOLDER: &str = ".local/renders/clothed";
+/// The crop of the picture saved: the feet column and row of the picture, and how far the crop reaches around them.
+const CROP: (usize, usize, usize, usize) = (90, 90, 140, 40);
+
+/// The played character dressed as the client dresses it, through the frame maker's own systems on the real map: the garments, hair and beard
+/// change the picture where the plain body shows skin, and the picture of the plain body is the same as before.
+#[test]
+fn the_dressed_character_is_drawn_through_the_frame_makers_systems() {
+	let Some(mut rig) = rig() else {
+		eprintln!("skipped: no GPU or no install");
+		return;
+	};
+	let install = oracle_install().expect("the install, as the rig opened");
+	let mut looks = std::env::var("PZR_LOOK_DIR")
+		.map(|folder| looks_of_folder(std::path::Path::new(&folder)))
+		.unwrap_or_default();
+	if looks.is_empty() {
+		looks.push(built_in_look(&install));
+	}
+	let plain = picture(&mut rig, OPEN_PLACE, true);
+	let out = repo_root().join(OUT_FOLDER);
+	std::fs::create_dir_all(&out).unwrap();
+	for (outfit, look) in looks {
+		rig.maker.set_played_body(PlayedBody {
+			look: Some(Arc::new(look)),
+			..PlayedBody::default()
+		});
+		let dressed = picture(&mut rig, OPEN_PLACE, true);
+		let changed = dressed.chunks(4).zip(plain.chunks(4)).filter(|(a, b)| a != b).count();
+		assert!(changed > 1500, "{outfit}: the clothes change {changed} pixels of the plain body");
+		save_crop(&out.join(format!("real_map_{outfit}.png")), &dressed);
+	}
+}
+
+fn save_crop(
+	path: &std::path::Path,
+	rgba: &[u8],
+) {
+	let (left, right, above, below) = CROP;
+	let (width, height) = (left + right, above + below);
+	let mut cropped = Vec::with_capacity(width * height * 4);
+	for row in FEET_ROW - above..FEET_ROW + below {
+		let start = (row * SIZE.0 as usize + FEET_COLUMN - left) * 4;
+		cropped.extend_from_slice(&rgba[start..start + width * 4]);
+	}
+	let picture = pz_render_shared::output::Picture {
+		width: width as u32,
+		height: height as u32,
+		rgba: cropped,
+	};
+	std::fs::write(path, picture.to_png().unwrap()).unwrap();
 }

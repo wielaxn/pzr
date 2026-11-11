@@ -2,6 +2,7 @@
 
 use serde_json::{Map, Value, json};
 
+use super::GlobalLightOverride;
 use super::objects::{ExtraTile, Probe, SceneObject, VisRequest};
 use super::{Facing, SceneFile};
 use crate::view::ViewDescription;
@@ -58,6 +59,10 @@ pub struct PhaseSpec {
 	pub oy: Option<f64>,
 	pub player: Option<PlayerMode>,
 	pub tiles: Vec<ExtraTile>,
+	/// Climate float overrides this phase sets over the scene's.
+	pub climate: std::collections::BTreeMap<String, f64>,
+	/// The exterior light colour this phase sets over the scene's.
+	pub global_light: Option<GlobalLightOverride>,
 }
 
 /// The settings that decide one picture.
@@ -109,6 +114,13 @@ pub struct Shot {
 	pub extra_tiles: Vec<ExtraTile>,
 	pub debug_options: std::collections::BTreeMap<String, bool>,
 	pub climate: std::collections::BTreeMap<String, f64>,
+	/// The exterior colour of the climate's global light the scene sets by script, with its alpha.
+	pub global_light: Option<GlobalLightOverride>,
+	/// The state of light switches a golden run recorded, by square and level (`--stock-lights`): a switch not listed has the state the world
+	/// gives it.
+	pub switch_states: crate::lighting::SwitchStates,
+	/// The room switches the scene does not list count as off (`--stock-lights`).
+	pub rooms_start_dark: bool,
 	scene_keys: Map<String, Value>,
 	/// Where the camera looks, in squares, when that is not where the player stands (an aim pan moves the view away from the player); `None`:
 	/// at the player. The settings' place is always the player's: the cut-away walls, the field of view, the tree fade and the character
@@ -146,7 +158,10 @@ impl SceneFile {
 					_ if phase.name.is_empty() => format!("{}__{}", self.name, index + 1),
 					_ => format!("{}__{}", self.name, phase.name),
 				};
-				self.shot(shot_name, Some(info), settings, phase.tiles.clone())
+				let mut shot = self.shot(shot_name, Some(info), settings, phase.tiles.clone());
+				shot.climate.extend(phase.climate.clone());
+				shot.global_light = phase.global_light.or(shot.global_light);
+				shot
 			})
 			.collect()
 	}
@@ -170,6 +185,9 @@ impl SceneFile {
 			extra_tiles: tiles,
 			debug_options: self.debug_options.clone(),
 			climate: self.climate.clone(),
+			global_light: self.global_light,
+			switch_states: Default::default(),
+			rooms_start_dark: false,
 			scene_keys: self.raw.clone(),
 			view_centre: None,
 			scene_place: (self.settings.ox, self.settings.oy),
@@ -218,6 +236,9 @@ impl Shot {
 				view.lighting.is_off(),
 			)]),
 			climate: std::collections::BTreeMap::new(),
+			global_light: None,
+			switch_states: Default::default(),
+			rooms_start_dark: false,
 			scene_keys: Map::new(),
 			view_centre: view.character_place.map(|_| (view.camera.x, view.camera.y)),
 			scene_place: (place.x - square_x, place.y - square_y),
@@ -237,6 +258,20 @@ impl Shot {
 	/// Whether the character is in this shot's picture: its scene draws one and the player is visible.
 	pub fn character_is_shown(&self) -> bool {
 		self.character_drawing().is_some() && self.settings.player == PlayerMode::Visible
+	}
+
+	/// Whether the scene has the hidden player turn through north, east, south and west before the picture (scene key `look_around`, the frames
+	/// of each turn): the squares he looked at on the way stay seen.
+	pub fn looks_around(&self) -> bool {
+		self.scene_keys
+			.get("look_around")
+			.and_then(Value::as_f64)
+			.is_some_and(|frames| frames > 0.0)
+	}
+
+	/// Whether the vision polygon is drawn: the debug option's default holds unless the scene switches it off (`vision-darkening.md` VD7, VD13).
+	pub fn vision_polygon_is_on(&self) -> bool {
+		self.debug_options.get(DEBUG_VISION_POLYGON) != Some(&false)
 	}
 
 	/// Whether the scene switched lighting off.

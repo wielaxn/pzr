@@ -36,13 +36,12 @@ const CLIP_RAMP_DEGREES: f64 = 1.5;
 const CLIP_TOP_DEGREES: f64 = 9.0;
 const CLIP_EASE_OUT_BASE_DEGREES: f64 = 1.0;
 const CLIP_EASE_OUT_SHARE: f64 = 0.2;
+/// AIM-F5a: a standing player that aims begins to turn the body only when the aim is more than this many degrees off the body; the
+/// stock's body did not turn at 5.0 and 10.3 degrees and turned at 16.1 and more. The number is a point of that gap, not measured
+/// (open question `sim.player.aim.standturn.001`).
+const AIM_TURN_STARTS_OVER_DEGREES: f64 = 13.2;
 /// The rates above are per update at this many updates a second.
 const RATE_REFERENCE_UPDATES_PER_SECOND: f64 = 60.0;
-/// A direction within this many degrees of a cardinal direction counts as it (the keys give exact angles).
-const CARDINAL_TOLERANCE_DEGREES: f64 = 1.0;
-/// Client-rates T1: a standing player settles to a resting direction, north and west to north-west, east and south to south-east.
-const NORTH_WEST_RESTING_DEGREES: f64 = -135.0;
-const SOUTH_EAST_RESTING_DEGREES: f64 = 45.0;
 
 /// A turn within this many degrees of half a turn counts as exactly half, which is turned the negative way (towards north from east). The
 /// stock's body that stopped exactly on a facing turned the negative way when the keys went to the opposite pair, and one that had stopped
@@ -70,6 +69,8 @@ pub struct BodyAngle {
 	pub angle: f64,
 	in_clip: bool,
 	clip_updates: f64,
+	/// A standing aimer's body is turning to the aim (AIM-F5a).
+	aim_turning: bool,
 }
 
 impl BodyAngle {
@@ -79,7 +80,41 @@ impl BodyAngle {
 			angle,
 			in_clip: false,
 			clip_updates: 0.0,
+			aim_turning: false,
 		}
+	}
+
+	/// Whether a standing aimer's body is turning to the aim (the stock's turning flag for the aim turn clips): it begins past
+	/// [`AIM_TURN_STARTS_OVER_DEGREES`] and ends where the body reaches the aim.
+	pub fn is_turning_to_aim(&self) -> bool {
+		self.aim_turning
+	}
+
+	/// AIM-F5a: the body angle after one update of a standing player that aims at `target`. A body less than the start threshold off the
+	/// aim does not turn and stays where it is. A turn is the ordinary clip-driven one (`turn_towards_with_clips`) up to the aim.
+	///
+	/// Not modelled: the stock's body ends 1.4 to 17 degrees past the aim, the aim turn clip carrying it on after the steady step has
+	/// ended (open question `sim.player.aim.standturn.001`).
+	pub fn turn_towards_standing_aim(
+		&mut self,
+		target: f64,
+		seconds: f64,
+		clip_turn: Option<(f64, f64)>,
+	) {
+		let remaining = shortest_turn(self.angle, target).to_degrees().abs();
+		if !self.aim_turning && remaining > AIM_TURN_STARTS_OVER_DEGREES {
+			self.aim_turning = true;
+		}
+		if self.aim_turning {
+			self.turn_towards_with_clips(target, None, seconds, clip_turn);
+			self.aim_turning =
+				shortest_turn(self.angle, target).to_degrees().abs() > STOPS_WITHIN_DEGREES;
+		}
+	}
+
+	/// The aim is over: a turn to it is not carried on.
+	pub fn stop_aim_turn(&mut self) {
+		self.aim_turning = false;
 	}
 
 	/// Whether a turning clip is playing.
@@ -189,20 +224,6 @@ fn turn_delta(gait: Option<Gait>) -> f64 {
 	}
 }
 
-/// Client-rates T1: the resting direction a standing player at `facing` settles to, when it faces exactly north, east, south or west.
-pub fn resting_facing(facing: f64) -> Option<f64> {
-	let near = |cardinal: f64| {
-		shortest_turn(facing, cardinal.to_radians()).to_degrees().abs() < CARDINAL_TOLERANCE_DEGREES
-	};
-	if near(0.0) || near(90.0) {
-		Some(SOUTH_EAST_RESTING_DEGREES.to_radians())
-	} else if near(-90.0) || near(180.0) {
-		Some(NORTH_WEST_RESTING_DEGREES.to_radians())
-	} else {
-		None
-	}
-}
-
 #[cfg(test)]
 mod tests {
 	use super::*;
@@ -284,20 +305,6 @@ mod tests {
 		let mut body = BodyAngle::facing(170.0_f64.to_radians());
 		body.turn_towards((-170.0_f64).to_radians(), None, TICK);
 		assert!(body.angle > 170.0_f64.to_radians(), "turns through 180");
-	}
-
-	/// Client-rates T1: east and south settle to south-east, north and west to north-west, the diagonals stay.
-	#[test]
-	fn a_standing_player_settles_to_a_resting_direction() {
-		let degrees = |d: f64| resting_facing(d.to_radians()).map(f64::to_degrees);
-		assert_eq!(degrees(0.0), Some(45.0));
-		assert_eq!(degrees(90.0), Some(45.0));
-		assert_eq!(degrees(-90.0), Some(-135.0));
-		assert_eq!(degrees(180.0), Some(-135.0));
-		assert_eq!(degrees(45.0), None);
-		assert_eq!(degrees(-45.0), None);
-		assert_eq!(degrees(135.0), None);
-		assert_eq!(degrees(-135.0), None);
 	}
 
 	/// A half turn is turned the negative way, from either side (the stock's reversals, walking and sprinting).

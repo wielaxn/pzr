@@ -87,7 +87,7 @@ pub fn occluded_rooms(
 	let mut rooms = Vec::new();
 	for (x, y, z) in run.places() {
 		for (dx, dy) in run.direction.occluded_offsets() {
-			if let Some(room) = map.room_of(x + dx, y + dy, z)
+			if let Some(room) = map.cutaway_room_of(x + dx, y + dy, z)
 				&& !rooms.contains(&room)
 			{
 				rooms.push(room);

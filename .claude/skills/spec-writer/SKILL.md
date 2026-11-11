@@ -44,6 +44,16 @@ changes"). State the difference as behaviour; the tag and the row never carry th
 - Commit game material or golden outputs.
 - Let an implementer read what you read. Their only inputs are specs, oracle outputs, public docs and API lists.
 
+## Standing rules (owner decisions, 2026-11)
+
+- **No tombstones** (`docs/dev/conventions.md`): when something is replaced or renamed, delete it and its trace. No "previously" comments, no retired-name lists, no tests that assert a removed name is absent, no compatibility shims.
+- **Sound is on by default** in our client: every client you start passes `--no-sound` or sets `PZR_AUDIO=nosound`; the stock game uses `silent_audio_env`. Scratch directories, never `~/Zomboid`.
+- **No windows on the owner's screen.** SDL3 opens a Wayland window when `WAYLAND_DISPLAY` is set, even with a private `DISPLAY`. Start a window client only through the harness helpers (`tools/parity/client_window/run_client.py`: private Xvfb, `client_env` removes `WAYLAND_DISPLAY`), or give a window-less run (`--input-script ... --exit-after-script`, offscreen examples). Never run `pz-client` or a window example straight from the shell. `.claude/settings.json` points `DISPLAY`, `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR` at nothing so an unguarded start fails instead of popping a window.
+- **Audio is a dedicated pass** (`docs/dev/conventions.md`, "Audio is a dedicated pass"): do not wire sound into a feature yourself; list a missing sound as an open item in your report. No new player or character pass (player, animation, clothing, character look) starts until the pass has run: if your task is one, stop and say so.
+- **The client lock** `.local/client.lock` is contended: work headless or offscreen where you can, wait at most once, batch stock runs, stop your own waiting runs before you report.
+- **At most 3 agents run at once**; stay out of files other running agents own, and check your own crates with `-p` when the workspace gates fail for someone else's work in progress.
+- Never commit or push. Never put game material, the owner's names or recording paths into repo files.
+
 ## Progress log
 
 When you finish or stop, update the step you worked on in `docs/plans/roadmap.md` and append a dated log entry

@@ -9,6 +9,7 @@
 //! - [`track_clock`]: the time of the tracks, with the sync (AS17, animation-clips AC7).
 //! - [`node_events`]: when a node's events fire and what `SetVariable` sets (AS19 to AS21).
 //! - [`root_motion`]: the movement the clips give in one update (animation-clips AC15, AC16).
+//! - [`turn_lean`]: the sideways lean of the travel direction in a turn-around clip (measured, AC16).
 //! - [`root_bone_weight`]: the weight a sub-layer track has on the root-motion bone (AC12, AC16, AS18).
 //! - [`pose_mixing`]: the pose of an actor from its tracks (animation-clips AC9 to AC12, AS18).
 //! - [`torso_twist`], [`maximum_twist`], [`twist_switch`], [`pose_finish`]: the spine twist of a person: its angles, their limit, the switch and
@@ -32,4 +33,5 @@ pub mod root_bone_weight;
 pub mod root_motion;
 pub mod torso_twist;
 pub mod track_clock;
+pub mod turn_lean;
 pub mod twist_switch;

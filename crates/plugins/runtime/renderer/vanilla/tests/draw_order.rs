@@ -4,6 +4,7 @@
 use std::sync::Mutex;
 
 use pz_render_shared::frame::{Atlas, AtlasEntry, Frame, SpriteQuad, TileDraw};
+use pz_render_shared::lighting::{Light, SpriteLight};
 use pz_render_shared::projection::PixelRect;
 use pz_render_shared::rules::RenderRules;
 use pz_render_vanilla::{AdapterPreference, GpuContext, TileRenderer};
@@ -63,7 +64,7 @@ fn quad(
 		faint_tie_bias_levels: 0.0,
 		single_depth: false,
 		flat: false,
-		light: 1.0,
+		light: SpriteLight::FULL,
 		alpha: 1.0,
 		shift_down_pixels: 0.0,
 		bilinear: false,
@@ -133,6 +134,8 @@ fn frame(
 		body_after_draw: None,
 		smallest_key: 0,
 		tree_mask: None,
+		vision_shadow: None,
+		square_lights: None,
 	}
 }
 
@@ -282,7 +285,7 @@ fn pixels_with_no_depth_level_are_not_drawn() {
 fn the_light_of_the_square_multiplies_the_colour() {
 	let (atlas, [red, _]) = two_sprites(FAR_END, FAR_END);
 	let mut half_lit = quad(2.0, red, 0.0);
-	half_lit.light = 0.5;
+	half_lit.light = SpriteLight::uniform(Light::grey(128));
 	let Some(picture) = render(&frame(atlas, vec![draw(1, true, half_lit)])) else {
 		return;
 	};

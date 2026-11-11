@@ -288,6 +288,7 @@ fn own_room_box(
 #[cfg(test)]
 mod tests {
 	use super::*;
+	use crate::lighting::LitAs;
 	use crate::world::DrawPass;
 
 	fn sprite(
@@ -309,6 +310,7 @@ mod tests {
 			shift_pixels: (0, 0),
 			cut: None,
 			late_shifted: false,
+			lit_as: LitAs::Object,
 		}
 	}
 

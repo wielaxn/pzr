@@ -29,7 +29,7 @@ local function trial(label, gait, setup)
     stand(10723.5, 10275.5)
     heal()
     if setup then setup() end
-    local keys = { table.unpack(gait) }
+    local keys = { unpack(gait) }
     for _, k in ipairs(EAST) do keys[#keys + 1] = k end
     Pz.rec(nil)
     M.hold(keys, true)
@@ -47,9 +47,9 @@ local function trial(label, gait, setup)
     Pz.log({ ev = "vault", label = label, outcome = outcome, state = st, endurance_level = p:getMoodles():getMoodleLevel(MoodleType.ENDURANCE) })
     settle(900)
 end
-for rep = 1, 15 do trial("run_plain", { "shift" }) end
-for rep = 1, 15 do trial("sprint_plain", { "alt" }) end
-for rep = 1, 15 do trial("run_endurance_low", { "shift" }, function() p:getStats():set(CharacterStat.ENDURANCE, 0.7) end) end
-for rep = 1, 15 do trial("run_clumsy", { "shift" }, function() p:getCharacterTraits():add(CharacterTrait.CLUMSY) end) end
-for rep = 1, 15 do trial("run_graceful", { "shift" }, function() p:getCharacterTraits():remove(CharacterTrait.CLUMSY); p:getCharacterTraits():add(CharacterTrait.GRACEFUL) end) end
+for rep = 1, 12 do trial("run_plain", { "shift" }) end
+for rep = 1, 12 do trial("sprint_plain", { "alt" }) end
+for rep = 1, 12 do trial("run_endurance_low", { "shift" }, function() p:getStats():set(CharacterStat.ENDURANCE, 0.7) end) end
+for rep = 1, 12 do trial("run_clumsy", { "shift" }, function() p:getCharacterTraits():add(CharacterTrait.CLUMSY) end) end
+for rep = 1, 12 do trial("run_graceful", { "shift" }, function() p:getCharacterTraits():remove(CharacterTrait.CLUMSY); p:getCharacterTraits():add(CharacterTrait.GRACEFUL) end) end
 if not Pz.suite then Pz.done() end

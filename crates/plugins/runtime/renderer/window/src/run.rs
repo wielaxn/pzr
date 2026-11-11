@@ -9,6 +9,7 @@ use pz_audio::{AudioDevice, start_audio, update_audio};
 
 use crate::display::Display;
 use crate::ecs::present_plugin::PresentPlugin;
+use crate::ecs::resources::aim_marker::AimMarker;
 use crate::ecs::resources::client_setup::ClientSetup;
 use crate::ecs::resources::composer::Composer;
 use crate::ecs::resources::frame_laps::FrameLaps;
@@ -23,6 +24,7 @@ use crate::logic::summary::{
 	IDLE_REST, LOADING_TITLE, RunSummary, SETTLE_POLL, WINDOW_TITLE, rest_pass,
 };
 use crate::logic::timing::TimingLog;
+use crate::logic::window_lighting::lighting_of_a_window;
 use crate::play::{CameraFacts, Play, PlayInput};
 use crate::renderer_choice::{measure_gpu_time, open_composer, scene_painter, warm_scene};
 use crate::scene_state::SceneState;
@@ -60,10 +62,12 @@ pub fn run(
 	let run_started = Instant::now();
 	let mut startup = Stopwatch::start();
 	let rules = render_rules(options)?;
-	let start = ViewStart::from_scene_file(&options.scene, options.shot.as_deref())?;
+	let mut start = ViewStart::from_scene_file(&options.scene, options.shot.as_deref())?;
+	start.lighting = lighting_of_a_window(&rules, start.lighting);
 	let scene = SceneThread::start(SceneStart {
 		install: options.install.clone(),
 		rules,
+		light_fps: options.lighting.light_fps,
 		renderer: options.renderer,
 		check_exact: options.check_exact,
 		whole_canvases: options.whole_canvases,
@@ -362,6 +366,12 @@ fn open_presentation(
 	write_resource(runner, |summary: &mut RunSummary| *summary = opened.summary);
 	write_resource(runner, |presentation: &mut Presentation| presentation.needs_showing = true);
 	write_resource(runner, |surface: &mut ViewSurface| surface.0 = Some(opened.window_size));
+	write_resource(runner, |marker: &mut AimMarker| {
+		*marker = AimMarker::of_run(
+			opened.setup.options.aim_marker.clone(),
+			opened.setup.options.install.clone(),
+		);
+	});
 	write_resource(runner, |setup: &mut Late<ClientSetup>| setup.0 = Some(opened.setup));
 }
 
@@ -445,6 +455,9 @@ fn step_play(
 	if let Some(body) = play.played_body() {
 		write_resource(runner, |state: &mut PlayedBodyState| state.set(body));
 	}
+	write_resource(runner, |marker: &mut AimMarker| {
+		marker.scripted_pointer = play.scripted_pointer()
+	});
 }
 
 /// The camera's numbers of this pass and the aim input the camera sampled (one sample, shared with the pan), for a game that aims with it:

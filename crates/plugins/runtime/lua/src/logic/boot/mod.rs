@@ -8,8 +8,10 @@
 //! nothing; module names are found case-insensitively; a file runs once however it is reached.
 //!
 //! The shipped Lua is data here: it is read from the install the caller names and never copied.
-//! Not done yet: mod folders and the client pass. The server start (`start`) runs after the boot.
+//! Not done yet: mod folders. The server start (`start`) runs after the dedicated-server boot, the client start (`client`) after the
+//! client boot.
 
+mod client;
 mod files;
 mod report;
 mod runner;
@@ -17,15 +19,16 @@ mod shim_source;
 mod start;
 use shim_source::{LIBRARY_SHIM, LIST_LUA_FUNCTIONS, TIME_LIBRARY_SHIM};
 
+pub use client::{ClientStart, ResolutionChange, start_client};
 pub use files::{LuaFile, Pass, collect_files};
-pub use report::{BootReport, FileOutcome, FileReport, MissingModule, MissingName};
+pub use report::{BootReport, FileOutcome, FileReport, MissingModule, MissingName, TermsScreen};
 pub use start::{StartOptions, spawn_regions_text, start_dedicated_server};
 
 use std::path::Path;
 
 use pz_lua::{ENGINE_CHUNK_NAME, Function, Lua, LuaError, Value};
 
-use runner::Runner;
+use runner::{Registration, Runner};
 
 /// The game's own library replacements, in the install folder.
 const STDLIB_FILE: &str = "stdlib.lua";
@@ -77,14 +80,36 @@ pub fn boot_dedicated_server_then(
 	install: &Path,
 	then: impl FnOnce(&Lua, &mut BootReport) -> Result<(), BootError>,
 ) -> Result<BootReport, BootError> {
-	let files = collect_files(install, &Pass::DEDICATED_SERVER).map_err(|e| {
+	boot_passes(lua, install, &Pass::DEDICATED_SERVER, Registration::AllAtOnce, then)
+}
+
+/// Boots the client context: library, shared Lua, client Lua (the server folder runs when a game is loaded). A folder is known to `require`
+/// only once its own loading has started (spec/ui/boot-and-flow.md B2), so shared files that require client files get the warning.
+pub fn boot_client_then(
+	lua: &Lua,
+	install: &Path,
+	then: impl FnOnce(&Lua, &mut BootReport) -> Result<(), BootError>,
+) -> Result<BootReport, BootError> {
+	boot_passes(lua, install, &Pass::CLIENT, Registration::FolderByFolder, then)
+}
+
+fn boot_passes(
+	lua: &Lua,
+	install: &Path,
+	passes: &[Pass],
+	registration: Registration,
+	then: impl FnOnce(&Lua, &mut BootReport) -> Result<(), BootError>,
+) -> Result<BootReport, BootError> {
+	let files = collect_files(install, passes).map_err(|e| {
 		BootError::Install(format!("cannot list the Lua files of {}: {e}", install.display()))
 	})?;
-	let runner = Runner::new(lua, files);
+	let runner = Runner::new(lua, files, registration);
 	let mut report = BootReport::default();
 	let lister = load_library(lua, install, &mut report)?;
-	runner.run_all(lua, &mut report)?;
+	runner.run_all(lua)?;
+	runner.collect_into(&mut report);
 	then(lua, &mut report)?;
+	runner.add_late_placeholders_to(&mut report);
 	report.lua_defined_functions = lua_defined_functions(&lister)?;
 	Ok(report)
 }

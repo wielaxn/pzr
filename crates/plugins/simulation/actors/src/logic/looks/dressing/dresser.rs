@@ -72,6 +72,26 @@ impl Dresser<'_> {
 		worn
 	}
 
+	/// Puts one more item on a character by its full type, at its body location, in place of what is worn there: how a character puts on
+	/// make-up after the outfit (MM20, MM27). Fails for a type with no clothing item or no body location.
+	pub fn wear_item_type(
+		&self,
+		item_type: &str,
+		rng: &mut WorldRng,
+		worn: &mut WornItems,
+	) -> Result<(), String> {
+		let asset = self
+			.scripts
+			.clothing_item_of_type(item_type)
+			.and_then(|name| self.data.asset_of_clothing_item(name))
+			.ok_or_else(|| format!("{item_type} is no clothing item"))?;
+		let item = self
+			.new_worn_item(asset, rng)
+			.ok_or_else(|| format!("{item_type} has no body location in the group"))?;
+		worn.put_on(item, self.locations);
+		Ok(())
+	}
+
 	/// O3, O4: the clothing items the outfit's references give this time, in file order.
 	fn active_items(
 		&self,

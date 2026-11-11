@@ -171,3 +171,28 @@ fn malformed_character_text_never_panics() {
 		let _ = characters(text);
 	}
 }
+
+#[test]
+fn the_picture_is_the_texture_of_a_trait_and_the_icon_of_a_profession() {
+	let loaded = characters(
+		"character_trait_definition a { CharacterTrait = base:fit, Texture = media/ui/Traits/trait_fit.png, } \
+         character_profession_definition b { CharacterProfession = base:chef, IconPathName = profession_chef, } \
+         character_trait_definition c { CharacterTrait = base:unfit, IconPathName = profession_chef, }",
+	);
+	assert_eq!(
+		the_trait(&loaded, "base:fit")
+			.unwrap()
+			.texture_path
+			.as_deref(),
+		Some("media/ui/Traits/trait_fit.png")
+	);
+	assert_eq!(
+		loaded.professions[0].texture_path.as_deref(),
+		Some("profession_chef")
+	);
+	assert_eq!(
+		the_trait(&loaded, "base:unfit").unwrap().texture_path,
+		None,
+		"a trait reads `Texture`, not `IconPathName`"
+	);
+}

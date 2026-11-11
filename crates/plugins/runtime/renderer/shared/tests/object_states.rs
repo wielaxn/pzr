@@ -12,8 +12,6 @@ const CLOSED_DOOR: &str = "fixtures_doors_01_4";
 const OPEN_DOOR: &str = "fixtures_doors_01_6";
 const INDOOR_LAMP: &str = "lighting_indoor_01_2";
 const OUTDOOR_LAMP: &str = "lighting_outdoor_01_41";
-const OUTDOOR_LAMP_LIT: &str = "lighting_outdoor_01_on_41";
-const INDOOR_LAMP_LIT: &str = "lighting_indoor_01_on_2";
 const HERE: (i32, i32, i32) = (4, 4, 0);
 /// The tested object follows the floor in the square's list.
 const TESTED: usize = 1;
@@ -24,12 +22,11 @@ fn world(object: FlatObject) -> FlatWorld {
 		(CLOSED_DOOR, &["doorW"], &[]),
 		(OPEN_DOOR, &["doorW", "open"], &[]),
 		(INDOOR_LAMP, &[], &[]),
-		(INDOOR_LAMP_LIT, &[], &[]),
-		(OUTDOOR_LAMP, &[], &[]),
-		(OUTDOOR_LAMP_LIT, &[], &[]),
+		(OUTDOOR_LAMP, &[], &["lightR"]),
 	]);
 	FlatWorld::new(tiles).with_square(HERE, &[FlatObject::plain("floor_0"), object])
 }
+
 
 fn drawn(world: &FlatWorld) -> (String, Option<String>) {
 	let tables = RenderTables::open(Path::new("/nonexistent-install"));
@@ -79,25 +76,9 @@ fn a_door_the_game_opens_shows_its_open_picture_and_shut_again_its_closed_one() 
 	assert_eq!(drawn(&scene.world).0, CLOSED_DOOR);
 }
 
-// spec: lighting Li7: outdoor lamps start lit and indoor switches off; the game's switching decides after that.
+// spec: lighting-switches LS-S5: a lamp with no building square near it has no grid power and draws no lit picture.
 #[test]
-fn a_light_switch_draws_its_lit_picture_when_the_world_says_it_is_on() {
-	let mut outdoor = scene(FlatObject::of_kind(OUTDOOR_LAMP, ObjectKind::LightSwitch));
-	assert_eq!(drawn(&outdoor.world).1.as_deref(), Some(OUTDOOR_LAMP_LIT));
-	change(
-		&mut outdoor,
-		StateChange::SwitchLight {
-			on: false,
-		},
-	);
+fn a_lamp_with_no_building_near_it_draws_no_lit_picture() {
+	let outdoor = scene(FlatObject::of_kind(OUTDOOR_LAMP, ObjectKind::LightSwitch));
 	assert_eq!(drawn(&outdoor.world).1, None);
-	let mut indoor = scene(FlatObject::of_kind(INDOOR_LAMP, ObjectKind::LightSwitch));
-	assert_eq!(drawn(&indoor.world).1, None);
-	change(
-		&mut indoor,
-		StateChange::SwitchLight {
-			on: true,
-		},
-	);
-	assert_eq!(drawn(&indoor.world).1.as_deref(), Some(INDOOR_LAMP_LIT));
 }

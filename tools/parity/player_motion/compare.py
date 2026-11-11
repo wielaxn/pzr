@@ -23,6 +23,9 @@ import scripts as sc               # noqa: E402
 from metrics import REGISTRY       # noqa: E402
 
 NOISE_FACTOR = 2.0       # the tolerance is this many times the stock's own spread between identical runs
+# Action states of the stock that are not locomotion: the player met something (a fence it climbs where ours is stopped by the wall, a
+# window, a bump). The rows of a scenario that has one are not comparable from that update on.
+OBSTACLE_STATES = ("climb", "collide", "bumped", "falldown", "smash", "openwindow", "closewindow")
 
 
 def stock_runs(folders, name):
@@ -62,6 +65,15 @@ def reference_series(runs):
     return ref
 
 
+def first_obstacle(records):
+    """(update, state) of the first update the stock was in an action state that is not locomotion, or None."""
+    for record in records:
+        state = record.get("state") or ""
+        if state.startswith(OBSTACLE_STATES):
+            return record["su"], state
+    return None
+
+
 def run_scenario(name, golden_folders, ours_path, script_lines, module):
     stock_paths = stock_runs(golden_folders, name)
     if not stock_paths:
@@ -98,7 +110,9 @@ def run_scenario(name, golden_folders, ours_path, script_lines, module):
         diff = None if o is None or s is None else abs(o - s)
         rows.append({"scenario": name, "metric": metric, "stock": s, "ours": o, "diff": diff, "noise": noise.get(metric, 0.0), "tol": tol,
                      "pass": diff is not None and diff <= tol})
-    return {"scenario": name, "stock_runs": len(stock), "ours_updates": len(ours), "rows": rows}
+    obstacle = first_obstacle(stock[0])
+    return {"scenario": name, "stock_runs": len(stock), "ours_updates": len(ours), "rows": rows,
+            "obstacle": None if obstacle is None else {"update": obstacle[0], "state": obstacle[1]}}
 
 
 def fmt(v):
@@ -146,6 +160,10 @@ def main():
     print_table(results, args.only_fail)
     for line in skipped:
         print("skipped", line)
+    for res in results:
+        if res.get("obstacle"):
+            print(f"obstacle {res['scenario']}: the stock was in `{res['obstacle']['state']}` from update {res['obstacle']['update']} "
+                  "(a fence or window it climbs; ours is stopped by it): its stop, turn and error rows are not locomotion differences")
     failed = [(r["scenario"], r["metric"]) for res in results for r in res["rows"] if not r["pass"]]
     total = sum(len(res["rows"]) for res in results)
     if args.json:

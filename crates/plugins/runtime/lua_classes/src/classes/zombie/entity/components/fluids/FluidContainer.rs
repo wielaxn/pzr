@@ -10,6 +10,7 @@ use pz_items::fluids::FluidId;
 use pz_lua::{ClassDef, Exception, Return};
 
 use crate::support::builder::{ClassBuilder, Ctx};
+use crate::support::client::colour_objects::{COLOR_CLASS, make_colour};
 use crate::support::host::{Host, fail};
 use crate::support::params::{FLOAT, class};
 use crate::support::target::Target;
@@ -111,10 +112,8 @@ fn tank_reads(b: ClassBuilder) -> ClassBuilder {
 		})
 		.method("getColor", &[], "Color", |c| {
 			let tank = this_tank(c)?;
-			let mut world = c.host.world_mut()?;
-			let [r, g, b] = world.fluid_tanks_mut().get_mut(tank).colour();
-			let target = Target::Colour([r.to_bits(), g.to_bits(), b.to_bits()]);
-			Ok(c.host.object(&world, target))
+			let [r, g, b] = c.host.world_mut()?.fluid_tanks_mut().get_mut(tank).colour();
+			Ok(make_colour(c.host.client(), COLOR_CLASS, [r, g, b, 1.0]))
 		})
 		.method("canAddFluid", &[class("Fluid")], "boolean", |c| {
 			let fluid = fluid_arg(c, 0)?;

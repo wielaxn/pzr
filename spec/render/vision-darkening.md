@@ -93,3 +93,14 @@ None.
 ## Harness
 
 `python3 tests/oracle/render/lighting/blackout_measure.py RUN` (VD9), `check_lighting_new.py` sections `blackout`, `polygon`. Our version: the same scenes (`r_lg_bo`, `r_lg_vp_*`) rendered by our renderer, compared with the stock frames: luma of the seen interior squares by distance, and the polygon's on/off picture difference over the unmasked pixels.
+
+## The polygon as built (Track P addendum, 2026-11-11; `origin: ported`, class E read: yes)
+
+Corrections to VD7, from the source and confirmed by stock pictures (stock numbers beat the source where they disagree: none did):
+- **No blur.** The soft edge and the "spread from 2 to 16 pixels" of VD7 are not in the picture. The mask is drawn at half the window's resolution and every window pixel reads the texel under it; a floor pixel in the shadow is darkened by `0.022 x viewConeOpacity` (0.066 at the default), a pixel outside by nothing. The transition at a vertical shadow border measured 4 pixels wide (0.918 to 1.001 over two samples); the slanted borders of the first oracle read as soft because the ratio was averaged over rows.
+- **What it darkens.** Only the floor pixels of the camera character's level: the pixels of anything drawn over the floor (objects, walls, characters) keep their colour, because the polygon is tested against the depth the floors leave and objects are nearer. The picture of the ratio of the polygon pair shows floors dark and furniture, walls and grass blades unchanged.
+- **Walls.** For every square that is not solid, the edge to its north neighbour and the edge to its west neighbour count as a wall where sight does not pass them; a solid or sight-blocking neighbour makes that edge a wall too. The shadow of an edge is the quad between it and its two ends pushed 70 squares away from the player.
+- **Solid squares** (and trees that block sight): the two edges that face the player each cast a shadow, so the square itself and what lies behind it are shadowed (VD7's "edges that face away" was wrong).
+- **Outside the cone**: a fan from the player's exact position between the two rays at the cone's half angle either side of the look direction, out to the edge of the loaded area. The half angle is `acos` of the cone's cosine threshold (`vision.md` V27).
+- **A sight-blocking tree on the player's square** shadows the whole screen (source only, not built: D191).
+- The polygon is made for the camera character's level, from the camera character's position and look angle, every frame the player moves, turns or the cone changes.

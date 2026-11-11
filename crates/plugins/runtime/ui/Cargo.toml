@@ -1,0 +1,13 @@
+[package]
+name = "pz-ui"
+description = "The interface plugin: the element tree the shipped interface Lua builds (elements, parents, the root list), its frame, and the drawing rules (quads, text, clips) as pure logic; input comes in a later step."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The pictures and fonts the drawing rules read: texture sizes and regions, glyphs.
+pz-assets = { path = "../assets" }

@@ -116,8 +116,10 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 		"pz-vehicles",
 		&["pz-data-vehicles", "pz-content", "pz-data", "pz-probe-kit"],
 	),
-	// Light and animals have no rule yet: empty packages that keep the names.
-	("pz-light", &[]),
+	// The light rules (sky light, light grid, vertex colours) are pure and read the world through a trait; `pz-core` (group A) is the golden
+	// tests' dev dependency (the repository root of the oracle's probe rows).
+	("pz-light", &["pz-core"]),
+	// Animals have no rule yet: an empty package that keeps the name.
 	("pz-animals", &[]),
 	// The nav plugin (ecs.md section 26). `pz-world` and `pz-vision` are plugins of this workspace; `pz-probe-kit` is the probes' dev
 	// dependency.
@@ -247,6 +249,7 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-engine-settings",
 			"pz-render-shared",
 			"pz-render-vanilla",
+			"pz-render-ui",
 			"pz-audio",
 			"pz-options",
 			"pz-core",
@@ -267,6 +270,8 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-platform",
 			"pz-input",
 			"pz-render-shared",
+			"pz-render-ui",
+			"pz-lua",
 			"pz-audio",
 			"pz-server",
 			"pz-actors",
@@ -391,7 +396,10 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 	// plugins before it, and the generator of the placeholders for every other name of the install's list. It sits below the host,
 	// depends on the domain plugins directly, and is the only crate besides the host that knows the surface list. The patched LuaJIT
 	// host `pz-lua` has no world coupling and is a shared library (group A); `pz-core` gives the calendar date;
-	// `pz-probe-kit` is the case runner's dev dependency.
+	// `pz-probe-kit` is the case runner's dev dependency. The client's classes run over the interface tree (`pz-ui`), the textures of the
+	// install by name (`pz-assets`), the item scripts the script manager finds items in (`pz-data-items`) and the trait and profession
+	// definitions of the character creation screens (`pz-data-characters`, with `pz-data` for the translation table) and the translation tables
+	// of the install by language (`pz-data-text`) and the system colour table (`pz-data-entity-scripts`).
 	(
 		"pz-lua-classes",
 		&[
@@ -401,11 +409,28 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-climate",
 			"pz-time",
 			"pz-audio",
+			"pz-ui",
+			"pz-input",
+			"pz-assets",
+			"pz-data",
+			"pz-data-items",
+			"pz-data-characters",
+			"pz-data-text",
+			"pz-data-entity-scripts",
+			"pz-data-options",
+			"pz-options",
 			"pz-lua",
 			"pz-core",
 			"pz-probe-kit",
 		],
 	),
+	// The interface plugin (interface steps U0 to U2): the element tree the shipped interface Lua builds, its frame (update, render order) and the
+	// rules of the drawing (quads, text, clips, overlays), as pure logic. It reads the textures and fonts of `pz-assets`; the input step adds the
+	// scheduler and the window.
+	("pz-ui", &["pz-assets"]),
+	// The interface painter (interface step U2): turns the draw list of `pz-ui` into pixels on a texture, with the pictures of `pz-assets` and the
+	// device of `pz-render-shared`. `pz-core` gives the tests the install.
+	("pz-render-ui", &["pz-ui", "pz-assets", "pz-render-shared", "pz-core"]),
 	// The Lua plugin (PL): the host that boots the shipped Lua over the classes of `pz-lua-classes`, fires the events and carries the
 	// Rust events to Lua. `pz-actors` and `pz-probe-kit` are the probes' dev dependencies.
 	(
@@ -416,6 +441,10 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-lua-classes",
 			"pz-actors",
 			"pz-audio",
+			"pz-items",
+			"pz-assets",
+			"pz-ui",
+			"pz-options",
 			"pz-lua",
 			"pz-core",
 			"pz-probe-kit",
@@ -438,7 +467,9 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-assets",
 			"pz-world",
 			"pz-vision",
+			"pz-light",
 			"pz-settings",
+			"pz-options",
 		],
 	),
 	// The vanilla view: the GPU half that draws the frames of the renderer plugin. Its passes are systems of the renderer's app

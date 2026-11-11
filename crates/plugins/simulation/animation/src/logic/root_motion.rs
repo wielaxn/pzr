@@ -6,6 +6,7 @@ use pz_skeleton::{
 };
 
 use crate::ecs::resources::clip_store::ClipStore;
+use crate::logic::turn_lean::turn_lean;
 use crate::types::TrackStep;
 
 /// The movement of one update in the character's frame (`x` to its right, `y` forward), in tiles, with the motion scale applied, and the part
@@ -41,12 +42,21 @@ pub fn update_movement(
 	(total, [total[0] - others[0], total[1] - others[1]])
 }
 
-/// The side of a track's displacement, as stored for the character's right. The side axis of a clip whose movement bone reads in the
-/// first axis mode (`Y`, the `Translation_Data` bone of the walking and strafing clips) runs to the character's left, so a left strafe has
-/// a positive side: measured against the stock's aiming player, whose recorded places follow the clips' sums only with the side turned
-/// the other way (`tests/aim_stock_motion.rs`, 48 scenarios). The second mode (`Z`, the root bone of the turn-around clips) is kept as it
-/// was fitted to the stock's reversals: its side is a few thousandths of a tile an update and not measured.
-const Y_MODE_SIDE_TO_RIGHT: f32 = -1.0;
+/// The lean of the travel direction of the turn-around clip that carries most of the turn, in radians (`turn_lean`): the clip with the
+/// largest share of the root-motion weight among the tracks that turn the body.
+pub fn update_turn_lean(steps: &[TrackStep]) -> f32 {
+	steps
+		.iter()
+		.filter(|step| step.use_deferred_rotation && counts(step))
+		.max_by(|a, b| (a.weight * a.root_bone_weight).total_cmp(&(b.weight * b.root_bone_weight)))
+		.map_or(0.0, |step| turn_lean(&step.clip, step.to))
+}
+
+/// The side of a track's displacement, as stored for the character's right. The side axis of every clip's movement bone runs to the
+/// character's left, so a left strafe has a positive side: measured against the stock's aiming player, whose recorded places follow the
+/// clips' sums only with the side turned the other way (`tests/aim_stock_motion.rs`, 48 scenarios), and against the stock's turn-around
+/// clips (`Bip01`, axis mode `Z`), whose second half moves the player to the side the flipped axis gives (core-c, `reversal_run_ad`).
+const SIDE_TO_RIGHT: f32 = -1.0;
 
 fn track_movement(
 	step: &TrackStep,
@@ -61,13 +71,8 @@ fn track_movement(
 		sample_time(step.to, duration, step.reversed),
 	);
 	let [side, forward] = track_displacement(clip, root, axis, from, to, step.wrapped);
-	let side_to_right = if axis == DeferredAxis::Y {
-		Y_MODE_SIDE_TO_RIGHT
-	} else {
-		1.0
-	};
 	Some(TrackMovement {
-		displacement: [side * side_to_right, forward],
+		displacement: [side * SIDE_TO_RIGHT, forward],
 		weight: step.weight * step.root_bone_weight,
 		uses_movement: true,
 	})

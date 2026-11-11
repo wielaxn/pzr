@@ -220,10 +220,10 @@ mod tests {
 	}
 
 	#[test]
-	fn with_nothing_written_down_the_device_is_silent() {
+	fn with_nothing_written_down_the_device_asks_for_auto_and_runs_silent_without_an_install() {
 		let device = AudioDevice::start(&choice(&[]), Path::new(INSTALL));
+		assert_eq!(device.report().asked, AudioMode::Auto);
 		assert_eq!(device.report().backend, BackendKind::Silent);
-		assert!(device.report().notes.is_empty());
 	}
 
 	#[test]

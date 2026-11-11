@@ -12,16 +12,15 @@ use crate::view::SpriteId;
 const OPEN_DOOR_FLAG: &str = "open";
 /// The tile property of the picture of a curtain that is drawn shut.
 const CLOSED_CURTAIN_PROPERTY: &str = "IsClosedState";
-/// Li7: the tilesets whose switches are on when a world starts (70 of 70 observed), except the street lights.
-const OUTDOOR_LAMP_TILESET_PREFIX: &str = "lighting_outdoor";
-const STREET_LIGHT_PROPERTY: &str = "streetlight";
+/// LS-S5: a light switch whose tile has light data is a lamp, and every lamp is on when a world starts (408 of 408 observed).
+const LAMP_PROPERTY: &str = "lightR";
 /// D2: a door sprite with either property takes no barricade.
 const NO_BARRICADE_PROPERTIES: [&str; 2] = ["GarageDoor", "DoubleDoor"];
 
 impl ObjectState {
 	/// The state of an untouched object of this kind showing this sprite: a door open when its picture is the open one and unlocked
-	/// (the map does not say how a door is locked), a window shut and whole, a curtain open unless its picture is the drawn one, an
-	/// outdoor lamp on and every other light switch off.
+	/// (the map does not say how a door is locked), a window shut and whole, a curtain open unless its picture is the drawn one, a lamp on
+	/// and a room switch off (the light of a room is the room's state, `lighting-switches.md` LS-S1).
 	pub fn initial_of(
 		tiles: &TileCatalog,
 		kind: ObjectKind,
@@ -40,8 +39,7 @@ impl ObjectState {
 				open: !has_property(CLOSED_CURTAIN_PROPERTY),
 			},
 			ObjectKind::LightSwitch => ObjectState::LightSwitch {
-				on: tiles.name(sprite).starts_with(OUTDOOR_LAMP_TILESET_PREFIX)
-					&& !has_property(STREET_LIGHT_PROPERTY),
+				on: has_property(LAMP_PROPERTY),
 			},
 			_ => ObjectState::Plain,
 		}
@@ -72,8 +70,9 @@ mod tests {
 			("double_door", &["doorN"], &["DoubleDoor"]),
 			("curtain_drawn", &["attachedN"], &["IsClosedState"]),
 			("curtain_open", &["attachedN"], &[]),
-			("lighting_outdoor_01_41", &[], &[]),
-			("lighting_outdoor_01_5", &[], &["streetlight"]),
+			("lighting_outdoor_01_41", &[], &["lightR"]),
+			("lighting_outdoor_01_5", &[], &["lightR", "streetlight"]),
+			("lighting_indoor_01_lamp", &[], &["lightR"]),
 			("lighting_indoor_01_2", &[], &[]),
 		])
 	}
@@ -116,23 +115,17 @@ mod tests {
 		);
 	}
 
-	// spec: lighting Li7.
+	// spec: lighting-switches LS-S5.
 	#[test]
-	fn outdoor_lamps_start_on_and_street_lights_and_indoor_switches_off() {
+	fn every_lamp_starts_on_and_a_room_switch_off() {
 		let tiles = tiles();
 		let on = |name| initial(&tiles, ObjectKind::LightSwitch, name);
-		assert_eq!(
-			on("lighting_outdoor_01_41"),
-			ObjectState::LightSwitch {
-				on: true
-			}
-		);
-		assert_eq!(
-			on("lighting_outdoor_01_5"),
-			ObjectState::LightSwitch {
-				on: false
-			}
-		);
+		let lit = ObjectState::LightSwitch {
+			on: true,
+		};
+		assert_eq!(on("lighting_outdoor_01_41"), lit);
+		assert_eq!(on("lighting_outdoor_01_5"), lit);
+		assert_eq!(on("lighting_indoor_01_lamp"), lit);
 		assert_eq!(
 			on("lighting_indoor_01_2"),
 			ObjectState::LightSwitch {

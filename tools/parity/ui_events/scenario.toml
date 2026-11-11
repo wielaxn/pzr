@@ -1,0 +1,35 @@
+# Harness scenario: the client events (spec/ui/events.md E1 to E9, E14; the menu frame events and the frame rate of spec/ui/boot-and-flow.md B6, B20, B22; roadmap interface
+# step U5). Tier: exact for the names, the order of the listeners, the arguments, the removal rules and the error rule.
+#
+# The engine side runs the oracle's event probes (`tests/oracle/ui/probes/C_event_*.lua`, `C_menu_event_names.lua`, `C_menu_frame_events.lua`, `C_menu_frame_rate.lua`) on the
+# client role of the Lua host frame by frame (example `ui_options_probe`). The oracle side is the recorded runs of the stock client under `.local/ui` (never
+# committed). The compare runs the checker `tests/oracle/ui/check_C.py` on both run folders and compares the verdict of every rule, then the rows of the probes.
+[harness]
+name = "ui_events"
+tier = "exact"
+spec = "spec/ui/events.md"
+
+[runner]
+crates = ["pz-lua", "pz-lua-api", "pz-lua-classes"]
+inputs = [
+	"spec/ui/events.md",
+	"spec/ui/boot-and-flow.md",
+	"tests/oracle/ui/check_C.py",
+	"tests/oracle/ui/engine_runner.lua",
+	"tests/oracle/ui/probes",
+	"tools/parity/ui_events/expected.txt",
+	"tools/parity/ui_options/compare.py",
+	".local/oracle-install/media/lua",
+	".local/lua-api/surface.txt",
+]
+probes = [
+	"cargo run -p pz-lua-api --release --example ui_options_probe -- --scripts C_menu_event_names.lua,C_event_dispatch.lua,C_event_error_listener.lua,C_event_trigger_overload.lua,C_menu_frame_events.lua,C_menu_frame_rate.lua --out {engine_out}/ui_events",
+]
+compare = "python3 tools/parity/ui_events/compare.py --engine {engine_out}/ui_events"
+timeout_s = 900
+
+[engine]
+output = ".local/engine/new/ui_events"
+
+[compare]
+tier = "exact"

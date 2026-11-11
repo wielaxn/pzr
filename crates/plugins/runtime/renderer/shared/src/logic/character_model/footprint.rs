@@ -10,6 +10,7 @@ use std::sync::Arc;
 use super::body_model::BodyModel;
 use super::placement::{BODY_UNIT_TILES, BodyPlacement};
 use crate::frame::PlacedSprite;
+use crate::lighting::SpriteLight;
 use crate::projection::PixelRect;
 use crate::sprites::SpriteImage;
 use crate::world::DrawPass;
@@ -105,7 +106,7 @@ pub fn footprint_sprite(
 			width: f64::from(2 * extent.half_width),
 			height: f64::from(extent.above_feet + extent.below_feet),
 		},
-		light: NEUTRAL,
+		light: SpriteLight::FULL,
 		tree: None,
 		depth_shift_levels: 0.0,
 		model_signature: signature,

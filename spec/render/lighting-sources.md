@@ -68,3 +68,17 @@ None in the light of a source. The muzzle flash happens by the weapon's chance; 
 ## Harness
 
 `tests/oracle/render/lighting/check_lighting_new.py` sections `lampcol` (LT2: 33 squares), `streetlamp` (LT6, reads `lg-probe1`), `tiles` (LT3: counts of tiles with `lightR`, 1,352; with `streetlight`, 3,682, against the tile dump). The older checker covers Li8 to Li28.
+
+
+## As built, 2026-11-11 (round 3, Track P, origin: ported; class E read: yes, paths in `.local/class-e-reads/lighting-2026-11-11b.txt`)
+
+Measured against the stock's own per-square light (the `squares` list of a stock sidecar holds each listed square's red, green and blue; 20 states of `r_lt_switch` in the run `lt-e8`, 346 squares each, the switch states of the sidecar's `lights` list taken as inputs):
+
+- **A lamp** (a switch whose tile has light data) is a source on its own square: colour the tile bytes doubled and held at 255, then made whole bytes, then each square the floor of the byte times `1 - d / R` with `d` the octagon distance (LT2, Li8; the quantisation order is measured:
+  127 at the source reads 101 one square away, not 102). It shines when it is activated, has grid power (a building square lies within one square of it, also one level down) and its own square is seen; a street light only at night strength 0.5 and above. The wall lamp
+  of the doorway house reads exactly in every square round it (all squares of its radius that are seen). A lamp's light reads as the ground does at the edge of what was seen: an unseen square beside a seen one gets `k / (k + 1)` of it (the squares of `r_co_night_a1` beside the lamp that are unseen read 0 in the stock);
+  a plain source (a fixture: sign, fridge, neon; a script-made source) lights unseen squares as before (LT14).
+- **A room light** is on when its switch's room state is on (the sidecar lists the state of every room switch in the picture's radius; a switch not listed counts as off). A lit room's squares read (229, 216, 209), the squares at the edge of what was seen the fractions of it (114, 152), and outside the room
+  the colour falls off linearly over 7 squares from the room's edge squares along a clear line (windows and open doors; exact on 14 of 15 squares of the east side of the doorway house's room, 7 squares in 18 elsewhere do not fit the octagon distance: a spill from a window square to a square one off the straight line reads
+  two squares of fall-off, not 1.41; not fitted yet). Result: the mean absolute square error of `r_lt_switch` `asis` fell from (40.2, 36.5, 34.6) levels to (6.4, 6.3, 6.4); the squares in the rows beside it that remain wrong are lit by rooms the sidecar does not list (switches beyond its radius).
+- **Not built**: the grid power-off state (in `power_off` the stock's room lights go dark and the outdoor lamp stays on; our grid is always on), generators, the television's light (a random flicker in the stock), vehicle lights, fire and fireplace sources, the shut-off day, street lamps' overlay at night, the room switch's own overlay (shown while its room is off).

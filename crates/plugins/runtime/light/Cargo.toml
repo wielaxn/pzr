@@ -1,9 +1,15 @@
 [package]
 name = "pz-light"
-description = "Light propagation and per-square light. Nothing is specified or ported yet."
+description = "Light: the sky light from the climate, the light grid (ground light, flow into buildings, edge fractions, vertex colours) and the colours a floor, a wall and an object are drawn with, as pure rules over a view of the squares."
 version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+# The golden tests find the repository and its `.local/` runs through the local configuration (group A), and read the probe rows as JSON;
+# licence of serde_json MIT OR Apache-2.0.
+pz-core = { path = "../../../libs/core" }
+serde_json = "1"

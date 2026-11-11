@@ -9,10 +9,26 @@
 
 pub mod ecs;
 pub mod logic;
+pub mod types;
 
 pub use ecs::plugin::AssetsPlugin;
 pub use ecs::resources::texture_packs::{SubTextureRef, TexturePacks};
+pub use logic::bitmap_font_file::parse_bitmap_font;
 pub use logic::depth_map::{DEPTH_CELL_HEIGHT, DEPTH_CELL_WIDTH, DepthMap, decode_depth_map};
+pub use logic::font_list::parse_font_list;
+pub use logic::font_loading::{
+	find_install_file, language_has_font_list, load_font_set, load_normal_font,
+};
 pub use logic::image::{ImageError, RgbaImage, decode_png, sub_texture_pixels};
+pub use logic::interface_textures::{INTERFACE_PACKS, InterfaceTextures, TextureSize};
 pub use logic::texture_pack::{PackError, PackPage, SubTexture, read_texture_pack};
 pub use logic::tile_packs::TILE_PACKS;
+pub use types::bitmap_font::BitmapFont;
+pub use types::font_entry::FontEntry;
+pub use types::font_set::{DEFAULT_FONT, FontSet};
+pub use types::glyph::Glyph;
+pub use types::loaded_font::LoadedFont;
+pub use types::picture_id::PictureId;
+pub use types::picture_source::PictureSource;
+pub use types::resolved_texture::ResolvedTexture;
+pub use types::texture_region::TextureRegion;

@@ -2,6 +2,8 @@
 
 use std::time::Instant;
 
+use pz_render_shared::aim_marker::MarkerDraw;
+
 use crate::scene_state::ComposedFrom;
 
 /// What the presentation systems keep from pass to pass, and tell the loop.
@@ -11,6 +13,8 @@ pub struct Presentation {
 	pub composed: Option<ComposedFrom>,
 	/// Where the camera looked for the picture on the screen (the camera of the request the scene thread answered), for the frame trace.
 	pub picture_camera: Option<pz_render_shared::projection::FollowedPosition>,
+	/// The aim marker planned for this pass, laid over the picture after the final pass.
+	pub marker: Vec<MarkerDraw>,
 	/// A picture was put on the window in this pass.
 	pub presented: bool,
 	/// The window must be given a picture again (a new one, or the window was uncovered).

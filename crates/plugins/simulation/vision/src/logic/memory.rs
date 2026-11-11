@@ -109,6 +109,21 @@ impl SeenMemory {
 		self.chunks.get(&key).is_some_and(|seen| seen.is_seen(pos.local()))
 	}
 
+	/// The seen bits of one chunk on one level for a player (none seen when the memory holds nothing for it).
+	pub fn chunk_bits(
+		&self,
+		player: LocalPlayerId,
+		chunk: ChunkPos,
+		level: Level,
+	) -> ChunkSeen {
+		let key = SeenKey {
+			player,
+			chunk,
+			level,
+		};
+		self.chunks.get(&key).copied().unwrap_or_default()
+	}
+
 	/// Gives a chunk's bits back when it loads again (single player, from the save). Replaces what is held and is not a change.
 	pub fn restore(
 		&mut self,
@@ -175,6 +190,20 @@ mod tests {
 		assert!(!memory.is_seen(TWO, pos));
 		assert!(!memory.is_seen(ONE, SquarePos::new(10, 20, 1)));
 		assert!(!memory.is_seen(ONE, SquarePos::new(11, 20, 0)));
+	}
+
+	#[test]
+	fn v20_a_chunks_bits_are_read_whole() {
+		let mut memory = SeenMemory::new();
+		memory.mark_seen(ONE, SquarePos::new(9, 17, 0));
+		memory.mark_seen(ONE, SquarePos::new(10, 17, 0));
+		let bits = memory.chunk_bits(ONE, SquarePos::new(9, 17, 0).chunk(), 0);
+		assert_eq!(bits.count(), 2);
+		assert!(bits.is_seen(SquarePos::new(9, 17, 0).local()));
+		assert_eq!(
+			memory.chunk_bits(TWO, SquarePos::new(9, 17, 0).chunk(), 0),
+			ChunkSeen::default()
+		);
 	}
 
 	#[test]

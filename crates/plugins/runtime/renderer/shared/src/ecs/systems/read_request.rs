@@ -6,6 +6,7 @@ use crate::ecs::handoffs::Setup;
 use crate::ecs::resources::phase_times::PhaseTimes;
 use crate::ecs::resources::request::RenderRequest;
 use crate::frame::{player_of, viewpoint_of};
+use crate::scene::PlayerMode;
 use crate::stopwatch::Stopwatch;
 use crate::types::picture_setup::PictureSetup;
 
@@ -22,5 +23,8 @@ pub fn read_request(
 		world_camera: request.camera.world_picture(),
 		player: player_of(&request.shot),
 		viewpoint: viewpoint_of(&request.shot),
+		has_character: request.shot.settings.player != PlayerMode::Absent,
+		view_centre: request.shot.view_centre,
+		zoom: request.camera.zoom as f32,
 	});
 }

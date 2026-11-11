@@ -9,6 +9,7 @@ use pz_render_shared::frame::{
 	AtlasSource, DepthReferences, DepthRules, Frame, PlacedSprite, make_draws, pack_sprites,
 	pass_order_of,
 };
+use pz_render_shared::lighting::SpriteLight;
 use pz_render_shared::output::Picture;
 use pz_render_shared::projection::{Camera, FollowedPosition, PixelRect};
 use pz_render_shared::rules::RenderRules;
@@ -94,7 +95,7 @@ fn piece(
 			width: f64::from(width),
 			height: f64::from(height),
 		},
-		light: 1.0,
+		light: SpriteLight::FULL,
 		tree: None,
 		depth_shift_levels: 0.0,
 		model_signature: 0,

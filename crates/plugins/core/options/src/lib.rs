@@ -9,7 +9,7 @@
 //!   the stock owns, the listing for `--list-settings`.
 //! - [`types`]: the files a run reads, the error.
 //! - [`ecs`]: [`OptionsPlugin`], the stores ([`ClientOptionsStore`], [`ServerSettings`], [`SandboxVariables`]), the typed groups
-//!   of the client options ([`ControlOptions`], [`SoundOptions`], [`GraphicsOptions`], [`ZoomOptions`]) and the setter API
+//!   of the client options ([`ControlOptions`], [`SoundOptions`], [`GraphicsOptions`], [`ZoomOptions`], [`AimMarkerOptions`], [`LightingOptions`]) and the setter API
 //!   ([`set_client_option`], [`save_client_options`]) the Lua class will call.
 
 pub mod ecs;
@@ -18,9 +18,11 @@ pub mod types;
 
 pub use ecs::option_setter::{save_client_options, set_client_option};
 pub use ecs::plugin::OptionsPlugin;
+pub use ecs::resources::aim_marker_options::AimMarkerOptions;
 pub use ecs::resources::client_options_store::ClientOptionsStore;
 pub use ecs::resources::control_options::ControlOptions;
 pub use ecs::resources::graphics_options::GraphicsOptions;
+pub use ecs::resources::lighting_options::LightingOptions;
 pub use ecs::resources::sandbox_variables::SandboxVariables;
 pub use ecs::resources::server_settings::ServerSettings;
 pub use ecs::resources::sound_options::SoundOptions;

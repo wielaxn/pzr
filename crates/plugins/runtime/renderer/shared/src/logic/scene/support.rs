@@ -36,12 +36,11 @@ pub fn unsupported_features(shot: &Shot) -> Vec<String> {
 	if (shot.settings.hour - NOON_HOUR).abs() > f64::EPSILON {
 		missing.push("hour: light does not follow the clock".to_owned());
 	}
-	if !shot.climate.is_empty() {
-		missing
-			.push("climate: overrides change the camera numbers only, not the picture".to_owned());
-	}
-	if shot.debug_options.get(DEBUG_VISION_POLYGON) == Some(&true) {
-		missing.push(format!("debug_options: {DEBUG_VISION_POLYGON}"));
+	if !shot.climate.is_empty() && shot.lighting_is_off() {
+		missing.push(
+			"climate: with the lighting switched off the overrides change the camera numbers only, not the picture"
+				.to_owned(),
+		);
 	}
 	missing.extend(
 		shot.debug_options

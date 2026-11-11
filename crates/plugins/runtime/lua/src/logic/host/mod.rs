@@ -8,23 +8,35 @@
 mod events;
 mod holders;
 mod lists;
+mod make_up_table;
 mod tables;
 
 use std::rc::Rc;
 
 use std::cell::RefCell;
 
+use pz_actors::looks::dressing::location_groups::LocationGroups;
 use pz_lua::{ClassDef, Lua, LuaError};
 
 use events::SharedRegistry;
 pub use events::{EventError, EventRegistry};
 use holders::HolderState;
+pub use make_up_table::read_make_up_definitions;
+use pz_lua_classes::classes::zombie::characters::worn_items::{
+	body_location, body_location_group, body_locations,
+};
+use pz_lua_classes::support::client::text_functions;
+use pz_lua_classes::support::client::{ClientState, SharedClient};
+use pz_lua_classes::support::location_book::{LocationBook, SharedLocationBook};
 
 /// What kind of process the Lua runs in (spec boot-values B1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HostRole {
 	/// A dedicated server: `isServer()` is true and `isClient()` false.
 	DedicatedServer,
+	/// The window client, not connected to a server: `isClient()` and `isServer()` are both false (spec/ui/core-and-misc-api.md N1; a client
+	/// is `isClient()` only while connected to a server).
+	Client,
 }
 
 /// The world-free API of one VM.
@@ -32,22 +44,39 @@ pub struct HostApi {
 	role: HostRole,
 	holders: Rc<HolderState>,
 	events: SharedRegistry,
+	body_locations: SharedLocationBook,
+	client: SharedClient,
 }
 
 impl HostApi {
-	/// An API for a process of the given role.
+	/// An API for a process of the given role, with a client state of its own.
 	pub fn new(role: HostRole) -> HostApi {
+		HostApi::over_client(role, ClientState::shared())
+	}
+
+	/// The API of a client whose classes (the interface tree, the textures, the core settings) run over `client`.
+	pub fn for_client(client: SharedClient) -> HostApi {
+		HostApi::over_client(HostRole::Client, client)
+	}
+
+	fn over_client(
+		role: HostRole,
+		client: SharedClient,
+	) -> HostApi {
 		HostApi {
 			role,
 			holders: Rc::new(HolderState::default()),
 			events: Rc::new(RefCell::new(None)),
+			body_locations: LocationBook::shared(),
+			client,
 		}
 	}
 
 	/// The hand-written classes, to pass to `install_surface_with`.
 	pub fn classes(&self) -> Vec<ClassDef> {
 		let mut classes = holders::holder_classes(&self.holders);
-		classes.extend(lists::list_classes());
+		classes.extend(body_location_classes(&self.body_locations));
+		classes.extend(lists::list_classes(&self.client.lists));
 		classes.push(events::event_manager_class(&self.events));
 		classes
 	}
@@ -61,13 +90,58 @@ impl HostApi {
 		*self.events.borrow_mut() = Some(EventRegistry::install(lua)?);
 		lua.register_global_function(events::trigger_global(&self.events))?;
 		holders::install_role(lua, self.role)?;
-		holders::install_holder_getters(lua, &self.holders)?;
+		holders::install_holder_getters(lua, &self.holders, self.role)?;
 		tables::install_copy_table(lua)?;
-		tables::install_get_text(lua)
+		for function in text_functions::functions(&self.client) {
+			lua.register_global_function(function)?;
+		}
+		Ok(())
 	}
 }
 
+/// The classes of the body locations the shipped Lua fills.
+fn body_location_classes(book: &SharedLocationBook) -> Vec<ClassDef> {
+	vec![
+		body_locations::build_over(book),
+		body_location_group::build_over(book),
+		body_location::build_over(book),
+	]
+}
+
+/// The global functions the host itself provides: the role, the holders, the events and the two small utilities.
+const HOST_GLOBAL_FUNCTIONS: [&str; 14] = [
+	"isServer",
+	"isClient",
+	"getDebug",
+	"getCore",
+	"getTileOverlays",
+	"getContainerOverlays",
+	"triggerEvent",
+	"copyTable",
+	"getText",
+	"getTextOrNull",
+	"getTextMediaEN",
+	"getItemText",
+	"getRecipeDisplayName",
+	"getItemNameFromFullType",
+];
+
 impl HostApi {
+	/// The names of the global functions the host provides.
+	pub fn global_function_names() -> &'static [&'static str] {
+		&HOST_GLOBAL_FUNCTIONS
+	}
+
+	/// The state of the client's classes (the interface tree), for the code that reads what the Lua built.
+	pub fn client(&self) -> &SharedClient {
+		&self.client
+	}
+
+	/// The body-location groups the Lua built so far (`Human` once the shared Lua has run).
+	pub fn body_locations(&self) -> LocationGroups {
+		self.body_locations.borrow().groups.clone()
+	}
+
 	/// The event registry, once [`HostApi::install_globals`] has run.
 	pub fn event_registry(&self) -> Option<EventRegistry> {
 		self.events.borrow().clone()

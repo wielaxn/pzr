@@ -3,6 +3,8 @@
 pub mod action_state;
 pub mod api;
 pub mod input_map;
+pub mod joypad_bindings;
+pub mod joypad_values;
 pub mod key_names;
 pub mod key_table;
 pub mod modified_key;

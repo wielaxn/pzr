@@ -35,6 +35,39 @@ pub enum PictureKind {
 	},
 }
 
+/// The squares a recorded game listed as seen, over the area it listed: a harness that compares with that game starts the memory from them.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct SeenList {
+	/// Every listed square (`seen` or not).
+	pub listed: std::collections::HashSet<(i32, i32, i32)>,
+	/// The listed squares the game had seen.
+	pub seen: std::collections::HashSet<(i32, i32, i32)>,
+}
+
+/// What the player has seen before the picture is made.
+#[derive(Debug, Clone)]
+pub enum SeenBefore {
+	/// The squares the renderer's earlier pictures marked seen: a client that plays a game.
+	Remembered,
+	/// Nothing: the picture is of a world nobody has looked at (the harness, whose stock pictures were taken in fresh worlds).
+	Nothing,
+	/// What a recorded game's listing says, and nothing else: its listed squares are seen or not as it says, so the picture's light has the same
+	/// memory as the recorded one whatever the game did before the picture (the stock's seen flags are not a function of the picture's own scene).
+	Listed(Arc<SeenList>),
+}
+
+impl SeenBefore {
+	/// Whether the picture starts from an empty memory (and then adds what its scene looks at).
+	pub fn is_nothing(&self) -> bool {
+		matches!(self, SeenBefore::Nothing)
+	}
+
+	/// Whether the memory is the one earlier pictures made.
+	pub fn is_remembered(&self) -> bool {
+		matches!(self, SeenBefore::Remembered)
+	}
+}
+
 /// One picture to make.
 pub struct PictureRequest {
 	pub shot: Shot,
@@ -47,4 +80,6 @@ pub struct PictureRequest {
 	pub open_doors: Option<OpenDoors>,
 	/// Where the player's sight comes from.
 	pub sight: Arc<dyn SightSource + Send + Sync>,
+	/// What the player has seen already.
+	pub seen_before: SeenBefore,
 }

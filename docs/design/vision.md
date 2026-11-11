@@ -13,7 +13,7 @@ square (doors, windows, curtains, with their sprites for the open flag, the glas
 It does not depend on `pz-light`: the brightness of the viewer's square and of the square in front come in as fields of
 `ViewerState`. `pz-render-shared` has the edge since 2026-11-05 (step W9): its cut-away flags read `could_see_field` and `apply_view` of this crate over a
 `SightBlock` of the picture's area (`world/player_sight.rs`), with the cone settled for the default stats; the doors a golden run had open
-are set on the block by the renderer. The render-local cone of `world/vision.rs` still lights squares and lamps.
+are set on the block by the renderer. Since 2026-11-11 the renderer lights squares and lamps from the squares the player has seen: the can-see flags of the cut-away map are added picture by picture to a seen memory (`SeenSquares` in `pz-render-shared`, over this crate's `SeenMemory`; not saved yet), and `pz-light` makes the colour of every square from it (the render-local cone is gone). The vision plugin gained `StepRules::light_passage`, the edge rule of the light flow.
 
 Every per-player value is keyed by `pz_core::LocalPlayerId` (new in `pz-core`, `player.rs`: the player index of the Lua calls;
 `LocalPlayerId::FIRST` is the single player).

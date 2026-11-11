@@ -8,7 +8,7 @@
 use pz_world::{Level, SquareFlags, SquarePos};
 
 use crate::logic::block::{SightBlock, SightSquares};
-use crate::logic::objects::{EdgeEffect, SightSquare};
+use crate::logic::objects::{EdgeEffect, EdgeObjectKind, SightSquare};
 
 /// How a line of sight ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -44,6 +44,24 @@ impl LineResult {
 			(so_far, _) => so_far,
 		}
 	}
+}
+
+/// What an edge between two side neighbours lets pass.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EdgePassage {
+	/// A wall, a solid square, a shut door or a barricade stops both sight and light.
+	Stopped,
+	/// A shut curtain: it stops sight, and light passes at a third (`spec/render/lighting-grid.md` LG7).
+	ShutCurtain,
+	/// Sight and light pass; the result says how sight does.
+	Open(LineResult),
+}
+
+/// What an edge is tested for: sight stops at solid squares too, light does not.
+#[derive(Clone, Copy)]
+enum Passing {
+	Sight,
+	Light,
 }
 
 /// How a diagonal step is tested.
@@ -143,10 +161,34 @@ impl<'a, B: SightSquares + ?Sized> StepRules<'a, B> {
 		from: &SightSquare,
 		to: Option<&SightSquare>,
 	) -> LineResult {
+		match self.edge_passage(from, to, Passing::Sight) {
+			EdgePassage::Open(result) => result,
+			EdgePassage::ShutCurtain | EdgePassage::Stopped => LineResult::Blocked,
+		}
+	}
+
+	/// What crosses the edge between `near` and its side neighbour `far` for light: the edges that stop sight stop light too (walls, shut doors,
+	/// barricades), except that a shut curtain lets a third of the light through, and a solid or sight-blocking square (furniture, a tree) lets
+	/// light in (`spec/render/lighting-grid.md` LG7, `lighting.md` Li19: the squares of a room with furniture carry the flowed light).
+	pub fn light_passage(
+		&self,
+		near: &SightSquare,
+		far: &SightSquare,
+	) -> EdgePassage {
+		self.edge_passage(near, Some(far), Passing::Light)
+	}
+
+	fn edge_passage(
+		&self,
+		from: &SightSquare,
+		to: Option<&SightSquare>,
+		passing: Passing,
+	) -> EdgePassage {
 		let Some(to) = to else {
-			return LineResult::Clear;
+			return EdgePassage::Open(LineResult::Clear);
 		};
 		let mut result = LineResult::Clear;
+		let mut shut_curtain = false;
 		for (owner, owner_is_from) in [(from, true), (to, false)] {
 			for object in &owner.objects {
 				match object.effect(owner_is_from, from.pos, to.pos) {
@@ -155,18 +197,42 @@ impl<'a, B: SightSquares + ?Sized> StepRules<'a, B> {
 					EdgeEffect::Blocks {
 						is_door,
 					} => {
-						if !(is_door && self.ignore_doors) {
-							return LineResult::Blocked;
+						if matches!(object.kind, EdgeObjectKind::Curtain { .. }) {
+							shut_curtain = true;
+						} else if !(is_door && self.ignore_doors) {
+							return EdgePassage::Stopped;
 						}
 					}
 				}
 			}
 		}
-		if self.static_blocked(from, to) {
-			LineResult::Blocked
+		let stopped = match passing {
+			Passing::Sight => self.static_blocked(from, to),
+			Passing::Light => self.wall_between(from, to),
+		};
+		if stopped {
+			EdgePassage::Stopped
+		} else if shut_curtain {
+			EdgePassage::ShutCurtain
 		} else {
-			result
+			EdgePassage::Open(result)
 		}
+	}
+
+	/// Whether a wall stands on the edge between two side neighbours (V1), unless either square is transparent.
+	fn wall_between(
+		&self,
+		from: &SightSquare,
+		to: &SightSquare,
+	) -> bool {
+		if from.flags.has(SquareFlags::TRANS) || to.flags.has(SquareFlags::TRANS) {
+			return false;
+		}
+		let (dx, dy) = (to.pos.x - from.pos.x, to.pos.y - from.pos.y);
+		(dy < 0 && from.flags.has(SquareFlags::NORTH_WALL))
+			|| (dx < 0 && from.flags.has(SquareFlags::WEST_WALL))
+			|| (dy > 0 && to.flags.has(SquareFlags::NORTH_WALL))
+			|| (dx > 0 && to.flags.has(SquareFlags::WEST_WALL))
 	}
 
 	/// The walls, solid squares and sight-blocking squares between two neighbours (V1).
@@ -179,11 +245,7 @@ impl<'a, B: SightSquares + ?Sized> StepRules<'a, B> {
 			return false;
 		}
 		let (dx, dy) = (to.pos.x - from.pos.x, to.pos.y - from.pos.y);
-		let wall_in_the_way = (dy < 0 && from.flags.has(SquareFlags::NORTH_WALL))
-			|| (dx < 0 && from.flags.has(SquareFlags::WEST_WALL))
-			|| (dy > 0 && to.flags.has(SquareFlags::NORTH_WALL))
-			|| (dx > 0 && to.flags.has(SquareFlags::WEST_WALL));
-		if wall_in_the_way {
+		if self.wall_between(from, to) {
 			return true;
 		}
 		if to.flags.has(SquareFlags::SOLID) || to.flags.has(SquareFlags::BLOCKS_SIGHT) {
@@ -369,5 +431,63 @@ mod tests {
 		let mut stairs_start = at(0, SquareFlags::NONE);
 		stairs_start.no_start = true;
 		assert!(level_step_blocked(&stairs_start, &at(1, SquareFlags::NONE)));
+	}
+	fn passage(
+		block: &SightBlock,
+		from: (i32, i32),
+		to: (i32, i32),
+	) -> EdgePassage {
+		let near = block.square(SquarePos::new(from.0, from.1, 0)).expect("near square");
+		let far = block.square(SquarePos::new(to.0, to.1, 0)).expect("far square");
+		StepRules::new(block, BOTH, false).light_passage(near, far)
+	}
+
+	#[test]
+	fn lg7_a_shut_curtain_stops_sight_and_is_reported_as_a_curtain() {
+		let curtain = |closed| EdgeObject {
+			kind: EdgeObjectKind::Curtain {
+				closed,
+				far_side: false,
+			},
+			north: true,
+		};
+		let shut = block_with(vec![(3, 3, SquareFlags::NONE, vec![curtain(true)])]);
+		assert_eq!(passage(&shut, (3, 3), (3, 2)), EdgePassage::ShutCurtain);
+		assert_eq!(
+			passage(&shut, (3, 2), (3, 3)),
+			EdgePassage::ShutCurtain,
+			"the same from the other side"
+		);
+		assert!(
+			step(&shut, BOTH, (3, 3), (3, 2)).is_blocked(),
+			"sight does not pass a shut curtain"
+		);
+		let open = block_with(vec![(3, 3, SquareFlags::NONE, vec![curtain(false)])]);
+		assert_eq!(passage(&open, (3, 3), (3, 2)), EdgePassage::Open(LineResult::Clear));
+	}
+
+	#[test]
+	fn lg7_light_enters_a_solid_square_where_sight_does_not() {
+		let furniture = block_with(vec![(3, 3, SquareFlags::SOLID, Vec::new())]);
+		assert!(step(&furniture, BOTH, (2, 3), (3, 3)).is_blocked());
+		assert_eq!(passage(&furniture, (2, 3), (3, 3)), EdgePassage::Open(LineResult::Clear));
+	}
+
+	#[test]
+	fn lg7_a_wall_behind_a_curtain_still_stops_the_light() {
+		let curtain = EdgeObject {
+			kind: EdgeObjectKind::Curtain {
+				closed: true,
+				far_side: false,
+			},
+			north: true,
+		};
+		let walled = block_with(vec![(3, 3, SquareFlags::NORTH_WALL, vec![curtain])]);
+		assert_eq!(passage(&walled, (3, 3), (3, 2)), EdgePassage::Stopped);
+		assert_eq!(
+			passage(&walled, (3, 3), (4, 3)),
+			EdgePassage::Open(LineResult::Clear),
+			"a step along the wall is open"
+		);
 	}
 }

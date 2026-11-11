@@ -8,9 +8,16 @@
 
 use std::rc::Rc;
 
-use pz_lua::ClassDef;
+use std::cell::RefCell;
 
-use crate::support::builder::ClassBuilder;
+use pz_actors::experience::ProfessionBoosts;
+use pz_lua::{ClassDef, Exception, Return, Value};
+
+use crate::classes::zombie::core::skinnedmodel::visual::human_visual::CLASS_NAME as HUMAN_VISUAL_CLASS;
+use crate::support::builder::{ClassBuilder, Ctx};
+use crate::support::client::ClientState;
+use crate::support::client::colour_objects::{IMMUTABLE_COLOR_CLASS, colour_value};
+use crate::support::client::state_class::object;
 use crate::support::host::{Host, fail};
 use crate::support::params::{class, nothing};
 use crate::support::target::Target;
@@ -24,9 +31,54 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 			let Some(Target::Profession(at)) = c.target_arg(0)? else {
 				return Err(fail("not a profession definition"));
 			};
-			let boosts = c.host.professions()[at as usize].boosts.clone();
+			let boosts = {
+				let client = c.host.client();
+				let book = client.definitions.borrow();
+				let entry = book
+					.professions
+					.get(at as usize)
+					.ok_or_else(|| fail("the profession definition is not in this client"))?;
+				ProfessionBoosts::from_definition(&entry.definition)
+			};
 			c.host.world_mut()?.choose_profession(handle, boosts).map_err(fail)?;
 			nothing()
 		})
+		// The colours the shipped Lua registers while it loads: the hair colours a new character may start with, and the trouser colours.
+		.static_fn("addHairColor", &[class("ColorInfo")], "void", |c| {
+			remember_colour(c, |client| &client.hair_colors)
+		})
+		.static_fn("addTrouserColor", &[class("ColorInfo")], "void", |c| {
+			remember_colour(c, |client| &client.trouser_colors)
+		})
+		// pzr:dev D123 every description has one shared default look (first skin, no hair, no beard); the stock gives each its own
+		// (the look every description has until the character creation step; see `HumanVisual`)
+		.method("getHumanVisual", &[], "HumanVisual", |_| Ok(object(HUMAN_VISUAL_CLASS, 0)))
+		.method("getCommonHairColor", &[], "ArrayList", |c| {
+			let client = c.host.client();
+			let colours = client.hair_colors.borrow().clone();
+			let objects = colours
+				.into_iter()
+				.map(|rgb| {
+					let rgba = [rgb[0], rgb[1], rgb[2], 1.0];
+					colour_value(client, c.lua(), IMMUTABLE_COLOR_CLASS, rgba).unwrap_or(Value::Nil)
+				})
+				.collect();
+			Ok(client.lists.make("ArrayList", objects))
+		})
 		.build()
+}
+
+/// Adds the colour of the `ColorInfo` argument to one of the client's colour lists (spec/data/hair-voice.md C6).
+fn remember_colour(
+	c: &Ctx<'_, '_>,
+	list: fn(&ClientState) -> &RefCell<Vec<[f32; 3]>>,
+) -> Result<Return, Exception> {
+	let client = c.host.client();
+	let raw = c.host_object_raw(0).ok_or_else(|| fail("the argument is not a colour"))?;
+	let rgba = client.colors.borrow().get(raw as usize).copied();
+	let Some([red, green, blue, _]) = rgba else {
+		return Err(fail("the colour is not part of this client"));
+	};
+	list(client).borrow_mut().push([red, green, blue]);
+	nothing()
 }

@@ -29,6 +29,7 @@ pub fn final_pass(
 			window: show.window,
 			rules: &show.rules,
 			target: &show.target,
+			marker: &show.marker,
 		},
 	);
 }

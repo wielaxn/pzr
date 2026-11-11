@@ -25,6 +25,6 @@ pub use line::{LineOptions, LineWalk, line_between, line_clear};
 pub use memory::{ChunkSeen, SeenChange, SeenKey, SeenMemory};
 pub use objects::{EdgeEffect, EdgeObject, EdgeObjectKind, SightSquare};
 pub use server::{ServerSight, ServerSightUpdate};
-pub use step::{DiagonalTest, LineResult, StepRules, level_step_blocked};
+pub use step::{DiagonalTest, EdgePassage, LineResult, StepRules, level_step_blocked};
 pub use tunables::{CircleTunables, ConeTunables, ServerTunables, VisionTunables};
 pub use viewer::{LookDirection, VehicleSeat, ViewPoint, ViewerState, ViewerTraits, WornGear};

@@ -10,6 +10,7 @@ use super::TreeLook;
 use super::build::tie_bias_class;
 use super::{Frame, FrameStats};
 use crate::fast_hash::FastMap;
+use crate::lighting::SpriteLight;
 use crate::rules::RenderRules;
 use crate::sprites::SpriteImage;
 use crate::stopwatch::Lap;
@@ -26,7 +27,7 @@ pub struct Placement {
 	pub height: i64,
 	pub pass: DrawPass,
 	pub alpha: f32,
-	pub light: f32,
+	pub light: SpriteLight,
 	pub lamp_glow: bool,
 	pub late_shifted: bool,
 	/// The first sprite of its tile that is drawn in the ordinary pass (the same-tile order rule reads it).
@@ -380,7 +381,7 @@ mod tests {
 			height: 10,
 			pass: DrawPass::Ordinary,
 			alpha: 1.0,
-			light: 1.0,
+			light: SpriteLight::FULL,
 			lamp_glow: false,
 			late_shifted: false,
 			first_in_tile: false,
@@ -437,7 +438,7 @@ mod tests {
 	fn another_light_a_missing_sprite_or_another_order_is_a_difference() {
 		let a = map((0, 0), vec![placement("a", 1020, 1020), placement("b", 1030, 1030)]);
 		let mut dark = a.clone();
-		dark.placements[0].light = 0.0;
+		dark.placements[0].light = SpriteLight::uniform(pz_light::Light::BLACK);
 		assert!(!a.same_in_window(&dark, &window(), &RenderRules::FAITHFUL));
 		let mut fewer = a.clone();
 		fewer.placements.pop();

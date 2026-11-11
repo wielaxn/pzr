@@ -12,12 +12,16 @@ use pz_lua::{
 const REGISTRY_SCRIPT: &str = engine_script(include_str!("../../../lua/event_registry.lua"));
 /// `triggerEvent` takes the event name and up to this many arguments.
 const TRIGGER_EXTRA_ARGUMENTS: usize = 8;
+/// The global `triggerEvent` takes at most this many arguments after the name (spec/ui/events.md E9); the class function takes 8.
+const GLOBAL_TRIGGER_EXTRA_ARGUMENTS: usize = 4;
 
 /// One handler that raised an error while an event ran.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct EventError {
 	pub event: String,
 	pub message: String,
+	/// The Lua stack at the failing call.
+	pub stack: String,
 }
 
 /// The handlers of every event of one VM.
@@ -25,6 +29,10 @@ pub struct EventError {
 pub struct EventRegistry {
 	add_event: Function,
 	trigger: Function,
+	/// The names of the events fired so far, in order (by the engine and by the Lua's `triggerEvent`).
+	fired: Rc<RefCell<Vec<String>>>,
+	/// The lines the registry wrote to the client's log: a firing of a name no event has (E3) and the errors listeners raised in a firing from Lua (E7).
+	log: Rc<RefCell<Vec<String>>>,
 }
 
 impl std::fmt::Debug for EventRegistry {
@@ -48,7 +56,19 @@ impl EventRegistry {
 		Ok(EventRegistry {
 			add_event,
 			trigger,
+			fired: Rc::default(),
+			log: Rc::default(),
 		})
+	}
+
+	/// The names of the events fired so far, in the order their listeners finished.
+	pub fn fired_events(&self) -> Vec<String> {
+		self.fired.borrow().clone()
+	}
+
+	/// The lines the registry wrote to the log so far.
+	pub fn log_lines(&self) -> Vec<String> {
+		self.log.borrow().clone()
 	}
 
 	/// Makes the event if it does not exist.
@@ -68,7 +88,13 @@ impl EventRegistry {
 	) -> Result<Vec<EventError>, LuaError> {
 		let mut all = vec![Value::text(name)];
 		all.extend_from_slice(args);
-		let Some(Value::Table(errors)) = self.trigger.call(&all)?.into_iter().next() else {
+		let ran = self.trigger.call(&all)?;
+		// An event is noted when its listeners have returned, so an event fired inside a listener comes before the event that was running.
+		self.fired.borrow_mut().push(name.to_string());
+		if ran.get(1).and_then(Value::as_bool) == Some(true) {
+			self.log.borrow_mut().push(format!("LuaEventManager: adding unknown event \"{name}\""));
+		}
+		let Some(Value::Table(errors)) = ran.into_iter().next() else {
 			return Ok(Vec::new());
 		};
 		let mut found = Vec::new();
@@ -82,6 +108,7 @@ impl EventRegistry {
 			found.push(EventError {
 				event: text(1.0)?,
 				message: text(2.0)?,
+				stack: text(3.0)?,
 			});
 		}
 		Ok(found)
@@ -116,14 +143,22 @@ fn trigger_from_lua(
 		.collect();
 	let errors =
 		registry.trigger(&name, &args).map_err(|error| Exception(error.message().to_string()))?;
-	match errors.first() {
-		Some(first) => Err(Exception(first.message.clone())),
-		None => Ok(Return::Void),
+	// a listener that failed is logged and the firing returns as usual (E7)
+	for error in errors {
+		registry
+			.log
+			.borrow_mut()
+			.push(format!("ERROR: Lua event {}> {}{}", error.event, error.message, error.stack));
 	}
+	Ok(Return::Void)
 }
 
-fn trigger_method(shared: &SharedRegistry) -> MethodDef {
-	let overloads = (0..=TRIGGER_EXTRA_ARGUMENTS)
+fn trigger_method(
+	shared: &SharedRegistry,
+	name: &str,
+	most_arguments: usize,
+) -> MethodDef {
+	let overloads = (0..=most_arguments)
 		.map(|extra| {
 			let mut params = vec![ParamType::Text];
 			params.extend(std::iter::repeat_n(ParamType::Object, extra));
@@ -132,7 +167,7 @@ fn trigger_method(shared: &SharedRegistry) -> MethodDef {
 		})
 		.collect();
 	MethodDef {
-		name: "triggerEvent".to_string(),
+		name: name.to_string(),
 		overloads,
 	}
 }
@@ -150,11 +185,13 @@ pub(super) fn event_manager_class(shared: &SharedRegistry) -> ClassDef {
 			Ok(Return::Void)
 		}),
 	));
-	class.statics.push(trigger_method(shared));
+	for name in ["triggerEvent", "triggerEventUnique", "triggerEventGarbage"] {
+		class.statics.push(trigger_method(shared, name, TRIGGER_EXTRA_ARGUMENTS));
+	}
 	class
 }
 
 /// The global `triggerEvent(name, ...)`.
 pub(super) fn trigger_global(shared: &SharedRegistry) -> MethodDef {
-	trigger_method(shared)
+	trigger_method(shared, "triggerEvent", GLOBAL_TRIGGER_EXTRA_ARGUMENTS)
 }

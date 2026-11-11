@@ -1,12 +1,13 @@
-//! The squares the cut-away rules work on for one picture: facts of the squares round the player on the levels 0 to 2, with
+//! The squares the cut-away rules work on for one picture: facts of the squares round the player on the levels -1 to 4, with
 //! what the player could see and can see of them (spec `spec/render/cutaway.md` C1 to C7, `vision.md`).
 
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use super::RenderWorld;
-use super::cutaway::{LockedSight, MAP_LEVELS, Player, SquareMap};
+use super::cutaway::{HIGHEST_LEVEL, LOWEST_LEVEL, LockedSight, Player, SquareMap};
 
+use super::peek_edges::open_sides_of;
 use super::player_sight::{PlayerSight, player_sight};
 use super::vision::Viewpoint;
 
@@ -112,7 +113,7 @@ impl SightSource for ModelledSightWithGivenCanSee {
 	}
 }
 
-/// The squares of an area on the levels 0 to 2 with the facts the rules need.
+/// The squares of an area on the levels -1 to 4 with the facts the rules need.
 ///
 /// The map is the chunks that cover the area (kept from picture to picture when the world keeps its squares), cut off at the area's
 /// edge: the wall runs and the test that a wall belongs to no building see only the squares inside it. A world that keeps its squares
@@ -132,14 +133,17 @@ pub fn build_square_map(
 		.flat_map(|chunk_y| (first.0..first.0 + wide).map(move |chunk_x| (chunk_x, chunk_y)))
 		.map(|chunk| world.chunk_facts(chunk))
 		.collect();
+	let open_sides = open_sides_of(world, player);
 	if sight_source.is_modelled() && sight.is_on_demand() {
-		return SquareMap::over_chunks(
+		let mut map = SquareMap::over_chunks(
 			rectangle,
 			first,
 			wide,
 			chunks,
 			Arc::new(LockedSight::new(sight)),
 		);
+		map.set_open_sides(open_sides);
+		return map;
 	}
 	let view = Viewpoint {
 		x: player.x,
@@ -148,7 +152,8 @@ pub fn build_square_map(
 		facing: player.facing,
 	};
 	let mut map = SquareMap::over_chunks_with_listed_sight(rectangle, first, wide, chunks);
-	for z in 0..MAP_LEVELS {
+	map.set_open_sides(open_sides);
+	for z in LOWEST_LEVEL..=HIGHEST_LEVEL {
 		let places: Vec<_> = map.places_on(z).collect();
 		for place in places {
 			let (could_see, can_see) = sight_source.sight_of(&view, &sight, place);

@@ -1,0 +1,39 @@
+# Harness scenario: the Lua boot of the client to the main menu (spec/ui/boot-and-flow.md B1 to B6, events.md E1, call-census.md; roadmap
+# interface step U0). Tier: exact for the events and the load result, statistical-free for the counts that follow (globals are compared by
+# name and type; table sizes with the expected list).
+#
+# The engine side boots the client role of the Lua host headless against the install (the library file, the shared Lua, the client Lua, the
+# boot events, the terms screen, the main menu) and writes what can be seen without pixels. The oracle side is the recorded runs of the stock
+# client under `.local/ui` (`tools/oracle/ui_oracle.py`, probes `tests/oracle/ui/`): the Lua globals of the menu, the sequence of the first
+# firings of the events, the client log of the Lua load, the call census. No new stock run is needed; the compare script says which
+# recorded run it used. The recorded runs are game output and are never committed.
+#
+# STATUS (2026-11-11): the main menu is complete: the character creation, multiplayer and spawn screens are built (the profession and trait
+# definitions come from the install), `MainScreen` is in the root list, and 30 frames of the menu run without a callback error. The compare lists
+# each difference that waits for a later step in the expected file `.local/ui-work/expected_ui_boot_main_menu.txt`.
+[harness]
+name = "ui_boot_main_menu"
+tier = "exact"
+spec = "spec/ui/boot-and-flow.md"
+
+[runner]
+crates = ["pz-lua", "pz-lua-api", "pz-lua-classes", "pz-ui", "pz-assets"]
+inputs = [
+	"spec/ui/boot-and-flow.md",
+	"spec/ui/call-census.md",
+	"spec/ui/events.md",
+	".local/oracle-install/media/lua",
+	".local/oracle-install/stdlib.lua",
+	".local/lua-api/surface.txt",
+	".local/ui/census-events.tsv",
+	".local/ui/census-full.tsv",
+]
+probes = ["cargo run -p pz-lua-api --release --example ui_boot_probe -- --out {engine_out}/ui_boot_main_menu.jsonl"]
+compare = "python3 tools/parity/ui_boot_main_menu/compare.py --engine {engine_out}/ui_boot_main_menu.jsonl --expected .local/ui-work/expected_ui_boot_main_menu.txt"
+timeout_s = 900
+
+[engine]
+output = ".local/engine/new/ui_boot_main_menu.jsonl"
+
+[compare]
+tier = "exact"

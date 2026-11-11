@@ -13,6 +13,7 @@ use crate::ecs::resources::context::RenderContext;
 use crate::ecs::resources::gpu::{Gpu, PaintDevice};
 use crate::ecs::resources::held::HeldSlot;
 use crate::ecs::resources::played_body::PlayedBody;
+use crate::ecs::resources::player_light::PlayerLight;
 use crate::ecs::resources::tree_fades::TreeFades;
 use crate::ecs::{
 	PictureOutput, RenderRequest, RenderStage, RendererPlugin, SharedWorld, Snapshot,
@@ -22,12 +23,13 @@ use crate::frame::{
 	PictureMap, WorldRect,
 };
 use crate::gpu::GpuContext;
+use crate::lighting::LightRate;
 use crate::projection::Camera;
 use crate::rules::RenderRules;
 use crate::scene::{ExtraTile, SceneObject, Shot};
 use crate::sprites::SpriteLibrary;
 use crate::types::canvas::{ExactPicture, HeldCanvas};
-use crate::types::picture_request::{PictureKind, PictureRequest};
+use crate::types::picture_request::{PictureKind, PictureRequest, SeenBefore};
 use crate::types::picture_result::{PaintedCanvas, PictureResult};
 use crate::view::WorldPainter;
 use crate::world::trees::fade::TreeClock;
@@ -143,6 +145,19 @@ impl FrameMaker {
 			.read::<TreeFades>()
 			.expect("the renderer plugin inserts the tree fades");
 		fades.clock.is_some_and(|clock| fades.states.any_fading_in(clock.frame))
+	}
+
+	/// Tells the renderer how often the stock renews the light, the client option `lightFPS` (the engine keeps it between 1 and 120 a second): a
+	/// picture made between two renewals reads the last grids (`lighting-grid.md` LG10).
+	pub fn set_light_fps(
+		&mut self,
+		updates_per_second: u32,
+	) {
+		self.runner
+			.resources
+			.write::<PlayerLight>()
+			.expect("the renderer plugin inserts the player's light")
+			.rate = LightRate::new(updates_per_second);
 	}
 
 	/// The rules the pictures are made under.
@@ -407,6 +422,19 @@ impl FrameMaker {
 		open_doors: &OpenDoors,
 		sight: Arc<dyn SightSource + Send + Sync>,
 	) -> Result<(Frame, FrameStats), RenderError> {
+		self.make_for_shot_remembering(shot, camera, world, open_doors, sight, SeenBefore::Nothing)
+	}
+
+	/// Like [`FrameMaker::make_for_shot`] with the memory of the squares the player has seen chosen by the caller (a recorded game's listing).
+	pub fn make_for_shot_remembering(
+		&mut self,
+		shot: &Shot,
+		camera: &Camera,
+		world: &SharedWorld,
+		open_doors: &OpenDoors,
+		sight: Arc<dyn SightSource + Send + Sync>,
+		seen_before: SeenBefore,
+	) -> Result<(Frame, FrameStats), RenderError> {
 		let request = PictureRequest {
 			shot: shot.clone(),
 			camera: *camera,
@@ -414,6 +442,7 @@ impl FrameMaker {
 			keeps_squares: false,
 			open_doors: Some(open_doors.clone()),
 			sight,
+			seen_before,
 		};
 		match self.picture(world, request) {
 			PictureResult::Frame(made) => Ok(*made),
@@ -502,6 +531,7 @@ fn kept_picture(
 		keeps_squares: true,
 		open_doors: None,
 		sight: Arc::new(ModelledSight),
+		seen_before: SeenBefore::Remembered,
 	}
 }
 

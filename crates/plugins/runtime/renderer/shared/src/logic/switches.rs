@@ -45,8 +45,6 @@ pub const STRAYS_EXACT_TIES: &str = "fix-sprite-strays-exact-ties";
 
 /// Q226: the roof pieces of the tile types B, M and T beside a collapsed building fade (the whole roof of `r_roof_z1` goes faint).
 pub const ROOF_OVERHANG: &str = "quirk-cutout-roof-overhang";
-/// Q240: the parapet of a roof over a collapsed building is cut away with it.
-pub const ROOF_PARAPET: &str = "quirk-cutout-roof-parapet";
 
 /// Q265: tall trees lose their crown near buildings, inside rooms, when aimed at and beside a vehicle (Q266 to Q268 ride on this switch).
 pub const TREE_CROWN_CUT: &str = "quirk-tree-crown-cut";
@@ -74,6 +72,20 @@ pub const CHARACTER_MODEL_3D: &str = "extra-3d-character";
 
 /// Q296: the played character is drawn as a capsule with a facing mark until the real model exists. Owner decision, 2026-11-08.
 pub const PLACEHOLDER_CHARACTER: &str = "extra-placeholder-character";
+
+/// Q290: the sky light reaches the squares with the climate colour's red and blue channels exchanged. A quirk: on in `faithful` and `faithful-cosmetic`.
+pub const SKY_LIGHT_RED_BLUE_SWAP: &str = "quirk-light-sky-red-blue-swap";
+/// Q295: two of the four corner colours of a wall quad are nudged by 4.5 percent. A quirk, source only: on in `faithful` and `faithful-cosmetic`.
+pub const WALL_CORNER_NUDGE: &str = "quirk-wall-corner-nudge";
+/// Q320: the window client follows the scene file's debug option that switches the lighting off. An extension for the harness: off in every profile.
+pub const SCENE_LIGHTING_OPTION: &str = "extra-honour-scene-lighting-option";
+/// The number that fixes the hour of the day of the sky light: 0 to 24, and -1 for no fixed hour (settings file `[numbers]`, command line
+/// `number.NAME=hour`). A test setting: the client has no climate manager yet, so without it every picture is lit as a clear noon.
+pub const FIXED_HOUR_OF_DAY: &str = "extra-fixed-hour-of-day";
+/// The value of [`FIXED_HOUR_OF_DAY`] that leaves the hour to the climate.
+const NO_FIXED_HOUR: f64 = -1.0;
+/// The range of [`FIXED_HOUR_OF_DAY`]: no fixed hour, or an hour of the day.
+const FIXED_HOUR_RANGE: (f64, f64) = (NO_FIXED_HOUR, 24.0);
 
 const fn render_switch(
 	registry_id: &'static str,
@@ -236,18 +248,32 @@ pub const SWITCHES: &[SwitchDecl] = &[
 		"The roof pieces that overhang beside a building that is cut away (the red roof of a flat-roofed office) fade to almost nothing, as in the original. Off: only the gutters and eaves fade and the whole roof stays drawn.",
 	),
 	render_switch(
-		"Q240",
-		ROOF_PARAPET,
-		"faithful.render.cutout.roof-parapet",
-		SwitchKind::Quirk,
-		"The low wall along the south and east edge of a roof is cut away with the building under it, as in the original. Off: it is cut only where something could be seen over it, so the east wall of a roof stays at full height.",
-	),
-	render_switch(
 		"Q296",
 		PLACEHOLDER_CHARACTER,
 		"faithful.render.cosmetic.placeholder-character",
 		SwitchKind::Cosmetic,
 		"The character you play is drawn as a plain coloured capsule with a dark mark on the side it faces, until its real model and animations are built. Off in the faithful profile, which draws no character in the picture.",
+	),
+	render_switch(
+		"Q290",
+		SKY_LIGHT_RED_BLUE_SWAP,
+		"faithful.render.lighting",
+		SwitchKind::Quirk,
+		"The colour of the sky reaches the ground with its red and blue exchanged, as in the original: a pure red sky colour lights the ground blue, and dawn reads warm and dusk cold only because of it; off, red lights red.",
+	),
+	render_switch(
+		"Q295",
+		WALL_CORNER_NUDGE,
+		"faithful.render.lighting",
+		SwitchKind::Quirk,
+		"Two of the four corners of every wall are lit 4.5 percent brighter than the others where the light is even, as in the original; off, a wall in even light is lit evenly.",
+	),
+	render_switch(
+		"Q320",
+		SCENE_LIGHTING_OPTION,
+		"faithful.render.cosmetic.scene-lighting-option",
+		SwitchKind::Extra,
+		"The window follows the scene file's debug option that switches the lighting off, as the stock's pictures of the controlled scenes were taken. Off unless asked for: the window then lights the world, with the unseen squares dark, whatever the scene says.",
 	),
 	render_switch(
 		"Q301",
@@ -258,8 +284,15 @@ pub const SWITCHES: &[SwitchDecl] = &[
 	),
 ];
 
-/// Every render number, as the renderer declares them to the registry: the two lengths of the quick tree fade (Q300).
+/// Every render number, as the renderer declares them to the registry: the two lengths of the quick tree fade (Q300) and the fixed hour of the
+/// day of the sky light.
 pub const NUMBERS: &[NumberDecl] = &[
+	NumberDecl {
+		name: FIXED_HOUR_OF_DAY,
+		default: NO_FIXED_HOUR,
+		range: FIXED_HOUR_RANGE,
+		description: "The hour of the day (0 to 24) the light of the sky is made for, so a night or a dusk can be looked at; -1 leaves the hour to the climate, which a client without a climate manager reads as a clear noon.",
+	},
 	NumberDecl {
 		name: TREE_FADE_OUT_SECONDS,
 		default: DEFAULT_QUICK_FADE_OUT_MILLIS as f64 / 1000.0,
@@ -337,15 +370,20 @@ impl RenderRules {
 				ROOF_OVERHANG,
 				stock.roof_overhangs_fade_by_tile_type,
 			),
-			// pzr:quirk Q240 faithful.render.cutout.roof-parapet the parapet of a roof over a collapsed building is cut away with it; the clean profile keeps the east parapet whole
-			roof_parapet_is_cut_with_its_building: on(
-				ROOF_PARAPET,
-				stock.roof_parapet_is_cut_with_its_building,
-			),
 			// pzr:ext Q296 the played character is drawn as a placeholder capsule with a facing mark where the stock draws its 3D model; on in the player default and the clean profile, off in the faithful one
 			placeholder_character: on(PLACEHOLDER_CHARACTER, stock.placeholder_character),
 			// pzr:ext Q301 the played character is drawn as the stock's unclothed body model in its bind pose, where the stock draws the clothed animated model; on in the player default and the clean profile, off in the faithful one
 			character_model_3d: on(CHARACTER_MODEL_3D, stock.character_model_3d),
+			// pzr:quirk Q290 faithful.render.lighting the sky colour's red and blue channels are exchanged on their way to the squares; the clean profile lights red with red
+			sky_light_swaps_red_and_blue: on(
+				SKY_LIGHT_RED_BLUE_SWAP,
+				stock.sky_light_swaps_red_and_blue,
+			),
+			// pzr:quirk Q295 faithful.render.lighting two corners of every wall quad are nudged 4.5 percent; the clean profile lights a wall as its vertices say
+			walls_nudge_their_corners: on(WALL_CORNER_NUDGE, stock.walls_nudge_their_corners),
+			fixed_hour_hundredths: stock.fixed_hour_hundredths,
+			// pzr:ext Q320 the window follows a scene file's switch for the lighting off, where the stock's client always lights; off in every profile
+			scene_lighting_option_is_honoured: on(SCENE_LIGHTING_OPTION, false),
 		}
 	}
 
@@ -362,6 +400,11 @@ impl RenderRules {
 		};
 		self.tree_fade_out_millis = millis(TREE_FADE_OUT_SECONDS, self.tree_fade_out_millis);
 		self.tree_fade_in_millis = millis(TREE_FADE_IN_SECONDS, self.tree_fade_in_millis);
+		// pzr:ext D150 a fixed hour of the day for the sky light, where the stock follows the climate; unset in every profile
+		self.fixed_hour_hundredths = numbers
+			.get(FIXED_HOUR_OF_DAY)
+			.filter(|hour| **hour >= 0.0)
+			.map(|hour| (hour.clamp(0.0, FIXED_HOUR_RANGE.1) * 100.0).round() as u16);
 		self
 	}
 
@@ -456,23 +499,14 @@ mod tests {
 	}
 
 	#[test]
-	fn the_roof_quirks_are_on_in_both_faithful_profiles_and_off_in_the_clean_one() {
+	fn the_roof_overhang_quirk_is_on_in_both_faithful_profiles_and_off_in_the_clean_one() {
 		for profile in [FAITHFUL_PROFILE, FAITHFUL_COSMETIC_PROFILE] {
-			let rules = rules(profile);
-			assert!(
-				rules.roof_overhangs_fade_by_tile_type
-					&& rules.roof_parapet_is_cut_with_its_building
-			);
+			assert!(rules(profile).roof_overhangs_fade_by_tile_type);
 		}
-		let clean = rules(CLEAN_PROFILE);
-		assert!(
-			!clean.roof_overhangs_fade_by_tile_type && !clean.roof_parapet_is_cut_with_its_building
-		);
+		assert!(!rules(CLEAN_PROFILE).roof_overhangs_fade_by_tile_type);
 		let back =
-			RenderRules::for_profile(CLEAN_PROFILE, &["quirk-cutout-roof-parapet=true"]).unwrap();
-		assert!(
-			back.roof_parapet_is_cut_with_its_building && !back.roof_overhangs_fade_by_tile_type
-		);
+			RenderRules::for_profile(CLEAN_PROFILE, &["quirk-cutout-roof-overhang=true"]).unwrap();
+		assert!(back.roof_overhangs_fade_by_tile_type);
 	}
 
 	#[test]

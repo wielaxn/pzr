@@ -58,8 +58,8 @@ def prepare_client(cli, args):
     scr.install_mod(cli / "mods", MOD_ID)
     (cli / "mods" / "reset-mods-42_00.txt").write_text("keep default.txt (pzr ui oracle)\n")
     width, height = args.size.split("x")
-    opts = ["version=8", "soundVolume=0", "musicVolume=0", "ambientVolume=0", "vehicleEngineVolume=0", "jumpScareVolume=0",
-            "voiceVolumePlayers=0", "voiceVolumeMic=0", "voiceEnable=false", f"width={width}", f"height={height}",
+    volumes = [] if args.audio_trace else ["soundVolume=0", "musicVolume=0", "ambientVolume=0", "vehicleEngineVolume=0", "jumpScareVolume=0"]
+    opts = ["version=8", *volumes, "voiceVolumePlayers=0", "voiceVolumeMic=0", "voiceEnable=false", f"width={width}", f"height={height}",
             "fullScreen=false", "showSurvivalGuide=false", *args.option]
     if args.accept_tos:
         opts.append("termsOfServiceVersion=1")
@@ -204,10 +204,22 @@ def parse_args():
     ap.add_argument("--run-id")
     ap.add_argument("--keep-scratch", action="store_true")
     ap.add_argument("--accept-tos", action="store_true")
+    ap.add_argument("--audio-trace", metavar="FILE", help="record the client's FMOD calls to FILE (tools/audio/trace_shim, `pzr-audio-trace/1`): the shim is preloaded "
+                    "into the client's JVM, forces FMOD's no-sound output, and the game keeps its default volumes so it plays what it would; "
+                    "tools/audio/trace_stock.py is the usual entry point")
     ap.add_argument("--llvm-lib", default=str(ROOT / ".local" / "protocol" / "llvm22" / "usr" / "lib"))
     args = ap.parse_args()
     args.route, args.use_debug = "gpu", args.debug
+    args.client_prefix = audio_trace_prefix(args.audio_trace) if args.audio_trace else []
     return args
+
+
+def audio_trace_prefix(trace_file):
+    """`env` words that preload the trace shim into the client's JVM only (not gamescope or the shell around it)."""
+    shim = ROOT / ".local" / "audio" / "trace_shim" / "libpzr_audio_trace.so"
+    if not shim.exists():
+        raise SystemExit(f"missing {shim}: python3 tools/audio/trace_shim/build.py")
+    return ["env", f"LD_PRELOAD={shim}", f"PZR_AUDIO_TRACE_FILE={Path(trace_file).resolve()}"]
 
 
 def main():

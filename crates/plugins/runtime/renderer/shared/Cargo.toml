@@ -25,7 +25,11 @@ pz-skeleton = { path = "../../../../libs/skeleton" }
 pz-assets = { path = "../../assets" }
 pz-world = { path = "../../../simulation/world" }
 pz-vision = { path = "../../../simulation/vision" }
+# The light rules: the sky light from the climate numbers, the light grid, the colours a floor, a wall and an object are drawn with.
+pz-light = { path = "../../light" }
 pz-settings = { path = "../../../core/settings" }
+# The stock's client options the aim marker reads under their own names (`AimMarkerOptions`).
+pz-options = { path = "../../../core/options" }
 
 # The GPU API: the device every view draws on lives here (`gpu`), so the client can open its own device and hand it to any view.
 # Only the Vulkan backend and the WGSL front end, as in `pz-render-vanilla`. Licence MIT OR Apache-2.0 (THIRD_PARTY_NOTICES.md).
@@ -45,3 +49,7 @@ pz-world = { path = "../../../simulation/world", features = ["testing"] }
 [[example]]
 name = "check_bench"
 path = "examples/check_bench.rs"
+
+[[example]]
+name = "light_bench"
+path = "examples/light_bench.rs"

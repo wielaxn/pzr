@@ -12,7 +12,7 @@ use crate::ecs::handoffs::NodeChoices;
 use crate::ecs::resources::animation_library::AnimationLibrary;
 use crate::ecs::resources::clip_store::ClipStore;
 use crate::logic::layer_update::{
-	advance_fades, apply_transitions, reconcile_layer, update_shares,
+	advance_fades, apply_transitions, no_condition_signal_goes_out, reconcile_layer, update_shares,
 };
 
 /// A root layer node with more weight than this shows.
@@ -52,6 +52,7 @@ pub fn update_nodes(
 		let root_shows = animator.layers.first().is_some_and(|root| {
 			root.nodes.iter().any(|live| !live.held && live.weight() > ROOT_SHOWS_WEIGHT)
 		});
+		let child_running = animator.layers.iter().skip(1).any(|layer| layer.state.is_some());
 		for (index, (layer, chosen)) in animator.layers.iter_mut().zip(&choice.layers).enumerate() {
 			// A sub-layer that takes another state over playing nodes starts that state's nodes one update later, as the stock's does.
 			let deferred = index > 0 && root_shows && layer.changes_state_over_playing_nodes();
@@ -66,7 +67,7 @@ pub fn update_nodes(
 				layer.signalled_no_node = false;
 			}
 			layer.last_state.clone_from(&layer.state);
-			if report.no_node_passes && !deferred {
+			if no_condition_signal_goes_out(report, deferred, index == 0, child_running) {
 				events.report(NO_CONDITION_EVENT);
 			}
 			changes.push(layer_changes);

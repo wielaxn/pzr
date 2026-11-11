@@ -170,7 +170,8 @@ impl<B: SightSquares> LazySight<B> {
 		if view.own.z == self.viewer.z && (view.own.x, view.own.y) == (x, y) {
 			return true;
 		}
-		self.could_see(x, y) && view.shape.contains_centre_of(x, y, &view.tunables)
+		// the cone first: it costs a few comparisons, the line costs a walk over the squares between (the result is the same either way)
+		view.shape.contains_centre_of(x, y, &view.tunables) && self.could_see(x, y)
 	}
 
 	fn slot(

@@ -341,7 +341,7 @@ def main(argv=None):
     print("\n".join(extra_lines))
     failures += extra_failures
     print(f"{len(rows)} shots compared; not compared: {dict(skipped)}; reports in {REPORT_ROOT}")
-    for label, why in failures[:20]:
+    for label, why in failures:
         print(f"FAIL {label}: {why}")
     if args.json:
         Path(args.json).write_text(json.dumps({"rows": rows, "skipped": dict(skipped)}, indent=1) + "\n")

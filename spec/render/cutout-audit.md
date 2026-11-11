@@ -241,3 +241,76 @@ API (grep of every option getter and exposed name), weather mask gating. Not rea
 ## Checks
 
 `python3 tests/oracle/render/check_cutaway.py RUN --ours DIR` (flags), `--pictures DIR` (shares); `python3 tests/oracle/cutout/check_cutout.py RUN` (this audit's listing checks: roof pieces, peek listing, bed timeline); our frames from `vanilla_offscreen --profile faithful --stock-sight RUN`.
+
+## Part K. Audit of 2026-11-11: the window look-in, standing above a house, underground, upper floors, the look angle (owner reports of 2026-11-11)
+
+Role: spec writer / auditor (class E read: yes, paths in `.local/class-e-reads/cut-camera-audit-2026-11-11.txt`; every rule below that is not marked source only was confirmed by a stock run). Method: 51 scenes (lighting off unless named `ca_L_*`) made by the scratch generator
+`.local/audit/cut-2026-11-11/gen_scenes.py` (not committed; scene files for `tools/oracle/screen_scenes/` are in the queue task), run on the stock client under the client lock (`ca-g1` 22 scenes, `ca-g3` 3, `ca-g4` 19, `ca-g5` 6 lit, `ca-g6` 2, `ca-g7` 6; the runs `ca-g1`, `ca-g3`, `ca-g4` were marked discarded by the runner for one scene each that could not be placed or whose camera drifted (a level with no square at the place, `camera_still` at level 1); their other scenes are valid listings), and on
+our offscreen renderer (`vanilla_offscreen`, profile `faithful`, door states of the stock run); compared square by square (`visibility.cuts` against `<scene>.squares.json`) and pixel by pixel (share of pixels differing by more than 24 of 255 over the 1280 by 720 frame, `.local/audit/cut-2026-11-11/compare.py`,
+sheets in `.local/audit/cut-2026-11-11/sheets/`: stock | ours | difference). Places (squares of the pinned map): house_a (10692, 9378, 8 by 9: windows east (10700, 9385), south (10693, 9387), west (10692, 9384); glass doorway (10700, 9383); wooden back door (10694, 9378); basement under it with stairs
+at (10695..10697, 9378, -1)); 3-storey warehouse (10609, 9305, 20 by 20: levels 0 to 2, roof structure at level 3 over (10613..10617, 9305..9311), catwalks and stairs at (10609, 9312..9314) and (10615, 9307..9309)); 2-storey saloon (10616, 9213, 12 by 22; stairs (10618..10620, 9220), (10624..10626, 9234));
+2-storey house with a basement (10739, 9449, 8 by 16; basement (10739, 9453, 8 by 10), stairs (10739, 9454..9456, -1) and (10742, 9456..9458, 0)); more 2-storey buildings at (10744, 9407), (10718, 9451), (10882, 9434); the office roof patio (level 1, 10624..10636 by 9374..9388).
+
+### K1. Ranked differences (what a player sees first; ours against the stock)
+
+1. **Looking in through a window or a doorway is not built** (C8, CO-W8). Standing outside next to a window or doorway and facing it, the stock opens the house (roof gone, the room behind the window shown, the walls in front cut); ours shows the house whole with its roof.
+   Evidence (pixels differing / flags): east window adjacent facing W, NW, SW 26.6 percent, stock 23 flags, ours 24, 10 stock squares missing and 11 of ours wrong (`ca_we1_W`, `_NW`, `_SW`); west window facing E 27.7 percent, ours flags 55 squares of the building to the south that the stock leaves whole (`ca_ww1_E`);
+   south window facing N 46.4 percent, 40 extra and 7 missing flags (`ca_ws1_N`); glass doorway open and closed 31.9 and 32.4 percent (`ca_door_*`, 12 stock-only, 11 ours-only); two squares or more from the window, and facing N, S, E at the window: ours equals the stock (0.5 to 1.1 percent: the ten scenes `ca_we2_W`,
+   `_we3_W`, `_we8_W`, `_we1_N/_S/_E`, `_ww3_E`, `_ww8_E`, `_ws3_N`, `_up1_S`: flags equal). Pictures: `.local/golden/screens/ca-g1/ca_we1_W.png`, `ca_ww1_E.png`, `ca_ws1_N.png` against `.local/audit/cut-2026-11-11/ours/`. Cause: the rule is absent (cutaway.md C8 rewritten, 529 of 529 flagged squares reproduced by the reference model), and C7 is not suppressed when
+   R is not empty. This is the owner's "cut-away through windows does not work properly" (the peek needs the adjacent square; further away the stock, too, shows the whole house and the window pane only).
+2. **Standing above a house.** Not reproduced as a cut-away difference: on the roof of house_a (`ca_up1_S`, `_N2`, `_W`; level 1) our cut flags equal the stock's (6 of 6 in each) and the unlit pictures equal it (0.95 percent differ in `ca_up1_S`); the roof is drawn whole by both, a roof is not cut away because the player is higher
+   (cutaway.md C15 and C28: the building of the player's roof room collapses only the levels above him). What the owner sees is the **lit picture**: our sight is worked out for the player's own level only, so from a roof every square of the ground is unseen and black (`ca_L_up1_S`: 85.4 percent of the pixels differ, mean luma 56 in the stock against 16 in
+   ours; the stock sees 542 to 623 of the 841 ground squares from the roof, `vision.md` V35), from a mezzanine nothing of the floor below, from a stair nothing above. Roof level above the top floor: our rule cuts 0 of the stock's 3 parapet squares in `ca_m1_z3` and `ca_m2_z2` and draws the green gabled roof of the structure that the stock
+   hides (6.1 percent; C28). Cause: `player_sight.rs` answers for `z == level`; no roof room; the cut map holds levels 0 to 2. "Far away" (`ca-g7`, zoom 2.5, level 0 and the office roof at level 1): the flags of ours equal the stock's in all six scenes (12 squares north-west of house_a 42 and 42, north-east 9 and 9, south-east 0 and 0, 20 squares north-west 0 and 0, the office roof 20 and 20 at level 1, the ground under it 68 and 68) and the unlit pictures differ by 2.1 to 3.0 percent (trees and grass): a building 12 squares away to the south-east collapses in the stock as in ours (C6) and one 20 squares away does not; the stock's black-out of a far collapsed building (VD9, more than 10 squares to its nearest room) exists in ours too (the lit `r_lg_bo_b` shot at 9 squares draws the black footprint in both). The owner's "see-through from far away" is therefore not reproduced; what the owner may see is the collapse by position of C6 (it reaches about 12 squares south-east of a building, the same in the stock), or the lit roof case above. Ask the owner for the place and the zoom (queue).
+3. **Basements: nothing above is hidden, no wall cut** (C29). Player at level -1: the stock draws the basement alone on black with its front walls cut (19 and 12 flagged squares); ours draws the whole above-ground world and cuts nothing: 70.8 percent (`ca_b1_zm1`) and 60.2 percent (`ca_m5_zm1`) of the pixels differ. Cause: no underground gate, and
+   the cut map has no level -1.
+4. **Roof room of a player above level 0** (C28): ours cuts 0 of 3 squares at level 3 of the warehouse (`ca_m1_z3`) and at level 2 of the saloon (`ca_m2_z2`: it is the roof of a 2-storey building); the same rule explains the roof parapet of the office (CO-W9) that Q240 builds as a ring rule: the ring rule is a
+   wrong reading of the same measurements and gives nothing at level 3 (`render.cutout.roofwalls.001` of QUESTIONS is answered).
+5. **Furniture, stairs and ceiling attachments near the player** (C14, CO-O7, still open): the stock fades what covers the player's picture (stairs 0.5, ceiling attachments 0.25, furniture 0.66, shelves and boxes by square); ours draws the stairs of the warehouse mezzanine and a long ceiling beam at full alpha (`ca_m1_z1` stairs and shelves, `ca_m1_z0` and
+   `ca_m1_big_in` the beam, 4 to 11 percent of the pixels). The world items on the shelves (loot) are missing in ours (C25), not a cut-away matter.
+6. **Stairs**: the stock player on a stair square is lifted along the flight (z from 0 to 1 over it) and the camera follows; our scenes and rules have integer levels only (`ca_m2_stairs_z0`: 86 percent of the pixels differ from the camera offset alone; 12 stock flags, 13 ours). Not built (CO-L1).
+7. **The cone follows the key direction at once, the stock's follows the turning body** (vision.md V37, measured: the look vector, 6 to 7 updates late) and an aiming player's cone does not follow the mouse; the near-term effect is a cone that leads the body by up to 0.4 s and an eight-way direction for the rooms test (the stock's C1 uses the continuous forward direction).
+8. **Sight boundary residue** (V13): in the rooms next to the east and west windows ours misses 3 and 1 cut squares (`ca_wi_e_E`, `_S`, `ca_wi_w_W`, 3.5 percent of the pixels) because its could-see lacks 3 and 1 squares the stock has; known, 98 percent agreement.
+9. **Level pairs of the chunk reach** (CO-W4): 3 flagged squares at level 1 in `ca_m1_z1` and 11 in `ca_m5_z1` that the stock does not flag (the second scene's camera drifted, check `camera_still` failed; take the first only).
+
+### K2. Rules confirmed, corrected or added (stock runs named)
+
+- **C8 (peek) confirmed and completed**, with the order of the neighbours, the eight sectors, the clear-edge test with glass doors and windows, R = the peeked room alone, C7 off, the strip (necessary for 2 squares in `ca_ww1_E`: the west window's own squares), 529 of 529 squares.
+- **C28 (roof room), C29 (underground), C30 (levels -1 and 3 and above)** added to cutaway.md; CO-W9's ring reading replaced (Q240 is a wrong reading of the same measurements; `docs/parity/fixes.md` row to be updated by the implementer task).
+- **V35 (could-see across levels)**, V36, V37 (the look angle), V38 (no gait term) in vision.md.
+- CO-L2 (the level gate): confirmed for the underground case (b); (a) the collapsed building's upper squares: confirmed again in `ca_m1_z0` and `ca_m2_z0` (no level above the player drawn inside the collapsed building).
+- CO-W8's statement that the strip "falls on squares the interior rule also cuts" is now separable: it is needed at `ca_ww1_E`.
+- The glass door of the east doorway lets the look-in through when closed (`doorTrans`): both states give the same 12 flags (`ca_door_open_W`, `ca_door_closed_W`).
+
+### K3. What our cut-away reads today that is not a could-see flag (the exact list, for the lighting round 2 agent that makes the flags the single input, and the implementer)
+
+Read from `crates/plugins/runtime/renderer/shared` as it stands on 2026-11-11 (files `logic/world/cutaway/*`, `logic/frame/cutaway_*`, `logic/frame/gather.rs`, `logic/world/levels.rs`, `logic/world/player_sight.rs`):
+1. The player's own square has a room (`interior::players_rooms`): R is empty otherwise (C1). Room membership is data, not sight.
+2. The block of 4 by 4 squares round the player, a square's room, **can-see** (cone flag, not could-see) or the player's own square, and the dot product of the **eight-way facing** with the vector to the square's centre (C1).
+3. Per wall square of a run that occludes a room of R: the square holds an object (`has_objects`), one of its six occluded squares holds an object and has a room in R and is **could-see** (C3): the only could-see input of the interior rule.
+4. Fences and free walls (`fences`): the run's squares and the squares beyond belong to no building; a point of interest 1 to 6 (own square) or 1 to 3 (band) squares before the run; the point is **can-see**; the band squares must be **could-see** and outside any building or in the player's own (C5).
+5. The collapsed set (`collapsed`): purely geometric: the points of interest (own square and the could-see band squares, item 4), the screen lines (x + 3j, y + 3j, z + j) up to level 2 and the squares under them, `building_of` (a room's building), no sight flag at all; hence a building collapses by position whether or not anything of it can be seen
+   (the stock does the same, C6, but see 8 for where it differs).
+6. C7: a collapsed building's walls inside its rectangle grown by one, the square holds an object; used only when R is empty.
+7. The roof parapet (`roof_parapet_flags`, Q240): level >= 1, a wall on the south or east ring of a collapsed building: geometry only; wrong reading (K2: replace by the roof room).
+8. Levels (`levels.rs`, `gather.rs`): `plan_levels` takes the building of the player's own square on his own level; levels above the player over that building (rectangle grown by one) are not drawn; `hidden_by_collapse`: levels above the player inside a collapsed building's rectangle grown by one are not drawn. No underground rule, no roof-room building,
+   no level above 2 or below 0 in the cut map (`MAP_LEVELS` = 3).
+9. Objects (`look_of`): doors, windows, curtains and other objects on a cut square read the flag of their square plus can-see and could-see of the square (C11 to C13, C23); the window's distance term uses the player's exact position (C12); furniture on the player's picture (C14) is geometric (squares of the diagonals, the box).
+10. Roof overhang (`roof_overhang_fades_at`, Q226): the camera's level, no building on the square, inside a collapsed building's rectangle grown by one (CO-L5): geometric.
+11. Only chunks whose picture reaches the window (C4b): screen geometry, not sight.
+12. `selection_for`: a view with no character cuts nothing (Q182).
+So the single-input goal holds for items 3 and 4 only; items 1, 2 (room membership, facing), 5, 6, 8, 10 are the stock's own geometric rules (the stock reads the same data there) and stay; what is missing is the peek (C8) and the roof room (C28), which are also geometric plus could-see.
+
+### K4. Cases our scene format and placement cannot yet express (to be added with door interaction and level changes)
+
+- Doors: the stock scene opens or closes a door with a phase action (`acts`, kind door, curtain, window); our scene reader ignores `acts` and takes door states only from `--door-states` files (a golden run's draw), so a scene cannot say "this door open". A closed opaque door in the peek (`ca_back_closed_S`) therefore cannot be compared yet except through a states file.
+- Phases that move the player (`px`, `py` of a stock phase) and that change the facing: ours has neither (one shot per scene); every case needs its own scene (17 s each on the stock).
+- A player between levels: stairs, ladders, ropes (fractional z); integer `z` only, and the stock fails ("square never loaded") for a level with no square at the place.
+- The look-around turn and the continuous facing (`facing_deg`), the aiming pointer, a second local player, a vehicle.
+- Lit stock scenes with a controlled seen memory (the dwell makes every square around the player seen).
+- Levels above 2 and below 0 in our renderer's cut map and sight.
+
+### K5. Addendum of 2026-11-11 (spec writer): the roof floors and the look angle, both measured
+
+- **The solid floors of the warehouse's roof structure** (`ca_m1_z3`, the 6.0 percent of the pixels that K-2 could not close) are made by the game when a player stands over the room: cutaway.md C31 (trigger, squares, sprite, open rooms; the reference model reproduces the stock in 11 rooms). Task K-6 of `docs/plans/agent-queue.md`.
+- **The look angle** (vision.md V37, V38): the cone's axis is the look vector (body angle plus a twist of at most 15 degrees, 45 while aiming) delayed by 6 to 7 updates, position included; no gait term; the effective fatigue shortens the near circle only (V18). Task K-5.

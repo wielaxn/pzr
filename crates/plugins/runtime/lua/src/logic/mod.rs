@@ -2,6 +2,7 @@
 //! over a [`pz_lua::Lua`] alone. The API surface list, its install into a VM and the placeholders come from `pz-lua-classes`.
 
 pub mod boot;
+pub mod frame;
 pub mod host;
 pub mod probe;
 

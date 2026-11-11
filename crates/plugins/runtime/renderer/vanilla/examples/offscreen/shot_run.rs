@@ -10,6 +10,7 @@ use pz_render_shared::output::{Picture, write_png_file};
 use pz_render_shared::projection::{Camera, FollowedPosition};
 use pz_render_shared::scene::{Shot, unsupported_features};
 use pz_render_shared::sidecar::{RunInfo, SidecarParts, sidecar_json, sight_json, squares_json};
+use pz_render_shared::types::picture_request::SeenBefore;
 use pz_render_shared::view::{RenderTarget, RenderView};
 use pz_render_shared::world::{ModelledSight, OpenDoors, WorldLoad, WorldMap};
 use pz_render_vanilla::TileRenderer;
@@ -18,6 +19,8 @@ use crate::character_shot::CharacterRig;
 use crate::options::Options;
 use crate::pixel_probe;
 use crate::seam_checks::{self, SeamChecks};
+use crate::stock_climate;
+use crate::stock_lights;
 use crate::stock_sight;
 
 /// What the world of this renderer leaves out whatever the scene asks (listed in every sidecar's `unsupported`).
@@ -131,6 +134,8 @@ fn render(
 	renderer: &TileRenderer,
 ) -> Result<RenderedShot, String> {
 	let started = Instant::now();
+	let shot = &stock_climate::with_stock_climate(shot, &options.stock_climate)?;
+	let shot = &stock_lights::with_stock_switches(shot, &options.stock_lights)?;
 	let camera = camera_of(shot, options.size);
 	for area in areas_to_load(shot, &camera) {
 		map.write().expect("nothing else holds the world").ensure_area(area);
@@ -152,6 +157,21 @@ fn render(
 		rgba: Vec::new(),
 	};
 	view.draw_frame(&frame, RenderTarget::Picture(&mut picture)).map_err(|e| e.to_string())?;
+	if options.classes {
+		crate::class_map::write_classes(
+			&frame,
+			renderer,
+			&options.out.join(format!("{}.classes.png", shot.shot_name)),
+		)?;
+		crate::class_map::write_square_colours(
+			&frame,
+			&options.out.join(format!("{}.lights.json", shot.shot_name)),
+		)?;
+		crate::class_map::write_floor_lights(
+			&frame,
+			&options.out.join(format!("{}.floors.json", shot.shot_name)),
+		)?;
+	}
 	let seams = seam_checks::measure(renderer, &frame, shot.settings.z)?;
 	let png_name = format!("{}.png", shot.shot_name);
 	let sha = write_picture(&options.out.join(&png_name), &picture)?;
@@ -222,14 +242,39 @@ fn make_frame(
 	open_doors: &OpenDoors,
 ) -> Result<(Frame, FrameStats), String> {
 	let maker = view.frame_maker();
+	let seen_before = match stock_sight::read_seen(&options.stock_seen, &shot.shot_name)? {
+		Some(list) => SeenBefore::Listed(Arc::new(list)),
+		None => SeenBefore::Nothing,
+	};
 	let result = if let Some(run_dir) = &options.stock_sight {
 		let sight = stock_sight::read(run_dir, &shot.shot_name)?;
-		maker.make_for_shot(shot, camera, world, open_doors, Arc::new(sight))
+		maker.make_for_shot_remembering(
+			shot,
+			camera,
+			world,
+			open_doors,
+			Arc::new(sight),
+			seen_before,
+		)
 	} else if !options.stock_can_see.is_empty() {
 		let sight = stock_sight::read_can_see(&options.stock_can_see, &shot.shot_name)?;
-		maker.make_for_shot(shot, camera, world, open_doors, Arc::new(sight))
+		maker.make_for_shot_remembering(
+			shot,
+			camera,
+			world,
+			open_doors,
+			Arc::new(sight),
+			seen_before,
+		)
 	} else {
-		maker.make_for_shot(shot, camera, world, open_doors, Arc::new(ModelledSight))
+		maker.make_for_shot_remembering(
+			shot,
+			camera,
+			world,
+			open_doors,
+			Arc::new(ModelledSight),
+			seen_before,
+		)
 	};
 	result.map_err(|e| e.to_string())
 }
@@ -247,7 +292,7 @@ fn camera_of(
 	Camera::following(at, shot.settings.zoom, size.0, size.1)
 }
 
-fn write_picture(
+pub fn write_picture(
 	path: &Path,
 	picture: &Picture,
 ) -> Result<String, String> {

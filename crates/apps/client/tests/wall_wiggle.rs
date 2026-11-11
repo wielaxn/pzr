@@ -161,6 +161,9 @@ fn play_sequence(
 		least_gap: f64::MAX,
 		crossed: false,
 	};
+	// A sequence that walks round the end of the wall is over for the measure (coming back along the far side is not a crossing), and one
+	// that starts on the far side, after the one before walked round, is not measured.
+	let mut walked_round = gap(wall, place(game)) < 0.0;
 	for (direction, ticks) in pieces {
 		for _ in 0..*ticks {
 			game.step(PlayInput {
@@ -180,6 +183,9 @@ fn play_sequence(
 				at.0
 			};
 			if along < wall.extent.0 || along >= wall.extent.1 {
+				walked_round = true;
+			}
+			if walked_round {
 				continue;
 			}
 			let distance = gap(wall, at);

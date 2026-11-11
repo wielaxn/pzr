@@ -36,6 +36,16 @@ pub struct Options {
 	/// Golden runs whose recorded can-see flags are used with our own could-see (`--stock-can-see DIR`, repeatable): the cone of the field of
 	/// view depends on the light of the player's room, which is not built yet (vision.md V16).
 	pub stock_can_see: Vec<PathBuf>,
+	/// Golden runs whose recorded seen flags are the memory of the squares the player has seen (`--stock-seen DIR`, repeatable): the picture's light
+	/// then has the memory the stock's picture had, whatever the stock did before the shot.
+	pub stock_seen: Vec<PathBuf>,
+	/// Golden runs whose recorded climate numbers (ambient, night, daylight, desaturation, global light colour) the pictures take
+	/// (`--stock-climate DIR`, repeatable): the sky and the ambient of the stock's picture, whatever the weather of its world was.
+	pub stock_climate: Vec<PathBuf>,
+	/// Golden runs whose recorded light switch states the pictures take (`--stock-lights DIR`, repeatable).
+	pub stock_lights: Vec<PathBuf>,
+	/// Writes `<shot>.classes.png` and `<shot>.floors.json` next to the picture (`--classes`).
+	pub classes: bool,
 	/// Which doors are open in which shots (`--door-states [SCENE,SCENE=]FILE`, repeatable): a listing of the doors of a golden run, as
 	/// `check_door_open.py --states RUN` prints it. A scene list before the `=` limits the file to those shots; none means every shot.
 	pub door_states: Vec<DoorStatesFile>,
@@ -75,6 +85,10 @@ impl Options {
 		let mut ties = None;
 		let mut stock_sight = None;
 		let mut stock_can_see = Vec::new();
+		let mut stock_seen = Vec::new();
+		let mut stock_climate = Vec::new();
+		let mut stock_lights = Vec::new();
+		let mut classes = false;
 		let mut door_states = Vec::new();
 		let mut door_states_dir = None;
 		let mut profile = FAITHFUL_PROFILE.to_owned();
@@ -85,6 +99,10 @@ impl Options {
 		while let Some(flag) = rest.next() {
 			if flag == "--software" {
 				adapter = AdapterPreference::SoftwareOnly;
+				continue;
+			}
+			if flag == "--classes" {
+				classes = true;
 				continue;
 			}
 			let value = rest.next().ok_or(format!("{flag} needs a value"))?;
@@ -100,6 +118,9 @@ impl Options {
 				"--ties" => ties = Some(PathBuf::from(value)),
 				"--stock-sight" => stock_sight = Some(PathBuf::from(value)),
 				"--stock-can-see" => stock_can_see.push(PathBuf::from(value)),
+				"--stock-seen" => stock_seen.push(PathBuf::from(value)),
+				"--stock-climate" => stock_climate.push(PathBuf::from(value)),
+				"--stock-lights" => stock_lights.push(PathBuf::from(value)),
 				"--door-states" => door_states.push(DoorStatesFile::parse(value)),
 				"--door-states-dir" => door_states_dir = Some(PathBuf::from(value)),
 				"--profile" => profile = value.clone(),
@@ -132,6 +153,10 @@ impl Options {
 			seed,
 			stock_sight,
 			stock_can_see,
+			stock_seen,
+			stock_climate,
+			stock_lights,
+			classes,
 			door_states,
 			door_states_dir,
 			profile,

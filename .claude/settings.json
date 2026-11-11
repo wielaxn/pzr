@@ -1,1 +1,7 @@
-{}
+{
+  "env": {
+    "DISPLAY": ":99",
+    "WAYLAND_DISPLAY": "pzr-no-wayland",
+    "XDG_RUNTIME_DIR": "/nonexistent-pzr-runtime"
+  }
+}

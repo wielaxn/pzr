@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use pz_audio::UserVolumes;
 use pz_camera::ecs::resources::options::CameraOptions;
-use pz_options::StockKeyBindings;
+use pz_options::{AimMarkerOptions, LightingOptions, StockKeyBindings};
 
 use pz_core::local_config::repo_root;
 
@@ -79,6 +79,10 @@ pub struct Options {
 	pub stock_keys: StockKeyBindings,
 	/// The sound volumes of the stock's client options, as the mix's handles.
 	pub user_volumes: UserVolumes,
+	/// The stock's options of the aim marker (the ring and the firearm reticle) and the pointer hidden while aiming.
+	pub aim_marker: AimMarkerOptions,
+	/// The stock's options of the light: how often it is renewed.
+	pub lighting: LightingOptions,
 }
 
 impl Options {

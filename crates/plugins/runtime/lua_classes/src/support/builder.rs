@@ -26,6 +26,16 @@ impl Ctx<'_, '_> {
 		self.call.lua
 	}
 
+	/// The call itself.
+	pub fn call(&self) -> &Call<'_> {
+		self.call
+	}
+
+	/// The raw name and kind of the object the method was called on.
+	pub fn this_bits(&self) -> Option<pz_lua::HandleBits> {
+		self.call.this
+	}
+
 	/// The object the method was called on.
 	pub fn this(&self) -> Result<Target, Exception> {
 		let bits = self.call.this.ok_or_else(|| fail("a method called without an object"))?;
@@ -52,6 +62,32 @@ impl Ctx<'_, '_> {
 				.ok_or_else(|| fail("the argument is not part of this world")),
 			Some(Arg::Null) => Ok(None),
 			_ => Err(fail(format!("argument {} is not an object", index + 1))),
+		}
+	}
+
+	/// The raw name of an object of a host class (not of the world) given as argument `index`.
+	pub fn host_object_raw(
+		&self,
+		index: usize,
+	) -> Option<u64> {
+		match self.call.args.get(index) {
+			Some(Arg::Value(Value::Object(object))) => Some(object.bits.raw),
+			_ => None,
+		}
+	}
+
+	/// Argument `index` as the Lua value it came as; none when it is missing or nil.
+	pub fn value_arg(
+		&self,
+		index: usize,
+	) -> Option<Value> {
+		match self.call.args.get(index)? {
+			Arg::Value(value) => Some(value.clone()),
+			Arg::Text(text) => Some(Value::text(text)),
+			Arg::Bool(flag) => Some(Value::Bool(*flag)),
+			Arg::Int(n) => Some(Value::Number(*n as f64)),
+			Arg::Float(n) => Some(Value::Number(*n)),
+			_ => None,
 		}
 	}
 

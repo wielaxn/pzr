@@ -12,6 +12,7 @@ use pz_world::{ChunkPos, SquarePos, WorldView};
 
 use super::contents::SquareContents;
 use super::cutaway::ChunkFacts;
+use super::light_facts::LightFactsCache;
 use super::neutral_lists::NeutralLists;
 use super::sight_cache::SightSquareCache;
 use crate::fast_hash::FastMap;
@@ -37,6 +38,8 @@ pub struct SquareFactsCache {
 	contents: Mutex<FastMap<ChunkPos, CachedContents>>,
 	/// The squares as the line-of-sight rules read them.
 	pub(super) sights: SightSquareCache,
+	/// What the light rules read of each chunk.
+	pub(super) light: LightFactsCache,
 	/// The lists of sprites the squares draw when no cut-away rule touches them.
 	pub(super) lists: NeutralLists,
 }

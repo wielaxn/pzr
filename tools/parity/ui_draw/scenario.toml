@@ -1,0 +1,42 @@
+# Harness scenario: the drawing of the interface (spec/ui/drawing.md D1 to D34, spec/ui/render-stage.md G6 to G9, spec/ui/scaling.md S1; roadmap interface
+# step U2). Tier: exact for the pictures of the draw probes (every rule of drawing.md is a picture), statistical for the main menu (the engine's own
+# background is not drawn: the menu is compared with its interface layer painted over the stock's background).
+#
+# The engine side runs the oracle's drawing probes (`tests/oracle/ui/probes/B_*.lua`) on the client role of the Lua host, frame by frame, paints every
+# frame with the interface painter and writes the pictures a probe asks for (`P.shot`) beside the rows in the stock probe mod's format (example
+# `ui_draw_probe` of `pz-client`); it also paints the main menu at 1280 by 720 and 1920 by 1080 over the stock's picture of the menu without its
+# interface. The oracle side is the recorded runs of the stock client under `.local/ui` (never committed): the probe runs (`*-probes-*`) and the
+# menu runs (`menu-<size>-*`, probe `B_menu_shot.lua`). The compare runs the checker `tests/oracle/ui/check_B.py` on both and compares the verdict of
+# every row the engine observes, then every picture the engine wrote against the stock's of the same name, then the two menu pictures.
+[harness]
+name = "ui_draw"
+tier = "exact"
+spec = "spec/ui/drawing.md"
+
+[runner]
+crates = ["pz-ui", "pz-render-ui", "pz-lua", "pz-lua-api", "pz-lua-classes", "pz-assets", "pz-client"]
+inputs = [
+	"spec/ui/drawing.md",
+	"spec/ui/render-stage.md",
+	"spec/ui/fonts-and-text.md",
+	"tests/oracle/ui/check_B.py",
+	"tests/oracle/ui/engine_runner.lua",
+	"tests/oracle/ui/probes",
+	"tools/parity/ui_draw/expected.txt",
+	".local/oracle-install/media/lua",
+	".local/oracle-install/media/texturepacks",
+	".local/oracle-install/media/fonts",
+	".local/lua-api/surface.txt",
+]
+probes = [
+	"cargo run -p pz-client --release --example ui_draw_probe -- --out {engine_out}/ui_draw --menu-frames 360 --background stock",
+	"cargo run -p pz-client --release --example ui_draw_probe -- --out {engine_out}/ui_draw_1080 --size 1920x1080 --scripts none --menu-frames 360 --background stock",
+]
+compare = "python3 tools/parity/ui_draw/compare.py --engine {engine_out}/ui_draw --engine-1080 {engine_out}/ui_draw_1080"
+timeout_s = 900
+
+[engine]
+output = ".local/engine/new/ui_draw"
+
+[compare]
+tier = "exact"

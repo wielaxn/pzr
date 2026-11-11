@@ -1,0 +1,32 @@
+{
+ "x": 10742,
+ "y": 9453,
+ "z": 1,
+ "ox": 0.5,
+ "oy": 0.5,
+ "facing": "S",
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "level 1 of the same. Lighting off.",
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "vis": {
+  "radius": 14,
+  "zmin": 0,
+  "zmax": 3
+ },
+ "look_around": 70,
+ "phases": [
+  {
+   "name": "stand"
+  }
+ ]
+}

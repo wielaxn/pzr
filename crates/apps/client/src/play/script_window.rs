@@ -87,6 +87,10 @@ impl Play for ScriptedPlay {
 		self.inner.played_body()
 	}
 
+	fn scripted_pointer(&self) -> Option<(f32, f32)> {
+		self.before.screen.map(|(x, y)| (x as f32, y as f32))
+	}
+
 	fn summary(&self) -> serde_json::Value {
 		self.inner.summary()
 	}

@@ -1,0 +1,3 @@
+{"frame":1,"do":"report","name":"before"}
+{"frame":2,"do":"resize","width":1920,"height":1080}
+{"frame":120,"do":"report","name":"resized"}

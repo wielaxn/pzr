@@ -9,6 +9,7 @@ use pz_render_shared::stopwatch::Stopwatch;
 use pz_stages::FrameStage;
 
 use crate::display::Display;
+use crate::ecs::resources::aim_marker::AimMarker;
 use crate::ecs::resources::client_setup::ClientSetup;
 use crate::ecs::resources::composer::Composer;
 use crate::ecs::resources::frame_laps::FrameLaps;
@@ -21,6 +22,8 @@ use crate::ecs::systems::compose_picture::compose_picture;
 use crate::ecs::systems::decide_exit::decide_exit;
 use crate::ecs::systems::end_wait_lap::end_wait_lap;
 use crate::ecs::systems::follow_played_character::follow_played_character;
+use crate::ecs::systems::hide_pointer_while_aiming::hide_pointer_while_aiming;
+use crate::ecs::systems::plan_aim_marker::plan_aim_marker;
 use crate::ecs::systems::present_loading::present_loading;
 use crate::ecs::systems::present_picture::present_picture;
 use crate::ecs::systems::read_window_outcome::read_window_outcome;
@@ -58,6 +61,7 @@ impl Plugin for PresentPlugin {
 		ctx.resources.insert(Presentation::default());
 		ctx.resources.insert(PlayedCharacter::default());
 		ctx.resources.insert(PlayedBodyState::default());
+		ctx.resources.insert(AimMarker::default());
 		ctx.resources.insert(RunSummary::default());
 		ctx.resources.insert(FrameLaps(Stopwatch::start()));
 
@@ -72,9 +76,11 @@ impl Plugin for PresentPlugin {
 			.run_if(presentation_is_open);
 		ctx.add_system(stage, ask_scene).after(resize_display).run_if(presentation_is_open);
 		ctx.add_system(stage, take_scene_messages).after(ask_scene).run_if(presentation_is_open);
-		ctx.add_system(stage, compose_picture)
+		ctx.add_system(stage, plan_aim_marker)
 			.after(take_scene_messages)
 			.run_if(presentation_is_open);
+		ctx.add_exclusive(stage, hide_pointer_while_aiming).after(plan_aim_marker);
+		ctx.add_system(stage, compose_picture).after(plan_aim_marker).run_if(presentation_is_open);
 		ctx.add_system(stage, decide_exit).after(compose_picture).run_if(presentation_is_open);
 		ctx.add_system(stage, present_loading).after(decide_exit).run_if(presentation_is_open);
 		ctx.add_system(stage, present_picture).after(present_loading).run_if(presentation_is_open);

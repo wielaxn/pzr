@@ -30,7 +30,7 @@ fn dissolve_level(value: f32) -> f32 {
 // outside are whole. A cut tree is drawn as its trunk piece (zone rules) and its crown piece (the lower of the two values, no outline).
 // When the fade dissolves (Q297) a pixel is either whole or at the floor, by its noise against how far the value has come, and the outline
 // stays on the pixels that are not whole yet.
-fn tree_near_player(in: VertexOut, sprite: vec4<f32>) -> vec4<f32> {
+fn tree_near_player(in: VertexOut, sprite: vec4<f32>, light: vec3<f32>) -> vec4<f32> {
     let fade = in.tree_a.x;
     let crown = in.tree_a.y;
     var factor = 1.0;
@@ -58,6 +58,6 @@ fn tree_near_player(in: VertexOut, sprite: vec4<f32>) -> vec4<f32> {
     let outline = tree_outline(in.texel, sprite.a) * outline_here;
     let alpha = outline + canopy_alpha * (1.0 - outline);
     let outline_colour = vec3<f32>(globals.outline.y);
-    let colour = (outline_colour * outline + sprite.rgb * in.light * canopy_alpha * (1.0 - outline)) / max(alpha, 1e-6);
+    let colour = (outline_colour * outline + sprite.rgb * light * canopy_alpha * (1.0 - outline)) / max(alpha, 1e-6);
     return vec4<f32>(colour, alpha);
 }

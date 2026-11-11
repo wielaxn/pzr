@@ -16,6 +16,7 @@ use super::door_skins::DoorSkins;
 use super::door_states::open_picture_of;
 use super::gate_models::GateModels;
 use super::lamps::lit_lamp_overlay;
+use super::light_lamps::has_a_building_square_near;
 use super::neutral_lists::NeutralLists;
 use super::overlays::OverlayTables;
 use super::passes::{DrawPass, pass_of};
@@ -33,6 +34,8 @@ const VIEW_BLOCKING_FLAGS: [&str; 5] =
 	["solid", "solidtrans", "container", "attachedE", "attachedS"];
 /// The flag of a door picture that is the open one (objects.md D4).
 const OPEN_DOOR_FLAG: &str = "open";
+/// The tile property that makes a sprite take the sky's ambient as its light (`lighting-draw.md` LD6).
+const FORCE_AMBIENT: &str = "ForceAmbient";
 
 /// What the client files of an install say about tiles beyond their definitions: the geometry file, the door skins and the
 /// overlay tables. They are presentation, not world state, so they live here and not in the world.
@@ -200,8 +203,9 @@ impl<'a> RenderWorld<'a> {
 		y: i32,
 		z: i32,
 	) -> Option<SquareContents> {
-		let square = self.view.square(SquarePos::new(x, y, z))?;
-		let objects = square.objects().map(|object| self.object_sprites(object)).collect();
+		let pos = SquarePos::new(x, y, z);
+		let square = self.view.square(pos)?;
+		let objects = square.objects().map(|object| self.object_sprites(object, pos)).collect();
 		let objects = self.with_open_doors_shown(objects, (x, y, z));
 		let objects = self.with_tile_overlays(objects, (x, y, z));
 		Some(SquareContents {
@@ -212,14 +216,16 @@ impl<'a> RenderWorld<'a> {
 	fn object_sprites(
 		&self,
 		object: ObjectRef<'_>,
+		pos: SquarePos,
 	) -> ObjectSprites {
 		let tiles = self.view.tiles();
 		let from_map = !object.flags().has(ObjectFlags::FROM_EROSION);
 		let kind = from_map.then(|| object.kind());
 		let shown = tiles.name(object.sprite()).to_owned();
 		let state = self.view.object_state(object);
+		let has_power = has_a_building_square_near(self.view, pos);
 		let lamp_overlay =
-			kind.and_then(|kind| lit_lamp_overlay(tiles, kind, object.sprite(), state));
+			kind.and_then(|kind| lit_lamp_overlay(tiles, kind, object.sprite(), state, has_power));
 		let mut sprites = ObjectSprites {
 			role: self.role_of_sprite(kind, &shown),
 			shown,
@@ -233,10 +239,13 @@ impl<'a> RenderWorld<'a> {
 			grid_offset: None,
 			door_open: false,
 			roof_overhang: false,
+			ambient_lit: false,
 		};
 		sprites.is_tree = self.sprite_named(&sprites.shown).is_some_and(is_tree_sprite);
 		sprites.roof_overhang =
 			self.sprite_named(&sprites.shown).is_some_and(is_roof_overhang_sprite);
+		sprites.ambient_lit =
+			self.sprite_named(&sprites.shown).is_some_and(|sprite| sprite.has_flag(FORCE_AMBIENT));
 		if kind == Some(ObjectKind::Door) && matches!(state, ObjectState::Door(door) if door.open) {
 			self.show_open_picture(&mut sprites);
 		}

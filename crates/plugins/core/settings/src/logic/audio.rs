@@ -5,8 +5,8 @@
 //! default, then the file, then the command line). The environment variable `PZR_AUDIO` is read by the audio side and
 //! overrides `audio.mode` (docs/design/audio.md, section 6).
 //!
-//! Silence is the default: the built-in mode is `off`. `live` and `auto` open the player's sound device and are reached
-//! only by writing them down. Per-category volumes are not here yet (task A8 says which volume handle each option moves).
+//! Sound is on by default: the built-in mode is `auto` (the install's FMOD, else the fallback mixer, else none). Tools, tests and agent runs
+//! turn it off with `--no-sound` or `PZR_AUDIO=nosound`, which a launcher check (`xtask check-silence`) enforces. Per-category volumes are not here yet (task A8 says which volume handle each option moves).
 //!
 //! ```toml
 //! [audio]
@@ -23,8 +23,8 @@ use crate::logic::layer::{COMMAND_LINE_ORIGIN, DEFAULT_ORIGIN};
 /// The modes `audio.mode` accepts, quietest first. The audio crate parses the same words (`pz_audio::AudioMode`).
 pub const AUDIO_MODES: [&str; 5] = ["off", "nosound", "fallback", "live", "auto"];
 
-/// The mode when nothing says otherwise: no sound and no library.
-pub const DEFAULT_AUDIO_MODE: &str = "off";
+/// The mode when nothing says otherwise: sound on, from the install's FMOD if it can be loaded.
+pub const DEFAULT_AUDIO_MODE: &str = "auto";
 
 /// The master volume when nothing says otherwise.
 pub const DEFAULT_MASTER_VOLUME: f32 = 1.0;
@@ -236,9 +236,9 @@ mod tests {
 	use crate::logic::file::parse_settings_file;
 
 	#[test]
-	fn with_nothing_written_down_the_mode_is_off_and_the_volume_full() {
+	fn with_nothing_written_down_the_mode_is_auto_and_the_volume_full() {
 		let resolved = resolve_audio(&[]);
-		assert_eq!(resolved.mode.value, "off");
+		assert_eq!(resolved.mode.value, "auto");
 		assert_eq!(resolved.master_volume.value, 1.0);
 		assert_eq!(resolved.fmod_dir.value, None);
 		assert_eq!(resolved.mode.origin, DEFAULT_ORIGIN);

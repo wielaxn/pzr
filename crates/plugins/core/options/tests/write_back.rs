@@ -124,3 +124,35 @@ fn server_and_sandbox_files_are_written_back_in_their_formats() {
 	assert_eq!(again.sandbox.value("ZombieLore.Toughness").as_deref(), Some("1"));
 	fs::remove_dir_all(&folder).ok();
 }
+
+#[test]
+fn the_start_writes_the_file_in_the_stocks_format_and_a_first_run_gets_the_fresh_values() {
+	let folder = scratch("at-start");
+	let file = folder.join("options.ini");
+	let mut first =
+		ClientOptionsStore::from_file_text(Some(file.clone()), None).expect("a first run");
+	assert!(!first.read_from_file());
+	assert!(first.write_at_start().expect("written"));
+	let text = fs::read_to_string(&file).expect("the file");
+	assert!(text.starts_with("version=8\n3DGroundItem=true\n"));
+	assert!(text.contains("\nlanguage=EN\n"), "O6: the system language, upper case");
+	assert!(
+		text.ends_with("\nzoomLevels2x=50;75;125;150;175;200"),
+		"O6: the fresh install's zoom levels"
+	);
+
+	fs::write(&file, "version=8\nzoom=false\nvsync=1\n").expect("an old file");
+	let mut second = ClientOptionsStore::from_file_text(
+		Some(file.clone()),
+		Some("version=8\nzoom=false\nvsync=1\n"),
+	)
+	.expect("a file");
+	assert!(second.read_from_file());
+	second.apply_overrides(&[("soundVolume".to_owned(), "3".to_owned())]).expect("this run only");
+	assert!(second.write_at_start().expect("written"));
+	let text = fs::read_to_string(&file).expect("the file");
+	assert!(text.contains("\nzoom=false\n") && text.contains("\nvsync=true\n"));
+	assert!(text.contains("\nsoundVolume=10\n"), "a value for this run only is not written");
+	assert!(text.contains("\nuncappedFPS=false\n") && text.contains("\nframeRate=60\n"), "O4");
+	fs::remove_dir_all(&folder).ok();
+}

@@ -6,7 +6,9 @@
 
 pub mod colour;
 pub mod defaults;
+pub mod location_groups;
 pub mod locations;
+pub mod make_up;
 pub mod scripts;
 pub mod worn;
 

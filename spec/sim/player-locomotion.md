@@ -82,8 +82,23 @@ the item in each hand, its square (tree, bush, hedge, stairs, outdoor floor), th
 - **PL-V1 Correction: sneaking does not change the speed variables.** client-rates G7 reported "sneaking lowers the variables to walk 0.5 and run
   0.35". The base-speed computation has no sneak term. The golden of that run shows the character's endurance statistic at 0.35 (moodle level 2,
   idle variable 0.51) at the first sneak stretch, and level 2 costs exactly 0.3 (2 x 0.15): the 0.3 was the endurance penalty of a character that
-  had sprinted just before. Measured again at endurance 1.0: see PL-N1 (the variables and the speed of a sneak at full endurance). What stays true of
-  G7 is the speed: a sneaking walk is 15 percent slower than the walk line at the same variable (a different clip), which the new run restates.
+  had sprinted just before. **Measured again at endurance 1.0 (2026-11-10): PL-N1** (the variables stay 0.8 and 0.65 while sneaking, the speed of a sneaking walk is 18 percent and of a sneaking run 19 percent below the plain line at the same
+  variable, a different clip; a sneaking sprint is not slower than a sprint).
+- **PL-N1 Sneak speeds at full endurance (measured; run `pmsneak-20261111T031146Z-c54da3`, valid, 100 scenario runs, the motion oracle's update-exact input with the sneak flag on, endurance reset to 1.0 each update; `.local/golden/player_motion/sneak-a`).**
+  From rest on open ground, key held 90 updates, steady speed as the displacement over the updates 60 to 119 of the hold, in tiles per second (runs of one scenario agree to 0.001 apart from the first row):
+  | gait | direction | speed | node |
+  |---|---|---|---|
+  | walk | east, west (keys D, A) | **1.7821** (every run) | `sneakWalk` |
+  | walk | south (S), south-west (SA) | 1.823, 1.816 | `sneakWalk` |
+  | walk | north-east (WD) | 1.712 | `sneakWalk` |
+  | walk | north-west (W) | 1.603 in 3 runs and 1.816 in 1 (the stock's own ground near that path; read as inconclusive) | `sneakWalk` |
+  | run (key R) | east (D), south (S) | **3.396**, 3.397 | `sneakRun` |
+  | run | north-west (W) | 2.960 | `sneakRun` |
+  | sprint (key P) | east (D), west (A) | **5.298**, 5.296 | `defaultSprint` (the sneak flag changes nothing: the plain sprint is 5.27, client-rates G2) |
+  The variables read `WalkSpeed` 0.8 and `RunSpeed` 0.65 with the sneak flag on (PL-V1 confirmed). Relative to the plain lines of client-rates G2 (walk 2.168, run 4.219) a sneaking walk is 0.822 and a sneaking run 0.805 as fast. With real key events
+  (`stealth_values.lua`, run `pstealth-20261111T031646Z-f21d60`) a sneaking walk is 1.816. Ours (the engine of 2026-11-09, 120-update stretches): walk 1.7953, run 3.3685, sprint 5.2818, so within 0.8, 0.8 and 0.3 percent of the east, south and sprint lines: **no difference worth a task** (the first updates differ by the start-up of the clip, the `compare.py` position errors of 0.05 tile are the placement of the stock, `docs/parity/oracle.md`).
+- **PL-N2 The sneak limp scale** (measured; `pstealth-20261111T031646Z-f21d60`): `sneakLimpSpeedScale` is 0.6 while sneaking and **walking** with a leg injury above 0.1 in size, and 1 otherwise: see [player-stealth](player-stealth.md) PH3 for the values and speeds.
+- **PL-N3 The turn while sneaking (measured; run `pmsneak-20261111T031146Z-c54da3`, `sneak_turn_*`).** The body angle step is the walking and running one (0.5 and 0.4 as the step variable, 3.44 and 2.75 degrees an update): a sneaking walk turning 90 degrees steps 3.44 degrees an update for 26 updates, the same as the plain one; the turn clips and the node sequence are those of the plain gaits with the sneak nodes (`sneakWalk`, `sneakRun`). The twist angles still step up to their clamp (15 degrees) but the spine twist is not applied to the bones: see [animation-clips](../render/animation-clips.md) AC19a.
 - **PL-V2 The wet-ground and sand terms of V1 apply only outdoors and to natural floors.** Outdoors on a square whose floor is natural ground, the base
   speed falls by 0.25 times the ground-wetness value (0 to 1, the rain's wet-ground value of the climate: spec/sim/calendar-climate.md); on a square
   with sand it falls by 0.05 more; indoors, on a road or on any non-natural floor neither applies. The shoe, bag and endurance terms are unchanged.
@@ -148,13 +163,13 @@ the item in each hand, its square (tree, bush, hedge, stairs, outdoor floor), th
   shows and the clip's root motion uses). The reported eight-direction facing is the nearest of eight to the body direction.
 - **PL-T1 Target facing.** While moving and not aiming, the target is the move direction (PL-I1) at once, every update. While aiming (PL-A1) it is the direction from the player to the mouse point at
   the height of the aim origin (the player's chest), whatever the keys say and at any mouse distance ([player-aiming](player-aiming.md) AIM-F2, AIM-F3). While not moving and not aiming nothing sets
-  it (the character keeps the last one; the character settles to a resting direction: client-rates T1). Source and earlier T1; measured for the aiming case (aim-a and the aiming grid: the facing held within 0.3 degrees over 120 updates).
+  it: the character keeps the last facing, also when every key goes up in the same update (no settling to a diagonal or to a resting direction, at any gait and compass direction: golden `rest-a` run `pmrest-20261111T044733Z-c750a8`, `rest-b` run `pmrestb-20261111T045152Z-f0dd1a`, 140 updates). When one key comes up before the other (real key events) the key that is left is the move direction at once and the target is its direction, so the facing goes to it and the idle turn clip plays (golden `rest-c` run `pmrestc-20261111T045504Z-92e84e`, client-rates T1). Source and earlier T1; measured for the aiming case (aim-a and the aiming grid: the facing held within 0.3 degrees over 120 updates).
 - **PL-T2 Body angle step.** Each update the body angle moves toward the target by `0.15 rad x frame multiplier x stepDelta` where the multiplier is
   the update's frame multiplier (0.5 at 60 updates per second), and `stepDelta = max(1 - moveDelta / 2, 0) x turnDelta`; `turnDelta` is 1.0 walking and
   standing, 0.8 running, 0.75 sprinting (character defaults), and states may raise it (a path-following runner uses at least 2). The step never passes the
   target. The 3.45 degrees per update (206 per second at 60 per second) of client-rates T1 is this step for the standing and walking case; the
   value of `moveDelta` the animation sets per clip is not read from the oracle, so only the product 206 degrees per second is fixed. Source (constants),
-  earlier T1 (the product).
+  earlier T1 (the product). **Measured 2026-11-10 (clean runs, [animation-clips](../render/animation-clips.md) AC19): `stepDelta` 0.5 walking and standing, 0.4 running, 0.375 sprinting (so `moveDelta` is 1.0 and the character's turn delta 1.0, 0.8, 0.75); the body angle steps 3.438, 2.750 and 2.578 degrees an update at 60 updates a second, sneaking included; ours does the same (turn_walk_d_s: 3.44 and 3.44 degrees for 26 updates).**
 - **PL-T3 Large turns use turning clips.** When the target differs from the body angle by more than 65 degrees the turn is done by a 90-degree
   turning clip (left or right, by the sign), and by a turn-around clip (a "turning 180" substate) when the difference passes 110 degrees (and until it
   falls under 45). A turn counts as "turning" when the difference exceeds 1 degree. The clips' own rotation takes over from the 0.15 step, which is
@@ -172,8 +187,8 @@ the item in each hand, its square (tree, bush, hedge, stairs, outdoor floor), th
   then follows by PL-T2/PL-T3 while `isTurning` is true. Measured (golden `clean-20261105T080005Z-f14431`, tag `turn_stand_E_SE` and `turn_stand_E_S`,
   60 updates per second): after the key change the forward direction read east (angle 0 deg, direction E) at the first update of the movement state
   while the body angle read -139.5, -130.5, -106.9, -79.4, -52.4, -26.3, -3.8, 0 (every third update) over about 21 updates for a 135-degree turn,
-  and 41.6, 31.2, 20.9, 10.6, 0.3 over about 12 updates for a 45-degree turn; the idle character's resting facing before the keys was -135 (north-west) and 45
-  (south-east) by the settling of client-rates T1. Whether the field of view, the attack cone and the zombies' "is facing" tests read the forward
+  and 41.6, 31.2, 20.9, 10.6, 0.3 over about 12 updates for a 45-degree turn; the idle character's facing before the keys was -135 (north-west) and 45
+  (south-east), the direction of the key left down by the partial release of the trial before it (client-rates T1). Whether the field of view, the attack cone and the zombies' "is facing" tests read the forward
   direction or the body angle is for [vision](vision.md) and [combat-hit](combat-hit.md); this spec only fixes that both exist and how they differ.
 
 ## Rules: aiming, strafing and walking backwards

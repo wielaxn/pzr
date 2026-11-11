@@ -101,6 +101,10 @@ window pixels; the screen position of the player's chest is the point the aim di
   Implementation: take the world point under the pair at the player's chest and subtract the player's position (spec/render/projection.md). Measured; source for the idea of a chest height.
 - **AIM-F5 Stationary aim.** Aiming without a movement key keeps the body turning to the facing (turn clips above 65 degrees and the aim turn-around clip above 110 degrees: PL-T3) and plays the aim
   idle (state `aim`). Data (`turningAim180`, `aim`) and measured (aim-a: state `aim` before and after the key hold; clips `Bob_IdleAim1Hand`).
+- **AIM-F5a When a standing aimer turns the body (measured 2026-11-10, run `pmsneak-20261111T031146Z-c54da3`, scenarios `standaim_*`: a standing player facing south-east, the aim input pressed at update 1, the pointer 400 pixels away at an angle round from the facing, 140 updates, no pause).**
+  The pointer's offset from the body, as the aim direction reads it (the 93 pixel aim height makes it smaller than the pointer's screen angle): 5.0, 10.3 degrees: **the body does not turn** (the whole offset stays as the target twist, held by the shoulders: the body angle is 45.0 after 140 updates);
+  16.1, 22.7, 30.6, 40.7 degrees and more: **the body turns** and **stops past the facing**, by 1.5 to 7 degrees (the body turned too far; final target twist +1.49, +4.94, +7.09 and +5.12 degrees at the offsets 16.1, 22.7, 40.7 and 89.7:
+  the body moved by 17.5, 27.6, 47.8 and 94.8 degrees); at 153 degrees it stops 16.8 degrees past, at 180 degrees exactly on it. So the threshold of the turn lies **between 10.3 and 16.1 degrees**, not at the standing aim's 45 degree maximum twist, and the body does not finish exactly at the facing (the aim turn clips end at their own angles). To the other side of the facing the same: offsets 22.6, 30.6 and 89.6 turn the body by 25.0, 39.3 and 93.6 degrees (2.4, 8.7 and 4.0 degrees past). Open: the exact threshold (a pair at 12 and 14 degrees) and the rule that fixes the stopping error.
 
 ## Rules: strafing
 
@@ -188,8 +192,7 @@ window pixels; the screen position of the player's chest is the point the aim di
   option `panCameraWhileAiming`. So the pan runs while an attack or a shove animation plays, and not while a bump fall is on, even with the input held ([camera](../render/camera.md) P3, P1). A player system and the camera plugin must take
   the input from one place (the aiming flag), not each from the raw key. Source.
 - **AIM-C2 The pan key is not aiming.** The camera's `PanCamera` binding (unbound by default) pans the camera and sets no aiming flag: the player keeps its facing and speeds. Measured (run `aiming-pankey-20261109T030045Z-38e1fc`, script `pan_key_walk.lua`: the binding put on the Z key, held with the pointer 330 pixels to the world north-east): in all 16 cells (8 key directions, walk and run key) `isAiming` false, `isStrafing` false, state `movement` or `run`, the facing the move direction, speed **2.17 (walk) and 4.22 (run)**; with the pan key and the right button together the player aimed as with the button alone (4 cells: strafe, 0.998 toward or away, 0.706 across).
-- **AIM-C3 The cursor and the reticle.** While the flag is on the cursor is replaced by the reticle for a firearm in hand with the precision-aim input (key or trigger); otherwise the normal cursor stays (option `showCursorWhileAiming`).
-  Source only; the reticle is drawn by the interface specs.
+- **AIM-C3 The aim marker.** While the flag is on, the mouse's own pointer is hidden (unless `showCursorWhileAiming` is on) and a marker is drawn at the pointer: the ring on the ground for any hands but an aimed firearm, the reticle for an aimed firearm. Measured and specified in [aim-ring](../render/aim-ring.md) (AR1 to AR23; the correction of the earlier text, which kept the normal cursor).
 - **AIM-C4 The cut-away and the see-through mask** treat an aiming player's mouse square as a point of interest ([camera](../render/camera.md) V and K, [cutaway](../render/cutaway.md)). Source (cited there).
 
 ## Rules: controller and vehicle (source only, no controller or vehicle could be attached)

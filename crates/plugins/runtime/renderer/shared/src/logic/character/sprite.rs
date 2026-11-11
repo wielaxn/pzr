@@ -1,6 +1,7 @@
 //! The placeholder character as one placed sprite of the world picture.
 
 use crate::frame::PlacedSprite;
+use crate::lighting::SpriteLight;
 use crate::projection::{Camera, PixelRect};
 use crate::scene::Facing;
 use crate::world::DrawPass;
@@ -14,8 +15,8 @@ use super::shape::{BODY_HEIGHT_PIXELS, BODY_LEFT_OF_FEET, BODY_TOP_ABOVE_FEET, B
 /// stencil number of a tile is `1 + (x + 15 y + 7 z) mod 255`, and this moves it by 14 times this many squares: 126, far from the
 /// -48 to +48 of the squares around).
 pub const STENCIL_SHIFT_SQUARES: i32 = 9;
-/// The capsule is lit like a lit square: the world picture has no light for characters yet.
-const FULLY_LIT: f32 = 1.0;
+/// The capsule is drawn at full strength: the light of characters is `lighting-draw.md` LD8, not built yet.
+const FULLY_LIT: SpriteLight = SpriteLight::FULL;
 /// The capsule is drawn whole.
 const OPAQUE: f32 = 1.0;
 

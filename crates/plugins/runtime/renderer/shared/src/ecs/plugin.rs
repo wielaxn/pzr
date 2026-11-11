@@ -17,13 +17,16 @@ use crate::ecs::resources::output::PictureOutput;
 use crate::ecs::resources::phase_times::PhaseTimes;
 use crate::ecs::resources::placeholder_pictures::PlaceholderPictures;
 use crate::ecs::resources::played_body::PlayedBody;
+use crate::ecs::resources::player_light::PlayerLight;
 use crate::ecs::resources::request::RenderRequest;
 use crate::ecs::resources::snapshot::Snapshot;
 use crate::ecs::resources::tree_fades::TreeFades;
 use crate::ecs::stages::RenderStage;
 use crate::ecs::systems::add_character_sprite::add_character_sprite;
 use crate::ecs::systems::assemble_square_lists::assemble_square_lists;
+use crate::ecs::systems::attach_vision_shadow::attach_vision_shadow;
 use crate::ecs::systems::canvas_is_exact::canvas_is_exact;
+use crate::ecs::systems::cast_vision_shadow::cast_vision_shadow;
 use crate::ecs::systems::choose_sprites_to_draw::choose_sprites_to_draw;
 use crate::ecs::systems::choose_squares::choose_squares;
 use crate::ecs::systems::collect_character_models::collect_character_models;
@@ -39,6 +42,7 @@ use crate::ecs::systems::find_window_area::find_window_area;
 use crate::ecs::systems::hold_canvas::hold_canvas;
 use crate::ecs::systems::keep_cuts_in_reach::keep_cuts_in_reach;
 use crate::ecs::systems::keep_missing_lists::keep_missing_lists;
+use crate::ecs::systems::light_the_squares::light_the_squares;
 use crate::ecs::systems::load_missing_sprites::load_missing_sprites;
 use crate::ecs::systems::load_sprites::load_sprites;
 use crate::ecs::systems::make_canvas::make_canvas;
@@ -59,10 +63,12 @@ use crate::ecs::systems::publish_scene_check::publish_scene_check;
 use crate::ecs::systems::raw_square_lists::raw_square_lists;
 use crate::ecs::systems::read_request::read_request;
 use crate::ecs::systems::read_square_facts::read_square_facts;
+use crate::ecs::systems::remember_seen_squares::remember_seen_squares;
 use crate::ecs::systems::repaint_missing_west_doors::repaint_missing_west_doors;
 use crate::ecs::systems::repaint_west_doors::repaint_west_doors;
 use crate::ecs::systems::select_cuts::select_cuts;
 use crate::ecs::systems::split_missing_lists::split_missing_lists;
+use crate::ecs::systems::work_out_sky_light::work_out_sky_light;
 use crate::frame::CanvasBudget;
 use crate::sprites::SpriteLibrary;
 
@@ -120,14 +126,19 @@ impl Plugin for RendererPlugin {
 		ctx.resources.insert(PlaceholderPictures::new());
 		ctx.resources.insert(CharacterModels::at(self.install.clone()));
 		ctx.resources.insert(PlayedBody::default());
+		ctx.resources.insert(PlayerLight::default());
 
 		ctx.add_system(RenderStage::Extract, read_request);
 		ctx.add_system(RenderStage::Extract, find_window_area);
 		ctx.add_system(RenderStage::Extract, read_square_facts);
+		ctx.add_system(RenderStage::Extract, work_out_sky_light);
 
 		ctx.add_system(RenderStage::Plan, select_cuts);
 		ctx.add_system(RenderStage::Plan, keep_cuts_in_reach);
 		ctx.add_system(RenderStage::Plan, find_visible_squares);
+		ctx.add_system(RenderStage::Plan, remember_seen_squares);
+		ctx.add_system(RenderStage::Plan, light_the_squares);
+		ctx.add_system(RenderStage::Plan, cast_vision_shadow);
 		ctx.add_system(RenderStage::Plan, find_kept_lists);
 		ctx.add_system(RenderStage::Plan, split_missing_lists);
 		ctx.add_system(RenderStage::Plan, load_missing_sprites);
@@ -161,9 +172,12 @@ impl Plugin for RendererPlugin {
 		ctx.add_system(RenderStage::Canvas, choose_sprites_to_draw).run_if(draws_sprites);
 		ctx.add_system(RenderStage::Canvas, pack_atlas).run_if(draws_sprites);
 		ctx.add_system(RenderStage::Canvas, make_frame_draws).run_if(draws_sprites);
+		ctx.add_system(RenderStage::Canvas, attach_vision_shadow)
+			.run_if(draws_sprites)
+			.after(make_frame_draws);
 		ctx.add_system(RenderStage::Canvas, make_frame_stats).run_if(draws_sprites);
 		ctx.add_system(RenderStage::Canvas, make_canvas).run_if(draws_a_canvas);
-		ctx.add_system(RenderStage::Canvas, draw_with_painter);
+		ctx.add_system(RenderStage::Canvas, draw_with_painter).after(attach_vision_shadow);
 		ctx.add_system(RenderStage::Canvas, hold_canvas);
 		ctx.add_system(RenderStage::Canvas, publish_scene_check)
 			.run_if(asks_whether_the_canvas_is_exact);

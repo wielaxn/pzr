@@ -468,8 +468,9 @@ def launch_client(args, inst, cli, out_dir, procs, event):
     env["LD_LIBRARY_PATH"] = f"{inst}/natives:{inst}/jre64/lib/amd64" + (":" + env["LD_LIBRARY_PATH"] if env.get("LD_LIBRARY_PATH") else "")
     audio_dir = Path(tempfile.mkdtemp(prefix="pzr-au-", dir="/tmp"))
     env.update(cap.silent_audio_env(audio_dir))
-    event("client audio: private runtime dir, no pulse/pipewire route, OpenAL null backend, ALSA null; volumes 0; voice chat off")
+    event("client audio: private runtime dir, no pulse/pipewire route, OpenAL null backend, ALSA null; voice chat off")
     argv = client_argv(inst, cli, args.use_debug)
+    argv = list(getattr(args, "client_prefix", [])) + argv       # `env LD_PRELOAD=...` of the audio trace (ui_oracle.py --audio-trace)
     if args.route == "software":
         env["LD_LIBRARY_PATH"] = args.llvm_lib + ":" + env["LD_LIBRARY_PATH"]
         env["LIBGL_ALWAYS_SOFTWARE"] = "1"

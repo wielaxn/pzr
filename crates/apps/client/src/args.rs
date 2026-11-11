@@ -6,14 +6,16 @@
 use std::net::SocketAddrV4;
 use std::path::{Path, PathBuf};
 
+use crate::play::look_choice::LookChoice;
+use crate::play::player_look::DEFAULT_OUTFIT;
 use clap::Parser;
 use pz_audio::UserVolumes;
 use pz_camera::ecs::resources::options::CameraOptions;
 use pz_camera::logic::camera::PAN_PIXELS_PER_SECOND;
 use pz_core::local_config::{cache_dir, oracle_install};
 use pz_options::{
-	ControlOptions, LoadedOptions, OptionFiles, SoundOptions, ZoomOptions, load_options,
-	parse_option_overrides,
+	AimMarkerOptions, ControlOptions, LightingOptions, LoadedOptions, OptionFiles, SoundOptions,
+	ZoomOptions, load_options, parse_option_overrides,
 };
 use pz_render_shared::gpu::CanvasMemory;
 use pz_render_window::logic::engine_settings::{client_settings, key_bindings};
@@ -29,8 +31,8 @@ pub const DEFAULT_PASSWORD: &str = "pzr";
 
 /// The world in a window; with `--single-player` or `--connect`, a game to play in it.
 ///
-/// Sound is off unless the settings say otherwise (audio.mode = off, nosound, fallback, live or auto); the environment variable PZR_AUDIO
-/// overrides the setting, and every tool and test sets it to nosound. Keys: W A S D or the arrow keys pan (or walk the player), hold the
+/// Sound is on by default (audio.mode = auto: the install's FMOD, else the fallback, else none). `--no-sound` or the environment variable
+/// PZR_AUDIO=nosound turn it off for a run, and every tool, test and agent run must use one of them. Keys: W A S D or the arrow keys pan (or walk the player), hold the
 /// left mouse button and move to drag, the wheel or = and - zoom, R or Home resets the view, Escape quits.
 /// While a character is played the camera is the stock camera: it follows the character, the aim input (left control or the right mouse button) pans toward the mouse near the window's edge, and the zoom walks to its level.
 #[derive(Parser, Debug)]
@@ -135,6 +137,10 @@ pub struct Args {
 	/// clean; shorthand for --set profile=NAME
 	#[arg(long, value_name = "NAME")]
 	profile: Option<String>,
+	/// Run with no sound: shorthand for --set audio.mode=nosound. Sound is on by default; every tool, test and agent run that starts the
+	/// client must pass this or set PZR_AUDIO=nosound
+	#[arg(long)]
+	no_sound: bool,
 	/// Print the credit lines and exit
 	#[arg(long)]
 	pub credits: bool,
@@ -145,6 +151,10 @@ pub struct Args {
 	/// Play: a world of its own in this process with the player's character; the keys walk it, the camera follows
 	#[arg(long, conflicts_with = "connect")]
 	single_player: bool,
+	/// Dev mode: show the main menu the shipped interface Lua builds, with no game behind it (the mouse and keys do not reach it yet). It is
+	/// the drawing step's way to see the menu, not the game's start
+	#[arg(long, conflicts_with_all = ["connect", "single_player"])]
+	menu: bool,
 	/// Play on a server: log in, walk the player the server holds, the camera follows it
 	#[arg(long, value_name = "IP:PORT", value_parser = parse_address)]
 	connect: Option<SocketAddrV4>,
@@ -160,6 +170,24 @@ pub struct Args {
 	/// Single-player: boot the shipped Lua of the install
 	#[arg(long)]
 	lua: bool,
+	/// Single-player: the outfit the player is dressed in (a name of the install's clothing file). The default is `Generic01`, the everyday outfit
+	/// of the game's ordinary people, until character creation exists
+	#[arg(long, value_name = "NAME", default_value = DEFAULT_OUTFIT, conflicts_with = "no_outfit")]
+	outfit: String,
+	/// Single-player: draw the player unclothed (the plain skin of the body model)
+	#[arg(long)]
+	no_outfit: bool,
+	// pzr:ext D170 test switches --makeup, --hair and --female choose the character's make-up, hair style and sex; the stock does it in character creation
+	/// Single-player, a test switch: wear these make-up items after the outfit (names of the shipped table `MakeUpDefinitions.makeup`, such as
+	/// `LipsRed` or `FullFaceClown1`), comma separated; two at one body location leave the last. An unknown name lists the names
+	#[arg(long, value_name = "NAME[,NAME...]", value_delimiter = ',', requires = "single_player")]
+	makeup: Vec<String>,
+	/// Single-player, a test switch: the hair style of the character (a name of the install's list for the body's sex; `Bald` for none)
+	#[arg(long, value_name = "NAME", requires = "single_player")]
+	hair: Option<String>,
+	/// Single-player, a test switch: a woman's body, hair list and outfit entry instead of the fixed man's
+	#[arg(long, requires = "single_player")]
+	female: bool,
 	/// Single-player: do not load the animation data (the action groups and animation sets of the player, 0.1 s) and do not animate the player
 	#[arg(long)]
 	no_animation: bool,
@@ -198,11 +226,15 @@ pub struct ClientRun {
 	/// The stock game's options this run starts with (the client options file, the server ini, the sandbox variables, and the
 	/// `option.` overrides of the command line).
 	pub options: LoadedOptions,
+	/// The stock's cache folder of this run (`--cache-dir`, else the machine's): the Lua's files (the key bindings) live in it.
+	pub cache_dir: Option<PathBuf>,
 	pub mode: Mode,
 	pub save: Option<PathBuf>,
 	pub lua: bool,
 	/// Single-player: the player is animated (the action state machine and the animator run for it).
 	pub animation: bool,
+	/// Single-player: the look of the player: the outfit (none draws the unclothed body) and the test switches.
+	pub look: LookChoice,
 	pub user: String,
 	pub password: String,
 	/// Single-player: the log of the player's positions.
@@ -232,10 +264,11 @@ impl Args {
 	/// The plain options the plugins take. Fails when no install can be found.
 	pub fn into_run(self) -> Result<ClientRun, String> {
 		let cache_folder = self.cache_folder();
-		let mode = match (self.single_player, self.connect) {
-			(_, Some(address)) => Mode::Connect(address),
-			(true, None) => Mode::SinglePlayer,
-			(false, None) => Mode::Viewer,
+		let mode = match (self.menu, self.single_player, self.connect) {
+			(_, _, Some(address)) => Mode::Connect(address),
+			(true, _, None) => Mode::Menu,
+			(false, true, None) => Mode::SinglePlayer,
+			(false, false, None) => Mode::Viewer,
 		};
 		if self.position_log.is_some() && mode == Mode::Viewer {
 			return Err("--position-log needs a game: --single-player or --connect".to_owned());
@@ -247,6 +280,9 @@ impl Args {
 		};
 		let mut settings = self.settings_pairs;
 		settings.extend(self.profile.map(|name| format!("profile={name}")));
+		if self.no_sound {
+			settings.push("audio.mode=nosound".to_owned());
+		}
 		let options = load_stock_options(cache_folder.as_deref(), self.options, &settings)?;
 		let camera = camera_options_of(
 			&options,
@@ -287,12 +323,21 @@ impl Args {
 				user_volumes: UserVolumes::from_sound_options(&SoundOptions::from_options(
 					options.client.options(),
 				)),
+				aim_marker: AimMarkerOptions::from_options(options.client.options()),
+				lighting: LightingOptions::from_options(options.client.options()),
 			},
 			options,
+			cache_dir: cache_folder,
 			mode,
 			save: self.save,
 			lua: self.lua,
 			animation: !self.no_animation,
+			look: LookChoice {
+				outfit: (!self.no_outfit).then(|| self.outfit.clone()),
+				make_up: self.makeup,
+				hair_style: self.hair,
+				female: self.female,
+			},
 			user: self.user,
 			password: self.password,
 			position_log: self.position_log.map(|path| PositionLogRequest {
@@ -318,8 +363,24 @@ fn load_stock_options(
 	if let Some(file) = options_file {
 		files = files.with_client_file(file);
 	}
-	let overrides = parse_option_overrides(pairs).map_err(|why| why.to_string())?;
+	let mut pairs = pairs.to_vec();
+	if !has_client_file(&files) && !names_zoom_levels(&pairs) {
+		pairs.insert(0, format!("option.{FRESH_INSTALL_ZOOM_LEVELS}"));
+	}
+	let overrides = parse_option_overrides(&pairs).map_err(|why| why.to_string())?;
 	load_options(&files, &overrides).map_err(|why| why.to_string())
+}
+
+/// The zoom levels a game that finds no `options.ini` writes into a fresh one (spec C6): 0.5 up to 2.0 in steps, as an `option.` pair.
+const FRESH_INSTALL_ZOOM_LEVELS: &str = "zoomLevels2x=50;75;125;150;175;200";
+
+/// Whether the client options come from a file that exists. A game without one starts as a fresh install, with the fresh file's zoom levels.
+fn has_client_file(files: &OptionFiles) -> bool {
+	files.client.as_ref().is_some_and(|path| path.exists())
+}
+
+fn names_zoom_levels(pairs: &[String]) -> bool {
+	pairs.iter().any(|pair| pair.trim().starts_with("option.zoomLevels2x="))
 }
 
 /// The camera's options: the stock's (`zoom`, `zoomLevels2x`, `autozoom`, `panCameraWhileAiming`, `panCameraWhileDriving`), then the
@@ -508,6 +569,31 @@ mod tests {
 		assert_eq!(scripted.unwrap().input_script, Some(PathBuf::from("k.jsonl")));
 		assert!(run(&["--input-script", "k.jsonl"]).is_err(), "no game, nothing to play");
 		assert!(run(&["--single-player", "--exit-after-script"]).is_err(), "no script to leave");
+	}
+
+	#[test]
+	fn the_look_switches_are_single_player_flags_and_make_up_is_a_list() {
+		let plain = run(&["--single-player"]).unwrap().look;
+		assert_eq!(plain, LookChoice::in_outfit(DEFAULT_OUTFIT));
+		let asked = run(&[
+			"--single-player",
+			"--no-outfit",
+			"--makeup",
+			"LipsRed,FullFaceClown1",
+			"--hair",
+			"Bald",
+			"--female",
+		])
+		.unwrap()
+		.look;
+		assert_eq!(asked.outfit, None);
+		assert_eq!(asked.make_up, ["LipsRed", "FullFaceClown1"]);
+		assert_eq!(asked.hair_style.as_deref(), Some("Bald"));
+		assert!(asked.female);
+		for flag in [["--makeup", "LipsRed"], ["--hair", "Bald"], ["--female", ""]] {
+			let words: Vec<&str> = flag.iter().copied().filter(|word| !word.is_empty()).collect();
+			assert!(run(&words).is_err(), "{flag:?} needs a game");
+		}
 	}
 
 	#[test]

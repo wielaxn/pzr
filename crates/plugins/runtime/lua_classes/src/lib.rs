@@ -23,7 +23,10 @@ pub mod registry;
 pub mod sim_api;
 pub mod support;
 
-pub use logic::install::{Installed, InstalledClass, install_surface, install_surface_with};
+pub use logic::install::{
+	Installed, InstalledClass, install_surface, install_surface_in, install_surface_with,
+};
+pub use logic::stubs::{NotYetLog, PlaceholderStyle};
 pub use logic::surface::{
 	ClassEntry, ClassTableEntry, ConstantEntry, FiredEvent, FunctionOrigin, GlobalFunctionEntry,
 	Member, MemberKind, ShapeEntry, SignatureEntry, SurfaceError, SurfaceList,

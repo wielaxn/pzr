@@ -14,6 +14,16 @@ pz-entities = { path = "../../../core" }
 pz-stages = { path = "../../../libs/stages" }
 # The sound backend the app shares with the Lua sound classes.
 pz-audio = { path = "../audio" }
+# The body-location groups the Lua builds are the characters plugin's plain data.
+pz-actors = { path = "../../simulation/actors" }
+# The textures of the install by name, which the client's texture lookup reads.
+pz-assets = { path = "../assets" }
+# The item scripts and fluids of the install: the client's world makes the items the Lua gives a survivor, and its script manager finds them.
+pz-items = { path = "../../simulation/items" }
+# The element tree the frame updates and renders (the root list, the update, the render order).
+pz-ui = { path = "../ui" }
+# The client options a client starts with: the store the options screen changes and writes.
+pz-options = { path = "../../core/options" }
 # The Lua-visible classes (one file per class) and the generator of the placeholders; the host boots them.
 pz-lua-classes = { path = "../lua_classes" }
 # Shared library (group A): the patched LuaJIT host has no world coupling, so it stays one crate.
@@ -25,7 +35,5 @@ serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 
 [dev-dependencies]
-# The audio probe builds a headless world for the classes.
-pz-actors = { path = "../../simulation/actors" }
 # The probes and the sim case runner read the oracle install path from `.local/config.toml` and write the dump lines.
 pz-probe-kit = { path = "../../../libs/probe-kit" }

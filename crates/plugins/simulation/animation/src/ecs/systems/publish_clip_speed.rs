@@ -2,7 +2,7 @@
 
 use pz_actors::LocalPlayer;
 use pz_entities::Query;
-use pz_player::{BodyTurn, ClipSpeed, ClipTurn};
+use pz_player::{ClipSpeed, ClipTurn, ClipTurnTravel, TurnTravel};
 
 use crate::ecs::components::animation_variables::AnimationVariables;
 use crate::ecs::components::root_motion::RootMotion;
@@ -11,44 +11,47 @@ use crate::ecs::systems::player_animation_variables::TURN_HEADING_VARIABLE;
 type Parts<'a> = (
 	&'a RootMotion,
 	&'a AnimationVariables,
-	&'a BodyTurn,
 	&'a mut ClipSpeed,
+	&'a mut ClipTurnTravel,
 	&'a mut ClipTurn,
 	&'a LocalPlayer,
 );
 
 pub fn publish_clip_speed(mut players: Query<Parts<'_>>) {
-	for (motion, variables, body, speed, turn, _) in players.iter() {
+	for (motion, variables, speed, turn_travel, turn, _) in players.iter() {
 		turn.0 = (motion.seconds > 0.0)
 			.then(|| (f64::from(motion.rotation), f64::from(motion.rotation_weight)));
 		speed.0 = (motion.seconds > 0.0).then(|| {
-			let per_second = f64::from(motion.seconds);
-			let moved = along_the_turn_heading(motion, variables, body.0.angle as f32);
-			let [side, forward] = capped_step(moved, motion.seconds);
-			(f64::from(side) / per_second, f64::from(forward) / per_second)
+			let [side, forward] = capped_step(motion.local, motion.seconds);
+			(
+				f64::from(side) / f64::from(motion.seconds),
+				f64::from(forward) / f64::from(motion.seconds),
+			)
 		});
+		turn_travel.0 = turn_part(motion, variables);
 	}
 }
 
-/// The movement of a clip that turns the body goes along the heading the body had when the turn-around began, not along the angle the body
-/// has turned to (the other clips' movement goes along the body angle, as the walk that rises again after the turn does): the clip brakes along the old line and builds up along the new one (the stock's world movement stays on the starting heading within
-/// 3 degrees through a walking turn-around and its mean error to the clip's travel is 0.005 tile an update, against 0.025 with the
-/// moving body angle: `reversal_walk_da`). The player's step turns what is handed over by the body angle of the moment, so the movement is
-/// turned by the difference first.
-fn along_the_turn_heading(
+/// The movement of a clip that turns the body goes along a line of its own, not along the angle the body has turned to (the other clips'
+/// movement goes along the body angle, as the walk that rises again after the turn does): the heading the body had when the turn-around
+/// began, leaned by `turn_lean` (the stock's world movement stays on that line through the whole turn-around: `reversal_run_ad`,
+/// `reversal_walk_da`). The player's step puts this part on its line in place of the body angle.
+fn turn_part(
 	motion: &RootMotion,
 	variables: &AnimationVariables,
-	body_angle: f32,
-) -> [f32; 2] {
-	if motion.turning == [0.0, 0.0] || variables.get(TURN_HEADING_VARIABLE).is_none() {
-		return motion.local;
+) -> Option<TurnTravel> {
+	if motion.seconds <= 0.0
+		|| motion.turning == [0.0, 0.0]
+		|| variables.get(TURN_HEADING_VARIABLE).is_none()
+	{
+		return None;
 	}
-	let turning = RootMotion {
-		local: motion.turning,
-		..*motion
-	};
-	let [forward, side] = turning.in_world(variables.number(TURN_HEADING_VARIABLE) - body_angle);
-	[motion.local[0] - motion.turning[0] + side, motion.local[1] - motion.turning[1] + forward]
+	let [side, forward] = capped_step(motion.turning, motion.seconds);
+	let per_second = f64::from(motion.seconds);
+	Some(TurnTravel {
+		speed: (f64::from(side) / per_second, f64::from(forward) / per_second),
+		heading: f64::from(variables.number(TURN_HEADING_VARIABLE) + motion.turn_lean),
+	})
 }
 
 /// The fastest steady gait (the sprint, 6.35 tiles a second) times 1.5, in tiles an update at 60 updates a second, and 0.01: no clip moves

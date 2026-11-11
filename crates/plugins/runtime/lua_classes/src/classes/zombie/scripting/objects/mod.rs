@@ -2,5 +2,7 @@
 
 #[path = "CharacterProfession.rs"]
 pub mod character_profession;
+#[path = "Item.rs"]
+pub mod item;
 #[path = "ItemBodyLocation.rs"]
 pub mod item_body_location;

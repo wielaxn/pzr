@@ -1,0 +1,37 @@
+# Harness scenario: the input and focus of the interface (spec/ui/input.md I1 to I32, spec/ui/joypad.md J1, J4, J12, J20; roadmap interface step
+# U4). Tier: exact for the events, their order and arguments, the key and text state; frame numbers and clock times are not compared.
+#
+# The engine side runs the oracle's input probe scripts (`tests/oracle/ui/probes/A_input_*.lua`, `A_joypad_*.lua`) on the client role of the Lua host
+# frame by frame (example `ui_input_probe`). The scripts' pointer, button, key and wheel calls reach the host's devices as the events a window gives,
+# through the runner `tests/oracle/ui/engine_runner.lua`. The oracle side is the recorded runs of the stock client under `.local/ui` (probe rows,
+# the injected input of the stock harness), never committed. The compare runs the checker `tests/oracle/ui/check_A.py` on both run folders, compares
+# the verdict of every input row, then the probe rows themselves.
+[harness]
+name = "ui_input"
+tier = "exact"
+spec = "spec/ui/input.md"
+
+[runner]
+crates = ["pz-ui", "pz-input", "pz-lua", "pz-lua-api", "pz-lua-classes", "pz-assets"]
+inputs = [
+	"spec/ui/input.md",
+	"spec/ui/joypad.md",
+	"tests/oracle/ui/check_A.py",
+	"tests/oracle/ui/engine_runner.lua",
+	"tests/oracle/ui/probes",
+	"tools/parity/ui_input/expected.txt",
+	".local/oracle-install/media/lua",
+	".local/oracle-install/stdlib.lua",
+	".local/lua-api/surface.txt",
+]
+probes = [
+	"cargo run -p pz-lua-api --release --example ui_input_probe -- --out {engine_out}/ui_input",
+]
+compare = "python3 tools/parity/ui_input/compare.py --engine {engine_out}/ui_input"
+timeout_s = 900
+
+[engine]
+output = ".local/engine/new/ui_input"
+
+[compare]
+tier = "exact"

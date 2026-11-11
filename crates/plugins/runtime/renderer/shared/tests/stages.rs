@@ -17,10 +17,10 @@ fn order_of(stage: RenderStage) -> Vec<String> {
 }
 
 #[test]
-fn extract_reads_the_request_then_the_area_then_the_facts_of_its_squares() {
+fn extract_reads_the_request_then_the_area_then_the_facts_of_its_squares_then_the_sky_light() {
 	assert_eq!(
 		order_of(RenderStage::Extract),
-		["read_request", "find_window_area", "read_square_facts"]
+		["read_request", "find_window_area", "read_square_facts", "work_out_sky_light"]
 			.map(|name| format!("renderer::{name}"))
 	);
 }
@@ -33,6 +33,9 @@ fn plan_chooses_the_cuts_lists_the_sprites_places_them_and_orders_them() {
 			"select_cuts",
 			"keep_cuts_in_reach",
 			"find_visible_squares",
+			"remember_seen_squares",
+			"light_the_squares",
+			"cast_vision_shadow",
 			"find_kept_lists",
 			"split_missing_lists",
 			"load_missing_sprites",
@@ -74,6 +77,7 @@ fn check_compares_with_the_canvas_and_canvas_packs_draws_and_publishes() {
 			"choose_sprites_to_draw",
 			"pack_atlas",
 			"make_frame_draws",
+			"attach_vision_shadow",
 			"make_frame_stats",
 			"make_canvas",
 			"draw_with_painter",

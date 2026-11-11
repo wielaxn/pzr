@@ -1,0 +1,42 @@
+# Harness scenario: the options, the options files and the options screen (spec/ui/options.md O1 to O20, spec/ui/core-and-misc-api.md N1 to N6, N7 in part,
+# spec/ui/scaling.md S15, spec/data/client-options.md; roadmap interface step U5). Tier: exact for the file formats, the accessors and their rules; the
+# pictures of the options screen are compared with limits.
+#
+# The engine side runs the oracle's option probes (`tests/oracle/ui/probes/C_options_*.lua`, `C_menu_files.lua`, `C_core_options.lua`) on the client role of the Lua
+# host over a scratch cache folder (example `ui_options_probe`), and plays one visit of the options screen through the window's input (example `menu_input_probe`:
+# the OPTIONS button, the seven tabs, a tick box, a choice list, a slider, ACCEPT) with the pictures painted over the stock's own backdrop. The oracle side is
+# the recorded runs of the stock client under `.local/ui` (never committed): the probe runs `*-probes-*` and the options screen visit `options*-*`.
+[harness]
+name = "ui_options"
+tier = "exact"
+spec = "spec/ui/options.md"
+
+[runner]
+crates = ["pz-options", "pz-data-options", "pz-lua", "pz-lua-api", "pz-lua-classes", "pz-client", "pz-ui", "pz-render-ui"]
+inputs = [
+	"spec/ui/options.md",
+	"spec/ui/core-and-misc-api.md",
+	"spec/data/client-options.md",
+	"spec/data/client-options.tsv",
+	"tests/oracle/ui/check_C.py",
+	"tests/oracle/ui/engine_runner.lua",
+	"tests/oracle/ui/probes",
+	"tools/parity/ui_options/options_flow.jsonl",
+	"tools/parity/ui_options/resize_flow.jsonl",
+	"tools/parity/ui_options/expected.txt",
+	".local/oracle-install/media/lua",
+	".local/lua-api/surface.txt",
+]
+probes = [
+	"cargo run -p pz-lua-api --release --example ui_options_probe -- --out {engine_out}/ui_options/rules",
+	"cargo run -p pz-client --release --example menu_input_probe -- --script tools/parity/ui_options/options_flow.jsonl --cache {engine_out}/ui_options/flow_cache --background stock --out {engine_out}/ui_options/flow",
+	"cargo run -p pz-client --release --example menu_input_probe -- --script tools/parity/ui_options/resize_flow.jsonl --out {engine_out}/ui_options/resize",
+]
+compare = "python3 tools/parity/ui_options/compare.py --engine {engine_out}/ui_options"
+timeout_s = 1200
+
+[engine]
+output = ".local/engine/new/ui_options"
+
+[compare]
+tier = "exact"

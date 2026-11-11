@@ -8,6 +8,9 @@ pub struct RootMotion {
 	/// The part of `local` that comes from clips that turn the body themselves (the turn-around clips): it goes along the heading the
 	/// turn began at, the rest along the body angle.
 	pub turning: [f32; 2],
+	/// The angle in radians the turning part's line is turned from the heading the turn began at, positive the way the body angle grows
+	/// (`logic::turn_lean`).
+	pub turn_lean: f32,
 	/// The seconds of the update the movement was made in.
 	pub seconds: f32,
 	/// How far the playing clips turn the body in this update, in radians, positive towards the way the body angle grows (south from east),

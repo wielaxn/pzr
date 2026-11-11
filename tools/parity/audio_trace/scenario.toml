@@ -1,0 +1,27 @@
+# Harness `audio_trace`: the FMOD call sequence of the stock client against ours, per named scenario (docs/design/audio.md sections 6 and 9, task A4;
+# trace format docs/dev/tool-formats.md, "Audio call trace"). Tier: exact for the deterministic rules of the interface (a click plays this event), statistical
+# for the random ones (none in the first scenario). The golden is a set of valid stock traces taken with `python3 tools/audio/trace_stock.py`; our side
+# writes the same format from the `Recording` backend (task A9) and is BLOCKED until a driver exists.
+[harness]
+name = "audio_trace"
+tier = "exact"
+spec = "spec/audio/categories.md"
+
+[runner]
+crates = []
+inputs = ["tools/audio/audio_trace.py", "tools/audio/trace_summary.py", "tools/audio/trace_stock.py", "tests/oracle/audio/scenarios"]
+probes = []
+compare = "python3 tools/parity/audio_trace/compare.py"
+timeout_s = 300
+
+# Scenarios: the Lua script the stock client runs at its main menu (tools/oracle/ui_oracle.py, mod pzr_ui), the marks it must write (validity check 3),
+# the window the stock client runs in, and the file our probe writes.
+[scenarios.ui_menu_click]
+script = "tests/oracle/audio/scenarios/ui_menu_click.lua"
+context = "menu"
+seconds = 200
+required_marks = ["idle_start", "idle_end", "hover_first_button_start", "hover_first_button_end", "hover_second_button_start", "hover_second_button_end",
+                  "hover_off_start", "hover_off_end", "hover_options_start", "hover_options_end", "click_options_start", "click_options_end",
+                  "hover_audio_tab_start", "hover_audio_tab_end", "click_audio_tab_start", "click_audio_tab_end", "hover_back_start", "hover_back_end",
+                  "click_back_start", "click_back_end", "esc_main_menu_start", "esc_main_menu_end", "scenario_end"]
+engine_output = ".local/engine/audio_trace_ui_menu_click.jsonl"

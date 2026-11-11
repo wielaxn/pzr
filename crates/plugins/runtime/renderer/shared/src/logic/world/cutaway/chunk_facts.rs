@@ -3,12 +3,16 @@
 use super::runs::CHUNK_SQUARES;
 use super::squares::SquareFacts;
 
-/// The levels the cut-away rules work on: the ground and the two above it.
-pub const MAP_LEVELS: i32 = 3;
+/// C30: the levels the cut-away rules work on: the basement below the ground, the ground, and four above it (the roof level over the
+/// 3-storey warehouse is 3).
+pub const LOWEST_LEVEL: i32 = -1;
+pub const HIGHEST_LEVEL: i32 = 4;
+/// How many levels that is.
+pub const MAP_LEVELS: i32 = HIGHEST_LEVEL - LOWEST_LEVEL + 1;
 
 const CHUNK_AREA: usize = (CHUNK_SQUARES * CHUNK_SQUARES) as usize;
 
-/// The facts of the squares of one chunk on the levels 0 to 2. A square that does not exist has none.
+/// The facts of the squares of one chunk on the levels `LOWEST_LEVEL` to `HIGHEST_LEVEL`. A square that does not exist has none.
 #[derive(Debug, Clone)]
 pub struct ChunkFacts {
 	squares: Vec<Option<SquareFacts>>,
@@ -51,10 +55,10 @@ fn slot(
 	z: i32,
 ) -> Option<usize> {
 	let inside = |value: i32| (0..CHUNK_SQUARES).contains(&value);
-	if !inside(x) || !inside(y) || !(0..MAP_LEVELS).contains(&z) {
+	if !inside(x) || !inside(y) || !(LOWEST_LEVEL..=HIGHEST_LEVEL).contains(&z) {
 		return None;
 	}
-	Some(z as usize * CHUNK_AREA + (y * CHUNK_SQUARES + x) as usize)
+	Some((z - LOWEST_LEVEL) as usize * CHUNK_AREA + (y * CHUNK_SQUARES + x) as usize)
 }
 
 #[cfg(test)]
@@ -80,9 +84,22 @@ mod tests {
 	fn places_outside_the_chunk_or_the_levels_hold_nothing() {
 		let mut chunk = ChunkFacts::default();
 		chunk.set((8, 0, 0), facts(1));
-		chunk.set((0, 0, 3), facts(1));
+		chunk.set((0, 0, HIGHEST_LEVEL + 1), facts(1));
+		chunk.set((0, 0, LOWEST_LEVEL - 1), facts(1));
 		chunk.set((0, -1, 0), facts(1));
-		assert!(chunk.get(8, 0, 0).is_none() && chunk.get(0, 0, 3).is_none());
-		assert!(chunk.get(0, -1, 0).is_none());
+		assert!(chunk.get(8, 0, 0).is_none() && chunk.get(0, 0, HIGHEST_LEVEL + 1).is_none());
+		assert!(chunk.get(0, 0, LOWEST_LEVEL - 1).is_none() && chunk.get(0, -1, 0).is_none());
+	}
+
+	#[test]
+	fn the_basement_and_the_roof_level_above_a_three_storey_building_are_held() {
+		let mut chunk = ChunkFacts::default();
+		for z in [-1, 0, 3, 4] {
+			chunk.set((2, 2, z), facts(z.unsigned_abs() as usize + 1));
+		}
+		assert_eq!(chunk.get(2, 2, -1).map(|f| f.object_count), Some(2));
+		assert_eq!(chunk.get(2, 2, 3).map(|f| f.object_count), Some(4));
+		assert_eq!(chunk.get(2, 2, 4).map(|f| f.object_count), Some(5));
+		assert!(chunk.get(2, 2, 1).is_none() && chunk.get(2, 2, 2).is_none());
 	}
 }

@@ -1,9 +1,10 @@
-//! The 3D pass: the bodies of characters drawn into the world picture after the tiles, with the depth the tiles left.
+//! The 3D pass: the characters drawn into the world picture after the tiles, with the depth the tiles left.
 //!
-//! The pass is a render pass of its own that loads the colour, depth and stencil the world pass stored and draws each body as a skinned mesh
+//! The pass is a render pass of its own that loads the colour, depth and stencil the world pass stored and draws each character as a list of meshes
+//! (the body, then its garments, beard and hair: `spec/render/models-assembly.md` MA8) through one camera and one depth rule
 //! (`spec/render/models-scene.md` MS1, MS6 to MS9): a model pixel passes when it is strictly nearer than what the buffer holds, writes depth, is alpha
-//! tested at 0.01 and blends by its alpha. It has a pipeline and a shader of its own (`shaders/character.wgsl`). The meshes and skin textures
-//! are uploaded once per model; the skin palette and the placement are uniforms of each draw.
+//! tested at 0.01 and blends by its alpha. It has a pipeline and a shader of its own (`shaders/character.wesl`). The meshes and textures are
+//! uploaded once per model; the skin palette, the tint and the hue are uniforms of each mesh's draw, the placement is the character's.
 //!
 //! [`ModelPass::record`] draws a list of posed bodies into the colour and depth views of one picture, all of it or one region of it (a canvas that
 //! draws a part again).
@@ -28,8 +29,6 @@ const PALETTE_BYTES: u64 = 60 * 64;
 const BODY_FLOATS: usize = (7 + 10 + 1) * 4;
 /// The character's alpha when it is not fading (`models-scene.md` MS16 fades it; the fade is a later task).
 const OPAQUE: f32 = 1.0;
-/// No hue shift.
-const NO_HUE_CHANGE: f32 = 0.0;
 /// The light on a body until the character lighting exists (`models-materials.md` MM15): ambient 1, no lamps, so every surface shows its texture's colour.
 const FULL_AMBIENT: f32 = 1.0;
 /// A light with no colour and radius 0 points up (MM15).
@@ -48,10 +47,17 @@ pub struct ModelTarget<'a> {
 	pub region: Option<PixelRegion>,
 }
 
-/// A body of the picture: its model and where and how it stands.
-pub struct BodyDraw<'a> {
+/// One mesh of a character: its model, the palette of the pose, and the colour factors it is drawn with.
+pub struct MeshDraw<'a> {
 	pub model: &'a Arc<BodyModel>,
 	pub palette: &'a SkinPalette,
+	pub tint: [f32; 3],
+	pub hue: f32,
+}
+
+/// A character of the picture: its meshes in drawing order and where and how it stands.
+pub struct BodyDraw<'a> {
+	pub meshes: Vec<MeshDraw<'a>>,
 	pub rows: [[f32; 4]; 3],
 	/// The rectangle of the canvas the body can reach (its footprint): x and y of the top-left corner, which may lie outside the canvas, and the size.
 	pub area: (i32, i32, u32, u32),
@@ -64,8 +70,16 @@ impl<'a> BodyDraw<'a> {
 		smallest_key: i32,
 	) -> BodyDraw<'a> {
 		BodyDraw {
-			model: &body.model,
-			palette: &body.palette,
+			meshes: body
+				.meshes
+				.iter()
+				.map(|mesh| MeshDraw {
+					model: &mesh.model,
+					palette: &mesh.palette,
+					tint: mesh.tint,
+					hue: mesh.hue,
+				})
+				.collect(),
 			rows: body.placement.rows(smallest_key),
 			area: (
 				(body.placement.feet_pixel.0 - body.footprint.extent.half_width as f32) as i32,
@@ -198,26 +212,36 @@ impl ModelPass {
 			..Default::default()
 		});
 		for body in bodies {
+			if body.meshes.is_empty() {
+				continue;
+			}
+			// pzr:dev D125 all meshes of a character go into one picture of samples composed once over the world picture, with each mesh's tint and hue applied by the shader to its texture file
 			let size = (body.area.2, body.area.3);
 			if self.offscreen.as_ref().is_none_or(|have| have.size != size) {
 				self.offscreen = Some(Offscreen::new(&context.device, size));
 			}
-			let key = self.upload(context, body.model);
-			let (samples_group, composite_group) =
-				self.bind_groups(context, body, &canvas_depth, key);
+			let keys: Vec<usize> =
+				body.meshes.iter().map(|mesh| self.upload(context, mesh.model)).collect();
+			let (mesh_groups, composite_group) =
+				self.bind_groups(context, body, &canvas_depth, &keys);
 			let offscreen = self.offscreen.as_ref().expect("the offscreen pictures were just made");
-			self.draw_samples(encoder, offscreen, &samples_group, &self.uploaded[&key]);
+			let drawn: Vec<(&wgpu::BindGroup, &GpuBody)> = mesh_groups
+				.iter()
+				.zip(&keys)
+				.map(|(group, key)| (group, &self.uploaded[key]))
+				.collect();
+			self.draw_samples(encoder, offscreen, &drawn);
 			self.composite(encoder, &composite_group, body, target);
 		}
 	}
 
-	/// The body into its samples, resolved into the offscreen pictures: cleared to nothing, tested against the canvas's depth by the shader.
+	/// The meshes of the body into its samples in the order given, resolved into the offscreen pictures: cleared to nothing, tested against the
+	/// canvas's depth by the shader and against each other's depth by the samples' own buffer.
 	fn draw_samples(
 		&self,
 		encoder: &mut wgpu::CommandEncoder,
 		offscreen: &Offscreen,
-		group: &wgpu::BindGroup,
-		model: &GpuBody,
+		meshes: &[(&wgpu::BindGroup, &GpuBody)],
 	) {
 		let clear = wgpu::Operations {
 			load: wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
@@ -252,10 +276,12 @@ impl ModelPass {
 			multiview_mask: None,
 		});
 		pass.set_pipeline(&self.pipeline);
-		pass.set_bind_group(0, group, &[]);
-		pass.set_vertex_buffer(0, model.vertices.slice(..));
-		pass.set_index_buffer(model.indices.slice(..), wgpu::IndexFormat::Uint32);
-		pass.draw_indexed(0..model.index_count, 0, 0..1);
+		for (group, model) in meshes {
+			pass.set_bind_group(0, *group, &[]);
+			pass.set_vertex_buffer(0, model.vertices.slice(..));
+			pass.set_index_buffer(model.indices.slice(..), wgpu::IndexFormat::Uint32);
+			pass.draw_indexed(0..model.index_count, 0, 0..1);
+		}
 	}
 
 	/// The resolved body over the canvas, in the rectangle of the body (and the region, when only a part is drawn again): its depth and the stencil
@@ -339,14 +365,15 @@ impl ModelPass {
 		key
 	}
 
-	/// The bindings of the body's samples and of its composite: the one uniform of the body is in both.
+	/// The bindings of each mesh's samples and of the body's composite: the uniform of the body (its placement) is the same in all of them, with the
+	/// mesh's tint and hue in the mesh's own.
 	fn bind_groups(
 		&self,
 		context: &GpuContext,
 		body: &BodyDraw<'_>,
 		canvas_depth: &wgpu::TextureView,
-		key: usize,
-	) -> (wgpu::BindGroup, wgpu::BindGroup) {
+		keys: &[usize],
+	) -> (Vec<wgpu::BindGroup>, wgpu::BindGroup) {
 		let device = &context.device;
 		let uniform = |label: &str, bytes: &[u8]| {
 			let buffer = device.create_buffer(&wgpu::BufferDescriptor {
@@ -358,34 +385,45 @@ impl ModelPass {
 			context.queue.write_buffer(&buffer, 0, bytes);
 			buffer
 		};
-		let body_buffer = uniform("body uniforms", &body_bytes(body));
-		let palette_buffer = uniform("skin palette", &palette_bytes(body.palette));
 		let offscreen = self.offscreen.as_ref().expect("the offscreen pictures exist");
-		let entry = |binding, resource| wgpu::BindGroupEntry {
-			binding,
-			resource,
-		};
-		let samples = device.create_bind_group(&wgpu::BindGroupDescriptor {
-			label: Some("character bindings"),
-			layout: &self.layout,
-			entries: &[
-				entry(0, body_buffer.as_entire_binding()),
-				entry(1, palette_buffer.as_entire_binding()),
-				entry(2, wgpu::BindingResource::TextureView(&self.uploaded[&key].texture)),
-				entry(3, wgpu::BindingResource::Sampler(&self.sampler)),
-				entry(4, wgpu::BindingResource::TextureView(canvas_depth)),
-			],
-		});
+		let mut groups = Vec::with_capacity(body.meshes.len());
+		for (mesh, key) in body.meshes.iter().zip(keys) {
+			let body_buffer = uniform("body uniforms", &body_bytes(body, mesh));
+			let palette_buffer = uniform("skin palette", &palette_bytes(mesh.palette));
+			groups.push(device.create_bind_group(&wgpu::BindGroupDescriptor {
+				label: Some("character bindings"),
+				layout: &self.layout,
+				entries: &[
+					entry(0, body_buffer.as_entire_binding()),
+					entry(1, palette_buffer.as_entire_binding()),
+					entry(2, wgpu::BindingResource::TextureView(&self.uploaded[key].texture)),
+					entry(3, wgpu::BindingResource::Sampler(&self.sampler)),
+					entry(4, wgpu::BindingResource::TextureView(canvas_depth)),
+				],
+			}));
+		}
+		// the composite reads only the placement, which every mesh's uniform holds alike
+		let composite_buffer = uniform("composite uniforms", &body_bytes(body, &body.meshes[0]));
 		let composite = device.create_bind_group(&wgpu::BindGroupDescriptor {
 			label: Some("character composite bindings"),
 			layout: &self.composite_layout,
 			entries: &[
-				entry(0, body_buffer.as_entire_binding()),
+				entry(0, composite_buffer.as_entire_binding()),
 				entry(5, wgpu::BindingResource::TextureView(&offscreen.colour)),
 				entry(6, wgpu::BindingResource::TextureView(&offscreen.key)),
 			],
 		});
-		(samples, composite)
+		(groups, composite)
+	}
+}
+
+fn entry(
+	binding: u32,
+	resource: wgpu::BindingResource<'_>,
+) -> wgpu::BindGroupEntry<'_> {
+	wgpu::BindGroupEntry {
+		binding,
+		resource,
 	}
 }
 
@@ -497,8 +535,9 @@ fn composite_layout_description() -> wgpu::BindGroupLayoutDescriptor<'static> {
 	}
 }
 
-/// The body's samples: depth test against its own samples (`Less`, the canvas's depth is tested in the shader), no blending (the colour is premultiplied
-/// and one surface is nearest at a sample).
+/// The body's samples: depth test against its own samples (`Less`, the canvas's depth is tested in the shader). The colour is premultiplied and
+/// blends over what a mesh drawn before it left in the sample (`models-scene.md` MS9; the order of the meshes matters where a texture is translucent);
+/// the depth key is the nearest surface's.
 fn make_pipeline(
 	device: &wgpu::Device,
 	module: &wgpu::ShaderModule,
@@ -543,7 +582,10 @@ fn make_pipeline(
 			targets: &[
 				Some(wgpu::ColorTargetState {
 					format: COLOUR_FORMAT,
-					blend: None,
+					blend: Some(wgpu::BlendState {
+						color: PREMULTIPLIED_OVER,
+						alpha: PREMULTIPLIED_OVER,
+					}),
 					write_mask: wgpu::ColorWrites::ALL,
 				}),
 				Some(wgpu::ColorTargetState {
@@ -570,11 +612,7 @@ fn make_composite_pipeline(
 		depth_fail_op: wgpu::StencilOperation::Keep,
 		pass_op: wgpu::StencilOperation::Replace,
 	};
-	let over = wgpu::BlendComponent {
-		src_factor: wgpu::BlendFactor::One,
-		dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
-		operation: wgpu::BlendOperation::Add,
-	};
+	let over = PREMULTIPLIED_OVER;
 	device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
 		label: Some("character composite pipeline"),
 		layout: Some(layout),
@@ -615,6 +653,13 @@ fn make_composite_pipeline(
 		cache: None,
 	})
 }
+
+/// A premultiplied colour over what is there: the colour as it is plus what is there by one minus the alpha.
+const PREMULTIPLIED_OVER: wgpu::BlendComponent = wgpu::BlendComponent {
+	src_factor: wgpu::BlendFactor::One,
+	dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
+	operation: wgpu::BlendOperation::Add,
+};
 
 /// Which winding is the front of a triangle on screen: the file's triangles are clockwise seen from the front, and the camera mirrors x.
 const FRONT_FACE: wgpu::FrontFace = wgpu::FrontFace::Cw;
@@ -669,15 +714,18 @@ fn upload_model(
 	}
 }
 
-/// The body uniform in the order of the shader's `Body` struct.
-fn body_bytes(body: &BodyDraw<'_>) -> Vec<u8> {
+/// The uniform of one mesh of a body in the order of the shader's `Body` struct: the body's placement, the mesh's tint and hue.
+fn body_bytes(
+	body: &BodyDraw<'_>,
+	mesh: &MeshDraw<'_>,
+) -> Vec<u8> {
 	let mut floats: Vec<f32> = Vec::with_capacity(BODY_FLOATS);
 	for row in body.rows {
 		floats.extend_from_slice(&row);
 	}
 	floats.extend_from_slice(&[body.area.2 as f32, body.area.3 as f32, KEY_RANGE, 0.0]);
-	floats.extend_from_slice(&[OPAQUE, NO_HUE_CHANGE, 0.0, 0.0]);
-	floats.extend_from_slice(&[1.0, 1.0, 1.0, 1.0]);
+	floats.extend_from_slice(&[OPAQUE, mesh.hue, 0.0, 0.0]);
+	floats.extend_from_slice(&[mesh.tint[0], mesh.tint[1], mesh.tint[2], 1.0]);
 	floats.extend_from_slice(&[FULL_AMBIENT, FULL_AMBIENT, FULL_AMBIENT, 0.0]);
 	for _ in 0..5 {
 		floats.extend_from_slice(&NO_LIGHT_DIRECTION);

@@ -25,6 +25,8 @@ pub struct ClientOptionsStore {
 	for_file: ClientOptions,
 	path: Option<PathBuf>,
 	unsaved: bool,
+	/// Whether the values came from the text of an existing file (false on a first run).
+	read_from_file: bool,
 }
 
 impl ClientOptionsStore {
@@ -35,6 +37,7 @@ impl ClientOptionsStore {
 			for_file: ClientOptions::new(),
 			path: None,
 			unsaved: false,
+			read_from_file: false,
 		}
 	}
 
@@ -52,6 +55,7 @@ impl ClientOptionsStore {
 				});
 			}
 			store.for_file = store.current.clone();
+			store.read_from_file = true;
 		}
 		store.path = path;
 		Ok(store)
@@ -98,6 +102,22 @@ impl ClientOptionsStore {
 		self.for_file.set_text(&name, text);
 		self.unsaved = true;
 		Ok(())
+	}
+
+	/// Whether the options came from an existing file; false on a first run, when every option has its default.
+	pub fn read_from_file(&self) -> bool {
+		self.read_from_file
+	}
+
+	/// What the stock does right after it reads the options (spec/ui/options.md O4, O6): the file is written at once, so every start
+	/// leaves it in the stock's format. A first run starts the file from the fresh file's values (the zoom levels of a fresh install,
+	/// the system language). Nothing is written without a file path.
+	pub fn write_at_start(&mut self) -> Result<bool, OptionsError> {
+		if !self.read_from_file {
+			let fresh = ClientOptions::fresh_file_text(SYSTEM_LANGUAGE);
+			self.for_file.read_ini_text(&fresh, SYSTEM_LANGUAGE);
+		}
+		self.save()
 	}
 
 	/// Whether a change was made since the file was read or last saved.

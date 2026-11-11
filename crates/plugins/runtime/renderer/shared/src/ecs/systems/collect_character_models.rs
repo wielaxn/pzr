@@ -27,8 +27,12 @@ pub fn collect_character_models(
 	if request.current().shot.settings.player != PlayerMode::Placeholder {
 		return;
 	}
-	// pzr:dev D100 the played character is the stock's unclothed male body in the bind pose, fully lit, with no shadow or fade, where the stock draws its clothed animated model
-	let Some(loaded) = models.body(played.sex) else {
+	// pzr:dev D100 the played character is fully lit, with no shadow or fade, where the stock lights it by the square and its lamps
+	let loaded = match &played.look {
+		Some(look) => models.dressed(played.sex, look),
+		None => models.body(played.sex),
+	};
+	let Some(loaded) = loaded else {
 		return;
 	};
 	let setup = setup.value();
@@ -44,7 +48,8 @@ pub fn collect_character_models(
 		origin: (setup.world_camera.offset_x, setup.world_camera.offset_y),
 	};
 	bodies.0.push(BodyToDraw {
-		model: loaded.model,
+		meshes: loaded.meshes,
+		rest: loaded.rest,
 		placement,
 		footprint: loaded.footprint,
 		own_tile: (view.x.floor() as i32, view.y.floor() as i32, view.level),

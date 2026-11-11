@@ -74,6 +74,8 @@ pub enum SceneMessage {
 pub struct SceneStart {
 	pub install: PathBuf,
 	pub rules: RenderRules,
+	/// How often the stock renews the light: the client option `lightFPS`.
+	pub light_fps: u32,
 	pub renderer: RendererKind,
 	/// Compare every answer with the exact picture of its camera (slow; for tests).
 	pub check_exact: bool,
@@ -245,6 +247,7 @@ fn run(
 ) -> Result<(), String> {
 	let (world, mut frames, steps) = load_world_and_packs(&start)?;
 	frames.set_rules(start.rules);
+	frames.set_light_fps(start.light_fps);
 	let _ = messages.send(SceneMessage::Loaded(steps));
 	let Ok((context, painter, warmed)) = gpu.recv() else {
 		return Ok(());
@@ -523,6 +526,7 @@ impl Scene {
 			window: size,
 			rules: self.rules,
 			target: target.clone(),
+			marker: Vec::new(),
 		}
 		.draw_with(painter);
 		self.context.read_texture_rgba(&target, size).map_err(|e| e.to_string())

@@ -11,7 +11,9 @@ use pz_lua::{ClassDef, ClassId, Constant, Lua, LuaError, MethodDef, Value};
 
 use crate::logic::oddities::apply_metatable_oddities;
 use crate::logic::packages::place_package_tables;
-use crate::logic::stubs::{placeholder_constructor, placeholder_method};
+use crate::logic::stubs::{
+	PlaceholderStyle, kept_placeholder_in, placeholder_constructor, placeholder_method_in,
+};
 use crate::logic::surface::{
 	ClassEntry, ClassTableEntry, ConstantEntry, FunctionOrigin, Member, MemberKind, SignatureEntry,
 	SurfaceList,
@@ -139,6 +141,7 @@ fn class_definition(
 	tables: &[&ClassTableEntry],
 	signatures: &SignatureIndex<'_>,
 	overlay: Option<&Overlay<'_>>,
+	style: &PlaceholderStyle,
 ) -> ClassDef {
 	let name = registered_name(entry);
 	let label = |member: &str| format!("{name}.{member}");
@@ -158,7 +161,7 @@ fn class_definition(
 			continue;
 		}
 		let known = signatures.of(&entry.long_name, false, method);
-		def.methods.push(placeholder_method(&label(method), method, known));
+		def.methods.push(placeholder_method_in(style, &label(method), method, known));
 	}
 	// A class reached through a global is described by its global table; one reached only as a nested class, by that.
 	for member in main_table(tables).map_or(&[][..], |t| t.members.as_slice()) {
@@ -171,7 +174,12 @@ fn class_definition(
 			MemberKind::Function if own_statics(&member.name) => {}
 			MemberKind::Function => {
 				let known = signatures.of(&entry.long_name, true, &member.name);
-				def.statics.push(placeholder_method(&label(&member.name), &member.name, known));
+				def.statics.push(placeholder_method_in(
+					style,
+					&label(&member.name),
+					&member.name,
+					known,
+				));
 			}
 			MemberKind::Number | MemberKind::Text | MemberKind::Boolean
 				if own_constants(&member.name) => {}
@@ -188,7 +196,7 @@ fn class_definition(
 		}
 	}
 	if let Some(overlay) = overlay {
-		put_hand_written_over(&mut def, entry, overlay, signatures);
+		put_hand_written_over(&mut def, entry, overlay, signatures, style);
 	}
 	def
 }
@@ -200,16 +208,17 @@ fn put_hand_written_over(
 	entry: &ClassEntry,
 	overlay: &Overlay<'_>,
 	signatures: &SignatureIndex<'_>,
+	style: &PlaceholderStyle,
 ) {
 	let own = overlay.class;
 	let name = &def.name;
 	for method in &own.methods {
 		let known = signatures.of(&entry.long_name, false, &method.name);
-		def.methods.push(completed(method, known, &format!("{name}.{}", method.name)));
+		def.methods.push(completed(method, known, &format!("{name}.{}", method.name), style));
 	}
 	for method in &own.statics {
 		let known = signatures.of(&entry.long_name, true, &method.name);
-		def.statics.push(completed(method, known, &format!("{name}.{}", method.name)));
+		def.statics.push(completed(method, known, &format!("{name}.{}", method.name), style));
 	}
 	if !own.constructors.is_empty() {
 		def.constructors = own.constructors.clone();
@@ -224,6 +233,7 @@ fn completed(
 	method: &MethodDef,
 	known: &[&SignatureEntry],
 	label: &str,
+	style: &PlaceholderStyle,
 ) -> MethodDef {
 	let mut method = method.clone();
 	let has = |sig: &SignatureEntry| {
@@ -234,7 +244,9 @@ fn completed(
 	};
 	let uncovered: Vec<&SignatureEntry> = known.iter().copied().filter(|sig| !has(sig)).collect();
 	if !uncovered.is_empty() {
-		method.overloads.extend(placeholder_method(label, &method.name, &uncovered).overloads);
+		method
+			.overloads
+			.extend(kept_placeholder_in(style, label, &method.name, &uncovered).overloads);
 	}
 	method
 }
@@ -337,15 +349,22 @@ fn install_global_functions(
 	lua: &Lua,
 	surface: &SurfaceList,
 	installed: &mut Installed,
+	style: &PlaceholderStyle,
 ) -> Result<(), LuaError> {
 	for function in &surface.global_functions {
 		match function.origin {
+			// The client keeps the functions the VM already has (its `instanceof`); the dedicated server's list replaces them.
+			FunctionOrigin::Engine | FunctionOrigin::EngineOverloaded
+				if matches!(style, PlaceholderStyle::NotYet(_))
+					&& matches!(lua.globals().get_str(&function.name)?, Value::Function(_)) => {}
 			FunctionOrigin::Engine | FunctionOrigin::EngineOverloaded => {
-				let method = placeholder_method(&function.name, &function.name, &[]);
+				let method = placeholder_method_in(style, &function.name, &function.name, &[]);
 				lua.register_global_function(method)?;
 				installed.global_functions.push((function.name.clone(), function.origin.clone()));
 			}
-			FunctionOrigin::Library(_) => install_missing_library_function(lua, &function.name)?,
+			FunctionOrigin::Library(_) => {
+				install_missing_library_function(lua, &function.name, style)?
+			}
 			FunctionOrigin::ShippedLua => {}
 		}
 	}
@@ -358,9 +377,10 @@ fn install_global_functions(
 fn install_missing_library_function(
 	lua: &Lua,
 	name: &str,
+	style: &PlaceholderStyle,
 ) -> Result<(), LuaError> {
 	if lua.globals().get_str(name)?.is_nil() {
-		lua.register_global_function(placeholder_method(name, name, &[]))?;
+		lua.register_global_function(placeholder_method_in(style, name, name, &[]))?;
 	}
 	Ok(())
 }
@@ -380,7 +400,10 @@ fn install_events(
 		let event = lua.create_table();
 		for function in EVENT_FUNCTIONS {
 			let label = format!("Events.{name}.{function}");
-			event.set_str(function, &placeholder_function_value(lua, &label)?)?;
+			event.set_str(
+				function,
+				&placeholder_function_value(lua, &label, &PlaceholderStyle::Failing)?,
+			)?;
 		}
 		events.set_str(name, &Value::Table(event))?;
 	}
@@ -393,8 +416,9 @@ fn install_events(
 pub(crate) fn placeholder_function_value(
 	lua: &Lua,
 	label: &str,
+	style: &PlaceholderStyle,
 ) -> Result<Value, LuaError> {
-	lua.register_global_function(placeholder_method(label, label, &[]))?;
+	lua.register_global_function(placeholder_method_in(style, label, label, &[]))?;
 	let globals = lua.globals();
 	let function = globals.get_str(label)?;
 	globals.set_str(label, &Value::Nil)?;
@@ -455,6 +479,16 @@ pub fn install_surface_with(
 	surface: &SurfaceList,
 	hand_written: &[ClassDef],
 ) -> Result<Installed, LuaError> {
+	install_surface_in(lua, surface, hand_written, &PlaceholderStyle::Failing)
+}
+
+/// Installs `surface` as [`install_surface_with`] does, with the placeholders behaving as `style` says.
+pub fn install_surface_in(
+	lua: &Lua,
+	surface: &SurfaceList,
+	hand_written: &[ClassDef],
+	style: &PlaceholderStyle,
+) -> Result<Installed, LuaError> {
 	let signatures = SignatureIndex::new(surface);
 	let tables = tables_by_class(surface);
 	let by_name: HashMap<&str, &ClassDef> =
@@ -482,7 +516,8 @@ pub fn install_surface_with(
 					class,
 					inherited: &inherited[name.as_str()],
 				});
-				let def = class_definition(entry, listed_tables, &signatures, overlay.as_ref());
+				let def =
+					class_definition(entry, listed_tables, &signatures, overlay.as_ref(), style);
 				let name = def.name.clone();
 				let id = lua.register_class(def)?;
 				let table = publish_class_table(lua, entry, &name, listed_tables)?;
@@ -505,9 +540,9 @@ pub fn install_surface_with(
 	}
 	installed.unplaced_nested_tables = place_nested_tables(lua, surface, &table_of_class)?;
 	place_java_values(lua, surface, &installed)?;
-	place_package_tables(lua, surface, &table_of_class)?;
+	place_package_tables(lua, surface, &table_of_class, style)?;
 	apply_metatable_oddities(lua, surface, &installed)?;
-	install_global_functions(lua, surface, &mut installed)?;
+	install_global_functions(lua, surface, &mut installed, style)?;
 	installed.event_count = install_events(lua, surface)?;
 	Ok(installed)
 }

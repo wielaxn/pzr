@@ -1,0 +1,42 @@
+# Harness scenario: the text, translations, colours and textures of the interface (spec/ui/fonts-and-text.md, textures.md, translations.md,
+# core-and-misc-api.md, scaling.md; spec/data/translations.md; roadmap interface step U3). Tier: exact (strings, sizes, measures, wrapping, colour
+# numbers, texture lookups); the pictures of the text are exact to the stock's within the limits of the compare script.
+#
+# The engine side runs the oracle's text probes (`tests/oracle/ui/probes/B_*.lua`) on the client role of the Lua host, once with the language EN and once
+# with the language CN (the option `language`), through the example `ui_draw_probe` of `pz-client`. The oracle side is the recorded runs of the stock client
+# under `.local/ui` (never committed): the probe runs (`*-probes-*`) and the run with the language CN (`*-langCN-*`). The compare runs the checker
+# `tests/oracle/ui/check_B.py` on both and compares the verdict of every row the engine observes, then every picture the engine wrote.
+[harness]
+name = "ui_text"
+tier = "exact"
+spec = "spec/ui/fonts-and-text.md"
+
+[runner]
+crates = ["pz-ui", "pz-assets", "pz-data-text", "pz-lua", "pz-lua-api", "pz-lua-classes", "pz-client"]
+inputs = [
+	"spec/ui/fonts-and-text.md",
+	"spec/ui/textures.md",
+	"spec/ui/translations.md",
+	"spec/data/translations.md",
+	"spec/data/system-colors.tsv",
+	"tests/oracle/ui/check_B.py",
+	"tests/oracle/ui/engine_runner.lua",
+	"tests/oracle/ui/probes",
+	"tools/parity/ui_text/expected.txt",
+	".local/oracle-install/media/lua/shared/Translate",
+	".local/oracle-install/media/fonts",
+	".local/oracle-install/media/texturepacks",
+	".local/lua-api/surface.txt",
+]
+probes = [
+	"cargo run -p pz-client --release --example ui_draw_probe -- --out {engine_out}/ui_text --scripts B_font_metrics.lua,B_font_missing_glyph.lua,B_wrap_text.lua,B_text_draw.lua,B_textdraw_object.lua,B_l10n_ui.lua,B_color_objects.lua,B_texture_lookup.lua,B_texture_props.lua,B_texture_icons2.lua,B_item_icons.lua,B_names_census.lua,B_cn_glyphs.lua",
+	"cargo run -p pz-client --release --example ui_draw_probe -- --out {engine_out}/ui_text_cn --language CN --scripts B_font_metrics.lua,B_l10n_ui.lua,B_cn_glyphs.lua,B_wrap_text.lua,B_font_missing_glyph.lua",
+]
+compare = "python3 tools/parity/ui_text/compare.py --engine {engine_out}/ui_text --engine-cn {engine_out}/ui_text_cn"
+timeout_s = 900
+
+[engine]
+output = ".local/engine/new/ui_text"
+
+[compare]
+tier = "exact"

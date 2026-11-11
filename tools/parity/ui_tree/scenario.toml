@@ -1,0 +1,37 @@
+# Harness scenario: the interface element tree and the frame (spec/ui/element-tree.md T1 to T24, T30 to T33, spec/ui/render-stage.md G7 and
+# G8; roadmap interface step U1). Tier: exact for state and order (counts that depend on the 10 Hz tick phase are compared within one).
+#
+# The engine side runs the oracle's probe scripts (`tests/oracle/ui/probes/A_tree_*.lua`) on the client role of the Lua host, frame by frame, with
+# a runner that writes the rows in the format of the stock probe mod (example `ui_tree_probe`), and reads the interface tree of the main menu
+# after 30 idle frames (example `ui_boot_probe`). The oracle side is the recorded runs of the stock client under `.local/ui` (probe rows, the
+# menu tree capture), never committed. The compare runs the checker `tests/oracle/ui/check_A.py` on both run folders and compares the verdict
+# of every ledger row of the tree, then the probe rows themselves, then the element tree of the menu against the stock capture.
+[harness]
+name = "ui_tree"
+tier = "exact"
+spec = "spec/ui/element-tree.md"
+
+[runner]
+crates = ["pz-ui", "pz-lua", "pz-lua-api", "pz-lua-classes", "pz-assets"]
+inputs = [
+	"spec/ui/element-tree.md",
+	"spec/ui/render-stage.md",
+	"tests/oracle/ui/check_A.py",
+	"tests/oracle/ui/probes",
+	"tools/parity/ui_tree/expected.txt",
+	".local/oracle-install/media/lua",
+	".local/oracle-install/stdlib.lua",
+	".local/lua-api/surface.txt",
+]
+probes = [
+	"cargo run -p pz-lua-api --release --example ui_tree_probe -- --out {engine_out}/ui_tree",
+	"cargo run -p pz-lua-api --release --example ui_boot_probe -- --out {engine_out}/ui_tree_menu.jsonl",
+]
+compare = "python3 tools/parity/ui_tree/compare.py --engine {engine_out}/ui_tree --menu {engine_out}/ui_tree_menu.jsonl"
+timeout_s = 900
+
+[engine]
+output = ".local/engine/new/ui_tree"
+
+[compare]
+tier = "exact"

@@ -2,14 +2,16 @@
 
 use std::hash::{Hash, Hasher};
 
-use super::palette::SkinPalette;
+use std::sync::Arc;
+
+use super::dressed_mesh::PosedMesh;
 use super::placement::BodyPlacement;
 
-/// The signature of a body's exact place, depth, facing and pose. Two bodies with the same signature draw the same pixels, so a canvas that
-/// holds one needs no redraw for the other; it is never zero (zero marks the sprites of the world).
+/// The signature of a body's exact place, depth, facing, meshes, their colours and pose. Two bodies with the same signature draw the same pixels,
+/// so a canvas that holds one needs no redraw for the other; it is never zero (zero marks the sprites of the world).
 pub fn body_signature(
 	placement: &BodyPlacement,
-	palette: &SkinPalette,
+	meshes: &[PosedMesh],
 ) -> u64 {
 	let mut hasher = std::collections::hash_map::DefaultHasher::new();
 	// the place in the world, not in the picture: a larger canvas and the window's picture of the same body must agree
@@ -20,9 +22,13 @@ pub fn body_signature(
 	placement.feet_key.to_bits().hash(&mut hasher);
 	placement.angle.to_bits().hash(&mut hasher);
 	placement.sex.hash(&mut hasher);
-	for matrix in &palette.matrices {
-		for value in matrix {
-			value.to_bits().hash(&mut hasher);
+	for mesh in meshes {
+		// the model's address stands for the model: a model is kept alive for as long as a mesh holds it
+		(Arc::as_ptr(&mesh.model) as usize).hash(&mut hasher);
+		mesh.tint.map(f32::to_bits).hash(&mut hasher);
+		mesh.hue.to_bits().hash(&mut hasher);
+		for matrix in &mesh.palette.matrices {
+			matrix.map(f32::to_bits).hash(&mut hasher);
 		}
 	}
 	hasher.finish().max(1)
@@ -31,7 +37,7 @@ pub fn body_signature(
 #[cfg(test)]
 mod tests {
 	use super::*;
-	use crate::character_model::BodySex;
+	use crate::character_model::{BodyModel, BodySex, SkinPalette};
 
 	fn placement(angle: f32) -> BodyPlacement {
 		BodyPlacement {
@@ -43,22 +49,66 @@ mod tests {
 		}
 	}
 
+	fn model() -> Arc<BodyModel> {
+		Arc::new(BodyModel {
+			sex: BodySex::Male,
+			vertices: Vec::new(),
+			indices: Vec::new(),
+			texture: pz_assets::RgbaImage {
+				width: 1,
+				height: 1,
+				pixels: vec![255; 4],
+			},
+			bone_names: Vec::new(),
+			bone_offsets: Vec::new(),
+		})
+	}
+
+	fn mesh(
+		model: &Arc<BodyModel>,
+		palette: SkinPalette,
+	) -> PosedMesh {
+		PosedMesh {
+			model: model.clone(),
+			palette: Arc::new(palette),
+			tint: [1.0; 3],
+			hue: 0.0,
+		}
+	}
+
 	#[test]
 	fn the_same_body_has_the_same_signature_and_any_change_makes_another() {
-		let palette = SkinPalette::identity(4);
-		let base = body_signature(&placement(0.5), &palette);
-		assert_eq!(base, body_signature(&placement(0.5), &palette));
-		assert_ne!(base, body_signature(&placement(0.6), &palette));
+		let model = model();
+		let meshes = [mesh(&model, SkinPalette::identity(4))];
+		let base = body_signature(&placement(0.5), &meshes);
+		assert_eq!(base, body_signature(&placement(0.5), &meshes));
+		assert_ne!(base, body_signature(&placement(0.6), &meshes));
 		let mut moved = placement(0.5);
 		moved.feet_key += 0.01;
-		assert_ne!(base, body_signature(&moved, &palette));
+		assert_ne!(base, body_signature(&moved, &meshes));
 		// the same body in a picture that starts elsewhere in the world is the same body
 		let mut shifted = placement(0.5);
 		shifted.feet_pixel.0 -= 300.0;
 		shifted.origin.0 += 300;
-		assert_eq!(base, body_signature(&shifted, &palette));
-		let mut posed = palette.clone();
+		assert_eq!(base, body_signature(&shifted, &meshes));
+		let mut posed = SkinPalette::identity(4);
 		posed.matrices[2][12] = 0.1;
-		assert_ne!(base, body_signature(&placement(0.5), &posed));
+		assert_ne!(base, body_signature(&placement(0.5), &[mesh(&model, posed)]));
+	}
+
+	#[test]
+	fn another_mesh_list_or_another_tint_makes_another_signature() {
+		let (body, hair) = (model(), model());
+		let palette = SkinPalette::identity(4);
+		let alone = [mesh(&body, palette.clone())];
+		let with_hair = [mesh(&body, palette.clone()), mesh(&hair, palette.clone())];
+		let base = body_signature(&placement(0.5), &with_hair);
+		assert_ne!(base, body_signature(&placement(0.5), &alone));
+		let mut dyed = with_hair.clone();
+		dyed[1].tint = [0.5, 0.4, 0.3];
+		assert_ne!(base, body_signature(&placement(0.5), &dyed));
+		let mut turned = with_hair.clone();
+		turned[1].hue = 0.25;
+		assert_ne!(base, body_signature(&placement(0.5), &turned));
 	}
 }

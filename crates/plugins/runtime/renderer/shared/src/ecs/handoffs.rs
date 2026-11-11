@@ -107,6 +107,12 @@ value_handoff!(
 );
 
 value_handoff!(
+	/// The sky of the picture: the light of an open square and the grey of the sprites that force the ambient (`lighting-sky.md`).
+	SkyLight,
+	crate::lighting::sky::SkyColours
+);
+
+value_handoff!(
 	/// The rectangle of squares that can show in the window.
 	WindowArea,
 	Area
@@ -128,6 +134,18 @@ value_handoff!(
 	/// The cut-away walls of the picture, shared with the run's statistics.
 	Cutaway,
 	Arc<CutawayPlan>
+);
+
+value_handoff!(
+	/// What each sprite of the picture is multiplied by: the light grids of its levels (`lighting-grid.md`, `lighting-draw.md`).
+	PictureLights,
+	std::sync::Arc<crate::lighting::SquareLights>
+);
+
+value_handoff!(
+	/// The vision polygon of the picture, when it is drawn (`vision-darkening.md` VD7).
+	VisionShadowMade,
+	std::sync::Arc<crate::lighting::vision_shadow::VisionShadow>
 );
 
 list_handoff!(

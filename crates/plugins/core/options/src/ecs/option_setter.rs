@@ -3,6 +3,7 @@
 
 use pz_entities::Resources;
 
+use crate::ecs::resources::aim_marker_options::AimMarkerOptions;
 use crate::ecs::resources::client_options_store::ClientOptionsStore;
 use crate::ecs::resources::control_options::ControlOptions;
 use crate::ecs::resources::graphics_options::GraphicsOptions;
@@ -49,6 +50,9 @@ pub fn refresh_groups(
 	}
 	if let Some(mut group) = resources.write::<ZoomOptions>() {
 		*group = ZoomOptions::from_options(options);
+	}
+	if let Some(mut group) = resources.write::<AimMarkerOptions>() {
+		*group = AimMarkerOptions::from_options(options);
 	}
 }
 

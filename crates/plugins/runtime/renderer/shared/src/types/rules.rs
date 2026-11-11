@@ -79,10 +79,6 @@ pub struct RenderRules {
 	/// `clean` profile): only the gutters and eaves of the `roofs_accents_` sheets fade, within two squares of it, on any level, so the whole
 	/// roof stays drawn.
 	pub roof_overhangs_fade_by_tile_type: bool,
-	/// Q240, cutout-audit.md CO-W9: the parapet along the south and east edge of a roof on the level above a collapsed building is cut away
-	/// with the building, as in the stock picture. Off (the `clean` profile): only the free-wall rule cuts it, so the east parapet stays
-	/// at full height.
-	pub roof_parapet_is_cut_with_its_building: bool,
 	/// The played character is drawn as the placeholder capsule with a facing mark, standing at its feet, until the real model and animations
 	/// exist (`logic/character`). The stock draws the 3D character; the parity harnesses and offscreen shots force this off (`FAITHFUL`).
 	pub placeholder_character: bool,
@@ -90,6 +86,19 @@ pub struct RenderRules {
 	/// draws its clothed and animated one; when the model cannot be read the placeholder capsule stays. The parity harnesses and offscreen shots force this off
 	/// (`FAITHFUL`).
 	pub character_model_3d: bool,
+	/// Q290, lighting-sky.md LS6: the sky light reaches the squares with the climate colour's red and blue channels exchanged, so a pure red
+	/// climate colour lights the ground blue (and dawn reads warm, dusk cold, only because of it). Off (the `clean` profile): red lights red.
+	pub sky_light_swaps_red_and_blue: bool,
+	/// Q295, lighting-draw.md LD2: two of the four corner colours of a wall quad are nudged by 4.5 percent, so a wall at uniform light is not
+	/// uniformly lit. Source only (open question LD-Q1). Off (the `clean` profile): the wall takes its vertex colours as they are.
+	pub walls_nudge_their_corners: bool,
+	/// The hour of the day the sky light is made for, in hundredths of an hour (0 to 2,400), when a run fixes it (the setting that tests use,
+	/// lighting-sky.md LS12). `None`: the picture asks the climate; until the client has a climate manager that is a clear noon.
+	pub fixed_hour_hundredths: Option<u16>,
+	/// The window client follows the scene file's debug option that switches the lighting off. The stock's own pictures of the controlled
+	/// scenes were taken with it, and the window harness compares against them; a player's window lights the world whatever the scene says.
+	/// Off in every profile: only the harness asks for it.
+	pub scene_lighting_option_is_honoured: bool,
 }
 
 /// Q300: the starting lengths of the quick fade, for the owner to tune by eye: out 0.25 s, in 0.5 s.
@@ -120,9 +129,12 @@ impl RenderRules {
 		tree_fade_out_millis: DEFAULT_QUICK_FADE_OUT_MILLIS,
 		tree_fade_in_millis: DEFAULT_QUICK_FADE_IN_MILLIS,
 		roof_overhangs_fade_by_tile_type: true,
-		roof_parapet_is_cut_with_its_building: true,
 		placeholder_character: false,
 		character_model_3d: false,
+		sky_light_swaps_red_and_blue: true,
+		walls_nudge_their_corners: true,
+		fixed_hour_hundredths: None,
+		scene_lighting_option_is_honoured: false,
 	};
 }
 

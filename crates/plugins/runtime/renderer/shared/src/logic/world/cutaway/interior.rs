@@ -8,14 +8,14 @@ use super::squares::{Place, RoomKey, SquareMap};
 /// C1: the block of squares around the player that is searched for rooms reaches this far from the player's position.
 const ROOM_SEARCH_REACH: f64 = 1.5;
 
-/// C1: the rooms that count as the player's: his own and those of the squares around him that he can see and that lie in
+/// C1, C28: the rooms (a roof room counts as one) that count as the player's: his own and those of the squares around him that he can see and that lie in
 /// front of him. Empty when his own square has no room.
 pub fn players_rooms(
 	map: &SquareMap,
 	player: &Player,
 ) -> Vec<RoomKey> {
 	let own = player.square();
-	if map.room_of(own.0, own.1, own.2).is_none() {
+	if map.cutaway_room_of(own.0, own.1, own.2).is_none() {
 		return Vec::new();
 	}
 	let (px, py) = (player.x, player.y);
@@ -26,7 +26,7 @@ pub fn players_rooms(
 			let Some(square) = map.get(x, y, player.level) else {
 				continue;
 			};
-			let Some(room) = square.room else {
+			let Some(room) = square.cutaway_room() else {
 				continue;
 			};
 			if rooms.contains(&room) || !(map.can_see(x, y, player.level) || place == own) {
@@ -94,7 +94,7 @@ fn has_seen_room_behind(
 	direction.occluded_offsets().iter().any(|(dx, dy)| {
 		map.get(place.0 + dx, place.1 + dy, place.2).is_some_and(|behind| {
 			behind.has_objects()
-				&& behind.room.is_some_and(|room| rooms.contains(&room))
+				&& behind.cutaway_room().is_some_and(|room| rooms.contains(&room))
 				&& map.could_see(place.0 + dx, place.1 + dy, place.2)
 		})
 	})

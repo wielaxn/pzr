@@ -6,7 +6,9 @@ use pz_actors::logic::movement::Movement;
 use pz_entities::hecs::Entity;
 use pz_entities::{In, Out, Query, Res, Time};
 
-use crate::ecs::components::{AdjustedVariables, BodyTurn, ClipSpeed, Locomotion, StrafeVariables};
+use crate::ecs::components::{
+	AdjustedVariables, BodyTurn, ClipSpeed, ClipTurnTravel, Locomotion, StrafeVariables, TurnTravel,
+};
 use crate::ecs::handoffs::{Aims, Gaits, MoveIntents, WantedStep, WantedSteps};
 use crate::ecs::resources::player_speed_source::PlayerSpeedSource;
 use crate::ecs::resources::strafe_by_clips::StrafeByClips;
@@ -21,6 +23,7 @@ type StepParts<'a> = (
 	&'a AdjustedVariables,
 	&'a Movement,
 	Option<&'a ClipSpeed>,
+	Option<&'a ClipTurnTravel>,
 	Option<&'a StrafeVariables>,
 	&'a LocalPlayer,
 );
@@ -43,7 +46,9 @@ pub fn player_step(
 	mut players: Query<StepParts<'_>>,
 ) {
 	let seconds = time.delta();
-	for (entity, locomotion, body, variables, movement, clip_speed, strafe, _) in players.iter() {
+	for (entity, locomotion, body, variables, movement, clip_speed, turn_travel, strafe, _) in
+		players.iter()
+	{
 		let angle = body.0.angle;
 		let aiming = aims.of(entity).is_some();
 		// pzr:dev D111 an aiming player in an app without the animation plugin moves by the speeds measured at each angle to the facing, not by the travel of the clips
@@ -52,7 +57,7 @@ pub fn player_step(
 			.filter(|_| *source == PlayerSpeedSource::ClipTravel)
 			.filter(|_| !aiming || by_clips.0);
 		let wanted = if let Some(travel) = clip_travel {
-			clip_step(travel, angle, seconds)
+			clip_step(travel, turn_travel.and_then(|part| part.0), angle, seconds)
 		} else if aiming {
 			let direction = intents
 				.0
@@ -86,18 +91,34 @@ pub fn player_step(
 }
 
 /// The clips move the player along the body angle, forwards and to the side (animation-clips AC16).
+/// The part of a turn-around clip that runs on its own line (`ClipTurnTravel`) is taken out of the sum and goes along that line.
 fn clip_step(
-	(side, forward): (f64, f64),
+	travel: (f64, f64),
+	turn_part: Option<TurnTravel>,
 	angle: f64,
 	seconds: f64,
 ) -> Option<WantedStep> {
-	let (sin, cos) = angle.sin_cos();
-	let velocity = (forward * cos - side * sin, forward * sin + side * cos);
+	let mut velocity = in_the_world(travel, angle);
+	if let Some(part) = turn_part {
+		let on_the_body = in_the_world(part.speed, angle);
+		let on_the_line = in_the_world(part.speed, part.heading);
+		velocity.0 += on_the_line.0 - on_the_body.0;
+		velocity.1 += on_the_line.1 - on_the_body.1;
+	}
 	let speed = velocity.0.hypot(velocity.1);
 	(speed > 0.0).then_some(WantedStep {
 		step: (velocity.0 * seconds, velocity.1 * seconds),
 		speed,
 	})
+}
+
+/// A `(side, forward)` vector in the frame of a body turned `angle` radians, in the world's axes.
+fn in_the_world(
+	(side, forward): (f64, f64),
+	angle: f64,
+) -> (f64, f64) {
+	let (sin, cos) = angle.sin_cos();
+	(forward * cos - side * sin, forward * sin + side * cos)
 }
 
 /// The fitted speed along the body angle.

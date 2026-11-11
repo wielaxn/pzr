@@ -19,6 +19,19 @@ pub struct LayerReport {
 	pub no_node_passes: bool,
 }
 
+/// Whether the "no condition passes" signal goes out for a layer in this update: the layer reports it for the first update since a node passed
+/// and is not waiting a late start; the root layer does not announce it while a child state is running, so that a child (a turn clip) is not
+/// ended by the root state's lack of a node (the stock's released sprint keeps its turn clip through the 12 updates in which no idle node
+/// passes because `isTurning90` is up: `rest_sprint_n`).
+pub fn no_condition_signal_goes_out(
+	report: LayerReport,
+	deferred: bool,
+	root_layer: bool,
+	child_running: bool,
+) -> bool {
+	report.no_node_passes && !deferred && !(root_layer && child_running)
+}
+
 /// The places (in the layer) of the nodes that began to leave and of the nodes that started in one update of a layer.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct LayerChanges {
@@ -357,6 +370,9 @@ pub fn update_shares(
 	}
 }
 
+/// A transition clip that has played no more than this many updates is new: the node it holds gives way at once, with it.
+const UPDATES_A_CLIP_IS_NEW: f32 = 2.5;
+
 /// Moves the fades by one update and removes what is done: leaving nodes that are faint, and transition clips that have faded out. A
 /// transition clip that reaches the end of its hold begins to fade out and the node it held starts (AS14).
 pub fn advance_fades(
@@ -372,13 +388,20 @@ pub fn advance_fades(
 	}
 	let transitions = &layer.transitions;
 	layer.nodes.retain(|live| {
-		// A node that gives way while it is still held never began: it goes at once, and its transition clip with it (the stock's sprint
-		// start passes through a held run node for one update and keeps no idle-to-run clip: trace `anim_loco2`).
-		if live.leaving && live.held {
-			return false;
-		}
 		let held_by_clip =
 			transitions.iter().any(|t| t.target_state == live.state && t.target_node == live.node);
+		let clip_under_way = transitions.iter().any(|t| {
+			t.target_state == live.state
+				&& t.target_node == live.node
+				&& t.time > UPDATES_A_CLIP_IS_NEW * t.speed * seconds
+		});
+		// A node that gives way while it is still held and its clip has not moved never began: it goes at once, and its transition clip
+		// with it (the stock's sprint start passes through a held run node for one update and keeps no idle-to-run clip: trace
+		// `anim_loco2`). One whose clip is under way stays, held, until the clip has faded out (the stock's run released 40 updates
+		// into the idle-to-run clip: the clip fades out over six updates and carries the player on, `release_run_sa_a_g0`).
+		if live.leaving && live.held && !clip_under_way {
+			return false;
+		}
 		!(live.leaving && live.weight() <= REMOVE_BELOW_WEIGHT && !held_by_clip)
 	});
 	let nodes = &layer.nodes;
@@ -396,9 +419,22 @@ fn step_transition(
 	seconds: f32,
 	duration_of: &impl Fn(&str) -> Option<f32>,
 ) {
+	let target_gives_way = layer.nodes.iter().any(|live| {
+		live.leaving
+			&& live.state == layer.transitions[place].target_state
+			&& live.node == layer.transitions[place].target_node
+	});
 	let transition = &mut layer.transitions[place];
 	transition.fade.elapsed += seconds;
 	if transition.fading_out {
+		return;
+	}
+	if target_gives_way && transition.time > UPDATES_A_CLIP_IS_NEW * transition.speed * seconds {
+		// The node the clip held is no longer wanted and the clip is well under way: it fades out at once and the node never starts.
+		let mut fade = NodeFade::falling(transition.fade.progress(), transition.blend_out);
+		fade.elapsed = seconds;
+		transition.fade = fade;
+		transition.fading_out = true;
 		return;
 	}
 	let duration = duration_of(&transition.clip).unwrap_or(0.0);
@@ -435,6 +471,21 @@ fn step_transition(
 
 #[cfg(test)]
 mod tests {
+	#[test]
+	fn the_root_layer_does_not_announce_a_missing_node_while_a_child_state_runs() {
+		let report = LayerReport {
+			no_node_passes: true,
+		};
+		assert!(no_condition_signal_goes_out(report, false, true, false));
+		assert!(!no_condition_signal_goes_out(report, false, true, true));
+		assert!(
+			no_condition_signal_goes_out(report, false, false, true),
+			"a child layer still reports its own"
+		);
+		assert!(!no_condition_signal_goes_out(report, true, true, false), "a late start waits");
+		assert!(!no_condition_signal_goes_out(LayerReport::default(), false, true, false));
+	}
+
 	use super::*;
 
 	fn duration(_: &str) -> Option<f32> {

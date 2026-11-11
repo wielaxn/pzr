@@ -42,11 +42,16 @@ noise on the owner's machine.
 4. Never mute, move or otherwise touch other applications' audio streams.
 5. This lives in the launcher code (`tools/oracle`, `tools/protocol`) as the default for every game start, not as
    something each agent remembers.
-6. **Our own client** (`pz-client`) is silent by default (`audio.mode = off`), and the environment variable `PZR_AUDIO` overrides every setting. Every
+6. **Our own client** (`pz-client`) plays sound by default (`audio.mode = auto`, owner decision 2026-11-10), so a run that is not the owner's play must turn it off: `--no-sound` or the environment variable `PZR_AUDIO=nosound` (which overrides every setting). Every
    launcher that starts it exports `PZR_AUDIO=nosound` (FMOD with no output device) or `off`: `tools/audio/silence.py` (`silent_client_env`,
    `require_silent_audio`) refuses a start without it, and `cargo xtask check-silence` fails when a file under `tools/` starts `pz-client` without naming
    `PZR_AUDIO`, starts the stock game without `silent_audio_env`, or drops the `pactl` stream watch from `tools/protocol/capture.py`. The owner's speakers
    must stay silent.
+7. **The stock client's FMOD call trace** (`tools/audio/trace_shim/`, `python3 tools/audio/trace_stock.py`): a shim preloaded into the stock JVM logs every
+   FMOD call (format [tool-formats](../dev/tool-formats.md), section 6) and **forces FMOD's no-sound output type**, a second guard on top of rules 1 to 5. The
+   trace run keeps the game's default volumes (zero volumes would let the game skip the calls the trace is for), so the second guard is what makes that safe:
+   the private runtime folder, the null ALSA and the `pactl` watch stay on, and a run with an audio stream of the process tree is discarded. Note: without the
+   shim the stock game's FMOD cannot initialise under rules 2 (no sound device), so it makes no sound calls at all; the trace is taken with the shim.
 
 ## Scenarios
 
@@ -145,6 +150,7 @@ gives an exact mask of the player on any scenery (`frames.py`).
 | A turbo clock | no Lua call advances updates faster than the frame loop without changing the speed multiplier | a scenario runs in real time (60 updates a second; a session of dozens of scenarios is minutes); the start of the client (minutes, 4 GB) dominates, so all scenarios of a call share one session |
 | Bone transforms | the animation player and its bone transforms are not among the Lua-visible classes (`.local/lua-api/surface.txt`) | **built 2026-11-09 as a java agent that only reads** (reflection, no patch, the install untouched), see "Bone dumps" below; without the agent the pose is compared by silhouette (`frames.py`) |
 | Aim with the mouse | the aim input is read from the keyboard and mouse state; no Lua setter | aim and strafe scenarios are not in the catalog |
+| Machine events (`EventSitOnGround`, `wasBumped`, `washit`, the climb events) | the action context's `reportEvent` is not callable from Lua in this build ("attempted index: reportEvent of non-table", run `pstates3-20261111T034142Z-40acb9`); variables alone start few states | the sit, bump, hit-reaction, knock-down-proper, climb and bed states cannot be driven by their real route; **an event injector in the java agent** (a trigger file read by the agent, which calls the report by reflection on the local player) would close it: not built |
 | Track speed and per-track clip time scale | the debug readers give name, time and weight only | the node speed is not logged on the stock side |
 
 Java was not needed for the movement case. It was for the pose: see "Bone dumps".
@@ -159,6 +165,8 @@ and standing, the no-aim walks, the same with the spine twist switched off throu
 a picture (with and without the player) and a dump at update 90 (a turn: the updates 62 to 90). `tools/parity/player_motion/twist_check.py` rebuilds the final pose of a dump from its tracks and compares: that is the check of
 animation-clips AC19b and AC20b (largest matrix element difference 0.0006 over the rebuilt dumps). The dumps and pictures are kept in `.local/golden/player_motion/pose-a/` (`bones/`, `shots/`). What the agent cannot give: a pose at an
 update the world is not paused at (each dump costs a pause), and the previous update's pose (a dump with weight left to it cannot be rebuilt alone). The agent works for the local player only (the player of split-screen slot 0).
+
+**A paused picture makes the next update a double step (2026-11-10):** see `tools/parity/player_motion/README.md` ("A paused shot costs the next update double steps"); steps and speeds are read from scenarios without shots.
 
 **Run-to-run noise of the stock (measured 2026-11-08, machine under load from other agents).** Two findings, both set the tolerances.
 (1) The stock's time step follows the real frame time: the step multiplier is 0.5 at a steady 60 frames a second and the movement of an update

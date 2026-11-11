@@ -5,5 +5,6 @@ pub mod keys;
 pub mod player_aim;
 pub mod player_demand;
 pub mod player_speed_source;
+pub mod smooth_stop;
 pub mod strafe_by_clips;
 pub mod wall_clearance;

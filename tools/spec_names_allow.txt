@@ -836,3 +836,4 @@ setTimeSpeed console command name (observed; its alias sts), a server command, n
 setWaterAmount command string of the module object, sent on the wire by the shipped Lua
 setWool command string of the module animal, sent on the wire by the shipped Lua
 zombie/animal prose slash in the sound table, not a name
+zombie/*/ folders of our own class crate (pz-lua-classes) named after the Lua-visible packages (docs/design/lua.md, "The class crate")

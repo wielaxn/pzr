@@ -15,12 +15,13 @@ use std::rc::Rc;
 
 use pz_lua::{ClassDef, Lua, LuaError, MethodDef, Value};
 
-use crate::logic::install::{Installed, install_surface_with};
+use crate::logic::install::{Installed, install_surface_in, install_surface_with};
+use crate::logic::stubs::PlaceholderStyle;
 use crate::logic::surface::SurfaceList;
 use crate::registry::{all_classes, all_functions};
 
 pub use crate::support::enums::{EnumClass, EnumValue};
-pub use crate::support::host::{CellLayout, Host, Profession, SharedWorld, SimInputs};
+pub use crate::support::host::{CellLayout, Host, SharedWorld, SimInputs};
 pub use crate::support::options::{OptionBook, OptionKind, OptionSpec, OptionValue};
 pub use crate::support::resolver::WorldHandleResolver;
 pub use crate::support::sound::{
@@ -62,6 +63,11 @@ impl SimApi {
 		&self.classes
 	}
 
+	/// The global functions of this API.
+	pub fn functions(&self) -> &[MethodDef] {
+		&self.functions
+	}
+
 	/// The sound state: give it a backend, a sound table, or run the sound bank loader through it.
 	pub fn sound(&self) -> &SoundHost {
 		self.host.sound()
@@ -85,6 +91,33 @@ impl SimApi {
 	) -> Result<Installed, LuaError> {
 		lua.set_handle_resolver(Rc::new(WorldHandleResolver::new(self.host.clone())));
 		let installed = install_surface_with(lua, surface, &self.classes)?;
+		for function in &self.functions {
+			lua.register_global_function(function.clone())?;
+		}
+		self.install_enum_members(lua)?;
+		Ok(installed)
+	}
+
+	/// Installs the surface list with this API's classes (except those named in `leave_out`) and `extra` classes over it, the global
+	/// functions, the enum members and the stale-handle check; the placeholders behave as `style` says. For a host that has classes of its
+	/// own with the same names as some of this API's (the client's lists).
+	pub fn install_extended(
+		&self,
+		lua: &Lua,
+		surface: &SurfaceList,
+		extra: &[ClassDef],
+		leave_out: &[&str],
+		style: &PlaceholderStyle,
+	) -> Result<Installed, LuaError> {
+		lua.set_handle_resolver(Rc::new(WorldHandleResolver::new(self.host.clone())));
+		let mut classes: Vec<ClassDef> = self
+			.classes
+			.iter()
+			.filter(|c| !leave_out.contains(&c.name.as_str()))
+			.cloned()
+			.collect();
+		classes.extend(extra.iter().cloned());
+		let installed = install_surface_in(lua, surface, &classes, style)?;
 		for function in &self.functions {
 			lua.register_global_function(function.clone())?;
 		}

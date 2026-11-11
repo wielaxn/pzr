@@ -85,6 +85,12 @@ pub trait Play {
 		None
 	}
 
+	/// Where a script has the pointer, in window pixels (the window pointer, before the camera makes its pair of it), instead of the real
+	/// mouse. `None` (the default): the real pointer.
+	fn scripted_pointer(&self) -> Option<(f32, f32)> {
+		None
+	}
+
 	/// What happened so far, for the report.
 	fn summary(&self) -> serde_json::Value;
 
