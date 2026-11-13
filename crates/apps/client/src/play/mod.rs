@@ -2,6 +2,7 @@
 //! The frame runner (`pz-render-window`) asks the active [`Play`] for the place the camera follows, once a frame.
 
 pub mod animation_data;
+pub mod bone_log;
 pub mod character_look;
 pub mod client_game;
 pub mod connected;

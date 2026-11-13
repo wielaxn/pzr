@@ -5,8 +5,10 @@ use pz_entities::App;
 use pz_options::OptionsPlugin;
 use pz_player::PlayerPlugin;
 
+use crate::args::BoneKind;
 use crate::args::ClientRun;
-use crate::ecs::plugin::PositionLogPlugin;
+use crate::ecs::plugin::{BoneLogPlugin, PositionLogPlugin};
+use crate::ecs::resources::bone_samples::WantedUpdates;
 
 /// Adds the player's plugins to `app`. `animation` is the player's animation data, when it was loaded.
 pub fn add_player_plugins(
@@ -27,5 +29,29 @@ pub fn add_player_plugins(
 		app.resources.insert(clips);
 		app.add_plugin(ActorAnimationPlugin);
 		app.add_plugin(AnimationPlugin);
+		if let Some(request) = run.bones.as_ref() {
+			app.add_plugin(bone_log_plugin(&request.kind));
+		}
+	}
+}
+
+/// The plugin for a bone request: the live log notes every Nth update without the tracks' own matrices, a dump keeps them.
+fn bone_log_plugin(kind: &BoneKind) -> BoneLogPlugin {
+	match kind {
+		BoneKind::Every(every) => BoneLogPlugin {
+			wanted: WantedUpdates::Every(*every),
+			keep_track_locals: false,
+		},
+		BoneKind::Shots {
+			settle,
+			shots,
+			..
+		} => BoneLogPlugin {
+			wanted: WantedUpdates::Shots {
+				settle: *settle,
+				shots: shots.clone(),
+			},
+			keep_track_locals: true,
+		},
 	}
 }

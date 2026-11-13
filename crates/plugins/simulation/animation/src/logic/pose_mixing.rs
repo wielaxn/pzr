@@ -22,14 +22,16 @@ const DEFAULT_SUB_LAYER_BONES: [(&str, f32); 5] = [
 ];
 
 // pzr:dev D099 the root-motion bone is held at its clip's start track by track before the mix, and a node that turns the body by its clip's rotation draws without that turn
-/// A track with its sampled pose, waiting to be mixed.
-struct Sampled {
-	layer: u8,
-	priority: i32,
-	weight: f32,
-	finished: bool,
-	bone_weights: Option<Vec<f32>>,
-	pose: Pose,
+/// A track with its sampled pose, waiting to be mixed; the clip and its time say what it is (the bone log names them).
+pub(crate) struct Sampled<'a> {
+	pub(crate) clip: &'a str,
+	pub(crate) time: f32,
+	pub(crate) layer: u8,
+	pub(crate) priority: i32,
+	pub(crate) weight: f32,
+	pub(crate) finished: bool,
+	pub(crate) bone_weights: Option<Vec<f32>>,
+	pub(crate) pose: Pose,
 }
 
 /// A root-motion bone and where the clip started it: the bone is not drawn moving, the movement goes to the character (AC15).
@@ -94,12 +96,12 @@ fn finish_person(
 	}
 }
 
-fn sample_all_tracks(
-	layers: &[Layer],
+pub(crate) fn sample_all_tracks<'a>(
+	layers: &'a [Layer],
 	kind: &KindAnimation,
 	clips: &ClipStore,
 	skeleton: &Skeleton,
-) -> Vec<Sampled> {
+) -> Vec<Sampled<'a>> {
 	let mut sampled = Vec::new();
 	for (layer_index, layer) in layers.iter().enumerate() {
 		for live in layer.nodes.iter().filter(|live| !live.held) {
@@ -128,6 +130,8 @@ fn sample_all_tracks(
 				if let Some(pose) = pose.filter(|_| weight > 0.0) {
 					let layer = layer_index.min(usize::from(u8::MAX)) as u8;
 					sampled.push(Sampled {
+						clip: &track.clip,
+						time: track.time,
 						layer,
 						priority: node.priority,
 						weight,
@@ -152,6 +156,8 @@ fn sample_all_tracks(
 			if let Some(pose) = pose.filter(|_| transition.weight() > 0.0) {
 				let layer = layer_index.min(usize::from(u8::MAX)) as u8;
 				sampled.push(Sampled {
+					clip: &transition.clip,
+					time: transition.time,
 					layer,
 					priority: node.priority,
 					weight: transition.weight(),

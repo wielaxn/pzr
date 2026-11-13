@@ -665,6 +665,24 @@ fn the_position_log_of_a_window_run_ends_where_the_report_says() {
 	let _ = std::fs::remove_dir_all(path.parent().expect("a folder"));
 }
 
+/// The window client with the bone log on: the log's last line is the last update, as the position log's, and its header names the bones.
+#[test]
+fn the_bone_log_of_a_window_run_ends_with_the_last_update() {
+	let folder = scratch("bonelive-out");
+	let bones = folder.join("bones");
+	let Some(report) =
+		run_client_for("bonelive", &["play", "--bone-log", bones.to_str().expect("a path")], "60")
+	else {
+		return;
+	};
+	let lines = read_log(&bones.join("bones.jsonl"));
+	assert_eq!(lines[0]["kind"], "header");
+	let last = lines.last().expect("lines");
+	assert_eq!(last["n"], report["play"]["ticks"], "the last line is the last update");
+	assert!(last["local"].as_array().is_some_and(|bones| bones.len() >= 35), "{last}");
+	let _ = std::fs::remove_dir_all(&folder);
+}
+
 /// The white plastic tables and the barbecue grill of the town's porches are outdoor furniture (a snow-overlay tile that is solid but see-
 /// through): the stock's squares with them are not free (the collision matrix), so the player cannot walk into them. Walks east at the
 /// table of two squares at (10700, 9359 and 9360), the one at (10700, 9379 and 9380) and the barbecue at (10714, 9402), from two squares

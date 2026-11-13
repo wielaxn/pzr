@@ -113,6 +113,15 @@ pub struct SharedOptions {
 	/// With --position-log: note only every Nth update (the first, then each Nth after it; 60 updates make a second)
 	#[arg(long, global = true, value_name = "N", default_value_t = 1, value_parser = clap::value_parser!(u32).range(1..), requires = "position_log", help_heading = MEASURING_HEADING)]
 	pub position_log_every: u32,
+	// pzr:ext D358 the bones of the player's pose (final matrices, the clips mixed, the twist angles) can be logged every update, for showing a pose bug from a live game
+	/// In a game: write the bones of the player (the 35 final local and model matrices, each mixed clip with its weights, the twist angles) to
+	/// `DIR/bones.jsonl`, one line for each update with the update number of `--position-log`'s rows (see docs/dev/running-the-client.md).
+	/// Compare it with tools/parity/player_motion/bone_compare.py
+	#[arg(long, global = true, value_name = "DIR", env = "PZR_BONE_LOG", help_heading = MEASURING_HEADING)]
+	pub bone_log: Option<PathBuf>,
+	/// With --bone-log: note only every Nth update (the first, then each Nth after it; 60 updates make a second)
+	#[arg(long, global = true, value_name = "N", default_value_t = 1, value_parser = clap::value_parser!(u32).range(1..), requires = "bone_log", help_heading = MEASURING_HEADING)]
+	pub bone_every: u32,
 	/// Write the frame trace (frame time and camera place of every pass, for measuring smoothness) when the run ends
 	#[arg(long, global = true, value_name = "FILE.jsonl", env = "PZR_FRAME_TRACE", help_heading = MEASURING_HEADING)]
 	pub frame_trace: Option<PathBuf>,
@@ -272,6 +281,11 @@ pub struct ScriptArgs {
 	/// update after the settle is 0), so --capture writes the picture of that update
 	#[arg(long, value_name = "N")]
 	pub step_to: Option<u64>,
+	// pzr:ext D358 a script run can dump its bones at the updates the script's head names, one file each, in the stock agent's shape
+	/// Write the player's bones at the updates the script's first line names (`"shots":[90]`), one file `<name>_<update>.json` each in the shape of
+	/// the stock agent's bone dumps, into DIR (the update is counted from the first update after the settle, as the stock's files are)
+	#[arg(long, value_name = "DIR", conflicts_with = "bone_log")]
+	pub bone_dump: Option<PathBuf>,
 	#[command(flatten)]
 	pub game: PlayArgs,
 }

@@ -15,6 +15,8 @@ client	(global)	--settings FILE		holder		stays
 client	(global)	--options FILE		holder		stays until the cache folder holds the options file the same way as the stock
 client	(global)	--position-log FILE.jsonl		holder		stays: harnesses use it
 client	(global)	--position-log-every N		holder		stays with --position-log
+client	(global)	--bone-log DIR		holder		stays: the bones of a live game for the pose comparison (D358)
+client	(global)	--bone-every N		holder		stays with --bone-log
 client	(global)	--frame-trace FILE.jsonl		holder		stays (profiling)
 client	(global)	--timing FILE.jsonl		holder		stays (profiling)
 client	(global)	--report FILE.json		holder		stays: harnesses use it
@@ -52,6 +54,7 @@ client	connect IP:PORT	--password TEXT		holder-temporary	+password text	deleted 
 client	connect IP:PORT	--no-animation		holder		stays (measuring)
 client	script FILE	--then-exit	--exit-after-script	holder		stays with --input-script
 client	script FILE	--step-to N		holder		stays with --input-script
+client	script FILE	--bone-dump DIR		holder		stays: the bone dumps at the script's shots for the pose comparison (D358)
 client	script FILE	--scene NAME_OR_PATH		holder		stays: the scene viewer is the renderer's harness input
 client	script FILE	--shot NAME		holder		stays with --scene
 client	script FILE	--save DIR		holder-temporary		deleted when saves live in the cache folder

@@ -86,6 +86,8 @@ pub struct InputScript {
 	pub facing: Option<f64>,
 	pub settle: u64,
 	pub updates: u64,
+	/// The script updates the head lists in `shots`: where the stock takes its pictures and bone dumps, and `--bone-dump` writes its files.
+	pub shots: Vec<u64>,
 	/// The key sets in the order of their update numbers.
 	changes: Vec<(i64, ScriptKeys)>,
 	/// The pointer states (aim button, place) in the order of their update numbers.
@@ -117,6 +119,7 @@ impl InputScript {
 			facing: facing_of(&head)?,
 			settle: head["settle"].as_u64().unwrap_or(0),
 			updates: head["updates"].as_u64().ok_or("the scenario line needs \"updates\"")?,
+			shots: shots_of(&head)?,
 			changes: Vec::new(),
 			pointer_changes: Vec::new(),
 		};
@@ -254,6 +257,17 @@ fn start_of(head: &Value) -> Result<(f64, f64, i32), String> {
 }
 
 /// The head's `facing`: a vector (east, south) as the angle it points at, or `None` without the field. A vector with no length has no direction.
+/// The script updates of the head's `shots` list (none when it has none).
+fn shots_of(head: &Value) -> Result<Vec<u64>, String> {
+	let Some(shots) = head.get("shots").filter(|value| !value.is_null()) else {
+		return Ok(Vec::new());
+	};
+	shots
+		.as_array()
+		.and_then(|list| list.iter().map(Value::as_u64).collect())
+		.ok_or_else(|| "\"shots\" is a list of update numbers".to_owned())
+}
+
 fn facing_of(head: &Value) -> Result<Option<f64>, String> {
 	let Some(facing) = head.get("facing").filter(|value| !value.is_null()) else {
 		return Ok(None);
@@ -271,6 +285,25 @@ fn facing_of(head: &Value) -> Result<Option<f64>, String> {
 #[cfg(test)]
 mod tests {
 	use super::*;
+
+	#[test]
+	fn the_heads_shots_are_read() {
+		let script = InputScript::parse(
+			r#"{"kind":"scenario","name":"t","start":[1,2,0],"updates":10,"shots":[61,62]}"#,
+		)
+		.unwrap();
+		assert_eq!(script.shots, [61, 62]);
+		assert!(
+			InputScript::parse(r#"{"kind":"scenario","start":[1,2,0],"updates":1}"#)
+				.unwrap()
+				.shots
+				.is_empty()
+		);
+		assert!(
+			InputScript::parse(r#"{"kind":"scenario","start":[1,2,0],"updates":1,"shots":"90"}"#)
+				.is_err()
+		);
+	}
 
 	const SCRIPT: &str = r#"{"kind":"scenario","name":"t","start":[10.5,20.5,0],"settle":3,"updates":10}
 {"u":0,"keys":"RD"}

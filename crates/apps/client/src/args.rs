@@ -24,6 +24,7 @@ use pz_render_window::logic::engine_settings::{client_settings, key_bindings};
 use pz_render_window::logic::options::{AdapterChoice, DEFAULT_SCENE, Options, scene_path};
 
 use crate::logic::mode::{Mode, parse_address};
+use crate::play::script_run::read_script;
 
 /// The password of `connect` when neither `--password` nor `+password` names one.
 pub const DEFAULT_PASSWORD: &str = "pzr";
@@ -57,6 +58,27 @@ pub struct PositionLogRequest {
 	pub every: u32,
 }
 
+/// Which updates the bone log notes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum BoneKind {
+	/// The live log: the first update, then every Nth.
+	Every(u32),
+	/// A script's dump: the updates its head names in `shots` (counted from the first update after its `settle`), in files named after the
+	/// script.
+	Shots {
+		name: String,
+		settle: u64,
+		shots: Vec<u64>,
+	},
+}
+
+/// The bone log or dump a run was asked for: the folder it goes into and which updates it notes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BoneRequest {
+	pub dir: PathBuf,
+	pub kind: BoneKind,
+}
+
 /// What a run is: the window's options and the game beside it.
 #[derive(Debug, Clone)]
 pub struct ClientRun {
@@ -77,6 +99,8 @@ pub struct ClientRun {
 	pub password: String,
 	/// Single-player: the log of the player's positions.
 	pub position_log: Option<PositionLogRequest>,
+	/// Single-player: the log or dump of the player's bones.
+	pub bones: Option<BoneRequest>,
 	/// Single-player: the key script to play (without a window, or in the window when a capture or a frame count is asked for).
 	pub input_script: Option<PathBuf>,
 	/// With a script in the window: the script update to hold at.
@@ -216,6 +240,37 @@ impl Args {
 		(user, password.unwrap_or_else(|| DEFAULT_PASSWORD.to_owned()))
 	}
 
+	/// The bone log or dump the command line asks for: `--bone-log DIR`, or `--bone-dump DIR` of a script (its head's `shots`).
+	fn bone_request(&self) -> Result<Option<BoneRequest>, String> {
+		if let Some(dir) = &self.holder.shared.bone_log {
+			return Ok(Some(BoneRequest {
+				dir: dir.clone(),
+				kind: BoneKind::Every(self.holder.shared.bone_every),
+			}));
+		}
+		let Some(Command::Script(script)) = &self.holder.command else {
+			return Ok(None);
+		};
+		let Some(dir) = &script.bone_dump else {
+			return Ok(None);
+		};
+		let parsed = read_script(&script.file)?;
+		if parsed.shots.is_empty() {
+			return Err(format!(
+				"--bone-dump needs a script whose first line has \"shots\":[...]; {} has none",
+				script.file.display()
+			));
+		}
+		Ok(Some(BoneRequest {
+			dir: dir.clone(),
+			kind: BoneKind::Shots {
+				name: parsed.name,
+				settle: parsed.settle,
+				shots: parsed.shots,
+			},
+		}))
+	}
+
 	/// The plain options the plugins take. Fails when no install can be found.
 	pub fn into_run(self) -> Result<ClientRun, String> {
 		let mode = self.mode()?;
@@ -227,6 +282,7 @@ impl Args {
 			Some(Command::Script(script)) => (Some(script.file.clone()), script.step_to),
 			_ => (None, None),
 		};
+		let bones = self.bone_request()?;
 		let Holder {
 			shared,
 			window,
@@ -238,6 +294,17 @@ impl Args {
 			return Err(
 				"--position-log needs a game: the commands play, script and connect, or a game started from the menu"
 					.to_owned(),
+			);
+		}
+		if bones.is_some() && !matches!(mode, Mode::SinglePlayer | Mode::Connect(_) | Mode::Menu) {
+			return Err(
+				"--bone-log and --bone-dump need a game: the commands play and script, or a game started from the menu"
+					.to_owned(),
+			);
+		}
+		if bones.is_some() && !game.animation {
+			return Err(
+				"--bone-log and --bone-dump need the animation (not --no-animation)".to_owned()
 			);
 		}
 		let adapter = match (window.software, window.adapter_name) {
@@ -306,6 +373,7 @@ impl Args {
 				path,
 				every: shared.position_log_every,
 			}),
+			bones,
 			input_script,
 			step_to,
 		};
@@ -599,6 +667,68 @@ mod tests {
 		);
 		let named = run(&["connect", "127.0.0.1:1", "--user", "u", "--password", "p"]).unwrap();
 		assert_eq!((named.user.as_str(), named.password.as_str()), ("u", "p"));
+	}
+
+	#[test]
+	fn the_bone_log_is_an_option_of_a_game_with_a_thinning_step() {
+		assert_eq!(run(&["play"]).unwrap().bones, None);
+		let logged = run(&["play", "--bone-log", "bones"]).unwrap().bones.unwrap();
+		assert_eq!(logged.dir, PathBuf::from("bones"));
+		assert_eq!(logged.kind, BoneKind::Every(1));
+		let thinned = run(&["--bone-log", "bones", "--bone-every", "6", "play"]).unwrap();
+		assert_eq!(thinned.bones.unwrap().kind, BoneKind::Every(6));
+		assert!(run(&["view", "--bone-log", "bones"]).is_err(), "no game, no bones");
+		assert!(run(&["--bone-log", "bones"]).is_ok(), "a game started from the menu logs too");
+		assert!(run(&["play", "--bone-every", "6"]).is_err());
+		assert!(run(&["play", "--bone-log", "b", "--bone-every", "0"]).is_err());
+		assert!(
+			run(&["play", "--bone-log", "b", "--no-animation"]).is_err(),
+			"no pose without the animation"
+		);
+	}
+
+	#[test]
+	fn the_bone_dump_is_an_option_of_a_script_with_shots() {
+		let folder = std::env::temp_dir().join(format!("pzr-args-dump-{}", std::process::id()));
+		std::fs::create_dir_all(&folder).unwrap();
+		let with_shots = folder.join("with.jsonl");
+		std::fs::write(
+			&with_shots,
+			r#"{"kind":"scenario","name":"s","start":[1,2,0],"settle":30,"updates":10,"shots":[3,9]}"#,
+		)
+		.unwrap();
+		let without = folder.join("without.jsonl");
+		std::fs::write(&without, r#"{"kind":"scenario","name":"s","start":[1,2,0],"updates":10}"#)
+			.unwrap();
+		let words = |file: &Path| {
+			vec![
+				"script".to_owned(),
+				file.display().to_string(),
+				"--bone-dump".to_owned(),
+				"dumps".to_owned(),
+			]
+		};
+		let words_with = words(&with_shots);
+		let dump =
+			run(&words_with.iter().map(String::as_str).collect::<Vec<_>>()).unwrap().bones.unwrap();
+		assert_eq!(
+			dump.kind,
+			BoneKind::Shots {
+				name: "s".to_owned(),
+				settle: 30,
+				shots: vec![3, 9]
+			}
+		);
+		let words_without = words(&without);
+		assert!(run(&words_without.iter().map(String::as_str).collect::<Vec<_>>()).is_err());
+		assert!(
+			run(&["play", "--bone-dump", "d"]).is_err(),
+			"a dump is the script command's option"
+		);
+		let words_both =
+			[words_with.as_slice(), &["--bone-log".to_owned(), "b".to_owned()]].concat();
+		assert!(run(&words_both.iter().map(String::as_str).collect::<Vec<_>>()).is_err());
+		let _ = std::fs::remove_dir_all(&folder);
 	}
 
 	#[test]

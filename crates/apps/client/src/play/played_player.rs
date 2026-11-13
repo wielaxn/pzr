@@ -24,7 +24,9 @@ use pz_render_window::play::CameraFacts;
 use pz_world::{SharedTerrain, Terrain};
 
 use crate::args::ClientRun;
+use crate::ecs::resources::bone_samples::BoneSamples;
 use crate::ecs::resources::position_samples::PositionSamples;
+use crate::play::bone_log::BoneLog;
 use crate::play::drawn_pose_trace::DrawnPoseTrace;
 use crate::play::position_log::{PositionLog, header_for_run};
 use crate::play::spawn_player::{START_FACING, give_played_body, spawn_default_player};
@@ -54,6 +56,8 @@ pub struct PlayedPlayer {
 	skeleton: Option<std::sync::Arc<Skeleton>>,
 	/// The log of the player's positions, when the run asked for one.
 	position_log: Option<PositionLog>,
+	/// The log or dump of the player's bones, when the run asked for one.
+	bone_log: Option<BoneLog>,
 	/// The speed the game screen's speed control holds, for a game that has one: the updates run at its factor and not at all while it is paused. None:
 	/// the updates run at the plain rate.
 	pub speed: Option<GameSpeed>,
@@ -124,6 +128,8 @@ impl PlayedPlayer {
 			None => spawn_default_player(&mut runner, at, &run.window.install),
 		};
 		let position_log = open_position_log(run, tick_rate, at)?;
+		let bone_log =
+			run.bones.as_ref().map(|request| BoneLog::create(request, tick_rate)).transpose()?;
 		Ok(PlayedPlayer {
 			runner,
 			player,
@@ -135,6 +141,7 @@ impl PlayedPlayer {
 			blend: 0.0,
 			skeleton: None,
 			position_log,
+			bone_log,
 			speed: None,
 			world_here: game.is_none(),
 			link: game,
@@ -392,8 +399,17 @@ impl PlayedPlayer {
 		}
 	}
 
-	/// Writes the updates this frame ran into the position log, with the place its picture draws the player at.
+	/// Writes the updates this frame ran into the position log and the bone log, with the place its picture draws the player at.
 	fn log_frame(
+		&mut self,
+		shown: &PlayedPlace,
+		camera: CameraFacts,
+	) {
+		self.log_positions(shown, camera);
+		self.log_bones();
+	}
+
+	fn log_positions(
 		&mut self,
 		shown: &PlayedPlace,
 		camera: CameraFacts,
@@ -410,6 +426,15 @@ impl PlayedPlayer {
 			([drawn.x, drawn.y, drawn.level], shown.shown_facing()),
 			camera,
 		);
+	}
+
+	fn log_bones(&mut self) {
+		let Some(log) = self.bone_log.as_mut() else {
+			return;
+		};
+		if let Some(mut samples) = self.runner.resources.write::<BoneSamples>() {
+			log.record_frame(&mut samples);
+		}
 	}
 }
 

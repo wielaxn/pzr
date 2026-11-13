@@ -17,6 +17,7 @@
 //! - [`turn_flags`]: the turn flags of a moving character and the twist they are made from (AS25).
 //! - [`root_bone_weight`]: the weight a sub-layer track has on the root-motion bone (AC12, AC16, AS18).
 //! - [`pose_mixing`]: the pose of an actor from its tracks (animation-clips AC9 to AC12, AS18).
+//! - [`mixed_tracks`]: the named tracks a pose is mixed from, for the log of the bones.
 //! - [`torso_twist`], [`maximum_twist`], [`twist_switch`], [`pose_finish`]: the spine twist of a person: its angles, their limit, the switch and
 //!   how the pose is finished (animation-clips AC19, AC19a, AC19b, AC20b).
 //! - [`aim_variables`]: the aim and strafe variables of a player that aims (PL-A1 to PL-A3, PL-V8).
@@ -33,6 +34,7 @@ pub mod entry_clip;
 pub mod entry_search;
 pub mod layer_update;
 pub mod maximum_twist;
+pub mod mixed_tracks;
 pub mod node_events;
 pub mod node_progress;
 pub mod node_selection;

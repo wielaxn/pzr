@@ -96,6 +96,8 @@ JAVA_TOOL_OPTIONS="-javaagent:$PWD/.local/oracle-hooks/bonedump2.jar=$PWD/.local
 python3 tools/parity/player_motion/twist_check.py .local/oracle-hooks/out/pose-a            # rebuild every dump from its tracks and compare (animation-clips AC19b, AC20b)
 ```
 
+Ours writes the same dumps: `python3 tools/parity/player_motion/bone_dump_ours.py --scenarios armleft_pose --out .local/bonelog/armleft-ours` plays the scenarios headless with `pzr script FILE --bone-dump DIR` (at the head's `shots`), `twist_check.py DIR/dumps` rebuilds them and `python3 tools/parity/player_motion/bone_compare.py DIR/dumps .local/oracle-hooks/out/armleft-a --group arms` compares them with the stock's per update (largest bone differences, clip weights, twist angles; `--svg OUT.svg --png` a stick figure of the spine and arm chains of both). A live game's bones: `pzr --bone-log DIR` (docs/dev/running-the-client.md, "The bone log"). Read the comparison with the pause in mind: the update after a stock shot is a double step, so only the first dump of a run is clean (docs/parity/oracle.md, "Our bone dumps against the stock's").
+
 About 20 seconds a scenario (118 scenarios: about 40 minutes behind the client lock; the dumps of a finished run are copied to `.local/golden/player_motion/pose-a/bones/`). `--size 1920x1080` because the pointer is 400
 pixels from the player. The picture pair of a shot (`_bg` hides the player) and `frames.py` give the silhouette comparison with ours once our player has the twist: `frames.py pose_aim_s_w --updates 90` is the case of the first report.
 The hook table and how to build the agent: `.local/oracle-hooks/hooks.md`; the findings: `docs/parity/oracle.md`, "Bone dumps".
