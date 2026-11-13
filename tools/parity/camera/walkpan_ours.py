@@ -4,7 +4,7 @@
 
     python3 tools/parity/camera/walkpan_ours.py [--radius 520] [--angles 0,22.5,...] [--hold 3.0] [--out DIR] [--taps 0.05,0.1,0.2]
 
-Starts `pz-client --single-player --frame-trace` on a private Xvfb (the helpers of tools/parity/client_window/run_client.py: silent audio, a
+Starts `pz-client pzr play --frame-trace` on a private Xvfb (the helpers of tools/parity/client_window/run_client.py: silent audio, a
 scratch home), and for each angle moves the real X pointer to that direction from the window centre, presses the right button and holds a walk
 key (a and d alternate) for --hold seconds, releases both and waits for the pan to return. Then reads the trace (`pan`, `offsets`, `mouse`,
 `right_button` and `aim_input` of every pass) and prints, per leg: the pointer pair, the aim pan target of rule P3, the pan after the hold against the model
@@ -64,8 +64,8 @@ def run(args, out):
     env["PZR_AUDIO"] = "nosound"
     rc.require_silent_audio(env, "walkpan_ours")
     client = subprocess.Popen(
-        [str(CLIENT), "--single-player", "--size", f"{SIZE[0]}x{SIZE[1]}", "--fixed-size", "--profile", args.profile,
-         "--frame-trace", str(out / "trace.jsonl")],
+        [str(CLIENT), "-nosound", "pzr", "--window", f"{SIZE[0]}x{SIZE[1]}", "--fixed-size", "--profile", args.profile,
+         "--frame-trace", str(out / "trace.jsonl"), "play"],
         cwd=ROOT, env=env, stdout=open(out / "client.log", "w"), stderr=subprocess.STDOUT)
     legs = []
     try:

@@ -71,6 +71,16 @@ impl SinglePlayer {
 	}
 }
 
+impl SinglePlayer {
+	/// Turns the standing player to face `angle` (radians, east 0, south a quarter turn) before the first update.
+	pub fn face_at_start(
+		&mut self,
+		angle: f64,
+	) {
+		self.played.face_at_start(angle);
+	}
+}
+
 fn setup_from(run: &ClientRun) -> SimulationSetup {
 	let mut setup = SimulationSetup::single_player(run.window.install.clone());
 	setup.settings_file = run.window.settings_file.clone();
@@ -136,6 +146,10 @@ impl Play for SinglePlayer {
 		body.look = self.look.get_or_init(|| self.dress_or_warn()).clone();
 		body.sex = self.choice.body_sex();
 		Some(body)
+	}
+
+	fn trace_note(&self) -> Option<String> {
+		self.played.trace_note()
 	}
 
 	fn summary(&self) -> serde_json::Value {

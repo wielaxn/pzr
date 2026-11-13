@@ -1,0 +1,35 @@
+# Harness scenario: the client's game states and the solo start (interface step U6; spec/ui/boot-and-flow.md B3 to B17, B21 to B25).
+# Tier: exact for the order of the events, the events of a frame on each screen, the state the Lua reads after the start and after the exit, the files the start
+# writes and the game modes' data; free for the picture of the loading screen's texts except where the stock's pictures give the rows and the sizes of the text.
+#
+# The engine side starts a solo game by the same Lua calls as the oracle's mod (the new-game screens' own buttons) on the client role of the Lua host,
+# frame by frame (example `menu_input_probe` with `--trace`), reads the Lua's state at the menu, in the game, paused and after the exit, and takes pictures of the
+# loading screen and of the title screen. The oracle side is the recorded stock runs under `.local/ui` (never committed): `s5-census` (first firings of a
+# new solo game), `u6-gamemodes` (the game mode registry), `u6-flow` (the loading screen's pictures, the files of the start), `lightning-novideo` (the title screen
+# without the video and its flash), `s1-probes` (the state in a started game).
+[harness]
+name = "ui_flow"
+tier = "exact"
+spec = "spec/ui/boot-and-flow.md"
+
+[runner]
+crates = ["pz-ui", "pz-lua", "pz-lua-api", "pz-lua-classes", "pz-assets", "pz-render-ui", "pz-client"]
+inputs = [
+	"spec/ui/boot-and-flow.md",
+	"spec/audio/ui.md",
+	"tests/oracle/ui/engine_runner.lua",
+	"tests/oracle/ui/probes/U6_game_modes.lua",
+	"tools/parity/ui_flow/flow.jsonl",
+	"tools/parity/ui_flow/menu_background.jsonl",
+	"tools/parity/ui_flow/compare.py",
+	".local/oracle-install/media/lua",
+	".local/oracle-install/media/ui",
+	".local/oracle-install/stdlib.lua",
+	".local/lua-api/surface.txt",
+]
+probes = [
+	"cargo run -p pz-client --release --example menu_input_probe -- --script tools/parity/ui_flow/flow.jsonl --cache {engine_out}/ui_flow/cache --out {engine_out}/ui_flow/flow --trace {engine_out}/ui_flow/flow/trace.jsonl --frames 2800",
+	"cargo run -p pz-client --release --example menu_input_probe -- --script tools/parity/ui_flow/menu_background.jsonl --engine-background on --cache {engine_out}/ui_flow/background_cache --option doVideoEffects=false --out {engine_out}/ui_flow/background --frames 260",
+	"cargo run -p pz-client --release --example ui_draw_probe -- --out {engine_out}/ui_flow/modes --scripts U6_game_modes.lua",
+]
+compare = "python3 tools/parity/ui_flow/compare.py --engine {engine_out}/ui_flow"

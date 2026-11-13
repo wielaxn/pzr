@@ -13,8 +13,10 @@ use crate::ecs::resources::aim_marker::AimMarker;
 use crate::ecs::resources::client_setup::ClientSetup;
 use crate::ecs::resources::composer::Composer;
 use crate::ecs::resources::frame_laps::FrameLaps;
+use crate::ecs::resources::game_world::GameWorld;
 use crate::ecs::resources::late::Late;
 use crate::ecs::resources::played_body_state::PlayedBodyState;
+use crate::ecs::resources::played_sky::PlayedSky;
 use crate::ecs::resources::played_place::PlayedCharacter;
 use crate::ecs::resources::presentation::Presentation;
 use crate::ecs::systems::ask_scene::ask_scene;
@@ -23,6 +25,7 @@ use crate::ecs::systems::decide_exit::decide_exit;
 use crate::ecs::systems::end_wait_lap::end_wait_lap;
 use crate::ecs::systems::follow_played_character::follow_played_character;
 use crate::ecs::systems::hide_pointer_while_aiming::hide_pointer_while_aiming;
+use crate::ecs::systems::note_world_revision::note_world_revision;
 use crate::ecs::systems::plan_aim_marker::plan_aim_marker;
 use crate::ecs::systems::present_loading::present_loading;
 use crate::ecs::systems::present_picture::present_picture;
@@ -61,7 +64,9 @@ impl Plugin for PresentPlugin {
 		ctx.resources.insert(Presentation::default());
 		ctx.resources.insert(PlayedCharacter::default());
 		ctx.resources.insert(PlayedBodyState::default());
+		ctx.resources.insert(PlayedSky::default());
 		ctx.resources.insert(AimMarker::default());
+		ctx.resources.insert(GameWorld::default());
 		ctx.resources.insert(RunSummary::default());
 		ctx.resources.insert(FrameLaps(Stopwatch::start()));
 
@@ -74,7 +79,10 @@ impl Plugin for PresentPlugin {
 		ctx.add_system(stage, resize_display)
 			.after(read_window_outcome)
 			.run_if(presentation_is_open);
-		ctx.add_system(stage, ask_scene).after(resize_display).run_if(presentation_is_open);
+		ctx.add_system(stage, note_world_revision)
+			.after(resize_display)
+			.run_if(presentation_is_open);
+		ctx.add_system(stage, ask_scene).after(note_world_revision).run_if(presentation_is_open);
 		ctx.add_system(stage, take_scene_messages).after(ask_scene).run_if(presentation_is_open);
 		ctx.add_system(stage, plan_aim_marker)
 			.after(take_scene_messages)

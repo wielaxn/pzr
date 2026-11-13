@@ -3,15 +3,6 @@
 use super::light::Light;
 use super::surroundings::LightSurroundings;
 
-/// For each corner of a square, in the order north-west, north-east, south-east, south-west, the offsets of the neighbour across the vertical
-/// line through the corner, of the one across the horizontal line, and of the diagonal one: the three squares that share the corner with it.
-const CORNER_NEIGHBOURS: [[(i32, i32); 3]; 4] = [
-	[(-1, 0), (0, -1), (-1, -1)],
-	[(1, 0), (0, -1), (1, -1)],
-	[(1, 0), (0, 1), (1, 1)],
-	[(-1, 0), (0, 1), (-1, 1)],
-];
-
 /// The floor vertex colours of the square at (`x`, `y`): each the largest, per channel, of the light of the squares that share the corner and
 /// that no wall separates from the square (`colour_at` gives a square's colour, `None` for one that is not there).
 ///
@@ -27,31 +18,38 @@ pub fn floor_vertex_lights(
 	y: i32,
 ) -> [Light; 4] {
 	let own = colour_at(x, y).unwrap_or(Light::BLACK);
-	CORNER_NEIGHBOURS.map(|[across_x, across_y, diagonal]| {
-		let joined = |offset: (i32, i32)| {
-			colour_at(x + offset.0, y + offset.1).filter(|_| {
-				surroundings.edge_between((x, y), (x + offset.0, y + offset.1)).lets_light_through()
-			})
-		};
-		let side_x = joined(across_x);
-		let side_y = joined(across_y);
-		let diagonal_light = colour_at(x + diagonal.0, y + diagonal.1).filter(|_| {
-			let reached_from = |side: Option<Light>, offset: (i32, i32)| {
-				side.is_some()
-					&& surroundings
-						.edge_between(
-							(x + offset.0, y + offset.1),
-							(x + diagonal.0, y + diagonal.1),
-						)
-						.lets_light_through()
-			};
-			reached_from(side_x, across_x) || reached_from(side_y, across_y)
-		});
-		[Some(own), side_x, side_y, diagonal_light]
-			.into_iter()
-			.flatten()
-			.fold(Light::BLACK, Light::brightest_of)
-	})
+	let joined = |offset: (i32, i32)| {
+		colour_at(x + offset.0, y + offset.1).filter(|_| {
+			surroundings.edge_between((x, y), (x + offset.0, y + offset.1)).lets_light_through()
+		})
+	};
+	let (north, east, south, west) = (joined((0, -1)), joined((1, 0)), joined((0, 1)), joined((-1, 0)));
+	let corner = |across_x: (i32, i32), side_x: Option<Light>, across_y: (i32, i32), side_y: Option<Light>| {
+		let diagonal = (across_x.0, across_y.1);
+		let base = [side_x, side_y].into_iter().flatten().fold(own, Light::brightest_of);
+		// pzr:opt D212 the diagonal square's edges are looked at only when its colour is brighter than the rest of the corner's, as it changes nothing otherwise (proof: `crates/plugins/runtime/light/src/logic/vertex_light.rs` test `the_quick_rule_equals_the_plain_one`)
+		let diagonal_light = colour_at(x + diagonal.0, y + diagonal.1)
+			.filter(|light| light.brightest_of(base) != base)
+			.filter(|_| {
+				let reached_from = |side: Option<Light>, offset: (i32, i32)| {
+					side.is_some()
+						&& surroundings
+							.edge_between(
+								(x + offset.0, y + offset.1),
+								(x + diagonal.0, y + diagonal.1),
+							)
+							.lets_light_through()
+				};
+				reached_from(side_x, across_x) || reached_from(side_y, across_y)
+			});
+		diagonal_light.map_or(base, |light| light.brightest_of(base))
+	};
+	[
+		corner((-1, 0), west, (0, -1), north),
+		corner((1, 0), east, (0, -1), north),
+		corner((1, 0), east, (0, 1), south),
+		corner((-1, 0), west, (0, 1), south),
+	]
 }
 
 #[cfg(test)]
@@ -154,5 +152,120 @@ mod tests {
 		);
 		assert_eq!(south_east, 80, "the diagonal 60 and the square below, 80");
 		assert_eq!(south_west, 80);
+	}
+
+	/// The rule without the quick path: every diagonal's edges are looked at.
+	fn plain_vertices(
+		surroundings: &dyn LightSurroundings,
+		colour_at: &dyn Fn(i32, i32) -> Option<Light>,
+		x: i32,
+		y: i32,
+	) -> [Light; 4] {
+		const CORNERS: [[(i32, i32); 3]; 4] = [
+			[(-1, 0), (0, -1), (-1, -1)],
+			[(1, 0), (0, -1), (1, -1)],
+			[(1, 0), (0, 1), (1, 1)],
+			[(-1, 0), (0, 1), (-1, 1)],
+		];
+		let own = colour_at(x, y).unwrap_or(Light::BLACK);
+		CORNERS.map(|[across_x, across_y, diagonal]| {
+			let joined = |offset: (i32, i32)| {
+				colour_at(x + offset.0, y + offset.1).filter(|_| {
+					surroundings
+						.edge_between((x, y), (x + offset.0, y + offset.1))
+						.lets_light_through()
+				})
+			};
+			let (side_x, side_y) = (joined(across_x), joined(across_y));
+			let diagonal_light = colour_at(x + diagonal.0, y + diagonal.1).filter(|_| {
+				let reached_from = |side: Option<Light>, offset: (i32, i32)| {
+					side.is_some()
+						&& surroundings
+							.edge_between(
+								(x + offset.0, y + offset.1),
+								(x + diagonal.0, y + diagonal.1),
+							)
+							.lets_light_through()
+				};
+				reached_from(side_x, across_x) || reached_from(side_y, across_y)
+			});
+			[Some(own), side_x, side_y, diagonal_light]
+				.into_iter()
+				.flatten()
+				.fold(Light::BLACK, Light::brightest_of)
+		})
+	}
+
+	/// A square block of lights with walls between some neighbours, made from a counter.
+	struct Scattered {
+		levels: Vec<u8>,
+		stopped: Vec<bool>,
+	}
+
+	const SIDE: i32 = 9;
+
+	impl Scattered {
+		fn from_seed(mut seed: u64) -> Scattered {
+			let mut next = move || {
+				seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
+				(seed >> 33) as u32
+			};
+			let steps = [0u8, 127, 170, 255, 223];
+			let levels = (0..SIDE * SIDE).map(|_| steps[(next() % 5) as usize]).collect();
+			let stopped = (0..SIDE * SIDE * 2).map(|_| next() % 4 == 0).collect();
+			Scattered {
+				levels,
+				stopped,
+			}
+		}
+
+		fn at(&self, x: i32, y: i32) -> Option<Light> {
+			(0..SIDE).contains(&x)
+				.then_some(())
+				.filter(|_| (0..SIDE).contains(&y))
+				.map(|_| Light::grey(self.levels[(y * SIDE + x) as usize]))
+		}
+	}
+
+	impl LightSurroundings for Scattered {
+		fn has_square(&self, x: i32, y: i32) -> bool {
+			self.at(x, y).is_some()
+		}
+		fn is_open_to_sky(&self, _: i32, _: i32) -> bool {
+			true
+		}
+		fn is_seen(&self, _: i32, _: i32) -> bool {
+			true
+		}
+		fn edge_between(&self, from: (i32, i32), to: (i32, i32)) -> EdgeLight {
+			let (near, along_x) = if to.0 != from.0 {
+				(if to.0 > from.0 { from } else { to }, 0)
+			} else {
+				(if to.1 > from.1 { from } else { to }, 1)
+			};
+			let slot = ((near.1 * SIDE + near.0) * 2 + along_x) as usize;
+			if self.stopped.get(slot).copied().unwrap_or(true) {
+				EdgeLight::Stopped
+			} else {
+				EdgeLight::Passes
+			}
+		}
+	}
+
+	#[test]
+	fn the_quick_rule_equals_the_plain_one() {
+		for seed in 0..200 {
+			let block = Scattered::from_seed(seed);
+			let colour_at = |x: i32, y: i32| block.at(x, y);
+			for y in 0..SIDE {
+				for x in 0..SIDE {
+					assert_eq!(
+						floor_vertex_lights(&block, &colour_at, x, y),
+						plain_vertices(&block, &colour_at, x, y),
+						"seed {seed}, square ({x}, {y})"
+					);
+				}
+			}
+		}
 	}
 }

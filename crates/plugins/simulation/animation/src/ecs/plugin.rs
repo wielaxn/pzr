@@ -7,16 +7,21 @@ use pz_stages::{SimStage, WorldSeedNumber, insert_unless_present};
 
 use crate::ecs::resources::animation_library::AnimationLibrary;
 use crate::ecs::resources::clip_store::ClipStore;
+use crate::ecs::resources::idle_blend_variant::IdleBlendVariant;
 use crate::ecs::systems::advance_tracks::advance_tracks;
+use crate::ecs::systems::apply_traversal_events::apply_traversal_events;
+use crate::ecs::systems::apply_traversal_states::apply_traversal_states;
 use crate::ecs::systems::choose_nodes::choose_nodes;
 use crate::ecs::systems::evaluate_action_states::evaluate_action_states;
 use crate::ecs::systems::extract_root_motion::extract_root_motion;
 use crate::ecs::systems::fire_node_events::fire_node_events;
+use crate::ecs::systems::hold_body_without_nodes::hold_body_without_nodes;
 use crate::ecs::systems::hold_flags_while_alive::hold_flags_while_alive;
 use crate::ecs::systems::mix_poses::mix_poses;
 use crate::ecs::systems::player_animation_variables::player_animation_variables;
 use crate::ecs::systems::publish_clip_speed::publish_clip_speed;
 use crate::ecs::systems::set_animator_layers::set_animator_layers;
+use crate::ecs::systems::set_look_angle::set_look_angle;
 use crate::ecs::systems::set_twist_switch::set_twist_switch;
 use crate::ecs::systems::step_twist_angles::step_twist_angles;
 use crate::ecs::systems::update_nodes::update_nodes;
@@ -36,6 +41,8 @@ impl Plugin for ActorAnimationPlugin {
 		insert_unless_present(ctx, ClipStore::default());
 		// The speed multipliers of nodes draw from the world seed, like every stage's random streams.
 		insert_unless_present(ctx, WorldSeedNumber(0));
+		// The order of tied outline points of a blend field is drawn per node file, from the world seed's own stream, unless a setting pins it.
+		insert_unless_present(ctx, IdleBlendVariant::Random);
 		let stage = SimStage::Animation;
 		ctx.add_system(stage, evaluate_action_states);
 		ctx.add_system(stage, set_animator_layers).after(evaluate_action_states);
@@ -70,9 +77,20 @@ impl Plugin for AnimationPlugin {
 		let stage = SimStage::Animation;
 		ctx.add_system(stage, player_animation_variables).before(evaluate_action_states);
 		ctx.add_system(stage, publish_clip_speed).after(extract_root_motion);
+		// A traversal state sets its variables before the nodes of the update are chosen; the events of the nodes act after they fired.
+		ctx.add_system(stage, apply_traversal_states)
+			.after(evaluate_action_states)
+			.before(set_animator_layers);
+		ctx.add_system(stage, apply_traversal_events).after(fire_node_events);
 		// The spine twist of a person: its angles step after the nodes of the update are chosen (the maximum twist reads them), the switch
 		// follows, and the pose of the update is mixed with both.
 		ctx.add_system(stage, step_twist_angles).after(update_nodes).before(mix_poses);
 		ctx.add_system(stage, set_twist_switch).after(step_twist_angles).before(mix_poses);
+		// The cone's axis is this same body angle plus twist angle (vision V37 a), written once the twist has stepped.
+		ctx.add_system(stage, set_look_angle).after(step_twist_angles);
+		// An update in which nothing plays turns no body: taken back before the twist reads the body angle.
+		ctx.add_system(stage, hold_body_without_nodes)
+			.after(update_nodes)
+			.before(step_twist_angles);
 	}
 }

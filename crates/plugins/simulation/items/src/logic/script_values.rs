@@ -25,10 +25,18 @@ pub fn integer_or(
 	item.key_integer(key).unwrap_or(default)
 }
 
-/// The script `Weight` of an item (default 1, never below 0: the parser raises a negative weight to 0).
+/// The script `Weight` of an item (default 1, never below 0: the parser raises a negative weight to 0). A hidden item whose script has no `Weight`
+/// weighs nothing (measured on the 198 hidden clothing items of the build).
 pub fn script_weight(item: &ItemScript) -> f32 {
-	number_or(item, "weight", DEFAULT_SCRIPT_WEIGHT)
+	let default = if item.key_is_true("hidden") {
+		HIDDEN_ITEM_WEIGHT
+	} else {
+		DEFAULT_SCRIPT_WEIGHT
+	};
+	number_or(item, "weight", default)
 }
 
 /// Weight of an item whose script has no `Weight` key (item-derived-properties, property map).
 const DEFAULT_SCRIPT_WEIGHT: f32 = 1.0;
+/// Weight of a hidden item whose script has no `Weight` key.
+const HIDDEN_ITEM_WEIGHT: f32 = 0.0;

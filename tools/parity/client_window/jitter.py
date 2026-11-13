@@ -9,6 +9,11 @@ port of 127.0.0.1, a scratch folder, no save). A client of the owner is never to
 
     python3 tools/parity/client_window/jitter.py [--modes single-player,connect] [--seconds 8] [--size 1280x720] [--keys d] [--json FILE]
 
+`--paced HZ[,HZ...]` runs on a PACED display instead of Xvfb: a headless compositor with a vblank timer at that refresh rate
+(`paced_display.py`; the client's Fifo present is released by it), and reads the pass-interval series and the picture series per rate. With
+vertical sync every pass must be one refresh interval; `--check` with `--paced` gates on PACED_BOUNDS. `--shuttle S` alternates the held key
+between the first key and `d` every S seconds so a long run (`--seconds 600`) stays inside the free ground of the scene.
+
 `--check` exits 1 when the speed the camera shows varies more than the bounds in BOUNDS allow (connect mode), so a harness can gate on it.
 """
 import argparse
@@ -27,10 +32,11 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import paced_display  # noqa: E402
 import run_client  # noqa: E402
 
 SETTLE_S = 3.0           # after the window opens and before the key goes down (the world and the first picture)
-TRIM_S = 1.0             # the first and last seconds of the held key are left out (start-up of the walk, the stop)
+TRIM_S = 2.0             # the first and last two seconds of the held key are left out (the start-up curve, which overshoots for 1.3 s at a run, and the stop)
 SERVER_WAIT_S = 120
 # The picture of a followed player must move at the walking speed of the player plugin's shod player (2.168 squares a second, spec movement-combat M4) on every pass: the speed of
 # the place the picture was made at, step over the real time of the pass, varies by at most a tenth of its mean and its mean is within a
@@ -44,6 +50,15 @@ DEFAULT_KEYS = {"single-player": "a", "connect": "d"}
 # The single-player player moves at its gait's steady speed, 2.168 squares a second walking (client-rates G2), once the start-up curve (client-rates
 # G4, under a second) is over; the trace leaves out the first and the last second. The mean of the shown speed must be within this share of it.
 STEADY_SPEED_TOLERANCE = 0.01
+# On a paced display (vertical sync) the loop is paced by the refresh: every pass is one interval, so the series is flat; the picture on the window moves
+# in proportion to the time (the scene thread must answer inside the interval). The bounds are the owner's rule of 2026-11-11.
+# The picture may be as far off the straight walk as the stock's own whole-pixel offsets are (oracle camsuite3 walking legs: rms up to 0.6, largest up to 3.3).
+WARM_UP_MS = 2000.0
+# The picture is made for the camera of its pass (age 0) or for one a constant number of passes before it; the swapchain never asks to be configured again
+# while the player moves (Suboptimal, Outdated); the parts of the scene thread's answer (mailbox wait, preparing, one lap per stage, finishing) add up to
+# the answer within 5 percent.
+PACED_BOUNDS = {"dt_sd_ms_max": 0.1, "dt_over_intervals_max": 1.5, "unchanged_share_max": 0.0, "picture_residual_rms_px_max": 0.7, "picture_residual_max_px_max": 3.3,
+                "picture_age_range_max": 1, "acquire_not_success_max": 0, "answer_unaccounted_share_max": 0.05}
 DT_EDGES_MS = (8, 12, 15, 17.5, 20, 25, 33, 50, 100)
 
 
@@ -151,10 +166,170 @@ def analyse(frames):
     return result
 
 
+def line_residuals(times_s, values):
+    """The distances of `values` from the straight line through them against `times_s` (a walk at a steady speed is one: whatever is off it
+    is judder, a pass that stood still or ran ahead)."""
+    if len(values) < 3:
+        return []
+    slope, intercept = statistics.linear_regression(times_s, values)
+    return [v - (slope * t + intercept) for t, v in zip(times_s, values)]
+
+
+def residual_summary(frames, key):
+    """Rms and largest distance, in screen pixels, of the place of `key` of each presented pass from the straight line of the walk (the
+    two screen axes separately)."""
+    shown = [f for f in frames if f["presented"] and f.get(key)]
+    if len(shown) < 10:
+        return {}
+    times = [f["at_ms"] / 1000 for f in shown]
+    axes = list(zip(*[pixels(f[key]) for f in shown]))
+    per_axis = [line_residuals(times, list(axis)) for axis in axes]
+    distances = [math.hypot(*pair) for pair in zip(*per_axis)]
+    return {"rms": math.sqrt(statistics.fmean(d * d for d in distances)), "max": max(distances)}
+
+
+def offsets_residual(frames):
+    """Rms and largest distance, in pixels, of the camera's whole-pixel offsets of each pass from the straight line of the walk: what the stock's
+    own offsets show (walking, oracle camsuite3 `f_walk_n` and `f_walk_e`: rms 0.4 to 0.6, largest 0.6 to 3.1)."""
+    seen = [f for f in frames if f.get("offsets")]
+    if len(seen) < 10:
+        return {}
+    times = [f["at_ms"] / 1000 for f in seen]
+    per_axis = [line_residuals(times, [f["offsets"][axis] for f in seen]) for axis in (0, 1)]
+    distances = [math.hypot(*pair) for pair in zip(*per_axis)]
+    return {"rms": math.sqrt(statistics.fmean(d * d for d in distances)), "max": max(distances)}
+
+
+def in_motion_dts(frames):
+    """The intervals between passes while the player is moving, over the whole run (every leg of a shuttle): a pass counts when the place the
+    camera follows differs from the one before it and the same held for the pass before. An idle window on the paced display is not trusted: the
+    compositor skips its pacing for frames that do not change (see spec/render/window-pacing.md, question render.window.pacing.control.001)."""
+    moving = [a["followed"] != b["followed"] for a, b in zip(frames, frames[1:])]
+    first_drawn = next((f["at_ms"] for f in frames if f["drew"]), 0.0)
+    return [f["dt_ms"] for f, now, before in zip(frames[2:], moving[1:], moving) if now and before and f["at_ms"] > first_drawn + WARM_UP_MS]
+
+
+def analyse_paced(frames, hz, first_leg_s=None):
+    """What a paced display (vertical sync at `hz`) shows: the series of pass intervals, and how the picture moves from refresh to refresh.
+
+    Every pass of a paced loop is one refresh interval, so `dt_ms` is flat; a presented pass whose picture is the one before (`unchanged`)
+    is a refresh that shows no motion, and the distance of the picture's place from the straight line of the walk is the judder in pixels."""
+    interval = 1000.0 / hz
+    window = moving_window(frames)
+    if first_leg_s and window:
+        window = [f for f in window if f["at_ms"] <= window[0]["at_ms"] + first_leg_s * 1000]
+    row = {"hz": hz, "interval_ms": interval, "passes": len(frames), "moving_passes": len(window)}
+    # The first seconds after the first picture fill the swapchain's queue (passes of 2 ms) and are left out.
+    first_drawn = next((f["at_ms"] for f in frames if f["drew"]), 0.0)
+    dts = [f["dt_ms"] for f in frames if f["at_ms"] > first_drawn + WARM_UP_MS and f["dt_ms"] < 1000]
+    if dts:
+        row["dt_all"] = spread(dts) | {"over_1_5": sum(d > 1.5 * interval for d in dts), "over_1_1": sum(d > 1.1 * interval for d in dts)}
+        row["dt_all_ordered"] = sorted(dts)[-5:]
+    motion = in_motion_dts(frames)
+    if motion:
+        row["dt_motion"] = spread(motion) | {"over_1_5": sum(d > 1.5 * interval for d in motion), "over_1_1": sum(d > 1.1 * interval for d in motion),
+                                             "longest_five": sorted(motion)[-5:]}
+    if len(window) < 10:
+        return row
+    wdts = [f["dt_ms"] for f in window[1:]]
+    row["dt_moving"] = spread(wdts) | {"over_1_5": sum(d > 1.5 * interval for d in wdts)}
+    shown = [f for f in window if f["presented"] and f.get("picture")]
+    pairs = list(zip(shown, shown[1:]))
+    moved = [math.hypot(*(b - a for a, b in zip(pixels(x["picture"]), pixels(y["picture"])))) for x, y in pairs]
+    row["presented"] = len(shown)
+    row["drew_share"] = sum(f["drew"] for f in window) / len(window)
+    row["picture_unchanged"] = sum(step == 0 for step in moved)
+    row["unchanged_share"] = row["picture_unchanged"] / len(moved) if moved else float("nan")
+    row["picture_step_px"] = spread(moved)
+    row["picture_speed_px_per_s"] = spread([m / ((y["at_ms"] - x["at_ms"]) / 1000) for m, (x, y) in zip(moved, pairs) if y["at_ms"] > x["at_ms"]])
+    row["picture_residual_px"] = residual_summary(window, "picture")
+    row["shown_residual_px"] = residual_summary(window, "shown")
+    row["offsets_residual_px"] = offsets_residual(window)
+    lag = [math.hypot(*(a - b for a, b in zip(pixels(f["shown"]), pixels(f["picture"])))) for f in shown]
+    row["picture_lag_px"] = spread(lag)
+    ages = [f["picture_age_passes"] for f in shown if f.get("picture_age_passes") is not None]
+    if ages:
+        row["picture_age_passes"] = spread(ages) | {"range": max(ages) - min(ages)}
+        row["canvas_age_passes"] = spread([f["canvas_age_passes"] for f in shown if f.get("canvas_age_passes") is not None])
+        row["picture_source"] = {name: sum(f.get("picture_source") == name for f in shown) for name in sorted({f.get("picture_source") for f in shown}, key=str)}
+    row["acquire"] = {name: sum(f.get("acquire") == name for f in window) for name in sorted({f.get("acquire") for f in window}, key=str)}
+    for name in ("acquire_ms", "blit_ms", "present_ms"):
+        values = [f[name] for f in window if f.get(name) is not None]
+        if values:
+            row[name] = spread(values)
+    row["ticks_due"] = {str(n): sum(f["ticks_due"] == n for f in window) for n in sorted({f["ticks_due"] for f in window})}
+    return row
+
+
+def answer_parts(timing_path):
+    """The parts of the scene thread's answers from the timing log's summary: name -> mean ms, the whole, and the share no part covers."""
+    for line in Path(timing_path).read_text().splitlines():
+        if '"kind":"summary"' in line:
+            parts = json.loads(line).get("answer_parts_ms")
+            if parts:
+                return {"means": {p["name"]: p.get("mean") for p in parts["parts"]}, "unaccounted_share_mean": parts["unaccounted_share_mean"]}
+    return None
+
+
+def show_paced(mode, row):
+    print(f"== {mode} paced at {row['hz']} Hz (interval {row['interval_ms']:.3f} ms): {row['passes']} passes, {row.get('moving_passes', 0)} while moving")
+    d = row.get("dt_motion")
+    if d:
+        print(f"   pass interval (player moving, every leg): {d['n']} passes, mean {d['mean']:.3f} sd {d['sd']:.3f} min {d['min']:.3f} max {d['max']:.3f} ms; over 1.1 intervals {d['over_1_1']}, over 1.5 {d['over_1_5']}")
+    d = row.get("dt_all")
+    if d:
+        print(f"   pass interval (all): mean {d['mean']:.3f} sd {d['sd']:.3f} min {d['min']:.3f} max {d['max']:.3f} ms; over 1.1 intervals {d['over_1_1']}, over 1.5 {d['over_1_5']}; longest five {[round(v, 1) for v in row['dt_all_ordered']]}")
+    if "dt_moving" not in row:
+        print("   no walking seen in the trace")
+        return
+    d = row["dt_moving"]
+    print(f"   pass interval (moving): mean {d['mean']:.3f} sd {d['sd']:.3f} min {d['min']:.3f} max {d['max']:.3f} ms; over 1.5 intervals {d['over_1_5']}; passes that drew a new picture {row['drew_share'] * 100:.1f} %")
+    p, v = row["picture_step_px"], row["picture_speed_px_per_s"]
+    print(f"   picture per presented pass ({row['presented']}): step mean {p['mean']:.2f} px sd {p['sd']:.2f} min {p['min']:.2f} max {p['max']:.2f}; unchanged {row['picture_unchanged']} ({row['unchanged_share'] * 100:.1f} %); speed cv {v['cv']:.3f}")
+    r, q, g = row["picture_residual_px"], row["shown_residual_px"], row["picture_lag_px"]
+    print(f"   distance from the straight walk: picture rms {r['rms']:.2f} max {r['max']:.2f} px, camera of the pass rms {q['rms']:.2f} max {q['max']:.2f} px; the pass's whole-pixel offsets rms {row['offsets_residual_px']['rms']:.2f} max {row['offsets_residual_px']['max']:.2f} px (the stock's own: rms 0.4 to 0.6, max 0.6 to 3.1); picture behind the camera of its pass by {g['mean']:.1f} px (max {g['max']:.1f}); updates due per pass {row['ticks_due']}")
+
+
+def show_paced_extras(row):
+    if "picture_age_passes" in row:
+        a, c = row["picture_age_passes"], row["canvas_age_passes"]
+        print(f"   picture age {a['mean']:.2f} passes (range {a['range']}); canvas age mean {c['mean']:.1f} max {c['max']:.0f}; pictures from {row['picture_source']}")
+    print(f"   swapchain answers while moving {row['acquire']}; acquire mean {row['acquire_ms']['mean']:.3f} max {row['acquire_ms']['max']:.2f} ms, blit {row['blit_ms']['mean']:.3f}, present {row['present_ms']['mean']:.3f} ms" if "acquire_ms" in row else "")
+    parts = row.get("answer_parts")
+    if parts:
+        means = ", ".join(f"{name} {mean:.2f}" for name, mean in parts["means"].items())
+        print(f"   scene answer (mean ms): {means}; no part covers {parts['unaccounted_share_mean'] * 100:.2f} % of it")
+
+
+def check_paced(row):
+    """The failures of a paced row against PACED_BOUNDS, as text lines."""
+    failures = []
+    age = row.get("picture_age_passes")
+    if age and age["range"] > PACED_BOUNDS["picture_age_range_max"]:
+        failures.append(f"the picture age varies over {age['range']} passes, limit {PACED_BOUNDS['picture_age_range_max']}")
+    bad_acquire = sum(count for name, count in row.get("acquire", {}).items() if name not in ("success", "None"))
+    if bad_acquire > PACED_BOUNDS["acquire_not_success_max"]:
+        failures.append(f"{bad_acquire} presents did not get a plain success from the swapchain: {row['acquire']}")
+    parts = row.get("answer_parts")
+    if parts and parts["unaccounted_share_mean"] > PACED_BOUNDS["answer_unaccounted_share_max"]:
+        failures.append(f"the parts of the scene answer leave {parts['unaccounted_share_mean'] * 100:.1f} % of it uncovered")
+    d = row.get("dt_motion", {})
+    if not d or d["sd"] > PACED_BOUNDS["dt_sd_ms_max"]:
+        failures.append(f"the pass interval has sd {d.get('sd')} ms, limit {PACED_BOUNDS['dt_sd_ms_max']}")
+    if d and d["over_1_5"] > 0:
+        failures.append(f"{d['over_1_5']} passes took over {PACED_BOUNDS['dt_over_intervals_max']} intervals")
+    if row.get("unchanged_share", 1) > PACED_BOUNDS["unchanged_share_max"]:
+        failures.append(f"{row.get('unchanged_share', 1) * 100:.1f} % of the presented pictures show no motion")
+    r = row.get("picture_residual_px", {})
+    if not r or r["rms"] > PACED_BOUNDS["picture_residual_rms_px_max"] or r["max"] > PACED_BOUNDS["picture_residual_max_px_max"]:
+        failures.append(f"the picture is off the straight walk by rms {r.get('rms')} and up to {r.get('max')} px (limits {PACED_BOUNDS['picture_residual_rms_px_max']} and {PACED_BOUNDS['picture_residual_max_px_max']}, the stock's own rounding)")
+    return failures
+
+
 def start_server(scratch, port, env):
     cargo_target = run_client.target_dir() / "release" / "pz-server"
     log = open(scratch / "server.log", "w")
-    proc = subprocess.Popen([str(cargo_target), "--bind", "127.0.0.1", "--port", str(port)], cwd=run_client.ROOT, env=env,
+    proc = subprocess.Popen([str(cargo_target), "-ip", "127.0.0.1", "-port", str(port)], cwd=run_client.ROOT, env=env,
                             stdout=log, stderr=subprocess.STDOUT)
     deadline = time.time() + SERVER_WAIT_S
     while time.time() < deadline:
@@ -167,40 +342,64 @@ def start_server(scratch, port, env):
     raise RuntimeError("pz-server did not report listening")
 
 
-def run_mode(mode, binary, size, seconds, keys, scratch, client_args, profile="faithful"):
-    case_dir = scratch / mode
+def hold_keys(env, keys, seconds, shuttle):
+    """Holds `keys` for `seconds`; with `shuttle` the direction key (the first) and `d` take turns every `shuttle` seconds (the modifiers stay held)."""
+    if not shuttle:
+        for key in keys:
+            run_client.xdo(env, "keydown", key)
+        time.sleep(seconds)
+        for key in keys:
+            run_client.xdo(env, "keyup", key)
+        return
+    direction, modifiers = keys[0], keys[1:]
+    for key in modifiers:
+        run_client.xdo(env, "keydown", key)
+    end, current, turn = time.time() + seconds, direction, 0
+    while time.time() < end:
+        run_client.xdo(env, "keydown", current)
+        time.sleep(min(shuttle, max(0.0, end - time.time())))
+        run_client.xdo(env, "keyup", current)
+        turn += 1
+        current = "d" if turn % 2 else direction
+    for key in modifiers:
+        run_client.xdo(env, "keyup", key)
+
+
+def run_mode(mode, binary, size, seconds, keys, scratch, client_args, profile="faithful", paced_hz=None, shuttle=None):
+    case_dir = scratch / (f"{mode}-{paced_hz}hz" if paced_hz else mode)
     case_dir.mkdir()
     width, height = size.split("x")
-    display = run_client.Display(scratch, (int(width), int(height)))
+    display = (paced_display.PacedDisplay(scratch, (int(width), int(height)), paced_hz) if paced_hz
+               else run_client.Display(scratch, (int(width), int(height))))
     env = run_client.client_env(display, scratch)
     server = None
     try:
-        extra = ["--size", size, "--profile", profile, "--frame-trace", str(case_dir / "trace.jsonl"), "--timing", str(case_dir / "timing.jsonl"), "--report", str(case_dir / "report.json")]
-        extra += client_args
+        extra = ["-nosound", "pzr", "--window", size, "--profile", profile, "--frame-trace", str(case_dir / "trace.jsonl"), "--timing", str(case_dir / "timing.jsonl"), "--report", str(case_dir / "report.json")]
         if mode == "single-player":
-            extra.append("--single-player")
+            extra.append("play")
         else:
             port = free_port()
             server = start_server(scratch, port, env)
-            extra += ["--connect", f"127.0.0.1:{port}", "--user", "ann", "--password", "secret"]
+            extra += ["connect", f"127.0.0.1:{port}", "--user", "ann", "--password", "secret"]
+        extra += client_args
         run_client.require_silent_audio(env, "jitter")
         client = subprocess.Popen([str(binary), *extra], cwd=run_client.ROOT, env=env, stdout=open(case_dir / "client.log", "w"),
                                   stderr=subprocess.STDOUT)
         run_client.wait_for_window(env, client)
         run_client.xdo(env, "mousemove", 640, 360)
         time.sleep(SETTLE_S)
-        for key in keys:
-            run_client.xdo(env, "keydown", key)
-        time.sleep(seconds)
-        for key in keys:
-            run_client.xdo(env, "keyup", key)
+        hold_keys(env, keys, seconds, shuttle)
         time.sleep(0.5)
         run_client.press_escape(env)
         code = run_client.finish(client, "Escape", case_dir)
         if not (case_dir / "trace.jsonl").exists():
             raise RuntimeError(f"{mode}: the client (exit {code}) wrote no trace; its log:\n{(case_dir / 'client.log').read_text()[-1500:]}")
-        row = analyse(read_trace(case_dir / "trace.jsonl"))
+        frames = read_trace(case_dir / "trace.jsonl")
+        row = analyse(frames)
         row["exit"] = code
+        if paced_hz:
+            row["paced"] = analyse_paced(frames, paced_hz, shuttle - 2 if shuttle else None)
+            row["paced"]["answer_parts"] = answer_parts(case_dir / "timing.jsonl")
         return row
     finally:
         if server is not None:
@@ -247,28 +446,46 @@ def main():
     parser.add_argument("--from-trace", default=None, help="only analyse this trace file (no run)")
     parser.add_argument("--binary", default=None, help="a client binary to run instead of the release build (to compare two builds)")
     parser.add_argument("--grid-hz", type=float, default=60.0, help="read the screen as a display of this refresh rate (default 60)")
-    parser.add_argument("--check", action="store_true", help="exit 1 when the step of the shown place varies more than BOUNDS allows")
+    parser.add_argument("--paced", default=None, help="run on a paced display (paced_display.py) at these refresh rates, e.g. 60,72,144, and read the pass-interval and picture series")
+    parser.add_argument("--shuttle", type=float, default=None, help="alternate the direction key and d every this many seconds (long runs)")
+    parser.add_argument("--check", action="store_true", help="exit 1 when the step of the shown place varies more than BOUNDS allows (with --paced: than PACED_BOUNDS allows)")
     args = parser.parse_args()
     global GRID_HZ, GRID_MS
     GRID_HZ, GRID_MS = args.grid_hz, 1000.0 / args.grid_hz
+    paced_rates = [int(hz) for hz in args.paced.split(",")] if args.paced else [None]
     if args.from_trace:
-        show(args.from_trace, analyse(read_trace(args.from_trace)) | {"exit": "-"})
+        frames = read_trace(args.from_trace)
+        show(args.from_trace, analyse(frames) | {"exit": "-"})
+        if args.paced:
+            show_paced(args.from_trace, analyse_paced(frames, paced_rates[0], args.shuttle - 2 if args.shuttle else None))
         return 0
-    for tool in ("Xvfb", "xdotool"):
+    for tool in ("xdotool", "gamescope" if args.paced else "Xvfb"):
         if shutil.which(tool) is None:
             print(f"blocked: {tool} is not installed")
             return 3
     binary = Path(args.binary) if args.binary else run_client.build_client("release")
-    subprocess.run(["cargo", "build", "--release", *run_client.MANIFEST, "-p", "pz-server@0.1.0"], cwd=run_client.ROOT, check=True,
-                   capture_output=True)
+    if "connect" in args.modes:
+        subprocess.run(["cargo", "build", "--release", *run_client.MANIFEST, "-p", "pz-server@0.1.0"], cwd=run_client.ROOT, check=True,
+                       capture_output=True)
     scratch = Path(tempfile.mkdtemp(prefix="pzr-jitter-"))
     rows, failed = {}, False
     try:
-        for mode in args.modes.split(","):
+        for mode, paced_hz in [(m, hz) for m in args.modes.split(",") for hz in paced_rates]:
             keys = args.keys or DEFAULT_KEYS[mode]
-            rows[mode] = run_mode(mode, binary, args.size, args.seconds, keys.split(","), scratch, args.client_args.split(), args.profile)
+            name = f"{mode}@{paced_hz}Hz" if paced_hz else mode
+            case = f"{mode}-{paced_hz}hz" if paced_hz else mode
+            rows[name] = run_mode(mode, binary, args.size, args.seconds, keys.split(","), scratch, args.client_args.split(), args.profile,
+                                  paced_hz, args.shuttle)
             if args.keep:
-                shutil.copytree(scratch / mode, Path(args.keep) / mode, dirs_exist_ok=True)
+                shutil.copytree(scratch / case, Path(args.keep) / case, dirs_exist_ok=True)
+            if paced_hz:
+                show_paced(name, rows[name]["paced"])
+                show_paced_extras(rows[name]["paced"])
+                if args.check:
+                    for line in check_paced(rows[name]["paced"]):
+                        print(f"   FAIL: {line}")
+                        failed = True
+                continue
             show(mode, rows[mode])
             speed = rows[mode].get("shown_speed_squares_per_s", {})
             if args.check and mode == "single-player":

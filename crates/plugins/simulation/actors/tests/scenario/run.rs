@@ -9,7 +9,7 @@ use pz_actors::SimOptions;
 use pz_actors::headless::{CharacterHost, HostSetup};
 use pz_entities::hecs::Entity;
 use pz_items::environment::ItemEnvironment;
-use pz_items::inventory::{AcceptAnything, Item, ItemAcceptor, ItemCategory};
+use pz_items::inventory::{AcceptAnything, Item, ItemAcceptor, ItemClass};
 
 use crate::scenario::golden::ProfessionTable;
 use crate::scenario::parse::{Arg, Scenario, Step};
@@ -27,7 +27,7 @@ impl ItemAcceptor for ShippedAcceptFunctions {
 		candidate: &Item,
 	) -> bool {
 		match accept_function {
-			"AcceptItemFunction.KeyRing" => candidate.category() == ItemCategory::Key,
+			"AcceptItemFunction.KeyRing" => candidate.class() == ItemClass::Key,
 			_ => AcceptAnything.accepts(accept_function, container_item, candidate),
 		}
 	}

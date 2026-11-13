@@ -8,3 +8,7 @@
 pub mod body_damage;
 #[path = "BodyPart.rs"]
 pub mod body_part;
+#[path = "Fitness.rs"]
+pub mod fitness;
+#[path = "Nutrition.rs"]
+pub mod nutrition;

@@ -2,13 +2,17 @@
 
 use std::process::ExitCode;
 
-use clap::Parser;
-use pz_server::args::Args;
+use pz_options::logic::listing::stock_options_text;
+use pz_server::args::{Args, Job};
 use pz_server::serve::serve;
 use pz_time::Signals;
 
 fn main() -> ExitCode {
-	let options = match Args::parse().into_options() {
+	let args = Args::parse();
+	if args.job() == Job::ListSettings {
+		return print_settings(&args);
+	}
+	let options = match args.into_options() {
 		Ok(options) => options,
 		Err(message) => {
 			eprintln!("pz-server: {message}");
@@ -36,6 +40,20 @@ fn main() -> ExitCode {
 		Err(message) => {
 			eprintln!("pz-server: {message}");
 			ExitCode::FAILURE
+		}
+	}
+}
+
+/// `pzr settings list`: the stock's options of this run with the files they come from.
+fn print_settings(args: &Args) -> ExitCode {
+	match args.stock_options() {
+		Ok(stock) => {
+			print!("{}", stock_options_text(&stock));
+			ExitCode::SUCCESS
+		}
+		Err(message) => {
+			eprintln!("pz-server: {message}");
+			ExitCode::from(2)
 		}
 	}
 }

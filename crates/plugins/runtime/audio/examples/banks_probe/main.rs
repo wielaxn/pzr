@@ -147,6 +147,7 @@ fn run(options: &Options) -> Result<Vec<Value>, String> {
 	let settings = FmodSettings {
 		natives_dir: natives_folder(&options.install),
 		output: FmodOutput::NoSoundNonRealTime,
+		trace_file: None,
 	};
 	let mut backend =
 		FmodBackend::start(&settings).map_err(|error| format!("FMOD did not start: {error}"))?;

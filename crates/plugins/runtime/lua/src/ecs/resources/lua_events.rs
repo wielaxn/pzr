@@ -1,5 +1,7 @@
 //! The mailbox Rust code posts events to for Lua, and the list of handler errors the delivery steps report.
 
+use crate::ecs::lua_thread::DeliveryFailure;
+use crate::logic::host::EventError;
 use crate::types::lua_event::LuaEvent;
 
 /// Events waiting for Lua, in the order they were posted. Anything may post; the next delivery step hands them over.
@@ -46,6 +48,39 @@ impl LuaEventErrors {
 		message: String,
 	) {
 		self.errors.push(message);
+	}
+
+	/// Records what firing the event `name` did: each handler that raised an error, an event that found no Lua host, an error of the VM itself.
+	pub fn record_firing(
+		&mut self,
+		name: &str,
+		result: Result<Vec<EventError>, DeliveryFailure>,
+	) {
+		match result {
+			Ok(failed) => {
+				for error in failed {
+					self.record(format!(
+						"{}: {} [{}]",
+						error.event,
+						error.message,
+						error
+							.stack
+							.lines()
+							.filter(
+								|line| !line.trim().is_empty() && !line.contains("stack traceback")
+							)
+							.take(3)
+							.collect::<Vec<_>>()
+							.join(" | ")
+					));
+				}
+			}
+			// pzr:dev D020 an event with no Lua host is dropped and recorded, and a failing handler does not stop the others
+			Err(DeliveryFailure::NoHost) => {
+				self.record(format!("{name}: no Lua host on this thread"))
+			}
+			Err(DeliveryFailure::Vm(message)) => self.record(format!("{name}: {message}")),
+		}
 	}
 
 	/// Hands over the failures so far and starts an empty list.

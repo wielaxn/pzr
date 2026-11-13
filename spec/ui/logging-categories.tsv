@@ -1,0 +1,77 @@
+stock_name	client_default	server_default	stock_calls	written_from	proposed_pzr_category	note
+General	General	General	1262	core, network, world	engine	banner, loading, shutdown: everything with no better category; cannot be turned off by -debuglog
+Packet	Off	Warning	3	network, commands	net.packet	packet traffic
+NetworkFileDebug	Off	Warning	18	network, world	net.file	file transfer to a client
+Network	General	General	40	network	net	connections and server systems
+ZNet	Off	Warning	3	core, commands	net.transport	the closed network library
+DetailedInfo	Off	Off	71	network, characters, save	engine.detail	paths and counts; off unless debug mode; never a normal category
+Lua	General	General	22	Lua host	lua	Lua print and Lua host messages
+LuaObject	Off	Warning	0		lua.object	unused in this build
+GameOption	Off	Warning	0		settings	unused in this build
+Mod	General	General	24	file system, Lua, game states	mod	mod loading
+Sound	Off	Warning	61	network, audio	audio	sound events
+Zombie	Off	Warning	30	characters, population	zombies	zombie behaviour
+Combat	Off	Warning	14	characters, vehicles, network	combat	fight rounds
+Objects	Off	Warning	35	core, network, characters	world.objects	world objects
+Fireplace	Off	Warning	8	world	world.fireplace	fire
+Radio	Off	Warning	43	radio	radio	radio and television
+MapLoading	Off	Warning	11	network	world.map	map loading
+Clothing	Off	Warning	43	core, characters	clothing	clothing and outfits
+Animation	Off	Warning	44	core, vehicles, characters	anim	animation
+AnimationDetailed	Off	Warning	16	core	anim.detail	per-node animation detail
+AnimationLayers	Off	Warning	9	core	anim.layers	animation layers
+Asset	Off	Warning	7	core, assets	assets	asset loading
+Script	Off	Warning	32	scripting	data.script	script file loading
+Shader	Off	Warning	44	core, world	render.shader	shaders
+Sprite	Off	Warning	2	world	render.sprite	sprites
+Input	Off	Warning	17	window, game states, characters	input	keys and pads
+Recipe	Off	Warning	32	scripting, inventory	crafting	recipes
+ActionSystem	Off	Warning	33	characters, population, ai	player.action	action state machine
+ActionSystemEvents	Off	Warning	1	characters	player.action.events	action events
+IsoRegion	Off	Warning	5	world	world.region	world regions
+FileIO	Off	Warning	17	file system, core	save.io	file reads and writes
+Multiplayer	General	General	367	network	net.session	multiplayer session; the most used category
+Damage	Off	Warning	5	characters	combat.damage	damage
+Death	Off	Warning	12	population, world	combat.death	death
+Discord	Off	Warning	7	network	discord	rich presence
+Statistic	Off	Warning	0		net.stats	unused in this build
+Vehicle	Off	Warning	18	vehicles, network	vehicles	vehicles
+VehicleHit	Off	Warning	8	vehicles, characters	vehicles.hit	vehicle collisions
+Voice	Off	Warning	23	core	audio.voice	voice chat
+Checksum	Off	Warning	3	network	net.checksum	file checksums
+Animal	Off	Warning	55	characters, world generation, network	animals	animals
+ItemPicker	Off	Warning	2	inventory	items.picker	loot rolls
+CraftLogic	Off	Warning	37	entity, scripting	crafting.logic	craft logic
+Action	Off	Warning	42	network, core, ai	actions	timed actions
+Entity	Off	Warning	20	entity, inventory	entities	entity components
+Lightning	Off	Warning	0		climate.lightning	unused in this build
+Grapple	Off	Warning	65	characters, core, ai	combat.grapple	grappling
+ExitDebug	Off	Warning	54	world, game states, core	engine.exit	shutdown and exit
+BodyDamage	Off	Warning	0		player.health	unused in this build
+Xml	Off	Warning	5	util	data.xml	xml
+Physics	Off	Warning	15	core	physics	physics
+Ballistics	Off	Warning	4	core	combat.ballistics	firearms
+Ragdoll	Off	Warning	17	core, debug, characters	physics.ragdoll	ragdolls
+PZBullet	Off	Warning	0		physics.native	unused in this build
+ModelManager	Off	Warning	17	core	render.models	models
+LoadAnimation	Off	Warning	4	core	anim.load	animation file loading
+Zone	Off	Warning	1	world	world.zones	zones
+WorldGen	Off	Warning	14	world	world.gen	world generation
+Foraging	Off	Warning	0		foraging	unused in this build
+Saving	Off	Warning	9	world, characters	save	saving
+Fluid	Off	Warning	10	entity	items.fluid	fluids
+Energy	Off	Warning	6	entity	power	energy
+Translation	Off	Warning	8	core, world	ui.translation	translations
+Moveable	Off	Warning	27	world, inventory	world.moveables	moveable furniture
+Basement	Off	Warning	1	world	world.basement	basements
+FallDamage	Off	Warning	12	characters	player.falldamage	falls
+ImGui	Off	Warning	0		debug.imgui	unused in this build
+CharacterTrait	Off	Warning	0		player.traits	unused in this build
+ISUI	Off	Warning	0		ui	unused in this build
+ISUIStackTrace	Off	Warning	1	Lua host	ui.stack	stack of a UI error
+FaceLocationFix	Off	Warning	1	characters	player.face	face direction fix
+Context	Off	Warning	11	characters	debug.context	debug context menu
+ClientCommand	General	General	1	debug	lua.command	client commands
+VehicleClientCommand	Off	Warning	0		vehicles.command	unused in this build
+UnitTest	Off	Warning	0		test	unused in this build
+AnimationRecorder	Off	Warning	6	core, characters	anim.recorder	animation recording; also turns General, Animation, ActionSystem, ActionSystemEvents, Death, Vehicle, VehicleHit, Ragdoll and Context on

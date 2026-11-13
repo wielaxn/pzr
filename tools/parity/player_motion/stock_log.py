@@ -1,4 +1,4 @@
-"""Turns the stock replay mod's output lines (kind pmh / pm / pme) into position-log files of the same family as `pz-client --position-log`
+"""Turns the stock replay mod's output lines (kind pmh / pm / pme) into position-log files of the same family as `pz-client pzr --position-log`
 (`pzr-position-log/1`: a header line, one `update` line per update, an `end` line), one file per scenario run.
 
 The shared fields (n, su, keys, pos, facing, body, speed, gait, sneak, anim) have the meaning of our log. The stock adds what only it can
@@ -89,6 +89,7 @@ def update_line(row, previous, keys):
                  "root_motion": dm, "vars": {**(row.get("vs") or {}), **(row.get("vf") or {})}, "anim_angle": row.get("aa"),
                  "turn_delta": row.get("td"), "step_delta": row.get("asd"), "twist": row.get("tw"), "flags": flags,
                  "movement_state": row.get("st"), "frame_multiplier": row.get("tf")},
+        **({"cam": row["cam"]} if row.get("cam") else {}),
     }
 
 

@@ -25,7 +25,7 @@ pub fn run_resize_pass(
 	for child in children.into_iter().rev() {
 		run_resize_pass(tree, child, callbacks);
 	}
-	tree.borrow_mut().forget_size_change(id);
+	tree.borrow_mut().settle_size(id);
 }
 
 /// Step (a): the change of the parent's size since it was last settled, applied by the element's anchors (T8). Stretching goes through
@@ -114,7 +114,7 @@ mod tests {
 		for id in [parent, stuck, bottom_right, stretch] {
 			let element = tree.get_mut(id).unwrap();
 			(element.width, element.height) = (100.0, 60.0);
-			tree.forget_size_change(id);
+			tree.settle_size(id);
 		}
 		(RefCell::new(tree), parent, [stuck, bottom_right, stretch])
 	}

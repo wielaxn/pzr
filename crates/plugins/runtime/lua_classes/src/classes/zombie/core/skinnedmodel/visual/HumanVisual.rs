@@ -1,38 +1,132 @@
-//! The Lua class `zombie.core.skinnedmodel.visual.HumanVisual`: how a human character looks (skin, hair, beard, body hair). So far one shared
-//! default look is handed out for every description: the first skin, no hair, no beard, no body hair, black hair colour. The character
-//! creation step makes the look real.
+//! The Lua class `zombie.core.skinnedmodel.visual.HumanVisual`: how a human character looks (skin, hair, beard, body hair, the extra body pictures). So far the
+//! one shared look of the description the creation screens fill (deviation D123); the screens' hair, beard, colour and skin choices are kept in it, and
+//! the played character is drawn from it.
 
 use std::rc::Rc;
 
-use pz_lua::{ClassDef, Return};
+use pz_lua::{ClassDef, ParamType, Return};
 
-use crate::support::client::colour_objects::{IMMUTABLE_COLOR_CLASS, make_colour};
-use crate::support::client::state_class::StateClass;
+use crate::support::client::colour_objects::{IMMUTABLE_COLOR_CLASS, make_colour, rgba_arg};
+use crate::support::client::human_look::HumanLook;
+use crate::support::client::state_class::{Cx, StateClass, nothing};
 use crate::support::client::{ClientState, SharedClient};
 use crate::support::host::Host;
-use crate::support::params::TEXT;
+use crate::support::params::{INT, TEXT};
 
 pub const LONG_NAME: &str = "zombie.core.skinnedmodel.visual.HumanVisual";
 pub const CLASS_NAME: &str = "HumanVisual";
-/// The default hair colour: black.
-const BLACK: [f32; 4] = [0.0, 0.0, 0.0, 1.0];
-/// The body hair index of a look without body hair.
-const NO_BODY_HAIR: i64 = -1;
+/// A colour of the look is opaque.
+const OPAQUE: f32 = 1.0;
 
 pub fn build(host: &Rc<Host>) -> ClassDef {
 	build_over(host.client())
 }
 
+fn look<R>(
+	c: &Cx<'_, '_, ClientState>,
+	read: impl FnOnce(&HumanLook) -> R,
+) -> R {
+	read(&c.state.human_look.borrow())
+}
+
+fn change(
+	c: &Cx<'_, '_, ClientState>,
+	apply: impl FnOnce(&mut HumanLook),
+) -> Result<Return, pz_lua::Exception> {
+	apply(&mut c.state.human_look.borrow_mut());
+	nothing()
+}
+
+/// The colour of the look chosen by `pick`, as an object.
+fn colour(
+	c: &Cx<'_, '_, ClientState>,
+	pick: fn(&HumanLook) -> [f32; 3],
+) -> Return {
+	let [red, green, blue] = look(c, pick);
+	make_colour(c.state, IMMUTABLE_COLOR_CLASS, [red, green, blue, OPAQUE])
+}
+
 /// The class over the client state of one VM.
 pub fn build_over(client: &SharedClient) -> ClassDef {
-	StateClass::<ClientState>::new(client, CLASS_NAME, LONG_NAME)
-		.method("getSkinTextureIndex", &[], "int", |_| Ok(Return::Int(0)))
-		.method("getHairModel", &[], "String", |_| Ok(Return::Text(String::new())))
-		.method("getBeardModel", &[], "String", |_| Ok(Return::Text(String::new())))
-		.method("getBodyHairIndex", &[], "int", |_| Ok(Return::Int(NO_BODY_HAIR)))
-		.method("hasBodyVisualFromItemType", &[TEXT], "boolean", |_| Ok(Return::Bool(false)))
-		.method("getHairColor", &[], IMMUTABLE_COLOR_CLASS, |c| {
-			Ok(make_colour(c.state, IMMUTABLE_COLOR_CLASS, BLACK))
+	let class = StateClass::<ClientState>::new(client, CLASS_NAME, LONG_NAME);
+	let class = with_styles(class);
+	let class = with_colours(class);
+	with_body(class).build()
+}
+
+fn with_styles(class: StateClass<ClientState>) -> StateClass<ClientState> {
+	class
+		.method("getHairModel", &[], "String", |c| {
+			Ok(Return::Text(look(c, |l| l.hair_model.clone())))
 		})
-		.build()
+		.method("setHairModel", &[TEXT], "void", |c| {
+			let model = c.text(0).unwrap_or_default().to_owned();
+			change(c, |l| l.hair_model = model)
+		})
+		.method("getBeardModel", &[], "String", |c| {
+			Ok(Return::Text(look(c, |l| l.beard_model.clone())))
+		})
+		.method("setBeardModel", &[TEXT], "void", |c| {
+			let model = c.text(0).unwrap_or_default().to_owned();
+			change(c, |l| l.beard_model = model)
+		})
+}
+
+fn with_colours(class: StateClass<ClientState>) -> StateClass<ClientState> {
+	class
+		.method("getHairColor", &[], IMMUTABLE_COLOR_CLASS, |c| Ok(colour(c, |l| l.hair_colour)))
+		.method("getBeardColor", &[], IMMUTABLE_COLOR_CLASS, |c| Ok(colour(c, |l| l.beard_colour)))
+		.method("getNaturalHairColor", &[], IMMUTABLE_COLOR_CLASS, |c| {
+			Ok(colour(c, |l| l.natural_hair_colour))
+		})
+		.method("getNaturalBeardColor", &[], IMMUTABLE_COLOR_CLASS, |c| {
+			Ok(colour(c, |l| l.natural_beard_colour))
+		})
+		.method("setHairColor", &[ParamType::Object], "void", |c| {
+			let [red, green, blue, _] = rgba_arg(c, 0)?;
+			change(c, |l| l.hair_colour = [red, green, blue])
+		})
+		.method("setBeardColor", &[ParamType::Object], "void", |c| {
+			let [red, green, blue, _] = rgba_arg(c, 0)?;
+			change(c, |l| l.beard_colour = [red, green, blue])
+		})
+		.method("setNaturalHairColor", &[ParamType::Object], "void", |c| {
+			let [red, green, blue, _] = rgba_arg(c, 0)?;
+			change(c, |l| l.natural_hair_colour = [red, green, blue])
+		})
+		.method("setNaturalBeardColor", &[ParamType::Object], "void", |c| {
+			let [red, green, blue, _] = rgba_arg(c, 0)?;
+			change(c, |l| l.natural_beard_colour = [red, green, blue])
+		})
+}
+
+fn with_body(class: StateClass<ClientState>) -> StateClass<ClientState> {
+	class
+		.method("getSkinTextureIndex", &[], "int", |c| {
+			Ok(Return::Int(i64::from(look(c, |l| l.skin_index))))
+		})
+		.method("setSkinTextureIndex", &[INT], "void", |c| {
+			let index = c.int(0) as i32;
+			change(c, |l| l.skin_index = index)
+		})
+		.method("getBodyHairIndex", &[], "int", |c| {
+			Ok(Return::Int(i64::from(look(c, |l| l.body_hair_index))))
+		})
+		.method("setBodyHairIndex", &[INT], "void", |c| {
+			let index = c.int(0) as i32;
+			change(c, |l| l.body_hair_index = index)
+		})
+		.method("hasBodyVisualFromItemType", &[TEXT], "boolean", |c| {
+			let item_type = c.text(0).unwrap_or_default().to_owned();
+			Ok(Return::Bool(look(c, |l| l.has_body_visual(&item_type))))
+		})
+		.method("addBodyVisualFromItemType", &[TEXT], "void", |c| {
+			let item_type = c.text(0).unwrap_or_default().to_owned();
+			change(c, |l| l.add_body_visual(&item_type))
+		})
+		.method("removeBodyVisualFromItemType", &[TEXT], "void", |c| {
+			let item_type = c.text(0).unwrap_or_default().to_owned();
+			change(c, |l| l.remove_body_visual(&item_type))
+		})
+		.method("clear", &[], "void", |c| change(c, |l| *l = HumanLook::default()))
 }

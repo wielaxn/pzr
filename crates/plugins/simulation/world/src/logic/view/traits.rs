@@ -58,6 +58,11 @@ pub trait WorldView {
 		&self,
 		id: RoomId,
 	) -> Option<&Room>;
+	/// Whether the room has had its roof floors added by a player standing over it (cutaway.md C31 a).
+	fn is_roof_fixed(
+		&self,
+		id: RoomId,
+	) -> bool;
 	fn building_of_room(
 		&self,
 		id: RoomId,
@@ -110,6 +115,10 @@ pub trait WorldLoad {
 		&mut self,
 		area: SquareArea,
 	) -> LoadReport;
+	/// Whether the world holds a limit on loaded chunks: one with no limit never releases any, and asking it to is a read.
+	fn has_chunk_limit(&self) -> bool {
+		true
+	}
 	/// Drops loaded chunks outside every area of `keep` when the world holds more chunks than its budget allows.
 	fn release_unreferenced(
 		&mut self,

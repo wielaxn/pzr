@@ -7,6 +7,9 @@
 //!     --probes DIR     the folder of the probe scripts (default `tests/oracle/ui/probes`)
 //!     --scripts A,B    the script names to run, without the folder (default: the input and controller scripts of `INPUT_SCRIPTS`)
 //!     --out DIR        where `mod_output.jsonl` goes (default `ui_input` in `$PZR_ENGINE_OUT`, else `.local/engine`)
+//!     --audio          start the audio backend (the mode comes from `PZR_AUDIO`, which must be set to `nosound`, `nosound-realtime` or `off`: this program
+//!                      never opens a sound device) and let the Lua play on it; the scenario's `mark` rows go into the call trace when `PZR_AUDIO_TRACE_FILE` is set
+//!     --realtime       hold the frames to 60 a second by the wall clock (the audio harness: a sound lasts as long as its sample)
 //!
 //! Boots the client role of the Lua host to the main menu, then runs the probe scripts of the oracle on it frame by frame with the runner
 //! `tests/oracle/ui/engine_runner.lua`: a script waits for frames, builds elements, reads them and writes rows. The rows are written in the format of the
@@ -14,13 +17,17 @@
 //! calls (`P.mouse`, `P.click`, `P.key`, `P.wheel`) reach the host's devices through `PZR_INPUT`, which this program installs: the same input
 //! events a window would give, with no window.
 
-use std::path::PathBuf;
+use std::cell::RefCell;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::rc::Rc;
+use std::time::{Duration, Instant};
 
 use pz_lua::{MethodDef, Overload, ParamType, Value};
-use pz_lua_api::{ClientStart, LuaHost};
+use pz_lua_api::{ClientStart, InterfaceAudio, LuaHost};
 use pz_lua_classes::support::client::SharedClient;
 use pz_lua_classes::support::client::key_names::key_code_of_name;
+use pz_options::SoundOptions;
 use pz_probe_kit::config::{oracle_install, repo_root};
 
 const ENGINE_OUT_VARIABLE: &str = "PZR_ENGINE_OUT";
@@ -66,6 +73,8 @@ struct Options {
 	probes: PathBuf,
 	scripts: Vec<String>,
 	out: Option<PathBuf>,
+	audio: bool,
+	realtime: bool,
 }
 
 fn parse_options() -> Result<Options, String> {
@@ -75,9 +84,22 @@ fn parse_options() -> Result<Options, String> {
 		probes: repo_root().join(DEFAULT_PROBES),
 		scripts: INPUT_SCRIPTS.iter().map(|s| (*s).to_owned()).collect(),
 		out: None,
+		audio: false,
+		realtime: false,
 	};
 	let mut args = std::env::args().skip(1);
 	while let Some(flag) = args.next() {
+		match flag.as_str() {
+			"--audio" => {
+				options.audio = true;
+				continue;
+			}
+			"--realtime" => {
+				options.realtime = true;
+				continue;
+			}
+			_ => {}
+		}
 		let value = args.next().ok_or(format!("{flag} needs a value"))?;
 		match flag.as_str() {
 			"--install" => options.install = Some(PathBuf::from(value)),
@@ -119,19 +141,27 @@ fn hand_over_scripts(
 
 /// The key names the scripts use (the names of the stock's input injector), as the code of the key and the character it types.
 fn key_of(name: &str) -> Option<(u16, Option<char>)> {
-	let named: [(&str, &str, Option<char>); 13] = [
+	let named: [(&str, &str, Option<char>); 21] = [
 		("BackSpace", "BACK", None),
+		("backspace", "BACK", None),
 		("Return", "RETURN", None),
+		("enter", "RETURN", None),
 		("Tab", "TAB", None),
+		("tab", "TAB", None),
 		("Escape", "ESCAPE", None),
+		("esc", "ESCAPE", None),
 		("Left", "LEFT", None),
+		("left", "LEFT", None),
 		("Right", "RIGHT", None),
+		("right", "RIGHT", None),
 		("minus", "MINUS", Some('-')),
 		("period", "PERIOD", Some('.')),
 		("shift", "LSHIFT", None),
 		("Shift_L", "LSHIFT", None),
 		("Control_L", "LCONTROL", None),
+		("ctrl", "LCONTROL", None),
 		("Alt_L", "LMENU", None),
+		("alt", "LMENU", None),
 		("space", "SPACE", Some(' ')),
 	];
 	if let Some((_, stock, typed)) = named.iter().find(|(own, _, _)| *own == name) {
@@ -209,6 +239,76 @@ fn install_injector(host: &LuaHost) -> Result<(), String> {
 	host.lua().register_global_function(method).map_err(|e| e.to_string())
 }
 
+/// The timeline markers the music event passed, with the seconds since the run began.
+type SeenMarkers = Rc<RefCell<Vec<(f64, pz_audio::MusicMarker)>>>;
+
+/// The audio of the run, shared between the frame loop and the `PZR_MARK` function the runner calls.
+type SharedAudio = Rc<RefCell<Option<InterfaceAudio>>>;
+
+/// Installs `PZR_MARK(name, frame)`, which the runner calls for every `mark` row: the step goes into the audio call trace, in order with the calls.
+fn install_mark_hook(
+	host: &LuaHost,
+	audio: &SharedAudio,
+) -> Result<(), String> {
+	let audio = audio.clone();
+	let method = MethodDef::single(
+		"PZR_MARK",
+		Overload::new(&[ParamType::Text, ParamType::Int], "void", move |call| {
+			if let Some(audio) = audio.borrow_mut().as_mut() {
+				audio.trace_mark(call.text(0).unwrap_or_default(), call.int(1).max(0) as u64);
+			}
+			Ok(pz_lua::Return::Void)
+		}),
+	);
+	host.lua().register_global_function(method).map_err(|e| e.to_string())
+}
+
+/// Starts the audio of the run, only in a mode that opens no sound device: `PZR_AUDIO` must name one of them, so a probe cannot reach the speakers by accident.
+fn start_audio(
+	host: &LuaHost,
+	install: &Path,
+) -> Result<InterfaceAudio, String> {
+	let mode = std::env::var("PZR_AUDIO").unwrap_or_default();
+	if !["nosound", "nosound-realtime", "off"].contains(&mode.as_str()) {
+		return Err(format!(
+			"--audio needs PZR_AUDIO set to nosound, nosound-realtime or off (it is \"{mode}\"): this program never opens a sound device"
+		));
+	}
+	let sound_options = SoundOptions::from_options(ClientStart::default().options.options());
+	let audio = InterfaceAudio::start(None, &[], install, &sound_options)?;
+	host.use_sound(audio.lua_backend(), audio.sound_table());
+	Ok(audio)
+}
+
+/// One frame of the host and the audio's step after it; with `--realtime` the frame ends at its place on the wall clock.
+fn step(
+	host: &LuaHost,
+	audio: &SharedAudio,
+	markers: &SeenMarkers,
+	frame: u32,
+	pace: Option<(Instant, u32)>,
+) -> Result<(), String> {
+	let report = host.run_menu_frame(f64::from(frame) * FRAME_MS)?;
+	for error in &report.event_errors {
+		eprintln!("event error: {} {}", error.message, error.stack);
+	}
+	if let Some(audio) = audio.borrow_mut().as_mut() {
+		audio.frame();
+	}
+	if let Some(sound) = host.sound() {
+		let seconds = f64::from(frame) * FRAME_MS / 1000.0;
+		markers
+			.borrow_mut()
+			.extend(sound.take_music_markers().into_iter().map(|marker| (seconds, marker)));
+	}
+	if let Some((started, first_frame)) = pace {
+		let due = started
+			+ Duration::from_secs_f64(f64::from(frame - first_frame + 1) * FRAME_MS / 1000.0);
+		std::thread::sleep(due.saturating_duration_since(Instant::now()));
+	}
+	Ok(())
+}
+
 fn is_done(host: &LuaHost) -> bool {
 	host.lua().globals().get_str("PZR_DONE").ok().and_then(|v| v.as_bool()).unwrap_or(false)
 }
@@ -226,23 +326,41 @@ fn run(options: &Options) -> Result<(), String> {
 		None => oracle_install()?,
 	};
 	let host = LuaHost::boot_client(&install, options.list.as_deref(), &ClientStart::default())?;
+	let audio: SharedAudio = Rc::new(RefCell::new(None));
+	if options.audio {
+		*audio.borrow_mut() = Some(start_audio(&host, &install)?);
+	}
+	install_mark_hook(&host, &audio)?;
+	let markers: SeenMarkers = Rc::new(RefCell::new(Vec::new()));
+	let pace_from = options.realtime.then(Instant::now);
+	let pace = |first_frame: u32| pace_from.map(|started| (started, first_frame));
 	let mut frame = 0u32;
 	for _ in 0..SETTLE_FRAMES {
 		frame += 1;
-		host.run_menu_frame(f64::from(frame) * FRAME_MS)?;
+		step(&host, &audio, &markers, frame, pace(1))?;
 	}
 	install_injector(&host)?;
 	hand_over_scripts(&host, options)?;
 	host.lua().exec(RUNNER, "=ui-input-runner").map_err(|e| e.to_string())?;
 	while !is_done(&host) && frame < MAX_FRAMES {
 		frame += 1;
-		let report = host.run_menu_frame(f64::from(frame) * FRAME_MS)?;
-		for error in &report.event_errors {
-			eprintln!("event error: {} {}", error.message, error.stack);
-		}
+		step(&host, &audio, &markers, frame, pace(1))?;
 	}
+	// the audio is shut down before the rows are written, so the trace ends with its last line
+	drop(audio.borrow_mut().take());
 	let out = options.out.clone().unwrap_or_else(default_out);
 	std::fs::create_dir_all(&out).map_err(|e| format!("cannot make {}: {e}", out.display()))?;
+	let marker_rows: String = markers
+		.borrow()
+		.iter()
+		.map(|(seconds, marker)| {
+			format!(
+				"{{\"run_s\":{seconds:.2},\"marker\":\"{}\",\"position_ms\":{}}}\n",
+				marker.name, marker.position_ms
+			)
+		})
+		.collect();
+	std::fs::write(out.join("markers.jsonl"), marker_rows).map_err(|e| e.to_string())?;
 	let rows = output_of(&host)?;
 	std::fs::write(out.join(OUT_FILE), format!("{rows}\n")).map_err(|e| e.to_string())?;
 	println!(

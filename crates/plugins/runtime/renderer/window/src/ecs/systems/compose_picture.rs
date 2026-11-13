@@ -15,14 +15,14 @@ use crate::ecs::resources::presentation::Presentation;
 use crate::logic::summary::RunSummary;
 use crate::logic::timing::TimingLog;
 use crate::renderer_choice::last_gpu_nanoseconds;
-use crate::scene_state::{SceneState, picture_to_show};
+use crate::scene_state::{PictureToShow, SceneState, picture_to_show};
 
 // The scheduler takes a system's inputs as parameters (up to eight), so the count follows what the one job reads.
 #[allow(clippy::too_many_arguments)]
 pub fn compose_picture(
 	setup: Res<Late<ClientSetup>>,
 	mut display: ResMut<Late<Display>>,
-	mut state: ResMut<SceneState>,
+	state: Res<SceneState>,
 	mut composer: ResMut<Late<Composer>>,
 	timing: Res<Late<TimingLog>>,
 	mut presentation: ResMut<Presentation>,
@@ -32,8 +32,8 @@ pub fn compose_picture(
 	presentation.drew = false;
 	let marker = presentation.marker.clone();
 	let started = Instant::now();
-	let Some((show, camera)) = picture_to_show(
-		&mut state,
+	let Some(picture) = picture_to_show(
+		&state,
 		&setup.get().rules,
 		display.get_mut(),
 		&mut presentation.composed,
@@ -41,6 +41,15 @@ pub fn compose_picture(
 	) else {
 		return;
 	};
+	let PictureToShow {
+		show,
+		camera,
+		source,
+		picture_age_passes,
+		canvas_age_passes,
+		request,
+		canvas,
+	} = picture;
 	let composer = composer.get_mut();
 	composer
 		.runner
@@ -51,6 +60,11 @@ pub fn compose_picture(
 	composer.runner.tick();
 	presentation.drew = true;
 	presentation.picture_camera = Some(camera);
+	presentation.picture_source = Some(source);
+	presentation.picture_age_passes = Some(picture_age_passes);
+	presentation.canvas_age_passes = Some(canvas_age_passes);
+	presentation.picture_request = Some(request);
+	presentation.canvas_number = Some(canvas);
 	presentation.needs_showing = true;
 	summary.draw_seconds += started.elapsed().as_secs_f64();
 	summary.frames_drawn += 1;

@@ -71,6 +71,13 @@ pub fn build_over(client: &SharedClient) -> ClassDef {
 				.and_then(|name| c.state.textures.borrow_mut().object_for(&name));
 			Ok(object.map_or(Return::Null, object_of_texture))
 		})
+		.method("getLuaCreate", &[], "String", |c| {
+			let items = c.state.items.borrow();
+			let script = items
+				.script(c.this_raw()? as usize)
+				.ok_or_else(|| Exception("the item script is not part of this client".into()))?;
+			Ok(script.key_text("oncreate").map_or(Return::Null, |name| Return::Text(name.to_owned())))
+		})
 		.method("getUseDelta", &[], "float", |c| {
 			let items = c.state.items.borrow();
 			let script = items

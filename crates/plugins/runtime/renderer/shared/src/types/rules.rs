@@ -92,8 +92,12 @@ pub struct RenderRules {
 	/// Q295, lighting-draw.md LD2: two of the four corner colours of a wall quad are nudged by 4.5 percent, so a wall at uniform light is not
 	/// uniformly lit. Source only (open question LD-Q1). Off (the `clean` profile): the wall takes its vertex colours as they are.
 	pub walls_nudge_their_corners: bool,
+	/// Q333: a character above the highest glyph code of the font a text is drawn in takes its glyph from the Japanese, Chinese, Korean or Thai font of
+	/// the install, at the same size level and on the same baseline, where the stock draws `?`. Drawing only: the measure of the text is the
+	/// stock's. Off in `FAITHFUL`.
+	pub fallback_glyph_font: bool,
 	/// The hour of the day the sky light is made for, in hundredths of an hour (0 to 2,400), when a run fixes it (the setting that tests use,
-	/// lighting-sky.md LS12). `None`: the picture asks the climate; until the client has a climate manager that is a clear noon.
+	/// lighting-sky.md LS12). `None`: the picture asks the climate: the game's own when it gives one (`LiveClimate`), else a clear noon. A fixed hour wins over the game's climate.
 	pub fixed_hour_hundredths: Option<u16>,
 	/// The window client follows the scene file's debug option that switches the lighting off. The stock's own pictures of the controlled
 	/// scenes were taken with it, and the window harness compares against them; a player's window lights the world whatever the scene says.
@@ -133,6 +137,7 @@ impl RenderRules {
 		character_model_3d: false,
 		sky_light_swaps_red_and_blue: true,
 		walls_nudge_their_corners: true,
+		fallback_glyph_font: false,
 		fixed_hour_hundredths: None,
 		scene_lighting_option_is_honoured: false,
 	};

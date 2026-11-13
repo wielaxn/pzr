@@ -1,6 +1,6 @@
 //! The quads of a string drawn in a font: one per glyph, in order (spec/ui/fonts-and-text.md F10 to F13, spec/ui/drawing.md D25 to D29).
 
-use pz_assets::{Glyph, LoadedFont, ResolvedTexture};
+use pz_assets::{FallbackChain, FallbackGlyph, Glyph, LoadedFont, ResolvedTexture};
 
 use super::colour::colour_bytes;
 use super::quad_builder::{Texel, rectangle_quad};
@@ -87,6 +87,8 @@ fn glyph_quads(
 ) -> Vec<Quad> {
 	let highest = font.font.highest_code();
 	let line_height = f64::from(font.font.line_height());
+	let fallback = font.fallback.as_deref();
+	let japanese_first = fallback.is_some() && FallbackChain::is_japanese(text);
 	let mut quads = Vec::new();
 	let (mut pen_x, mut line_y) = (0.0, 0.0);
 	let mut previous: Option<u32> = None;
@@ -96,7 +98,19 @@ fn glyph_quads(
 			line_y += line_height * zoom;
 			continue;
 		}
-		let code = if u32::from(unit) > highest {
+		let beyond_the_font = u32::from(unit) > highest;
+		// pzr:fix Q333 a character beyond the font's last code takes its glyph from the fallback fonts when one has it, where the original draws `?`
+		let borrowed = fallback
+			.filter(|_| beyond_the_font)
+			.and_then(|chain| chain.glyph(u32::from(unit), japanese_first));
+		if let Some(found) = borrowed {
+			let place = (origin.0 + pen_x, origin.1 + line_y);
+			quads.extend(fallback_glyph_quad(font, &found, place, zoom, colour));
+			pen_x += f64::from(found.glyph.x_advance) * zoom;
+			previous = None;
+			continue;
+		}
+		let code = if beyond_the_font {
 			REPLACEMENT_CODE
 		} else {
 			u32::from(unit)
@@ -112,6 +126,21 @@ fn glyph_quads(
 		previous = Some(code);
 	}
 	quads
+}
+
+/// The quad of a glyph of a fallback font drawn in `font`'s text at the pen place: the line's top is moved so the fallback glyph's baseline is the
+/// text font's baseline (each font's glyph offsets count from the top of its own line, and the `base` of its description file is the distance from that
+/// top to its baseline). The line height of the text and the pen's step stay the text font's own, so the layout does not move; no kerning applies
+/// between fonts.
+fn fallback_glyph_quad(
+	font: &LoadedFont,
+	found: &FallbackGlyph<'_>,
+	pen: (f64, f64),
+	zoom: f64,
+	colour: [u8; 4],
+) -> Option<Quad> {
+	let baseline_shift = f64::from(font.font.base_line - found.font.font.base_line) * zoom;
+	glyph_quad(found.font, found.glyph, (pen.0, pen.1 + baseline_shift), zoom, colour)
 }
 
 /// The quad of one glyph: its rectangle of the page at the pen plus its offsets. The part of the rectangle outside the page's trimmed picture
@@ -156,7 +185,9 @@ fn glyph_quad(
 
 #[cfg(test)]
 mod tests {
-	use pz_assets::{PictureId, TextureRegion, TextureSize};
+	use std::sync::Arc;
+
+	use pz_assets::{FallbackFont, Glyph as PageGlyph, PictureId, TextureRegion, TextureSize};
 
 	use super::super::text_measure::tests::small_font;
 	use super::*;
@@ -296,5 +327,68 @@ mod tests {
 		let quads = draw_text(&ElementPlace::WINDOW, &font, "a", left_text(0.0, 0.0));
 		// The glyph is 8 rows tall on a picture of 6 rows: 6 rows are drawn.
 		assert_eq!(quads[0].corners[2][1] - quads[0].corners[0][1], 6.0);
+	}
+
+	/// A fallback font with one glyph, for U+4E2D: 6 wide and 9 tall, advance 12, 3 below its line top, on a baseline 18 below the line top.
+	fn font_with_a_fallback(base_line: i32) -> LoadedFont {
+		let mut other = font_with_page();
+		other.font.glyphs.clear();
+		other.font.glyphs.insert(
+			0x4E2D,
+			PageGlyph {
+				x: 0,
+				y: 0,
+				width: 6,
+				height: 9,
+				x_offset: 1,
+				y_offset: 3,
+				x_advance: 12,
+				page: 0,
+			},
+		);
+		other.font.base_line = 18;
+		let mut font = font_with_page();
+		font.font.base_line = base_line;
+		font.fallback = Some(Arc::new(pz_assets::FallbackChain {
+			fonts: vec![Arc::new(FallbackFont::already_read(other))],
+			japanese: None,
+		}));
+		font
+	}
+
+	/// Q333: a character beyond the font draws from the fallback font on the text font's baseline, advances the pen by the fallback glyph's advance,
+	/// and measures as nothing, so a layout built from the measure is the same with and without the fallback.
+	#[test]
+	fn a_fallback_glyph_sits_on_the_text_fonts_baseline_and_measures_zero() {
+		let font = font_with_a_fallback(14);
+		let quads = draw_text(&ElementPlace::WINDOW, &font, "\u{4e2d}a", left_text(10.0, 20.0));
+		assert_eq!(quads.len(), 2);
+		// Baseline 14 against 18: the fallback line top is 4 higher, so the glyph is at 20 - 4 + 3 = 19, x at 10 + 1.
+		assert_eq!(quads[0].corners[0], [11.0, 19.0]);
+		// The pen moved by the fallback glyph's advance of 12 before `a` (offset 2 down).
+		assert_eq!(quads[1].corners[0], [22.0, 22.0]);
+		assert_eq!(measure_width(&font, "\u{4e2d}a"), measure_width(&font_with_page(), "a"));
+		assert_eq!(measure_width(&font, "\u{4e2d}"), 0);
+	}
+
+	/// The fallback follows the zoom like every glyph: its baseline shift, offsets and advance are multiplied.
+	#[test]
+	fn a_zoomed_fallback_glyph_scales_its_shift_and_advance() {
+		let font = font_with_a_fallback(14);
+		let quads =
+			draw_text_zoomed(&ElementPlace::WINDOW, &font, "\u{4e2d}a", left_text(10.0, 20.0), 2.0);
+		assert_eq!(quads[0].corners[0], [12.0, 18.0]);
+		assert_eq!(quads[1].corners[0], [34.0, 24.0]);
+	}
+
+	/// A character no fallback font has still draws `?`, and without a fallback chain nothing changes.
+	#[test]
+	fn a_character_no_font_has_stays_the_question_mark() {
+		let mut font = font_with_a_fallback(14);
+		let question = *font.font.glyph(u32::from('a')).expect("the glyph a");
+		font.font.glyphs.insert(63, question);
+		let quads = draw_text(&ElementPlace::WINDOW, &font, "\u{4e2e}", left_text(0.0, 0.0));
+		assert_eq!(quads.len(), 1);
+		assert_eq!(quads[0].corners[0], [0.0, 2.0]);
 	}
 }

@@ -1,0 +1,92 @@
+program	command	option	replaces	fate	stock_equivalent	retire_condition
+client	(holder)		--pzr	holder		stays: the bare word pzr ends the stock layer and starts our commands
+client	(none)		--menu	none		the normal start is the stock's: logo, terms, main menu; no command, no flag
+client	play		--single-player	holder		stays: the solo game with the player in the scene's place
+client	view SCENE		--scene	holder		stays: the scene viewer is the renderer's harness input
+client	connect IP:PORT		--connect	holder-temporary	+connect ip:port	deleted when +connect and the menu's join screen work
+client	credits		--credits	holder		stays
+client	script FILE		--input-script	holder		stays until the harnesses have another way (rule 3 of the plan)
+client	settings			holder		stays: the commands on the settings
+client	settings list		--list-settings	holder		stays
+client	(global)	--set KEY=VALUE		holder		stays
+client	(global)	--profile NAME		holder		stays
+client	(global)	--install DIR		holder		stays; also the working folder when it holds projectzomboid.jar (ours free, see CL33)
+client	(global)	--settings FILE		holder		stays
+client	(global)	--options FILE		holder		stays until the cache folder holds the options file the same way as the stock
+client	(global)	--position-log FILE.jsonl		holder		stays: harnesses use it
+client	(global)	--position-log-every N		holder		stays with --position-log
+client	(global)	--frame-trace FILE.jsonl		holder		stays (profiling)
+client	(global)	--timing FILE.jsonl		holder		stays (profiling)
+client	(global)	--report FILE.json		holder		stays: harnesses use it
+client	(global)	--window WxH	--size WxH	holder		stays until the options screens set the window size
+client	(global)	--no-vsync		holder		stays until the options screens carry vertical sync
+client	(global)	--fps-limit N		holder		stays until the options screens carry the frame cap
+client	(global)	--fixed-size		holder		stays
+client	(global)	--software		holder		stays
+client	(global)	--adapter-name TEXT		holder		stays
+client	(global)	--renderer NAME		holder		stays (vanilla or enhanced)
+client	(global)	--frames N		holder		stays: harness smoke tests use it
+client	(global)	--capture FILE.png		holder		stays: harnesses use it
+client	(global)	--idle-rest		holder		stays
+client	(global)	--pan-speed PIXELS		holder		deleted when the scene viewer has no pan
+client	(global)	--zoom-levels LIST		holder		deleted when the options screens set the zoom levels
+client	(global)	--no-zoom		holder		deleted when the options screens set the zoom
+client	(global)	--auto-zoom		holder		deleted when the options screens set the zoom
+client	(global)	--no-aim-pan		holder		deleted when the options screens carry the aim option
+client	(global)	--check-exact		holder		stays while the cut-away audit runs
+client	(global)	--whole-canvases		holder		stays (measuring)
+client	(global)	--canvas-memory MODE		holder		stays (measuring)
+client	view SCENE	--shot NAME		holder		stays with --scene
+client	play	--scene NAME_OR_PATH		holder		stays: the scene viewer is the renderer's harness input
+client	play	--shot NAME		holder		stays with --scene
+client	play	--save DIR		holder-temporary		deleted when saves live in the cache folder
+client	play	--lua		holder-temporary		deleted when the shipped Lua boots by default
+client	play	--no-animation		holder		stays (measuring)
+client	play	--outfit NAME		holder-temporary		deleted when character creation exists
+client	play	--no-outfit		holder-temporary		deleted when character creation exists
+client	play	--makeup LIST		holder-temporary		deleted when character creation exists
+client	play	--hair NAME		holder-temporary		deleted when character creation exists
+client	play	--female		holder-temporary		deleted when character creation exists
+client	connect IP:PORT	--user NAME		holder-temporary		deleted with --connect (the account name is typed in the join screen)
+client	connect IP:PORT	--password TEXT		holder-temporary	+password text	deleted with --connect
+client	connect IP:PORT	--no-animation		holder		stays (measuring)
+client	script FILE	--then-exit	--exit-after-script	holder		stays with --input-script
+client	script FILE	--step-to N		holder		stays with --input-script
+client	script FILE	--scene NAME_OR_PATH		holder		stays: the scene viewer is the renderer's harness input
+client	script FILE	--shot NAME		holder		stays with --scene
+client	script FILE	--save DIR		holder-temporary		deleted when saves live in the cache folder
+client	script FILE	--lua		holder-temporary		deleted when the shipped Lua boots by default
+client	script FILE	--no-animation		holder		stays (measuring)
+client	script FILE	--outfit NAME		holder-temporary		deleted when character creation exists
+client	script FILE	--no-outfit		holder-temporary		deleted when character creation exists
+client	script FILE	--makeup LIST		holder-temporary		deleted when character creation exists
+client	script FILE	--hair NAME		holder-temporary		deleted when character creation exists
+client	script FILE	--female		holder-temporary		deleted when character creation exists
+client	(deleted)	--cache-dir DIR		delete	-cachedir=<path>	deleted the day -cachedir= works (callers change in the same task)
+client	(deleted)	--no-sound		delete	-nosound	deleted the day -nosound works (callers change in the same task); PZR_AUDIO=nosound stays
+client	(generated)	--help and --version		both layers		--help prints the stock's argument table first and then the holder's command list (pzr --help); pzr alone lists the commands; --version stays
+server	(holder)		--pzr	holder		stays: the bare word pzr ends the stock layer and starts our commands
+server	(none)			none		no command: the server runs on the stock's arguments alone, with the defaults of run
+server	run		--pzr (every option of ours)	holder		stays
+server	settings			holder		stays: the commands on the settings
+server	settings list			holder		stays: the stock's server options and sandbox variables of the run
+server	(global)	--install DIR		holder		stays
+server	(global)	--settings FILE		holder		stays
+server	(global)	--set KEY=VALUE		holder		stays
+server	run	--save DIR		holder-temporary		deleted when saves live in the cache folder
+server	run	--save-every SECONDS		holder		stays
+server	run	--content DIR		holder-temporary		deleted when the server builds its own world
+server	run	--missing-chunk MODE		holder-temporary		deleted with --content
+server	run	--max-players N		holder-temporary		deleted when the server ini's MaxPlayers is read (stock option, not an argument)
+server	run	--random-seed N		holder		stays (the simulation's random stream; not the stock's -seed=)
+server	run	--lua		holder-temporary		deleted when the shipped Lua boots by default
+server	run	--lua-list FILE		holder		stays
+server	run	--ticks N		holder		stays: headless runs of the harnesses
+server	run	--seconds N		holder		stays
+server	run	--report FILE		holder		stays
+server	run	--events FILE		holder		stays
+server	(deleted)	--bind IP		delete	-ip a.b.c.d	deleted the day -ip works (same effect: the socket's address)
+server	(deleted)	--port N		delete	-port N	deleted the day -port works
+server	(deleted)	--cache-dir DIR		delete	-cachedir=<path>	deleted the day -cachedir= works
+server	(deleted)	--servername NAME		delete	-servername NAME	deleted the day -servername works
+server	(generated)	--help and --version		both layers		as the client's

@@ -16,6 +16,9 @@ const HOURS_PER_DAY: f64 = 24.0;
 /// F4: `ElecShutModifier` of -1 means the power never shuts off, so fridges are never unpowered by the option.
 const POWER_NEVER_SHUTS: i32 = -1;
 
+/// CO12: the remembered "last aged" time of a food that was never aged.
+pub const LAST_AGED_UNSET: f32 = -1.0;
+
 /// The world age in hours, as a 32-bit float (O9: `24 * nights + hour - 7`, or `+ hour + 17` before 07:00).
 #[derive(Debug, Clone, Copy, PartialEq, PartialOrd)]
 pub struct WorldAgeHours(pub f32);
@@ -156,8 +159,21 @@ mod tests {
 	use super::super::{Food, FoodScript};
 	use super::*;
 
-	fn apple_made_at(hours: f32) -> Food {
-		Food::new(FoodScript::sample_apple(), WorldAgeHours(hours))
+	/// An apple whose last aging was at this world age.
+	fn apple_aged_at(hours: f32) -> Food {
+		let mut food = Food::new(FoodScript::sample_apple());
+		food.update_age(WorldAgeHours(hours), false, &AgingSettings::default());
+		food
+	}
+
+	#[test]
+	fn the_first_aging_only_sets_the_time() {
+		// spec CO12: a food left loose for a day reads age 0 after its first aging
+		let mut food = Food::new(FoodScript::sample_apple());
+		food.update_age(WorldAgeHours(240.0), false, &AgingSettings::default());
+		assert_eq!(food.age(), 0.0);
+		food.update_age(WorldAgeHours(264.0), false, &AgingSettings::default());
+		assert_eq!(food.age(), 1.0);
 	}
 
 	#[test]
@@ -178,14 +194,14 @@ mod tests {
 
 	#[test]
 	fn a_day_at_the_default_speed_adds_a_day_of_age() {
-		let mut food = apple_made_at(100.0);
+		let mut food = apple_aged_at(100.0);
 		food.update_age(WorldAgeHours(124.0), false, &AgingSettings::default());
 		assert_eq!(food.age(), 1.0);
 	}
 
 	#[test]
 	fn the_clock_going_back_adds_nothing_and_resets_the_mark() {
-		let mut food = apple_made_at(100.0);
+		let mut food = apple_aged_at(100.0);
 		food.update_age(WorldAgeHours(90.0), false, &AgingSettings::default());
 		assert_eq!(food.age(), 0.0);
 		food.update_age(WorldAgeHours(114.0), false, &AgingSettings::default());
@@ -195,7 +211,7 @@ mod tests {
 	#[test]
 	fn an_unpowered_fridge_counts_a_fifth_of_the_time_until_the_power_shuts_off() {
 		// FridgeFactor option 3 is 0.2; shut-off at day 14 is hour 336
-		let mut food = apple_made_at(0.0);
+		let mut food = apple_aged_at(0.0);
 		let settings = AgingSettings::default();
 		food.update_age(WorldAgeHours(240.0), true, &settings);
 		assert_eq!(food.age(), 2.0);

@@ -2,3 +2,5 @@
 
 #[path = "HumanVisual.rs"]
 pub mod human_visual;
+#[path = "ItemVisual.rs"]
+pub mod item_visual;

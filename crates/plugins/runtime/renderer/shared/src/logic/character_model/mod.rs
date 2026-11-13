@@ -39,5 +39,5 @@ pub use palette::{
 pub use placement::{BODY_UNIT_TILES, BodyPlacement, FRONT_OF_MESH, PixelsAndKey, RIGHT_OF_MESH};
 pub use pose::BodyPose;
 pub use pz_assets::RgbaImage;
-pub use pz_skeleton::Skeleton;
+pub use pz_skeleton::{BoneTransform, Skeleton};
 pub use signature::body_signature;

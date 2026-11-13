@@ -77,9 +77,29 @@ fn the_stock_options_make_the_run_a_hold_and_the_sprint_a_toggle() {
 	assert_eq!(gait(&app), None, "stopping ends the toggle");
 }
 
+/// An app whose player has walked one update already: a sprint pressed now is not a start from standing.
+fn walking_app_with(
+	options: ControlOptions,
+	controls: PlayerControls,
+) -> PlayerApp {
+	let mut app = app_with(options, controls);
+	app.tick();
+	app
+}
+
+#[test]
+fn a_sprint_from_standing_runs_for_its_first_update() {
+	let mut app = app_with(options(false, false, false), PlayerControls::default());
+	app.hold(compass("E"), false, true);
+	app.tick();
+	assert_eq!(gait(&app), Some(Gait::Run));
+	app.tick();
+	assert_eq!(gait(&app), Some(Gait::Sprint));
+}
+
 #[test]
 fn with_the_toggles_off_both_keys_are_holds() {
-	let mut app = app_with(options(false, false, false), PlayerControls::default());
+	let mut app = walking_app_with(options(false, false, false), PlayerControls::default());
 	app.hold(compass("E"), false, true);
 	app.tick();
 	assert_eq!(gait(&app), Some(Gait::Sprint));
@@ -113,11 +133,11 @@ fn a_tap_shorter_than_an_update_switches_a_toggle_on_and_does_nothing_to_a_hold(
 	tap_run(&mut app);
 	app.tick();
 	assert_eq!(gait(&app), Some(Gait::Walk));
-	let mut app = app_with(options(false, true, false), PlayerControls::default());
+	let mut app = walking_app_with(options(false, true, false), PlayerControls::default());
 	tap_sprint(&mut app);
 	app.tick();
 	assert_eq!(gait(&app), Some(Gait::Sprint));
-	let mut app = app_with(options(false, false, false), PlayerControls::default());
+	let mut app = walking_app_with(options(false, false, false), PlayerControls::default());
 	tap_sprint(&mut app);
 	app.tick();
 	assert_eq!(gait(&app), Some(Gait::Walk));

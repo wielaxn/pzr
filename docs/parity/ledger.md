@@ -34,3 +34,10 @@ used here: rows are behaviours, not methods.
 - A row moves to `verified` only when a harness passes.
 - `waived` needs a reason, and an owner decision when it affects what players would notice.
 - Count rows by status per area in the project status; do not report a percentage as parity.
+
+## Derived or fitted constants (owner, 2026-11-11)
+
+A row whose behaviour carries a constant chosen to match measurements starts its `notes` with `fitted:` (the runs it was fitted on,
+their number, and "replace with a rule when found"). A constant that follows from a rule, a data file or a public document needs no
+mark but names its source in the spec. The rule and the hold-out check are in [conventions](../dev/conventions.md), "Derived or fitted,
+and what else was happening". `grep -c '^.*\tfitted:' spec/ledger/*.tsv` lists the open fits.

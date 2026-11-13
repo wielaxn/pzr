@@ -128,6 +128,11 @@ impl<'a> RenderWorld<'a> {
 		self.translucent_objects_are_ordinary
 	}
 
+	/// The lamps' light kept from picture to picture, when this world keeps its squares.
+	pub fn lamp_fields(&self) -> Option<&'a super::lamp_field_cache::LampFieldCache> {
+		self.facts_cache().map(|cache| &cache.lamp_fields)
+	}
+
 	/// The plain lists of sprites kept from picture to picture, when this world keeps its squares.
 	pub fn neutral_lists(&self) -> Option<&'a NeutralLists> {
 		self.facts_cache().map(|cache| &cache.lists)

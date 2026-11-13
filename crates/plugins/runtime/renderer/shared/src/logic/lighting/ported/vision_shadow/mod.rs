@@ -4,12 +4,15 @@
 //!
 //! - [`geometry`]: the shadow triangles on the map, from the player's place, the sight-blocking edges and squares and the cone.
 //! - [`casters`]: what blocks sight in an area of a level, read from the world.
+//! - [`cast`]: the polygon cast for one camera and one look, for a pass of a host that shows a held canvas.
 //! - [`raster`]: the triangles drawn into a half-resolution coverage mask over the window.
 
 pub mod casters;
+pub mod cast;
 pub mod geometry;
 pub mod raster;
 
+pub use cast::{Looker, PolygonPicture, cast_polygon, cone_of_look, polygon_for_view, polygon_triangles};
 pub use casters::ShadowCasters;
 pub use geometry::{Cone, Triangle, shadow_triangles};
 pub use raster::VisionShadow;

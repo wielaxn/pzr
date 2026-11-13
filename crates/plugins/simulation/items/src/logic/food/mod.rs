@@ -2,17 +2,21 @@
 //! sim/items-containers.md "Food", rules F1 to F5; ledger sim.items.food.*).
 
 mod aging;
+mod nutrition;
 mod script;
 mod state;
+mod uses;
 mod values;
 mod weight;
 
 pub use aging::{
-	AgingSettings, DEFAULT_ELECTRICITY_SHUT_DAYS, DEFAULT_FRIDGE_FACTOR_OPTION,
+	AgingSettings, LAST_AGED_UNSET, DEFAULT_ELECTRICITY_SHUT_DAYS, DEFAULT_FRIDGE_FACTOR_OPTION,
 	DEFAULT_ROT_SPEED_OPTION, WorldAgeHours, clock_reading_at_age, fridge_factor_for_option,
 	rot_speed_for_option, world_age_in_hours,
 };
+pub use nutrition::Nutrition;
 pub use script::FoodScript;
+pub use weight::CustomWeight;
 
 /// One food item: its script values, the current values of the stats it changes, its age and how it was cooked.
 #[derive(Debug, Clone, PartialEq)]
@@ -30,19 +34,22 @@ pub struct Food {
 	pub(crate) burnt: bool,
 	/// A new item's heat is 1.0 (F2).
 	pub(crate) heat: f32,
-	/// The world age (hours) at which the food was last aged; its creation moment at first (F3).
+	/// The world age (hours) at which the food was last aged; unset ([`LAST_AGED_UNSET`]) until the first aging call, which only sets it (CO12).
 	pub(crate) last_aged: f32,
+	/// `getBaseHunger`: the whole food's hunger at creation; eating does not change it (eating.md E1).
+	pub(crate) base_hunger: f32,
+	/// The calories, carbohydrates, lipids and proteins of the whole food.
+	pub(crate) nutrition: Nutrition,
+	/// W9: the weight a script or a creation function set by hand and whether the food reports it.
+	pub(crate) custom_weight: CustomWeight,
 }
 
 /// F2: a new food's heat.
 const NEW_FOOD_HEAT: f32 = 1.0;
 
 impl Food {
-	/// A new food made at world age `created_at`: age 0, raw, with the script's values.
-	pub fn new(
-		script: FoodScript,
-		created_at: WorldAgeHours,
-	) -> Food {
+	/// A new food: age 0, raw, with the script's values, never aged.
+	pub fn new(script: FoodScript) -> Food {
 		Food {
 			hunger: script.hunger,
 			thirst: script.thirst,
@@ -50,12 +57,15 @@ impl Food {
 			endurance: script.endurance,
 			boredom: script.boredom,
 			unhappiness: script.unhappiness,
-			script,
 			age: 0.0,
 			cooked: false,
 			burnt: false,
 			heat: NEW_FOOD_HEAT,
-			last_aged: created_at.0,
+			last_aged: LAST_AGED_UNSET,
+			base_hunger: script.hunger,
+			nutrition: Nutrition::of_script(&script),
+			custom_weight: CustomWeight::off(script.weight),
+			script,
 		}
 	}
 

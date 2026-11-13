@@ -6,7 +6,7 @@
 //! `--profile`. A new owner adds its declarations to [`logic::owners`] and to nothing else.
 //!
 //! These are the engine's own settings and only those. The stock game's options (`options.ini`, the server ini, the sandbox variables)
-//! are `pz-options`; a name the stock has is never declared here. `--list-settings`
+//! are `pz-options`; a name the stock has is never declared here. `pzr settings list`
 //! prints both layers, each in its own section.
 
 pub mod logic;

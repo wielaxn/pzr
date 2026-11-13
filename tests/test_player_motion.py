@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools" / "parity" / "player_motion"))
 import compare            # noqa: E402
 import logs               # noqa: E402
+import matrix             # noqa: E402
 import scripts as sc      # noqa: E402
 import stock_log          # noqa: E402
 from metrics import player_move   # noqa: E402
@@ -47,6 +48,28 @@ class ScriptTests(unittest.TestCase):
     def test_every_group_is_not_empty(self):
         for group in sc.GROUPS:
             self.assertTrue(sc.select(group), group)
+
+
+class AdspamScriptTests(unittest.TestCase):
+    def test_the_alternation_window_starts_at_the_first_press_and_the_keys_alternate(self):
+        lines = sc.catalog()["adspam_rest_run_e_p4"]
+        start, end = lines[0]["window"]
+        self.assertEqual(sc.keys_at(lines, start - 1), "")                 # the prep walked, the body stands
+        self.assertEqual([sc.keys_at(lines, start + 4 * i) for i in range(4)], ["RA", "RD", "RA", "RD"])
+        self.assertEqual(sc.keys_at(lines, end), "")                      # the script's own release line comes at the window's end
+        self.assertEqual(lines[0]["start"], list(sc.ADSPAM_START))
+
+    def test_the_variants_put_the_gap_or_the_overlap_between_two_presses(self):
+        gap = sc.catalog()["adspam_rest_walk_se_p4_g1"]
+        self.assertEqual([sc.keys_at(gap, u) for u in (45, 48, 49, 50)], ["A", "A", "", "D"])
+        overlap = sc.catalog()["adspam_rest_walk_se_p4_o2"]
+        self.assertEqual([sc.keys_at(overlap, u) for u in (45, 48, 49, 50, 51)], ["A", "A", "AD", "AD", "D"])
+        owner = sc.catalog()["adspam_rest_walk_se_p4_own"]
+        self.assertEqual([sc.keys_at(owner, u) for u in (45, 48, 49, 51, 52, 54)], ["A", "A", "AD", "D", "D", ""])
+
+    def test_the_sweep_is_not_in_the_default_group(self):
+        self.assertFalse([n for n in sc.select("all") if n.startswith("adspam_")])
+        self.assertTrue(sc.select("adspam_core") and sc.select("adspam_extra"))
 
 
 class StockLogTests(unittest.TestCase):
@@ -129,6 +152,97 @@ class LoadTests(unittest.TestCase):
             _, records = logs.load(path, settle=3)
             self.assertEqual([r["su"] for r in records], [0, 1, 2, 3])
             self.assertAlmostEqual(records[0]["speed"], 60.0)
+
+
+def matrix_scenario(name, status="differ", severity="small", pos=0.0, **pose):
+    """A scenario result with the fields regressions() and severity_reasons() read."""
+    values = {k: {"diff": 0, "ok": True, "spread": 0.0} for k in ("crawl", "no_node", "net", "dist", "steady")}
+    variables = {v: {"max_sustained": 0.0, "ok": True, "spread": 0.0, "class_tol": matrix.TOLERANCE[v]} for v in matrix.VARIABLES}
+    for v in ("pos", "weight", "twist", "flags", "nodes"):         # the helper's scenario is outside its tolerance where the test sets a size
+        variables[v]["ok"] = not ((v == "pos" and pos > 0) or (v == "weight" and (pose.get("weight") or pose.get("clipmiss"))) or (v == "twist" and pose.get("twist"))
+                                  or (v in ("flags", "nodes") and pose.get("flagclip")))
+    return {"scenario": name, "status": status, "severity": severity, "severity_reasons": [], "first_divergence": None, "family": "strafe", "stock_clean_runs": 2,
+            "worst": {"pos": pos, "net": 0.0, "dist": 0.0}, "scenario_values": values, "variables": variables,
+            "pose": {"weight": 0.0, "clipmiss": 0.0, "flagclip": 0.0, "twist": 0.0, "weight_updates": 0, "twist_updates": 0, **pose}}
+
+
+def matrix_doc(*scenarios, rules=matrix.SEVERITY_RULES):
+    return {"meta": {"severity_rules": rules} if rules is not None else {}, "scenarios": list(scenarios)}
+
+
+class MatrixSeverityTests(unittest.TestCase):
+    def failing(self, now, before, rules=matrix.SEVERITY_RULES):
+        lines = matrix.regressions(matrix_doc(*now), matrix_doc(*before, rules=rules))
+        return [l for l in lines if l.startswith(("REGRESSION", "worse"))]
+
+    def test_a_pose_reason_makes_a_small_scenario_visible(self):
+        for pose in ({"weight": 0.15}, {"clipmiss": 0.3}, {"flagclip": 1.0}, {"twist": 4.0}):
+            res = matrix_scenario("a", **pose)
+            self.assertEqual(matrix.severity_reasons(res)[0], "visible", pose)
+            self.assertTrue(matrix.severity_reasons(res)[1])
+        self.assertEqual(matrix.severity_reasons(matrix_scenario("a", weight=0.09, twist=2.9))[0], "small")
+
+    def test_a_size_inside_the_scenarios_own_noise_is_not_a_reason(self):
+        res = matrix_scenario("a", pos=0.6)
+        res["variables"]["pos"]["ok"] = True
+        self.assertEqual(matrix.severity_reasons(res)[0], "small")
+
+    def test_the_old_reasons_stay(self):
+        res = matrix_scenario("a", pos=0.12)
+        self.assertEqual(matrix.severity_reasons(res)[0], "visible")
+        res = matrix_scenario("a", pos=0.6, twist=9.0)
+        self.assertEqual(matrix.severity_reasons(res)[0], "large")
+
+    def test_match_to_differ_fails(self):
+        self.assertEqual(len(self.failing([matrix_scenario("a")], [matrix_scenario("a", status="match", severity="match")])), 1)
+
+    def test_a_worse_severity_fails_although_it_already_differed(self):
+        for was, now in (("small", "visible"), ("small", "large"), ("visible", "large")):
+            lines = self.failing([matrix_scenario("a", severity=now)], [matrix_scenario("a", severity=was)])
+            self.assertEqual(len(lines), 1, (was, now))
+            self.assertIn(f"severity {was} -> {now}", lines[0])
+
+    def test_a_better_severity_is_reported_not_failed(self):
+        doc, old = matrix_doc(matrix_scenario("a", severity="small")), matrix_doc(matrix_scenario("a", severity="large"))
+        lines = matrix.regressions(doc, old)
+        self.assertFalse([l for l in lines if l.startswith(("REGRESSION", "worse"))])
+        self.assertTrue(any(l.startswith("better a") for l in lines))
+
+    def test_the_same_severity_passes(self):
+        self.assertEqual(self.failing([matrix_scenario("a", severity="visible")], [matrix_scenario("a", severity="visible")]), [])
+
+    def test_a_baseline_without_the_rules_gates_match_and_differ_only(self):
+        for rules in (None, matrix.SEVERITY_RULES - 1):
+            self.assertEqual(self.failing([matrix_scenario("a", severity="large")], [matrix_scenario("a", severity="small")], rules=rules), [])
+            self.assertEqual(len(self.failing([matrix_scenario("a")], [matrix_scenario("a", status="match", severity="match")], rules=rules)), 1)
+
+    def test_a_scenario_that_is_new_or_left_out_is_not_gated(self):
+        self.assertEqual(self.failing([matrix_scenario("b", severity="large")], [matrix_scenario("a")]), [])
+
+    def test_the_path_error_gate_stays(self):
+        self.assertEqual(len(self.failing([matrix_scenario("a", pos=0.09)], [matrix_scenario("a", pos=0.05)])), 1)
+
+
+class MatrixRepeatabilityTests(unittest.TestCase):
+    def test_a_variable_the_stock_repeats_makes_the_scenario_repeatable(self):
+        res = matrix_scenario("a")
+        res["variables"]["root_dir"]["ok"], res["variables"]["root_dir"]["spread"] = False, 0.0005
+        res["variables"]["pos"]["ok"], res["variables"]["pos"]["spread"] = False, 0.4
+        verdict = matrix.repeatability(res)
+        self.assertEqual((verdict["class"], verdict["firm"], verdict["noisy"]), ("repeatable", ["root_dir"], ["pos"]))
+
+    def test_only_noisy_variables_make_it_unrepeatable(self):
+        res = matrix_scenario("a")
+        res["variables"]["pos"]["ok"], res["variables"]["pos"]["spread"] = False, 0.4
+        self.assertEqual(matrix.repeatability(res)["class"], "unrepeatable")
+
+    def test_one_clean_stock_run_is_unknown(self):
+        res = matrix_scenario("a")
+        res["stock_clean_runs"] = 1
+        self.assertEqual(matrix.repeatability(res)["class"], "unknown")
+
+    def test_a_match_has_none(self):
+        self.assertIsNone(matrix.repeatability(matrix_scenario("a", status="match", severity="match")))
 
 
 if __name__ == "__main__":

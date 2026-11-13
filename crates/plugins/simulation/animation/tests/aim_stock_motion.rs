@@ -168,7 +168,7 @@ fn exact_share(
 		if weights == RootWeights::FromData {
 			set_root_bone_weights(&mut steps, kind, skeleton);
 		}
-		let (local, _) = update_movement(&steps, clips);
+		let local = update_movement(&steps, clips);
 		let motion = RootMotion {
 			local: [local[0] * side_to_the_right, local[1]],
 			seconds: 1.0 / 60.0,

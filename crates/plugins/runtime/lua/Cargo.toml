@@ -18,8 +18,21 @@ pz-audio = { path = "../audio" }
 pz-actors = { path = "../../simulation/actors" }
 # The textures of the install by name, which the client's texture lookup reads.
 pz-assets = { path = "../assets" }
+# Where the Bink runtime of an install is (the video loader itself is driven through `pz-lua-classes`).
+pz-video = { path = "../video" }
 # The item scripts and fluids of the install: the client's world makes the items the Lua gives a survivor, and its script manager finds them.
 pz-items = { path = "../../simulation/items" }
+# The world the loading screen builds (the map folders, the chunk window) and the tile definitions the Lua's sprites read.
+pz-world = { path = "../../simulation/world" }
+# The tick events fire from the stages of the clock: the clock the minute events read, and the pacing system the first event runs before.
+pz-climate = { path = "../../simulation/climate" }
+pz-time = { path = "../../core/time" }
+pz-data-tiles = { path = "../../../libs/data-tiles" }
+# The trait and profession definitions the new character is made from (levels, recipes).
+pz-data-characters = { path = "../../../libs/data-characters" }
+# The sound scripts of the install (`sound` blocks of the script files), read for the client's sound table.
+pz-data = { path = "../../../libs/data" }
+pz-data-presentation = { path = "../../../libs/data-presentation" }
 # The element tree the frame updates and renders (the root list, the update, the render order).
 pz-ui = { path = "../ui" }
 # The client options a client starts with: the store the options screen changes and writes.

@@ -128,7 +128,12 @@ F10. **Which glyph is drawn.** In drawing, a line feed starts a new line (x back
      dyslexic fonts reach 8,527 (the Latin, Greek, Cyrillic blocks and punctuation); Dialogue 956; Handwritten 8,482; Code fonts and
      MainMenu 255; Massive 173; the Japanese list 65,518; Chinese, Korean and Thai: see F17. A string with characters outside
      the font therefore shows `?` for those and measures them as zero width. Source: class A (the maximum codes), class E (source
-     only for the rules); probe B_font_missing_glyph (measure and shot).
+     only for the rules); probe B_font_missing_glyph (measure and shot). **Confirmation level: measured**, in the stock's own English
+     credits screen as well: the Japanese translator's line (11 characters of kana and kanji, all above 8,527) is drawn as 11 `?` and measures 0; the Simplified and
+     Traditional Chinese lines draw 19 `?` each between their parentheses; no fallback font is chosen for the text ([credits](credits.md) CR15; stock run
+     `credits_glyphs-20261112T091139Z-55d93a`, pictures `.local/ui/credits_glyphs-20261112T091139Z-55d93a/shots/tr_Japanese.png`, `tr_Chinese__Simplified_.png`,
+     `tr_Chinese__Traditional_.png`; ours equal to the pictures within 7 of 255 per pixel). A fix that draws such text with a font of the install that has the glyphs is
+     the candidate Q333 (drawing only: the measured width stays 0).
 F11. **Placement.** The drawing origin `(x, y)` is cut to whole pixels (toward zero). A glyph is placed at origin + pen position +
      the glyph's x-offset and y-offset, as whole pixels; the pen starts at the left end (0) of the line, advances by the glyph's
      x-advance after each glyph and by the kerning of the pair (previous glyph, this glyph) before it; there is no extra letter
@@ -316,6 +321,8 @@ F16 (height 720 gives level 1: `getOptionFontSizeReal` is 1; the other threshold
 F22 to F25 (32 text objects: valid `[col=...]` tags removed from the text, colour 300 and `[fnt=Bogus]` kept as text, tag names case-insensitive, nested opener taken as text, `[br/]` makes two lines and is removed from the unformatted text, `[cdt=2]` removed,
 `[img=Axe]` counts 23 pixels high = cut(31 * 0.75), widths equal the font widths of the parts; per-line limit 12: the 54-character word is cut into 6 lines, height 96, width 72); F26 and F27 in the picture (box frame, left-aligned
 text, wrap of the 160-wide box at three lines, a masked box shows 6 asterisks for "secret", placeholder grey, scroll to the end for an over-long single line).
+
+Credits screen (2026-11-12, English, 1280 by 720, run `credits_glyphs-20261112T091139Z-55d93a`, probe `D_credits_glyphs.lua`): F10 and F7 on the stock's own text. The Japanese name `日本プレイヤーの皆さん` measures 0 in Medium and Small and is drawn as 11 `?`; the Chinese names measure 10 and 14 (their parentheses and one space) and draw 19 `?` each; accented Latin letters in range (`ł`, `ń`, `í`, `ç`) are drawn as themselves. Ours draws the same pictures.
 
 Corrected by the run: F10 (the carriage return glyph advance is 3 pixels in Small but 4 in Medium and Large).
 

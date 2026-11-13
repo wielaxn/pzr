@@ -12,13 +12,13 @@ pub enum Mode {
 	SinglePlayer,
 	/// A session with a server: the camera follows the player the server holds.
 	Connect(SocketAddrV4),
-	/// A dev mode: the window shows the main menu the shipped interface Lua builds, and no game runs (interface step U2; not the game's start).
+	/// The stock's own start: the logo, the terms and the main menu of the shipped interface Lua, with its state machine (interface step U6).
 	Menu,
 }
 
-/// The server named by `--connect HOST:PORT` (an IPv4 address and a port).
+/// The server named by `connect IP:PORT` or the stock word `+connect` (an IPv4 address and a port).
 pub fn parse_address(text: &str) -> Result<SocketAddrV4, String> {
-	text.parse().map_err(|_| format!("--connect needs IPV4:PORT, not {text:?}"))
+	text.parse().map_err(|_| format!("IPV4:PORT expected, not {text:?}"))
 }
 
 #[cfg(test)]

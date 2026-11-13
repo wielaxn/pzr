@@ -64,7 +64,7 @@ def client_pictures(binary, scene, size, profile, out, extra=()):
         for phase in scene["phases"]:
             png = out / f"client_{profile}_{phase['name']}.png"
             run_client.require_silent_audio(env, "shimmer")
-            done = subprocess.run([str(binary), "--scene", str(path), "--shot", f"{scene['name']}__{phase['name']}", "--size", size, "--profile", profile,
+            done = subprocess.run([str(binary), "-nosound", "pzr", "view", str(path), "--shot", f"{scene['name']}__{phase['name']}", "--window", size, "--profile", profile,
                                    "--frames", "3", "--capture", str(png), "--report", str(out / "client_report.json"), *extra],
                                   cwd=run_client.ROOT, env=env, capture_output=True, text=True, timeout=300)
             if done.returncode != 0 or not png.exists():

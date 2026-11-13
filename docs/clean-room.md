@@ -31,7 +31,7 @@ It never compares decompiled sources.
 | B. Observations | Output of the real game run as an oracle: golden JSON, recordings, measurements. | Everyone. Stored under `.local/golden/`, gitignored. |
 | C. Public documentation | TIS's published pages, official API docs, wiki pages, community format descriptions. | Everyone. Cite the URL in the provenance log. |
 | D. Lua API surface | The engine functions and classes that the shipped Lua and mods call: names, argument shapes, return shapes. This is the interface the Rust engine must provide. Produced from Lua call sites and from the exposed-API lists. | Everyone, as lists of names and signatures. Behaviour behind a name goes through a spec, not through this list. Do not copy Lua function bodies into specs. |
-| E. Decompiled game source (`../pzr-reference/pz/out/`, outside this repository) | Output of a decompiler over `projectzomboid.jar`. | Spec writers, and Track P authors. Not Track C implementers. |
+| E. Decompiled game source (`../pzr-reference/pz/current/`, outside this repository) | Output of a decompiler over `projectzomboid.jar`. | Spec writers, and Track P authors. Not Track C implementers. |
 | F. Other projects | Horizon: process and tooling. PZ_Optimization: its `src/overrides/` is decompiled game code with edits, so it is class E. Its `docs/findings-*.md`, `harness/` and `openspec/` are measurements and ideas, but name game classes, so Track C implementers do not read them. | Horizon: read for ideas, check licence before copying (see its `CONTRIBUTING.md`). PZ_Optimization and PZO-Launcher: reference only, spec writers and Track P authors read them, nothing is copied (owner decision, 2026-11-03); its `src/overrides/` contain the original's decompiled code, which stays class E (see the performance doc). Other third-party mods or launchers: check licence first, and prefer reference only. |
 
 The licence's ban on decompiling is a contract matter, separate from copyright, and applies to both tracks.
@@ -147,7 +147,7 @@ every commit and before any publication. It reads the corpora locally and stores
 3. Audit `spec/PROVENANCE.md` and the ledger: every Track P piece has TIS's permission or has been rewritten on
    Track C; every `class E read: yes` entry without oracle confirmation has a recorded justification.
 4. Confirm no game asset, Lua file, decompiled text or golden output is in the tree or history.
-   Audit the measured tables under `spec/data/` (`fluid-colors.tsv`, `item-tag-hashes.tsv`, `perks.tsv`) and the
+   Audit the measured tables under `spec/data/` (`fluid-colors.tsv`, `item-tag-hashes.tsv`, `perks.tsv`, and the larger `item-oncreate-tables.tsv`: about 4,000 rows of the engine's item-creation tables, read from class E and confirmed by oracle draws) and the
    class names the item probe prints: they are small oracle-measured facts that the engine needs as constants
    (kept in the repository by owner-delegated decision, 2026-11-03), but they are game-derived data, so decide
    again, with TIS's answer in hand, whether they stay, are regenerated from the user's install at build time, or

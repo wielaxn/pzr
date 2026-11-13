@@ -34,9 +34,17 @@ static OPENING: Mutex<()> = Mutex::new(());
 
 /// A renderer on the machine's GPU, or `None` (with a note) when there is no adapter.
 pub fn renderer() -> Option<TileRenderer> {
+	gpu().map(|(_, renderer)| renderer)
+}
+
+/// The machine's GPU and a renderer on it, or `None` (with a note) when there is no adapter.
+pub fn gpu() -> Option<(GpuContext, TileRenderer)> {
 	let _one_at_a_time = OPENING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
 	match GpuContext::open(AdapterPreference::Automatic) {
-		Ok(context) => Some(TileRenderer::new(&context)),
+		Ok(context) => {
+			let renderer = TileRenderer::new(&context);
+			Some((context, renderer))
+		}
 		Err(e) => {
 			eprintln!("skipped: {e}");
 			None

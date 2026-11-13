@@ -8,6 +8,7 @@
 
 use std::collections::HashMap;
 
+use pz_actors::ActionId;
 use pz_actors::body_parts::BodyPart;
 use pz_core::CalendarDate;
 use pz_entities::hecs::Entity;
@@ -16,6 +17,7 @@ use pz_items::fluids::FluidId;
 use pz_items::inventory::{ContainerId, ItemId};
 use pz_lua::HandleBits;
 
+use super::climate_objects::ClimateObject;
 use super::enums::EnumValue;
 use crate::support::handles::character_bits;
 
@@ -35,9 +37,13 @@ pub enum Target {
 	Zombie(u32),
 	Item(ItemId),
 	Container(ContainerId),
-	/// The list `getItems` returns, of one container.
-	ItemList(ContainerId),
 	Tank(FluidTankId),
+	/// The fluid container an item has of its own (a bottle, a bucket).
+	ItemFluids(ItemId),
+	/// The look (textures and tint) of a piece of clothing.
+	ItemVisual(ItemId),
+	/// The clothing file a piece of clothing is made from.
+	ClothingFile(ItemId),
 	Fluid(FluidId),
 	/// The views of one character.
 	Stats(Entity),
@@ -46,9 +52,15 @@ pub enum Target {
 	Traits(Entity),
 	Descriptor(Entity),
 	BodyDamage(Entity),
+	/// The body weight and calories of a character (`getNutrition()`).
+	Nutrition(Entity),
+	/// The exercise tracking of a character (`getFitness()`).
+	Fitness(Entity),
 	BodyPart(Entity, BodyPart),
 	Enum(EnumValue),
 	GameTime,
+	/// A part of the climate: the manager, a channel, a colour, the weather period, the moon, a season or a day.
+	Climate(ClimateObject),
 	/// The clock's calendar object, as the date it was built from.
 	Calendar(CalendarDate),
 	/// The calendar of the wall clock (`Calendar.getInstance()`), as the milliseconds since 1970-01-01 UTC when it was made.
@@ -75,6 +87,16 @@ pub enum Target {
 	ProfessionType(u32),
 	/// A body location of the item registry (`Shoes`), by its position in the host's list of names.
 	Location(u32),
+	/// The worn list of a character (`getWornItems()`).
+	WornList(Entity),
+	/// One entry of a character's worn list: the worn item (its location is looked up when asked).
+	WornEntry(Entity, ItemId),
+	/// The attached list of a character (`getAttachedItems()`).
+	AttachedList(Entity),
+	/// One entry of a character's attached list: the attached item.
+	AttachedEntry(Entity, ItemId),
+	/// The world object an item on the floor of a square is (`getWorldItem()`, an entry of `getWorldObjects()`).
+	WorldItem(ItemId),
 	/// `getSoundManager()`.
 	SoundManager,
 	/// `getFMODSoundBank()`: the table of voices and footsteps.
@@ -89,6 +111,8 @@ pub enum Target {
 	Audio(u64),
 	/// A sound script, by its position in the sound host's list of names.
 	GameSound(u32),
+	/// The engine action of a timed action (`LuaTimedActionNew`).
+	TimedAction(ActionId),
 }
 
 /// A square of the cell, by its coordinates.
@@ -180,6 +204,12 @@ impl Target {
 			| Target::Traits(h)
 			| Target::Descriptor(h)
 			| Target::BodyDamage(h)
+			| Target::Nutrition(h)
+			| Target::Fitness(h)
+			| Target::WornList(h)
+			| Target::AttachedList(h)
+			| Target::WornEntry(h, _)
+			| Target::AttachedEntry(h, _)
 			| Target::BodyPart(h, _) => Some(h),
 			_ => None,
 		}

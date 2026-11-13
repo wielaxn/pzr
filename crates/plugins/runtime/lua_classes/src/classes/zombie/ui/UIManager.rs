@@ -12,6 +12,7 @@ use pz_ui::logic::input::double_click::{
 
 use crate::support::client::element_lists::{elements_of_list, live_list};
 use crate::support::client::list_key::ListKey;
+use crate::classes::zombie::ui::speed_controls::the_control;
 use crate::support::client::overlay_members::with_overlay_members;
 use crate::support::client::state_class::{Cx, StateClass, nothing};
 use crate::support::client::{ClientState, SharedClient};
@@ -49,6 +50,7 @@ pub fn build_over(client: &SharedClient) -> ClassDef {
 			c.state.tree.borrow_mut().clear_roots();
 			nothing()
 		})
+		.static_fn("getSpeedControls", &[], "SpeedControls", |c| Ok(the_control(c.state)))
 		.static_fn("getUI", &[], "ArrayList", |c| Ok(live_list(c.state, ListKey::Roots)))
 		.static_fn("setUI", &[ParamType::Object], "void", |c| {
 			let raw =

@@ -50,10 +50,8 @@ pub fn functions(host: &Rc<Host>) -> Vec<MethodDef> {
 		})
 		// no local player has a disconnect cooldown outside a server with the safety system (N3)
 		.static_fn("isQuitCooldown", &[], "boolean", |_| Ok(Return::Bool(false)))
-		// seconds on the clock the interface frames keep (spec/QUESTIONS.md ui.core.timestamp.001: the unit is not in the specs)
-		.static_fn("getTimestamp", &[], "long", |c| {
-			Ok(Return::Int((c.state.now_ms.get() / 1000.0) as i64))
-		})
+		// the wall clock in whole seconds since 1970: the name of a new world is made from it (spec/ui/boot-and-flow.md B10, measured `2026-11-07_23-17-46`)
+		.static_fn("getTimestamp", &[], "long", |_| Ok(Return::Int(unix_seconds())))
 		// the frame rate the interface updates ran at, at most the frame rate lock (spec/ui/boot-and-flow.md B20)
 		.static_fn("getAverageFPS", &[], "int", |c| {
 			let cap = i64::from(c.state.performance.frame_rate.get());
@@ -82,4 +80,11 @@ fn path_array(paths: &[PathBuf]) -> Return {
 	Return::Array(
 		paths.iter().map(|path| Return::Text(path.to_string_lossy().into_owned())).collect(),
 	)
+}
+
+/// The wall clock in whole seconds since 1970.
+fn unix_seconds() -> i64 {
+	std::time::SystemTime::now()
+		.duration_since(std::time::UNIX_EPOCH)
+		.map_or(0, |since| since.as_secs() as i64)
 }

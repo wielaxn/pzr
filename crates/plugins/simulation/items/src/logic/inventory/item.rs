@@ -2,11 +2,16 @@
 
 use pz_data_items::items::{ComponentKind, ItemCatalog, ItemScript};
 
+use super::creation_fields::CreationFields;
+use super::fields::ItemFields;
 use super::ids::ContainerId;
+use super::item_class::ItemClass;
+use super::script_facts::ScriptFacts;
+use super::visual::ItemVisual;
 use crate::logic::condition::Condition;
 use crate::logic::drainable::Drainable;
 use crate::logic::fluids::FluidContainer;
-use crate::logic::food::{Food, FoodScript, WorldAgeHours};
+use crate::logic::food::{Food, FoodScript};
 use crate::logic::quirks::Quirks;
 use crate::logic::script_values::{number_or, script_weight};
 use crate::logic::weapon::{Weapon, WeaponScript};
@@ -14,43 +19,9 @@ use crate::logic::weights;
 
 const FOOD_TYPE: &str = "base:food";
 const DRAINABLE_TYPE: &str = "base:drainable";
-const KEY_TYPE: &str = "base:key";
-const NORMAL_TYPE: &str = "base:normal";
 const CONTAINER_TYPE: &str = "base:container";
-
-/// The category `getCategory` reports. Only the three measured categories are named; items of other types report
-/// none until a spec measures them.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ItemCategory {
-	Item,
-	Food,
-	Key,
-	Unmeasured,
-}
-
-impl ItemCategory {
-	fn of(script: &ItemScript) -> ItemCategory {
-		if script.is_type(FOOD_TYPE) {
-			ItemCategory::Food
-		} else if script.is_type(KEY_TYPE) {
-			ItemCategory::Key
-		} else if script.is_type(NORMAL_TYPE) {
-			ItemCategory::Item
-		} else {
-			ItemCategory::Unmeasured
-		}
-	}
-
-	/// `getCategory` as text; `None` for a type no spec has measured.
-	pub fn name(self) -> Option<&'static str> {
-		match self {
-			ItemCategory::Item => Some("Item"),
-			ItemCategory::Food => Some("Food"),
-			ItemCategory::Key => Some("Key"),
-			ItemCategory::Unmeasured => None,
-		}
-	}
-}
+/// The script key listing the recipes a piece of literature teaches.
+const LEARNED_RECIPES_KEY: &str = "learnedrecipes";
 
 /// What kind of state an item carries besides the common part.
 #[derive(Debug, Clone, PartialEq)]
@@ -64,7 +35,12 @@ pub enum ItemKind {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Item {
 	full_type: String,
-	category: ItemCategory,
+	/// `getID`: the random whole number the item is known by (CR3).
+	game_id: i32,
+	class: ItemClass,
+	facts: ScriptFacts,
+	fields: ItemFields,
+	creation: CreationFields,
 	script_weight: f32,
 	stored_weight: f32,
 	max_item_size: f32,
@@ -80,6 +56,8 @@ pub struct Item {
 	run_speed_modifier: f32,
 	/// The weapon numbers and jam state, for a weapon.
 	pub(crate) weapon: Option<Weapon>,
+	/// The look of a piece of clothing: textures and tint.
+	pub(crate) visual: Option<ItemVisual>,
 	/// The container the item sits in.
 	pub(crate) container: Option<ContainerId>,
 	/// The item's own container, for bags.
@@ -94,28 +72,35 @@ pub(super) struct BagSettings {
 }
 
 impl Item {
-	/// A new item from its script, made at world age `now`. Returns the bag settings when the item has a container.
+	/// A new item from its script. Returns the bag settings when the item has a container.
 	pub(super) fn from_script(
 		script: &ItemScript,
 		catalog: &ItemCatalog,
-		now: WorldAgeHours,
 		quirks: Quirks,
+		game_id: i32,
 	) -> (Item, Option<BagSettings>) {
 		let weight = script_weight(script);
 		let item = Item {
 			full_type: script.full_type(),
-			category: ItemCategory::of(script),
+			game_id,
+			class: ItemClass::of(script),
+			facts: ScriptFacts::from_script(script),
+			fields: ItemFields::from_script(script),
+			creation: CreationFields::new(
+				script.list_key(LEARNED_RECIPES_KEY).map(<[String]>::to_vec),
+			),
 			script_weight: weight,
 			stored_weight: weight,
 			max_item_size: number_or(script, "maxitemsize", 0.0),
 			accept_function: script.key_text("acceptitemfunction").map(str::to_owned),
 			condition: Condition::from_script(script),
-			kind: kind_of(script, catalog, now),
+			kind: kind_of(script, catalog),
 			fluid: fluid_container_of(script, quirks),
 			body_location: location_text(script, "bodylocation"),
 			equip_location: location_text(script, "canbeequipped"),
 			run_speed_modifier: number_or(script, "runspeedmodifier", NO_RUN_SPEED_CHANGE),
 			weapon: WeaponScript::from_script(script).map(Weapon::new),
+			visual: None,
 			container: None,
 			inner: None,
 		};
@@ -127,9 +112,54 @@ impl Item {
 		&self.full_type
 	}
 
+	/// The module of the full type (`Base`).
+	pub fn module(&self) -> &str {
+		split_full_type(&self.full_type).0
+	}
+
+	/// `getType`: the full type without its module (`Axe`).
+	pub fn type_name(&self) -> &str {
+		split_full_type(&self.full_type).1
+	}
+
+	/// `getID`: the random id the item was given when it was made (CR3).
+	pub fn game_id(&self) -> i32 {
+		self.game_id
+	}
+
+	/// The kind of the item, by its script's `ItemType` (SU4).
+	pub fn class(&self) -> ItemClass {
+		self.class
+	}
+
 	/// `getCategory`.
-	pub fn category(&self) -> ItemCategory {
-		self.category
+	pub fn category_name(&self) -> &'static str {
+		self.class.category_name()
+	}
+
+	/// What the script says that never changes: display category, tooltip, cookable, creation hook.
+	pub fn facts(&self) -> &ScriptFacts {
+		&self.facts
+	}
+
+	/// The plain fields scripts read and write.
+	pub fn fields(&self) -> &ItemFields {
+		&self.fields
+	}
+
+	/// The plain fields, to change them.
+	pub fn fields_mut(&mut self) -> &mut ItemFields {
+		&mut self.fields
+	}
+
+	/// The fields the creation functions write: colour, model index, learned recipes and the like.
+	pub fn creation(&self) -> &CreationFields {
+		&self.creation
+	}
+
+	/// The fields the creation functions write, to change them.
+	pub fn creation_mut(&mut self) -> &mut CreationFields {
+		&mut self.creation
 	}
 
 	/// W1 `getActualWeight`: food and drainables follow their own rules (F5, D3), other items the stored weight.
@@ -141,17 +171,32 @@ impl Item {
 		}
 	}
 
-	/// W1 `setActualWeight`: stores `max(w, 0)`. A food keeps following F5, which reads the script weight (an open
-	/// question in spec/QUESTIONS.md says what a hand-set food weight should do).
+	/// W1, CR5 `setActualWeight`: stores `max(w, 0)` where the weight is a stored value: a plain item, a bag, a drainable (until its uses
+	/// change) and a piece of clothing, whose weight on the script reads the same. A weapon keeps the weight it computes and a food stores the weight without reporting it until the custom-weight flag is on (W9).
 	pub fn set_actual_weight(
 		&mut self,
 		weight: f32,
 	) {
 		let weight = weights::non_negative(weight);
-		match &mut self.kind {
-			ItemKind::Drainable(drainable) => drainable.set_actual_weight(weight),
-			ItemKind::Food(_) | ItemKind::Plain => self.stored_weight = weight,
+		match (&mut self.kind, self.class) {
+			(ItemKind::Drainable(drainable), _) => drainable.set_actual_weight(weight),
+			(ItemKind::Food(food), _) => food.set_stored_weight(weight),
+			(_, ItemClass::Weapon) => {}
+			(_, ItemClass::Clothing) => {
+				self.stored_weight = weight;
+				self.script_weight = weight;
+			}
+			_ => self.stored_weight = weight,
 		}
+	}
+
+	/// D22: gives a new moveable item the weight of its world sprite, as both its script weight and its stored weight.
+	pub fn set_script_weight(
+		&mut self,
+		weight: f32,
+	) {
+		self.script_weight = weight;
+		self.stored_weight = weight;
 	}
 
 	/// W1 `getWeight`: the script weight, not below 0 (food that leaves an empty container behind: F5).
@@ -185,6 +230,16 @@ impl Item {
 	/// The script's `RunSpeedModifier`: below 1 when carrying or wearing the item slows the wearer.
 	pub fn run_speed_modifier(&self) -> f32 {
 		self.run_speed_modifier
+	}
+
+	/// The look of a piece of clothing (textures and tint).
+	pub fn visual(&self) -> Option<&ItemVisual> {
+		self.visual.as_ref()
+	}
+
+	/// The look of a piece of clothing, to change it.
+	pub fn visual_mut(&mut self) -> Option<&mut ItemVisual> {
+		self.visual.as_mut()
 	}
 
 	/// The weapon state, for a weapon.
@@ -260,6 +315,11 @@ impl Item {
 	}
 }
 
+/// A full type as its module and its type name; a full type with no module has the module `Base`.
+fn split_full_type(full_type: &str) -> (&str, &str) {
+	full_type.split_once('.').unwrap_or(("Base", full_type))
+}
+
 /// A script without `RunSpeedModifier` does not change the wearer's speed.
 const NO_RUN_SPEED_CHANGE: f32 = 1.0;
 
@@ -281,10 +341,9 @@ fn location_text(
 fn kind_of(
 	script: &ItemScript,
 	catalog: &ItemCatalog,
-	now: WorldAgeHours,
 ) -> ItemKind {
 	if script.is_type(FOOD_TYPE) {
-		ItemKind::Food(Food::new(FoodScript::from_item(script, catalog), now))
+		ItemKind::Food(Food::new(FoodScript::from_item(script, catalog)))
 	} else if script.is_type(DRAINABLE_TYPE) {
 		ItemKind::Drainable(Drainable::from_script(script))
 	} else {

@@ -14,13 +14,16 @@ use pz_core::LocalPlayerId;
 use crate::backend::choice::AudioChoice;
 use crate::backend::mode::{AudioMode, open_backend};
 use crate::backend::silent::Silent;
-use crate::logic::banks::bank_paths;
+use crate::logic::banks::game_bank_paths;
 use crate::logic::pose::Pose;
 use crate::logic::sound_backend::{BackendKind, FrameInfo, SoundBackend};
 
 /// How long the game waits for the backend to stop before it gives up and leaves it running behind. A hung FMOD call must not keep
 /// the game from exiting.
 pub const SHUTDOWN_TIMEOUT: Duration = Duration::from_secs(5);
+
+/// The master volume the stock runs at, and so the one nothing is sent for.
+const FULL_MASTER_VOLUME: f32 = 1.0;
 
 /// How many local players there are listeners for until split screen exists.
 pub const LOCAL_PLAYERS: u8 = 1;
@@ -55,19 +58,33 @@ impl AudioDevice {
 		choice: &AudioChoice,
 		install: &Path,
 	) -> AudioDevice {
+		let (backend, report) = AudioDevice::start_parts(choice, install);
+		AudioDevice::from_backend(backend, report)
+	}
+
+	/// What [`AudioDevice::start`] makes, before it is put in a device: for a program that shares the backend with another holder (the
+	/// interface's Lua plays on it as well).
+	pub fn start_parts(
+		choice: &AudioChoice,
+		install: &Path,
+	) -> (Box<dyn SoundBackend>, AudioReport) {
 		let opened = open_backend(&choice.settings);
 		let mut notes = choice.notes.clone();
 		notes.extend(opened.notes);
 		let mut backend = opened.backend;
 		let kind = backend.info().kind;
 		let (banks_loaded, events) = if kind == BackendKind::Fmod {
-			let loaded = backend.load_banks(&bank_paths(install));
+			let loaded = backend.load_banks(&game_bank_paths(install));
 			notes.extend(loaded.banks.iter().filter_map(|bank| bank.error.clone()));
+			backend.prepare_mix();
 			(loaded.loaded_count(), loaded.counts.events)
 		} else {
 			(0, 0)
 		};
-		backend.set_master_volume(choice.master_volume);
+		// The stock sets no master volume; one is sent only when the setting `audio.master_volume` moved it from full.
+		if choice.master_volume != FULL_MASTER_VOLUME {
+			backend.set_master_volume(choice.master_volume);
+		}
 		backend.set_listener_count(LOCAL_PLAYERS);
 		let report = AudioReport {
 			asked: opened.asked,
@@ -76,7 +93,7 @@ impl AudioDevice {
 			banks_loaded,
 			events,
 		};
-		AudioDevice::from_backend(backend, report)
+		(backend, report)
 	}
 
 	/// A device on the silent backend that reads nothing and makes no sound.
@@ -108,6 +125,14 @@ impl AudioDevice {
 	/// What starting came to.
 	pub fn report(&self) -> &AudioReport {
 		&self.report
+	}
+
+	/// Starts the one music instance of the session (spec/audio/ui.md UA4). Only a program that has music to play calls it (the menu does); the
+	/// viewer windows start none.
+	pub fn start_music(&mut self) {
+		if let Some(backend) = self.backend() {
+			backend.start_music();
+		}
 	}
 
 	/// The running backend, for the calls that need its answer at once (the Lua calls that hand back a sound id); none after the

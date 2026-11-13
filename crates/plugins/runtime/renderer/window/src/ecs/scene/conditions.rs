@@ -5,6 +5,7 @@ use pz_entities::{Handoff, Resources};
 use crate::ecs::resources::late::Late;
 use crate::ecs::scene::handoffs::{CheckOutcome, LargerCanvas, RedrawnCanvas};
 use crate::ecs::scene::resources::{SceneFrames, SceneRequest, SceneSettings};
+use crate::logic::canvas_move::window_is_near_the_canvas_edge;
 use crate::logic::texture_fit::larger_area;
 
 /// The check was made and the held canvas does not hold the picture.
@@ -30,11 +31,14 @@ pub fn can_redraw(resources: &Resources) -> bool {
 		resources.read::<SceneSettings>().expect("the scene plugin inserts the settings");
 	let request = resources.read::<Late<SceneRequest>>().expect("the thread puts the request in");
 	let frames = resources.read::<SceneFrames>().expect("the scene plugin inserts the frames");
+	let window = request.get().view.picture_area();
+	let larger = larger_area(&window, &settings.budget, settings.texture_limit);
+	// pzr:opt D222 a canvas the window nears the edge of is not drawn again in part: a canvas centred on the camera replaces it (moving_exact.py)
 	!settings.whole_canvases
-		&& frames
-			.0
-			.held_canvas()
-			.is_some_and(|held| held.canvas.area.contains(&request.get().view.picture_area()))
+		&& frames.0.held_canvas().is_some_and(|held| {
+			held.canvas.area.contains(&window)
+				&& !window_is_near_the_canvas_edge(&held.canvas.area, &window, &larger)
+		})
 }
 
 /// No part was drawn again, and the canvas around the window is larger than the window.

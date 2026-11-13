@@ -10,10 +10,11 @@ use crate::frame::region_in_canvas;
 use crate::stopwatch::Stopwatch;
 use crate::types::canvas::{CanvasJob, CanvasWork};
 use crate::types::picture_result::PictureResult;
-use crate::view::canvas_description;
+use crate::view::{canvas_depth_description, canvas_description};
 
 /// A whole canvas is as large as its picture. A canvas made from the held one by drawing a part again is as large as the held one: it
-/// keeps the held canvas's pixels outside the region, which the world pass copies, and so needs the region in pixels.
+/// keeps the held canvas's pixels and depth outside the region, which the world pass copies, and so needs the region in pixels. Every canvas has
+/// a depth buffer of its own, which stays with it for as long as a window may show it.
 pub fn make_canvas(
 	drawn: In<DrawnFrame>,
 	map: In<SpriteMap>,
@@ -45,18 +46,19 @@ pub fn make_canvas(
 				area,
 				CanvasWork::Region {
 					previous: previous.canvas.texture.clone(),
+					previous_depth: previous.canvas.depth.texture.clone(),
 					region: pixels,
 				},
 			)
 		}
 		_ => (map.with(|map| map.area), CanvasWork::Whole),
 	};
-	let texture = device
-		.context
-		.device
-		.create_texture(&canvas_description((area.width as u32, area.height as u32)));
+	let size = (area.width as u32, area.height as u32);
+	let texture = device.context.device.create_texture(&canvas_description(size));
+	let depth = device.context.device.create_texture(&canvas_depth_description(size));
 	job.put(CanvasJob {
 		texture,
+		depth,
 		area,
 		work,
 		watch,

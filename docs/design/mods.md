@@ -13,9 +13,8 @@
 
 ## Later (not designed)
 
-- Native Rust mods as a second mod format, compiled when the player chooses. Open questions: sandboxing (WASM
-  versus approved native code), the mod API shape, how a mod declares engine-version compatibility.
-- Do not start this until the Lua path works. A Rust mod API should be built on the same engine API that the
+- Wasm mods (owner, 2026-11-12: not native Rust) as a second mod format, only for features Lua cannot make; not vanilla compatible and said so in the mod info, like Lua mods that break saves. Design: [wasm-mods](wasm-mods.md).
+- Do not start this until the Lua path works. A wasm mod API should be built on the same engine API that the
   Lua bindings use.
 - Options for Rust-side plugins (compiled in, C ABI, WASM, Lua only) and the plugin API a mod would use: [ecs](ecs.md), section 13 (research, not a decision).
 

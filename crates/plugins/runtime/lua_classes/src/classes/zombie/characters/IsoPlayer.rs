@@ -17,6 +17,7 @@ use crate::support::character_calls::player;
 use crate::support::host::{Host, fail};
 use crate::support::params::{INT, class, nothing};
 use crate::support::target::Target;
+use crate::support::timed_actions::lifecycle::update_character;
 use crate::support::world_calls::WorldCalls;
 
 pub const LONG_NAME: &str = "zombie.characters.IsoPlayer";
@@ -25,10 +26,21 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 	ClassBuilder::new(host, "IsoPlayer", LONG_NAME)
 		.parent("IsoGameCharacter")
 		.constructor(&[class("IsoCell"), class("SurvivorDesc"), INT, INT, INT], create_player)
+		.describe(|_, target| match target {
+			Target::Player(character) => format!("IsoPlayer{{  Name:null,  ID:{} }}", character.id()),
+			_ => String::new(),
+		})
 		.method("update", &[], "void", |c| {
 			let handle = player(c)?;
 			c.host.world_mut()?.update_one(handle).map_err(fail)?;
+			let multiplier = c.host.world()?.raw_multiplier() as f32;
+			update_character(c.host, handle, multiplier)?;
 			nothing()
+		})
+		.method("getIndex", &[], "int", |c| Ok(Return::Int(local_number(c)?)))
+		.method("getPlayerNum", &[], "int", |c| Ok(Return::Int(local_number(c)?)))
+		.method("isLocalPlayer", &[], "boolean", |c| {
+			Ok(Return::Bool(c.host.client().local_player.get() == Some(player(c)?)))
 		})
 		.method("getWeaponLevel", &[], "int", |c| {
 			let world = c.host.world()?;
@@ -47,6 +59,19 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 		})
 		.build()
 }
+
+/// The number the local player holds (0 in a single-player game), or -1 for a character that is not a local player.
+fn local_number(c: &Ctx<'_, '_>) -> Result<i64, Exception> {
+	let is_local = c.host.client().local_player.get() == Some(player(c)?);
+	Ok(if is_local {
+		LOCAL_PLAYER_NUMBER
+	} else {
+		NOT_A_LOCAL_PLAYER
+	})
+}
+
+const LOCAL_PLAYER_NUMBER: i64 = 0;
+const NOT_A_LOCAL_PLAYER: i64 = -1;
 
 /// `IsoPlayer.new(cell, descriptor, x, y, z)`: a new character standing on that square, in a room when the square is.
 fn create_player(c: &Ctx<'_, '_>) -> Result<Return, Exception> {

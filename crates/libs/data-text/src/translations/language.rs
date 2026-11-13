@@ -28,20 +28,15 @@ pub struct Language {
 
 /// L2: reads the `language.json` of the folder `name`. A folder without a usable name or with another version is
 /// not a language.
-pub fn read_language_json(name: &str, json: &str) -> Option<Language> {
+pub fn read_language_json(
+	name: &str,
+	json: &str,
+) -> Option<Language> {
 	let pairs = read_object(json).ok()?;
-	let field = |key: &str| {
-		pairs
-			.iter()
-			.find(|(k, _)| k == key)
-			.map(|(_, v)| value_text(v))
-	};
-	let text = field("language_name")
-		.flatten()
-		.filter(|t| !t.trim().is_empty())?;
-	let version = field("version")
-		.flatten()
-		.unwrap_or_else(|| SUPPORTED_LANGUAGE_VERSION.to_owned());
+	let field = |key: &str| pairs.iter().find(|(k, _)| k == key).map(|(_, v)| value_text(v));
+	let text = field("language_name").flatten().filter(|t| !t.trim().is_empty())?;
+	let version =
+		field("version").flatten().unwrap_or_else(|| SUPPORTED_LANGUAGE_VERSION.to_owned());
 	if version != SUPPORTED_LANGUAGE_VERSION {
 		return None;
 	}
@@ -49,9 +44,7 @@ pub fn read_language_json(name: &str, json: &str) -> Option<Language> {
 		name: name.to_owned(),
 		text,
 		base: field("base").flatten().filter(|b| !b.is_empty()),
-		azerty: field("azerty")
-			.flatten()
-			.is_some_and(|a| a.eq_ignore_ascii_case("true")),
+		azerty: field("azerty").flatten().is_some_and(|a| a.eq_ignore_ascii_case("true")),
 	})
 }
 
@@ -64,7 +57,8 @@ fn value_text(value: &JsonValue) -> Option<String> {
 	}
 }
 
-/// L1: the languages of a `Translate` folder: each sub-folder with a usable `language.json`, English first and the others by name.
+/// L1: the languages of a `Translate` folder: each sub-folder with a usable `language.json`, English first and the others in the order the
+/// file system lists the folders (not sorted: the option screen's list and the credits' translators follow it).
 pub fn discover_languages(game_root: &Path) -> std::io::Result<Vec<Language>> {
 	let mut languages = Vec::new();
 	for entry in std::fs::read_dir(game_root)?.flatten() {
@@ -75,17 +69,14 @@ pub fn discover_languages(game_root: &Path) -> std::io::Result<Vec<Language>> {
 			languages.push(language);
 		}
 	}
-	Ok(sorted_languages(languages))
+	Ok(english_first(languages))
 }
 
-/// L1: orders a language list with EN first and the others by name (the game's order is the directory order).
-pub fn sorted_languages(mut languages: Vec<Language>) -> Vec<Language> {
-	languages.sort_by(|a, b| {
-		let a_default = a.name == DEFAULT_LANGUAGE;
-		let b_default = b.name == DEFAULT_LANGUAGE;
-		b_default.cmp(&a_default).then_with(|| a.name.cmp(&b.name))
-	});
-	languages
+/// L1: moves the default language to the front and keeps every other language where it was.
+fn english_first(languages: Vec<Language>) -> Vec<Language> {
+	let (default, others): (Vec<Language>, Vec<Language>) =
+		languages.into_iter().partition(|language| language.name == DEFAULT_LANGUAGE);
+	default.into_iter().chain(others).collect()
 }
 
 /// L5: the language the option selects: its name compared ignoring letter case, else the system language when
@@ -96,9 +87,7 @@ pub fn select_language<'a>(
 	system_language: &str,
 ) -> Option<&'a Language> {
 	let find = |name: &str| {
-		languages
-			.iter()
-			.find(|l| !name.is_empty() && l.name.eq_ignore_ascii_case(name))
+		languages.iter().find(|l| !name.is_empty() && l.name.eq_ignore_ascii_case(name))
 	};
 	find(option)
 		.or_else(|| find(&system_language.to_uppercase()))
@@ -107,17 +96,17 @@ pub fn select_language<'a>(
 
 /// R1: the language stack of a selected language: English first, then the base chain from the farthest base to the
 /// nearest, then the language itself. Loops in the base chain are cut.
-pub fn language_stack(languages: &[Language], selected: &str) -> Vec<String> {
+pub fn language_stack(
+	languages: &[Language],
+	selected: &str,
+) -> Vec<String> {
 	let mut chain: Vec<String> = Vec::new();
 	let mut current = Some(selected.to_owned());
 	while let Some(name) = current {
 		if chain.contains(&name) {
 			break;
 		}
-		current = languages
-			.iter()
-			.find(|l| l.name == name)
-			.and_then(|l| l.base.clone());
+		current = languages.iter().find(|l| l.name == name).and_then(|l| l.base.clone());
 		chain.push(name);
 	}
 	if !chain.iter().any(|n| n == DEFAULT_LANGUAGE) {
@@ -131,7 +120,10 @@ pub fn language_stack(languages: &[Language], selected: &str) -> Vec<String> {
 mod tests {
 	use super::*;
 
-	fn language(name: &str, base: Option<&str>) -> Language {
+	fn language(
+		name: &str,
+		base: Option<&str>,
+	) -> Language {
 		Language {
 			name: name.to_owned(),
 			text: name.to_owned(),
@@ -147,10 +139,7 @@ mod tests {
 			"{\"language_name\": \"Français\", \"version\": \"1\", \"azerty\": \"true\"}",
 		)
 		.unwrap();
-		assert_eq!(
-			(ok.text.as_str(), ok.azerty, ok.base),
-			("Français", true, None)
-		);
+		assert_eq!((ok.text.as_str(), ok.azerty, ok.base), ("Français", true, None));
 		assert!(read_language_json("XX", "{\"language_name\": \"  \"}").is_none());
 		assert!(read_language_json("XX", "{\"version\": \"1\"}").is_none());
 		assert!(
@@ -161,12 +150,40 @@ mod tests {
 	}
 
 	#[test]
+	fn english_goes_first_and_the_others_keep_their_places() {
+		let list = vec![language("ZZ", None), language("EN", None), language("AA", None)];
+		let names: Vec<String> = english_first(list).into_iter().map(|l| l.name).collect();
+		assert_eq!(names, ["EN", "ZZ", "AA"]);
+	}
+
+	/// L1: the folders of a fresh install in the order the file system lists them; the codes are made in reverse order of their spelling so that a sorted list differs.
+	#[test]
+	fn the_languages_follow_the_file_systems_listing_not_a_sorted_order() {
+		let root = std::env::temp_dir()
+			.join(format!("pz-data-text-language-order-{}", std::process::id()));
+		let _ = std::fs::remove_dir_all(&root);
+		let codes = ["ZH", "YY", "XX", "WW", "VV", "UU", "TT", "SS", "RR", "QQ", "PP", "OO", "EN"];
+		for code in codes {
+			std::fs::create_dir_all(root.join(code)).unwrap();
+			std::fs::write(root.join(code).join(LANGUAGE_FILE), "{\"language_name\": \"Name\"}")
+				.unwrap();
+		}
+		let listing: Vec<String> = std::fs::read_dir(&root)
+			.unwrap()
+			.flatten()
+			.map(|entry| entry.file_name().to_string_lossy().into_owned())
+			.filter(|name| name != DEFAULT_LANGUAGE)
+			.collect();
+		let found: Vec<String> =
+			discover_languages(&root).unwrap().into_iter().map(|language| language.name).collect();
+		std::fs::remove_dir_all(&root).unwrap();
+		assert_eq!(found[0], DEFAULT_LANGUAGE);
+		assert_eq!(found[1..], listing[..]);
+	}
+
+	#[test]
 	fn the_option_picks_a_language_ignoring_case_else_the_system_one_else_english() {
-		let list = vec![
-			language("EN", None),
-			language("FR", None),
-			language("DE", None),
-		];
+		let list = vec![language("EN", None), language("FR", None), language("DE", None)];
 		let pick = |option: &str, system: &str| {
 			select_language(&list, option, system).map(|l| l.name.as_str())
 		};

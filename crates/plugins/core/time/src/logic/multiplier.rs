@@ -24,6 +24,8 @@ const SERVER_MAX_RISE_PER_UPDATE: f64 = 1.0;
 /// M1: update intervals are measured in whole milliseconds; a measured zero counts as one.
 const SHORTEST_MEASURED_INTERVAL_MS: u128 = 1;
 const MILLISECONDS_PER_SECOND: f64 = 1000.0;
+/// The speed control's factor at normal speed.
+const NORMAL_SPEED_FACTOR: f64 = 1.0;
 
 /// The multiplier of one update.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -100,6 +102,8 @@ pub struct UpdatePacing {
 	nominal_interval: Duration,
 	current: FrameTimeMultiplier,
 	fixed_raw: Option<f64>,
+	/// What the speed control scales every update by: 1 at normal speed, 5, 20 or 40 at the faster ones (LS24).
+	speed_factor: f64,
 }
 
 impl UpdatePacing {
@@ -127,6 +131,7 @@ impl UpdatePacing {
 			nominal_interval,
 			current,
 			fixed_raw: None,
+			speed_factor: NORMAL_SPEED_FACTOR,
 		}
 	}
 
@@ -135,9 +140,23 @@ impl UpdatePacing {
 		self.nominal_interval
 	}
 
-	/// The raw multiplier of the update about to run: the fixed value if one was set, else the worked-out one.
+	/// The raw multiplier of the update about to run: the fixed value if one was set, else the worked-out one, times the speed control's factor.
 	pub fn raw(&self) -> f64 {
-		self.fixed_raw.unwrap_or_else(|| self.current.raw())
+		self.fixed_raw.unwrap_or_else(|| self.current.raw()) * self.speed_factor
+	}
+
+	/// Sets the factor the speed control scales every update by (1, 5, 20 or 40; spec live-start LS24). The clock and every rate rule that reads
+	/// [`UpdatePacing::raw`] follow it.
+	pub fn set_speed_factor(
+		&mut self,
+		factor: f64,
+	) {
+		self.speed_factor = factor;
+	}
+
+	/// The factor the speed control scales every update by now.
+	pub fn speed_factor(&self) -> f64 {
+		self.speed_factor
 	}
 
 	/// Makes every update use this raw multiplier (what a scenario's `setup.multiplier` does), or goes back to
@@ -224,6 +243,16 @@ mod tests {
 			let multiplier = FrameTimeMultiplier::of_update_lasting(1.0 / frames_per_second);
 			assert!((multiplier.thirty_fps() - expected).abs() < 1e-3);
 		}
+	}
+
+	#[test]
+	fn the_speed_factor_scales_the_raw_multiplier_of_every_update() {
+		let mut pacing = UpdatePacing::new(SimMode::Solo, CLIENT_TICK_RATE);
+		let normal = pacing.raw();
+		pacing.set_speed_factor(20.0);
+		assert!((pacing.raw() - 20.0 * normal).abs() < 1e-9);
+		pacing.fix_raw(Some(0.8));
+		assert!((pacing.raw() - 16.0).abs() < 1e-9);
 	}
 
 	#[test]

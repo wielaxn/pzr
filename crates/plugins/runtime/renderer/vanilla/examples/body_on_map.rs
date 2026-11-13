@@ -8,6 +8,7 @@ use std::sync::{Arc, RwLock};
 
 use pz_core::local_config::{oracle_install, repo_root};
 use pz_render_shared::ecs::SharedWorld;
+use pz_render_shared::ecs::resources::gpu::Show;
 use pz_render_shared::gpu::{AdapterPreference, GpuContext};
 use pz_render_shared::output::Picture;
 use pz_render_shared::projection::FollowedPosition;
@@ -175,14 +176,18 @@ fn main() {
 				usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
 				view_formats: &[],
 			});
-			painter.show(
-				&painted.canvas.texture,
-				(0, 0),
-				((f64::from(size.0) * zoom) as u32, (f64::from(size.1) * zoom) as u32),
-				size,
-				&maker.rules(),
-				&target,
-			);
+			painter.show(&Show {
+				canvas: painted.canvas.texture.clone(),
+				depth: painted.canvas.depth.clone(),
+				origin: (0, 0),
+				picture: ((f64::from(size.0) * zoom) as u32, (f64::from(size.1) * zoom) as u32),
+				window: size,
+				rules: maker.rules(),
+				target: target.clone(),
+				polygon: None,
+				marker: Vec::new(),
+				bodies: Vec::new(),
+			});
 			read_back(&context, &target, size)
 		} else {
 			read_back(

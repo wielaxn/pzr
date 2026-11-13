@@ -102,7 +102,8 @@ fn record_edits_in_parallel(
 	workers: Res<Workers>,
 	mut commands: ResMut<WorldCommands>,
 ) {
-	let view = terrain.view();
+	let guard = terrain.view();
+	let view: &(dyn WorldView + Sync) = &*guard;
 	let chunks: Vec<ChunkPos> = view.loaded_chunks().map(|chunk| chunk.pos()).collect();
 	let rngs: Vec<WorldRng> =
 		(0..chunks.len() as u64).map(|i| WorldRng::for_stream(STREAM_SEED, i)).collect();

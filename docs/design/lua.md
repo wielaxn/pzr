@@ -231,6 +231,46 @@ which of them have been exercised by a harness.
 - Class hierarchy in the original (character, zombie, player, container, item, and so on) is visible to Lua as
   method availability. Provide the same method sets per class; implement with composition in Rust.
 
+## One character: the Lua's player is the simulation's entity (ONE-CHAR, 2026-11-12)
+
+In the stock the Lua's `getSpecificPlayer(0)` is the object the simulation moves: there is no Lua-side copy (measured: the motion oracle reads the
+position of one captured object after every update; the S0 run reads `getMaxWeight` 8 at the new-game event and 12 ten seconds later, the statistics
+drifting, through the same object). Ours is the same:
+
+- **One world per game**, the entity store (`hecs` world) and the item store (`ItemStore`) the build's character step made: the player is made there
+  once, with its `Position`, its parts and its items; `ClientGame::start` gives that entity the parts a played body moves with
+  (`give_played_body`) and the session steps it. A `Target::Player(entity)` handle of the Lua is the entity id; `getX` reads the entity's `Position`,
+  the statistics, skills and nutrition are its components, the inventory is a container of the one store.
+- **Who holds the world when.** The Lua host (`CharacterHost`, behind the shared cell the `Host` lends to every call) holds the game's world between
+  updates, so every Lua call anywhere (the interface frame, input, a test) finds it. The session's runner holds it for the length of an update
+  (`GameLink::exchange_world`: the entity store and the item store are swapped between the host and the runner, ids unchanged), and each Lua event
+  the update fires (`fire_now`) lends it back to the host for the call and takes it again (`lend_world`). No raw pointer and no copy: a world moves
+  by `std::mem::swap`. The clock and the climate are still pushed into the host (`set_clock`, `set_climate`).
+- **What a host needs**: the Lua events must be fired by systems that have `&mut World` and `&Resources` (exclusive systems), and the code that steps
+  the runner must bracket the step with `exchange_world` (the client's `PlayedPlayer::in_game_world`). Nothing in the glue names a window: the dedicated
+  server's session does the same over its own Lua host (its own player-argument source for the events is still to be written: queue, "Server seam").
+- The dev starts (`pzr play`, `pzr script`, `pzr connect`) have no Lua: they make a default character in the session's world and never exchange.
+
+## Timed actions: the engine half (S2.1, 2026-11-12)
+
+The shipped base action and queue run unmodified; the engine owes the object under them (spec/sim/timed-actions.md TA1 to TA10, TA17):
+
+- **The engine action** (`LuaTimedActionNew`, `zombie.characters.CharacterTimedActions`): its numbers and flags are plain data in `pz-actors`
+  (`logic/timed_action/`: `EngineAction` with the clock in multiplier units as 32-bit floats, `ending_of` for the end rules, `StopCall` for the stop
+  calls; pure, unit-tested). The Lua table it drives lives in the host's book (`support/timed_actions/book.rs`) beside it, dropped when the action has
+  left the character's stack. The class reads the table once at `new` (`settings.rs`).
+- **The character's stack** is the component `ActionStack` of `pz-actors`; `getCharacterActions()` answers a live `Stack` object that reads it whenever
+  it is used. `StartAction`, the four `StopAllActionQueue*` calls and the character's update of the head action are in `support/timed_actions/lifecycle.rs`;
+  the callbacks are called in `callbacks.rs` (looked up by name through the table's classes, a protected call, an error counts as no answer; `isValid`
+  only when exactly true, `waitToStart` starts only when exactly false). The world is never borrowed while a callback runs: the callbacks call back
+  into the character.
+- **Who drives the update.** `IsoPlayer:update()` in a probe host (a script-made player) and, in a game, the exclusive system `update_player_action`
+  of the Lua plugin (Zombies stage, before `OnPlayerUpdate`, inside the exchange of the one world; it counts the session's `UpdatePacing` multiplier).
+- **Character state the Lua reads** is the component `CharacterState` of `pz-actors` (`aiming`, `sneaking`, `moving`, `asleep`, `dead`); the player plugin
+  writes the first three every tick (`publish_character_state`, after the gait is known); `pz-lua-classes` reads it and never names the player plugin.
+- Not here yet (S2.2): the per-update stop calls from the movement and aim code (PJ5), the animation variables, hand-model overrides and `IsPerformingAnAction`;
+  nothing in a game stops an action by walking yet.
+
 ## Compat suite
 
 1. Load every shipped Lua file for the client, server and shared contexts. Any load error is a failure.
@@ -403,3 +443,11 @@ mutability of `__classmetatables`, `.class` values, method-table sharing between
 which Java collections come back as what in Lua.
 
 **Done 2026-11-04:** every item above is specified in [spec/lua-bridge/lua-java-bridge.md](../../spec/lua-bridge/lua-java-bridge.md) from oracle probes (`tests/oracle/bridge/`), including the answers to the reflection-helper question (both fields and methods are debug-only). Open there: the numeric overload order for the game's own classes.
+
+## Planned constraint: our own allocator (time travel debugger)
+
+The time travel debugger ([extensions](../plans/extensions.md)) snapshots the whole Lua state by copying pages, so the fork is planned to take all of its memory (heap, global state, stacks, string table) from an allocator over arenas at fixed addresses. This is not built. Until the measuring prototype (task TT2) sets the rule, a new patch of the fork that allocates memory of its own says so in its README. Compiled traces are a cache and are flushed on a restore.
+
+## Debug tools run over the emulated-Java layer
+
+The debug tools are Lua windows over the class layer this document describes, and our own extras are classes of a `pzr` namespace registered only in debug mode: see [debug tools](debug-tools.md) (owner decisions of 2026-11-12, with the security rules).

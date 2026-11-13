@@ -9,6 +9,8 @@ use crate::logic::use_rules::disappears_on_use;
 
 /// D1: the `UseDelta` of a script without the key (property map default).
 const DEFAULT_USE_DELTA: f32 = 0.03125;
+/// CR4: the heat of a new item.
+const NEW_ITEM_HEAT: f32 = 1.0;
 /// D2: a set fraction of uses left lies between empty and full.
 const EMPTY_FRACTION: f64 = 0.0;
 const FULL_FRACTION: f64 = 1.0;
@@ -31,6 +33,7 @@ pub struct Drainable {
 	keep_on_deplete: bool,
 	uses: i32,
 	actual_weight: f32,
+	heat: f32,
 }
 
 impl Drainable {
@@ -44,9 +47,15 @@ impl Drainable {
 			keep_on_deplete: !disappears_on_use(item),
 			uses: max_uses_for(use_delta),
 			actual_weight: 0.0,
+			heat: NEW_ITEM_HEAT,
 		};
 		drainable.update_weight();
 		drainable
+	}
+
+	/// `getHeat`.
+	pub fn heat(&self) -> f32 {
+		self.heat
 	}
 
 	/// `getMaxUses`.
@@ -134,7 +143,7 @@ impl Drainable {
 }
 
 /// D1: `floor(1 / UseDelta)` in float division (0.1 gives 10).
-fn max_uses_for(use_delta: f32) -> i32 {
+pub fn max_uses_for(use_delta: f32) -> i32 {
 	(1.0 / use_delta).floor() as i32
 }
 

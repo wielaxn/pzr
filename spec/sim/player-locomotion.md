@@ -135,7 +135,7 @@ the item in each hand, its square (tree, bush, hedge, stairs, outdoor floor), th
   `sneakLimpSpeedScale`, `StrafeSpeed`; running nodes 1.04, 0.92 (sneak run) and 0.80; sprint nodes 0.96, 0.80. (Data: `media/AnimSets/player/{movement,run,sprint,strafe,aim}`.)
   The fitted lines of client-rates G2 are the measured result of these clips and are the reference an implementation must reproduce within 3 percent
   until the clips themselves are played; they are exact for the stock shoes, healthy legs and the four weapon-free cases measured. The position
-  grid and float quantisation of client-rates G1 apply. Earlier + data.
+  grid and float quantisation of client-rates G1 apply (PL-M7 makes it a rule of every direction). Earlier + data.
 - **PL-M2 Frame-rate independence.** The turn and the step are scaled by the frame multiplier (30 times the frame time), so speeds in tiles per
   second do not depend on the frame rate (earlier G1: 30, 60, 144 per second).
 - **PL-M3 Stairs multiply the whole step by 0.75.** After the world check, if the character's current square has stairs (any stair piece), both
@@ -157,6 +157,22 @@ the item in each hand, its square (tree, bush, hedge, stairs, outdoor floor), th
 - **PL-M5 A remote player is not animated into place.** On a client, the characters of other players are moved only by the positions the network sends
   and, in the three states "collide with wall", "get up" and "bumped", by their own animation. Source only (protocol specs hold the rest).
 
+- **PL-M7 The place is a pair of single-precision numbers and each update's step is added to it in single precision, so the steady speed depends on the key direction (measured; answers the old question "why does the stock walk 2.1963 along A or D and 2.1545 along W or S").**
+  The place of a character (x, y, z) is kept as 32-bit floats. Each update the step of PL-M1 (two numbers: the clip's root motion rotated into the world by the body angle; nothing else scales or normalises it) is added to x and to y with
+  single-precision addition (round to nearest, ties to even), and the result is the place the world check and the log see. A step is therefore always a whole number of **spacings** of the floats at that place: the spacing of a 32-bit float
+  is 2^(e - 23) for a coordinate in [2^e, 2^(e+1)), so at the start place of the matrix (x 10690.5, y 9377.5, both in [8192, 16384)) it is 2^-10 = 0.0009765625 tile, and anywhere in [4096, 8192) it is 2^-11. A walking step is the same every
+  update (the walk blend's root motion is 0.036359 tile an update, 2.18154 tiles a second, from the clips), so the rounded step repeats and **the mean speed is that of the rounded step, not of the clip**:
+  W alone or S alone (body exactly on the diagonal, step 0.025709 on each axis = 26.33 spacings) adds (26, 26) spacings every update: 26 x sqrt(2) x 2^-10 x 60 = **2.1544** tiles a second (measured 2.1545); D alone (body 0.0108 rad
+  short of its facing, step 26.62 and 26.05 spacings) adds (27, -26): **2.1963** (measured 2.1963); A alone adds (-26, 27): **2.1963**; two keys (the step on one axis, 37.23 spacings, the other 0.2) adds (37, 0): 37 x 2^-10 x 60 = **2.1680**
+  (measured 2.1680; the older 2.168 of G1 is this number); the unrounded value of every direction is 2.1815. Run, sprint and the sneaking forms follow the same rule with their own per-update step (which is not constant: the rounding then
+  averages out in part and leaves the smaller differences of the matrix: run along A 4.2657, D 4.2940, W 4.2269; sprint A and D 5.3033, the others 5.2747; sneak run 3.3974; each equal to the rounded sum of our own unrounded steps to 0.005).
+  The same rounding is why G1 found 2.20 at 144 updates a second (a smaller step is a different number of spacings). The rule needs no per-direction constant: the key vector, the 1.95 and 2.0 lengths, the rotation and the clip are unchanged by it.
+  Confirmation: **measured**: the place after every update equals the single-precision sum of the place and the logged step in 46,197 of 46,833 clean updates of the goldens (98.64 percent; of the 636 others 580 are more than three spacings off (a wall or fence the matrix's
+  obstacle test does not see, or a hitch's double step) and 55 one spacing off (the log has six decimals), 1 two or three); applied to **our own** logged steps (our movement unrounded), the rule brings the steady speed of 110 of 110 clean
+  scenarios with a long hold to within 0.005 tile a second of the stock (27 of 110 before the rounding), and 243 of 313 more that the other differences (objects, aiming) leave in (38 before): `python3 tests/oracle/anim/check_steady_speed_rounding.py`.
+  Source: the base class of every moving object keeps its place as floats and adds the step to the next place as floats (read; the player, zombies and animals share it, measured on the player only).
+  Difference from ours before the fix: ours keeps the place as 64-bit numbers (steady walk 2.1815 in every direction, queue task LM4). Not measured: places at other coordinates (the rule says what to expect: the spacing there), the zombies' own steps.
+
 ## Rules: turning and facing
 
 - **PL-T0 What turns.** Two angles exist: the **target facing** (the direction the character wants to face) and the **body angle** (what the animation
@@ -170,11 +186,15 @@ the item in each hand, its square (tree, bush, hedge, stairs, outdoor floor), th
   target. The 3.45 degrees per update (206 per second at 60 per second) of client-rates T1 is this step for the standing and walking case; the
   value of `moveDelta` the animation sets per clip is not read from the oracle, so only the product 206 degrees per second is fixed. Source (constants),
   earlier T1 (the product). **Measured 2026-11-10 (clean runs, [animation-clips](../render/animation-clips.md) AC19): `stepDelta` 0.5 walking and standing, 0.4 running, 0.375 sprinting (so `moveDelta` is 1.0 and the character's turn delta 1.0, 0.8, 0.75); the body angle steps 3.438, 2.750 and 2.578 degrees an update at 60 updates a second, sneaking included; ours does the same (turn_walk_d_s: 3.44 and 3.44 degrees for 26 updates).**
-- **PL-T3 Large turns use turning clips.** When the target differs from the body angle by more than 65 degrees the turn is done by a 90-degree
-  turning clip (left or right, by the sign), and by a turn-around clip (a "turning 180" substate) when the difference passes 110 degrees (and until it
-  falls under 45). A turn counts as "turning" when the difference exceeds 1 degree. The clips' own rotation takes over from the 0.15 step, which is
-  why turns of 135 and 180 degrees reach 450 to 550 degrees per second (earlier T1). Walking continues during a turn of 90 degrees or less, with
-  the turn animation as a substate. Data (`turning`, `turningIdle180`, `turningMovement180`, `turningAim180` nodes and their conditions) and earlier.
+- **PL-T3 Large turns use turning clips; `isTurning90` is a latch.** A turn counts as "turning" (`isTurning`) while the difference between the target and the body angle exceeds 1 degree. `isTurning90` comes up together with `isTurning`
+  **when a turn begins with the target more than about 65 degrees off the body, or when the turn is a turn-around** (a "turning 180" substate: the difference passes 110 degrees, until it falls under 45, or until the wanted direction has moved more than 90 degrees from the direction it had when the turn-around began, which ends it for one update at least and starts a new turn-around clip when the difference is still over 110 degrees: [animation-state](../render/animation-state.md) AS25), and it **stays up until the turn is over**,
+  however small the remaining difference gets (measured on the stock's rows: a walking turn that began 131 degrees off reads true at 25 and at 3 degrees to go; a released sprint turning north reads true at 0.0). It is not the test
+  "the difference is more than 65 degrees now". While it is up it keeps the idle node (its condition is `isTurning90` false) out until the body is round, so a released sprint's node fades over its own 0.15 s with no stop clip and the
+  player stops after about 0.19 to 0.21 tiles (stock: 0.186 turning north, 0.209 turning west, 21 updates).
+  The 90-degree turn is done by the turning clip (left or right by the sign), the turn-around by the turn-around clip; their own rotation takes over from the 0.15 step, which is why turns of 135 and 180 degrees reach 450 to 550 degrees per second
+  ([client-rates](client-rates.md) T1). Walking continues during a turn of 90 degrees or less, with the turn animation as a substate; the movement of the turn-around and start-turn clips goes along a fixed line with a shrinking lean
+  ([animation-clips](../render/animation-clips.md) AC16). Not known: whether a turn that begins at 45 to 65 degrees latches (the stock rows with `isTurning` true and `isTurning90` false at 20 to 45 degrees all belong to turns that began under 65: 1,219 updates of `turn_run_d_w`),
+  and the same for a standing aimer (`isTurning90` false at a 40 degree aim turn, `standaim_e60`): QUESTIONS `sim.player.isturning90.001`. Source: oracle (the stock rows named; `rest-a`, `rest-b`, `core-b`); data (`turning`, `turningIdle180`, `turningMovement180`, `turningAim180` nodes and their conditions).
 - **PL-T4 Twist.** The upper body may lag the legs by up to 15 degrees (the maximum twist); the twist rate is 1.8 times the turn delta, the shoulders follow
   at 0.55 of the twist rate (the clamp, and the twist delta variable 0.9 at the turn delta 0.5, are in the stock's bone dumps). While aiming the legs follow the aim vector and the upper body
   is turned by the spine twist: what the twist does to the pose (the shoulders square to the aim, the legs left alone) is [animation-clips](../render/animation-clips.md) AC19 to AC20b,

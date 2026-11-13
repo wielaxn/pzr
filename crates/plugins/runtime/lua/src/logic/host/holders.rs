@@ -22,9 +22,7 @@ const GLOBAL_HOLDERS: [(&str, &str); 7] = [
 	("getSandboxOptions", "SandboxOptions"),
 	("getServerSettingsManager", "ServerSettingsManager"),
 ];
-const INSTANCE_CLASSES: [&str; 5] = [
-	"BentFences",
-	"BrokenFences",
+const INSTANCE_CLASSES: [&str; 3] = [
 	"MapSymbolDefinitions",
 	"MusicIntensityConfig",
 	"MusicThreatConfig",
@@ -42,12 +40,6 @@ const STATE_CLASSES: [&str; 8] = [
 	"OpenWindowState",
 ];
 const STATE_INSTANCE: &str = "instance";
-/// (holder class, group class, location class): `AttachedLocations.getGroup(name)` and `group:getOrCreateLocation(x)`. The body locations
-/// are the real classes of `pz-lua-classes`.
-const KEYED_GROUPS: [(&str, &str, &str); 1] =
-	[("AttachedLocations", "AttachedLocationGroup", "AttachedLocation")];
-const GET_OR_CREATE_LOCATION: &str = "getOrCreateLocation";
-const GET_GROUP: &str = "getGroup";
 /// The registries of global object systems: the server's and the client's, each with the name its systems' class is registered under and that
 /// class's long name. A class without a global name is registered under its long name (spec surface R1); the client's has one.
 const SYSTEM_REGISTRIES: [(&str, &str, &str); 2] = [
@@ -163,42 +155,11 @@ pub(super) fn holder_classes(state: &Rc<HolderState>) -> Vec<ClassDef> {
 		));
 		classes.push(class);
 	}
-	for (name, group_class, location_class) in KEYED_GROUPS {
-		let group_state = state.clone();
-		let mut class = ClassDef::new(name, name);
-		class.statics.push(MethodDef::single(
-			GET_GROUP,
-			Overload::new(&[ParamType::Text], group_class, move |call| {
-				Ok(group_state.object(group_class, &text_argument(call)?))
-			}),
-		));
-		classes.push(class);
-		classes.push(location_holder(state, group_class, location_class));
-	}
 	for (registry, system_class, system_long_name) in SYSTEM_REGISTRIES {
 		classes.push(global_object_systems(state, registry, system_class));
 		classes.push(system_object_class(state, system_class, system_long_name));
 	}
 	classes
-}
-
-/// `group:getOrCreateLocation(x)`: the location of that group for that argument, the same object every time.
-fn location_holder(
-	state: &Rc<HolderState>,
-	group_class: &str,
-	location_class: &'static str,
-) -> ClassDef {
-	let state = state.clone();
-	let mut class = ClassDef::new(group_class, group_class);
-	class.methods.push(MethodDef::single(
-		GET_OR_CREATE_LOCATION,
-		Overload::new(&[ParamType::Object], location_class, move |call| {
-			let group = call.this.map_or(0, |bits| bits.raw);
-			let key = format!("{group}/{:?}", call.args.first());
-			Ok(state.object(location_class, &key))
-		}),
-	));
-	class
 }
 
 fn text_argument(call: &Call<'_>) -> Result<String, Exception> {

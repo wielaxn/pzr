@@ -27,6 +27,28 @@ impl Area {
 		self.grown(MARGIN_SQUARES)
 	}
 
+	/// Whether every square of `other` lies inside this area.
+	pub fn contains(
+		self,
+		other: Area,
+	) -> bool {
+		self.low.0 <= other.low.0
+			&& self.low.1 <= other.low.1
+			&& self.high.0 >= other.high.0
+			&& self.high.1 >= other.high.1
+	}
+
+	/// The smallest area that holds both.
+	pub fn covering(
+		self,
+		other: Area,
+	) -> Area {
+		Area {
+			low: (self.low.0.min(other.low.0), self.low.1.min(other.low.1)),
+			high: (self.high.0.max(other.high.0), self.high.1.max(other.high.1)),
+		}
+	}
+
 	pub fn grown(
 		self,
 		by: i32,

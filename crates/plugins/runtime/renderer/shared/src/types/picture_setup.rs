@@ -19,4 +19,7 @@ pub struct PictureSetup {
 	pub view_centre: Option<(f64, f64)>,
 	/// The zoom factor of the window's camera.
 	pub zoom: f32,
+	/// The size of the window the picture is shown through, in the units of the world picture (the window's size times the zoom): for a canvas drawn
+	/// around the window it is the window's and not the canvas's.
+	pub window_units: (f32, f32),
 }

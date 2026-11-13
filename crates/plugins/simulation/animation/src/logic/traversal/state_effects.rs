@@ -1,0 +1,93 @@
+//! What a traversal state does to the character's movement and collision (player-states PS15; player-traversal TV5, TV16).
+
+const FENCE: &str = "climbfence";
+const WALL: &str = "climbwall";
+const WINDOW: &str = "climbwindow";
+const ROPE_UP: &str = "climbrope";
+const ROPE_DOWN: &str = "climbdownrope";
+const LADDER_UP: &str = "climbladder";
+const LADDER_DOWN: &str = "climbladderdown";
+
+/// The states that ignore movement (PS15): the keys give the gait the animation reads and move nothing. The seven deferred climbing
+/// states (the animation's own travel moves the character: TV41) and the downed states.
+const IGNORING_MOVEMENT: [&str; 11] = [
+	FENCE,
+	WALL,
+	WINDOW,
+	ROPE_UP,
+	ROPE_DOWN,
+	LADDER_UP,
+	LADDER_DOWN,
+	"knockeddown",
+	"falldown",
+	"onground",
+	"getup",
+];
+
+/// The states in which the character is not collidable from the moment it enters (TV5: the vault, until its half; TV16: ropes and ladders).
+const NOT_COLLIDABLE: [&str; 5] = [FENCE, ROPE_UP, ROPE_DOWN, LADDER_UP, LADDER_DOWN];
+
+fn is_one_of(
+	state: &str,
+	states: &[&str],
+) -> bool {
+	states.iter().any(|name| name.eq_ignore_ascii_case(state))
+}
+
+/// PS15: the state ignores movement.
+pub fn ignores_movement(state: &str) -> bool {
+	is_one_of(state, &IGNORING_MOVEMENT)
+}
+
+/// TV5, TV16: the character is not collidable while it is in this state, unless an event of a node says otherwise.
+pub fn is_not_collidable(state: &str) -> bool {
+	is_one_of(state, &NOT_COLLIDABLE)
+}
+
+pub fn is_fence(state: &str) -> bool {
+	state.eq_ignore_ascii_case(FENCE)
+}
+
+pub fn is_wall(state: &str) -> bool {
+	state.eq_ignore_ascii_case(WALL)
+}
+
+pub fn is_window(state: &str) -> bool {
+	state.eq_ignore_ascii_case(WINDOW)
+}
+
+pub fn is_rope(state: &str) -> bool {
+	is_one_of(state, &[ROPE_UP, ROPE_DOWN])
+}
+
+pub fn is_ladder(state: &str) -> bool {
+	is_one_of(state, &[LADDER_UP, LADDER_DOWN])
+}
+
+pub fn is_ladder_down(state: &str) -> bool {
+	state.eq_ignore_ascii_case(LADDER_DOWN)
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+
+	#[test]
+	fn the_climbing_and_downed_states_ignore_movement_and_the_gaits_do_not() {
+		for state in ["climbFence", "climbwall", "climbwindow", "climbrope", "climbdownrope"] {
+			assert!(ignores_movement(state), "{state}");
+		}
+		for state in ["climbLadder", "climbLadderDown", "knockeddown", "getup", "onground"] {
+			assert!(ignores_movement(state), "{state}");
+		}
+		for state in ["idle", "movement", "run", "sprint", "collide", "falling", "bumped"] {
+			assert!(!ignores_movement(state), "{state}");
+		}
+	}
+
+	#[test]
+	fn a_vault_a_rope_and_a_ladder_are_not_collidable_and_a_window_climb_is() {
+		assert!(is_not_collidable("climbFence") && is_not_collidable("climbLadderDown"));
+		assert!(!is_not_collidable("climbwindow") && !is_not_collidable("climbwall"));
+	}
+}

@@ -1,6 +1,8 @@
 //! What changed in the world, in the order it changed: the revision that counts edits and the log that lists the squares.
 
-use crate::view::{SquarePos, WorldRevision};
+use std::collections::HashSet;
+
+use crate::view::{RoomId, SquarePos, WorldRevision};
 
 /// What an edit did to a square.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -62,16 +64,34 @@ impl<'a> IntoIterator for &'a ChangeLog {
 	}
 }
 
-/// The world's revision and the log of changes since it was last taken. A world holds one and every edit goes through it.
+/// The world's revision, the log of changes since it was last taken, and the rooms whose roof floors have been added. A world holds one
+/// and every edit goes through it.
 #[derive(Debug, Default)]
 pub(crate) struct EditTrail {
 	revision: WorldRevision,
 	log: ChangeLog,
+	roof_fixed: HashSet<RoomId>,
 }
 
 impl EditTrail {
 	pub(crate) fn revision(&self) -> WorldRevision {
 		self.revision
+	}
+
+	/// Whether the room has had its roof floors added (cutaway.md C31).
+	pub(crate) fn roof_is_fixed(
+		&self,
+		room: RoomId,
+	) -> bool {
+		self.roof_fixed.contains(&room)
+	}
+
+	/// Marks the room as having had its roof floors added.
+	pub(crate) fn mark_roof_fixed(
+		&mut self,
+		room: RoomId,
+	) {
+		self.roof_fixed.insert(room);
 	}
 
 	/// Counts one edit and logs it.

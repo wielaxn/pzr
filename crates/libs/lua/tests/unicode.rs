@@ -118,3 +118,22 @@ fn case_conversion_follows_the_jre() {
 	assert_eq!(out[1].as_bool(), Some(true));
 	assert_eq!(out[2].as_number(), Some(2.0));
 }
+
+/// A hot loop that calls `find` on text with a non-ASCII unit gives the same positions in every JIT mode (patch 0048): compiled code used to count bytes.
+#[test]
+fn plain_find_in_compiled_code_counts_units() {
+	let source = "
+		local text = 'Ana Garc\u{ed}a de la Vega'
+		local first
+		for round = 1, 3000 do
+			local a, b = string.find(text, ' ', 5, true)
+			local c = string.match(text, 'de la', 5)
+			local seen = a .. ',' .. b .. ',' .. tostring(c)
+			if round == 1 then first = seen elseif seen ~= first then return 'differs at ' .. round .. ': ' .. seen .. ' against ' .. first end
+		end
+		return first
+	";
+	for results in all_modes(source) {
+		assert_eq!(results[0].as_text().as_deref(), Some("11,11,de la"));
+	}
+}

@@ -6,7 +6,7 @@
 //! - [`overrides`]: the `option.NAME=VALUE` command-line pairs.
 //! - [`load`]: the three files and the overrides to the options a run starts with.
 //! - [`stock_names`]: every name the stock owns, for the one-source-of-truth test.
-//! - [`listing`]: the text `--list-settings` prints for the stock options.
+//! - [`listing`]: the text `pzr settings list` prints for the stock options.
 
 pub mod file_io;
 pub mod key_file;

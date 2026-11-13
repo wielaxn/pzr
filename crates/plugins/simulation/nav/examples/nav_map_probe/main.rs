@@ -294,7 +294,8 @@ fn objects_on(
 	pos: SquarePos,
 ) -> Result<usize, String> {
 	let terrain = session.runner.resources.read::<Terrain>().expect("the terrain");
-	let square = terrain.view().square(pos).ok_or_else(|| format!("no square at {pos}"))?;
+	let view = terrain.view();
+	let square = view.square(pos).ok_or_else(|| format!("no square at {pos}"))?;
 	Ok(square.object_count())
 }
 
@@ -336,9 +337,10 @@ fn apply_mods(
 		let class = modification["cls"].as_str().unwrap_or_default();
 		let (index, original) = {
 			let terrain = session.runner.resources.read::<Terrain>().expect("the terrain");
-			let index = find_opening(terrain.view(), pos, class, north)
+			let view = terrain.view();
+			let index = find_opening(&*view, pos, class, north)
 				.ok_or_else(|| format!("no {class} on the {} edge at {pos}", edge_name(north)))?;
-			(index, object_state_at(terrain.view(), pos, index)?)
+			(index, object_state_at(&*view, pos, index)?)
 		};
 		let change = change_of(modification["op"].as_str().unwrap_or_default())?;
 		world_edits::request_change(&session.runner, pos, index, change);

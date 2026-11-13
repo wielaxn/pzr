@@ -20,6 +20,9 @@ pub struct VisionShadow {
 	pub coverage: Vec<u8>,
 	/// World picture pixels to a texel: the window's pixels per texel times the zoom (the world picture is the window times the zoom).
 	pub picture_pixels_per_texel: f32,
+	/// How far the picture's top left lies into its first texel, in picture pixels (the texel grid is anchored to the world, not to the picture,
+	/// so a canvas and a window over it share the same texels).
+	pub grid_shift: (f32, f32),
 	/// The black's strength inside the shadow, 0 to 1 (`0.022 x viewConeOpacity`).
 	pub alpha: f32,
 }
@@ -35,15 +38,24 @@ impl VisionShadow {
 		zoom: f64,
 		alpha: f32,
 	) -> VisionShadow {
-		let (width, height) = (
-			window.0.div_ceil(WINDOW_PIXELS_PER_TEXEL),
-			window.1.div_ceil(WINDOW_PIXELS_PER_TEXEL),
-		);
 		let picture_pixels_per_texel = f64::from(WINDOW_PIXELS_PER_TEXEL) * zoom;
+		// pzr:dev D214 the mask's texels are anchored to the world picture's pixels, not to the window's corner, so a held canvas and the exact picture of a window over it use the same texels and the edge of the shadow does not shift when the camera pans
+		let shift = |offset: i64| {
+			offset as f64
+				- (offset as f64 / picture_pixels_per_texel).floor() * picture_pixels_per_texel
+		};
+		let grid_shift = (shift(camera.offset_x), shift(camera.offset_y));
+		let (width, height) = (
+			((f64::from(window.0) * zoom + grid_shift.0) / picture_pixels_per_texel).ceil() as u32,
+			((f64::from(window.1) * zoom + grid_shift.1) / picture_pixels_per_texel).ceil() as u32,
+		);
 		let mut coverage = vec![0u8; (width * height) as usize];
 		let to_texel = |(x, y): (f64, f64)| {
 			let pixel = camera.exact_to_pixels(camera.exact_position(x, y, f64::from(level)));
-			(pixel.0 / picture_pixels_per_texel, pixel.1 / picture_pixels_per_texel)
+			(
+				(pixel.0 + grid_shift.0) / picture_pixels_per_texel,
+				(pixel.1 + grid_shift.1) / picture_pixels_per_texel,
+			)
 		};
 		for triangle in triangles {
 			let corners = [to_texel(triangle[0]), to_texel(triangle[1]), to_texel(triangle[2])];
@@ -54,6 +66,7 @@ impl VisionShadow {
 			height,
 			coverage,
 			picture_pixels_per_texel: picture_pixels_per_texel as f32,
+			grid_shift: (grid_shift.0 as f32, grid_shift.1 as f32),
 			alpha,
 		}
 	}
@@ -73,32 +86,59 @@ impl VisionShadow {
 	}
 }
 
-/// Fills the texels whose centre lies inside the triangle (corners in texels).
+/// Fills the texels whose centre lies inside the triangle (corners in texels), a span of each row at a time: the row's centre line meets the triangle in
+/// one stretch, and the texels whose centres lie in it are inside.
 fn fill(
 	coverage: &mut [u8],
 	(width, height): (u32, u32),
 	corners: [(f64, f64); 3],
 ) {
-	let area = edge(corners[0], corners[1], corners[2]);
-	if area == 0.0 {
+	if edge(corners[0], corners[1], corners[2]) == 0.0 {
 		return;
 	}
-	let low_x = corners.iter().map(|c| c.0).fold(f64::INFINITY, f64::min).floor().max(0.0) as i64;
-	let low_y = corners.iter().map(|c| c.1).fold(f64::INFINITY, f64::min).floor().max(0.0) as i64;
-	let high_x = (corners.iter().map(|c| c.0).fold(f64::NEG_INFINITY, f64::max).ceil() as i64)
-		.min(i64::from(width) - 1);
-	let high_y = (corners.iter().map(|c| c.1).fold(f64::NEG_INFINITY, f64::max).ceil() as i64)
-		.min(i64::from(height) - 1);
-	for y in low_y..=high_y {
-		for x in low_x..=high_x {
-			let centre = (x as f64 + 0.5, y as f64 + 0.5);
-			let inside =
-				(0..3).all(|i| edge(corners[i], corners[(i + 1) % 3], centre) * area >= 0.0);
-			if inside {
-				coverage[(y as u32 * width + x as u32) as usize] = INSIDE;
-			}
+	let low_y = corners.iter().map(|c| c.1).fold(f64::INFINITY, f64::min);
+	let high_y = corners.iter().map(|c| c.1).fold(f64::NEG_INFINITY, f64::max);
+	let first_row = (low_y - 0.5).ceil().max(0.0) as i64;
+	let last_row = ((high_y - 0.5).floor() as i64).min(i64::from(height) - 1);
+	for row in first_row..=last_row {
+		let Some((from, to)) = span_of_row(&corners, row as f64 + 0.5) else {
+			continue;
+		};
+		let first = ((from - 0.5).ceil().max(0.0)) as i64;
+		let last = ((to - 0.5).floor() as i64).min(i64::from(width) - 1);
+		if first <= last {
+			let start = row as usize * width as usize;
+			coverage[start + first as usize..=start + last as usize].fill(INSIDE);
 		}
 	}
+}
+
+/// Where the horizontal line at `y` crosses the triangle: the leftmost and rightmost crossing of its three sides; `None` when it misses it.
+fn span_of_row(
+	corners: &[(f64, f64); 3],
+	y: f64,
+) -> Option<(f64, f64)> {
+	let mut crossings = (f64::INFINITY, f64::NEG_INFINITY);
+	for side in 0..3 {
+		let (a, b) = (corners[side], corners[(side + 1) % 3]);
+		let (low, high) = if a.1 <= b.1 {
+			(a, b)
+		} else {
+			(b, a)
+		};
+		if y < low.1 || y > high.1 {
+			continue;
+		}
+		let x = if high.1 == low.1 {
+			// a side along the line itself: both its ends count
+			crossings = (crossings.0.min(low.0.min(high.0)), crossings.1.max(low.0.max(high.0)));
+			continue;
+		} else {
+			low.0 + (high.0 - low.0) * (y - low.1) / (high.1 - low.1)
+		};
+		crossings = (crossings.0.min(x), crossings.1.max(x));
+	}
+	(crossings.0 <= crossings.1).then_some(crossings)
 }
 
 /// Twice the signed area of the triangle a, b, p.
@@ -149,5 +189,52 @@ mod tests {
 		let far = VisionShadow::draw(&[], &camera(), 0, (640, 360), 2.0, 0.066);
 		assert_eq!(near.picture_pixels_per_texel, 2.0);
 		assert_eq!(far.picture_pixels_per_texel, 4.0);
+	}
+
+	/// The per-texel rule the spans replace: a texel is inside when its centre is on the inner side of all three sides.
+	fn texels_inside_by_the_edge_rule(
+		size: (u32, u32),
+		corners: [(f64, f64); 3],
+	) -> Vec<u8> {
+		let area = edge(corners[0], corners[1], corners[2]);
+		let mut coverage = vec![0u8; (size.0 * size.1) as usize];
+		if area == 0.0 {
+			return coverage;
+		}
+		for y in 0..size.1 {
+			for x in 0..size.0 {
+				let centre = (f64::from(x) + 0.5, f64::from(y) + 0.5);
+				let inside =
+					(0..3).all(|i| edge(corners[i], corners[(i + 1) % 3], centre) * area >= 0.0);
+				if inside {
+					coverage[(y * size.0 + x) as usize] = INSIDE;
+				}
+			}
+		}
+		coverage
+	}
+
+	/// A few thousand triangles of every size and shape, some reaching beyond the mask: the spans fill the texels the edge rule does, but for a
+	/// texel whose centre lies on a side to within rounding.
+	#[test]
+	fn the_spans_fill_the_texels_the_edge_rule_fills() {
+		let size = (64u32, 48u32);
+		let mut seed = 0x2545_f491_4f6c_dd1d_u64;
+		let mut next = || {
+			seed ^= seed << 13;
+			seed ^= seed >> 7;
+			seed ^= seed << 17;
+			(seed >> 11) as f64 / (1u64 << 53) as f64
+		};
+		let mut differing_texels = 0usize;
+		for _ in 0..3000 {
+			let mut corner = || (next() * 140.0 - 38.0, next() * 110.0 - 31.0);
+			let corners = [corner(), corner(), corner()];
+			let mut spans = vec![0u8; (size.0 * size.1) as usize];
+			fill(&mut spans, size, corners);
+			let by_edges = texels_inside_by_the_edge_rule(size, corners);
+			differing_texels += spans.iter().zip(&by_edges).filter(|(a, b)| a != b).count();
+		}
+		assert!(differing_texels < 30, "{differing_texels} texels of 9 million differ");
 	}
 }

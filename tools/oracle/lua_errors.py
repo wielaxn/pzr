@@ -83,6 +83,20 @@ def _innermost_site(lines, start):
     return ""
 
 
+def count_game_errors(text):
+    """Lua errors in a log whose frames do not belong to one of our mods: the game's own Lua (or a Java call from it) failed. A run in which the
+    shipped Lua broke a call (found 2026-11-11: a logging wrapper of ours that changed an argument list made the game's own sound calls fail) is
+    not a valid oracle run even though the mod's own frames are clean. Returns {"errors": n, "samples": [...]}."""
+    lines = text.split("\n")
+    errors, samples = 0, []
+    for i, line in enumerate(lines):
+        if line.startswith("ERROR") and EXCEPTION_HEADER in line and not _has_our_frame(lines, i) and not OUR_MOD_FRAME.search(line):
+            errors += 1
+            if len(samples) < SAMPLE_LIMIT:
+                samples.append(line[:120] + " | " + (lines[i + 1].strip()[:160] if i + 1 < len(lines) else ""))
+    return {"errors": errors, "samples": samples}
+
+
 def count_in_logs(texts):
     """`texts` maps a name (client, server) to the log text. Returns the per log counts and the total."""
     per = {name: count_errors(text) for name, text in texts.items()}
@@ -185,6 +199,8 @@ def self_test():
     server_only = "ERROR: General f:1> Lua((MOD:PZR Screens)).pcall> Exception thrown\n\tjava.lang.RuntimeException: x\n\t\tLua((MOD:PZR Screens)).freezeZombie(PzrScreensServer.lua:45)\n"
     per, total = count_in_logs({"client": "", "server": server_only})
     assert total == 1 and per["server"]["errors"] == 1, per
+    game = count_game_errors("ERROR: General      f:0> Lua(Vanilla).k> Exception thrown\n\tjava.lang.RuntimeException: expected 1 argument, got 4\n\tStack trace:\n")
+    assert game["errors"] == 1 and count_game_errors(_STACK)["errors"] == 0 and count_game_errors(_STOCK)["errors"] == 1, game
     other_mod = _STACK.replace("PZR Screens", "PZR Rates")
     assert count_errors(other_mod)["errors"] == 1
     assert count_errors(_STACK.replace("MOD:PZR Screens", "MOD:SomeoneElse"))["errors"] == 0

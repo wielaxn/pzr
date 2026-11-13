@@ -51,11 +51,7 @@ impl World<'_> {
 			"getHotbarEquippedWeight" => Ok(Value::float(store.hotbar_equipped_weight(item))),
 			"getInventoryWeight" => Ok(Value::float(store.bag_inventory_weight(item))),
 			"getMaxItemSize" => Ok(Value::float(store.item(item).max_item_size())),
-			"getCategory" => Ok(store
-				.item(item)
-				.category()
-				.name()
-				.map_or(Value::Nil, |name| Value::Text(name.to_owned()))),
+			"getCategory" => Ok(Value::Text(store.item(item).category_name().to_owned())),
 			_ => return None,
 		})
 	}

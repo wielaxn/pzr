@@ -5,6 +5,7 @@
 //! direction to its centre is at least `1.0688 - value / 180` (V27, measured). The cone value depends on the viewer's state
 //! (V16) and moves towards its target a few percent per update (V17).
 
+use crate::logic::look::ViewMoment;
 use crate::logic::tunables::{CircleTunables, ConeTunables, VisionTunables};
 use crate::logic::viewer::{LookDirection, ViewPoint, ViewerState};
 
@@ -209,10 +210,26 @@ impl ConeState {
 	}
 }
 
-/// The radius of the near circle in squares (V18), measured for the default player and `unconfirmed` for the terms: 3.5, or 2
-/// for a Deaf player, plus 3 with Keen Hearing and minus 1 with Hard of Hearing, never below 2; the part above 2 times the worn
-/// hearing factor; then minus the tiredness and 0.01 times the intoxication.
+/// The radius of the near circle in squares (V18, measured at the 16 tiredness levels): the detection range times one minus the effective
+/// fatigue. The range is 3.5, or 2 for a Deaf player, plus 3 with Keen Hearing and minus 1 with Hard of Hearing, never below 2; the part
+/// above 2 times the worn hearing factor; then minus the tiredness and 0.01 times the intoxication (these terms `unconfirmed`).
 pub fn near_circle_radius(
+	viewer: &ViewerState,
+	t: &CircleTunables,
+) -> f64 {
+	detection_range(viewer, t) * (1.0 - effective_fatigue(viewer.tiredness, t))
+}
+
+/// V18: 2.5 times the tiredness above 0.6, 0 up to it and 1 at full tiredness.
+pub fn effective_fatigue(
+	tiredness: f64,
+	t: &CircleTunables,
+) -> f64 {
+	t.effective_fatigue_slope * (tiredness - t.effective_fatigue_from).max(0.0)
+}
+
+/// V18: how far a viewer hears or sees at close range, before the effective fatigue.
+fn detection_range(
 	viewer: &ViewerState,
 	t: &CircleTunables,
 ) -> f64 {
@@ -266,6 +283,20 @@ impl ViewShape {
 			axis: viewer.cone_axis(),
 			cone_degrees: cone.degrees(),
 			circle_radius: near_circle_radius(viewer, &t.circle),
+		}
+	}
+
+	/// The shape the flags of this update are worked out from: the place, axis and cone value of an earlier update (V37 c), with the circle
+	/// as it is now.
+	pub fn lagged_to(
+		self,
+		moment: ViewMoment,
+	) -> ViewShape {
+		ViewShape {
+			origin: moment.position,
+			axis: moment.axis,
+			cone_degrees: moment.cone_degrees,
+			..self
 		}
 	}
 
@@ -487,6 +518,73 @@ mod tests {
 		let mut muffled = viewer();
 		muffled.worn.hearing_factor = 0.5;
 		assert_close(near_circle_radius(&muffled, &t), 2.75);
+	}
+
+	/// V18: per tiredness level the largest centre distance of a seen square (where the table has it), the smallest of an unseen one, and
+	/// the radius D x (1 - e) the stock's brackets were fitted by.
+	const CIRCLE_BRACKETS: [(f64, Option<f64>, f64, f64); 16] = [
+		(0.000, Some(3.482), 3.538, 3.500),
+		(0.500, Some(2.953), 3.000, 3.000),
+		(0.600, Some(2.885), 2.953, 2.900),
+		(0.650, Some(2.475), 2.561, 2.494),
+		(0.675, Some(2.264), 2.372, 2.295),
+		(0.700, Some(2.088), 2.126, 2.100),
+		(0.725, Some(1.904), 1.980, 1.908),
+		(0.750, None, 1.721, 1.719),
+		(0.775, None, 1.600, 1.533),
+		(0.800, None, 1.400, 1.350),
+		(0.825, None, 1.275, 1.170),
+		(0.850, None, 1.000, 0.994),
+		(0.875, None, 0.848, 0.820),
+		(0.900, None, 0.721, 0.650),
+		(0.950, None, 0.600, 0.319),
+		(1.000, None, 0.600, 0.000),
+	];
+
+	#[test]
+	fn v18_the_near_circle_radius_is_in_each_of_the_16_measured_brackets() {
+		let t = CircleTunables::default();
+		for (tiredness, seen_up_to, unseen_from, product) in CIRCLE_BRACKETS {
+			let mut tired = viewer();
+			tired.tiredness = tiredness;
+			let radius = near_circle_radius(&tired, &t);
+			assert!((radius - product).abs() < 1e-3, "{tiredness}: {radius} against {product}");
+			assert!(
+				radius <= unseen_from,
+				"{tiredness}: {radius} reaches an unseen square at {unseen_from}"
+			);
+			if let Some(seen) = seen_up_to {
+				assert!(radius >= seen, "{tiredness}: {radius} misses a seen square at {seen}");
+			}
+		}
+	}
+
+	#[test]
+	fn v18_at_full_tiredness_nothing_but_the_own_square_is_inside_the_circle() {
+		let mut exhausted = viewer();
+		exhausted.tiredness = 1.0;
+		assert_close(near_circle_radius(&exhausted, &CircleTunables::default()), 0.0);
+	}
+
+	#[test]
+	fn v18_the_effective_fatigue_is_2_5_times_the_tiredness_above_0_6() {
+		let t = CircleTunables::default();
+		assert_close(effective_fatigue(0.5, &t), 0.0);
+		assert_close(effective_fatigue(0.6, &t), 0.0);
+		assert_close(effective_fatigue(0.7, &t), 0.25);
+		assert_close(effective_fatigue(1.0, &t), 1.0);
+	}
+
+	#[test]
+	fn v38_the_cone_does_not_use_the_effective_fatigue() {
+		let t = ConeTunables::default();
+		for (tiredness, half_angle) in [(0.5, 62.2), (0.7, 56.3), (0.85, 52.0), (1.0, 29.3)] {
+			let mut tired = viewer();
+			tired.tiredness = tiredness;
+			let value = target_cone_degrees(&tired, 0.0, &t);
+			let angle = cone_cosine_threshold(value, &t).acos().to_degrees();
+			assert!((angle - half_angle).abs() < 1.0, "{tiredness}: {angle} against {half_angle}");
+		}
 	}
 
 	fn shape_facing_east(origin: (f64, f64)) -> ViewShape {

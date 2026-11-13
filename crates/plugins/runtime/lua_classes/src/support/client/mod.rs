@@ -7,6 +7,9 @@ pub mod clip_members;
 pub mod colour_objects;
 pub mod config_option_members;
 pub mod core_flag_members;
+pub mod credits_book;
+pub mod credits_constants;
+pub mod csv_list;
 pub mod definition_book;
 pub mod definition_entry;
 pub mod draw_arguments;
@@ -17,8 +20,11 @@ pub mod draw_texture_members;
 pub mod element_lists;
 pub mod element_members;
 pub mod enum_members;
+pub mod flow_members;
+pub mod flow_requests;
 pub mod font_book;
 pub mod holder_functions;
+pub mod human_look;
 pub mod input_state;
 pub mod item_book;
 pub mod key_binding_members;
@@ -26,6 +32,11 @@ pub mod key_names;
 pub mod key_queries;
 pub mod list_key;
 pub mod lua_callbacks;
+pub mod map_cell_limits;
+pub mod map_data_registry;
+pub mod map_folders;
+pub mod map_info_table;
+pub mod mod_lists;
 pub mod model_preview_state;
 pub mod object_store;
 pub mod option_accessors;
@@ -36,7 +47,15 @@ pub mod options_state;
 pub mod overlay_members;
 pub mod performance_state;
 pub mod rich_text_object;
+pub mod save_folders;
+pub mod screen_kind;
+pub mod speed_control;
+pub mod sprite_book;
+pub mod started_world;
 pub mod state_class;
+pub mod table_helpers;
+pub mod survivor_fields;
+pub mod survivor_members;
 pub mod text_book;
 pub mod text_box_draw;
 pub mod text_box_state;
@@ -44,7 +63,14 @@ pub mod text_entry;
 pub mod text_functions;
 pub mod text_reader;
 pub mod texture_book;
+pub mod video_book;
+pub mod video_picture;
 pub mod user_files;
+pub mod world_generation;
+pub mod world_setup;
+pub mod world_setup_members;
+pub mod world_zone_members;
+pub mod zone_book;
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -54,21 +80,33 @@ use std::rc::Rc;
 use pz_lua::{Table, Value};
 use pz_ui::{ElementId, FrameClock, OverlayState, Transition, UiFrame, UiTree};
 
+use self::credits_book::CreditsBook;
 use self::definition_book::DefinitionBook;
 use self::element_lists::ElementLists;
+use self::flow_requests::FlowRequests;
 use self::font_book::FontBook;
+use self::human_look::HumanLook;
 use self::input_state::InputState;
 use self::item_book::ItemBook;
+use self::map_data_registry::MapDataRegistry;
+use self::mod_lists::ModLists;
 use self::model_preview_state::ModelPreviewState;
 use self::object_store::ObjectStore;
 use self::options_state::OptionsState;
 use self::performance_state::PerformanceState;
 use self::rich_text_object::RichTextObject;
+use self::sprite_book::SpriteBook;
+use self::started_world::StartedWorld;
+use self::survivor_fields::SurvivorFields;
 use self::text_book::TextBook;
 use self::text_box_state::TextBoxState;
 use self::text_reader::TextReader;
 use self::texture_book::TextureBook;
+use self::video_book::VideoBook;
 use self::user_files::FileWriter;
+use self::world_generation::WorldGeneration;
+use self::world_setup::WorldSetup;
+use self::zone_book::ZoneBook;
 use crate::logic::stubs::NotYetLog;
 
 /// The window size of the stock client's first start, in pixels (spec/ui/boot-and-flow.md B1 step 2; the oracle runs at 1280 by 720).
@@ -100,6 +138,8 @@ pub struct ClientState {
 	/// The draw list of the last finished frame, taken from `frame` after `OnPostUIDraw`: what the painter draws. Draw calls made after that
 	/// (from `OnRenderTick`) land in `frame` and are thrown away at the start of the next frame (spec/ui/render-stage.md G9).
 	pub finished_frame: RefCell<UiFrame>,
+	/// The draw list of the engine's own picture behind the interface (the title screen's background), made with the last finished frame.
+	pub finished_background: RefCell<UiFrame>,
 	/// The fade counters and the switches of the paused label.
 	pub overlays: RefCell<OverlayState>,
 	/// Whether `StartOutline` switched the outline shader on and `EndOutline` has not ended it yet (spec/ui/element-tree.md T35).
@@ -122,6 +162,8 @@ pub struct ClientState {
 	pub element_tables: RefCell<Vec<Table>>,
 	/// The textures asked for by name, with the sizes read from the install.
 	pub textures: RefCell<TextureBook>,
+	/// The videos that are open and the runtime that plays them.
+	pub video: RefCell<VideoBook>,
 	/// The size of the window in pixels, as the Lua sees it (`getCore():getScreenWidth()`).
 	pub screen: Cell<(u32, u32)>,
 	/// The size of the display's drawing area as the window last reported it; the screen follows it at the start of each frame (spec/ui/scaling.md S1). None: nothing reported.
@@ -145,6 +187,8 @@ pub struct ClientState {
 	pub items: RefCell<ItemBook>,
 	/// The trait and profession definitions the character creation screens list.
 	pub definitions: RefCell<DefinitionBook>,
+	/// The groups, roles and names of the credits screen.
+	pub credits: RefCell<CreditsBook>,
 	/// The names of later interface steps that answered with their neutral value, and when.
 	pub not_yet: NotYetLog,
 	/// The game install the client runs from, for the files it reads by name (the sandbox presets).
@@ -178,8 +222,45 @@ pub struct ClientState {
 	/// The common hair colours and trouser colours the shipped Lua registered (`SurvivorDesc.addHairColor`, `addTrouserColor`).
 	pub hair_colors: RefCell<Vec<[f32; 3]>>,
 	pub trouser_colors: RefCell<Vec<[f32; 3]>>,
-	/// How many map group objects the Lua made.
-	pub map_groups_made: Cell<u32>,
+	/// The fields of the survivor description the creation screens fill.
+	pub survivor: RefCell<SurvivorFields>,
+	/// How the description looks as a human body: hair, beard, skin.
+	pub human_look: RefCell<HumanLook>,
+	/// The character that holds the clothes of the description (its worn list is the description's): made when the screens first dress the description.
+	pub wardrobe: Cell<Option<pz_entities::hecs::Entity>>,
+	/// The sim API host of this VM, for the client classes that act on the characters (`getScriptManager():checkAutoLearn(player)`).
+	pub sim_host: RefCell<std::rc::Weak<crate::support::host::Host>>,
+	/// The recipes that are learned by reaching a skill level.
+	pub auto_learn: RefCell<pz_actors::creation::auto_learn::AutoLearnTable>,
+	/// What the Lua asked of the state machine: a forced screen, leaving the game, a reset of the Lua world.
+	pub flow: FlowRequests,
+	/// What the Lua set for the game it is about to start.
+	pub setup: RefCell<WorldSetup>,
+	/// The zones the map's Lua registered while the world loaded.
+	pub zones: RefCell<ZoneBook>,
+	/// The overlays, fence tiles, sprite handlers and basement definitions the Lua registered.
+	pub map_data: RefCell<MapDataRegistry>,
+	/// The sprites the Lua looked up by name, with the properties it changed.
+	pub sprites: RefCell<SpriteBook>,
+	/// The parameters of the world generator the screens set.
+	pub world_generation: RefCell<WorldGeneration>,
+	/// The world the loading screen's build made; none before the build ends.
+	pub started_world: RefCell<Option<StartedWorld>>,
+	/// The number of zombies (the `Zombies` option, 6 is none) a new game gets when the screens leave the option at its default; none: the option is left as it is.
+	pub new_game_zombies: Cell<Option<u8>>,
+	/// The chunk window kept loaded round local player 0: what `IsoChunkMap` answers. The build sets it with the world, and the running game moves it with the
+	/// player (spec/sim/live-start.md LS8).
+	pub chunk_window: Cell<Option<pz_world::ChunkWindow>>,
+	/// The character of the local player 0, once the game screen made it: what `getSpecificPlayer(0)` answers.
+	pub local_player: Cell<Option<pz_entities::hecs::Entity>>,
+	/// The table `GameTime:getModData()` hands out: made on the first ask and kept for the life of the VM.
+	pub game_time_mod_data: RefCell<Option<Table>>,
+	/// The resource locations the Lua made (`ResourceLocation.of`): the `namespace:path` text of each.
+	pub resource_locations: Rc<ObjectStore<String>>,
+	/// The named lists of active mods (`ActiveMods.getById`).
+	pub mod_lists: RefCell<ModLists>,
+	/// The map groups the Lua made (`MapGroups`): the folders of each group.
+	pub map_groups: Rc<ObjectStore<Vec<Vec<String>>>>,
 	/// The colours of the colour objects (`ColorInfo`): red, green, blue, alpha.
 	pub colors: RefCell<Vec<[f32; 4]>>,
 	/// The language list and the translation tables.
@@ -191,6 +272,9 @@ pub struct ClientState {
 	pub frame_seconds: Cell<Option<f64>>,
 	/// The time of the last interface update in milliseconds, for the frame time.
 	pub last_update_ms: Cell<Option<f64>>,
+	/// What an option set from Lua does outside the client's own state, told its name and its new text: the sound volumes move the mix at once
+	/// (spec/audio/ui.md UA19). Called on every successful set, changed or not.
+	pub option_followers: RefCell<Vec<Rc<dyn Fn(&str, &str)>>>,
 }
 
 impl Default for ClientState {
@@ -206,6 +290,7 @@ impl Default for ClientState {
 			clip_level: Cell::new(0),
 			frame: RefCell::default(),
 			finished_frame: RefCell::default(),
+			finished_background: RefCell::default(),
 			overlays: RefCell::default(),
 			outline_started: Cell::new(false),
 			fonts: RefCell::default(),
@@ -217,6 +302,7 @@ impl Default for ClientState {
 			model_previews: RefCell::default(),
 			element_tables: RefCell::default(),
 			textures: RefCell::default(),
+			video: RefCell::default(),
 			screen: Cell::new(DEFAULT_SCREEN),
 			display_size: Cell::new(None),
 			options: RefCell::default(),
@@ -228,6 +314,7 @@ impl Default for ClientState {
 			display_modes: RefCell::default(),
 			items: RefCell::default(),
 			definitions: RefCell::default(),
+			credits: RefCell::default(),
 			install: RefCell::new(None),
 			cache_dir: RefCell::new(None),
 			readers: ObjectStore::new(),
@@ -244,12 +331,31 @@ impl Default for ClientState {
 			render_event: Cell::new(false),
 			hair_colors: RefCell::default(),
 			trouser_colors: RefCell::default(),
-			map_groups_made: Cell::new(0),
+			survivor: RefCell::default(),
+			human_look: RefCell::default(),
+			wardrobe: Cell::new(None),
+			sim_host: RefCell::default(),
+			auto_learn: RefCell::default(),
+			flow: FlowRequests::default(),
+			setup: RefCell::default(),
+			zones: RefCell::default(),
+			map_data: RefCell::default(),
+			sprites: RefCell::default(),
+			world_generation: RefCell::default(),
+			started_world: RefCell::new(None),
+			new_game_zombies: Cell::new(None),
+			chunk_window: Cell::new(None),
+			local_player: Cell::new(None),
+			game_time_mod_data: RefCell::new(None),
+			resource_locations: ObjectStore::new(),
+			mod_lists: RefCell::default(),
+			map_groups: ObjectStore::new(),
 			colors: RefCell::default(),
 			texts: RefCell::default(),
 			rich_texts: ObjectStore::new(),
 			frame_seconds: Cell::new(None),
 			last_update_ms: Cell::new(None),
+			option_followers: RefCell::default(),
 		}
 	}
 }
@@ -282,6 +388,23 @@ impl ClientState {
 		settings.puddles_quality.set(whole("puddles"));
 		settings.water_quality.set(whole("water"));
 		settings.lighting_fps.set(whole("lightFPS"));
+	}
+
+	/// Tells the followers of the options that one was set.
+	pub fn tell_option_followers(
+		&self,
+		key: &str,
+		value: &str,
+	) {
+		let followers = self.option_followers.borrow().clone();
+		for follower in followers {
+			follower(key, value);
+		}
+	}
+
+	/// Hands over the world the build made: the program that runs the game makes its simulation from it. None before the build ends or after it was taken.
+	pub fn take_started_world(&self) -> Option<StartedWorld> {
+		self.started_world.borrow_mut().take()
 	}
 
 	/// Writes a line to the client's log.

@@ -27,7 +27,9 @@ pz-save = { path = "../../../libs/save" }
 
 [features]
 # `FlatWorld`, the hand-built world, for the tests of crates that read the world (vision, nav, zombies).
-testing = []
+testing = ["pz-data-maps/testing"]
+# `builds_made`, the count of world builds of the process: the test that a game holds one world reads it. A normal build has no counter.
+build-counter = []
 
 [dev-dependencies]
 # The rules' tests build invented map files with `pz_data_maps::testing`.
@@ -42,6 +44,11 @@ serde_json = "1"
 [[example]]
 name = "world_probe"
 path = "examples/world_probe/main.rs"
+
+# The cost of one world: the heap of a built world and of the chunk window, and the build's time (the single-world rule, `docs/design/world.md`).
+[[example]]
+name = "world_cost"
+path = "examples/world_cost/main.rs"
 
 # The probes of the map rules (harnesses `map_files`, `map_basements`, `map_extras`, `map_noise`, `spawn_draw`).
 [[example]]
@@ -64,4 +71,10 @@ required-features = ["testing"]
 [[test]]
 name = "parallel_edits"
 path = "tests/parallel_edits.rs"
+required-features = ["testing"]
+
+# The shared terrain test builds its world by hand with `FlatWorld`.
+[[test]]
+name = "shared_terrain"
+path = "tests/shared_terrain.rs"
 required-features = ["testing"]

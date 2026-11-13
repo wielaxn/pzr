@@ -64,7 +64,8 @@ pub fn character_separation(
 		return;
 	}
 	let level = neighbours[0].position.level;
-	let view = terrain.as_ref().map(|terrain| TerrainCollision::new(terrain.view(), level));
+	let world = terrain.as_ref().map(|terrain| terrain.view());
+	let view = world.as_deref().map(|world| TerrainCollision::new(world, level));
 	let pushes: Vec<(Entity, (f64, f64))> = neighbours
 		.iter()
 		.filter(|me| me.separation.pushable)

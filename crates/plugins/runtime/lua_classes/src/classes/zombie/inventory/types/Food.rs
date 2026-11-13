@@ -13,6 +13,7 @@ use pz_lua::{ClassDef, Exception, Return};
 use crate::support::builder::{ClassBuilder, Ctx};
 use crate::support::host::{Host, fail};
 use crate::support::item_calls::this_item;
+use crate::support::item_creation_members::nutrition_members;
 use crate::support::params::{BOOLEAN, FLOAT, nothing};
 
 pub const LONG_NAME: &str = "zombie.inventory.types.Food";
@@ -20,6 +21,7 @@ pub const LONG_NAME: &str = "zombie.inventory.types.Food";
 pub fn build(host: &Rc<Host>) -> ClassDef {
 	let b = ClassBuilder::new(host, "Food", LONG_NAME).parent("InventoryItem");
 	let b = food_reads(b);
+	let b = nutrition_members(b);
 	food_changes(b).build()
 }
 
@@ -33,6 +35,17 @@ fn food_value(
 	let items = world.items();
 	let food = items.item(item).food().ok_or_else(|| fail("the item is not food"))?;
 	Ok(Return::Float(read(food, &quirks)))
+}
+
+fn food_use_count(
+	c: &Ctx<'_, '_>,
+	read: impl Fn(&pz_items::food::Food) -> i32,
+) -> Result<Return, Exception> {
+	let item = this_item(c)?;
+	let world = c.host.world()?;
+	let items = world.items();
+	let food = items.item(item).food().ok_or_else(|| fail("the item is not food"))?;
+	Ok(Return::Int(i64::from(read(food))))
 }
 
 fn food_flag(
@@ -53,6 +66,12 @@ fn food_reads(b: ClassBuilder) -> ClassBuilder {
 		.method("isRotten", &[], "boolean", |c| food_flag(c, |f| f.is_rotten()))
 		.method("isCooked", &[], "boolean", |c| food_flag(c, |f| f.is_cooked()))
 		.method("isBurnt", &[], "boolean", |c| food_flag(c, |f| f.is_burnt()))
+		.method("getHeat", &[], "float", |c| food_value(c, |f, _| f.heat()))
+		.method("getCurrentUses", &[], "int", |c| food_use_count(c, |f| f.current_uses()))
+		.method("getMaxUses", &[], "int", |c| food_use_count(c, |f| f.max_uses()))
+		.method("getCurrentUsesFloat", &[], "float", |c| {
+			food_value(c, |f, _| f.current_uses_float())
+		})
 		.method("getHungChange", &[], "float", |c| food_value(c, |f, _| f.stored_hunger()))
 		.method("getHungerChange", &[], "float", |c| {
 			food_value(c, |f, quirks| f.hunger_change(quirks))

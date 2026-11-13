@@ -14,6 +14,8 @@ use pz_render_shared::ecs::resources::gpu::{Gpu, PaintDevice, Show, ShowRequest}
 use pz_render_shared::ecs::{ComposePlugin, RenderStage};
 use pz_render_shared::output::Picture;
 use pz_render_shared::rules::RenderRules;
+use pz_render_shared::types::canvas_depth::CanvasDepth;
+use pz_render_shared::view::canvas_depth_description;
 use pz_render_vanilla::{AdapterPreference, GpuContext, VanillaComposePlugin};
 
 pub const WINDOW: (u32, u32) = (1280, 720);
@@ -89,12 +91,19 @@ impl Compose {
 		self.runner.resources.read::<ShowRequest>().expect("the compose plugin inserts it").put(
 			Show {
 				canvas: texture,
+				// no body is drawn over these canvases, so nothing reads the depth
+				depth: Arc::new(CanvasDepth {
+					texture: self.context.device.create_texture(&canvas_depth_description(size)),
+					smallest_key: 0,
+				}),
 				origin: (0, 0),
 				picture: size,
 				window,
 				rules: RenderRules::FAITHFUL,
 				target: target.clone(),
+				polygon: None,
 				marker,
+				bodies: Vec::new(),
 			},
 		);
 		self.runner.tick();

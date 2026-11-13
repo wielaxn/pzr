@@ -2,6 +2,7 @@
 
 use std::ffi::{CString, c_char, c_int};
 
+use super::marker_callback;
 use super::types::*;
 use super::{
 	CODE_OURS_BAD_TEXT, CODE_OURS_TEXT_TOO_LONG, FmodError, Sys, c_text, handle_from, text_at,
@@ -10,6 +11,17 @@ use super::{
 use crate::logic::catalogue::{EventInfo, ParameterFlags, ParameterInfo, ParameterKind};
 use crate::logic::pose::{Pose, Vec3};
 use crate::logic::sound_backend::StopMode;
+
+/// Where an event instance is in its life, as the client needs to know it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InstanceState {
+	/// Starting, playing, sustaining or stopping.
+	Alive,
+	/// Ended: the client releases it.
+	Stopped,
+	/// FMOD does not know the handle any more.
+	Gone,
+}
 
 /// Bytes reserved for a path FMOD writes out; the longest path in the pinned banks is 73 characters.
 const TEXT_CAPACITY: usize = 512;
@@ -217,6 +229,15 @@ impl Sys {
 		.ok()
 	}
 
+	/// Asks for the sample data of an event to be loaded in the background, so that an instance started later does not wait for its samples
+	/// (the stock asks for every event of the banks at start, spec/audio/ui.md UA34: an instance's `STARTING` then lasts two or three frames).
+	pub fn load_event_sample_data(
+		&self,
+		event: Handle<EventDescription>,
+	) -> Result<(), FmodError> {
+		fmod_call!(self.table, event_description_load_sample_data(event.address()))
+	}
+
 	/// What the banks say about an event. A fact FMOD will not tell is read as false or zero.
 	pub fn event_info(
 		&self,
@@ -384,17 +405,21 @@ impl Sys {
 		fmod_call!(self.table, event_instance_release(instance.address()))
 	}
 
-	/// Whether an instance has stopped. A handle FMOD no longer knows counts as stopped.
-	pub fn instance_is_stopped(
+	/// Where an instance is in its life. A handle FMOD no longer knows is gone.
+	pub fn instance_state(
 		&self,
 		instance: Handle<EventInstance>,
-	) -> bool {
+	) -> InstanceState {
 		let mut state: c_int = 0;
 		let known = fmod_call!(
 			self.table,
 			event_instance_get_playback_state(instance.address(), &mut state)
 		);
-		known.is_err() || state == PLAYBACK_STOPPED
+		match (known, state) {
+			(Err(_), _) => InstanceState::Gone,
+			(Ok(()), PLAYBACK_STOPPED) => InstanceState::Stopped,
+			(Ok(()), _) => InstanceState::Alive,
+		}
 	}
 
 	/// Places an instance.
@@ -491,20 +516,52 @@ impl Sys {
 		)
 	}
 
-	/// Sets a parameter shared by all events.
-	pub fn set_global_parameter(
+	/// The id of a parameter shared by all events, by its name.
+	pub fn global_parameter_id(
 		&self,
 		name: &str,
-		value: f32,
-	) -> Result<(), FmodError> {
-		let name = text_of("studio_system_set_parameter_by_name", name)?;
+	) -> Result<ParameterId, FmodError> {
+		let text = text_of("studio_system_get_parameter_description_by_name", name)?;
+		let mut description = ParameterDescription::empty();
 		fmod_call!(
 			self.table,
-			studio_system_set_parameter_by_name(
+			studio_system_get_parameter_description_by_name(
 				self.studio.address(),
-				name.as_ptr(),
+				text.as_ptr(),
+				&mut description
+			)
+		)?;
+		Ok(description.id)
+	}
+
+	/// Sets a parameter shared by all events, by its id.
+	pub fn set_global_parameter(
+		&self,
+		id: ParameterId,
+		value: f32,
+	) -> Result<(), FmodError> {
+		fmod_call!(
+			self.table,
+			studio_system_set_parameter_by_id(
+				self.studio.address(),
+				id,
 				value,
 				IGNORE_SEEK_SPEED_OFF
+			)
+		)
+	}
+
+	/// Asks to be told of an instance's timeline markers and its end: the callback gets the markers' names and places.
+	pub fn watch_instance_markers(
+		&self,
+		instance: Handle<EventInstance>,
+	) -> Result<(), FmodError> {
+		fmod_call!(
+			self.table,
+			event_instance_set_callback(
+				instance.address(),
+				Some(marker_callback::on_event),
+				marker_callback::EVENT_MASK
 			)
 		)
 	}

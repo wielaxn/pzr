@@ -1,21 +1,24 @@
 //! How far the playing clips move the actor in one update (animation-clips AC15, AC16).
 
 use pz_skeleton::{
-	DeferredAxis, MotionScales, TrackMovement, root_motion_step, sample_time, track_displacement,
-	track_rotation,
+	DeferredAxis, MotionScales, TrackMovement, absolute_twist, root_motion_step, sample_time,
+	track_displacement, track_rotation,
 };
 
 use crate::ecs::resources::clip_store::ClipStore;
-use crate::logic::turn_lean::turn_lean;
 use crate::types::TrackStep;
 
-/// The movement of one update in the character's frame (`x` to its right, `y` forward), in tiles, with the motion scale applied, and the part
-/// of it that comes from clips that turn the body themselves (see [`track_movement`] for the side). The steps are put in the order the mixer uses (layer, priority, weight, all
-/// ascending) and the root-motion budget is spent from the last.
+/// The animation-set folders whose nodes are turn clips: their movement is the clip's own turn taken out of its travel (animation-clips
+/// AC16a (2)).
+const TURN_CLIP_STATE_PREFIX: &str = "turning";
+
+/// The movement of one update in the character's frame (`x` to its right, `y` forward), in tiles, with the motion scale applied (animation-clips
+/// AC16a): every live track in the order the mixer uses (layer, priority, weight, all ascending) is walked from the last with a budget of 1.
+/// The player turns it by the body angle of this update.
 pub fn update_movement(
 	steps: &[TrackStep],
 	clips: &ClipStore,
-) -> ([f32; 2], [f32; 2]) {
+) -> [f32; 2] {
 	let mut ordered: Vec<&TrackStep> =
 		steps.iter().filter(|step| step.use_deferred_movement && counts(step)).collect();
 	ordered.sort_by(|a, b| {
@@ -23,33 +26,7 @@ pub fn update_movement(
 	});
 	let movements: Vec<TrackMovement> =
 		ordered.iter().filter_map(|step| track_movement(step, clips)).collect();
-	// The other tracks' part: the turning clips still spend their share of the budget, with no displacement.
-	let without_turning: Vec<TrackMovement> = ordered
-		.iter()
-		.filter_map(|step| {
-			track_movement(step, clips).map(|movement| TrackMovement {
-				displacement: if step.use_deferred_rotation {
-					[0.0, 0.0]
-				} else {
-					movement.displacement
-				},
-				..movement
-			})
-		})
-		.collect();
-	let total = root_motion_step(&movements, MotionScales::default());
-	let others = root_motion_step(&without_turning, MotionScales::default());
-	(total, [total[0] - others[0], total[1] - others[1]])
-}
-
-/// The lean of the travel direction of the turn-around clip that carries most of the turn, in radians (`turn_lean`): the clip with the
-/// largest share of the root-motion weight among the tracks that turn the body.
-pub fn update_turn_lean(steps: &[TrackStep]) -> f32 {
-	steps
-		.iter()
-		.filter(|step| step.use_deferred_rotation && counts(step))
-		.max_by(|a, b| (a.weight * a.root_bone_weight).total_cmp(&(b.weight * b.root_bone_weight)))
-		.map_or(0.0, |step| turn_lean(&step.clip, step.to))
+	root_motion_step(&movements, MotionScales::default())
 }
 
 /// The side of a track's displacement, as stored for the character's right. The side axis of every clip's movement bone runs to the
@@ -70,12 +47,37 @@ fn track_movement(
 		sample_time(step.from, duration, step.reversed),
 		sample_time(step.to, duration, step.reversed),
 	);
-	let [side, forward] = track_displacement(clip, root, axis, from, to, step.wrapped);
+	let travel = track_displacement(clip, root, axis, from, to, step.wrapped);
+	let [side, forward] = if is_turn_clip(step) {
+		with_own_twist_taken_out(travel, absolute_twist(clip, root, to))
+	} else {
+		travel
+	};
 	Some(TrackMovement {
 		displacement: [side * SIDE_TO_RIGHT, forward],
 		weight: step.weight * step.root_bone_weight,
 		uses_movement: true,
 	})
+}
+
+fn is_turn_clip(step: &TrackStep) -> bool {
+	step.state.to_ascii_lowercase().starts_with(TURN_CLIP_STATE_PREFIX)
+}
+
+/// AC16a (2): the step of a turn clip keeps its length and is turned by minus the clip's own absolute twist at the time it has now, plus a
+/// quarter turn, and reversed, so that what is left is the travel in the frame of the body as the clip itself turns it.
+fn with_own_twist_taken_out(
+	[x, y]: [f32; 2],
+	twist: Option<f32>,
+) -> [f32; 2] {
+	let length = x.hypot(y);
+	let (Some(twist), true) = (twist, length > 0.0) else {
+		return [0.0, 0.0];
+	};
+	let (sin, cos) = (-(twist + std::f32::consts::FRAC_PI_2)).sin_cos();
+	let (unit_x, unit_y) = (x / length, y / length);
+	let turned = [unit_x * cos - unit_y * sin, unit_x * sin + unit_y * cos];
+	[-turned[0] * length, -turned[1] * length]
 }
 
 /// How far the playing clips turn the body in one update, in radians with the rotation scale, and the weight of the tracks that turn it.

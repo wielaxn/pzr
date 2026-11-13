@@ -177,7 +177,7 @@ fn apply_ops(
 /// A window of the map is locked for good; no character can do that, so it is set as a state, recorded as an edit.
 fn lock_permanently(scene: &mut EdgeScene) -> Result<(), String> {
 	let terrain = scene.runner.resources.read::<Terrain>().expect("the terrain");
-	let ObjectState::Window(mut window) = state_of(terrain.view(), scene.holder)? else {
+	let ObjectState::Window(mut window) = state_of(&*terrain.view(), scene.holder)? else {
 		return Err("a permanent lock on something that is not a window".to_owned());
 	};
 	window.permanently_locked = true;
@@ -234,7 +234,8 @@ fn edge_row(
 ) -> Result<Value, String> {
 	let scene = edge_scene(tiles, case)?;
 	let terrain = scene.runner.resources.read::<Terrain>().expect("the terrain");
-	let (world, holder, across) = (terrain.view(), scene.holder, scene.across);
+	let guard = terrain.view();
+	let (world, holder, across) = (&*guard, scene.holder, scene.across);
 	let sight = |from: SquarePos, to: SquarePos, ignore_doors: bool| {
 		let options = LineOptions {
 			ignore_doors,

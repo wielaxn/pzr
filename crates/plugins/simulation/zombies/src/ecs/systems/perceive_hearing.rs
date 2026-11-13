@@ -33,7 +33,8 @@ pub fn perceive_hearing(
 	if sounds.0.is_empty() {
 		return;
 	}
-	let env = step_env(&time, &tunables, terrain.view(), (&[], &sounds.0));
+	let world = terrain.view();
+	let env = step_env(&time, &tunables, &*world, (&[], &sounds.0));
 	let noticed: HashSet<Entity> = notices.0.iter().map(|(zombie, _)| *zombie).collect();
 	let rng_seed = seed.phase_seed(time.ticks(), SimStage::Zombies);
 	for (entity, position, stats, mind) in zombies.iter() {

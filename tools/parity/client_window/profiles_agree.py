@@ -28,7 +28,7 @@ def run_once(binary, scene, size, env, scratch):
     case_dir = scratch / f"{binary.parent.name}-{scene}"
     case_dir.mkdir()
     run_client.require_silent_audio(env, "profiles_agree")
-    argv = [str(binary), "--profile", "faithful", "--scene", scene, "--size", size, "--frames", FRAMES,
+    argv = [str(binary), "-nosound", "pzr", "--profile", "faithful", "view", scene, "--window", size, "--frames", FRAMES,
             "--capture", str(case_dir / "presented.png"), "--report", str(case_dir / "report.json")]
     done = subprocess.run(argv, cwd=run_client.ROOT, env=env, capture_output=True, text=True, timeout=600)
     if done.returncode != 0:

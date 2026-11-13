@@ -45,9 +45,38 @@ fn diamond_light(corners: vec4<u32>, at: vec2<f32>) -> vec3<f32> {
     return top + (left - top) * v + (bottom - left) * u;
 }
 
-fn sprite_light(corners: vec4<u32>, at: vec2<f32>) -> vec3<f32> {
+// A corner wall piece is two rectangles that meet in the middle of its picture: the left half is shaded between the left end's colours and the
+// apex colours, the right half between the apex colours and the right end's. The corners list the two ends (top left, top right, bottom right,
+// bottom left), `apex` the colours where the halves meet (top, bottom); the third word's top byte carries the mark.
+const SPLIT_MARK: u32 = 1u;
+
+fn split_rectangle_light(corners: vec4<u32>, apex: vec2<u32>, at: vec2<f32>) -> vec3<f32> {
+    let apex_top = corner_colour(apex.x);
+    let apex_bottom = corner_colour(apex.y);
+    if (at.x < 0.5) {
+        let across = at.x * 2.0;
+        let top = mix(corner_colour(corners.x), apex_top, across);
+        let bottom = mix(corner_colour(corners.w), apex_bottom, across);
+        return mix(top, bottom, at.y);
+    }
+    let across = (at.x - 0.5) * 2.0;
+    let top = mix(apex_top, corner_colour(corners.y), across);
+    let bottom = mix(apex_bottom, corner_colour(corners.z), across);
+    return mix(top, bottom, at.y);
+}
+
+// The place is interpolated between the corners of the quad, and the interpolation's rounding depends on the picture the quad is drawn in (a canvas
+// and the window over it differ in the last bits). Rounded to a 4096th the place is the same in both: a floor's place over its diamond is a
+// multiple of a 256th and is kept exactly, and the colour moves by less than a thirtieth of a level.
+const PLACE_STEPS: f32 = 4096.0;
+
+fn sprite_light(corners: vec4<u32>, apex: vec2<u32>, interpolated_at: vec2<f32>) -> vec3<f32> {
+    let at = round(interpolated_at * PLACE_STEPS) / PLACE_STEPS;
     if ((corners.x >> 24u) == DIAMOND_MARK) {
         return diamond_light(corners, at);
+    }
+    if ((corners.z >> 24u) == SPLIT_MARK) {
+        return split_rectangle_light(corners, apex, at);
     }
     return rectangle_light(corners, at);
 }

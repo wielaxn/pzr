@@ -80,6 +80,17 @@ mod tests {
 		}
 	}
 
+	/// V37 d: 193 ramp steps of the stock's twist measured 6.187 to 6.188 degrees an update (0.15 x 0.8 x 0.9 radians).
+	#[test]
+	fn the_twist_climbs_6_19_degrees_an_update() {
+		let mut angles = TorsoTwist::default();
+		for update in 1..=4 {
+			angles = step_torso_twist(angles, 2.0, 1.2, TICK);
+			let climbed = angles.twist.to_degrees();
+			assert!((climbed - 6.19 * update as f32).abs() < 0.01, "update {update}: {climbed}");
+		}
+	}
+
 	#[test]
 	fn a_step_does_not_pass_its_goal() {
 		let angles = step_torso_twist(TorsoTwist::default(), 0.01, 0.26, TICK);

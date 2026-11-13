@@ -8,6 +8,7 @@ use crate::ecs::resources::request::RenderRequest;
 use crate::frame::{player_of, viewpoint_of};
 use crate::scene::PlayerMode;
 use crate::stopwatch::Stopwatch;
+use crate::types::picture_request::PictureRequest;
 use crate::types::picture_setup::PictureSetup;
 
 /// Starts the picture's stopwatch and works out what most stages read of the request.
@@ -26,5 +27,18 @@ pub fn read_request(
 		has_character: request.shot.settings.player != PlayerMode::Absent,
 		view_centre: request.shot.view_centre,
 		zoom: request.camera.zoom as f32,
+		window_units: window_units_of(request),
 	});
+}
+
+/// The window's size in the units of the world picture: for a canvas that must match the exact picture of a window, that window's; otherwise the
+/// picture's own (the window's size times the zoom).
+fn window_units_of(request: &PictureRequest) -> (f32, f32) {
+	match request.kind.window_of_a_larger_picture() {
+		Some(window) => (window.width as f32, window.height as f32),
+		None => (
+			request.camera.width as f32 * request.camera.zoom as f32,
+			request.camera.height as f32 * request.camera.zoom as f32,
+		),
+	}
 }

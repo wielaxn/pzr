@@ -6,22 +6,27 @@
 
 use std::sync::Mutex;
 
+use pz_render_shared::ecs::resources::gpu::Show;
 use pz_render_shared::frame::Frame;
 use pz_render_shared::gpu::{GpuContext, GpuError};
 use pz_render_shared::output::Picture;
-use pz_render_shared::rules::RenderRules;
+use pz_render_shared::types::canvas_textures::CanvasTextures;
 use pz_render_shared::types::posed_body::PosedBody;
-use pz_render_shared::view::{PixelRegion, RenderError, WorldPainter};
+use pz_render_shared::view::{
+	PixelRegion, RenderError, WorldPainter, canvas_colour_view, canvas_floor_view,
+	canvas_late_colour_view, canvas_late_depth_view,
+};
 
-use crate::canvas_depth::CanvasDepth;
+use crate::canvas_copy::copy_canvas;
 use crate::final_pass::{FinalPass, FinalPassTarget};
 use crate::gpu_timer::GpuTimer;
-use crate::model_pass::{ModelPass, draw_bodies};
+use crate::model_pass::{BodyPlace, ModelPass, draw_bodies};
 use crate::targets::{
 	COLOUR_FORMAT, WorldTarget, copy_out, make_screen_target, make_world_target, read_back,
 };
+use crate::vision_polygon_pass::{PolygonTarget, VisionPolygonPass, polygon_of};
 use crate::window_part::{PartToShow, WindowPart};
-use crate::world_pass::{GpuAtlasSlot, WorldPass, WorldPipelines};
+use crate::world_pass::{GpuAtlasSlot, LateViews, WorldPass, WorldPipelines, WorldViews};
 
 const BLACK: wgpu::Color = wgpu::Color::BLACK;
 
@@ -31,11 +36,11 @@ pub struct TileRenderer {
 	pipelines: WorldPipelines,
 	/// The atlas that lasts for the run, for frames that carry only new sprites.
 	persistent_atlas: Mutex<GpuAtlasSlot>,
-	/// The depth and stencil buffer of the last canvas size drawn.
-	canvas_depth: Mutex<CanvasDepth>,
 	final_pass: FinalPass,
 	/// The copy of the window's part of a canvas the final pass reads.
 	window_part: Mutex<WindowPart>,
+	/// Lays the vision polygon over a whole picture.
+	polygon: Mutex<VisionPolygonPass>,
 	timer: Option<GpuTimer>,
 	/// The 3D pass of the bodies, built when a picture first asks for one.
 	models: Mutex<Option<ModelPass>>,
@@ -51,9 +56,9 @@ impl TileRenderer {
 		TileRenderer {
 			pipelines: WorldPipelines::new(context),
 			persistent_atlas: Mutex::new(GpuAtlasSlot::default()),
-			canvas_depth: Mutex::new(CanvasDepth::default()),
 			final_pass: FinalPass::new(context, COLOUR_FORMAT),
 			window_part: Mutex::new(WindowPart::default()),
+			polygon: Mutex::new(VisionPolygonPass::new(context)),
 			timer: GpuTimer::new(context),
 			models: Mutex::new(None),
 			context: context.clone(),
@@ -146,7 +151,12 @@ impl TileRenderer {
 		let target = make_world_target(&self.context, frame.width, frame.height);
 		let mut models = locked(&self.models);
 		let models = models.get_or_insert_with(|| ModelPass::new(&self.context));
-		let views = (&target.colour_view, &target.depth_view);
+		let views = WorldViews {
+			colour: &target.colour_view,
+			floor: &target.floor_view,
+			depth: &target.depth_view,
+			late: None,
+		};
 		self.pipelines.record_between(
 			&self.context,
 			&mut locked(&self.persistent_atlas),
@@ -162,11 +172,17 @@ impl TileRenderer {
 					bodies,
 					views,
 					(frame.width, frame.height),
-					(smallest_key, 0, None),
+					BodyPlace {
+						smallest_key,
+						tile_id: 0,
+						region: None,
+						tiles: None,
+					},
 				);
 			},
 		);
 		let world = target;
+		self.lay_polygon(&mut encoder, &world, frame);
 		self.finish(encoder, &world.colour, frame.width, frame.height)
 	}
 
@@ -194,10 +210,39 @@ impl TileRenderer {
 			&mut locked(&self.persistent_atlas),
 			encoder,
 			frame,
-			(&target.colour_view, &target.depth_view),
+			WorldViews {
+				colour: &target.colour_view,
+				floor: &target.floor_view,
+				depth: &target.depth_view,
+				late: None,
+			},
 			WorldPass::Whole(background),
 		);
+		self.lay_polygon(encoder, &target, frame);
 		target
+	}
+
+	/// Lays the frame's vision polygon over its world picture, when it has one.
+	fn lay_polygon(
+		&self,
+		encoder: &mut wgpu::CommandEncoder,
+		world: &WorldTarget,
+		frame: &Frame,
+	) {
+		let Some(shadow) = polygon_of(frame) else {
+			return;
+		};
+		locked(&self.polygon).record(
+			&self.context,
+			encoder,
+			&PolygonTarget {
+				picture: &world.colour_view,
+				floor: &world.floor_view,
+				origin: (0, 0),
+				size: (frame.width, frame.height),
+			},
+			shadow,
+		);
 	}
 }
 
@@ -205,18 +250,29 @@ impl WorldPainter for TileRenderer {
 	fn paint(
 		&self,
 		frame: &Frame,
-		canvas: &wgpu::Texture,
+		canvas: CanvasTextures<'_>,
 	) -> Result<(), RenderError> {
-		let colour_view = canvas.create_view(&Default::default());
-		let depth_view = locked(&self.canvas_depth)
-			.view_for_new_canvas(&self.context, (frame.width, frame.height));
+		let colour_view = canvas_colour_view(canvas.colour);
+		let floor_view = canvas_floor_view(canvas.colour);
+		let depth_view = canvas.depth.create_view(&Default::default());
+		let (late_colour, late_depth) =
+			(canvas_late_colour_view(canvas.colour), canvas_late_depth_view(canvas.colour));
+		let late_views = LateViews {
+			colour: &late_colour,
+			depth: &late_depth,
+		};
 		let mut encoder = self.context.device.create_command_encoder(&Default::default());
 		self.pipelines.record(
 			&self.context,
 			&mut locked(&self.persistent_atlas),
 			&mut encoder,
 			frame,
-			(&colour_view, &depth_view),
+			WorldViews {
+				colour: &colour_view,
+				floor: &floor_view,
+				depth: &depth_view,
+				late: Some(late_views),
+			},
 			WorldPass::Whole(BLACK),
 		);
 		self.context.queue.submit([encoder.finish()]);
@@ -226,29 +282,32 @@ impl WorldPainter for TileRenderer {
 	fn repaint(
 		&self,
 		frame: &Frame,
-		previous: &wgpu::Texture,
-		canvas: &wgpu::Texture,
+		previous: CanvasTextures<'_>,
+		canvas: CanvasTextures<'_>,
 		region: PixelRegion,
 	) -> Result<(), RenderError> {
-		let size = (frame.width, frame.height);
-		let depth_view = locked(&self.canvas_depth).view_of_kept_canvas(size)?;
-		let colour_view = canvas.create_view(&Default::default());
+		let colour_view = canvas_colour_view(canvas.colour);
+		let floor_view = canvas_floor_view(canvas.colour);
+		let depth_view = canvas.depth.create_view(&Default::default());
+		let (late_colour, late_depth) =
+			(canvas_late_colour_view(canvas.colour), canvas_late_depth_view(canvas.colour));
+		let late_views = LateViews {
+			colour: &late_colour,
+			depth: &late_depth,
+		};
 		let mut encoder = self.context.device.create_command_encoder(&Default::default());
-		encoder.copy_texture_to_texture(
-			previous.as_image_copy(),
-			canvas.as_image_copy(),
-			wgpu::Extent3d {
-				width: size.0,
-				height: size.1,
-				depth_or_array_layers: 1,
-			},
-		);
+		copy_canvas(&mut encoder, previous, canvas, (frame.width, frame.height));
 		self.pipelines.record(
 			&self.context,
 			&mut locked(&self.persistent_atlas),
 			&mut encoder,
 			frame,
-			(&colour_view, &depth_view),
+			WorldViews {
+				colour: &colour_view,
+				floor: &floor_view,
+				depth: &depth_view,
+				late: Some(late_views),
+			},
 			WorldPass::Region(region),
 		);
 		self.context.queue.submit([encoder.finish()]);
@@ -257,25 +316,23 @@ impl WorldPainter for TileRenderer {
 
 	fn show(
 		&self,
-		canvas: &wgpu::Texture,
-		origin: (u32, u32),
-		picture: (u32, u32),
-		window: (u32, u32),
-		rules: &RenderRules,
-		target: &wgpu::Texture,
+		show: &Show,
 	) {
 		locked(&self.window_part).show(
 			&self.context,
 			&self.final_pass,
 			self.timer.as_ref(),
 			PartToShow {
-				canvas,
-				origin,
-				picture,
-				window,
-				rules,
-				target,
+				canvas: &show.canvas,
+				depth: &show.depth,
+				origin: show.origin,
+				picture: show.picture,
+				window: show.window,
+				rules: &show.rules,
+				target: &show.target,
 				marker: &[],
+				polygon: show.polygon.as_deref(),
+				bodies: &show.bodies,
 			},
 		);
 	}

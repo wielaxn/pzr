@@ -8,6 +8,7 @@ use pz_stages::SimStage;
 use pz_world::ecs::resources::terrain::TerrainWorld;
 use pz_world::{SquarePos, Terrain, WorldPlugin};
 
+use crate::ecs::components::looking_viewer::spawn_looking_viewer;
 use crate::ecs::components::player_square::PlayerSquare;
 use crate::ecs::components::view_radius::ViewRadius;
 use crate::ecs::components::viewer::{Viewer, spawn_viewer};
@@ -15,6 +16,7 @@ use crate::ecs::plugin::VisionPlugin;
 use crate::ecs::resources::map_loading::MapLoading;
 use crate::logic::cone::{ConeState, ViewShape};
 use crate::logic::field::SightField;
+use crate::logic::look::LookInputs;
 use crate::logic::memory::SeenMemory;
 use crate::logic::server::ServerSight;
 use crate::logic::tunables::VisionTunables;
@@ -51,6 +53,26 @@ impl VisionHost {
 	) -> Entity {
 		let tunables = self.runner.resources.read::<VisionTunables>().expect("vision constants");
 		spawn_viewer(&mut self.runner.world, state, radius, &tunables)
+	}
+
+	/// Adds a viewer that looks as a player does (the look follows the inputs, the flags are some updates old) between ticks.
+	pub fn add_looking_viewer(
+		&mut self,
+		state: ViewerState,
+		inputs: LookInputs,
+		radius: ViewRadius,
+	) -> Entity {
+		let tunables = self.runner.resources.read::<VisionTunables>().expect("vision constants");
+		spawn_looking_viewer(&mut self.runner.world, state, inputs, radius, &tunables)
+	}
+
+	/// Replaces the look inputs of a looking viewer between ticks.
+	pub fn set_look_inputs(
+		&mut self,
+		viewer: Entity,
+		inputs: LookInputs,
+	) {
+		*self.runner.world.get::<&mut LookInputs>(viewer).expect("a looking viewer") = inputs;
 	}
 
 	/// Moves a viewer's cone to where it settles for its state, as if the player had stood a few hundred updates (for harnesses and

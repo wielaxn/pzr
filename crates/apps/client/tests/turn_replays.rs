@@ -1,9 +1,8 @@
 //! The player's body angle in the stock's reversals, update by update, through the whole client (the animation's turning clips included):
-//! the key script of `reversal_walk_da` and `reversal_sprint_da` (D then A every 70 updates) is played by `--input-script` and the body
+//! the key script of `reversal_walk_da` and `reversal_sprint_da` (D then A every 70 updates) is played by `pzr script` and the body
 //! angle of each update of the log it writes is compared with the stock's (`.local/golden/anim/player_motion/`). Needs the local install
 //! and the golden runs; says so and passes without.
 
-use clap::Parser;
 use pz_client::args::Args;
 use pz_client::logic::input_script::InputScript;
 use pz_client::play::script_run::run_script;
@@ -11,6 +10,12 @@ use pz_core::local_config::{oracle_install, repo_root};
 use serde_json::Value;
 
 const SETTLE: usize = 120;
+
+/// The stock's frames take 16.7 ms at the fixed step, give or take two; one that took more than this many milliseconds more or less was a
+/// hitch (a long frame and a short one after it in the golden's own clock): the clips of such an update advance by the wrong time, which
+/// ours, at the fixed step, does not have.
+const HITCH_MILLISECONDS: f64 = 3.0;
+const FRAME_MILLISECONDS: f64 = 1000.0 / 60.0;
 
 fn update_lines(path: &std::path::Path) -> Option<Vec<Value>> {
 	let text = std::fs::read_to_string(path).ok()?;
@@ -46,9 +51,32 @@ fn degrees_between(
 	(b - a + 540.0).rem_euclid(360.0) - 180.0
 }
 
+/// Whether the stock's frame of this update took far from the fixed step.
+fn is_hitch(
+	stock: &[Value],
+	update: usize,
+) -> bool {
+	let Some(before) = update.checked_sub(1) else {
+		return false;
+	};
+	let took = stock[update]["ms"].as_f64().unwrap_or(0.0) - stock[before]["ms"].as_f64().unwrap_or(0.0);
+	(took - FRAME_MILLISECONDS).abs() > HITCH_MILLISECONDS
+}
+
+/// An update whose frame, or the frame before it (a clip's turn moves the body one update later), was a hitch.
+fn follows_hitch(
+	stock: &[Value],
+	update: usize,
+) -> bool {
+	is_hitch(stock, update) || update.checked_sub(1).is_some_and(|before| is_hitch(stock, before))
+}
+
 /// Plays the stock's key script and returns the worst error of the body angle in degrees and the number of updates more than half a degree
-/// off.
-fn replay(name: &str) -> Option<(f64, usize, usize)> {
+/// off, the updates of the hitches left out when `skip_hitches` and the count of the updates compared.
+fn replay(
+	name: &str,
+	skip_hitches: bool,
+) -> Option<(f64, usize, usize)> {
 	if oracle_install().is_err() {
 		eprintln!("skipped: no local install");
 		return None;
@@ -61,7 +89,8 @@ fn replay(name: &str) -> Option<(f64, usize, usize)> {
 	let dir = std::env::temp_dir().join(format!("pzr-turn-{name}-{}", std::process::id()));
 	std::fs::create_dir_all(&dir).expect("a folder");
 	let log = dir.join("ours.jsonl");
-	let words = ["pz-client", "--single-player", "--profile", "faithful", "--position-log"];
+	let words =
+		["pz-client", "pzr", "play", "--profile", "faithful", "--position-log"];
 	let mut arguments: Vec<String> = words.iter().map(|word| (*word).to_owned()).collect();
 	arguments.push(log.display().to_string());
 	let run = Args::try_parse_from(arguments).expect("arguments").into_run().expect("a run");
@@ -69,7 +98,12 @@ fn replay(name: &str) -> Option<(f64, usize, usize)> {
 	run_script(&run, &script).expect("the script runs");
 	let ours = update_lines(&log).expect("our log");
 	let (mut worst, mut off) = (0.0_f64, 0);
+	let mut compared = 0;
 	for (index, line) in stock.iter().enumerate() {
+		if skip_hitches && follows_hitch(&stock, index) {
+			continue;
+		}
+		compared += 1;
 		let stock_body = line["body"].as_f64().unwrap().to_degrees();
 		let our_body = ours[SETTLE + index]["body"].as_f64().unwrap().to_degrees();
 		let miss = degrees_between(stock_body, our_body).abs();
@@ -77,13 +111,13 @@ fn replay(name: &str) -> Option<(f64, usize, usize)> {
 		off += usize::from(miss > 0.5);
 	}
 	let _ = std::fs::remove_dir_all(&dir);
-	Some((worst, off, stock.len()))
+	Some((worst, off, compared))
 }
 
 /// The sprint reversal: no turning clip, a steady arc of 2.578 degrees an update the negative way: every update within half a degree.
 #[test]
 fn the_sprint_reversal_body_angle_follows_the_stock_every_update() {
-	let Some((worst, off, count)) = replay("reversal_sprint_da") else {
+	let Some((worst, off, count)) = replay("reversal_sprint_da", false) else {
 		return;
 	};
 	println!("sprint reversal: worst {worst:.3} degrees, {off} of {count} updates over 0.5");
@@ -91,14 +125,14 @@ fn the_sprint_reversal_body_angle_follows_the_stock_every_update() {
 }
 
 /// The walking reversal: the steady step, then the turn-around clip's rotation by weight, then the steady step to the stop short of the
-/// facing. The stock's body hiccups once in each turn (9.35 then 5.59 degrees in two updates), which no model of the clips has; apart from
-/// it every update is within half a degree, and the worst is under two.
+/// facing; the first turn is the right clip, the second the left one (straight back reads as a turn to the left). The stock's frames of
+/// the one hitch in the golden (a long frame and a short one) move the clips by the wrong time and are left out; every other update is
+/// within half a degree.
 #[test]
 fn the_walking_reversal_body_angle_follows_the_stock() {
-	let Some((worst, off, count)) = replay("reversal_walk_da") else {
+	let Some((worst, off, count)) = replay("reversal_walk_da", true) else {
 		return;
 	};
 	println!("walking reversal: worst {worst:.3} degrees, {off} of {count} updates over 0.5");
-	assert!(worst < 2.0, "{worst}");
-	assert!(off * 100 < count * 3, "{off} of {count} updates over half a degree");
+	assert!(worst < 0.5 && off == 0, "{worst} {off}");
 }

@@ -17,3 +17,7 @@ reason = "blocked until pz-lua and the mod manager exist (step 6.4): no engine s
 [[named_only]]
 name = "player_motion"
 reason = "needs the stock golden from a client session (tools/oracle/player_motion_stock.py, by hand) and fails until the locomotion and animation work closes the measured differences: run it by name"
+
+[[named_only]]
+name = "locomotion_matrix"
+reason = "plays ours for about 490 scripts (about 2.5 minutes, no window) after a release build of pz-client, and compares them with the stock goldens under .local/golden/player_motion; needs an accepted baseline (.local/matrix/baseline.json, `matrix.py --accept`); run it by name after a change to the player, animation or client crates"

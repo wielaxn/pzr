@@ -7,7 +7,7 @@
 //!   of it, and the world it builds from the install.
 //! - [`display`], [`window_gpu`]: the swapchain and the blit that puts the picture on it, and the GPU opened for a window's surface.
 //! - [`renderer_choice`]: the one place that names a renderer.
-//! - [`menu_window`]: the window that shows only the interface (`pz-client --menu`, a dev mode: the draw list of the shipped interface Lua, painted by `pz-render-ui`).
+//! - [`menu_window`]: the window of the normal start, which shows the interface (the draw list of the shipped interface Lua, painted by `pz-render-ui`).
 //! - [`run`]: the frame runner: builds the frame app, opens the window, runs the loop, and calls a [`play::Play`] once a frame.
 
 // wgpu's handle types are checked for `Send` through a long chain of types.
@@ -26,3 +26,4 @@ pub mod run;
 pub mod scene_state;
 pub mod scene_thread;
 pub mod window_gpu;
+pub mod world_layer;

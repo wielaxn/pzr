@@ -43,9 +43,6 @@ impl Plugin for ZombiesPlugin {
 		if !ctx.resources.contains::<NoiseQueue>() {
 			ctx.resources.insert(NoiseQueue::new());
 		}
-		if !ctx.resources.contains::<ZombieTunables>() {
-			ctx.resources.insert(ZombieTunables::default());
-		}
 		build_population(ctx);
 		let stage = SimStage::Zombies;
 		ctx.add_system(stage, collect_players);
@@ -70,9 +67,12 @@ impl Plugin for ZombiesPlugin {
 /// The population systems run in the World stage, so that the zombies they make are in place when the Zombies stage steps them (the
 /// original updates the population first in the zombies' turn, with nothing between). They are always registered; each takes the
 /// [`Population`](crate::ecs::resources::population::Population) resource as an optional parameter and does nothing in a world that has none.
-fn build_population(ctx: &mut PluginCtx<'_>) {
+pub(crate) fn build_population(ctx: &mut PluginCtx<'_>) {
 	if !ctx.resources.contains::<WorldAgeHours>() {
 		ctx.resources.insert(WorldAgeHours::default());
+	}
+	if !ctx.resources.contains::<ZombieTunables>() {
+		ctx.resources.insert(ZombieTunables::default());
 	}
 	let stage = SimStage::World;
 	ctx.add_system(stage, read_loaded_chunks);

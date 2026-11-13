@@ -7,6 +7,9 @@ use super::peek::OpenSides;
 use super::runs::CHUNK_SQUARES;
 use crate::fast_hash::FastMap;
 
+/// How many levels above and below his own the player's sight reaches (`vision.md` V35: it does not go further).
+pub const LEVELS_SEEN_ACROSS: i32 = pz_vision::MOST_LEVELS_APART as i32;
+
 /// A square's place: x, y, level.
 pub type Place = (i32, i32, i32);
 

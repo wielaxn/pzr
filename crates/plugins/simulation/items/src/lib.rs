@@ -17,6 +17,6 @@ pub use ecs::resources::item_data::ItemData;
 pub use logic::fluid_tanks::{FluidTankId, FluidTanks};
 pub use logic::inventory::ItemStore;
 pub use logic::{
-	capacity, condition, drainable, environment, fluid_spawn, fluid_tanks, fluids, food, inventory,
-	loot, moveable_weight, quirks, room, tunables, use_rules, weapon, weights,
+	capacity, clothing_looks, condition, drainable, environment, fluid_spawn, fluid_tanks, fluids, food, inventory,
+	loot, moveable_weight, quirks, room, switches, tunables, use_rules, weapon, weights,
 };

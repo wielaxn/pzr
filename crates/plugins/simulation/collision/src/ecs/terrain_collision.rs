@@ -3,7 +3,8 @@
 use pz_nav::collision::edge_contents;
 use pz_world::{SquarePos, WorldView};
 
-use crate::types::{Blocker, Cell, CollisionView};
+use crate::logic::square_entry::square_stops_walking;
+use crate::types::{Blocker, Cell, CollisionView, JoinedWalkFacts};
 
 /// The squares of one level of the world as the player's collision reads them.
 pub struct TerrainCollision<'w> {
@@ -29,6 +30,20 @@ impl<'w> TerrainCollision<'w> {
 	) -> SquarePos {
 		SquarePos::new(cell.0, cell.1, self.level)
 	}
+
+	/// The joined walking facts of a square's objects (none when the square is not loaded).
+	fn joined_facts(
+		&self,
+		cell: Cell,
+	) -> JoinedWalkFacts {
+		let Some(square) = self.world.square(self.position(cell)) else {
+			return JoinedWalkFacts::default();
+		};
+		let tiles = self.world.tiles();
+		JoinedWalkFacts::of_objects(
+			square.objects().map(|object| tiles.walk_facts(object.sprite())),
+		)
+	}
 }
 
 impl CollisionView for TerrainCollision<'_> {
@@ -51,21 +66,22 @@ impl CollisionView for TerrainCollision<'_> {
 		}
 	}
 
-	/// W5 of the movement spec, joined to the oracle's collision matrix (golden `player_collide_matrix`, the 3,872 side pairs): a square
-	/// cannot be entered when it is not loaded, or an object on it is solid or solid-but-see-through (`solidtrans`: tables, counters,
-	/// shelves, cookers, seats that fill the square), furniture made for outdoors (a porch table) included. A piece with only the
-	/// placement-blocking property is walked into, and bushes and plants are not obstacles. (The path finder, which zombies use, walks
-	/// through outdoor furniture: that is its own rule, not this one.)
+	/// W5 of the movement spec, joined to the oracle's collision matrix (golden `player_collide_matrix`, the 3,872 side pairs), and OB1 and
+	/// OB2 of `sim/object-collision.md`: a square cannot be entered when it is not loaded, or an object on it is solid or solid-but-see-through
+	/// (`solidtrans`: tables, counters, shelves, cookers, seats that fill the square), furniture made for outdoors (a porch table) included;
+	/// a see-through one can be entered where a low fence or a window sits on it or beside it. A piece with only the placement-blocking
+	/// property is walked into, and bushes and plants are not obstacles. (The path finder, which zombies use, walks through outdoor
+	/// furniture: that is its own rule, not this one.)
 	fn square_blocked(
 		&self,
 		at: Cell,
 	) -> bool {
-		let Some(square) = self.world.square(self.position(at)) else {
+		if self.world.square(self.position(at)).is_none() {
 			return true;
-		};
-		square.objects().any(|object| {
-			let facts = self.world.tiles().walk_facts(object.sprite());
-			facts.solid || facts.solid_trans
-		})
+		}
+		let own = self.joined_facts((at.0, at.1));
+		let south = self.joined_facts((at.0, at.1 + 1));
+		let east = self.joined_facts((at.0 + 1, at.1));
+		square_stops_walking(own, south, east)
 	}
 }

@@ -8,7 +8,7 @@
 //! - [`LightGrid`]: the ground light of every square of an area, the flow of daylight into buildings, the fractions at the edge of what
 //!   the player has seen, the largest-channel rule for sources, and the four floor vertex colours of every square (`lighting-grid.md`
 //!   LG2, LG3, LG7; `vision-darkening.md` VD2 to VD4; `lighting.md` Li9, Li19).
-//! - [`interpolate_floor_light`], [`wall_corner_lights`]: the colours of a dropped item, a floor and a wall quad (`lighting-draw.md`
+//! - [`interpolate_floor_light`], [`wall_light`]: the colours of a dropped item, a floor and a wall quad (`lighting-draw.md`
 //!   LD1, LD2, LD5).
 
 pub mod logic;

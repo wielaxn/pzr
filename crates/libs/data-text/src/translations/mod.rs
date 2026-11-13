@@ -18,6 +18,5 @@ pub mod translator;
 
 pub use language::{
 	Language, discover_languages, language_stack, read_language_json, select_language,
-	sorted_languages,
 };
 pub use translator::{LoadFailure, TextArg, TextError, TranslationSources, Translator};

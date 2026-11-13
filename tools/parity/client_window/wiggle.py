@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Wiggle the keys against a wall in the live client (`--single-player` on a private hidden display) and read where the player was.
+"""Wiggle the keys against a wall in the live client (`pzr play` on a private hidden display) and read where the player was.
 
 The scene's start has a wall 4.5 squares to the north (the north edge of row 9373). The script holds W and D alternately (north-west and
 north-east, which both point at the wall) every N milliseconds, then W+D (straight in) with taps, with the run or sprint key, reads the
@@ -51,10 +51,10 @@ def run_sequence(binary, scratch, index, sequence, profile):
     display = run_client.Display(scratch, (640, 360))
     env = run_client.client_env(display, scratch)
     try:
-        args = ["--size", "640x360", "--profile", profile, "--frame-trace", str(case / "trace.jsonl"),
-                "--report", str(case / "report.json"), "--single-player"]
+        args = ["--window", "640x360", "--profile", profile, "--frame-trace", str(case / "trace.jsonl"),
+                "--report", str(case / "report.json"), "play"]
         run_client.require_silent_audio(env, "wiggle")
-        client = subprocess.Popen([str(binary), *args], cwd=run_client.ROOT, env=env, stdout=open(case / "client.log", "w"),
+        client = subprocess.Popen([str(binary), "-nosound", "pzr", *args], cwd=run_client.ROOT, env=env, stdout=open(case / "client.log", "w"),
                                   stderr=subprocess.STDOUT)
         run_client.wait_for_window(env, client)
         run_client.xdo(env, "mousemove", 640, 360)

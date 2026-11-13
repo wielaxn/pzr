@@ -64,8 +64,9 @@ fn health_left(
 
 fn window_is_smashed(runner: &Runner) -> bool {
 	let terrain = runner.resources.read::<Terrain>().expect("terrain");
-	let square = terrain.view().square(SquarePos::from(WINDOW_SQUARE)).expect("square");
-	match terrain.view().object_state(square.object(OBJECT).expect("window")) {
+	let view = terrain.view();
+	let square = view.square(SquarePos::from(WINDOW_SQUARE)).expect("square");
+	match view.object_state(square.object(OBJECT).expect("window")) {
 		ObjectState::Window(window) => window.smashed,
 		other => panic!("not a window: {other:?}"),
 	}
@@ -76,7 +77,8 @@ fn objects_in(
 	square: (i32, i32, i32),
 ) -> usize {
 	let terrain = runner.resources.read::<Terrain>().expect("terrain");
-	terrain.view().square(SquarePos::from(square)).expect("square").objects().count()
+	let view = terrain.view();
+	view.square(SquarePos::from(square)).expect("square").objects().count()
 }
 
 // spec W2: a window has 50 health; 17 hits of 3 break it, and the break is the glass smashing.
@@ -146,8 +148,9 @@ fn ask_for(
 
 fn door_barricade_health(runner: &Runner) -> Option<i32> {
 	let terrain = runner.resources.read::<Terrain>().expect("terrain");
-	let square = terrain.view().square(SquarePos::from(DOOR_SQUARE)).expect("square");
-	match terrain.view().object_state(square.object(OBJECT).expect("door")) {
+	let view = terrain.view();
+	let square = view.square(SquarePos::from(DOOR_SQUARE)).expect("square");
+	match view.object_state(square.object(OBJECT).expect("door")) {
 		ObjectState::Door(door) => door.barricade.map(|barricade| barricade.health()),
 		other => panic!("not a door: {other:?}"),
 	}

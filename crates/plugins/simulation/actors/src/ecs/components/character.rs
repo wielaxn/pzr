@@ -3,10 +3,14 @@
 
 use pz_items::inventory::{CharacterTraits, ContainerId, ItemStore};
 
+use crate::ecs::components::known_recipes::KnownRecipes;
+use crate::ecs::components::known_traits::KnownTraits;
+use crate::ecs::components::nutrition::Nutrition;
 use crate::ecs::components::player_kind::PlayerKind;
 use crate::ecs::components::skills::Skills;
 use crate::logic::body_parts::Injuries;
 use crate::logic::experience::ProfessionBoosts;
+use crate::logic::extra_stats::ExtraStats;
 use crate::logic::moodles::Moodles;
 use crate::logic::movement::Movement;
 use crate::logic::stats::BodyStats;
@@ -44,7 +48,10 @@ pub struct Inventory {
 /// What a new character starts with.
 #[derive(Debug, Clone)]
 pub struct CharacterSpec {
+	/// The traits the rules read.
 	pub traits: TraitSet,
+	/// Every trait the character has, by identifier; the rule traits above are added to it when they are not listed.
+	pub known_traits: KnownTraits,
 	pub profession: ProfessionBoosts,
 	/// Whether the character starts inside a room. The oracle's scenario player starts indoors unless a case says not.
 	pub in_room: bool,
@@ -54,6 +61,7 @@ impl Default for CharacterSpec {
 	fn default() -> Self {
 		CharacterSpec {
 			traits: TraitSet::new(),
+			known_traits: KnownTraits::new(),
 			profession: ProfessionBoosts::none(),
 			in_room: true,
 		}
@@ -72,6 +80,10 @@ pub type CharacterBundle = (
 	Inventory,
 	Injuries,
 	Movement,
+	KnownTraits,
+	KnownRecipes,
+	Nutrition,
+	ExtraStats,
 );
 
 /// Makes the components of a new character, including its inventory container in `items`.
@@ -82,11 +94,12 @@ pub fn new_character(
 	let inventory = Inventory {
 		container: items.add_character_inventory(),
 	};
+	let (traits, known_traits) = agreeing_traits(spec.traits, spec.known_traits);
 	(
 		PlayerKind,
 		BodyStats::new(),
 		Moodles::new(),
-		spec.traits,
+		traits,
 		Skills::new(spec.profession),
 		CarryState {
 			last_moodle_reduction: 0,
@@ -99,7 +112,26 @@ pub fn new_character(
 		inventory,
 		Injuries::new(),
 		Movement::default(),
+		known_traits,
+		KnownRecipes::new(),
+		Nutrition::default(),
+		ExtraStats::new(),
 	)
+}
+
+/// The rule traits and the full list of a new character, made to agree: a rule trait missing from either is added to it.
+fn agreeing_traits(
+	mut rule_traits: TraitSet,
+	mut known: KnownTraits,
+) -> (TraitSet, KnownTraits) {
+	for held in Trait::all() {
+		if rule_traits.has(held) {
+			known.add(held.identifier());
+		} else if known.has(held.identifier()) {
+			rule_traits.add(held);
+		}
+	}
+	(rule_traits, known)
 }
 
 /// C3: the traits that change how much a bag holds, read from the character's trait set.

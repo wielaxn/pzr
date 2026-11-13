@@ -69,6 +69,6 @@ fn pause(
 	c: &crate::support::builder::Ctx<'_, '_>,
 	paused: bool,
 ) -> Result<Return, Exception> {
-	c.host.sound().with_backend(|backend| backend.pause(paused));
+	c.host.sound().pause_game_sound(paused);
 	nothing()
 }

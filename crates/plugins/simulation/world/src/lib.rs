@@ -14,14 +14,17 @@
 //! - [`edit`]: changing the world: [`edit::WorldEditor`], [`edit::WorldCommands`], the [`edit::ChangeLog`] and the promotion of
 //!   objects to entities.
 //! - [`tiles`]: the [`TileCatalog`] of sprite names and definitions.
+//! - [`roof_floors`]: the floors the game adds on roof levels when a player stands over a room.
 //! - [`rooms`]: rooms and buildings with a reverse index.
 //! - [`spawn_draw`]: where a new player starts: the `SpawnPoint` option, the draw from the region's list and the safehouse
 //!   respawn, over the spawn regions `pz-data-maps` reads.
 //! - [`intensity_noise`]: the zombie-free mask, the stored zombie intensity of a chunk kept or cut by seeded cell noise.
 //! - [`erosion`]: the erosion setup and how a chunk is dressed when it is made.
+//! - [`chunk_window`]: the square of chunks a client keeps loaded around the player: its width for a window size, the chunks a start asks for.
 //! - [`build`]: [`WorldBuilder`] and [`WorldRecipe`]; [`WorldMap`] is the world they make. The seed enters here: basement
 //!   placement and the access stamps ([`BasementPlan`], [`PlacedBasements`]), and a save read only ([`SaveOverlay`]: its chunk
 //!   files replace making those chunks, its placement file replaces drawing the basements).
+//! - [`zombie_free`]: the place round a new character's start where no zombie is put for the first seconds.
 //! - [`zombie_map`]: the intensity of a chunk through the noise mask, as the zombie population reads it.
 //! - [`ecs`]: [`WorldPlugin`], the [`Terrain`] resource, the components of promoted objects and the systems of the World stage.
 //! - `fake` (feature `testing`): `FlatWorld`, a hand-built world for tests of the rules that read it.
@@ -31,20 +34,24 @@ pub mod logic;
 pub mod types;
 
 pub use ecs::plugin::WorldPlugin;
-pub use ecs::resources::terrain::Terrain;
+pub use ecs::resources::shared_terrain::SharedTerrain;
+pub use ecs::resources::terrain::{Terrain, TerrainView};
 // The modules keep the paths they had before the split (`pz_world::view::SquarePos`, `pz_world::edit::ListPlace`), so every reader of
 // the world reads the same way.
 #[cfg(any(test, feature = "testing"))]
 pub use logic::fake;
 pub use logic::{
-	basements, build, edit, erosion, intensity_noise, map, object_state, objects, rooms, shutoff,
-	spawn_draw, terrain, tiles, view, zombie_map,
+	basements, build, chunk_window, edit, erosion, intensity_noise, map, object_state, objects, roof_floors,
+	rooms, shutoff, spawn_draw, terrain, tiles, view, zombie_free, zombie_map,
 };
 
+#[cfg(feature = "build-counter")]
+pub use build::builds_made;
 pub use build::{
 	BasementPlan, BasementSource, PlacedBasements, SaveOverlay, WorldBuildError, WorldBuilder,
-	WorldRecipe,
+	WorldRecipe, read_tile_table,
 };
+pub use chunk_window::{ChunkWindow, area_of_chunk, grid_width_for_screen};
 pub use erosion::{ErosionSetup, ErosionSwitches, StartDate, tree_picture_prefixes};
 #[cfg(any(test, feature = "testing"))]
 pub use fake::FlatWorld;
@@ -58,6 +65,7 @@ pub use terrain::{ObjectFlags, SquareFlags};
 pub use tiles::{
 	EdgeFacts, EdgeWalk, SpriteFacts, StairsFacing, StairsPart, StairsTile, TileCatalog, WalkFacts,
 };
+pub use zombie_free::{SpawnRemoval, ZOMBIE_FREE_MARGIN_SQUARES, ZombieFreePlace};
 pub use view::{
 	BuildingId, CellInfo, CellPos, CellRect, ChunkIter, ChunkPos, ChunkRef, ErosionStatus, Level,
 	LoadReport, LocalPos, ObjectRef, ObjectState, ReleaseReport, RoomId, SpriteId, SquareArea,

@@ -40,6 +40,8 @@ pub struct SquareFactsCache {
 	pub(super) sights: SightSquareCache,
 	/// What the light rules read of each chunk.
 	pub(super) light: LightFactsCache,
+	/// The light of the lamps and lit rooms of each level, kept while its inputs are the same.
+	pub(super) lamp_fields: super::lamp_field_cache::LampFieldCache,
 	/// The lists of sprites the squares draw when no cut-away rule touches them.
 	pub(super) lists: NeutralLists,
 }

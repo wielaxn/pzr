@@ -1,27 +1,35 @@
-//! The client program. Takes the options of the old `pz-client`, and more to start a game; see `docs/dev/running-the-client.md`.
+//! The client program: with no command the stock's start (logo, terms, main menu); our own commands stand behind the word `pzr` (`pz-client pzr --help`); see `docs/dev/running-the-client.md`.
 
+use std::path::PathBuf;
 use std::process::ExitCode;
 
-use clap::Parser;
 use pz_audio::credit_lines;
-use pz_client::args::Args;
+use pz_client::args::{Args, Job};
 use pz_client::logic::mode::Mode;
 use pz_client::menu::lua_menu::{LuaMenu, MenuOptions};
 use pz_client::play::script_run::{read_script, run_script, start_scripted};
 use pz_client::play::start;
 use pz_engine_settings::list_settings_text;
+use pz_lua_api::{InterfaceAudio, random_seed_from};
+use pz_options::SoundOptions;
+use pz_render_window::logic::engine_settings::{client_settings, render_rules};
 use pz_render_window::logic::summary::write_report;
 use pz_render_window::menu_window::run_menu;
 use pz_render_window::run::run;
 
+/// The environment variable that names a harness's Lua driver for the menu (`MenuOptions::driver_script`).
+// pzr:dev D274 a harness can drive the menu's screens and a game with a Lua file named by PZR_MENU_DRIVER; the stock has no such hook, its harness drives the game with a mod
+const MENU_DRIVER_VARIABLE: &str = "PZR_MENU_DRIVER";
+
 fn main() -> ExitCode {
 	let args = Args::parse();
-	if args.credits {
-		credit_lines().iter().for_each(|line| println!("{line}"));
-		return ExitCode::SUCCESS;
-	}
-	if args.list_settings {
-		return print_settings(&args);
+	match args.job() {
+		Job::Credits => {
+			credit_lines().iter().for_each(|line| println!("{line}"));
+			return ExitCode::SUCCESS;
+		}
+		Job::ListSettings => return print_settings(&args),
+		Job::Window => {}
 	}
 	let client = match args.into_run() {
 		Ok(client) => client,
@@ -55,7 +63,7 @@ fn main() -> ExitCode {
 	}
 }
 
-/// `--list-settings`: the stock's options with the files they come from, then every setting of the engine, from the one registry.
+/// `pzr settings list`: the stock's options with the files they come from, then every setting of the engine, from the one registry.
 fn print_settings(args: &Args) -> ExitCode {
 	match args.stock_options().and_then(|stock| list_settings_text(&stock)) {
 		Ok(text) => {
@@ -69,7 +77,7 @@ fn print_settings(args: &Args) -> ExitCode {
 	}
 }
 
-/// `--input-script`: the single-player game plays the key script without a window and leaves.
+/// `pzr script`: the single-player game plays the key script without a window and leaves.
 fn play_script(
 	client: &pz_client::args::ClientRun,
 	path: &std::path::Path,
@@ -87,7 +95,7 @@ fn play_script(
 	}
 }
 
-/// `--input-script` with `--capture` or `--frames`: the script plays in the window, one update a frame, held at `--step-to`.
+/// `pzr script` with `--capture` or `--frames`: the script plays in the window, one update a frame, held at `--step-to`.
 fn show_script(
 	client: &pz_client::args::ClientRun,
 	path: &std::path::Path,
@@ -106,16 +114,47 @@ fn show_script(
 	}
 }
 
-/// `--menu`: the window shows the main menu of the shipped interface Lua, with no game behind it.
+/// The sound of the menu: the backend the settings (`audio.mode`, `-nosound`) and `PZR_AUDIO` choose, shared with the interface's Lua.
+fn start_menu_audio(client: &pz_client::args::ClientRun) -> Result<InterfaceAudio, String> {
+	let sound_options = SoundOptions::from_options(client.options.client.options());
+	InterfaceAudio::start(
+		client.window.settings_file.as_deref(),
+		&client.window.settings,
+		&client.window.install,
+		&sound_options,
+	)
+}
+
+/// The normal start: the window runs the stock's start (logo, terms, main menu) on the shipped interface Lua.
 fn show_menu(client: &pz_client::args::ClientRun) -> ExitCode {
+	let rules = match render_rules(&client.window) {
+		Ok(rules) => rules,
+		Err(message) => {
+			eprintln!("pz-client: {message}");
+			return ExitCode::from(2);
+		}
+	};
+	let settings = match client_settings(&client.window) {
+		Ok(settings) => settings,
+		Err(message) => {
+			eprintln!("pz-client: {message}");
+			return ExitCode::from(2);
+		}
+	};
 	let mut menu_options =
-		MenuOptions::from_store(&client.options.client, client.cache_dir.clone());
+		MenuOptions::from_store(&client.options.client, client.cache_dir.clone())
+			.with_fallback_glyph_font(rules.fallback_glyph_font)
+			.with_random_seed(random_seed_from(&settings.numbers))
+			.with_command_line_settings(&client.window.settings)
+			.with_driver_script(std::env::var_os(MENU_DRIVER_VARIABLE).map(PathBuf::from));
 	// the stock writes the options file at once after it reads it, so every start leaves it in its format (spec/ui/options.md O4, O6)
 	if let Err(why) = menu_options.store.write_at_start() {
 		eprintln!("pz-client: {why}");
 	}
-	let result = LuaMenu::boot(&client.window.install, client.window.size, &menu_options).and_then(
-		|mut menu| {
+	let result =
+		LuaMenu::boot(&client.window.install, client.window.size, &menu_options).and_then(|menu| {
+			let mut menu = menu.with_game(client.clone());
+			menu.attach_audio(start_menu_audio(client)?);
 			let summary = run_menu(&client.window, &mut menu)?;
 			for error in menu.callback_errors().iter().take(5) {
 				eprintln!(
@@ -124,8 +163,7 @@ fn show_menu(client: &pz_client::args::ClientRun) -> ExitCode {
 				);
 			}
 			write_report(&client.window, &summary)
-		},
-	);
+		});
 	match result {
 		Ok(()) => ExitCode::SUCCESS,
 		Err(message) => {

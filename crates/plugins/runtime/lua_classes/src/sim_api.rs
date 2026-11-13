@@ -13,12 +13,14 @@
 
 use std::rc::Rc;
 
+use pz_audio::SoundId;
 use pz_lua::{ClassDef, Lua, LuaError, MethodDef, Value};
 
 use crate::logic::install::{Installed, install_surface_in, install_surface_with};
 use crate::logic::stubs::PlaceholderStyle;
 use crate::logic::surface::SurfaceList;
 use crate::registry::{all_classes, all_functions};
+use crate::support::sound::clip_picker;
 
 pub use crate::support::enums::{EnumClass, EnumValue};
 pub use crate::support::host::{CellLayout, Host, SharedWorld, SimInputs};
@@ -71,6 +73,16 @@ impl SimApi {
 	/// The sound state: give it a backend, a sound table, or run the sound bank loader through it.
 	pub fn sound(&self) -> &SoundHost {
 		self.host.sound()
+	}
+
+	/// Plays an interface sound the engine itself makes (the click that ends the loading screen, the click of the engine's own buttons) on the
+	/// interface's emitter. The same path as the Lua's `playUISound`, so the sound is placed and released the same way.
+	pub fn play_engine_ui_sound(
+		&self,
+		name: &str,
+	) -> SoundId {
+		let mut pick = clip_picker(&self.host);
+		self.host.sound().play_ui_sound(name, &mut pick).unwrap_or(SoundId::NONE)
 	}
 
 	/// Runs the shipped Lua's sound bank loader (the handler of `OnLoadSoundBanks`) once the Lua is booted. Does

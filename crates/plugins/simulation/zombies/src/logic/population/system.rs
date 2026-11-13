@@ -26,9 +26,9 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use pz_actors::placement::Position;
 use pz_entities::hecs::Entity;
-use pz_world::WorldView;
 use pz_world::view::{CellPos, ChunkPos};
 use pz_world::zombie_map::{CHUNK_SQUARES, ZombieIntensity, cell_of_chunk};
+use pz_world::{WorldView, ZombieFreePlace};
 
 use super::ground::Ground;
 use super::indoor::BuildingIndex;
@@ -43,8 +43,10 @@ use crate::logic::tunables::ZombieTunables;
 mod absence;
 mod arrivals;
 mod load;
+mod zombie_free;
 
 pub use arrivals::ConsoleEvent;
+use zombie_free::ActiveFreePlace;
 
 /// What the population reads of the rest of the world.
 pub struct PopulationEnv<'a> {
@@ -86,6 +88,8 @@ pub struct PopulationReport {
 	pub refilled: usize,
 	/// Zombies that arrived at the border (events and hordes).
 	pub arrived: usize,
+	/// Zombies not made because their square is in a place kept free (the start's).
+	pub kept_out: usize,
 }
 
 /// What a step asks the wrapper to do to the entities, and what it did.
@@ -146,6 +150,7 @@ pub struct PopulationState {
 	pub(super) home_cells: BTreeSet<CellPos>,
 	pub(super) buildings: Option<BuildingIndex>,
 	pub(super) pending: Vec<arrivals::Pending>,
+	pub(super) free_places: Vec<ActiveFreePlace>,
 	pub(super) serial: u64,
 	started: bool,
 }
@@ -187,6 +192,7 @@ impl PopulationState {
 			self.restore(ctx, chunk, (area_had_zombies, &mut occupied), &mut changes);
 		}
 		self.run_due_arrivals(ctx, &mut changes);
+		self.keep_free_places_empty(ctx, &mut changes);
 		changes
 	}
 
@@ -314,6 +320,15 @@ impl PopulationSystem {
 			ground: Ground::new(env.world),
 		};
 		self.state.step(&ctx, outside)
+	}
+
+	/// Keeps a place free of new zombies for the next `updates` updates (the start of a new character, live-start LS11).
+	pub fn register_zombie_free(
+		&mut self,
+		place: ZombieFreePlace,
+		updates: u32,
+	) {
+		self.state.register_zombie_free(place, updates);
 	}
 
 	/// Schedules the arrivals a console event brings (P22).

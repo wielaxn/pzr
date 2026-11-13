@@ -1,0 +1,49 @@
+family	run_folders	valid	discarded	files	quality_flags	lua_probes_matched	python_readers
+anim	0	0	0	8	loose files only	0	0
+api_dump	11	11	0	33		1	0
+api_signatures	2	2	0	8		1	1
+audio	18	15	0	59		2	0
+basement_saves	0	0	0	63	loose files only	12	0
+bridge	0	0	0	41	loose files only	20	0
+camera	0	0	0	5	loose files only	0	0
+census	0	0	0	8	loose files only	0	3
+erosion	0	0	0	272	loose files only	1	20
+explore	578	526	52	1734		40	11
+fight	0	0	0	2	loose files only	1	0
+fluids_dump	4	2	2	13		1	1
+frames	2	2	0	488		0	2
+items_dump	12	6	6	36		1	7
+items_dump_inst	1	1	0	3		1	0
+items_dump_old	1	1	0	3		0	0
+lua_globals	3	3	0	9		1	0
+lua_values	2	2	0	6		0	0
+luavm	9	6	3	27		5	1
+makeup	0	0	0	179	loose files only	0	0
+map_basements	5	2	3	23		1	0
+map_dump	7	4	3	21		1	1
+map_dump_basements	1	1	0	3		1	0
+maps	4	3	1	326		1	10
+mods_load	37	37	0	120	6 x no output file	1	1
+motion	0	0	0	27	loose files only	11	3
+multiplayer	0	0	0	64	loose files only	1	22
+net_replay	0	0	0	2	loose files only	0	0
+noise	0	0	0	14	loose files only	4	3
+ownership	0	0	0	191	loose files only	1	7
+physics	0	0	0	10	loose files only	0	4
+player	0	0	0	33	loose files only	0	1
+player_motion	25	23	0	3110		1	9
+protocol_codec	0	0	0	2	loose files only	0	0
+recipes_dump	11	2	9	41		1	2
+render	0	0	0	62	loose files only	0	0
+save	0	0	0	5457	loose files only	0	1
+screens	225	179	43	12807	74 x pre-fix screens run (our mod threw Lua errors; red ERROR box in shots)	2	19
+scripts_dump	30	10	20	105		1	7
+sim	548	503	45	2192	120 x older sim tool (no resources block)	360	44
+smoke	6	1	5	18		1	0
+spawn_draw	0	0	0	6	loose files only	0	0
+texturepacks_ref	0	0	0	3	loose files only	1	1
+tiles_dump	3	3	0	9		1	10
+traversal	0	0	0	2	loose files only	0	0
+world_interaction	0	0	0	12	loose files only	0	0
+world_region	5	5	0	15		1	1
+zombies	33	33	0	448		4	12

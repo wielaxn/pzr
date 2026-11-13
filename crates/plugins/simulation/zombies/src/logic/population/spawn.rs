@@ -6,6 +6,7 @@
 
 use std::collections::BTreeSet;
 
+use pz_actors::ZombieKind;
 use pz_actors::placement::{Facing, Position};
 use pz_core::WorldRng;
 
@@ -39,13 +40,22 @@ impl NewZombie {
 
 	/// Every component it starts with, to spawn it with.
 	pub fn into_components(self) -> NewZombieComponents {
-		(self.position, self.facing, self.stats, self.mind, self.look, self.health, self.sitting)
+		(
+			self.position,
+			self.facing,
+			self.stats,
+			self.mind,
+			self.look,
+			self.health,
+			self.sitting,
+			ZombieKind,
+		)
 	}
 }
 
 /// The components of a population zombie, in the order [`NewZombie::into_components`] gives them.
 pub type NewZombieComponents =
-	(Position, Facing, ZombieStats, Mind, ZombieLook, ZombieHealth, SitsAgainstWall);
+	(Position, Facing, ZombieStats, Mind, ZombieLook, ZombieHealth, SitsAgainstWall, ZombieKind);
 
 /// What a zombie is made from: a place, a look and whether it sits.
 #[derive(Debug, Clone)]

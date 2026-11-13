@@ -12,7 +12,6 @@ use pz_entities::hecs::Entity;
 use pz_entities::{App, Runner, Stepping};
 use pz_items::ItemsPlugin;
 use pz_items::environment::ItemEnvironment;
-use pz_items::food::WorldAgeHours;
 use pz_items::inventory::ItemStore;
 use pz_items::quirks::Quirks;
 use pz_player::logic::keys::MoveKeys;
@@ -130,8 +129,7 @@ impl PlayerApp {
 			.expect("an inventory")
 			.container;
 		let mut items = self.runner.resources.write::<ItemStore>().expect("the item store");
-		let Ok(shoes) = scripts.make_item(&mut items, "Base.Shoes_Black", WorldAgeHours(0.0))
-		else {
+		let Ok(shoes) = scripts.make_item(&mut items, "Base.Shoes_Black") else {
 			return;
 		};
 		items.wear_at(inventory, SHOES_LOCATION, shoes);

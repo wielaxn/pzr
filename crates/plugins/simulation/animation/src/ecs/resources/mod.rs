@@ -2,4 +2,5 @@
 
 pub mod animation_library;
 pub mod clip_store;
+pub mod idle_blend_variant;
 pub mod kind_animation;

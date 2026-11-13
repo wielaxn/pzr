@@ -40,6 +40,6 @@ The probe runs `s1-probes-*`, `s5-probes-*` (the rows of `check_C.py`), the opti
 
 ## The window half
 
-`window_resize.py` starts `pz-client --menu --no-sound` on a private Xvfb through the helpers of `tools/parity/client_window/run_client.py` (no desktop window), changes the size of
+`window_resize.py` starts `pz-client -nosound pzr` on a private Xvfb through the helpers of `tools/parity/client_window/run_client.py` (no desktop window), changes the size of
 the window with `xdotool` to 960 by 540 and to 1600 by 900, takes a picture of the window each time and compares it with the picture the headless menu draws when it is started at
 that size.

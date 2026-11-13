@@ -5,6 +5,10 @@
 pub const ALLOWED: &[(&str, &[&str])] = &[
 	// The shared libraries (group A, 12.3a): pure code with no world coupling, under `crates/libs/`.
 	("pz-core", &[]),
+	// The logging facade: no workspace dependency, so that every crate can use it. External: `libc` for the local time of log stamps.
+	("pz-log", &[]),
+	// The stock layer of the command line: no workspace dependency; the client and the server read their stock arguments through it.
+	("pz-cli", &[]),
 	("pz-probe-kit", &["pz-core"]),
 	// pz-core: optional, behind the `testing` feature (and a dev dependency): only `test_support` draws random scripts with it.
 	("pz-data", &["pz-core", "pz-probe-kit"]),
@@ -61,8 +65,8 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 	("pz-lua", &["pz-core"]),
 	("pz-protocol", &["pz-core"]),
 	// The ECS core (docs/design/ecs.md section 8, 18): a port of the author's own engine. It depends on no game crate and no
-	// other workspace crate, so that it can be extracted. `hecs` is a dev-dependency (a benchmark baseline) and is not a
-	// workspace crate.
+	// other workspace crate, so that it can be extracted. `hecs` is its store, and `bevy_ecs` and `bevy_tasks` are dev-dependencies of the scheduler comparison bench
+	// (`benches/vs_bevy`, docs/dev/conventions.md third-party crates); none of them is a workspace crate.
 	("pz-entities", &[]),
 	// The stages of the simulation tick (they implement the core's `Stage` trait), and the seed and age resources the stages share; it
 	// moves into pz-core later.
@@ -146,6 +150,7 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-world",
 			"pz-actors",
 			"pz-vision",
+			"pz-options",
 			"pz-probe-kit",
 		],
 	),
@@ -205,7 +210,8 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 	// install module). It reads the actors plugin's movement variables and the player plugin's locomotion for the local player's
 	// variables, and writes the clip speed the player's step may read. The world, items, climate and time plugins are the player speed
 	// test's dev dependencies (the app the actors plugin needs); `pz-core` (group A) gives the random streams, the repository root and
-	// the install path.
+	// the install path. `pz-vision` is the look angle's receiver (the animation writes it, V37 a); `pz-probe-kit` reads the stock's face probe
+	// runs for the twist and look tests.
 	(
 		"pz-animation",
 		&[
@@ -221,10 +227,13 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-items",
 			"pz-climate",
 			"pz-time",
+			"pz-vision",
+			"pz-probe-kit",
+			"pz-settings",
 		],
 	),
 	// The one registry of the engine's settings: joins the switches, numbers and key actions the owners declare (the renderer, the camera,
-	// the player), and lists the stock's options (`pz-options`) beside them. The programs that read settings depend on it.
+	// the player, the animation), and lists the stock's options (`pz-options`) beside them. The programs that read settings depend on it.
 	(
 		"pz-engine-settings",
 		&[
@@ -233,6 +242,9 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-render-shared",
 			"pz-camera",
 			"pz-player",
+			"pz-items",
+			"pz-animation",
+			"pz-lua-classes", // the Lua host's random seed number
 		],
 	),
 	// The renderer's window half: the frame runner, the scene thread, the swapchain and the presentation systems, the renderer choice, the
@@ -282,10 +294,32 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-world",
 			"pz-persistence",
 			"pz-lua-api",
+			"pz-session",
 			"pz-net",
 			"pz-time",
 			"pz-climate",
 			"pz-core",
+			"pz-cli",
+		],
+	),
+	// The game session (slice S0.4): a built world taken into the simulation, the stages with the Lua events, the speed and pause. No window,
+	// renderer, camera or audio device: the client and, later, the server wrap it.
+	(
+		"pz-session",
+		&[
+			"pz-entities",
+			"pz-stages",
+			"pz-lua-api",
+			"pz-world",
+			"pz-climate",
+			"pz-time",
+			"pz-items",
+			"pz-actors",
+			"pz-vision",
+			"pz-audio",
+			"pz-settings",
+			"pz-options",
+			"pz-zombies",
 		],
 	),
 	// The dedicated server (ecs.md section 45): a wrapper over the simulation plugins, the net, save and Lua plugins, on the fixed server
@@ -310,6 +344,7 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-net",
 			"pz-lua-api",
 			"pz-core",
+			"pz-cli",
 		],
 	),
 	// The determinism app (ecs.md section 38): every simulation plugin in one app on the real map, run under every executor.
@@ -351,10 +386,11 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 	("pz-settings", &["pz-entities"]),
 	// The time plugin (PT): the pacing resource and its system; `pz-core` (group A) gives the tick rate type.
 	("pz-time", &["pz-entities", "pz-stages", "pz-core"]),
-	// The climate plugin (PT): the clock; it follows the time plugin's pacing; `pz-core` (group A) gives the calendar date.
+	// The climate plugin (PT): the clock and the climate manager; it follows the time plugin's pacing; `pz-core` (group A) gives the calendar date;
+	// `pz-erosion` (group A) gives the calendar of seasons.
 	(
 		"pz-climate",
-		&["pz-entities", "pz-stages", "pz-time", "pz-core"],
+		&["pz-entities", "pz-stages", "pz-time", "pz-core", "pz-erosion"],
 	),
 	// The items plugin (PA): the item rules are pure apart from the scheduler core, which carries the plugin and the resources; the
 	// script readers and the sprite table are shared libraries (group A); `pz-probe-kit` is the case runner's dev
@@ -369,6 +405,7 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-data-items",
 			"pz-data-tiles",
 			"pz-data-appearance",
+			"pz-settings",
 			"pz-probe-kit",
 		],
 	),
@@ -412,13 +449,17 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-ui",
 			"pz-input",
 			"pz-assets",
+			"pz-video",
 			"pz-data",
 			"pz-data-items",
 			"pz-data-characters",
 			"pz-data-text",
+			"pz-data-maps",
+			"pz-world", // the world the client's build makes, kept in the client state
 			"pz-data-entity-scripts",
 			"pz-data-options",
 			"pz-options",
+			"pz-settings", // the number that pins the host's random seed
 			"pz-lua",
 			"pz-core",
 			"pz-probe-kit",
@@ -443,13 +484,24 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-audio",
 			"pz-items",
 			"pz-assets",
+			"pz-video", // where the install's Bink runtime is (the library path)
 			"pz-ui",
 			"pz-options",
 			"pz-lua",
 			"pz-core",
+			"pz-data",              // the sound scripts' files, read for the client's sound table
+			"pz-data-presentation", // the sound script reader
+			"pz-world",             // the world the loading screen builds (the map and the chunk window)
+			"pz-climate",           // the clock the tick events read
+			"pz-time",              // the pacing system the first tick event runs before
+			"pz-data-tiles",        // the tile definitions' sprite table, which the Lua's sprite lookup reads
+			"pz-data-characters",   // the trait and profession definitions the new character's levels and recipes are made from
 			"pz-probe-kit",
 		],
 	),
+	// The video plugin (task VID1): the loader of the install's own Bink runtime (`unsafe` only in `sys`) and the worker thread that owns every
+	// open video. `pz-core` (group A) gives the SHA-256 of the runtime file for the identity check.
+	("pz-video", &["pz-core"]),
 	// The assets plugin (renderer step): pack reading, PNG pages and depth pictures as logic, the tile packs of an install as a resource.
 	// `pz-core` (group A) and `pz-probe-kit` are the texture pack probe's dev dependencies.
 	("pz-assets", &["pz-entities", "pz-core", "pz-probe-kit"]),

@@ -1,4 +1,15 @@
-//! The four direction keys to a world direction (spec player-locomotion PL-I1).
+//! The four direction keys to a world direction (spec player-locomotion PL-I1) and to the angle the body is turned to (animation-state AS25a).
+
+use std::f32::consts::PI;
+
+use super::shortest_angle::wrap_between;
+
+/// AS25a (2): the length the key vector is set to before it is turned into the forward direction, walking and with the run or sprint key held.
+const WALK_RATE: f32 = 1.95;
+const RUN_RATE: f32 = 2.0;
+
+/// AS25a (2): a vector whose squared length is this near 1 is taken as it is, not normalised.
+const UNIT_LENGTH_SQUARED_TOLERANCE: f32 = 0.00001;
 
 /// Which of the four direction keys are down.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -42,10 +53,47 @@ impl MoveKeys {
 		let length = east.hypot(south);
 		Some((east / length, south / length))
 	}
+
+	/// AS25a (2): the angle in radians the keys turn the body to, single precision all through, from minus pi up to but not including plus pi
+	/// (east 0, south a quarter turn), or `None` when no key gives a direction. The key vector (screen axes right and down) is normalised, set
+	/// to the walk rate (the run rate with `running`), turned into the world's axes by `(down + right, down - right)` and normalised again.
+	pub fn wanted_angle(
+		self,
+		running: bool,
+	) -> Option<f32> {
+		let (across, down) = self.screen_axes();
+		if across == 0.0 && down == 0.0 {
+			return None;
+		}
+		let (across, down) = normalised(across as f32, down as f32);
+		let rate = if running {
+			RUN_RATE
+		} else {
+			WALK_RATE
+		};
+		let (across, down) = (across * rate, down * rate);
+		let (east, south) = normalised(down + across, down - across);
+		let angle = f64::from(south).atan2(f64::from(east)) as f32;
+		Some(wrap_between(angle, -PI, PI))
+	}
+}
+
+fn normalised(
+	x: f32,
+	y: f32,
+) -> (f32, f32) {
+	let length_squared = x * x + y * y;
+	if (1.0 - length_squared).abs() < UNIT_LENGTH_SQUARED_TOLERANCE || length_squared == 0.0 {
+		return (x, y);
+	}
+	let length = length_squared.sqrt();
+	(x / length, y / length)
 }
 
 #[cfg(test)]
 mod tests {
+	use std::f32::consts::FRAC_PI_2;
+
 	use super::*;
 
 	fn keys(
@@ -95,6 +143,35 @@ mod tests {
 		let both = keys(true, true, true, true).world_direction().expect("a direction");
 		let forward_left = keys(true, false, true, false).world_direction().expect("a direction");
 		assert_eq!(both, forward_left);
+	}
+
+	/// AS25a (2): the angles of the eight key sets in single-precision radians as the stock's log reproduces them, the rate changing none.
+	#[test]
+	fn the_wanted_angles_of_the_key_sets_are_the_stocks() {
+		let table = [
+			(keys(true, false, false, false), -2.3561945_f32),
+			(keys(true, false, false, true), -FRAC_PI_2),
+			(keys(false, false, false, true), -0.78539824),
+			(keys(false, true, false, true), 0.0),
+			(keys(false, true, false, false), 0.78539824),
+			(keys(false, true, true, false), f32::from_bits(FRAC_PI_2.to_bits() - 1)),
+			(keys(false, false, true, false), 2.3561947),
+			(keys(true, false, true, false), -PI),
+		];
+		for (pressed, radians) in table {
+			for running in [false, true] {
+				assert_eq!(
+					pressed.wanted_angle(running),
+					Some(radians),
+					"{pressed:?} running {running}"
+				);
+			}
+		}
+	}
+
+	#[test]
+	fn no_key_gives_no_wanted_angle() {
+		assert_eq!(MoveKeys::default().wanted_angle(false), None);
 	}
 
 	#[test]

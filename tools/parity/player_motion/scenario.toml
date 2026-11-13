@@ -1,6 +1,6 @@
 # Harness scenario: the player's movement and animation, per update, ours against the stock, from key scripts (JSONL, scripts.py) with no
 # recording. The stock side is the replay client mod (tests/oracle/player_motion/replay.lua, run by tools/oracle/player_motion_stock.py);
-# its logs are the golden, `.local/golden/player_motion/<set>/` (not committed). Ours is `pz-client --single-player --input-script` with no
+# its logs are the golden, `.local/golden/player_motion/<set>/` (not committed). Ours is `pz-client pzr script` with no
 # window, one position log per scenario. Tolerances come from the stock's run-to-run spread (compare.py), never from our result.
 #
 # There is no [oracle] section: the stock capture is started by hand (README) because it needs the client lock and minutes of a real

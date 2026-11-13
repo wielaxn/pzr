@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The aim pan of the LIVE client against the stock's (camera spec P1 to P5, P8; ledger rows camera.pan.*).
 
-Starts `pz-client --single-player --frame-trace` on a private hidden display (the helpers of run_client.py: PZR_AUDIO=nosound, scratch home), sets the zoom with the zoom keys, then holds the right
+Starts `pz-client pzr play --frame-trace` on a private hidden display (the helpers of run_client.py: PZR_AUDIO=nosound, scratch home), sets the zoom with the zoom keys, then holds the right
 mouse button with the pointer at known offsets (xdotool), releases it and waits for the pan to glide back. The frame trace holds, for
 every pass of the loop, the pan, the offsets, the zoom, the pointer and the button the camera had (`CameraFrame`). Each run is read
 against the stock's model of the pan (tests/oracle/camera/common.py `aim_pan_target` with the approach `0.6875 * zoom * dt` and the return
@@ -159,12 +159,12 @@ def run_one(binary, zoom, rate, walk, scratch, keep=None):
     case_dir.mkdir()
     display = run_client.Display(scratch, size)
     env = run_client.client_env(display, scratch)
-    extra = ["--size", f"{size[0]}x{size[1]}", "--fixed-size", "--profile", "faithful", "--no-vsync", "--fps-limit", str(rate), "--single-player",
-             "--frame-trace", str(case_dir / "trace.jsonl"), "--report", str(case_dir / "report.json")]
+    extra = ["--window", f"{size[0]}x{size[1]}", "--fixed-size", "--profile", "faithful", "--no-vsync", "--fps-limit", str(rate),
+             "--frame-trace", str(case_dir / "trace.jsonl"), "--report", str(case_dir / "report.json"), "play"]
     try:
         env["PZR_AUDIO"] = "nosound"
         run_client.require_silent_audio(env, "aim_pan")
-        client = subprocess.Popen([str(binary), *extra], cwd=run_client.ROOT, env=env, stdout=open(case_dir / "client.log", "w"), stderr=subprocess.STDOUT)
+        client = subprocess.Popen([str(binary), "-nosound", "pzr", *extra], cwd=run_client.ROOT, env=env, stdout=open(case_dir / "client.log", "w"), stderr=subprocess.STDOUT)
         run_client.wait_for_window(env, client)
         run_client.xdo(env, "mousemove", size[0] // 2, size[1] // 2)
         time.sleep(SETTLE_S)

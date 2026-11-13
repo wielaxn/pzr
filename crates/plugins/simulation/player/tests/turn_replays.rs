@@ -7,6 +7,7 @@ use std::path::PathBuf;
 
 use pz_core::local_config::repo_root;
 use pz_player::logic::gait::Gait;
+use pz_player::logic::keys::MoveKeys;
 use pz_player::logic::turning::{BodyAngle, shortest_turn};
 use serde_json::Value;
 
@@ -24,13 +25,27 @@ fn lines(path: PathBuf) -> Option<Vec<Value>> {
 	Some(text.lines().filter_map(|line| serde_json::from_str(line).ok()).collect())
 }
 
+/// The angle the keys of a log row turn the body to, in radians (single precision, widened), or the row's own logged facing with no move key.
+fn wanted_angle(row: &Value) -> f64 {
+	let keys = row["keys"].as_str().unwrap_or("");
+	let held = |letter: char| keys.contains(letter);
+	let pressed = MoveKeys {
+		forward: held('W'),
+		backward: held('S'),
+		left: held('A'),
+		right: held('D'),
+	};
+	let running = held('P');
+	pressed.wanted_angle(running).map_or(row["facing"].as_f64().unwrap(), f64::from)
+}
+
 /// `(facing, body)` in radians of every update of a reversal log.
 fn reversal(name: &str) -> Option<Vec<(f64, f64)>> {
 	let rows = lines(repo_root().join(REVERSALS).join(format!("{name}.jsonl")))?;
 	Some(
 		rows.iter()
 			.filter(|row| row["kind"] == "update")
-			.map(|row| (row["facing"].as_f64().unwrap(), row["body"].as_f64().unwrap()))
+			.map(|row| (wanted_angle(row), row["body"].as_f64().unwrap()))
 			.collect(),
 	)
 }

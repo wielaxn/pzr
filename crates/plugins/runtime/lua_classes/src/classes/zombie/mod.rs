@@ -4,6 +4,8 @@
 pub mod ambient_stream_manager;
 #[path = "audio/mod.rs"]
 pub mod audio;
+#[path = "basements/mod.rs"]
+pub mod basements;
 #[path = "characters/mod.rs"]
 pub mod characters;
 #[path = "combat/mod.rs"]
@@ -18,6 +20,8 @@ pub mod debug;
 pub mod entity;
 #[path = "enums/mod.rs"]
 pub mod enums;
+#[path = "erosion/mod.rs"]
+pub mod erosion;
 #[path = "GameSounds.rs"]
 pub mod game_sounds;
 #[path = "gameStates/mod.rs"]
@@ -36,6 +40,8 @@ pub mod iso;
 pub mod lua;
 #[path = "MapGroups.rs"]
 pub mod map_groups;
+#[path = "modding/mod.rs"]
+pub mod modding;
 #[path = "network/mod.rs"]
 pub mod network;
 #[path = "SandboxOptions.rs"]
@@ -56,6 +62,8 @@ pub mod scripting;
 pub mod sound_manager;
 #[path = "SystemDisabler.rs"]
 pub mod system_disabler;
+#[path = "text/mod.rs"]
+pub mod text;
 #[path = "ui/mod.rs"]
 pub mod ui;
 #[path = "util/mod.rs"]

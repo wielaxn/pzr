@@ -29,7 +29,7 @@ All the rules read the world through this trait, for one level, in whole square 
 
 - `edge_blocker(from, to) -> Option<Blocker>`: what blocks walking across the edge between two side-neighbouring squares (a wall, a
   window, a shut door). The edge is the same from both sides.
-- `square_blocked(at) -> bool`: whether the square cannot be entered at all (not loaded, solid, or filled by furniture).
+- `square_blocked(at) -> bool`: whether the square cannot be entered at all (not loaded, solid, or filled by furniture; a see-through solid square is entered where a low fence or a window sits on it or beside it, `logic::square_entry`, OB2).
 
 `TerrainCollision` is the view over the world plugin's squares (a wall, window or door edge through the nav plugin's `edge_contents`, a square's solidity from its own objects). A test builds a view by hand; the
 `collide_matrix` test and the unit tests do.

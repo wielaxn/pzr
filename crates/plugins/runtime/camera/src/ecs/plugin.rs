@@ -54,11 +54,23 @@ pub fn follows_nobody(resources: &Resources) -> bool {
 
 /// Binds the client's keys and adds the camera systems to the Update stage. The program inserts the [`Camera`] resource (the viewer
 /// camera, and where the stock zoom starts) before the plugin is built.
-#[derive(Default)]
 pub struct ClientControlsPlugin {
 	rules: Option<CameraRules>,
 	options: CameraOptions,
 	keys: Option<KeyBindings>,
+	/// Whether the Quit action (Escape) ends the run: on for the viewer and the plain game, off where the interface takes Escape.
+	escape_quits: bool,
+}
+
+impl Default for ClientControlsPlugin {
+	fn default() -> ClientControlsPlugin {
+		ClientControlsPlugin {
+			rules: None,
+			options: CameraOptions::default(),
+			keys: None,
+			escape_quits: true,
+		}
+	}
 }
 
 impl ClientControlsPlugin {
@@ -71,7 +83,14 @@ impl ClientControlsPlugin {
 			rules: Some(rules),
 			options,
 			keys: None,
+			escape_quits: true,
 		}
+	}
+
+	/// The plugin without the quit action: a program whose interface owns Escape (the menu and its pause screen) ends the run itself.
+	pub fn without_quit_action(mut self) -> ClientControlsPlugin {
+		self.escape_quits = false;
+		self
 	}
 
 	/// The plugin with these keys instead of the stock's (the settings' `[keys]` table decided them).
@@ -144,7 +163,9 @@ impl ClientControlsPlugin {
 		ctx: &mut PluginCtx<'_>,
 	) {
 		let stage = FrameStage::Update;
-		ctx.add_system(stage, quit_on_escape);
+		if self.escape_quits {
+			ctx.add_system(stage, quit_on_escape);
+		}
 		// pzr:dev D012 camera rules run in the order reset, zoom, drag, pan inside a frame; events are not applied in arrival order
 		ctx.add_system(stage, reset_camera).run_if(follows_nobody);
 		ctx.add_system(stage, zoom_camera).after(reset_camera).run_if(follows_nobody);

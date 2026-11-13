@@ -13,6 +13,11 @@ impl Food {
 		self.script.days_fresh <= self.age && self.age < self.script.days_totally_rotten
 	}
 
+	/// Whether the food ever spoils: its script gives `DaysFresh`.
+	pub fn can_spoil(&self) -> bool {
+		self.script.days_fresh < super::script::NEVER_SPOILS_DAYS
+	}
+
 	/// `isRotten`: at least `DaysTotallyRotten` old.
 	pub fn is_rotten(&self) -> bool {
 		self.age >= self.script.days_totally_rotten
@@ -21,11 +26,11 @@ impl Food {
 
 #[cfg(test)]
 mod tests {
-	use super::super::{Food, FoodScript, WorldAgeHours};
+	use super::super::{Food, FoodScript};
 
 	#[test]
 	fn states_change_at_the_two_thresholds() {
-		let mut food = Food::new(FoodScript::sample_apple(), WorldAgeHours(0.0));
+		let mut food = Food::new(FoodScript::sample_apple());
 		for (age, fresh, stale, rotten) in [
 			(0.0, true, false, false),
 			(4.99, true, false, false),

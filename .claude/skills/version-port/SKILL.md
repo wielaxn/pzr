@@ -37,3 +37,5 @@ implementer work in its own session.
 
 When you finish or stop, update the step you worked on in `docs/plans/roadmap.md` and append a dated log entry
 (your role, what changed, paths, evidence, what is left).
+
+- **Final report rule (owner, 2026-11-12): nothing important lives only in the final report.** Before you send it, copy every "not done", "not run", "needs review", "differs from the brief" and "owner decision" item into a file the next agent reads: an open question in `spec/QUESTIONS.md` (behaviour you could not decide or measure), a status paragraph and task line in `docs/plans/agent-queue.md` (work left, with its gate), a registry row (`docs/parity/deviations.md` for a difference from vanilla, `docs/parity/fixes.md` for a fix or quirk), and the dated roadmap log entry. Put the items that need the OWNER's judgement under a heading "Needs owner review" at the end of your queue status paragraph (one line each: the decision, the options, your recommendation). Say in the final report where each item was written. A report whose "not done" list is not in those files is not finished.

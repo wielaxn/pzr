@@ -1,0 +1,33 @@
+# Harness scenario: the locomotion and animation matrix. Every stock scenario of the motion oracle that has a clean golden (about 440 compared, family by
+# family: start, stop, release, turn, reversal, sneak, strafe, circle, A and D spam, mash, pivot, pose), ours against the stock per update: place, speed,
+# body angle, facing, spine twist, turn flags, live nodes per layer, track weights, clip times, root motion; one table of tolerances derived from the stock's
+# own repeat noise (tools/parity/player_motion/matrix.py, docs/parity/oracle.md "Locomotion and animation matrix"). The stock side is the existing golden
+# (.local/golden/player_motion/*, not committed; never started by the runner). Statistical tier.
+#
+# The compare is a regression gate against an accepted baseline (.local/matrix/baseline.json, written once by `matrix.py --accept` after a run
+# that was looked at): exit 1 when a scenario that matched now differs, a differing one's severity got worse (small to visible or large, visible to large; the pose
+# reasons count, rules version in the baseline's meta) or its path error grew by more than 10 percent, 3 (BLOCKED)
+# without a baseline or a golden. The full table of what differs is the report .local/engine/new/locomotion_matrix/matrix.txt.
+[harness]
+name = "locomotion_matrix"
+tier = "statistical"
+spec = "spec/sim/player-locomotion.md"
+
+[runner]
+crates = ["pz-client", "pz-player", "pz-animation", "pz-actors"]
+inputs = [
+    "tools/parity/player_motion/matrix.py",
+    "tools/parity/player_motion/probe.py",
+    "tools/parity/player_motion/idle_variant.py",
+    "tools/parity/player_motion/pose_visibility.py",
+    "tools/parity/player_motion/scripts.py",
+    "tools/parity/player_motion/logs.py",
+    ".local/golden/player_motion/*/meta.json",
+    ".local/matrix/baseline.json",
+]
+probes = [
+    "cargo build --release -p pz-client",
+    "python3 tools/parity/player_motion/matrix.py --play-only --out {engine_out}/locomotion_matrix",
+]
+compare = "python3 tools/parity/player_motion/matrix.py --ours {engine_out}/locomotion_matrix/ours --out {engine_out}/locomotion_matrix --baseline .local/matrix/baseline.json"
+timeout_s = 1800

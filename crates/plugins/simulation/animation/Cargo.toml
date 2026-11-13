@@ -20,8 +20,12 @@ pz-data-models = { path = "../../../libs/data-models" }
 # The characters' movement variables and the local player's locomotion, which the player's animation variables are made from.
 pz-actors = { path = "../actors" }
 pz-player = { path = "../player" }
+# The look angle of a viewer, which this plugin writes from the pose (V37 a).
+pz-vision = { path = "../vision" }
 # Seeded random streams for the speed multipliers of nodes.
 pz-core = { path = "../../../libs/core" }
+# The declaration of the animation's own setting.
+pz-settings = { path = "../../core/settings" }
 
 [dev-dependencies]
 # The app of the player speed test: a floor, the items, the clock and the pacing the actors plugin needs.
@@ -30,3 +34,5 @@ pz-items = { path = "../items" }
 pz-climate = { path = "../climate" }
 pz-time = { path = "../../core/time" }
 serde_json = "1"
+# The stock's face probe runs, read back for the twist and look series.
+pz-probe-kit = { path = "../../../libs/probe-kit" }

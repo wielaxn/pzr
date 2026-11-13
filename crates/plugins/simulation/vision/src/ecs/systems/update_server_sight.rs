@@ -15,6 +15,6 @@ pub fn update_server_sight(
 	mut players: Query<(&PlayerSquare, &mut ServerSight)>,
 ) {
 	for (square, sight) in players.iter() {
-		sight.update(terrain.view(), square.0, loading.0);
+		sight.update(&*terrain.view(), square.0, loading.0);
 	}
 }

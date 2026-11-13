@@ -6,6 +6,7 @@ mod support;
 
 use pz_animation::AnimationVariables;
 use pz_animation::logic::player_variables::{PlayerFacts, apply_player_variables, player_defaults};
+use pz_animation::logic::turn_flags::{TurnAround, TurnAroundChange};
 use pz_player::Gait;
 use serde_json::Value;
 use support::{Rig, locomotion_trace, media};
@@ -353,6 +354,7 @@ fn the_turn_around_while_walking_plays_the_recorded_clips() {
 			row["who"] == "player" && ["walk2", "turn_back"].contains(&row["tag"].as_str().unwrap())
 		})
 		.collect();
+	let mut turn_around = TurnAround::DOWN;
 	let mut first_rotation: Option<pz_skeleton::Quat> = None;
 	let mut worst_drawn_turn: f32 = 0.0;
 	let mut worst_after_start: f32 = 0.0;
@@ -367,15 +369,13 @@ fn the_turn_around_while_walking_plays_the_recorded_clips() {
 		let target = row["ang"].as_f64().unwrap();
 		let twist = shortest_degrees(body, target);
 		let mut variables = rig.variables(actor).clone();
-		let was = variables.flag("isTurningAround");
-		let turning = tag == "turn_back"
-			&& pz_animation::logic::player_variables::turn_around_plays(
-				was,
-				twist.abs() > 110.0,
-				twist as f32,
-				// the trace of this test was fitted with the flag following the twist of the same update
-				twist as f32,
-			);
+		let (now, _) = if tag == "turn_back" {
+			turn_around.next(twist.abs() > 1.0, twist as f32, target as f32)
+		} else {
+			(TurnAround::DOWN, TurnAroundChange::None)
+		};
+		turn_around = now;
+		let turning = now.up;
 		let began = apply_player_variables(
 			&mut variables,
 			&PlayerFacts {

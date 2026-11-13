@@ -85,6 +85,7 @@ fn array_list(lists: &Rc<ObjectStore<Vec<Value>>>) -> ClassDef {
 			Ok(Return::Void)
 		}),
 	));
+	class.methods.push(remove_method(&lists));
 	let l = lists.clone();
 	class.methods.push(MethodDef::single(
 		"contains",
@@ -96,6 +97,36 @@ fn array_list(lists: &Rc<ObjectStore<Vec<Value>>>) -> ClassDef {
 		}),
 	));
 	class
+}
+
+/// `remove(index)` takes the element at the place and answers it; `remove(value)` takes the first element equal to the value and answers whether there was one.
+fn remove_method(lists: &Rc<ObjectStore<Vec<Value>>>) -> MethodDef {
+	let by_place = lists.clone();
+	let at_place = Overload::new(&[ParamType::Int], "E", move |call| {
+		let at = call.int(0);
+		by_place.with(call, |list| {
+			match usize::try_from(at).ok().filter(|&place| place < list.len()) {
+				Some(place) => Ok(Return::Value(list.remove(place))),
+				None => Err(Exception(format!(
+					"java.lang.IndexOutOfBoundsException: Index {at} out of bounds for length {}",
+					list.len()
+				))),
+			}
+		})?
+	});
+	let by_value = lists.clone();
+	let of_value = Overload::new(&[ParamType::Object], "boolean", move |call| {
+		let wanted = value_argument(call, 0);
+		let found = by_value.with(call, |list| {
+			let place = list.iter().position(|value| call.lua.raw_equal(value, &wanted));
+			place.map(|place| list.remove(place)).is_some()
+		})?;
+		Ok(Return::Bool(found))
+	});
+	MethodDef {
+		name: "remove".to_string(),
+		overloads: vec![at_place, of_value],
+	}
 }
 
 fn vector2() -> ClassDef {

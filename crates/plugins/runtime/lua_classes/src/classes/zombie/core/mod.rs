@@ -10,8 +10,16 @@ pub mod colors;
 	reason = "the module mirrors the Lua package and the class of the same name"
 )]
 pub mod core;
+#[path = "CreditsName.rs"]
+pub mod credits_name;
+#[path = "CreditsRole.rs"]
+pub mod credits_role;
+#[path = "CreditsRoleGroup.rs"]
+pub mod credits_role_group;
 #[path = "fonts/mod.rs"]
 pub mod fonts;
+#[path = "GameMode.rs"]
+pub mod game_mode;
 #[path = "ImmutableColor.rs"]
 pub mod immutable_color;
 #[path = "Language.rs"]
@@ -20,6 +28,8 @@ pub mod language;
 pub mod math;
 #[path = "PerformanceSettings.rs"]
 pub mod performance_settings;
+#[path = "properties/mod.rs"]
+pub mod properties;
 #[path = "skinnedmodel/mod.rs"]
 pub mod skinnedmodel;
 #[path = "SpriteRenderer.rs"]

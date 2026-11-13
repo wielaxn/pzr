@@ -98,6 +98,21 @@ class Display:
         os.close(self.read_end)
 
 
+# The client takes the seed of its Lua host's random generator from the clock at each launch (world seed, start point, outfit); a harness
+# that compares a run with another run pins it through the setting below, with the same number for every launch.
+PINNED_RANDOM_SEED = "number.extra-random-seed=1"
+
+
+def pin_random_seed(env):
+    """A copy of the environment whose `PZR_SET` (one pair a line) also pins the host's random seed, unless a pair of the same name is there."""
+    pairs = [line for line in env.get("PZR_SET", "").split("\n") if line]
+    if not any(line.startswith("number.extra-random-seed=") for line in pairs):
+        pairs.append(PINNED_RANDOM_SEED)
+    copy = dict(env)
+    copy["PZR_SET"] = "\n".join(pairs)
+    return copy
+
+
 def client_env(display, scratch):
     runtime = scratch / "runtime"
     runtime.mkdir(exist_ok=True)
@@ -105,7 +120,8 @@ def client_env(display, scratch):
     env = {k: v for k, v in os.environ.items() if k not in ("WAYLAND_DISPLAY", "PULSE_SINK", "PULSE_SERVER")}
     env.update(DISPLAY=display.name, SDL_VIDEODRIVER="x11", SDL_AUDIODRIVER="dummy", XDG_RUNTIME_DIR=str(runtime),
                PULSE_SERVER="unix:/nonexistent/pulse", HOME=str(scratch / "home"))
-    env = silent_client_env(env)
+    env.update(getattr(display, "extra_env", {}))  # a paced display (paced_display.py) adds its own switches
+    env = pin_random_seed(silent_client_env(env))
     (scratch / "home").mkdir(exist_ok=True)
     return env
 
@@ -154,10 +170,11 @@ FORCE_FAITHFUL = ["--profile", "faithful"]
 CLIENT_FOLLOWS_SCENE = ["--set", "extra-honour-scene-lighting-option=true"]
 
 
-def start_client(bin_path, env, case_dir, extra):
+def start_client(bin_path, env, case_dir, extra, scene=None):
+    """Starts the scene viewer (`pzr view [SCENE]`) with the harness's options; `extra` are options of the window."""
     require_silent_audio(env, "client_window")
     log = open(case_dir / "client.log", "w")
-    argv = [str(bin_path), "--capture", str(case_dir / "presented.png"), "--report", str(case_dir / "report.json"),
+    argv = [str(bin_path), "-nosound", "pzr", "view", *([scene] if scene else []), "--capture", str(case_dir / "presented.png"), "--report", str(case_dir / "report.json"),
             "--timing", str(case_dir / "timing.jsonl"), *extra]
     return subprocess.Popen(argv, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT)
 

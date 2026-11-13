@@ -41,6 +41,16 @@ impl Trait {
 		Self::IDENTIFIERS.iter().find(|(_, known)| *known == identifier).map(|(found, _)| *found)
 	}
 
+	/// The registered identifier of the trait (`base:organized`).
+	pub fn identifier(self) -> &'static str {
+		Self::IDENTIFIERS.iter().find(|(known, _)| *known == self).map_or("", |(_, id)| id)
+	}
+
+	/// Every trait the rules read.
+	pub fn all() -> impl Iterator<Item = Trait> {
+		Self::IDENTIFIERS.iter().map(|(known, _)| *known)
+	}
+
 	fn bit(self) -> u16 {
 		1 << (self as u16)
 	}

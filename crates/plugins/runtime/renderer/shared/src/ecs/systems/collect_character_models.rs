@@ -21,6 +21,7 @@ pub fn collect_character_models(
 	setup: In<Setup>,
 	mut bodies: Out<CharacterBodies>,
 ) {
+	models.template = None;
 	if !context.rules.character_model_3d {
 		return;
 	}
@@ -47,17 +48,22 @@ pub fn collect_character_models(
 		sex: played.sex,
 		origin: (setup.world_camera.offset_x, setup.world_camera.offset_y),
 	};
-	bodies.0.push(BodyToDraw {
+	let body = BodyToDraw {
 		meshes: loaded.meshes,
 		rest: loaded.rest,
 		placement,
 		footprint: loaded.footprint,
 		own_tile: (view.x.floor() as i32, view.y.floor() as i32, view.level),
-	});
+	};
+	models.template = Some(body.clone());
+	// pzr:dev D221 with the body left to the window the canvas holds none; the window draws it over the canvas at each pass's place
+	if !models.left_to_the_host {
+		bodies.0.push(body);
+	}
 }
 
 /// The body angle of an eight-way facing: east is 0 and south a quarter turn.
-fn angle_of(facing: Facing) -> f32 {
+pub fn angle_of(facing: Facing) -> f32 {
 	let (east, south) = facing.direction();
 	south.atan2(east) as f32
 }

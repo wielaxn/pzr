@@ -31,18 +31,23 @@ pub use ecs::resources::sound_requests::{MixChanges, SoundRequests};
 pub use ecs::resources::user_volumes::{
 	AMBIENCE_VCA, EFFECTS_VCA, MUSIC_VCA, OPTION_VOLUME_STEPS, UserVolumes, VEHICLE_ENGINES_VCA,
 };
-pub use ecs::startup::{start_audio, update_audio};
-pub use logic::banks::{BANK_FILES, bank_paths, natives_folder};
+pub use ecs::startup::{start_audio, start_audio_parts, update_audio};
+pub use logic::banks::{BANK_FILES, GAME_BANK_FILES, bank_paths, game_bank_paths, natives_folder};
 pub use logic::catalogue::{CatalogueCounts, EventCatalogue, EventInfo, ParameterInfo};
 pub use logic::credits::{FMOD_CREDIT, credit_lines};
 pub use logic::emitter::{Emitter, EmitterOwner};
 pub use logic::ids::{SoundId, SoundIds};
+pub use logic::music::{
+	LIGHTNING_MARKER, MUSIC_ACTION_STYLE_PARAMETER, MUSIC_EVENT, MUSIC_PARAMETERS,
+	MUSIC_STATE_PARAMETER, MusicMarker, MusicParameters, MusicState, action_style_value,
+};
 pub use logic::pose::{Pose, Vec3};
 pub use logic::sound_backend::{
 	BackendInfo, BackendKind, BankLoad, BankReport, FmodInfo, FmodOutput, FrameInfo, Placement,
 	SoundBackend, StopMode,
 };
 pub use logic::sound_table::{SoundClip, SoundMaster, SoundScript, SoundTable};
+pub use logic::ui_sounds::{CLICK_TO_START_SOUND, ENGINE_BUTTON_SOUND};
 pub use pz_core::LocalPlayerId;
 pub use types::mix_change::MixChange;
 pub use types::sound_request::SoundRequest;

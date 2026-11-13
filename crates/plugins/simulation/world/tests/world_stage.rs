@@ -46,9 +46,10 @@ fn ask(
 
 fn door_is_open(runner: &pz_entities::Runner) -> bool {
 	let terrain = runner.resources.read::<Terrain>().expect("terrain");
-	let square = terrain.view().square(SquarePos::from(DOOR_SQUARE)).expect("square");
+	let view = terrain.view();
+	let square = view.square(SquarePos::from(DOOR_SQUARE)).expect("square");
 	let object = square.object(DOOR).expect("door");
-	match terrain.view().object_state(object) {
+	match view.object_state(object) {
 		ObjectState::Door(door) => door.open,
 		other => panic!("not a door: {other:?}"),
 	}
@@ -87,9 +88,10 @@ fn a_refused_change_is_kept_and_the_door_stays_as_it_was() {
 	let refused = runner.resources.write::<RefusedEdits>().expect("refused").take();
 	assert_eq!(refused.len(), 1);
 	let terrain = runner.resources.read::<Terrain>().expect("terrain");
-	let object = terrain.view().square(SquarePos::from(DOOR_SQUARE)).unwrap().object(DOOR).unwrap();
+	let view = terrain.view();
+	let object = view.square(SquarePos::from(DOOR_SQUARE)).unwrap().object(DOOR).unwrap();
 	assert!(matches!(
-		terrain.view().object_state(object),
+		view.object_state(object),
 		ObjectState::Door(door) if door.lock == DoorLock::Locked
 	));
 }
@@ -114,7 +116,7 @@ fn a_tick_with_nothing_asked_changes_nothing() {
 #[test]
 fn the_chunks_of_a_demanded_area_are_made_in_the_world_stage() {
 	use pz_probe_kit::config::{oracle_install, repo_root};
-	use pz_world::{BasementSource, ErosionSetup, WorldRecipe};
+	use pz_world::{BasementSource, ErosionSetup, WorldBuilder, WorldRecipe};
 
 	let Ok(install) = oracle_install() else {
 		eprintln!("skipped: the install is not available");
@@ -122,7 +124,8 @@ fn the_chunks_of_a_demanded_area_are_made_in_the_world_stage() {
 	};
 	let mut recipe = WorldRecipe::new(install, ErosionSetup::default_in(&repo_root()));
 	recipe.basements = BasementSource::Off;
-	let plugin = WorldPlugin::from_recipe(recipe).expect("the world builds");
+	let map = WorldBuilder::build(recipe).expect("the world builds");
+	let plugin = WorldPlugin::with_terrain(Terrain::new(map));
 	let mut app = App::new(&SimStage::ALL);
 	app.add_plugin(plugin);
 	let mut runner = app.finish().expect("the world plugin plans");

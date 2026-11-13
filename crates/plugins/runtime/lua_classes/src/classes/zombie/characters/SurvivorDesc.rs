@@ -18,6 +18,7 @@ use crate::support::builder::{ClassBuilder, Ctx};
 use crate::support::client::ClientState;
 use crate::support::client::colour_objects::{IMMUTABLE_COLOR_CLASS, colour_value};
 use crate::support::client::state_class::object;
+use crate::support::client::survivor_members::with_survivor_members;
 use crate::support::host::{Host, fail};
 use crate::support::params::{class, nothing};
 use crate::support::target::Target;
@@ -25,9 +26,9 @@ use crate::support::target::Target;
 pub const LONG_NAME: &str = "zombie.characters.SurvivorDesc";
 
 pub fn build(host: &Rc<Host>) -> ClassDef {
-	ClassBuilder::new(host, "SurvivorDesc", LONG_NAME)
+	let builder = ClassBuilder::new(host, "SurvivorDesc", LONG_NAME);
+	with_survivor_members(builder)
 		.method("setProfessionSkills", &[class("CharacterProfessionDefinition")], "void", |c| {
-			let handle = c.this_character()?;
 			let Some(Target::Profession(at)) = c.target_arg(0)? else {
 				return Err(fail("not a profession definition"));
 			};
@@ -40,7 +41,12 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 					.ok_or_else(|| fail("the profession definition is not in this client"))?;
 				ProfessionBoosts::from_definition(&entry.definition)
 			};
-			c.host.world_mut()?.choose_profession(handle, boosts).map_err(fail)?;
+			match c.this()? {
+				Target::Descriptor(handle) => {
+					c.host.world_mut()?.choose_profession(handle, boosts).map_err(fail)?;
+				}
+				_ => c.host.client().survivor.borrow_mut().boosts = boosts,
+			}
 			nothing()
 		})
 		// The colours the shipped Lua registers while it loads: the hair colours a new character may start with, and the trouser colours.
@@ -50,9 +56,11 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 		.static_fn("addTrouserColor", &[class("ColorInfo")], "void", |c| {
 			remember_colour(c, |client| &client.trouser_colors)
 		})
-		// pzr:dev D123 every description has one shared default look (first skin, no hair, no beard); the stock gives each its own
-		// (the look every description has until the character creation step; see `HumanVisual`)
+		// pzr:dev D123 every description shares one look and one worn list (the stock keeps its own for each)
 		.method("getHumanVisual", &[], "HumanVisual", |_| Ok(object(HUMAN_VISUAL_CLASS, 0)))
+		.method("getExtras", &[], "ArrayList", |c| {
+			Ok(c.host.client().lists.make("ArrayList", Vec::new()))
+		})
 		.method("getCommonHairColor", &[], "ArrayList", |c| {
 			let client = c.host.client();
 			let colours = client.hair_colors.borrow().clone();

@@ -105,6 +105,19 @@ impl Emitter {
 		self.play_sound_placed(backend, table, name, placement, pick)
 	}
 
+	/// Plays the script sound from a given pose, whatever kind of emitter this is: the interface's sounds while a game is on are placed where the
+	/// listener is, with its facing (spec/audio/ui.md UA9).
+	pub fn play_sound_posed(
+		&mut self,
+		backend: &mut dyn SoundBackend,
+		table: &SoundTable,
+		name: &str,
+		pose: Pose,
+		pick: &mut dyn FnMut(usize) -> usize,
+	) -> Option<SoundId> {
+		self.play_sound_placed(backend, table, name, Placement::World(pose), pick)
+	}
+
 	fn play_sound_placed(
 		&mut self,
 		backend: &mut dyn SoundBackend,

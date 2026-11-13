@@ -71,6 +71,67 @@ fn view_at(
 	}
 }
 
+/// The cost of one polygon: what blocks sight over the window's squares, the triangles, and the mask at half the window's size.
+fn polygon_cost(
+	map: &Arc<RwLock<WorldMap>>,
+	tables: &RenderTables,
+	cache: &SquareFactsCache,
+	start: &ViewStart,
+	window: (u32, u32),
+	level: i32,
+) {
+	use pz_render_shared::lighting::vision_shadow::{
+		ALPHA_PER_OPACITY_STEP, Cone, DEFAULT_VIEW_CONE_OPACITY, ShadowCasters, VisionShadow,
+		shadow_triangles,
+	};
+	let view = view_at(start.camera, start, window, Lighting::FieldOfView);
+	load(map, &view);
+	let camera = view.projection_camera();
+	let squares = bounding_area(&camera, level).grown(2);
+	let area = pz_world::SquareArea::new(squares.low, squares.high);
+	let player = (start.camera.x, start.camera.y);
+	let cone = Cone {
+		axis: (0.0, 1.0),
+		cosine_threshold: 0.5,
+	};
+	let mut read = Vec::new();
+	let mut cast = Vec::new();
+	let mut raster = Vec::new();
+	let mut triangles_count = 0;
+	for _ in 0..50 {
+		let guard = map.read().expect("the only holder");
+		let render_world = RenderWorld::new(&*guard, tables).with_facts_cache(cache);
+		let started = Instant::now();
+		let casters = ShadowCasters::read(&render_world, area, level);
+		read.push(started.elapsed());
+		let started = Instant::now();
+		let triangles = shadow_triangles(player, &casters, cone);
+		cast.push(started.elapsed());
+		triangles_count = triangles.len();
+		let started = Instant::now();
+		let shadow = VisionShadow::draw(
+			&triangles,
+			&camera,
+			level,
+			window,
+			1.0,
+			ALPHA_PER_OPACITY_STEP * DEFAULT_VIEW_CONE_OPACITY,
+		);
+		raster.push(started.elapsed());
+		std::hint::black_box(shadow);
+	}
+	let mean =
+		|durations: &[Duration]| ms(durations.iter().sum::<Duration>()) / durations.len() as f64;
+	println!(
+		"vision polygon at {}x{}: sight blockers {:.2} ms, triangles ({triangles_count}) {:.2} ms, mask {:.2} ms (mean of 50)",
+		window.0,
+		window.1,
+		mean(&read),
+		mean(&cast),
+		mean(&raster)
+	);
+}
+
 fn main() {
 	let args: Vec<String> = std::env::args().skip(1).collect();
 	let value = |flag: &str| args.iter().position(|a| a == flag).map(|i| args[i + 1].clone());
@@ -114,8 +175,11 @@ fn main() {
 			},
 			seen.clone(),
 			true,
+			pz_render_shared::lighting::SwitchRules {
+				listed: &Default::default(),
+				unlisted_rooms_are_dark: false,
+			},
 			&Default::default(),
-			false,
 		);
 		(started.elapsed(), lights)
 	};
@@ -146,6 +210,11 @@ fn main() {
 		"  recompute, walking one square along the diagonal each time: {:.2} ms (mean of 50)",
 		mean(&walking)
 	);
+
+	// the vision polygon of a window, as a step of the player makes it (VD7)
+	for window in [(1280u32, 720u32), (1920, 1080)] {
+		polygon_cost(&map, &tables, &cache, &start, window, level);
+	}
 
 	// the frames of a held walk
 	for (label, lighting, fps) in [

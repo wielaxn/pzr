@@ -1,5 +1,6 @@
 //! A container and who holds it.
 
+use super::attached::AttachedList;
 use super::ids::ItemId;
 
 /// The body location a bag worn by `setClothingItem_Back` is recorded at.
@@ -18,8 +19,10 @@ pub struct WornItem {
 pub struct Carrying {
 	pub primary_hand: Option<ItemId>,
 	pub secondary_hand: Option<ItemId>,
-	/// Worn items, at most one per body location, in the order they were put on.
+	/// Worn items, at most one per body location, in the layering order of the body location group.
 	pub worn: Vec<WornItem>,
+	/// CE4: the attached list; none until the character is given one for a group of locations.
+	pub attached: Option<AttachedList>,
 	/// W7: the most weight the character carries before being over-encumbered.
 	pub max_weight: f32,
 }
@@ -61,6 +64,12 @@ pub struct Container {
 	pub(crate) container_type: String,
 	pub(crate) items: Vec<ItemId>,
 	pub(crate) holder: Holder,
+	/// CO6: the pane's flag: set by every change of the list until the pane clears it.
+	pub(crate) draw_dirty: bool,
+	/// CO6: the network's flag: set by every change of the list.
+	pub(crate) dirty: bool,
+	/// Whether a character has looked through the container (a map container starts unexplored).
+	pub(crate) explored: bool,
 }
 
 /// The container type of fridges and freezers (F4).
@@ -80,6 +89,9 @@ impl Container {
 			container_type: UNTYPED.to_owned(),
 			items: Vec::new(),
 			holder,
+			draw_dirty: true,
+			dirty: true,
+			explored: false,
 		}
 	}
 
@@ -91,6 +103,40 @@ impl Container {
 	/// Who holds the container.
 	pub fn holder(&self) -> &Holder {
 		&self.holder
+	}
+
+	/// CO6: an item came or went.
+	pub(super) fn mark_changed(&mut self) {
+		self.draw_dirty = true;
+		self.dirty = true;
+	}
+
+	/// `isDrawDirty` (CO6).
+	pub fn is_draw_dirty(&self) -> bool {
+		self.draw_dirty
+	}
+
+	/// `isDirty` (CO6).
+	pub fn is_dirty(&self) -> bool {
+		self.dirty
+	}
+
+	/// `isExplored`.
+	pub fn is_explored(&self) -> bool {
+		self.explored
+	}
+
+	/// `getType`: the container's type text (`none` until something sets one).
+	pub fn container_type(&self) -> &str {
+		&self.container_type
+	}
+
+	/// Whether this exact item is in the list (CO1: the list is what holds an item, whatever the item's own link says).
+	pub fn lists(
+		&self,
+		item: ItemId,
+	) -> bool {
+		self.items.contains(&item)
 	}
 
 	/// `getWeightReduction`.

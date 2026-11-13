@@ -10,6 +10,9 @@ host: `pz-lua-api` boots the Lua, fires the events and depends on this crate; th
   in file and code names, as in the specs.
 - **Not committed: the list of every other name.** The complete class and method lists are game interface data and come from the user's
   install: `.local/lua-api/surface.txt`, written by `tools/gen_lua_api/gen_lua_api.py` (gitignored with the rest of `.local/`).
+- **Not committed: the credits lists.** The groups, roles and names of the credits screen are in the game's own code, not in a data file. The client reads
+  `.local/credits/credits.tsv`, which `tools/gen_credits/gen_credits.py` writes from a recorded stock run (`support/client/credits_book.rs`, deviation D216);
+  without it the lists are empty.
 - **Generated at boot: a placeholder for every other name.** `logic::surface` reads the list, `logic::install` registers every class,
   class table, global function and event of it with the VM, and `logic::stubs` makes each method a placeholder that logs "not
   implemented yet" and returns nothing (typed by the list's signatures where it has them). The hand-written classes are laid over the

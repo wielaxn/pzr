@@ -119,7 +119,6 @@ pub fn functions(host: &Rc<Host>) -> Vec<MethodDef> {
 			}
 			Ok(Return::Value(Value::Table(table)))
 		})
-		.static_fn("getPlayer", &[], "IsoPlayer", |_| Ok(Return::Null))
 		.static_fn("getMaxActivePlayers", &[], "int", |_| Ok(Return::Int(MAX_ACTIVE_PLAYERS)));
 	class.build().statics
 }

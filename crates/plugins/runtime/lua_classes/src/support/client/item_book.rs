@@ -40,6 +40,11 @@ impl ItemBook {
 		self.catalog.all().get(position)
 	}
 
+	/// How many scripts there are.
+	pub fn script_count(&self) -> usize {
+		self.catalog.all().len()
+	}
+
 	/// The positions of the scripts that carry a tag, given in stored form (`base:ismemento`), in the order of their first definition.
 	pub fn positions_with_tag(
 		&self,

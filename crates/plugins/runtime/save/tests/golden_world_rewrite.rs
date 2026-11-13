@@ -107,10 +107,11 @@ fn touch_chunks_without_changing_them(
 	chunks: &[ChunkPos],
 ) -> Vec<ChunkPos> {
 	let terrain = runner.resources.read::<Terrain>().expect("the terrain");
+	let view = terrain.view();
 	let mut commands = runner.resources.write::<WorldCommands>().expect("the recorded edits");
 	let mut touched = Vec::new();
 	for &pos in chunks {
-		let chunk = terrain.view().chunk(pos).expect("the demanded chunk is loaded");
+		let chunk = view.chunk(pos).expect("the demanded chunk is loaded");
 		let first_object = chunk.levels().find_map(|z| {
 			chunk.squares(z).find_map(|square| {
 				square.objects().next().map(|object| (square.pos(), object.sprite()))

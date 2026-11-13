@@ -224,9 +224,9 @@ fn with_tiny_fonts(f: &Fixture) {
 	);
 	write(&install, "media/fonts/tiny.fnt", FONT_FILE);
 	write_png_header(&install.join("media/fonts/tiny.png"), 64, 64);
-	let textures = InterfaceTextures::read_install(&install);
-	f.client().fonts.replace(FontBook::read_install(&install, &textures, "EN", 1, false));
-	f.client().textures.borrow_mut().use_install(Arc::new(textures));
+	let textures = Arc::new(InterfaceTextures::read_install(&install));
+	f.client().fonts.replace(FontBook::read_install(&install, &textures, "EN", 1, false, false));
+	f.client().textures.borrow_mut().use_install(textures);
 }
 
 #[test]

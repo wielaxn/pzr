@@ -9,7 +9,7 @@
 //! - [`audio`]: the `audio.*` values (mode, FMOD folder, master volume) and their precedence chain.
 //! - [`numbers`]: quantities that are not yes or no (`[numbers]` and `number.*` pairs), declared as [`NumberDecl`].
 //! - [`keys`]: key bindings (`[keys]` and `key.*` pairs), declared as [`KeyDecl`].
-//! - [`catalog`]: the text `--list-settings` prints: every switch with its kind and default per profile, every number, every key.
+//! - [`catalog`]: the text `pzr settings list` prints: every switch with its kind and default per profile, every number, every key.
 //! - [`switch`]: the declaration of one switch and its kind and scope.
 //! - [`registry`]: all declarations, checked.
 //! - [`namespace`]: the dotted namespace tree.

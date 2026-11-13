@@ -12,6 +12,9 @@ pub struct BitmapFont {
 	pub kernings: HashMap<(u32, u32), i32>,
 	/// The file names of the page images, by page number.
 	pub pages: Vec<String>,
+	/// The distance from the top of a line to the baseline of its glyphs, from the description file's `common` line (the `base` field of the
+	/// public BMFont format). The glyphs' y offsets count from the top of the line, so this is where the baseline of the font's text lies.
+	pub base_line: i32,
 }
 
 /// The code of the space, which the line height ignores (F8).

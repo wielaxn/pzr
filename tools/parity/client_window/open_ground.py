@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run about on open ground in the live client and tell whether the simulated place or the picture stalls.
 
-Starts `pz-client --single-player --position-log --frame-trace` on a private hidden display, holds the run key and alternates A and D (or
+Starts `pz-client pzr play --position-log --frame-trace` on a private hidden display, holds the run key and alternates A and D (or
 another pair) every N milliseconds for a number of seconds, then reads both logs:
 
   * the position log (the simulation, one line per update): updates with keys held in which the place did not move, in stretches, with
@@ -84,10 +84,10 @@ def main():
     env = run_client.client_env(display, scratch)
     try:
         trace, log = scratch / "trace.jsonl", scratch / "position.jsonl"
-        extra = ["--size", "640x360", "--profile", args.profile, "--frame-trace", str(trace), "--position-log", str(log),
-                 "--report", str(scratch / "report.json"), "--single-player"]
+        extra = ["--window", "640x360", "--profile", args.profile, "--frame-trace", str(trace), "--position-log", str(log),
+                 "--report", str(scratch / "report.json"), "play"]
         run_client.require_silent_audio(env, "open-ground")
-        client = subprocess.Popen([str(binary), *extra], cwd=run_client.ROOT, env=env, stdout=open(scratch / "client.log", "w"),
+        client = subprocess.Popen([str(binary), "-nosound", "pzr", *extra], cwd=run_client.ROOT, env=env, stdout=open(scratch / "client.log", "w"),
                                   stderr=subprocess.STDOUT)
         run_client.wait_for_window(env, client)
         run_client.xdo(env, "mousemove", 640, 360)

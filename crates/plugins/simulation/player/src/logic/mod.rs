@@ -9,6 +9,8 @@
 //! - [`strafe`]: the strafe variable, the move direction in the body's frame and the speed at each angle to the facing (PL-A2, AIM-S6).
 //! - [`strafe_ramp`]: how an aiming player without the strafe clips picks up speed and loses it (AIM-S8).
 //! - [`turning`]: the body angle turning towards the facing (PL-T1 to PL-T3, PL-T6).
+//! - [`shortest_angle`]: the shortest signed angle between two directions in single-precision radians, shared by the body's step and the
+//!   animation's turn flags (animation-state AS25a).
 //!
 //! The step against the squares, the separation of characters and the sprint fall at a wall are in `pz-collision`.
 
@@ -16,6 +18,7 @@ pub mod aiming;
 pub mod gait;
 pub mod keys;
 pub mod rules;
+pub mod shortest_angle;
 pub mod speed;
 pub mod startup;
 pub mod strafe;

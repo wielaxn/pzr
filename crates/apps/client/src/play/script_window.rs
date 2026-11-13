@@ -1,4 +1,4 @@
-//! A scripted run in the window (`--input-script` with `--capture` or `--frames`): every frame runs exactly one update with the keys the
+//! A scripted run in the window (`pzr script` with `--capture` or `--frames`): every frame runs exactly one update with the keys the
 //! script holds, whatever the real keys and the real time are; after `--step-to N` updates of the script the world stands still and the
 //! window goes on drawing, so the picture it captures is the one of update N. The picture of update N is drawn at no blend: the update that
 //! just ran is on screen, as the position log lists it.

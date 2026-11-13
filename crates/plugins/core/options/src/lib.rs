@@ -6,7 +6,7 @@
 //! `pz-engine-settings` fails when a name is in both places).
 //!
 //! - [`logic`]: reading and writing the files (the readers are `pz-data-options`), the `option.NAME=VALUE` overrides, the names
-//!   the stock owns, the listing for `--list-settings`.
+//!   the stock owns, the listing for `pzr settings list`.
 //! - [`types`]: the files a run reads, the error.
 //! - [`ecs`]: [`OptionsPlugin`], the stores ([`ClientOptionsStore`], [`ServerSettings`], [`SandboxVariables`]), the typed groups
 //!   of the client options ([`ControlOptions`], [`SoundOptions`], [`GraphicsOptions`], [`ZoomOptions`], [`AimMarkerOptions`], [`LightingOptions`]) and the setter API

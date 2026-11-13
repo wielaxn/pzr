@@ -19,6 +19,7 @@ const MAIN_BANK: usize = 0x1001;
 pub const CLICK_EVENT: usize = 0x2000;
 pub const AMBIENCE_EVENT: usize = 0x2001;
 const PATHLESS_EVENT: usize = 0x2002;
+pub const MUSIC_EVENT_DESCRIPTION: usize = 0x2003;
 const FIRST_INSTANCE: usize = 0x3000;
 const INFO_BUS: usize = 0x4000;
 const MASTER_BUS: usize = 0x4001;
@@ -524,6 +525,7 @@ unsafe extern "C" fn get_event(
 	let found = match unsafe { text(path) }.as_str() {
 		"event:/UI/Click" => CLICK_EVENT,
 		"event:/World/Ambiance" => AMBIENCE_EVENT,
+		"event:/Music/Main" => MUSIC_EVENT_DESCRIPTION,
 		_ => return NOT_FOUND,
 	};
 	unsafe { *out = address(found) };
@@ -549,10 +551,14 @@ unsafe extern "C" fn get_vca(
 	path: *const c_char,
 	out: *mut *mut Vca,
 ) -> c_int {
-	if unsafe { text(path) } != "vca:/Settings_Music" {
-		return NOT_FOUND;
-	}
-	unsafe { *out = address(MUSIC_VCA) };
+	let found = match unsafe { text(path) }.as_str() {
+		"vca:/Settings_Music" => MUSIC_VCA,
+		"vca:/Settings_Sfx" => MUSIC_VCA + 1,
+		"vca:/Settings_Ambience" => MUSIC_VCA + 2,
+		"vca:/Settings_VehicleEngines" => MUSIC_VCA + 3,
+		_ => return NOT_FOUND,
+	};
+	unsafe { *out = address(found) };
 	RESULT_OK
 }
 
@@ -662,10 +668,10 @@ unsafe extern "C" fn set_global(
 }
 
 unsafe extern "C" fn vca_volume(
-	_: *mut Vca,
+	vca: *mut Vca,
 	volume: f32,
 ) -> c_int {
-	record(format!("vca_volume {volume}"));
+	record(format!("vca_volume {} {volume}", vca as usize - MUSIC_VCA));
 	RESULT_OK
 }
 
@@ -748,6 +754,89 @@ unsafe extern "C" fn sound_release(sound: *mut Sound) -> c_int {
 	RESULT_OK
 }
 
+unsafe extern "C" fn set_software_format(
+	_: *mut CoreSystem,
+	rate: c_int,
+	mode: c_int,
+	raw: c_int,
+) -> c_int {
+	record(format!("software_format {rate} {mode} {raw}"));
+	RESULT_OK
+}
+
+unsafe extern "C" fn set_3d_settings(
+	_: *mut CoreSystem,
+	distance: f32,
+	doppler: f32,
+	rolloff: f32,
+) -> c_int {
+	record(format!("settings_3d {distance} {doppler} {rolloff}"));
+	RESULT_OK
+}
+
+/// The shared parameters the fake knows by name; a parameter's id is its place in this list.
+const KNOWN_GLOBAL_PARAMETERS: [&str; 10] = [
+	"Season",
+	"MusicActionStyle",
+	"MusicIntensity",
+	"MusicThreat",
+	"MusicState",
+	"MusicToggleMute",
+	"MusicWakeState",
+	"MusicZombiesTargeting",
+	"MusicZombiesVisible",
+	"WeatherWind",
+];
+
+unsafe extern "C" fn global_parameter_by_name(
+	_: *mut StudioSystem,
+	name: *const c_char,
+	description: *mut ParameterDescription,
+) -> c_int {
+	let name = unsafe { text(name) };
+	let Some(index) = KNOWN_GLOBAL_PARAMETERS.iter().position(|known| *known == name) else {
+		return NOT_FOUND;
+	};
+	unsafe {
+		*description = ParameterDescription {
+			id: ParameterId {
+				data1: index as c_uint,
+				data2: 7,
+			},
+			..ParameterDescription::empty()
+		};
+	}
+	RESULT_OK
+}
+
+unsafe extern "C" fn set_global_by_id(
+	_: *mut StudioSystem,
+	id: ParameterId,
+	value: f32,
+	_: c_int,
+) -> c_int {
+	let name = KNOWN_GLOBAL_PARAMETERS.get(id.data1 as usize).copied().unwrap_or("?");
+	record(format!("global_id {name} {value}"));
+	RESULT_OK
+}
+
+unsafe extern "C" fn instance_callback(
+	instance: *mut EventInstance,
+	_: EventCallback,
+	mask: c_uint,
+) -> c_int {
+	record(format!("callback {:#x} {mask}", instance as usize));
+	RESULT_OK
+}
+
+unsafe extern "C" fn group_paused(
+	group: *mut ChannelGroup,
+	paused: c_int,
+) -> c_int {
+	record(format!("group_paused {:#x} {paused}", group as usize));
+	RESULT_OK
+}
+
 /// A table whose functions record their calls and answer from the made-up banks above; the rest answer "not supported".
 pub fn fake_table() -> FunctionTable {
 	let mut table = FunctionTable::unsupported();
@@ -809,5 +898,11 @@ pub fn fake_table() -> FunctionTable {
 	table.channel_is_playing = channel_is_playing;
 	table.channel_group_set_volume = group_volume;
 	table.sound_release = sound_release;
+	table.system_set_software_format = set_software_format;
+	table.system_set_3d_settings = set_3d_settings;
+	table.studio_system_get_parameter_description_by_name = global_parameter_by_name;
+	table.studio_system_set_parameter_by_id = set_global_by_id;
+	table.event_instance_set_callback = instance_callback;
+	table.channel_group_set_paused = group_paused;
 	table
 }

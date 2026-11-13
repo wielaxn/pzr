@@ -8,7 +8,7 @@ use std::sync::Arc;
 
 use pz_data_characters::character_definitions::{CharacterDefinition, DefinitionKind};
 use pz_items::environment::ItemEnvironment;
-use pz_items::inventory::{AcceptAnything, Item, ItemAcceptor, ItemCategory};
+use pz_items::inventory::{AcceptAnything, Item, ItemAcceptor, ItemClass};
 use pz_lua_classes::sim_api::{CellLayout, OptionBook, SimInputs};
 use pz_probe_kit::config::repo_root;
 use pz_probe_kit::files::read_json_lines;
@@ -31,7 +31,7 @@ impl ItemAcceptor for ShippedAcceptFunctions {
 		candidate: &Item,
 	) -> bool {
 		match accept_function {
-			"AcceptItemFunction.KeyRing" => candidate.category() == ItemCategory::Key,
+			"AcceptItemFunction.KeyRing" => candidate.class() == ItemClass::Key,
 			_ => AcceptAnything.accepts(accept_function, container_item, candidate),
 		}
 	}

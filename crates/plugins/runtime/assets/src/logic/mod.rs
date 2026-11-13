@@ -2,6 +2,7 @@
 
 pub mod bitmap_font_file;
 pub mod depth_map;
+pub mod fallback_glyphs;
 pub mod font_list;
 pub mod font_loading;
 pub mod image;

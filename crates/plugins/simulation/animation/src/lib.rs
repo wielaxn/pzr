@@ -9,12 +9,15 @@
 //! - [`types`]: the plain data the rules and the components share, one to a file.
 //! - [`ecs`]: [`ActorAnimationPlugin`] (any kind of actor) and [`AnimationPlugin`] (adds the local player's variables and speed), the components of an animated actor, the `AnimationLibrary` and `ClipStore` resources, the handoffs and
 //!   the systems of the `Animation` stage, which runs after the movement and behaviour stages and before vision: `player_animation_variables`,
-//!   `evaluate_action_states`, `set_animator_layers`, `choose_nodes`, `update_nodes`, `advance_tracks`, `fire_node_events`,
-//!   `hold_flags_while_alive`, `extract_root_motion`, `publish_clip_speed`, `step_twist_angles`, `set_twist_switch`, `mix_poses`.
+//!   `evaluate_action_states`, `apply_traversal_states`, `set_animator_layers`, `choose_nodes`, `update_nodes`, `advance_tracks`,
+//!   `fire_node_events`, `apply_traversal_events`, `hold_flags_while_alive`, `extract_root_motion`, `publish_clip_speed`, `step_twist_angles`, `set_twist_switch`, `set_look_angle`, `mix_poses`.
 //! - [`install`]: reading the action groups, animation sets and clips of an install.
 //!
-//! Built and checked: the locomotion states of the player (idle, movement, run, sprint, turning) against the oracle traces. The other
-//! states of the 98 are read from the data and evaluated by the same machine, but nothing checks them yet. Seams left open are listed in
+//! Built and checked: the locomotion states of the player (idle, movement, run, sprint, turning) against the oracle traces, and the 14
+//! traversal states (climbing, vaulting, ladders, ropes, falling, getting up, collide, bumped): their variables, their node choice over
+//! every node of the install, their entry and exit on the data, and movement ignored in them (`logic::traversal`). The paths through
+//! them (the vault's travel, positions, heights, damage) are not built. The other states of the 98 are read from the data and evaluated
+//! by the same machine, but nothing checks them yet. Seams left open are listed in
 //! the design document: the turn of root motion by the body angle (measured here, `RootMotion::in_world`), deferred rotation, the
 //! hold of the root-motion bone in the pose, random clip choice and start time, and the Lua condition.
 
@@ -36,6 +39,7 @@ pub use ecs::handoffs::{ActionStateChange, ActionStateChanges, FiredEvents};
 pub use ecs::plugin::{ActorAnimationPlugin, AnimationPlugin};
 pub use ecs::resources::animation_library::AnimationLibrary;
 pub use ecs::resources::clip_store::ClipStore;
+pub use ecs::resources::idle_blend_variant::IdleBlendVariant;
 pub use ecs::resources::kind_animation::KindAnimation;
 pub use types::{ActionMachineState, AnimationEvent, VariableValue};
 

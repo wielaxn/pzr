@@ -104,6 +104,7 @@ credit required, a separate licence per shipped title. **Verify all of it at the
   nothing in this section changes `platforms.md`.
 - Bank files are the game's assets (about 1.4 GB). We never copy them; the loader reads them in place.
 - `cargo xtask check-tree` must keep rejecting `.bank`, `.fsb` and FMOD binaries from the repository. The probe's outputs stay in `.local/golden/audio/`.
+- **Bink video runtime (2026-11-12):** the install's `natives/libBink2x64.so` is loaded from the user's own install at run time (`dlopen` by path, calls looked up by name from the public Bink API documents), the same position as case (a) for FMOD; nothing of it is shipped, bundled or linked at build time, no symbol listing or disassembly of it was used, and the credits keep the "Uses Bink Video" line (`spec/ui/video.md`, `spec/QUESTIONS.md` `ui.video.source.001`).
 
 ### Questions to ask
 

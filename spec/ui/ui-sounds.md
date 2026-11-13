@@ -12,6 +12,11 @@ manager has no `isUiSoundMuted`, no handle was ever non-zero, `getUIEmitter()` g
 except the new rule U9 below and the script data; they need a run with the audio engine on (the harness must keep the sound muted by
 zeroing the volumes, not by switching sound off).
 
+Update 2026-11-11 (spec writer): the playback rules are now measured with the stock's audio call trace and written in [audio/ui](../audio/ui.md) (UA7 to UA12, UA13 to UA26 for the names the Lua plays and when).
+It confirms U1 (nil name: no call), U2 (one start; the four parameters of step (c) are **not sent**: the UI events have none; the position is set in a world only and before the start), U4 (the loading click, the engine's
+button click on the release), U5 (`MusicState` 0 menu, 1 loading, 2 game, 3 pause) and U7 (the sound option moves its VCA at once). The volume group of the UI events is the question QC-ui-volume-group: the UI events
+start outside the in-game bus (a pause of the game does not stop them).
+
 ## Behaviour
 
 Interface sounds are played by Lua (`getSoundManager():playUISound(<name>)`) and by three places in the engine. A "UI sound" is any

@@ -6,7 +6,9 @@ use std::time::Duration;
 use pz_camera::logic::actions::HeldGaitKeys;
 use pz_camera::logic::camera::HeldDirections;
 use pz_render_shared::ecs::resources::played_body::PlayedBody;
+use pz_render_shared::lighting::LiveClimate;
 use pz_render_shared::projection::FollowedPosition;
+use pz_render_shared::world::SharedTerrain;
 
 use crate::logic::interpolation::{LastTwoFacings, LastTwoUpdates};
 
@@ -88,6 +90,23 @@ pub trait Play {
 	/// Where a script has the pointer, in window pixels (the window pointer, before the camera makes its pair of it), instead of the real
 	/// mouse. `None` (the default): the real pointer.
 	fn scripted_pointer(&self) -> Option<(f32, f32)> {
+		None
+	}
+
+	/// Whether the game is paused: no update runs, the camera still moves (spec live-start LS24).
+	fn is_paused(&self) -> bool {
+		false
+	}
+
+	/// The game's world, which the window draws as the game changes it: the one world of the game, held by its simulation. `None` (the
+	/// default): the window builds the install's default world for itself.
+	fn scene_world(&self) -> Option<SharedTerrain> {
+		None
+	}
+
+	/// The climate the game's pictures are lit by: its climate manager's light channels and its clock's hour. `None` (the default): the pictures
+	/// are lit as a clear noon.
+	fn live_climate(&self) -> Option<LiveClimate> {
 		None
 	}
 

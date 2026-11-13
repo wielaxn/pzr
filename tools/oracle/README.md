@@ -249,7 +249,7 @@ seed; chunks the player has not seen load fresh, so squares hold what the map fi
 `tools/oracle/screen_scenes/make_render_scenes.py` writes the scene files `r_*.json` (run it again after editing; the files
 are generated). New scene keys (all optional): `phases` (a list of `{name, zoom, ox, oy, player, tiles}`: the scene is held once
 per phase and gives the shot `<scene>__<phase>`; `tiles` are `{x, y, z, sprite}` drawn on the client for that phase only),
-`ox`, `oy` (the player's place inside the square, 0 to 0.99), `vis` (`{radius, zmin, zmax}`: after each phase the sidecar
+`ox`, `oy` (the player's place inside the square, 0 to 0.99), `vis` (`{radius, zmin, zmax}`, and `verts: true` adds the eight vertex colours of every listed square, the game's packed colours, as a ninth field of the `squares` rows: after each phase the sidecar
 `visibility` lists every square in range with flags (1 exists, 2 can see, 4 could see, 8 seen, 16 outside, 32 room), light
 colour and every object's alpha and target alpha, and the characters' screen positions), `debug_options` (a map of the
 game's debug option names to booleans, for example the lighting-off option (see the scene files under `screen_scenes`); any scene with it starts the client with the

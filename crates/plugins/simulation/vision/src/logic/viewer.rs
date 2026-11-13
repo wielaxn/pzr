@@ -40,6 +40,20 @@ impl LookDirection {
 		}
 	}
 
+	/// A direction by its angle on the map in degrees: 0 east, 90 south (the angle of the vector `(x, y)`, as `atan2(y, x)`).
+	pub fn from_world_degrees(degrees: f64) -> LookDirection {
+		let radians = degrees.to_radians();
+		LookDirection {
+			x: radians.cos(),
+			y: radians.sin(),
+		}
+	}
+
+	/// The angle of the direction on the map in degrees: 0 east, 90 south, from -180 up to 180.
+	pub fn world_degrees(self) -> f64 {
+		self.y.atan2(self.x).to_degrees()
+	}
+
 	/// The same direction turned half way round.
 	pub fn reversed(self) -> LookDirection {
 		LookDirection {
@@ -229,6 +243,17 @@ mod tests {
 			headlights_on: false,
 		});
 		assert_eq!(passenger.cone_axis(), LookDirection::NORTH);
+	}
+
+	#[test]
+	fn world_degrees_are_the_angle_of_the_vector_and_round_trip() {
+		let south = LookDirection::from_world_degrees(90.0);
+		assert!(south.x.abs() < 1e-12 && (south.y - 1.0).abs() < 1e-12);
+		for degrees in [-170.0, -90.0, 0.0, 33.3, 179.0] {
+			assert!(
+				(LookDirection::from_world_degrees(degrees).world_degrees() - degrees).abs() < 1e-9
+			);
+		}
 	}
 
 	#[test]

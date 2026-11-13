@@ -24,6 +24,9 @@ pub enum Registration {
 	/// A folder is known only once its own loading has started, so a file of an earlier folder that requires a file of a later one
 	/// gets a warning and nothing back (the client; spec/ui/boot-and-flow.md B2).
 	FolderByFolder,
+	/// The dedicated server's folders are known from the start; the client's files are listed too but known to `require` only once the boot
+	/// has ended, so a probe script on a server can load an interface class by name (the stock's server answers such a require).
+	ClientFilesAfterBoot,
 }
 
 /// A file that is running right now.
@@ -46,6 +49,8 @@ struct Shared {
 	registration: Registration,
 	/// The folder whose files are being run; none before the first file.
 	opened: Option<Pass>,
+	/// Whether `require` may find the client's files (see [`Registration::ClientFilesAfterBoot`]).
+	client_files_open: bool,
 }
 
 impl Shared {
@@ -58,6 +63,9 @@ impl Shared {
 			(Registration::FolderByFolder, Some(opened)) => self.files[index].pass <= opened,
 			(Registration::FolderByFolder, None) => false,
 			(Registration::AllAtOnce, _) => true,
+			(Registration::ClientFilesAfterBoot, _) => {
+				self.client_files_open || self.files[index].pass != Pass::Client
+			}
 		}
 	}
 
@@ -90,9 +98,11 @@ impl Shared {
 	}
 }
 
-/// Runs the files of a boot.
+/// Runs the files of a boot, and later the files of a folder the boot left for a later time.
 pub struct Runner {
 	shared: Rc<RefCell<Shared>>,
+	/// The loader chunk's function that runs the file at an index once; made when the first folder runs.
+	load_index: RefCell<Option<Function>>,
 }
 
 impl Runner {
@@ -114,21 +124,44 @@ impl Runner {
 		lua.set_logger(move |entry| sink.borrow_mut().note_log_entry(entry));
 		Runner {
 			shared,
+			load_index: RefCell::new(None),
 		}
 	}
 
-	/// Installs `require`, then runs every file in order.
-	pub fn run_all(
+	/// From now on `require` finds the client's files too (a no-op unless the boot registered them for this).
+	pub fn open_client_files(&self) {
+		self.shared.borrow_mut().client_files_open = true;
+	}
+
+	/// Runs the files of the folders `passes` in file order, installing `require` first when no folder has run yet. A file that already ran does not
+	/// run again.
+	pub fn run_passes(
 		&self,
 		lua: &Lua,
+		passes: &[Pass],
 	) -> Result<(), LuaError> {
-		let load_index = self.install_loader(lua)?;
+		let load_index = self.loader(lua)?;
 		let count = self.shared.borrow().files.len();
 		for index in 0..count {
+			if !passes.contains(&self.shared.borrow().files[index].pass) {
+				continue;
+			}
 			self.open_folder_of(index);
 			load_index.call(&[Value::Number(index as f64)])?;
 		}
 		Ok(())
+	}
+
+	fn loader(
+		&self,
+		lua: &Lua,
+	) -> Result<Function, LuaError> {
+		if let Some(made) = self.load_index.borrow().clone() {
+			return Ok(made);
+		}
+		let made = self.install_loader(lua)?;
+		*self.load_index.borrow_mut() = Some(made.clone());
+		Ok(made)
 	}
 
 	/// Moves what the runner recorded into `report`: the files, the failed requires, the placeholders the files called and the log.

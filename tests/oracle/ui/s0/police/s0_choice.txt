@@ -1,0 +1,3 @@
+profession=policeofficer
+trait=handy
+trait=smoker

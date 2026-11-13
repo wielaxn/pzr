@@ -5,7 +5,8 @@
 //! painted over them (O5) with the stencil: sprite pixels over pixels the tile already holds are drawn first,
 //! without a depth test, then the pixels elsewhere with it. The sprites of the late pass (furniture, windows, doors and
 //! curtains, objects.md T1) come after the ordinary sprites of their level and are tested the same way but write no
-//! depth, so a later sprite of the pass covers them.
+//! depth, so a later sprite of the pass covers them. A canvas that a body is shown over later also keeps the late sprites that cover a pixel in two
+//! layers of its own (their colour and their depth), which the body meets.
 //!
 //! [`WorldPipelines`] is what does not change from picture to picture and [`GpuAtlasSlot`] the atlas that lasts for the run. The caller
 //! keeps both and gives them to [`WorldPipelines::record`] with the views to draw into.
@@ -20,14 +21,16 @@ use pz_render_shared::world::trees::mask::MASK_SIDE;
 
 use crate::targets::{COLOUR_FORMAT, RGBA_BYTES, upload_texture};
 use crate::tile_pipelines::{
-	DrawRule, bind_group_layout_description, make_clear_pipeline, make_pipeline,
+	DrawRule, bind_group_layout_description, make_clear_pipeline, make_late_clear_pipeline,
+	make_pipeline,
 };
 use crate::vertices::{VERTEX_BYTES, VERTICES_PER_QUAD, push_quad};
 
 const DEPTH_ATLAS_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::R8Unorm;
 /// Pixels with less alpha than this are not drawn (one 8-bit alpha step).
 const ALPHA_CUTOFF: f32 = 1.0 / 255.0;
-const UNIFORM_FLOATS: usize = 16;
+const UNIFORM_FLOATS: usize = 12;
+// pzr:dev D224 the tile shader rounds the place of a pixel over its sprite's light shape to a 4096th, so the light is the same in a canvas and in the window over it
 const SHADER: &str = include_str!(concat!(env!("OUT_DIR"), "/tile.wgsl"));
 const CLEAR_SHADER: &str = include_str!(concat!(env!("OUT_DIR"), "/clear_region.wgsl"));
 
@@ -38,9 +41,28 @@ pub enum WorldPass {
 	Region(PixelRegion),
 }
 
+/// What the world pass draws into: the colour picture, the picture of what the floors the polygon darkens contributed to it (the host takes the
+/// polygon's share of it away when it shows the picture), the depth and stencil buffer, and for a canvas the layers of its late sprites.
+#[derive(Clone, Copy)]
+pub struct WorldViews<'a> {
+	pub colour: &'a wgpu::TextureView,
+	pub floor: &'a wgpu::TextureView,
+	pub depth: &'a wgpu::TextureView,
+	/// The late sprites' layers of a canvas (none for a picture no body is shown over later).
+	pub late: Option<LateViews<'a>>,
+}
+
+/// The two pictures a canvas keeps of the late sprites that cover a pixel: their colour, premultiplied by their alpha and blended in drawing order,
+/// and the depth of the last of them packed into the red, green and blue channels.
+#[derive(Clone, Copy)]
+pub struct LateViews<'a> {
+	pub colour: &'a wgpu::TextureView,
+	pub depth: &'a wgpu::TextureView,
+}
+
 /// What the render passes of one picture's sprites share.
 struct SpritePasses<'a> {
-	views: (&'a wgpu::TextureView, &'a wgpu::TextureView),
+	views: WorldViews<'a>,
 	bindings: &'a [(usize, wgpu::BindGroup)],
 	vertices: &'a wgpu::Buffer,
 	draws: &'a [TileDraw],
@@ -58,11 +80,15 @@ pub struct WorldPipelines {
 	late_own_tile_pipeline: wgpu::RenderPipeline,
 	/// The late pass: elsewhere, where the depth lets the sprite through, writing no depth.
 	late_nearer_pipeline: wgpu::RenderPipeline,
+	/// After the picture: the late sprites that cover, into the late layers.
+	late_cover_pipeline: wgpu::RenderPipeline,
 	/// Ground cover of the cosmetic rule: the two tile rules of the ordinary pass, without depth writes.
 	cover_nearer_pipeline: wgpu::RenderPipeline,
 	cover_same_tile_pipeline: wgpu::RenderPipeline,
 	/// Clears a region of a canvas that is drawn again.
 	clear_region_pipeline: wgpu::RenderPipeline,
+	/// Clears a region of the late layers of a canvas that is drawn again.
+	clear_late_pipeline: wgpu::RenderPipeline,
 }
 
 /// The atlas that lasts for the run, for frames that carry only new sprites: its textures and the generation of the atlas they hold.
@@ -97,15 +123,22 @@ impl WorldPipelines {
 			bind_group_layouts: &[Some(&bind_group_layout)],
 			immediate_size: 0,
 		});
+		let no_bindings = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+			label: Some("late layers clear layout"),
+			bind_group_layouts: &[],
+			immediate_size: 0,
+		});
 		let pipeline = |rule| make_pipeline(device, &module, &layout, rule);
 		WorldPipelines {
 			nearer_pipeline: pipeline(DrawRule::TileIsAbsent),
 			same_tile_pipeline: pipeline(DrawRule::TileIsPresent),
 			late_own_tile_pipeline: pipeline(DrawRule::LateOverOwnTile),
 			late_nearer_pipeline: pipeline(DrawRule::LateWhereNearer),
+			late_cover_pipeline: pipeline(DrawRule::LateCover),
 			cover_nearer_pipeline: pipeline(DrawRule::CoverIsAbsent),
 			cover_same_tile_pipeline: pipeline(DrawRule::CoverIsPresent),
 			clear_region_pipeline: make_clear_pipeline(device, &clear_module, &layout),
+			clear_late_pipeline: make_late_clear_pipeline(device, &clear_module, &no_bindings),
 			bind_group_layout,
 		}
 	}
@@ -117,7 +150,7 @@ impl WorldPipelines {
 		atlas: &mut GpuAtlasSlot,
 		encoder: &mut wgpu::CommandEncoder,
 		frame: &Frame,
-		views: (&wgpu::TextureView, &wgpu::TextureView),
+		views: WorldViews<'_>,
 		pass: WorldPass,
 	) {
 		self.record_between(context, atlas, encoder, frame, views, pass, &mut |_| {});
@@ -133,19 +166,18 @@ impl WorldPipelines {
 		atlas: &mut GpuAtlasSlot,
 		encoder: &mut wgpu::CommandEncoder,
 		frame: &Frame,
-		(colour_view, depth_view): (&wgpu::TextureView, &wgpu::TextureView),
+		views: WorldViews<'_>,
 		pass: WorldPass,
 		between: &mut dyn FnMut(&mut wgpu::CommandEncoder),
 	) {
 		let mask = atlas.mask_view(context, frame);
-		let shadow = shadow_view(context, frame);
 		let mut bindings = vec![(
 			0,
 			self.bind_group(
 				context,
 				frame,
 				(frame.atlas.width, frame.atlas.height),
-				(atlas.views(context, frame), mask.clone(), shadow.clone()),
+				(atlas.views(context, frame), mask.clone()),
 			),
 		)];
 		for run in &frame.later_atlases {
@@ -153,23 +185,94 @@ impl WorldPipelines {
 			let size = (run.atlas.width, run.atlas.height);
 			bindings.push((
 				run.first_draw,
-				self.bind_group(context, frame, size, (views, mask.clone(), shadow.clone())),
+				self.bind_group(context, frame, size, (views, mask.clone())),
 			));
 		}
 		let vertices = vertex_buffer(context, &frame.draws);
 		let cut = frame.body_after_draw.map(|at| at.min(frame.draws.len()));
 		let first_part = 0..cut.unwrap_or(frame.draws.len());
 		let sprites = SpritePasses {
-			views: (colour_view, depth_view),
+			views,
 			bindings: &bindings,
 			vertices: &vertices,
 			draws: &frame.draws,
 			world_pass: pass,
 		};
+		self.clear_late_layers(encoder, &sprites);
 		self.draw_sprites(encoder, &sprites, first_part, true);
 		if let Some(at) = cut {
 			between(encoder);
 			self.draw_sprites(encoder, &sprites, at..frame.draws.len(), false);
+		}
+		self.lay_late_layers(encoder, &sprites);
+	}
+
+	/// Resets the late layers of the canvas to what no late sprite covers: the whole of them, or the pixels of the region that is drawn again.
+	fn clear_late_layers(
+		&self,
+		encoder: &mut wgpu::CommandEncoder,
+		sprites: &SpritePasses<'_>,
+	) {
+		let Some(late) = sprites.views.late else {
+			return;
+		};
+		let whole = matches!(sprites.world_pass, WorldPass::Whole(_));
+		let load = |cleared: wgpu::Color| {
+			if whole {
+				wgpu::LoadOp::Clear(cleared)
+			} else {
+				wgpu::LoadOp::Load
+			}
+		};
+		let mut pass = begin_late_pass(
+			encoder,
+			late,
+			(load(wgpu::Color::TRANSPARENT), load(wgpu::Color::WHITE)),
+			None,
+		);
+		if let WorldPass::Region(region) = sprites.world_pass {
+			pass.set_scissor_rect(region.x, region.y, region.width, region.height);
+			pass.set_pipeline(&self.clear_late_pipeline);
+			pass.draw(0..3, 0..1);
+		}
+	}
+
+	/// Records the late sprites that cover into the canvas's late layers once the picture is drawn: for every pixel their colour (blended in drawing
+	/// order) and the depth of the last, where the depth the ordinary sprites left lets them through. A body drawn over the canvas later meets them:
+	/// the ordinary sprites hide it by the canvas's depth, a late sprite in front of it hides it or, when it is faint, lets it show through blended
+	/// under it, as the late pass of the stock does to a body drawn in the picture.
+	fn lay_late_layers(
+		&self,
+		encoder: &mut wgpu::CommandEncoder,
+		sprites: &SpritePasses<'_>,
+	) {
+		let Some(late) = sprites.views.late else {
+			return;
+		};
+		if !sprites.draws.iter().any(|draw| draw.late_pass) {
+			return;
+		}
+		// pzr:dev D221 the late sprites that cover are recorded after the picture so a body drawn over it later meets them; the stock's late pass draws over the body in the picture
+		let mut pass = begin_late_pass(
+			encoder,
+			late,
+			(wgpu::LoadOp::Load, wgpu::LoadOp::Load),
+			Some(sprites.views.depth),
+		);
+		let bindings = sprites.bindings;
+		pass.set_bind_group(0, &bindings[0].1, &[]);
+		if let WorldPass::Region(region) = sprites.world_pass {
+			pass.set_scissor_rect(region.x, region.y, region.width, region.height);
+		}
+		pass.set_vertex_buffer(0, sprites.vertices.slice(..));
+		pass.set_pipeline(&self.late_cover_pipeline);
+		let mut next_atlas = 1;
+		for (index, _) in sprites.draws.iter().enumerate().filter(|(_, draw)| draw.late_pass) {
+			while next_atlas < bindings.len() && bindings[next_atlas].0 <= index {
+				pass.set_bind_group(0, &bindings[next_atlas].1, &[]);
+				next_atlas += 1;
+			}
+			pass.draw(quad_vertices(index), 0..1);
 		}
 	}
 
@@ -179,9 +282,8 @@ impl WorldPipelines {
 		context: &GpuContext,
 		frame: &Frame,
 		atlas_size: (u32, u32),
-		((colour_atlas, depth_atlas), mask, shadow): (
+		((colour_atlas, depth_atlas), mask): (
 			(wgpu::TextureView, wgpu::TextureView),
-			wgpu::TextureView,
 			wgpu::TextureView,
 		),
 	) -> wgpu::BindGroup {
@@ -214,41 +316,55 @@ impl WorldPipelines {
 					binding: 3,
 					resource: wgpu::BindingResource::TextureView(&mask),
 				},
-				wgpu::BindGroupEntry {
-					binding: 4,
-					resource: wgpu::BindingResource::TextureView(&shadow),
-				},
 			],
 		})
 	}
 
-	/// One render pass over `range` of the draws. The first pass of a picture starts as the world pass says (cleared, or the kept canvas with its
+	/// The render pass the sprites are drawn in. The first pass of a picture starts as the world pass says (cleared, or the kept canvas with its
 	/// region cleared); a pass that continues it loads everything.
-	fn draw_sprites(
+	fn begin_world_pass<'e>(
 		&self,
-		encoder: &mut wgpu::CommandEncoder,
+		encoder: &'e mut wgpu::CommandEncoder,
 		sprites: &SpritePasses<'_>,
-		range: std::ops::Range<usize>,
 		starts_the_picture: bool,
-	) {
-		let (colour_view, depth_view) = sprites.views;
-		let (colour_load, depth_load, stencil_load) = match sprites.world_pass {
-			WorldPass::Whole(background) if starts_the_picture => {
-				(wgpu::LoadOp::Clear(background), wgpu::LoadOp::Clear(1.0), wgpu::LoadOp::Clear(0))
-			}
-			_ => (wgpu::LoadOp::Load, wgpu::LoadOp::Load, wgpu::LoadOp::Load),
+	) -> wgpu::RenderPass<'e> {
+		let WorldViews {
+			colour: colour_view,
+			floor: floor_view,
+			depth: depth_view,
+			late: _,
+		} = sprites.views;
+		let (colour_load, floor_load, depth_load, stencil_load) = match sprites.world_pass {
+			WorldPass::Whole(background) if starts_the_picture => (
+				wgpu::LoadOp::Clear(background),
+				wgpu::LoadOp::Clear(wgpu::Color::TRANSPARENT),
+				wgpu::LoadOp::Clear(1.0),
+				wgpu::LoadOp::Clear(0),
+			),
+			_ => (wgpu::LoadOp::Load, wgpu::LoadOp::Load, wgpu::LoadOp::Load, wgpu::LoadOp::Load),
 		};
-		let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+		encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
 			label: Some("world pass"),
-			color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-				view: colour_view,
-				depth_slice: None,
-				resolve_target: None,
-				ops: wgpu::Operations {
-					load: colour_load,
-					store: wgpu::StoreOp::Store,
-				},
-			})],
+			color_attachments: &[
+				Some(wgpu::RenderPassColorAttachment {
+					view: colour_view,
+					depth_slice: None,
+					resolve_target: None,
+					ops: wgpu::Operations {
+						load: colour_load,
+						store: wgpu::StoreOp::Store,
+					},
+				}),
+				Some(wgpu::RenderPassColorAttachment {
+					view: floor_view,
+					depth_slice: None,
+					resolve_target: None,
+					ops: wgpu::Operations {
+						load: floor_load,
+						store: wgpu::StoreOp::Store,
+					},
+				}),
+			],
 			depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
 				view: depth_view,
 				depth_ops: Some(wgpu::Operations {
@@ -263,7 +379,18 @@ impl WorldPipelines {
 			timestamp_writes: None,
 			occlusion_query_set: None,
 			multiview_mask: None,
-		});
+		})
+	}
+
+	/// One render pass over `range` of the draws.
+	fn draw_sprites(
+		&self,
+		encoder: &mut wgpu::CommandEncoder,
+		sprites: &SpritePasses<'_>,
+		range: std::ops::Range<usize>,
+		starts_the_picture: bool,
+	) {
+		let mut pass = self.begin_world_pass(encoder, sprites, starts_the_picture);
 		let bindings = sprites.bindings;
 		// the atlas the first draw of the range reads
 		let mut next_atlas = 1;
@@ -433,6 +560,43 @@ fn quad_vertices(index: usize) -> std::ops::Range<u32> {
 	first..first + VERTICES_PER_QUAD
 }
 
+/// A render pass over the late layers of a canvas, with the depth and stencil buffer the sprites are tested against (read only) when there is one.
+fn begin_late_pass<'e>(
+	encoder: &'e mut wgpu::CommandEncoder,
+	late: LateViews<'_>,
+	(colour_load, depth_load): (wgpu::LoadOp<wgpu::Color>, wgpu::LoadOp<wgpu::Color>),
+	tested_against: Option<&wgpu::TextureView>,
+) -> wgpu::RenderPass<'e> {
+	let attachment = |view, load| {
+		Some(wgpu::RenderPassColorAttachment {
+			view,
+			depth_slice: None,
+			resolve_target: None,
+			ops: wgpu::Operations {
+				load,
+				store: wgpu::StoreOp::Store,
+			},
+		})
+	};
+	encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+		label: Some("late layers pass"),
+		color_attachments: &[
+			attachment(late.colour, colour_load),
+			attachment(late.depth, depth_load),
+		],
+		depth_stencil_attachment: tested_against.map(|view| {
+			wgpu::RenderPassDepthStencilAttachment {
+				view,
+				depth_ops: None,
+				stencil_ops: None,
+			}
+		}),
+		timestamp_writes: None,
+		occlusion_query_set: None,
+		multiview_mask: None,
+	})
+}
+
 /// The views of an atlas that belongs to the picture alone: its pixels uploaded into new textures.
 fn whole_views(
 	context: &GpuContext,
@@ -453,11 +617,6 @@ fn uniform_bytes(
 	frame: &Frame,
 	(atlas_width, atlas_height): (u32, u32),
 ) -> Vec<u8> {
-	// the vision polygon: world picture pixels to a texel of its mask and the strength of its black (0: none)
-	let shadow = frame
-		.vision_shadow
-		.as_ref()
-		.map_or((1.0, 0.0, 0.0), |shadow| (shadow.picture_pixels_per_texel, 0.0, shadow.alpha));
 	let values: [f32; UNIFORM_FLOATS] = [
 		frame.width as f32,
 		frame.height as f32,
@@ -470,10 +629,6 @@ fn uniform_bytes(
 		OUTLINE_STRENGTH,
 		OUTLINE_GREY,
 		0.0,
-		0.0,
-		shadow.0,
-		shadow.1,
-		shadow.2,
 		0.0,
 	];
 	values.iter().flat_map(|v| v.to_le_bytes()).collect()
@@ -540,28 +695,4 @@ fn make_mask_texture(
 		},
 	);
 	texture
-}
-
-/// The vision polygon's coverage mask on the device (R8, 255 inside the shadow), or one empty texel for a frame without a polygon.
-fn shadow_view(
-	context: &GpuContext,
-	frame: &Frame,
-) -> wgpu::TextureView {
-	let (width, height, data) = match &frame.vision_shadow {
-		Some(shadow) => (shadow.width, shadow.height, shadow.coverage.clone()),
-		None => (1, 1, vec![0]),
-	};
-	upload_texture(
-		context,
-		"vision polygon",
-		wgpu::TextureFormat::R8Unorm,
-		wgpu::Extent3d {
-			width,
-			height,
-			depth_or_array_layers: 1,
-		},
-		&data,
-		1,
-	)
-	.create_view(&Default::default())
 }

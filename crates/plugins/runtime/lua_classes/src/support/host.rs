@@ -11,17 +11,26 @@
 use std::cell::{Cell, Ref, RefCell, RefMut};
 use std::collections::HashMap;
 use std::fmt::Display;
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 
 use pz_actors::headless::CharacterHost;
+use pz_actors::placement::Position;
 use pz_data_characters::character_definitions::CharacterDefinition;
 use pz_lua::{Exception, HandleBits, Return};
 
+use super::attached_book::{AttachedBook, SharedAttachedBook};
 use super::client::{ClientState, SharedClient};
+use super::container_lists::ContainerLists;
+use super::container_places::ContainerPlaces;
+use super::item_mod_data::ItemModData;
 use super::location_book::{LocationBook, SharedLocationBook};
+use super::location_constants::LocationConstants;
 use super::options::{OptionBook, OptionStore};
+use super::random_seed::FIXED_RANDOM_SEED;
 use super::sound::SoundHost;
+use super::survivor_names::SurvivorNames;
 use super::target::{API_OBJECT_KIND, ObjectTable, Target};
+use super::timed_actions::book::TimedActionBook;
 use crate::support::handles::character_of;
 
 /// The world as the Lua side shares it with the simulation.
@@ -69,14 +78,19 @@ pub struct Host {
 	locations: RefCell<Vec<String>>,
 	multiplier_factor: Cell<f32>,
 	random: RefCell<SplitMix>,
-	sound: SoundHost,
+	sound: Rc<SoundHost>,
 	location_book: SharedLocationBook,
+	attached_book: SharedAttachedBook,
+	location_constants: LocationConstants,
 	client: SharedClient,
+	item_mod_data: ItemModData,
+	container_places: ContainerPlaces,
+	container_lists: ContainerLists,
+	survivor_names: SurvivorNames,
+	character_mod_data: RefCell<HashMap<pz_entities::hecs::Entity, pz_lua::Table>>,
+	timed_actions: RefCell<TimedActionBook>,
+	me: Weak<Host>,
 }
-
-/// The seed of the generator behind `ZombRand` when no script overrides it. The Java generators cannot be pinned
-/// (spec oracle-capabilities O2), so any fixed start will do.
-const RANDOM_SEED: u64 = 0x5eed_c0ff_ee00_0001;
 
 /// The factor `GameTime.setMultiplier` holds until a script sets it.
 const DEFAULT_MULTIPLIER_FACTOR: f32 = 1.0;
@@ -106,20 +120,47 @@ impl Host {
 	) -> Rc<Host> {
 		let client = ClientState::shared();
 		client.definitions.borrow_mut().use_professions(inputs.professions);
-		Rc::new(Host {
-			world,
-			objects: RefCell::new(ObjectTable::default()),
-			options: RefCell::new(OptionStore::new(inputs.options)),
-			cell: inputs.cell,
-			positions: RefCell::new(HashMap::new()),
-			zombies_made: Cell::new(0),
-			locations: RefCell::new(Vec::new()),
-			multiplier_factor: Cell::new(DEFAULT_MULTIPLIER_FACTOR),
-			random: RefCell::new(SplitMix(RANDOM_SEED)),
-			sound: SoundHost::silent(),
-			location_book: LocationBook::shared(),
-			client,
+		let sound = Rc::new(SoundHost::silent());
+		let following = sound.clone();
+		client
+			.option_followers
+			.borrow_mut()
+			.push(Rc::new(move |key, value| following.follow_option(key, value)));
+		Rc::new_cyclic(|me| {
+			client.sim_host.replace(me.clone());
+			Host {
+				me: me.clone(),
+				world,
+				objects: RefCell::new(ObjectTable::default()),
+				options: RefCell::new(OptionStore::new(inputs.options)),
+				cell: inputs.cell,
+				positions: RefCell::new(HashMap::new()),
+				zombies_made: Cell::new(0),
+				locations: RefCell::new(Vec::new()),
+				multiplier_factor: Cell::new(DEFAULT_MULTIPLIER_FACTOR),
+				random: RefCell::new(SplitMix(FIXED_RANDOM_SEED)),
+				sound,
+				location_book: LocationBook::shared(),
+				attached_book: AttachedBook::shared(),
+				location_constants: LocationConstants::default(),
+				client,
+				item_mod_data: ItemModData::default(),
+				container_places: ContainerPlaces::default(),
+				container_lists: ContainerLists::default(),
+				survivor_names: SurvivorNames::default(),
+				character_mod_data: RefCell::default(),
+				timed_actions: RefCell::default(),
+			}
 		})
+	}
+
+	/// The engine actions of the game and the facts the action classes keep with a character.
+	pub fn timed_actions(&self) -> Ref<'_, TimedActionBook> {
+		self.timed_actions.borrow()
+	}
+
+	pub fn timed_actions_mut(&self) -> RefMut<'_, TimedActionBook> {
+		self.timed_actions.borrow_mut()
 	}
 
 	/// The sound state the Lua sound classes run against (the silent backend until the program gives it another).
@@ -135,6 +176,82 @@ impl Host {
 	/// The body-location groups the Lua builds, with the objects that stand for them.
 	pub fn location_book(&self) -> &SharedLocationBook {
 		&self.location_book
+	}
+
+	/// The constants of the class table of body locations.
+	pub fn location_constants(&self) -> &LocationConstants {
+		&self.location_constants
+	}
+
+	/// The groups of attached-item locations the Lua builds, with the objects that stand for them.
+	pub fn attached_book(&self) -> &SharedAttachedBook {
+		&self.attached_book
+	}
+
+	/// The mod data table of an item (a new item's table starts with the defaults its script gives).
+	pub fn item_mod_data(
+		&self,
+		lua: &pz_lua::Lua,
+		item: pz_items::inventory::ItemId,
+	) -> Result<pz_lua::Table, Exception> {
+		let defaults = self.world()?.items().item(item).facts().default_mod_data().to_vec();
+		self.item_mod_data.table_of(lua, item, &defaults)
+	}
+
+	/// The mod data table of a character: made empty on the first ask and kept with the character.
+	pub fn character_mod_data(
+		&self,
+		lua: &pz_lua::Lua,
+		character: pz_entities::hecs::Entity,
+	) -> Result<pz_lua::Table, Exception> {
+		let mut tables = self.character_mod_data.borrow_mut();
+		if let Some(table) = tables.get(&character) {
+			return Ok(table.clone());
+		}
+		let table = lua.create_table();
+		tables.insert(character, table.clone());
+		Ok(table)
+	}
+
+	/// Whether the character has the trait with this registered identifier.
+	pub fn has_trait(
+		&self,
+		character: pz_entities::hecs::Entity,
+		identifier: &str,
+	) -> Result<bool, Exception> {
+		let known: pz_actors::ecs::components::known_traits::KnownTraits =
+			self.world()?.part(character).map_err(fail)?;
+		Ok(known.has(identifier))
+	}
+
+	/// The registered identifiers of the character's traits, in order.
+	pub fn known_traits(
+		&self,
+		character: pz_entities::hecs::Entity,
+	) -> Result<Vec<String>, Exception> {
+		let known: pz_actors::ecs::components::known_traits::KnownTraits =
+			self.world()?.part(character).map_err(fail)?;
+		Ok(known.identifiers().to_vec())
+	}
+
+	/// A handle that does not keep the host alive, for what the host's own objects hold.
+	pub fn handle(&self) -> Weak<Host> {
+		self.me.clone()
+	}
+
+	/// The forenames and surnames the shipped Lua registered.
+	pub fn survivor_names(&self) -> &SurvivorNames {
+		&self.survivor_names
+	}
+
+	/// The list objects `getItems` gives.
+	pub fn container_lists(&self) -> &ContainerLists {
+		&self.container_lists
+	}
+
+	/// The parents and source squares scripts gave their containers.
+	pub fn container_places(&self) -> &ContainerPlaces {
+		&self.container_places
 	}
 
 	/// The shared world.
@@ -164,11 +281,17 @@ impl Host {
 		&self.cell
 	}
 
-	/// The position of a character or zombie object (x, y, z).
+	/// The position of a character or zombie object (x, y, z). A character that has a place in the world stands where its `Position` says: the
+	/// simulation moves it and the Lua reads it.
 	pub fn position(
 		&self,
 		target: Target,
 	) -> [f64; 3] {
+		if let Target::Player(character) = target
+			&& let Some(place) = self.character_place(character)
+		{
+			return place;
+		}
 		self.positions.borrow().get(&target).copied().unwrap_or_default()
 	}
 
@@ -177,7 +300,43 @@ impl Host {
 		target: Target,
 		position: [f64; 3],
 	) {
+		if let Target::Player(character) = target
+			&& self.set_character_place(character, position)
+		{
+			return;
+		}
 		self.positions.borrow_mut().insert(target, position);
+	}
+
+	/// Where the character stands, when it has a place in the world and the world can be read now.
+	fn character_place(
+		&self,
+		character: pz_entities::hecs::Entity,
+	) -> Option<[f64; 3]> {
+		let world = self.world.try_borrow().ok()?;
+		let place = world.runner.world.get::<&Position>(character).ok()?;
+		Some([place.x, place.y, f64::from(place.level)])
+	}
+
+	// pzr:dev D311 a player's place keeps a whole level: a z that is not whole is rounded
+	/// Puts the character at `to` when it has a place in the world and the world can be changed now; whether it did.
+	fn set_character_place(
+		&self,
+		character: pz_entities::hecs::Entity,
+		to: [f64; 3],
+	) -> bool {
+		let Ok(world) = self.world.try_borrow() else {
+			return false;
+		};
+		let Ok(mut place) = world.runner.world.get::<&mut Position>(character) else {
+			return false;
+		};
+		*place = Position {
+			x: to[0],
+			y: to[1],
+			level: to[2].round() as i32,
+		};
+		true
 	}
 
 	/// The next zombie object number.
@@ -221,6 +380,19 @@ impl Host {
 		at: u32,
 	) -> String {
 		self.locations.borrow()[at as usize].clone()
+	}
+
+	/// Starts the engine's own generator from `seed` (a host starts from [`FIXED_RANDOM_SEED`]; the client's start gives its own).
+	pub fn seed_random(
+		&self,
+		seed: u64,
+	) {
+		self.random.replace(SplitMix(seed));
+	}
+
+	/// Where the engine's own generator stands: a host seeded with it goes on with the draws this one would make next.
+	pub fn random_state(&self) -> u64 {
+		self.random.borrow().0
 	}
 
 	/// The next draw of the engine's own generator, as a fraction in [0, 1).
@@ -267,6 +439,15 @@ impl Host {
 		}
 	}
 
+	/// Whether the entity is a zombie of the population (the Lua sees it as an `IsoZombie`).
+	fn is_zombie(
+		&self,
+		world: &CharacterHost,
+		entity: pz_entities::hecs::Entity,
+	) -> bool {
+		world.runner.world.get::<&pz_actors::ZombieKind>(entity).is_ok()
+	}
+
 	/// The class name of the Lua object that stands for `target`.
 	pub fn class_of(
 		&self,
@@ -274,12 +455,14 @@ impl Host {
 		target: Target,
 	) -> &'static str {
 		match target {
+			Target::Player(character) if self.is_zombie(world, character) => "IsoZombie",
 			Target::Player(_) => "IsoPlayer",
 			Target::Zombie(_) => "IsoZombie",
 			Target::Item(id) => super::item_calls::item_class(world.items().item(id)),
 			Target::Container(_) => "ItemContainer",
-			Target::ItemList(_) => "ArrayList",
-			Target::Tank(_) => "FluidContainer",
+			Target::Tank(_) | Target::ItemFluids(_) => "FluidContainer",
+			Target::ItemVisual(_) => "ItemVisual",
+			Target::ClothingFile(_) => "ClothingItem",
 			Target::Fluid(_) => "Fluid",
 			Target::Stats(_) => "Stats",
 			Target::Moodles(_) => "Moodles",
@@ -287,9 +470,13 @@ impl Host {
 			Target::Traits(_) => "CharacterTraits",
 			Target::Descriptor(_) | Target::SurvivorDescription => "SurvivorDesc",
 			Target::BodyDamage(_) => "BodyDamage",
+			Target::Nutrition(_) => "Nutrition",
+			Target::Fitness(_) => "Fitness",
 			Target::BodyPart(..) => "BodyPart",
 			Target::Enum(value) => value.class.class_name(),
 			Target::GameTime => "GameTime",
+			Target::TimedAction(_) => "LuaTimedActionNew",
+			Target::Climate(object) => object.class_name(),
 			Target::Calendar(_) | Target::WallCalendar(_) => "PZCalendar",
 			Target::SandboxOptions | Target::SandboxCopy(_) => "SandboxOptions",
 			Target::SandboxCopyOption(_, at) => {
@@ -313,6 +500,11 @@ impl Host {
 			Target::TraitDefinition(_) => "CharacterTraitDefinition",
 			Target::ProfessionType(_) => "CharacterProfession",
 			Target::Location(_) => "ItemBodyLocation",
+			Target::WornList(_) => "WornItems",
+			Target::WornEntry(..) => "WornItem",
+			Target::AttachedList(_) => "AttachedItems",
+			Target::AttachedEntry(..) => "AttachedItem",
+			Target::WorldItem(_) => "IsoWorldInventoryObject",
 			Target::SoundManager
 			| Target::SoundBank
 			| Target::DummySoundBank

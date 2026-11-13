@@ -8,7 +8,7 @@ use pz_world::{Level, SquareArea, SquarePos};
 
 use crate::logic::block::SightBlock;
 use crate::logic::cone::ViewShape;
-use crate::logic::line::{LineOptions, line_between};
+use crate::logic::line::{LineOptions, line_between_levels};
 use crate::logic::tunables::ConeTunables;
 use crate::logic::viewer::ViewerState;
 
@@ -168,19 +168,33 @@ pub fn could_see_field(
 	area: SquareArea,
 	options: LineOptions,
 ) -> SightField {
-	let mut field = SightField::blind(area, viewer.z);
+	could_see_field_on(block, viewer, viewer.z, area, options)
+}
+
+/// The could-see flags of every square of `area` on `level`, which is the viewer's level or one next to it (V35): for each square that exists, a
+/// clear line to the viewer's square. On the viewer's own level his square is could-see; on another a square is could-see only by its line.
+pub fn could_see_field_on(
+	block: &SightBlock,
+	viewer: SquarePos,
+	level: Level,
+	area: SquareArea,
+	options: LineOptions,
+) -> SightField {
+	let mut field = SightField::blind(area, level);
 	for y in area.low.1..area.high.1 {
 		for x in area.low.0..area.high.0 {
-			if block.square(SquarePos::new(x, y, viewer.z)).is_none() {
+			let target = SquarePos::new(x, y, level);
+			if block.square(target).is_none() {
 				continue;
 			}
-			let line = line_between(block, (x, y), (viewer.x, viewer.y), viewer.z, options);
-			if !line.is_blocked() {
+			if !line_between_levels(block, target, viewer, options).is_blocked() {
 				field.set_could_see(x, y);
 			}
 		}
 	}
-	field.set_could_see(viewer.x, viewer.y);
+	if level == viewer.z {
+		field.set_could_see(viewer.x, viewer.y);
+	}
 	field
 }
 

@@ -8,9 +8,13 @@
 
 use std::rc::Rc;
 
+use pz_actors::ZombieKind;
+use pz_entities::hecs::{Entity, With};
 use pz_lua::{ClassDef, Return};
 
+use super::iso_chunk_map::chunk_map_of_player;
 use crate::support::builder::{ClassBuilder, Ctx};
+use crate::support::character_events::object_value;
 use crate::support::host::Host;
 use crate::support::params::{DOUBLE, INT};
 use crate::support::target::{Square, Target};
@@ -31,7 +35,24 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 		.method("getGridSquare", &[INT, INT, INT], "IsoGridSquare", |c| {
 			square_at(c, c.int32(0), c.int32(1), c.int32(2))
 		})
+		.method("getChunkMap", &[INT], "IsoChunkMap", |c| {
+			Ok(chunk_map_of_player(c.host.client(), c.int(0)))
+		})
+		.method("getZombieList", &[], "ArrayList", zombie_list)
 		.build()
+}
+
+/// The zombies of the world, as a new list of the zombie objects: the ones the population made (live-start LS19; `Zombies` 6 makes none).
+fn zombie_list(c: &Ctx<'_, '_>) -> Result<Return, pz_lua::Exception> {
+	let zombies: Vec<Entity> = {
+		let world = c.host.world()?;
+		world.runner.world.query::<With<Entity, &ZombieKind>>().iter().collect()
+	};
+	let mut objects = Vec::with_capacity(zombies.len());
+	for zombie in zombies {
+		objects.push(object_value(c, Target::Player(zombie))?);
+	}
+	Ok(c.host.client().lists.make("ArrayList", objects))
 }
 
 fn square_at(

@@ -25,7 +25,8 @@ pub fn collect_changed_chunks(
 	let Some(terrain) = terrain else {
 		return ChangedChunks::default();
 	};
-	let loaded = terrain.view().loaded_chunks().map(|chunk| (chunk.pos(), chunk.revision()));
+	let view = terrain.view();
+	let loaded = view.loaded_chunks().map(|chunk| (chunk.pos(), chunk.revision()));
 	let changed = changed_since(&cursor.0, loaded);
 	for (pos, revision) in &changed {
 		cursor.0.insert(*pos, *revision);

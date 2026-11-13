@@ -21,7 +21,8 @@ pub fn perceive_sight(
 	mut zombies: Query<(Entity, &Position, &Facing, &ZombieStats, &Mind)>,
 	mut notices: Out<SightNotices>,
 ) {
-	let env = step_env(&time, &tunables, terrain.view(), (&players.0, &[]));
+	let world = terrain.view();
+	let env = step_env(&time, &tunables, &*world, (&players.0, &[]));
 	for (entity, position, facing, stats, mind) in zombies.iter() {
 		if !mind.is_free() {
 			continue;

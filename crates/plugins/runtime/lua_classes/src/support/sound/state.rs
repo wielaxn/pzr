@@ -9,7 +9,12 @@ use std::cell::{Cell, Ref, RefCell, RefMut};
 use std::collections::{BTreeMap, HashMap};
 use std::rc::Rc;
 
-use pz_audio::{Emitter, EmitterOwner, Silent, SoundBackend, SoundId, SoundTable, StopMode, Vec3};
+use pz_audio::{
+	AMBIENCE_VCA, EFFECTS_VCA, Emitter, EmitterOwner, MUSIC_ACTION_STYLE_PARAMETER,
+	MUSIC_STATE_PARAMETER, MUSIC_VCA, MusicMarker, MusicParameters, MusicState,
+	OPTION_VOLUME_STEPS, Pose, Silent, SoundBackend, SoundId, SoundTable, StopMode,
+	VEHICLE_ENGINES_VCA, Vec3, action_style_value,
+};
 
 use crate::support::target::Target;
 
@@ -101,6 +106,10 @@ pub struct SoundHost {
 	game_sound_names: RefCell<Vec<String>>,
 	preview: Cell<SoundId>,
 	bank_loads: Cell<u32>,
+	music: RefCell<MusicParameters>,
+	ui_listener: Cell<Option<Pose>>,
+	pending_ui_stops: RefCell<Vec<SoundId>>,
+	staged_ui_stops: RefCell<Vec<SoundId>>,
 }
 
 impl SoundHost {
@@ -124,6 +133,153 @@ impl SoundHost {
 			game_sound_names: RefCell::new(Vec::new()),
 			preview: Cell::new(SoundId::NONE),
 			bank_loads: Cell::new(0),
+			music: RefCell::new(MusicParameters::new()),
+			ui_listener: Cell::new(None),
+			pending_ui_stops: RefCell::new(Vec::new()),
+			staged_ui_stops: RefCell::new(Vec::new()),
+		}
+	}
+
+	/// Where the interface's sounds are heard from while a game is on: the local player's place with the listener's facing (spec/audio/ui.md
+	/// UA9). None in the menus, where a sound has no place.
+	pub fn set_ui_listener(
+		&self,
+		pose: Option<Pose>,
+	) {
+		self.ui_listener.set(pose);
+	}
+
+	/// The pose the interface's sounds are placed at, when a game is on.
+	pub fn ui_listener(&self) -> Option<Pose> {
+		self.ui_listener.get()
+	}
+
+	/// Tells the music a new value of one of its eight parameters; sent to the backend only when it changed (spec/audio/ui.md UA5).
+	pub fn set_music_parameter(
+		&self,
+		name: &str,
+		value: f32,
+	) {
+		if self.music.borrow_mut().set(name, value) {
+			self.with_backend(|backend| backend.set_global(name, value));
+		}
+	}
+
+	/// Moves the music to the state of a screen: `MusicState` 0 to 4.
+	pub fn set_music_state(
+		&self,
+		state: MusicState,
+	) {
+		self.set_music_parameter(MUSIC_STATE_PARAMETER, state.value());
+	}
+
+	/// Starts the sound script `name` on the interface's emitter: on the screen in the menus, from the listener's place and facing while a game is
+	/// on (spec/audio/ui.md UA7, UA9). The Lua's `playUISound` and the engine's own interface sounds both come here.
+	pub fn play_ui_sound(
+		&self,
+		name: &str,
+		pick: &mut dyn FnMut(usize) -> usize,
+	) -> Option<SoundId> {
+		let pose = self.ui_listener.get();
+		self.with_emitter(UI_EMITTER, |slot, backend, table| match pose {
+			Some(pose) => slot.emitter.play_sound_posed(backend, table, name, pose, pick),
+			None => slot.emitter.play_sound(backend, table, name, pick),
+		})
+		.flatten()
+	}
+
+	/// Asks for a UI sound to be stopped. The stop goes out at the interface emitter's tick of the frame after the one the call was made in (the
+	/// stock's highlight is stopped a frame after the next one starts, spec/audio/ui.md UA11, measured in `quick_sweep`); until then the sound still plays.
+	pub fn request_ui_stop(
+		&self,
+		id: SoundId,
+	) {
+		self.pending_ui_stops.borrow_mut().push(id);
+	}
+
+	/// The interface emitter's tick, once per game frame after the Lua's handlers: stops the sounds that were asked to stop in an earlier frame with
+	/// their fade-out, which sends the stop and the release in the same frame (spec/audio/ui.md UA11).
+	pub fn tick_ui_emitter(&self) {
+		let due = std::mem::replace(
+			&mut *self.staged_ui_stops.borrow_mut(),
+			std::mem::take(&mut *self.pending_ui_stops.borrow_mut()),
+		);
+		if due.is_empty() {
+			return;
+		}
+		self.with_emitter(UI_EMITTER, |slot, backend, _| {
+			for id in due {
+				slot.emitter.stop_sound(backend, id, StopMode::Fade);
+			}
+		});
+	}
+
+	/// The title screen is left for the loading screen: the music moves to its loading state and its volume handle is put back to the option
+	/// (spec/audio/ui.md UA21).
+	pub fn title_left_for_loading(
+		&self,
+		music_volume_option: u8,
+	) {
+		self.set_music_state(MusicState::Loading);
+		let volume = f32::from(music_volume_option) / OPTION_VOLUME_STEPS;
+		self.with_backend(|backend| backend.set_vca(MUSIC_VCA, volume));
+	}
+
+	/// The game has started: the music moves to its game state.
+	pub fn game_started(&self) {
+		self.set_music_state(MusicState::InGame);
+	}
+
+	/// Starts the one music instance of the session (spec/audio/ui.md UA4).
+	pub fn start_music(&self) {
+		self.with_backend(|backend| backend.start_music());
+	}
+
+	/// The timeline markers the music passed since the last call; the title screen's lightning follows the `Lightning` one.
+	pub fn take_music_markers(&self) -> Vec<MusicMarker> {
+		self.with_backend(|backend| backend.take_music_markers())
+	}
+
+	/// Pauses or resumes the game's sound and moves the music to the pause state or back to the game (spec/audio/ui.md UA22).
+	pub fn pause_game_sound(
+		&self,
+		paused: bool,
+	) {
+		self.with_backend(|backend| backend.pause_game_sound(paused));
+		let state = if paused {
+			MusicState::PauseMenu
+		} else {
+			MusicState::InGame
+		};
+		self.set_music_state(state);
+	}
+
+	/// What setting an option does to the mix at once (spec/audio/ui.md UA19, UA5): the sound, music and vehicle-engine volumes move their
+	/// handles by the option over ten (a command every time, changed or not), the ambient handle stays at full, the jump-scare volume and the music
+	/// library send nothing, and the music action style sets its parameter when it changed.
+	pub fn follow_option(
+		&self,
+		key: &str,
+		value: &str,
+	) {
+		let steps = value.parse::<f32>().ok().map(|number| number / OPTION_VOLUME_STEPS);
+		match (key, steps) {
+			("soundVolume", Some(volume)) => {
+				self.with_backend(|backend| backend.set_vca(EFFECTS_VCA, volume))
+			}
+			("musicVolume", Some(volume)) => {
+				self.with_backend(|backend| backend.set_vca(MUSIC_VCA, volume))
+			}
+			("vehicleEngineVolume", Some(volume)) => {
+				self.with_backend(|backend| backend.set_vca(VEHICLE_ENGINES_VCA, volume));
+			}
+			("ambientVolume", _) => self.with_backend(|backend| backend.set_vca(AMBIENCE_VCA, 1.0)),
+			("musicActionStyle", _) => {
+				if let Some(style) = value.parse::<i64>().ok().and_then(action_style_value) {
+					self.set_music_parameter(MUSIC_ACTION_STYLE_PARAMETER, style);
+				}
+			}
+			_ => {}
 		}
 	}
 

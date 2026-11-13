@@ -12,5 +12,5 @@ pub fn run_path_searches(
 	terrain: Res<Terrain>,
 ) {
 	// pzr:opt D001 the routes asked in one tick are searched as one batch, side by side from two requests; answers equal one by one (nav_paths, path_batches)
-	service.search_accepted(terrain.view());
+	service.search_accepted(&*terrain.view());
 }

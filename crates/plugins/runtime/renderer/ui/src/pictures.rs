@@ -2,7 +2,7 @@
 
 use std::collections::HashMap;
 
-use pz_assets::{InterfaceTextures, PictureId};
+use pz_assets::{InterfaceTextures, LivePicture, PictureId};
 use pz_render_shared::gpu::GpuContext;
 
 use crate::pipelines::{COLOUR_FORMAT, Pipelines};
@@ -15,9 +15,18 @@ pub struct GpuPicture {
 	pub bindings: wgpu::BindGroup,
 }
 
+/// A picture the engine replaces while it runs (a playing video): its texture, which each new picture is written into, and the revision on the
+/// GPU now.
+struct LiveGpuPicture {
+	revision: u64,
+	texture: wgpu::Texture,
+	picture: GpuPicture,
+}
+
 /// The pictures uploaded so far, and the plain white one that flat quads sample.
 pub struct GpuPictures {
 	pictures: HashMap<PictureId, Option<GpuPicture>>,
+	live: HashMap<PictureId, LiveGpuPicture>,
 	white: GpuPicture,
 	/// The filters: nearest when enlarged for the pages of the interface packs, linear for loose files (spec/ui/textures.md X9).
 	pack_filter: wgpu::Sampler,
@@ -42,6 +51,7 @@ impl GpuPictures {
 		let white = upload(context, pipelines, &pack_filter, 1, 1, &[255; 4], "white");
 		GpuPictures {
 			pictures: HashMap::new(),
+			live: HashMap::new(),
 			white,
 			pack_filter,
 			loose_filter,
@@ -58,7 +68,10 @@ impl GpuPictures {
 		&self,
 		id: PictureId,
 	) -> Option<&GpuPicture> {
-		self.pictures.get(&id).and_then(Option::as_ref)
+		self.pictures
+			.get(&id)
+			.and_then(Option::as_ref)
+			.or_else(|| self.live.get(&id).map(|live| &live.picture))
 	}
 
 	/// The picture, uploaded now if it is the first time; none when the install cannot give it (its quads are left off).
@@ -69,12 +82,43 @@ impl GpuPictures {
 		textures: &InterfaceTextures,
 		id: PictureId,
 	) -> Option<&GpuPicture> {
+		if let Some(live) = textures.live_picture(id) {
+			self.refresh_live(context, pipelines, id, live.as_ref());
+			return self.live.get(&id).map(|live| &live.picture);
+		}
 		if !self.pictures.contains_key(&id) {
 			let loaded =
 				load(context, pipelines, textures, id, &self.pack_filter, &self.loose_filter);
 			self.pictures.insert(id, loaded);
 		}
 		self.pictures.get(&id).and_then(Option::as_ref)
+	}
+}
+
+impl GpuPictures {
+	/// Writes the live picture's current pixels to the GPU when its revision moved. A picture with no pixels (released) is left as it was.
+	fn refresh_live(
+		&mut self,
+		context: &GpuContext,
+		pipelines: &Pipelines,
+		id: PictureId,
+		live: &dyn LivePicture,
+	) {
+		let (width, height) = live.size();
+		let frame = live.current();
+		if frame.pixels.len() != width as usize * height as usize * RGBA_BYTES as usize {
+			return;
+		}
+		if let Some(known) = self.live.get_mut(&id) {
+			if known.revision != frame.revision {
+				write_pixels(context, &known.texture, width, height, &frame.pixels);
+				known.revision = frame.revision;
+			}
+			return;
+		}
+		let (texture, picture) =
+			upload_with_texture(context, pipelines, &self.loose_filter, width, height, &frame.pixels, "live picture");
+		self.live.insert(id, LiveGpuPicture { revision: frame.revision, texture, picture });
 	}
 }
 
@@ -113,6 +157,19 @@ fn upload(
 	pixels: &[u8],
 	label: &str,
 ) -> GpuPicture {
+	upload_with_texture(context, pipelines, filter, width, height, pixels, label).1
+}
+
+/// Uploads a picture and also hands back its texture, for a picture whose pixels are written again later.
+fn upload_with_texture(
+	context: &GpuContext,
+	pipelines: &Pipelines,
+	filter: &wgpu::Sampler,
+	width: u32,
+	height: u32,
+	pixels: &[u8],
+	label: &str,
+) -> (wgpu::Texture, GpuPicture) {
 	let size = wgpu::Extent3d {
 		width,
 		height,
@@ -128,16 +185,7 @@ fn upload(
 		usage: wgpu::TextureUsages::TEXTURE_BINDING | wgpu::TextureUsages::COPY_DST,
 		view_formats: &[],
 	});
-	context.queue.write_texture(
-		texture.as_image_copy(),
-		pixels,
-		wgpu::TexelCopyBufferLayout {
-			offset: 0,
-			bytes_per_row: Some(width * RGBA_BYTES),
-			rows_per_image: Some(height),
-		},
-		size,
-	);
+	write_pixels(context, &texture, width, height, pixels);
 	let view = texture.create_view(&Default::default());
 	let bindings = context.device.create_bind_group(&wgpu::BindGroupDescriptor {
 		label: Some(label),
@@ -153,8 +201,33 @@ fn upload(
 			},
 		],
 	});
-	GpuPicture {
+	let picture = GpuPicture {
 		size: (width as f32, height as f32),
 		bindings,
-	}
+	};
+	(texture, picture)
+}
+
+/// Writes a whole picture's pixels into its texture.
+fn write_pixels(
+	context: &GpuContext,
+	texture: &wgpu::Texture,
+	width: u32,
+	height: u32,
+	pixels: &[u8],
+) {
+	context.queue.write_texture(
+		texture.as_image_copy(),
+		pixels,
+		wgpu::TexelCopyBufferLayout {
+			offset: 0,
+			bytes_per_row: Some(width * RGBA_BYTES),
+			rows_per_image: Some(height),
+		},
+		wgpu::Extent3d {
+			width,
+			height,
+			depth_or_array_layers: 1,
+		},
+	);
 }

@@ -1,0 +1,115 @@
+//! The played character's body as the picture of one pass shows it: where its feet stand in the pass's own picture and how it is posed.
+//!
+//! While the camera moves the canvas leaves the 3D body out and the window draws it over the part of the canvas the pass shows, at the
+//! place of the character in that pass, so the body keeps its place against the camera however old the canvas is. The same step can
+//! carry the other player-attached layers (the vision polygon) later; they too depend on the exact place of the pass and not on the canvas.
+
+use pz_render_shared::character_model::BodyPlacement;
+use pz_render_shared::ecs::resources::played_body::PlayedBody;
+use pz_render_shared::ecs::systems::collect_character_models::angle_of;
+use pz_render_shared::frame::WorldRect;
+use pz_render_shared::projection::{Camera, FollowedPosition};
+use pz_render_shared::scene::Facing;
+use pz_render_shared::types::body_to_draw::BodyToDraw;
+use pz_render_shared::types::posed_body::PosedBody;
+
+/// Where the body stands in the part of the world `picture` that a pass shows when the character is at `place`: the feet on whole pixels, as the
+/// sprites of the world are, the depth key of the feet's place, and the angle the body faces.
+pub fn placement_for_pass(
+	place: FollowedPosition,
+	picture: &WorldRect,
+	played: &PlayedBody,
+	facing: Facing,
+) -> BodyPlacement {
+	let level = place.level.floor();
+	let part = Camera {
+		offset_x: picture.left,
+		offset_y: picture.top,
+		zoom: 1.0,
+		width: picture.width as u32,
+		height: picture.height as u32,
+	};
+	let feet = part.exact_position(place.x, place.y, level);
+	BodyPlacement {
+		feet_pixel: (feet.0.round() as f32, feet.1.round() as f32),
+		feet_key: place.x + place.y + 2.0 * level,
+		angle: played.angle.unwrap_or_else(|| angle_of(facing)),
+		sex: played.sex,
+		origin: (picture.left, picture.top),
+	}
+}
+
+/// The body of `template` (its meshes, skeleton and footprint) posed as the game says and standing where [`placement_for_pass`] puts it.
+pub fn body_for_pass(
+	template: &BodyToDraw,
+	place: FollowedPosition,
+	picture: &WorldRect,
+	played: &PlayedBody,
+	facing: Facing,
+) -> PosedBody {
+	let body = BodyToDraw {
+		placement: placement_for_pass(place, picture, played, facing),
+		own_tile: (place.x.floor() as i32, place.y.floor() as i32, place.level.floor() as i32),
+		..template.clone()
+	};
+	PosedBody::of(&body, played.pose.as_ref())
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+
+	fn picture_at(left: i64) -> WorldRect {
+		WorldRect {
+			left,
+			top: 200,
+			width: 1280,
+			height: 720,
+		}
+	}
+
+	fn standing_at(x: f64) -> FollowedPosition {
+		FollowedPosition {
+			x,
+			y: 10.5,
+			level: 0.0,
+		}
+	}
+
+	fn placed(
+		x: f64,
+		left: i64,
+	) -> BodyPlacement {
+		placement_for_pass(standing_at(x), &picture_at(left), &PlayedBody::default(), Facing::South)
+	}
+
+	/// The same character in two parts of the world that are `d` pixels apart stands `d` pixels apart in them: the body follows the camera of the
+	/// pass, and moves a pixel for a pixel against the part.
+	#[test]
+	fn the_body_stands_where_the_character_is_in_the_part_of_its_pass() {
+		let (here, there) = (placed(10.5, 100), placed(10.5, 130));
+		assert_eq!(here.feet_pixel.0 - there.feet_pixel.0, 30.0);
+		assert_eq!(here.feet_pixel.1, there.feet_pixel.1);
+	}
+
+	/// A step of the character of one tile along x is 64 pixels across and 32 down, and one key nearer, in the same part.
+	#[test]
+	fn a_step_of_the_character_moves_the_feet_with_the_projection() {
+		let (first, second) = (placed(10.5, 100), placed(11.5, 100));
+		assert_eq!(second.feet_pixel.0 - first.feet_pixel.0, 64.0);
+		assert_eq!(second.feet_pixel.1 - first.feet_pixel.1, 32.0);
+		assert_eq!(second.feet_key - first.feet_key, 1.0);
+	}
+
+	#[test]
+	fn the_played_angle_wins_over_the_facing() {
+		let played = PlayedBody {
+			angle: Some(1.25),
+			..PlayedBody::default()
+		};
+		let angle_of_played =
+			placement_for_pass(standing_at(10.5), &picture_at(100), &played, Facing::South);
+		assert_eq!(angle_of_played.angle, 1.25);
+		assert_eq!(placed(10.5, 100).angle, std::f32::consts::FRAC_PI_2);
+	}
+}

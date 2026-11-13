@@ -5,7 +5,7 @@
 
 use std::rc::Rc;
 
-use pz_lua::{ClassDef, ParamType};
+use pz_lua::{ClassDef, ParamType, Return};
 
 use crate::support::builder::ClassBuilder;
 use crate::support::host::{Host, fail};
@@ -21,6 +21,14 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 			let name = c.text(0)?;
 			let id = data.fluids.find(name).ok_or_else(|| fail(format!("no fluid {name}")))?;
 			Ok(c.host.object(&world, Target::Fluid(id)))
+		})
+		.method("getFluidTypeString", &[], "String", |c| {
+			let Target::Fluid(id) = c.this()? else {
+				return Err(fail("not a fluid"));
+			};
+			let world = c.host.world()?;
+			let data = world.item_data().map_err(fail)?;
+			Ok(Return::Text(data.fluids.info(id).name.clone()))
 		})
 		.describe(|host, target| match (target, host.world()) {
 			(Target::Fluid(id), Ok(world)) => {

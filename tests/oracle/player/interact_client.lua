@@ -54,9 +54,18 @@ local function windows()
 end
 
 -- the door on the north edge of 10722, 10275 (south of it is the inside)
+local function doorAt(sq, north)
+    local objs = sq and sq:getObjects()
+    for i = 0, (objs and objs:size() or 0) - 1 do
+        local o = objs:get(i)
+        if instanceof(o, "IsoDoor") and o:getNorth() == north then return o end
+    end
+    return nil
+end
+
 local function doors()
     local sq = getCell():getGridSquare(10722, 10275, 0)
-    local d = sq:getDoor(true)
+    local d = doorAt(sq, true)
     if not d then Pz.log({ ev = "door_missing" }) return end
     local function state() return { open = Pz.call(d, "IsOpen"), locked = Pz.call(d, "isLocked") } end
     for _, n in ipairs(PRESS) do

@@ -1,0 +1,22 @@
+{
+ "x": 10670,
+ "y": 10621,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "visible",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "The played character's body one square north-west of a shop rack that fades to 0.66 near him (cutaway C14), the 3D body drawn, lighting off. Gate of tests/oracle/render/check_rack_body.py.",
+ "phases": [],
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "character": "body",
+ "phase_settle": 70,
+ "look_around": 70
+}

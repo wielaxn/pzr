@@ -17,7 +17,8 @@ pub fn with_stock_climate(
 	run_dirs: &[PathBuf],
 ) -> Result<Shot, String> {
 	let mut shot = shot.clone();
-	let Some(dir) = run_dirs.iter().find(|dir| dir.join(format!("{}.json", shot.shot_name)).exists())
+	let Some(dir) =
+		run_dirs.iter().find(|dir| dir.join(format!("{}.json", shot.shot_name)).exists())
 	else {
 		return Ok(shot);
 	};

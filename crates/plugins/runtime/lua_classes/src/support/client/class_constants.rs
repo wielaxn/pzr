@@ -20,7 +20,9 @@ pub fn identifier_spelling(member: &str) -> String {
 	member.chars().filter(|c| *c != WORD_SEPARATOR).collect::<String>().to_ascii_lowercase()
 }
 
-/// The constant of the global class table `table_name` that stands for `type_id`, when the table has one.
+/// The constant of the global class table `table_name` that stands for `type_id`, when the table has one: the constant whose member name spells the
+/// identifier (`COOK` for `base:cook`), else the one that prints as the identifier (`TARGET_SHOOTER` prints `base:target_shooter`, `OUT_OF_SHAPE` prints
+/// `base:out of shape`, and `SCOUT` prints `base:formerscout`).
 pub fn constant_of(
 	lua: &Lua,
 	table_name: &str,
@@ -38,16 +40,24 @@ pub fn constant_of(
 		return None;
 	};
 	let wanted = local_name(type_id);
+	let mut printing_as_wanted = None;
 	let mut key = Value::Nil;
 	loop {
 		let next = step.call(&[state.clone(), key]).ok()?;
-		let (found_key, value) = (next.first()?.clone(), next.get(1)?.clone());
+		let found_key = next.first().cloned().unwrap_or(Value::Nil);
 		if found_key.is_nil() {
-			return None;
+			return printing_as_wanted;
 		}
-		let named = found_key.as_text().is_some_and(|name| identifier_spelling(&name) == wanted);
-		if named && matches!(value, Value::Object(_)) {
-			return Some(value);
+		let value = next.get(1).cloned().unwrap_or(Value::Nil);
+		if matches!(value, Value::Object(_)) {
+			if found_key.as_text().is_some_and(|name| identifier_spelling(&name) == wanted) {
+				return Some(value);
+			}
+			if printing_as_wanted.is_none()
+				&& identifier_of(lua, &value).as_deref() == Some(type_id)
+			{
+				printing_as_wanted = Some(value);
+			}
 		}
 		key = found_key;
 	}

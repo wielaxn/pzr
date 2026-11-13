@@ -77,12 +77,17 @@ impl AnimNode {
 			&& !self.is_ragdoll
 	}
 
-	/// The node's blend-out time: its own, or the blend-in time when it writes none (AS13).
-	pub fn effective_blend_out(&self) -> f32 {
-		if self.blend_out == BLEND_OUT_FROM_BLEND_IN {
-			self.blend_in
-		} else {
+	/// How long the node takes to fall when no entry of a node it gives way to names a time (animation-state AS33 a): the blend-out time of
+	/// its own target-less entry, else its blend-out time when that is 0 or more, else its blend time.
+	pub fn own_fall_seconds(&self) -> f32 {
+		let own_entry = self.transitions.iter().rev().find(|entry| entry.target.is_empty());
+		if let Some(blend_out) = own_entry.and_then(|entry| entry.blend_out) {
+			return blend_out;
+		}
+		if self.blend_out >= 0.0 {
 			self.blend_out
+		} else {
+			self.blend_in
 		}
 	}
 

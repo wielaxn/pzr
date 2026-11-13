@@ -5,6 +5,7 @@
 
 use pz_actors::body_parts::BodyPart;
 use pz_actors::combat::CombatKey;
+use pz_actors::extra_stats::ExtraStat;
 use pz_actors::moodles::MoodleType;
 use pz_actors::perks::Perk;
 use pz_actors::stats::Stat;
@@ -55,7 +56,12 @@ impl EnumClass {
 	/// The member names in ordinal order.
 	pub fn member_names(self) -> Vec<String> {
 		match self {
-			EnumClass::CharacterStat => STATS.iter().map(|(name, _)| (*name).to_owned()).collect(),
+			EnumClass::CharacterStat => STATS
+				.iter()
+				.map(|(name, _)| *name)
+				.chain(EXTRA_STATS.iter().map(|(name, _)| *name))
+				.map(str::to_owned)
+				.collect(),
 			EnumClass::MoodleType => MOODLES.iter().map(|(name, _)| (*name).to_owned()).collect(),
 			EnumClass::Perk => Perk::all().map(|perk| perk.id().to_owned()).collect(),
 			EnumClass::CharacterTrait => {
@@ -92,6 +98,21 @@ const STATS: [(&str, Stat); 13] = [
 	("INTOXICATION", Stat::Intoxication),
 	("SICKNESS", Stat::Sickness),
 	("ANGER", Stat::Anger),
+];
+
+/// The statistics no rule of ours moves yet: they follow the thirteen above in the class table (spec/sim/player-creation.md PX1).
+const EXTRA_STATS: [(&str, ExtraStat); 11] = [
+	("DISCOMFORT", ExtraStat::Discomfort),
+	("FOOD_SICKNESS", ExtraStat::FoodSickness),
+	("FITNESS", ExtraStat::Fitness),
+	("MORALE", ExtraStat::Morale),
+	("NICOTINE_WITHDRAWAL", ExtraStat::NicotineWithdrawal),
+	("PAIN", ExtraStat::Pain),
+	("POISON", ExtraStat::Poison),
+	("SANITY", ExtraStat::Sanity),
+	("TEMPERATURE", ExtraStat::Temperature),
+	("ZOMBIE_FEVER", ExtraStat::ZombieFever),
+	("ZOMBIE_INFECTION", ExtraStat::ZombieInfection),
 ];
 
 const MOODLES: [(&str, MoodleType); 13] = [
@@ -146,7 +167,18 @@ impl EnumValue {
 
 	/// The statistic, if this is a `CharacterStat`.
 	pub fn stat(self) -> Option<Stat> {
-		(self.class == EnumClass::CharacterStat).then(|| STATS[usize::from(self.ordinal)].1)
+		if self.class != EnumClass::CharacterStat {
+			return None;
+		}
+		STATS.get(usize::from(self.ordinal)).map(|(_, stat)| *stat)
+	}
+
+	/// The statistic no rule moves yet, if this is one of those `CharacterStat` members.
+	pub fn extra_stat(self) -> Option<ExtraStat> {
+		if self.class != EnumClass::CharacterStat {
+			return None;
+		}
+		EXTRA_STATS.get(usize::from(self.ordinal).checked_sub(STATS.len())?).map(|(_, stat)| *stat)
 	}
 
 	/// The moodle, if this is a `MoodleType`.

@@ -13,6 +13,9 @@ and golden runs under `.local/golden/`. Nothing here is game material.
 | `check_charsize.py RUN` | body and shadow size at nine zooms (scene `r_char_zoom`) | MS4, MS13 |
 | `check_charfaces.py RUN` | idle silhouettes in eight facings (scenes `r_char_face_*`) | MS13, models-assembly |
 | `trace_report.py FOLDER` | blend times, node switches and track weights from `trace_locomotion.lua` (client_motion run) | AS13, AS14, AC13 |
+| `check_node_rise.py [--no-entries] [--include-obstacles] [--json OUT]` | rebuilds the weight of every locomotion and turn node from the entries (rise and fall times, last entry found wins, clip entries) over the golden player-motion logs; 6,094 of 6,094 rises agree | AS30 to AS38 |
+| `dump_transitions.py [--set S] [--to N] [--from N] [--state S] [--kinds]` | the table of the transition entries of the install (from, to, clip, blend in, blend out, speed, conditions) | AS14, AS30 to AS37 |
+| `anim_nodes.py` | helper: the node files with `x_extends` resolved, conditions, node selection, the entry search | AS11, AS14 |
 | `zombie_probe0.lua` | experiment E54 (server zombie animator answers) | AP17 |
 
 Scenes are written by `tools/oracle/screen_scenes/make_char_scenes.py` and run with `tools/oracle/screens.py` (`--scene r_char_depth ...`); the client trace runs with

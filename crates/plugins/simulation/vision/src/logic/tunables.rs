@@ -10,7 +10,24 @@
 pub struct VisionTunables {
 	pub cone: ConeTunables,
 	pub circle: CircleTunables,
+	pub look: LookTunables,
 	pub server: ServerTunables,
+}
+
+/// How old the flags are (vision.md V37 e).
+#[derive(Debug, Clone, PartialEq)]
+pub struct LookTunables {
+	/// How many updates old the place, look vector and cone value are that the can-see flags are worked out from. Measured: V37 b and e
+	/// (the best lag of the look angle is 6 or 7 in all 31 cases; 6 is within 0.4 degrees of the fractional best 6.25 to 6.5).
+	pub sight_lag_updates: usize,
+}
+
+impl Default for LookTunables {
+	fn default() -> LookTunables {
+		LookTunables {
+			sight_lag_updates: 6,
+		}
+	}
 }
 
 /// The view cone value (the "angle" the field of view is derived from) and how it moves (vision.md V16, V17, V26, V27).
@@ -103,6 +120,11 @@ pub struct CircleTunables {
 	pub hard_of_hearing_loss: f64,
 	/// The radius of a Deaf player before the other terms. Unconfirmed (V18).
 	pub deaf_radius: f64,
+	/// The effective fatigue is this times the tiredness above `effective_fatigue_from`, and the radius is multiplied by one minus it.
+	/// Measured: V18 (the 16 brackets from 0 to 1).
+	pub effective_fatigue_slope: f64,
+	/// The tiredness above which the effective fatigue grows. Measured: V18.
+	pub effective_fatigue_from: f64,
 	/// The worn hearing factor only shortens the part of the radius above this, and the radius never goes below it
 	/// before tiredness. Unconfirmed (V18).
 	pub floor: f64,
@@ -117,6 +139,8 @@ impl Default for CircleTunables {
 			keen_hearing_bonus: 3.0,
 			hard_of_hearing_loss: 1.0,
 			deaf_radius: 2.0,
+			effective_fatigue_slope: 2.5,
+			effective_fatigue_from: 0.6,
 			floor: 2.0,
 		}
 	}

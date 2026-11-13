@@ -6,3 +6,5 @@ pub mod character_profession;
 pub mod item;
 #[path = "ItemBodyLocation.rs"]
 pub mod item_body_location;
+#[path = "ResourceLocation.rs"]
+pub mod resource_location;

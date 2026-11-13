@@ -1,81 +1,275 @@
-//! What the main thread knows of the scene thread: the cameras asked for, the newest canvas that is exact, and what the window shows.
+//! What the main thread knows of the scene thread: the cameras asked for, the canvases it has drawn, and the picture each pass shows.
+//!
+//! The picture of a pass is made for the camera of that pass. The newest canvas is moved by whole pixels to the part that camera shows
+//! (`canvas_move`), and the played character's 3D body, which the canvas leaves out while the camera moves, is drawn over it at its place in that
+//! pass (`body_at_show`). The scene thread's answers only correct what the move cannot give. A canvas that holds the body, drawn for a camera at
+//! rest, is shown as it is, for the camera it was answered for: the exact picture. spec/render/window-pacing.md (WP6, WP7).
 
 use std::collections::HashMap;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use pz_render_shared::aim_marker::MarkerDraw;
 use pz_render_shared::ecs::resources::gpu::Show;
+use pz_render_shared::ecs::resources::played_body::PlayedBody;
+use pz_render_shared::frame::WorldRect;
+use pz_render_shared::lighting::LiveClimate;
+use pz_render_shared::lighting::vision_shadow::{VisionShadow, polygon_for_view};
 use pz_render_shared::projection::FollowedPosition;
 use pz_render_shared::rules::RenderRules;
+use pz_render_shared::types::body_to_draw::BodyToDraw;
 use pz_render_shared::types::canvas::Canvas;
+use pz_render_shared::types::posed_body::PosedBody;
+use pz_render_shared::types::vision_casters::VisionCasters;
 use pz_render_shared::view::{ViewDescription, ViewStart};
 
 use crate::display::Display;
+use crate::logic::body_at_show::body_for_pass;
+use crate::logic::canvas_move::{
+	canvas_can_be_moved, canvas_holds_character, character_stands_as_it_did, part_origin,
+};
 use crate::logic::eight_way_facing::eight_way_facing;
+use crate::logic::fade_clock::FRAME_AT_THE_DEFAULT_RATE;
 use crate::logic::summary::RunSummary;
 use crate::logic::texture_fit::fit_view_to_limit;
 use crate::logic::timing::TimingLog;
 use crate::logic::zoom_rules::rules_for_zoom;
 use crate::scene_thread::{SceneMessage, SceneThread};
 
-/// What the picture on the screen was made from, so a step that changes none of it shows nothing new. The aim marker is part of it: a
-/// pointer that moved, or an aim that began or ended, makes a new picture.
+// fitted: 0.1 s chosen by hand, no run measured it (about 7 passes at 72 Hz, long enough that a step between two updates does not end the motion);
+// replace with a rule when found.
+/// How long the camera and the character must have stood still before the pictures are asked for with the body in the canvas (the exact picture
+/// of a camera at rest) and not left to the window to draw.
+pub const REST_AFTER_MOTION: Duration = Duration::from_millis(100);
+// fitted: 3 chosen by hand (the newest, and two that may reach what a window-sized newest one does not); not measured; replace with a rule when found.
+/// How many of the canvases the scene thread drew are kept to show passes from.
+const CANVASES_KEPT: usize = 3;
+/// The pose serial a request carries while the window draws the body: the pose changes every update, and none of them may ask for a picture.
+pub const BODY_AT_SHOW_SERIAL: u64 = u64::MAX;
+
+/// What the picture on the screen was made from, so a pass that changes none of it shows nothing new. The aim marker and the bodies drawn over
+/// the canvas are part of it: a pointer that moved, a pose or a place that changed makes a new picture.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ComposedFrom {
-	request: u64,
 	canvas: u64,
+	/// Where the part starts in the canvas.
+	origin: (u32, u32),
+	/// The size of the part in canvas pixels: a zoom step changes it while the origin may stay.
+	picture: (u32, u32),
 	window: (u32, u32),
 	marker: Vec<MarkerDraw>,
+	/// The signature of each body drawn over the part.
+	bodies: Vec<u64>,
+	/// What the polygon laid over the part was cast from: the view of the part and the casters it was read over.
+	polygon: Option<(ViewDescription, usize)>,
+}
+
+/// Where a shown picture came from: a canvas moved to the camera of the pass, or the picture the scene thread answered for its own camera.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PictureSource {
+	MovedCanvas,
+	AnsweredCanvas,
+}
+
+impl PictureSource {
+	/// The word the frame trace writes.
+	pub fn name(self) -> &'static str {
+		match self {
+			PictureSource::MovedCanvas => "moved",
+			PictureSource::AnsweredCanvas => "answered",
+		}
+	}
+}
+
+/// A picture ready to be put on the picture texture, and what the frame trace says of it.
+pub struct PictureToShow {
+	pub show: Show,
+	/// The place the picture's camera looked at.
+	pub camera: FollowedPosition,
+	pub source: PictureSource,
+	/// Passes between the ask of the camera the picture is made for and now: 0 for a canvas moved to the camera of this pass.
+	pub picture_age_passes: u64,
+	/// Passes between the ask of the canvas's request and now: how stale what the canvas holds is.
+	pub canvas_age_passes: u64,
+	/// The number of the newest request the canvas under the picture is exact for.
+	pub request: u64,
+	/// The number of the canvas under the picture.
+	pub canvas: u64,
+}
+
+/// The camera asked for, with what the window decided about the body when it asked, and the pass of the ask.
+#[derive(Debug, Clone, Copy)]
+struct AskedView {
+	description: ViewDescription,
+	/// The window draws the 3D body itself: the canvas for this request leaves it out.
+	body_left: bool,
+	pass: u64,
+	/// The number of the request.
+	request: u64,
+}
+
+/// The newest canvas the scene thread drew, and what it is exact for.
+struct DrawnCanvas {
+	canvas: Canvas,
+	/// The newest request the canvas is exact for, as it was asked.
+	made_for: AskedView,
+}
+
+/// Where the camera and the character were in the last pass and when they last moved: whether the pictures are being asked for in motion.
+#[derive(Default)]
+struct Motion {
+	last_places: Option<(FollowedPosition, Option<FollowedPosition>)>,
+	last_moved: Option<Instant>,
+	last_pass: Option<Instant>,
 }
 
 /// What the loop knows of the scene thread.
 #[derive(Default)]
 pub struct SceneState {
-	/// The newest canvas the scene thread has drawn.
-	canvas: Option<Canvas>,
-	/// The cameras asked for that no picture was shown for yet, by request number.
-	views: HashMap<u64, ViewDescription>,
+	/// The newest canvases the scene thread has drawn, the newest last: a pass is shown from the newest that reaches its part (a canvas drawn
+	/// as small as the window, when a larger one would not agree with it, reaches no later camera).
+	canvases: Vec<DrawnCanvas>,
+	/// The cameras asked for that no newer answer has passed, by request number.
+	views: HashMap<u64, AskedView>,
 	/// Requests made so far.
 	requested: u64,
-	/// The newest request the scene thread has answered, and the canvas that is exact for its camera: the only picture the window
-	/// ever shows.
+	/// The newest request the scene thread has answered, and the canvas that is exact for its camera.
 	exact: Option<(u64, Canvas)>,
-	last_request: Option<ViewDescription>,
+	last_request: Option<(ViewDescription, bool)>,
+	/// The revision of the game's world as the pass found it, and as the last request was made: a world that changed under the same camera is drawn again.
+	world_revision: u64,
+	last_world_revision: u64,
+	/// The sky of the game as the pass found it, and as the last request was made: a sky that changed under the same camera is drawn again.
+	live_climate: Option<LiveClimate>,
+	last_live_climate: Option<LiveClimate>,
+	/// Passes that asked so far.
+	passes: u64,
+	/// The camera of the pass being shown: what the picture is made for.
+	pass_view: Option<ViewDescription>,
+	/// How the played character's body stands in the pass being shown: its pose and angle.
+	played: PlayedBody,
+	/// The body of the played character with its meshes and skeleton, as the scene thread built it last: what the window draws the body from.
+	body_template: Option<BodyToDraw>,
+	motion: Motion,
+	/// The time of the last pass: the frame the requests of this pass stand for.
+	pass_time: Duration,
 	canvases_drawn: u64,
 	whole_canvases_drawn: u64,
 	frames_checked: u64,
 	frames_inexact: u64,
 	/// The zoom the last cap to the texture limit asked for, so each new cap is told once.
 	capped_zoom: Option<f64>,
+	/// What blocks the character's sight around the camera the scene thread last served: the polygon of each pass is cast from it.
+	casters: Option<Arc<VisionCasters>>,
+	/// The fade value of the most faded tree in the newest answer, for the frame trace.
+	tree_probe: Option<f32>,
 }
 
 impl SceneState {
-	/// Asks the scene thread to draw `description` unless it is the camera asked for last.
+	/// Notes the camera of this pass: it is the one the picture is made for. Returns whether the camera or the character moved in the last
+	/// [`REST_AFTER_MOTION`] (the pictures are then made in motion).
+	pub fn begin_pass(
+		&mut self,
+		description: &ViewDescription,
+		played: &PlayedBody,
+		now: Instant,
+	) -> bool {
+		self.passes += 1;
+		self.pass_time = self
+			.motion
+			.last_pass
+			.map_or(FRAME_AT_THE_DEFAULT_RATE, |last| now.duration_since(last));
+		self.motion.last_pass = Some(now);
+		self.pass_view = Some(*description);
+		self.played = played.clone();
+		let places = (description.camera, description.character_place);
+		if self.motion.last_places.is_some_and(|last| last != places) {
+			self.motion.last_moved = Some(now);
+		}
+		self.motion.last_places = Some(places);
+		self.motion.last_moved.is_some_and(|moved| now.duration_since(moved) < REST_AFTER_MOTION)
+	}
+
+	/// The fade value of the most faded tree in the newest answer, for the frame trace.
+	pub fn tree_probe(&self) -> Option<f32> {
+		self.tree_probe
+	}
+
+	/// The number of the newest request asked for, for the frame trace.
+	pub fn request_asked(&self) -> u64 {
+		self.requested
+	}
+
+	/// The zoom of the description asked for last (after the cap to the texture limit), for the frame trace.
+	pub fn zoom_asked(&self) -> Option<f64> {
+		self.last_request.map(|(description, _)| description.zoom)
+	}
+
+	/// Whether the window can draw the played character's body itself: the scene thread has said what the body is made of.
+	pub fn can_draw_the_body(&self) -> bool {
+		self.body_template.is_some()
+	}
+
+	/// Notes how many edits the game's world has had: an edit (an opened door) is drawn at the next request.
+	pub fn note_world_revision(
+		&mut self,
+		revision: u64,
+	) {
+		self.world_revision = revision;
+	}
+
+	/// Notes the sky the game holds now: a change of the light of the day is drawn at the next request.
+	pub fn note_live_climate(
+		&mut self,
+		climate: Option<LiveClimate>,
+	) {
+		self.live_climate = climate;
+	}
+
+	/// Asks the scene thread to draw `description` unless it is the camera asked for last over the same world and sky. `body_left` says the window draws
+	/// the 3D body itself.
 	pub fn request_if_changed(
 		&mut self,
 		scene: &SceneThread,
 		description: ViewDescription,
+		body_left: bool,
 	) {
-		if self.last_request.as_ref() == Some(&description) {
+		let scene_changed = self.last_world_revision != self.world_revision
+			|| self.last_live_climate != self.live_climate;
+		if self.last_request == Some((description, body_left)) && !scene_changed {
 			return;
 		}
+		self.last_world_revision = self.world_revision;
+		self.last_live_climate = self.live_climate;
 		// A change of the body's pose alone is asked again under the same number: the picture shown stays exact for the camera, and the new pose
 		// shows when the scene thread has drawn it (an animated body changes every update, and a thread that is slower than that would never
 		// answer the newest request).
-		let pose_only = self.last_request.is_some_and(|last| {
-			last == ViewDescription {
-				pose_serial: last.pose_serial,
-				..description
-			}
-		});
+		let pose_only = !scene_changed
+			&& self.last_request.is_some_and(|(last, last_left)| {
+				last_left == body_left
+					&& last
+						== ViewDescription {
+							pose_serial: last.pose_serial,
+							..description
+						}
+			});
 		if pose_only {
-			scene.request(description, self.requested);
-			self.last_request = Some(description);
+			scene.request(description, self.requested, body_left, self.pass_time);
+			self.last_request = Some((description, body_left));
 			return;
 		}
 		self.requested += 1;
-		self.views.insert(self.requested, description);
-		scene.request(description, self.requested);
-		self.last_request = Some(description);
+		self.views.insert(
+			self.requested,
+			AskedView {
+				description,
+				body_left,
+				pass: self.passes,
+				request: self.requested,
+			},
+		);
+		scene.request(description, self.requested, body_left, self.pass_time);
+		self.last_request = Some((description, body_left));
 	}
 
 	/// The description to draw for `wanted`: the same, unless its window picture is beyond what a texture of the device can hold, when
@@ -114,6 +308,141 @@ impl SceneState {
 	pub fn is_settled(&self) -> bool {
 		self.exact.as_ref().is_some_and(|(request, _)| *request >= self.requested)
 	}
+
+	/// The newest canvas, moved to the camera of this pass, with the bodies drawn over it; `None` when the canvas cannot stand in for the pass
+	/// (it holds the character, was made for another floor or zoom, or does not reach the part).
+	fn moved_picture(
+		&self,
+		window: (u32, u32),
+		rules: &RenderRules,
+	) -> Option<Candidate> {
+		let pass = self.pass_view?;
+		if pass.target_size != window {
+			return None;
+		}
+		// pzr:dev D220 each pass shows the newest canvas that reaches its part, moved to the pass's own camera; the cut and the light of an earlier camera stay until the answer corrects them
+		let drawn =
+			self.canvases.iter().rev().find(|drawn| self.can_show_moved(drawn, &pass, rules))?;
+		Some(self.candidate(
+			&drawn.canvas,
+			&drawn.made_for,
+			&pass,
+			PictureSource::MovedCanvas,
+			rules,
+		))
+	}
+
+	/// Whether the pass can be shown from the canvas: it reaches the pass's part on the same floor and light, and either holds no character or
+	/// holds one that stands as it did when the canvas was asked for.
+	fn can_show_moved(
+		&self,
+		drawn: &DrawnCanvas,
+		pass: &ViewDescription,
+		rules: &RenderRules,
+	) -> bool {
+		let made_for = &drawn.made_for;
+		let holds_character = canvas_holds_character(
+			&made_for.description,
+			made_for.body_left,
+			self.can_draw_the_body(),
+			rules,
+		);
+		// pzr:dev D237 a canvas that holds the played character is shown moved while the character stands where and as it stood when the canvas was asked for; its pose is as old as the canvas
+		(!holds_character || character_stands_as_it_did(&made_for.description, pass))
+			&& canvas_can_be_moved(&drawn.canvas.area, &made_for.description, pass)
+	}
+
+	/// The picture the scene thread answered for its own camera: the newest answered request's canvas, shown as it was asked for.
+	fn answered_picture(
+		&self,
+		window: (u32, u32),
+		rules: &RenderRules,
+	) -> Option<Candidate> {
+		let (request, canvas) = self.exact.as_ref()?;
+		let asked = self.views.get(request)?;
+		let picture = asked.description.picture_area();
+		if asked.description.target_size != window || !canvas.area.contains(&picture) {
+			return None;
+		}
+		Some(self.candidate(
+			canvas,
+			asked,
+			&asked.description,
+			PictureSource::AnsweredCanvas,
+			rules,
+		))
+	}
+
+	/// The part of `canvas` that `shown_for` looks at, with the bodies the canvas left out drawn at the places of `shown_for`.
+	fn candidate(
+		&self,
+		canvas: &Canvas,
+		canvas_asked: &AskedView,
+		shown_for: &ViewDescription,
+		source: PictureSource,
+		rules: &RenderRules,
+	) -> Candidate {
+		let picture = shown_for.picture_area();
+		Candidate {
+			canvas: canvas.clone(),
+			picture,
+			shown_for: *shown_for,
+			source,
+			age_passes: self.passes.saturating_sub(canvas_asked.pass),
+			request: canvas_asked.request,
+			bodies: self.bodies_over(canvas_asked, shown_for, &picture, rules),
+		}
+	}
+
+	/// What the polygon of a pass is cast from, for the check that nothing new is to be shown: the view and the casters, none when no polygon is cast.
+	fn polygon_signature(
+		&self,
+		shown_for: &ViewDescription,
+	) -> Option<(ViewDescription, usize)> {
+		let casters = self.casters.as_ref()?;
+		(shown_for.has_character() && !shown_for.lighting.is_off())
+			.then_some((*shown_for, Arc::as_ptr(casters) as usize))
+	}
+
+	/// The vision polygon cast for the camera and the character of `shown_for` (the canvas holds none): the window puts it over the part it shows,
+	/// so it stands where the character is in that pass and moves with him.
+	fn polygon_over(
+		&self,
+		shown_for: &ViewDescription,
+	) -> Option<Arc<VisionShadow>> {
+		// pzr:dev D223 the vision polygon is cast for the camera and the character of each pass and laid over the part of the canvas shown, not drawn into the canvas, so it neither lags the character nor makes a canvas disagree with the exact picture
+		polygon_for_view(shown_for, self.casters.as_ref()?)
+	}
+
+	/// The played character's body, when the canvas leaves it out and the character stands in the view.
+	fn bodies_over(
+		&self,
+		canvas_asked: &AskedView,
+		shown_for: &ViewDescription,
+		picture: &WorldRect,
+		rules: &RenderRules,
+	) -> Vec<PosedBody> {
+		let (Some(template), Some(place)) = (&self.body_template, shown_for.character_place) else {
+			return Vec::new();
+		};
+		if !canvas_asked.body_left || !rules.character_model_3d {
+			return Vec::new();
+		}
+		// pzr:dev D221 while the camera moves the window draws the 3D body over the canvas at its place in the pass, hidden by the canvas's nearer sprites; the exact canvas holds the body again at rest
+		vec![body_for_pass(template, place, picture, &self.played, shown_for.facing)]
+	}
+}
+
+/// A canvas, the part of it a pass shows, and the bodies to draw over the part.
+struct Candidate {
+	canvas: Canvas,
+	picture: WorldRect,
+	shown_for: ViewDescription,
+	source: PictureSource,
+	age_passes: u64,
+	/// The number of the request the canvas is exact for.
+	request: u64,
+	bodies: Vec<PosedBody>,
 }
 
 /// The played character as the picture draws it this frame: where it stands (the place between its last two updates, not the camera's)
@@ -164,27 +493,29 @@ pub fn apply_scene_messages(
 				steps,
 				answer,
 				check_steps,
+				timing: answered,
 			} => {
 				state.canvases_drawn += 1;
 				state.whole_canvases_drawn += u64::from(canvas.whole);
-				state.exact = Some((request, canvas.clone()));
-				state.canvas = Some(canvas);
+				state.note_answer(request, Some(canvas));
 				if let Some(log) = timing.as_mut() {
-					log.canvas_built(steps, answer, check_steps);
+					log.canvas_built(steps, answer, check_steps, answered);
 				}
 			}
 			SceneMessage::Verified {
 				request,
 				check,
 				steps,
+				timing: answered,
 			} => {
-				if let Some(canvas) = state.canvas.clone() {
-					state.exact = Some((request, canvas));
-				}
+				state.note_answer(request, None);
 				if let Some(log) = timing.as_mut() {
-					log.canvas_checked(check, steps);
+					log.canvas_checked(check, steps, answered);
 				}
 			}
+			SceneMessage::Casters(casters) => state.casters = casters,
+			SceneMessage::TreeProbe(probe) => state.tree_probe = probe,
+			SceneMessage::Body(template) => state.body_template = template,
 			SceneMessage::Checked {
 				differing,
 				..
@@ -198,45 +529,89 @@ pub fn apply_scene_messages(
 	Ok(())
 }
 
-/// The part of the canvas that is exact for the newest answered camera, to be put through the final pass into the picture texture, unless
-/// that is what is shown already. Only exact pictures are ever composed. With the show comes the place its camera looked at.
+impl SceneState {
+	/// The scene thread answered `request`: with a new canvas, or by saying the canvas it holds is exact for the camera.
+	fn note_answer(
+		&mut self,
+		request: u64,
+		new_canvas: Option<Canvas>,
+	) {
+		let Some(asked) = self.views.get(&request).copied() else {
+			return;
+		};
+		let new_canvas_made = new_canvas.is_some();
+		let canvas = match (new_canvas, self.canvases.last()) {
+			(Some(canvas), _) => canvas,
+			(None, Some(newest)) => newest.canvas.clone(),
+			(None, None) => return,
+		};
+		self.exact = Some((request, canvas.clone()));
+		if new_canvas_made {
+			self.canvases.push(DrawnCanvas {
+				canvas,
+				made_for: asked,
+			});
+			if self.canvases.len() > CANVASES_KEPT {
+				self.canvases.remove(0);
+			}
+		} else if let Some(newest) = self.canvases.last_mut() {
+			newest.made_for = asked;
+		}
+		self.views.retain(|number, _| *number >= request);
+	}
+}
+
+/// The part of the canvas that is exact for the camera of this pass, to be put through the final pass into the picture texture, unless that is
+/// what is shown already. With the show comes the place its camera looked at.
 pub fn picture_to_show(
-	state: &mut SceneState,
+	state: &SceneState,
 	rules: &RenderRules,
 	display: &mut Display,
 	composed: &mut Option<ComposedFrom>,
 	marker: &[MarkerDraw],
-) -> Option<(Show, FollowedPosition)> {
-	let (request, canvas) = state.exact.as_ref()?;
-	let description = state.views.get(request)?;
+) -> Option<PictureToShow> {
 	let window = display.size();
-	let picture = description.picture_area();
-	if description.target_size != window || !canvas.area.contains(&picture) {
-		return None;
-	}
+	let candidate =
+		state.moved_picture(window, rules).or_else(|| state.answered_picture(window, rules))?;
+	let canvas_number = candidate.canvas.number;
 	let from = ComposedFrom {
-		request: *request,
-		canvas: canvas.number,
+		canvas: canvas_number,
+		origin: part_origin(&candidate.canvas.area, &candidate.picture),
+		picture: (candidate.picture.width as u32, candidate.picture.height as u32),
 		window,
 		marker: marker.to_vec(),
+		bodies: candidate.bodies.iter().map(|body| body.signature).collect(),
+		polygon: state.polygon_signature(&candidate.shown_for),
 	};
 	if composed.as_ref() == Some(&from) {
 		return None;
 	}
 	let show = Show {
-		canvas: canvas.texture.clone(),
-		origin: ((picture.left - canvas.area.left) as u32, (picture.top - canvas.area.top) as u32),
-		picture: (picture.width as u32, picture.height as u32),
+		canvas: candidate.canvas.texture.clone(),
+		depth: candidate.canvas.depth.clone(),
+		origin: from.origin,
+		picture: from.picture,
 		window,
-		rules: rules_for_zoom(rules, description.zoom),
+		rules: rules_for_zoom(rules, candidate.shown_for.zoom),
 		target: display.picture_target().clone(),
+		polygon: state.polygon_over(&candidate.shown_for),
 		marker: marker.to_vec(),
+		bodies: candidate.bodies,
 	};
 	*composed = Some(from);
-	let shown = *request;
-	let camera = description.camera;
-	state.views.retain(|number, _| *number >= shown);
-	Some((show, camera))
+	let picture_age_passes = match candidate.source {
+		PictureSource::MovedCanvas => 0,
+		PictureSource::AnsweredCanvas => candidate.age_passes,
+	};
+	Some(PictureToShow {
+		show,
+		camera: candidate.shown_for.camera,
+		source: candidate.source,
+		picture_age_passes,
+		canvas_age_passes: candidate.age_passes,
+		request: candidate.request,
+		canvas: canvas_number,
+	})
 }
 
 #[cfg(test)]
@@ -260,6 +635,24 @@ mod tests {
 		}
 	}
 
+	fn described_at(x: f64) -> ViewDescription {
+		let place = FollowedPosition {
+			x,
+			y: 10.5,
+			level: 0.0,
+		};
+		describe(
+			place,
+			1.0,
+			&start(),
+			(640, 360),
+			Some(DrawnCharacter {
+				place,
+				facing: 0.0,
+			}),
+		)
+	}
+
 	fn described(facing: Option<f64>) -> ViewDescription {
 		describe(
 			start().camera,
@@ -281,6 +674,36 @@ mod tests {
 		assert_eq!(described(Some(std::f64::consts::PI)).facing, Facing::West);
 		assert_eq!(described(Some(-std::f64::consts::FRAC_PI_2)).facing, Facing::North);
 		assert_ne!(described(Some(0.0)), described(Some(std::f64::consts::PI)));
+	}
+
+	/// The pictures are asked for in motion from the first pass that sees the camera or the character move until the camera and the character have
+	/// stood still for [`REST_AFTER_MOTION`]: the exact picture of a camera at rest is asked for after that.
+	#[test]
+	fn the_pictures_are_asked_for_in_motion_until_the_camera_has_rested() {
+		let mut state = SceneState::default();
+		let played = PlayedBody::default();
+		let at = described_at;
+		let start = Instant::now();
+		assert!(
+			!state.begin_pass(&at(10.5), &played, start),
+			"the first pass has nothing before it"
+		);
+		assert!(
+			state.begin_pass(&at(10.6), &played, start + Duration::from_millis(10)),
+			"a step is motion"
+		);
+		assert!(
+			state.begin_pass(&at(10.6), &played, start + Duration::from_millis(50)),
+			"still within the rest time"
+		);
+		assert!(
+			!state.begin_pass(&at(10.6), &played, start + Duration::from_millis(120)),
+			"rested: the camera has stood still for the rest time"
+		);
+		assert!(
+			state.begin_pass(&at(10.7), &played, start + Duration::from_millis(130)),
+			"and moves again"
+		);
 	}
 
 	/// Only a played character is drawn: the viewer with nobody played asks for no character in the picture.

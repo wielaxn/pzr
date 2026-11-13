@@ -5,6 +5,7 @@ use std::rc::Rc;
 
 use pz_lua::ClassDef;
 
+use crate::support::client::screen_kind::ScreenKind;
 use crate::support::client::state_class::{StateClass, object};
 use crate::support::client::{ClientState, SharedClient};
 use crate::support::host::Host;
@@ -19,6 +20,8 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 /// The class over the client state of one VM.
 pub fn build_over(client: &SharedClient) -> ClassDef {
 	StateClass::<ClientState>::new(client, CLASS_NAME, LONG_NAME)
-		.static_fn("getInstance", &[], "MainScreenState", |_| Ok(object(CLASS_NAME, 0)))
+		.static_fn("getInstance", &[], "MainScreenState", |_| {
+			Ok(object(CLASS_NAME, ScreenKind::MainMenu.raw()))
+		})
 		.build()
 }

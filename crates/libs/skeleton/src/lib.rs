@@ -31,11 +31,14 @@ pub use mixer::{
 	LAYER_COUNT, MAX_MIXED_TRACKS, MIN_BONE_CONTRIBUTION, MIN_TRACK_WEIGHT, MixTrack, mix_pose,
 	normalise_first_layer, select_tracks, share_budget,
 };
-pub use pose::{BoneTransform, Pose, SKIN_PALETTE_SIZE, SkinBinding, skin_matrices};
+pub use pose::{
+	BoneTransform, Pose, SKIN_PALETTE_SIZE, SkinBinding, blend_bones, pose_distance, skin_matrices,
+};
 pub use reparent::{ReparentedBone, ReparentedBones, reparent_bones};
 pub use root_motion::{
-	DEFAULT_ROOT_MOTION_BONE, DeferredAxis, MotionScales, TrackMovement, clip_speed, clip_travel,
-	root_motion_step, track_displacement, track_rotation, without_turn_since,
+	DEFAULT_ROOT_MOTION_BONE, DeferredAxis, MotionScales, TrackMovement, absolute_twist,
+	clip_speed, clip_travel, root_motion_step, track_displacement, track_rotation,
+	without_turn_since,
 };
 pub use sampler::{
 	ClipBinding, rotation_from_file_key, sample_clip, sample_rotation, sample_vector,

@@ -15,20 +15,20 @@
 
 /// Calls one FMOD function from a table and turns its answer into a `Result`.
 ///
-/// This is the one place a function pointer is called. SAFETY, as the module comment says: the table's pointers are real
-/// and typed from the API reference; every pointer argument the callers build points at a live local, buffer or `CString`;
-/// handles are FMOD's own; and the thread is the audio thread.
+/// The call goes through [`FunctionTable::invoke`], the one place a function pointer is called, which also writes the call to the trace
+/// when there is one. The arguments are given as written for a direct call; `invoke` takes them as one tuple.
 macro_rules! fmod_call {
 	($table:expr, $function:ident ( $($argument:expr),* $(,)? )) => {{
-		// SAFETY: see the module comment of `fmod::sys` and the comment on this macro.
-		let result = unsafe { ($table.$function)($($argument),*) };
+		let result = $table.invoke(stringify!($function), $table.$function, ($($argument,)*));
 		$crate::backend::fmod::sys::check(stringify!($function), result)
 	}};
 }
 
+mod marker_callback;
 mod raw;
 mod studio;
 mod table;
+pub mod trace;
 pub mod types;
 
 use std::ffi::{CStr, CString, c_int, c_uint};
@@ -36,7 +36,9 @@ use std::path::Path;
 
 use libloading::Library;
 
+pub use marker_callback::{TimelineMarker, take_markers};
 pub use raw::Stream;
+pub use studio::InstanceState;
 pub use table::{FunctionTable, LoadError};
 pub use types::*;
 
@@ -189,9 +191,23 @@ fn open_library(path: &Path) -> Result<Library, LoadError> {
 	})
 }
 
-/// How many mixer channels the Studio system is started with. The value the smoke test ran with
-/// (tools/audio/fmod_smoke.py); tuning under a zombie horde is an open question of the design.
-const MAX_CHANNELS: c_int = 256;
+/// How many mixer channels the Studio system is started with (spec/audio/ui.md UA1, measured on the stock).
+const MAX_CHANNELS: c_int = 1024;
+
+/// The core initialisation flags the stock passes to the Studio initialise call: the raw number of the measured call (spec/audio/ui.md UA1).
+const CORE_INIT_FLAGS: c_uint = 0x20300;
+
+/// The software mixer's sample rate (spec/audio/ui.md UA1).
+const SAMPLE_RATE: c_int = 32000;
+
+/// The software mixer's speaker mode: the raw number of the measured call (spec/audio/ui.md UA1), 5.1 in FMOD's list.
+const SPEAKER_MODE: c_int = 6;
+
+/// How many raw speakers the software format declares: none (spec/audio/ui.md UA1).
+const RAW_SPEAKERS: c_int = 0;
+
+/// The distance factor, doppler scale and rolloff scale the stock sets (spec/audio/ui.md UA1: "set the 3D settings (1, 1, 1)").
+const THREE_D_SCALE: f32 = 1.0;
 
 /// A started FMOD Studio system and the core system under it.
 pub struct Sys {
@@ -202,24 +218,39 @@ pub struct Sys {
 }
 
 impl Sys {
-	/// Starts FMOD with the given output: checks the version, creates the Studio system, sets the output on its core system
-	/// before initialising, then initialises. With a no-sound output no device is opened.
+	/// Starts FMOD with the given output in the order the stock does (spec/audio/ui.md UA1): creates the Studio system, takes its core
+	/// system, reads and checks the version, sets the software format and the output on the core system, initialises, sets the 3D settings.
+	/// With a no-sound output no device is opened.
 	pub fn open(
 		table: FunctionTable,
 		output: FmodOutput,
 	) -> Result<Sys, OpenError> {
-		let version = probe_version(&table)?;
-		if !version.is_supported() {
-			return Err(OpenError::UnsupportedVersion(version.text()));
-		}
-		let studio = create_studio(&table)?;
+		let (studio, core) = create_studio(&table)?;
 		let mut sys = Sys {
 			table,
-			studio: studio.0,
-			core: studio.1,
-			version,
+			studio,
+			core,
+			version: LibraryVersion {
+				packed: 0,
+				build: 0,
+			},
 		};
-		sys.start(output)?;
+		match read_version(&sys.table, core) {
+			Ok(version) => sys.version = version,
+			Err(error) => {
+				sys.shutdown();
+				return Err(error.into());
+			}
+		}
+		if !sys.version.is_supported() {
+			let text = sys.version.text();
+			sys.shutdown();
+			return Err(OpenError::UnsupportedVersion(text));
+		}
+		if let Err(error) = sys.start(output) {
+			sys.shutdown();
+			return Err(error);
+		}
 		Ok(sys)
 	}
 
@@ -234,10 +265,28 @@ impl Sys {
 		};
 		let core = self.core.address();
 		let studio = self.studio.address();
-		fmod_call!(self.table, system_set_output(core, output_type))?;
+		// pzr:dev D230 the stock also sets the core advanced settings, one bypassed unit on the master group and three reverb slots, whose contents its trace does not show; ours sends none
 		fmod_call!(
 			self.table,
-			studio_system_initialize(studio, MAX_CHANNELS, 0, 0, std::ptr::null_mut())
+			system_set_software_format(core, SAMPLE_RATE, SPEAKER_MODE, RAW_SPEAKERS)
+		)?;
+		// The stock never sets an output: the platform's own is the default. A no-sound request is ours and is set before the system starts.
+		if output != FmodOutput::Device {
+			fmod_call!(self.table, system_set_output(core, output_type))?;
+		}
+		fmod_call!(
+			self.table,
+			studio_system_initialize(
+				studio,
+				MAX_CHANNELS,
+				0,
+				CORE_INIT_FLAGS,
+				std::ptr::null_mut()
+			)
+		)?;
+		fmod_call!(
+			self.table,
+			system_set_3d_settings(core, THREE_D_SCALE, THREE_D_SCALE, THREE_D_SCALE)
 		)?;
 		let active = self.active_output()?;
 		// A device request may be resolved by FMOD to a concrete type; a no-sound request must be honoured exactly, so it can
@@ -247,6 +296,14 @@ impl Sys {
 				asked: output_type,
 				active,
 			});
+		}
+		if let Some(tracer) = self.table.tracer() {
+			tracer.info_output(
+				output_name(active),
+				active,
+				&self.version.text(),
+				self.version.build,
+			);
 		}
 		Ok(())
 	}
@@ -263,24 +320,47 @@ impl Sys {
 		Ok(output)
 	}
 
+	/// Writes a scenario step into the trace, when there is one.
+	pub fn trace_mark(
+		&self,
+		name: &str,
+		unix_ms: u64,
+		game_frame: u64,
+	) {
+		if let Some(tracer) = self.table.tracer() {
+			tracer.mark(name, unix_ms, game_frame);
+		}
+	}
+
 	/// Shuts the Studio system down, which also releases the core system under it.
 	pub fn shutdown(self) {
 		let studio = self.studio.address();
-		// SAFETY: see the module comment; `self` is consumed, so the handle is not used again. A failing release has nothing
-		// left to clean up, so the answer is dropped on purpose.
-		let _ = unsafe { (self.table.studio_system_release)(studio) };
+		let result =
+			self.table.invoke("studio_system_release", self.table.studio_system_release, (studio,));
+		// A failing release has nothing left to clean up, so the answer is dropped on purpose.
+		let _ = result;
+		if let Some(tracer) = self.table.tracer() {
+			tracer.finish();
+		}
 	}
 }
 
-/// Creates a core system only to read the library version, then releases it.
-fn probe_version(table: &FunctionTable) -> Result<LibraryVersion, FmodError> {
-	let mut system: *mut CoreSystem = std::ptr::null_mut();
+/// The name of an output type in the trace.
+fn output_name(output: c_int) -> &'static str {
+	match output {
+		OUTPUT_NOSOUND => "NOSOUND",
+		OUTPUT_NOSOUND_NON_REAL_TIME => "NOSOUND_NRT",
+		_ => "DEVICE",
+	}
+}
+
+/// Reads the library version from the core system.
+fn read_version(
+	table: &FunctionTable,
+	core: Handle<CoreSystem>,
+) -> Result<LibraryVersion, FmodError> {
 	let (mut packed, mut build): (c_uint, c_uint) = (0, 0);
-	fmod_call!(table, system_create(&mut system, HEADER_VERSION))?;
-	let result = fmod_call!(table, system_get_version(system, &mut packed, &mut build));
-	let released = fmod_call!(table, system_release(system));
-	result?;
-	released?;
+	fmod_call!(table, system_get_version(core.address(), &mut packed, &mut build))?;
 	Ok(LibraryVersion {
 		packed,
 		build,

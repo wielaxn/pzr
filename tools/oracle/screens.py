@@ -276,7 +276,7 @@ def scenes_file(scenes, mode, discover):
             lines.append(f"opt|wiggle|{s['wiggle'].get('dx', -1)}|{s['wiggle'].get('dy', 0)}")
         if "vis" in s:
             v = s["vis"]
-            lines.append(f"opt|vis|{v['radius']}|{v.get('zmin', s['z'])}|{v.get('zmax', s['z'])}")
+            lines.append(f"opt|vis|{v['radius']}|{v.get('zmin', s['z'])}|{v.get('zmax', s['z'])}|{1 if v.get('verts') else 0}")
         for name, value in s.get("debug_options", {}).items():
             lines.append(f"opt|dbg|{name}|{1 if value else 0}")
         for name, value in s.get("climate", {}).items():
@@ -455,9 +455,11 @@ def start_xvfb(env, size, log_path):
 GAMESCOPE_DISPLAY_SCRIPT = 'echo "$DISPLAY" > "$0"; exec "$@"'   # tell the runner which X display gamescope made
 
 
-def gamescope_argv(size, display_file, inner):
+def gamescope_argv(size, display_file, inner, refresh=0):
+    """`refresh` (Hz) sets the compositor's vblank timer, which paces the client's swap; 0 leaves the compositor's default (60)."""
     width, height = size.split("x")
-    return ["gamescope", "--backend", "headless", "-W", width, "-H", height, "--", "sh", "-c", GAMESCOPE_DISPLAY_SCRIPT,
+    rate = ["-r", str(refresh)] if refresh else []
+    return ["gamescope", "--backend", "headless", "-W", width, "-H", height, *rate, "--", "sh", "-c", GAMESCOPE_DISPLAY_SCRIPT,
             str(display_file), *inner]
 
 
@@ -481,7 +483,7 @@ def launch_client(args, inst, cli, out_dir, procs, event):
         click = lambda: press_mouse(env)
     else:
         display_file = cli / "display.txt"
-        argv = gamescope_argv(args.size, display_file, argv)
+        argv = gamescope_argv(args.size, display_file, argv, getattr(args, "refresh", 0))
         event(f"route gpu: headless gamescope at {args.size}, NVIDIA GL, no window on any desktop")
 
         def display_env():

@@ -8,7 +8,7 @@ numbers of both sides for that update.
 
 What happens: the stock replay mod (tools/oracle/player_motion_stock.py) pauses the world after each wanted update and takes the screenshot,
 then hides the player through the API and takes it again; our client plays the same script in its window, one update a frame, holds after
-update N and writes its picture, with and without the character (pz-client --input-script --step-to). With and without give an exact mask
+update N and writes its picture, with and without the character (pz-client pzr script FILE --step-to). With and without give an exact mask
 of the character on any scenery, so the character is cut out and laid on one flat colour (--background white|black|grey) on both sides: the
 clothed stock body and our unclothed one differ in texture, the comparison is of pose, outline and place. Per update a sheet
 (stock | ours | difference) is written, cropped around the character, with the lines of both logs under the pair and the overlap (IoU) of the

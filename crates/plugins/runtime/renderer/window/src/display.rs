@@ -5,9 +5,12 @@
 //! used, and the picture is copied pixel for pixel with no filtering. At a zoom of 1.0 the window then shows exactly
 //! the pixels of the offscreen path.
 
+use std::time::{Duration, Instant};
+
 use pz_render_shared::gpu::GpuContext;
 use pz_render_shared::output::Picture;
 
+use crate::logic::present_times::{AcquireOutcome, PresentTimes};
 use crate::logic::texture_fit::size_within_limit;
 
 const SHADER: &str = include_str!("blit.wgsl");
@@ -26,6 +29,24 @@ pub enum Presented {
 	Skipped,
 }
 
+/// The swapchain's answer to a request for an image, and how long the request took.
+struct Acquired {
+	outcome: AcquireOutcome,
+	took: Duration,
+}
+
+impl Acquired {
+	/// The times of a present that put nothing on the image (yet): only the request took time.
+	fn without_picture(&self) -> PresentTimes {
+		PresentTimes {
+			outcome: self.outcome,
+			acquire: self.took,
+			blit: Duration::ZERO,
+			present: Duration::ZERO,
+		}
+	}
+}
+
 /// The window's swapchain and the pipeline that fills it.
 pub struct Display {
 	context: GpuContext,
@@ -35,7 +56,11 @@ pub struct Display {
 	bind_group_layout: wgpu::BindGroupLayout,
 	/// The texture the view draws into, kept for the next picture of the same size.
 	picture_texture: Option<(wgpu::Texture, (u32, u32))>,
+	/// The texture the interface is laid over a copy of the picture on, so the picture itself stays the world's alone for the next frame.
+	overlay_texture: Option<(wgpu::Texture, (u32, u32))>,
 	paced_by_display: bool,
+	/// What the last present or loading picture did, for the frame trace.
+	last_present: Option<PresentTimes>,
 }
 
 impl Display {
@@ -82,7 +107,9 @@ impl Display {
 			pipeline,
 			bind_group_layout,
 			picture_texture: None,
+			overlay_texture: None,
 			paced_by_display: present_mode == wgpu::PresentMode::Fifo,
+			last_present: None,
 		})
 	}
 
@@ -144,7 +171,8 @@ impl Display {
 				dimension: wgpu::TextureDimension::D2,
 				format: PICTURE_FORMAT,
 				usage: wgpu::TextureUsages::RENDER_ATTACHMENT
-					| wgpu::TextureUsages::TEXTURE_BINDING,
+					| wgpu::TextureUsages::TEXTURE_BINDING
+					| wgpu::TextureUsages::COPY_SRC,
 				view_formats: &[],
 			});
 			self.picture_texture = Some((texture, size));
@@ -152,9 +180,51 @@ impl Display {
 		&self.picture_texture.as_ref().expect("the texture was just made").0
 	}
 
+	/// A copy of the picture to lay the interface over: the picture is copied into it now, and [`Display::present_overlay`] shows it. The picture itself is
+	/// left as the view drew it.
+	pub fn overlay_target(&mut self) -> &wgpu::Texture {
+		let size = self.size();
+		self.picture_target();
+		if self.overlay_texture.as_ref().is_none_or(|(_, have)| *have != size) {
+			let texture = self.context.device.create_texture(&wgpu::TextureDescriptor {
+				label: Some("picture with the interface"),
+				size: wgpu::Extent3d {
+					width: size.0,
+					height: size.1,
+					depth_or_array_layers: 1,
+				},
+				mip_level_count: 1,
+				sample_count: 1,
+				dimension: wgpu::TextureDimension::D2,
+				format: PICTURE_FORMAT,
+				usage: wgpu::TextureUsages::RENDER_ATTACHMENT
+					| wgpu::TextureUsages::TEXTURE_BINDING
+					| wgpu::TextureUsages::COPY_DST,
+				view_formats: &[],
+			});
+			self.overlay_texture = Some((texture, size));
+		}
+		let picture = &self.picture_texture.as_ref().expect("the picture was just made").0;
+		let overlay = &self.overlay_texture.as_ref().expect("the overlay was just made").0;
+		let mut encoder = self.context.device.create_command_encoder(&Default::default());
+		encoder.copy_texture_to_texture(
+			picture.as_image_copy(),
+			overlay.as_image_copy(),
+			wgpu::Extent3d {
+				width: size.0,
+				height: size.1,
+				depth_or_array_layers: 1,
+			},
+		);
+		self.context.queue.submit([encoder.finish()]);
+		&self.overlay_texture.as_ref().expect("the overlay was just made").0
+	}
+
 	/// Shows a plain dark picture, so a window that has nothing to show yet (the world is still loading) is not left black or undrawn.
 	pub fn present_loading(&mut self) -> Result<Presented, String> {
-		let Some(frame) = self.acquire() else {
+		let (frame, acquired) = self.acquire();
+		let Some(frame) = frame else {
+			self.last_present = Some(acquired.without_picture());
 			return Ok(Presented::Skipped);
 		};
 		let view = frame.texture.create_view(&Default::default());
@@ -183,6 +253,7 @@ impl Display {
 		});
 		self.context.queue.submit([encoder.finish()]);
 		self.context.queue.present(frame);
+		self.last_present = Some(acquired.without_picture());
 		Ok(Presented::Shown(None))
 	}
 
@@ -191,18 +262,57 @@ impl Display {
 		&mut self,
 		capture: bool,
 	) -> Result<Presented, String> {
-		let size = self.size();
 		let source = self.picture_target().create_view(&Default::default());
-		let Some(frame) = self.acquire() else {
+		self.present_view(source, capture)
+	}
+
+	/// Shows the copy of the picture the interface was laid over ([`Display::overlay_target`]) on the window.
+	pub fn present_overlay(
+		&mut self,
+		capture: bool,
+	) -> Result<Presented, String> {
+		self.overlay_target_ready()?;
+		let source = self
+			.overlay_texture
+			.as_ref()
+			.expect("the overlay was made before it is shown")
+			.0
+			.create_view(&Default::default());
+		self.present_view(source, capture)
+	}
+
+	fn overlay_target_ready(&self) -> Result<(), String> {
+		self.overlay_texture
+			.as_ref()
+			.map(|_| ())
+			.ok_or_else(|| "no interface was laid over the picture".to_owned())
+	}
+
+	fn present_view(
+		&mut self,
+		source: wgpu::TextureView,
+		capture: bool,
+	) -> Result<Presented, String> {
+		let size = self.size();
+		let (frame, acquired) = self.acquire();
+		let Some(frame) = frame else {
+			self.last_present = Some(acquired.without_picture());
 			return Ok(Presented::Skipped);
 		};
+		let blit_started = Instant::now();
 		let view = frame.texture.create_view(&Default::default());
 		let mut encoder = self.context.device.create_command_encoder(&Default::default());
 		self.record_blit(&mut encoder, &source, &view);
 		let readback = (capture && self.can_capture())
 			.then(|| copy_to_buffer(&self.context, &mut encoder, &frame.texture, size));
 		self.context.queue.submit([encoder.finish()]);
+		let present_started = Instant::now();
 		self.context.queue.present(frame);
+		self.last_present = Some(PresentTimes {
+			blit: present_started.duration_since(blit_started),
+			present: present_started.elapsed(),
+			..acquired.without_picture()
+		});
 		match readback {
 			Some(readback) => Ok(Presented::Shown(Some(self.finish_capture(readback)?))),
 			None if capture => {
@@ -216,21 +326,40 @@ impl Display {
 		self.config.usage.contains(wgpu::TextureUsages::COPY_SRC)
 	}
 
-	/// The next surface texture, or `None` when the frame should be skipped.
-	fn acquire(&mut self) -> Option<wgpu::SurfaceTexture> {
+	/// What the last present or loading picture did: the swapchain's answer and the time of each step. `None` before the first one.
+	pub fn last_present(&self) -> Option<PresentTimes> {
+		self.last_present
+	}
+
+	/// The next surface texture, or `None` when the frame should be skipped; with the swapchain's answer and the time the request took.
+	fn acquire(&mut self) -> (Option<wgpu::SurfaceTexture>, Acquired) {
 		use wgpu::CurrentSurfaceTexture as Current;
-		match self.surface.get_current_texture() {
-			Current::Success(frame) => Some(frame),
+		let started = Instant::now();
+		let (frame, outcome) = match self.surface.get_current_texture() {
+			Current::Success(frame) => (Some(frame), AcquireOutcome::Success),
 			Current::Suboptimal(frame) => {
 				self.surface.configure(&self.context.device, &self.config);
-				Some(frame)
+				(Some(frame), AcquireOutcome::Suboptimal)
 			}
-			Current::Outdated | Current::Lost => {
+			Current::Outdated => {
 				self.surface.configure(&self.context.device, &self.config);
-				None
+				(None, AcquireOutcome::Outdated)
 			}
-			Current::Timeout | Current::Occluded | Current::Validation => None,
-		}
+			Current::Lost => {
+				self.surface.configure(&self.context.device, &self.config);
+				(None, AcquireOutcome::Lost)
+			}
+			Current::Timeout => (None, AcquireOutcome::Timeout),
+			Current::Occluded => (None, AcquireOutcome::Occluded),
+			Current::Validation => (None, AcquireOutcome::Validation),
+		};
+		(
+			frame,
+			Acquired {
+				outcome,
+				took: started.elapsed(),
+			},
+		)
 	}
 
 	fn record_blit(

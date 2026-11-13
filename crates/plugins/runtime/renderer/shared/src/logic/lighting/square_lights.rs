@@ -3,19 +3,28 @@
 
 use std::collections::BTreeMap;
 
-use pz_light::{FLOW_REACH_SQUARES, Light, LightArea, LightGrid, WallSides, wall_corner_lights};
+use pz_light::{FLOW_REACH_SQUARES, Light, LightArea, LightGrid, WallSides, wall_light};
 use pz_world::Level;
 
 use super::SeenSquares;
 use super::lamp_sources::{LampRules, SwitchStates};
-use super::sky::SkyColours;
 use super::level_facts::LevelFacts;
+use super::sky::SkyColours;
 use super::sprite_light::{LightRole, LitAs, SpriteLight};
 use crate::projection::TILE_WIDTH_UNITS;
 use crate::world::RenderWorld;
 
 /// Half the width of a tile's diamond, in pixels of the world picture.
 const HALF_TILE_WIDTH_PIXELS: f64 = TILE_WIDTH_UNITS / 2.0;
+
+/// The states of the switches a picture's lamps and room lights read.
+#[derive(Debug, Clone, Copy)]
+pub struct SwitchRules<'a> {
+	/// The states the picture's scene lists for its switches; a switch not listed has the state the world gives it.
+	pub listed: &'a SwitchStates,
+	/// A room switch the scene does not list counts as off (see [`LampRules`]).
+	pub unlisted_rooms_are_dark: bool,
+}
 
 /// The colours the squares of a picture are lit with.
 #[derive(Debug)]
@@ -63,22 +72,16 @@ impl SquareLights {
 		sky: SkyColours,
 		seen: SeenSquares,
 		nudges_walls: bool,
-		listed_switches: &SwitchStates,
-		unlisted_rooms_are_dark: bool,
+		switches: SwitchRules<'_>,
+		stock_vertices: &BTreeMap<(i32, i32, i32), [u32; 8]>,
 	) -> SquareLights {
 		let lamp_rules = LampRules {
-			listed: listed_switches,
-			unlisted_rooms_are_dark,
+			listed: switches.listed,
+			unlisted_rooms_are_dark: switches.unlisted_rooms_are_dark,
 			seed_text: world.view().seed().text(),
 			street_lights_are_on: sky.street_lights_are_on,
 		};
-		let grids = drawn
-			.iter()
-			.filter(|(level, area)| holds_squares(world, *level, *area))
-			.map(|&(level, area)| {
-				(level, grid_of_level(world, level, area, sky.ground, &seen, &lamp_rules))
-			})
-			.collect();
+		let grids = grids_of_levels(world, drawn, sky.ground, &seen, &lamp_rules, stock_vertices);
 		SquareLights {
 			grids: Some(grids),
 			nudges_walls,
@@ -143,7 +146,8 @@ impl SquareLights {
 		let Some(grid) = grids.get(&level) else {
 			return SpriteLight::FULL;
 		};
-		let (Some(colour), Some(vertices)) = (grid.square_light(x, y), grid.floor_vertices(x, y))
+		let (Some(colour), Some(vertices), Some(upper)) =
+			(grid.square_light(x, y), grid.floor_vertices(x, y), grid.upper_vertices(x, y))
 		else {
 			return SpriteLight::FULL;
 		};
@@ -153,7 +157,7 @@ impl SquareLights {
 				vertices,
 				((north_corner.0 - HALF_TILE_WIDTH_PIXELS) as f32, north_corner.1 as f32),
 			),
-			LitAs::Wall(sides) => SpriteLight::wall(self.wall_corners(vertices, sides)),
+			LitAs::Wall(sides) => SpriteLight::of_wall(self.wall_light(vertices, upper, sides)),
 		}
 	}
 
@@ -179,17 +183,66 @@ impl SquareLights {
 		let Some(grid) = self.grids.as_ref().and_then(|grids| grids.get(&level)) else {
 			return Vec::new();
 		};
-		grid.area().squares().filter_map(|(x, y)| Some(((x, y), grid.square_light(x, y)?))).collect()
+		grid.area()
+			.squares()
+			.filter_map(|(x, y)| Some(((x, y), grid.square_light(x, y)?)))
+			.collect()
 	}
 
-	/// LG4: the four upper vertices are the four floor vertices.
-	fn wall_corners(
+	fn wall_light(
 		&self,
-		vertices: [Light; 4],
+		floor: [Light; 4],
+		upper: [Light; 4],
 		sides: WallSides,
-	) -> [Light; 4] {
-		wall_corner_lights(vertices, vertices, sides, self.nudges_walls)
+	) -> pz_light::WallLight {
+		wall_light(floor, upper, sides, self.nudges_walls)
 	}
+}
+
+/// A square's colours as the stock lists them: the game's packed colour has alpha in the top byte, then blue, green and red.
+fn light_of_packed(packed: u32) -> Light {
+	let [red, green, blue, _] = packed.to_le_bytes();
+	Light::new(red, green, blue)
+}
+
+/// The vertex colours a golden run recorded replace the computed ones of the squares it lists.
+fn set_stock_vertices(
+	grid: &mut LightGrid,
+	level: Level,
+	stock: &BTreeMap<(i32, i32, i32), [u32; 8]>,
+) {
+	for (&(x, y, z), packed) in stock {
+		if z != level {
+			continue;
+		}
+		let colours = packed.map(light_of_packed);
+		grid.set_vertices(
+			x,
+			y,
+			[colours[0], colours[1], colours[2], colours[3]],
+			[colours[4], colours[5], colours[6], colours[7]],
+		);
+	}
+}
+
+/// The grids of the levels a picture draws.
+fn grids_of_levels(
+	world: &RenderWorld<'_>,
+	drawn: &[(Level, LightArea)],
+	sky: Light,
+	seen: &SeenSquares,
+	lamp_rules: &LampRules<'_>,
+	stock_vertices: &BTreeMap<(i32, i32, i32), [u32; 8]>,
+) -> BTreeMap<Level, LightGrid> {
+	drawn
+		.iter()
+		.filter(|(level, area)| holds_squares(world, *level, *area))
+		.map(|&(level, area)| {
+			let mut grid = grid_of_level(world, level, area, sky, seen, lamp_rules);
+			set_stock_vertices(&mut grid, level, stock_vertices);
+			(level, grid)
+		})
+		.collect()
 }
 
 fn grid_of_level(
@@ -201,8 +254,14 @@ fn grid_of_level(
 	lamp_rules: &LampRules<'_>,
 ) -> LightGrid {
 	// the facts cover what the grid reads: the flow reaches 16 squares beyond the squares, and an edge of the outermost one a square further
-	let facts =
-		LevelFacts::of(world, area.grown(FLOW_REACH_SQUARES + 1), level, seen, lamp_rules, area.grown(1));
+	let facts = LevelFacts::of(
+		world,
+		area.grown(FLOW_REACH_SQUARES + 1),
+		level,
+		seen,
+		lamp_rules,
+		area.grown(1),
+	);
 	LightGrid::compute(area, &facts, sky)
 }
 

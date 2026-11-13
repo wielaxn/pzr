@@ -50,6 +50,8 @@ def main():
     ap.add_argument("--label", default="pmotion")
     ap.add_argument("--size", default="1280x720")
     ap.add_argument("--seconds", type=int, default=1800)
+    ap.add_argument("--lock-wait", type=int, default=0, help="seconds to wait for the client lock (0: the client's default, 1800)")
+    ap.add_argument("--refresh", type=int, default=0, help="refresh rate (Hz) of the hidden display the stock client is paced by (0: 60)")
     ap.add_argument("--option", action="append", default=[], metavar="KEY=VALUE")
     ap.add_argument("--debug", action="store_true", help="start the client with -debug")
     ap.add_argument("--from-run", type=Path, help="do not run the client: convert the mod output of this .local/motion run folder again")
@@ -79,6 +81,10 @@ def main():
            "--extra-lua", str(lua), "--seconds", str(args.seconds), "--size", args.size]
     for opt in args.option:
         cmd += ["--option", opt]
+    if args.refresh:
+        cmd += ["--refresh", str(args.refresh)]
+    if args.lock_wait:
+        cmd += ["--lock-wait", str(args.lock_wait)]
     if args.debug:
         cmd.append("--debug")
     print("+", " ".join(cmd), flush=True)

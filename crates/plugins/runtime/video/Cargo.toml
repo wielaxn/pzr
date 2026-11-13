@@ -1,0 +1,29 @@
+[package]
+name = "pz-video"
+description = "Video: the loader of the install's own Bink runtime (opened at run time by path, never linked or shipped), the worker thread that owns every handle, the clock rules of a playing video and the frame a Lua video object shows."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+# `unsafe` is denied here and allowed in one module only: `sys`, the calls into the install's Bink runtime. The workspace default is `forbid`,
+# which no module could lift.
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.cargo]
+unused_dependencies = "allow"
+
+[dependencies]
+# Opens the user's installed Bink runtime at run time and looks up its functions by name (dlopen on Linux). Reason: a platform binding that is
+# not worth writing by hand; nothing of Bink is linked at build time or shipped. Licence ISC (THIRD_PARTY_NOTICES.md). Already in the build.
+libloading = "0.8"
+# The SHA-256 of the runtime file, for the identity check (spec/ui/video.md VD3a).
+pz-core = { path = "../../../libs/core" }
+
+[[example]]
+name = "bink_probe"
+path = "examples/bink_probe/main.rs"
+
+[[example]]
+name = "video_probe"
+path = "examples/video_probe/main.rs"

@@ -24,12 +24,15 @@ pub fn final_pass(
 		kit.timer.as_ref(),
 		PartToShow {
 			canvas: &show.canvas,
+			depth: &show.depth,
 			origin: show.origin,
 			picture: show.picture,
 			window: show.window,
 			rules: &show.rules,
 			target: &show.target,
+			polygon: show.polygon.as_deref(),
 			marker: &show.marker,
+			bodies: &show.bodies,
 		},
 	);
 }

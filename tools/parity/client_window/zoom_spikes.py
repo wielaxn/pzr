@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Frame time of a still and of a moving camera at every zoom level (roadmap, zoom-out lag report of 2026-11-07).
 
-For each zoom factor the script starts `pz-client --timing --frame-trace` on a private hidden display (the helpers of run_client.py:
+For each zoom factor the script starts `pz-client pzr view --timing --frame-trace` on a private hidden display (the helpers of run_client.py:
 PZR_AUDIO=nosound, scratch home, no sound socket), steps the wheel to the level, waits for the picture to settle, lets the camera stand
 for a few seconds, then holds `d` (the free camera pans) and prints, for the still part and for the moving part, the interval between
 passes of the loop (mean, 95th percentile, maximum, passes over 25 ms), and from the timing log how many canvases the scene thread
@@ -69,7 +69,7 @@ def run_level(binary, level, scene, size, extra, scratch):
     display = run_client.Display(scratch, (int(width), int(height)))
     env = run_client.client_env(display, scratch)
     try:
-        argv = [str(binary), "--profile", "faithful", "--scene", scene, "--size", size, "--timing", str(case_dir / "timing.jsonl"),
+        argv = [str(binary), "-nosound", "pzr", "--profile", "faithful", "view", scene, "--window", size, "--timing", str(case_dir / "timing.jsonl"),
                 "--frame-trace", str(case_dir / "trace.jsonl"), "--report", str(case_dir / "report.json"), *extra]
         run_client.require_silent_audio(env, "zoom_spikes")
         client = subprocess.Popen(argv, cwd=run_client.ROOT, env=env, stdout=open(case_dir / "client.log", "w"), stderr=subprocess.STDOUT)

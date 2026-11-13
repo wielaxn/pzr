@@ -1,4 +1,4 @@
-//! The stock options as text for people, for `pz-client --list-settings`: each file with where it is read from, then every option with
+//! The stock options as text for people, for `pzr settings list` of the client and the server: each file with where it is read from, then every option with
 //! its value and whether that is the stock's default.
 
 use pz_data_options::OptionSet;

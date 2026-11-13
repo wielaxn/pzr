@@ -6,12 +6,13 @@
 //!                   [--software] [--run-id ID] [--only TEXT] [--draw-table FILE] [--start-date [YEAR-]MONTH-DAY]
 //!                   [--erosion-clock N] [--profile faithful|faithful-cosmetic|clean] [--setting SLUG=true|false] [--door-states [SCENES=]FILE]
 //!                   [--door-states-dir DIR]
-//!                   [--stock-sight DIR] [--stock-can-see DIR] [--stock-seen DIR] [--classes]
+//!                   [--stock-sight DIR] [--stock-can-see DIR] [--stock-seen DIR] [--classes] [--through-window-pass] [--body-over-canvas]
 //! ```
 //!
 //! `NAME` is a file of `tools/oracle/screen_scenes/`; anything with a `/` or a `.json` ending is a path;
 //! `--scene-list` reads one such name per line. `--only`
-//! keeps the shots whose name contains the text. Exit status 0 only when every shot wrote its files and every
+//! keeps the shots whose name contains the text. `--through-window-pass` makes the picture of a character shot with the window's pass
+//! from the held canvas (through the final pass); `--body-over-canvas` also leaves the body out of the canvas and lays it over the part in that pass. Exit status 0 only when every shot wrote its files and every
 //! check of its sidecar passed.
 
 mod character_shot;

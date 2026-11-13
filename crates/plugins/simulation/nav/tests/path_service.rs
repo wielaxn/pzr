@@ -24,7 +24,7 @@ fn ask(
 	let terrain = runner.resources.read::<Terrain>().expect("terrain");
 	let mut service = runner.resources.write::<PathService>().expect("service");
 	service.request(
-		terrain.view(),
+		&*terrain.view(),
 		runner.ticks(),
 		character,
 		Actor::Zombie,

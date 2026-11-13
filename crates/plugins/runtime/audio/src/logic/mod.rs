@@ -6,6 +6,8 @@ pub mod catalogue;
 pub mod credits;
 pub mod emitter;
 pub mod ids;
+pub mod music;
 pub mod pose;
 pub mod sound_backend;
 pub mod sound_table;
+pub mod ui_sounds;

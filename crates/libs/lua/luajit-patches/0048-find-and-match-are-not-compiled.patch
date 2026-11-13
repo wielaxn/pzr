@@ -1,0 +1,41 @@
+pzr LuaJIT patch 0048: string.find and string.match are not compiled
+====================================================================
+
+WHY      Rule U13 (patch 0032): find and match count positions in UTF-16 units when the text holds a
+         unit of 128 or more. The compiled form of a plain find (and of a find or match whose pattern
+         has no special character) searched the bytes and gave byte positions, so a loop that became
+         hot started to answer differently: in the client the credits screen's text wrapping went
+         wrong (a word cut in two, a tag split) in about one run of ten, after the same wrap code had
+         run a few times, because the compiled code replaced the interpreted code mid-run.
+
+WHAT     lj_ffrecord.c: recff_string_find stops recording at once (the call stays with the
+         interpreter, which has the unit rules). The rest of the function is left as it was.
+
+EFFECTS  The same results with the JIT off, on and compiling every loop. A hot loop that calls find
+         or match is not compiled any more (the call was the only part that ran as machine code).
+
+RISKS    A little speed in loops that call find or match on text. The dead code after the return needs
+         a look when upstream changes this function.
+
+ORIGIN   clean
+
+IDS      spec/lua-vm/unicode-strings.md U13; ledger lua.vm.string.units.001; test
+         crates/libs/lua/tests/unicode.rs, plain_find_in_compiled_code_counts_units
+
+TESTS    unicode.rs (the three JIT modes)
+
+(Everything above this line is the patch's own text: patch(1) and git apply skip it. Added or changed source
+lines carry a `pzr:` comment naming this patch; the convention is in crates/lua/luajit-patches/README.md.)
+
+--- a/luajit2/src/lj_ffrecord.c
++++ b/luajit2/src/lj_ffrecord.c
+@@ -1024,6 +1024,9 @@
+ 
+ static void LJ_FASTCALL recff_string_find(jit_State *J, RecordFFData *rd)
+ {
++  /* pzr: find and match count positions in units, compiled code counts bytes: interpreter only; patch 0048 */
++  recff_nyiu(J, rd);
++  return;
+   TRef trstr = lj_ir_tostr(J, J->base[0]);
+   TRef trpat = lj_ir_tostr(J, J->base[1]);
+   TRef trlen = emitir(IRTI(IR_FLOAD), trstr, IRFL_STR_LEN);

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Writes spec/protocol/packet-capabilities.tsv: for each of the 303 game packet ids, the capability a connection needs to send it and who handles it.
 
-Spec-writer tool: it reads the decompiled game (class E, ../pzr-reference/pz/out) and writes only numbers and capability names (the names also
+Spec-writer tool: it reads the decompiled game (class E, ../pzr-reference/pz/current) and writes only numbers and capability names (the names also
 exist as rows of the `capabilities` table of every server database, so they are observable data). Run:
 
     python3 tools/protocol/gen_packet_capabilities.py [--check]

@@ -39,7 +39,11 @@ end
 local function emit(row) lines[#lines + 1] = encode(row) end
 
 P = {}
-function P.emit(tag, tbl) emit({ kind = "probe", tag = tag, f = frame, ms = getTimestampMs(), d = tbl }) end
+function P.emit(tag, tbl)
+	emit({ kind = "probe", tag = tag, f = frame, ms = getTimestampMs(), d = tbl })
+	-- A host that writes the audio call trace (PZR_MARK, the audio_trace probe) puts the scenario's steps into it, in order with the calls.
+	if tag == "mark" and PZR_MARK then PZR_MARK(tbl.name, frame) end
+end
 function P.frame() return frame end
 function P.ms() return getTimestampMs() end
 function P.wait(n) for _ = 1, (n or 1) do coroutine.yield() end end

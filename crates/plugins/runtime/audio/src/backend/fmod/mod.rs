@@ -23,12 +23,13 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::{self, SyncSender, TrySendError};
 use std::thread::JoinHandle;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use pz_core::LocalPlayerId;
 
 use crate::logic::catalogue::EventCatalogue;
 use crate::logic::ids::{SoundId, SoundIds};
+use crate::logic::music::MusicMarker;
 use crate::logic::pose::Pose;
 use crate::logic::sound_backend::{
 	BackendInfo, BackendKind, BankReport, FmodInfo, FmodOutput, FrameInfo, Placement, SoundBackend,
@@ -36,6 +37,7 @@ use crate::logic::sound_backend::{
 };
 use commands::{Command, Shared, locked};
 use engine::{Engine, Flow};
+use sys::trace::Tracer;
 use sys::{FunctionTable, OpenError};
 
 /// How many requests the queue holds before the client thread has to wait or drop one.
@@ -63,6 +65,8 @@ pub struct FmodSettings {
 	pub natives_dir: PathBuf,
 	/// Where the mix goes.
 	pub output: FmodOutput,
+	/// A file the call trace (`pzr-audio-trace/1`) is written to; none for no trace (the default).
+	pub trace_file: Option<PathBuf>,
 }
 
 /// Why the Fmod backend did not start.
@@ -116,9 +120,18 @@ pub struct FmodBackend {
 impl FmodBackend {
 	/// Loads the libraries from the folder and starts the audio thread. Core is opened before Studio.
 	pub fn start(settings: &FmodSettings) -> Result<FmodBackend, FmodStartError> {
-		let table = sys::load_libraries(&settings.natives_dir).map_err(|error| FmodStartError {
-			message: error.message,
-		})?;
+		let mut table =
+			sys::load_libraries(&settings.natives_dir).map_err(|error| FmodStartError {
+				message: error.message,
+			})?;
+		if let Some(path) = &settings.trace_file {
+			let tracer = Tracer::to_file(path, FunctionTable::SYMBOLS.len()).map_err(|error| {
+				FmodStartError {
+					message: format!("cannot write the call trace {}: {error}", path.display()),
+				}
+			})?;
+			table.attach_tracer(tracer);
+		}
 		FmodBackend::start_with_table(table, settings.output)
 	}
 
@@ -499,6 +512,42 @@ impl SoundBackend for FmodBackend {
 	) {
 		self.send(Command::Pause {
 			paused,
+		});
+	}
+
+	fn prepare_mix(&mut self) {
+		self.send(Command::PrepareMix);
+	}
+
+	fn start_music(&mut self) {
+		self.send(Command::StartMusic);
+	}
+
+	fn take_music_markers(&mut self) -> Vec<MusicMarker> {
+		std::mem::take(&mut *locked(&self.shared.markers))
+	}
+
+	fn pause_game_sound(
+		&mut self,
+		paused: bool,
+	) {
+		self.send(Command::PauseGame {
+			paused,
+		});
+	}
+
+	fn trace_mark(
+		&mut self,
+		name: &str,
+		game_frame: u64,
+	) {
+		let unix_ms = SystemTime::now()
+			.duration_since(UNIX_EPOCH)
+			.map_or(0, |since| since.as_millis() as u64);
+		self.send(Command::Mark {
+			name: name.to_owned(),
+			unix_ms,
+			game_frame,
 		});
 	}
 

@@ -288,6 +288,17 @@ pub enum Body {
 	Empty,
 	/// Mixes the cells it reads into the cells it writes, so order matters.
 	Mix,
+	/// Busy work of this many dependent steps (see `spin`): prices the scheduler against systems that take time.
+	Spin(u64),
+}
+
+/// Busy work of `iterations` dependent steps, about one nanosecond each.
+pub fn spin(iterations: u64) {
+	let mut x = 1u64;
+	for _ in 0..iterations {
+		x = std::hint::black_box(x.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1));
+	}
+	std::hint::black_box(x);
 }
 
 /// The cells the mixing bodies read and write.
@@ -317,8 +328,10 @@ pub fn make_body(
 	body: Body,
 	cells: &Cells,
 ) -> Box<dyn FnMut(&World) + Send> {
-	if body == Body::Empty {
-		return Box::new(|_| {});
+	match body {
+		Body::Empty => return Box::new(|_| {}),
+		Body::Spin(iterations) => return Box::new(move |_| spin(iterations)),
+		Body::Mix => {}
 	}
 	let channel_base = cfg.components as usize;
 	let mut reads: Vec<usize> = s.component_reads.iter().map(|&c| c as usize).collect();

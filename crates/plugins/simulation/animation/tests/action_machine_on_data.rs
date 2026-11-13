@@ -51,7 +51,7 @@ fn an_event_reaches_the_transition_for_one_evaluation_only() {
 	// The event is gone: nothing sends the machine back through it again.
 	let (state, _) = rig.state(actor);
 	rig.tick();
-	assert!(rig.runner.world.get::<&pz_animation::ReportedEvents>(actor).unwrap().0.is_empty());
+	assert!(rig.runner.world.get::<&pz_animation::ReportedEvents>(actor).unwrap().is_empty());
 	assert_eq!(rig.state(actor).0, state);
 }
 

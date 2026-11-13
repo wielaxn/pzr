@@ -1,0 +1,12 @@
+[package]
+name = "pz-cli"
+description = "The stock layer of the command line of our client and server: the stock's arguments as the stock spells them, read from one table; everything of ours stands behind the word pzr."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+# No dependency: the table, the stock's value rules and the help text are plain code over words.
+[dependencies]

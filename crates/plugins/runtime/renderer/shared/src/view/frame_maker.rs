@@ -9,11 +9,13 @@ use pz_entities::{App, Plugin, Resources, Runner};
 use super::description::area_camera;
 use super::{RenderError, ViewDescription};
 use crate::ecs::resources::atlas::CanvasAtlas;
+use crate::ecs::resources::character_models::CharacterModels;
 use crate::ecs::resources::context::RenderContext;
 use crate::ecs::resources::gpu::{Gpu, PaintDevice};
 use crate::ecs::resources::held::HeldSlot;
 use crate::ecs::resources::played_body::PlayedBody;
 use crate::ecs::resources::player_light::PlayerLight;
+use crate::ecs::resources::read_casters::ReadCasters;
 use crate::ecs::resources::tree_fades::TreeFades;
 use crate::ecs::{
 	PictureOutput, RenderRequest, RenderStage, RendererPlugin, SharedWorld, Snapshot,
@@ -23,14 +25,16 @@ use crate::frame::{
 	PictureMap, WorldRect,
 };
 use crate::gpu::GpuContext;
-use crate::lighting::LightRate;
+use crate::lighting::{LightRate, LiveClimate};
 use crate::projection::Camera;
 use crate::rules::RenderRules;
 use crate::scene::{ExtraTile, SceneObject, Shot};
 use crate::sprites::SpriteLibrary;
+use crate::types::body_to_draw::BodyToDraw;
 use crate::types::canvas::{ExactPicture, HeldCanvas};
 use crate::types::picture_request::{PictureKind, PictureRequest, SeenBefore};
 use crate::types::picture_result::{PaintedCanvas, PictureResult};
+use crate::types::vision_casters::VisionCasters;
 use crate::view::WorldPainter;
 use crate::world::trees::fade::TreeClock;
 use crate::world::{ModelledSight, OpenDoors, RenderWorld, SightSource};
@@ -41,6 +45,8 @@ pub struct FrameMaker {
 	runner: Runner,
 	/// What a harness adds to the pictures of views: the objects and tiles of a scene file's shot (see [`FrameMaker::set_scene_of_views`]).
 	scene_of_views: Option<SceneOfViews>,
+	/// The climate of the game being played, which its pictures are lit by (see [`FrameMaker::set_live_climate`]).
+	live_climate: Option<LiveClimate>,
 }
 
 /// The objects and tiles a harness puts in the pictures of views.
@@ -59,6 +65,7 @@ impl FrameMaker {
 		FrameMaker {
 			runner: app.finish().expect("the renderer's systems form a valid plan"),
 			scene_of_views: None,
+			live_climate: None,
 		}
 	}
 
@@ -75,6 +82,7 @@ impl FrameMaker {
 		FrameMaker {
 			runner: app.finish().expect("the renderer's systems form a valid plan"),
 			scene_of_views: None,
+			live_climate: None,
 		}
 	}
 
@@ -88,6 +96,15 @@ impl FrameMaker {
 			objects: shot.objects.clone(),
 			tiles: shot.extra_tiles.clone(),
 		});
+	}
+
+	/// The climate of the game being played: the pictures made from now on take their sky light from it, where without one they are lit as a clear
+	/// noon. `None` puts that back. For a client that plays a game, not for a harness.
+	pub fn set_live_climate(
+		&mut self,
+		climate: Option<LiveClimate>,
+	) {
+		self.live_climate = climate;
 	}
 
 	/// Problems met while opening the sprite packs.
@@ -116,6 +133,30 @@ impl FrameMaker {
 			.resources
 			.write::<PlayedBody>()
 			.expect("the renderer plugin inserts the played body") = body;
+	}
+
+	/// Whether the pictures leave the played character's 3D body out because the host draws it when it shows a picture. The host asks before the
+	/// next picture is made; a picture made with the other answer holds the body or not accordingly.
+	pub fn leave_body_to_the_host(
+		&mut self,
+		left: bool,
+	) {
+		self.runner
+			.resources
+			.write::<CharacterModels>()
+			.expect("the renderer plugin inserts the character models")
+			.left_to_the_host = left;
+	}
+
+	/// The body the last picture built (without a pose, at the place that picture put it): its meshes, skeleton and footprint, for the host that draws
+	/// the body itself. `None` when the last picture drew no 3D body.
+	pub fn body_template(&self) -> Option<BodyToDraw> {
+		self.runner
+			.resources
+			.read::<CharacterModels>()
+			.expect("the renderer plugin inserts the character models")
+			.template
+			.clone()
 	}
 
 	/// Gives the trees the clock of the frame about to be drawn (tree-fade.md TF8): the frame's number, which counts drawn frames, and the
@@ -147,17 +188,62 @@ impl FrameMaker {
 		fades.clock.is_some_and(|clock| fades.states.any_fading_in(clock.frame))
 	}
 
+	/// The fade value of the most faded tree drawn in the frame last given to [`FrameMaker::set_tree_clock`], for a trace of the fade.
+	pub fn tree_probe(&self) -> Option<f32> {
+		let fades = self
+			.runner
+			.resources
+			.read::<TreeFades>()
+			.expect("the renderer plugin inserts the tree fades");
+		fades.states.most_faded_in(fades.clock?.frame)
+	}
+
+	/// Whether the last picture left squares the player can see unmarked until one renewal of the light has passed: the host should draw the same
+	/// camera again after that, even when nothing else changed.
+	pub fn seen_squares_await_marking(&self) -> bool {
+		self.runner
+			.resources
+			.read::<PlayerLight>()
+			.expect("the renderer plugin inserts the player's light")
+			.marking_waits
+	}
+
 	/// Tells the renderer how often the stock renews the light, the client option `lightFPS` (the engine keeps it between 1 and 120 a second): a
 	/// picture made between two renewals reads the last grids (`lighting-grid.md` LG10).
 	pub fn set_light_fps(
 		&mut self,
 		updates_per_second: u32,
 	) {
+		let mut light = self
+			.runner
+			.resources
+			.write::<PlayerLight>()
+			.expect("the renderer plugin inserts the player's light");
+		light.rate = LightRate::new(updates_per_second);
+		light.rate_is_given = true;
+	}
+
+	/// Tells the renderer how dark the vision polygon is, the client option `viewConeOpacity` (0 to 5 steps of black).
+	pub fn set_view_cone_opacity(
+		&mut self,
+		steps: u32,
+	) {
 		self.runner
 			.resources
 			.write::<PlayerLight>()
 			.expect("the renderer plugin inserts the player's light")
-			.rate = LightRate::new(updates_per_second);
+			.view_cone_opacity = steps as f32;
+	}
+
+	/// What blocks the character's sight around the picture last planned, for the host to cast the vision polygon of each pass from
+	/// ([`polygon_for_view`](crate::lighting::vision_shadow::polygon_for_view)); `None` when that picture draws no polygon.
+	pub fn vision_casters(&self) -> Option<Arc<VisionCasters>> {
+		self.runner
+			.resources
+			.read::<ReadCasters>()
+			.expect("the renderer plugin inserts the casters")
+			.0
+			.clone()
 	}
 
 	/// The rules the pictures are made under.
@@ -499,6 +585,11 @@ impl FrameMaker {
 		if let Some(scene) = &self.scene_of_views {
 			request.shot.objects = scene.objects.clone();
 			request.shot.extra_tiles = scene.tiles.clone();
+		}
+		if let Some(climate) =
+			self.live_climate.filter(|_| self.rules().fixed_hour_hundredths.is_none())
+		{
+			climate.apply_to(&mut request.shot);
 		}
 		let resources = &self.runner.resources;
 		*resources.write::<Snapshot>().expect("the renderer plugin inserts the snapshot") =

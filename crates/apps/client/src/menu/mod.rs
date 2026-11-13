@@ -1,4 +1,5 @@
-//! The dev mode `--menu`: the window shows the main menu the shipped interface Lua builds. It is a way to see the drawn interface, not the game's
-//! own flow: no game state runs and the mouse and keys do not reach the interface yet (interface step U4; the wiring of the game states is U6).
+//! The normal start: the window shows the main menu the shipped interface Lua builds and runs the game states behind it (the state machine of
+//! interface step U6). The mouse and keys reach the interface, and the menu's sounds play through the audio backend the settings ask for
+//! (`pz_lua_api::InterfaceAudio`).
 
 pub mod lua_menu;

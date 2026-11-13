@@ -43,8 +43,9 @@ pub fn place_window_sprites(
 	let (looks_x, looks_y) = setup.view_centre.unwrap_or((view.x, view.y));
 	let feet = setup.world_camera.exact_position(looks_x, looks_y, f64::from(view.level));
 	let zone_centre = (feet.0 as f32, feet.1 as f32 - FEET_BELOW_MIDDLE);
-	let zoom = setup.zoom;
-	let window_half = (setup.window.0 as f32 * zoom / 2.0, setup.window.1 as f32 * zoom / 2.0);
+	// The trees left undrawn outside the window, and so the trees whose fade steps, are those of the window the picture is shown through, not of the
+	// canvas drawn around it: the picture of the window must not depend on the rectangle it is drawn in.
+	let window_half = (setup.window_units.0 / 2.0, setup.window_units.1 / 2.0);
 	let clock = fades.clock.map(|clock| (clock, fades.in_vehicle));
 	let mut trees = TreeEnv::new(
 		character,

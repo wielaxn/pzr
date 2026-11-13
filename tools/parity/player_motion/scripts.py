@@ -29,6 +29,8 @@ Python 3.11+, standard library only.
 """
 import json
 import math
+import os
+import sys
 from pathlib import Path
 
 START = (10690.5, 9377.5, 0)       # the scene start of our client: open ground
@@ -233,6 +235,119 @@ def pose_armed_scenario(weapon, mouse_dir, move_dir):
     return lines
 
 
+# The owner's report of the circle after a run (2026-11-11): running one way, then the keys walked round in a circle (the run key held the whole time):
+# the player sometimes crawls until the circling stops. The ring is the key sets in the order of the owner's log (A, A+S, S, S+D, D, D+W, W, W+A: a
+# 45 degree step of the wanted direction at each key change); `circle4` uses the four single keys only (a 90 degree step).
+CIRCLE_LEAD = 120          # updates of running in the first direction before the circle (about two seconds)
+CIRCLE_LAPS = 4
+CIRCLE_PERIODS = (4, 6, 8, 10, 14, 20, 30)      # updates between two key changes
+CIRCLE_RINGS = {
+    "8": {"asdw": ("A", "SA", "S", "SD", "D", "WD", "W", "WA"), "wdsa": ("A", "WA", "W", "WD", "D", "SD", "S", "SA")},
+    "4": {"asdw": ("A", "S", "D", "W"), "wdsa": ("A", "W", "D", "S")},
+}
+
+
+def circle(gait, order, period, ring="8", laps=CIRCLE_LAPS, lead=CIRCLE_LEAD):
+    """Run (or sprint) in one direction for `lead` updates, then walk the key set round the ring, `period` updates on each key set, `laps` laps, the
+    gait key held throughout. Names circle_<gait>_<order>_<period> (ring of eight sets), circle4_... (ring of four)."""
+    keys = CIRCLE_RINGS[ring][order]
+    held = GAITS[gait]
+    steps = [(lead, held + keys[0])] + [(period, held + keys[i % len(keys)]) for i in range(1, laps * len(keys) + 1)]
+    prefix = "circle" if ring == "8" else "circle" + ring
+    return scenario(f"{prefix}_{gait}_{order}_{period}", steps, tail=60,
+                    note=f"{gait} {keys[0]} for {lead} updates, then the ring {'-'.join(keys)} {laps} laps, a key change every {period} updates")
+
+
+def circle_catalog():
+    return [circle(gait, order, period, ring) for ring in CIRCLE_RINGS for gait in ("run", "sprint") for order in ("asdw", "wdsa") for period in CIRCLE_PERIODS]
+
+
+# The owner's report of spamming A and D (2026-11-11): the stock player makes forward progress, ours does not. A and D are opposite world directions
+# (south-west and north-east), so each flip asks for a half turn. The scenarios alternate A and D for about 2.5 seconds in four facings of the body, from
+# rest (a prep walk to turn the body, a stand, then the alternation) or from a gait run in the facing direction. Names:
+# adspam_<rest|lead>_<gait>_<face>_p<period>[_<variant>]; variants: g1 (one update with no direction key between two presses), o1 / o2 (both keys
+# down for 1 / 2 updates between two presses: the way a hand spams), d (D first), own (the gaps of the owner's log: 1 to 3 none, A 3 to 5, A+D 1 to 2, D 2 to 3).
+ADSPAM_START = (10670.5, 9385.5, 0)      # open ground in every direction that matters: the walls and fences of START are 3.5 and 4 tiles away; here the way is clear south, east, north and the diagonals south-west and north-east for 8 tiles (ours; the stock's rows say `hit`)
+ADSPAM_GAITS = {"walk": "", "run": "R", "sprint": "P", "sneak": "C"}
+ADSPAM_FACES = {"se": "S", "sw": "A", "nw": "W", "ne": "D", "e": "SD", "s": "SA", "w": "WA", "n": "WD"}      # the keys that turn the body to a compass direction
+ADSPAM_PERIODS = (2, 3, 4, 6, 8, 12)
+ADSPAM_UPDATES = 150
+ADSPAM_PREP = 30        # updates of walking to turn the body (rest mode)
+ADSPAM_STAND = 45       # updates standing after the prep, the body settled
+ADSPAM_LEAD = 45        # updates of the gait along the facing direction before the alternation (lead mode)
+ADSPAM_GAP = {"g1": 1}              # updates with no direction key after every press
+ADSPAM_OVERLAP = {"o1": 1, "o2": 2}       # updates with both keys down after every press
+ADSPAM_OWN = (1, 2)       # the owner's rhythm: A for `period`, A+D for 1, D for period - 1, none for 2 (his log: 3 to 5, 1 to 2, 2 to 3, 1 to 3)
+
+
+def adspam_presses(held, first, second, period, variant):
+    """The (updates, keys) steps of the alternation, until ADSPAM_UPDATES updates are covered."""
+    steps, elapsed, i = [], 0, 0
+    while elapsed < ADSPAM_UPDATES:
+        if variant == "own":
+            overlap, gap = ADSPAM_OWN
+            cycle = [(period, held + "A"), (overlap, held + "AD"), (max(period - 1, 1), held + "D"), (gap, held)]
+        else:
+            cycle = [(period, held + (first if i % 2 == 0 else second))]
+            if variant in ADSPAM_OVERLAP:
+                cycle.append((ADSPAM_OVERLAP[variant], held + "AD"))
+            if variant in ADSPAM_GAP:
+                cycle.append((ADSPAM_GAP[variant], held))
+        steps += cycle
+        elapsed += sum(c for c, _ in cycle)
+        i += 1
+    return steps
+
+
+def adspam(mode, gait, face, period, variant=""):
+    """The alternation window starts at the update the head's `window` names (the first press) and lasts ADSPAM_UPDATES updates."""
+    held = ADSPAM_GAITS[gait]
+    steps = []
+    if mode == "rest":
+        if face != "se":                      # the body rests facing south-east: no prep for that facing
+            steps += [(ADSPAM_PREP, ADSPAM_FACES[face]), (ADSPAM_STAND, "")]
+        else:
+            steps += [(ADSPAM_STAND, "")]
+    else:
+        steps += [(ADSPAM_LEAD, held + ADSPAM_FACES[face])]
+    start = sum(c for c, _ in steps)
+    first, second = ("D", "A") if variant == "d" else ("A", "D")
+    steps += adspam_presses(held, first, second, period, variant)
+    elapsed = sum(c for c, _ in steps) - start
+    suffix = f"_{variant}" if variant else ""
+    lines = scenario(f"adspam_{mode}_{gait}_{face}_p{period}{suffix}", steps, tail=60, start=ADSPAM_START,
+                     note=f"{gait}: {mode} {face}, A and D alternating every {period} updates for {ADSPAM_UPDATES} updates from update {start}, variant {variant or 'plain'}")
+    lines[0]["window"] = [start, start + elapsed]
+    return lines
+
+
+# The second sweep: the gaits the core leaves out (sprint, sneak), the facings along the A and D axis, a run in the facing direction first, and the variants.
+ADSPAM_EXTRA = (
+    {f"adspam_rest_{g}_{f}_p{p}" for g in ("sprint", "sneak") for f in ("se", "e", "s", "sw", "ne") for p in (2, 4, 8)}
+    | {f"adspam_rest_{g}_{f}_p{p}" for g in ("walk", "run") for f in ("sw", "ne") for p in (2, 4, 8)}
+    | {f"adspam_lead_{g}_{f}_p{p}" for g in ("walk", "run", "sprint") for f in ("e", "s", "sw") for p in (2, 4, 8)}
+    | {f"adspam_rest_{g}_{f}_p4_{v}" for g, f in (("run", "se"), ("run", "e"), ("walk", "se"), ("sprint", "se")) for v in ("g1", "o1", "o2", "own", "d")}
+)
+
+
+def adspam_catalog():
+    out = []
+    for gait in ADSPAM_GAITS:
+        for face in ("se", "e", "s", "w", "n", "sw", "ne"):
+            for period in ADSPAM_PERIODS:
+                out.append(adspam("rest", gait, face, period))
+    for gait in ("walk", "run", "sprint", "sneak"):
+        for face in ("e", "s", "w", "sw", "ne"):
+            for period in ADSPAM_PERIODS:
+                out.append(adspam("lead", gait, face, period))
+    for gait in ("walk", "run", "sprint"):
+        for face in ("se", "e", "s"):
+            for period in (3, 4, 8):
+                for variant in ("g1", "o1", "o2", "own", "d"):
+                    out.append(adspam("rest", gait, face, period, variant))
+    return out
+
+
 TURN_HOLD = 60
 TURN_SHOTS = [62, 64, 66, 68, 70, 72, 75, 80, 90]
 
@@ -276,6 +391,53 @@ def sneak_turn_scenario(gait, first, second):
                     note=f"sneaking {gait} {first} then {second}")
 
 
+# The crouch frame scenarios (`crouch_<facing>`, group `crouch`; the per-drawn-frame harness, `frames_report.py`): the player stands, crouches in place,
+# stands, then crouch-walks; the facing is the one the held direction makes and the start faces it before the settle. Screen names say where the
+# face points on the screen: `down` is toward the camera.
+FACING_KEYS = {"SD": "down", "WA": "up", "WD": "right", "SA": "left", "D": "downright", "S": "downleft", "W": "upright", "A": "upleft"}
+CROUCH_STAND, CROUCH_IN_PLACE, CROUCH_RISEN, CROUCH_WALK, CROUCH_TAIL = 60, 90, 90, 150, 30
+
+
+def key_vector(keys):
+    x = (1 if "D" in keys else 0) - (1 if "A" in keys else 0)
+    y = (1 if "S" in keys else 0) - (1 if "W" in keys else 0)
+    length = math.hypot(x, y)
+    return (x / length, y / length)
+
+
+def crouch_scenario(keys):
+    """Stand, crouch in place, stand, crouch-walk toward `keys`, all facing that way; the per-frame rows are asked for."""
+    lines = scenario(f"crouch_{FACING_KEYS[keys]}", [(CROUCH_STAND, ""), (CROUCH_IN_PLACE, "C"), (CROUCH_RISEN, ""), (CROUCH_WALK, "C" + keys)],
+                     tail=CROUCH_TAIL, note=f"stand, crouch, stand, crouch-walk, facing {FACING_KEYS[keys]} on the screen")
+    lines[0]["facing"] = list(key_vector(keys))
+    lines[0]["frames"] = True
+    return lines
+
+
+def zoom_scenario(name, keys, wheels, updates):
+    """A zoom case with real wheel events (the stock's pointer path, so not update-exact): `wheels` is (update, +1 in / -1 out)."""
+    lines = scenario(name, [(updates, keys)], tail=0, note="wheel steps while " + ("walking" if keys else "standing"))
+    lines[0]["frames"] = True
+    lines[0]["updates"] = updates
+    lines.insert(1, {"u": -1, "screen": [640, 360]})
+    for update, direction in wheels:
+        lines.append({"u": update, "wheel": direction})
+    return lines
+
+
+def frames_catalog():
+    """The scenarios of the per-frame harness: crouch in the eight facings, wheel zoom standing and walking, and a real-key walk start."""
+    out = [crouch_scenario(keys) for keys in FACING_KEYS]
+    out.append(zoom_scenario("zoomframes_stand", "", [(60, 1), (120, 1), (180, -1), (240, -1)], 330))
+    out.append(zoom_scenario("zoomframes_walk", "A", [(90, 1), (150, 1), (210, -1), (270, -1)], 330))
+    start = scenario("keysmode_framestart", [(60, ""), (90, "A")], tail=30, note="a walk start through real key events, per drawn frame")
+    crouch = scenario("keysmode_framecrouch", [(60, ""), (3, "C"), (87, ""), (3, "C")], tail=90, note="the crouch key pressed twice through real key events (a press toggles)")
+    for lines in (start, crouch):
+        lines[0].update(input="keys", frames=True)
+        out.append(lines)
+    return out
+
+
 def sneak_catalog():
     """The sneak scenarios of the stealth measurement (player-locomotion PL-V1, animation-clips AC19a): speeds by gait and direction, the
     turn, and the pose dumps (twist switch and weight) of a sneaking turn and a sneaking aim. `sneak_walk_d` is in the core set."""
@@ -297,6 +459,301 @@ def sneak_catalog():
         lines[0]["name"] = "sneakpose_" + lines[0]["name"][len("pose_"):]
         out.append(lines)
     return out
+
+
+# Object-collision scenarios (spec/sim/object-collision.md; tests/oracle/object_collision): one walk into a street or yard object per target square of
+# `.local/object_collision/targets.json` (made by tests/oracle/object_collision/find_squares.py on this machine from the install's map and tile dump;
+# without the file the group is empty). The player starts LANE squares from the last free square and walks along the target's direction with two keys
+# (a compass direction), the squares of the lane and the next one are probed in the stock (replay.lua, rows pmo and pmv).
+OBJCOL_FILES = (("objcol", Path(__file__).resolve().parents[3] / ".local" / "object_collision" / "targets.json"),
+                ("objcolb", Path(__file__).resolve().parents[3] / ".local" / "object_collision" / "targets_b.json"),
+                ("furn", Path(__file__).resolve().parents[3] / ".local" / "object_collision" / "targets_furn.json"),
+                ("furn2", Path(__file__).resolve().parents[3] / ".local" / "object_collision" / "targets_furn2.json"),
+                ("furn3", Path(__file__).resolve().parents[3] / ".local" / "object_collision" / "targets_furn3.json"))
+OBJCOL_KEYS = {"E": "SD", "W": "WA", "S": "SA", "N": "WD"}
+OBJCOL_VECTOR = {"E": (1.0, 0.0), "W": (-1.0, 0.0), "S": (0.0, 1.0), "N": (0.0, -1.0)}
+OBJCOL_WALK_UPDATES = 240
+OBJCOL_SETTLE = 60
+OBJCOL_RUN_KINDS_PREFIX = ("fence_low", "fence_tall", "gate", "hedge", "bush", "road_block", "tree_nosolid", "road_cone")
+
+
+def objcol_scenario(index, target, gait, prefix="objcol"):
+    d = target["dir"]
+    sx, sy = target["start"]
+    lane = target["lane"]
+    final, reach = target["final"], target["reach"]
+    probe = [[final[0] - OBJCOL_VECTOR[d][0] * k, final[1] - OBJCOL_VECTOR[d][1] * k, 0] for k in range(lane, 0, -1)]
+    probe = [[int(x), int(y), z] for x, y, z in probe]
+    probe.append([final[0], final[1], 0, [int(OBJCOL_VECTOR[d][0]), int(OBJCOL_VECTOR[d][1])]])
+    probe.append([reach[0], reach[1], 0])
+    if target["target"] not in ([final[0], final[1]], [reach[0], reach[1]]):
+        probe.append([target["target"][0], target["target"][1], 0])
+    name = f"{prefix}_{target['kind']}_{index}_{gait}"
+    ox, oy = target.get("offset", (0.0, 0.0))
+    lines = scenario(name, [(OBJCOL_WALK_UPDATES, GAITS[gait] + OBJCOL_KEYS[d])], tail=60, start=(sx + 0.5 + ox, sy + 0.5 + oy, 0), settle=OBJCOL_SETTLE,
+                     note=f"{gait} {d} into {target['kind']} ({target['tile']}) at {target['target']}")
+    lines[0].update(facing=list(OBJCOL_VECTOR[d]), probe=probe, target=target)
+    return lines
+
+
+def objcol_catalog():
+    """The object-collision scenarios, [] when the target lists were not made (`objcol_*` from targets.json, `objcolb_*` from targets_b.json)."""
+    out = []
+    for prefix, file in OBJCOL_FILES:
+        if not file.exists():
+            continue
+        data = json.loads(file.read_text())
+        counts = {}
+        for target in data["targets"]:
+            target = dict(target, lane=data["lane"])
+            counts[target["kind"]] = counts.get(target["kind"], 0) + 1
+            index = counts[target["kind"]]
+            out.append(objcol_scenario(index, target, "walk", prefix))
+            if index == 1 and target["kind"].startswith(OBJCOL_RUN_KINDS_PREFIX):
+                out.append(objcol_scenario(index, target, "run", prefix))
+    return out
+
+
+# Fence and character scenarios (spec/render/char-fence-depth.md): the character beside a fence, standing and walking past it, with the fence between
+# the character and the camera (the character one square north of a fence piece on the north edge of the square south of it: the camera looks from the
+# south-east). The pictures are taken by frames.py at the updates it is given: the stock's body must be hidden where the fence is in front, standing and walking alike.
+FENCE_BODY_PLACES = {"low": (10694.5, 9389.5, 0), "tall": (10706.5, 9389.5, 0)}
+FENCE_BODY_WALKS = {"e": "SD", "w": "WA"}
+
+
+def fence_body_catalog():
+    out = []
+    for kind, start in FENCE_BODY_PLACES.items():
+        out.append(scenario(f"fencebody_{kind}_stand", [(90, "")], tail=0, start=start, note=f"standing one square north of a {kind} fence"))
+        for way, keys in FENCE_BODY_WALKS.items():
+            out.append(scenario(f"fencebody_{kind}_walk_{way}", [(120, keys)], tail=30, start=start, note=f"walking {way} along a {kind} fence, the fence in front"))
+    return out
+
+
+# The owner's report of 2026-11-12 (second recording): the played character standing behind the translucent shop shelves looks faded where the shelves overlap
+# the body, and fully solid as soon as it moves. The player stands on the square north-west of a shelf piece of a shop (the shelf piece one square south and one
+# east: the squares of C14 that fade to 0.66), still, then walks east along the shelf's north side at each gait, and taps the south key (toward the shelf).
+RACK_BODY_START = (10670.5, 10621.5, 0)
+RACK_BODY_SETTLE = 180
+RACK_BODY_TAP = (8, 22)
+
+
+def rack_body_catalog():
+    out = [scenario("rackbody_stand", [(150, "")], tail=0, start=RACK_BODY_START, settle=RACK_BODY_SETTLE, note="standing north-west of a shop shelf")]
+    for gait in ("walk", "run", "sprint"):
+        out.append(scenario(f"rackbody_{gait}_e", [(30, ""), (90, GAITS[gait] + "SD")], tail=30, start=RACK_BODY_START, settle=RACK_BODY_SETTLE,
+                            note=f"standing 30 updates, then {gait} east along the shelf's north side"))
+    down, up = RACK_BODY_TAP
+    out.append(scenario("rackbody_tap_s", [(30, ""), (down, "S"), (up, ""), (down, "S"), (up, "")], tail=30, start=RACK_BODY_START, settle=RACK_BODY_SETTLE,
+                        note="the south key tapped twice, toward the shelf"))
+    return out
+
+
+# The owner's report of 2026-11-12: the arms look wrong with the aim (or pan) input held, the camera zoomed in as far as it goes, the pointer straight below the
+# player (above for the mirror case), moving left (right for the mirror case), and worse when the aim ends into a run or a sprint. Scenarios `armleft_<mode>_...`
+# (groups `armleft*`, not in `all`): the zoom is stepped in the settle (the stock's own scroll: three steps to 0.25), the pointer is placed in screen pixels from
+# the chest's place at that zoom (head flag `zoomed`: replay.lua divides the world offsets by the zoom), the aim button (or the pan key) is pressed, and the keys
+# follow. The settle is timed (head flag `timed`): lines with a negative `u` happen at their update. The stock moves a real pointer, so these are steady states
+# and phases, not update-exact numbers; the camera pan builds slowly at the maximum zoom (time constant 1 / (0.6875 zoom) seconds: 5.8 s at 0.25).
+# Modes: rest (the aim is held 4 s before the keys), held (walking, then the aim is pressed), tap (the key tapped every `period` updates, `down` of them
+# down; two to three updates for the shorter periods), rel (the aim is released at update 60 while the keys stay: into walk, run or sprint), spr (the sprint key pressed at update 60 with the aim held).
+ARM_START = (10675.5, 9388.5, 0)      # open ground: the stock walked 31 by 27 tiles round it without a collision (adspam captures)
+ARM_SETTLE = 300
+ARM_HOLD = 120
+ARM_TAIL = 30
+ARM_POINTER_AT, ARM_BUTTON_AT, ARM_ZOOM_AT = -240, -235, -299
+ARM_ZOOM_STEPS = {25: 3, 50: 2, 100: 0}      # wheel steps in from the resting zoom 1.0 of a profile with all ten levels
+ARM_BELOW = (60, 200, 400, 600)       # pointer distances in screen pixels from the chest's place (the feet are 93 / zoom pixels below it)
+ARM_ABOVE = (60, 120, 246)
+# At 1920 by 1080 the aim pan has a dead zone (spec camera P3: the pointer must be 360 px or more from the window centre along the short side): the pointer
+# 600 px below the chest (window row 986) or 246 above it (row 140; a pointer at row 13, over the top edge, was taken by the interface and did not aim) pulls
+# the camera at the zoom 0.25 (the feet are 372 px below the chest); 400 below and 200 above do not. At other zooms the same rows: `arm_engaged_distance`.
+ARM_ENGAGED = (("b", 600), ("a", 246))
+ARM_QUIET = (("b", 400), ("a", 200))
+ARM_ANGLES = (-20, -5, -1, 1, 5, 20)  # degrees the aim is turned off the straight line (the world angle, clockwise positive)
+ARM_PERIODS = (2, 3, 4, 6, 8, 12)
+ARM_FACINGS = {"se": FACING_START, "sw": (-0.70710678, 0.70710678), "ne": (0.70710678, -0.70710678), "nw": (-0.70710678, -0.70710678)}
+ARM_KEYS = ("A", "D", "W", "S", "SA", "SD", "WA", "WD")
+ARM_RELEASE_AT = 60
+ARM_RELEASE_HOLD = 120
+
+
+def arm_engaged_distance(side, zoom):
+    """The distance from the chest that puts the pointer on the window row of the engaged cases (986 below, 140 above) at the zoom (percent)."""
+    chest_row = WINDOW_HEIGHT / 2 + (56.0 - 94.6) / (zoom / 100.0)
+    return round(986 - chest_row) if side == "b" else round(chest_row - 140)
+
+
+WINDOW_HEIGHT = 1080
+
+
+def arm_pointer(side, distance, angle=0):
+    """The pointer's screen offset (pixels, x right, y down) from the chest: `distance` pixels below (side b) or above (side a), the aim turned `angle`
+    degrees (clockwise) off the straight line in the world: the pixel offset (dx, dy) faces atan2(2 dy - dx, 2 dy + dx) in the world."""
+    dy = distance if side == "b" else -distance
+    dx = round(-2 * dy * math.tan(math.radians(angle)))
+    return [dx, dy]
+
+
+def arm_head(name, zoom, facing, note, updates, settle=ARM_SETTLE):
+    return {"kind": "scenario", "name": name, "actor": "player", "start": list(ARM_START), "facing": list(facing), "settle": settle,
+            "updates": updates, "window": [1920, 1080], "timed": True, "zoomed": True, "zoom": zoom / 100.0, "note": note}
+
+
+def arm_lines(name, mode, side, distance, keys, gait, zoom=25, angle=0, facing="se", button="right", period=None, down=1, release=None):
+    """One armleft scenario. `release` (modes rel, spr): the gait after the aim ends ('walk', 'run', 'sprint')."""
+    held = GAITS[gait]
+    pointer = arm_pointer(side, distance, angle)
+    note = f"{mode}: zoom {zoom / 100:.2f}, pointer {distance} px {'below' if side == 'b' else 'above'} the chest turned {angle} degrees, keys {keys} at {gait}, facing {facing}, button {button}"
+    updates = ARM_HOLD + ARM_TAIL
+    lines = [None]
+    lead = [{"u": ARM_ZOOM_AT, "zoomscroll": -ARM_ZOOM_STEPS[zoom]}] if ARM_ZOOM_STEPS[zoom] else []
+    if mode in ("rest", "tap", "rel", "spr"):
+        lines += lead + [{"u": ARM_POINTER_AT, "mouse": pointer, "button": "none"}, {"u": ARM_BUTTON_AT, "button": button}]
+    if mode == "held":
+        lines += lead + [{"u": ARM_POINTER_AT, "mouse": pointer, "button": "none"}, {"u": -150, "keys": held + keys}, {"u": 0, "button": button}]
+        lines += [{"u": ARM_HOLD, "keys": ""}]
+    elif mode == "rest":
+        lines += [{"u": 0, "keys": held + keys}, {"u": ARM_HOLD, "keys": ""}]
+    elif mode == "tap":
+        u = 0
+        while u < ARM_HOLD:
+            lines.append({"u": u, "keys": held + keys})
+            lines.append({"u": u + down, "keys": ""})
+            u += period
+        lines.append({"u": ARM_HOLD, "keys": ""})
+        note += f", tapped every {period} updates, down {down}"
+    elif mode == "rel":
+        after = {"walk": "", "run": "R", "sprint": "P"}[release]
+        lines += [{"u": 0, "keys": after + keys}, {"u": ARM_RELEASE_AT, "button": "none"}, {"u": ARM_RELEASE_AT + ARM_RELEASE_HOLD, "keys": ""}]
+        updates = ARM_RELEASE_AT + ARM_RELEASE_HOLD + ARM_TAIL
+        note += f", the aim released at update {ARM_RELEASE_AT} into {release}"
+    elif mode == "spr":
+        lines += [{"u": 0, "keys": keys}, {"u": ARM_RELEASE_AT, "keys": "P" + keys}, {"u": ARM_RELEASE_AT + ARM_RELEASE_HOLD, "keys": ""}]
+        updates = ARM_RELEASE_AT + ARM_RELEASE_HOLD + ARM_TAIL
+        note += f", the sprint key pressed at update {ARM_RELEASE_AT} with the aim held"
+    lines[0] = arm_head(name, zoom, ARM_FACINGS[facing], note, updates)
+    return lines
+
+
+def arm_name(mode, side, distance, keys, gait, zoom, angle=0, facing="se", button="right", extra=""):
+    tag = f"{side}{distance}" + (f"{'m' if angle < 0 else 'p'}{abs(angle)}" if angle else "")
+    return f"armleft_{mode}_{tag}_{keys.lower()}_{gait}_z{zoom}" + ("" if facing == "se" else f"_f{facing}") + ("" if button == "right" else "_pan") + (f"_{extra}" if extra else "")
+
+
+def armleft_catalog():
+    """The scenarios of the owner's arm report, in a stable order: the core grid, the distances, the zoom levels, the aim turned off the straight line,
+    the held and tapped keys, the aim released into a gait, and the pan key."""
+    out = []
+
+    def add(mode, side, distance, keys, gait, zoom=25, angle=0, facing="se", button="right", extra="", **options):
+        name = arm_name(mode, side, distance, keys, gait, zoom, angle, facing, button, extra)
+        out.append(arm_lines(name, mode, side, distance, keys, gait, zoom, angle, facing, button, **options))
+
+    for side, distance in ARM_ENGAGED:
+        for keys in ARM_KEYS:
+            for gait in ("walk", "run"):
+                add("rest", side, distance, keys, gait)
+    for side, distance in ARM_QUIET:
+        for keys in ("A", "D"):
+            for gait in ("walk", "run"):
+                add("rest", side, distance, keys, gait)
+    for side, dists in (("b", ARM_BELOW), ("a", ARM_ABOVE)):
+        for distance in dists:
+            for keys in ("A", "D"):
+                if (side, distance) not in ARM_ENGAGED + ARM_QUIET:
+                    add("rest", side, distance, keys, "walk")
+    for zoom in (50, 100):
+        for side, keys in (("b", "A"), ("a", "D"), ("b", "D"), ("a", "A")):
+            add("rest", side, arm_engaged_distance(side, zoom), keys, "walk", zoom=zoom)
+    for angle in ARM_ANGLES:
+        for side, distance, keys in (("b", 600, "A"), ("a", 246, "D")):
+            add("rest", side, distance, keys, "walk", angle=angle)
+    for facing in ("sw", "ne", "nw"):
+        for side, distance, keys in (("b", 600, "A"), ("a", 246, "D")):
+            for gait in ("walk", "run"):
+                add("held", side, distance, keys, gait, facing=facing)
+    for side, distance, keys in (("b", 600, "A"), ("a", 246, "D")):
+        for gait in ("walk", "run"):
+            add("held", side, distance, keys, gait)
+    for side, distance, keys in (("b", 600, "A"), ("a", 246, "D")):
+        for gait in ("walk", "run"):
+            for period in ARM_PERIODS:
+                add("tap", side, distance, keys, gait, period=period, down=min(2, period - 1), extra=f"p{period}")
+        for down in (1, 3):
+            add("tap", side, distance, keys, "walk", period=6, down=down, extra=f"p6dn{down}")
+    for side, distance, keys_list in (("b", 600, ("A", "D", "W", "S")), ("a", 246, ("D", "A"))):
+        for keys in keys_list:
+            for after in ("walk", "run", "sprint"):
+                add("rel", side, distance, keys, "walk", release=after, extra=f"to{after}")
+    for facing in ("sw", "ne", "nw"):
+        add("rel", "b", 600, "A", "walk", facing=facing, release="sprint", extra="tosprint")
+    for side, distance, keys in (("b", 600, "A"), ("a", 246, "D"), ("b", 600, "D")):
+        add("spr", side, distance, keys, "walk", extra="sprint_while_aim")
+    for side, distance, keys in (("b", 600, "A"), ("a", 246, "D")):
+        for gait in ("walk", "run"):
+            add("rest", side, distance, keys, gait, button="pan")
+    return out
+
+
+ARM_POSE_REST_SHOT = [90]
+ARM_POSE_RELEASE_SHOTS = [55, 61, 62, 63, 64, 66, 72, 90, 120]      # consecutive updates round the release: a dump with weight left to the previous pose is rebuilt from the dump before it
+ARM_POSE_TAP_SHOTS = [18, 19, 20, 21, 22, 23, 24, 25]
+
+
+def armleft_pose_catalog():
+    """The pictures and bone dumps of the arm report (`armleft_pose_*`, group `armleft_pose`; the java agent of the README, `--debug`, 1920 by 1080): the
+    steady aim of the core cases at update 90, and the release into a gait with shots round the release at update 60. A shot pauses the world and the update
+    after it is a double step (README), so these are for the pose, not for the speeds."""
+    out = []
+    for side, distance, keys in (("b", 600, "A"), ("a", 246, "D"), ("b", 600, "D"), ("a", 246, "A"), ("b", 600, "W"), ("b", 600, "S")):
+        name = arm_name("pose", side, distance, keys, "walk", 25)
+        lines = arm_lines(name, "rest", side, distance, keys, "walk")
+        lines[0].update(name=name, shots=ARM_POSE_REST_SHOT)
+        out.append(lines)
+    for side, distance, keys in (("b", 600, "A"), ("a", 246, "D")):
+        for after in ("walk", "run", "sprint"):
+            name = arm_name("pose", side, distance, keys, "walk", 25, extra=f"to{after}")
+            lines = arm_lines(name, "rel", side, distance, keys, "walk", release=after)
+            lines[0].update(name=name, shots=ARM_POSE_RELEASE_SHOTS)
+            out.append(lines)
+    for side, distance, keys in (("b", 600, "A"), ("a", 246, "D")):
+        name = arm_name("pose", side, distance, keys, "walk", 25, extra="tapp8")
+        lines = arm_lines(name, "tap", side, distance, keys, "walk", period=8, down=2)
+        lines[0].update(name=name, shots=ARM_POSE_TAP_SHOTS)
+        out.append(lines)
+    return out
+
+
+# Recorded runs (a person's hands in our window client, `pzr --position-log`): the scripts are made from the recording by `recording_script.py` (keys, aim button, pointer
+# place, zoom steps per update). The recordings are not in the repository: the folder is `PM_RECORDINGS` (default `.local/recordings`), a scenario exists when its file does.
+# Scenario name -> recording file (without `.jsonl`). Groups `owner_arm`, `owner_adadad2`, `owner_rec`; not in `all`; the matrix compares them (`recording` head flag).
+RECORDINGS_DIR = Path(os.environ.get("PM_RECORDINGS") or Path(__file__).resolve().parents[3] / ".local" / "recordings")
+RECORDINGS = {"owner_arm": "arm", "owner_adadad2": "adadad2"}
+_RECORDING_CACHE = {}
+
+
+def recording_catalog():
+    """The stock-form script of every recording that is present."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import recording_script
+    out = []
+    for name, file in RECORDINGS.items():
+        path = RECORDINGS_DIR / f"{file}.jsonl"
+        if not path.exists():
+            continue
+        stamp = (str(path), path.stat().st_mtime_ns)
+        if _RECORDING_CACHE.get(name, (None,))[0] != stamp:
+            built = recording_script.build(path, name, SETTLE, START, FACING_START)
+            _RECORDING_CACHE[name] = (stamp, built[0], built[1])
+        out.append(_RECORDING_CACHE[name][1])
+    return out
+
+
+def recording_headless(name):
+    """The no-camera form of a recording (the one our headless run plays): the aim vector from the chest in place of the pointer's window place, no zoom lines."""
+    recording_catalog()
+    return _RECORDING_CACHE[name][2]
 
 
 def catalog():
@@ -380,6 +837,12 @@ def catalog():
             add(pose_turn_scenario(first, second, twist, gait))
     for lines in sneak_catalog():
         add(lines)
+    for lines in frames_catalog():
+        add(lines)
+    for lines in circle_catalog():
+        add(lines)
+    for lines in adspam_catalog():
+        add(lines)
     for theta in STAND_AIM_ANGLES:
         add(standing_aim_scenario(theta, "E"))
     for theta in (40, 50, 90):
@@ -390,6 +853,18 @@ def catalog():
             for b in names:
                 if a != b:
                     add(turn(gait, a, b))
+    for lines in objcol_catalog():
+        add(lines)
+    for lines in fence_body_catalog():
+        add(lines)
+    for lines in rack_body_catalog():
+        add(lines)
+    for lines in armleft_catalog():
+        add(lines)
+    for lines in armleft_pose_catalog():
+        add(lines)
+    for lines in recording_catalog():
+        add(lines)
     return out
 
 
@@ -415,6 +890,18 @@ GROUPS = {
     "turn": lambda n: n.startswith("turn_"),
     "sneak": lambda n: n.startswith("sneak_"),
     "sneakpose": lambda n: n.startswith("sneakpose_"),
+    "crouch": lambda n: n.startswith("crouch_"),
+    "circle": lambda n: n.startswith("circle"),
+    "circle8": lambda n: n.startswith("circle_"),
+    "circle4": lambda n: n.startswith("circle4_"),
+    "adspam": lambda n: n.startswith("adspam_"),
+    "adspam_core": lambda n: n.startswith("adspam_") and n.split("_")[2] in ("walk", "run") and n.split("_")[3] in ("se", "e", "s", "w", "n") and n.split("_")[4] in ("p2", "p4", "p8") and n.count("_") == 4 and n.split("_")[1] == "rest",
+    "adspam_extra": lambda n: n in ADSPAM_EXTRA,
+    "adspam_lead": lambda n: n.startswith("adspam_lead_"),
+    "adspam_var": lambda n: n.startswith("adspam_") and n.count("_") == 5,
+    "circle_core": lambda n: n.startswith("circle_") and n.split("_")[-1] in ("6", "8", "10"),
+    "zoomframes": lambda n: n.startswith("zoomframes_"),
+    "frames": lambda n: n.startswith(("crouch_", "zoomframes_")) or n.startswith("keysmode_frame"),
     "standaim": lambda n: n.startswith("standaim_"),
     "core": lambda n: n in CORE,
     "aim_core": lambda n: n.startswith(("aim_e400_", "aim_n400_", "noaim_e400_", "noaim_n400_")),
@@ -432,7 +919,26 @@ GROUPS = {
     "pose_turn": lambda n: n.startswith("pose_turn"),
     "pose_armed": lambda n: n.startswith("pose_armed"),
     "pose_grid": lambda n: n.startswith(("pose_aim", "pose_walk_")),
-    "all": lambda n: not n.startswith(("keysmode_", "pose_", "sneakpose_")),
+    "objcol": lambda n: n.startswith("objcol_"),
+    "objcolb": lambda n: n.startswith("objcolb_"),
+    "furn": lambda n: n.startswith("furn_"),
+    "furn2": lambda n: n.startswith("furn2_"),
+    "furn3": lambda n: n.startswith("furn3_"),
+    "fencebody": lambda n: n.startswith("fencebody_"),
+    "rackbody": lambda n: n.startswith("rackbody_"),
+    "armleft": lambda n: n.startswith("armleft_") and not n.startswith("armleft_pose_"),
+    "armleft_pose": lambda n: n.startswith("armleft_pose_"),
+    "armleft_rest": lambda n: n.startswith("armleft_rest_"),
+    "armleft_core": lambda n: n.startswith("armleft_rest_") and n.endswith("_z25") and n.split("_")[2] in ("b600", "a246"),
+    "armleft_held": lambda n: n.startswith("armleft_held_"),
+    "armleft_tap": lambda n: n.startswith("armleft_tap_"),
+    "armleft_rel": lambda n: n.startswith(("armleft_rel_", "armleft_spr_")),
+    "armleft_angle": lambda n: n.startswith("armleft_rest_") and n.split("_")[2][4:5] in ("m", "p"),
+    "armleft_pan": lambda n: n.startswith("armleft_") and n.endswith("_pan"),
+    "owner_arm": lambda n: n == "owner_arm",
+    "owner_adadad2": lambda n: n == "owner_adadad2",
+    "owner_rec": lambda n: n.startswith("owner_") and n in RECORDINGS,
+    "all": lambda n: not n.startswith(("owner_", "keysmode_", "pose_", "sneakpose_", "crouch_", "zoomframes_", "circle", "adspam_", "objcol_", "objcolb_", "furn_", "furn2_", "furn3_", "fencebody_", "rackbody_", "armleft_")),
 }
 
 
@@ -478,6 +984,17 @@ def lua_equip(head):
     return f'equip={{item="{equip["item"]}",two={"true" if equip["two_handed"] else "false"}}},' if equip else ""
 
 
+def lua_probe(head):
+    """`,probe={{x,y,z,{dx,dy}},...}` for a scenario that lists squares to dump (the object-collision study), else an empty text."""
+    if not head.get("probe"):
+        return ""
+    rows = []
+    for q in head["probe"]:
+        link = f",{{{q[3][0]},{q[3][1]}}}" if len(q) > 3 else ""
+        rows.append(f"{{{q[0]},{q[1]},{q[2]}{link}}}")
+    return ",probe={" + ",".join(rows) + "}"
+
+
 def lua_table(scripts, shots=None):
     """Lua source of pm_scenarios.lua for the stock replay mod: the scenarios as plain tables. shots: {name: [updates]}."""
     shots = shots or {}
@@ -490,8 +1007,12 @@ def lua_table(scripts, shots=None):
             raise SystemExit(f"{head['name']}: events {sorted({e['event'] for e in events})} are not implemented in the stock replay: capabilities {json.dumps(EVENTS)}")
         pointer = []
         for l in lines[1:]:
-            if "mouse" in l or "button" in l or "screen" in l:
+            if "mouse" in l or "button" in l or "screen" in l or "wheel" in l or "zoomscroll" in l:
                 fields = [f'u={l["u"]}']
+                if "zoomscroll" in l:
+                    fields.append(f'zoomscroll={l["zoomscroll"]}')
+                if "wheel" in l:
+                    fields.append(f'wheel={l["wheel"]}')
                 if "mouse" in l:
                     fields.append(f'mouse={{{l["mouse"][0]},{l["mouse"][1]}}}')
                 if "screen" in l:
@@ -500,7 +1021,8 @@ def lua_table(scripts, shots=None):
                     fields.append(f'button="{l["button"]}"')
                 pointer.append("{" + ",".join(fields) + "}")
         shot = ",".join(str(u) for u in shots.get(head["name"], head.get("shots", [])))
+        probe = lua_probe(head)
         out.append(f'  {{name="{head["name"]}",start={{{",".join(map(str, head["start"]))}}},facing={{{",".join(map(str, head["facing"]))}}},'
-                   f'settle={head["settle"]},updates={head["updates"]},input="{head.get("input", "autowalk")}",{lua_equip(head)}fullbright={"true" if head.get("fullbright", True) else "false"},notwist={"true" if head.get("notwist") else "false"},steps={{{",".join(steps)}}},pointer={{{",".join(pointer)}}},shots={{{shot}}}}},')
+                   f'settle={head["settle"]},updates={head["updates"]},input="{head.get("input", "autowalk")}",frames={"true" if head.get("frames") else "false"},{lua_equip(head)}fullbright={"true" if head.get("fullbright", True) else "false"},timed={"true" if head.get("timed") else "false"},zoomed={"true" if head.get("zoomed") else "false"},notwist={"true" if head.get("notwist") else "false"},steps={{{",".join(steps)}}},pointer={{{",".join(pointer)}}},shots={{{shot}}}{probe}}},')
     out.append("}")
     return "\n".join(out) + "\n"

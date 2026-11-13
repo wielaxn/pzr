@@ -1,8 +1,10 @@
-//! The weights of the clips of a node's blend field (animation-state AS16).
+//! The weights of the clips of a node's blend field (animation-state AS16; the pick outside every triangle is `blend_outline`, AS39).
 
 use pz_data_characters::animsets::{AnimNode, BlendEntry};
 
+use super::blend_outline::outline_shares;
 use crate::ecs::components::animation_variables::AnimationVariables;
+use crate::types::TieRule;
 
 /// A barycentric weight below this is 0 (AS16).
 const SMALL_WEIGHT: f32 = 1e-4;
@@ -12,10 +14,12 @@ const OUTSIDE_SCALE: f32 = 1.1;
 const FLAT_AREA: f32 = 1e-9;
 
 /// The share each track of the node gets, in the order of the node's tracks: one per blend entry, or a single share for a node without a
-/// field (its scalar, clamped to 0..1, 1 when the node names none).
+/// field (its scalar, clamped to 0..1, 1 when the node names none). `rule` orders the outline points that tie, when the point lies outside
+/// every triangle (AS39).
 pub fn field_shares(
 	node: &AnimNode,
 	variables: &AnimationVariables,
+	rule: TieRule,
 ) -> Vec<f32> {
 	if node.blend_entries.is_empty() {
 		return vec![plain_scalar(node, variables)];
@@ -32,16 +36,12 @@ pub fn field_shares(
 		}
 		return shares;
 	}
-	match nearest_outline_point(node, [point[0] * OUTSIDE_SCALE, point[1] * OUTSIDE_SCALE]) {
-		Some(OutlineHit::Edge {
-			a,
-			b,
-			along,
-		}) => {
-			shares[a] = 1.0 - along;
-			shares[b] = along;
+	match outline_shares(node, [point[0] * OUTSIDE_SCALE, point[1] * OUTSIDE_SCALE], rule) {
+		Some(on_outline) => {
+			for (entry, share) in on_outline {
+				shares[entry] = share;
+			}
 		}
-		Some(OutlineHit::Corner(corner)) => shares[corner] = 1.0,
 		None => shares[primary_entry(node)] = 1.0,
 	}
 	shares
@@ -101,79 +101,6 @@ fn barycentric(
 	let weight_b = ((point[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (point[1] - a[1])) / area;
 	let weight_c = ((b[0] - a[0]) * (point[1] - a[1]) - (point[0] - a[0]) * (b[1] - a[1])) / area;
 	Some([1.0 - weight_b - weight_c, weight_b, weight_c])
-}
-
-enum OutlineHit {
-	Edge {
-		a: usize,
-		b: usize,
-		along: f32,
-	},
-	Corner(usize),
-}
-
-/// The outline is every edge of the triangles that belongs to one triangle only.
-fn outline_edges(node: &AnimNode) -> Vec<(usize, usize)> {
-	let mut edges: Vec<(usize, usize)> = Vec::new();
-	for [a, b, c] in &node.blend_triangles {
-		edges.extend([(*a, *b), (*b, *c), (*c, *a)]);
-	}
-	let count = |edge: &(usize, usize)| edges.iter().filter(|other| same_edge(edge, other)).count();
-	edges.iter().filter(|edge| count(edge) == 1).copied().collect()
-}
-
-fn same_edge(
-	first: &(usize, usize),
-	second: &(usize, usize),
-) -> bool {
-	(first.0 == second.0 && first.1 == second.1) || (first.0 == second.1 && first.1 == second.0)
-}
-
-/// The outline point nearest to `point`; the first edge wins a tie.
-fn nearest_outline_point(
-	node: &AnimNode,
-	point: [f32; 2],
-) -> Option<OutlineHit> {
-	let mut best: Option<(f32, OutlineHit)> = None;
-	for (a, b) in outline_edges(node) {
-		let (start, end) = (position(&node.blend_entries[a]), position(&node.blend_entries[b]));
-		let (distance, hit) = project_on_edge(point, start, end, a, b);
-		if best.as_ref().is_none_or(|(closest, _)| distance < *closest) {
-			best = Some((distance, hit));
-		}
-	}
-	best.map(|(_, hit)| hit)
-}
-
-fn project_on_edge(
-	point: [f32; 2],
-	start: [f32; 2],
-	end: [f32; 2],
-	a: usize,
-	b: usize,
-) -> (f32, OutlineHit) {
-	let edge = [end[0] - start[0], end[1] - start[1]];
-	let length_squared = edge[0] * edge[0] + edge[1] * edge[1];
-	let along = if length_squared > 0.0 {
-		((point[0] - start[0]) * edge[0] + (point[1] - start[1]) * edge[1]) / length_squared
-	} else {
-		0.0
-	};
-	let (hit, nearest) = if along <= 0.0 {
-		(OutlineHit::Corner(a), start)
-	} else if along >= 1.0 {
-		(OutlineHit::Corner(b), end)
-	} else {
-		(
-			OutlineHit::Edge {
-				a,
-				b,
-				along,
-			},
-			[start[0] + edge[0] * along, start[1] + edge[1] * along],
-		)
-	};
-	((point[0] - nearest[0]).hypot(point[1] - nearest[1]), hit)
 }
 
 #[cfg(test)]
@@ -252,29 +179,45 @@ mod tests {
 	fn a_point_inside_a_triangle_gets_its_barycentric_weights() {
 		let mut variables = AnimationVariables::default();
 		set(&mut variables, 0.0, 0.8);
-		let shares = field_shares(&walk_field(), &variables);
+		let shares = field_shares(&walk_field(), &variables, TieRule::FarthestFirst);
 		assert!((shares[2] - 0.8).abs() < 1e-5 && (shares[3] - 0.2).abs() < 1e-5, "{shares:?}");
 		assert_eq!(shares[0] + shares[1], 0.0);
 	}
 
-	#[test]
-	fn a_point_outside_is_pushed_onto_the_outline() {
+	fn idle_field() -> AnimNode {
 		// The idle field: all three entries on the line x = 0, so no triangle has an inside.
-		let node = field(
+		field(
 			&[("Idle", 0.0, 0.0), ("Breathing", 0.0, 1.0), ("Idle2", 0.0, 0.04)],
 			&[[0, 1, 2]],
 			"x",
 			"y",
-		);
+		)
+	}
+
+	#[test]
+	fn the_idle_field_gives_the_breathing_a_share_in_variant_x_and_none_in_variant_y() {
 		let mut variables = AnimationVariables::default();
 		set(&mut variables, 0.01, 0.01);
-		let shares = field_shares(&node, &variables);
+		let node = idle_field();
+		let variant_x = field_shares(&node, &variables, TieRule::FarthestFirst);
 		assert!(
-			(shares[0] - 0.989).abs() < 1e-3
-				&& (shares[1] - 0.011).abs() < 1e-3
-				&& shares[2] == 0.0,
-			"{shares:?}"
+			(variant_x[0] - 0.989).abs() < 5e-4
+				&& (variant_x[1] - 0.011).abs() < 5e-4
+				&& variant_x[2] == 0.0,
+			"{variant_x:?}"
 		);
+		assert_eq!(field_shares(&node, &variables, TieRule::NearestFirst), vec![0.0, 0.0, 1.0]);
+	}
+
+	#[test]
+	fn a_point_outside_a_field_with_no_tie_does_not_depend_on_the_rule() {
+		let mut variables = AnimationVariables::default();
+		set(&mut variables, 0.0, 1.2);
+		let node = walk_field();
+		let first = field_shares(&node, &variables, TieRule::FarthestFirst);
+		assert_eq!(first, vec![0.0, 0.0, 1.0, 0.0]);
+		assert_eq!(field_shares(&node, &variables, TieRule::NearestFirst), first);
+		assert_eq!(field_shares(&node, &variables, TieRule::Drawn(7)), first);
 	}
 
 	#[test]
@@ -284,10 +227,10 @@ mod tests {
 		node.scalar_y = None;
 		let mut variables = AnimationVariables::default();
 		variables.set_number("x", 3.0);
-		assert_eq!(field_shares(&node, &variables), vec![1.0]);
+		assert_eq!(field_shares(&node, &variables, TieRule::Drawn(0)), vec![1.0]);
 		variables.set_number("x", 0.4);
-		assert_eq!(field_shares(&node, &variables), vec![0.4]);
+		assert_eq!(field_shares(&node, &variables, TieRule::Drawn(0)), vec![0.4]);
 		node.scalar_x = None;
-		assert_eq!(field_shares(&node, &variables), vec![1.0]);
+		assert_eq!(field_shares(&node, &variables, TieRule::Drawn(0)), vec![1.0]);
 	}
 }

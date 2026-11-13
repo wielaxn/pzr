@@ -8,6 +8,7 @@
 
 use std::rc::Rc;
 
+use pz_actors::extra_stats::ExtraStats;
 use pz_lua::{ClassDef, Return};
 
 use crate::support::builder::ClassBuilder;
@@ -19,13 +20,23 @@ pub const LONG_NAME: &str = "zombie.characters.Stats";
 pub fn build(host: &Rc<Host>) -> ClassDef {
 	ClassBuilder::new(host, "Stats", LONG_NAME)
 		.method("get", &[class("CharacterStat")], "float", |c| {
+			let (handle, member) = (c.this_character()?, c.enum_value_arg(0)?);
 			let world = c.host.world()?;
-			let value = world.stat(c.this_character()?, c.stat_arg(0)?).map_err(fail)?;
-			Ok(Return::Float(value))
+			let value = match member.extra_stat() {
+				Some(extra) => world.part::<ExtraStats>(handle).map(|stats| stats.get(extra)),
+				None => world.stat(handle, c.stat_arg(0)?),
+			};
+			Ok(Return::Float(value.map_err(fail)?))
 		})
 		.method("set", &[class("CharacterStat"), FLOAT], "boolean", |c| {
-			let (handle, stat) = (c.this_character()?, c.stat_arg(0)?);
-			c.host.world_mut()?.set_stat(handle, stat, c.float(1)).map_err(fail)?;
+			let (handle, member) = (c.this_character()?, c.enum_value_arg(0)?);
+			let mut world = c.host.world_mut()?;
+			match member.extra_stat() {
+				Some(extra) => world
+					.change_part(handle, |stats: &mut ExtraStats| stats.set(extra, c.float(1)))
+					.map_err(fail)?,
+				None => world.set_stat(handle, c.stat_arg(0)?, c.float(1)).map_err(fail)?,
+			}
 			Ok(Return::Bool(true))
 		})
 		.build()

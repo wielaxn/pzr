@@ -24,7 +24,8 @@ pub fn follow_routes(
 	mut zombies: Query<(&Position, &Facing, &ZombieStats, &mut Mind)>,
 	mut outcome: Out<FollowOutcome>,
 ) {
-	let env = step_env(&time, &tunables, terrain.view(), (&players.0, &[]));
+	let world = terrain.view();
+	let env = step_env(&time, &tunables, &*world, (&players.0, &[]));
 	let mut view = zombies.view();
 	for (order, (entity, action)) in actions.0.iter().enumerate() {
 		if !action.follows_route {

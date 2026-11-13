@@ -1,0 +1,3 @@
+name=PZR boot stamps
+id=pzr_boot
+description=Writes the wall-clock time (epoch ms) of the boot events of the stock client to its console log, for the start-up time harness (tools/bench/startup_menu.py). Test use only.

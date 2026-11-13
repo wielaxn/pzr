@@ -6,6 +6,7 @@ pub mod decide_exit;
 pub mod end_wait_lap;
 pub mod follow_played_character;
 pub mod hide_pointer_while_aiming;
+pub mod note_world_revision;
 pub mod plan_aim_marker;
 pub mod present_loading;
 pub mod present_picture;

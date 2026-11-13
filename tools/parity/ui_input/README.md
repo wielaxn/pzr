@@ -35,7 +35,7 @@ The newest stock probe run that holds each script (`*-probes-*`).
 
 ## The window half
 
-`tools/parity/ui_input/window_menu.py` starts `pz-client --menu --no-sound` on a private Xvfb through the helpers of `tools/parity/client_window/run_client.py`
+`tools/parity/ui_input/window_menu.py` starts `pz-client -nosound pzr` on a private Xvfb through the helpers of `tools/parity/client_window/run_client.py`
 (no desktop window), moves the pointer onto OPTIONS, clicks, presses Escape and takes a picture of the display after each step (`import`): the path from
 the window's events through `pz-input` and the menu window to the interface. The headless counterpart is `cargo run -p pz-client --example menu_input_probe -- --script FILE.jsonl`
 (a JSON-lines input script: `move`, `down`, `up`, `wheel`, `key_down`, `key_up`, `type`, `lua`, `shot`, `report`), and the test

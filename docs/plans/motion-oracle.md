@@ -15,7 +15,7 @@ Clean-room: the agent may read the decompiled game for hook points (class E read
 
 1. A survey of the existing Lua tooling and the stock's own run-to-run noise (two identical runs); the noise sets every tolerance.
 2. The stock mod: a key script (JSONL, held keys per update) applied at update granularity, and a per-update state log in the family of our `--position-log` (`pzr-position-log/1`): position, body angle, facing, speed, gait, animation state, layer nodes, tracks with clip, weight, speed and time, root motion, animation variables. What Lua cannot give is listed as the gap list.
-3. Our side: `pz-client --single-player --input-script FILE --position-log OUT --exit-after-script`, headless, writing the same lines.
+3. Our side: `pz-client -nosound pzr --position-log OUT script FILE --then-exit`, headless, writing the same lines.
 4. The harness `tools/parity/player_motion/` (`python3 tools/parity.py run player_motion`, `--fresh` to re-capture the stock): scenarios and metrics per update: position error, speed profile (reversal time from +90 percent to -90 percent of run speed, minimum speed, overshoot), body angle over time, node sequence and weights, root motion, distance after a stop, the first 20 updates after a start or a turn. Scenarios: D then A at run with a 70-update period (walk and sprint too), A or D from rest, W and S likewise, diagonal pairs, starts in 8 directions, stops from each gait, the 8 by 8 turn pairs, a wall stop, sneak.
 5. Frame isolation: `tools/parity/player_motion/frames.py SCRIPT --range a:b:step` writes a contact sheet per update (stock, ours, difference), the numbers of both sides under each pair, and a movie of a range; a pose-only mode (silhouette overlap per update) because the stock character is clothed and ours is not; a per-bone angle table per update if the hooks allow.
 6. The plain-background capture (white, black or grey) on both sides: `--background` for the client (harness only), lighting off on the stock side.
@@ -45,7 +45,7 @@ Phase 1 must not wait for phase 2. Phase 2 starts as the registry and the stubs 
 Phase 1 (harness author, 2026-11-08; details in `tools/parity/player_motion/README.md` and `docs/parity/oracle.md`, "Player motion"):
 
 - **Done.** The stock replay mod (`tests/oracle/player_motion/replay.lua`, Lua only) with update-exact input and the per-update log; the stock driver
-  `tools/oracle/player_motion_stock.py`; our `--input-script` replay (no window) and the same script in the window with `--step-to` and `--capture`
+  `tools/oracle/player_motion_stock.py`; our `pzr script` replay (no window) and the same script in the window with `--step-to` and `--capture`
   (`crates/apps/client`); `tools/parity/player_motion/` (catalog of 400+ scenarios, `compare.py`, metric registry, `frames.py`, `aim_table.py`,
   `keys_latency.py`); tests (`cargo test -p pz-client --test input_script`, `python3 -m unittest tests/test_player_motion.py`).
 - **Lua gap list** (evidence in oracle.md): real key events are not update-exact (hence auto-walk input), the key path itself is not exercised

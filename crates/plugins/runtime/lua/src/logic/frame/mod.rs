@@ -11,7 +11,9 @@ mod interface_update;
 mod menu_frame;
 mod overlays;
 
+pub(crate) use display_size::follow_display;
 pub use frame_report::FrameReport;
+pub(crate) use input_step::{fire_key_events, process_text_queue, sample_devices};
 pub use interface_render::render_interface;
 pub use interface_update::{UpdateResult, begin_frame, update_interface};
 pub use menu_frame::run_menu_frame;

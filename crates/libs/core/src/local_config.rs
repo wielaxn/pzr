@@ -34,7 +34,7 @@ pub const CACHE_DIR_VARIABLE: &str = "PZR_CACHE_DIR";
 
 /// The stock game's cache folder this machine uses for its runs: `PZR_CACHE_DIR`, else `cache_dir` of the `[paths]` table in
 /// `.local/config.toml`. A relative path is taken from the repository root. There is no default: with neither set the answer is `None`
-/// and the program runs on the stock's defaults, and the real `~/Zomboid` is never picked by itself. A program's own `--cache-dir`
+/// and the program runs on the stock's defaults, and the real `~/Zomboid` is never picked by itself. A program's own `-cachedir=`
 /// flag wins over both (the caller asks this only when its flag is absent).
 pub fn cache_dir() -> Option<PathBuf> {
 	let variable = std::env::var(CACHE_DIR_VARIABLE).ok();

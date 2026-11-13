@@ -179,7 +179,8 @@ mod tests {
 		let made = lamp_light(&[lamp(LampKind::Lamp, (3, 4))], 0, &rules(&listed), &|_, _| true);
 		assert!(made.switched.is_empty());
 		listed.insert((5, 5, 0), true);
-		let switch = lamp_light(&[lamp(LampKind::RoomSwitch, (5, 5))], 0, &rules(&listed), &|_, _| true);
+		let switch =
+			lamp_light(&[lamp(LampKind::RoomSwitch, (5, 5))], 0, &rules(&listed), &|_, _| true);
 		assert!(switch.lit_rooms.contains(&7));
 	}
 
@@ -190,7 +191,9 @@ mod tests {
 			is_street_light: true,
 			..lamp(LampKind::Lamp, (3, 4))
 		};
-		assert!(lamp_light(&[street.clone()], 0, &rules(&none), &|_, _| true).switched.is_empty());
+		assert!(
+			lamp_light(std::slice::from_ref(&street), 0, &rules(&none), &|_, _| true).switched.is_empty()
+		);
 		let night = LampRules {
 			street_lights_are_on: true,
 			..rules(&none)

@@ -8,6 +8,7 @@ use crate::character_model::{
 	BindPose, BodyFootprint, BodyModel, BodySex, CharacterLook, DressedMesh, LookMesh,
 	bind_pose_of, body_footprint, load_body_model, load_body_skeleton, load_look_mesh,
 };
+use crate::types::body_to_draw::BodyToDraw;
 
 /// A character ready to be placed: its meshes in drawing order, its skeleton at rest, and the footprint that stands for it in the picture's map.
 #[derive(Clone)]
@@ -35,6 +36,11 @@ pub struct CharacterModels {
 	bodies: HashMap<BodySex, Result<PlainBody, String>>,
 	/// The look last dressed, kept while the host hands the same one, so its models are read and uploaded once.
 	dressed: Option<(Arc<CharacterLook>, LoadedBody)>,
+	/// The host draws the body itself when it shows a picture (moving, so the body keeps pace with the camera of the pass): the pictures leave
+	/// it out, and the body of the last picture is kept in [`CharacterModels::template`] for the host to draw.
+	pub left_to_the_host: bool,
+	/// The body the last picture built, standing where that picture put it: its meshes, skeleton and footprint are what the host needs.
+	pub template: Option<BodyToDraw>,
 }
 
 impl CharacterModels {
@@ -44,6 +50,8 @@ impl CharacterModels {
 			install,
 			bodies: HashMap::new(),
 			dressed: None,
+			left_to_the_host: false,
+			template: None,
 		}
 	}
 

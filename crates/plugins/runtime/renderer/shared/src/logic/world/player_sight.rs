@@ -1,47 +1,49 @@
 //! What the player could see and can see over an area, worked out by `pz-vision` (spec `spec/render/vision.md` V5 to V7, V10 to V12,
-//! V15 to V19): the one implementation the cut-away flags, fog of war and the server share.
+//! V15 to V19, V35): the one implementation the cut-away flags, fog of war and the server share. The flags cover the player's level and the
+//! level above and below him.
 //!
 //! The renderer's part is to describe the player (where, which way, the default stats of a scene without them) and to show the doors
 //! a golden run had open, which the map does not hold. A world that keeps its squares between pictures (the window's) answers sight
 //! square by square when the rules ask; any other world works out the flags of the whole area at once, as the harness listings need.
 
+use std::ops::RangeInclusive;
+
 use pz_vision::{
 	ConeState, EdgeObjectKind, LazySight, LineOptions, LookDirection, SightBlock, SightField,
-	SightSquare, SightSquares, ViewShape, ViewerState, VisionTunables, could_see_field,
+	SightSquare, SightSquares, ViewShape, ViewerState, VisionTunables, could_see_field_on,
 };
 use pz_world::{Level, SquareArea, SquarePos};
 
 use super::RenderWorld;
-use super::cutaway::{Place, Player, SightAnswers};
+use super::cutaway::{LEVELS_SEEN_ACROSS, Place, Player, SightAnswers};
 use super::cutaway_map::Area;
-use super::sight_cache::CachedSightBlock;
+use super::sight_cache::{CachedSightBlock, CachedSightLevels};
 
-/// The could-see and can-see flags of the squares of an area on the player's level.
+/// The could-see and can-see flags of the squares of an area on the player's level and on the level above and below it.
 pub struct PlayerSight {
-	level: Level,
-	flags: Flags,
+	/// The flags of each level the sight covers, lowest first.
+	levels: Vec<(Level, Flags)>,
 }
 
 enum Flags {
 	/// Every square of the area, worked out at once.
 	Everywhere(SightField),
 	/// Each square when first asked.
-	OnDemand(Box<LazySight<CachedSightBlock>>),
+	OnDemand(Box<LazySight<CachedSightLevels>>),
 }
 
 impl PlayerSight {
-	/// Whether the player could see the square (false on any other level than his, and outside the area).
+	/// Whether the player could see the square (false on a level his sight does not cover, and outside the area).
 	pub fn could_see(
 		&self,
 		x: i32,
 		y: i32,
 		z: i32,
 	) -> bool {
-		z == self.level
-			&& match &self.flags {
-				Flags::Everywhere(field) => field.could_see(x, y),
-				Flags::OnDemand(lazy) => lazy.could_see(x, y),
-			}
+		self.flags_on(z).is_some_and(|flags| match flags {
+			Flags::Everywhere(field) => field.could_see(x, y),
+			Flags::OnDemand(lazy) => lazy.could_see(x, y),
+		})
 	}
 
 	/// Whether the player can see the square: he could, and it is inside his field of view.
@@ -51,16 +53,22 @@ impl PlayerSight {
 		y: i32,
 		z: i32,
 	) -> bool {
-		z == self.level
-			&& match &self.flags {
-				Flags::Everywhere(field) => field.can_see(x, y),
-				Flags::OnDemand(lazy) => lazy.can_see(x, y),
-			}
+		self.flags_on(z).is_some_and(|flags| match flags {
+			Flags::Everywhere(field) => field.can_see(x, y),
+			Flags::OnDemand(lazy) => lazy.can_see(x, y),
+		})
 	}
 
 	/// Whether the flags are worked out when asked, so that asking for a few squares is cheap.
 	pub fn is_on_demand(&self) -> bool {
-		matches!(self.flags, Flags::OnDemand(_))
+		self.levels.iter().all(|(_, flags)| matches!(flags, Flags::OnDemand(_)))
+	}
+
+	fn flags_on(
+		&self,
+		level: Level,
+	) -> Option<&Flags> {
+		self.levels.iter().find(|(covered, _)| *covered == level).map(|(_, flags)| flags)
 	}
 }
 
@@ -80,8 +88,13 @@ impl SightAnswers for PlayerSight {
 	}
 }
 
-/// The player's sight over the squares of `area` on his level. The cone is the one a player settles to after a few hundred updates with
-/// the default stats (a scene file gives no stats; the game's own cone starts narrow, V17).
+/// The levels the player's sight covers: his own and the ones next to it.
+fn levels_seen(level: Level) -> RangeInclusive<Level> {
+	level - LEVELS_SEEN_ACROSS..=level + LEVELS_SEEN_ACROSS
+}
+
+/// The player's sight over the squares of `area` on his level and the levels next to it. The cone is the one a player settles to after a few hundred
+/// updates with the default stats (a scene file gives no stats; the game's own cone starts narrow, V17).
 pub fn player_sight(
 	world: &RenderWorld<'_>,
 	area: Area,
@@ -94,29 +107,52 @@ pub fn player_sight(
 	let mut cone = ConeState::default();
 	cone.settle(&viewer, &tunables.cone);
 	let shape = ViewShape::of(&viewer, &cone, &tunables);
-	let flags = match world.facts_cache() {
+	let covered = levels_seen(player.level);
+	let flags_of_level = |squares: &dyn Fn(Level) -> Flags| {
+		covered.clone().map(|level| (level, squares(level))).collect()
+	};
+	let levels = match world.facts_cache() {
 		Some(cache) => {
-			let block = cache.sights.block(world.view(), sight_area, player.level);
-			Flags::OnDemand(Box::new(
-				LazySight::new(block, square, sight_area, LineOptions::default()).with_view(
-					&viewer,
-					&shape,
-					&tunables.cone,
-				),
-			))
+			let squares = cache.sights.levels(world.view(), sight_area, covered.clone());
+			flags_of_level(&|level| {
+				Flags::OnDemand(Box::new(on_demand_flags(
+					squares.clone(),
+					square,
+					sight_area,
+					level,
+					(&viewer, &shape, &tunables),
+				)))
+			})
 		}
 		None => {
-			let mut block = SightBlock::read(world.view(), sight_area, player.level..=player.level);
-			open_the_doors_the_picture_shows(&mut block, world, sight_area, player.level);
-			let mut field = could_see_field(&block, square, sight_area, LineOptions::default());
-			field.apply_view(&viewer, &shape, &tunables.cone);
-			Flags::Everywhere(field)
+			let mut block = SightBlock::read(world.view(), sight_area, covered.clone());
+			open_the_doors_the_picture_shows(&mut block, world, sight_area, covered.clone());
+			flags_of_level(&|level| {
+				let mut field =
+					could_see_field_on(&block, square, level, sight_area, LineOptions::default());
+				field.apply_view(&viewer, &shape, &tunables.cone);
+				Flags::Everywhere(field)
+			})
 		}
 	};
 	PlayerSight {
-		level: player.level,
-		flags,
+		levels,
 	}
+}
+
+/// The flags of one level, worked out square by square when asked.
+fn on_demand_flags(
+	squares: CachedSightLevels,
+	square: SquarePos,
+	area: SquareArea,
+	level: Level,
+	(viewer, shape, tunables): (&ViewerState, &ViewShape, &VisionTunables),
+) -> LazySight<CachedSightLevels> {
+	LazySight::new(squares, square, area, LineOptions::default()).on_level(level).with_view(
+		viewer,
+		shape,
+		&tunables.cone,
+	)
 }
 
 /// The player's field of view as the vision polygon needs it: the direction he looks in and the smallest cosine of the angle from it inside the cone
@@ -161,7 +197,7 @@ pub fn level_sight_squares(
 		Some(cache) => LevelSightSquares::Kept(cache.sights.block(world.view(), area, level)),
 		None => {
 			let mut block = SightBlock::read(world.view(), area, level..=level);
-			open_the_doors_the_picture_shows(&mut block, world, area, level);
+			open_the_doors_the_picture_shows(&mut block, world, area, level..=level);
 			LevelSightSquares::Read(block)
 		}
 	}
@@ -190,9 +226,9 @@ fn open_the_doors_the_picture_shows(
 	block: &mut SightBlock,
 	world: &RenderWorld<'_>,
 	area: SquareArea,
-	level: Level,
+	levels: RangeInclusive<Level>,
 ) {
-	for pos in world.open_door_places().filter(|pos| pos.z == level) {
+	for pos in world.open_door_places().filter(|pos| levels.contains(&pos.z)) {
 		if !area.contains(pos.x, pos.y) || !world.shows_an_open_door(pos) {
 			continue;
 		}

@@ -8,7 +8,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use clap::Parser;
 use pz_camera::logic::actions::HeldGaitKeys;
 use pz_camera::logic::camera::HeldDirections;
 use pz_client::args::Args;
@@ -174,7 +173,8 @@ fn wall_along(
 	at: (f64, f64),
 	heading: Heading,
 ) -> Option<WallAhead> {
-	let view = TerrainCollision::new(terrain.view(), 0);
+	let world = terrain.view();
+	let view = TerrainCollision::new(&*world, 0);
 	let mut here = (at.0.floor() as i32, at.1.floor() as i32);
 	for tiles in 1..=SCAN_TILES {
 		let next = (here.0 + heading.step.0, here.1 + heading.step.1);
@@ -248,7 +248,7 @@ impl Session {
 			return None;
 		};
 		let address = server.address.to_string();
-		let mut arguments = vec!["pz-client", "--connect", address.as_str()];
+		let mut arguments = vec!["pz-client", "pzr", "connect", address.as_str()];
 		arguments.extend_from_slice(extra);
 		let run = Args::try_parse_from(arguments)
 			.expect("the arguments parse")

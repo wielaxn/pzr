@@ -19,6 +19,7 @@
  "vis": {
   "radius": 14,
   "zmin": 0,
-  "zmax": 1
+  "zmax": 1,
+  "verts": true
  }
 }

@@ -247,11 +247,11 @@ fn the_game_side_library_members_do_what_their_names_say() {
 		 add(math.isBetweenInclusive(5, 1, 5)) add(math.isBetweenInclusive(5, 6, 9)) add(math.isBetweenInclusive(1, 1, 5))
 		 add(math.length2sq(3, 4)) add(math.length2(3, 4)) add(math.length2(0, 0))
 		 add(math.rangesOverlap(1, 5, 5, 9)) add(math.rangesOverlap(1, 4, 5, 9)) add(math.rangesOverlap(5, 9, 1, 5))
-		 add(string.sort('apple', 'banana')) add(string.sort('b', 'a')) add(('a'):sort('b'))
+		 add(string.sort('apple', 'banana')) add(string.sort('b', 'a')) add(('a'):sort('b')) add(string.sort('B', 'a')) add(string.sort('x', 'x'))
 		 add(string.__index == string) add(coroutine.__index == coroutine)
 		 return table.concat(out, ' ')",
 	);
-	assert_eq!(answers, "true false true 25 5 0 true false true true false true true true");
+	assert_eq!(answers, "true false true 25 5 0 true false true false true false false false true true");
 }
 
 #[test]

@@ -16,6 +16,28 @@ hecs = "=0.11.2"
 # the worker pool of the parallel executor: it runs closures that borrow the stage (non-static) in safe code, so the crate stays free of unsafe (MIT OR Apache-2.0; ecs.md 25)
 rayon = "=1.12.0"
 
+# The scheduler comparison of `benches/vs_bevy` (docs/performance/ecs-benchmarks.md): bevy's scheduler against ours on the same generated
+# schedules. Development only, never a normal dependency and never in a shipped crate; `bevy_ecs` alone (no engine crates), without its default
+# features (no reflection, no backtraces) and with the multi-threaded executor. MIT OR Apache-2.0 (docs/dev/conventions.md, third-party crates)
+[dev-dependencies]
+bevy_ecs = { version = "=0.20.1", default-features = false, features = ["std", "async_executor", "multi_threaded"] }
+# the same family and licence: the size of the worker pool of bevy's multi-threaded executor is set through it (`bevy_ecs` does not re-export it)
+bevy_tasks = { version = "=0.20.1", default-features = false, features = ["multi_threaded"] }
+
+# the unit tests of the library are not benchmarks: `cargo bench -- --quick` goes to the bench targets only
+[lib]
+bench = false
+
 [[bench]]
 name = "tick"
+harness = false
+
+[[bench]]
+name = "scheduler"
+path = "benches/scheduler/main.rs"
+harness = false
+
+[[bench]]
+name = "vs_bevy"
+path = "benches/vs_bevy/main.rs"
 harness = false

@@ -150,11 +150,11 @@ impl Food {
 
 #[cfg(test)]
 mod tests {
-	use super::super::{Food, FoodScript, WorldAgeHours};
+	use super::super::{Food, FoodScript};
 	use crate::logic::quirks::Quirks;
 
 	fn apple_aged(days: f32) -> Food {
-		let mut food = Food::new(FoodScript::sample_apple(), WorldAgeHours(0.0));
+		let mut food = Food::new(FoodScript::sample_apple());
 		food.set_age(days);
 		food
 	}

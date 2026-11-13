@@ -63,12 +63,16 @@ impl ItemStore {
 		weights::hotbar_weight(self.item(item).actual_weight(), self.contents_weight(item))
 	}
 
-	/// Whether the item is held in a hand or worn by the character whose inventory holds it.
+	/// Whether a character holds the item in a hand or wears it, wherever the item is in the store (`isEquipped`): a worn item that left the
+	/// inventory is still worn (W4).
 	pub fn is_equipped(
 		&self,
 		item: ItemId,
 	) -> bool {
-		self.carrying_of_item(item).is_some_and(|carrying| carrying.has_equipped(item))
+		self.character_inventories().iter().any(|&inventory| match self.container(inventory).holder() {
+			Holder::Character(carrying) => carrying.has_equipped(item),
+			_ => false,
+		})
 	}
 
 	/// Whether the item is held in a hand by the character whose inventory holds it.
@@ -102,8 +106,8 @@ impl ItemStore {
 		}
 	}
 
-	/// W6: the sum, in inventory order, of the equipped weight of each held or worn item and the unequipped weight of
-	/// the others. Items inside a bag count through the bag's weight only.
+	/// W6: the sum, in inventory order, of the equipped weight of each held or worn item, the hotbar weight of each item in a hotbar slot
+	/// and the unequipped weight of the others. Items inside a bag count through the bag's weight only.
 	pub fn carried_weight(
 		&self,
 		inventory: ContainerId,
@@ -120,6 +124,8 @@ impl ItemStore {
 	) -> f32 {
 		if self.is_equipped(item) {
 			self.equipped_weight(item)
+		} else if self.item(item).fields().is_in_hotbar_slot() {
+			self.hotbar_equipped_weight(item)
 		} else {
 			self.unequipped_weight(item)
 		}

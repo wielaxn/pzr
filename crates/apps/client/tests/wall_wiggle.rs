@@ -5,7 +5,6 @@
 
 use std::time::Duration;
 
-use clap::Parser;
 use pz_camera::logic::actions::HeldGaitKeys;
 use pz_camera::logic::camera::HeldDirections;
 use pz_client::args::Args;
@@ -101,7 +100,7 @@ fn game_at(
 		eprintln!("skipped: no local install");
 		return None;
 	}
-	let mut arguments = vec!["pz-client", "--single-player"];
+	let mut arguments = vec!["pz-client", "pzr", "play"];
 	if !animated {
 		arguments.push("--no-animation");
 	}

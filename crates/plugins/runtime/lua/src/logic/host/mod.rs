@@ -22,9 +22,14 @@ use events::SharedRegistry;
 pub use events::{EventError, EventRegistry};
 use holders::HolderState;
 pub use make_up_table::read_make_up_definitions;
+use pz_lua_classes::classes::zombie::characters::attached_items::{
+	attached_location, attached_location_group, attached_locations,
+};
 use pz_lua_classes::classes::zombie::characters::worn_items::{
 	body_location, body_location_group, body_locations,
 };
+use pz_lua_classes::support::attached_book::{AttachedBook, SharedAttachedBook};
+use pz_lua_classes::support::host::Host as SimHost;
 use pz_lua_classes::support::client::text_functions;
 use pz_lua_classes::support::client::{ClientState, SharedClient};
 use pz_lua_classes::support::location_book::{LocationBook, SharedLocationBook};
@@ -45,6 +50,7 @@ pub struct HostApi {
 	holders: Rc<HolderState>,
 	events: SharedRegistry,
 	body_locations: SharedLocationBook,
+	attached_locations: SharedAttachedBook,
 	client: SharedClient,
 }
 
@@ -52,6 +58,22 @@ impl HostApi {
 	/// An API for a process of the given role, with a client state of its own.
 	pub fn new(role: HostRole) -> HostApi {
 		HostApi::over_client(role, ClientState::shared())
+	}
+
+	/// The API of a dedicated server whose lists and texts run over `client`, the state the sim API shares (a server that runs a world).
+	pub fn for_server(client: SharedClient) -> HostApi {
+		HostApi::over_client(HostRole::DedicatedServer, client)
+	}
+
+	/// This API over the location groups of a world's sim API, so the groups the shipped Lua builds are the ones the world's worn and attached
+	/// lists follow.
+	pub fn over_world_locations(
+		mut self,
+		world: &SimHost,
+	) -> HostApi {
+		self.body_locations = world.location_book().clone();
+		self.attached_locations = world.attached_book().clone();
+		self
 	}
 
 	/// The API of a client whose classes (the interface tree, the textures, the core settings) run over `client`.
@@ -68,6 +90,7 @@ impl HostApi {
 			holders: Rc::new(HolderState::default()),
 			events: Rc::new(RefCell::new(None)),
 			body_locations: LocationBook::shared(),
+			attached_locations: AttachedBook::shared(),
 			client,
 		}
 	}
@@ -76,6 +99,7 @@ impl HostApi {
 	pub fn classes(&self) -> Vec<ClassDef> {
 		let mut classes = holders::holder_classes(&self.holders);
 		classes.extend(body_location_classes(&self.body_locations));
+		classes.extend(attached_location_classes(&self.attached_locations));
 		classes.extend(lists::list_classes(&self.client.lists));
 		classes.push(events::event_manager_class(&self.events));
 		classes
@@ -97,6 +121,15 @@ impl HostApi {
 		}
 		Ok(())
 	}
+}
+
+/// The classes of the attached-item locations the shipped Lua fills.
+fn attached_location_classes(book: &SharedAttachedBook) -> Vec<ClassDef> {
+	vec![
+		attached_locations::build_over(book),
+		attached_location_group::build_over(book),
+		attached_location::build_over(book),
+	]
 }
 
 /// The classes of the body locations the shipped Lua fills.

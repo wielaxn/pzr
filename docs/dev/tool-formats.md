@@ -12,7 +12,7 @@ here first, with a note in the roadmap log.
 | [3](#3-world-snapshot) | World snapshot (state snapshot diff) | M2 | static part exists: scenario `world_region` |
 | [4](#4-debug-console) | Debug console and admin commands | M2 | none (our engine only) |
 | [5](#5-profiler-output) | Profiler output | all | a thin subset can be derived from the oracle probe |
-| [6](#6-audio-call-trace) | Audio call trace `pzr-audio-trace/1` (FMOD calls per scenario) | A4 (stock), A9 (ours) | exists: `tools/audio/trace_shim/`, `tools/audio/trace_stock.py` |
+| [6](#6-audio-call-trace) | Audio call trace `pzr-audio-trace/1` (FMOD calls per scenario) | A4 (stock), U6+U7-A (ours) | exists: `tools/audio/trace_shim/`, `tools/audio/trace_stock.py` (stock), the trace writer of `pz-audio` and `tools/parity/audio_trace/run_ours.py` (ours) |
 
 Nothing in this page is game material. Examples use made-up values or coordinates already in the committed scene
 files. Output that holds game-derived content (screenshots, snapshots, sidecars of real scenes) goes under `.local/`.
@@ -40,6 +40,7 @@ files. Output that holds game-derived content (screenshots, snapshots, sidecars 
   (absolute difference at most v), *ignore*, *stat* (not compared per file; compared over many runs, see
   [workflow](../parity/workflow.md)). The tolerances written here are the starting values; the harness that owns a
   comparison records the final ones with evidence, and nobody loosens a tolerance to make a change pass.
+- **Per-update traces are capture channels (owner, 2026-11-11).** A file that records something per update or per frame (the position log, the frame trace, the audio call trace, the state hash, the animation node dump, the Lua call trace, the profiler spans) is a channel of the future time travel capture ([extensions](../plans/extensions.md)). Its section lists four facts so the capture can store and replay it without edits: the **name**, the **format id** with its version, the **record shape** (one record per update or per frame, and the keys), and the **switch** that turns it on. A channel that only observes and cannot be replayed says so.
 - **Where the clock comes from.** Wall-clock time in these files is Unix milliseconds (`ms`) or monotonic nanoseconds
   from the start of the run (`ns`). Game time is hours (0 to 24, float) plus the calendar; tick counts are simulation
   ticks ([time and determinism](../design/time-and-determinism.md)).
@@ -110,7 +111,7 @@ that phase; `tiles` is `[{x, y, z?, sprite}]`, drawn on top of the scene's tiles
 ### 1.2 Offscreen render mode (our client)
 
 ```
-pz-client offscreen --scene NAME_OR_PATH ... [--size 1280x720] [--out DIR] [--seed TEXT]
+pz-client pzr offscreen --scene NAME_OR_PATH ... [--window 1280x720] [--out DIR] [--seed TEXT]
 ```
 
 Reads the scene, loads the world from the local cache like a normal client, applies the scene, draws `settle_frames`
@@ -284,6 +285,7 @@ Steps run in order; a step starts when the one before it has finished. Each has 
 | `text` | `text`, `per_key_s` (default 0.05) | Type printable characters, one `key` each |
 | `checkpoint` | `name`, `screenshot?`, `snapshot?` | Save outputs (2.5) |
 | `log` | `message` | Writes a line to the run log |
+| `mark` | `name` | Writes a scenario step into the audio call trace of the run (section 6), in order with the calls; the stock side writes it from its probe script (a `mark` row); ours writes it through the engine's Lua probe runner (`tests/oracle/ui/engine_runner.lua`, `PZR_MARK`) when `PZR_AUDIO_TRACE_FILE` is set; the `pzr-input/1` driver for ours is still to build (M2). No other effect |
 
 Pointer coordinates are **fractions of the game window** (0 to 1, origin top left): `"x": 0.5, "y": 0.5` is the centre
 at any size. `x_px` and `y_px` give pixels instead (a script that uses them runs at its `window` size only).
@@ -500,7 +502,7 @@ from the cell, floor items from the squares' world objects, zombies and the play
 and weather held. Same format; `producer` stays `stock`. It runs under the client lock and the silencing rules of the
 screenshot oracle, and waits for the input driver (section 2) and our M2 world before it is worth building.
 
-**Our side** writes the same file from the world with `pz-client --dump-region x0,x1,y0,y1,z0,z1 --out FILE` (headless, no
+**Our side** writes the same file from the world with `pz-client pzr --dump-region x0,x1,y0,y1,z0,z1 --out FILE` (headless, no
 window) and from the debug console (`snapshot`, section 4).
 
 ## 4. Debug console
@@ -686,7 +688,7 @@ about 50 MB; the `.profile.jsonl` keeps everything the level asked for.
 
 ### 5.5 Use
 
-`pz-server --profile PATH`, `pz-client --timing FILE.jsonl` (`--profile` is the render profile of the client) and the console (`profile on`) write these files. The client's file has the start-up steps in the header (`startup`, `scene_loading`), one `frame` line per loop pass (`drew`: whether a new picture was put together; `passes`: its steps), and a summary with `first_picture_ms`, the idle passes (`idle_ms`), the steps of the drawn ones (`systems`) and the scene thread's canvases (`canvas_builds`, `canvas_checks_ms`). The benchmark
+`pz-server --profile PATH`, `pz-client pzr --timing FILE.jsonl` (`--profile` is the render profile of the client) and the console (`profile on`) write these files. The client's file has the start-up steps in the header (`startup`, `scene_loading`), one `frame` line per loop pass (`drew`: whether a new picture was put together; `passes`: its steps), and a summary with `first_picture_ms`, the idle passes (`idle_ms`), the steps of the drawn ones (`systems`) and the scene thread's canvases (`canvas_builds`, `canvas_checks_ms`). The benchmark
 runner starts a scenario with profiling on, reads the summary and appends a row to its report; quiet and loaded runs are
 reported separately ([performance](../performance/approach.md), benchmark gate). A regression check compares `tick_ns`
 and the per-phase `mean_ns` of two summaries of the same scenario and machine.
@@ -695,8 +697,9 @@ and the per-phase `mean_ns` of two summaries of the same scenario and machine.
 
 `pzr-audio-trace/1`: every call a client makes to FMOD (docs/design/audio.md, sections 6 and 9). Parity is the sequence of these commands per
 scenario, not the sound. The stock side is written by a shim preloaded into the stock client's JVM (`tools/audio/trace_shim/`, taken with
-`python3 tools/audio/trace_stock.py --scenario NAME`); our side is written by the `Recording` backend (task A9) in the same lines. The scenario,
-its marks and the comparison are in `tools/parity/audio_trace/`. Output of stock runs goes to `.local/golden/audio/<scenario>-<run id>/trace.jsonl`.
+`python3 tools/audio/trace_stock.py --scenario NAME`); our side is written by the trace writer at the FMOD call layer of `pz-audio` (section 6.4) in
+the same lines. The scenario, its marks and the comparison are in `tools/parity/audio_trace/`. Output of stock runs goes to
+`.local/golden/audio/<scenario>-<run id>/trace.jsonl`.
 
 ### 6.1 Lines
 
@@ -750,5 +753,34 @@ widened on each side by their spread (at least one frame). Both are checked by `
 
 Validity of a stock run (the run is discarded when one fails): the output type read back is no-sound and no audio stream belongs to the process tree; the
 library version is 2.03.09 and every bank load returned success; every mark the scenario names is present; the update rate over the scenario is within 20
-percent of 60 per second; no FMOD result other than 74 (event not found).
+percent of 60 per second; no FMOD result other than 74 (event not found), and result 31 on `Set3DAttributes` of `UI/ClickToStart` (the loading click's first 3D
+call, spec/audio/ui.md UA9); the game's own Lua raised no error in the run (a broken sound call leaves a silent run).
+
+### 6.4 Our side and the scenarios
+
+Our trace is written by `pz-audio` at the one place its FMOD calls pass through (`FunctionTable::invoke`, `backend/fmod/sys/trace/`): every call of
+the table, over the real library with a no-sound output and over the test fake, with the arguments and answers typed as the stock's shim writes them.
+It is on only when `PZR_AUDIO_TRACE_FILE` names a file (never by default). The lines are the shapes of 6.1 with these differences: `producer` is
+`pzr`; one thread (`th` 1); a Boolean argument is written as 0 or 1 (the stock writes `true`/`false`); the handle labels count from the first
+appearance in our own run; the `info` lines `output_forced` and `output_type` carry the output type the run really has (`NOSOUND` real-time, as
+`PZR_AUDIO=nosound-realtime` opens, or `NOSOUND_NRT`); `Studio_System_SetParameterByID` carries `param` (the name is learnt from the description
+lookup); the calls the stock sends with raw registers are traced only where our code makes them (the start-up commands whose arguments the stock's
+trace does not show are left out: `spec/QUESTIONS.md` `audio.ui.boot.001`). A scenario's step is written by the host as a `mark` line in order with the
+calls: the engine runner `tests/oracle/ui/engine_runner.lua` calls `PZR_MARK(name, frame)` for every `mark` row of a script, and the scripted input
+file has the step `mark` (section 2.2).
+
+The scenarios of the harness (`tools/parity/audio_trace/scenario.toml`; the Lua scripts are `tests/oracle/audio/scenarios/*.lua`):
+
+| Scenario | Context | What it drives | Ours |
+|---|---|---|---|
+| `ui_menu_click` | menu | idle, a hover over two buttons and off, a click on OPTIONS, an options tab, BACK, ESC | `run_ours.py` |
+| `ui_menu_screens` | menu | the credits with its buttons, every options tab, a tick box, a combo list, the sliders, APPLY, ACCEPT, BACK with and without changes, a text box, Play | `run_ours.py` |
+| `ui_world_hud` | world | the loading screen and its click, the HUD buttons, inventory, context menu, windows, dialog, the speed buttons, ESC pause and resume, the map | blocked until a world starts |
+| `title_lightning` | menu | the title screen for the length of the first lightning marker | `run_ours.py` |
+
+Ours runs a menu scenario by `python3 tools/parity/audio_trace/run_ours.py --scenario NAME`: the example `ui_input_probe --audio --realtime` of
+`pz-lua-api` runs the same script on the client role of the Lua host at 60 frames a second by the wall clock, the interface Lua plays on the real
+FMOD (output no-sound, real-time, no route to a sound server), and the trace goes to the scenario's `engine_output`.
+`python3 tools/parity/audio_trace/compare.py --scenario NAME` then compares it with the stock runs, phase by phase (the commands before the first
+mark are the phase `boot`).
 

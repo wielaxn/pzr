@@ -30,3 +30,4 @@ the server when `server.log` passes 256 MB (`log-cap`) and reads only the first 
 | o01_time | os-time-date |
 | e01_errors, x01_limits | error-texts, limits |
 | z01_batch | d03 + d02 + n01 in one run |
+| dbg01_options, dbg02_reload, dbg03_reflect, dbg04_scripts | ui/debug-mode (run normal and with `--jopt=-Ddebug=true`; dbg02 needs `--extra-mod .local/lua_vm/zzr_dbg`, dbg04 `--extra-mod .local/lua_vm/zzr_dbgscript`) |

@@ -14,6 +14,10 @@ use crate::logic::sound_backend::{FmodOutput, SoundBackend};
 /// The environment variable that overrides the `audio.mode` setting.
 pub const AUDIO_MODE_ENVIRONMENT_VARIABLE: &str = "PZR_AUDIO";
 
+/// The environment variable that names the file the FMOD call trace is written to (`pzr-audio-trace/1`). Never set by default.
+// pzr:ext D232 a file named here gets a trace of every FMOD call; the stock writes none
+pub const TRACE_FILE_ENVIRONMENT_VARIABLE: &str = "PZR_AUDIO_TRACE_FILE";
+
 /// How sound is made.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum AudioMode {
@@ -22,6 +26,10 @@ pub enum AudioMode {
 	Off,
 	/// The real FMOD with a silent output that opens no device and runs as fast as it is updated.
 	NoSound,
+	/// The real FMOD with a silent output that opens no device and keeps real-time pace: an instance lasts as long as its sample. For the
+	/// call-trace harness (`PZR_AUDIO=nosound-realtime`).
+	// pzr:ext D231 a no-sound mode at real-time pace for the call-trace harness; the stock has no no-sound mode of its own
+	NoSoundRealTime,
 	/// The real FMOD with the platform's sound device.
 	Live,
 	/// The small software mixer for loose files, for when FMOD is unusable. Not built yet (task A10): runs as `Off`.
@@ -36,6 +44,7 @@ impl AudioMode {
 		match text.trim().to_ascii_lowercase().as_str() {
 			"off" => Some(AudioMode::Off),
 			"nosound" => Some(AudioMode::NoSound),
+			"nosound-realtime" => Some(AudioMode::NoSoundRealTime),
 			"live" => Some(AudioMode::Live),
 			"fallback" => Some(AudioMode::Fallback),
 			"auto" => Some(AudioMode::Auto),
@@ -48,6 +57,7 @@ impl AudioMode {
 		match self {
 			AudioMode::Off => "off",
 			AudioMode::NoSound => "nosound",
+			AudioMode::NoSoundRealTime => "nosound-realtime",
 			AudioMode::Live => "live",
 			AudioMode::Fallback => "fallback",
 			AudioMode::Auto => "auto",
@@ -150,6 +160,7 @@ fn try_open(
 	match settings.mode {
 		AudioMode::Off => None,
 		AudioMode::NoSound => open_fmod(settings, FmodOutput::NoSoundNonRealTime, notes),
+		AudioMode::NoSoundRealTime => open_fmod(settings, FmodOutput::NoSound, notes),
 		AudioMode::Live => open_fmod(settings, FmodOutput::Device, notes),
 		AudioMode::Fallback => {
 			notes.push("the fallback mixer is not built yet; running silent".to_owned());
@@ -177,6 +188,7 @@ fn open_fmod(
 	match FmodBackend::start(&FmodSettings {
 		natives_dir,
 		output,
+		trace_file: std::env::var_os(TRACE_FILE_ENVIRONMENT_VARIABLE).map(PathBuf::from),
 	}) {
 		Ok(backend) => Some(Box::new(backend)),
 		Err(error) => {
@@ -199,6 +211,7 @@ mod tests {
 		for mode in [
 			AudioMode::Off,
 			AudioMode::NoSound,
+			AudioMode::NoSoundRealTime,
 			AudioMode::Live,
 			AudioMode::Fallback,
 			AudioMode::Auto,
@@ -244,7 +257,13 @@ mod tests {
 	fn a_mode_that_needs_fmod_but_finds_none_runs_silent_and_says_why() {
 		// Nothing here can make sound: the folder does not exist, so no library is opened.
 		let missing = PathBuf::from("/nonexistent/pzr-audio-test/natives");
-		for mode in [AudioMode::NoSound, AudioMode::Live, AudioMode::Auto, AudioMode::Fallback] {
+		for mode in [
+			AudioMode::NoSound,
+			AudioMode::NoSoundRealTime,
+			AudioMode::Live,
+			AudioMode::Auto,
+			AudioMode::Fallback,
+		] {
 			let settings = AudioSettings {
 				mode,
 				natives_dir: Some(missing.clone()),

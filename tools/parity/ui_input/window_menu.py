@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Drives `pz-client --menu` on a private hidden display with real X input and writes what the menu showed: the window half of the input step.
+"""Drives `pz-client pzr` (the normal start) on a private hidden display with real X input and writes what the menu showed: the window half of the input step.
 
     python3 tools/parity/ui_input/window_menu.py [--out DIR] [--profile release|dev]
 
 It starts the client through the helpers of `tools/parity/client_window/run_client.py`: a private Xvfb, no Wayland variable, a scratch home, the
-sound switched off (`--no-sound`, `PZR_AUDIO=nosound`). Nothing appears on any desktop. With `xdotool` it moves the pointer onto the OPTIONS
+sound switched off (`-nosound`, `PZR_AUDIO=nosound`). Nothing appears on any desktop. With `xdotool` it moves the pointer onto the OPTIONS
 button, clicks it, presses Escape, and takes a picture of the display after each step (`import`). The pictures and the client's log go to DIR; the
 script prints what the log held. Run it with a built client (`cargo build --release -p pz-client`).
 """
@@ -38,7 +38,7 @@ def run(out, profile):
         env = rc.client_env(display, scratch)
         rc.require_silent_audio(env, "ui_input window")
         log = open(out / "client.log", "w")
-        argv = [str(binary), "--menu", "--no-sound", "--size", f"{SIZE[0]}x{SIZE[1]}", "--fixed-size", "--frames", str(FRAMES),
+        argv = [str(binary), "-nosound", "pzr", "--window", f"{SIZE[0]}x{SIZE[1]}", "--fixed-size", "--frames", str(FRAMES),
                 "--set", "option.language=EN"]
         client = subprocess.Popen(argv, cwd=rc.ROOT, env=env, stdout=log, stderr=subprocess.STDOUT)
         window = rc.wait_for_window(env, client)

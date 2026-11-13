@@ -3,12 +3,14 @@
 
 use std::path::Path;
 
+use pz_actors::creation::auto_learn::AutoLearnTable;
 use pz_actors::trait_exclusions::close_exclusions;
 use pz_data::script::{read_all_script_files, script_sources};
 use pz_data::tables::TranslationTable;
 use pz_data_characters::character_definitions::{
 	CharacterCatalog, CharacterDefinition, CharacterReader, DefinitionKind,
 };
+use pz_data_items::recipes::RecipeReader;
 
 use super::class_constants::{identifier_spelling, local_name};
 use super::definition_entry::DefinitionEntry;
@@ -30,20 +32,22 @@ pub struct DefinitionBook {
 
 impl DefinitionBook {
 	/// The definitions the scripts of the install give (the base game only), with their names and descriptions from the interface table of the
-	/// language in force (C5).
+	/// language in force (C5), and the recipes that are learned by skill: both are read in one pass over the script files.
 	pub fn read_install(
 		install: &Path,
 		texts: &TextBook,
-	) -> Result<DefinitionBook, String> {
+	) -> Result<(DefinitionBook, AutoLearnTable), String> {
 		let mut reader = CharacterReader::default();
+		let mut recipes = RecipeReader::default();
 		read_all_script_files(&script_sources(install, &[]), |module, origin| {
 			reader.read_module(module, origin);
+			recipes.read_module(module, origin);
 		})
 		.map_err(|why| why.to_string())?;
 		let table = TranslationTable::from_pairs(texts.interface_pairs());
 		let mut book = DefinitionBook::from_catalog(reader.finish(), &table);
 		book.use_default_trait_pictures(&install.join(TRAIT_PICTURE_FOLDER));
-		Ok(book)
+		Ok((book, AutoLearnTable::from_recipes(&recipes.finish())))
 	}
 
 	/// C3: a trait whose script names no picture uses the picture of its name in the trait folder, or the generic one when the folder has none.
@@ -138,13 +142,16 @@ impl DefinitionBook {
 }
 
 impl DefinitionBook {
-	/// The position of the definition a constant's text names: an identifier (`base:cook`), or a member name (`BURGER_FLIPPER`).
+	/// The position of the definition a constant's text names: an identifier (`base:cook`, `base:target_shooter`), or a member name (`BURGER_FLIPPER`).
 	pub fn position_of_text(
 		&self,
 		kind: DefinitionKind,
 		text: &str,
 	) -> Option<usize> {
-		let wanted = identifier_spelling(local_name(text));
-		self.list(kind).iter().position(|entry| local_name(entry.type_id()) == wanted)
+		let given = local_name(text);
+		let spelled = identifier_spelling(given);
+		self.list(kind).iter().position(|entry| {
+			local_name(entry.type_id()) == given || local_name(entry.type_id()) == spelled
+		})
 	}
 }

@@ -28,15 +28,18 @@ run the same way; the Rust engine provides the API that Lua calls. There is no J
 - **Tag every difference from vanilla.** Any non-vanilla change, even an optimization, gets a one-line `pzr:` comment tag and a registry row in
   the same change (docs/dev/conventions.md, "Tags for non-vanilla changes"; registries `docs/parity/fixes.md` and `docs/parity/deviations.md`;
   check `python3 tools/check_tags.py`). Tags state behaviour and reason, never the original's code.
+- **Nothing important lives only in a final report.** Every "not done", "not run", "needs review" and owner-decision item goes into `spec/QUESTIONS.md`, the queue (`docs/plans/agent-queue.md`, under "Needs owner review" for owner decisions) or a registry row before the report is sent; the roadmap log entry says where. The lead checks it when summarising.
 - **Parity is statistical where the game is random.** Do not chase random-draw order.
 - **Silence the game.** Our client plays sound **by default** (owner, 2026-11-10), and Xvfb does not mute audio: every
-  client an agent or tool starts must pass `--no-sound` or set `PZR_AUDIO=nosound`, or it plays on the owner's real
+  client an agent or tool starts must pass `-nosound` (the stock's word, in front of `pzr`) or set `PZR_AUDIO=nosound`, or it plays on the owner's real
   speakers. The stock game needs `silent_audio_env`. See docs/parity/oracle.md, "Audio must be silenced". Never touch
   other apps' streams.
+- **Never launch the game through Steam.** No `steam://` URL, no `steam -applaunch`, no `projectzomboid.sh` or any start script of the real install, nothing run against `~/.local/share/Steam`: Steam shows a dialog on the owner's screen and may start the real game with his profile. The stock runs only through the oracle tooling (`tools/oracle/*`) on the copy in `.local/oracle-install`, private display, `silent_audio_env`, resource guard, scratch home. If the tooling cannot pass an argument, report it as unmeasured. (Owner, 2026-11-12: a subagent tried a Steam launch.)
 - **No windows on the owner's screen.** SDL3 opens a Wayland window when `WAYLAND_DISPLAY` is set, even with a private
   `DISPLAY`. Start a window client only through `tools/parity/client_window/run_client.py` (private Xvfb, `WAYLAND_DISPLAY`
-  removed) or window-less (`--input-script ... --exit-after-script`, offscreen examples); never straight from the shell.
+  removed) or window-less (`pzr script FILE --then-exit`, offscreen examples); never straight from the shell.
   `.claude/settings.json` points the display variables at nothing so an unguarded start fails.
+- **The command line has two layers** (docs/plans/cli.md, spec/ui/command-line.md; D243). The stock's arguments (`-cachedir=`, `-nosound`, `-servername`, `-ip`, `-port`, `+connect`, `+password` and the rest of its table) stand in front, in the stock's spelling; everything of ours stands behind the bare word `pzr`, as a command with its own options (`pz-client -nosound -cachedir=DIR pzr view r_zoom --frames 3`, `pz-server -port 0 pzr run --ticks 30`; `pz-client` with no argument is the stock's own start, the main menu). A word of ours in front of `pzr` is an unknown option; the commands are listed by `pzr` alone, the options of one by `pzr COMMAND --help`; `cargo xtask check-cli` fails on a caller that still passes a replaced spelling.
 - **Keep runs away from the real `~/Zomboid`.** Use a scratch directory per run.
 - The project is private. Do not publish, push or share anything outside this machine without the owner asking.
   The owner asks TIS for permission when the project looks good enough to publicise, not only when it is release
@@ -49,7 +52,7 @@ run the same way; the Rust engine provides the API that Lua calls. There is no J
 | Path | Purpose |
 |---|---|
 | `spec/` | Behavioural specs and `PROVENANCE.md` |
-| `crates/` | The engine: one Cargo workspace of 59 packages (own lock file and `target/`; `cd crates && cargo build --release --workspace`). `core/` is the scheduler (`pz-entities`), `plugins/{core,runtime,simulation}/` the plugins, `apps/` the client, the server and the checks that run whole apps, `libs/` the shared libraries of group A (`pz-core`, the `pz-data-*` readers, `pz-content`, `pz-erosion`, `pz-save`, `pz-protocol`, the Lua VM `pz-lua`, `pz-probe-kit`, `pz-data-models` for the model files and `pz-skeleton` for the pose maths) and `pz-stages`. [docs/design/ecs.md](docs/design/ecs.md) sections 12 and 47, [docs/design/architecture.md](docs/design/architecture.md), `crates/DIRECTORIES.md`; `crates/PORTED.md` is a frozen record of the cutover of 2026-11-07 (where the old tests went) |
+| `crates/` | The engine: one Cargo workspace of 63 packages (own lock file and `target/`; `cd crates && cargo build --release --workspace`). `core/` is the scheduler (`pz-entities`), `plugins/{core,runtime,simulation}/` the plugins, `apps/` the client, the server and the checks that run whole apps, `libs/` the shared libraries of group A (`pz-core`, the `pz-data-*` readers, `pz-content`, `pz-erosion`, `pz-save`, `pz-protocol`, the Lua VM `pz-lua`, `pz-probe-kit`, `pz-log` for the logging facade, `pz-cli` for the stock layer of the command line, `pz-data-models` for the model files and `pz-skeleton` for the pose maths) and `pz-stages`. [docs/design/ecs.md](docs/design/ecs.md) sections 12 and 47, [docs/design/architecture.md](docs/design/architecture.md), `crates/DIRECTORIES.md`; `crates/PORTED.md` is a frozen record of the cutover of 2026-11-07 (where the old tests went) |
 | `xtask/` | The repository checks (`cargo xtask check-deps\|check-tree\|check-silence`); a package of its own, there is no Cargo manifest at the repository root |
 | `tools/` | Harness drivers, oracle runner, similarity gate, public-tree check |
 | `tests/` | Unit tests; harness tests |
@@ -74,9 +77,11 @@ run the same way; the Rust engine provides the API that Lua calls. There is no J
 - [docs/design/vision.md](docs/design/vision.md): `pz-vision`, the one shared vision implementation (line of sight, cone and circle, seen memory, the server's block): API, measured agreement, what is modelled.
 - [docs/design/nav.md](docs/design/nav.md): `pz-nav`, the path finder: API (pure query over a read-only view, costs as data, the answer-delay queue), how a route is made, open extension points, timing.
 - [docs/design/lua.md](docs/design/lua.md): Lua runtime, API surface, hooks, compat suite.
+- [docs/design/debug-tools.md](docs/design/debug-tools.md): the debug tools as Lua UI over the emulated-Java classes layer, our extras under a debug-gated `pzr` namespace, the security rules (all gated on `-debug`). Design; the research is `spec/ui/debug-mode.md`.
 - [docs/design/native-subsystems.md](docs/design/native-subsystems.md): what the original's closed native libraries do and how we specify them.
 - [docs/design/audio.md](docs/design/audio.md): audio: the user's installed FMOD loaded at run time, `pz-audio`, silent default, call-trace parity, fallback, task list. Specs in `spec/audio/`.
 - [docs/design/mods.md](docs/design/mods.md): Lua mods supported, Java mods not.
+- [docs/design/wasm-mods.md](docs/design/wasm-mods.md): wasm mods as plugins on the engine's own API (no SDK, wasmtime, structure and patch version rule, no vanilla promise), and the vanilla-as-a-mod idea. Late, not scheduled.
 - [docs/parity/oracle.md](docs/parity/oracle.md): running the real game headless as ground truth.
 - [docs/parity/workflow.md](docs/parity/workflow.md): parity tiers, harness anatomy, runner.
 - [docs/parity/runner.md](docs/parity/runner.md): the parity runner `tools/parity.py`: commands, harness schema, pass cache.
@@ -91,7 +96,7 @@ run the same way; the Rust engine provides the API that Lua calls. There is no J
 - [docs/parity/fixes.md](docs/parity/fixes.md): fixes to original bugs, one switch each; candidates list (renderer included).
 - [docs/legal-notes.md](docs/legal-notes.md): how the project reads The Indie Stone's terms (not legal advice), risks, what to ask before release.
 - [docs/plans/platforms.md](docs/plans/platforms.md): far-future Xbox and mobile idea, what to keep portable now. Not scheduled.
-- [docs/plans/extensions.md](docs/plans/extensions.md): ideas beyond the original (spectator client and others), separate crates, off by default.
+- [docs/plans/extensions.md](docs/plans/extensions.md): ideas beyond the original (spectator client, time travel debugger with its viewer and trace channels, and others), separate crates, off by default.
 - [docs/design/time-and-determinism.md](docs/design/time-and-determinism.md): fixed tick, RNG policy, parallel rules.
 - [docs/dev/conventions.md](docs/dev/conventions.md): code rules, including no comments citing the original.
 - [docs/dev/running-the-client.md](docs/dev/running-the-client.md): running the window client (`pz-client`), its keys and options, how it presents the renderer's picture, the hidden-display smoke test.
@@ -100,7 +105,11 @@ run the same way; the Rust engine provides the API that Lua calls. There is no J
 - [docs/plans/motion-oracle.md](docs/plans/motion-oracle.md): the motion oracle: stock against ours per update from a key script, without recordings; frame isolation, plain background, Lua first with Java only for gaps; phases from the player's movement to zombies, animals, vehicles and item use.
 - [docs/plans/potential-oracles.md](docs/plans/potential-oracles.md): ideas for more oracles with the structure of the motion oracle (zombies, combat, item use, vehicles, animals, scripted render capture, UI capture, audio trace, packet scripts, save round trips, replay recorder, auto-bisect). Not scheduled.
 - [docs/plans/logging.md](docs/plans/logging.md): plan for logging on par with the original's logs and better: one facade with levels and categories, zero cost when off (feature flags, null sink), the stock's `console.txt` and `Logs/` files, JSON output, ring buffer on panic. Not scheduled.
+- [docs/plans/cli.md](docs/plans/cli.md): the command line: the stock's arguments as the stock spells them, all of ours behind the word `pzr` as commands, the temporary test flags to delete. Plan.
 - [docs/plans/to-playable.md](docs/plans/to-playable.md): the order of work from today's engine to a playable game (phases 1 to 5; vehicles, animals and deep crafting after everything else).
+- [docs/plans/milestones.md](docs/plans/milestones.md): the MAJOR parts as a checklist (sections A to O, grouped), plus the ladder of what the client can do. A companion to the gap list, which keeps every line.
+- [docs/plans/lua-sweeps.md](docs/plans/lua-sweeps.md): two sweeps over the Lua when parity is good: replay every oracle probe in our engine and diff it against its stock golden, and run the shipped scripts on both runtimes. Plan; the inventory (SW1) is done: [docs/parity/probe-inventory.md](docs/parity/probe-inventory.md) (rebuild with `python3 tools/parity/probe_inventory/build.py`).
+- [docs/plans/checklist-to-pz.md](docs/plans/checklist-to-pz.md): the gap list (not a roadmap): per feature what exists and what is missing across research, code, drawing, sound, UI, network and save, the stock features on no list, counts, and the research items queued from it.
 - [docs/plans/roadmap.md](docs/plans/roadmap.md): project steps, status and progress log. Update it when you start or finish a step.
 - [docs/plans/enhanced-rendering.md](docs/plans/enhanced-rendering.md): late idea for an opt-in enhanced rendering layer over a parity baseline. Not scheduled.
 - [docs/plans/desync.md](docs/plans/desync.md): far-future plan to reduce multiplayer desync. Not scheduled.

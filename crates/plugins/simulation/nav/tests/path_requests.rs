@@ -38,7 +38,7 @@ fn ask(
 ) -> PathTicket {
 	let terrain = runner.resources.read::<Terrain>().expect("terrain");
 	let mut service = runner.resources.write::<PathService>().expect("service");
-	service.request(terrain.view(), runner.ticks(), who, actor, from, to)
+	service.request(&*terrain.view(), runner.ticks(), who, actor, from, to)
 }
 
 /// Runs `ticks` ticks and returns, per ticket in ticket order, the tick of the app in which its answer first showed.

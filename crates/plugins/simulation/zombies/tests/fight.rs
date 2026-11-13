@@ -462,8 +462,9 @@ fn seventeen_thumps_break_a_window() {
 	reports(&world, |queue| queue.post_thump(thump(zombie, (40, 40), 1)));
 	world.run_ticks(2);
 	let terrain = world.runner.resources.read::<Terrain>().expect("terrain");
-	let square = terrain.view().square(SquarePos::new(40, 40, 0)).expect("square");
-	match terrain.view().object_state(square.object(1).expect("window")) {
+	let view = terrain.view();
+	let square = view.square(SquarePos::new(40, 40, 0)).expect("square");
+	match view.object_state(square.object(1).expect("window")) {
 		ObjectState::Window(window) => assert!(window.smashed),
 		other => panic!("not a window: {other:?}"),
 	}
@@ -486,7 +487,8 @@ fn a_door_needs_two_thumpers_and_is_removed_when_broken() {
 	reports(&world, |queue| queue.post_thump(thump(zombie, (44, 40), 2)));
 	world.run_ticks(2);
 	let terrain = world.runner.resources.read::<Terrain>().expect("terrain");
-	let square = terrain.view().square(SquarePos::new(44, 40, 0)).expect("square");
+	let view = terrain.view();
+	let square = view.square(SquarePos::new(44, 40, 0)).expect("square");
 	assert_eq!(square.objects().count(), 1, "only the floor is left");
 }
 
@@ -532,9 +534,11 @@ fn a_thump_on_a_barricade_hurts_the_barricade_and_not_the_door() {
 	}
 	world.run_ticks(2);
 	let terrain = world.runner.resources.read::<Terrain>().expect("terrain");
-	let door = terrain.view().square(square).expect("square").object(1).expect("door");
-	let barricade = terrain.view().object_state(door).barricade().copied().expect("barricade");
+	let view = terrain.view();
+	let door = view.square(square).expect("square").object(1).expect("door");
+	let barricade = view.object_state(door).barricade().copied().expect("barricade");
 	assert_eq!(barricade.health(), 995, "six thumps of strength 3");
+	drop(view);
 	drop(terrain);
 	assert_eq!(health_left(&world, (44, 40)), None, "the door behind loses nothing");
 }

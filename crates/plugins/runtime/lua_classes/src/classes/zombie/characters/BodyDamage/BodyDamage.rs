@@ -8,7 +8,7 @@
 
 use std::rc::Rc;
 
-use pz_lua::ClassDef;
+use pz_lua::{ClassDef, Return};
 
 use crate::support::builder::ClassBuilder;
 use crate::support::host::{Host, fail};
@@ -26,5 +26,10 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 			let world = c.host.world()?;
 			Ok(c.host.object(&world, target))
 		})
+		// pzr:dev D295 the health of a character reads 100 until the injury rules exist: nothing lowers it yet
+		.method("getHealth", &[], "float", |_| Ok(Return::Float(FULL_HEALTH)))
 		.build()
 }
+
+/// The health of an unhurt character (spec/sim/player-creation.md PX2).
+const FULL_HEALTH: f32 = 100.0;

@@ -1,0 +1,23 @@
+{"frame": 0, "do": "lua", "chunk": "\nPZR_PRESS = function(name, screen)\n  if screen and screen.getIsVisible and screen:getIsVisible() then screen:onOptionMouseDown({ internal = \"NEXT\" }) return true end\n  return false\nend\nPZR_ADVANCE = function()\n  local main = MainScreen and MainScreen.instance\n  if PZR_PRESS(\"world\", WorldSelect and WorldSelect.instance) then return end\n  if main and main.sandOptions and main.sandOptions.getIsVisible and main.sandOptions:getIsVisible() then main.sandOptions:onOptionMouseDown({ internal = \"PLAY\" }) return end\n  if PZR_PRESS(\"spawn\", MapSpawnSelect and MapSpawnSelect.instance) then return end\n  if PZR_PRESS(\"occupation\", main and main.charCreationProfession) then return end\n  PZR_PRESS(\"appearance\", main and main.charCreationMain)\nend\n"}
+{"frame": 2, "do": "eval", "chunk": "local function try(f) local ok, v = pcall(f) if ok then return v end return 'ERR' end return table.concat({tostring(isIngameState()), tostring(getGameSpeed()), tostring(isGamePaused()), tostring(try(function() return tostring(getCore():getGameMode()) end)), tostring(try(function() return getWorld():getWorld() end)), tostring(try(function() local t = getLatestSave() return (t[1] or '') .. '|' .. (t[2] or '') end))}, ';')", "name": "menu"}
+{"frame": 10, "do": "lua", "chunk": "\nlocal ms = MainScreen.instance\nActiveMods.getById(\"currentGame\"):copyFrom(ActiveMods.getById(\"default\"))\nms.soloScreen:setVisible(true)\nms.soloScreen:onItemClick(ms.soloScreen.panels[1], 0, 0)\nms.soloScreen:clickPlay()\n"}
+{"frame": 40, "do": "lua", "chunk": "PZR_ADVANCE()"}
+{"frame": 70, "do": "lua", "chunk": "PZR_ADVANCE()"}
+{"frame": 100, "do": "lua", "chunk": "PZR_ADVANCE()"}
+{"frame": 130, "do": "lua", "chunk": "PZR_ADVANCE()"}
+{"frame": 160, "do": "lua", "chunk": "PZR_ADVANCE()"}
+{"frame": 190, "do": "lua", "chunk": "PZR_ADVANCE()"}
+{"frame": 220, "do": "lua", "chunk": "PZR_ADVANCE()"}
+{"frame": 250, "do": "lua", "chunk": "PZR_ADVANCE()"}
+{"frame": 280, "do": "shot", "name": "intro1"}
+{"frame": 700, "do": "shot", "name": "intro2"}
+{"frame": 1300, "do": "shot", "name": "intro3"}
+{"frame": 2150, "do": "move", "x": 640, "y": 360}
+{"frame": 2152, "do": "down", "button": 0}
+{"frame": 2156, "do": "up", "button": 0}
+{"frame": 2180, "do": "eval", "chunk": "local function try(f) local ok, v = pcall(f) if ok then return v end return 'ERR' end return table.concat({tostring(isIngameState()), tostring(getGameSpeed()), tostring(isGamePaused()), tostring(try(function() return tostring(getCore():getGameMode()) end)), tostring(try(function() return getWorld():getWorld() end)), tostring(try(function() local t = getLatestSave() return (t[1] or '') .. '|' .. (t[2] or '') end))}, ';')", "name": "game"}
+{"frame": 2250, "do": "lua", "chunk": "setGameSpeed(0)"}
+{"frame": 2310, "do": "eval", "chunk": "local function try(f) local ok, v = pcall(f) if ok then return v end return 'ERR' end return table.concat({tostring(isIngameState()), tostring(getGameSpeed()), tostring(isGamePaused()), tostring(try(function() return tostring(getCore():getGameMode()) end)), tostring(try(function() return getWorld():getWorld() end)), tostring(try(function() local t = getLatestSave() return (t[1] or '') .. '|' .. (t[2] or '') end))}, ';')", "name": "paused"}
+{"frame": 2311, "do": "lua", "chunk": "setGameSpeed(1)"}
+{"frame": 2450, "do": "lua", "chunk": "getCore():exitToMenu()"}
+{"frame": 2750, "do": "eval", "chunk": "local function try(f) local ok, v = pcall(f) if ok then return v end return 'ERR' end return table.concat({tostring(isIngameState()), tostring(getGameSpeed()), tostring(isGamePaused()), tostring(try(function() return tostring(getCore():getGameMode()) end)), tostring(try(function() return getWorld():getWorld() end)), tostring(try(function() local t = getLatestSave() return (t[1] or '') .. '|' .. (t[2] or '') end))}, ';')", "name": "menu2"}

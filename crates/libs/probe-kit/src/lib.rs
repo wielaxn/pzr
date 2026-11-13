@@ -7,6 +7,8 @@
 //! benchmarks report allocations with (`counting_alloc`), the one place in this crate that needs `unsafe`.
 
 pub mod cases;
+pub mod cone_face;
+pub mod cone_fit;
 pub mod config;
 pub mod counting_alloc;
 pub mod dump;

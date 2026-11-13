@@ -71,7 +71,7 @@ def sha256(path):
 
 def read_mod_output(path):
     """Marks (name, wall ms, game frame) and (ms, game frame) samples from the Lua mod's output lines."""
-    marks, samples = [], []
+    marks, samples, states = [], [], []
     for line in Path(path).read_text(errors="replace").splitlines():
         try:
             row = json.loads(line)
@@ -81,6 +81,10 @@ def read_mod_output(path):
             samples.append((row["ms"], row["f"]))
         if row.get("kind") == "probe" and row.get("tag") == MARK_TAG:
             marks.append({"name": row["d"]["name"], "ms": row["ms"], "gf": row["f"]})
+        if row.get("kind") == "state":
+            states.append((row["ms"], row["f"], row["state"]))
+    if states and marks:
+        marks += T.state_marks(states, max(m["ms"] for m in marks))
     return marks, samples
 
 
@@ -110,6 +114,8 @@ def finish_run(scenario_name, scenario, run_id, raw_trace, status):
         checks = T.validity(merged, scenario["required_marks"], ui_result.get("audio_streams", []))
     if status != 0 or not ui_result.get("valid"):
         problems.append(f"ui oracle run not valid (exit {status}): {ui_result.get('error') or ui_result.get('script_errors') or 'see ' + str(ui_dir)}")
+    if ui_result.get("lua_errors_game"):
+        problems.append(f"the game's own Lua raised {ui_result['lua_errors_game']} errors in the run: {ui_result.get('lua_errors_game_samples')}")
     valid = not problems and T.all_valid(checks)
     folder = (GOLDEN_ROOT if valid else GOLDEN_ROOT / "discarded") / f"{scenario_name}-{run_id}"
     folder.mkdir(parents=True, exist_ok=True)

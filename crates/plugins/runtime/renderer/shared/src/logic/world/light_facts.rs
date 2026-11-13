@@ -24,6 +24,8 @@ const SQUARES_PER_CHUNK: usize = (CHUNK_SIDE * CHUNK_SIDE) as usize;
 pub struct ChunkLightFacts {
 	present: u64,
 	open: u64,
+	/// The squares that have a floor of their own (a solid floor object): what lies on a square without one is in the air.
+	floor: u64,
 	east: [EdgeLight; SQUARES_PER_CHUNK],
 	south: [EdgeLight; SQUARES_PER_CHUNK],
 	/// The room of each square, as the map gives it; `NO_ROOM` where it has none.
@@ -41,6 +43,7 @@ impl ChunkLightFacts {
 		ChunkLightFacts {
 			present: 0,
 			open: 0,
+			floor: 0,
 			east: [EdgeLight::Stopped; SQUARES_PER_CHUNK],
 			south: [EdgeLight::Stopped; SQUARES_PER_CHUNK],
 			room: [NO_ROOM; SQUARES_PER_CHUNK],
@@ -78,6 +81,15 @@ impl ChunkLightFacts {
 		row: i32,
 	) -> bool {
 		self.open >> slot(column, row) & 1 == 1
+	}
+
+	/// Whether the square has a floor of its own.
+	pub fn has_floor(
+		&self,
+		column: i32,
+		row: i32,
+	) -> bool {
+		self.floor >> slot(column, row) & 1 == 1
 	}
 
 	/// How light crosses from the square to the one east of it.
@@ -127,6 +139,9 @@ fn read_chunk_light_facts(
 			};
 			let place = slot(column, row);
 			facts.present |= 1 << place;
+			if here.flags.has(SquareFlags::SOLID_FLOOR) {
+				facts.floor |= 1 << place;
+			}
 			let room = view.room_at(pos);
 			facts.room[place] = room.map_or(NO_ROOM, |room| room.id);
 			if room.is_none() && !has_a_floor_over_it(view, pos) {

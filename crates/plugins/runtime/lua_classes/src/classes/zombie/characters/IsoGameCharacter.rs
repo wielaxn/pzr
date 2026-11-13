@@ -10,12 +10,19 @@ use std::rc::Rc;
 
 use pz_lua::{ClassDef, Exception, ParamType, Return};
 
+use crate::support::attached_members::attached_members;
 use crate::support::builder::{ClassBuilder, Ctx};
 use crate::support::character_calls::player;
+use crate::support::character_start_members::character_start_members;
 use crate::support::host::{Host, fail};
+use crate::support::hand_members::hand_members;
 use crate::support::params::{FLOAT, INT, class, nothing};
+use crate::support::recipe_members::recipe_members;
 use crate::support::sound::state::EmitterClass;
-use crate::support::target::Target;
+use crate::support::timed_action_members::timed_action_members;
+use crate::support::target::{Square, Target};
+use crate::support::trait_members::trait_members;
+use crate::support::worn_members::worn_members;
 
 pub const LONG_NAME: &str = "zombie.characters.IsoGameCharacter";
 
@@ -23,7 +30,14 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 	let b = ClassBuilder::new(host, "IsoGameCharacter", LONG_NAME);
 	let b = positions(b);
 	let b = carrying(b);
+	let b = hand_members(b);
+	let b = worn_members(b);
+	let b = attached_members(b);
 	let b = skills_and_views(b);
+	let b = trait_members(b);
+	let b = character_start_members(b);
+	let b = timed_action_members(b);
+	let b = recipe_members(b);
 	character_emitter(movement(b)).build()
 }
 
@@ -31,6 +45,16 @@ fn positions(b: ClassBuilder) -> ClassBuilder {
 	b.method("getX", &[], "float", |c| Ok(Return::Float(c.host.position(c.this()?)[0] as f32)))
 		.method("getY", &[], "float", |c| Ok(Return::Float(c.host.position(c.this()?)[1] as f32)))
 		.method("getZ", &[], "float", |c| Ok(Return::Float(c.host.position(c.this()?)[2] as f32)))
+		.method("getCurrentSquare", &[], "IsoGridSquare", |c| {
+			let [x, y, z] = c.host.position(c.this()?);
+			let square = Square {
+				x: x.floor() as i32,
+				y: y.floor() as i32,
+				z: z.floor() as i32,
+			};
+			let world = c.host.world()?;
+			Ok(c.host.object(&world, Target::Square(square)))
+		})
 		.method("setX", &[FLOAT], "void", |c| set_axis(c, 0))
 		.method("setY", &[FLOAT], "void", |c| set_axis(c, 1))
 		.method("setZ", &[FLOAT], "void", |c| set_axis(c, 2))
@@ -72,20 +96,6 @@ fn carrying(b: ClassBuilder) -> ClassBuilder {
 		let inventory = world.inventory_of(player(c)?).map_err(fail)?;
 		Ok(Return::Bool(world.items().is_over_encumbered(inventory)))
 	})
-	.method("setPrimaryHandItem", &[class("InventoryItem")], "void", |c| {
-		let (handle, item) = (player(c)?, c.item_arg(0)?);
-		let mut world = c.host.world_mut()?;
-		let inventory = world.inventory_of(handle).map_err(fail)?;
-		world.items_mut().set_primary_hand(inventory, Some(item));
-		nothing()
-	})
-	.method("setSecondaryHandItem", &[class("InventoryItem")], "void", |c| {
-		let (handle, item) = (player(c)?, c.item_arg(0)?);
-		let mut world = c.host.world_mut()?;
-		let inventory = world.inventory_of(handle).map_err(fail)?;
-		world.items_mut().set_secondary_hand(inventory, Some(item));
-		nothing()
-	})
 	.method("setClothingItem_Back", &[class("InventoryItem")], "void", |c| {
 		let (handle, item) = (player(c)?, c.item_arg(0)?);
 		let mut world = c.host.world_mut()?;
@@ -93,20 +103,6 @@ fn carrying(b: ClassBuilder) -> ClassBuilder {
 		world.items_mut().wear_on_back(inventory, Some(item));
 		nothing()
 	})
-	.method(
-		"setWornItem",
-		&[class("ItemBodyLocation"), class("InventoryItem")],
-		"void",
-		|c| {
-			let Some(Target::Location(at)) = c.target_arg(0)? else {
-				return Err(fail("not a body location"));
-			};
-			let (handle, item) = (player(c)?, c.item_arg(1)?);
-			let location = c.host.location_name(at);
-			c.host.world_mut()?.wear_item(handle, &location, item).map_err(fail)?;
-			nothing()
-		},
-	)
 }
 
 /// The objects a character hands out, and its skills.
@@ -117,6 +113,8 @@ fn skills_and_views(b: ClassBuilder) -> ClassBuilder {
 		.method("getCharacterTraits", &[], "CharacterTraits", |c| view(c, Target::Traits))
 		.method("getDescriptor", &[], "SurvivorDesc", |c| view(c, Target::Descriptor))
 		.method("getBodyDamage", &[], "BodyDamage", |c| view(c, Target::BodyDamage))
+		.method("getNutrition", &[], "Nutrition", |c| view(c, Target::Nutrition))
+		.method("getFitness", &[], "Fitness", |c| view(c, Target::Fitness))
 		.method("getPerkLevel", &[class("Perk")], "int", |c| {
 			let world = c.host.world()?;
 			let level = world.perk_level(player(c)?, c.perk_arg(0)?).map_err(fail)?;

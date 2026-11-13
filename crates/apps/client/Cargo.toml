@@ -18,9 +18,9 @@ pz-camera = { path = "../../plugins/runtime/camera" }
 # The interface painter: the dev mode `--menu` shows the main menu of the shipped interface Lua; the draw list and texture types come through it.
 pz-lua = { path = "../../libs/lua" }
 pz-render-ui = { path = "../../plugins/runtime/renderer/ui" }
-# The one registry of the engine's settings (single-player hands it to the simulation; `--list-settings` prints it).
+# The one registry of the engine's settings (single-player hands it to the simulation; `pzr settings list` prints it).
 pz-engine-settings = { path = "../../plugins/runtime/engine-settings" }
-# The stock's own options (options.ini, the server ini, the sandbox variables): read at start-up, given to the simulation, listed by `--list-settings`.
+# The stock's own options (options.ini, the server ini, the sandbox variables): read at start-up, given to the simulation, listed by `pzr settings list`.
 pz-options = { path = "../../plugins/core/options" }
 pz-audio = { path = "../../plugins/runtime/audio" }
 # The projection types the camera follows a position with.
@@ -39,6 +39,8 @@ pz-world = { path = "../../plugins/simulation/world" }
 pz-stages = { path = "../../libs/stages" }
 pz-persistence = { path = "../../plugins/runtime/save" }
 pz-lua-api = { path = "../../plugins/runtime/lua" }
+# The game session: a built world taken into the simulation, the stages with the Lua events, the speed and pause.
+pz-session = { path = "../../plugins/runtime/session" }
 # Connect: the client session of the net plugin plays the login over a UDP socket.
 pz-net = { path = "../../plugins/runtime/net" }
 # Connect: the world the client simulates round its own player runs at the client's update rate (the single-player mode's), with the clock
@@ -49,6 +51,8 @@ pz-climate = { path = "../../plugins/simulation/climate" }
 pz-core = { path = "../../libs/core" }
 # The command line. The plugins know none: the client derives its flags here and passes the plugins plain options.
 clap = { workspace = true }
+# The stock layer of the command line: the stock's arguments from one table, in front of the word `pzr`.
+pz-cli = { path = "../../libs/cli" }
 # The run report and the play summaries are JSON; licence MIT OR Apache-2.0.
 serde_json = "1"
 
@@ -56,6 +60,8 @@ serde_json = "1"
 # The tests build the window and input plugins.
 pz-platform = { path = "../../plugins/core/window" }
 pz-input = { path = "../../plugins/core/input" }
+# The test that a game holds one world counts the builds of the process.
+pz-world = { path = "../../plugins/simulation/world", features = ["build-counter"] }
 
 [[bin]]
 name = "pz-client"

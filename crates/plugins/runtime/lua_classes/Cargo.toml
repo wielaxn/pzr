@@ -22,16 +22,24 @@ pz-ui = { path = "../ui" }
 # The stock key table (names and codes of the keys) and the character joypad bindings.
 pz-input = { path = "../../core/input" }
 pz-assets = { path = "../assets" }
+# The video loader: `getVideo` and the video texture play the install's own Bink runtime through it.
+pz-video = { path = "../video" }
 # The item scripts of the install, found by name, and the trait and profession definitions the character creation lists.
 pz-data-items = { path = "../../../libs/data-items" }
 pz-data-characters = { path = "../../../libs/data-characters" }
 # The translation tables by language: `getText` and the named lookups of the interface Lua.
 pz-data-text = { path = "../../../libs/data-text" }
+# The world the client's build makes (the map, the chunk window) is kept in the client state for the steps after it.
+pz-world = { path = "../../simulation/world" }
+# The map folders' `map.info` files and cell file names: `getMapInfo` and the limits of the meta grid.
+pz-data-maps = { path = "../../../libs/data-maps" }
 # The named system colours (`Colors.GetColorByName`).
 pz-data-entity-scripts = { path = "../../../libs/data-entity-scripts" }
 pz-data = { path = "../../../libs/data" }
 # The client options (`options.ini`): the store the options screen reads and writes through `getCore()`, and the table of the 157 keys.
 pz-options = { path = "../../core/options" }
+# The number that pins the host's random seed is declared here, to the settings registry.
+pz-settings = { path = "../../core/settings" }
 pz-data-options = { path = "../../../libs/data-options" }
 # Shared library (group A): the patched LuaJIT host has no world coupling.
 pz-lua = { path = "../../../libs/lua" }

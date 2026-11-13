@@ -9,6 +9,9 @@ use super::option_classes::{
 	Set, publish_sandbox_vars, rebuild_rule_options, with_set, with_set_mut,
 };
 use super::options::{OptionKind, OptionSet, OptionValue};
+use super::params::{INT, class};
+use super::shutoff_draw::{Service, shutoff_day};
+use super::target::Target;
 
 /// The options the screens read by name.
 const ALL_CLOTHES_UNLOCKED: &str = "AllClothesUnlocked";
@@ -40,6 +43,18 @@ pub fn with_sandbox_members(builder: ClassBuilder) -> ClassBuilder {
 				rebuild_rule_options(c.host)?;
 			}
 			Ok(Return::Void)
+		})
+		.method("copyValuesFrom", &[class("SandboxOptions")], "void", |c| {
+			if copy_values_from(c)? {
+				rebuild_rule_options(c.host)?;
+			}
+			Ok(Return::Void)
+		})
+		.method("randomWaterShut", &[INT], "int", |c| {
+			Ok(Return::Int(draw_shutoff(c, Service::Water)))
+		})
+		.method("randomElectricityShut", &[INT], "int", |c| {
+			Ok(Return::Int(draw_shutoff(c, Service::Electricity)))
 		})
 		.method("loadGameFile", &[ParamType::Text], "boolean", |c| {
 			let (loaded, own) = load_preset(c)?;
@@ -77,6 +92,33 @@ fn reset_to_default(c: &Ctx<'_, '_>) -> bool {
 			options.set_value(at, default);
 		}
 	})
+}
+
+/// `copyValuesFrom(other)` (V5): every option takes the value of the option with the same index in `other`, which may be the process's own options or
+/// one made by `SandboxOptions.new()`; nil is refused. True when the process's own options changed.
+fn copy_values_from(c: &Ctx<'_, '_>) -> Result<bool, Exception> {
+	let source: Vec<OptionValue> = match c.target_arg(0)? {
+		Some(Target::SandboxOptions) => values_of(&c.host.options().sandbox),
+		Some(Target::SandboxCopy(copy)) => values_of(&c.host.options().copies[copy as usize]),
+		_ => return Err(fail("argument 1 is not a sandbox options object")),
+	};
+	Ok(with_set_mut(c, Set::Sandbox, |options| {
+		for (at, value) in source.into_iter().enumerate().take(options.len()) {
+			options.set_value(at, value);
+		}
+	}))
+}
+
+fn values_of(options: &OptionSet) -> Vec<OptionValue> {
+	(0..options.len()).map(|at| options.value(at).clone()).collect()
+}
+
+/// `randomWaterShut(choice)` and `randomElectricityShut(choice)` (N9): the day drawn for the sandbox choice.
+fn draw_shutoff(
+	c: &Ctx<'_, '_>,
+	service: Service,
+) -> i64 {
+	shutoff_day(service, c.int(0), c.host.next_fraction())
 }
 
 /// `set(name, value)` (V3): an unknown name is an error; the value is read the way the option's kind reads a Lua value. True when the process's own options

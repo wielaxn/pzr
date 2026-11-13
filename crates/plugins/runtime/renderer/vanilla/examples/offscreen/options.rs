@@ -44,8 +44,17 @@ pub struct Options {
 	pub stock_climate: Vec<PathBuf>,
 	/// Golden runs whose recorded light switch states the pictures take (`--stock-lights DIR`, repeatable).
 	pub stock_lights: Vec<PathBuf>,
+	/// Golden runs whose recorded vertex colours (floor and wall top) the pictures take for the squares they list (`--stock-vertices DIR`, repeatable).
+	pub stock_vertices: Vec<PathBuf>,
 	/// Writes `<shot>.classes.png` and `<shot>.floors.json` next to the picture (`--classes`).
 	pub classes: bool,
+	/// The picture of a character shot is what the window's pass makes from the held canvas, through the final pass, not the canvas itself
+	/// (`--through-window-pass`).
+	pub through_window_pass: bool,
+	/// Leaves the played character's body out of the canvas of a character shot and draws it through the window's pass over a held canvas, as the
+	/// window client does while the camera moves (`--body-over-canvas`; the picture is then made by the window's pass): it should equal the picture
+	/// of `--through-window-pass`, which holds the body in the canvas.
+	pub body_over_canvas: bool,
 	/// Which doors are open in which shots (`--door-states [SCENE,SCENE=]FILE`, repeatable): a listing of the doors of a golden run, as
 	/// `check_door_open.py --states RUN` prints it. A scene list before the `=` limits the file to those shots; none means every shot.
 	pub door_states: Vec<DoorStatesFile>,
@@ -88,7 +97,10 @@ impl Options {
 		let mut stock_seen = Vec::new();
 		let mut stock_climate = Vec::new();
 		let mut stock_lights = Vec::new();
+		let mut stock_vertices = Vec::new();
 		let mut classes = false;
+		let mut through_window_pass = false;
+		let mut body_over_canvas = false;
 		let mut door_states = Vec::new();
 		let mut door_states_dir = None;
 		let mut profile = FAITHFUL_PROFILE.to_owned();
@@ -103,6 +115,14 @@ impl Options {
 			}
 			if flag == "--classes" {
 				classes = true;
+				continue;
+			}
+			if flag == "--through-window-pass" {
+				through_window_pass = true;
+				continue;
+			}
+			if flag == "--body-over-canvas" {
+				body_over_canvas = true;
 				continue;
 			}
 			let value = rest.next().ok_or(format!("{flag} needs a value"))?;
@@ -121,6 +141,7 @@ impl Options {
 				"--stock-seen" => stock_seen.push(PathBuf::from(value)),
 				"--stock-climate" => stock_climate.push(PathBuf::from(value)),
 				"--stock-lights" => stock_lights.push(PathBuf::from(value)),
+				"--stock-vertices" => stock_vertices.push(PathBuf::from(value)),
 				"--door-states" => door_states.push(DoorStatesFile::parse(value)),
 				"--door-states-dir" => door_states_dir = Some(PathBuf::from(value)),
 				"--profile" => profile = value.clone(),
@@ -156,7 +177,10 @@ impl Options {
 			stock_seen,
 			stock_climate,
 			stock_lights,
+			stock_vertices,
 			classes,
+			through_window_pass,
+			body_over_canvas,
 			door_states,
 			door_states_dir,
 			profile,

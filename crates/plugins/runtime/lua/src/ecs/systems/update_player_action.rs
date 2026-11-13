@@ -1,0 +1,26 @@
+//! Zombies stage, before `OnPlayerUpdate`: the player's own update of the timed action it runs (spec timed-actions TA4, TA5; player-interaction PJ2).
+
+use pz_actors::LocalPlayer;
+use pz_entities::Resources;
+use pz_entities::hecs::{Entity, World};
+use pz_time::UpdatePacing;
+
+use crate::ecs::lua_thread::{lend_world, with_link};
+
+/// The multiplier an update counts when the game has no pacing to ask.
+const STEADY_MULTIPLIER: f32 = 1.0;
+
+/// Counts this update's multiplier into the local player's action and calls its Lua callbacks. A game with no player does nothing.
+pub fn update_player_action(
+	world: &mut World,
+	resources: &Resources,
+) {
+	let player = world.query::<(Entity, &LocalPlayer)>().iter().next().map(|(entity, _)| entity);
+	let Some(player) = player else {
+		return;
+	};
+	let multiplier = resources.read::<UpdatePacing>().map_or(STEADY_MULTIPLIER, |p| p.raw() as f32);
+	lend_world(world, resources, || {
+		with_link(|link| link.update_player_action(player, multiplier));
+	});
+}

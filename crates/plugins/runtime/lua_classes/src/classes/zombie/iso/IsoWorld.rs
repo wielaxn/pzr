@@ -11,16 +11,18 @@ use std::rc::Rc;
 use pz_lua::ClassDef;
 
 use crate::support::builder::ClassBuilder;
+use crate::support::client::world_setup_members::with_world_setup_members;
+use crate::support::client::world_zone_members::with_world_zone_members;
 use crate::support::host::Host;
 use crate::support::target::Target;
 
 pub const LONG_NAME: &str = "zombie.iso.IsoWorld";
 
 pub fn build(host: &Rc<Host>) -> ClassDef {
-	ClassBuilder::new(host, "IsoWorld", LONG_NAME)
-		.method("getCell", &[], "IsoCell", |c| {
+	let class =
+		ClassBuilder::new(host, "IsoWorld", LONG_NAME).method("getCell", &[], "IsoCell", |c| {
 			let world = c.host.world()?;
 			Ok(c.host.object(&world, Target::Cell))
-		})
-		.build()
+		});
+	with_world_zone_members(with_world_setup_members(class)).build()
 }

@@ -138,7 +138,7 @@ fn place_and_size(class: StateClass<ClientState>) -> StateClass<ClientState> {
 	anchor_pair(class, "isAnchorBottom", "setAnchorBottom", |e| &mut e.anchors.bottom)
 }
 
-/// An anchor flag with its getter and setter. Every anchor setter forgets the remembered size, so the element no longer counts as resized (T8).
+/// An anchor flag with its getter and setter. Every anchor setter settles the remembered size, so the change so far is not followed by the anchors (T8).
 fn anchor_pair(
 	class: StateClass<ClientState>,
 	getter: &str,
@@ -174,7 +174,7 @@ enum Axis {
 enum Memory {
 	/// Marks the element resized and remembers the size before the call.
 	Remember,
-	/// Changes the size and forgets any remembered size: the change is not reported.
+	/// Changes the size without marking the element resized, and settles the remembered size.
 	Forget,
 	/// Changes the size and leaves the memory as it was.
 	Keep,

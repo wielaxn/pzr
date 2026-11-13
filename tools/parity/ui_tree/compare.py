@@ -31,7 +31,7 @@ BLOCKED = 3
 SCRIPTS = (
     "A_tree_defaults.lua", "A_tree_float.lua", "A_tree_scroll.lua", "A_tree_anchors.lua", "A_tree_visibility.lua", "A_tree_maxdraw.lua",
     "A_tree_add_remove.lua", "A_tree_zorder.lua", "A_tree_backmost_flip.lua", "A_tree_update_order.lua", "A_tree_callbacks.lua",
-    "A_tree_render_order.lua",
+    "A_tree_render_order.lua", "A_tree_resize_marks.lua",
 )
 # The ledger rows judged here: those the tree scripts feed (the checker's ids for the element tree).
 ROW_PREFIX = "ui.tree."

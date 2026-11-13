@@ -1,10 +1,12 @@
 //! Root motion (spec animation-clips AC15, AC16, AC17): the clip's movement bone is not drawn moving; its displacement moves the character.
 
+mod absolute_twist;
 mod deferred_axis;
 mod movement;
 mod scales;
 mod track_motion;
 
+pub use absolute_twist::absolute_twist;
 pub use deferred_axis::DeferredAxis;
 pub use movement::{TrackMovement, clip_speed, root_motion_step};
 pub use scales::MotionScales;

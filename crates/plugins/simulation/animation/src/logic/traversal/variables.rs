@@ -1,0 +1,138 @@
+//! The traversal variables of a player (player-traversal TV42): the 41 the nodes and the action group read that the locomotion does not
+//! set. All of them are published at the start so a script or a trace sees them; an unset variable reads the same.
+
+use crate::ecs::components::animation_variables::AnimationVariables;
+
+pub const CLIMBING_FENCE: &str = "ClimbingFence";
+pub const CLIMB_FENCE_STARTED: &str = "ClimbFenceStarted";
+pub const CLIMB_FENCE_FINISHED: &str = "ClimbFenceFinished";
+pub const CLIMB_FENCE_STRUGGLE: &str = "ClimbFenceStruggle";
+pub const CLIMB_FENCE_READY_TO_RUN: &str = "ClimbFenceReadyToRun";
+pub const CLIMB_FENCE_OUTCOME: &str = "ClimbFenceOutcome";
+pub const VAULT_OVER_RUN: &str = "VaultOverRun";
+pub const VAULT_OVER_SPRINT: &str = "VaultOverSprint";
+
+pub const CLIMB_WINDOW_STARTED: &str = "ClimbWindowStarted";
+pub const CLIMB_WINDOW_END: &str = "ClimbWindowEnd";
+pub const CLIMB_WINDOW_FINISHED: &str = "ClimbWindowFinished";
+pub const CLIMB_WINDOW_GET_UP_BACK: &str = "ClimbWindowGetUpBack";
+pub const CLIMB_WINDOW_GET_UP_FRONT: &str = "ClimbWindowGetUpFront";
+pub const CLIMB_WINDOW_OUTCOME: &str = "ClimbWindowOutcome";
+
+pub const CLIMB_ROPE: &str = "ClimbRope";
+pub const CAN_CLIMB_DOWN_ROPE: &str = "CanClimbDownRope";
+
+pub const LADDER_DIRECTION: &str = "ladderDirection";
+pub const CLIMB_LADDER_LOOP: &str = "climbLadderLoop";
+pub const CLIMB_LADDER_END: &str = "climbLadderEnd";
+pub const LADDER_MOVE_DOWN: &str = "ladderMoveDown";
+
+/// What an outcome variable reads when the one who starts the traversal has not set it (player-traversal TV6).
+pub const SUCCESS: &str = "success";
+
+/// The severity a fall starts at: the first airborne node tests for it (TV37).
+const FALL_SEVERITY_NONE: &str = "None";
+
+/// The variables that are flags, false at the start.
+const FLAGS: [&str; 34] = [
+	CLIMBING_FENCE,
+	CLIMB_FENCE_STARTED,
+	CLIMB_FENCE_FINISHED,
+	CLIMB_FENCE_STRUGGLE,
+	CLIMB_FENCE_READY_TO_RUN,
+	VAULT_OVER_RUN,
+	VAULT_OVER_SPRINT,
+	CLIMB_WINDOW_STARTED,
+	CLIMB_WINDOW_END,
+	CLIMB_WINDOW_FINISHED,
+	CLIMB_WINDOW_GET_UP_BACK,
+	CLIMB_WINDOW_GET_UP_FRONT,
+	CLIMB_ROPE,
+	CAN_CLIMB_DOWN_ROPE,
+	CLIMB_LADDER_LOOP,
+	CLIMB_LADDER_END,
+	LADDER_MOVE_DOWN,
+	"isClimbLoop",
+	"bFalling",
+	"bHardFall",
+	"bHardFall2",
+	"bLandLight",
+	"bLandAnimFinished",
+	"bGetUpFromFall",
+	"bGetUpFromKnees",
+	"bGetUpFromProne",
+	"fallOnFront",
+	"bKnockedDown",
+	"bOnFloor",
+	"bDead",
+	"BumpDone",
+	"getUpWalk",
+	"getUpQuick",
+	"bUnderVehicle",
+];
+
+/// The variables that are texts, empty at the start.
+const TEXTS: [&str; 5] = [
+	CLIMB_FENCE_OUTCOME,
+	CLIMB_WINDOW_OUTCOME,
+	LADDER_DIRECTION,
+	"collideType",
+	"PlayerVoiceSound",
+];
+
+/// The countdown before a player on the ground gets up (player-states PS16).
+const REANIMATE_TIMER: &str = "reanimateTimer";
+
+/// The severity of the fall in progress (`None`, `Light`, `Hard`, `Severe`, `Lethal`).
+pub const FALL_SPEED_SEVERITY: &str = "FallSpeedSeverity";
+
+/// Publishes the 41 variables at their starting values.
+pub fn publish_traversal_variables(variables: &mut AnimationVariables) {
+	for flag in FLAGS {
+		variables.set_flag(flag, false);
+	}
+	for text in TEXTS {
+		variables.set_text(text, "");
+	}
+	variables.set_text(FALL_SPEED_SEVERITY, FALL_SEVERITY_NONE);
+	variables.set_number(REANIMATE_TIMER, 0.0);
+}
+
+/// Puts these flags back to false.
+pub fn turn_off(
+	flags: &[&str],
+	variables: &mut AnimationVariables,
+) {
+	for flag in flags {
+		variables.set_flag(flag, false);
+	}
+}
+
+/// Puts these texts back to empty.
+pub fn empty(
+	texts: &[&str],
+	variables: &mut AnimationVariables,
+) {
+	for text in texts {
+		variables.set_text(text, "");
+	}
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+
+	#[test]
+	fn forty_one_variables_are_published_each_once() {
+		let mut variables = AnimationVariables::default();
+		publish_traversal_variables(&mut variables);
+		let mut names: Vec<&str> = FLAGS.iter().chain(TEXTS.iter()).copied().collect();
+		names.push(FALL_SPEED_SEVERITY);
+		names.push(REANIMATE_TIMER);
+		assert_eq!(names.len(), 41);
+		names.sort_by_key(|name| name.to_ascii_lowercase());
+		names.dedup_by_key(|name| name.to_ascii_lowercase());
+		assert_eq!(names.len(), 41, "no name is listed twice");
+		assert!(names.iter().all(|name| variables.is_set(name)));
+	}
+}

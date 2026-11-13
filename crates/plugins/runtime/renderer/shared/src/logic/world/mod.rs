@@ -15,6 +15,7 @@ mod cutaway_map;
 mod door_skins;
 pub mod door_states;
 mod gate_models;
+mod lamp_field_cache;
 mod lamps;
 mod levels;
 mod light_facts;
@@ -44,16 +45,17 @@ pub use cutaway_map::{
 };
 pub use door_skins::DoorSkins;
 pub use gate_models::GateModels;
+pub use lamp_field_cache::{LampField, LampFieldCache, LampFieldKey};
 pub use levels::{LevelPlan, plan_levels};
 pub use light_facts::ChunkLightFacts;
 pub use light_lamps::{LampFact, LampKind};
 pub use neutral_lists::{ListRules, NeutralChunk, NeutralLists, NeutralSlot, SquareSprites};
-pub use open::{WorldOpenError, open_recipe, open_world};
+pub use open::{WorldOpenError, add_roof_floors_over_player, open_recipe, open_world};
 pub use passes::DrawPass;
 pub use player_sight::{LevelSightSquares, level_sight_squares, player_cone};
 pub use pz_world::{
-	BasementSource, ErosionSetup, ErosionSwitches, SquareArea, StartDate, WorldLoad, WorldMap,
-	WorldRecipe, WorldSeed, WorldView,
+	BasementSource, ErosionSetup, ErosionSwitches, SharedTerrain, SquareArea, StartDate, WorldLoad,
+	WorldMap, WorldRecipe, WorldSeed, WorldView,
 };
 pub use render_world::{OpenDoors, RenderTables, RenderWorld};
 pub use roles::{Edge, ObjectRole, Opening};

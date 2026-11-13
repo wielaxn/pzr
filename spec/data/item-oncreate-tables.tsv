@@ -1,0 +1,3974 @@
+# Tables the engine's item creation functions draw from (spec/sim/item-oncreate.md). Registry tables list rows in the engine's registration order; a draw over a registry table is uniform over its rows.
+# Columns: table, id, weight, a, b. For the tables named *_list the weight is how many times the engine's list holds the row, or the stated weight of a weighted list; elsewhere 1.
+# book: a = cover (HARDCOVER SOFTCOVER BOTH), b = subjects (comma, lower case). magazine: a = first year (not used by any draw), b = subjects (Capitalised as in the engine; compare without case). comic_book: a = issue count, b = in print. newspaper: a = issue count, b = issues (comma).
+# color_*_list: a = the red, green, blue channels as the engine states them; colour: the 142 named colours in the order of the random pick, b = index (the pick never gives the last index: Q334). scratch_ticket_prize: weights of the winning prizes.
+# Source: the engine's tables (class E read, paths in .local/class-e-reads/oncreate-2026-11-12.txt). Oracle: every row a stock item can reach was seen in the draws of tests/oracle/items/s1_item_oncreate.lua and none outside the table (check_oncreate.py); the 10 books no stock item reaches are unconfirmed.
+table	id	weight	a	b
+book	ABriefHistoryofSwimming	1	SOFTCOVER	sports
+book	ABusinessManifesto	1	HARDCOVER	business
+book	ACloseReadingoftheConstitution	1	BOTH	legal,politics
+book	ACrashCourseinModernArt	1	SOFTCOVER	art
+book	ADameaDozen	1	SOFTCOVER	crime_fiction
+book	AFarewelltoArms	1	BOTH	classic_fiction,classic
+book	AFinalDanceinLouisville	1	SOFTCOVER	romance
+book	AGriefFilledHeart	1	BOTH	sad_non_fiction
+book	AHistoryofHeresy	1	SOFTCOVER	religion
+book	ALifeWellPlayed	1	SOFTCOVER	sports
+book	AMilitaryFortheModernAge	1	BOTH	biography,military
+book	AQuickLookatTime	1	BOTH	science
+book	ARealHistoryofAmericanWitches	1	BOTH	occult
+book	AShortPutt	1	SOFTCOVER	sports,golf
+book	ASportingLife	1	SOFTCOVER	sports
+book	AStudyinScarlet	1	HARDCOVER	classic_fiction,classic,crime_fiction
+book	ATeenagersGuidetoBeingaSecretAgent	1	SOFTCOVER	teens
+book	ATraincarCalledLove	1	SOFTCOVER	classic_fiction,play,classic
+book	ATreatiseofHumanNature	1	HARDCOVER	philosophy,classic
+book	ATripThroughtheForest	1	SOFTCOVER	nature
+book	AVindicationoftheRightsofWoman	1	HARDCOVER	politics,classic,classic_nonfiction
+book	AYearinMarseilles	1	HARDCOVER	travel
+book	AYearontheLouisvilleBeat	1	SOFTCOVER	true_crime
+book	Accessory	1	SOFTCOVER	crime_fiction
+book	AdaptingForSuccess	1	HARDCOVER	business
+book	AddictionandSubstanceAbuse	1	BOTH	medical
+book	AdministrationforManagers	1	HARDCOVER	business
+book	AdvancedBridgeTactics	1	SOFTCOVER	sports
+book	AdventuresofHuckleberryFinn	1	BOTH	classic_fiction,classic,childs
+book	Affairs	1	SOFTCOVER	romance
+book	AfricanInvertebrates	1	HARDCOVER	nature
+book	AfterLondon	1	SOFTCOVER	classic_fiction,classic
+book	AfterTheEnd	1	SOFTCOVER	scifi
+book	AgentUnderFire	1	BOTH	thriller
+book	AimWestBoys	1	SOFTCOVER	western
+book	AircraftCarriers	1	SOFTCOVER	military
+book	AlchemyTheoryandPractice	1	SOFTCOVER	occult
+book	AlicesAdventuresinWonderland	1	SOFTCOVER	classic_fiction,classic,childs
+book	AlienAstronautsMankindsTrueOrigins	1	SOFTCOVER	conspiracy,new_age
+book	AllAboutNumbers	1	HARDCOVER	school_textbook,childs
+book	AllAboutSATs	1	SOFTCOVER	teens
+book	AllQuietontheWesternFront	1	SOFTCOVER	classic_fiction,classic
+book	AlvaRichardsTheInterviewerInterviewed	1	BOTH	biography
+book	America2000OurNationinthe21stCentury	1	SOFTCOVER	politics
+book	AmericainStatistics	1	SOFTCOVER	science
+book	AmericatheCoward	1	SOFTCOVER	classic_fiction,play,classic
+book	AmericaUnderSiege	1	SOFTCOVER	hass,politics
+book	AmericanMagick	1	BOTH	occult
+book	AmericanSportsCompendium1991	1	HARDCOVER	sports
+book	AmericanSportsCompendium1992	1	HARDCOVER	sports
+book	AmericasCutestDogs	1	BOTH	photo_special
+book	AmericasNationalParks	1	BOTH	photo_special
+book	AmericasNaturalHistory	1	SOFTCOVER	science,nature
+book	AnEconomicOverview	1	HARDCOVER	business
+book	AnEssayConcerningHumanUnderstanding	1	HARDCOVER	philosophy,classic,classic_nonfiction
+book	AnUnexpectedLetter	1	SOFTCOVER	horror
+book	AnalysingSuspectProfiles	1	HARDCOVER	policing
+book	AnalysisPoliciesAGuide	1	HARDCOVER	business
+book	AnarchismandOtherEssays	1	HARDCOVER	history,classic,classic_nonfiction
+book	AndAYesFromMe	1	HARDCOVER	cinema
+book	AnimalGraveyard	1	SOFTCOVER	horror
+book	AnnaKarenina	1	BOTH	classic_fiction,romance,classic
+book	AnneofGreenGables	1	BOTH	classic_fiction,classic,childs
+book	ApesWithToolsHumanitysStory	1	SOFTCOVER	science
+book	ApocalypseCow	1	SOFTCOVER	conspiracy
+book	ArchitectureforAnyone	1	SOFTCOVER	art
+book	AreYouMarriedtoaCheater	1	SOFTCOVER	relationship
+book	ArmedCultsandMilitiasTheThreatofthe90s	1	SOFTCOVER	policing,military
+book	AroundtheWorldinEightyDays	1	HARDCOVER	classic_fiction,classic
+book	ArtofRobberyTheLouisvilleGalleryHeist	1	SOFTCOVER	true_crime
+book	ArtoftheNineteenthCentury	1	HARDCOVER	art
+book	ArtemisiaGentileschiForgottenMaster	1	SOFTCOVER	art
+book	AspenMountain	1	BOTH	general_fiction
+book	AttheMountainsofMadness	1	SOFTCOVER	classic_fiction,horror,classic
+book	AtomsandMolecules	1	SOFTCOVER	science
+book	AttackoftheTenInchBees	1	SOFTCOVER	scifi
+book	AwesomeAdventuresFromAroundtheWorld	1	SOFTCOVER	childs
+book	AwesomeThingstoSeeandDoinKnox	1	SOFTCOVER	childs
+book	BagTheBabeOfYourDreams	1	SOFTCOVER	sexy,relationship
+book	BaphometsGrimoire	1	BOTH	occult
+book	BattlesintheJungle	1	HARDCOVER	history,military,military_history
+book	BeProudofYou	1	SOFTCOVER	teens
+book	BeattheProsWithOnlyThreeClubs	1	SOFTCOVER	sports,golf
+book	BecomeaMillionaireWithOnly250000Dollars	1	SOFTCOVER	business
+book	BecomeWillowywiththeCatkinsDiet	1	SOFTCOVER	diet
+book	BeerandCookiesTheDietThatWillSHOCKYou	1	SOFTCOVER	diet
+book	BehindtheDesk	1	BOTH	general_fiction
+book	BehindtheHeadlines	1	BOTH	biography
+book	BeingtheWife	1	SOFTCOVER	general_fiction
+book	BejeweledwithKisses	1	BOTH	romance
+book	BellyFatYourWorstEnemy	1	SOFTCOVER	diet
+book	BelovedHymns	1	SOFTCOVER	music,religion
+book	BenHurATaleoftheChrist	1	BOTH	classic_fiction,classic,religion
+book	BestBandsofthe80s	1	SOFTCOVER	music
+book	BeyondGoodandEvil	1	HARDCOVER	philosophy,classic
+book	BeyondMagic	1	SOFTCOVER	romance
+book	BeyondtheWallStoriesfromEastBerlin	1	BOTH	history
+book	BibleStudyGuide	1	SOFTCOVER	religion
+book	BiblicalFathersFromAdamtoJoseph	1	SOFTCOVER	religion
+book	BiblicalMothersFromEvetoMary	1	SOFTCOVER	religion
+book	BicycleMyCycle	1	BOTH	sports
+book	BigGovernmentMeltdown	1	BOTH	politics
+book	BigMovieGuide92	1	HARDCOVER	cinema
+book	BigMovieGuide93	1	HARDCOVER	cinema
+book	BillsandLaws	1	HARDCOVER	legal,politics
+book	BlackBeauty	1	BOTH	classic_fiction,classic,childs
+book	BlackMagicAndHowtoFightIt	1	SOFTCOVER	occult
+book	BlackWidowTheKaitlinRyanMurders	1	SOFTCOVER	true_crime
+book	Blackjack101	1	SOFTCOVER	sports
+book	BlessingsFromtheBible	1	SOFTCOVER	religion
+book	BloodorGlory	1	BOTH	military
+book	BloodyNosesBrokenVowsTheHectorLopezStory	1	BOTH	sports
+book	BloodyRedcoatsTheRevolutionaryWar	1	HARDCOVER	history,military,military_history
+book	BlownAwaybyBrillianceTheZHurricanes	1	BOTH	baseball,sports
+book	BookBonfire	1	SOFTCOVER	scifi
+book	StandingUptoBullies	1	SOFTCOVER	childs
+book	BothSidesoftheLaw	1	SOFTCOVER	classic_fiction,play,classic
+book	BowledUnderMySideoftheStory	1	SOFTCOVER	sports
+book	BrassInstrumentsforBeginners	1	HARDCOVER	music
+book	BravoRomeoEchoNovember	1	SOFTCOVER	adventure_non_fiction,military
+book	BreakingNews	1	BOTH	biography
+book	BritishPremierLeagueSoccer91	1	HARDCOVER	sports
+book	BritishPremierLeagueSoccer92	1	HARDCOVER	sports
+book	BrokenJenkins	1	BOTH	thriller
+book	BuildYourOwnRobot	1	SOFTCOVER	science,teens,childs
+book	BulkUpWithProtein	1	SOFTCOVER	diet
+book	BurntCake	1	SOFTCOVER	general_fiction
+book	BusinessTechnology	1	HARDCOVER	business
+book	CalledtotheBar	1	SOFTCOVER	thriller
+book	CancerCare	1	SOFTCOVER	medical
+book	Candide	1	HARDCOVER	classic_fiction,classic
+book	CannibalPlaneCrashAHorrificTrueStory	1	SOFTCOVER	adventure_non_fiction
+book	Capital	1	HARDCOVER	politics,classic
+book	CapitalPunishmentFactsandStories	1	SOFTCOVER	legal,politics
+book	CaringIllnessandLoss	1	SOFTCOVER	medical
+book	Carmen	1	SOFTCOVER	classic_fiction,play,classic
+book	CarribbeanCruising	1	SOFTCOVER	travel
+book	CatastropheHowtoStopthePopulationExplosion	1	SOFTCOVER	conspiracy
+book	CelebrityStyle	1	BOTH	photo_special
+book	ChairtotheFaceLovetotheSoul	1	SOFTCOVER	sports
+book	ChaoasisFindingPeaceinTimesofTrouble	1	SOFTCOVER	self_help
+book	ChasingCochise	1	SOFTCOVER	western
+book	ChekhovsShortStories	1	SOFTCOVER	classic_fiction,classic
+book	ChevalierCroupier	1	BOTH	general_fiction
+book	ChickenonaSummersDay	1	SOFTCOVER	classic_fiction,play,classic
+book	ChileANarrowHeaven	1	SOFTCOVER	travel
+book	ChinaRevisited	1	HARDCOVER	travel
+book	ChokedwithPlasticTheStateofOurOceans	1	SOFTCOVER	science
+book	CinemaAHistory	1	BOTH	photo_special
+book	CivilActions	1	SOFTCOVER	legal
+book	CivilRightsandDiscrimination	1	HARDCOVER	policing,legal
+book	ClairvoyanceandTelekinesis	1	SOFTCOVER	occult,new_age
+book	ClassicMovies	1	HARDCOVER	cinema
+book	Clawmarks	1	BOTH	horror
+book	CodingCheatGuide93	1	SOFTCOVER	computer
+book	CodinginFrench	1	BOTH	computer
+book	ColdCasesoftheKnoxRegion	1	SOFTCOVER	true_crime
+book	CollapseoftheSovietUnion	1	BOTH	history,military,military_history
+book	ColorSymbolism	1	SOFTCOVER	art
+book	CommonSense	1	HARDCOVER	history,classic,classic_nonfiction
+book	CompleteBookofthe1988Olympics	1	HARDCOVER	sports
+book	CompleteBookofthe1992Olympics	1	HARDCOVER	sports
+book	ComplexProjectManagement	1	HARDCOVER	business
+book	ComputerGamesLostOurChildren	1	SOFTCOVER	quackery
+book	ComputerSecurityManualTheBasics	1	SOFTCOVER	computer
+book	ComputersABuyersGuide	1	SOFTCOVER	computer
+book	ConfessionsofTankCommander	1	BOTH	military
+book	CongressHowItWorks	1	SOFTCOVER	politics
+book	ConmenScamArtistsandGriftersAShortHistory	1	BOTH	true_crime
+book	ConservativesTheRealLiberals	1	SOFTCOVER	hass,politics
+book	ConstitutionofKentucky	1	BOTH	history,classic,classic_nonfiction
+book	ContactingtheOtherworld	1	BOTH	occult
+book	CoolChemistry	1	HARDCOVER	school_textbook,childs
+book	CoolKicksandFlipsthatWowtheBabes	1	SOFTCOVER	teens
+book	Copulation	1	SOFTCOVER	sexy
+book	CopyrightLaws	1	HARDCOVER	legal
+book	CorruptionDetectionandLegalities	1	HARDCOVER	legal
+book	CorruptiononPennsylvaniaAvenue	1	BOTH	politics
+book	CountingtheClouds	1	BOTH	general_fiction
+book	CrazybutNotStupid	1	SOFTCOVER	baseball,sports
+book	CrazySwedesBaseballCompanion	1	BOTH	baseball,sports
+book	CreaturesoftheAmazon	1	HARDCOVER	nature
+book	CrikeyCricketBowlingDownUnder	1	SOFTCOVER	sports
+book	CrimeandPunishment	1	BOTH	classic_fiction,classic
+book	CrimeinCincinnati	1	SOFTCOVER	true_crime
+book	CrimesoftheRich	1	SOFTCOVER	politics
+book	CriminalBehavior	1	BOTH	policing
+book	CriminalProcedures	1	SOFTCOVER	
+book	CritiqueofPureReason	1	HARDCOVER	philosophy,classic,classic_nonfiction
+book	Cronton	1	SOFTCOVER	scifi
+book	CrowleysSecrets	1	SOFTCOVER	occult
+book	CrushedHopeTheStoryofMyChildhood	1	SOFTCOVER	sad_non_fiction
+book	CryYourselfThin	1	SOFTCOVER	diet
+book	CultsandSects	1	SOFTCOVER	occult,policing,religion
+book	Cure	1	BOTH	general_fiction
+book	CustersComeuppance	1	SOFTCOVER	western
+book	CustodialSentencing	1	HARDCOVER	policing,legal
+book	CustomerCentricCare	1	HARDCOVER	business
+book	CuteCritters	1	BOTH	photo_special
+book	DDayInTheirWords	1	BOTH	history,military,military_history
+book	DadsSmile	1	BOTH	general_fiction
+book	DangerousProtocol	1	BOTH	thriller
+book	DarkAgent	1	BOTH	thriller
+book	DastardlysTrainRobbery	1	SOFTCOVER	western
+book	DaughtersinLaw	1	BOTH	general_fiction
+book	DeathandTearsTheTrueStoryofAmerica	1	SOFTCOVER	politics
+book	DeathontheFoodCourtTheCrossroadsMallKillings	1	SOFTCOVER	true_crime
+book	DeepTimeDeepSpace	1	SOFTCOVER	science
+book	DefeatYourEnemiesWhileMakingHugeProfits	1	SOFTCOVER	business
+book	DeliciousCocktails	1	BOTH	photo_special
+book	DemocracyinAmerica	1	BOTH	history,classic,classic_nonfiction
+book	DetectiveWicklowInvestigates	1	SOFTCOVER	crime_fiction
+book	DetectiveWicklowOnTrial	1	SOFTCOVER	crime_fiction
+book	DetectiveWicklowReturns	1	SOFTCOVER	crime_fiction
+book	DevelopYourOwnPhotographs	1	SOFTCOVER	art
+book	DietandLifestyles	1	HARDCOVER	diet,school_textbook,medical
+book	DietSecretsoftheCelebs	1	SOFTCOVER	diet
+book	DiscourseonInequality	1	HARDCOVER	politics,classic,classic_nonfiction
+book	DiseasesoftheOrgans	1	SOFTCOVER	medical
+book	DivaniKebir	1	BOTH	classic,classic_nonfiction
+book	DivorceHowToDoItRight	1	SOFTCOVER	relationship
+book	DNATestingARevolution	1	SOFTCOVER	policing
+book	DNATheFutureofInvestigation	1	SOFTCOVER	policing
+book	DoAliensControlUs	1	SOFTCOVER	conspiracy,new_age
+book	DoRobotsPayForTheirElectricity	1	SOFTCOVER	scifi
+book	DodgeCityTales	1	SOFTCOVER	western
+book	DogGoblinChronicles	1	BOTH	horror
+book	DogGoblinOrigins	1	BOTH	horror
+book	DogGoblinVengeance	1	BOTH	horror
+book	DoggieTreatsAWeightLossMiracle	1	SOFTCOVER	diet
+book	DontCrashDontBurn	1	SOFTCOVER	sports
+book	DontTrustYourDoctor	1	SOFTCOVER	conspiracy,quackery
+book	DoortoDoor	1	SOFTCOVER	classic_fiction,classic
+book	DoubleBogeyLessonsfromAnAboveParLife	1	SOFTCOVER	sports,golf
+book	Dracula	1	SOFTCOVER	classic_fiction,horror,classic
+book	DragonsofDaggerthorn	1	SOFTCOVER	fantasy
+book	DrawingCuteCritters	1	BOTH	art
+book	DrawingNudes	1	SOFTCOVER	art,sexy
+book	Dreamarrow	1	SOFTCOVER	fantasy
+book	DressingTastefully	1	SOFTCOVER	fashion
+book	Dubliners	1	SOFTCOVER	classic_fiction,classic
+book	DyingForFreedom	1	BOTH	school_textbook,history
+book	DyingStrike	1	SOFTCOVER	thriller
+book	EarlyBirthday	1	BOTH	general_fiction
+book	EarthquakesVolcanoesandOtherDisasters	1	SOFTCOVER	adventure_non_fiction
+book	EastandWestTheGreatSchism	1	HARDCOVER	history,religion
+book	EasternThought	1	SOFTCOVER	philosophy,history,new_age,religion
+book	EasternThoughtsLongerLives	1	SOFTCOVER	self_help
+book	EchoingScreams	1	SOFTCOVER	horror
+book	Einstein	1	BOTH	biography,science,history
+book	Election92	1	HARDCOVER	politics
+book	EmbracingtheFlag	1	SOFTCOVER	hass,politics
+book	Emma	1	BOTH	classic_fiction,romance,classic
+book	EmptyQuiverTheRealThreatofNuclearHijack	1	SOFTCOVER	military
+book	EncyclopediaHiberniaAB	1	HARDCOVER	general_reference
+book	EncyclopediaHiberniaC	1	HARDCOVER	general_reference
+book	EncyclopediaHiberniaDF	1	HARDCOVER	general_reference
+book	EncyclopediaHiberniaGJ	1	HARDCOVER	general_reference
+book	EncyclopediaHiberniaKL	1	HARDCOVER	general_reference
+book	EncyclopediaHiberniaMN	1	HARDCOVER	general_reference
+book	EncyclopediaHiberniaOP	1	HARDCOVER	general_reference
+book	EncyclopediaHiberniaQS	1	HARDCOVER	general_reference
+book	EncyclopediaHiberniaTZ	1	HARDCOVER	general_reference
+book	EndofLifeCare	1	BOTH	medical
+book	EroticTechniquesoftheEast	1	SOFTCOVER	sexy
+book	EthicsAmIAGoodPerson	1	SOFTCOVER	philosophy,self_help
+book	EthnicityAndConflict	1	SOFTCOVER	military_history
+book	EuropeanRacingCars	1	SOFTCOVER	sports
+book	EveryCountryonEarth	1	HARDCOVER	school_textbook,childs
+book	EverythingorNothing	1	BOTH	thriller
+book	ExoticDancingTheFullTruth	1	SOFTCOVER	sexy
+book	EyeoftheStorm	1	SOFTCOVER	thriller
+book	EyewitnessesDosandDonts	1	HARDCOVER	policing
+book	FailureATrueHistoryofConservatives	1	SOFTCOVER	politics
+book	FailuresofGovernment	1	BOTH	politics
+book	FallingDownEverest	1	BOTH	adventure_non_fiction
+book	FallingSon	1	BOTH	general_fiction
+book	FamilyPlanning	1	SOFTCOVER	medical
+book	Famine1985	1	SOFTCOVER	conspiracy
+book	FarFromtheMaddingCrowd	1	BOTH	classic_fiction,classic
+book	FarmPriceGuide92	1	HARDCOVER	farming
+book	FarmPriceGuide93	1	HARDCOVER	farming
+book	FashionIconsofthe60s	1	HARDCOVER	fashion
+book	FashionIconsofthe70s	1	HARDCOVER	fashion
+book	FashionIconsofthe80s	1	HARDCOVER	fashion
+book	FashionThatNeverGoesOutofStyle	1	SOFTCOVER	fashion
+book	FashionsoftheWorld	1	BOTH	photo_special
+book	FatheticTheThinkingThatKeepsYouOverweight	1	SOFTCOVER	diet
+book	FearandTrembling	1	BOTH	philosophy,classic
+book	FemaleLeadersThroughoutHistory	1	SOFTCOVER	politics,history
+book	Fidelio	1	SOFTCOVER	classic_fiction,play,classic
+book	FiftyDaysWithoutWater	1	BOTH	adventure_non_fiction
+book	FiftySignsShesCheating	1	SOFTCOVER	relationship
+book	FinalBite	1	SOFTCOVER	romance,horror
+book	FinalDaysoftheThirdReich	1	BOTH	history,military,military_history
+book	FindFrank	1	BOTH	childs_picture_special
+book	FindFrankAttheBeach	1	BOTH	childs_picture_special
+book	FindFrankInBritain	1	BOTH	childs_picture_special
+book	FindFrankIntheWildWest	1	BOTH	childs_picture_special
+book	FindRosesintheThorns	1	SOFTCOVER	sad_non_fiction
+book	FindingBrillianceLessonsFromGreatCompanies	1	HARDCOVER	business
+book	FindingthePerfectCollege	1	SOFTCOVER	teens
+book	Fingerprint	1	BOTH	crime_fiction
+book	FirstPastthePost	1	SOFTCOVER	sports
+book	FiveMoreWaystoCatchHimAndKeepHim	1	SOFTCOVER	relationship
+book	FivetoTen	1	SOFTCOVER	crime_fiction
+book	FiveWaystoCatchHisEyeForGood	1	SOFTCOVER	relationship
+book	Fiveplay	1	SOFTCOVER	sexy
+book	FlatearthQuestfortheCrown	1	BOTH	fantasy
+book	FlatearthThePrincesRebellion	1	BOTH	fantasy
+book	FlatearthTheRedlands	1	BOTH	fantasy
+book	FootballFootballFootball	1	SOFTCOVER	sports
+book	FootballTactics	1	SOFTCOVER	sports
+book	ForOldTimesSake	1	SOFTCOVER	classic_fiction,play,classic
+book	FortheLastTime	1	BOTH	general_fiction
+book	ForbiddenIntention	1	BOTH	general_fiction
+book	ForbiddenSecretsofLovemaking	1	SOFTCOVER	sexy
+book	Forensics	1	SOFTCOVER	policing
+book	ForgottenPioneers	1	BOTH	school_textbook,history
+book	ForgottenWorld	1	SOFTCOVER	scifi
+book	48GolfingTipsTheyDontWantYoutoKnow	1	SOFTCOVER	sports,golf
+book	43StocksThatWillEXPLODEInValue	1	SOFTCOVER	business
+book	FoundationsofaSoundEconomy	1	SOFTCOVER	politics
+book	FoundingFathersTheVoicesofReason	1	SOFTCOVER	hass,politics
+book	FrankFrinkelandtheCaramelMachine	1	SOFTCOVER	childs
+book	Frankenstein	1	HARDCOVER	classic_fiction,horror,classic
+book	FridayEndsatMidnight	1	SOFTCOVER	scifi
+book	FromInsidethePortals	1	BOTH	fantasy
+book	FromMetoShiningMe	1	SOFTCOVER	hass,politics
+book	Frostfiend	1	SOFTCOVER	fantasy
+book	FullCourtPress	1	SOFTCOVER	sports
+book	FundingandInvestmentPrinciples	1	HARDCOVER	business
+book	FunniestRacehorseNames	1	SOFTCOVER	sports
+book	FuturemanHowWeMightEvolve	1	SOFTCOVER	science
+book	GallicWars	1	SOFTCOVER	classic_fiction,history,classic,military
+book	GalwaysGallows	1	SOFTCOVER	sad_non_fiction
+book	GatheringEvidence	1	SOFTCOVER	policing
+book	GeneralAccountancy	1	HARDCOVER	business
+book	GenuinesBookofGlobalRecords88	1	HARDCOVER	general_reference,childs
+book	GenuinesBookofGlobalRecords89	1	HARDCOVER	general_reference,childs
+book	GenuinesBookofGlobalRecords90	1	HARDCOVER	general_reference,childs
+book	GenuinesBookofGlobalRecords91	1	HARDCOVER	general_reference,childs
+book	GenuinesBookofGlobalRecords92	1	HARDCOVER	general_reference,childs
+book	GeorgiaOKeeffeAmericanModernist	1	BOTH	art
+book	GermanyByTrain	1	SOFTCOVER	travel
+book	GetRichbyPainting	1	SOFTCOVER	art
+book	Ghosts	1	SOFTCOVER	classic_fiction,play,classic
+book	GiftsoftheMagi	1	SOFTCOVER	religion
+book	GivingasGoodasYouGet	1	SOFTCOVER	sexy
+book	GodSmiledatMe	1	BOTH	self_help,religion
+book	GoldRushatDawnstruckMountain	1	SOFTCOVER	western
+book	GolfForAnyone	1	SOFTCOVER	sports,golf
+book	GoodInterviewTechniques	1	HARDCOVER	policing
+book	Goresbridge	1	BOTH	fantasy
+book	GospelTruthsHowTheBibleCanCureUs	1	SOFTCOVER	quackery
+book	GrassandWaterRadicalDieting	1	SOFTCOVER	diet
+book	GreatArtoftheClassicalWorld	1	HARDCOVER	art
+book	GreatArtoftheMiddleEast	1	HARDCOVER	art
+book	GreatArtoftheRenaissance	1	HARDCOVER	art
+book	GreatExpectations	1	BOTH	classic_fiction,classic
+book	GreatIndustriesandtheMenWhoMadeThem	1	HARDCOVER	school_textbook,business
+book	GreatLandmarksoftheWorld	1	BOTH	photo_special
+book	GreatestSpeechesofAllTime	1	SOFTCOVER	politics,history
+book	GreenTeaCuredMySoul	1	BOTH	quackery
+book	GuitarforBeginners	1	HARDCOVER	music
+book	HairExtensionsandYou	1	SOFTCOVER	fashion
+book	Hairyfoot	1	SOFTCOVER	fantasy,childs
+book	Hamlet	1	SOFTCOVER	classic_fiction,classic
+book	HardLanding	1	BOTH	scifi
+book	HauntedbyDofkar	1	SOFTCOVER	fantasy
+book	HauntedKnoxLocalGhostStories	1	SOFTCOVER	occult
+book	HeadingfortheHeatFromRosewoodPrisontoStardom	1	BOTH	biography,music
+book	HealingHandsMyStory	1	BOTH	new_age,quackery
+book	HealingThroughJesus	1	SOFTCOVER	quackery
+book	HealthcareHaulsHowtheSickCanFillYourPockets	1	SOFTCOVER	business
+book	HeartConditions	1	SOFTCOVER	medical
+book	HeartofDarkness	1	SOFTCOVER	classic_fiction,classic
+book	Heidi	1	BOTH	classic_fiction,classic,childs
+book	HeightenYourPleasure	1	SOFTCOVER	sexy
+book	HelicoptersandArtillery	1	BOTH	military
+book	HelmetHair	1	SOFTCOVER	sports
+book	HiddenResearchTheFinneganInsider	1	SOFTCOVER	conspiracy
+book	HighFlop	1	SOFTCOVER	sports
+book	HighRiseHomicide	1	BOTH	crime_fiction
+book	Him	1	SOFTCOVER	horror
+book	HisSteelyStare	1	SOFTCOVER	romance,horror
+book	HistoryofMotorRacing	1	HARDCOVER	school_textbook,history,sports
+book	HistorysMostBafflingMysteries	1	BOTH	history,true_crime
+book	HistorysWorseEpidemics	1	SOFTCOVER	adventure_non_fiction
+book	HitchhikingThroughCanada	1	SOFTCOVER	
+book	Holding	1	SOFTCOVER	romance
+book	HoldingCells	1	SOFTCOVER	policing
+book	HoldingHandsandKissingASimpleGuide	1	SOFTCOVER	teens
+book	HollywoodHairstyleManual	1	BOTH	fashion
+book	HollywoodMakeup	1	BOTH	fashion
+book	HolyWaterGodsMedicine	1	SOFTCOVER	quackery
+book	HomeDecoration	1	BOTH	photo_special
+book	HoopingforLife	1	SOFTCOVER	sports
+book	HorseRacingJournal	1	SOFTCOVER	sports
+book	HorsestoWatchin93	1	SOFTCOVER	sports
+book	HostileTakeover	1	BOTH	general_fiction
+book	HotandColdAYoungPersonsGuidetoLove	1	SOFTCOVER	teens
+book	HottieZTheInsideStory	1	SOFTCOVER	sexy
+book	HowanAngelFixedMySmile	1	SOFTCOVER	quackery
+book	HowComputerGamesShapeTomorrowsSoldiers	1	SOFTCOVER	military
+book	HowGodCreatedLife	1	SOFTCOVER	religion
+book	HowIBaggedThePerfectHusband	1	SOFTCOVER	relationship
+book	HowPhysicsControlsOurLives	1	SOFTCOVER	science
+book	HowRocknRollTookOvertheWorld	1	BOTH	music
+book	HowTheBojanglesWereMade	1	BOTH	biography,music
+book	HowtheFemaleBrainWorks	1	SOFTCOVER	relationship
+book	HowTheRailroadsShapedAmerica	1	BOTH	school_textbook,history
+book	HowToBeGoodandNice	1	SOFTCOVER	self_help
+book	HowtoBeSingle	1	SOFTCOVER	sexy,relationship
+book	HowToBreakEmployeesSecretsofaManager	1	HARDCOVER	business
+book	HowToCrushYourEnemies	1	SOFTCOVER	business,self_help
+book	HowtoFixAmerica	1	SOFTCOVER	politics
+book	HowtoSpotaCheater	1	SOFTCOVER	sports,golf
+book	HowToStopaWifefromLeaving	1	SOFTCOVER	relationship
+book	HowtoSurviveaTigerAttack	1	BOTH	adventure_non_fiction
+book	HowWeDoIt	1	BOTH	general_fiction
+book	HowlingWomanHowScreamingCuredMe	1	BOTH	self_help,new_age,quackery
+book	HuddledMasses	1	SOFTCOVER	classic_fiction,play,classic
+book	HumansAHistoryOfSelfishness	1	BOTH	science
+book	HuntfortheLakesideStrangler	1	SOFTCOVER	true_crime
+book	HurryUpGodat	1	SOFTCOVER	classic_fiction,play,classic
+book	HypnotismForAnyone	1	SOFTCOVER	new_age,quackery
+book	IChing	1	HARDCOVER	classic,classic_nonfiction
+book	IRemember	1	BOTH	general_fiction
+book	IThinkIKnowDoYou	1	BOTH	occult
+book	IllNeverForgetYouMom	1	SOFTCOVER	sad_non_fiction
+book	IllegalUnbowed	1	BOTH	sad_non_fiction
+book	ImNotaShecretAgent	1	BOTH	biography,cinema
+book	ImpossibleChoice	1	BOTH	general_fiction
+book	IntheAct	1	BOTH	crime_fiction
+book	IncredibleVacationSpots	1	BOTH	photo_special
+book	Indiscretion	1	SOFTCOVER	classic_fiction,play,classic
+book	InnovationsinTechnology	1	HARDCOVER	business
+book	InsidetheBondiBoysOutsidetheLaw	1	SOFTCOVER	biography,true_crime
+book	InsiderTradingAShockingTaleofCorruption	1	SOFTCOVER	business
+book	InsuranceandLiability	1	BOTH	medical,legal,business
+book	InvasionoftheBlueheads	1	SOFTCOVER	scifi
+book	IsThatMyCue	1	SOFTCOVER	sports
+book	Isolation	1	SOFTCOVER	horror
+book	IstanbultoCairo	1	HARDCOVER	travel
+book	Italia90Companion	1	HARDCOVER	sports
+book	JacktheRipperANewTheory	1	SOFTCOVER	true_crime
+book	JackieOInHerWords	1	BOTH	biography
+book	JaneEyre	1	BOTH	classic_fiction,classic
+book	JapanANewHistory	1	BOTH	history
+book	JeffreyTheForgottenAcorn	1	SOFTCOVER	childs
+book	JesseJamesandHisGang	1	SOFTCOVER	western
+book	JFKFromHarvardtoDallas	1	HARDCOVER	biography,history
+book	JourneyThroughtheEarthsCrust	1	SOFTCOVER	school_textbook,science
+book	JunglesandTundra	1	SOFTCOVER	
+book	JustaGame	1	SOFTCOVER	scifi
+book	JustBreatheAMeditationGuide	1	SOFTCOVER	self_help,new_age
+book	JustOneLastThing	1	BOTH	crime_fiction
+book	JustStopEating	1	SOFTCOVER	diet
+book	JX359	1	SOFTCOVER	scifi
+book	Kahlo	1	BOTH	
+book	KentuckybyBicycle	1	BOTH	sports
+book	KentuckyFootballAnnual1992	1	HARDCOVER	sports
+book	KentuckyintheOldDays	1	BOTH	photo_special
+book	KentuckySportsBible	1	BOTH	photo_special
+book	KentuckyStateBaseball1990	1	HARDCOVER	baseball,sports
+book	KentuckyStateBaseball1991	1	HARDCOVER	baseball,sports
+book	KentuckyStateBaseball1992	1	HARDCOVER	baseball,sports
+book	KentuckyStateSenators	1	SOFTCOVER	politics
+book	KidsWhoHelpedTheWorld	1	SOFTCOVER	childs
+book	KingLear	1	SOFTCOVER	classic_fiction,classic
+book	KirrusComponentHelper	1	SOFTCOVER	computer
+book	KissHugDie	1	SOFTCOVER	horror
+book	KnockedOutandForgotten	1	SOFTCOVER	sports
+book	KnowYourRights	1	BOTH	legal,politics
+book	KnoxHeightsCountryClubAHistory	1	SOFTCOVER	sports,golf
+book	KnoxHeightsCountryClubYearbook1991	1	HARDCOVER	sports,golf
+book	KnoxHeightsCountryClubYearbook1992	1	HARDCOVER	sports,golf
+book	KnoxsBikerGangsUndercover	1	SOFTCOVER	true_crime
+book	KnoxsHiddenDrugLabs	1	SOFTCOVER	true_crime
+book	KublaKhanandOtherWorks	1	BOTH	classic_fiction,classic
+book	Laboheme	1	SOFTCOVER	classic_fiction,play,classic
+book	LakotaRomanceATragicLoveStory	1	SOFTCOVER	western
+book	LasersandLight	1	HARDCOVER	science
+book	LavaandMagmaDontTouchThem	1	SOFTCOVER	science
+book	LBJTexanTitan	1	HARDCOVER	biography,history
+book	Leanna	1	SOFTCOVER	horror
+book	LearningBaseball	1	BOTH	school_textbook,baseball,childs
+book	LeatherandChains	1	SOFTCOVER	sexy
+book	LeavesofGrass	1	BOTH	classic_fiction,classic
+book	LegalWritingGuide	1	HARDCOVER	legal
+book	LegalitiesofTaxation	1	BOTH	legal,business
+book	LegendsofFormulaX	1	HARDCOVER	sports
+book	LesterThompsonsGuidetoLife	1	SOFTCOVER	teens,childs
+book	LetsGetOneThingStraight	1	SOFTCOVER	hass
+book	Leviathan	1	HARDCOVER	politics,classic,classic_nonfiction
+book	LiberalTotalitarianism	1	SOFTCOVER	hass,politics
+book	LiesoftheRight	1	SOFTCOVER	politics
+book	LifeAmongtheStars	1	BOTH	biography
+book	LifeandDeathinthePostbellumSouth	1	BOTH	history
+book	LifeBeforeMan	1	SOFTCOVER	school_textbook,science,history,nature
+book	LifeGoals	1	SOFTCOVER	sports
+book	LifeintheArcticCircle	1	SOFTCOVER	nature
+book	LifeintheLakes	1	SOFTCOVER	nature
+book	LifeintheMiddle	1	BOTH	general_fiction
+book	LifeintheScreechingCondors	1	BOTH	military
+book	LifeontheCourt	1	SOFTCOVER	sports
+book	LifeOntheGreenTable	1	SOFTCOVER	sports
+book	LifeUnderBrightonPier	1	SOFTCOVER	general_fiction
+book	LifeUndertheSea	1	BOTH	photo_special
+book	LincolnTheKentuckyPresident	1	SOFTCOVER	politics,history
+book	LineGoUpHowInsiderTradingDestroyedtheMarket	1	SOFTCOVER	business
+book	LipstickDoneRight	1	BOTH	fashion
+book	LittleWomen	1	BOTH	classic_fiction,classic,childs
+book	LivesoftheApostles	1	SOFTCOVER	history,religion
+book	LivesoftheFoundingFathers	1	BOTH	biography,history
+book	LivingWithFearMyStory	1	SOFTCOVER	sad_non_fiction
+book	LockedFromtheInside	1	BOTH	crime_fiction
+book	LogisticsWhereHowandWhy	1	HARDCOVER	business
+book	LongTermIllnessManagement	1	BOTH	medical
+book	LookingBackward20001887	1	HARDCOVER	classic_fiction,classic
+book	LookingfortheLight	1	SOFTCOVER	sad_non_fiction
+book	LosAngelessInsaneWorldofMusic	1	BOTH	music
+book	LosethePounds	1	SOFTCOVER	diet
+book	LostatSeaHowILived	1	BOTH	adventure_non_fiction
+book	LouisvilleintheNineteenthCentury	1	BOTH	school_textbook,history
+book	LouisvilleLightsAliensorMassHysteria	1	BOTH	occult,conspiracy
+book	LouisvilleSinglesDirectoryJuly93	1	SOFTCOVER	sexy,relationship
+book	LouisvilleSinglesDirectoryJune93	1	SOFTCOVER	sexy,relationship
+book	LouisvilleSinglesDirectoryMay93	1	SOFTCOVER	sexy,relationship
+book	LoveAll	1	SOFTCOVER	sports
+book	LoveatLast	1	BOTH	romance
+book	LoveRhombus	1	SOFTCOVER	romance
+book	LovelyDogs	1	HARDCOVER	nature
+book	Macbeth	1	SOFTCOVER	classic_fiction,classic
+book	MadeManRealLifeintheMafia	1	SOFTCOVER	true_crime
+book	MagicalWoodlandAShockingInvestigation	1	SOFTCOVER	true_crime
+book	MagicalWoodlandBoristheBadger	1	HARDCOVER	childs_picture_special
+book	MagicalWoodlandFluffyfoottheRabbit	1	HARDCOVER	childs_picture_special
+book	MagicalWoodlandFreddytheFox	1	HARDCOVER	childs_picture_special
+book	MagicalWoodlandFurberttheSquirrel	1	HARDCOVER	childs_picture_special
+book	MagicalWoodlandJacquestheBeaver	1	HARDCOVER	childs_picture_special
+book	MagicalWoodlandMoleytheMole	1	HARDCOVER	childs_picture_special
+book	MagicalWoodlandPancaketheHedgehog	1	HARDCOVER	childs_picture_special
+book	MagicalWoodlandSpiffotheRaccoon	1	HARDCOVER	
+book	MagicianofOccia	1	SOFTCOVER	fantasy
+book	MagickRitualsandDaemons	1	HARDCOVER	occult
+book	MaintainingMorale	1	BOTH	military
+book	MakeUpGuideForGirls	1	SOFTCOVER	teens,fashion
+book	MakingHeadlines	1	BOTH	general_fiction
+book	MakingHoneyLessonsFromBees	1	SOFTCOVER	self_help
+book	MammalsofEurope	1	HARDCOVER	nature
+book	ManagingExpectationsandBreakingBadNews	1	HARDCOVER	medical
+book	MarisasDilemma	1	BOTH	general_fiction
+book	MarrowoftheGods	1	BOTH	fantasy
+book	MathandMadness	1	BOTH	biography,science
+book	MattsMathGuideForTeens	1	SOFTCOVER	teens
+book	MedievalMonasteryMurderATrueStory	1	SOFTCOVER	true_crime
+book	Meditations	1	BOTH	philosophy,classic
+book	MensHairDoneRight	1	BOTH	fashion
+book	MentalHealthManagement	1	HARDCOVER	medical
+book	MicahsAlmanac1990	1	HARDCOVER	farming
+book	MicahsAlmanac1991	1	HARDCOVER	farming
+book	MicahsAlmanac1992	1	HARDCOVER	farming
+book	MiddleClassVillains	1	SOFTCOVER	classic_fiction,play,classic
+book	Middlemarch	1	HARDCOVER	classic_fiction,classic
+book	MindFireTrueStoriesFromaPyrokinetic	1	SOFTCOVER	occult
+book	MindFirstBodySecond	1	SOFTCOVER	self_help,new_age,quackery
+book	MineCountyMartins	1	BOTH	general_fiction
+book	MinutesFromArmageddonTheCubanMissileCrisis	1	BOTH	history
+book	MissNewsomsSchoolForBoldWitches	1	SOFTCOVER	childs
+book	MobyDick	1	BOTH	classic_fiction,classic
+book	Monica	1	SOFTCOVER	childs
+book	Montana	1	SOFTCOVER	classic_fiction,play,classic
+book	MooQuackWoof	1	HARDCOVER	childs
+book	MoonMadnessTheJerryJonesStory	1	BOTH	biography,music
+book	MostEvilPeopleinHistory	1	SOFTCOVER	adventure_non_fiction
+book	MotherofSoldiers	1	SOFTCOVER	classic_fiction,play,classic
+book	MothersBoy	1	SOFTCOVER	horror
+book	MrsDalloway	1	SOFTCOVER	classic_fiction,classic
+book	MrsMuscles	1	SOFTCOVER	sexy
+book	MulhollandMurder	1	SOFTCOVER	
+book	MulletsandCurtainsACoolDudesHairGuide	1	SOFTCOVER	teens
+book	MusicRevolution	1	BOTH	music
+book	MusicalPoetrySomeTipsforLyrics	1	BOTH	music
+book	MyFirstAtlas	1	HARDCOVER	childs
+book	MyFirstBicycle	1	HARDCOVER	childs
+book	MyFirstPet	1	SOFTCOVER	childs
+book	MyMothersApron	1	SOFTCOVER	
+book	MyOnlyGoalistoSaveYourSoul	1	SOFTCOVER	quigley,conspiracy
+book	MyOutbackAdventures	1	SOFTCOVER	travel
+book	MySpecialBaby	1	HARDCOVER	childs
+book	MySweetBoy	1	BOTH	sad_non_fiction
+book	MyVisionforKentucky	1	SOFTCOVER	politics
+book	MysteryofthePinefallMiners	1	SOFTCOVER	western
+book	NailPolishDoneRight	1	SOFTCOVER	fashion
+book	NannyBunnysBedtimeTales	1	SOFTCOVER	childs
+book	NanomachinesDangeroftheComingCentury	1	SOFTCOVER	conspiracy
+book	NapoleonsEngland	1	SOFTCOVER	scifi
+book	NationalNews	1	BOTH	general_fiction
+book	NearDeathNewPerspectives	1	BOTH	self_help,new_age,religion
+book	NecromancyTheTrueArtofRaisingtheDead	1	BOTH	occult
+book	Nesting	1	BOTH	general_fiction
+book	NetUSHowtheInternetWillRevolutioniseDemocracy	1	SOFTCOVER	politics
+book	Neurology	1	HARDCOVER	medical
+book	NewAtlantis	1	HARDCOVER	classic_fiction,classic
+book	NewVoyagestoNorthAmerica	1	HARDCOVER	history,classic,classic_nonfiction
+book	NiceCats	1	BOTH	photo_special
+book	NickDeathknellTexasRanger	1	SOFTCOVER	western
+book	Nightfire	1	BOTH	thriller
+book	999DailyHabitsofSuccessfulBusinessmen	1	HARDCOVER	business
+book	NineteenAughtEight	1	SOFTCOVER	scifi
+book	92ASeasonFromHell	1	SOFTCOVER	sports
+book	NixonandWatergate	1	BOTH	biography,history
+book	NoHurdleTooHigh	1	SOFTCOVER	sports
+book	NolansGuidetoPhotography	1	SOFTCOVER	art
+book	NoonShowdown	1	BOTH	western
+book	NorthvSouthTheCivilWar	1	HARDCOVER	school_textbook,history,military,military_history
+book	NosyNate	1	BOTH	childs_picture_special
+book	NosyNateAttheHospital	1	BOTH	childs_picture_special
+book	NosyNateVisitstheZoo	1	BOTH	childs_picture_special
+book	NothingtoLoseButOurChains	1	SOFTCOVER	politics
+book	NuclearWeaponsRelicsofHistory	1	SOFTCOVER	military,military_history
+book	NudityAnArtisticGuide	1	BOTH	photo_special
+book	NumberOneFan	1	SOFTCOVER	horror
+book	OedipusRex	1	SOFTCOVER	classic_fiction,play,classic
+book	OfficeEfficiency	1	HARDCOVER	business
+book	OfficerMentalHealthGuide	1	HARDCOVER	policing
+book	OhTheThingsYoullDo	1	SOFTCOVER	childs
+book	OilofLiesTheGulfofAlaskaSpill	1	SOFTCOVER	true_crime
+book	OldAgeandSenility	1	BOTH	medical
+book	OldNewYork	1	SOFTCOVER	history
+book	OliverTwist	1	SOFTCOVER	classic_fiction,classic
+book	OntheOriginofSpecies	1	HARDCOVER	classic,classic_nonfiction
+book	OntheTrailofJuanSanchez	1	SOFTCOVER	true_crime
+book	OnTourWithJoeJohnson	1	BOTH	music
+book	OneFrameataTime	1	SOFTCOVER	cinema
+book	101BeautifulOutfitIdeas	1	BOTH	fashion
+book	101MOREBeautifulOutfitIdeas	1	SOFTCOVER	fashion
+book	OneSmallStepTheApolloStory	1	BOTH	school_textbook,history
+book	OneStreetAtaTime	1	SOFTCOVER	politics
+book	OohMatronATrueStoryofLust	1	SOFTCOVER	sexy
+book	OperationFortKnox	1	SOFTCOVER	thriller
+book	OpticalIllusions	1	BOTH	childs_picture_special
+book	OrationsofCicero	1	SOFTCOVER	history,classic
+book	OriginsoftheMoon	1	SOFTCOVER	science
+book	OSCCYearbook1991	1	HARDCOVER	sports
+book	OSCCYearbook1992	1	HARDCOVER	sports
+book	Othello	1	SOFTCOVER	classic_fiction,classic
+book	OurFailingInfrastructure	1	SOFTCOVER	politics
+book	OurFalseHistories	1	SOFTCOVER	history
+book	OurFriendtheMoon	1	SOFTCOVER	childs_picture_special
+book	OurGreenEarth	1	SOFTCOVER	school_textbook,science,nature
+book	OurLiberalFoundingFathers	1	SOFTCOVER	politics
+book	OurLordCelebrity	1	SOFTCOVER	classic_fiction,play,classic
+book	OurWayANewreligionCommunityYOUCanJoin	1	SOFTCOVER	quigley,conspiracy
+book	OutoftheAirlock	1	SOFTCOVER	adventure_non_fiction
+book	OvertheAbyss	1	SOFTCOVER	sports
+book	OzymandiasandOtherPoems	1	BOTH	classic_fiction,classic
+book	PProgrammingForBeginners	1	SOFTCOVER	school_textbook,computer
+book	PaintingforAnyone	1	SOFTCOVER	art
+book	PaintingwithOils	1	SOFTCOVER	art
+book	PaintingwithWatercolors	1	SOFTCOVER	art
+book	PansyBolton	1	SOFTCOVER	horror
+book	PapaAlphaTango	1	SOFTCOVER	adventure_non_fiction,military
+book	ParisRunwayDiaries	1	SOFTCOVER	fashion
+book	PathologyofCommonViruses	1	BOTH	medical
+book	PathstoFreedomTheUndergroundRailroad	1	BOTH	history
+book	PatientCare	1	HARDCOVER	medical
+book	PaulaandthePanda	1	SOFTCOVER	childs
+book	Pediatrics	1	BOTH	medical
+book	PencilDrawingGuide	1	BOTH	art
+book	PeterPan	1	SOFTCOVER	classic_fiction,classic,childs
+book	PhilosophiesoftheOldWorld	1	SOFTCOVER	philosophy,history,religion
+book	PhotoFinish	1	SOFTCOVER	sports
+book	Photofit	1	BOTH	crime_fiction
+book	PhotographingtheHumanBody	1	BOTH	photo_special
+book	PianoforBeginners	1	HARDCOVER	music
+book	PicassoandCubism	1	SOFTCOVER	art
+book	PinnedDown	1	SOFTCOVER	sports
+book	PistolsatMidnight	1	SOFTCOVER	western
+book	PitchingOut	1	SOFTCOVER	baseball,sports
+book	PlanetofDreams	1	SOFTCOVER	scifi
+book	PlanetoftheDaffodils	1	SOFTCOVER	scifi
+book	PlasticSurgery	1	HARDCOVER	medical
+book	PleistoceneLand	1	BOTH	general_fiction
+book	PokerforBeginners	1	SOFTCOVER	sports
+book	PokerTipsStraightfromtheStrip	1	BOTH	sports
+book	PoliceReforms	1	BOTH	policing
+book	PolicingandtheConstitution	1	SOFTCOVER	policing,legal
+book	PolicingModernAmerica	1	BOTH	policing
+book	Politics	1	HARDCOVER	politics,classic,classic_nonfiction
+book	PollsandCollegesHowElectionsWork	1	SOFTCOVER	politics
+book	PostImpressionismAPrimer	1	SOFTCOVER	art
+book	PraiseThroughSong	1	SOFTCOVER	music,religion
+book	PregnancyandNewbornBabyGuide	1	BOTH	medical
+book	PregnancyCare	1	BOTH	medical
+book	PreparingFortheFuture	1	SOFTCOVER	teens
+book	PrideandPrejudice	1	BOTH	classic_fiction,romance,classic
+book	PrincipalDoctrines	1	HARDCOVER	philosophy,classic,classic_nonfiction
+book	PromOutfitsForHimandHer	1	SOFTCOVER	teens
+book	PropertyLawAShortGuide	1	HARDCOVER	legal,politics
+book	PuckOffTheLifeofaHockeyRebel	1	SOFTCOVER	sports
+book	PunchingAboveMyWeight	1	BOTH	sports
+book	QPRInTheirOwnWords	1	SOFTCOVER	sports
+book	QuarterbackFullLife	1	SOFTCOVER	sports
+book	QuestionableEthicsTheRiversideRangersStory	1	BOTH	baseball,sports
+book	Railroaded	1	BOTH	western
+book	RallyingHandbook	1	SOFTCOVER	sports
+book	Rampant	1	SOFTCOVER	romance
+book	RapsnRhymes	1	BOTH	music
+book	RaquelRogersTheBlondBombshell	1	SOFTCOVER	cinema
+book	ReaganActingPresident	1	HARDCOVER	biography,history
+book	RealLifeSharkAttacks	1	SOFTCOVER	adventure_non_fiction
+book	RedEuropeANovelFromAnotherHistory	1	SOFTCOVER	scifi
+book	RedRingofFireTheComingPacificRimDisaster	1	SOFTCOVER	conspiracy
+book	RedWhiteandBlownUp	1	BOTH	military
+book	Rembrandt	1	SOFTCOVER	art
+book	ReportingCorruption	1	BOTH	policing
+book	RevelationsPastorFuture	1	SOFTCOVER	religion
+book	RhinoHornAChineseCure	1	SOFTCOVER	quackery
+book	RhodeIslandRomance	1	BOTH	romance
+book	RightsofMan	1	HARDCOVER	history,classic
+book	RitualsofLucifer	1	HARDCOVER	occult
+book	RiversideRangersAHistoryofHeroes	1	SOFTCOVER	baseball,sports
+book	RobinsonCrusoe	1	SOFTCOVER	classic_fiction,classic
+book	RomaInvicta	1	BOTH	history
+book	RomeoandJuliet	1	SOFTCOVER	classic_fiction,romance,classic
+book	Roundworld	1	SOFTCOVER	fantasy
+book	Route66	1	HARDCOVER	travel
+book	RudyGradyTheLouisvilleLegend	1	BOTH	sports
+book	RugbyEuropeanFootball	1	SOFTCOVER	sports
+book	RunningADatabase	1	SOFTCOVER	computer
+book	RunningOutofAir	1	SOFTCOVER	scifi
+book	RunningYourTroublesAway	1	SOFTCOVER	sports,self_help
+book	SaddamsForces	1	SOFTCOVER	military
+book	Safari	1	BOTH	photo_special
+book	Salome	1	SOFTCOVER	classic_fiction,play,classic
+book	SaloonShowdown	1	SOFTCOVER	western
+book	SamuraiofSlaftopX	1	BOTH	fantasy
+book	Sand	1	SOFTCOVER	scifi
+book	SatansPuppetsTheTruthBehindtheLargestChurches	1	SOFTCOVER	quigley,conspiracy
+book	SayCanYouSee	1	SOFTCOVER	military
+book	ScenicVistas	1	BOTH	photo_special
+book	Scope	1	SOFTCOVER	thriller
+book	ScottishTrails	1	HARDCOVER	travel
+book	ScreamQueen	1	SOFTCOVER	cinema
+book	SculptureforAnyone	1	SOFTCOVER	art
+book	SearchfortheZodiac	1	SOFTCOVER	true_crime
+book	SearchingforEvidence	1	BOTH	policing
+book	SecondAmendmentFirstRight	1	SOFTCOVER	hass,politics
+book	SecretsofaPerfectMarriage	1	SOFTCOVER	relationship
+book	SecretsofEverydayClothes	1	BOTH	fashion
+book	SecretsofGolfCourseDesign	1	SOFTCOVER	sports,golf
+book	SecretsoftheRaleighIncident	1	SOFTCOVER	conspiracy
+book	SecretsoftheSurgeons	1	SOFTCOVER	quackery
+book	SecuringtheEvidence	1	BOTH	policing
+book	SeeingtheHolySpirit	1	SOFTCOVER	religion
+book	SeeingThroughStereotypes	1	HARDCOVER	policing
+book	SeeingtoTheirEveryNeed	1	SOFTCOVER	sexy
+book	SelectBiblePassages	1	HARDCOVER	religion
+book	SelfRelianceandOtherEssays	1	BOTH	classic
+book	SenseandSensibility	1	BOTH	classic_fiction,romance,classic
+book	SentOffTheStoryofRoyBunn	1	SOFTCOVER	sports
+book	SermonontheMount	1	HARDCOVER	religion
+book	SettlersHo	1	SOFTCOVER	western
+book	SevenCorporatePrinciples	1	HARDCOVER	business
+book	17TimesHumanityAlmostWentEXTINCT	1	SOFTCOVER	adventure_non_fiction
+book	SeveredWigsTheFrenchRevolution	1	HARDCOVER	history,military,military_history
+book	SexuallyTransmittedDiseases	1	BOTH	medical
+book	SexySecretsoftheStars	1	SOFTCOVER	sexy
+book	ShellfishoftheAtlantic	1	SOFTCOVER	nature
+book	ShipsandGuns	1	HARDCOVER	military
+book	ShipwrecksandCommentaries	1	HARDCOVER	classic
+book	SilasMarner	1	HARDCOVER	classic_fiction,classic
+book	SingAwaytheWar	1	SOFTCOVER	classic_fiction,play,classic
+book	SingLikethePros	1	BOTH	music
+book	SingOnceMore	1	SOFTCOVER	classic_fiction,play,classic
+book	SingingThroughthePain	1	BOTH	biography,teens,self_help,music
+book	SinsillaTheGreatestMetalBandofAllTime	1	SOFTCOVER	biography,music
+book	SixShooterandLittleGreen	1	SOFTCOVER	western
+book	SkatingandGrinding	1	SOFTCOVER	sports
+book	SlamDunk	1	SOFTCOVER	sports
+book	SlavesofArnokDwarfEmpire	1	BOTH	fantasy
+book	SlowDescent	1	SOFTCOVER	scifi
+book	SmallBlessingsLifeinaConvent	1	BOTH	religion
+book	SmileAcrossTheAisle	1	SOFTCOVER	politics
+book	SnowontheMountain	1	BOTH	general_fiction
+book	SolarFlaresAnApocalypticDanger	1	SOFTCOVER	conspiracy
+book	SpaceCommandoTakeover	1	SOFTCOVER	scifi
+book	SpaceCrewAttackoftheJansarians	1	SOFTCOVER	scifi
+book	SpaceCrewTrailofOllarfsPyramid	1	SOFTCOVER	scifi
+book	SpaceCrewWhoStoletheSilkRoad	1	SOFTCOVER	scifi
+book	SpaceIsitTooBig	1	SOFTCOVER	science
+book	SpawnlootDesolation	1	BOTH	horror
+book	SpeaktotheAngels	1	BOTH	occult
+book	SpecialForcesTheSharpEdgeofFreedom	1	BOTH	history,military,military_history
+book	SpectralSeven	1	SOFTCOVER	thriller
+book	SpidersandSnakes	1	HARDCOVER	nature
+book	SpikeMountain	1	SOFTCOVER	fantasy
+book	Sports2000WhattheFutureMayHold	1	SOFTCOVER	sports
+book	SportsoftheAncients	1	SOFTCOVER	sports
+book	SportsPhotography	1	BOTH	photo_special
+book	SpottheClues	1	BOTH	childs_picture_special
+book	SpotsandShavingWhatIWishIKnew	1	SOFTCOVER	teens
+book	SprintingTowardFreedom	1	SOFTCOVER	sports
+book	StalinTheRedConqueror	1	BOTH	biography,history,military
+book	StateLawGuide	1	HARDCOVER	legal,politics
+book	StealthAircraftAHistory	1	BOTH	military
+book	SteamshipHurricaneAnInsideLook	1	BOTH	biography,teens,music
+book	StockTradingTipsFromaWallStreetMillionaire	1	HARDCOVER	business
+book	StopCryingStartLiving	1	SOFTCOVER	sad_non_fiction,self_help
+book	StopCursingMommy	1	SOFTCOVER	sad_non_fiction
+book	Stuck	1	BOTH	general_fiction
+book	StudyLessStudyBetter	1	SOFTCOVER	teens
+book	StudyNotesFromaStraightAStudent	1	SOFTCOVER	teens
+book	StyleIcons	1	BOTH	photo_special
+book	SueandCountersue	1	SOFTCOVER	legal,politics
+book	SufferingandSinWhatisGodsPlan	1	SOFTCOVER	religion
+book	SuffragettesDeedsNotWords	1	SOFTCOVER	politics
+book	SuitedandBootedSucceedWiththeRightClothes	1	SOFTCOVER	self_help,fashion
+book	SuitsandTopHats	1	BOTH	fashion
+book	SurfingOnlineFunForTheWholeFamily	1	SOFTCOVER	computer
+book	SurgeryThroughYourGuardianAngel	1	SOFTCOVER	new_age,quackery
+book	SurrenderoftheSioux	1	SOFTCOVER	western
+book	SurvivingSATs	1	SOFTCOVER	teens
+book	SurvivingTornadoes	1	SOFTCOVER	adventure_non_fiction
+book	SWATANewApproach	1	HARDCOVER	policing
+book	TalesFromtheFrontlines	1	SOFTCOVER	military
+book	TalesoftheEarpBrothers	1	SOFTCOVER	western
+book	TalkingtoOtherTeens	1	SOFTCOVER	teens
+book	TangoDelta	1	SOFTCOVER	thriller
+book	TanksandPlanes	1	HARDCOVER	military
+book	TaoTeChing	1	BOTH	philosophy,classic
+book	TaurusMeetsLeoAnAstrologicalGuidetoLove	1	SOFTCOVER	relationship
+book	TeaWithTeddy	1	HARDCOVER	childs
+book	Teamaidens	1	BOTH	fantasy
+book	TechGeniusTheKirrusStory	1	BOTH	biography,computer
+book	1001DaysattheCinema	1	SOFTCOVER	cinema
+book	TenderButtons	1	SOFTCOVER	classic_fiction,classic
+book	TendingGoals	1	SOFTCOVER	sports
+book	TennesseeTemptation	1	BOTH	romance
+book	Terraform	1	BOTH	scifi
+book	TexasTurmoil	1	BOTH	romance
+book	ThankGodforUnions	1	SOFTCOVER	politics
+book	TheAddisAbabaInjunction	1	SOFTCOVER	thriller
+book	TheAdventuresofPinocchio	1	BOTH	classic_fiction,classic,childs
+book	TheAdventuresofTomSawyer	1	BOTH	classic_fiction,classic,childs
+book	TheAdventuresofTooksBear	1	BOTH	childs
+book	TheAeneid	1	SOFTCOVER	classic_fiction,classic
+book	TheAgeofInnocence	1	HARDCOVER	classic_fiction,classic
+book	TheAlacatrazRevelation	1	SOFTCOVER	general_fiction
+book	TheAlcatrazRevelation	1	SOFTCOVER	horror
+book	TheAmericanCrisis	1	HARDCOVER	classic
+book	TheAmericanJusticeSystem	1	SOFTCOVER	policing
+book	TheAmericasBeforeColumbus	1	BOTH	school_textbook,history
+book	TheAngelsArentThere	1	BOTH	science
+book	TheAntiFederalistPapers	1	HARDCOVER	history,classic,classic_nonfiction
+book	TheArtofWar	1	HARDCOVER	history,classic,classic_nonfiction,military
+book	TheAutobiographyofBenjaminFranklin	1	HARDCOVER	history,classic,classic_nonfiction
+book	TheBacteriaFarmers	1	BOTH	scifi
+book	TheBarberofSeville	1	SOFTCOVER	classic_fiction,play,classic
+book	TheBattleoftheSomme	1	BOTH	history,military,military_history
+book	TheBeautyofAfrica	1	SOFTCOVER	travel
+book	TheBestSportsTeamsofAllTime	1	HARDCOVER	sports
+book	TheBible	1	BOTH	religion,bible
+book	TheBigBookofScience	1	HARDCOVER	school_textbook,childs
+book	TheBirthofModernHate	1	BOTH	history
+book	TheBirthofNumbers	1	SOFTCOVER	science
+book	TheBlackArts	1	BOTH	occult
+book	TheBlood	1	HARDCOVER	medical
+book	TheBookofHealing	1	BOTH	philosophy,classic,classic_nonfiction
+book	TheBookofIngeniousMechanicalDevices	1	BOTH	classic,classic_nonfiction
+book	TheBoyBandHandbook	1	BOTH	teens,music
+book	TheBraveLakota	1	SOFTCOVER	western
+book	TheBriefcase	1	BOTH	thriller
+book	TheBritsAreBack	1	BOTH	music
+book	TheBrothersKaramazov	1	BOTH	classic_fiction,classic
+book	TheCallofCthulhu	1	SOFTCOVER	classic_fiction,horror,classic
+book	TheCalloftheWild	1	HARDCOVER	classic_fiction,classic
+book	TheCarCrashThatChangedMyLife	1	BOTH	sad_non_fiction
+book	TheCaskofAmontillado	1	HARDCOVER	classic_fiction,horror,classic
+book	TheCherryOrchard	1	SOFTCOVER	classic_fiction,classic
+book	TheChoctawsofMuleForest	1	SOFTCOVER	western
+book	TheClassifiedSecretsofWeightLoss	1	SOFTCOVER	diet
+book	TheClumsyMister	1	BOTH	childs_picture_special
+book	TheComingCataclysmRepentandBeSaved	1	SOFTCOVER	quigley,history,conspiracy
+book	TheComingPandemic	1	SOFTCOVER	conspiracy
+book	TheComingPoliticalCrisis	1	BOTH	politics
+book	TheCompleteMelvilleMedicalDiet	1	SOFTCOVER	diet
+book	TheCornMazeSlayings	1	SOFTCOVER	true_crime
+book	TheCountofMonteCristo	1	BOTH	classic_fiction,classic
+book	TheCraftofTrading	1	SOFTCOVER	business
+book	TheCryingoftheFoxes	1	SOFTCOVER	horror
+book	TheCubanMissileWar	1	SOFTCOVER	scifi
+book	TheCuringPrayer	1	SOFTCOVER	new_age,quackery
+book	TheCurtain	1	BOTH	general_fiction
+book	TheDarkSideofUsenets	1	SOFTCOVER	computer
+book	TheDisappearanceofBrendaandColleenBush	1	SOFTCOVER	sad_non_fiction,true_crime
+book	TheDivineComedy	1	SOFTCOVER	classic_fiction,classic,religion
+book	TheDogGoblinCompanion	1	SOFTCOVER	cinema
+book	TheDollHouse	1	SOFTCOVER	classic_fiction,play,classic
+book	TheDonkeyandCart	1	SOFTCOVER	general_fiction
+book	TheDreadedKnock	1	BOTH	general_fiction
+book	TheDublinConfrontation	1	SOFTCOVER	thriller
+book	TheEasternFront	1	HARDCOVER	history,military,military_history
+book	TheEmeraldIsle	1	HARDCOVER	travel
+book	TheEmptyOceans	1	SOFTCOVER	scifi
+book	TheEndofAllDangers	1	SOFTCOVER	thriller
+book	TheEndOfOtherLives	1	SOFTCOVER	sad_non_fiction
+book	TheEyePopper	1	SOFTCOVER	horror
+book	TheFalloftheRomanEmpire	1	HARDCOVER	history,classic,classic_nonfiction
+book	TheFallacyofModernLife	1	SOFTCOVER	quigley,conspiracy
+book	TheFederalistPapers	1	HARDCOVER	history,classic,classic_nonfiction
+book	TheFeelingofLove	1	SOFTCOVER	romance
+book	TheFillYourToiletWithGravyDiet	1	SOFTCOVER	diet
+book	TheFirstOlympics	1	SOFTCOVER	sports
+book	TheFolkloreofKnox	1	BOTH	occult,history
+book	TheForestCabinMassacre	1	SOFTCOVER	true_crime
+book	TheForgetfulMiss	1	BOTH	childs_picture_special
+book	TheFortyCabbagesADayDiet	1	SOFTCOVER	diet
+book	TheFourBooks	1	HARDCOVER	philosophy,classic,classic_nonfiction
+book	TheFrenchResistance	1	BOTH	military,military_history
+book	TheGetaway	1	SOFTCOVER	crime_fiction
+book	TheGhostDance	1	SOFTCOVER	western
+book	TheGlowingOhioRadioactiveWasteinOurWater	1	SOFTCOVER	conspiracy
+book	TheGodsofPegana	1	HARDCOVER	classic_fiction,fantasy,classic
+book	TheGrandDame	1	SOFTCOVER	classic_fiction,classic
+book	TheGreatGatsby	1	BOTH	classic_fiction,classic
+book	TheHappyMiss	1	BOTH	childs_picture_special
+book	TheHauntingoftheDerrinHotel	1	BOTH	horror
+book	TheHeirtoChristMyStory	1	SOFTCOVER	quigley,conspiracy
+book	TheHermeticPhilosophy	1	SOFTCOVER	occult
+book	TheHighwaysofKnoxCountry	1	SOFTCOVER	romance
+book	TheHistoryofAnimation	1	BOTH	art
+book	TheHoundoftheBaskervilles	1	HARDCOVER	classic_fiction,classic,crime_fiction
+book	TheHumanBodyOurInsides	1	SOFTCOVER	science
+book	TheHungryMister	1	BOTH	childs_picture_special
+book	TheIliad	1	HARDCOVER	classic_fiction,classic
+book	TheImmuneSystem	1	BOTH	medical
+book	TheImportanceofBeingEarnest	1	SOFTCOVER	classic_fiction,play,classic
+book	TheIncrediblyNauseousButterfly	1	BOTH	childs_picture_special
+book	TheInnocentsAbroad	1	BOTH	classic_fiction,classic
+book	TheIslamicGoldenAge	1	BOTH	history
+book	TheIslandofDrMoreau	1	BOTH	classic_fiction,classic,scifi
+book	TheIsleofPines	1	HARDCOVER	classic_fiction,classic
+book	TheIstanbulFelicitation	1	SOFTCOVER	thriller
+book	TheJudge	1	SOFTCOVER	thriller
+book	TheKidnappingofKatharineMcMullen	1	SOFTCOVER	true_crime
+book	TheLadyinWardSix	1	SOFTCOVER	horror
+book	TheLandofTuckedaway	1	BOTH	fantasy,childs
+book	TheLanesofKerry	1	SOFTCOVER	general_fiction
+book	TheLastMan	1	BOTH	classic_fiction,classic
+book	TheLazarusGene	1	BOTH	science
+book	TheLegendofWildBillHickok	1	SOFTCOVER	western
+book	TheLeonardBrothersDuel	1	SOFTCOVER	western
+book	TheLifeandDeathoftheBritishEmpire	1	BOTH	history
+book	TheLisbonSwindle	1	SOFTCOVER	thriller
+book	TheLittleBlackDress	1	BOTH	fashion
+book	TheLordinEverydayLife	1	SOFTCOVER	religion
+book	TheLovelyGiantMan	1	SOFTCOVER	childs
+book	TheMagicHoodie	1	BOTH	childs
+book	TheMagicHoodieSigned	1	HARDCOVER	childs
+book	TheMagicofDoingNothing	1	SOFTCOVER	self_help
+book	TheMarriageofFigaro	1	SOFTCOVER	classic_fiction,play,classic
+book	TheMasqueoftheRedDeath	1	HARDCOVER	classic_fiction,horror,classic
+book	TheMeaningofDreams	1	SOFTCOVER	occult
+book	TheMeccanIlluminations	1	BOTH	philosophy,classic,classic_nonfiction
+book	TheMessyMiss	1	BOTH	childs_picture_special
+book	TheMetamorphosis	1	BOTH	classic_fiction,classic
+book	TheMightyOak	1	SOFTCOVER	nature
+book	TheMildestSaloonintheWest	1	SOFTCOVER	western
+book	TheMilitaryIndustrialComplex	1	SOFTCOVER	politics
+book	TheModeratorsArchDukesRevenge	1	SOFTCOVER	childs
+book	TheModeratorsIntotheChaosAbyss	1	SOFTCOVER	childs
+book	TheModeratorsTalesFromtheIcePalace	1	SOFTCOVER	childs
+book	TheModernArts	1	BOTH	photo_special
+book	the_moments_of_darius	1	BOTH	biography
+book	TheMojave	1	SOFTCOVER	nature
+book	TheMonasticLife	1	BOTH	religion
+book	TheMuqaddimah	1	BOTH	philosophy,classic,classic_nonfiction
+book	TheMurderofGwenStahl	1	SOFTCOVER	sad_non_fiction,true_crime
+book	TheMurderofRogerAckroyd	1	HARDCOVER	classic_fiction,classic
+book	TheMysteriousDeathofRaquelRogers	1	SOFTCOVER	cinema,true_crime
+book	TheNaughtyMister	1	BOTH	childs_picture_special
+book	TheNewWorldOrder	1	SOFTCOVER	biography,military
+book	TheNightinQuestion	1	BOTH	crime_fiction
+book	TheNightLongDay	1	SOFTCOVER	classic_fiction,play,classic
+book	TheObjection	1	BOTH	thriller
+book	TheOdyssey	1	SOFTCOVER	classic_fiction,history,classic
+book	TheOmegaDepartmentGuide	1	HARDCOVER	scifi
+book	TheOneBiteDiet	1	SOFTCOVER	diet
+book	TheOpeningArgument	1	BOTH	thriller
+book	TheOrionVariant	1	SOFTCOVER	general_fiction
+book	TheOzoneHoleHoax	1	SOFTCOVER	conspiracy
+book	TheOzoneLayerOurCosmicShield	1	SOFTCOVER	science
+book	ThePainIsntFakeTheRealWWC	1	SOFTCOVER	sports
+book	ThePastPresentandFutureofGender	1	BOTH	
+book	ThePeoplesPrincess	1	SOFTCOVER	biography
+book	ThePictureofDorianGrey	1	HARDCOVER	classic_fiction,classic
+book	ThePigskinLife	1	SOFTCOVER	sports
+book	ThePiledriverInHisWords	1	SOFTCOVER	sports
+book	ThePlainsSlayings	1	SOFTCOVER	western
+book	ThePlayboyoftheWesternWorld	1	SOFTCOVER	classic_fiction,play,classic
+book	ThePoetryofWilliamButlerYeats	1	SOFTCOVER	classic_fiction,classic
+book	ThePopesSpy	1	SOFTCOVER	thriller
+book	ThePowerofComputers	1	HARDCOVER	computer
+book	ThePrince	1	HARDCOVER	history,classic,military
+book	ThePrisonerofChillon	1	BOTH	classic_fiction,classic
+book	TheProphet	1	SOFTCOVER	classic_fiction,classic
+book	ThePurpleCloud	1	HARDCOVER	classic_fiction,classic
+book	TheQuantumZone	1	SOFTCOVER	science
+book	TheRainandtheFootsteps	1	BOTH	general_fiction
+book	TheRavenandOtherPoems	1	HARDCOVER	classic_fiction,horror,classic
+book	TheREALCureforBaldness	1	SOFTCOVER	quackery
+book	TheRedRoom	1	SOFTCOVER	classic_fiction,classic
+book	TheRedsReborn	1	SOFTCOVER	thriller
+book	TheRemediesBigPharmaHides	1	SOFTCOVER	conspiracy,quackery
+book	TheRenaissance	1	BOTH	photo_special
+book	TheRepublic	1	HARDCOVER	politics,history,classic
+book	TheRightHand	1	SOFTCOVER	scifi
+book	TheRimeoftheAncientMariner	1	BOTH	classic_fiction,classic
+book	TheRingCycle	1	SOFTCOVER	classic_fiction,play,classic
+book	TheRiversideRipper	1	SOFTCOVER	true_crime
+book	TheSadLifeofVincentVanGogh	1	SOFTCOVER	art
+book	TheSatanistCommandments	1	HARDCOVER	occult
+book	TheScarletLetter	1	SOFTCOVER	classic_fiction,classic
+book	TheScienceofSeduction	1	SOFTCOVER	self_help,sexy,relationship
+book	TheScreams	1	BOTH	horror
+book	TheSeagull	1	SOFTCOVER	classic_fiction,classic
+book	TheSecretGarden	1	BOTH	classic_fiction,classic
+book	TheSecretLoveLanguage	1	SOFTCOVER	sexy,relationship
+book	TheSettlement	1	BOTH	thriller
+book	TheSeventhTrumpet	1	SOFTCOVER	thriller
+book	TheShadowoverInnsmouth	1	SOFTCOVER	classic_fiction,horror,classic
+book	TheShadowedPlane	1	SOFTCOVER	fantasy
+book	TheShapeofFutureWars	1	SOFTCOVER	military
+book	TheShotgunsofRustlersCreek	1	SOFTCOVER	western
+book	TheShowdown	1	SOFTCOVER	horror
+book	TheSignoftheFour	1	HARDCOVER	classic_fiction,classic,crime_fiction
+book	TheSocialContract	1	HARDCOVER	politics,classic
+book	TheSoulAScientificStudy	1	SOFTCOVER	philosophy,science,new_age,religion
+book	TheStagecoachMurders	1	SOFTCOVER	western
+book	TheStoryofOil	1	BOTH	school_textbook,history
+book	TheSunAlsoRises	1	BOTH	classic_fiction,classic
+book	TheSundownSheriff	1	SOFTCOVER	western
+book	TheSupermodelManual	1	SOFTCOVER	fashion
+book	TheSupremeCourt	1	BOTH	legal,politics
+book	TheTaleofPeterRabbit	1	BOTH	classic_fiction,classic,childs
+book	TheTamperedWitness	1	BOTH	thriller
+book	TheTarfimmelChronicles	1	SOFTCOVER	scifi
+book	TheTeethoftheDead	1	BOTH	fantasy
+book	TheThingintheVent	1	BOTH	scifi
+book	TheThompsonsFamilyAnnual92In3D	1	SOFTCOVER	teens,childs
+book	TheThursdoidCompendium	1	BOTH	
+book	TheTimeMachine	1	BOTH	classic_fiction,classic,scifi
+book	TheTrial	1	BOTH	classic_fiction,classic
+book	TheTruthAboutTheCDC	1	SOFTCOVER	conspiracy,quackery
+book	TheTurbulentSixties	1	BOTH	history
+book	TheTurnoftheScrew	1	SOFTCOVER	classic_fiction,classic
+book	TheUniverse	1	BOTH	photo_special
+book	TheVirologistandDisease	1	BOTH	medical
+book	TheVisionofTundale	1	BOTH	classic_fiction,classic
+book	TheVoiceofReason	1	SOFTCOVER	hass,politics
+book	TheWalletofLoreneHilton	1	BOTH	general_fiction
+book	TheWaroftheWorlds	1	SOFTCOVER	classic_fiction,classic,scifi
+book	TheWasteLand	1	SOFTCOVER	classic_fiction,classic
+book	TheWaves	1	SOFTCOVER	classic_fiction,classic
+book	TheWealthofNations	1	HARDCOVER	classic
+book	TheWindintheWillows	1	SOFTCOVER	classic_fiction,classic,childs
+book	TheWonderofPrayer	1	SOFTCOVER	religion
+book	TheWorkersGuidetoComputers	1	HARDCOVER	business
+book	TheWorstDisastersofAllTime	1	SOFTCOVER	adventure_non_fiction
+book	TheirLossYourProfitInsideAccountingTricks	1	SOFTCOVER	business
+book	ThinkingAwaySevereIllness	1	BOTH	new_age
+book	ThinkingSmallLivingBig	1	SOFTCOVER	self_help
+book	ThoughtsoftheDearLeader	1	BOTH	fantasy
+book	ThreesaCrowd	1	SOFTCOVER	sexy
+book	ThrowLikethePros	1	SOFTCOVER	sports
+book	ThrowingOuttheTowel	1	BOTH	sports
+book	TimbergapManor	1	BOTH	general_fiction
+book	TimeforHugs	1	SOFTCOVER	childs
+book	TiredofTrouble	1	BOTH	general_fiction
+book	TotheLighthouse	1	SOFTCOVER	classic_fiction,classic
+book	TombsoftheHunted	1	SOFTCOVER	
+book	TooOldtobeSorry	1	SOFTCOVER	sports
+book	TortLaw	1	HARDCOVER	legal
+book	TorusChronicles1GlitchedHorizons	1	SOFTCOVER	scifi
+book	TorusChronicles2OriginsFromtheRifte	1	SOFTCOVER	scifi
+book	TorusChronicles3CalculatedNature	1	SOFTCOVER	scifi
+book	TorusChronicles4FateoftheSimulation	1	SOFTCOVER	scifi
+book	TorusChronicles5TheGlichanRaceVictorious	1	SOFTCOVER	scifi
+book	Tosca	1	SOFTCOVER	classic_fiction,play,classic
+book	TourdeMe	1	BOTH	sports
+book	TradingHerInForaYoungerModel	1	SOFTCOVER	sexy,relationship
+book	TransformingEconomies	1	HARDCOVER	business
+book	TrappedintheIce	1	BOTH	adventure_non_fiction
+book	TreasureIsland	1	HARDCOVER	classic_fiction,classic
+book	TrimbleSteelskin	1	SOFTCOVER	fantasy
+book	TristanandIsolde	1	SOFTCOVER	classic_fiction,play,classic
+book	TrontonTheFirstAndroid	1	BOTH	scifi
+book	TroubleattheBrainFactory	1	SOFTCOVER	scifi
+book	TrueForteanTales	1	SOFTCOVER	conspiracy,new_age
+book	TrueTalesFromKentuckysPrisons	1	SOFTCOVER	true_crime
+book	TuringBletchleysGenius	1	BOTH	biography,science,history,military
+book	TurnOneDollarIntoOneMillion	1	HARDCOVER	business
+book	TurnYourHighIQIntoBigBucks	1	SOFTCOVER	business
+book	TVsHottestCarpenters	1	SOFTCOVER	sexy
+book	24ExperimentstoTryatHome	1	HARDCOVER	childs
+book	TwentyFourTruthsaSecond	1	BOTH	cinema
+book	2030ReturnFromtheMoon	1	BOTH	scifi
+book	20000LeaguesUndertheSeas	1	SOFTCOVER	classic_fiction,classic,scifi
+book	2023IntergalacticVoyage	1	BOTH	scifi
+book	TwiceaNight	1	SOFTCOVER	sexy
+book	TwinCoffins	1	SOFTCOVER	romance,horror
+book	Twist	1	SOFTCOVER	classic_fiction,play,classic
+book	UFOsAPsychicConnection	1	SOFTCOVER	conspiracy,new_age
+book	UltimateSportsEquipmentGuide	1	SOFTCOVER	sports
+book	Ulysses	1	SOFTCOVER	classic_fiction,classic
+book	UndertheHelmet	1	BOTH	sports
+book	UndertheRug	1	BOTH	general_fiction
+book	UndertheSurface	1	SOFTCOVER	scifi
+book	UnderstandingtheOzoneLayer	1	SOFTCOVER	science
+book	UptheAvenue	1	BOTH	general_fiction
+book	UpturnedBathtub	1	SOFTCOVER	general_fiction
+book	VanityFair	1	BOTH	classic_fiction,classic
+book	Versailles73TheNightthatChangedFashion	1	SOFTCOVER	fashion
+book	VinsegtheAngelSlayer	1	BOTH	fantasy
+book	Walden	1	BOTH	classic_fiction,classic
+book	WalkingThroughAmerica	1	SOFTCOVER	nature
+book	WantedforQuestioning	1	BOTH	crime_fiction
+book	WarandDiplomacy	1	SOFTCOVER	politics
+book	WarandPeace	1	BOTH	classic_fiction,classic
+book	WarFront	1	SOFTCOVER	thriller
+book	WarintheWest	1	HARDCOVER	history,military,military_history
+book	WarontheGridiron	1	SOFTCOVER	sports
+book	WarTheNecessaryEvil	1	SOFTCOVER	military
+book	WashingtonFromtheInside	1	SOFTCOVER	politics
+book	WatchingtheStars	1	SOFTCOVER	school_textbook,science
+book	WereMadeFromtheMilkyWay	1	SOFTCOVER	science
+book	WeWillFightThemTheLifeofChurchill	1	BOTH	biography,history,military
+book	WearYourSafetyBelt	1	BOTH	sad_non_fiction
+book	WearingThin	1	BOTH	general_fiction
+book	WhataRacket	1	SOFTCOVER	sports
+book	WhatAboutCivilWrongs	1	SOFTCOVER	hass,politics
+book	WhatHappenedToArthurMichaud	1	SOFTCOVER	sad_non_fiction,true_crime
+book	WhatRainbowsAreMadeOf	1	HARDCOVER	school_textbook,childs
+book	WhatSoundIs	1	SOFTCOVER	science
+book	WhatWeDo	1	BOTH	general_fiction
+book	WhatWomenACTUALLYWant	1	SOFTCOVER	relationship
+book	WhatsintheBeefTheTruthAboutSpiffos	1	SOFTCOVER	conspiracy
+book	WhenWeDeadAwaken	1	BOTH	classic_fiction,classic
+book	WhereDoBabiesComeFrom	1	HARDCOVER	school_textbook,childs
+book	WhiskeyandBullets	1	SOFTCOVER	crime_fiction
+book	WhisperontheBreeze	1	BOTH	general_fiction
+book	WhiteMagicUsesandDangers	1	SOFTCOVER	occult
+book	WhoStoletheCookies	1	BOTH	childs_picture_special
+book	WhyCantTreesTalk	1	HARDCOVER	childs
+book	WhydidGodletithappen	1	BOTH	sad_non_fiction,religion
+book	WhyDontTheOceansDryUp	1	HARDCOVER	childs
+book	WhyIOughta	1	SOFTCOVER	hass,politics
+book	WhyImRIGHT	1	SOFTCOVER	hass,politics
+book	WhyistheSkySoBig	1	HARDCOVER	childs
+book	WhySomeLiveandSomeDied	1	SOFTCOVER	adventure_non_fiction
+book	WigsAndMore	1	SOFTCOVER	classic_fiction,play,classic
+book	WinniethePooh	1	SOFTCOVER	classic_fiction,classic
+book	WithLoveandKisses	1	BOTH	romance
+book	WomanintheNineteenthCentury	1	HARDCOVER	politics,classic
+book	WomeninArt	1	SOFTCOVER	art
+book	WorkerHealthMentalandPhysical	1	HARDCOVER	business
+book	WorldCities	1	BOTH	photo_special
+book	WorldCupFeverAPreviewofUSA94	1	HARDCOVER	sports
+book	WorldLeadersAtlas	1	BOTH	photo_special
+book	WorldsBestSoccerTeams	1	SOFTCOVER	sports
+book	WorldsTightestBeachware	1	SOFTCOVER	sexy
+book	WorldsUnlikeliestPlaneCrashes	1	SOFTCOVER	adventure_non_fiction
+book	Wormhole	1	BOTH	scifi
+book	WutheringHeights	1	BOTH	classic_fiction,classic
+book	WWCGreatestWrestlersofAllTime	1	HARDCOVER	sports
+book	XB38TheFailedExperiment	1	SOFTCOVER	scifi
+book	XtremeSkateboarding	1	SOFTCOVER	sports
+book	XYZs	1	HARDCOVER	childs
+book	YonteltheSwordsman	1	BOTH	fantasy
+book	YORLX	1	SOFTCOVER	scifi
+book	YouCanBeNormalandCool	1	SOFTCOVER	self_help
+book	YourTelnetHelper	1	SOFTCOVER	computer
+book	ZHurricanesWhatTheyDontWantYoutoKnow	1	BOTH	baseball,sports
+magazine	AirandSpaceNews	1	1950	Military
+magazine	AltF4	1	1988	Tech
+magazine	AmericanCyclist	1	1892	Sports
+magazine	AmericanHobbies	1	1902	Popular,Hobby
+magazine	AmericanPoet	1	1905	
+magazine	Andborg	1	1935	Science,Tech,Hobby
+magazine	ArtAmerica	1	1926	Art
+magazine	AuNaturel	1	1904	Outdoors
+magazine	AutomobilesMonthly	1	1927	Cars
+magazine	Backroad	1	1922	Outdoors
+magazine	Bassline	1	1954	Music
+magazine	Beauty	1	1967	Fashion
+magazine	Belief	1	1982	
+magazine	BigBiceps	1	1984	Health
+magazine	BlockoMagazine	1	1987	Childs
+magazine	BluesnJazz	1	1922	Music
+magazine	Boink	1	1925	Humor
+magazine	Brash	1	1978	Fashion
+magazine	Brief	1	1928	
+magazine	CabinFever	1	1973	Outdoors
+magazine	CardGames	1	1908	Hobby
+magazine	Charm	1	1961	Fashion
+magazine	Checkmate	1	1966	Hobby
+magazine	ChristiansTogether	1	1870	
+magazine	CigarsCaviar	1	1921	Rich
+magazine	ClassicBattles	1	1944	Military
+magazine	CodeWorld	1	1979	Tech
+magazine	Collecting	1	1921	Hobby
+magazine	CompressedBooks	1	1922	Popular
+magazine	CongressWatcher	1	1972	
+magazine	CustodialOperator	1	1992	Police
+magazine	DarkTales	1	1923	Horror
+magazine	DigitalAdventurePower	1	1983	Tech,Teens,Hobby
+magazine	DragKings	1	1978	Cars
+magazine	Economy	1	1971	Business
+magazine	Electron	1	1960	Science
+magazine	Elegant	1	1954	Popular,Fashion
+magazine	ElegantGirl	1	1960	Teens
+magazine	EverydayMotorist	1	1949	Cars
+magazine	ExecutiveLounge	1	1957	Rich
+magazine	Extinguish	1	1991	
+magazine	FamilyCaring	1	1990	
+magazine	Figary	1	1990	Popular,Humor
+magazine	Fine	1	1969	
+magazine	FineWine	1	1989	Rich
+magazine	FireSafetyNews	1	1981	Police
+magazine	FlyingSaucerJournal	1	1947	Horror
+magazine	FootballFrenzy	1	1983	Sports
+magazine	Forces	1	1968	
+magazine	Fore	1	1982	Golf,Rich,Sports
+magazine	ForeverLiving	1	1989	Health
+magazine	FowlIntentions	1	1958	Outdoors
+magazine	Freewheelin	1	1986	Teens,Sports
+magazine	FuturePaleontology	1	1987	Childs,Science
+magazine	GameZ	1	1989	Childs,Tech,Teens,Hobby,Gaming
+magazine	GhostlyHauntings	1	1991	Horror
+magazine	Greens	1	1987	Golf,Rich,Sports
+magazine	GruesomeCrimeScenes	1	1931	Horror,Crime
+magazine	HeySir	1	1990	
+magazine	HighFlyer	1	1942	Rich
+magazine	HikingFootwear	1	1987	Outdoors
+magazine	HollywoodNews	1	1962	Cinema
+magazine	HomeRun	1	1955	Sports
+magazine	HospitalTechnology	1	1982	
+magazine	HouseholdFinances	1	1986	
+magazine	ImproveYourHouse	1	1980	Popular
+magazine	InFocus	1	1971	Art
+magazine	IncredibleHeroes	1	1911	Childs,Military
+magazine	Inquire	1	1933	Popular
+magazine	JokesJokes	1	1967	Humor
+magazine	Jump	1	1979	Teens
+magazine	KentuckyDriver	1	1933	Cars
+magazine	KentuckyHorseRacing	1	1899	Sports
+magazine	KentuckyLiberal	1	1940	
+magazine	KentuckyObserver	1	1959	Popular
+magazine	KimsTanksandArmorMonthly	1	1956	Military
+magazine	KirrusComputing	1	1990	Tech
+magazine	KoolKids	1	1989	Childs
+magazine	Labyrinths	1	1991	Hobby,Gaming
+magazine	LatestForensics	1	1992	Police,Crime
+magazine	Lifestyle	1	1990	Popular
+magazine	LouisvilleBusinessReview	1	1919	Business
+magazine	LouisvilleLaughter	1	1939	Humor
+magazine	MajesticBigGame	1	1923	Outdoors
+magazine	MalpracticeInsuranceMonthly	1	1990	Rich
+magazine	MansHealth	1	1986	Popular,Health
+magazine	MarketsMonthly	1	1958	Business
+magazine	Me	1	1989	
+magazine	Merc	1	1984	Military
+magazine	ModernDance	1	1990	Art
+magazine	ModernTrains	1	1925	
+magazine	MonstrousTrucks	1	1975	Cars,Teens
+magazine	MossyRock	1	1967	Popular,Music
+magazine	MotorcycleEnthusiast	1	1950	Cars
+magazine	MoviesWeekly	1	1934	Cinema
+magazine	NationalCelebs	1	1948	Popular
+magazine	NatureFacts	1	1930	Childs
+magazine	Newsday	1	1989	Popular
+magazine	Newton	1	1956	Popular,Science
+magazine	Numisatics	1	1967	
+magazine	OldWestLife	1	1911	
+magazine	OpenMind	1	1953	Science
+magazine	OSCCInsider	1	1951	Cars,Sports
+magazine	PaleGnome	1	1990	Hobby,Gaming
+magazine	Parentage	1	1989	
+magazine	Paws	1	1988	Childs
+magazine	PhilatelyLately	1	1990	
+magazine	Photospread	1	1986	Art
+magazine	Piledriver	1	1989	Teens,Sports
+magazine	PoliceFiles	1	1940	Police,Crime
+magazine	Proletariat	1	1917	
+magazine	ReadingsMonthly	1	1920	Popular
+magazine	RealEstateInvestment	1	1982	Rich,Business
+magazine	ReelinginandGear	1	1979	Outdoors
+magazine	Revelations	1	1970	
+magazine	RockOut	1	1980	Music,Teens
+magazine	RunningLife	1	1986	Health
+magazine	RunningnGunning	1	1978	Firearm
+magazine	Scoped	1	1977	Firearm
+magazine	ScreenShriek	1	1963	Horror
+magazine	SecondAmendment	1	1990	Firearm
+magazine	ShortsIllustrated	1	1954	Fashion
+magazine	SilverScreen	1	1937	Cinema
+magazine	Sixteen	1	1944	Teens
+magazine	Skeptical	1	1976	Science
+magazine	SongandDance	1	1921	Music
+magazine	Sorbes	1	1916	Business
+magazine	SouthernLiteraryReview	1	1911	
+magazine	SportsStats	1	1900	Sports
+magazine	Sprinter	1	1986	Health
+magazine	StPatricksJournal	1	1903	
+magazine	StandYourGround	1	1988	Firearm
+magazine	StockTrends	1	1983	Business
+magazine	Style	1	1957	Fashion
+magazine	StyleLife	1	1963	
+magazine	SuspectsandWitnesses	1	1929	Police
+magazine	TPower	1	1985	Golf,Rich,Sports
+magazine	TakeaLife	1	1990	Crime
+magazine	Telltale	1	1989	Popular
+magazine	TheBiclops	1	1984	Hobby,Gaming
+magazine	TheBigApple	1	1925	
+magazine	TheForeignReview	1	1914	
+magazine	TheNationalist	1	1955	
+magazine	TheWallStreetPost	1	1923	Business
+magazine	TheWorldWars	1	1948	Military
+magazine	Thresher	1	1966	Teens,Sports
+magazine	TodaysBuilder	1	1979	
+magazine	Trailbeaters	1	1972	Outdoors
+magazine	TruckingHeaven	1	1975	Cars
+magazine	TrueCrimeStories	1	1954	Crime
+magazine	TrueSerialKillings	1	1970	Horror,Crime
+magazine	TTRPG	1	1987	Hobby,Gaming
+magazine	TwitchingWeekly	1	1944	Hobby
+magazine	UnpopularElectronics	1	1954	Tech,Hobby
+magazine	UnsoldStories	1	1989	
+magazine	UpperCrust	1	1987	Rich
+magazine	UptoEleven	1	1988	Music
+magazine	Veteran	1	1970	Military
+magazine	VHSEnthusiast	1	1988	Cinema
+magazine	VitimaniaRx	1	1966	Health
+magazine	WatercraftandBikes	1	1984	Cars,Outdoors
+magazine	WorldGeograph	1	1888	Popular
+magazine	WorldMusic	1	1909	Music
+magazine	WorldTrade	1	1920	Popular,Business
+magazine	WWCInsider	1	1987	Teens,Sports
+magazine	Y	1	1990	Popular
+magazine	YourInvestmentGuide	1	1986	Business
+comic_book	100BillionBC	1	201	true
+comic_book	AbsoluteHooey	1	237	false
+comic_book	AtomLizardAwakes	1	3	false
+comic_book	AtomLizardAwakesAgain	1	6	false
+comic_book	AtomLizardDestroysCities	1	9	false
+comic_book	AtomLizardFarFutureStories	1	12	true
+comic_book	AtomLizardTheDragonKingMedievalMayhem	1	12	true
+comic_book	AtommanMiniatureMayhem	1	269	true
+comic_book	BlastForce	1	169	false
+comic_book	BlastForceUnleashed	1	59	true
+comic_book	BlindmansBluff	1	53	false
+comic_book	BloodyAxeofKarntheSlayer	1	132	true
+comic_book	BratPensHouseofIdeas	1	513	false
+comic_book	BravelyIntoPeril	1	174	false
+comic_book	Bricklayer	1	187	false
+comic_book	BrideOfTheCactus	1	13	false
+comic_book	Bruiser	1	216	false
+comic_book	Bruisers	1	32	true
+comic_book	CactusETERNAL	1	0	false
+comic_book	CaptainWoofCaninePilot	1	362	true
+comic_book	ChildDetectiveTales	1	317	false
+comic_book	Chuckle	1	534	true
+comic_book	CommandoRaid	1	212	false
+comic_book	Corpsebound	1	57	true
+comic_book	CrimesoftheCentury	1	100	false
+comic_book	CryptofInsanity	1	135	false
+comic_book	CurseRyder	1	116	true
+comic_book	DamselsDangers	1	72	true
+comic_book	DangerHorse	1	11	true
+comic_book	DarkdrivetheSorcererCar	1	120	false
+comic_book	DeathoftheNightporter	1	0	false
+comic_book	DenseAlloy	1	257	true
+comic_book	DinoTrapper	1	193	false
+comic_book	DinoTrapperVSAtomLizard	1	3	true
+comic_book	DrApeJrGangExploresSpace	1	35	false
+comic_book	DrApeScienceVigilante	1	358	false
+comic_book	DrApeBattlesAtomLizard	1	2	false
+comic_book	DrWerewolf	1	146	false
+comic_book	DrWerewolfDrApeTechnologyHospitalShowdown	1	0	true
+comic_book	DrWerewolfFullMoon	1	0	true
+comic_book	DrWerewolfReturns	1	26	true
+comic_book	DraculaHunters	1	42	true
+comic_book	DraculaHuntersAgainstAtomLizard	1	0	true
+comic_book	DraculaHuntersvsQueenVampire	1	2	false
+comic_book	DrakeSteeleEscapeFromDracula	1	3	false
+comic_book	DrakeSteeleEscapeFromTheDraculaHunters	1	2	false
+comic_book	DrakeSteeleVampireDetective	1	168	true
+comic_book	EncounterCritical	1	17	false
+comic_book	EscapeFromPeril	1	5	false
+comic_book	FalloftheSteelman	1	0	false
+comic_book	FantasiesOfPower	1	5	false
+comic_book	Farrago	1	127	true
+comic_book	FasterThanLightspeed	1	37	true
+comic_book	ForbiddenExperiments	1	157	false
+comic_book	FrankenLad	1	53	false
+comic_book	FrankenLadFrankenMutt	1	11	true
+comic_book	FreedomEnforcers	1	53	true
+comic_book	FromOutoftheShriekingMortuary	1	382	false
+comic_book	FuriousFiveandScorpman	1	50	true
+comic_book	FuriousFiveMeltdown	1	6	false
+comic_book	Futurelords	1	23	true
+comic_book	GammaRadiationChild	1	173	false
+comic_book	GhostKids	1	428	false
+comic_book	GladiatorAdventures	1	195	false
+comic_book	GoreRide	1	32	true
+comic_book	GorillaTrucker	1	201	true
+comic_book	GorillaTruckers	1	84	true
+comic_book	GreasyBikerStories	1	315	true
+comic_book	GreenHawk	1	294	true
+comic_book	GrossOut	1	86	true
+comic_book	HeFrankenstein	1	26	false
+comic_book	HeavyWater	1	278	true
+comic_book	HisayosanDeathisLife	1	58	false
+comic_book	HistoryUnbelieved	1	284	true
+comic_book	HolyWitch	1	135	true
+comic_book	Horseshoecrab	1	17	true
+comic_book	Humanman	1	78	false
+comic_book	HumanmanMeetsHumanwoman	1	5	true
+comic_book	Humanwoman	1	315	false
+comic_book	Iceblaze	1	65	true
+comic_book	IckyTales	1	216	false
+comic_book	Imbroglio	1	61	true
+comic_book	JackieJayeTruthseeker	1	3	false
+comic_book	JohnSpiralNuclearKerfuffle	1	3	false
+comic_book	JohnSpiralSpyatLarge	1	158	true
+comic_book	JohnSpiralTorpedoTubeTales	1	3	false
+comic_book	JungleAdventure	1	236	false
+comic_book	Kazusa	1	32	false
+comic_book	KentuckyMutants	1	56	true
+comic_book	KingRedwood	1	144	false
+comic_book	KingRedwoodvsAtomLizard	1	0	false
+comic_book	KitSequoiasTwoFists	1	184	false
+comic_book	KitSequoiasMeetsKingRedwood	1	4	true
+comic_book	KarntheDefeater	1	267	true
+comic_book	KarnRelentless	1	53	false
+comic_book	KarnTheSavageSorcererSlayingSpecial	1	6	false
+comic_book	KarnvsMerlin	1	0	false
+comic_book	LassoLady	1	350	true
+comic_book	LassoLadyandNightporter	1	121	true
+comic_book	LassoLadyandSteelman	1	133	true
+comic_book	LassoLadyvsCthulhu	1	0	false
+comic_book	LassoLadyFighttotheDeath	1	12	false
+comic_book	MaidenCanada	1	235	true
+comic_book	MayorAcademy	1	92	true
+comic_book	MetalSpearQuest	1	108	true
+comic_book	MonsterPresidents	1	7	true
+comic_book	MillipedeKid	1	345	false
+comic_book	Needleface	1	41	true
+comic_book	Nightporter2020	1	6	false
+comic_book	NightporterJr	1	16	true
+comic_book	NightportervsSteelman	1	3	false
+comic_book	NightporterYearZero	1	6	false
+comic_book	NinjaAttack	1	87	true
+comic_book	OilyRevenger	1	131	true
+comic_book	OmegaDepartmentHauntedHargrave	1	3	false
+comic_book	OmegaDepartmentMysteriousMantell	1	3	false
+comic_book	Peacedrivers	1	25	true
+comic_book	ThePincushion	1	213	false
+comic_book	PTimeHunter	1	33	true
+comic_book	PlasmaTeam	1	16	false
+comic_book	PlasmaWoman	1	139	true
+comic_book	PlutoMan	1	86	false
+comic_book	ProfessorIdiot	1	384	false
+comic_book	ProfessorIdiotBunglesAgain	1	8	true
+comic_book	PUTRID	1	65	true
+comic_book	QueenThunoraofLemuria	1	99	true
+comic_book	QueenVampire	1	167	false
+comic_book	ReanimatedGreenBerets	1	18	true
+comic_book	ReturnoftheNightporter	1	3	false
+comic_book	RevengeoftheStockbroker	1	0	false
+comic_book	Rikoto	1	0	false
+comic_book	RIPScorpman	1	6	false
+comic_book	Robobattles	1	38	true
+comic_book	RobotUnit	1	217	true
+comic_book	SantasSecretAdventures	1	75	false
+comic_book	SaucerSorcery	1	0	false
+comic_book	ScorpmanandBlindman	1	8	false
+comic_book	ScorpmanandtheZPeople	1	23	true
+comic_book	ScorpmanDangerville	1	6	false
+comic_book	ScorpmanTheDeathofDeeDerry	1	3	false
+comic_book	SheFrankenstein	1	301	true
+comic_book	SheFrankensteinSheNeanderthalTeamUp	1	0	false
+comic_book	ShikokuMonogatari	1	11	false
+comic_book	ShoggothsAttack	1	0	false
+comic_book	ShoggothsAttackTheFinalWar	1	6	true
+comic_book	ShoggothsAttackTheShoggothWar	1	3	false
+comic_book	Shonen	1	153	false
+comic_book	ShootingIrons	1	138	false
+comic_book	SidekickAdventures	1	85	false
+comic_book	SidekickAvengers	1	12	false
+comic_book	SidekickCemetery	1	0	false
+comic_book	SolarCalculator	1	46	true
+comic_book	Soldierman	1	350	true
+comic_book	SpaceWarlock	1	139	true
+comic_book	StarAvengers	1	0	false
+comic_book	SteelgrannyStories	1	50	false
+comic_book	Steellady	1	200	true
+comic_book	SteelladyGoestoMars	1	20	false
+comic_book	SteelmanReturns	1	12	false
+comic_book	SteelmanvsScorpmanvsTheNightporter	1	3	false
+comic_book	SteelmanvsTheNightporter	1	3	false
+comic_book	SteelmanForgedinFire	1	0	false
+comic_book	SteelmanTheImpossibleSun	1	12	false
+comic_book	Steelwedding	1	3	false
+comic_book	StipulatorvsTerminatrix	1	3	false
+comic_book	SwordsFireballs	1	83	true
+comic_book	TheSwordfightingNurse	1	54	false
+comic_book	TalesofMisfortune	1	184	false
+comic_book	TalesofTheJewelThrone	1	4	false
+comic_book	Tanktaur	1	25	true
+comic_book	TechnologyHospital	1	109	false
+comic_book	TeenSteelman	1	82	true
+comic_book	TeenSurgeons	1	158	false
+comic_book	TerminatrixVSAtomLizard	1	0	false
+comic_book	TheBeePeople	1	0	false
+comic_book	TheCactus	1	174	false
+comic_book	TheCeresInvasion	1	8	false
+comic_book	TheCryptofPain	1	294	false
+comic_book	TheCurtain	1	32	true
+comic_book	TheCrimefightingDogs	1	175	false
+comic_book	TheDarkestNightporter	1	0	false
+comic_book	TheFlummoxer	1	53	true
+comic_book	TheForeman	1	165	false
+comic_book	TheFuriousFive	1	184	true
+comic_book	TheGhostBrawlers	1	71	true
+comic_book	TheHyena	1	46	true
+comic_book	TheImpossibleSteelman	1	398	true
+comic_book	TheIncredibleScorpman	1	206	true
+comic_book	TheLeopardToothyTales	1	165	true
+comic_book	TheMagicHoodie	1	0	false
+comic_book	TheModerators	1	165	true
+comic_book	TheModeratorsBeyondtheIcePalace	1	3	false
+comic_book	TheModeratorsOldworldsNewWorld	1	12	false
+comic_book	TheNewRisqueAdventuresofMerlin	1	21	false
+comic_book	TheNewScorpman	1	15	false
+comic_book	TheOmegaDepartmentArchive	1	78	true
+comic_book	TheScavenger	1	150	true
+comic_book	TheSevenSuns	1	77	false
+comic_book	TheShortchanger	1	37	true
+comic_book	TheSpitfightinDames	1	184	true
+comic_book	TheStipulator	1	130	true
+comic_book	TheStockbrokerDeadCatBounce	1	3	false
+comic_book	TheStockbrokerNewInvestments	1	12	false
+comic_book	TheTerminatrix	1	83	true
+comic_book	TheChurl	1	30	false
+comic_book	TheThompsonsHerbsNewCar	1	0	false
+comic_book	TheThompsonsLesterGetsInTrouble	1	0	false
+comic_book	TheThompsonsMarieTheTrainDriver	1	0	false
+comic_book	TheUncouthSquad	1	40	true
+comic_book	TheWarlockhammerOfTanglewood	1	33	false
+comic_book	ThrillingDinosaurStories	1	204	false
+comic_book	ThunoratheSheNeanderthal	1	267	false
+comic_book	ToddlerPolice	1	38	true
+comic_book	ToiletHumor	1	214	true
+comic_book	TrueHauntings	1	157	true
+comic_book	TrueMercenary	1	193	true
+comic_book	TrueNinjaHistory	1	45	false
+comic_book	Zpeople	1	216	true
+comic_book	ZpeopleAttheNorthPole	1	6	false
+comic_book	ZpeopleOutofTime	1	6	false
+comic_book	ZpeopleTheLeopard	1	3	false
+comic_book	Zoinks	1	315	true
+comic_book	ZoinksAfterHoursUnabashed	1	0	false
+comic_book	UMLAUT	1	138	true
+newspaper	KentuckyHerald	1	5	KentuckyHerald_July6,KentuckyHerald_July13,KentuckyHerald_July14,KentuckyHerald_July15,KentuckyHerald_July16
+newspaper	KnoxKnews	1	6	KnoxKnews_July1,KnoxKnews_July2,KnoxKnews_July3,KnoxKnews_July4,KnoxKnews_July5,KnoxKnews_July6
+newspaper	LouisvilleSunTimes	1	5	LouisvilleSunTimes_July6,LouisvilleSunTimes_July13,LouisvilleSunTimes_July14,LouisvilleSunTimes_July15,LouisvilleSunTimes_July16
+newspaper	NationalDispatch	1	6	NationalDispatch_July6,NationalDispatch_July7,NationalDispatch_July12,NationalDispatch_July13,NationalDispatch_July14,NationalDispatch_July15
+brochure	Airport	1		
+brochure	ArtGalleryofLouisville	1		
+brochure	CardinalPlaza	1		
+brochure	Coalfield	1		
+brochure	ColdWarBunker	1		
+brochure	CrossRoadsMall	1		
+brochure	DarkwallowGuestHouse	1		
+brochure	DinerInTheWoods	1		
+brochure	FossoilField	1		
+brochure	GrandOhioMall	1		
+brochure	HavishamSuites	1		
+brochure	IrvingtonSpeedway	1		
+brochure	LSU	1		
+brochure	Pondview	1		
+brochure	QuillManor	1		
+brochure	Sanatorium	1		
+brochure	ScarletOakDistillery	1		
+brochure	SleepEazzzeInn	1		
+brochure	SunstarMotel	1		
+brochure	WellingtonHeightsGolfClub	1		
+brochure	WestMapleCountryClub	1		
+brochure	Delilah	1		
+flier	A1Hay	1		
+flier	AMZSteel	1		
+flier	AlsAutoShop	1		
+flier	AmericanTire	1		
+flier	BeefChunk	1		
+flier	BensCabin	1		
+flier	BrandenburgFD	1		
+flier	BrooksLibrary	1		
+flier	BrottAuction	1		
+flier	CabinforRentDixie	1		
+flier	CarFixation	1		
+flier	CatonaHotTinGrill	1		
+flier	CircuitalHealing	1		
+flier	DragRacingTrack	1		
+flier	DuCaseApartments	1		
+flier	EPToolsLV	1		
+flier	EkronCollege	1		
+flier	ElveeArena	1		
+flier	FallasLakeChurch	1		
+flier	FarmersMarket	1		
+flier	FarmingAndRuralSupplyDoeValley	1		
+flier	FashionaBelle	1		
+flier	FiveAlarmChili	1		
+flier	Fossoil1	1		
+flier	Fossoil2	1		
+flier	Fossoil3	1		
+flier	Fossoil4	1		
+flier	Fossoil5	1		
+flier	Fossoil6	1		
+flier	Fossoil7	1		
+flier	Fossoil8	1		
+flier	FourthofJulyCelebrationDixieMobilePark	1		
+flier	GnomeSweetGnome	1		
+flier	GoldenSunset	1		
+flier	GreenesJobAdEkron	1		
+flier	GunsUnlimitedEchoCreek	1		
+flier	HighStreetApartments	1		
+flier	HitVidsJobAdMarchRidge	1		
+flier	HobbsandPerkinsHardware	1		
+flier	HouseforSale787	1		
+flier	HouseforSale799	1		
+flier	HouseforSale818	1		
+flier	HouseforSale845	1		
+flier	HouseforSale851	1		
+flier	HouseforSale855	1		
+flier	HouseforSale860	1		
+flier	HouseforSale867	1		
+flier	HouseforSale895	1		
+flier	HouseforSale903	1		
+flier	HouseforSale907	1		
+flier	HouseforSale912	1		
+flier	HouseforSale919	1		
+flier	HouseforSale922	1		
+flier	HouseforSale929	1		
+flier	HouseforSale930	1		
+flier	HouseforSale934	1		
+flier	HouseforSale943	1		
+flier	IrvingtonGunClub	1		
+flier	KnoxBankJobAdRosewood	1		
+flier	KnoxGunOwnersClubGetTogether	1		
+flier	KnoxPackKitchens	1		
+flier	LVFD	1		
+flier	LVPDHQ	1		
+flier	LeafhillHeights	1		
+flier	LectromaxManufacturingJobAd	1		
+flier	LennysCarRepair	1		
+flier	LouisvilleBruiser	1		
+flier	LoveDuet	1		
+flier	LowryCourt	1		
+flier	MadDansDen	1		
+flier	MailCarrierAdEkron	1		
+flier	MarchRidgeSchoolJobAd	1		
+flier	McCoyLoggingCorp	1		
+flier	MeadshireEstate	1		
+flier	MuldraughBakeSale	1		
+flier	MuldraughPD	1		
+flier	MusicFest93	1		
+flier	NailsAndNuts	1		
+flier	NolansUsedCars	1		
+flier	OldCGECorpBuilding	1		
+flier	OnyxDriveinTheater	1		
+flier	OvoFarms	1		
+flier	PileoCrepeJobAdCrossRoadsMall	1		
+flier	PizzaWhirledJobAdRosewood	1		
+flier	PremisesforLease863	1		
+flier	PremiseswithApartmentsforLeaselistingno891	1		
+flier	ReadyPrep	1		
+flier	RedOakApartments	1		
+flier	RiversideIndependenceDayPartyAllWelcome	1		
+flier	RiversidePD	1		
+flier	RosewoodFD	1		
+flier	RoxysRollerRink	1		
+flier	RustyRifle	1		
+flier	Sammies	1		
+flier	SpiffosHiringDixie	1		
+flier	SpiffosHiringLouisville	1		
+flier	SpiffosHiringWestPoint	1		
+flier	StuartandLogScrapyard	1		
+flier	SunsetPinesFuneralHome	1		
+flier	SureFitnessBoxingClub	1		
+flier	TacodelPancho	1		
+flier	TheSeaShanty	1		
+flier	TheWizardsKeep	1		
+flier	Twiggys	1		
+flier	UStoreItLouisville	1		
+flier	UStoreItMuldraugh	1		
+flier	UStoreItRiverside	1		
+flier	UpscaleMobility	1		
+flier	WPDIY	1		
+flier	WPTownHall	1		
+flier	YourLocalShelterBrandenburg	1		
+job	Accountant	1		
+job	Actor	1		
+job	AlarmInstaller	1		
+job	AnimalExpert	1		
+job	Architect	1		
+job	Artist	1		
+job	Babysitter	1		
+job	Barber	1		
+job	Bodyguard	1		
+job	Builder	1		
+job	BusinessCardMaker	1		
+job	BusinessConsultant	1		
+job	BusinessOwner	1		
+job	Butcher	1		
+job	CarSalesperson	1		
+job	Carpenter	1		
+job	Cleaner	1		
+job	ClothingDesigner	1		
+job	Clown	1		
+job	Coder	1		
+job	Cook	1		
+job	CultDeprogrammer	1		
+job	Dancer	1		
+job	Dentist	1		
+job	Dermatologist	1		
+job	Dietician	1		
+job	DIY	1		
+job	Doctor	1		
+job	Drafter	1		
+job	Driver	1		
+job	DryCleaner	1		
+job	EfficiencyExpert	1		
+job	Electrician	1		
+job	Engineer	1		
+job	Escort	1		
+job	Exorcist	1		
+job	ExoticDancer	1		
+job	Exterminator	1		
+job	FactoryManager	1		
+job	Fencer	1		
+job	Film/TVCrew	1		
+job	FinancialAdvisor	1		
+job	FitnessInstructor	1		
+job	Floorer	1		
+job	FortuneTeller	1		
+job	Framer	1		
+job	Gardener	1		
+job	GeneralManager	1		
+job	GraphicDesigner	1		
+job	Hairdresser	1		
+job	HeadChef	1		
+job	Historian	1		
+job	HumorousFakeOccupationName	1		
+job	Hunter	1		
+job	InsuranceAgent	1		
+job	IntimateDiseaseSpecialist	1		
+job	ITTechnician	1		
+job	JackofallTrades	1		
+job	Journalist	1		
+job	Laborer	1		
+job	Lawyer	1		
+job	Lecturer	1		
+job	LocalHistoryExpert	1		
+job	LocalPolitician	1		
+job	Locksmith	1		
+job	Logger	1		
+job	LogisticsExpert	1		
+job	MachineOperator	1		
+job	MakeupArtist	1		
+job	Masseuse	1		
+job	Mechanic	1		
+job	Metalworker	1		
+job	Midwife	1		
+job	Nanny	1		
+job	Nurse	1		
+job	Optician	1		
+job	Orthodontist	1		
+job	Painter	1		
+job	Pediatrician	1		
+job	PersonalTrainer	1		
+job	Pharmacist	1		
+job	Photographer	1		
+job	Physiotherapist	1		
+job	Pilot	1		
+job	Plumber	1		
+job	PrivateInvestigator	1		
+job	Producer	1		
+job	Psychiatrist	1		
+job	Psychic	1		
+job	Publisher	1		
+job	RealEstateAgent	1		
+job	Rehab	1		
+job	Repairman	1		
+job	Sailor	1		
+job	Salesperson	1		
+job	Scientist	1		
+job	ScrapyardWorker	1		
+job	Secretary	1		
+job	SecurityGuard	1		
+job	Singer	1		
+job	StockMarketExpert	1		
+job	Stonemason	1		
+job	Tailor	1		
+job	TaxExpert	1		
+job	TaxiDriver	1		
+job	Teacher	1		
+job	Technician	1		
+job	TourGuide	1		
+job	TravelAgent	1		
+job	Tutor	1		
+job	Undertaker	1		
+job	Veterinarian	1		
+job	Welder	1		
+job	WindowFitter	1		
+job	Writer	1		
+catalogue	AARonHuntingSupplies	1		
+catalogue	AmericanTire	1		
+catalogue	AmericanVacations	1		
+catalogue	ArtGalleryofLouisvilleArtworks	1		
+catalogue	BargNClothes	1		
+catalogue	BetterFurnishings	1		
+catalogue	Bicycles93	1		
+catalogue	Blocko	1		
+catalogue	BracBrickFactory	1		
+catalogue	ButterflyMachinery	1		
+catalogue	CallysGifts	1		
+catalogue	CrossroadsMall	1		
+catalogue	CrystalsCharms	1		
+catalogue	DashMotors	1		
+catalogue	Dollie1993	1		
+catalogue	FamousArtworks	1		
+catalogue	FashionaBelle	1		
+catalogue	FranklinMotors	1		
+catalogue	GunsAmmo	1		
+catalogue	HitVids	1		
+catalogue	HomewardRealEstate	1		
+catalogue	HugoPlush	1		
+catalogue	InkrAlley	1		
+catalogue	KentuckyRealEstateGuide	1		
+catalogue	KirrusComputers	1		
+catalogue	KirrusSoftware	1		
+catalogue	KnoxKitchens	1		
+catalogue	LouisvilleBoatClub	1		
+catalogue	LouisvilleBruiser	1		
+catalogue	LouisvilleStateUniversity	1		
+catalogue	LuthexWatches	1		
+catalogue	MotorbikesandMore	1		
+catalogue	NolansUsedCars	1		
+catalogue	OlympiaDepartmentStore	1		
+catalogue	PalmTravel	1		
+catalogue	PantherMotors	1		
+catalogue	Paws	1		
+catalogue	PetShelter	1		
+catalogue	PlaneSailing	1		
+catalogue	ScenicMileCarDealership	1		
+catalogue	SeatYourselfFurniture	1		
+catalogue	ShebaJewellers	1		
+catalogue	ShoedFortheStars	1		
+catalogue	SightsofKentucky	1		
+catalogue	TeenIdlez	1		
+catalogue	TheGrandOhioMall	1		
+catalogue	TheModerators	1		
+catalogue	TheTopHanger	1		
+catalogue	TightEndSwimwear	1		
+catalogue	Time4Sport	1		
+catalogue	Toyz	1		
+catalogue	TTRPG	1		
+catalogue	WLWMotors	1		
+catalogue	WoolWear	1		
+catalogue	WorldwideVacations	1		
+catalogue	ZacsHardware	1		
+rpg_manual	AdventureManagerImaginationRulebook	1		
+rpg_manual	AdversaryCompendium	1		
+rpg_manual	CraterWorld	1		
+rpg_manual	CreatureDirectory	1		
+rpg_manual	DamselsDangers	1		
+rpg_manual	FantasiesofPower	1		
+rpg_manual	JohnSpiral	1		
+rpg_manual	LegendsofIronsandBog	1		
+rpg_manual	LootLords	1		
+rpg_manual	Metalspear600K	1		
+rpg_manual	PlanetMasters	1		
+rpg_manual	PlanetMastersAliensReference	1		
+rpg_manual	RecordSheetsforEnchantmentsAndBattle	1		
+rpg_manual	SwordsFireballs	1		
+rpg_manual	TrialsofTanglewood	1		
+rpg_manual	VampireHackers	1		
+locket	aBaby	1		
+locket	aBirthdayParty	1		
+locket	aBoy	1		
+locket	aChild	1		
+locket	aCouple	1		
+locket	aDeceasedLovedOne	1		
+locket	aFamily	1		
+locket	aFamilywithaBaby	1		
+locket	aFamilywithaPet	1		
+locket	aFamilywithChildren	1		
+locket	aFamousPerson	1		
+locket	aFatherandChildren	1		
+locket	aFatherandDaughter	1		
+locket	aFatherandSon	1		
+locket	aGirl	1		
+locket	aHappyFamily	1		
+locket	aLargeFamily	1		
+locket	aLovedOne	1		
+locket	aManwithaBaby	1		
+locket	aMarriedCouple	1		
+locket	aMotherandChildren	1		
+locket	aMotherandSon	1		
+locket	aPet	1		
+locket	aReligiousFigure	1		
+locket	aSmilingCouple	1		
+locket	aSmilingMan	1		
+locket	aSmilingWoman	1		
+locket	aSoldier	1		
+locket	aWedding	1		
+locket	aWomanwithaBaby	1		
+locket	aYoungCouple	1		
+locket	aYoungMan	1		
+locket	aYoungWoman	1		
+locket	anOldCouple	1		
+locket	anOldMan	1		
+locket	anOldWoman	1		
+locket	Children	1		
+locket	ChildrenandaBaby	1		
+locket	ChildrenandBabies	1		
+locket	GrandparentsandGrandchildren	1		
+locket	ParentswithaDaughter	1		
+locket	ParentswithaSon	1		
+locket	ParentswithTeenagers	1		
+locket	ParentswithYoungChildren	1		
+locket	SomethingTooFadedtoMakeOut	1		
+postcard	Alaska	1		
+postcard	Alcatraz	1		
+postcard	Amsterdam	1		
+postcard	anAfricanSafari	1		
+postcard	Antarctica	1		
+postcard	Argentina	1		
+postcard	Asia	1		
+postcard	Aspen	1		
+postcard	Athens	1		
+postcard	Atlanta	1		
+postcard	Australia	1		
+postcard	Austria	1		
+postcard	AyersRock	1		
+postcard	Bali	1		
+postcard	Barcelona	1		
+postcard	BatonRouge	1		
+postcard	BeaconHill	1		
+postcard	Beijing	1		
+postcard	Berlin	1		
+postcard	Bermuda	1		
+postcard	BigSur	1		
+postcard	Boston	1		
+postcard	Brazil	1		
+postcard	Brooklyn	1		
+postcard	BuckinghamPalace	1		
+postcard	BuenosAires	1		
+postcard	Cairo	1		
+postcard	Calcutta	1		
+postcard	California	1		
+postcard	Cambodia	1		
+postcard	Canada	1		
+postcard	CapeCanaveral	1		
+postcard	CapeCod	1		
+postcard	CarnegieHall	1		
+postcard	Chicago	1		
+postcard	China	1		
+postcard	Cleveland	1		
+postcard	ColonialWilliamsburg	1		
+postcard	Colorado	1		
+postcard	ConeyIsland	1		
+postcard	Copenhagen	1		
+postcard	CostaRica	1		
+postcard	CumberlandFalls	1		
+postcard	Cyprus	1		
+postcard	CzechRepublic	1		
+postcard	Czechoslovakia	1		
+postcard	Dallas	1		
+postcard	DeathValley	1		
+postcard	Dublin	1		
+postcard	EasterIsland	1		
+postcard	Edinburgh	1		
+postcard	Egypt	1		
+postcard	ElCapitan	1		
+postcard	EllisIsland	1		
+postcard	England	1		
+postcard	Europe	1		
+postcard	FaneuilHall	1		
+postcard	Finland	1		
+postcard	Florence	1		
+postcard	Florida	1		
+postcard	FortIndependence	1		
+postcard	FortSumter	1		
+postcard	France	1		
+postcard	GalleriadellAccademia	1		
+postcard	Germany	1		
+postcard	Gettysburg	1		
+postcard	Gibraltar	1		
+postcard	GlenCanyon	1		
+postcard	GoldenGatePark	1		
+postcard	GreatBarrierReef	1		
+postcard	Greece	1		
+postcard	GriffithObservatory	1		
+postcard	HaLongBay	1		
+postcard	Haiti	1		
+postcard	Hanoi	1		
+postcard	Hawaii	1		
+postcard	HoChiMinhCity	1		
+postcard	Hollywood	1		
+postcard	HongKong	1		
+postcard	Honolulu	1		
+postcard	Iceland	1		
+postcard	Illinois	1		
+postcard	India	1		
+postcard	Indiana	1		
+postcard	Indonesia	1		
+postcard	Ireland	1		
+postcard	Istanbul	1		
+postcard	Italy	1		
+postcard	Jamaica	1		
+postcard	Jamestown	1		
+postcard	Japan	1		
+postcard	Jerusalem	1		
+postcard	JoshuaTreeNationalPark	1		
+postcard	Kenya	1		
+postcard	KeyWest	1		
+postcard	Killarney	1		
+postcard	KingsmouthIsland	1		
+postcard	LakeBaikal	1		
+postcard	LakeComo	1		
+postcard	LakeGarda	1		
+postcard	LakeLucerne	1		
+postcard	LakeMead	1		
+postcard	LakePlacid	1		
+postcard	LakeSuperior	1		
+postcard	LakeTahoe	1		
+postcard	LakeTiticaca	1		
+postcard	LandBetweentheLakes	1		
+postcard	Lapland	1		
+postcard	LasVegas	1		
+postcard	Lisbon	1		
+postcard	LochNess	1		
+postcard	London	1		
+postcard	LosAngeles	1		
+postcard	Louisiana	1		
+postcard	MachuPicchu	1		
+postcard	Madrid	1		
+postcard	Malaysia	1		
+postcard	Maldives	1		
+postcard	Malibu	1		
+postcard	Malta	1		
+postcard	Manhattan	1		
+postcard	MarengoCave	1		
+postcard	MarthasVineyard	1		
+postcard	Massachusetts	1		
+postcard	Maui	1		
+postcard	Memphis	1		
+postcard	MesaVerde	1		
+postcard	Mexico	1		
+postcard	Miami	1		
+postcard	MiamiBeach	1		
+postcard	Milwaukee	1		
+postcard	Minnesota	1		
+postcard	Missouri	1		
+postcard	Monaco	1		
+postcard	Mongolia	1		
+postcard	MonroeLake	1		
+postcard	Monroeville	1		
+postcard	MontBlanc	1		
+postcard	MontSaintMichel	1		
+postcard	Montana	1		
+postcard	Monticello	1		
+postcard	Montreal	1		
+postcard	Montserrat	1		
+postcard	MonumentValley	1		
+postcard	Morocco	1		
+postcard	Moscow	1		
+postcard	MountEverest	1		
+postcard	MountFuji	1		
+postcard	MountKilimanjaro	1		
+postcard	MountMcKinley	1		
+postcard	MountOlympus	1		
+postcard	MountRainier	1		
+postcard	MountRushmore	1		
+postcard	MountVernon	1		
+postcard	MountWilliamson	1		
+postcard	MountainLionPicturesStudio	1		
+postcard	MyOldKentuckyHomePark	1		
+postcard	Nashville	1		
+postcard	NeuschwansteinCastle	1		
+postcard	NewOrleans	1		
+postcard	NewYork	1		
+postcard	NewZealand	1		
+postcard	Newcastle	1		
+postcard	Newgrange	1		
+postcard	NiagaraFalls	1		
+postcard	Norway	1		
+postcard	Ohio	1		
+postcard	Oklahoma	1		
+postcard	Paris	1		
+postcard	PearlHarbor	1		
+postcard	Petra	1		
+postcard	Philadelphia	1		
+postcard	Pisa	1		
+postcard	Pompeii	1		
+postcard	Portugal	1		
+postcard	Prague	1		
+postcard	PuertoRico	1		
+postcard	Quebec	1		
+postcard	Raleigh	1		
+postcard	RedRockCanyon	1		
+postcard	Richmond	1		
+postcard	RiodeJaneiro	1		
+postcard	Rome	1		
+postcard	Roswell	1		
+postcard	Route66	1		
+postcard	Russia	1		
+postcard	SaintPetersburg	1		
+postcard	Salem	1		
+postcard	SanDiego	1		
+postcard	SanFrancisco	1		
+postcard	SantaCatalinaIsland	1		
+postcard	SaudiArabia	1		
+postcard	Scotland	1		
+postcard	Seattle	1		
+postcard	Sedona	1		
+postcard	Seoul	1		
+postcard	Shanghai	1		
+postcard	SierraNevada	1		
+postcard	Singapore	1		
+postcard	SouthAfrica	1		
+postcard	SouthAmerica	1		
+postcard	SouthKorea	1		
+postcard	Spain	1		
+postcard	SpiffoWorld	1		
+postcard	Stonehenge	1		
+postcard	Sweden	1		
+postcard	Switzerland	1		
+postcard	Sydney	1		
+postcard	Taiwan	1		
+postcard	Tanzania	1		
+postcard	Tennessee	1		
+postcard	Texas	1		
+postcard	Thailand	1		
+postcard	theAlamo	1		
+postcard	theAlps	1		
+postcard	theAmazon	1		
+postcard	theAmericanGunMuseum	1		
+postcard	theAmericanHistoryMuseum	1		
+postcard	theAmericanMediaMuseum	1		
+postcard	theAmericanMusicHallofFame	1		
+postcard	theAmericanWWIIMuseum	1		
+postcard	theAndes	1		
+postcard	theAppalachianTrail	1		
+postcard	theAppalachians	1		
+postcard	theAustinParkerMansion	1		
+postcard	theAustralianOutback	1		
+postcard	theBahamas	1		
+postcard	theBritishMuseum	1		
+postcard	theBronx	1		
+postcard	theCaliforniaScienceMuseum	1		
+postcard	theCaribbean	1		
+postcard	theChevalierMuseum	1		
+postcard	theCinqueTerre	1		
+postcard	theColosseum	1		
+postcard	theDeadSea	1		
+postcard	theEmpireStateBuilding	1		
+postcard	theEverglades	1		
+postcard	theForbiddenCity	1		
+postcard	theFrankieMonroMuseum	1		
+postcard	theGalapagosIslands	1		
+postcard	theGrandCanyon	1		
+postcard	theGreatSmokyMountains	1		
+postcard	theGreatWallofChina	1		
+postcard	theHagiaSophia	1		
+postcard	theHankGilmanMuseum	1		
+postcard	theHimalayas	1		
+postcard	theHooverDam	1		
+postcard	theKlamathMountains	1		
+postcard	theLincolnMemorial	1		
+postcard	theLouvre	1		
+postcard	theMatterhorn	1		
+postcard	theModernArtMuseum	1		
+postcard	theMojave	1		
+postcard	theNationalAirandSpaceMuseum	1		
+postcard	theNationalArtGallery	1		
+postcard	theNationalBaseballMuseum	1		
+postcard	theNationalBasketballMuseum	1		
+postcard	theNationalCarMuseum	1		
+postcard	theNationalFootballMuseum	1		
+postcard	theNationalNaturalHistoryMuseum	1		
+postcard	theNorthPole	1		
+postcard	theOSCCHallofFame	1		
+postcard	thePacificCoastHighway	1		
+postcard	thePalaceofVersailles	1		
+postcard	thePyramidsatGiza	1		
+postcard	theRedSea	1		
+postcard	theRMSQueenMary	1		
+postcard	theRockies	1		
+postcard	theSovietUnion	1		
+postcard	theStatueofLiberty	1		
+postcard	theTajMahal	1		
+postcard	theUffizi	1		
+postcard	theUSCapitol	1		
+postcard	theVirginiaPattersonMuseum	1		
+postcard	theWashingtonMonument	1		
+postcard	theWhiteHouse	1		
+postcard	theZocalo	1		
+postcard	Tibet	1		
+postcard	Tijuana	1		
+postcard	TimesSquare	1		
+postcard	Tokyo	1		
+postcard	Toronto	1		
+postcard	Turkey	1		
+postcard	Ukraine	1		
+postcard	Uruguay	1		
+postcard	ValleyForge	1		
+postcard	Vancouver	1		
+postcard	VaticanCity	1		
+postcard	Venice	1		
+postcard	VeniceBeach	1		
+postcard	VictoriaFalls	1		
+postcard	Vietnam	1		
+postcard	Virginia	1		
+postcard	WashingtonDC	1		
+postcard	WestVirginia	1		
+postcard	Wisconsin	1		
+postcard	Yellowstone	1		
+postcard	Yosemite	1		
+postcard	Yugoslavia	1		
+postcard	ZionNationalPark	1		
+doodle	aBattle	1		
+doodle	aCartoon	1		
+doodle	aCartoonCharacter	1		
+doodle	aCouple	1		
+doodle	aCuteAnimal	1		
+doodle	aDeadStickFigure	1		
+doodle	aFace	1		
+doodle	aFamousPerson	1		
+doodle	aFunnyScene	1		
+doodle	aGarden	1		
+doodle	aHandsomeMan	1		
+doodle	aHouse	1		
+doodle	aLandmark	1		
+doodle	aLogo	1		
+doodle	aMan	1		
+doodle	aMan'sFace	1		
+doodle	aMonster	1		
+doodle	aMovieCharacter	1		
+doodle	aNatureScene	1		
+doodle	aPattern	1		
+doodle	aPerson	1		
+doodle	aPet	1		
+doodle	aReligiousScene	1		
+doodle	aSpaceScene	1		
+doodle	aStickFigure	1		
+doodle	aSurrealScene	1		
+doodle	aViolentScene	1		
+doodle	aWeirdFace	1		
+doodle	aWildAnimal	1		
+doodle	aWoman	1		
+doodle	aWoman'sFace	1		
+doodle	anAlien	1		
+doodle	anAngryMan	1		
+doodle	anAngryPerson	1		
+doodle	anAngryWoman	1		
+doodle	anAttractiveLady	1		
+doodle	anExoticAnimal	1		
+doodle	Buildings	1		
+doodle	Clouds	1		
+doodle	DeadStickFigures	1		
+doodle	Flowers	1		
+doodle	Food	1		
+doodle	FunnyCharacters	1		
+doodle	Hearts	1		
+doodle	NothingMuch	1		
+doodle	Numbers	1		
+doodle	RandomLines	1		
+doodle	RandomShapes	1		
+doodle	Shapes	1		
+doodle	SomethingCrude	1		
+doodle	SquigglyLines	1		
+doodle	StickFigures	1		
+doodle	StickFiguresFighting	1		
+doodle	Symbols	1		
+doodle	Text	1		
+doodle	WeirdFaces	1		
+doodle_kids	aCartoonCharacter	1		
+doodle_kids	aFamilyinaCar	1		
+doodle_kids	aFamilyinaGarden	1		
+doodle_kids	aFamilyontheBeach	1		
+doodle_kids	aForest	1		
+doodle_kids	aFriendlyAlien	1		
+doodle_kids	aFriendlyCreature	1		
+doodle_kids	aGarden	1		
+doodle_kids	aHousewithaFamily	1		
+doodle_kids	aKitten	1		
+doodle_kids	aMap	1		
+doodle_kids	aNiceDay	1		
+doodle_kids	aNiceTeacher	1		
+doodle_kids	aPattern	1		
+doodle_kids	aPuppy	1		
+doodle_kids	aRainbow	1		
+doodle_kids	aScaryAlien	1		
+doodle_kids	aScaryMonster	1		
+doodle_kids	aSmilingFamily	1		
+doodle_kids	aSmilingSun	1		
+doodle_kids	aStickFigure	1		
+doodle_kids	aTree	1		
+doodle_kids	anAngryTeacher	1		
+doodle_kids	anOddlyColoredScene	1		
+doodle_kids	anOddlyProportionedPerson	1		
+doodle_kids	Butterflies	1		
+doodle_kids	ChildrenPlaying	1		
+doodle_kids	Christmas	1		
+doodle_kids	DoodleofMagicalWoodland	1		
+doodle_kids	DoodleofSpiffo	1		
+doodle_kids	Fireworks	1		
+doodle_kids	Flowers	1		
+doodle_kids	Grandparents	1		
+doodle_kids	Hearts	1		
+doodle_kids	Insects	1		
+doodle_kids	Parents	1		
+doodle_kids	PeopleCrying	1		
+doodle_kids	PeopleSmiling	1		
+doodle_kids	PeopleWalking	1		
+doodle_kids	RandomColors	1		
+doodle_kids	RandomCrayonLines	1		
+doodle_kids	RandomLines	1		
+doodle_kids	RandomMarkerLines	1		
+doodle_kids	SomeoneCrying	1		
+doodle_kids	SomethingIndiscernible	1		
+doodle_kids	SquigglyLines	1		
+doodle_kids	StickFigures	1		
+old_newspaper_list	ChristianBulletin	2		
+old_newspaper_list	KnoxKnews	3		
+old_newspaper_list	KentuckyHerald	3		
+old_newspaper_list	NationalDispatch	3		
+old_newspaper_list	MuldraughMessenger	2		
+old_newspaper_list	LouisvilleSunTimes	3		
+old_newspaper_list	LouisvilleStudent	1		
+old_newspaper_list	KnoxFrontline	2		
+old_newspaper_list	BrandenburgBugle	1		
+old_newspaper_list	LouisvilleSun	1		
+old_newspaper_list	TheCincinnatiTimes	1		
+old_newspaper_list	BowlingGreenPost	1		
+old_newspaper_list	OwensboroOutsider	1		
+old_newspaper_list	TheLexingtonVoice	1		
+old_newspaper_list	PaducahPost	1		
+old_newspaper_list	KentuckyObserver	1		
+old_newspaper_list	NationalFinance	1		
+old_newspaper_list	WashingtonHerald	1		
+old_newspaper_list	WallStreetInsider	1		
+old_newspaper_list	TheLondonPost	1		
+old_newspaper_list	TheKentuckyDefender	1		
+old_newspaper_list	EvansvillePost	1		
+pet_name_list	Ace	1		
+pet_name_list	Acorn	1		
+pet_name_list	America	1		
+pet_name_list	Archie	1		
+pet_name_list	Avocado	1		
+pet_name_list	Baby	2		
+pet_name_list	Bacon	1		
+pet_name_list	Badger	1		
+pet_name_list	Bagel	1		
+pet_name_list	Bailey	2		
+pet_name_list	Bandit	3		
+pet_name_list	Beanie	1		
+pet_name_list	Beans	1		
+pet_name_list	Bella	1		
+pet_name_list	Belle	1		
+pet_name_list	Ben	1		
+pet_name_list	Berserker	1		
+pet_name_list	Bert	1		
+pet_name_list	Bess	1		
+pet_name_list	Biscuit	1		
+pet_name_list	Blondie	1		
+pet_name_list	Blossom	1		
+pet_name_list	Boris	1		
+pet_name_list	Boxer	1		
+pet_name_list	Brandy	1		
+pet_name_list	Bruce	1		
+pet_name_list	Bruno	1		
+pet_name_list	Bubble	1		
+pet_name_list	Bubbles	1		
+pet_name_list	Buck	1		
+pet_name_list	Buckshot	1		
+pet_name_list	Bud	1		
+pet_name_list	Buddy	4		
+pet_name_list	Bullet	1		
+pet_name_list	Buttercup	1		
+pet_name_list	Cally	1		
+pet_name_list	Chaplin	1		
+pet_name_list	Charlie	5		
+pet_name_list	Chief	1		
+pet_name_list	Chocolate	1		
+pet_name_list	Chopper	1		
+pet_name_list	Chronos	1		
+pet_name_list	Claude	1		
+pet_name_list	Cleaver	1		
+pet_name_list	Cloud	1		
+pet_name_list	Clover	1		
+pet_name_list	Coco	1		
+pet_name_list	Coffee	1		
+pet_name_list	Cookie	1		
+pet_name_list	Cooper	1		
+pet_name_list	Copper	1		
+pet_name_list	Crockett	1		
+pet_name_list	Cupcake	1		
+pet_name_list	Daisy	2		
+pet_name_list	Dakota	1		
+pet_name_list	Doctor	1		
+pet_name_list	Dot	1		
+pet_name_list	Dude	2		
+pet_name_list	Duke	1		
+pet_name_list	Dylan	1		
+pet_name_list	Ed	1		
+pet_name_list	Elle	1		
+pet_name_list	Fifi	1		
+pet_name_list	Flora	1		
+pet_name_list	Fluffy	1		
+pet_name_list	Fluffyfoot	1		
+pet_name_list	Freddy	1		
+pet_name_list	Fraidy	1		
+pet_name_list	Freedom	1		
+pet_name_list	Frosty	1		
+pet_name_list	Fudge	1		
+pet_name_list	Furbert	1		
+pet_name_list	Ginger	1		
+pet_name_list	Goblin	1		
+pet_name_list	Goldie	1		
+pet_name_list	Gravy	1		
+pet_name_list	Griffin	1		
+pet_name_list	Gunner	1		
+pet_name_list	Hargrave	1		
+pet_name_list	Harry	1		
+pet_name_list	Hazel	1		
+pet_name_list	Herb	1		
+pet_name_list	Holly	1		
+pet_name_list	Honey	1		
+pet_name_list	Jack	3		
+pet_name_list	Jacques	1		
+pet_name_list	Jay	1		
+pet_name_list	Jenny	1		
+pet_name_list	Jill	1		
+pet_name_list	Jilly	1		
+pet_name_list	Joker	1		
+pet_name_list	Josh	1		
+pet_name_list	Joshie	1		
+pet_name_list	Joss	1		
+pet_name_list	Juliet	1		
+pet_name_list	Kai	1		
+pet_name_list	Katana	1		
+pet_name_list	Katja	1		
+pet_name_list	Kentucky	1		
+pet_name_list	Laddie	1		
+pet_name_list	Lady	3		
+pet_name_list	Larry	1		
+pet_name_list	Laser	1		
+pet_name_list	Lavender	1		
+pet_name_list	Laz	1		
+pet_name_list	Lester	1		
+pet_name_list	Liberty	1		
+pet_name_list	Lily	1		
+pet_name_list	Lincoln	1		
+pet_name_list	LittleGray	1		
+pet_name_list	Lord Puddington	1		
+pet_name_list	Louis	1		
+pet_name_list	Lovely	1		
+pet_name_list	Lucy	1		
+pet_name_list	Lulu	1		
+pet_name_list	Luna	1		
+pet_name_list	Machete	1		
+pet_name_list	Madame	2		
+pet_name_list	Magnum	1		
+pet_name_list	Mango	1		
+pet_name_list	Mantell	1		
+pet_name_list	Marge	1		
+pet_name_list	Maria	1		
+pet_name_list	Mauler	1		
+pet_name_list	Max	3		
+pet_name_list	Mayo	1		
+pet_name_list	Milkshake	1		
+pet_name_list	Mister	3		
+pet_name_list	Misty	1		
+pet_name_list	Molly	2		
+pet_name_list	Moon	1		
+pet_name_list	Moss	1		
+pet_name_list	MrCheese	1		
+pet_name_list	Mr Waffles	1		
+pet_name_list	Muffin	1		
+pet_name_list	Nicki	1		
+pet_name_list	Niko	1		
+pet_name_list	Nugget	1		
+pet_name_list	Odin	1		
+pet_name_list	Orca	1		
+pet_name_list	Orchid	1		
+pet_name_list	Oscar	1		
+pet_name_list	Pancake	1		
+pet_name_list	Pancho	1		
+pet_name_list	Patriot	1		
+pet_name_list	Pauly	1		
+pet_name_list	Penny	1		
+pet_name_list	Pepper	1		
+pet_name_list	Pike	1		
+pet_name_list	Pipsqueak	1		
+pet_name_list	Pistol	1		
+pet_name_list	Plonkie	1		
+pet_name_list	Pointer	1		
+pet_name_list	Polly	1		
+pet_name_list	Poppy	1		
+pet_name_list	Primrose	1		
+pet_name_list	Prince	2		
+pet_name_list	Princess	2		
+pet_name_list	Pudding	1		
+pet_name_list	Pumpkin	1		
+pet_name_list	Puppers	1		
+pet_name_list	Rada	1		
+pet_name_list	Rainbow	1		
+pet_name_list	Ranger	1		
+pet_name_list	Raspberry	1		
+pet_name_list	Revolver	1		
+pet_name_list	Rex	4		
+pet_name_list	River	1		
+pet_name_list	Rocky	1		
+pet_name_list	Rodney	1		
+pet_name_list	Roman	1		
+pet_name_list	Romeo	1		
+pet_name_list	Roosevelt	1		
+pet_name_list	Rosemary	1		
+pet_name_list	Rosie	2		
+pet_name_list	Rover	4		
+pet_name_list	Roy	1		
+pet_name_list	Rua	1		
+pet_name_list	Ruby	1		
+pet_name_list	Ruca	1		
+pet_name_list	Sage	1		
+pet_name_list	Sally	1		
+pet_name_list	Sam	1		
+pet_name_list	Sammy	1		
+pet_name_list	Sandy	1		
+pet_name_list	Santa	1		
+pet_name_list	Scott	1		
+pet_name_list	Scout	1		
+pet_name_list	Shadow	1		
+pet_name_list	Shep	2		
+pet_name_list	Sid	1		
+pet_name_list	Silver	1		
+pet_name_list	Siren	1		
+pet_name_list	Sniper	1		
+pet_name_list	Snowie	1		
+pet_name_list	Soldier	1		
+pet_name_list	Sparky	1		
+pet_name_list	Spiffo	1		
+pet_name_list	Spiral	1		
+pet_name_list	Spot	3		
+pet_name_list	Squeak	1		
+pet_name_list	Strawberry	1		
+pet_name_list	Sugar	1		
+pet_name_list	Sweetie	2		
+pet_name_list	Tammy	1		
+pet_name_list	Ted	1		
+pet_name_list	Teddy	1		
+pet_name_list	Terry	1		
+pet_name_list	Thor	1		
+pet_name_list	Tia	1		
+pet_name_list	Tiger	1		
+pet_name_list	Tinkler	1		
+pet_name_list	Toby	1		
+pet_name_list	Toffee	1		
+pet_name_list	Tommy	1		
+pet_name_list	Trixie	1		
+pet_name_list	Twinkle	1		
+pet_name_list	Vic	1		
+pet_name_list	Violet	1		
+pet_name_list	Wally	1		
+pet_name_list	Washington	1		
+pet_name_list	Waterfall	1		
+pet_name_list	Whimbly	1		
+pet_name_list	Whiskey	1		
+pet_name_list	Willow	1		
+pet_name_list	Woody	1		
+pet_name_list	Yorkie	1		
+pet_name_list	Zuko	1		
+photo_list	aBaby	1		
+photo_list	aBabyLearningtoWalk	1		
+photo_list	aBabyPlayingWithToys	1		
+photo_list	aBabywithaKitten	1		
+photo_list	aBabywithaPuppy	1		
+photo_list	aBabyWithaTeddyBear	1		
+photo_list	aBand	1		
+photo_list	aBaseballGame	1		
+photo_list	aBasketballGame	1		
+photo_list	aBeachParty	1		
+photo_list	aBeachsideVacation	1		
+photo_list	aBear	1		
+photo_list	aBeautifulVista	1		
+photo_list	aBeautifulYoungWoman	1		
+photo_list	aBird	1		
+photo_list	aBirthdayParty	1		
+photo_list	aBoat	1		
+photo_list	aBride	1		
+photo_list	aBrideandGroomExchangingRings	1		
+photo_list	aBrideGettingReadyForHerWedding	1		
+photo_list	aBrideWalkingDowntheAisle	1		
+photo_list	aBridewithaBouquet	1		
+photo_list	aBuilding	1		
+photo_list	aBusyStreet	1		
+photo_list	aCameraShyOldLady	1		
+photo_list	aCameraShyOldMan	1		
+photo_list	aCar	1		
+photo_list	aCat	1		
+photo_list	aCelebration	1		
+photo_list	aCeremony	1		
+photo_list	aChild	1		
+photo_list	aChildPlayingChess	1		
+photo_list	aChildPlayingDressup	1		
+photo_list	aChildPlayingWithaCat	1		
+photo_list	aChildPlayingWithaDog	1		
+photo_list	aChildPlayingWithaDoll	1		
+photo_list	aChildPlayingWithaToyCar	1		
+photo_list	aChildPlayingWithaToyRocket	1		
+photo_list	aChildVisitingSanta	1		
+photo_list	aChildWearingaUniform	1		
+photo_list	aChildsBirthdayParty	1		
+photo_list	aChristmasDinner	1		
+photo_list	aClassroom	1		
+photo_list	aConcert	1		
+photo_list	aCoupleCuttingTheirWeddingCake	1		
+photo_list	aCoupleDancing	1		
+photo_list	aCoupleHavingaRomanticDinner	1		
+photo_list	aCoupleHavingaRomanticPicnic	1		
+photo_list	aCoupleHoldingHands	1		
+photo_list	aCoupleinFrontofaHouse	1		
+photo_list	aCoupleKissing	1		
+photo_list	aCoupleLaughing	1		
+photo_list	aCoupleRelaxingonaBeach	1		
+photo_list	aCoupleWearingMatchingOutfits	1		
+photo_list	aCoupleWithaBaby	1		
+photo_list	aCow	1		
+photo_list	aCrawlingBaby	1		
+photo_list	aCrowd	1		
+photo_list	aCryingChild	1		
+photo_list	aCryingChildVisitingSanta	1		
+photo_list	aCuteAnimal	1		
+photo_list	aDance	1		
+photo_list	aDarklyDressedTeenager	1		
+photo_list	aDeadAnimal	1		
+photo_list	aDeer	1		
+photo_list	aDog	1		
+photo_list	aDogandaCat	1		
+photo_list	aFamily	1		
+photo_list	aFamilyRelaxingonaBeach	1		
+photo_list	aFamilyWearingMatchingHalloweenCostumes	1		
+photo_list	aFamilyWearingMatchingOutfits	1		
+photo_list	aFamilywithaChild	1		
+photo_list	aFamilywithChildren	1		
+photo_list	aFamousPerson	1		
+photo_list	aFamousPlace	1		
+photo_list	aFarmer	1		
+photo_list	aFinishedProject	1		
+photo_list	aFirstBirthdayParty	1		
+photo_list	aFootballGame	1		
+photo_list	aForeignVacation	1		
+photo_list	aForest	1		
+photo_list	aFox	1		
+photo_list	aFussyChild	1		
+photo_list	aGarden	1		
+photo_list	aGetTogether	1		
+photo_list	aGraduation	1		
+photo_list	aGroom	1		
+photo_list	aGroomGettingReadyForHisWedding	1		
+photo_list	aGroupofCyclists	1		
+photo_list	aGroupofHorses	1		
+photo_list	aGroupofHunters	1		
+photo_list	aGroupofPeople	1		
+photo_list	aGroupofPeopleLaughing	1		
+photo_list	aGroupofStudents	1		
+photo_list	aGun	1		
+photo_list	aHamster	1		
+photo_list	aHandsomeYoungMan	1		
+photo_list	aHorse	1		
+photo_list	aHorsedrawnCarriageArrivingataChurch	1		
+photo_list	aHouse	1		
+photo_list	aHunterPosingwithTheirKill	1		
+photo_list	aKitten	1		
+photo_list	aLake	1		
+photo_list	aLandmark	1		
+photo_list	aLandscape	1		
+photo_list	aLargeGroupofPeople	1		
+photo_list	aLaughingChild	1		
+photo_list	aLeader	1		
+photo_list	aLonelyLookingChild	1		
+photo_list	aManLaughing	1		
+photo_list	aManonaBicycle	1		
+photo_list	aManWearingaUniform	1		
+photo_list	aManWithaBaby	1		
+photo_list	aMeal	1		
+photo_list	aMessyBaby	1		
+photo_list	aMotorcycle	1		
+photo_list	aNeatlyDressedChild	1		
+photo_list	aNewlyMarriedCoupleDancingTogether	1		
+photo_list	aNewlyMarriedCoupleHoldingHands	1		
+photo_list	aNewlyMarriedCoupleKissing	1		
+photo_list	aPairofSleepingChildren	1		
+photo_list	aPairofTeenagersinLove	1		
+photo_list	aParade	1		
+photo_list	aParty	1		
+photo_list	aPerson	1		
+photo_list	aPet	1		
+photo_list	aPhotoWithaPersonCutOut	1		
+photo_list	aPicnic	1		
+photo_list	aPlane	1		
+photo_list	aPoliticalMeeting	1		
+photo_list	aPoliticalRally	1		
+photo_list	aPolitician	1		
+photo_list	aProm	1		
+photo_list	aPuppy	1		
+photo_list	aRabbit	1		
+photo_list	aRaccoon	1		
+photo_list	aRainyDay	1		
+photo_list	aRecital	1		
+photo_list	aReligiousLeader	1		
+photo_list	aReligiousService	1		
+photo_list	aReunion	1		
+photo_list	aRiver	1		
+photo_list	aRoad	1		
+photo_list	aRoadTrip	1		
+photo_list	aRoom	1		
+photo_list	aSchoolPlay	1		
+photo_list	aSecondBirthdayParty	1		
+photo_list	aShip	1		
+photo_list	aSkiingVacation	1		
+photo_list	aSleepingBaby	1		
+photo_list	aSleepingCat	1		
+photo_list	aSleepingChild	1		
+photo_list	aSleepingDog	1		
+photo_list	aSleepingGrandfather	1		
+photo_list	aSleepingGrandmother	1		
+photo_list	aSleepingKitten	1		
+photo_list	aSleepingPuppy	1		
+photo_list	aSmallChildsBirthdayParty	1		
+photo_list	aSmilingBaby	1		
+photo_list	aSmilingCouple	1		
+photo_list	aSmilingFamily	1		
+photo_list	aSnake	1		
+photo_list	aSoccerGame	1		
+photo_list	aSpecialEvent	1		
+photo_list	aSportsCar	1		
+photo_list	aStreet	1		
+photo_list	aSunnyDay	1		
+photo_list	aSunrise	1		
+photo_list	aSunset	1		
+photo_list	aTeenageBand	1		
+photo_list	aTeenagersBirthdayParty	1		
+photo_list	aThirdBirthdayParty	1		
+photo_list	aTrain	1		
+photo_list	aVacation	1		
+photo_list	aVacationtoAsia	1		
+photo_list	aVacationtoCalifornia	1		
+photo_list	aVacationtoEurope	1		
+photo_list	aVacationtoFlorida	1		
+photo_list	aVacationtoHawaii	1		
+photo_list	aVacationtoLasVegas	1		
+photo_list	aVacationtoLondon	1		
+photo_list	aVacationtoNewYork	1		
+photo_list	aVacationtoParis	1		
+photo_list	aVacationtoSouthAmerica	1		
+photo_list	aVacationtotheGrandCanyon	1		
+photo_list	aVacationtoWashingtonDC	1		
+photo_list	aVehicle	1		
+photo_list	aViewfromaWindow	1		
+photo_list	aWedding	1		
+photo_list	aWeddingCarArrivingataChurch	1		
+photo_list	aWeddingPhotoWithaPersonCutOut	1		
+photo_list	aWeddingReception	1		
+photo_list	aWellDressedOldMan	1		
+photo_list	aWildAnimal	1		
+photo_list	aWildBird	1		
+photo_list	aWomanLaughing	1		
+photo_list	aWomanonaBicycle	1		
+photo_list	aWomanWearingaUniform	1		
+photo_list	aWomanWithaBaby	1		
+photo_list	aYoungCouple	1		
+photo_list	aYoungCoupleDancing	1		
+photo_list	aYoungManWearingaUniform	1		
+photo_list	aYoungMansBirthdayParty	1		
+photo_list	aYoungWomanWearingaUniform	1		
+photo_list	aYoungWomansBirthdayParty	1		
+photo_list	anAwardCeremony	1		
+photo_list	anAwkwardYoungCouple	1		
+photo_list	anElderlyCouple	1		
+photo_list	anEmbarrassedOldLady	1		
+photo_list	anEmbarrassedOldMan	1		
+photo_list	anEmbarrassedTeenager	1		
+photo_list	anEmptyRoom	1		
+photo_list	anEmptyStreet	1		
+photo_list	anEngagementRing	1		
+photo_list	anEverydayObject	1		
+photo_list	anIceHockeyGame	1		
+photo_list	anOldCar	1		
+photo_list	anOldCoupleDancing	1		
+photo_list	anOldLadyinHerBestHat	1		
+photo_list	anOldMan	1		
+photo_list	anOldTree	1		
+photo_list	anOldWoman	1		
+photo_list	anOuting	1		
+photo_list	Animals	1		
+photo_list	Artwork	1		
+photo_list	Bridesmaids	1		
+photo_list	Campers	1		
+photo_list	Children	1		
+photo_list	ChildreninaPlayground	1		
+photo_list	ChildrenPlayingBaseball	1		
+photo_list	ChildrenPlayingBasketball	1		
+photo_list	ChildrenPlayingFootball	1		
+photo_list	ChildrenPlayingonaSlide	1		
+photo_list	ChildrenPlayingonaSwing	1		
+photo_list	ChildrenPlayingSoccer	1		
+photo_list	Clouds	1		
+photo_list	Co-workers	1		
+photo_list	Cops	1		
+photo_list	DogsPlaying	1		
+photo_list	FarmAnimals	1		
+photo_list	Flowers	1		
+photo_list	FourPeople	1		
+photo_list	Garbage	1		
+photo_list	Gifts	1		
+photo_list	GrandparentsandGrandchildren	1		
+photo_list	GrandparentsWithaGrandchild	1		
+photo_list	Groomsmen	1		
+photo_list	Hikers	1		
+photo_list	Hunters	1		
+photo_list	Kittens	1		
+photo_list	Lambs	1		
+photo_list	Mountains	1		
+photo_list	Nature	1		
+photo_list	NothinginParticular	1		
+photo_list	People	1		
+photo_list	PeopleCelebratingIndependenceDay	1		
+photo_list	PeopleCelebratingSomething	1		
+photo_list	PeopleDancing	1		
+photo_list	PeopleDancingataWedding	1		
+photo_list	PeopleDrinkingTogether	1		
+photo_list	PeopleataBarbecue	1		
+photo_list	PeopleHangingOut	1		
+photo_list	PeopleHavingaGoodTime	1		
+photo_list	PeopleHugging	1		
+photo_list	PeopleinFancyDress	1		
+photo_list	PeoplePartying	1		
+photo_list	PeoplePlayingaGame	1		
+photo_list	PeoplePlayingSports	1		
+photo_list	PeoplePosing	1		
+photo_list	PeopleRelaxingonaBeach	1		
+photo_list	PeopleRelaxingonVacation	1		
+photo_list	PeopleStandingTogetherAwkwardly	1		
+photo_list	PeopleSwimming	1		
+photo_list	PeopleWaitinginanAirport	1		
+photo_list	Pets	1		
+photo_list	Puppies	1		
+photo_list	SantaClaus	1		
+photo_list	SleepingChildren	1		
+photo_list	SmilingPeople	1		
+photo_list	Soldiers	1		
+photo_list	SomeoneCooking	1		
+photo_list	SomeoneDoingCarpentry	1		
+photo_list	SomeoneDoingDIY	1		
+photo_list	SomeoneDressedasaCowboy	1		
+photo_list	SomeoneDressedasaCowgirl	1		
+photo_list	SomeoneDressedasaGhost	1		
+photo_list	SomeoneDressedasaMonster	1		
+photo_list	SomeoneDressedasaVampire	1		
+photo_list	SomeoneDressedasanElf	1		
+photo_list	SomeoneDriving	1		
+photo_list	SomeoneGivingaWeddingSpeech	1		
+photo_list	SomeoneHoldingaBigFish	1		
+photo_list	SomeoneHoldingaNewbornBaby	1		
+photo_list	SomeoneinHospital	1		
+photo_list	SomeoneinaStrangeOutfit	1		
+photo_list	SomeoneMakingaRudeGestureattheCamera	1		
+photo_list	SomeoneMeetingaFamousPerson	1		
+photo_list	SomeonePlayingaGame	1		
+photo_list	SomeonePlayingMusic	1		
+photo_list	SomeonePosingwithaBigTruck	1		
+photo_list	SomeonePosingwithaGun	1		
+photo_list	SomeonePosingwithaMotorcycle	1		
+photo_list	SomeoneProposing	1		
+photo_list	SomeoneReading	1		
+photo_list	SomeoneReceivingaLargeCheck	1		
+photo_list	SomeoneReceivinganAward	1		
+photo_list	SomeoneShowingOff	1		
+photo_list	SomeoneSitting	1		
+photo_list	SomeoneSleeping	1		
+photo_list	SomeoneSmiling	1		
+photo_list	SomeoneSpeakingonaStage	1		
+photo_list	SomeoneStanding	1		
+photo_list	SomeoneUsingaComputer	1		
+photo_list	SomeoneWatchingTV	1		
+photo_list	SomeoneWhoClearlyHatesPhotos	1		
+photo_list	SomeoneWithTheirEyesShut	1		
+photo_list	SomeoneWorking	1		
+photo_list	SomeoneWorkingonaCar	1		
+photo_list	SomethingBlurry	1		
+photo_list	SomethingBoring	1		
+photo_list	SomethingHorrible	1		
+photo_list	SomethingNice	1		
+photo_list	SomethingOverexposed	1		
+photo_list	SomethingRude	1		
+photo_list	SomethingSpooky	1		
+photo_list	SomethingStrange	1		
+photo_list	SomethingTooFadedtoMakeOut	1		
+photo_list	SomethingTooStainedtoMakeOut	1		
+photo_list	StrangeBlurryShapes	1		
+photo_list	Teenagers	1		
+photo_list	Thanksgiving	1		
+photo_list	theOhioRiver	1		
+photo_list	theSky	1		
+photo_list	ThreePeople	1		
+photo_list	Trick-or-Treaters	1		
+photo_list	TwoChildrenPlaying	1		
+photo_list	TwoPeople	1		
+photo_list	TwoPeopleKissing	1		
+photo_list	TwoPeopleWearingMatchingHalloweenCostumes	1		
+photo_list	WeddingGuests	1		
+photo_list	WellDressedOldPeople	1		
+photo_list	WellDressedPeople	1		
+photo_list	WildAnimals	1		
+photo_list	WildBirds	1		
+secret_photo_list	SomethingSaucy	1		
+secret_photo_list	aPersoninaCompromisingPosition	1		
+secret_photo_list	SomeoneReceivingaBriefcase	1		
+secret_photo_list	SomeoneConsumingaSuspiciousSubstance	1		
+secret_photo_list	TwoPeopleinBed	1		
+secret_photo_list	ThreePeopleinBed	1		
+secret_photo_list	SomeoneHandingOveranEnvelope	1		
+secret_photo_list	SomeoneCommittingIllDeeds	1		
+secret_photo_list	SomeoneUnclothed	1		
+secret_photo_list	anUnclothedCouple	1		
+secret_photo_list	aGroupofUnclothedPeople	1		
+secret_photo_list	aLicensePlate	1		
+secret_photo_list	SomeDubiousDocuments	1		
+secret_photo_list	anIllicitNature	1		
+secret_photo_list	aSuspiciousPerson	1		
+secret_photo_list	aNervousPerson	1		
+secret_photo_list	SomeoneTryingtoHide	1		
+secret_photo_list	aWantedFugitive	1		
+secret_photo_list	aPaternityTest	1		
+secret_photo_list	aRomanticNature	1		
+secret_photo_list	SomeoneBeingArrested	1		
+secret_photo_list	aMugshot	1		
+secret_photo_list	aMissingPerson	1		
+secret_photo_list	Cash	1		
+secret_photo_list	aPileofCash	1		
+secret_photo_list	anArticleAboutaCrime	1		
+secret_photo_list	aGroupofPeopleinBed	1		
+secret_photo_list	SecurityFootage	1		
+secret_photo_list	SomeoneReceivingaPackage	1		
+secret_photo_list	aGroupofUnusualPlants	1		
+secret_photo_list	TwoPeopleShakingHands	1		
+secret_photo_list	aSuspiciousMeeting	1		
+secret_photo_list	aPersonwithCrosshairsonTheirFace	1		
+secret_photo_list	aDeadBody	1		
+secret_photo_list	aCarCrash	1		
+secret_photo_list	SomeoneFiringaGun	1		
+secret_photo_list	aBirthCertificate	1		
+secret_photo_list	aDeathCertificate	1		
+secret_photo_list	aMarriageCertificate	1		
+secret_photo_list	aBuildingonFire	1		
+secret_photo_list	aPersonWho'sTiedUp	1		
+secret_photo_list	aGun	1		
+secret_photo_list	aSuspiciousObject	1		
+secret_photo_list	aSuspiciousGroupofPeople	1		
+secret_photo_list	TwoPeopleKissing	1		
+secret_photo_list	aPersonWithTheirFaceCrossedOut	1		
+secret_photo_list	TwoMenKissing	1		
+secret_photo_list	TwoWomenKissing	1		
+racy_photo_list	SomethingSaucy	1		
+racy_photo_list	aPersoninaCompromisingPosition	1		
+racy_photo_list	TwoPeopleinBed	1		
+racy_photo_list	SomeoneUnclothed	1		
+racy_photo_list	anUnclothedCouple	1		
+racy_photo_list	aGroupofUnclothedPeople	1		
+racy_photo_list	aRomanticNature	1		
+racy_photo_list	aGroupofPeopleinBed	1		
+racy_photo_list	aPersonWho'sTiedUp	1		
+racy_photo_list	TwoPeopleKissing	1		
+racy_photo_list	TwoMenKissing	1		
+racy_photo_list	TwoWomenKissing	1		
+very_old_photo_list	aStreetofWoodenBuildings	1		
+very_old_photo_list	PeopleonaHorseDrawnBuggy	1		
+very_old_photo_list	aHorseDrawingaPlow	1		
+very_old_photo_list	aNineteenthCenturyFamily	1		
+very_old_photo_list	aBaby	1		
+very_old_photo_list	aCoupleWithaBaby	1		
+very_old_photo_list	aMan	1		
+very_old_photo_list	aWoman	1		
+very_old_photo_list	aChild	1		
+very_old_photo_list	aFamily	1		
+very_old_photo_list	aPet	1		
+very_old_photo_list	Louisville	1		
+very_old_photo_list	aTown	1		
+very_old_photo_list	aCity	1		
+very_old_photo_list	aPaddleSteamerontheOhio	1		
+very_old_photo_list	PeopleSittingTogether	1		
+very_old_photo_list	PeopleStandingTogether	1		
+very_old_photo_list	PeopleFarming	1		
+very_old_photo_list	aCowboy	1		
+very_old_photo_list	aNativeAmerican	1		
+very_old_photo_list	aGroupofCowboys	1		
+very_old_photo_list	aGroupofNativeAmericans	1		
+very_old_photo_list	aSteamTrain	1		
+very_old_photo_list	aTrainStationintheOldDays	1		
+very_old_photo_list	aFrontiersman	1		
+very_old_photo_list	aFrontierFamily	1		
+very_old_photo_list	aCivilWarSoldier	1		
+very_old_photo_list	aGroupofCivilWarSoldiers	1		
+very_old_photo_list	aSailingShip	1		
+very_old_photo_list	aSteamship	1		
+very_old_photo_list	aHomesteaderFamily	1		
+very_old_photo_list	aHunter	1		
+very_old_photo_list	aGroupofMen	1		
+very_old_photo_list	aGroupofWomen	1		
+very_old_photo_list	aGroupofPeople	1		
+very_old_photo_list	aWedding	1		
+very_old_photo_list	PeopleDancingataWedding	1		
+very_old_photo_list	PeopleWithanEarlyMotorcar	1		
+very_old_photo_list	aCivilWarBattlefield	1		
+very_old_photo_list	aFort	1		
+very_old_photo_list	aMilitaryCamp	1		
+very_old_photo_list	aGroupofProtestors	1		
+very_old_photo_list	aGroupofSuffragettes	1		
+very_old_photo_list	aGroupofAbolitionists	1		
+very_old_photo_list	aGroupofProhibitionists	1		
+very_old_photo_list	aGroupofSpiritualists	1		
+very_old_photo_list	aGroupofPacifists	1		
+very_old_photo_list	aFirstWorldWarSoldier	1		
+very_old_photo_list	aSecondWorldWarSoldier	1		
+very_old_photo_list	aKoreanWarSoldier	1		
+very_old_photo_list	aGroupofFirstWorldWarSoldiers	1		
+very_old_photo_list	aGroupofSecondWorldWarSoldiers	1		
+very_old_photo_list	aGroupofKoreanWarSoldiers	1		
+very_old_photo_list	aBattlefieldNurse	1		
+very_old_photo_list	aBattlefieldMedic	1		
+very_old_photo_list	aPoliticalMeeting	1		
+very_old_photo_list	aBigHouse	1		
+very_old_photo_list	aSmallHouse	1		
+very_old_photo_list	aReligiousService	1		
+very_old_photo_list	aVacation	1		
+very_old_photo_list	aHouse	1		
+very_old_photo_list	aCabin	1		
+very_old_photo_list	aWellBuiltCabin	1		
+very_old_photo_list	aRuggedCabin	1		
+very_old_photo_list	aGentleman	1		
+very_old_photo_list	aLady	1		
+very_old_photo_list	aLandscape	1		
+very_old_photo_list	PeopleWorkinginaFactory	1		
+very_old_photo_list	Miners	1		
+very_old_photo_list	PeopleWorking	1		
+very_old_photo_list	aPoliceOfficer	1		
+very_old_photo_list	SomethingTooFadedtoMakeOut	1		
+very_old_photo_list	SomethingTooStainedtoMakeOut	1		
+very_old_photo_list	aTypicalWesternScene	1		
+very_old_photo_list	aCircus	1		
+very_old_photo_list	aCarnival	1		
+very_old_photo_list	anOutlaw	1		
+very_old_photo_list	aFamousOutlaw	1		
+very_old_photo_list	aSaloon	1		
+very_old_photo_list	SomeonesAncestors	1		
+very_old_photo_list	aWagonTrain	1		
+very_old_photo_list	aGruesomeScene	1		
+very_old_photo_list	aCattleDrive	1		
+very_old_photo_list	aSheriff	1		
+very_old_photo_list	aBusyMarket	1		
+very_old_photo_list	aHouseBeingBuilt	1		
+very_old_photo_list	aBuildingBeingBuilt	1		
+very_old_photo_list	aLandmarkBeingBuilt	1		
+very_old_photo_list	aHorseRace	1		
+very_old_photo_list	aLargePublicEvent	1		
+very_old_photo_list	aFlood	1		
+very_old_photo_list	aSportsGame	1		
+very_old_photo_list	Immigrants	1		
+very_old_photo_list	aCamp	1		
+very_old_photo_list	aGroupofSchoolchildren	1		
+very_old_photo_list	ChildrenPlaying	1		
+very_old_photo_list	aGroupofChildren	1		
+very_old_photo_list	aBusyStreet	1		
+very_old_photo_list	Prisoners	1		
+very_old_photo_list	aFamousPersonFromaLongTimeAgo	1		
+very_old_photo_list	SomeoneForgotten	1		
+very_old_photo_list	ImmigrantsintheirNativeDress	1		
+very_old_photo_list	aReligiousLeader	1		
+very_old_photo_list	aPresident	1		
+very_old_photo_list	aPolitician	1		
+very_old_photo_list	anOutdatedPieceofTechnology	1		
+very_old_photo_list	PeopleDressedUp	1		
+very_old_photo_list	aLeader	1		
+very_old_photo_list	aParade	1		
+very_old_photo_list	aCoupleHoldingHands	1		
+very_old_photo_list	TwoWomenKissing	1		
+very_old_photo_list	TwoMenKissing	1		
+very_old_photo_list	aCoupleKissing	1		
+very_old_photo_list	aHorsedrawnCarriageArrivingataChurch	1		
+very_old_photo_list	aBrideGettingReadyForHerWedding	1		
+very_old_photo_list	aGroomGettingReadyForHisWedding	1		
+very_old_photo_list	aSeance	1		
+very_old_photo_list	aGhost	1		
+very_old_photo_list	PeoplePlayingBaseball	1		
+very_old_photo_list	PeoplePlayingFootball	1		
+very_old_photo_list	aTeenager	1		
+very_old_photo_list	aYoungMan	1		
+very_old_photo_list	aYoungWoman	1		
+very_old_photo_list	aYoungCouple	1		
+very_old_photo_list	aGroupofYoungPeople	1		
+very_old_photo_list	aBeautifulYoungWoman	1		
+very_old_photo_list	aHandsomeYoungMan	1		
+very_old_photo_list	aMilitaryOfficer	1		
+very_old_photo_list	SomeoneHoldingaVeryLargeVegetable	1		
+very_old_photo_list	aManonaBicycle	1		
+very_old_photo_list	aWomanonaBicycle	1		
+very_old_photo_list	aManwithaLargeMustache	1		
+very_old_photo_list	aManwithaLongBeard	1		
+very_old_photo_list	aWomanwithaHugeHat	1		
+very_old_photo_list	aGroupofSchoolboys	1		
+very_old_photo_list	aGroupofSchoolgirls	1		
+very_old_photo_list	aFamilyHavingChristmasDinner	1		
+very_old_photo_list	aFamilyCelebratingThanksgiving	1		
+stock_certificate_1_list	Fossoil	1		
+stock_certificate_1_list	SpiffoCorp	1		
+stock_certificate_1_list	GigaMart	1		
+stock_certificate_1_list	KirrusInc	1		
+stock_certificate_1_list	FranklinMotors	1		
+stock_certificate_1_list	GlobalComputerSolutions	1		
+stock_certificate_1_list	ParasolInc	1		
+stock_certificate_1_list	TISConstruction	1		
+stock_certificate_1_list	PremiumTechnologies	1		
+stock_certificate_1_list	MmmInc	1		
+stock_certificate_1_list	AlgolElectronics	1		
+stock_certificate_1_list	Fibroil	1		
+stock_certificate_1_list	SeahorseCoffeeCorp	1		
+stock_certificate_1_list	HawthornOil	1		
+stock_certificate_1_list	PopCo	1		
+stock_certificate_1_list	Chrysalis	1		
+stock_certificate_1_list	Nikoda	1		
+stock_certificate_1_list	ValuInsurance	1		
+stock_certificate_1_list	Zippee	1		
+stock_certificate_1_list	Pharmahug	1		
+stock_certificate_1_list	SpecificElectric	1		
+stock_certificate_1_list	HallowayFramer	1		
+stock_certificate_1_list	RedmondRedmond	1		
+stock_certificate_1_list	HavishamHotels	1		
+stock_certificate_1_list	AmericanTire	1		
+stock_certificate_1_list	AmeriGlobeInc	1		
+stock_certificate_1_list	MassGenfacCo	1		
+stock_certificate_1_list	FinneganGroup	1		
+stock_certificate_1_list	PalmTravel	1		
+stock_certificate_1_list	GeneralBroadcastCorporation	1		
+stock_certificate_1_list	ScittWilkerFirearms	1		
+stock_certificate_2_list	McCoyLogging	1		
+stock_certificate_2_list	ValuTech	1		
+stock_certificate_2_list	Egenerex	1		
+stock_certificate_2_list	UnitedShippingLogistics	1		
+stock_certificate_2_list	PerfickPotatoCo	1		
+stock_certificate_2_list	HerrFlickKnives	1		
+stock_certificate_2_list	CobberMetals	1		
+stock_certificate_2_list	BansheeHolloway	1		
+stock_certificate_2_list	BeringCompany	1		
+stock_certificate_2_list	YuriDesign	1		
+stock_certificate_2_list	NewcastlePaperandInk	1		
+stock_certificate_2_list	BusanTelecommunications	1		
+stock_certificate_2_list	KittenKnives	1		
+stock_certificate_2_list	ButterflyMachinery	1		
+stock_certificate_2_list	WirklichlangeswortAG	1		
+stock_certificate_2_list	SanchezGoldberg	1		
+stock_certificate_2_list	Beanz	1		
+stock_certificate_2_list	BruceySoups	1		
+stock_certificate_2_list	FellowsInc	1		
+stock_certificate_2_list	InvisibleSledgehammerCorp	1		
+stock_certificate_2_list	PantherMotors	1		
+stock_certificate_2_list	KillianFoodstuffs	1		
+stock_certificate_2_list	GrennadeChemicals	1		
+stock_certificate_2_list	ReallyHardSteel	1		
+stock_certificate_2_list	ChinesePetroleum	1		
+stock_certificate_2_list	BankofKentucky	1		
+stock_certificate_2_list	LoveheartShipbuilding	1		
+stock_certificate_2_list	DoubleEntryAccounting	1		
+stock_certificate_2_list	SwiftThompsonAerospace	1		
+stock_certificate_2_list	FunXtremeInc	1		
+stock_certificate_2_list	Imekagi	1		
+stock_certificate_2_list	WolframWaffen	1		
+generic_mail_list	AcceptanceLetter	10		
+generic_mail_list	ApplicationLetter	10		
+generic_mail_list	BankLetter	10		
+generic_mail_list	Bill	10		
+generic_mail_list	BusinessLetter	10		
+generic_mail_list	CharityLetter	10		
+generic_mail_list	CondolenceLetter	10		
+generic_mail_list	EmploymentLetter	10		
+generic_mail_list	FriendlyLetter	10		
+generic_mail_list	GovernmentLetter	10		
+generic_mail_list	InvitationLetter	10		
+generic_mail_list	LegalLetter	10		
+generic_mail_list	OfficialLetter	10		
+generic_mail_list	OverdueBill	10		
+generic_mail_list	RejectionLetter	10		
+generic_mail_list	ResignationLetter	10		
+generic_mail_list	RudeLetter	10		
+generic_mail_list	SadLetter	10		
+generic_mail_list	ScamLetter	10		
+generic_mail_list	ThankYouLetter	10		
+generic_mail_list	ThreateningLetter	10		
+generic_mail_list	Letter	80		
+letter_handwritten_list	ChildsLetter	10		
+letter_handwritten_list	CondolenceLetter	10		
+letter_handwritten_list	FriendlyLetter	10		
+letter_handwritten_list	InvitationLetter	10		
+letter_handwritten_list	ResignationLetter	10		
+letter_handwritten_list	RomanticLetter	10		
+letter_handwritten_list	RudeLetter	10		
+letter_handwritten_list	SadLetter	10		
+letter_handwritten_list	ScamLetter	10		
+letter_handwritten_list	ThankYouLetter	10		
+letter_handwritten_list	ThreateningLetter	10		
+letter_handwritten_list	Letter	100		
+postcard_list	Alaska	10		
+postcard_list	Alcatraz	10		
+postcard_list	Amsterdam	10		
+postcard_list	anAfricanSafari	30		
+postcard_list	Antarctica	10		
+postcard_list	Argentina	10		
+postcard_list	Asia	10		
+postcard_list	Aspen	10		
+postcard_list	Athens	10		
+postcard_list	Atlanta	10		
+postcard_list	Australia	20		
+postcard_list	Austria	10		
+postcard_list	AyersRock	10		
+postcard_list	Bali	10		
+postcard_list	Barcelona	10		
+postcard_list	BatonRouge	10		
+postcard_list	BeaconHill	10		
+postcard_list	Beijing	10		
+postcard_list	Berlin	10		
+postcard_list	Bermuda	10		
+postcard_list	BigSur	10		
+postcard_list	Boston	10		
+postcard_list	Brazil	10		
+postcard_list	Brooklyn	10		
+postcard_list	BuckinghamPalace	10		
+postcard_list	BuenosAires	10		
+postcard_list	Cairo	10		
+postcard_list	Calcutta	10		
+postcard_list	California	10		
+postcard_list	Cambodia	10		
+postcard_list	Canada	20		
+postcard_list	CapeCanaveral	10		
+postcard_list	CapeCod	10		
+postcard_list	CarnegieHall	20		
+postcard_list	Chicago	20		
+postcard_list	China	10		
+postcard_list	Cleveland	10		
+postcard_list	ColonialWilliamsburg	10		
+postcard_list	Colorado	10		
+postcard_list	ConeyIsland	10		
+postcard_list	Copenhagen	10		
+postcard_list	CostaRica	10		
+postcard_list	CumberlandFalls	20		
+postcard_list	Cyprus	10		
+postcard_list	CzechRepublic	10		
+postcard_list	Czechoslovakia	10		
+postcard_list	Dallas	10		
+postcard_list	DeathValley	10		
+postcard_list	Dublin	10		
+postcard_list	EasterIsland	10		
+postcard_list	Edinburgh	10		
+postcard_list	Egypt	10		
+postcard_list	ElCapitan	10		
+postcard_list	EllisIsland	10		
+postcard_list	England	20		
+postcard_list	Europe	10		
+postcard_list	FaneuilHall	10		
+postcard_list	Finland	10		
+postcard_list	Florence	10		
+postcard_list	Florida	20		
+postcard_list	FortIndependence	10		
+postcard_list	FortSumter	10		
+postcard_list	France	10		
+postcard_list	GalleriadellAccademia	10		
+postcard_list	Germany	10		
+postcard_list	Gettysburg	10		
+postcard_list	Gibraltar	10		
+postcard_list	GlenCanyon	10		
+postcard_list	GoldenGatePark	10		
+postcard_list	GreatBarrierReef	10		
+postcard_list	Greece	10		
+postcard_list	GriffithObservatory	10		
+postcard_list	HaLongBay	10		
+postcard_list	Haiti	10		
+postcard_list	Hanoi	10		
+postcard_list	Hawaii	30		
+postcard_list	HoChiMinhCity	10		
+postcard_list	Hollywood	30		
+postcard_list	HongKong	10		
+postcard_list	Honolulu	10		
+postcard_list	Iceland	10		
+postcard_list	Illinois	20		
+postcard_list	India	10		
+postcard_list	Indiana	20		
+postcard_list	Indonesia	10		
+postcard_list	Ireland	20		
+postcard_list	Istanbul	10		
+postcard_list	Italy	30		
+postcard_list	Jamaica	10		
+postcard_list	Jamestown	10		
+postcard_list	Japan	10		
+postcard_list	Jerusalem	10		
+postcard_list	JoshuaTreeNationalPark	10		
+postcard_list	Kenya	10		
+postcard_list	KeyWest	10		
+postcard_list	Killarney	10		
+postcard_list	KingsmouthIsland	30		
+postcard_list	LakeBaikal	10		
+postcard_list	LakeComo	10		
+postcard_list	LakeGarda	10		
+postcard_list	LakeLucerne	10		
+postcard_list	LakeMead	10		
+postcard_list	LakePlacid	10		
+postcard_list	LakeSuperior	10		
+postcard_list	LakeTahoe	10		
+postcard_list	LakeTiticaca	10		
+postcard_list	LandBetweentheLakes	30		
+postcard_list	Lapland	10		
+postcard_list	LasVegas	50		
+postcard_list	Lisbon	10		
+postcard_list	LochNess	10		
+postcard_list	London	20		
+postcard_list	LosAngeles	20		
+postcard_list	Louisiana	10		
+postcard_list	MachuPicchu	10		
+postcard_list	Madrid	10		
+postcard_list	Malaysia	10		
+postcard_list	Maldives	10		
+postcard_list	Malibu	10		
+postcard_list	Malta	10		
+postcard_list	Manhattan	10		
+postcard_list	MarengoCave	10		
+postcard_list	MarthasVineyard	10		
+postcard_list	Massachusetts	10		
+postcard_list	Maui	10		
+postcard_list	Memphis	20		
+postcard_list	MesaVerde	10		
+postcard_list	Mexico	30		
+postcard_list	Miami	20		
+postcard_list	MiamiBeach	20		
+postcard_list	Milwaukee	10		
+postcard_list	Minnesota	10		
+postcard_list	Missouri	20		
+postcard_list	Monaco	10		
+postcard_list	Mongolia	10		
+postcard_list	MonroeLake	10		
+postcard_list	Monroeville	10		
+postcard_list	MontBlanc	10		
+postcard_list	MontSaintMichel	10		
+postcard_list	Montana	10		
+postcard_list	Monticello	10		
+postcard_list	Montreal	10		
+postcard_list	Montserrat	10		
+postcard_list	MonumentValley	20		
+postcard_list	Morocco	10		
+postcard_list	Moscow	10		
+postcard_list	MountEverest	10		
+postcard_list	MountFuji	10		
+postcard_list	MountKilimanjaro	10		
+postcard_list	MountMcKinley	10		
+postcard_list	MountOlympus	10		
+postcard_list	MountRainier	10		
+postcard_list	MountRushmore	10		
+postcard_list	MountVernon	10		
+postcard_list	MountWilliamson	10		
+postcard_list	MountainLionPicturesStudio	20		
+postcard_list	MyOldKentuckyHomePark	20		
+postcard_list	Nashville	20		
+postcard_list	NeuschwansteinCastle	10		
+postcard_list	NewOrleans	20		
+postcard_list	NewYork	30		
+postcard_list	NewZealand	10		
+postcard_list	Newcastle	20		
+postcard_list	Newgrange	10		
+postcard_list	NiagaraFalls	10		
+postcard_list	Norway	10		
+postcard_list	Ohio	20		
+postcard_list	Oklahoma	10		
+postcard_list	Paris	20		
+postcard_list	PearlHarbor	10		
+postcard_list	Petra	10		
+postcard_list	Philadelphia	10		
+postcard_list	Pisa	10		
+postcard_list	Pompeii	10		
+postcard_list	Portugal	10		
+postcard_list	Prague	10		
+postcard_list	PuertoRico	10		
+postcard_list	Quebec	10		
+postcard_list	Raleigh	10		
+postcard_list	RedRockCanyon	10		
+postcard_list	Richmond	20		
+postcard_list	RiodeJaneiro	10		
+postcard_list	Rome	10		
+postcard_list	Roswell	10		
+postcard_list	Route66	30		
+postcard_list	Russia	10		
+postcard_list	SaintPetersburg	10		
+postcard_list	Salem	10		
+postcard_list	SanDiego	10		
+postcard_list	SanFrancisco	20		
+postcard_list	SantaCatalinaIsland	10		
+postcard_list	SaudiArabia	10		
+postcard_list	Scotland	10		
+postcard_list	Seattle	10		
+postcard_list	Sedona	10		
+postcard_list	Seoul	10		
+postcard_list	Shanghai	10		
+postcard_list	SierraNevada	20		
+postcard_list	Singapore	10		
+postcard_list	SouthAfrica	10		
+postcard_list	SouthAmerica	10		
+postcard_list	SouthKorea	10		
+postcard_list	Spain	20		
+postcard_list	SpiffoWorld	20		
+postcard_list	Stonehenge	10		
+postcard_list	Sweden	10		
+postcard_list	Switzerland	10		
+postcard_list	Sydney	10		
+postcard_list	Taiwan	10		
+postcard_list	Tanzania	10		
+postcard_list	Tennessee	20		
+postcard_list	Texas	20		
+postcard_list	Thailand	10		
+postcard_list	theAlamo	20		
+postcard_list	theAlps	20		
+postcard_list	theAmazon	10		
+postcard_list	theAmericanGunMuseum	30		
+postcard_list	theAmericanHistoryMuseum	20		
+postcard_list	theAmericanMediaMuseum	10		
+postcard_list	theAmericanMusicHallofFame	30		
+postcard_list	theAmericanWWIIMuseum	10		
+postcard_list	theAndes	10		
+postcard_list	theAppalachianTrail	30		
+postcard_list	theAppalachians	30		
+postcard_list	theAustinParkerMansion	30		
+postcard_list	theAustralianOutback	10		
+postcard_list	theBahamas	20		
+postcard_list	theBritishMuseum	10		
+postcard_list	theBronx	10		
+postcard_list	theCaliforniaScienceMuseum	10		
+postcard_list	theCaribbean	10		
+postcard_list	theChevalierMuseum	20		
+postcard_list	theCinqueTerre	10		
+postcard_list	theColosseum	10		
+postcard_list	theDeadSea	10		
+postcard_list	theEmpireStateBuilding	10		
+postcard_list	theEverglades	10		
+postcard_list	theForbiddenCity	10		
+postcard_list	theFrankieMonroMuseum	10		
+postcard_list	theGalapagosIslands	10		
+postcard_list	theGrandCanyon	20		
+postcard_list	theGreatSmokyMountains	20		
+postcard_list	theGreatWallofChina	10		
+postcard_list	theHagiaSophia	10		
+postcard_list	theHankGilmanMuseum	10		
+postcard_list	theHimalayas	10		
+postcard_list	theHooverDam	10		
+postcard_list	theKlamathMountains	10		
+postcard_list	theLincolnMemorial	10		
+postcard_list	theLouvre	10		
+postcard_list	theMatterhorn	10		
+postcard_list	theModernArtMuseum	30		
+postcard_list	theMojave	10		
+postcard_list	theNationalAirandSpaceMuseum	20		
+postcard_list	theNationalArtGallery	30		
+postcard_list	theNationalBaseballMuseum	30		
+postcard_list	theNationalBasketballMuseum	30		
+postcard_list	theNationalCarMuseum	20		
+postcard_list	theNationalFootballMuseum	30		
+postcard_list	theNationalNaturalHistoryMuseum	20		
+postcard_list	theNorthPole	10		
+postcard_list	theOSCCHallofFame	30		
+postcard_list	thePacificCoastHighway	10		
+postcard_list	thePalaceofVersailles	10		
+postcard_list	thePyramidsatGiza	10		
+postcard_list	theRedSea	10		
+postcard_list	theRMSQueenMary	10		
+postcard_list	theRockies	30		
+postcard_list	theSovietUnion	10		
+postcard_list	theStatueofLiberty	10		
+postcard_list	theTajMahal	10		
+postcard_list	theUffizi	10		
+postcard_list	theUSCapitol	10		
+postcard_list	theVirginiaPattersonMuseum	10		
+postcard_list	theWashingtonMonument	10		
+postcard_list	theWhiteHouse	20		
+postcard_list	theZocalo	10		
+postcard_list	Tibet	10		
+postcard_list	Tijuana	20		
+postcard_list	TimesSquare	10		
+postcard_list	Tokyo	10		
+postcard_list	Toronto	10		
+postcard_list	Turkey	10		
+postcard_list	Ukraine	10		
+postcard_list	Uruguay	10		
+postcard_list	ValleyForge	10		
+postcard_list	Vancouver	10		
+postcard_list	VaticanCity	10		
+postcard_list	Venice	10		
+postcard_list	VeniceBeach	10		
+postcard_list	VictoriaFalls	10		
+postcard_list	Vietnam	10		
+postcard_list	Virginia	20		
+postcard_list	WashingtonDC	30		
+postcard_list	WestVirginia	10		
+postcard_list	Wisconsin	10		
+postcard_list	Yellowstone	10		
+postcard_list	Yosemite	10		
+postcard_list	Yugoslavia	10		
+postcard_list	ZionNationalPark	10		
+food_recipe_list	MakeBaguetteDough	1		
+food_recipe_list	MakeBiscuits	1		
+food_recipe_list	MakeBreadDough	1		
+food_recipe_list	MakeCabbageRolls	1		
+food_recipe_list	MakeCakeBatter	1		
+food_recipe_list	MakeChocolateChipCookieDough	1		
+food_recipe_list	MakeChocolateCookieDough	1		
+food_recipe_list	MakeFriedOnionRings	1		
+food_recipe_list	MakeFriedShrimp	1		
+food_recipe_list	MakeGuacamole	1		
+food_recipe_list	MakeJar	1		
+food_recipe_list	MakeMaki	1		
+food_recipe_list	MakeOatmealCookieDough	1		
+food_recipe_list	MakeOnigiri	1		
+food_recipe_list	MakePieDough	1		
+food_recipe_list	MakePizza	1		
+food_recipe_list	MakeShortbreadCookieDough	1		
+food_recipe_list	MakeSugarCookieDough	1		
+food_recipe_list	MakeSushi	1		
+food_recipe_list	PrepareMuffins	1		
+explosive_schematic_list	AddCraftedTriggerToBomb	1		
+explosive_schematic_list	AddMotionSensorV1ToBomb	1		
+explosive_schematic_list	AddMotionSensorV2ToBomb	1		
+explosive_schematic_list	AddMotionSensorV3ToBomb	1		
+explosive_schematic_list	AddTimerToBomb	1		
+explosive_schematic_list	MakeAerosolBomb	1		
+explosive_schematic_list	MakeFlameBomb	1		
+explosive_schematic_list	MakeNoiseMaker	1		
+explosive_schematic_list	MakePipeBomb	1		
+explosive_schematic_list	MakeRemoteControllerV1	1		
+explosive_schematic_list	MakeRemoteControllerV2	1		
+explosive_schematic_list	MakeRemoteControllerV3	1		
+explosive_schematic_list	MakeRemoteTrigger	1		
+explosive_schematic_list	MakeSmokeBomb	1		
+explosive_schematic_list	MakeTimer	1		
+cookware_schematic_list	Forge_Baking_Pan	1		
+cookware_schematic_list	Forge_Baking_Tray	1		
+cookware_schematic_list	Forge_Cooking_Pot	1		
+cookware_schematic_list	Forge_Frying_Pan	1		
+cookware_schematic_list	Forge_Roasting_Pan	1		
+blacksmith_schematic_list	Forge_Ball_Peen_Hammer_Head	1		
+blacksmith_schematic_list	Forge_Bucket	1		
+blacksmith_schematic_list	Forge_Buckle	1		
+blacksmith_schematic_list	Forge_Carpentry_Chisel	1		
+blacksmith_schematic_list	Forge_Clawhammer_Head	1		
+blacksmith_schematic_list	Forge_Club_Hammer_Head	1		
+blacksmith_schematic_list	Forge_Corkscrew	1		
+blacksmith_schematic_list	Forge_Crowbar	1		
+blacksmith_schematic_list	Forge_Door_Knob	1		
+blacksmith_schematic_list	Forge_Draw_Plate	1		
+blacksmith_schematic_list	Forge_Drill	1		
+blacksmith_schematic_list	Forge_File	1		
+blacksmith_schematic_list	Forge_Fine_Scissors	1		
+blacksmith_schematic_list	Forge_Fireplace_Poker	1		
+blacksmith_schematic_list	Forge_Fishing_Hooks	1		
+blacksmith_schematic_list	Forge_Fleshing_Tool	1		
+blacksmith_schematic_list	Forge_Forceps	1		
+blacksmith_schematic_list	Forge_Garden_Hoe_Head	1		
+blacksmith_schematic_list	Forge_Gardening_Trowel	1		
+blacksmith_schematic_list	Forge_Hand_Axe_Head	1		
+blacksmith_schematic_list	Forge_Hand_Scythe_Head	1		
+blacksmith_schematic_list	Forge_Heading_Tool	2		
+blacksmith_schematic_list	Forge_Hinge	1		
+blacksmith_schematic_list	Forge_JarLid	1		
+blacksmith_schematic_list	Forge_Lantern	1		
+blacksmith_schematic_list	Forge_Masons_Chisel	1		
+blacksmith_schematic_list	Forge_Masons_Trowel	1		
+blacksmith_schematic_list	Forge_Metalworking_Chisel	1		
+blacksmith_schematic_list	Forge_Metalworking_Pliers	1		
+blacksmith_schematic_list	Forge_Metalworking_Punch	1		
+blacksmith_schematic_list	Forge_Nails	1		
+blacksmith_schematic_list	Forge_Needle	1		
+blacksmith_schematic_list	Forge_Old_Axe_Head	1		
+blacksmith_schematic_list	Forge_Pick_Axe_Head	1		
+blacksmith_schematic_list	Forge_Saw	1		
+blacksmith_schematic_list	Forge_Scissors	1		
+blacksmith_schematic_list	Forge_Scythe_Head	1		
+blacksmith_schematic_list	Forge_Sheep_Shears	1		
+blacksmith_schematic_list	Forge_Sledgehammer_Head	1		
+blacksmith_schematic_list	Forge_Smithing_Hammer_Head	1		
+blacksmith_schematic_list	Forge_Spade_Head	1		
+blacksmith_schematic_list	Forge_Straight_Razor	1		
+blacksmith_schematic_list	Forge_Tongs	1		
+blacksmith_schematic_list	Forge_Tweezers	1		
+blacksmith_schematic_list	Forge_Wood_Axe_Head	1		
+blacksmith_schematic_list	Forge_Wrench	1		
+blacksmith_schematic_list	MakeCrudeWhetstone	1		
+survival_schematic_list	AssembleAdvancedFramepack	1		
+survival_schematic_list	AssembleLargeFramepack	1		
+survival_schematic_list	AssembleSmallFramepack	1		
+survival_schematic_list	BindSpear	1		
+survival_schematic_list	CarveBucket	1		
+survival_schematic_list	CarveFleshingTool	1		
+survival_schematic_list	CarveKnittingNeedles	1		
+survival_schematic_list	CarveWhistle	1		
+survival_schematic_list	CarveWoodenSpade	1		
+survival_schematic_list	FireHardenSpear	1		
+survival_schematic_list	MakeBoneAwl	1		
+survival_schematic_list	MakeBoneFishingHook	1		
+survival_schematic_list	MakeBoneSewingNeedle	1		
+survival_schematic_list	MakeCageTrap	1		
+survival_schematic_list	MakeComfreyPoultice	1		
+survival_schematic_list	MakeCraftedGasMaskFilter	1		
+survival_schematic_list	MakeCrudeWhetstone	1		
+survival_schematic_list	MakeFishingRod	1		
+survival_schematic_list	MakeImprovisedFlashlight	1		
+survival_schematic_list	MakeImprovisedGasMask	1		
+survival_schematic_list	MakeImprovisedLantern	1		
+survival_schematic_list	MakeImprovisedLighter	1		
+survival_schematic_list	MakeLargeStoneAxeHead	1		
+survival_schematic_list	MakePlantainPoultice	1		
+survival_schematic_list	MakeScrewdriver	1		
+survival_schematic_list	MakeSnareTrap	1		
+survival_schematic_list	MakeStickTrap	1		
+survival_schematic_list	MakeStoneAwl	1		
+survival_schematic_list	MakeStoneBlade	1		
+survival_schematic_list	MakeStoneBladeSaw	1		
+survival_schematic_list	MakeStoneBladeScythe	1		
+survival_schematic_list	MakeStoneChisel	1		
+survival_schematic_list	MakeStoneDrill	1		
+survival_schematic_list	MakeStoneMaulHead	1		
+survival_schematic_list	MakeTarpChestRig	1		
+survival_schematic_list	MakeTrapBox	1		
+survival_schematic_list	MakeWildGarlicPoultice	1		
+survival_schematic_list	MakeWoodenBoxTrap	1		
+survival_schematic_list	RechargeFilters	1		
+survival_schematic_list	SewBandolier	1		
+survival_schematic_list	SewBelt	1		
+survival_schematic_list	SewCrudeLeatherBackpack	1		
+survival_schematic_list	SewFurredHideCoat	1		
+survival_schematic_list	SewFurredHideJacket	1		
+survival_schematic_list	SewHideBoots	1		
+survival_schematic_list	SewHideCoat	1		
+survival_schematic_list	SewHideFannyBag	1		
+survival_schematic_list	SewHideHoodie	1		
+survival_schematic_list	SewHideJacket	1		
+survival_schematic_list	SewHidePants	1		
+survival_schematic_list	SewHideSleepingBag	1		
+survival_schematic_list	SewHolster	1		
+survival_schematic_list	SewHolsterDouble	1		
+survival_schematic_list	SewLeatherGloves	1		
+survival_schematic_list	SewLeatherToolRoll	1		
+survival_schematic_list	SewLeatherWaterBag	1		
+survival_schematic_list	SewSandals	1		
+survival_schematic_list	SewSheepskinPants	1		
+survival_schematic_list	SewSheepskinVest	1		
+survival_schematic_list	SharpenBone	1		
+melee_schematic_list	BarbedWireWeapon	1		
+melee_schematic_list	BoneSpikeWeapon	1		
+melee_schematic_list	CanReinforceWeapon	1		
+melee_schematic_list	CarveBat	1		
+melee_schematic_list	CarveShortBat	1		
+melee_schematic_list	Forge_Crude_Blade	1		
+melee_schematic_list	Forge_Crude_Shortsword_Blade	1		
+melee_schematic_list	Forge_Crude_Sword_Blade	1		
+melee_schematic_list	Forge_Hunting_Knife_Blade	1		
+melee_schematic_list	Forge_Large_Knife_Blade	1		
+melee_schematic_list	Forge_Long_Crude_Blade	1		
+melee_schematic_list	ForgeMaceHead	1		
+melee_schematic_list	Forge_Machete_Blade	2		
+melee_schematic_list	Forge_Scrap_Shortsword	1		
+melee_schematic_list	Forge_ShortSwordBlade	1		
+melee_schematic_list	Forge_Small_Knife	1		
+melee_schematic_list	Forge_Sword_Blade	1		
+melee_schematic_list	MakeBoneClub	1		
+melee_schematic_list	MakeBoneHatchetHead	1		
+melee_schematic_list	MakeBrakeWeapon	1		
+melee_schematic_list	MakeBucketMaul	1		
+melee_schematic_list	MakeGardenForkHeadWeapon	1		
+melee_schematic_list	MakeGlassShiv	1		
+melee_schematic_list	MakeJawboneAxe	1		
+melee_schematic_list	MakeJawboneClub	1		
+melee_schematic_list	MakeJawboneMorningstar	1		
+melee_schematic_list	MakeKettleMaul	1		
+melee_schematic_list	MakeLargeStoneAxeHead	1		
+melee_schematic_list	MakeRakeHeadWeapon	1		
+melee_schematic_list	MakeSawPlank	1		
+melee_schematic_list	MakeSawbladeWeapon	1		
+melee_schematic_list	MakeShiv	1		
+melee_schematic_list	MakeSpadeHeadCudgel	1		
+melee_schematic_list	MakeSpikedClub	1		
+melee_schematic_list	MakeStoneMaulHead	1		
+melee_schematic_list	MakeToothbrushShiv	1		
+melee_schematic_list	SheetMetalWeapon	1		
+armor_schematic_list	Assemble_Articulated_Shin_Armor	1		
+armor_schematic_list	Assemble_Articulated_Thigh_Armor	1		
+armor_schematic_list	Assemble_Forearm_Armor	1		
+armor_schematic_list	Assemble_FullMetal_Forearm_Armor	1		
+armor_schematic_list	Assemble_Shin_Armor	1		
+armor_schematic_list	Assemble_Simple_Shoulder_Armor	1		
+armor_schematic_list	Assemble_Thigh_Armor	1		
+armor_schematic_list	Forge_Armored_Gloves	1		
+armor_schematic_list	Forge_Body_Armor	1		
+armor_schematic_list	Forge_CoatOfPlates	1		
+armor_schematic_list	Forge_Codpiece	1		
+armor_schematic_list	Forge_Gorget	1		
+armor_schematic_list	Forge_Metal_Helmet	1		
+armor_schematic_list	Forge_Metal_Mask	1		
+armor_schematic_list	MakeBodyMagazineArmor	1		
+armor_schematic_list	MakeBoneBodyArmor	1		
+armor_schematic_list	MakeBoneChoker	1		
+armor_schematic_list	MakeBoneForearmArmor	1		
+armor_schematic_list	MakeBoneShinArmor	1		
+armor_schematic_list	MakeBoneShoulderArmor	1		
+armor_schematic_list	MakeBoneThighArmor	1		
+armor_schematic_list	MakeCraftedGasMaskFilter	1		
+armor_schematic_list	MakeForearmBulletproofVestArmor	1		
+armor_schematic_list	MakeForearmMagazineArmor	1		
+armor_schematic_list	MakeImprovisedGasMask	1		
+armor_schematic_list	MakeLargeBoneBead	1		
+armor_schematic_list	MakeScrapMetalBodyArmor	1		
+armor_schematic_list	MakeScrapMetalHelmet	1		
+armor_schematic_list	MakeScrapMetalShoulderArmor	1		
+armor_schematic_list	MakeScrapMetalThighArmor	1		
+armor_schematic_list	MakeShinBulletproofVestArmor	1		
+armor_schematic_list	MakeThighBulletproofVestArmor	1		
+armor_schematic_list	MakeTireBodyArmor	1		
+armor_schematic_list	MakeTireForearmArmor	1		
+armor_schematic_list	MakeTireShinArmor	1		
+armor_schematic_list	MakeTireShoulderArmorLeft	1		
+armor_schematic_list	MakeTireShoulderArmorRight	1		
+armor_schematic_list	MakeTireThighArmor	1		
+armor_schematic_list	MakeWoodBodyArmor	1		
+armor_schematic_list	MakeWoodForearmArmor	1		
+armor_schematic_list	MakeWoodShinArmor	1		
+armor_schematic_list	MakeWoodShoulderArmor	1		
+armor_schematic_list	MakeWoodThighArmor	1		
+armor_schematic_list	RechargeFilters	1		
+armor_schematic_list	SewElbowPads	1		
+armor_schematic_list	SewKneePads	1		
+armor_schematic_list	SewLeatherCodpiece	1		
+armor_schematic_list	SewLeatherGaiter	1		
+armor_schematic_list	SewLeatherGorget	1		
+armor_schematic_list	SewLeatherPants	1		
+armor_schematic_list	SewLeatherVambrace	1		
+armor_schematic_list	SpikeArmorWelding	1		
+armor_schematic_list	SpikePadding	1		
+sewing_pattern_list	KnitBalaclavaFace	1		
+sewing_pattern_list	KnitBalaclavaFull	1		
+sewing_pattern_list	KnitBeany	1		
+sewing_pattern_list	KnitLegwarmers	1		
+sewing_pattern_list	KnitScarf	1		
+sewing_pattern_list	KnitSocks	1		
+sewing_pattern_list	KnitSweaterVest	1		
+sewing_pattern_list	KnitWoolyHat	1		
+sewing_pattern_list	SewDressKnees	1		
+sewing_pattern_list	SewDressLong	1		
+sewing_pattern_list	SewLongjohns	1		
+sewing_pattern_list	SewLongjohnsBottom	1		
+sewing_pattern_list	SewShirt	1		
+sewing_pattern_list	SewShirtSleeveless	1		
+sewing_pattern_list	SewSkirtKnees	1		
+sewing_pattern_list	SewSkirtLong	1		
+sewing_pattern_list	SewTrousers	1		
+color_fabric_roll_list	White	10	1.0,1.0,1.0	
+color_fabric_roll_list	Red	10	1.0,0.0,0.0	
+color_fabric_roll_list	Green	10	0.0,0.502,0.0	
+color_fabric_roll_list	Blue	10	0.0,0.0,1.0	
+color_lipstick_list	Red	30	1.0,0.0,0.0	
+color_lipstick_list	Purple	30	0.502,0.0,0.502	
+color_lipstick_list	Green	10	0.0,0.502,0.0	
+color_lipstick_list	Blue	10	0.0,0.0,1.0	
+color_lipstick_list	Cyan	10	0.0,1.0,1.0	
+color_lipstick_list	DarkGray	10	0.663,0.663,0.663	
+color_spray_paint_list	DarkGray	10	0.663,0.663,0.663	
+color_spray_paint_list	White	10	1.0,1.0,1.0	
+color_spray_paint_list	Red	10	1.0,0.0,0.0	
+color_spray_paint_list	Blue	10	0.0,0.0,1.0	
+color_spray_paint_list	Green	10	0.0,0.502,0.0	
+color_toy_plane_list	DarkGray	10	0.663,0.663,0.663	
+color_toy_plane_list	White	10	1.0,1.0,1.0	
+color_toy_plane_list	Red	10	1.0,0.0,0.0	
+color_toy_plane_list	Blue	10	0.0,0.0,1.0	
+color_toy_plane_list	Green	10	0.0,0.502,0.0	
+color_toy_plane_list	LightYellow	10	1.0,1.0,0.878	
+color_toy_plane_list	YellowGreen	10	0.604,0.804,0.196	
+colour	White	1	1.0,1.0,1.0	0
+colour	Silver	1	0.753,0.753,0.753	1
+colour	Gray	1	0.502,0.502,0.502	2
+colour	Red	1	1.0,0.0,0.0	3
+colour	Maroon	1	0.502,0.0,0.0	4
+colour	Yellow	1	1.0,1.0,0.0	5
+colour	Olive	1	0.502,0.502,0.0	6
+colour	Lime	1	0.0,1.0,0.0	7
+colour	Green	1	0.0,0.502,0.0	8
+colour	Cyan	1	0.0,1.0,1.0	9
+colour	Teal	1	0.0,0.502,0.502	10
+colour	Blue	1	0.0,0.0,1.0	11
+colour	Navy	1	0.0,0.0,0.502	12
+colour	Magenta	1	1.0,0.0,1.0	13
+colour	Purple	1	0.502,0.0,0.502	14
+colour	Orange	1	1.0,0.647,0.0	15
+colour	Pink	1	1.0,0.753,0.796	16
+colour	Brown	1	0.647,0.165,0.165	17
+colour	Gainsboro	1	0.863,0.863,0.863	18
+colour	LightGray	1	0.827,0.827,0.827	19
+colour	DarkGray	1	0.663,0.663,0.663	20
+colour	DimGray	1	0.412,0.412,0.412	21
+colour	LightSlateGray	1	0.467,0.533,0.6	22
+colour	SlateGray	1	0.439,0.502,0.565	23
+colour	DarkSlateGray	1	0.184,0.31,0.31	24
+colour	IndianRed	1	0.804,0.361,0.361	25
+colour	LightCoral	1	0.941,0.502,0.502	26
+colour	Salmon	1	0.98,0.502,0.447	27
+colour	DarkSalmon	1	0.914,0.588,0.478	28
+colour	LightSalmon	1	1.0,0.627,0.478	29
+colour	Crimson	1	0.863,0.0784,0.235	30
+colour	FireBrick	1	0.698,0.133,0.133	31
+colour	DarkRed	1	0.545,0.0,0.0	32
+colour	LightPink	1	1.0,0.714,0.757	33
+colour	HotPink	1	1.0,0.412,0.706	34
+colour	DeepPink	1	1.0,0.0784,0.576	35
+colour	MediumVioletRed	1	0.78,0.0824,0.522	36
+colour	PaleVioletRed	1	0.859,0.439,0.576	37
+colour	Coral	1	1.0,0.498,0.314	38
+colour	Tomato	1	1.0,0.388,0.278	39
+colour	OrangeRed	1	1.0,0.271,0.0	40
+colour	DarkOrange	1	1.0,0.549,0.0	41
+colour	Gold	1	1.0,0.843,0.0	42
+colour	LightYellow	1	1.0,1.0,0.878	43
+colour	LemonChiffon	1	1.0,0.98,0.804	44
+colour	LightGoldenrodYellow	1	0.98,0.98,0.824	45
+colour	PapayaWhip	1	1.0,0.937,0.835	46
+colour	Moccasin	1	1.0,0.894,0.71	47
+colour	PeachPuff	1	1.0,0.855,0.725	48
+colour	PaleGoldenrod	1	0.933,0.91,0.667	49
+colour	Khaki	1	0.941,0.902,0.549	50
+colour	DarkKhaki	1	0.741,0.718,0.42	51
+colour	Lavender	1	0.902,0.902,0.98	52
+colour	Thistle	1	0.847,0.749,0.847	53
+colour	Plum	1	0.867,0.627,0.867	54
+colour	Violet	1	0.933,0.51,0.933	55
+colour	Orchid	1	0.855,0.439,0.839	56
+colour	MediumOrchid	1	0.729,0.333,0.827	57
+colour	MediumPurple	1	0.576,0.439,0.859	58
+colour	RebeccaPurple	1	0.4,0.2,0.6	59
+colour	BlueViolet	1	0.541,0.169,0.886	60
+colour	DarkViolet	1	0.58,0.0,0.827	61
+colour	DarkOrchid	1	0.6,0.196,0.8	62
+colour	DarkMagenta	1	0.545,0.0,0.545	63
+colour	Indigo	1	0.294,0.0,0.51	64
+colour	SlateBlue	1	0.416,0.353,0.804	65
+colour	DarkSlateBlue	1	0.282,0.239,0.545	66
+colour	MediumSlateBlue	1	0.482,0.408,0.933	67
+colour	GreenYellow	1	0.678,1.0,0.184	68
+colour	Chartreuse	1	0.498,1.0,0.0	69
+colour	LawnGreen	1	0.486,0.988,0.0	70
+colour	LimeGreen	1	0.196,0.804,0.196	71
+colour	PaleGreen	1	0.596,0.984,0.596	72
+colour	LightGreen	1	0.565,0.933,0.565	73
+colour	MediumSpringGreen	1	0.0,0.98,0.604	74
+colour	SpringGreen	1	0.0,1.0,0.498	75
+colour	MediumSeaGreen	1	0.235,0.702,0.443	76
+colour	SeaGreen	1	0.18,0.545,0.341	77
+colour	ForestGreen	1	0.133,0.545,0.133	78
+colour	DarkGreen	1	0.0,0.392,0.0	79
+colour	YellowGreen	1	0.604,0.804,0.196	80
+colour	OliveDrab	1	0.42,0.557,0.137	81
+colour	DarkOliveGreen	1	0.333,0.42,0.184	82
+colour	MediumAquamarine	1	0.4,0.804,0.667	83
+colour	DarkSeaGreen	1	0.561,0.737,0.545	84
+colour	LightSeaGreen	1	0.125,0.698,0.667	85
+colour	DarkCyan	1	0.0,0.545,0.545	86
+colour	LightCyan	1	0.878,1.0,1.0	87
+colour	PaleTurquoise	1	0.686,0.933,0.933	88
+colour	Aquamarine	1	0.498,1.0,0.831	89
+colour	Turquoise	1	0.251,0.878,0.816	90
+colour	MediumTurquoise	1	0.282,0.82,0.8	91
+colour	DarkTurquoise	1	0.0,0.808,0.82	92
+colour	CadetBlue	1	0.373,0.62,0.627	93
+colour	SteelBlue	1	0.275,0.51,0.706	94
+colour	LightSteelBlue	1	0.69,0.769,0.871	95
+colour	PowderBlue	1	0.69,0.878,0.902	96
+colour	LightBlue	1	0.678,0.847,0.902	97
+colour	SkyBlue	1	0.529,0.808,0.922	98
+colour	LightSkyBlue	1	0.529,0.808,0.98	99
+colour	DeepSkyBlue	1	0.0,0.749,1.0	100
+colour	DodgerBlue	1	0.118,0.565,1.0	101
+colour	CornFlowerBlue	1	0.392,0.584,0.929	102
+colour	RoyalBlue	1	0.255,0.412,0.882	103
+colour	MediumBlue	1	0.0,0.0,0.804	104
+colour	DarkBlue	1	0.0,0.0,0.545	105
+colour	MidnightBlue	1	0.098,0.098,0.439	106
+colour	Cornsilk	1	1.0,0.973,0.863	107
+colour	BlanchedAlmond	1	1.0,0.922,0.804	108
+colour	Bisque	1	1.0,0.894,0.769	109
+colour	NavajoWhite	1	1.0,0.871,0.678	110
+colour	Wheat	1	0.961,0.871,0.702	111
+colour	BurlyWood	1	0.871,0.722,0.529	112
+colour	Tan	1	0.824,0.706,0.549	113
+colour	RosyBrown	1	0.737,0.561,0.561	114
+colour	SandyBrown	1	0.957,0.643,0.376	115
+colour	Goldenrod	1	0.855,0.647,0.125	116
+colour	DarkGoldenrod	1	0.722,0.525,0.0431	117
+colour	Peru	1	0.804,0.522,0.247	118
+colour	Chocolate	1	0.824,0.412,0.118	119
+colour	SaddleBrown	1	0.545,0.271,0.0745	120
+colour	Sienna	1	0.627,0.322,0.176	121
+colour	Snow	1	1.0,0.98,0.98	122
+colour	HoneyDew	1	0.941,1.0,0.941	123
+colour	MintCream	1	0.961,1.0,0.98	124
+colour	Azure	1	0.941,1.0,1.0	125
+colour	AliceBlue	1	0.941,0.973,1.0	126
+colour	GhostWhite	1	0.973,0.973,1.0	127
+colour	WhiteSmoke	1	0.961,0.961,0.961	128
+colour	SeaShell	1	1.0,0.961,0.933	129
+colour	Beige	1	0.961,0.961,0.863	130
+colour	OldLace	1	0.992,0.961,0.902	131
+colour	FloralWhite	1	1.0,0.98,0.941	132
+colour	Ivory	1	1.0,1.0,0.941	133
+colour	AntiqueWhite	1	0.98,0.922,0.843	134
+colour	Linen	1	0.98,0.941,0.902	135
+colour	LavenderBlush	1	1.0,0.941,0.961	136
+colour	MistyRose	1	1.0,0.894,0.882	137
+colour	Grenadine	1	0.674,0.329,0.368	138
+colour	Cola	1	0.235,0.184,0.137	139
+colour	Ginger	1	0.69,0.396,0.0	140
+colour	FruitPunch	1	0.807,0.239,0.282	141
+scratch_ticket_prize	$1	500		
+scratch_ticket_prize	$2	300		
+scratch_ticket_prize	$5	200		
+scratch_ticket_prize	$10	100		
+scratch_ticket_prize	$20	50		
+scratch_ticket_prize	$50	25		
+scratch_ticket_prize	$100	10		
+scratch_ticket_prize	$500	5		
+scratch_ticket_prize	$1000	2		
+scratch_ticket_prize	$5000	1		
+scratch_ticket_prize	$10000	1		

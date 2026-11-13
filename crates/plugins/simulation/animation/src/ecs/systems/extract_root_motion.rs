@@ -5,7 +5,7 @@ use pz_entities::{In, Query, Res, Time};
 use crate::ecs::components::root_motion::RootMotion;
 use crate::ecs::handoffs::TrackSteps;
 use crate::ecs::resources::clip_store::ClipStore;
-use crate::logic::root_motion::{update_movement, update_rotation, update_turn_lean};
+use crate::logic::root_motion::{update_movement, update_rotation};
 
 pub fn extract_root_motion(
 	steps: In<TrackSteps>,
@@ -19,11 +19,9 @@ pub fn extract_root_motion(
 			continue;
 		};
 		let (rotation, rotation_weight) = update_rotation(&actor_steps.steps, &clips);
-		let (local, turning) = update_movement(&actor_steps.steps, &clips);
+		let local = update_movement(&actor_steps.steps, &clips);
 		*motion = RootMotion {
 			local,
-			turning,
-			turn_lean: update_turn_lean(&actor_steps.steps),
 			seconds: time.delta() as f32,
 			rotation,
 			rotation_weight,

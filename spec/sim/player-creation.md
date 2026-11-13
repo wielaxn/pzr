@@ -62,7 +62,7 @@ Multiplayer position choice is [map-extras](../data/map-extras.md) S4 (region by
 
 - **PW1 Single-player pick (Lua).** The occupation screen's start action reads the selected spawn region (the first region of the list when the map screen is skipped, for example a load of a dead character; a challenge brings its own region; the multiplayer client builds a one-point region from the server option `SpawnPoint` when it is set, or from the safehouse when `SafehouseAllowRespawn` is on and the player's safehouse allows respawning). It takes the points list keyed by the profession's name (`unemployed`, `policeofficer`, ... the part of the type after the colon, lower case), or the `unemployed` list when the region has none for it, and draws **one point uniformly from the whole list** (the last point included; map-extras S4 c draws the server's pick from all but the last). A point `{position = "center"}` means the middle of the map's cell range at level 0; a point with `worldX` and `worldY` is `300 * world + pos`. The result (x, y, z with z defaulting to 0) is stored as the world's start position, the descriptor and the trait list are stored too, and the start continues. No region at all, a missing list or an unknown `position` text aborts the start with an error. Lua: `CharacterCreationProfession.lua`, `MapSpawnSelect.lua`.
 - **PW2 The "random" region.** When a map has more than one region, the region list ends with a "random" entry (no region chosen yet); the choice of a region among the regions is made by the Lua when the start action runs. Lua: `MapSpawnSelect.lua`.
-- **PW3 Placement of the player (single player and the first player of a split-screen game).** The start square must exist (its chunk loaded) or the start fails with an error naming the coordinates. If that square is free (not solid, nothing blocking) and belongs to a room, the player is moved to a **random free square of the same room**: up to 100 tries drawing a square of the room's list, a draw failing when it is a room exit or is not free; if all 100 fail, the first square is kept. The player stands at the centre of the square (x + 0.5, y + 0.5), faces south-east, and is the player of slot 0. The room and its whole building are marked explored (so the map shows them), and so is a basement that overlaps the building. Source for the single-player path; the multiplayer server's result is measured (bot: x 10776.5, y 9764.5, z 0, facing south-east, run `player_creation`; map-extras S4 f, E56). A script-made player faces west.
+- **PW3 Placement of the player (single player and the first player of a split-screen game).** The start square must exist (its chunk loaded) or the start fails with an error naming the coordinates. If that square is free (not solid, nothing blocking) and belongs to a room, the engine asks the room for a random free square, but **the room's list of squares is never filled in the pinned build, so the answer is none and the start square is kept** (measured: the player stood on the point's square centre in 4 of 4 client starts, [live-start](live-start.md) LS9; the 100-try draw of the original's code never has a square to draw). The player stands at the centre of the square (x + 0.5, y + 0.5), faces south-east, and is the player of slot 0. The room and its whole building are marked explored (so the map shows them), and so is a basement that overlaps the building. Source for the single-player path; the multiplayer server's result is measured (bot: x 10776.5, y 9764.5, z 0, facing south-east, run `player_creation`; map-extras S4 f, E56). A script-made player faces west.
 - **PW4 Starting level of the spawn.** The level (z) is the point's `posZ` or 0. A multiplayer client that finds the square above ground without a solid floor is lowered one level at a time until a square with a solid floor (an attached floor) is found (this is applied to the received position, not to the single-player start). Source.
 - **PW5 Zombie-free spawn (single player and split screen only).** The position is registered with the zombie population manager: for the first 10 seconds of wall time no zombie may be placed in the spawn building and, by `ZombieLore.PlayerSpawnZombieRemoval`, 1: also within 15 squares of its bounds; 2: only inside the building; 3: only inside the spawn room; 4: not restricted. A spawn outside any building registers nothing. The dedicated server never calls it. Source (QUESTIONS sim.player.creation.spawn.zombiefree.001).
 - **PW6 The key sequence of the engine after the new player exists.** Poison-berry and poison-mushroom kinds are drawn for the world (single player and split screen); the auto-learned recipes and the meta recipes are checked for the player; the zombie population around the player is built; then the new-game event fires with the player and the square (PS1, PI1). Source.
@@ -106,103 +106,7 @@ Probe `tests/oracle/player/creation_items_probe.lua` fires the new-game event on
 
 ## Rules: what each of the 97 traits does (PT)
 
-Costs, exclusions, granted traits and boosts of every trait are data ([character-definitions](../data/character-definitions.md), `spec/data/traits-professions.tsv`) and are not repeated. This table says where each trait's effect lives, so an implementer knows which traits need engine work and which are done by the shipped Lua that the Lua runtime runs unmodified. Tags: **E** the engine reads the trait; **L** the shipped Lua reads it (nothing to implement beyond the trait being in the character's set and the Lua API it calls); **C** the creation boosts and granted recipes only (PS3, PS5); **K** the trait is a source of starting key rings (PI5). Known by: "measured" names the earlier rule that carries the oracle numbers; "source" means the number was read in the decompiled game and has no oracle run behind it (unconfirmed, extra review; the spec of the mechanic should reproduce it when it measures the mechanic). All trait types are written without the namespace.
-
-PT0. **A trait is a plain flag in the character's trait set**, read at the moment of each rule: a trait added or removed later (by a script, the level handler of PS4 or the weight rewrite of PS6) acts from the next evaluation. Measured by skills-traits T1 to T9 (each trait added to a fresh character).
-
-| Trait | Tag | Effect | Known by |
-|---|---|---|---|
-| adrenalinejunkie | E, K | Panic level 3 or more adds `(level + 1) / 20` to the base speed (+0.2 at 3, +0.25 at 4); at level 4 the player's move speed value is also x`(1 + (level + 1) / 50)` = x1.1 when nothing else slows it; grapple not affected | measured movement-combat V8; the x1.1 source |
-| agoraphobic | E | Panic rises every update outdoors (outside any room) | measured skills-traits T8 |
-| allthumbs | E, L | Climbing points -2 (T5); awkward-hands test true; Lua doubles the time of picking up, dropping and transferring items (also with awkward gloves); clearing a firearm jam fails 2 percentage points more often | measured T4, T5; times and jam source |
-| artisan | C | Glassmaking +1, Pottery +1 | measured C2 |
-| asthmatic | E | Endurance loss modifier 1.2; in the endurance cost of running the factor 0.7 becomes 1.0 | measured T3; running factor source (movement-combat E1) |
-| athletic | E, C, K | Fitness +4 (to 9); the running endurance base 1.4 becomes 0.8; the movement multiplier, when above 1, x1.2; grapple effectiveness x1.25; trait rewritten from the Fitness level (PS4) | measured C2; rest source |
-| axeman | E, K | Tree-chopping speed figure 1 instead of 0.8; tree damage of an axe x1.5; swing time factor 0.95 with an axe | measured T4 (figure); rest source |
-| baseballplayer | C | Blunt +1 | measured C2 |
-| blacksmith, blacksmith2 | C | Blacksmith +2, Maintenance +1 (blacksmith); the twin none; recipes by definition | measured C2, PS5 |
-| brave | E, L, K | Panic gain from seeing zombies x0.3; grapple effectiveness x1.1; Lua halves the distress rate of handling corpses in containers (item transfer and craft actions) | source |
-| brawler | C, K | Axe +1, Blunt +1 | measured C2 |
-| burglar | E, L, K | Climbing points +2 once (T5); forcing a door open is 20 points easier; forcing a door, window or thumpable damages it only half the time; the permanent-lock chance when opening a locked outside window is 5 instead of 10 percent; a swing strains the arm only half the time; Lua: lower failure chance when forcing a container, and the vehicle hot-wire menu needs lower Electricity and Mechanics levels | measured T5; rest source |
-| claustrophobic | E | Panic rises indoors or in a vehicle | measured T8, T8b |
-| clumsy | E, L | Footstep volume x1.2; chance of staying on one's feet when bumped by a zombie -5; trouble chance when climbing a fence +10; the stumble chance after a crawler's lunge +10; some crafted results wound the maker 2 points more often; climbing points halved | source |
-| conspicuous | E | The chance that a zombie notices the player is x1.2 (x2 in the low-chance sneaking roll) | source |
-| cook, cook2 | C, K | Butchering +1, Cooking +2 (cook); the twin none | measured C2 |
-| cowardly | E, L | Panic gain from seeing zombies x2; grapple effectiveness x0.9; Lua doubles the corpse-container distress rate | source |
-| crafty | E | Experience x1.3 on the Crafting skills | measured body-skills X2 |
-| deaf | E | Hearing range 2 (wins over hard of hearing); the noise stress is not added; the audio parameter is set | measured T1; rest source |
-| desensitized | E, L, K | Panic is held at 0 and cannot rise; the clothing discomfort is not added; the sleep-disturbance base chance is 5 points higher; fake-dead zombies add no panic; Lua: no distress from corpses in containers | source |
-| dextrous | E, L, K | Climbing points +2 once; Lua halves the time of item transfers, pickups and drops; clearing a jam 2 points easier; some crafted results wound the maker 2 points less often | measured T5; rest source |
-| disorganized | E, L | Container capacity x0.7 (at least 1) | measured T6 |
-| eagleeyed | E | Wider vision and light cone (+36 degrees x daylight), scoped sight range x1.2, a view multiplier x1.5 | source; vision spec |
-| emaciated | E, C | Nutrition weight 50 kg (PS6); recovery x0.3; damage dealt x0.4; grapple x0.6; fall damage x1.4; after a hard fall the fracture draw +20 | measured T2, PS6; rest source |
-| fasthealer | E | New wound healing times shorter (T9); damage from a vehicle crash x0.8 | measured T9; crash source |
-| fastlearner | E, L | Experience x1.3 (not Fitness, Strength); research recipes quicker | measured X2; Lua |
-| fastreader | L | Reading time x0.7 | measured B3 |
-| feeble | E, C | Strength -2 | measured C2 |
-| firstaid | C | Doctor +1 | measured C2 |
-| fishing | C, K | Fishing +1 | measured C2 |
-| fit | E, C | Fitness +2 | measured C2 |
-| formerscout | C | Doctor +1, Fishing +1, PlantScavenging +1 | measured C2 |
-| gardener | C, K | Farming +1 | measured C2 |
-| graceful | E, K | Footstep volume x0.6; staying on one's feet +5 on a zombie bump; fence trouble chance -10; crawler-lunge stumble -10 | source |
-| gymnast | E, C | Climbing points +2 once; Lightfoot +1, Nimble +1 | measured T5, C2 |
-| handy | C, L | Carving, Maintenance, Masonry, Woodwork +1; Lua takes 50 ticks off building and barricading actions | measured C2; Lua |
-| hardofhearing | E | Hearing range 2.5, hear-distance modifier 4.5 | measured T1 |
-| heartyappetite | E, K | Hunger x1.5 | measured T7 |
-| hemophobic | E, L | Stress rises with the blood on the body and panic with bleeding wounds (x0.4 instead of x0.2 per bleeding part); Lua: wound-care actions and blood-stained item handling cost stress | source |
-| herbalist, herbalist_prof | C, L, K | PlantScavenging +1 (both); Lua recognises the herbalist when reading herbal books | measured C2; Lua |
-| highthirst | E | Thirst x2 | measured T7 |
-| hiker | C, K | PlantScavenging +1, Trapping +1 | measured C2 |
-| hunter | C, K | Aiming, Butchering, SmallBlade, Sneak, Tracking +1 | measured C2 |
-| illiterate | E, L | Reads only picture books; map text symbols and food packaging text cannot be read | measured B4 (refusal); rest source |
-| inconspicuous | E | The chance that a zombie notices is x0.8 (x0.5 in the low-chance roll) | source |
-| insomniac | E, L | While asleep the fatigue recovery rate is x0.5; hidden in multiplayer unless sleep is allowed and needed (PP6) | source |
-| inventive, inventive_prof | E | Inventiveness test true | measured T4 |
-| irongut | E, L, K | Food poison halved, food illness chance halved (eggs none); Lua: drink checks | source |
-| jogger | E, C | Sprinting +1; endurance spent through the `exert` cost x0.9 (blows and similar) | creation measured; factor source |
-| keenhearing | E | Hearing range +3 | measured T1 |
-| lighteater | E | Hunger x0.75 | measured T7 |
-| lowthirst | E | Thirst x0.5 | measured T7 |
-| marksman | E | Ranged hit chance +10 in the player's own estimate and +20 in the combat configuration; ranged critical chance and a +10% term in the Aiming-based terms | measured movement-combat F3b; rest source |
-| mason | C | Masonry +2 | measured C2 |
-| mechanics, mechanics2 | C, K | Mechanics +1 (mechanics); the twin none; recipes by definition | measured C2, PS5 |
-| needslesssleep | E | Fatigue rate x0.7 awake (measured); the hours needed in bed x0.75 | measured T7; hours source |
-| needsmoresleep | E | Fatigue rate x1.3 awake (measured); the hours needed in bed x1.18 | measured T7; hours source |
-| nightowl | E | While asleep the fatigue recovery rate is x1.4; the disturbance delay x0.5 | source |
-| nightvision | E, K | Vision cone +36 degrees x night strength; the ambient light is never below 0.2 | source; lighting spec |
-| nutritionist, nutritionist2 | L | The packaged-food tooltip shows nutrition values | source |
-| obese | E, C | Nutrition weight 105 kg; Fitness -2; recovery x0.4; climbing points -12.5; fall damage x1.4; the movement multiplier, when above 1, x0.85; fence trouble +20; bump chance -8; crawler-lunge stumble -10; the hard-fall fracture draw +20 | measured T2, T5, PS6; rest source |
-| organized | E | Container capacity x1.3 (at least +1) | measured T6 |
-| out of shape | E, C | Fitness -2; the movement multiplier, when above 1, x0.99 | measured C2 |
-| outdoorsman | E, L, K | Weather penalty modifier 1 instead of 1.5; catching a cold x0.25; Lua lights kindling fires better | measured T3; rest source |
-| overweight | E, C | Nutrition weight 95 kg; Fitness -1; recovery x0.7; climbing points -7.5; the running endurance base 2.9 instead of 1.4; the movement multiplier, when above 1, x0.99; grapple x1.1; fall damage x1.2; fence trouble +10; bump -4; the hard-fall fracture draw +10 | measured T2, T5, PS6; rest source |
-| pacifist | E | Experience x0.75 on the weapon skills | measured X2 |
-| pronetoillness | E | Cold progression x1.2 (recovery x0.5), cold catching x1.7, sickness from corpses x1.25, and the infection duration drawn x0.75 | source (QUESTIONS sim.player.creation.infection.traits.001) |
-| resilient | E | Cold progression x0.8 (recovery x1.5), cold catching x0.45, corpse sickness x0.75, infection duration x1.25 | source |
-| shortsighted | E, L | Without glasses the view multiplier halves and the picture blurs, scoped sight range falls to the minimum range; with glasses nothing | source |
-| slowhealer | E | New wound healing times longer (T9); crash damage x1.2 | measured T9; crash source |
-| slowlearner | E, L | Experience x0.7 | measured X2 |
-| slowreader | L | Reading time x1.3 | measured B3 |
-| smoker | E, L, K | Nicotine withdrawal and coughing; a healthy smoker does not sneeze | measured T8 (withdrawal); rest source |
-| speeddemon | E, L, K | Vehicle gear ratios for fast driving; grapple x1.15; the speeding ticket (PI4) | source |
-| stout | E, C | Strength +2 | measured C2 |
-| strong | E, C | Strength +4; melee hit force x1.4 (not ranged); grapple x1.25 | measured C2; force source |
-| sundaydriver | E | Vehicle gear ratios for slow driving | source |
-| tailor | C | Tailoring +1 | measured C2 |
-| target_shooter | C | Aiming +1 | measured C2 |
-| thickskinned | E, K | The base chance of being wounded x1.3 | source |
-| thinskinned | E | The base chance of being wounded x1/1.3 | source |
-| tinkerer | C | Maintenance +1 | measured C2 |
-| underweight | E, C | Nutrition weight 70 kg; Fitness -1; damage dealt x0.8 | measured T2, PS6 |
-| unfit | E, C | Fitness -4; the movement multiplier, when above 1, x0.8 | measured C2 |
-| very underweight | E, C | Nutrition weight 60 kg; Fitness -2; recovery x0.7; damage dealt x0.6; grapple x0.8; fall damage x1.2; bump -8; fence trouble +30; crawler-lunge stumble +30; the hard-fall fracture draw +10 | measured T2, PS6; rest source |
-| weak | E, C | Strength -5; melee hit force x0.6 (not ranged) | measured C2; force source |
-| weakstomach | E, L, K | Food poison x2, illness chance x2 | source |
-| weightgain | E | Gaining weight needs 700 calories instead of 1000 below 90 kg | source; measured T8 for the state |
-| weightloss | E | Gaining weight needs 1800 calories instead of 1000 above 70 kg | source |
-| whittler | C | Carving +2 | measured C2 |
-| wildernessknowledge | C, L, K | Carving, FlintKnapping, Maintenance, PlantScavenging +1; Lua: better fire from kindling | measured C2; Lua |
+The per-trait effects (every trait, the formula, where it is applied, the confirmation level, which traits the engine must read and which the shipped Lua handles) are in [trait-effects](trait-effects.md) (rules TR0 to TR16). The creation-time part of a trait (boosts as starting levels, granted recipes, the weight set, the rewrite of the Fitness and Strength traits) stays here (PS3 to PS6).
 
 
 ## Rules: the 25 professions (PR)
@@ -241,6 +145,8 @@ Start levels and recipe counts are the model of PS3 and PS5 computed by `check_c
 
 
 ## Corrections to earlier specs
+
+- **PW3 (2026-11-12, live-start LS9):** the random relocation inside the room does nothing; the player starts on the centre of the spawn point's square. Measured on the stock client in 4 of 4 starts.
 
 - **skills-traits C4** said that Strength level 1 is stored as Feeble and called the band of level 8 an assumption. The level handler of PS4 gives Weak at levels 0 and 1, Feeble at 2 to 4, Stout at 6 to 8 (level 8 is Stout), Strong at 9 and 10; Fitness likewise. Level 1 of Strength cannot be reached by any trait set (the table of C4 stays right for the levels it reached), so the measured table is unchanged.
 - **skills-traits C5** concluded that the profession is ignored by the server's creation and that the profession's starting levels, granted traits and recipes are applied by the client's screens. Refined: the server (and the single-player path) apply the **description's boost map** (PS2, PS3) and the **recipes of the description's profession and of each listed trait** (PS5); the bot sent no boost map and no granted traits, which is why nothing happened. The granted traits are added to the list by the screen (PP5), not by the engine.

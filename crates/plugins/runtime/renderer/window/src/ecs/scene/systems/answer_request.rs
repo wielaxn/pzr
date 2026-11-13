@@ -6,6 +6,7 @@ use pz_render_shared::stopwatch::Stopwatch;
 use crate::ecs::resources::late::Late;
 use crate::ecs::scene::handoffs::{CheckOutcome, LargerCanvas, RedrawnCanvas, WindowCanvas};
 use crate::ecs::scene::resources::{CheckLaps, SceneOutbox, SceneRequest};
+use crate::logic::answer_timing::AnswerTiming;
 use crate::scene_thread::SceneMessage;
 
 pub fn answer_request(
@@ -27,6 +28,7 @@ pub fn answer_request(
 			request: request.get().number,
 			check: answer,
 			steps,
+			timing: AnswerTiming::default(),
 		});
 		return;
 	}
@@ -38,6 +40,7 @@ pub fn answer_request(
 			steps: canvas_steps.clone(),
 			answer,
 			check_steps: steps,
+			timing: AnswerTiming::default(),
 		});
 	}
 }

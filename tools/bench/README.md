@@ -178,3 +178,23 @@ markdown row per label with one value per run; `report` prints one line per resu
 place with at least `--min-chunks` chunks; a few chunks beyond the map edge stay pending). Ten bots 150 tiles apart ran the
 stock 3 GB server out of heap in 2.5 minutes (`OutOfMemoryError` in the chunk loader thread), so the `bots10` case puts them
 24 tiles apart. The client counterpart is `tools/oracle/client_rates.py` ([oracle README](../oracle/README.md)).
+
+## Start-up time to the main menu (`startup_menu.py`, 2026-11-11)
+
+The stock client against `pz-client pzr` (the normal start, the menu), cold boot (the boot that shows the terms screen: a fresh scratch home whose `options.ini` has no
+`termsOfServiceVersion`; the script accepts the terms) and hot boot (a later boot from the state the cold boot left, terms accepted). Five rounds of
+stock cold, ours cold, stock hot, ours hot, interleaved. Per boot: window exists, first non-black frame, terms dialog, main menu drawn, hover
+highlight after a pointer move onto OPTIONS, options screen after a click on it (frames grabbed by `ffmpeg x11grab`, 60 a second, 320x180 grey, picture
+rules in the script), resident memory and cpu time of the process, the load average and any `rustc` or `cargo` running. Never builds: it copies the
+release binary of `--binary` into the run folder first. Takes `.local/client.lock`, so start it behind the guard:
+
+```
+python3 tools/oracle/resource_guard.py run --role startup -- python3 tools/bench/startup_menu.py run --rounds 5 --control
+python3 tools/bench/startup_menu.py report .local/bench/startup/<run-id>      # the tables again
+python3 tools/bench/startup_menu.py self-test                                  # the picture rules on synthetic frames
+```
+
+`--control` adds one hot boot per side per round with no capture (stock: the mod's own stamp of the first menu draw; ours: `--frames 1`, start to exit),
+which shows what the capture costs. `--ours-fresh` leaves ours without any options file in the cold boot. Results, key frames and logs:
+`.local/bench/startup/<run-id>/` (gitignored). The stock side uses the client mod `tools/oracle_mod/client_mods/pzr_boot` (one console line with
+the clock at each boot event). Finding, definitions and what the two sides include: [startup](../../docs/performance/startup.md).

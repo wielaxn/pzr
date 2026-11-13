@@ -39,6 +39,7 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 			drain_value(c, |d| Return::Float(d.current_uses_float()))
 		})
 		.method("getUseDelta", &[], "float", |c| drain_value(c, |d| Return::Float(d.use_delta())))
+		.method("getHeat", &[], "float", |c| drain_value(c, |d| Return::Float(d.heat())))
 		.method("setCurrentUses", &[INT], "void", |c| {
 			change_drainable(c, |d| d.set_current_uses(c.int32(0)))
 		})

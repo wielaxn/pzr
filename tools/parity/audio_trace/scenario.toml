@@ -1,16 +1,17 @@
 # Harness `audio_trace`: the FMOD call sequence of the stock client against ours, per named scenario (docs/design/audio.md sections 6 and 9, task A4;
 # trace format docs/dev/tool-formats.md, "Audio call trace"). Tier: exact for the deterministic rules of the interface (a click plays this event), statistical
-# for the random ones (none in the first scenario). The golden is a set of valid stock traces taken with `python3 tools/audio/trace_stock.py`; our side
-# writes the same format from the `Recording` backend (task A9) and is BLOCKED until a driver exists.
+# for the random ones (which sub-sound plays, checked as a life in milliseconds). The golden is a set of valid stock traces taken with
+# `python3 tools/audio/trace_stock.py`; our side writes the same format from the trace writer of `pz-audio` (`python3 tools/parity/audio_trace/run_ours.py`)
+# for the menu scenarios; a world scenario stays BLOCKED until a world starts.
 [harness]
 name = "audio_trace"
 tier = "exact"
 spec = "spec/audio/categories.md"
 
 [runner]
-crates = []
+crates = ["pz-audio", "pz-lua-api", "pz-lua-classes"]
 inputs = ["tools/audio/audio_trace.py", "tools/audio/trace_summary.py", "tools/audio/trace_stock.py", "tests/oracle/audio/scenarios"]
-probes = []
+probes = ["python3 tools/parity/audio_trace/run_ours.py --scenario ui_menu_click"]
 compare = "python3 tools/parity/audio_trace/compare.py"
 timeout_s = 300
 
@@ -25,3 +26,52 @@ required_marks = ["idle_start", "idle_end", "hover_first_button_start", "hover_f
                   "hover_audio_tab_start", "hover_audio_tab_end", "click_audio_tab_start", "click_audio_tab_end", "hover_back_start", "hover_back_end",
                   "click_back_start", "click_back_end", "esc_main_menu_start", "esc_main_menu_end", "scenario_end"]
 engine_output = ".local/engine/audio_trace_ui_menu_click.jsonl"
+
+[scenarios.ui_menu_screens]
+script = "tests/oracle/audio/scenarios/ui_menu_screens.lua"
+context = "menu"
+seconds = 400
+required_marks = ["settle_start", "settle_end", "quick_sweep_start", "quick_sweep_end", "pointer_in_empty_start", "pointer_in_empty_end", "click_credits_start",
+                  "click_credits_end", "hover_pause_start", "hover_pause_end", "click_pause_start", "click_pause_end", "click_resume_start", "click_resume_end",
+                  "hover_speed_start", "hover_speed_end", "click_speed_start", "click_speed_end", "click_speed_again_start", "click_speed_again_end",
+                  "esc_credits_start", "esc_credits_end", "click_options_start", "click_options_end", "click_tab_1_start", "click_tab_1_end", "click_tab_2_start",
+                  "click_tab_2_end", "click_tab_3_start", "click_tab_3_end", "click_tab_4_start", "click_tab_4_end", "click_tab_5_start", "click_tab_5_end",
+                  "click_tab_6_start", "click_tab_6_end", "click_tab_7_start", "click_tab_7_end", "page_1_start", "page_1_end", "tick_box_start", "tick_box_end",
+                  "tick_box_again_start", "tick_box_again_end", "combo_open_start", "combo_open_end", "combo_close_outside_start", "combo_close_outside_end",
+                  "audio_page_start", "audio_page_end", "find_sliders_start", "find_sliders_end", "slider_click_start", "slider_click_end", "slider_drag_start",
+                  "slider_drag_end", "slider_click_third_start", "slider_click_third_end", "action_style_open_start", "action_style_open_end",
+                  "action_style_pick_start", "action_style_pick_end", "click_apply_start", "click_apply_end", "click_back_unchanged_start", "click_back_unchanged_end",
+                  "options_reopen_start", "options_reopen_end", "audio_page_again_start", "audio_page_again_end", "find_sliders_again_start", "find_sliders_again_end",
+                  "slider_change_again_start", "slider_change_again_end", "click_back_changed_start", "click_back_changed_end", "confirm_dialog_start",
+                  "confirm_dialog_end", "options_reopen_again_start", "options_reopen_again_end", "click_accept_start", "click_accept_end", "text_box_open_start",
+                  "text_box_open_end", "type_text_start", "type_text_end", "text_box_ok_start", "text_box_ok_end", "text_box_gone_start", "text_box_gone_end",
+                  "click_play_start", "click_play_end", "play_screen_back_start", "play_screen_back_end", "exit_idle_start", "exit_idle_end", "scenario_end"]
+engine_output = ".local/engine/audio_trace_ui_menu_screens.jsonl"
+
+[scenarios.ui_world_hud]
+script = "tests/oracle/audio/scenarios/ui_world_hud.lua"
+context = "world"
+seconds = 600
+required_marks = ["world_idle_start", "world_idle_end", "pointer_in_world_start", "pointer_in_world_end", "hover_hud_buttons_start", "hover_hud_buttons_end",
+                  "click_inventory_button_close_start", "click_inventory_button_close_end", "click_inventory_button_open_start", "click_inventory_button_open_end",
+                  "hover_item_start", "hover_item_end", "context_menu_open_start", "context_menu_open_end", "context_menu_choose_start", "context_menu_choose_end",
+                  "world_context_menu_open_start", "world_context_menu_open_end", "world_context_menu_close_start", "world_context_menu_close_end", "item_drag_start",
+                  "item_drag_end", "wear_bag_start", "wear_bag_end", "container_button_start", "container_button_end", "container_button_back_start",
+                  "container_button_back_end", "window_drag_start", "window_drag_end", "window_resize_start", "window_resize_end", "window_collapse_start",
+                  "window_collapse_end", "window_expand_start", "window_expand_end", "window_close_button_start", "window_close_button_end", "inventory_reopen_start",
+                  "inventory_reopen_end", "crafting_open_start", "crafting_open_end", "crafting_close_start", "crafting_close_end", "health_open_start",
+                  "health_open_end", "health_tab_start", "health_tab_end", "health_close_start", "health_close_end", "moodle_set_start", "moodle_set_end",
+                  "moodle_hover_start", "moodle_hover_end", "speed_click_1_start", "speed_click_1_end", "speed_click_2_start", "speed_click_2_end",
+                  "speed_click_3_start", "speed_click_3_end", "speed_click_back_start", "speed_click_back_end", "dialog_open_start", "dialog_open_end",
+                  "dialog_yes_start", "dialog_yes_end", "text_box_open_start", "text_box_open_end", "type_text_start", "type_text_end", "text_box_ok_start",
+                  "text_box_ok_end", "map_open_start", "map_open_end", "map_close_esc_start", "map_close_esc_end", "esc_pause_start", "esc_pause_end",
+                  "pause_hover_start", "pause_hover_end", "pause_click_options_start", "pause_click_options_end", "pause_options_back_start", "pause_options_back_end",
+                  "esc_resume_start", "esc_resume_end", "world_idle_end_start", "world_idle_end_end", "scenario_end"]
+engine_output = ".local/engine/audio_trace_ui_world_hud.jsonl"
+
+[scenarios.title_lightning]
+script = "tests/oracle/audio/scenarios/title_lightning.lua"
+context = "menu"
+seconds = 200
+required_marks = ["settle_start", "settle_end", "shots_start", "shots_end", "scenario_end"]
+engine_output = ".local/engine/audio_trace_title_lightning.jsonl"

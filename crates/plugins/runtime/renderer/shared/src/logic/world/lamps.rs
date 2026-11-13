@@ -1,7 +1,7 @@
 //! Lit light switches (spec render.light.switch.001, `spec/render/lighting.md` Li7, `lighting-switches.md` LS-S5, LS-S6).
 //!
-//! A light switch that is on and has power draws the sprite of the same tileset named with `on_` before the tile
-//! number over its own. Whether it is on is the world's `object_state`: every lamp (a switch whose tile has light data) starts on;
+//! A lamp that is on and has power, and a room switch that is off while power reaches it (LS-S6), draw the sprite of the same tileset named with `on_` before the tile
+//! number over their own. Whether it is on is the world's `object_state`: every lamp (a switch whose tile has light data) starts on;
 //! it has power when a building square lies within one square of it. Street lights are lit at night only (not drawn yet).
 
 use pz_world::{ObjectKind, ObjectState, SpriteId, TileCatalog};
@@ -24,18 +24,31 @@ pub fn lit_lamp_overlay(
 	state: ObjectState,
 	has_power: bool,
 ) -> Option<String> {
-	let is_street_light = tiles.sprite(shown).is_some_and(|sprite| sprite.property("streetlight").is_some());
-	if kind != ObjectKind::LightSwitch
-		|| !has_power
-		|| is_street_light
-		|| state
-			!= (ObjectState::LightSwitch {
-				on: true,
-			}) {
+	let sprite = tiles.sprite(shown)?;
+	if kind != ObjectKind::LightSwitch || !has_power {
+		return None;
+	}
+	let is_on = matches!(
+		state,
+		ObjectState::LightSwitch {
+			on: true
+		}
+	);
+	let shows_picture = if is_room_switch(sprite) {
+		!is_on
+	} else {
+		is_on && sprite.property("streetlight").is_none()
+	};
+	if !shows_picture {
 		return None;
 	}
 	let overlay = on_sprite_name(tiles.name(shown))?;
 	tiles.id(&overlay).map(|_| overlay)
+}
+
+/// A switch whose tile gives no light of its own switches the light of its room (LS-S2); its own picture shows the opposite way (LS-S6).
+fn is_room_switch(sprite: &pz_data_tiles::Sprite) -> bool {
+	sprite.property("lightR").is_none()
 }
 
 #[cfg(test)]
@@ -67,7 +80,10 @@ mod tests {
 		let overlay = |name: &str, state, powered| {
 			lit_lamp_overlay(&tiles, ObjectKind::LightSwitch, shown(name), state, powered)
 		};
-		assert_eq!(overlay("lighting_outdoor_01_41", on, true).as_deref(), Some("lighting_outdoor_01_on_41"));
+		assert_eq!(
+			overlay("lighting_outdoor_01_41", on, true).as_deref(),
+			Some("lighting_outdoor_01_on_41")
+		);
 		assert_eq!(overlay("lighting_outdoor_01_41", on, false), None, "no grid power");
 		assert_eq!(
 			overlay(
@@ -79,6 +95,28 @@ mod tests {
 			),
 			None
 		);
-		assert_eq!(overlay("lighting_outdoor_01_5", on, true), None, "a street light is lit at night only");
+		assert_eq!(
+			overlay("lighting_outdoor_01_5", on, true),
+			None,
+			"a street light is lit at night only"
+		);
+	}
+
+	#[test]
+	fn a_room_switch_shows_its_picture_while_it_is_off_and_power_reaches_it() {
+		let tiles = flat_catalog(&[
+			("lighting_indoor_01_1", &[], &[]),
+			("lighting_indoor_01_on_1", &[], &[]),
+		]);
+		let state = |on| ObjectState::LightSwitch {
+			on,
+		};
+		let shown = tiles.id("lighting_indoor_01_1").expect("a tile");
+		let overlay = |on, powered| {
+			lit_lamp_overlay(&tiles, ObjectKind::LightSwitch, shown, state(on), powered)
+		};
+		assert_eq!(overlay(false, true).as_deref(), Some("lighting_indoor_01_on_1"));
+		assert_eq!(overlay(true, true), None, "a lit room's switch shows no picture");
+		assert_eq!(overlay(false, false), None, "no power reaches it");
 	}
 }

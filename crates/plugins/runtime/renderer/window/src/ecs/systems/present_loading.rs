@@ -14,7 +14,8 @@ pub fn present_loading(
 	mut presentation: ResMut<Presentation>,
 	mut laps: ResMut<FrameLaps>,
 ) {
-	if presentation.composed.is_some()
+	if presentation.present_by_loop
+		|| presentation.composed.is_some()
 		|| !presentation.needs_showing
 		|| setup.get().options.counts_frames()
 	{

@@ -10,6 +10,7 @@ use std::collections::BTreeMap;
 use pz_animation::logic::player_variables::{PlayerFacts, apply_player_variables, player_defaults};
 use pz_core::local_config::repo_root;
 use pz_player::Gait;
+use pz_player::logic::gait::{GaitInputs, choose_gait};
 use serde_json::Value;
 use support::{Rig, media};
 
@@ -56,7 +57,27 @@ fn windows(speeds: &[f64]) -> Option<Vec<f64>> {
 	)
 }
 
-/// The player's variables for one update of a gait, on the variables of the update before (a sprint from rest starts as a run).
+/// The gait the player's rules give for a key set held from rest: a sprint is a run for its first update.
+fn gait_of_update(
+	held: Gait,
+	moved_last_update: bool,
+) -> Gait {
+	choose_gait(&GaitInputs {
+		moving: true,
+		moved_last_update,
+		run_wanted: held == Gait::Run,
+		sprint_wanted: held == Gait::Sprint,
+		endurance_level: 0,
+		hand_item_forbids_sprint: false,
+		on_trees_or_collapsed_fence: false,
+		walk_variable: 0.8,
+		walk_injury: 0.0,
+	})
+	.gait
+	.expect("a player with a direction moves")
+}
+
+/// The player's variables for one update of a gait, on the variables of the update before.
 fn next_variables(
 	previous: &pz_animation::AnimationVariables,
 	gait: Gait,
@@ -87,8 +108,8 @@ fn clip_windows(
 		rig.tick();
 	}
 	let mut speeds = Vec::new();
-	for _ in 0..120 {
-		let next = next_variables(&rig.variables(actor), gait);
+	for update in 0..120 {
+		let next = next_variables(&rig.variables(actor), gait_of_update(gait, update > 0));
 		*rig.variables(actor) = next;
 		rig.tick();
 		speeds.push(f64::from(rig.motion(actor).speed()));

@@ -26,6 +26,11 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 			let world = c.host.world()?;
 			Ok(c.host.object(&world, Target::Container(inner)))
 		})
+		.method("getItemContainer", &[], "ItemContainer", |c| {
+			let inner = inner_container(c)?;
+			let world = c.host.world()?;
+			Ok(c.host.object(&world, Target::Container(inner)))
+		})
 		.method("setCapacity", &[INT], "void", |c| {
 			let inner = inner_container(c)?;
 			c.host.world_mut()?.items_mut().set_container_capacity(inner, c.int32(0));

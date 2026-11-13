@@ -1,0 +1,3 @@
+# Probe inventory (SW1 of docs/plans/lua-sweeps.md)
+
+`python3 tools/parity/probe_inventory/build.py` rebuilds `docs/parity/probe-inventory.tsv` (one row per oracle probe, Python script and harness folder), `docs/parity/probe-inventory-goldens.tsv` (one row per golden folder) and the counts section of `docs/parity/probe-inventory.md`; `--check` fails when they are out of date, `--summary` prints the counts. It reads the tree, `.local/golden`, `.local/ui`, `.local/motion` and `.local/lua-api` as files only (no clock, no game, no cargo), is deterministic, and writes `unknown` where a column cannot be decided. Rules and limits: `docs/parity/probe-inventory.md`.

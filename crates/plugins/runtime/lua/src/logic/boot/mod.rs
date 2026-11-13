@@ -17,18 +17,21 @@ mod report;
 mod runner;
 mod shim_source;
 mod start;
+mod start_kind;
 use shim_source::{LIBRARY_SHIM, LIST_LUA_FUNCTIONS, TIME_LIBRARY_SHIM};
 
 pub use client::{ClientStart, ResolutionChange, start_client};
 pub use files::{LuaFile, Pass, collect_files};
 pub use report::{BootReport, FileOutcome, FileReport, MissingModule, MissingName, TermsScreen};
 pub use start::{StartOptions, spawn_regions_text, start_dedicated_server};
+pub use start_kind::StartKind;
 
 use std::path::Path;
 
 use pz_lua::{ENGINE_CHUNK_NAME, Function, Lua, LuaError, Value};
 
-use runner::{Registration, Runner};
+use runner::Registration;
+pub use runner::Runner;
 
 /// The game's own library replacements, in the install folder.
 const STDLIB_FILE: &str = "stdlib.lua";
@@ -80,38 +83,81 @@ pub fn boot_dedicated_server_then(
 	install: &Path,
 	then: impl FnOnce(&Lua, &mut BootReport) -> Result<(), BootError>,
 ) -> Result<BootReport, BootError> {
-	boot_passes(lua, install, &Pass::DEDICATED_SERVER, Registration::AllAtOnce, then)
+	let folders = Folders {
+		listed: &Pass::DEDICATED_SERVER,
+		run_now: &Pass::DEDICATED_SERVER,
+	};
+	boot_passes(lua, install, folders, Registration::AllAtOnce, then).map(|(report, _)| report)
 }
 
-/// Boots the client context: library, shared Lua, client Lua (the server folder runs when a game is loaded). A folder is known to `require`
-/// only once its own loading has started (spec/ui/boot-and-flow.md B2), so shared files that require client files get the warning.
-pub fn boot_client_then(
+/// Boots as [`boot_dedicated_server_then`] does and lets a later `require` load the client's interface classes by name, without running them at
+/// boot (the probe hosts: the stock's server answers `require("TimedActions/ISTimedActionQueue")`).
+pub fn boot_dedicated_server_requirable_client_then(
 	lua: &Lua,
 	install: &Path,
 	then: impl FnOnce(&Lua, &mut BootReport) -> Result<(), BootError>,
 ) -> Result<BootReport, BootError> {
-	boot_passes(lua, install, &Pass::CLIENT, Registration::FolderByFolder, then)
+	let folders = Folders {
+		listed: &Pass::CLIENT_AND_SERVER,
+		run_now: &Pass::DEDICATED_SERVER,
+	};
+	boot_passes(lua, install, folders, Registration::ClientFilesAfterBoot, then)
+		.map(|(report, _)| report)
+}
+
+/// Boots the client context: library, shared Lua, client Lua. The server folder is listed but runs when a game is loaded
+/// ([`run_server_folder`]). A folder is known to `require` only once its own loading has started (spec/ui/boot-and-flow.md B2), so shared files that
+/// require client files get the warning. The runner is kept for the server folder.
+pub fn boot_client_then(
+	lua: &Lua,
+	install: &Path,
+	then: impl FnOnce(&Lua, &mut BootReport) -> Result<(), BootError>,
+) -> Result<(BootReport, Runner), BootError> {
+	let folders = Folders {
+		listed: &Pass::CLIENT_AND_SERVER,
+		run_now: &Pass::CLIENT,
+	};
+	boot_passes(lua, install, folders, Registration::FolderByFolder, then)
+}
+
+/// Runs the files of the server folder in the client's VM, as the loading screen's entry does (spec/ui/boot-and-flow.md B2, B13). The failures
+/// are counted in the returned report.
+pub fn run_server_folder(
+	lua: &Lua,
+	runner: &Runner,
+) -> Result<BootReport, BootError> {
+	runner.run_passes(lua, &[Pass::Server])?;
+	let mut report = BootReport::default();
+	runner.collect_into(&mut report);
+	Ok(report)
+}
+
+/// The folders of a boot: the ones whose files are listed (so `require` can find them once they open) and the ones that run now.
+struct Folders<'a> {
+	listed: &'a [Pass],
+	run_now: &'a [Pass],
 }
 
 fn boot_passes(
 	lua: &Lua,
 	install: &Path,
-	passes: &[Pass],
+	folders: Folders<'_>,
 	registration: Registration,
 	then: impl FnOnce(&Lua, &mut BootReport) -> Result<(), BootError>,
-) -> Result<BootReport, BootError> {
-	let files = collect_files(install, passes).map_err(|e| {
+) -> Result<(BootReport, Runner), BootError> {
+	let files = collect_files(install, folders.listed).map_err(|e| {
 		BootError::Install(format!("cannot list the Lua files of {}: {e}", install.display()))
 	})?;
 	let runner = Runner::new(lua, files, registration);
 	let mut report = BootReport::default();
 	let lister = load_library(lua, install, &mut report)?;
-	runner.run_all(lua)?;
+	runner.run_passes(lua, folders.run_now)?;
 	runner.collect_into(&mut report);
 	then(lua, &mut report)?;
+	runner.open_client_files();
 	runner.add_late_placeholders_to(&mut report);
 	report.lua_defined_functions = lua_defined_functions(&lister)?;
-	Ok(report)
+	Ok((report, runner))
 }
 
 /// Runs the game's library file, then the shim. Returns a Lua function that lists the global functions written in Lua

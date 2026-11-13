@@ -113,6 +113,19 @@ pub enum RecordedCall {
 		group: String,
 		volume: f32,
 	},
+	/// `prepare_mix`.
+	PrepareMix,
+	/// `start_music`.
+	StartMusic,
+	/// `pause_game_sound`.
+	PauseGameSound {
+		paused: bool,
+	},
+	/// `trace_mark`.
+	TraceMark {
+		name: String,
+		game_frame: u64,
+	},
 }
 
 /// A [`Silent`] backend plus the log of the calls it got, in order.
@@ -375,6 +388,34 @@ impl SoundBackend for Recording {
 			paused,
 		});
 		self.silent.pause(paused);
+	}
+
+	fn prepare_mix(&mut self) {
+		self.calls.push(RecordedCall::PrepareMix);
+	}
+
+	fn start_music(&mut self) {
+		self.calls.push(RecordedCall::StartMusic);
+	}
+
+	fn pause_game_sound(
+		&mut self,
+		paused: bool,
+	) {
+		self.calls.push(RecordedCall::PauseGameSound {
+			paused,
+		});
+	}
+
+	fn trace_mark(
+		&mut self,
+		name: &str,
+		game_frame: u64,
+	) {
+		self.calls.push(RecordedCall::TraceMark {
+			name: name.to_owned(),
+			game_frame,
+		});
 	}
 
 	fn play_stream(

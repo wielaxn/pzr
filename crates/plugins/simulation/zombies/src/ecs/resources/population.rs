@@ -2,11 +2,14 @@
 //! area a player loads, and the options zombies are made from (spec `sim/zombie-population.md`).
 
 use pz_core::seed::GOLDEN_SEED_TEXT;
+use pz_options::SandboxVariables;
 use pz_world::WorldMap;
+use pz_world::ZombieFreePlace;
 use pz_world::zombie_map::{
 	CHUNK_SQUARES, IntensityMask, IntensityTable, MapIntensity, ZombieIntensity,
 };
 
+use crate::logic::population::sandbox_source::voronoi_noise_is_on;
 use crate::logic::population::{
 	ConsoleEvent, LoadedAreaShape, PopulationOptions, PopulationReport, PopulationSystem,
 	PopulationTunables,
@@ -71,6 +74,29 @@ impl Population {
 		population
 	}
 
+	/// The population the sandbox variables ask for (the `Zombies`, `Distribution` and `ZombieConfig.*` options, the `ZombieLore.*` options a new
+	/// zombie's stats are drawn from and `ZombieVoronoiNoise`), over the stored intensity of the chunks within `reach_chunks` of the chunk that holds
+	/// `centre`, with the loaded area of `shape`.
+	pub fn from_sandbox(
+		world: &WorldMap,
+		seed: u64,
+		(centre, reach_chunks): ((i32, i32), i32),
+		shape: LoadedAreaShape,
+		variables: &SandboxVariables,
+	) -> Population {
+		let mut population = Population::around_with(
+			world,
+			seed,
+			centre,
+			reach_chunks,
+			PopulationOptions::from_lookup(variables),
+			ZombieLore::from_lookup(variables),
+			voronoi_noise_is_on(variables),
+		);
+		population.shape = shape;
+		population
+	}
+
 	/// A population with these options, reading the stored intensity of chunks from `intensity`.
 	pub fn new(
 		seed: u64,
@@ -84,6 +110,15 @@ impl Population {
 			lore: ZombieLore::STOCK,
 			last: PopulationReport::default(),
 		}
+	}
+
+	/// Keeps `place` free of new zombies for the next `updates` updates: the start of a new character (live-start LS11).
+	pub fn register_zombie_free(
+		&mut self,
+		place: ZombieFreePlace,
+		updates: u32,
+	) {
+		self.system.register_zombie_free(place, updates);
 	}
 
 	/// A console event at the world age `now_hours`.

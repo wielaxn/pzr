@@ -5,12 +5,12 @@
 use std::fmt;
 use std::sync::{Arc, RwLockReadGuard, RwLockWriteGuard};
 
-use pz_climate::{ClimatePlugin, WorldClock};
+use pz_climate::{ClimateManager, ClimatePlugin, WorldClock};
 use pz_core::{CoreError, Tick, TickRate, WorldRng};
-use pz_entities::hecs::{Component, ComponentError, Entity, NoSuchEntity};
+use pz_entities::hecs::{Component, ComponentError, Entity, NoSuchEntity, World};
 use pz_entities::{App, Runner};
 use pz_items::ItemsPlugin;
-use pz_items::environment::ItemEnvironment;
+use pz_items::environment::{EmptySuffix, ItemEnvironment, StartedItem};
 use pz_items::food::WorldAgeHours;
 use pz_items::inventory::{CharacterTraits, ContainerId, ItemId, ItemStore};
 use pz_items::quirks::Quirks;
@@ -24,6 +24,7 @@ use crate::ecs::calls::combat::{
 use crate::ecs::calls::error::CharacterCallError;
 use crate::ecs::calls::movement::current_base_speed;
 use crate::ecs::components::character::{CharacterSpec, Inventory, capacity_traits, new_character};
+use crate::ecs::components::known_traits::KnownTraits;
 use crate::ecs::components::skills::Skills;
 use crate::ecs::plugin::ActorsPlugin;
 use crate::ecs::resources::options::SimOptions;
@@ -134,6 +135,7 @@ impl CharacterHost {
 			.expect("the day length of the options is positive");
 		let mut app = App::new(&SimStage::ALL);
 		app.resources.insert(clock);
+		app.resources.insert(ClimateManager::from_seed(seed));
 		app.resources.insert(UpdatePacing::new(mode, mode.tick_rate()));
 		app.resources.insert(setup.options);
 		app.resources.insert(setup.tunables);
@@ -149,6 +151,7 @@ impl CharacterHost {
 		app.add_plugin(items);
 		app.add_plugin(ActorsPlugin);
 		let runner = app.finish().expect("the items and actors plugins plan");
+		runner.resources.write::<ItemStore>().expect("the item store").seed_creation_draws(seed);
 		CharacterHost {
 			runner,
 			rng: WorldRng::from_seed(seed),
@@ -228,20 +231,52 @@ impl CharacterHost {
 		self.runner.resources.write::<ItemStore>().expect("the item store")
 	}
 
+	/// Trades this host's entities and item store for the ones of another app: the entities keep their ids and the items keep theirs, so the Lua's
+	/// handles stay valid across the trade. Doing it twice puts everything back. A game that runs in an app of its own lends its world to the
+	/// Lua this way for the length of a call, and takes it back after.
+	pub fn exchange_world(
+		&mut self,
+		world: &mut World,
+		items: &mut ItemStore,
+	) {
+		std::mem::swap(&mut self.runner.world, world);
+		std::mem::swap(&mut *self.items_mut(), items);
+	}
+
 	/// The item scripts and fluids this world makes items from.
 	pub fn item_data(&self) -> Result<Arc<ItemEnvironment>, HostError> {
 		let data = self.runner.resources.read::<ItemData>().expect("the item data");
 		data.environment().map_err(HostError::Items)
 	}
 
-	/// Makes a new item by full type name (`Base.Axe`) at the clock's world age, outside every container.
+	/// Makes a new item by full type name (`Base.Axe`), outside every container.
 	pub fn instance_item(
 		&mut self,
 		full_type: &str,
 	) -> Result<ItemId, HostError> {
-		let now = self.item_age();
 		let data = self.runner.resources.read::<ItemData>().expect("the item data").clone();
-		data.make_item(&mut self.items_mut(), full_type, now).map_err(HostError::Items)
+		data.make_item(&mut self.items_mut(), full_type).map_err(HostError::Items)
+	}
+
+	/// Starts making the item a type text names (`instanceItem`, `AddItem(text)`), outside every container: nothing for a text that
+	/// names no item (CR1, CR2). The creation function runs next, then [`CharacterHost::finish_new_item`] (OC1).
+	pub fn start_item_from_text(
+		&mut self,
+		text: &str,
+		empty_suffix: EmptySuffix,
+	) -> Result<Option<StartedItem>, HostError> {
+		let data = self.runner.resources.read::<ItemData>().expect("the item data").clone();
+		data.start_item_from_text(&mut self.items_mut(), text, empty_suffix)
+			.map_err(HostError::Items)
+	}
+
+	/// Ends the making of an item started with [`CharacterHost::start_item_from_text`].
+	pub fn finish_new_item(
+		&mut self,
+		started: StartedItem,
+	) -> Result<(), HostError> {
+		let data = self.runner.resources.read::<ItemData>().expect("the item data").clone();
+		data.finish_new_item(&mut self.items_mut(), started).map_err(HostError::Items)
 	}
 
 	/// F3, F4: ages a food item to the clock's world age under the options' rot speed and fridge settings. Does nothing for an item
@@ -311,6 +346,16 @@ impl CharacterHost {
 		Ok(change(&mut part))
 	}
 
+	/// Gives the character a part it did not have, or replaces the one it has.
+	pub fn insert_part<T: Component>(
+		&mut self,
+		character: Entity,
+		part: T,
+	) -> Result<(), HostError> {
+		self.runner.world.insert_one(character, part)?;
+		Ok(())
+	}
+
 	/// The character's inventory container.
 	pub fn inventory_of(
 		&self,
@@ -353,7 +398,22 @@ impl CharacterHost {
 		character: Entity,
 		which: Trait,
 	) -> Result<(), HostError> {
-		self.change_part(character, |traits: &mut TraitSet| traits.add(which))
+		self.change_known_traits(character, |known| {
+			known.add(which.identifier());
+		})
+	}
+
+	/// Changes the list of the character's traits; the traits the rules read follow the list.
+	pub fn change_known_traits(
+		&mut self,
+		character: Entity,
+		change: impl FnOnce(&mut KnownTraits),
+	) -> Result<(), HostError> {
+		let rule_traits = self.change_part(character, |known: &mut KnownTraits| {
+			change(known);
+			known.rule_traits()
+		})?;
+		self.change_part(character, |traits: &mut TraitSet| *traits = rule_traits)
 	}
 
 	/// The traits that change how much a bag holds, for the container rules.

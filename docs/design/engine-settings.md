@@ -27,7 +27,7 @@ There are two kinds of settings and a name lives in exactly one of them.
   `ZoomOptions`. A group is added when an engine rule reads it; every other option is reached by name through the store.
 - The setter API for the Lua class: `set_client_option(resources, name, text)` (store and groups in step) and `save_client_options(resources)`
   (writes only when a change is waiting).
-- No file means the stock's defaults and nothing is written. The files are named by the host (the client: `--cache-dir DIR`, `--options FILE`),
+- No file means the stock's defaults and nothing is written. The files are named by the host (the client: `-cachedir=DIR`, `pzr --options FILE`),
   never found by the engine; the real `~/Zomboid` is not read unless the owner names it. The stock rewrites `options.ini` after every read; we write
   only after a change (the format is the same).
 
@@ -36,7 +36,7 @@ There are two kinds of settings and a name lives in exactly one of them.
 | | Stock options | Engine settings |
 |---|---|---|
 | Built-in default | the stock's table default | the profile `faithful-cosmetic` and each declaration's start |
-| The player's file | `options.ini` (`--cache-dir`, `--options`) | `pzr-settings.toml` (`--settings`) |
+| The player's file | `options.ini` (`-cachedir=`, `--options`) | `pzr-settings.toml` (`--settings`) |
 | Profile | none (a profile is about the parity switches) | `--profile` / `profile=` |
 | This run | `--set option.NAME=VALUE` (also `option.server.NAME`, `option.sandbox.NAME`) | `--set SLUG=...`, `number.NAME=`, `key.ACTION=`, `audio.*` |
 
@@ -44,7 +44,7 @@ A stock option is never in the settings file and an engine setting is never in `
 not written back when another option is saved. What is sensible for each kind: a stock option is the player's, kept in the stock's own file so
 that a world, a mod or the Lua options screen sees the same value as in the original; an engine setting that changes parity is a choice of the
 profile; an extra or a tuning number is the player's or the server owner's choice in the settings file; a server-wide setting the server decides.
-`--list-settings` prints the two layers in two sections, so the owner sees which layer a name belongs to. The camera reads the stock's `zoom`,
+`pzr settings list` prints the two layers in two sections, so the owner sees which layer a name belongs to. The camera reads the stock's `zoom`,
 `zoomLevels2x`, the first player's `autozoom`, `panCameraWhileAiming` and `panCameraWhileDriving` (`CameraOptions::from_stock_options`); the old flags
 `--zoom-levels`, `--no-zoom`, `--auto-zoom`, `--no-aim-pan` still win for a run. The sound volumes (`SoundOptions`) are read by the audio plugin
 (section "Sound volumes" below); `audio.mode`, `audio.fmod_dir` and `audio.master_volume` are engine settings (the stock has no master volume or FMOD folder option).
@@ -82,14 +82,14 @@ call-trace run has not confirmed it, `spec/audio/banks-and-events.md`). The wind
 (`UserVolumes::apply_to_device`); a sim app can post `UserVolumes::mix_changes()`. The silent default is unchanged: `audio.mode`/`PZR_AUDIO` choose the backend,
 and on the silent backend the volumes are only remembered. Not yet: a volume changed by the Lua option screen while the game runs (the setter API does not post).
 
-**The cache folder.** The host names the folder: `--cache-dir DIR` (client and server), else `PZR_CACHE_DIR`, else `cache_dir` of the `[paths]` table of
+**The cache folder.** The host names the folder: `-cachedir=DIR` (client and server; the stock's word, in front of `pzr`), else `PZR_CACHE_DIR`, else `cache_dir` of the `[paths]` table of
 `.local/config.toml` (`pz_core::local_config::cache_dir`; a relative path is from the repository root), else no folder: the stock's defaults, nothing read, nothing
 written. There is no default to `~/Zomboid`.
 
 ## Sandbox options read by the engine today vs the 269 options
 
 The server app (`SimulationSetup` of `pz-server`, used by the dedicated server and by the client's single-player game) holds the `ServerSettings` and the
-`SandboxVariables` of `pz-options` (the server: `--cache-dir`, `--servername`, `--set option.server.NAME=` and `option.sandbox.NAME=`; the client:
+`SandboxVariables` of `pz-options` (the server: `-cachedir=`, `-servername`, `--set option.server.NAME=` and `option.sandbox.NAME=`; the client:
 the same files of its cache folder) and puts both in the app as resources. `SandboxLookup` (`apps/server/src/sandbox_lookup.rs`) answers the plugins' questions
 from them. With the stock variables every consumer gets the stock values it had before (tested).
 
@@ -107,9 +107,9 @@ from them. With the stock variables every consumer gets the stock values it had 
 - World: `ShutoffModes` (`WaterShut`, `ElecShut`, `AlarmDecay`) and `WorldPlugin::drawing_shutoff_days`: needs the world's seed text, which the server app does not hold (it has a number); nothing reads `ShutoffDays` yet.
 - Items: `AgingSettings` (`FoodRotSpeed`, `FridgeFactor`, `ElecShutModifier`) and the use rules' `DiscomfortFactor`: no system ages food or reads them from a resource yet.
 
-**Nothing reads the other options yet:** the rest of the 269 (the loot options, `Temperature`, `Rain`, `ErosionSpeed`, `ErosionDays`, `NightLength` and the other
+The per-option effects, the reader (engine or shipped Lua) and the confirmation of all 269 are in `spec/sim/sandbox-effects.md` (unified table); the implementer tasks SO-1 to SO-9 in `docs/plans/agent-queue.md` say which system reads which option. **Nothing reads the other options yet (this list is the state of 2026-11-10; a later read-only search found more readers in `crates/`, see the spec):** the rest of the 269 (the loot options, `Temperature`, `Rain`, `ErosionSpeed`, `ErosionDays`, `NightLength` and the other
 climate and weather options, `Farming*`, vehicle options, `Animal*`, `MultiplierConfig.*`, the other `ZombieLore.*`, `ZombieConfig.Rally*` and
-`FollowSoundDistance`, `Basement.SpawnFrequency`, `Map.*` and the rest). They are held and listed (`--list-settings`); a plugin that starts to read one adds its row here.
+`FollowSoundDistance`, `Basement.SpawnFrequency`, `Map.*` and the rest). They are held and listed (`pzr settings list`); a plugin that starts to read one adds its row here.
 
 ## Switch levels
 
@@ -202,6 +202,10 @@ A few settings are a quantity and not a yes or no (the length of a tree's fade i
 beats the file. `pz-settings` only carries them (`load_numbers`, module `numbers`); the crate that owns a number says its name, its starting value
 and its range, and a number that is not given keeps the starting value. The numbers of the tree fade are in `docs/parity/fixes.md` (Q300).
 
+**A choice is a number with codes (2026-11-12, D312).** The settings have no kind for a choice among words, so the idle blend's variant is the number `extra-idle-blend-variant` of `pz-animation` (`logic/rules.rs`, `ANIMATION_NUMBERS`): 0 draws the variant per node file from the world seed (the default in every profile; the stock draws it at each game start), 1 pins variant X (the breathing clip has its 0.011 share), 2 pins variant Y (none), a value outside 0 to 2 is brought to the nearest end. It is an extension (the stock has no such choice) only in being settable; the matrix and `probe.py --idle-variant` use the pin to play the variant of the stock capture they compare with (`tools/parity/player_motion/idle_variant.py`). The client writes it into the animation plugin's `IdleBlendVariant` resource when a game starts (`PlayedPlayer::start_as`); an app that does not set it draws. A later kind of setting with a word list (`random|x|y`) would replace the codes (queue "LM5 done", Needs owner review).
+
+**The Lua host's random seed (2026-11-12, D357).** The generator behind the host's draws (the world's seed box, the start point, the outfit, `ZombRand`) starts from the clock at each launch of the client program, so every launch plays another world as the stock does. The number `extra-random-seed` (`pz-lua-classes`, `support/random_seed.rs`) pins it: 0 (the default) is the clock, any other whole number up to 2^53 - 1 is that seed. Tests, probes and examples that start the Lua host in their own process keep the library's fixed seed and need no setting; a harness that starts the client program passes `--set number.extra-random-seed=N` or `PZR_SET` (`tools/parity/client_window/run_client.py` adds `1` to every window it starts). A new Lua world made after a game goes on with the draws of the old one.
+
 ## Server-wide and client-local
 
 Each switch is declared `ServerWide` or `ClientLocal`, plus a restart-required flag. Resolving for a server (or a
@@ -241,11 +245,11 @@ Every plugin declares its own switches (`SwitchDecl`), numbers (`NumberDecl`: na
 names, one line) as constants in its own crate. The crate `pz-engine-settings` (`plugins/runtime/engine-settings`) lists those declarations once
 (`logic/owners.rs`: the renderer's `SWITCHES` and `NUMBERS`, the camera's `CAMERA_SWITCHES` and `CLIENT_KEYS`, the player's `PLAYER_SWITCHES` and
 `PLAYER_NUMBERS`) and builds `engine_registry()`. A new owner adds its constants there and nowhere else. Every program that reads settings takes
-its registry from it: the client (`--set`, `--profile`, the settings file, `--list-settings`), the single-player simulation (the client hands the registry to
+its registry from it: the client (`--set`, `--profile`, the settings file, `pzr settings list`), the single-player simulation (the client hands the registry to
 `SimulationSetup::registry`; before this the in-process server resolved the same pairs against an empty registry and refused every switch as unknown), and
 `vanilla_offscreen --setting`. The dedicated server has no registry of its own yet, so it takes none. `pz_settings::Settings::resolve` returns the switches, the
 numbers (each declared number with its value, the starting one when none was given), the key names and the audio values together. An unknown switch, number
-or key action is an error that names where it was written and lists the names that exist. `pz_settings::catalog_text` prints `--list-settings`.
+or key action is an error that names where it was written and lists the names that exist. `pz_settings::catalog_text` prints `pzr settings list`.
 
 **Kinds.** Besides `Quirk`, `Fix`, `Cosmetic` and `Extra`, `SwitchKind::Option(default)` is a choice about how the game is controlled that the stock does not
 offer: the same value in every profile, the one inside. Its only user is `toggle-to-sneak` (Q306, on; off is the extension D110). The stock's own control

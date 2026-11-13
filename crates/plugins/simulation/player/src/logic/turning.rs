@@ -4,9 +4,8 @@
 //! follows, turns after it: at a steady rate up to 65 degrees off, and by a turning clip that eases in and out above that. Angles are
 //! radians of the direction `(east, south)`, east 0 and south a quarter turn.
 
-use std::f64::consts::PI;
-
 use super::gait::Gait;
+use super::shortest_angle::closest;
 
 /// PL-T3: a turn of more than this many degrees is done by a turning clip (the turn-around clip passes 110 degrees; the measured turns
 /// of 90 degrees and less ran at the steady rate with no ease, client-rates T1). Only the modelled turn, which stands in for the clips when
@@ -43,24 +42,15 @@ const AIM_TURN_STARTS_OVER_DEGREES: f64 = 13.2;
 /// The rates above are per update at this many updates a second.
 const RATE_REFERENCE_UPDATES_PER_SECOND: f64 = 60.0;
 
-/// A turn within this many degrees of half a turn counts as exactly half, which is turned the negative way (towards north from east). The
-/// stock's body that stopped exactly on a facing turned the negative way when the keys went to the opposite pair, and one that had stopped
-/// 0.3 or 0.6 degrees short went the way that was shorter; ours, whose last step of a clip-driven turn can end a few thousandths of a degree
-/// short, must not be sent the other way by that.
-const HALF_TURN_TOLERANCE_DEGREES: f64 = 0.05;
-
-/// The signed angle from `from` to `to` the short way round, in radians, from -pi up to pi. A turn of exactly half a turn is negative: the
-/// stock's body turned the negative way in every reversal of the golden (walking and sprinting, 8 of 8), the two keys opposite and the body
-/// exactly on the facing.
+/// The signed angle from `from` to `to` the short way round, in radians, from -pi up to but not including pi, in single precision
+/// (animation-state AS25a, `shortest_angle::closest`). A turn of exactly half a turn is negative: the stock's body turned the negative way
+/// in every reversal of the golden, the two keys opposite and the body exactly on the facing, and the turn flags and the turn nodes read the
+/// same angle.
 pub fn shortest_turn(
 	from: f64,
 	to: f64,
 ) -> f64 {
-	let mut difference = (to - from).rem_euclid(2.0 * PI);
-	if difference > PI - HALF_TURN_TOLERANCE_DEGREES.to_radians() {
-		difference -= 2.0 * PI;
-	}
-	difference
+	f64::from(closest(from as f32, to as f32))
 }
 
 /// The body angle and the state of the turning clip.
@@ -71,6 +61,8 @@ pub struct BodyAngle {
 	clip_updates: f64,
 	/// A standing aimer's body is turning to the aim (AIM-F5a).
 	aim_turning: bool,
+	/// The angle the body had before the last turn step, for a step the animation takes back.
+	angle_before_step: f64,
 }
 
 impl BodyAngle {
@@ -81,7 +73,14 @@ impl BodyAngle {
 			in_clip: false,
 			clip_updates: 0.0,
 			aim_turning: false,
+			angle_before_step: angle,
 		}
+	}
+
+	/// Takes back the last turn step: the body is where it was before the update's step. The animation does this for an update in which it
+	/// plays nothing, which turns no body (locomotion matrix LM2, QUESTIONS `anim.state.nonode.reset.001`).
+	pub fn take_back_last_step(&mut self) {
+		self.angle = self.angle_before_step;
 	}
 
 	/// Whether a standing aimer's body is turning to the aim (the stock's turning flag for the aim turn clips): it begins past
@@ -101,6 +100,7 @@ impl BodyAngle {
 		seconds: f64,
 		clip_turn: Option<(f64, f64)>,
 	) {
+		self.angle_before_step = self.angle;
 		let remaining = shortest_turn(self.angle, target).to_degrees().abs();
 		if !self.aim_turning && remaining > AIM_TURN_STARTS_OVER_DEGREES {
 			self.aim_turning = true;
@@ -132,11 +132,12 @@ impl BodyAngle {
 		self.turn_towards_with_clips(target, gait, seconds, None);
 	}
 
-	/// Like [`BodyAngle::turn_towards`], with the turn the playing clips give (animation-state AS23): `clip_turn` is the rotation of the clips
-	/// that turn the body by their own motion, in radians (positive towards south), and the weight of those clips, 0 to 1, as the update
-	/// before gave them. The step is the steady step for the share of the weight the clips do not turn and the clip's rotation for the rest:
-	/// `(1 - w) steady + w |rotation|` towards the facing (the stock's step was towards the facing in the update where the clip turned the other
-	/// way by 1.1 degrees: it stepped the body onto the facing, not away). Measured to three decimals in the stock's aim turn of 100 degrees (`anim_loco2`, every update from the
+	/// Like [`BodyAngle::turn_towards`], with the turn the playing clips give (animation-state AS23, animation-clips AC20c): `clip_turn` is the
+	/// rotation of the clips that turn the body by their own motion, in radians (positive towards south), and the weight of those clips, 0 to 1,
+	/// as the update before gave them. The step is the steady step towards the facing for the share of the weight the clips do not turn and the
+	/// clip's own rotation, with its sign, for the rest: `(1 - w) steady + w rotation` (the stock's body went on turning the way its clip
+	/// turned for the two updates after the keys asked for the other way: `circle_owner` 126 and 127). A step as long as the angle that is left
+	/// puts the body on the facing whichever way it points (the aim turn's last update). Measured to three decimals in the stock's aim turn of 100 degrees (`anim_loco2`, every update from the
 	/// first weight of 0.056 to the full weight 1, where the step is the rotation of the update before exactly). With no clips playing (`None`)
 	/// the step is the steady one, or the modelled turning clip of a body without animation.
 	pub fn turn_towards_with_clips(
@@ -146,6 +147,7 @@ impl BodyAngle {
 		seconds: f64,
 		clip_turn: Option<(f64, f64)>,
 	) {
+		self.angle_before_step = self.angle;
 		let scale = seconds * RATE_REFERENCE_UPDATES_PER_SECOND;
 		let remaining = shortest_turn(self.angle, target).to_degrees();
 		let clips_turn = clip_turn.is_some_and(|(_, weight)| weight > 0.0);
@@ -155,18 +157,19 @@ impl BodyAngle {
 			return;
 		}
 		self.begin_turning_clip_when_far(remaining.abs());
+		let toward = remaining.signum();
 		let step = match clip_turn {
 			Some((radians, weight)) => {
 				let weight = weight.clamp(0.0, 1.0);
-				(1.0 - weight) * steady_step(gait, scale) + weight * radians.to_degrees().abs()
+				weight * radians.to_degrees() + (1.0 - weight) * toward * steady_step(gait, scale)
 			}
-			None => self.modelled_step(remaining.abs(), gait, scale),
+			None => toward * self.modelled_step(remaining.abs(), gait, scale),
 		};
-		if step >= remaining.abs() {
+		if step.abs() >= remaining.abs() {
 			self.angle = target;
 			self.in_clip = false;
 		} else {
-			self.angle += (step * remaining.signum()).to_radians();
+			self.angle += step.to_radians();
 		}
 	}
 
@@ -227,6 +230,7 @@ fn turn_delta(gait: Option<Gait>) -> f64 {
 #[cfg(test)]
 mod tests {
 	use super::*;
+	use crate::logic::keys::MoveKeys;
 
 	const TICK: f64 = 1.0 / 60.0;
 
@@ -307,13 +311,61 @@ mod tests {
 		assert!(body.angle > 170.0_f64.to_radians(), "turns through 180");
 	}
 
-	/// A half turn is turned the negative way, from either side (the stock's reversals, walking and sprinting).
+	/// A half turn between opposite key sets is turned the negative way, from either side (the stock's reversals, walking and sprinting).
 	#[test]
-	fn a_half_turn_goes_the_negative_way() {
-		for from in [-45.0_f64, 135.0, 0.0, 90.0] {
-			let to = from + 180.0;
-			let turn = shortest_turn(from.to_radians(), to.to_radians());
-			assert!(turn < 0.0 && (turn.to_degrees() + 180.0).abs() < 1e-3, "{from}: {turn}");
+	fn a_half_turn_between_opposite_key_sets_goes_the_negative_way() {
+		let sets = [
+			MoveKeys {
+				forward: true,
+				..MoveKeys::default()
+			},
+			MoveKeys {
+				right: true,
+				..MoveKeys::default()
+			},
+			MoveKeys {
+				forward: true,
+				right: true,
+				..MoveKeys::default()
+			},
+			MoveKeys {
+				forward: true,
+				left: true,
+				..MoveKeys::default()
+			},
+		];
+		let opposite = [
+			MoveKeys {
+				backward: true,
+				..MoveKeys::default()
+			},
+			MoveKeys {
+				left: true,
+				..MoveKeys::default()
+			},
+			MoveKeys {
+				backward: true,
+				left: true,
+				..MoveKeys::default()
+			},
+			MoveKeys {
+				backward: true,
+				right: true,
+				..MoveKeys::default()
+			},
+		];
+		for (keys, other) in sets.into_iter().zip(opposite) {
+			let angle = |keys: MoveKeys| f64::from(keys.wanted_angle(false).expect("a direction"));
+			for (from, to) in [(angle(keys), angle(other)), (angle(other), angle(keys))] {
+				assert_eq!(
+					shortest_turn(from, to),
+					-f64::from(std::f32::consts::PI),
+					"{from} to {to}"
+				);
+				let mut body = BodyAngle::facing(from);
+				body.turn_towards(to, None, TICK);
+				assert!(body.angle < from, "{from} to {to} turns to the negative side");
+			}
 		}
 	}
 
@@ -329,6 +381,16 @@ mod tests {
 			assert!((step - 2.578).abs() < 0.01, "update {update}: {step}");
 			last = body.angle;
 		}
+	}
+
+	/// The animation takes back the step of an update in which it plays nothing: the body is where the update began.
+	#[test]
+	fn a_step_can_be_taken_back() {
+		let mut body = BodyAngle::facing(0.0);
+		body.turn_towards(1.0, None, TICK);
+		assert!(body.angle > 0.0);
+		body.take_back_last_step();
+		assert_eq!(body.angle, 0.0);
 	}
 
 	/// A body less than a degree off the facing takes no steady step and stops there; one more step than is left snaps onto the facing.

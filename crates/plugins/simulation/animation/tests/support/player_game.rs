@@ -15,7 +15,6 @@ use pz_entities::hecs::Entity;
 use pz_entities::{App, Runner, Stepping};
 use pz_items::ItemsPlugin;
 use pz_items::environment::ItemEnvironment;
-use pz_items::food::WorldAgeHours;
 use pz_items::inventory::ItemStore;
 use pz_items::quirks::Quirks;
 use pz_player::logic::gait::Gait;
@@ -74,6 +73,16 @@ pub fn game_with_wall(
 	facing: f64,
 	wall_x: Option<i32>,
 ) -> Option<Game> {
+	game_with_plugins(source, facing, wall_x, |_| {})
+}
+
+/// A game with more plugins added after the animation's (`extra`).
+pub fn game_with_plugins(
+	source: PlayerSpeedSource,
+	facing: f64,
+	wall_x: Option<i32>,
+	extra: impl FnOnce(&mut App),
+) -> Option<Game> {
 	let install = oracle_install().ok()?;
 	let media = install.join("media");
 	if !media.join("anims_X").is_dir() {
@@ -98,6 +107,7 @@ pub fn game_with_wall(
 	app.add_plugin(PlayerPlugin);
 	app.add_plugin(ActorAnimationPlugin);
 	app.add_plugin(AnimationPlugin);
+	extra(&mut app);
 	let mut runner = app.finish().expect("the plugins plan");
 	runner.set_stepping(Stepping::Fixed {
 		tick_rate: 60.0,
@@ -133,7 +143,7 @@ pub fn game_with_wall(
 		let inventory =
 			runner.world.get::<&pz_actors::Inventory>(player).expect("an inventory").container;
 		let mut items = runner.resources.write::<ItemStore>().expect("the item store");
-		if let Ok(shoes) = scripts.make_item(&mut items, "Base.Shoes_Black", WorldAgeHours(0.0)) {
+		if let Ok(shoes) = scripts.make_item(&mut items, "Base.Shoes_Black") {
 			items.wear_at(inventory, pz_actors::logic::movement::gear::SHOES_LOCATION, shoes);
 		}
 	}

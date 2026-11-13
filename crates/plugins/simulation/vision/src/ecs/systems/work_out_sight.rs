@@ -17,6 +17,6 @@ pub fn work_out_sight(
 	mut viewers: Query<(&Viewer, &ViewRadius, &ViewShape, &mut SightField)>,
 ) {
 	for (viewer, radius, shape, field) in viewers.iter() {
-		*field = view_field(terrain.view(), &viewer.0, shape, &tunables.cone, radius.0);
+		*field = view_field(&*terrain.view(), &viewer.0, shape, &tunables.cone, radius.0);
 	}
 }

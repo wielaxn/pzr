@@ -1,0 +1,4 @@
+{"frame": 5, "do": "shot", "name": "menu_still"}
+{"frame": 20, "do": "lightning"}
+{"frame": 56, "do": "shot", "name": "menu_flash_peak"}
+{"frame": 200, "do": "shot", "name": "menu_after_flash"}

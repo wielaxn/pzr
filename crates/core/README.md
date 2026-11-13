@@ -1,5 +1,9 @@
 # pz-entities
 
+> **Note**: This is a port of a part of my own game engine, the full engine will probably be released sometime 2027 or 2028, depends on my schedule
+> That engine wasn't made for rust, the thing ported from it is the scheduler architecture, anyone is free to incorporate their own versions of it :)
+> It also isn't as optimized as it could be, so the performance could be a lot better in a lot of scenarios
+
 The scheduler: plugins add systems to stages (values of a small `Copy` type), a system is a plain function whose
 parameters say what it reads and writes, and the planner orders the systems from those declarations. The world is
 a plain `hecs::World`; there is no world type, event system or state machine of our own. `API.md` lists the whole
@@ -72,3 +76,19 @@ for _ in 0..3 {
 }
 assert_eq!(runner.order(Phase::Update), ["movement::fall", "movement::count_steps", "report::report"]);
 ```
+
+## Benchmarks
+
+The scheduler is benchmarked, nothing else (the store is `hecs`'s). Three targets in `benches/`, results and reading in
+[`docs/performance/ecs-benchmarks.md`](../../docs/performance/ecs-benchmarks.md):
+
+```text
+cargo bench -p pz-entities --manifest-path crates/Cargo.toml                       # all three, about 4 minutes
+cargo bench -p pz-entities --manifest-path crates/Cargo.toml -- --quick            # the same with small budgets (about 30 s with the build)
+cargo bench -p pz-entities --manifest-path crates/Cargo.toml --bench scheduler     # the plan's gates, printed PASS or FAIL
+cargo bench -p pz-entities --manifest-path crates/Cargo.toml --bench vs_bevy       # against the scheduler of `bevy_ecs`
+```
+
+`tick` is the earlier row set (one median per case), `scheduler` the grid of the plan with p50, p99 and p99.9 and the gates, `vs_bevy`
+the same schedules run by `bevy_ecs` (a development dependency only). Run them when the machine is quiet and note the load average
+that each group prints.

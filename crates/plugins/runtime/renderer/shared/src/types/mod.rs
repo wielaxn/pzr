@@ -2,8 +2,11 @@
 
 pub mod body_to_draw;
 pub mod canvas;
+pub mod canvas_depth;
+pub mod canvas_textures;
 pub mod picture_request;
 pub mod picture_result;
 pub mod picture_setup;
 pub mod posed_body;
 pub mod rules;
+pub mod vision_casters;

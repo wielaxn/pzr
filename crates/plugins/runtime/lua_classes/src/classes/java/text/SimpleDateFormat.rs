@@ -21,7 +21,8 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 		.constructor(&[TEXT], make_format)
 		// pzr:dev D162 a moment is written in UTC; the stock writes it in the time zone of the machine
 		.method("format", &[ParamType::Object], "String", |c| {
-			let millis = c.float(0) as i64;
+			let millis =
+				c.value_arg(0).and_then(|moment| moment.as_number()).unwrap_or_default() as i64;
 			let raw = c.this_bits().ok_or_else(|| fail("a method called without an object"))?.raw;
 			let pattern = c
 				.host

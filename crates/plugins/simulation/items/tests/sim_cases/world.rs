@@ -10,7 +10,7 @@ use pz_items::food::{
 	DEFAULT_ROT_SPEED_OPTION, WorldAgeHours, fridge_factor_for_option, rot_speed_for_option,
 };
 use pz_items::inventory::{
-	AcceptAnything, CharacterTraits, ContainerId, Item, ItemAcceptor, ItemCategory, ItemStore,
+	AcceptAnything, CharacterTraits, ContainerId, Item, ItemAcceptor, ItemClass, ItemStore,
 };
 use pz_items::quirks::Quirks;
 
@@ -34,7 +34,7 @@ impl ItemAcceptor for ShippedAcceptFunctions {
 		candidate: &Item,
 	) -> bool {
 		match accept_function {
-			"AcceptItemFunction.KeyRing" => candidate.category() == ItemCategory::Key,
+			"AcceptItemFunction.KeyRing" => candidate.class() == ItemClass::Key,
 			_ => AcceptAnything.accepts(accept_function, _container_item, candidate),
 		}
 	}
@@ -184,7 +184,7 @@ impl<'e> World<'e> {
 	) -> Result<Value, String> {
 		let script =
 			self.env.catalog.get(full_type).ok_or_else(|| format!("no item {full_type}"))?;
-		let item = self.store.create_item(script, &self.env.catalog, self.clock);
+		let item = self.store.create_item(script, &self.env.catalog);
 		Ok(Value::Item(item))
 	}
 

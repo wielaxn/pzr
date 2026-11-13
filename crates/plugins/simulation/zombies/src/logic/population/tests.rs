@@ -491,3 +491,58 @@ fn a_zombie_made_by_a_script_is_recorded_without_an_outfit() {
 	let looks: Vec<_> = query.iter().map(|(_, look)| look.outfit.0.clone()).collect();
 	assert_eq!(looks, [String::new()]);
 }
+
+/// A rectangle of squares as a zombie-free place.
+fn free_rectangle(
+	low: (i32, i32),
+	high: (i32, i32),
+) -> pz_world::ZombieFreePlace {
+	pz_world::ZombieFreePlace::Rectangle(pz_world::SquareArea::new(low, high))
+}
+
+fn stands_in(
+	zombie: &(f64, f64, String, bool, f64),
+	(low, high): ((i32, i32), (i32, i32)),
+) -> bool {
+	(f64::from(low.0)..f64::from(high.0)).contains(&zombie.0)
+		&& (f64::from(low.1)..f64::from(high.1)).contains(&zombie.1)
+}
+
+// spec: live-start LS11. A registered place gets no new zombie while its time runs; the zombies of every other square are the ones an unregistered
+// population makes.
+#[test]
+fn a_zombie_free_place_gets_no_zombie_and_the_rest_of_the_area_is_unchanged() {
+	let free = ((8, 8), (40, 40));
+	let mut plain = Scene::new(21, block(8, 10), PopulationOptions::default());
+	plain.update(2.0, &area(8));
+	let mut kept = Scene::new(21, block(8, 10), PopulationOptions::default());
+	kept.population.register_zombie_free(free_rectangle(free.0, free.1), 3);
+	let report = kept.update(2.0, &area(8));
+	let expected: Vec<_> = plain.zombies().into_iter().filter(|z| !stands_in(z, free)).collect();
+	assert!(expected.len() < plain.count(), "the unregistered world has zombies in the place");
+	assert_eq!(kept.zombies(), expected);
+	assert_eq!(report.kept_out, plain.count() - expected.len());
+}
+
+// spec: live-start LS11. The place is free for a time only: once its updates have run, a chunk that loads later gets its zombies there.
+#[test]
+fn a_zombie_free_place_is_free_only_for_its_updates() {
+	let free = ((32, 0), (64, 32));
+	let mut scene = Scene::new(22, block(8, 10), PopulationOptions::default());
+	scene.population.register_zombie_free(free_rectangle(free.0, free.1), 1);
+	scene.update(2.0, &area(4));
+	scene.update(2.0, &area(8));
+	assert!(
+		scene.zombies().iter().any(|z| stands_in(z, free)),
+		"the chunks that loaded after the time ran out hold zombies"
+	);
+}
+
+// spec: live-start LS11, P3. With `Zombies` 6 nothing is made, registered place or not.
+#[test]
+fn with_no_zombies_a_registered_place_has_nothing_to_keep_out() {
+	let mut scene = Scene::new(23, block(8, 10), options(|o| o.zombies = 6));
+	scene.population.register_zombie_free(free_rectangle((0, 0), (64, 64)), 3);
+	let report = scene.update(2.0, &area(8));
+	assert_eq!((scene.count(), report.kept_out), (0, 0));
+}

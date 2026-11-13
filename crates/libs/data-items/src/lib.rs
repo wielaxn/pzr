@@ -3,6 +3,7 @@
 //!
 //! - [`items`]: `item` blocks merged into items with typed properties, as Lua sees them through the script
 //!   manager. spec: data.items.parse.001, data.items.properties.001, data.items.override.001, data.items.api.001.
+//! - [`creation_tables`]: the tables the engine's item creation functions draw from (spec `spec/sim/item-oncreate.md`).
 //! - [`fluids`]: `fluid` and `energy` blocks (spec `spec/data/fluids.md`).
 //! - [`recipes`]: `craftRecipe` blocks and entity recipes, linked to the items (spec `spec/data/craft-recipes.md`).
 //! - [`evolved_recipes`], [`fixings`]: the small script kinds with a Lua view (specs `spec/data/evolved-recipes.md`,
@@ -21,6 +22,7 @@
 //! `tools/parity/data_fluids/compare.py`. The dumps of the items and of all script kinds together (`scripts`, `recipes`,
 //! `legacy-kinds`) are written by `pz-items`' `items_probe` and `pz-content`'s `content_probe`.
 
+pub mod creation_tables;
 pub mod evolved_recipes;
 pub mod fixings;
 pub mod fluids;

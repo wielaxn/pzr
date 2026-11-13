@@ -11,6 +11,9 @@ use serde_json::json;
 
 use pz_render_shared::projection::FollowedPosition;
 
+use crate::logic::present_times::PresentTimes;
+use crate::scene_state::PictureSource;
+
 const TRACE_FORMAT: &str = "pzr-frame-trace/1";
 const MILLIS_PER_SECOND: f64 = 1000.0;
 
@@ -54,6 +57,24 @@ pub struct FrameSample {
 	pub note: Option<String>,
 	/// The stock camera's numbers of the pass.
 	pub camera: CameraSample,
+	/// Where the picture on the screen came from.
+	pub picture_source: Option<PictureSource>,
+	/// Passes between the ask of the camera the picture on the screen was made for and the pass that composed it (0: the camera of that pass).
+	pub picture_age_passes: Option<u64>,
+	/// Passes between the ask of the canvas under the picture on the screen and the pass that composed it: how stale what the canvas holds is.
+	pub canvas_age_passes: Option<u64>,
+	/// The zoom of the description asked for in this pass, after the cap to the texture limit.
+	pub zoom_asked: Option<f64>,
+	/// The number of the newest request asked for, as of the end of this pass.
+	pub request_asked: u64,
+	/// The number of the request the canvas under the picture on the screen answers; never above `request_asked`.
+	pub request_answered: Option<u64>,
+	/// The number of the canvas under the picture on the screen.
+	pub canvas_number: Option<u64>,
+	/// The fade value of the most faded tree in the newest answer of the scene thread: follows a tree through its fade.
+	pub tree_probe: Option<f32>,
+	/// What the present of the pass did (the swapchain's answer and the time of each step); `None` when nothing was presented.
+	pub present: Option<PresentTimes>,
 }
 
 /// The samples of a run, written when it ends.
@@ -92,6 +113,10 @@ impl FrameTrace {
 	}
 }
 
+fn millis(time: Duration) -> f64 {
+	time.as_secs_f64() * MILLIS_PER_SECOND
+}
+
 fn sample_line(
 	index: usize,
 	sample: &FrameSample,
@@ -114,6 +139,18 @@ fn sample_line(
 		"mouse": [sample.camera.mouse.0, sample.camera.mouse.1],
 		"right_button": sample.camera.right_button,
 		"aim_input": sample.camera.aim_input,
+		"picture_source": sample.picture_source.map(PictureSource::name),
+		"picture_age_passes": sample.picture_age_passes,
+		"canvas_age_passes": sample.canvas_age_passes,
+		"zoom_asked": sample.zoom_asked,
+		"request_asked": sample.request_asked,
+		"request_answered": sample.request_answered,
+		"canvas_number": sample.canvas_number,
+		"tree_probe": sample.tree_probe,
+		"acquire": sample.present.map(|present| present.outcome.name()),
+		"acquire_ms": sample.present.map(|present| millis(present.acquire)),
+		"blit_ms": sample.present.map(|present| millis(present.blit)),
+		"present_ms": sample.present.map(|present| millis(present.present)),
 	})
 	.to_string()
 }
@@ -157,6 +194,54 @@ pub fn step_statistics(places: &[(f64, f64)]) -> Option<StepStatistics> {
 #[cfg(test)]
 mod tests {
 	use super::*;
+
+	fn sample() -> FrameSample {
+		let place = FollowedPosition {
+			x: 1.0,
+			y: 2.0,
+			level: 0.0,
+		};
+		FrameSample {
+			at: Duration::from_millis(10),
+			elapsed: Duration::from_millis(6),
+			ticks_due: 0,
+			shown: place,
+			followed: place,
+			picture: Some(place),
+			drew: true,
+			presented: true,
+			note: None,
+			camera: CameraSample {
+				offsets: (0, 0),
+				pan: (0, 0),
+				zoom: 1.0,
+				mouse: (0.0, 0.0),
+				right_button: false,
+				aim_input: false,
+			},
+			picture_source: Some(PictureSource::MovedCanvas),
+			picture_age_passes: Some(0),
+			canvas_age_passes: Some(1),
+			zoom_asked: Some(1.25),
+			request_asked: 7,
+			request_answered: Some(6),
+			canvas_number: Some(3),
+			tree_probe: Some(0.5),
+			present: None,
+		}
+	}
+
+	/// A pass line names the zoom asked, the request asked, the request the picture answers and the canvas under it.
+	#[test]
+	fn a_pass_line_carries_the_request_and_canvas_numbers() {
+		let line: serde_json::Value =
+			serde_json::from_str(&sample_line(0, &sample())).expect("json");
+		assert_eq!(line["zoom_asked"], 1.25);
+		assert_eq!(line["request_asked"], 7);
+		assert_eq!(line["request_answered"], 6);
+		assert_eq!(line["canvas_number"], 3);
+		assert_eq!(line["tree_probe"], 0.5);
+	}
 
 	#[test]
 	fn even_steps_have_no_spread() {

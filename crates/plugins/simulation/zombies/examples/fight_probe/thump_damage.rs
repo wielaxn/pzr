@@ -122,9 +122,10 @@ fn shown_health(
 
 fn barricade_health(world: &ZombieWorld) -> Option<i32> {
 	let terrain = world.runner.resources.read::<Terrain>()?;
-	let square = terrain.view().square(SquarePos::new(SQUARE.0, SQUARE.1, 0))?;
+	let view = terrain.view();
+	let square = view.square(SquarePos::new(SQUARE.0, SQUARE.1, 0))?;
 	let object = square.object(OBJECT)?;
-	terrain.view().object_state(object).barricade().map(|barricade| barricade.health())
+	view.object_state(object).barricade().map(|barricade| barricade.health())
 }
 
 /// The health of the door or window behind a barricade.

@@ -6,10 +6,12 @@ use std::path::PathBuf;
 use pz_lua::{HOST_OBJECT_KIND, HandleBits, Lua, LuaError, Value};
 use pz_lua_classes::classes::zombie::game_states::terms_of_service_state::CLASS_NAME as TERMS_CLASS;
 use pz_lua_classes::support::client::ClientState;
+use pz_lua_classes::support::random_seed::FIXED_RANDOM_SEED;
 use pz_options::ClientOptionsStore;
 
 use super::BootError;
 use super::report::{BootReport, TermsScreen};
+use super::start_kind::StartKind;
 use crate::logic::host::EventRegistry;
 
 /// The event that fires once the sound banks are loaded, before the world texture packs (spec/ui/boot-and-flow.md B1 step 16).
@@ -22,12 +24,16 @@ const EVENT_RESOLUTION_CHANGE: &str = "OnResolutionChange";
 const EVENT_GAME_STATE_ENTER: &str = "OnGameStateEnter";
 /// The event the main menu fires on every entry (B6).
 const EVENT_MAIN_MENU_ENTER: &str = "OnMainMenuEnter";
+/// The event that closes an explicit reset of the Lua world, with the reason (B14b).
+const EVENT_RESET_LUA: &str = "OnResetLua";
 
 /// The language of a first start (spec/data/translations.md L1).
 const DEFAULT_LANGUAGE: &str = "EN";
 
 /// The version of the terms of this build (spec/ui/options.md O20).
 const ACCEPTED_TERMS_VERSION: &str = "1";
+/// The sandbox option `Zombies` value that means no zombie at all (zombie-population P3).
+const NO_ZOMBIES: u8 = 6;
 
 /// The video modes of the oracle's virtual display, which the headless client lists in the options screen (spec/ui/options.md O11; oracle
 /// `screenresolution.ini`). The window's own size is added when it is not one of them.
@@ -80,6 +86,16 @@ pub struct ClientStart {
 	pub options: ClientOptionsStore,
 	/// The video modes the options screen lists; none: the headless list.
 	pub display_modes: Vec<(u32, u32)>,
+	/// Why this Lua world is made.
+	pub kind: StartKind,
+	/// Whether a character the font of a text lacks is drawn with the install's Chinese, Japanese, Korean and Thai fonts instead of as `?` (the
+	/// render switch of registry row Q333; drawing only, measures do not change). Off for a start that follows the stock's picture.
+	pub fallback_glyph_font: bool,
+	/// The number of zombies a new game gets when the screens leave the sandbox option `Zombies` at its default (6 is none); none: the screens' value stands.
+	pub new_game_zombies: Option<u8>,
+	/// The seed of the host's random generator (the world seed box, the start point and the outfit draws): a start made in this process keeps the library's
+	/// fixed seed; the client program gives the clock's, or the one a setting pins (`number.extra-random-seed`).
+	pub random_seed: u64,
 }
 
 impl Default for ClientStart {
@@ -99,6 +115,11 @@ impl Default for ClientStart {
 			cache_dir: None,
 			options,
 			display_modes: Vec::new(),
+			kind: StartKind::default(),
+			fallback_glyph_font: false,
+			// pzr:dev D350 a new game has no zombies (`Zombies` 6) unless the screens set another count: the slice's world is calm until zombies are drawn
+			new_game_zombies: Some(NO_ZOMBIES),
+			random_seed: FIXED_RANDOM_SEED,
 		}
 	}
 }
@@ -172,11 +193,18 @@ pub fn start_client(
 	report: &mut BootReport,
 ) -> Result<(), BootError> {
 	client.screen.set((options.resolution.new_width, options.resolution.new_height));
-	fire(client, events, EVENT_LOAD_SOUND_BANKS, &[], report)?;
+	if options.kind == StartKind::ProcessStart {
+		fire(client, events, EVENT_LOAD_SOUND_BANKS, &[], report)?;
+	}
 	fire(client, events, EVENT_GAME_BOOT, &[], report)?;
-	fire(client, events, EVENT_RESOLUTION_CHANGE, &options.resolution.arguments(), report)?;
+	if options.kind == StartKind::ProcessStart {
+		fire(client, events, EVENT_RESOLUTION_CHANGE, &options.resolution.arguments(), report)?;
+	}
 	enter_terms_screen(lua, events, client, report)?;
 	fire(client, events, EVENT_MAIN_MENU_ENTER, &[], report)?;
+	if let StartKind::AfterReset(reason) = &options.kind {
+		fire(client, events, EVENT_RESET_LUA, &[Value::text(reason)], report)?;
+	}
 	client.tree.borrow_mut().apply_root_changes();
 	report.fired_events = events.fired_events();
 	Ok(())

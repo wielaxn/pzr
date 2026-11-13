@@ -259,6 +259,12 @@ impl<'a> WorldEditor<'a> {
 				index,
 				change,
 			} => self.change_object(*pos, *index, change),
+			WorldEdit::FixRoofRoom {
+				room,
+			} => {
+				self.trail.mark_roof_fixed(*room);
+				Ok(())
+			}
 		}
 	}
 

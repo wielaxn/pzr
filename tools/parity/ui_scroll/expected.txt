@@ -1,0 +1,3 @@
+# Rows of compare.py the harness cannot judge yet, one per line: the start of the difference text, then the reason. A row that no longer differs fails as stale.
+SB7 spawn screen MapSpawnSelectListBox the screen's left column (312 wide) and the map beside it are laid out by the shipped Lua once the spawn map pane exists; UIWorldMapV3 is not built (spec/ui/map-view.md M7), so the list takes the full width
+SB7 spawn screen MapSpawnSelectInfoPanel the same: the info panel is laid out under the list in the left column and gets a height of -776 here, so its bar is 0 high with a thumb of 8 pixels (the stock: 401 and 352)

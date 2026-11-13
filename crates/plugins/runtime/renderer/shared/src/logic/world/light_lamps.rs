@@ -128,7 +128,9 @@ pub(super) fn has_a_building_square_near(
 	let reach = POWER_REACH_SQUARES;
 	(-reach..=reach).any(|dx| {
 		(-reach..=reach).any(|dy| {
-			[0, -1].iter().any(|dz| view.room_at(SquarePos::new(pos.x + dx, pos.y + dy, pos.z + dz)).is_some())
+			[0, -1].iter().any(|dz| {
+				view.room_at(SquarePos::new(pos.x + dx, pos.y + dy, pos.z + dz)).is_some()
+			})
 		})
 	})
 }

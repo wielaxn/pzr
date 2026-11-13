@@ -1,5 +1,6 @@
 //! The key codes the input rules name (the LWJGL 2 scan code set, spec/ui/input.md, "Key code table").
 
+// TODO: further support?
 pub const KEY_ESCAPE: u16 = 1;
 pub const KEY_BACKSPACE: u16 = 14;
 pub const KEY_TAB: u16 = 15;

@@ -268,6 +268,24 @@ impl FluidContainer {
 		self.summary_stale = true;
 	}
 
+	/// `Empty`: takes every fluid out.
+	pub fn empty(&mut self) {
+		self.entries.clear();
+		self.summary_stale = true;
+	}
+
+	/// Gives the fluid inside a colour of its own (a dye the script lists with its colour); nothing when the fluid is not inside.
+	pub fn set_fluid_colour(
+		&mut self,
+		fluid: FluidId,
+		colour: [f32; 3],
+	) {
+		if let Some(entry) = self.entries.iter_mut().find(|entry| entry.fluid == fluid) {
+			entry.colour = colour;
+			self.summary_stale = true;
+		}
+	}
+
 	/// L3 `removeFluid`: nothing for 0 or less or an empty container; otherwise the amount, limited to what is
 	/// there, comes from every fluid in proportion to its share as of the last read.
 	pub fn remove_fluid(

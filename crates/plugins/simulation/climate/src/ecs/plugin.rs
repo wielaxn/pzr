@@ -4,11 +4,16 @@ use pz_entities::{Plugin, PluginCtx, PluginKey, deps};
 use pz_stages::{SimStage, WorldAgeHours};
 use pz_time::TimePlugin;
 
+use crate::ecs::resources::climate_manager::ClimateManager;
 use crate::ecs::systems::advance_clock::advance_clock;
 use crate::ecs::systems::derive_world_age::derive_world_age;
+use crate::ecs::systems::update_climate::update_climate;
 use crate::logic::clock::WorldClock;
 
-/// Gives an app a [`WorldClock`] (when the host did not insert one) and the world age, and moves them each update. It follows the
+/// The seed of the climate manager a plugin makes when the host did not insert one: the stock server's world has no seed of ours to give.
+const CLIMATE_SEED: u64 = 0x636c_696d;
+
+/// Gives an app a [`WorldClock`] (when the host did not insert one), the world age and a [`ClimateManager`] (likewise), and moves them each update. It follows the
 /// time plugin, whose pacing system works out the update's multiplier first.
 pub struct ClimatePlugin;
 
@@ -27,9 +32,12 @@ impl Plugin for ClimatePlugin {
 		if !ctx.resources.contains::<WorldAgeHours>() {
 			ctx.resources.insert(WorldAgeHours::default());
 		}
-		// pzr:dev D036 only the in-game clock and world age exist; seasons, weather and temperature are not modelled yet
+		if !ctx.resources.contains::<ClimateManager>() {
+			ctx.resources.insert(ClimateManager::from_seed(CLIMATE_SEED));
+		}
 		ctx.add_system(SimStage::Clock, advance_clock);
 		ctx.add_system(SimStage::Clock, derive_world_age).after(advance_clock);
+		ctx.add_system(SimStage::Climate, update_climate);
 	}
 }
 

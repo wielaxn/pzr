@@ -79,7 +79,11 @@ impl World<'_> {
 	) -> Result<Value, String> {
 		let made = match what {
 			Value::Text(full_type) => self.instance_item(full_type)?,
-			other => other.clone(),
+			other => {
+				// CO12: an item added by object is aged first, in the container it leaves.
+				self.store.update_food_age(other.as_item()?, self.clock, &self.aging);
+				other.clone()
+			}
 		};
 		self.store.add_item(container, made.as_item()?);
 		Ok(made)

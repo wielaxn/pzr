@@ -47,7 +47,8 @@ pub fn player_collision(
 				..standing
 			},
 			(step, Some(terrain)) => {
-				let view = TerrainCollision::new(terrain.view(), position.level);
+				let world = terrain.view();
+				let view = TerrainCollision::new(&*world, position.level);
 				let mut outcome = match step {
 					Some(step) => resolve_step(&view, old, step, favoured),
 					None => standing,

@@ -12,7 +12,7 @@ use pz_world::{Level, SquareArea, SquarePos, WorldView};
 
 use crate::logic::block::{BlockLayout, SightSquares};
 use crate::logic::cone::ViewShape;
-use crate::logic::line::{LineOptions, line_between};
+use crate::logic::line::{LineOptions, line_between_levels};
 use crate::logic::objects::SightSquare;
 use crate::logic::tunables::ConeTunables;
 use crate::logic::viewer::ViewerState;
@@ -80,12 +80,14 @@ const NOT_WORKED_OUT: u8 = 0;
 const SEEN: u8 = 1;
 const HIDDEN: u8 = 2;
 
-/// Could-see and can-see for one viewer on one level, each worked out when asked. The source of squares is owned (a reference to a
-/// block works too, as a block is a source and so is a reference to one).
+/// Could-see and can-see for one viewer of the squares of one level, each worked out when asked: the viewer's level, or one next to it
+/// (V35). The source of squares is owned (a reference to a block works too, as a block is a source and so is a reference to one).
 pub struct LazySight<B: SightSquares> {
 	block: B,
 	area: SquareArea,
 	viewer: SquarePos,
+	/// The level of the squares the flags are for.
+	level: Level,
 	options: LineOptions,
 	view: Option<FieldOfView>,
 	could_see: Vec<Cell<u8>>,
@@ -105,6 +107,7 @@ impl<B: SightSquares> LazySight<B> {
 			block,
 			area,
 			viewer,
+			level: viewer.z,
 			options,
 			view: None,
 			could_see: vec![Cell::new(NOT_WORKED_OUT); width * height],
@@ -127,9 +130,18 @@ impl<B: SightSquares> LazySight<B> {
 		self
 	}
 
+	/// The flags of the squares of `level` instead of the viewer's own: the level above or below him (V35).
+	pub fn on_level(
+		mut self,
+		level: Level,
+	) -> LazySight<B> {
+		self.level = level;
+		self
+	}
+
 	/// The level the flags are for.
 	pub fn level(&self) -> Level {
-		self.viewer.z
+		self.level
 	}
 
 	/// Whether a line from the viewer to the square is clear (false outside the area).
@@ -167,7 +179,7 @@ impl<B: SightSquares> LazySight<B> {
 		if self.slot(x, y).is_none() {
 			return false;
 		}
-		if view.own.z == self.viewer.z && (view.own.x, view.own.y) == (x, y) {
+		if view.own.z == self.level && (view.own.x, view.own.y) == (x, y) {
 			return true;
 		}
 		// the cone first: it costs a few comparisons, the line costs a walk over the squares between (the result is the same either way)
@@ -192,10 +204,9 @@ impl<B: SightSquares> LazySight<B> {
 		x: i32,
 		y: i32,
 	) -> bool {
-		(x, y) == (self.viewer.x, self.viewer.y)
-			|| self.view.as_ref().is_some_and(|view| {
-				view.own.z == self.viewer.z && (view.own.x, view.own.y) == (x, y)
-			})
+		self.level == self.viewer.z
+			&& ((x, y) == (self.viewer.x, self.viewer.y)
+				|| self.view.as_ref().is_some_and(|view| (view.own.x, view.own.y) == (x, y)))
 	}
 
 	fn line_is_clear(
@@ -203,16 +214,10 @@ impl<B: SightSquares> LazySight<B> {
 		x: i32,
 		y: i32,
 	) -> bool {
-		if self.block.square(SquarePos::new(x, y, self.viewer.z)).is_none() {
+		let target = SquarePos::new(x, y, self.level);
+		if self.block.square(target).is_none() {
 			return false;
 		}
-		let line = line_between(
-			&self.block,
-			(x, y),
-			(self.viewer.x, self.viewer.y),
-			self.viewer.z,
-			self.options,
-		);
-		!line.is_blocked()
+		!line_between_levels(&self.block, target, self.viewer, self.options).is_blocked()
 	}
 }

@@ -1,0 +1,10 @@
+local function step(n, f) local ok, v = pcall(f); ctx.emit({kind="dbg", step=n, ok=ok, v=tostring(v)}) return ok, v end
+step("cell", function() return tostring(cell) end)
+local ok, vl = step("getVehicles", function() return getCell():getVehicles() end)
+step("size", function() return getCell():getVehicles():size() end)
+step("math", function() return math.abs(-3) end)
+step("emit", function() ctx.emit({kind="dbg2"}) return 1 end)
+local list = getWorld():getRandomizedVehicleStoryList()
+step("listsize", function() return list:size() end)
+step("get0", function() return list:get(0):getName() end)
+step("sq", function() return tostring(cell:getGridSquare(px, py, 0)) end)

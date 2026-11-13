@@ -66,7 +66,8 @@ pub fn walk_in_chunk_order(
 	mut outcome: Out<FollowOutcome>,
 	mut report: ResMut<RegionWalkReport>,
 ) {
-	let env = step_env(&time, &tunables, terrain.view(), (&players.0, &[]));
+	let world = terrain.view();
+	let env = step_env(&time, &tunables, &*world, (&players.0, &[]));
 	let mut view = zombies.view();
 	let mut walkers: Vec<((i32, i32), usize, Entity, Action)> = Vec::new();
 	for (order, (entity, action)) in actions.0.iter().enumerate() {

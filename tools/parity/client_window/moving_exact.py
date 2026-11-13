@@ -32,7 +32,7 @@ def run_case(binary, scene, size, speed, seconds, env, scratch, name, render_pro
     case_dir = scratch / name
     case_dir.mkdir()
     run_client.require_silent_audio(env, "moving_exact")
-    argv = [str(binary), "--profile", render_profile, "--scene", scene, "--size", size, "--pan-speed", str(speed),
+    argv = [str(binary), "-nosound", "pzr", "--profile", render_profile, "view", scene, "--window", size, "--pan-speed", str(speed),
             "--check-exact", "--canvas-memory", canvas_memory, "--report", str(case_dir / "report.json")]
     client = subprocess.Popen(argv, cwd=run_client.ROOT, env=env, stdout=open(case_dir / "client.log", "w"),
                               stderr=subprocess.STDOUT)

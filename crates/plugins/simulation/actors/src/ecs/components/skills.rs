@@ -55,6 +55,20 @@ impl Skills {
 		self.level_overrides.insert(perk, level);
 	}
 
+	/// Puts the skill at the start of `level`: the experience is the total of that level.
+	pub fn start_at_level(
+		&mut self,
+		perk: Perk,
+		level: u8,
+	) {
+		self.experience.set_points(perk, perk.level_totals()[usize::from(level)]);
+	}
+
+	/// The profession boosts.
+	pub fn profession(&self) -> &ProfessionBoosts {
+		&self.profession
+	}
+
 	/// Replaces the profession boosts.
 	pub fn set_profession(
 		&mut self,

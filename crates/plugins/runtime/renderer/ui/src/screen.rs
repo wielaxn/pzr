@@ -67,6 +67,17 @@ impl UiScreen {
 
 	/// Paints a frame only when the interface picture is due (spec/ui/render-stage.md G12): a frame that is not due leaves the screen as it is, so it
 	/// shows the picture of the last redraw. `interface_frames_per_second` is the option `uiRenderFPS`. Whether the frame was painted.
+	/// Paints the engine's own picture first and the interface frame over it (the title screen's background behind the menu).
+	pub fn paint_over_background(
+		&mut self,
+		behind: &UiFrame,
+		frame: &UiFrame,
+		textures: &InterfaceTextures,
+	) -> PaintReport {
+		self.painter.paint(behind, textures, &self.view, self.size, Background::Clear(BACKGROUND));
+		self.painter.paint(frame, textures, &self.view, self.size, Background::KeepTarget)
+	}
+
 	pub fn paint_throttled(
 		&mut self,
 		frame: &UiFrame,

@@ -1,4 +1,4 @@
-//! The vertex data of the sprites of a frame: six vertices per sprite, twenty-seven 32-bit words each.
+//! The vertex data of the sprites of a frame: six vertices per sprite, twenty-nine 32-bit words each.
 
 use pz_render_shared::frame::{Piece, SpriteQuad};
 use pz_render_shared::lighting::{LightShape, SpriteLight};
@@ -6,12 +6,15 @@ use pz_render_shared::projection::{TILE_HEIGHT_UNITS, TILE_WIDTH_UNITS};
 
 /// Words per vertex: position (2 floats), atlas texel (2), frame row, tile key, flat flag, the four corner colours of the light (4 packed words, see
 /// `packed_light`), tie bias, alpha, faint tie bias, single depth flag, shift down, bilinear flag, the tree look (eight floats, see `tree_fields`),
-/// and the place of the corner in the light's shape (2 floats, see `light_place`).
-pub const FLOATS_PER_VERTEX: usize = 27;
+/// the place of the corner in the light's shape (2 floats, see `light_place`), and the two apex colours of a corner wall piece (see `packed_apex`).
+pub const FLOATS_PER_VERTEX: usize = 29;
 /// Bytes per vertex.
 pub const VERTEX_BYTES: usize = FLOATS_PER_VERTEX * 4;
 /// The mark in the top byte of the first packed colour that says the four colours lie on a floor tile's diamond, not on the sprite's rectangle.
 const DIAMOND_MARK: u32 = 1 << 24;
+/// The mark in the top byte of the third packed colour: the four colours are those of a corner wall piece's two ends and the apex words hold the
+/// colours where its two halves meet.
+const SPLIT_MARK: u32 = 1 << 24;
 /// The mark in the top byte of the second packed colour: the vision polygon darkens the sprite where it lies in the shadow.
 const VISION_SHADOW_MARK: u32 = 1 << 24;
 /// Two triangles per sprite.
@@ -61,7 +64,21 @@ fn packed_light(light: &SpriteLight) -> [u32; 4] {
 	if light.in_vision_shadow {
 		words[1] |= VISION_SHADOW_MARK;
 	}
+	if matches!(light.shape, LightShape::SplitRectangle { .. }) {
+		words[2] |= SPLIT_MARK;
+	}
 	words
+}
+
+/// The colours at the top and the bottom of the line where the two halves of a corner wall piece meet; zero for any other light.
+fn packed_apex(light: &SpriteLight) -> [u32; 2] {
+	match light.shape {
+		LightShape::SplitRectangle {
+			apex_top,
+			apex_bottom,
+		} => [apex_top.packed_red_low(), apex_bottom.packed_red_low()],
+		_ => [0, 0],
+	}
 }
 
 /// Where a corner of the sprite's quad lies in the shape its light is spread over, 0 to 1 across it: the corner's own column and row for a
@@ -73,7 +90,10 @@ fn light_place(
 	row: f32,
 ) -> [f32; 2] {
 	match light.shape {
-		LightShape::Rectangle => [column, row],
+		LightShape::Rectangle
+		| LightShape::SplitRectangle {
+			..
+		} => [column, row],
 		LightShape::Diamond {
 			top_left,
 		} => [
@@ -102,6 +122,7 @@ pub fn push_quad(
 	};
 	let tree = tree_fields(quad);
 	let light = packed_light(&quad.light);
+	let apex = packed_apex(&quad.light);
 	let height = rect.height as f32 + extra_rows;
 	let atlas_height = atlas.height as f32 + extra_rows;
 	for (column, row) in CORNERS {
@@ -144,6 +165,7 @@ pub fn push_quad(
 		);
 		words.extend(tree.map(f32::to_bits));
 		words.extend(place.map(f32::to_bits));
+		words.extend(apex);
 		for word in words {
 			bytes.extend_from_slice(&word.to_le_bytes());
 		}
@@ -203,11 +225,11 @@ mod tests {
 	}
 
 	#[test]
-	fn a_quad_is_six_vertices_of_twenty_seven_words() {
+	fn a_quad_is_six_vertices_of_twenty_nine_words() {
 		let mut bytes = Vec::new();
 		push_quad(&mut bytes, &quad());
 		assert_eq!(bytes.len(), VERTICES_PER_QUAD as usize * VERTEX_BYTES);
-		assert_eq!(VERTEX_BYTES, 108);
+		assert_eq!(VERTEX_BYTES, 116);
 	}
 
 	#[test]
@@ -229,7 +251,7 @@ mod tests {
 			numbers,
 			[
 				14.0, 26.0, 104.0, 206.0, 36.0, 5.0, 1.0, 0.25, 0.75, 0.125, 1.0, 0.0, 0.0, 1.0,
-				1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0
+				1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0
 			]
 		);
 	}
@@ -274,5 +296,27 @@ mod tests {
 		assert_eq!(vertex(&wall, 0)[7] >> 24, 0);
 		let far = vertex(&wall, 4);
 		assert_eq!((float(far[25]), float(far[26])), (1.0, 1.0));
+	}
+
+	#[test]
+	fn a_corner_piece_carries_the_colours_of_its_two_ends_and_of_the_apex() {
+		let mut corner = quad();
+		corner.light = SpriteLight::of_wall(pz_render_shared::lighting::WallLight::Corner(
+			pz_render_shared::lighting::CornerPieceLight {
+				left_top: Light::new(1, 0, 0),
+				left_bottom: Light::new(2, 0, 0),
+				apex_top: Light::new(3, 0, 0),
+				apex_bottom: Light::new(4, 0, 0),
+				right_top: Light::new(5, 0, 0),
+				right_bottom: Light::new(6, 0, 0),
+			},
+		));
+		let first = vertex(&corner, 0);
+		assert_eq!(
+			&first[7..11],
+			[1, 5, 6 | SPLIT_MARK, 2],
+			"left top, right top, right bottom, left bottom"
+		);
+		assert_eq!(&first[27..29], [3, 4], "the apex colours, top then bottom");
 	}
 }

@@ -2,8 +2,13 @@
 //! The frame runner (`pz-render-window`) asks the active [`Play`] for the place the camera follows, once a frame.
 
 pub mod animation_data;
+pub mod character_look;
+pub mod client_game;
 pub mod connected;
 pub mod connected_world;
+pub mod door_request;
+pub mod drawn_pose_trace;
+pub mod game_sky;
 pub mod look_choice;
 pub mod played_player;
 pub mod player_look;
@@ -31,4 +36,18 @@ pub fn start(
 		Mode::SinglePlayer => Ok(Some(Box::new(single_player::SinglePlayer::start(run, at)?))),
 		Mode::Connect(address) => Ok(Some(Box::new(connected::Connected::start(run, *address)?))),
 	}
+}
+
+/// [`start`] for a key script: a single-player game puts its player facing `facing` (radians) when the script gives one.
+pub fn start_for_script(
+	run: &ClientRun,
+	at: FollowedPosition,
+	facing: Option<f64>,
+) -> Result<Box<dyn Play>, String> {
+	if let (Mode::SinglePlayer, Some(angle)) = (&run.mode, facing) {
+		let mut game = single_player::SinglePlayer::start(run, at)?;
+		game.face_at_start(angle);
+		return Ok(Box::new(game));
+	}
+	start(run, at)?.ok_or_else(|| "a key script needs a single-player game".to_owned())
 }

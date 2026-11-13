@@ -8,10 +8,12 @@
 
 use std::rc::Rc;
 
+use pz_items::environment::EmptySuffix;
 use pz_lua::{MethodDef, ParamType, Return};
 
 use crate::support::builder::ClassBuilder;
-use crate::support::host::{Host, fail};
+use crate::support::host::Host;
+use crate::support::item_creation::make_item_from_text;
 use crate::support::params::{FLOAT, INT};
 use crate::support::target::Target;
 
@@ -24,8 +26,10 @@ pub fn functions(host: &Rc<Host>) -> Vec<MethodDef> {
 
 fn items(b: ClassBuilder) -> ClassBuilder {
 	b.static_fn("instanceItem", &[ParamType::Text], "InventoryItem", |c| {
-		let mut world = c.host.world_mut()?;
-		let item = world.instance_item(c.text(0)?).map_err(fail)?;
+		let Some(item) = make_item_from_text(c, c.text(0)?, EmptySuffix::Allowed)? else {
+			return Ok(Return::Null);
+		};
+		let world = c.host.world()?;
 		Ok(c.host.object(&world, Target::Item(item)))
 	})
 }
@@ -68,6 +72,24 @@ fn accessors(b: ClassBuilder) -> ClassBuilder {
 		.static_fn("getCombatConfig", &[], "CombatConfig", |c| object(c.host, Target::CombatConfig))
 		.static_fn("getCell", &[], "IsoCell", |c| object(c.host, Target::Cell))
 		.static_fn("getWorld", &[], "IsoWorld", |c| object(c.host, Target::World))
+		.static_fn("getSpecificPlayer", &[INT], "IsoPlayer", |c| local_player(c.host, c.int(0)))
+		.static_fn("getPlayer", &[], "IsoPlayer", |c| local_player(c.host, FIRST_LOCAL_PLAYER))
+}
+
+/// The number of the first local player, the only one a single-player game has.
+const FIRST_LOCAL_PLAYER: i64 = 0;
+
+/// The character of local player `number`, or nil when that player does not exist (no game is running, or the number is not a local player's).
+fn local_player(
+	host: &Host,
+	number: i64,
+) -> Result<Return, pz_lua::Exception> {
+	let Some(player) = host.client().local_player.get().filter(|_| number == FIRST_LOCAL_PLAYER)
+	else {
+		return Ok(Return::Null);
+	};
+	let world = host.world()?;
+	Ok(host.object(&world, Target::Player(player)))
 }
 
 fn object(

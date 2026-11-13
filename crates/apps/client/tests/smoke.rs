@@ -22,6 +22,8 @@ const CLIENT: &str = env!("CARGO_BIN_EXE_pz-client");
 const SCREEN: &str = "800x450x24";
 const RUN_TIME: Duration = Duration::from_secs(120);
 const FRAMES: &str = "5";
+/// How long a client with no argument is given to open its window and show the menu before it counts as running.
+const BARE_START_WAIT: Duration = Duration::from_secs(8);
 /// Frames for a run that logs in: at 60 a second, a few seconds of login.
 const LOGIN_FRAMES: &str = "400";
 
@@ -89,22 +91,14 @@ fn run_client_for(
 	};
 	let folder = scratch(name);
 	let report = folder.join("report.json");
-	let mut child = Command::new(CLIENT)
+	let mut command = Command::new(CLIENT);
+	command
+		.args(["-nosound", "pzr"])
 		.args(arguments)
-		.args(["--size", "640x360", "--frames", frames, "--report"])
-		.arg(&report)
-		.env_remove("WAYLAND_DISPLAY")
-		.env_remove("PULSE_SINK")
-		.env("DISPLAY", &display.name)
-		.env("SDL_VIDEODRIVER", "x11")
-		.env("SDL_AUDIODRIVER", "dummy")
-		.env("PULSE_SERVER", "unix:/nonexistent/pulse")
-		.env("XDG_RUNTIME_DIR", &folder)
-		.env("HOME", folder.join("home"))
-		.env("PZR_AUDIO", "nosound")
-		.stderr(Stdio::piped())
-		.spawn()
-		.expect("the client starts");
+		.args(["--window", "640x360", "--frames", frames, "--report"])
+		.arg(&report);
+	let mut child =
+		private_environment(&mut command, &display, &folder).spawn().expect("the client starts");
 	let status = wait_for(&mut child);
 	let mut stderr = String::new();
 	child.stderr.take().expect("a piped error stream").read_to_string(&mut stderr).ok();
@@ -116,6 +110,26 @@ fn run_client_for(
 	let value = read_json(&report);
 	let _ = std::fs::remove_dir_all(&folder);
 	Some(value)
+}
+
+/// Gives a client command the private display, a scratch home, and no route to any sound server (the client is silent by `-nosound` and
+/// `PZR_AUDIO`), and takes it off the owner's desktop (`WAYLAND_DISPLAY`).
+fn private_environment<'a>(
+	command: &'a mut Command,
+	display: &Display,
+	folder: &Path,
+) -> &'a mut Command {
+	command
+		.env_remove("WAYLAND_DISPLAY")
+		.env_remove("PULSE_SINK")
+		.env("DISPLAY", &display.name)
+		.env("SDL_VIDEODRIVER", "x11")
+		.env("SDL_AUDIODRIVER", "dummy")
+		.env("PULSE_SERVER", "unix:/nonexistent/pulse")
+		.env("XDG_RUNTIME_DIR", folder)
+		.env("HOME", folder.join("home"))
+		.env("PZR_AUDIO", "nosound")
+		.stderr(Stdio::piped())
 }
 
 fn wait_for(child: &mut Child) -> std::process::ExitStatus {
@@ -139,7 +153,7 @@ fn read_json(path: &Path) -> Value {
 
 #[test]
 fn a_single_player_game_ticks_beside_the_window() {
-	let Some(report) = run_client("single", &["--single-player"]) else {
+	let Some(report) = run_client("single", &["play"]) else {
 		return;
 	};
 	assert!(report["frames_presented"].as_u64().unwrap_or(0) >= 5);
@@ -148,9 +162,50 @@ fn a_single_player_game_ticks_beside_the_window() {
 	assert!(report["play"]["player"].is_array(), "the player stands somewhere: {report}");
 }
 
+/// With no command the client starts as the stock does: the window shows the main menu (the interface painter) and no game runs.
+#[test]
+fn no_command_starts_the_menu() {
+	let Some(report) = run_client("menu", &[]) else {
+		return;
+	};
+	assert!(report["frames_presented"].as_u64().unwrap_or(0) >= 5);
+	assert_eq!(report["renderer"], "interface painter");
+	assert_eq!(report["play"], Value::Null);
+}
+
+/// With no argument at all, not even the word `pzr`, the client opens its window on the menu and keeps running until it is closed.
+#[test]
+fn no_argument_at_all_runs_the_menu_until_it_is_closed() {
+	if oracle_install().is_err() {
+		eprintln!("skipped: no local install");
+		return;
+	}
+	let Some(display) = Display::start() else {
+		eprintln!("skipped: no Xvfb");
+		return;
+	};
+	let folder = scratch("bare");
+	let mut command = Command::new(CLIENT);
+	command.arg("-nosound");
+	let mut child =
+		private_environment(&mut command, &display, &folder).spawn().expect("the client starts");
+	std::thread::sleep(BARE_START_WAIT);
+	let still_running = child.try_wait().expect("the client can be waited for").is_none();
+	let _ = child.kill();
+	let mut stderr = String::new();
+	child.stderr.take().expect("a piped error stream").read_to_string(&mut stderr).ok();
+	let _ = child.wait();
+	if !still_running && (stderr.contains("adapter") || stderr.contains("surface")) {
+		eprintln!("skipped: no GPU that can present to the display: {stderr}");
+		return;
+	}
+	assert!(still_running, "the client ended by itself: {stderr}");
+	let _ = std::fs::remove_dir_all(&folder);
+}
+
 #[test]
 fn the_plain_viewer_has_no_game() {
-	let Some(report) = run_client("viewer", &[]) else {
+	let Some(report) = run_client("viewer", &["view"]) else {
 		return;
 	};
 	assert!(report["frames_presented"].as_u64().unwrap_or(0) >= 5);
@@ -206,7 +261,7 @@ fn a_client_logs_in_to_a_server_and_follows_its_player() {
 		return;
 	};
 	let address = server.address.to_string();
-	let Some(report) = run_client_for("connect", &["--connect", &address], LOGIN_FRAMES) else {
+	let Some(report) = run_client_for("connect", &["connect", &address], LOGIN_FRAMES) else {
 		return;
 	};
 	assert_eq!(report["play"]["mode"], "connect");
@@ -217,7 +272,6 @@ fn a_client_logs_in_to_a_server_and_follows_its_player() {
 
 // ---- the player walks in the world of the install (no window)
 
-use clap::Parser;
 use pz_camera::logic::actions::HeldGaitKeys;
 use pz_camera::logic::camera::HeldDirections;
 use pz_client::args::Args;
@@ -237,7 +291,7 @@ fn single_player_at(at: (f64, f64)) -> Option<Box<dyn Play>> {
 		eprintln!("skipped: no local install");
 		return None;
 	}
-	let run = Args::try_parse_from(["pz-client", "--single-player"])
+	let run = Args::try_parse_from(["pz-client", "pzr", "play"])
 		.expect("the arguments parse")
 		.into_run()
 		.expect("a run");
@@ -506,7 +560,8 @@ fn the_position_log_follows_a_scripted_walk_into_a_wall() {
 	let path = scratch_log("walk");
 	let run = Args::try_parse_from([
 		"pz-client",
-		"--single-player",
+		"pzr",
+		"play",
 		"--position-log",
 		path.to_str().expect("a path"),
 	])
@@ -564,7 +619,8 @@ fn the_position_log_can_be_thinned() {
 	let path = scratch_log("thin");
 	let run = Args::try_parse_from([
 		"pz-client",
-		"--single-player",
+		"pzr",
+		"play",
 		"--position-log",
 		path.to_str().expect("a path"),
 		"--position-log-every",
@@ -593,11 +649,9 @@ fn the_position_log_can_be_thinned() {
 #[test]
 fn the_position_log_of_a_window_run_ends_where_the_report_says() {
 	let path = scratch_log("window");
-	let Some(report) = run_client_for(
-		"poslog",
-		&["--single-player", "--position-log", path.to_str().expect("a path")],
-		"30",
-	) else {
+	let Some(report) =
+		run_client_for("poslog", &["play", "--position-log", path.to_str().expect("a path")], "30")
+	else {
 		return;
 	};
 	let lines = read_log(&path);

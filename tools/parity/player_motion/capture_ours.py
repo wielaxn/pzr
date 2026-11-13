@@ -1,5 +1,5 @@
 """Pictures of our client at chosen updates of a key script: for each update the window client plays the script one update a frame, holds the
-world after that update and writes the picture of the last frame (`--input-script --step-to N --capture`), once with the character and once
+world after that update and writes the picture of the last frame (`pzr script FILE --step-to N --capture`), once with the character and once
 without it (the character setting off), for the exact mask of the character on any scenery. A private hidden display, silent audio, a scratch
 home. Python 3.11+, standard library only."""
 import subprocess
@@ -19,8 +19,8 @@ NO_CHARACTER = ["--set", "extra-3d-character=false", "--set", "extra-placeholder
 
 def capture_update(script, settle, update, out_png, env, size, extra, log=None, timeout=180):
     frames = settle + update + 1 + EXTRA_FRAMES
-    cmd = [str(CLIENT), "--single-player", "--no-zoom", "--input-script", str(script), "--step-to", str(update), "--frames", str(frames),
-           "--capture", str(out_png), "--size", size, "--fixed-size", *extra]
+    cmd = [str(CLIENT), "-nosound", "pzr", "--no-zoom", "--frames", str(frames), "--capture", str(out_png), "--window", size, "--fixed-size",
+           "script", str(script), "--step-to", str(update), *extra]
     if log:
         cmd += ["--position-log", str(log)]
     done = subprocess.run(cmd, cwd=ROOT, env=env, capture_output=True, text=True, timeout=timeout)

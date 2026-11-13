@@ -85,3 +85,7 @@ Consequences recorded for the plan:
    to copy.
 3. The first build diff against the previous build is a validation of the diff tool: it must find the listed changes (depth maps,
    tile definitions layout, vegetation seasons, items fading, ladder and crowbar data) and flag anything else.
+
+## The decompiled reference folder is named by build (owner, 2026-11-12)
+
+`../pzr-reference/pz/42.22.0-e013dbb529/` holds the decompile of the pinned jar (game version 42.22, revision `e013dbb529`, the text `getVersion()` returns); `../pzr-reference/pz/current` is a symlink to the pinned build and is the path that the rulebook, the tools and the spec writers use. A newer build is decompiled into its own folder beside it (`pz/<version>-<revision>/`) and `current` does not move until a version port ([versioning](versioning.md), the `version-port` skill) pins it. Note from the owner's own Steam install: `~/Zomboid/version.txt` there reads `42.22.2 3d39148846`, a newer build than the pin; the oracle copy `.local/oracle-install` (what every tool and agent reads) stays the pinned build.

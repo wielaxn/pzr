@@ -8,7 +8,7 @@
 use std::path::Path;
 use std::rc::Rc;
 
-use pz_audio::{SoundId, Vec3};
+use pz_audio::{MusicState, SoundId, Vec3};
 use pz_lua::{ClassDef, Exception, ParamType, Return};
 
 use crate::support::builder::{ClassBuilder, Ctx};
@@ -16,7 +16,7 @@ use crate::support::host::Host;
 use crate::support::params::{BOOLEAN, FLOAT, INT, LONG, TEXT, class, nothing};
 use crate::support::sound::emitter_class::play_on_emitter;
 use crate::support::sound::state::{UI_EMITTER, WORLD_EMITTER};
-use crate::support::sound::{audio_return, id_return, place_of};
+use crate::support::sound::{audio_return, clip_picker, id_return, place_of};
 use crate::support::target::Target;
 
 pub const LONG_NAME: &str = "zombie.SoundManager";
@@ -40,13 +40,12 @@ fn ui_sounds(b: ClassBuilder) -> ClassBuilder {
 		if c.host.sound().mix().ui_muted {
 			return Ok(id_return(None));
 		}
-		Ok(id_return(play_on_emitter(c, UI_EMITTER, c.text(0)?, None)))
+		// a nil or empty name starts nothing and gives 0 (spec/audio/ui.md UA8)
+		let name = c.text(0).unwrap_or_default();
+		Ok(id_return(play_ui_sound(c, name)))
 	})
 	.method("stopUISound", &[LONG], "void", |c| {
-		let id = SoundId::from_raw(c.int(0) as u64);
-		c.host.sound().with_emitter(UI_EMITTER, |slot, backend, _| {
-			slot.emitter.stop_sound(backend, id, pz_audio::StopMode::Immediate)
-		});
+		c.host.sound().request_ui_stop(SoundId::from_raw(c.int(0) as u64));
 		nothing()
 	})
 	.method("isPlayingUISound", &[TEXT], "boolean", |c| {
@@ -73,6 +72,15 @@ fn ui_sounds(b: ClassBuilder) -> ClassBuilder {
 		let world = c.host.world()?;
 		Ok(c.host.object(&world, Target::SoundEmitter(UI_EMITTER)))
 	})
+}
+
+/// Starts a UI sound: on the screen in the menus, from the listener's place and facing while a game is on.
+fn play_ui_sound(
+	c: &Ctx<'_, '_>,
+	name: &str,
+) -> Option<SoundId> {
+	let mut pick = clip_picker(c.host);
+	c.host.sound().play_ui_sound(name, &mut pick)
 }
 
 /// The volumes are kept between 0 and 1 and read back as set. What they do to the mix (which volume handle each moves)
@@ -118,11 +126,12 @@ fn pausing(b: ClassBuilder) -> ClassBuilder {
 		.method("resumeSoundAndMusic", &[], "void", |c| pause(c, false))
 }
 
+/// Pauses or resumes the game's own sound and moves the music's state (spec/audio/ui.md UA22).
 fn pause(
 	c: &Ctx<'_, '_>,
 	paused: bool,
 ) -> Result<Return, Exception> {
-	c.host.sound().with_backend(|backend| backend.pause(paused));
+	c.host.sound().pause_game_sound(paused);
 	nothing()
 }
 
@@ -159,7 +168,11 @@ fn music(b: ClassBuilder) -> ClassBuilder {
 		.method("getCurrentMusicLibrary", &[], "String", |_| Ok(Return::Text(String::new())))
 		.method("getMusicPosition", &[], "float", |_| Ok(Return::Float(0.0)))
 		.method("setMusicState", &[TEXT], "void", |c| {
-			c.host.sound().mix_mut().music_state = c.text(0)?.to_owned();
+			let name = c.text(0)?.to_owned();
+			if let Some(state) = MusicState::from_name(&name) {
+				c.host.sound().set_music_state(state);
+			}
+			c.host.sound().mix_mut().music_state = name;
 			nothing()
 		})
 		.method("setMusicWakeState", &[class("IsoPlayer"), TEXT], "void", |_| nothing())

@@ -175,6 +175,13 @@ impl WorldView for WorldMap {
 		self.rooms.room(id)
 	}
 
+	fn is_roof_fixed(
+		&self,
+		id: RoomId,
+	) -> bool {
+		self.trail.roof_is_fixed(id)
+	}
+
 	fn building_of_room(
 		&self,
 		id: RoomId,
@@ -229,6 +236,10 @@ impl WorldLoad for WorldMap {
 		LoadReport {
 			made,
 		}
+	}
+
+	fn has_chunk_limit(&self) -> bool {
+		self.max_loaded_chunks.is_some()
 	}
 
 	fn release_unreferenced(

@@ -837,3 +837,71 @@ setWaterAmount command string of the module object, sent on the wire by the ship
 setWool command string of the module animal, sent on the wire by the shipped Lua
 zombie/animal prose slash in the sound table, not a name
 zombie/*/ folders of our own class crate (pz-lua-classes) named after the Lua-visible packages (docs/design/lua.md, "The class crate")
+# FMOD public C functions named in spec/audio/ui.md; each is exported by the installed libfmod.so or libfmodstudio.so (checked with nm -D, 2026-11-11)
+FMOD_Studio_System_SetNumListeners FMOD public C function name (exported by libfmodstudio.so)
+FMOD_Studio_Bus_SetPaused FMOD public C function name (exported by libfmodstudio.so)
+FMOD_Channel_SetPaused FMOD public C function name (exported by libfmod.so)
+FMOD_ChannelGroup_SetPaused FMOD public C function name (exported by libfmod.so)
+# spec/ui/debug-mode.md (2026-11-11): names of the stock's debug options (strings the registry holds and Lua reads: data, class D), shipped Lua names, Lua key constants
+Terrain.RenderTiles.* debug option names of the stock registry (measured through getOptionByIndex; data)
+FBORenderChunk.* debug option names of the stock registry (measured; data)
+FBORenderLevels debug option group name of the stock registry (measured; data)
+IsoSprite.Render.* debug option names of the stock registry (measured; data)
+IsoSprite.* debug option group of the stock registry (measured; data)
+IsoGridSquare.* part of debug option names of the stock registry (measured; data)
+Walls.Render part of a debug option name of the stock registry (measured; data)
+Multiplayer.DebugFlags* debug option names of the stock registry (measured; data)
+Pathfind.Render* debug option names of the stock registry (measured; data)
+CollideWithObstacles.* debug option names of the stock registry (measured; data)
+OffscreenBuffer.* debug option names of the stock registry (measured; data)
+DebugDraw.* debug option names of the stock registry (measured; data)
+UI.DebugConsole.* debug option names of the stock registry (measured; data)
+ISDebugMenu.* shipped Lua class of the debug menu (class D; Lua-visible)
+DoLuaDebugger shipped Lua global the engine calls (class D)
+Keyboard.KEY_* Lua key constants (class D)
+getSimpleName Lua-visible method of the class object in debug mode (measured)
+getConnectedLocation called by the shipped debug Lua on the generator object (class D); absent from the surface list (spec/ui/debug-mode.md appendix)
+getConnectedLocationCount called by the shipped debug Lua on the generator object (class D)
+getConnectedBuilding called by the shipped debug Lua on the generator object (class D)
+getBuildingID called by the shipped debug Lua on the generator object (class D)
+getEntityFullType called by the shipped entity view panel (class D)
+getReturnType called by the shipped Object Viewer on a reflection object (class D)
+getDebuggerContextMenu Lua function of the shipped debug UI (class D)
+
+# Bink SDK function names of the run-time video loader (public documents: spec/ui/video.md sources P1 to P5; not names from the game's own code)
+BinkOpen public Bink SDK function (published headers and samples)
+BinkClose public Bink SDK function (published headers and samples)
+BinkDoFrame public Bink SDK function (published headers and samples)
+BinkNextFrame public Bink SDK function (published headers and samples)
+BinkCopyToBuffer public Bink SDK function (published headers and samples)
+BinkGoto public Bink SDK function (published headers and samples)
+BinkSetSoundTrack public Bink SDK function (published headers and samples)
+BinkSetSoundSystem public Bink SDK function (spec/ui/video.md sources P1 to P4)
+BinkWait public Bink SDK function (spec/ui/video.md sources P1 to P4)
+BinkPause public Bink SDK function (spec/ui/video.md source P1)
+BinkSetVolume public Bink SDK function (spec/ui/video.md sources P1 to P3)
+BinkGetRects public Bink SDK function (spec/ui/video.md source P1)
+MultimediaWiki public wiki name (spec/ui/video.md sources P4, P8, P9)
+getPlayerData client-only Lua-visible global called by the shipped Lua (call census, spec/sim/live-start.md LS37); absent from the server's surface list
+getPlayerInventory client-only Lua-visible global called by the shipped Lua (call census, spec/sim/live-start.md LS37); absent from the server's surface list
+getPlayerLoot client-only Lua-visible global called by the shipped Lua (call census, spec/sim/live-start.md LS37); absent from the server's surface list
+getPlayerHotbar client-only Lua-visible global called by the shipped Lua (call census, spec/sim/live-start.md LS37); absent from the server's surface list
+getPlayerInfoPanel client-only Lua-visible global called by the shipped Lua (call census, spec/sim/live-start.md LS37); absent from the server's surface list
+getPlayerContextMenu client-only Lua-visible global called by the shipped Lua (call census, spec/sim/live-start.md LS37); absent from the server's surface list
+getPlayerVehicleDashboard client-only Lua-visible global called by the shipped Lua (call census, spec/sim/live-start.md LS37); absent from the server's surface list
+getPlayerZoneUI client-only Lua-visible global called by the shipped Lua (call census, spec/sim/live-start.md LS37); absent from the server's surface list
+getFocusForPlayer client-only Lua-visible global called by the shipped Lua (call census, spec/sim/live-start.md LS37); absent from the server's surface list
+zombie/iso/worldgen/WorldGenUtils.rs our own file, named after the Lua-visible class it implements (crates/plugins/runtime/lua_classes layout, one file per class)
+zombie/inventory/ItemPickerJava.rs our own file, named after the Lua-visible class it implements (lua_classes layout)
+zombie/iso/objects/RainManager.rs our own file, named after the Lua-visible class it implements (lua_classes layout)
+zombie/iso/sprite/IsoSpriteManager.rs our own file, named after the Lua-visible class it implements (lua_classes layout)
+refreshBackpacks shipped Lua method of the inventory page (media/lua/client/ISUI/ISInventoryPage.lua), a Lua-visible name the engine's callers use
+setNewContainer shipped Lua method of the inventory page (same file)
+onRest shipped Lua function ISWorldObjectContextMenu.onRest (media/lua/client/ISUI/ISWorldObjectContextMenu.lua)
+getAllObjects shipped Lua function of the world menu manager (media/lua/client/Context/ISMenuContextWorld.lua)
+getObjectsSquare shipped Lua function of the world menu manager (same file)
+addSubMenu shipped Lua method ISContextMenu:addSubMenu (media/lua/client/ISUI/ISContextMenu.lua)
+ISContextManager.createWorldMenu shipped Lua function (media/lua/client/Context/ISContextManager.lua)
+ISWorldObjectContextMenu.createMenu shipped Lua function (media/lua/client/ISUI/ISWorldObjectContextMenu.lua)
+Hook.ContextualAction the hook the shipped Lua registers its contextual action handlers on (media/lua/client/TimedActions/ISContextualActions.lua)
+zombie/characters/BodyDamage/BodyPart.rs our own file, named after the Lua-visible class it implements (lua_classes layout)

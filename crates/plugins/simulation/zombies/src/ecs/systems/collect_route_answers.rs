@@ -18,9 +18,10 @@ pub fn collect_route_answers(
 	mut minds: Query<(Entity, &mut Mind)>,
 	mut answers: Out<RouteAnswers>,
 ) {
+	let world = terrain.view();
 	let mut desk = ZombieDesk {
 		service: &mut service,
-		world: terrain.view(),
+		world: &*world,
 	};
 	for (entity, mind) in minds.iter() {
 		if let Some(answered) = take_answer(&mut desk, mind) {

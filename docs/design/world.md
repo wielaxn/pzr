@@ -63,6 +63,20 @@ Deviations from the text of this page, each decided while implementing (the owne
 
 21. **The stored zombie intensity (2026-11-06, implementer; for the zombie population, [zombies](zombies.md) section 7).** `pz_world::zombie_map` (new file) holds the trait `ZombieIntensity { fn zombie_intensity(&self, ChunkPos) -> u8 }` that the population asks, `IntensityMask` (the stock noise layers of the seed text with the sandbox option `ZombieVoronoiNoise`; `read(&MetaGrid, ChunkPos)` is the stored value kept or cut, map-files Z1 to Z3) and `MapIntensity` (a built `WorldMap` read through a mask). `WorldMap::meta_grid()` is the one new accessor (the rooms index already held the grid). It also re-exports `CHUNK_SQUARES`, `CELL_CHUNKS` and `cell_of_chunk` of the map grid for consumers that cannot name `pz-data-maps`. Nothing that a frame reads changed: the world gate `pre-reader` against `post-population` is the proof (342 shots). Harness check: all 19,200 listed chunks of 50 golden population censuses read the same intensity as the oracle's (`zombie_population`, section 9).
 
+## 0a. One world per game (W-ONE, 2026-11-12)
+
+**The rule.** One `WorldMap` per process and game. The simulation holds it, the renderer's scene thread reads the same map, and the Lua loading flow built it and handed it over: there is no copy. The stock has one world per game (client and server alike); the owner decided on 2026-11-12 that we do too.
+
+**How it is held.** `pz_world::SharedTerrain` (`ecs/resources/shared_terrain.rs`) is the one world behind a reader-writer lock, two handles to the same lock: a `dyn TerrainWorld` one for the simulation and a `dyn WorldView + Send + Sync` one (`reader()`) that is the renderer's `SharedWorld`. The `Terrain` resource is a `SharedTerrain`: `Terrain::view()` takes the read lock and returns a `TerrainView` (derefs to `&(dyn WorldView + Sync)`, valid while it lives); `ensure_area`, `release_unreferenced`, `apply`, `take_changes` and `mark_chunk_saved` take the write lock. `Terrain::shared()` clones the handle (never the map). Readers share the lock; the simulation takes it exclusively only for the World stage's edits and chunk making, and a call that has nothing to change (every chunk of the area loaded, a world with no chunk limit) only reads (D292). Holding a `TerrainView` while asking the same terrain for a change would deadlock, and `&mut self` on the changing calls makes the compiler refuse it.
+
+**Who builds and who holds.** The Lua loading flow builds the world on a worker (`WorldBuilder::build`, once) and keeps it in `StartedWorld`; `take_started_world` MOVES it into `pz-session`'s `Session::start`, whose `WorldPlugin::with_terrain(Terrain::new(map))` is the simulation's terrain. The window layer asks the game for `Play::scene_world()` (a `SharedTerrain`), hands it to the scene thread (`SceneStart::world`, `ClientWorld::of_game`), and keeps it as the `GameWorld` resource: the window compares its `revision()` each pass and asks the scene thread for the picture again when a simulation edit (an opened door) changed the world under an unmoved camera. The scene thread makes the chunks its pictures need through `SharedTerrain::ensure_area`, which is a read when the simulation's chunk window already loaded them. `WorldPlugin` never builds a world (its `from_recipe` is gone): the host builds once before the app is made.
+
+**Measured** (2026-11-12, release, this machine): one world is 137 MB of heap with no chunk made (`world_cost`: tile table, meta grid, basements, erosion tables) plus 0.7 MB for a window of 13 by 13 chunks, and 0.68 s to build. After Play a game held two worlds (the Lua flow's, moved into the simulation, and the scene thread's own); now one. The scene thread's answer time with the lock: mean 16.06 ms against 16.03 ms, p50 12.34 against 12.37, p90 24.57 against 24.57 over a walk of about 550 answers (`live_game.py --timing`); its world step 632 ms against 0.
+
+**Windows that keep their own world** (D291). `pzr view`, and the temporary dev starts `pzr play`, `pzr script` and `pzr connect`, start the scene thread before any game exists and build the install's default world for it; the offscreen examples, the probe hosts, `pz-sim-determinism` and the server build their own single world and run alone. The server is not on `pz-session` yet; it keeps one world through the same plugin.
+
+**Checked by** `crates/apps/client/tests/one_world.rs` (one `WorldBuilder::build` in a menu-to-Play game with the scene thread started on the game's world, behind the `build-counter` feature of `pz-world`; the doors the simulation opens are open for the scene thread's handle), `crates/plugins/simulation/world/tests/shared_terrain.rs`, and the window run `tools/parity/client_window/live_game.py` (`door_drawn_open`: the doors near the player opened by the simulation change the next picture).
+
 ## 1. Summary of the decisions
 
 | Question | Decision |
@@ -413,6 +427,17 @@ Per chunk when the save holds the chunk file (`map/<cx>/<cy>.bin`):
   22.9 bytes per object (arithmetic from the measured per-object figure), plus 904 bytes per level slab. Entities cost about 53
   bytes each (measured); the architecture keeps inert objects packed for that reason.
 - Attached sprites and the erosion state add per-chunk tables; they are counted by the W2 probe before a budget is set.
+
+### 3.6a Roof floors (2026-11-11)
+
+The roof floors of `spec/render/cutaway.md` C31 are a plan over a read-only view (`pz_world::roof_floors::plan_roof_floors`): given the square
+a player stands on it names the room below, finds for each existing square of the room the square of the column above that gets a floor, and
+returns the edits (`CreateSquare`, `RemoveObject`, `PlaceObject`) and the mark `WorldEdit::FixRoofRoom`, which `WorldView::is_roof_fixed`
+reads back. The floor sprites come from the install's tile data (the first flat floor tile of each roof group). The player plugin's system
+`add_roof_floors_over_players` records the plan of each local player in the World stage; a host that holds the world (the offscreen renderer)
+calls `add_roof_floors`. The squares of a chunk are read afresh when the chunk's revision rises, so the roof room of C28 forms on the new floors.
+Saving: the floors are objects of their chunks, saved with them; the room's mark lives in the world's edit trail and is **not** written to any
+file yet (the save writer is step 9.1: the mark must be saved with the room's other per-room marks, or a loaded world adds the floors again).
 
 ### 3.7 Saves overlay the world
 

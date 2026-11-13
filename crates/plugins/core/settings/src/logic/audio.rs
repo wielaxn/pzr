@@ -6,7 +6,7 @@
 //! overrides `audio.mode` (docs/design/audio.md, section 6).
 //!
 //! Sound is on by default: the built-in mode is `auto` (the install's FMOD, else the fallback mixer, else none). Tools, tests and agent runs
-//! turn it off with `--no-sound` or `PZR_AUDIO=nosound`, which a launcher check (`xtask check-silence`) enforces. Per-category volumes are not here yet (task A8 says which volume handle each option moves).
+//! turn it off with `-nosound` or `PZR_AUDIO=nosound`, which a launcher check (`xtask check-silence`) enforces. Per-category volumes are not here yet (task A8 says which volume handle each option moves).
 //!
 //! ```toml
 //! [audio]

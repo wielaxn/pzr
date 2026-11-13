@@ -18,7 +18,20 @@ pub const LONG_NAME: &str = "zombie.GameTime";
 pub fn build(host: &Rc<Host>) -> ClassDef {
 	let b = ClassBuilder::new(host, "GameTime", LONG_NAME);
 	let b = multiplier(b);
-	start_fields(date(clock(b))).build()
+	with_mod_data(start_fields(date(clock(b)))).build()
+}
+
+/// `GameTime.getInstance()` is the one clock; its `getModData()` is a table kept with the world (spec/sim/live-start.md LS34).
+fn with_mod_data(b: ClassBuilder) -> ClassBuilder {
+	b.static_fn("getInstance", &[], "GameTime", |c| {
+		let world = c.host.world()?;
+		Ok(c.host.object(&world, Target::GameTime))
+	})
+	.method("getModData", &[], "KahluaTable", |c| {
+		let mut kept = c.host.client().game_time_mod_data.borrow_mut();
+		let table = kept.get_or_insert_with(|| c.lua().create_table());
+		Ok(Return::Value(pz_lua::Value::Table(table.clone())))
+	})
 }
 
 /// O8: the day-length factor of every rate is this many minutes divided by the minutes of a day.

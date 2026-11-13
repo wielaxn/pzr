@@ -51,6 +51,7 @@ pub fn player_gait(
 		} else {
 			choose_gait(&GaitInputs {
 				moving,
+				moved_last_update: locomotion.gait.is_some(),
 				run_wanted,
 				sprint_wanted,
 				endurance_level: moodles.level(MoodleType::Endurance),

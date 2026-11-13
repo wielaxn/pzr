@@ -12,6 +12,11 @@ pub const BANK_FILES: [&str; 5] = [
 	"radio.bank",
 ];
 
+/// The banks the game loads when its sound system starts, in the order of the measured start-up: the strings, the music, the main bank and the
+/// multiplayer one (spec/audio/ui.md UA1). The radio bank is not loaded.
+pub const GAME_BANK_FILES: [&str; 4] =
+	["ZomboidSound.strings.bank", "ZomboidMusic.bank", "ZomboidSound.bank", "ZomboidSoundMP.bank"];
+
 /// The folder of the banks inside an install.
 const BANKS_FOLDER: &str = "media/sound/banks";
 
@@ -22,6 +27,12 @@ const NATIVES_FOLDER: &str = "natives";
 pub fn bank_paths(install: &Path) -> Vec<PathBuf> {
 	let folder = install.join(BANKS_FOLDER);
 	BANK_FILES.iter().map(|name| folder.join(name)).collect()
+}
+
+/// The bank files the game loads at start, in loading order.
+pub fn game_bank_paths(install: &Path) -> Vec<PathBuf> {
+	let folder = install.join(BANKS_FOLDER);
+	GAME_BANK_FILES.iter().map(|name| folder.join(name)).collect()
 }
 
 /// The folder that holds the FMOD libraries of an install.
@@ -40,5 +51,22 @@ mod tests {
 		assert!(paths[0].ends_with("media/sound/banks/ZomboidSound.strings.bank"));
 		assert!(paths.iter().all(|path| path.starts_with("/game")));
 		assert_eq!(natives_folder(Path::new("/game")), Path::new("/game/natives"));
+	}
+
+	#[test]
+	fn the_game_loads_four_banks_in_the_stocks_order_and_not_the_radio_bank() {
+		let names: Vec<String> = game_bank_paths(Path::new("/game"))
+			.iter()
+			.map(|path| path.file_name().unwrap().to_string_lossy().into_owned())
+			.collect();
+		assert_eq!(
+			names,
+			[
+				"ZomboidSound.strings.bank",
+				"ZomboidMusic.bank",
+				"ZomboidSound.bank",
+				"ZomboidSoundMP.bank"
+			]
+		);
 	}
 }

@@ -11,7 +11,7 @@
 #![recursion_limit = "256"]
 
 mod aim_marker_pass;
-mod canvas_depth;
+mod canvas_copy;
 pub mod ecs;
 mod final_pass;
 mod gpu_timer;
@@ -21,6 +21,7 @@ mod targets;
 mod tile_pipelines;
 mod vertices;
 mod view;
+mod vision_polygon_pass;
 mod window_part;
 mod world_pass;
 

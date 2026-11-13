@@ -35,6 +35,25 @@ pub enum PictureKind {
 	},
 }
 
+impl PictureKind {
+	/// The window the picture is for, when it is made over a larger rectangle than the window's: a canvas that must match the exact picture of the
+	/// window, or the change of one. What depends on the window (the trees the stock leaves undrawn outside it, and so the trees whose fade is stepped)
+	/// is worked out for that window and not for the canvas, so a canvas and the exact picture of the window it is shown through agree.
+	pub fn window_of_a_larger_picture(&self) -> Option<&WorldRect> {
+		match self {
+			PictureKind::Canvas {
+				must_match: Some(exact),
+				..
+			}
+			| PictureKind::Change {
+				must_match: Some(exact),
+				..
+			} => Some(&exact.window),
+			_ => None,
+		}
+	}
+}
+
 /// The squares a recorded game listed as seen, over the area it listed: a harness that compares with that game starts the memory from them.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct SeenList {

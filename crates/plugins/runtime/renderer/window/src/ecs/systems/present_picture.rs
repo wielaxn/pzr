@@ -18,6 +18,10 @@ pub fn present_picture(
 ) {
 	let options = &setup.get().options;
 	presentation.presented = false;
+	presentation.present_times = None;
+	if presentation.present_by_loop {
+		return;
+	}
 	let showable = presentation.composed.is_some() || !options.shows_every_pass();
 	if !(showable
 		&& (presentation.needs_showing || presentation.exit_now || options.shows_every_pass()))
@@ -39,5 +43,6 @@ pub fn present_picture(
 		Ok(Presented::Skipped) => std::thread::sleep(SKIPPED_FRAME_REST),
 		Err(message) => presentation.failure = Some(message),
 	}
+	presentation.present_times = display.get().last_present();
 	laps.0.lap("present");
 }

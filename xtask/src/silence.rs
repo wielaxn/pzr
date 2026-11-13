@@ -3,7 +3,7 @@
 //!
 //! Two kinds of client are started from tools:
 //! - **Our client** (`pz-client`): the launcher must name `PZR_AUDIO`, the variable that forces its audio mode
-//!   (`tools/audio/silence.py` makes the check at the start).
+//!   (`tools/audio/silence.py` makes the check at the start), or pass the stock word `-nosound` (spec `spec/ui/command-line.md` CL56).
 //! - **The stock game** (`ProjectZomboid64`): the launcher must use `silent_audio_env` (private runtime folder, no route to
 //!   the sound server, null ALSA) and the `pactl` stream watch of `tools/protocol/capture.py`.
 //!
@@ -14,8 +14,8 @@
 pub struct Rule {
 	/// The text that says a file names this client.
 	pub client_marker: &'static str,
-	/// Texts the launcher must contain (all of them).
-	pub required: &'static [&'static str],
+	/// Texts of which the launcher must contain at least one.
+	pub required_any: &'static [&'static str],
 	/// What to tell the author when one is missing.
 	pub advice: &'static str,
 }
@@ -27,12 +27,12 @@ const START_MARKER: &str = "Popen(";
 pub const RULES: &[Rule] = &[
 	Rule {
 		client_marker: "pz-client",
-		required: &["PZR_AUDIO"],
-		advice: "export PZR_AUDIO=nosound for the client (tools/audio/silence.py: silent_client_env and require_silent_audio)",
+		required_any: &["PZR_AUDIO", "-nosound"],
+		advice: "export PZR_AUDIO=nosound for the client (tools/audio/silence.py: silent_client_env and require_silent_audio) or pass -nosound",
 	},
 	Rule {
 		client_marker: "ProjectZomboid64",
-		required: &["silent_audio_env"],
+		required_any: &["silent_audio_env"],
 		advice: "start the game with silent_audio_env (tools/protocol/capture.py) and keep the pactl stream watch",
 	},
 ];
@@ -50,13 +50,13 @@ pub fn check_launcher(path: &str, text: &str) -> Vec<String> {
 		if !text.contains(rule.client_marker) {
 			continue;
 		}
-		for required in rule.required {
-			if !text.contains(required) {
-				problems.push(format!(
-					"{path}: starts {} without `{required}`: {}",
-					rule.client_marker, rule.advice
-				));
-			}
+		if !rule.required_any.iter().any(|required| text.contains(required)) {
+			problems.push(format!(
+				"{path}: starts {} without `{}`: {}",
+				rule.client_marker,
+				rule.required_any.join("` or `"),
+				rule.advice
+			));
 		}
 	}
 	problems
@@ -91,6 +91,8 @@ mod tests {
 		assert!(problems[0].contains("PZR_AUDIO"));
 		let good = "env['PZR_AUDIO'] = 'nosound'\nsubprocess.Popen([\"target/release/pz-client\"])";
 		assert!(check_launcher("tools/x.py", good).is_empty());
+		let by_word = "subprocess.Popen([\"target/release/pz-client\", \"-nosound\", \"pzr\"])";
+		assert!(check_launcher("tools/x.py", by_word).is_empty());
 	}
 
 	#[test]

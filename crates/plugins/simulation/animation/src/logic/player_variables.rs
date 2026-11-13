@@ -3,6 +3,8 @@
 
 use pz_player::Gait;
 
+use super::traversal::variables::publish_traversal_variables;
+use super::turn_flags::{TURNING_90_OVER_DEGREES, TURNING_OVER_DEGREES};
 use crate::ecs::components::animation_variables::AnimationVariables;
 
 /// The speed variable of the idle node's blend field at rest (the stock player's `IdleSpeed`).
@@ -18,46 +20,14 @@ pub struct PlayerFacts {
 	pub run_variable: f32,
 	/// The signed walk injury variable.
 	pub walk_injury: f32,
-	/// A turning clip plays: the body angle is more than 110 degrees off the facing (PL-T3). Only the turn-around is built.
+	/// The turn-around flag of this update (animation-state AS25, `logic::turn_flags`).
 	pub turning_around: bool,
-	/// The angle from the body to the facing the keys ask for, in degrees, positive towards south (the way the angle grows): which way
-	/// the turn clip turns (the nodes test its sign).
+	/// The twist (animation-state AS25): the angle from the body at the end of the update before to the direction the keys give now, in
+	/// degrees, positive towards south (the way the angle grows). The turn flags test its size and the nodes of the turn clips its sign.
 	pub target_twist: f32,
 	/// The `momentumScalar`: 0 to 1, up while the player moves and down while it does not (the stock's: +1/30 and -1/15 an update). The
 	/// turn clips of a start (below 1) and of a steady walk or run (above 0.999) are told apart by it.
 	pub momentum: f32,
-}
-
-/// Player-locomotion PL-T3: the body is turning when it is more than this many degrees off the facing, and turns by a 90-degree clip above
-/// the second number.
-pub const TURNING_FROM_DEGREES: f32 = 1.0;
-pub const TURNING_90_FROM_DEGREES: f32 = 65.0;
-
-/// Player-locomotion PL-T3: a turn-around begins only when the body is more than this many degrees off the facing (the body's clip goes
-/// on turning after the turn-around has ended, which must not begin another).
-pub const TURN_AROUND_STARTS_OVER_DEGREES: f32 = 110.0;
-
-/// Player-locomotion PL-T3: a turn-around plays until the body is within this many degrees of the facing.
-pub const TURN_AROUND_ENDS_UNDER_DEGREES: f32 = 45.0;
-
-/// Whether the turn-around (the "turning 180" sub-state) plays now: it begins with the turning clip of the body (a turn of more than 110
-/// degrees, PL-T3) and goes on until the body is within 45 degrees of the facing, a longer time than the clip of the body angle runs. It
-/// also ends the moment the target goes round to the other side of the body (the sign of the twist changes): the stock's flag fell in that
-/// update and a new one began only if the twist was past 110 degrees again in the next (`mash_walk_1`, the keys D, W, S pressed one
-/// update each: the flag was true on D, false on W and S, true on D again; a plain 45 degree end kept it true through all of them).
-/// `twist_before` is the twist of the update before (the stock's flag follows it).
-pub fn turn_around_plays(
-	was_playing: bool,
-	body_clip_plays: bool,
-	twist_degrees: f32,
-	twist_before: f32,
-) -> bool {
-	if was_playing {
-		twist_before.abs() > TURN_AROUND_ENDS_UNDER_DEGREES
-			&& !target_went_round(twist_degrees, twist_before)
-	} else {
-		body_clip_plays && twist_degrees.abs() > TURN_AROUND_STARTS_OVER_DEGREES
-	}
 }
 
 /// Q310: a player that has let go of every key still moves faster than this, in tiles a second, while it glides to a stop. The number is
@@ -81,6 +51,14 @@ pub fn without_turn_in_place(variables: &mut AnimationVariables) {
 	variables.set_flag("isTurning90", false);
 }
 
+/// LM2: the three turn flags are off. The update after one in which no node played has them off whatever the twist is (the stock's rows:
+/// all 56 such updates read 000 with a twist of 40 to 143 degrees); the next update works them out again.
+pub fn without_turn_flags(variables: &mut AnimationVariables) {
+	for flag in ["isTurning", "isTurning90", "isTurningAround"] {
+		variables.set_flag(flag, false);
+	}
+}
+
 /// PH3: the speed scale of the sneaking walk node (`sneakLimpSpeedScale`) of a player that walks sneaking with a leg injury of more than
 /// 0.1 either way: a constant, whatever the size of the injury (measured: injury 0.215 and a fractured lower leg both read 0.6).
 const SNEAK_LIMP_SCALE: f32 = 0.6;
@@ -96,19 +74,6 @@ fn sneak_limp_scale(facts: &PlayerFacts) -> f32 {
 	} else {
 		1.0
 	}
-}
-
-/// A twist that changes sign by more than this many degrees in one update is the target going round to the other side of the body; a body
-/// that sits on a turn of exactly half a turn shows -179.9 and then +179.9 for the same side.
-const TARGET_MOVED_ROUND_DEGREES: f32 = 20.0;
-
-/// Whether the twist went to the other side of the body in the last update (its sign changed and it moved a real angle, the short way).
-fn target_went_round(
-	twist_degrees: f32,
-	twist_before: f32,
-) -> bool {
-	let moved = ((twist_degrees - twist_before + 540.0).rem_euclid(360.0) - 180.0).abs();
-	twist_degrees.signum() != twist_before.signum() && moved > TARGET_MOVED_ROUND_DEGREES
 }
 
 /// The variables a freshly made player starts with: the ones the locomotion nodes and transitions read, at the stock values.
@@ -132,6 +97,7 @@ pub fn player_defaults() -> AnimationVariables {
 	] {
 		variables.set_flag(flag, false);
 	}
+	publish_traversal_variables(&mut variables);
 	variables
 }
 
@@ -148,26 +114,12 @@ pub fn with_standing_aim_turning(
 /// Sets the movement variables from the player's facts. `WalkSpeed` is the walk variable while walking or standing and the run variable
 /// while running or sprinting (the trace shows 0.8, then 0.65 in the run and the sprint); running and sprinting exclude each other.
 ///
-/// A sprint that starts from rest shows as a run for its first update, then as a sprint: in the stock trace `anim_loco2` the sprint start passes
-/// through the run state for one update (the idle-to-run clip begun, the run node held) before the sprint node rises over 0.5 s. The rule is
-/// read from that one trace and is unconfirmed (QUESTIONS anim.state.sprintstart.001).
-///
 /// Returns whether a turn-around began in this update (the event `Turn180Started` is reported for it).
 pub fn apply_player_variables(
 	variables: &mut AnimationVariables,
 	facts: &PlayerFacts,
 ) -> bool {
 	let turn_began = facts.turning_around && !variables.flag("isTurningAround");
-	let from_rest = !variables.flag("isMoving");
-	let gait = if facts.gait == Some(Gait::Sprint) && from_rest {
-		Some(Gait::Run)
-	} else {
-		facts.gait
-	};
-	let facts = &PlayerFacts {
-		gait,
-		..*facts
-	};
 	let running_gait = matches!(facts.gait, Some(Gait::Run | Gait::Sprint));
 	variables.set_flag("isMoving", facts.gait.is_some());
 	variables.set_flag("isRunning", facts.gait == Some(Gait::Run));
@@ -186,14 +138,14 @@ pub fn apply_player_variables(
 	variables.set_number("RunSpeed", facts.run_variable);
 	variables.set_number("WalkInjury", facts.walk_injury);
 	variables.set_number(SNEAK_LIMP_VARIABLE, sneak_limp_scale(facts));
-	// PL-T3: a turn counts as turning when the body is more than a degree off the facing, whether or not the body angle's own clip plays.
-	// It is a 90-degree turn when it began more than 65 degrees off, or is a turn-around, and stays one until it is over: the stock's flag
-	// was still up at 25 and 3 degrees of a turn that began at 130 (`rest_walk_n`) and at 0.0 of a sprint's (`rest_sprint_n`), which keeps
-	// the idle node out until the body has turned all the way round.
+	// AS25 (a), (b): a turn counts as turning when the twist is more than a degree. It is a 90-degree turn when it began more than 65
+	// degrees off, or is a turn-around, and stays one until it is over: the stock's flag was still up at 25 and 3 degrees of a turn that
+	// began at 130 (`rest_walk_n`) and at 0.0 of a sprint's (`rest_sprint_n`), which keeps the idle node out until the body has turned
+	// all the way round.
 	let off = facts.target_twist.abs();
-	let turning = facts.turning_around || off > TURNING_FROM_DEGREES;
+	let turning = facts.turning_around || off > TURNING_OVER_DEGREES;
 	let ninety = turning
-		&& (facts.turning_around || variables.flag("isTurning90") || off > TURNING_90_FROM_DEGREES);
+		&& (facts.turning_around || variables.flag("isTurning90") || off > TURNING_90_OVER_DEGREES);
 	variables.set_flag("isTurning", turning);
 	variables.set_flag("isTurning90", ninety);
 	variables.set_flag("isTurningAround", facts.turning_around);
@@ -241,33 +193,31 @@ mod tests {
 	}
 
 	#[test]
-	fn a_turn_around_goes_on_until_the_body_is_within_45_degrees() {
-		assert!(turn_around_plays(false, true, 170.0, 170.0));
-		assert!(
-			!turn_around_plays(false, true, 60.0, 60.0),
-			"the clip still turning after the end does not begin another"
-		);
-		assert!(!turn_around_plays(false, false, 170.0, 170.0));
-		assert!(turn_around_plays(true, false, 60.0, 62.0));
-		assert!(!turn_around_plays(true, false, -44.0, -44.0));
-	}
-
-	#[test]
-	fn a_turn_around_ends_when_the_target_goes_round_to_the_other_side() {
-		assert!(!turn_around_plays(true, true, 113.0, -162.0), "the twist went from -162 to +113");
-		assert!(turn_around_plays(true, true, -147.0, -140.0), "the same side goes on");
-		assert!(
-			turn_around_plays(true, true, 179.9, -179.9),
-			"half a turn is the same side either way"
-		);
-	}
-
-	#[test]
 	fn a_player_glides_while_every_key_is_up_and_it_still_moves_fast_without_a_turn_around() {
 		assert!(glides_to_a_stop(true, 4.0, false));
 		assert!(!glides_to_a_stop(false, 4.0, false), "a key is down");
 		assert!(!glides_to_a_stop(true, 0.5, false), "standing for all that is seen");
 		assert!(!glides_to_a_stop(true, 4.0, true), "a turn-around is left to the stock's clips");
+	}
+
+	#[test]
+	fn the_turn_flags_can_be_put_down_whatever_the_twist_is() {
+		let mut variables = player_defaults();
+		let mut turning = facts(Some(Gait::Sprint));
+		turning.target_twist = 120.0;
+		turning.turning_around = true;
+		apply_player_variables(&mut variables, &turning);
+		assert!(
+			variables.flag("isTurning")
+				&& variables.flag("isTurning90")
+				&& variables.flag("isTurningAround")
+		);
+		without_turn_flags(&mut variables);
+		assert!(
+			!variables.flag("isTurning")
+				&& !variables.flag("isTurning90")
+				&& !variables.flag("isTurningAround")
+		);
 	}
 
 	#[test]

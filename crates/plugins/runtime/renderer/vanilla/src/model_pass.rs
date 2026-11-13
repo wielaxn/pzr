@@ -19,6 +19,7 @@ use pz_render_shared::types::posed_body::PosedBody;
 use pz_render_shared::view::PixelRegion;
 
 use crate::targets::{COLOUR_FORMAT, RGBA_BYTES, depth_format};
+use crate::world_pass::{LateViews, WorldViews};
 
 const SHADER: &str = include_str!(concat!(env!("OUT_DIR"), "/character.wgsl"));
 /// Floats of a vertex as the shader reads it: position (3), normal (3), texture coordinate (2), four bone numbers (as u32) and four weights.
@@ -34,10 +35,28 @@ const FULL_AMBIENT: f32 = 1.0;
 /// A light with no colour and radius 0 points up (MM15).
 const NO_LIGHT_DIRECTION: [f32; 4] = [0.0, 1.0, 0.0, 0.0];
 
-/// What the 3D pass draws into: the two views of the picture, its size, the key the picture's depths are counted from, and the part to draw.
+/// The depth the bodies are tested against when it is not the depth of the picture they are drawn into: the depth a canvas's sprites left, read
+/// at the pixels of the part of the canvas the picture shows.
+#[derive(Clone, Copy)]
+pub struct TileDepth<'a> {
+	/// The depth and stencil buffer of the canvas.
+	pub texture: &'a wgpu::Texture,
+	/// Where the picture's top-left pixel lies in it.
+	pub origin: (u32, u32),
+	/// The layers of the late sprites the canvas holds, which the body meets after the canvas's depth (`None`: the canvas has none, and only its
+	/// depth hides the body).
+	pub late: Option<LateViews<'a>>,
+}
+
+/// What the 3D pass draws into: the views of the picture, its size, the key the picture's depths are counted from, and the part to draw.
 pub struct ModelTarget<'a> {
 	pub colour: &'a wgpu::TextureView,
+	/// The picture of what the floors contributed to the colour: a body covers the floor under it, so its share is taken out of it.
+	pub floor: &'a wgpu::TextureView,
+	/// The depth and stencil buffer the bodies leave their depth in.
 	pub depth: &'a wgpu::TextureView,
+	/// Where the bodies meet the sprites' depth: `None` in the depth the picture is drawn with, the sprites' own.
+	pub tiles: Option<TileDepth<'a>>,
 	pub size: (u32, u32),
 	pub smallest_key: i32,
 	/// The stencil number the body's pixels leave: the tile number of the body's footprint, as the capsule's sprite left it. A later sprite of
@@ -61,13 +80,19 @@ pub struct BodyDraw<'a> {
 	pub rows: [[f32; 4]; 3],
 	/// The rectangle of the canvas the body can reach (its footprint): x and y of the top-left corner, which may lie outside the canvas, and the size.
 	pub area: (i32, i32, u32, u32),
+	/// Where the picture's top-left pixel lies in the depth the body is tested against.
+	pub depth_origin: (u32, u32),
+	/// Whether the body meets the late sprites' layers of a canvas.
+	pub meets_late_layers: bool,
 }
 
 impl<'a> BodyDraw<'a> {
-	/// The draw of a posed body in a picture whose depths are counted from `smallest_key`.
+	/// The draw of a posed body in a picture whose depths are counted from `smallest_key`, tested against the depth that starts at `depth_origin`.
 	pub fn of(
 		body: &'a PosedBody,
 		smallest_key: i32,
+		depth_origin: (u32, u32),
+		meets_late_layers: bool,
 	) -> BodyDraw<'a> {
 		BodyDraw {
 			meshes: body
@@ -87,34 +112,55 @@ impl<'a> BodyDraw<'a> {
 				2 * body.footprint.extent.half_width,
 				body.footprint.extent.above_feet + body.footprint.extent.below_feet,
 			),
+			depth_origin,
+			meets_late_layers,
 		}
 	}
 }
 
-/// Draws posed bodies into a picture of `size` whose depths are counted from the first number of `place` (`DepthReferences::smallest_key`), all of
-/// it or the region of the second: the step between the two halves of the world pass.
+/// Where and against what a list of bodies is drawn into a picture.
+#[derive(Clone, Copy)]
+pub struct BodyPlace<'a> {
+	/// The key the picture's depths are counted from (`DepthReferences::smallest_key`).
+	pub smallest_key: i32,
+	/// The stencil number the bodies' pixels leave.
+	pub tile_id: u32,
+	/// `Some`: only this region of the picture is drawn.
+	pub region: Option<PixelRegion>,
+	/// `None`: the bodies meet the depth the picture was drawn with; `Some`: another depth, the sprites' of the canvas the picture is a part of.
+	pub tiles: Option<TileDepth<'a>>,
+}
+
+/// Draws posed bodies into a picture of `size`, all of it or its region: the step between the two halves of the world pass, or the bodies a window
+/// lays over the part of a canvas.
 pub fn draw_bodies(
 	pass: &mut ModelPass,
 	context: &GpuContext,
 	encoder: &mut wgpu::CommandEncoder,
 	bodies: &[PosedBody],
-	(colour, depth): (&wgpu::TextureView, &wgpu::TextureView),
+	views: WorldViews<'_>,
 	size: (u32, u32),
-	(smallest_key, tile_id, region): (i32, u32, Option<PixelRegion>),
+	place: BodyPlace<'_>,
 ) {
-	let draws: Vec<BodyDraw<'_>> =
-		bodies.iter().map(|body| BodyDraw::of(body, smallest_key)).collect();
+	let depth_origin = place.tiles.map_or((0, 0), |tiles| tiles.origin);
+	let meets_late_layers = place.tiles.is_some_and(|tiles| tiles.late.is_some());
+	let draws: Vec<BodyDraw<'_>> = bodies
+		.iter()
+		.map(|body| BodyDraw::of(body, place.smallest_key, depth_origin, meets_late_layers))
+		.collect();
 	pass.record(
 		context,
 		encoder,
 		&draws,
 		&ModelTarget {
-			colour,
-			depth,
+			colour: views.colour,
+			floor: views.floor,
+			depth: views.depth,
+			tiles: place.tiles,
 			size,
-			smallest_key,
-			tile_id,
-			region,
+			smallest_key: place.smallest_key,
+			tile_id: place.tile_id,
+			region: place.region,
 		},
 	);
 }
@@ -137,6 +183,8 @@ pub struct ModelPass {
 	uploaded: HashMap<usize, GpuBody>,
 	/// The samples and resolved pictures of the last body size drawn.
 	offscreen: Option<Offscreen>,
+	/// What the late layers' bindings hold for a body that meets none: one texel of nothing.
+	no_late_layer: wgpu::TextureView,
 }
 
 struct GpuBody {
@@ -196,6 +244,19 @@ impl ModelPass {
 			composite_layout,
 			uploaded: HashMap::new(),
 			offscreen: None,
+			no_late_layer: crate::targets::upload_texture(
+				context,
+				"no late layer",
+				COLOUR_FORMAT,
+				wgpu::Extent3d {
+					width: 1,
+					height: 1,
+					depth_or_array_layers: 1,
+				},
+				&[0; RGBA_BYTES as usize],
+				RGBA_BYTES,
+			)
+			.create_view(&Default::default()),
 		}
 	}
 
@@ -207,10 +268,12 @@ impl ModelPass {
 		bodies: &[BodyDraw<'_>],
 		target: &ModelTarget<'_>,
 	) {
-		let canvas_depth = target.depth.texture().create_view(&wgpu::TextureViewDescriptor {
+		let tile_depth = target.tiles.map_or_else(|| target.depth.texture(), |tiles| tiles.texture);
+		let canvas_depth = tile_depth.create_view(&wgpu::TextureViewDescriptor {
 			aspect: wgpu::TextureAspect::DepthOnly,
 			..Default::default()
 		});
+		let late = target.tiles.and_then(|tiles| tiles.late);
 		for body in bodies {
 			if body.meshes.is_empty() {
 				continue;
@@ -223,7 +286,7 @@ impl ModelPass {
 			let keys: Vec<usize> =
 				body.meshes.iter().map(|mesh| self.upload(context, mesh.model)).collect();
 			let (mesh_groups, composite_group) =
-				self.bind_groups(context, body, &canvas_depth, &keys);
+				self.bind_groups(context, body, (&canvas_depth, late), &keys);
 			let offscreen = self.offscreen.as_ref().expect("the offscreen pictures were just made");
 			let drawn: Vec<(&wgpu::BindGroup, &GpuBody)> = mesh_groups
 				.iter()
@@ -315,15 +378,26 @@ impl ModelPass {
 		}
 		let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
 			label: Some("character composite"),
-			color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-				view: target.colour,
-				depth_slice: None,
-				resolve_target: None,
-				ops: wgpu::Operations {
-					load: wgpu::LoadOp::Load,
-					store: wgpu::StoreOp::Store,
-				},
-			})],
+			color_attachments: &[
+				Some(wgpu::RenderPassColorAttachment {
+					view: target.colour,
+					depth_slice: None,
+					resolve_target: None,
+					ops: wgpu::Operations {
+						load: wgpu::LoadOp::Load,
+						store: wgpu::StoreOp::Store,
+					},
+				}),
+				Some(wgpu::RenderPassColorAttachment {
+					view: target.floor,
+					depth_slice: None,
+					resolve_target: None,
+					ops: wgpu::Operations {
+						load: wgpu::LoadOp::Load,
+						store: wgpu::StoreOp::Store,
+					},
+				}),
+			],
 			depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
 				view: target.depth,
 				depth_ops: Some(wgpu::Operations {
@@ -371,7 +445,7 @@ impl ModelPass {
 		&self,
 		context: &GpuContext,
 		body: &BodyDraw<'_>,
-		canvas_depth: &wgpu::TextureView,
+		(canvas_depth, late): (&wgpu::TextureView, Option<LateViews<'_>>),
 		keys: &[usize],
 	) -> (Vec<wgpu::BindGroup>, wgpu::BindGroup) {
 		let device = &context.device;
@@ -386,6 +460,8 @@ impl ModelPass {
 			buffer
 		};
 		let offscreen = self.offscreen.as_ref().expect("the offscreen pictures exist");
+		let late_colour = late.map_or(&self.no_late_layer, |late| late.colour);
+		let late_depth = late.map_or(&self.no_late_layer, |late| late.depth);
 		let mut groups = Vec::with_capacity(body.meshes.len());
 		for (mesh, key) in body.meshes.iter().zip(keys) {
 			let body_buffer = uniform("body uniforms", &body_bytes(body, mesh));
@@ -399,6 +475,8 @@ impl ModelPass {
 					entry(2, wgpu::BindingResource::TextureView(&self.uploaded[key].texture)),
 					entry(3, wgpu::BindingResource::Sampler(&self.sampler)),
 					entry(4, wgpu::BindingResource::TextureView(canvas_depth)),
+					entry(7, wgpu::BindingResource::TextureView(late_colour)),
+					entry(8, wgpu::BindingResource::TextureView(late_depth)),
 				],
 			}));
 		}
@@ -512,6 +590,20 @@ fn bind_group_layout_description() -> wgpu::BindGroupLayoutDescriptor<'static> {
 			4,
 			wgpu::ShaderStages::FRAGMENT,
 			texture_binding(wgpu::TextureSampleType::Depth),
+		),
+		layout_entry(
+			7,
+			wgpu::ShaderStages::FRAGMENT,
+			texture_binding(wgpu::TextureSampleType::Float {
+				filterable: false,
+			}),
+		),
+		layout_entry(
+			8,
+			wgpu::ShaderStages::FRAGMENT,
+			texture_binding(wgpu::TextureSampleType::Float {
+				filterable: false,
+			}),
 		),
 	]));
 	wgpu::BindGroupLayoutDescriptor {
@@ -640,18 +732,23 @@ fn make_composite_pipeline(
 			module,
 			entry_point: Some("fragment_composite"),
 			compilation_options: Default::default(),
-			targets: &[Some(wgpu::ColorTargetState {
-				format: COLOUR_FORMAT,
-				blend: Some(wgpu::BlendState {
-					color: over,
-					alpha: over,
-				}),
-				write_mask: wgpu::ColorWrites::ALL,
-			})],
+			// the colour picture and the picture of the floors' contribution to it
+			targets: &[Some(composite_target(over)), Some(composite_target(over))],
 		}),
 		multiview_mask: None,
 		cache: None,
 	})
+}
+
+fn composite_target(over: wgpu::BlendComponent) -> wgpu::ColorTargetState {
+	wgpu::ColorTargetState {
+		format: COLOUR_FORMAT,
+		blend: Some(wgpu::BlendState {
+			color: over,
+			alpha: over,
+		}),
+		write_mask: wgpu::ColorWrites::ALL,
+	}
 }
 
 /// A premultiplied colour over what is there: the colour as it is plus what is there by one minus the alpha.
@@ -724,7 +821,7 @@ fn body_bytes(
 		floats.extend_from_slice(&row);
 	}
 	floats.extend_from_slice(&[body.area.2 as f32, body.area.3 as f32, KEY_RANGE, 0.0]);
-	floats.extend_from_slice(&[OPAQUE, mesh.hue, 0.0, 0.0]);
+	floats.extend_from_slice(&[OPAQUE, mesh.hue, f32::from(u8::from(body.meets_late_layers)), 0.0]);
 	floats.extend_from_slice(&[mesh.tint[0], mesh.tint[1], mesh.tint[2], 1.0]);
 	floats.extend_from_slice(&[FULL_AMBIENT, FULL_AMBIENT, FULL_AMBIENT, 0.0]);
 	for _ in 0..5 {
@@ -733,7 +830,12 @@ fn body_bytes(
 	for _ in 0..5 {
 		floats.extend_from_slice(&[0.0; 4]);
 	}
-	floats.extend_from_slice(&[body.area.0 as f32, body.area.1 as f32, 0.0, 0.0]);
+	floats.extend_from_slice(&[
+		body.area.0 as f32,
+		body.area.1 as f32,
+		body.depth_origin.0 as f32,
+		body.depth_origin.1 as f32,
+	]);
 	floats.iter().flat_map(|f| f.to_le_bytes()).collect()
 }
 

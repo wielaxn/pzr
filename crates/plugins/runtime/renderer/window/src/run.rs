@@ -16,6 +16,7 @@ use crate::ecs::resources::frame_laps::FrameLaps;
 use crate::ecs::resources::late::Late;
 use crate::ecs::resources::played_body_state::PlayedBodyState;
 use crate::ecs::resources::played_place::PlayedCharacter;
+use crate::ecs::resources::played_sky::PlayedSky;
 use crate::ecs::resources::presentation::Presentation;
 use crate::logic::engine_settings::{camera_rules, key_bindings, render_rules};
 use crate::logic::frame_trace::{CameraSample, FrameSample, FrameTrace};
@@ -68,10 +69,13 @@ pub fn run(
 		install: options.install.clone(),
 		rules,
 		light_fps: options.lighting.light_fps,
+		view_cone_opacity: options.lighting.view_cone_opacity,
 		renderer: options.renderer,
 		check_exact: options.check_exact,
 		whole_canvases: options.whole_canvases,
 		canvas_memory: options.canvas_memory,
+		// pzr:dev D291 a window that starts no game from the menu (the scene viewer, `pzr play`, `pzr script`, `pzr connect`) draws a world the scene thread builds for itself, beside the simulation's own
+		world: None,
 	});
 	startup.lap("scene file and rules");
 	let (mut runner, window) = open_frame_app(options, &start)?;
@@ -236,6 +240,15 @@ fn sample_of_pass(
 		presented: read_resource(runner, |p: &Presentation| p.presented),
 		note,
 		camera: camera_sample(runner),
+		picture_source: read_resource(runner, |p: &Presentation| p.picture_source),
+		picture_age_passes: read_resource(runner, |p: &Presentation| p.picture_age_passes),
+		canvas_age_passes: read_resource(runner, |p: &Presentation| p.canvas_age_passes),
+		zoom_asked: read_resource(runner, |state: &SceneState| state.zoom_asked()),
+		request_asked: read_resource(runner, |state: &SceneState| state.request_asked()),
+		request_answered: read_resource(runner, |p: &Presentation| p.picture_request),
+		canvas_number: read_resource(runner, |p: &Presentation| p.canvas_number),
+		tree_probe: read_resource(runner, |state: &SceneState| state.tree_probe()),
+		present: read_resource(runner, |p: &Presentation| p.present_times),
 	}
 }
 
@@ -302,7 +315,7 @@ fn open_frame_app(
 }
 
 /// Runs one frame: the clocks are set, then the stages run.
-fn run_frame(
+pub(crate) fn run_frame(
 	runner: &mut Runner,
 	run_started: Instant,
 	elapsed: Duration,
@@ -375,14 +388,14 @@ fn open_presentation(
 	write_resource(runner, |setup: &mut Late<ClientSetup>| setup.0 = Some(opened.setup));
 }
 
-fn read_resource<R: Send + Sync + 'static, T>(
+pub(crate) fn read_resource<R: Send + Sync + 'static, T>(
 	runner: &Runner,
 	read: impl FnOnce(&R) -> T,
 ) -> T {
 	read(&runner.resources.read::<R>().expect("the presentation plugin inserts it"))
 }
 
-fn write_resource<R: Send + Sync + 'static, T>(
+pub(crate) fn write_resource<R: Send + Sync + 'static, T>(
 	runner: &Runner,
 	write: impl FnOnce(&mut R) -> T,
 ) -> T {
@@ -408,7 +421,7 @@ fn take_laps(runner: &Runner) -> Vec<Lap> {
 	})
 }
 
-fn with_backend<T>(
+pub(crate) fn with_backend<T>(
 	runner: &Runner,
 	use_backend: impl FnOnce(&SdlBackend) -> Option<T>,
 ) -> Option<T> {
@@ -416,7 +429,7 @@ fn with_backend<T>(
 	use_backend(&backend)
 }
 
-fn pixel_size(
+pub(crate) fn pixel_size(
 	runner: &Runner,
 	window: Entity,
 ) -> (u32, u32) {
@@ -435,7 +448,7 @@ fn set_title(
 
 /// Gives the play the keys held and the time that passed, and keeps where it says the character is. The next frame's follow system
 /// points the camera at the place between the last two updates.
-fn step_play(
+pub(crate) fn step_play(
 	runner: &Runner,
 	play: &mut dyn Play,
 	elapsed: Duration,
@@ -455,6 +468,7 @@ fn step_play(
 	if let Some(body) = play.played_body() {
 		write_resource(runner, |state: &mut PlayedBodyState| state.set(body));
 	}
+	write_resource(runner, |sky: &mut PlayedSky| sky.0 = play.live_climate());
 	write_resource(runner, |marker: &mut AimMarker| {
 		marker.scripted_pointer = play.scripted_pointer()
 	});
@@ -483,7 +497,7 @@ fn camera_facts(runner: &Runner) -> CameraFacts {
 
 /// Where the camera follows the character as of the pass that just ended: the place its next picture is drawn at, or the camera's own
 /// place when nothing is played.
-fn followed_place(runner: &Runner) -> FollowedPosition {
+pub(crate) fn followed_place(runner: &Runner) -> FollowedPosition {
 	read_resource(runner, |character: &PlayedCharacter| character.0.map(|place| place.shown()))
 		.unwrap_or_else(|| read_resource(runner, |frame: &CameraFrame| frame.view_centre))
 }

@@ -23,7 +23,7 @@ pz-engine-settings = { path = "../../engine-settings" }
 # The renderer (step PR): its app on the scene thread, the vanilla view's GPU half, and the assets it reads.
 pz-render-shared = { path = "../shared" }
 pz-render-vanilla = { path = "../vanilla" }
-# The interface painter: the window mode `--menu` paints the draw list of the shipped interface Lua onto the window's picture.
+# The interface painter: the window of the normal start paints the draw list of the shipped interface Lua onto the window's picture.
 pz-render-ui = { path = "../ui" }
 # The sound the frame loop starts and steps.
 pz-audio = { path = "../../audio" }

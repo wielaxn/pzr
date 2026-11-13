@@ -10,6 +10,7 @@ use pz_core::LocalPlayerId;
 
 use crate::logic::catalogue::{CatalogueCounts, EventCatalogue, EventInfo};
 use crate::logic::ids::SoundId;
+use crate::logic::music::MusicMarker;
 use crate::logic::pose::Pose;
 
 /// Where a sound is heard from.
@@ -273,6 +274,34 @@ pub trait SoundBackend: Send {
 		&mut self,
 		paused: bool,
 	);
+
+	/// Makes the channel group the game's own sounds are paused with (`InGameNonBank`). Once, at start, after the banks.
+	fn prepare_mix(&mut self) {}
+
+	/// Starts the one music instance for the session: the eight global music parameters at 0, then the event with its marker callback
+	/// (spec/audio/ui.md UA4). Once; calling it again starts nothing more.
+	fn start_music(&mut self) {}
+
+	/// The timeline markers the music event passed since the last call.
+	fn take_music_markers(&mut self) -> Vec<MusicMarker> {
+		Vec::new()
+	}
+
+	/// Pauses or resumes the game's own sound: the in-game bus and the game's channel group; the music, the interface and voice chat go on
+	/// (spec/audio/ui.md UA22).
+	fn pause_game_sound(
+		&mut self,
+		_paused: bool,
+	) {
+	}
+
+	/// Writes a scenario step into the call trace, when one is running: the name and the game's frame number.
+	fn trace_mark(
+		&mut self,
+		_name: &str,
+		_game_frame: u64,
+	) {
+	}
 
 	/// Plays a loose audio file on a named group (loose music and radio files).
 	fn play_stream(

@@ -16,6 +16,7 @@ pub mod indoor;
 pub mod look;
 pub mod options;
 pub mod outfits;
+pub mod sandbox_source;
 pub mod spawn;
 mod streams;
 mod system;

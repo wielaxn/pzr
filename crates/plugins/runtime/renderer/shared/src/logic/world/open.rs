@@ -4,7 +4,8 @@
 use std::fmt;
 use std::path::Path;
 
-use pz_world::{ErosionSetup, WorldBuilder, WorldMap, WorldRecipe, WorldSeed};
+use pz_world::types::Entities;
+use pz_world::{ErosionSetup, SquarePos, WorldBuilder, WorldMap, WorldRecipe, WorldSeed};
 
 /// Why the world could not be opened.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -35,4 +36,16 @@ pub fn open_world(
 /// The world a recipe describes.
 pub fn open_recipe(recipe: WorldRecipe) -> Result<WorldMap, WorldOpenError> {
 	WorldBuilder::build(recipe).map_err(|error| WorldOpenError(error.message))
+}
+
+/// The rule a player standing at a square runs on the world (spec cutaway.md C31): above ground with no floor and no room, over a room that
+/// has not been fixed, the roof level above the room gets its floors. Returns how many squares got a floor, `None` when nothing triggered.
+/// The offscreen scene's player runs it before the picture, as the stock's teleported player does.
+pub fn add_roof_floors_over_player(
+	world: &mut WorldMap,
+	square: (i32, i32, i32),
+) -> Option<usize> {
+	let player = SquarePos::new(square.0, square.1, square.2);
+	pz_world::roof_floors::add_roof_floors(world, &mut Entities::new(), player)
+		.map(|plan| plan.floors)
 }

@@ -1,4 +1,4 @@
-//! The key script of the player-motion harness (`--input-script FILE.jsonl`): the keys held at each update of a run, read from JSON lines,
+//! The key script of the player-motion harness (`pzr script FILE.jsonl`): the keys held at each update of a run, read from JSON lines,
 //! the same file the stock replay reads (`tools/parity/player_motion/scripts.py` describes the format).
 //!
 //! ```text
@@ -6,6 +6,9 @@
 //! {"u":0,"keys":"RD"}
 //! {"u":70,"keys":"RA"}
 //! ```
+//!
+//! `facing` is the way the character stands from the first update of the settle, a vector in world east and south (`[0,1]` south, `[-1,0]`
+//! west); a head without it leaves the character at the game's own start facing.
 //!
 //! `keys` is a set of letters: W A S D (forward, left, backward, right), R run, P sprint, C sneak. A line replaces the set from its update
 //! on. Update 0 is the first update after the settle: the player stands still for `settle` updates before it.
@@ -78,6 +81,9 @@ impl ScriptKeys {
 pub struct InputScript {
 	pub name: String,
 	pub start: (f64, f64, i32),
+	/// The way the character stands before the settle, in radians (east 0, south a quarter turn); `None` when the head names none: the game's
+	/// own start facing.
+	pub facing: Option<f64>,
 	pub settle: u64,
 	pub updates: u64,
 	/// The key sets in the order of their update numbers.
@@ -108,6 +114,7 @@ impl InputScript {
 		let mut script = InputScript {
 			name: head["name"].as_str().unwrap_or("script").to_owned(),
 			start: start_of(&head)?,
+			facing: facing_of(&head)?,
 			settle: head["settle"].as_u64().unwrap_or(0),
 			updates: head["updates"].as_u64().ok_or("the scenario line needs \"updates\"")?,
 			changes: Vec::new(),
@@ -246,6 +253,21 @@ fn start_of(head: &Value) -> Result<(f64, f64, i32), String> {
 	Ok((number(0)?, number(1)?, number(2)? as i32))
 }
 
+/// The head's `facing`: a vector (east, south) as the angle it points at, or `None` without the field. A vector with no length has no direction.
+fn facing_of(head: &Value) -> Result<Option<f64>, String> {
+	let Some(facing) = head.get("facing").filter(|value| !value.is_null()) else {
+		return Ok(None);
+	};
+	let component = |index: usize| {
+		facing.get(index).and_then(Value::as_f64).ok_or("\"facing\" is [east, south]".to_owned())
+	};
+	let (east, south) = (component(0)?, component(1)?);
+	if east == 0.0 && south == 0.0 {
+		return Err("\"facing\" needs a direction, not [0, 0]".to_owned());
+	}
+	Ok(Some(south.atan2(east)))
+}
+
 #[cfg(test)]
 mod tests {
 	use super::*;
@@ -255,6 +277,27 @@ mod tests {
 {"u":4,"keys":"RA"}
 {"u":8,"keys":""}
 "#;
+
+	fn head_with(facing: &str) -> String {
+		format!("{{\"kind\":\"scenario\",\"start\":[1,2,0],{facing}\"updates\":5}}")
+	}
+
+	#[test]
+	fn the_head_facing_is_the_angle_of_its_vector() {
+		let angle = |facing: &str| InputScript::parse(&head_with(facing)).unwrap().facing;
+		assert_eq!(angle(""), None);
+		assert_eq!(angle("\"facing\":[1,0],"), Some(0.0));
+		assert_eq!(angle("\"facing\":[0,1],"), Some(std::f64::consts::FRAC_PI_2));
+		assert_eq!(angle("\"facing\":[0,-1],"), Some(-std::f64::consts::FRAC_PI_2));
+		assert_eq!(angle("\"facing\":[-1,0],"), Some(std::f64::consts::PI));
+		assert_eq!(angle("\"facing\":[0.7071,0.7071],"), Some(std::f64::consts::FRAC_PI_4));
+	}
+
+	#[test]
+	fn a_head_facing_with_no_direction_is_refused() {
+		assert!(InputScript::parse(&head_with("\"facing\":[0,0],")).is_err());
+		assert!(InputScript::parse(&head_with("\"facing\":[1],")).is_err());
+	}
 
 	#[test]
 	fn the_keys_follow_the_lines() {

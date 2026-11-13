@@ -295,15 +295,26 @@ impl UiTree {
 		element.height = height;
 	}
 
-	/// Forgets the remembered size: the element no longer counts as resized (`ignoreWidthChange`, the anchor setters, T8).
+	/// Sets the remembered size to the current size, so the next resize pass sees no change to follow. The element keeps its "size changed" mark, and its
+	/// `onResize` still runs at the next update (`ignoreWidthChange`, the silent size setters, the anchor setters, T8).
 	pub fn forget_size_change(
 		&mut self,
 		id: ElementId,
 	) {
 		if let Some(element) = self.get_mut(id) {
-			element.size_changed = false;
 			element.remembered_size = (element.width, element.height);
 		}
+	}
+
+	/// Ends the resize pass of an element: clears the "size changed" mark and settles the remembered size (T8 step d).
+	pub fn settle_size(
+		&mut self,
+		id: ElementId,
+	) {
+		if let Some(element) = self.get_mut(id) {
+			element.size_changed = false;
+		}
+		self.forget_size_change(id);
 	}
 }
 
@@ -392,7 +403,9 @@ mod tests {
 		assert_eq!(element.remembered_size, (300.0, 256.0));
 		tree.forget_size_change(id);
 		let element = tree.get(id).unwrap();
-		assert!(!element.size_changed);
+		assert!(element.size_changed);
 		assert_eq!(element.remembered_size, (320.0, 100.0));
+		tree.settle_size(id);
+		assert!(!tree.get(id).unwrap().size_changed);
 	}
 }

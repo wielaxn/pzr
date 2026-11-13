@@ -14,7 +14,7 @@ const DEFAULT_HOUR: f32 = 12.0;
 const AMBIENT: &str = "FLOAT_AMBIENT";
 const NIGHT_STRENGTH: &str = "FLOAT_NIGHT_STRENGTH";
 const DAYLIGHT_STRENGTH: &str = "FLOAT_DAYLIGHT_STRENGTH";
-const DESATURATION: &str = "FLOAT_DESATURATION";
+pub(super) const DESATURATION: &str = "FLOAT_DESATURATION";
 
 /// The climate numbers of a shot: a clear day at the hour of the rules, then the shot's overrides.
 pub fn climate_of(

@@ -7,6 +7,7 @@ use super::commands::{Command, Shared, locked};
 use super::engine::{Engine, Flow};
 use super::fake::*;
 use super::sys::OpenError;
+use super::sys::trace::Tracer;
 use super::*;
 use crate::logic::pose::Pose;
 use crate::logic::sound_backend::{BankReport, FmodOutput, Placement, StopMode};
@@ -58,11 +59,9 @@ fn the_output_is_set_before_the_studio_system_starts() {
 
 #[test]
 fn the_output_types_are_the_no_sound_ones_unless_a_device_is_asked_for() {
-	for (output, expected) in [
-		(FmodOutput::NoSound, "set_output 2"),
-		(FmodOutput::NoSoundNonRealTime, "set_output 4"),
-		(FmodOutput::Device, "set_output 0"),
-	] {
+	for (output, expected) in
+		[(FmodOutput::NoSound, "set_output 2"), (FmodOutput::NoSoundNonRealTime, "set_output 4")]
+	{
 		let _fake = serial();
 		Engine::start(fake_table(), output, Arc::new(Shared::default())).expect("starts");
 		assert!(position_of(expected).is_some(), "{output:?}");
@@ -70,13 +69,32 @@ fn the_output_types_are_the_no_sound_ones_unless_a_device_is_asked_for() {
 }
 
 #[test]
-fn a_library_of_another_line_or_an_older_patch_is_refused_before_anything_is_created() {
+fn a_device_request_sets_no_output_as_the_stock_does_not() {
+	let _fake = serial();
+	Engine::start(fake_table(), FmodOutput::Device, Arc::new(Shared::default())).expect("starts");
+	assert!(position_of("set_output").is_none());
+}
+
+#[test]
+fn the_start_up_follows_the_stocks_order_and_numbers() {
+	let _fake = serial();
+	started_engine();
+	let create = position_of("studio_create").unwrap();
+	let format = position_of("software_format 32000 6 0").expect("the software format is set");
+	let initialise = position_of("initialize").unwrap();
+	let settings = position_of("settings_3d 1 1 1").expect("the 3D settings are set");
+	assert!(create < format && format < initialise && initialise < settings);
+}
+
+#[test]
+fn a_library_of_another_line_or_an_older_patch_is_refused_and_released_again() {
 	for version in [0x0002_0308, 0x0002_0400, 0x0002_0200, 0x0003_0300] {
 		let _fake = serial();
 		state().version = version;
 		let result = Engine::start(fake_table(), FmodOutput::NoSound, Arc::new(Shared::default()));
 		assert!(matches!(result, Err(OpenError::UnsupportedVersion(_))), "{version:#x}");
-		assert!(position_of("studio_create").is_none(), "{version:#x}");
+		assert!(position_of("initialize").is_none(), "{version:#x}");
+		assert!(position_of("studio_release").is_some(), "{version:#x}");
 	}
 }
 
@@ -142,7 +160,8 @@ fn a_bank_that_fails_to_load_is_named_in_the_report() {
 }
 
 #[test]
-fn playing_an_event_places_it_and_sets_its_parameters_before_it_starts_and_releases_it_after() {
+fn playing_an_event_places_it_and_sets_its_parameters_before_it_starts_and_keeps_it_until_it_stops()
+{
 	let _fake = serial();
 	let (mut engine, shared) = started_engine();
 	let id = SoundId::from_raw(1);
@@ -158,8 +177,11 @@ fn playing_an_event_places_it_and_sets_its_parameters_before_it_starts_and_relea
 	let pose = position_of("pose 0x3001 5 6 1").unwrap();
 	let parameter = position_of("parameter 0x3001 Wind 0.25").unwrap();
 	let start = position_of("start 0x3001").unwrap();
-	let release = position_of("release 0x3001").unwrap();
-	assert!(create < pose && pose < parameter && parameter < start && start < release);
+	assert!(create < pose && pose < parameter && parameter < start);
+	assert!(
+		position_of("release").is_none(),
+		"an instance is released when it is seen stopped, not at the start"
+	);
 }
 
 #[test]
@@ -191,10 +213,17 @@ fn a_sound_that_ended_is_dropped_from_the_playing_set_on_the_next_update() {
 	engine.handle(Command::Update);
 	assert!(!locked(&shared.playing).contains(&id));
 	assert_eq!(shared.updates.load(Ordering::Relaxed), 2);
+	assert_eq!(calls().iter().filter(|call| call.starts_with("release 0x3001")).count(), 1);
+	engine.handle(Command::Update);
+	assert_eq!(
+		calls().iter().filter(|call| call.starts_with("release 0x3001")).count(),
+		1,
+		"an instance is released once"
+	);
 }
 
 #[test]
-fn stopping_passes_the_mode_to_the_library() {
+fn stopping_passes_the_mode_to_the_library_and_releases_in_the_same_frame() {
 	let _fake = serial();
 	let (mut engine, shared) = started_engine();
 	let id = play_click(&mut engine, &shared, 1);
@@ -203,6 +232,7 @@ fn stopping_passes_the_mode_to_the_library() {
 		mode: StopMode::Immediate,
 	});
 	assert!(position_of("stop 0x3001 1").is_some());
+	assert!(position_of("stop 0x3001 1").unwrap() < position_of("release 0x3001").unwrap());
 	let id = play_click(&mut engine, &shared, 2);
 	engine.handle(Command::Stop {
 		id,
@@ -216,7 +246,7 @@ fn mix_and_shared_parameter_requests_reach_the_library_by_name() {
 	let _fake = serial();
 	let (mut engine, _) = started_engine();
 	engine.handle(Command::SetGlobal {
-		name: "RainIntensity".to_owned(),
+		name: "WeatherWind".to_owned(),
 		value: 0.75,
 	});
 	engine.handle(Command::SetVca {
@@ -241,8 +271,8 @@ fn mix_and_shared_parameter_requests_reach_the_library_by_name() {
 		pose: Pose::at(7.0, 0.0, 0.0),
 	});
 	for expected in [
-		"global RainIntensity 0.75",
-		"vca_volume 0.25",
+		"global_id WeatherWind 0.75",
+		"vca_volume 0 0.25",
 		"bus_volume 0x4000 0.5",
 		"bus_volume 0x4001 0.9",
 		"bus_paused 0x4001 1",
@@ -362,4 +392,129 @@ fn pose_updates_are_dropped_and_counted_when_the_audio_thread_falls_behind() {
 	backend.shutdown();
 	assert!(dropped > 0, "some updates were dropped");
 	assert!(dropped < attempts as u64, "the queue took the first ones");
+}
+
+#[test]
+fn the_music_starts_once_with_eight_parameters_at_zero_then_the_event_with_its_callback() {
+	let _fake = serial();
+	let (mut engine, _) = started_engine();
+	engine.handle(Command::PrepareMix);
+	engine.handle(Command::StartMusic);
+	engine.handle(Command::StartMusic);
+	let at_zero: Vec<String> =
+		calls().into_iter().filter(|call| call.starts_with("global_id")).collect();
+	let names: Vec<&str> = at_zero.iter().map(|call| call.split(' ').nth(1).unwrap()).collect();
+	assert_eq!(names, crate::logic::music::MUSIC_PARAMETERS);
+	assert!(at_zero.iter().all(|call| call.ends_with(" 0")));
+	let voip =
+		position_of("create_group VOIP").expect("the voice chat group is made with the music");
+	let last_parameter = calls().iter().rposition(|call| call.starts_with("global_id")).unwrap();
+	let callback = position_of("callback 0x3001 2050").expect("the callback mask is 2050");
+	let start = position_of("start 0x3001").unwrap();
+	assert!(voip < last_parameter && last_parameter < callback && callback < start);
+	assert_eq!(calls().iter().filter(|call| call.starts_with("create_instance")).count(), 1);
+	assert!(position_of("create_group InGameNonBank").is_some());
+}
+
+#[test]
+fn the_music_instance_is_never_released_and_a_stopped_one_is_started_again() {
+	let _fake = serial();
+	let (mut engine, _) = started_engine();
+	engine.handle(Command::StartMusic);
+	engine.handle(Command::Update);
+	assert!(position_of("release").is_none());
+	finish_instance(0x3001);
+	engine.handle(Command::Update);
+	assert!(position_of("start 0x3002").is_some(), "found stopped, it is made and started again");
+}
+
+#[test]
+fn pausing_the_game_pauses_the_in_game_bus_and_its_channel_group_only() {
+	let _fake = serial();
+	let (mut engine, _) = started_engine();
+	engine.handle(Command::PrepareMix);
+	engine.handle(Command::PauseGame {
+		paused: true,
+	});
+	assert!(position_of("bus_paused 0x4000 1").is_some(), "the in-game bus");
+	assert!(position_of("group_paused 0x6001 1").is_some(), "the group made at start");
+	assert!(position_of("bus_paused 0x4001").is_none(), "not the master bus");
+}
+
+#[test]
+fn a_call_trace_records_the_calls_with_names_handles_and_frames() {
+	let _fake = serial();
+	let written = std::sync::Arc::new(std::sync::Mutex::new(Vec::<u8>::new()));
+	let mut table = fake_table();
+	table.attach_tracer(Tracer::to_writer(Box::new(SharedBuffer(written.clone())), 160));
+	let shared = Arc::new(Shared::default());
+	let mut engine =
+		Engine::start(table, FmodOutput::NoSoundNonRealTime, Arc::clone(&shared)).expect("starts");
+	engine.handle(Command::SetVca {
+		path: "vca:/Settings_Music".to_owned(),
+		volume: 0.5,
+	});
+	let id = play_click(&mut engine, &shared, 1);
+	engine.handle(Command::Update);
+	engine.handle(Command::Stop {
+		id,
+		mode: StopMode::Fade,
+	});
+	engine.handle(Command::Mark {
+		name: "click_start".to_owned(),
+		unix_ms: 5,
+		game_frame: 9,
+	});
+	engine.shutdown();
+	let text = String::from_utf8(written.lock().unwrap().clone()).unwrap();
+	let lines: Vec<serde_json::Value> =
+		text.lines().map(|line| serde_json::from_str(line).expect("every line is JSON")).collect();
+	assert_eq!(lines[0]["k"], "header");
+	assert_eq!(lines[0]["format"], "pzr-audio-trace/1");
+	assert_eq!(lines[0]["producer"], "pzr");
+	let call = |function: &str| {
+		lines.iter().find(|line| line["fn"] == function).unwrap_or_else(|| panic!("{function}"))
+	};
+	assert_eq!(
+		call("FMOD_Studio_System_Initialize")["a"],
+		serde_json::json!(["studio#1", 1024, 0, 0x20300, null])
+	);
+	assert_eq!(
+		call("FMOD_System_SetSoftwareFormat")["a"],
+		serde_json::json!(["sys#1", 32000, 6, 0])
+	);
+	let vca = call("FMOD_Studio_VCA_SetVolume");
+	assert_eq!(
+		(vca["name"].as_str(), vca["a"][1].as_f64()),
+		(Some("vca:/Settings_Music"), Some(0.5))
+	);
+	let start = call("FMOD_Studio_EventInstance_Start");
+	assert_eq!(start["name"], "event:/UI/Click");
+	assert_eq!(start["fr"], 0);
+	let stop = call("FMOD_Studio_EventInstance_Stop");
+	assert_eq!(stop["a"], serde_json::json!(["inst#1", "ALLOWFADEOUT"]));
+	assert_eq!(stop["fr"], 1, "one update finished before the stop");
+	let mark = lines.iter().find(|line| line["k"] == "mark").expect("the mark");
+	assert_eq!(
+		(mark["name"].as_str(), mark["ms"].as_u64(), mark["gf"].as_u64()),
+		(Some("click_start"), Some(5), Some(9))
+	);
+	assert_eq!(lines.last().unwrap()["k"], "end");
+}
+
+/// A writer the test can read after the tracer is dropped.
+struct SharedBuffer(std::sync::Arc<std::sync::Mutex<Vec<u8>>>);
+
+impl std::io::Write for SharedBuffer {
+	fn write(
+		&mut self,
+		bytes: &[u8],
+	) -> std::io::Result<usize> {
+		self.0.lock().unwrap().extend_from_slice(bytes);
+		Ok(bytes.len())
+	}
+
+	fn flush(&mut self) -> std::io::Result<()> {
+		Ok(())
+	}
 }

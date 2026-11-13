@@ -69,15 +69,20 @@ T7. **Scrolls-children and scrolls-with-parent.** An element with scrolls-childr
 T8. **Anchors and resize.** Each element has four anchor flags (left, right, top, bottom; default top and left). When an element's width
     or height is changed through `setWidth` or `setHeight` to a different value, it is marked "size changed" and remembers its previous
     width and height (the previous value of the **latest** call, so two changes before the next update only report the second one's
-    difference; `setWidthSilent`, `setHeightSilent`, `ignoreWidthChange`, `ignoreHeightChange` and every anchor setter reset the remembered size to the
-    current size). At the next update of that element (T20, only if the element is enabled) the resize pass runs for the element, in
+    difference; `setWidthSilent`, `setHeightSilent`, `ignoreWidthChange`, `ignoreHeightChange` and every anchor setter reset **only the remembered size**, to the
+    current size, and **leave the size-changed mark as it is**: a change followed by one of them still gets its resize pass at the next update, with no delta for the children;
+    called alone on an element that is not marked, they mark nothing, as `setWidthSilent`, `setHeightSilent` and the store-only setters of T35 do not either; setting the value an element already has marks nothing).
+    A new element is marked size changed when it is made, so the stock calls its `onResize` once after creation, at the first update after it was added, even when the set-up code
+    calls anchor setters after the size is set, as the shipped classes do. Measured, nine cases of probe `A_tree_resize_marks` (run `resize_marks-20261111T202723Z-2f6ccf`; panel with a counting `onResize`;
+    count after creation 1 in every case; change calls then 3 frames; the count added by the change in brackets): `setWidth(120)` (1), `setWidth(120)` then `setAnchorTop(true)` (1), `setWidth(120)` then `ignoreWidthChange()` (1),
+    `setWidth(120)` then `setWidthSilent(120)` (1), `setWidthSilent(130)` alone (0), `setWidthOnly(130)` alone (0), `setHeight(70)` (1), `setAnchorRight(true)` alone (0), `setWidth(100)` to the same value (0). At the next update of that element (T20, only if the element is enabled) the resize pass runs for the element, in
     this order: (a) if the element has a parent that is marked size changed: let dx, dy be the parent's current size minus the parent's
     remembered size; if the element is anchored bottom and not top, y += dy; if both top and bottom, height += dy (through `setHeight`, so the
     child is itself marked size changed and remembers its previous height); if anchored right and not left, x += dx; if both left and
     right, width += dx (through `setWidth`); (b) call the table's `onResize(table, width, height)` (current width and height, protected call), if
     present; (c) run the same pass for each child, last child first; (d) clear the size-changed mark and set the remembered size to the
     current size. Because a parent runs its pass before its children's update, a child anchored to a parent sees the parent's delta
-    in the same frame. Source: E; probe A_tree_anchors.
+    in the same frame. Source: E; probes A_tree_anchors and A_tree_resize_marks (oracle, the nine cases above).
 T9. **Size changed by a child pass.** Step (a) of T8 uses `setHeight` and `setWidth`, so a stretched child is itself marked size changed
     and its own anchored children are adjusted when the pass reaches them in (c) (the pass recurses with the child's mark still set).
     Source: E; probe A_tree_anchors.

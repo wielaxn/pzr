@@ -1,6 +1,7 @@
 //! The item rules, pure: weights, container capacity, room for an item, the item store, food, drainables, condition, fluids, loot.
 
 pub mod capacity;
+pub mod clothing_looks;
 pub mod condition;
 pub mod drainable;
 pub mod environment;
@@ -12,6 +13,7 @@ pub mod inventory;
 pub mod loot;
 pub mod moveable_weight;
 pub mod quirks;
+pub mod switches;
 pub mod room;
 mod script_values;
 pub mod tunables;
@@ -19,5 +21,7 @@ pub mod use_rules;
 pub mod weapon;
 pub mod weights;
 
+#[cfg(test)]
+mod creation_tests;
 #[cfg(test)]
 mod test_support;

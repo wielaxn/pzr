@@ -34,6 +34,14 @@ fn sound_table() -> SoundTable {
 	door.category = "Object".to_owned();
 	door.clips = vec![SoundClip::event("Object/Door/Open"), SoundClip::event("Object/Door/Open2")];
 	table.insert(door);
+	for (name, event) in
+		[("UIHighlightMainMenuItem", "UI/Highlight"), ("UIClickToStart", "UI/ClickToStart")]
+	{
+		let mut script = SoundScript::new(name);
+		script.category = "UI".to_owned();
+		script.clips = vec![SoundClip::event(event)];
+		table.insert(script);
+	}
 	let mut engine = SoundScript::new("EngineLoop");
 	engine.category = "Vehicle".to_owned();
 	engine.looped = true;
@@ -151,7 +159,22 @@ fn stopping_a_ui_sound_stops_it_and_it_is_no_longer_playing() {
 		 m:stopUISound(id)
 		 return m:isPlayingUISound(id)",
 	);
-	assert_eq!(results[0].as_bool(), Some(false));
+	assert_eq!(
+		results[0].as_bool(),
+		Some(true),
+		"the stop is carried out by the emitter's next tick"
+	);
+	f.api.sound().tick_ui_emitter();
+	assert_eq!(
+		f.run("return getSoundManager():isPlayingUISound('UIClick')")[0].as_bool(),
+		Some(true),
+		"not in the frame of the call"
+	);
+	f.api.sound().tick_ui_emitter();
+	assert_eq!(
+		f.run("return getSoundManager():isPlayingUISound('UIClick')")[0].as_bool(),
+		Some(false)
+	);
 	assert!(f.calls().iter().any(|call| matches!(call, RecordedCall::Stop { .. })));
 }
 
@@ -318,13 +341,13 @@ fn pausing_and_the_volumes_are_kept_and_reach_the_backend() {
 		.calls()
 		.iter()
 		.filter_map(|call| match call {
-			RecordedCall::Pause {
+			RecordedCall::PauseGameSound {
 				paused,
 			} => Some(*paused),
 			_ => None,
 		})
 		.collect();
-	assert_eq!(pauses, [true, true, false]);
+	assert_eq!(pauses, [true, true, false], "the game's sound is paused, not the whole mix");
 	let volumes: Vec<f64> = (0..4).map(|i| number(&results, i)).collect();
 	assert_eq!(volumes, [0.25, 1.0, 0.0, 0.75]);
 }
@@ -458,4 +481,207 @@ fn over_the_api_list_the_sound_classes_work_and_the_rest_stay_placeholders() {
 		f.log.borrow()
 	);
 	assert_eq!(f.plays().len(), 1);
+}
+
+// the interface audio of the first slice of the audio pass (spec/audio/ui.md)
+
+/// The calls of the recording backend after the first `from` of them.
+fn calls_since(
+	f: &Fixture,
+	from: usize,
+) -> Vec<RecordedCall> {
+	f.calls().split_off(from)
+}
+
+fn sets_of(calls: &[RecordedCall]) -> Vec<(String, f32)> {
+	calls
+		.iter()
+		.filter_map(|call| match call {
+			RecordedCall::SetGlobal {
+				name,
+				value,
+			} => Some((name.clone(), *value)),
+			RecordedCall::SetVca {
+				path,
+				volume,
+			} => Some((path.clone(), *volume)),
+			_ => None,
+		})
+		.collect()
+}
+
+#[test]
+fn a_nil_or_empty_name_gives_zero_and_sends_nothing() {
+	let f = fixture();
+	let results = f.run(
+		"local m = getSoundManager()
+		 return m:playUISound(nil), m:playUISound('')",
+	);
+	assert_eq!((number(&results, 0), number(&results, 1)), (0.0, 0.0));
+	assert!(f.calls().is_empty());
+}
+
+#[test]
+fn two_ui_sounds_in_one_frame_start_two_instances_and_nothing_else_is_sent() {
+	let f = fixture();
+	f.run(
+		"local m = getSoundManager()
+		 m:playUISound('UIClick')
+		 m:playUISound('UIClick')",
+	);
+	let calls = f.calls();
+	assert_eq!(calls.len(), 2, "one play for each call and no parameter, volume or property");
+	assert!(calls.iter().all(
+		|call| matches!(call, RecordedCall::Play { parameters, .. } if parameters.is_empty())
+	));
+}
+
+#[test]
+fn stopping_a_playing_ui_sound_stops_it_with_the_fade_the_event_is_authored_with() {
+	let f = fixture();
+	f.run("local m = getSoundManager() m:stopUISound(m:playUISound('UIClick'))");
+	assert!(
+		!f.calls().iter().any(|call| matches!(call, RecordedCall::Stop { .. })),
+		"not before the emitter's tick"
+	);
+	f.api.sound().tick_ui_emitter();
+	assert!(
+		!f.calls().iter().any(|call| matches!(call, RecordedCall::Stop { .. })),
+		"not in the frame of the call"
+	);
+	f.api.sound().tick_ui_emitter();
+	assert!(f.calls().iter().any(|call| matches!(
+		call,
+		RecordedCall::Stop {
+			mode: pz_audio::StopMode::Fade,
+			..
+		}
+	)));
+}
+
+#[test]
+fn a_ui_sound_while_a_game_is_on_is_placed_at_the_listener_with_its_facing() {
+	let f = fixture();
+	let mut listener = Pose::at(10770.5, 10271.5, 0.0);
+	listener.forward = pz_audio::Vec3::new(-0.707_107, -0.707_107, 0.0);
+	listener.up = pz_audio::Vec3::new(0.0, 0.0, 1.0);
+	f.api.sound().set_ui_listener(Some(listener));
+	f.run("getSoundManager():playUISound('UIClick')");
+	assert_eq!(f.plays()[0].2, Placement::World(listener));
+	f.api.sound().set_ui_listener(None);
+	f.run("getSoundManager():playUISound('UIClick')");
+	assert_eq!(f.plays()[1].2, Placement::Screen);
+}
+
+#[test]
+fn the_music_state_names_map_to_zero_through_four_and_a_value_is_sent_only_when_it_changes() {
+	let f = fixture();
+	f.run(
+		"local m = getSoundManager()
+		 m:setMusicState('MainMenu')
+		 m:setMusicState('Loading')
+		 m:setMusicState('Loading')
+		 m:setMusicState('InGame')
+		 m:setMusicState('PauseMenu')
+		 m:setMusicState('Tutorial')
+		 m:setMusicState('NoSuchState')",
+	);
+	let sent = sets_of(&f.calls());
+	let state = |value: f32| ("MusicState".to_owned(), value);
+	assert_eq!(
+		sent,
+		[state(1.0), state(2.0), state(3.0), state(4.0)],
+		"MainMenu is the value the music started with"
+	);
+}
+
+#[test]
+fn pausing_the_sound_pauses_the_game_bus_and_sets_the_pause_music_state_and_resuming_reverses_it() {
+	let f = fixture();
+	f.run("local m = getSoundManager() m:setMusicState('InGame') m:pauseSoundAndMusic() m:resumeSoundAndMusic()");
+	let calls = f.calls();
+	let kinds: Vec<String> = calls
+		.iter()
+		.map(|call| match call {
+			RecordedCall::SetGlobal {
+				name,
+				value,
+			} => format!("{name} {value}"),
+			RecordedCall::PauseGameSound {
+				paused,
+			} => format!("pause {paused}"),
+			other => format!("{other:?}"),
+		})
+		.collect();
+	assert_eq!(
+		kinds,
+		["MusicState 2", "pause true", "MusicState 3", "pause false", "MusicState 2"]
+	);
+}
+
+#[test]
+fn the_volume_option_setters_move_their_handles_at_once_every_time() {
+	let f = fixture();
+	f.run(
+		"local core = getCore()
+		 core:setOptionSoundVolume(7)
+		 core:setOptionSoundVolume(7)
+		 core:setOptionMusicVolume(3)
+		 core:setOptionVehicleEngineVolume(0)
+		 core:setOptionJumpScareVolume(4)
+		 core:setOptionAmbientVolume(2)",
+	);
+	let vca = |path: &str, volume: f32| (path.to_owned(), volume);
+	assert_eq!(
+		sets_of(&f.calls()),
+		[
+			vca("vca:/Settings_Sfx", 0.7),
+			vca("vca:/Settings_Sfx", 0.7),
+			vca("vca:/Settings_Music", 0.3),
+			vca("vca:/Settings_VehicleEngines", 0.0),
+			vca("vca:/Settings_Ambience", 1.0),
+		],
+		"the jump-scare volume sends nothing and the ambient handle stays at full"
+	);
+}
+
+#[test]
+fn the_music_action_style_choice_sets_its_parameter_when_it_changes_and_the_library_sends_nothing()
+{
+	let f = fixture();
+	f.run(
+		"local core = getCore()
+		 core:setOptionMusicActionStyle(1)
+		 core:setOptionMusicActionStyle(2)
+		 core:setOptionMusicActionStyle(2)
+		 core:setOptionMusicLibrary(2)",
+	);
+	assert_eq!(sets_of(&f.calls()), [("MusicActionStyle".to_owned(), 1.0)]);
+}
+
+#[test]
+fn an_interface_sound_the_engine_plays_goes_the_same_way_as_one_the_lua_plays() {
+	let f = fixture();
+	let id = f.api.play_engine_ui_sound("UIClickToStart");
+	assert!(!id.is_none());
+	assert_eq!(f.plays()[0].1, "event:/UI/ClickToStart");
+	let before = f.calls().len();
+	assert!(f.api.play_engine_ui_sound("NoSuchSound").is_none());
+	assert!(calls_since(&f, before).is_empty());
+}
+
+#[test]
+fn leaving_the_title_for_the_loading_screen_sets_the_music_state_and_puts_its_volume_back_to_the_option()
+ {
+	let f = fixture();
+	f.api.sound().title_left_for_loading(7);
+	f.api.sound().game_started();
+	assert_eq!(
+		sets_of(&f.calls()),
+		[
+			("MusicState".to_owned(), 1.0),
+			("vca:/Settings_Music".to_owned(), 0.7),
+			("MusicState".to_owned(), 2.0),
+		]
+	);
 }

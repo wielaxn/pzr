@@ -24,9 +24,25 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 	tank_changes(b).build()
 }
 
-fn this_tank(c: &Ctx<'_, '_>) -> Result<FluidTankId, Exception> {
-	match c.this()? {
-		Target::Tank(tank) => Ok(tank),
+/// Runs `act` on the fluid container the call was made on: a free-standing one or the one an item has of its own. Some reads settle pending
+/// amounts, so the container is borrowed for change.
+fn with_container<R>(
+	c: &Ctx<'_, '_>,
+	act: impl FnOnce(&mut pz_items::fluids::FluidContainer, &pz_items::fluids::FluidBook) -> R,
+) -> Result<R, Exception> {
+	let target = c.this()?;
+	let mut world = c.host.world_mut()?;
+	let data = world.item_data().map_err(fail)?;
+	match target {
+		Target::Tank(tank) => Ok(act(world.fluid_tanks_mut().get_mut(tank), &data.fluids)),
+		Target::ItemFluids(item) => {
+			let mut items = world.items_mut();
+			let container = items
+				.item_mut(item)
+				.fluid_container_mut()
+				.ok_or_else(|| fail("the item has no fluid container"))?;
+			Ok(act(container, &data.fluids))
+		}
 		_ => Err(fail("not a fluid container")),
 	}
 }
@@ -78,15 +94,12 @@ fn tank_statics(b: ClassBuilder) -> ClassBuilder {
 	)
 }
 
-/// A read of the tank (some reads settle pending amounts, so the tank is borrowed for change).
+/// A read of the container.
 fn tank_read(
 	c: &Ctx<'_, '_>,
 	read: impl FnOnce(&mut pz_items::fluids::FluidContainer, &pz_items::fluids::FluidBook) -> Return,
 ) -> Result<Return, Exception> {
-	let tank = this_tank(c)?;
-	let mut world = c.host.world_mut()?;
-	let data = world.item_data().map_err(fail)?;
-	Ok(read(world.fluid_tanks_mut().get_mut(tank), &data.fluids))
+	with_container(c, read)
 }
 
 fn tank_reads(b: ClassBuilder) -> ClassBuilder {
@@ -102,17 +115,12 @@ fn tank_reads(b: ClassBuilder) -> ClassBuilder {
 			tank_read(c, |t, _| Return::Float(t.primary_fluid().map_or(0.0, |entry| entry.amount)))
 		})
 		.method("getPrimaryFluid", &[], "Fluid", |c| {
-			let tank = this_tank(c)?;
-			let mut world = c.host.world_mut()?;
-			let primary = world.fluid_tanks_mut().get_mut(tank).primary_fluid();
-			Ok(match primary {
-				Some(entry) => c.host.object(&world, Target::Fluid(entry.fluid)),
-				None => Return::Null,
-			})
+			let primary = with_container(c, |t, _| t.primary_fluid().map(|entry| entry.fluid))?;
+			let world = c.host.world()?;
+			Ok(primary.map_or(Return::Null, |fluid| c.host.object(&world, Target::Fluid(fluid))))
 		})
 		.method("getColor", &[], "Color", |c| {
-			let tank = this_tank(c)?;
-			let [r, g, b] = c.host.world_mut()?.fluid_tanks_mut().get_mut(tank).colour();
+			let [r, g, b] = with_container(c, |t, _| t.colour())?;
 			Ok(make_colour(c.host.client(), COLOR_CLASS, [r, g, b, 1.0]))
 		})
 		.method("canAddFluid", &[class("Fluid")], "boolean", |c| {

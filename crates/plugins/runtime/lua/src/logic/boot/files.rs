@@ -24,6 +24,8 @@ impl Pass {
 	pub const DEDICATED_SERVER: [Pass; 2] = [Pass::Shared, Pass::Server];
 	/// The passes of a client at start-up, in run order.
 	pub const CLIENT: [Pass; 2] = [Pass::Shared, Pass::Client];
+	/// The folders a client lists at start-up: the server folder runs later, when a game is loaded.
+	pub const CLIENT_AND_SERVER: [Pass; 3] = [Pass::Shared, Pass::Client, Pass::Server];
 
 	/// The folder name under `media/lua`.
 	pub fn folder(self) -> &'static str {

@@ -35,6 +35,7 @@ fn plan_chooses_the_cuts_lists_the_sprites_places_them_and_orders_them() {
 			"find_visible_squares",
 			"remember_seen_squares",
 			"light_the_squares",
+			"read_shadow_casters",
 			"cast_vision_shadow",
 			"find_kept_lists",
 			"split_missing_lists",

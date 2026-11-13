@@ -29,12 +29,10 @@ pz-core = { path = "../../../libs/core" }
 # LoadLibrary on Windows). Reason: a platform binding that is not worth writing by hand (docs/design/audio.md, section 5);
 # nothing of FMOD is linked at build time or shipped. Licence ISC (THIRD_PARTY_NOTICES.md). Already in the build through wgpu.
 libloading = "0.8"
+# Quotes the texts of the call trace (`pzr-audio-trace/1` lines) and writes the lines of the `banks_probe` example (docs/dev/conventions.md: JSON
+# through serde_json). Licence MIT OR Apache-2.0 (THIRD_PARTY_NOTICES.md).
+serde_json = "1"
 
 [[example]]
 name = "banks_probe"
 path = "examples/banks_probe/main.rs"
-
-[dev-dependencies]
-# Writes the lines of the `banks_probe` example (docs/dev/conventions.md: JSON through serde_json). Dev-only. Licence
-# MIT OR Apache-2.0 (THIRD_PARTY_NOTICES.md).
-serde_json = "1"

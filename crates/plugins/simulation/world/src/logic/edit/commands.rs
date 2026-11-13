@@ -13,7 +13,7 @@ use super::error::WorldEditError;
 use crate::object_state::StateChange;
 use crate::terrain::ObjectData;
 use crate::view::ObjectState;
-use crate::view::{SpriteId, SquarePos};
+use crate::view::{RoomId, SpriteId, SquarePos};
 
 /// Where in a square's list a new object goes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -64,6 +64,10 @@ pub enum WorldEdit {
 		pos: SquarePos,
 		index: usize,
 		change: StateChange,
+	},
+	/// Marks a room as having had its roof floors added, so that a player standing over it later adds nothing (cutaway.md C31 a).
+	FixRoofRoom {
+		room: RoomId,
 	},
 }
 

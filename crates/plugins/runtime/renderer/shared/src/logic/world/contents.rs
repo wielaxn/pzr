@@ -8,7 +8,7 @@ use crate::sprites::MaskPart;
 
 use super::passes::DrawPass;
 use super::roles::{Edge, ObjectRole};
-use crate::lighting::{LitAs, lit_as};
+use crate::lighting::LitAs;
 
 /// One object of a square: the sprite it shows and the sprites attached to it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -183,7 +183,7 @@ impl SquareContents {
 						lit_as: if o.ambient_lit {
 							LitAs::Ambient
 						} else {
-							lit_as(o.role)
+							crate::lighting::lit_as_named(o.role, name)
 						},
 					})
 					.collect();

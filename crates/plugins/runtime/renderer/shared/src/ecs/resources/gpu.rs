@@ -5,6 +5,8 @@ use std::sync::{Arc, Mutex};
 use crate::aim_marker::MarkerDraw;
 use crate::gpu::GpuContext;
 use crate::rules::RenderRules;
+use crate::types::canvas_depth::CanvasDepth;
+use crate::types::posed_body::PosedBody;
 use crate::view::WorldPainter;
 
 /// The device of the view. The program that opens the GPU fills it; without it the canvas systems do not run and the app makes frames
@@ -32,6 +34,8 @@ impl PaintDevice {
 /// The part of a canvas to put through the final pass into a texture.
 pub struct Show {
 	pub canvas: wgpu::Texture,
+	/// The depth of the canvas's sprites and the key it is counted from: what the bodies drawn over the part meet.
+	pub depth: Arc<CanvasDepth>,
 	/// Where the picture starts in the canvas, in pixels.
 	pub origin: (u32, u32),
 	/// The size of the world picture of the window in the canvas.
@@ -39,8 +43,13 @@ pub struct Show {
 	pub window: (u32, u32),
 	pub rules: RenderRules,
 	pub target: wgpu::Texture,
+	/// The vision polygon cast for the camera of this part, laid over the part's floors before anything is drawn over them (none: no polygon).
+	pub polygon: Option<std::sync::Arc<crate::lighting::vision_shadow::VisionShadow>>,
 	/// The aim marker laid on the picture after the final pass (empty when the player does not aim), in drawing order.
 	pub marker: Vec<MarkerDraw>,
+	/// The bodies the picture's canvas leaves out, drawn over the part of the canvas before the final pass, at the places and in the poses of
+	/// the pass that shows them (the host's player layer; empty when the canvas holds the body).
+	pub bodies: Vec<PosedBody>,
 }
 
 /// What the Compose stage puts on the target next. The host puts a request in before it ticks; the system that draws it takes it out.
@@ -75,13 +84,6 @@ impl Show {
 		&self,
 		painter: &dyn WorldPainter,
 	) {
-		painter.show(
-			&self.canvas,
-			self.origin,
-			self.picture,
-			self.window,
-			&self.rules,
-			&self.target,
-		);
+		painter.show(self);
 	}
 }

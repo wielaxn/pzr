@@ -17,3 +17,6 @@ pz-options = { path = "../../core/options" }
 pz-render-shared = { path = "../renderer/shared" }
 pz-camera = { path = "../camera" }
 pz-player = { path = "../../simulation/player" }
+pz-items = { path = "../../simulation/items" }
+pz-animation = { path = "../../simulation/animation" }
+pz-lua-classes = { path = "../lua_classes" }

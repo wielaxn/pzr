@@ -133,7 +133,7 @@ impl fmt::Display for SettingsError {
 				known,
 			} => write!(
 				f,
-				"unknown switch `{slug}` in {origin} (use the slug; the switches are: {known}; `--list-settings` prints them with their meaning)"
+				"unknown switch `{slug}` in {origin} (use the slug; the switches are: {known}; `pzr settings list` prints them with their meaning)"
 			),
 			SettingsError::UnknownNumber {
 				name,

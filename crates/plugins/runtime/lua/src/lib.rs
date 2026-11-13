@@ -21,17 +21,24 @@ pub mod ecs;
 pub mod logic;
 pub mod types;
 
+pub use ecs::interface_audio::InterfaceAudio;
 pub use ecs::lua_host::{DEFAULT_SURFACE_LIST, ImplementedApi, ImplementedClass, LuaHost};
-pub use ecs::lua_thread::{DeliveryFailure, clear_registry, deliver, install_registry};
+pub use ecs::lua_thread::{
+	DeliveryFailure, clear_registry, deliver, fire_now, fire_paused_tick, install_registry,
+};
 pub use ecs::plugin::LuaPlugin;
 pub use ecs::resources::lua_events::{LuaEventErrors, LuaEvents};
+pub use ecs::resources::lua_tick_count::LuaTickCount;
+pub use ecs::tick_events_plugin::LuaTickEventsPlugin;
 pub use ecs::shared_sound_backend::SharedSoundBackend;
 pub use logic::boot::{
 	BootError, BootReport, ClientStart, FileOutcome, FileReport, LuaFile, MissingModule,
-	MissingName, Pass, ResolutionChange, StartOptions, TermsScreen, boot_client_then,
+	MissingName, Pass, ResolutionChange, StartKind, StartOptions, TermsScreen, boot_client_then,
 	boot_dedicated_server, boot_dedicated_server_then, collect_files, spawn_regions_text,
 	start_client, start_dedicated_server,
 };
+pub use logic::boot::{Runner, run_server_folder};
+pub use logic::flow::{FlowContext, Machine, ProcessExit, Screen};
 pub use logic::frame::{
 	FrameReport, UpdateResult, begin_frame, render_interface, run_menu_frame, update_interface,
 };
@@ -40,14 +47,25 @@ pub use logic::install::{
 	Installed, InstalledClass, install_surface, install_surface_in, install_surface_with,
 };
 pub use logic::probe;
+pub use logic::sim_probe::{ProbeFiles, ProbeHost, ProbeRun, ProbeSet};
+pub use logic::sound_scripts::{read_install_sound_table, sound_table_of};
 pub use logic::stubs::{NotYetLog, PlaceholderStyle};
 pub use logic::surface::{
 	ClassEntry, ClassTableEntry, ConstantEntry, FiredEvent, FunctionOrigin, GlobalFunctionEntry,
 	Member, MemberKind, ShapeEntry, SignatureEntry, SurfaceError, SurfaceList,
 };
 pub use pz_lua_classes::sim_api;
+pub use pz_lua_classes::support::client::human_look::HumanLook;
 pub use pz_lua_classes::support::client::key_names::key_code_of_name;
+pub use pz_lua_classes::support::client::map_data_registry::{MapDataRegistry, RegistrationKind};
+pub use pz_lua_classes::support::client::started_world::{StartPlace, StartedWorld};
+pub use pz_lua_classes::support::client::zone_book::{ZoneBook, ZoneKind};
+pub use pz_lua_classes::support::random_seed::random_seed_from;
 pub use pz_lua_classes::support::handles::{
 	CHARACTER_KIND, character_bits, character_of, handle_status,
 };
+pub use pz_lua_classes::support::sound::SharedBackend;
+pub use types::character_dress::{CharacterDress, WornGarment};
+pub use types::game_link::GameLink;
+pub use types::game_speed::GameSpeed;
 pub use types::lua_event::{EventArgument, LuaEvent};

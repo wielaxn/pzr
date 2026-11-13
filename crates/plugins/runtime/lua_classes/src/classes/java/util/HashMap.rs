@@ -31,6 +31,7 @@ fn lookup(c: &Cx<'_, '_, ClientState>) -> Result<Option<Value>, pz_lua::Exceptio
 /// The class over the client state of one VM.
 pub fn build_over(client: &SharedClient) -> ClassDef {
 	StateClass::<ClientState>::new(client, CLASS_NAME, LONG_NAME)
+		.constructor(&[], |c| Ok(c.state.maps.make(CLASS_NAME, Vec::new())))
 		.method("size", &[], "int", |c| {
 			Ok(Return::Int(c.state.maps.with(c.call(), |pairs| pairs.len())? as i64))
 		})
@@ -42,6 +43,20 @@ pub fn build_over(client: &SharedClient) -> ClassDef {
 		})
 		.method("containsKey", &[ParamType::Object], "boolean", |c| {
 			Ok(Return::Bool(lookup(c)?.is_some()))
+		})
+		.method("put", &[ParamType::Object, ParamType::Object], "Object", |c| {
+			let key = c.value(0).unwrap_or(Value::Nil);
+			let value = c.value(1).unwrap_or(Value::Nil);
+			let previous = c.state.maps.with(c.call(), |pairs| {
+				match pairs.iter_mut().find(|(stored, _)| c.lua().raw_equal(stored, &key)) {
+					Some((_, stored)) => Some(std::mem::replace(stored, value)),
+					None => {
+						pairs.push((key, value));
+						None
+					}
+				}
+			})?;
+			Ok(previous.map_or(Return::Null, Return::Value))
 		})
 		.build()
 }

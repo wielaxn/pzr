@@ -9,14 +9,27 @@ use std::sync::atomic::Ordering;
 use super::commands::{Command, Shared, locked};
 use super::sys::{
 	Bus, Channel, ChannelGroup, EventDescription, EventInstance, FmodError, FunctionTable, Handle,
-	OpenError, RESULT_EVENT_NOT_FOUND, Stream, Sys, Vca,
+	InstanceState, OpenError, ParameterId, RESULT_EVENT_NOT_FOUND, Stream, Sys, Vca, take_markers,
 };
 use crate::logic::catalogue::EventCatalogue;
 use crate::logic::ids::SoundId;
-use crate::logic::sound_backend::{BankLoad, BankReport, FmodInfo, FmodOutput, Placement};
+use crate::logic::music::{MUSIC_EVENT, MUSIC_PARAMETERS, MusicMarker};
+use crate::logic::sound_backend::{
+	BankLoad, BankReport, FmodInfo, FmodOutput, Placement, StopMode,
+};
 
 /// The path of the master bus, which carries the master volume and the global pause.
 const MASTER_BUS_PATH: &str = "bus:/";
+
+/// The bus the game's own sound plays on; the pause of the game pauses it and leaves the music, the interface and voice chat alone
+/// (spec/audio/ui.md UA22).
+const IN_GAME_BUS_PATH: &str = "bus:/InGame";
+
+/// The channel group the game's non-bank sounds are paused with (spec/audio/ui.md UA1).
+const IN_GAME_GROUP: &str = "InGameNonBank";
+
+/// The channel group voice chat would use, created with the music (spec/audio/ui.md UA1).
+const VOICE_CHAT_GROUP: &str = "VOIP";
 
 /// Whether the thread goes on after a command.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -41,6 +54,8 @@ pub(super) struct Engine {
 	groups: HashMap<String, Handle<ChannelGroup>>,
 	buses: HashMap<String, Handle<Bus>>,
 	vcas: HashMap<String, Handle<Vca>>,
+	parameter_ids: HashMap<String, ParameterId>,
+	music: Option<Handle<EventInstance>>,
 }
 
 impl Engine {
@@ -60,6 +75,8 @@ impl Engine {
 			groups: HashMap::new(),
 			buses: HashMap::new(),
 			vcas: HashMap::new(),
+			parameter_ids: HashMap::new(),
+			music: None,
 		})
 	}
 
@@ -97,7 +114,7 @@ impl Engine {
 			Command::Stop {
 				id,
 				mode,
-			} => self.with_instance(id, |sys, instance| sys.stop_instance(instance, mode)),
+			} => self.stop(id, mode),
 			Command::SetPose {
 				id,
 				pose,
@@ -136,7 +153,7 @@ impl Engine {
 			Command::SetGlobal {
 				name,
 				value,
-			} => self.note(self.sys.set_global_parameter(&name, value)),
+			} => self.set_global(&name, value),
 			Command::SetVca {
 				path,
 				volume,
@@ -155,6 +172,16 @@ impl Engine {
 				group,
 				volume,
 			} => self.set_group_volume(&group, volume),
+			Command::PrepareMix => self.prepare_mix(),
+			Command::StartMusic => self.start_music(),
+			Command::PauseGame {
+				paused,
+			} => self.pause_game(paused),
+			Command::Mark {
+				name,
+				unix_ms,
+				game_frame,
+			} => self.sys.trace_mark(&name, unix_ms, game_frame),
 			Command::Update => self.update(),
 			Command::LoadBanks {
 				paths,
@@ -261,9 +288,88 @@ impl Engine {
 			self.note(self.sys.set_instance_parameter(instance, name, *value));
 		}
 		self.sys.start_instance(instance)?;
-		// Released after the start: FMOD frees the instance when it stops, and the handle stays usable until then.
-		self.note(self.sys.release_instance(instance));
 		Ok(instance)
+	}
+
+	/// Stops a sound with its mode and releases it in the same frame (spec/audio/ui.md UA11). A sound that ended on its own is not here any more.
+	fn stop(
+		&mut self,
+		id: SoundId,
+		mode: StopMode,
+	) {
+		let Some(instance) = self.instances.remove(&id) else {
+			return;
+		};
+		self.note(self.sys.stop_instance(instance, mode));
+		self.note(self.sys.release_instance(instance));
+		self.shared.sound_ended(id);
+	}
+
+	/// Sets a parameter shared by all events. The parameter's id is looked up once and the value is sent by id.
+	fn set_global(
+		&mut self,
+		name: &str,
+		value: f32,
+	) {
+		let id = match self.parameter_ids.get(name) {
+			Some(id) => *id,
+			None => match self.sys.global_parameter_id(name) {
+				Ok(id) => {
+					self.parameter_ids.insert(name.to_owned(), id);
+					id
+				}
+				Err(error) => return self.shared.note_error(format!("{name}: {error}")),
+			},
+		};
+		self.note(self.sys.set_global_parameter(id, value));
+	}
+
+	/// Makes the channel group the game's sounds are paused with.
+	fn prepare_mix(&mut self) {
+		if let Err(error) = self.group(IN_GAME_GROUP) {
+			self.shared.note_error(error.to_string());
+		}
+	}
+
+	/// Starts the music for the session: the voice chat group, the eight music parameters at 0, then the event with its marker callback
+	/// (spec/audio/ui.md UA4). Does nothing when it already runs.
+	fn start_music(&mut self) {
+		if self.music.is_some() {
+			return;
+		}
+		if let Err(error) = self.group(VOICE_CHAT_GROUP) {
+			self.shared.note_error(error.to_string());
+		}
+		for name in MUSIC_PARAMETERS {
+			self.set_global(name, 0.0);
+		}
+		match self.create_music_instance() {
+			Ok(instance) => self.music = Some(instance),
+			Err(error) => self.note_play_failure(MUSIC_EVENT, error),
+		}
+	}
+
+	fn create_music_instance(&mut self) -> Result<Handle<EventInstance>, FmodError> {
+		let description = self.event_description(MUSIC_EVENT)?;
+		let instance = self.sys.create_instance(description)?;
+		self.note(self.sys.watch_instance_markers(instance));
+		self.sys.start_instance(instance)?;
+		Ok(instance)
+	}
+
+	/// Pauses or resumes the game's own sound: the in-game bus and the game's channel group (spec/audio/ui.md UA22).
+	fn pause_game(
+		&mut self,
+		paused: bool,
+	) {
+		match self.bus(IN_GAME_BUS_PATH) {
+			Ok(bus) => self.note(self.sys.set_bus_paused(bus, paused)),
+			Err(error) => self.shared.note_error(error.to_string()),
+		}
+		match self.group(IN_GAME_GROUP) {
+			Ok(group) => self.note(self.sys.set_group_paused(group, paused)),
+			Err(error) => self.shared.note_error(error.to_string()),
+		}
 	}
 
 	fn set_volume(
@@ -388,23 +494,37 @@ impl Engine {
 		}
 	}
 
-	/// The per-frame update: run FMOD, then notice which sounds ended.
+	/// The per-frame update: notice which sounds ended and release them, look after the music, then run FMOD and take what its callbacks reported.
 	fn update(&mut self) {
+		self.reap_ended_sounds();
+		self.keep_music_playing();
 		self.note(self.sys.update());
 		self.shared.updates.fetch_add(1, Ordering::Relaxed);
-		self.reap_ended_sounds();
+		self.pass_on_markers();
 	}
 
+	/// Releases every instance that stopped, in the frame it is seen stopped (spec/audio/ui.md UA10), and lets go of the ones FMOD forgot.
 	fn reap_ended_sounds(&mut self) {
-		let sys = &self.sys;
-		let shared = &self.shared;
-		self.instances.retain(|id, instance| {
-			let ended = sys.instance_is_stopped(*instance);
-			if ended {
-				shared.sound_ended(*id);
+		let mut ended = Vec::new();
+		for (id, instance) in &self.instances {
+			match self.sys.instance_state(*instance) {
+				InstanceState::Alive => {}
+				InstanceState::Stopped => ended.push((*id, Some(*instance))),
+				InstanceState::Gone => ended.push((*id, None)),
 			}
-			!ended
-		});
+		}
+		for (id, instance) in ended {
+			self.instances.remove(&id);
+			if let Some(instance) = instance {
+				self.note(self.sys.release_instance(instance));
+			}
+			self.shared.sound_ended(id);
+		}
+		self.reap_ended_streams();
+	}
+
+	fn reap_ended_streams(&mut self) {
+		let sys = &self.sys;
 		let finished: Vec<SoundId> = self
 			.streams
 			.iter()
@@ -417,6 +537,30 @@ impl Engine {
 			}
 			self.shared.sound_ended(id);
 		}
+	}
+
+	/// The music instance is read every frame; one found not playing is made and started again (spec/audio/ui.md UA4).
+	fn keep_music_playing(&mut self) {
+		let Some(instance) = self.music else {
+			return;
+		};
+		if self.sys.instance_state(instance) == InstanceState::Alive {
+			return;
+		}
+		self.music = None;
+		self.start_music();
+	}
+
+	fn pass_on_markers(&mut self) {
+		let markers = take_markers();
+		if markers.is_empty() {
+			return;
+		}
+		let mut waiting = locked(&self.shared.markers);
+		waiting.extend(markers.into_iter().map(|marker| MusicMarker {
+			name: marker.name,
+			position_ms: marker.position_ms,
+		}));
 	}
 
 	/// Loads the banks in order, then reads what they hold into a new catalogue and publishes it.
@@ -450,6 +594,8 @@ impl Engine {
 		for bank in self.sys.banks().unwrap_or_default() {
 			catalogue.record_bank(self.sys.bank_string_count(bank).unwrap_or(0));
 			for event in self.sys.bank_events(bank).unwrap_or_default() {
+				// asked for in the background for every event, as the stock does at start (a failing request changes nothing)
+				let _ = self.sys.load_event_sample_data(event);
 				let info = self.sys.event_path(event).map(|path| self.sys.event_info(event, path));
 				catalogue.record_event(info);
 			}

@@ -4,11 +4,13 @@
 
 use std::path::Path;
 
-use crate::ecs::lua_thread::{clear_registry, install_registry};
+use crate::ecs::lua_thread::{clear_registry_of, install_registry};
+use crate::types::game_link::{GameLink, LinkParts};
 use crate::logic::boot::{
-	BootReport, ClientStart, StartOptions, boot_client_then, boot_dedicated_server_then,
-	start_client, start_dedicated_server,
+	BootReport, ClientStart, Runner, StartKind, StartOptions, boot_client_then,
+	boot_dedicated_server_then, start_client, start_dedicated_server,
 };
+use crate::logic::flow::{FlowContext, Machine, Screen, make_new_character};
 use crate::logic::frame::{FrameReport, run_menu_frame};
 use crate::logic::host::{EventRegistry, HostApi, HostRole, read_make_up_definitions};
 use crate::logic::install::{Installed, install_surface_with};
@@ -23,16 +25,21 @@ use pz_actors::looks::dressing::defaults::{DefaultClothing, GarmentForms};
 use pz_actors::looks::dressing::location_groups::LocationGroups;
 use pz_actors::looks::dressing::make_up::MakeUpDefinition;
 use pz_assets::InterfaceTextures;
+use pz_audio::{SoundId, SoundTable};
 use pz_core::local_config::repo_root;
 use pz_items::environment::ItemEnvironment;
 use pz_lua::{Lua, LuaOptions, Value};
 use pz_lua_classes::sim_api::{CellLayout, OptionBook, SimApi, SimInputs};
 use pz_lua_classes::support::client::SharedClient;
+use pz_lua_classes::support::client::credits_book::{CreditsBook, DEFAULT_CREDITS_FILE};
+use pz_lua_classes::support::client::credits_constants::install_credit_constants;
 use pz_lua_classes::support::client::definition_book::DefinitionBook;
 use pz_lua_classes::support::client::font_book::FontBook;
 use pz_lua_classes::support::client::holder_functions::install_holder_functions;
 use pz_lua_classes::support::client::options_state::OptionsState;
+use pz_lua_classes::support::client::started_world::StartedWorld;
 use pz_lua_classes::support::client::text_book::TextBook;
+use pz_lua_classes::support::sound::{SharedBackend, SoundHost};
 use pz_ui::logic::fonts::font_size_level;
 use pz_ui::{HostInput, PointerMode, UiFrame};
 
@@ -59,19 +66,17 @@ fn remove_server_only_events(lua: &Lua) -> Result<(), String> {
 	Ok(())
 }
 
-/// The folder of the specification tables the option objects are made from.
-const OPTION_TABLES_FOLDER: &str = "spec/data";
+/// The measured option tables the option objects are made from, compiled in like the other tables (no file is read at run time).
+const SANDBOX_OPTION_TABLE: &str = include_str!("../../../../../../spec/data/sandbox-options.tsv");
+const SERVER_OPTION_TABLE: &str = include_str!("../../../../../../spec/data/server-options.tsv");
 
 /// The sim API over an empty world: the option objects, the sound state, the clock and the enum classes that the client's Lua reads before a
 /// game exists. The world is filled when a game starts.
-fn client_sim_api(items: &Arc<ItemEnvironment>) -> Result<SimApi, String> {
-	let table = |name: &str| {
-		let path = repo_root().join(OPTION_TABLES_FOLDER).join(name);
-		std::fs::read_to_string(&path)
-			.map_err(|why| format!("cannot read {}: {why}", path.display()))
-	};
-	let options =
-		OptionBook::from_tables(&table("sandbox-options.tsv")?, &table("server-options.tsv")?)?;
+fn client_sim_api(
+	items: &Arc<ItemEnvironment>,
+	random_seed: u64,
+) -> Result<SimApi, String> {
+	let options = OptionBook::from_tables(SANDBOX_OPTION_TABLE, SERVER_OPTION_TABLE)?;
 	let setup = HostSetup {
 		item_data: Some(items.clone()),
 		..HostSetup::default()
@@ -85,7 +90,9 @@ fn client_sim_api(items: &Arc<ItemEnvironment>) -> Result<SimApi, String> {
 			room_to: (0, 0),
 		},
 	};
-	Ok(SimApi::new(world, inputs))
+	let api = SimApi::new(world, inputs);
+	api.host().seed_random(random_seed);
+	Ok(api)
 }
 
 /// The names a client implements by hand: for each class its instance methods and statics (the parents' included), and the global functions.
@@ -101,6 +108,8 @@ pub struct ImplementedClass {
 	pub long_name: String,
 	pub methods: Vec<String>,
 	pub statics: Vec<String>,
+	/// Whether `Class.new(...)` is implemented.
+	pub has_constructor: bool,
 }
 
 impl ImplementedApi {
@@ -118,6 +127,7 @@ impl ImplementedApi {
 				long_name: class.long_name.clone(),
 				methods: class.methods.iter().map(|m| m.name.clone()).collect(),
 				statics: class.statics.iter().map(|m| m.name.clone()).collect(),
+				has_constructor: !class.constructors.is_empty(),
 			})
 			.collect();
 		let functions = api.functions().iter().map(|f| f.name.clone());
@@ -152,6 +162,22 @@ pub struct LuaHost {
 	events: EventRegistry,
 	installed: Installed,
 	implemented: ImplementedApi,
+	api: Option<SimApi>,
+	/// The runner of the Lua files, kept for the server folder that runs when a game is loaded.
+	runner: Option<Runner>,
+	/// The screens of the client and where the machine is.
+	machine: RefCell<Machine>,
+	/// What the Lua world was made from, so it can be made again after a game or a reset.
+	restart: Option<Restart>,
+	/// The sound backend and table the Lua plays through, given again to a new Lua world.
+	sound_wiring: RefCell<Option<(SharedBackend, SoundTable)>>,
+}
+
+/// The inputs of `boot_client`, kept to make the Lua world again.
+struct Restart {
+	install: std::path::PathBuf,
+	surface_list: Option<std::path::PathBuf>,
+	start: ClientStart,
 }
 
 impl LuaHost {
@@ -188,6 +214,11 @@ impl LuaHost {
 			events,
 			installed,
 			implemented: ImplementedApi::default(),
+			api: None,
+			runner: None,
+			machine: RefCell::new(Machine::at_main_menu()),
+			restart: None,
+			sound_wiring: RefCell::new(None),
 		})
 	}
 
@@ -201,8 +232,8 @@ impl LuaHost {
 		let surface = read_surface(surface_list)?;
 		let lua = Lua::new(LuaOptions::default()).map_err(|why| why.to_string())?;
 		let items = Arc::new(ItemEnvironment::load_install(install)?);
-		let api = client_sim_api(&items)?;
-		let host = HostApi::for_client(api.host().client().clone());
+		let api = client_sim_api(&items, start.random_seed)?;
+		let host = HostApi::for_client(api.host().client().clone()).over_world_locations(api.host());
 		let client = host.client();
 		let textures = Arc::new(InterfaceTextures::read_install(install));
 		client.options.replace(OptionsState::over(start.options.clone()));
@@ -218,13 +249,21 @@ impl LuaHost {
 			&font_folder,
 			font_level,
 			start.dyslexic_font(),
+			start.fallback_glyph_font,
 		));
 		client.textures.borrow_mut().use_install(textures);
 		client.items.borrow_mut().use_catalog(items.catalog.clone());
-		let definitions = DefinitionBook::read_install(install, &client.texts.borrow())?;
+		let (definitions, auto_learn) =
+			DefinitionBook::read_install(install, &client.texts.borrow())?;
 		client.definitions.replace(definitions);
+		client.auto_learn.replace(auto_learn);
+		client
+			.credits
+			.replace(CreditsBook::read_file_or_empty(&repo_root().join(DEFAULT_CREDITS_FILE)));
 		client.cache_dir.replace(start.cache_dir.clone());
+		client.new_game_zombies.set(start.new_game_zombies);
 		client.install.replace(Some(install.to_path_buf()));
+		client.video.borrow_mut().use_library(pz_video::library_path(install));
 		let not_yet = host.client().not_yet.clone();
 		let style = PlaceholderStyle::NotYet(not_yet.clone());
 		let implemented = ImplementedApi::of(&api, &host);
@@ -233,9 +272,10 @@ impl LuaHost {
 			.map_err(|why| why.to_string())?;
 		host.install_globals(&lua).map_err(|why| why.to_string())?;
 		install_holder_functions(&lua).map_err(|why| why.to_string())?;
+		install_credit_constants(&lua, &client.credits.borrow())?;
 		remove_server_only_events(&lua)?;
 		let events = host.event_registry().ok_or("the host API is not installed")?;
-		let mut report = boot_client_then(&lua, install, |lua, report| {
+		let (mut report, runner) = boot_client_then(&lua, install, |lua, report| {
 			start_client(lua, &events, start, host.client(), report)
 		})
 		.map_err(|why| why.to_string())?;
@@ -250,7 +290,44 @@ impl LuaHost {
 			events,
 			installed,
 			implemented,
+			api: Some(api),
+			runner: Some(runner),
+			machine: RefCell::new(Machine::at_main_menu()),
+			restart: Some(Restart {
+				install: install.to_path_buf(),
+				surface_list: surface_list.map(Path::to_path_buf),
+				start: start.clone(),
+			}),
+			sound_wiring: RefCell::new(None),
 		})
+	}
+
+	/// The sound state of the client's Lua: its backend, the sound table, the music's state and markers. None for a dedicated server.
+	pub fn sound(&self) -> Option<&SoundHost> {
+		self.api.as_ref().map(SimApi::sound)
+	}
+
+	/// Gives the client's Lua a sound backend and a sound table: from now on `playUISound` and the other sound calls play on the backend, from
+	/// the table. A host without sound (a dedicated server) ignores it.
+	pub fn use_sound(
+		&self,
+		backend: SharedBackend,
+		table: SoundTable,
+	) {
+		if let Some(sound) = self.sound() {
+			sound.set_backend(backend.clone());
+			sound.set_sound_table(table.clone());
+			*self.sound_wiring.borrow_mut() = Some((backend, table));
+		}
+	}
+
+	/// Plays an interface sound the engine itself makes (the click that ends the loading screen) through the same path as the Lua's
+	/// `playUISound`. Nothing plays for a host without sound.
+	pub fn play_engine_ui_sound(
+		&self,
+		name: &str,
+	) -> Option<SoundId> {
+		self.api.as_ref().map(|api| api.play_engine_ui_sound(name))
 	}
 
 	/// The names the hand-written classes and functions implement (the rest are placeholders), for the harness that compares with the stock.
@@ -273,7 +350,54 @@ impl LuaHost {
 		&self.client
 	}
 
-	/// The body-location groups the shipped Lua built while it loaded: the slots of the clothes, their order and the matrices of
+	/// The world the loading screen's build made (the map with the chunks of the window, the start place, the window, the clock): the program that runs the
+	/// game takes it once, when the build has ended, and makes its simulation from it. None before the build ends, after it was taken and for a dedicated
+	/// server.
+	pub fn take_started_world(&self) -> Option<StartedWorld> {
+		self.client.take_started_world()
+	}
+
+	/// Runs the Lua files of the server folder in this VM, as the loading screen's entry does: the handlers of the world's events (the level handler that
+	/// rewrites the Fitness and Strength traits, the global object systems) are added by them. For a program that makes a character without a loading screen.
+	pub fn run_server_folder(&self) -> Result<(), String> {
+		let runner = self.runner.as_ref().ok_or("this host has no Lua files to run")?;
+		crate::logic::boot::run_server_folder(&self._lua, runner)
+			.map(|_| ())
+			.map_err(|why| why.to_string())
+	}
+
+	/// Makes the character of local player 0 from the description and traits the screens left, as the build's character step does, and fires its events: the
+	/// listeners' errors come back. For a program that makes the character without a loading screen (the checks of the creation rules).
+	pub fn make_new_character(&self) -> Result<Vec<crate::EventError>, String> {
+		let install = self.restart.as_ref().map(|restart| restart.install.as_path());
+		let cx = FlowContext {
+			lua: &self._lua,
+			client: &self.client,
+			events: &self.events,
+			api: self.api.as_ref(),
+			runner: self.runner.as_ref(),
+			install: install.unwrap_or_else(|| Path::new("")),
+		};
+		make_new_character(&cx).map_err(|why| why.to_string())
+	}
+
+	/// Tells the host that a simulation runs the game's updates from now on: the state machine fires no update event of its own and carries out only the
+	/// exit sequence, and the player's events carry the Lua's player. The game screen must have been entered (the player exists). The link it returns is
+	/// the simulation's way to the Lua: dropping it is the end of the game.
+	pub fn attach_world(&self) -> Result<GameLink, String> {
+		let api = self.api.as_ref().ok_or("this host has no client state to attach a world to")?;
+		self.client.flow.world_runs_updates.set(true);
+		let object_of = |chunk: &str| -> Result<Option<Value>, String> {
+			let answer = self._lua.eval(chunk, "=game-objects").map_err(|why| why.to_string())?;
+			Ok(answer.into_iter().next().filter(|value| !matches!(value, Value::Nil)))
+		};
+		let player = object_of("return getSpecificPlayer(0)")?;
+		let climate = object_of("return getClimateManager()")?;
+		let parts = LinkParts::new(self.client.clone(), api.host().clone(), player, climate);
+		Ok(GameLink::new(std::rc::Rc::new(parts)))
+	}
+
+	/// The body-location groups the Lua built while it loaded: the slots of the clothes, their order and the matrices of
 	/// exclusion, hidden models and alternate models (spec render.models.assembly.001 MA3).
 	pub fn body_locations(&self) -> &LocationGroups {
 		&self.body_locations
@@ -329,8 +453,65 @@ impl LuaHost {
 		&self,
 		now_ms: f64,
 	) -> Result<FrameReport, String> {
-		run_menu_frame(&self._lua, &self.client, &self.events, now_ms)
-			.map_err(|why| why.to_string())
+		let report = run_menu_frame(&self._lua, &self.client, &self.events, now_ms)
+			.map_err(|why| why.to_string())?;
+		// the interface emitter's tick follows the Lua's handlers (spec/audio/ui.md UA11)
+		if let Some(sound) = self.sound() {
+			sound.tick_ui_emitter();
+		}
+		Ok(report)
+	}
+
+	/// Runs one frame of the client on the screen its state machine is on: the main menu, the queue, the loading screen or the game (spec/ui/boot-and-flow.md
+	/// B7). The time is the caller's. The report says whether the Lua asked for the process to end or for its world to be made again ([`LuaHost::reset_lua`]).
+	pub fn run_frame(
+		&self,
+		now_ms: f64,
+	) -> Result<FrameReport, String> {
+		let install = self.restart.as_ref().map(|restart| restart.install.as_path());
+		let cx = FlowContext {
+			lua: &self._lua,
+			client: &self.client,
+			events: &self.events,
+			api: self.api.as_ref(),
+			runner: self.runner.as_ref(),
+			install: install.unwrap_or_else(|| Path::new("")),
+		};
+		let report =
+			self.machine.borrow_mut().run_frame(&cx, now_ms).map_err(|why| why.to_string())?;
+		// the interface emitter's tick follows the Lua's handlers (spec/audio/ui.md UA11)
+		if let Some(sound) = self.sound() {
+			sound.tick_ui_emitter();
+		}
+		Ok(report)
+	}
+
+	/// Makes the Lua world again, as the stock does after a game or on `ResetLua` (spec/ui/boot-and-flow.md B14b, B25): the old VM is dropped, a new one boots
+	/// the Lua files and fires the boot events for `kind`, and the options, the display size and the sound wiring carry over.
+	pub fn reset_lua(
+		&mut self,
+		kind: StartKind,
+	) -> Result<(), String> {
+		let restart = self.restart.take().ok_or("this host cannot make its Lua world again")?;
+		let mut start = restart.start;
+		start.kind = kind;
+		// the new Lua world goes on with the draws of the old one: a second game of a process is not the first one's again
+		start.random_seed = self.api.as_ref().map_or(start.random_seed, |api| api.host().random_state());
+		let options = self.client.options.borrow().store().clone();
+		start.options = options;
+		start.cache_dir = self.client.cache_dir.borrow().clone();
+		let display = self.client.display_size.get();
+		let lock_cursor = self.client.input.lock_cursor.get();
+		let wiring = self.sound_wiring.borrow().clone();
+		let fresh =
+			LuaHost::boot_client(&restart.install, restart.surface_list.as_deref(), &start)?;
+		fresh.client.display_size.set(display);
+		fresh.client.input.lock_cursor.set(lock_cursor);
+		if let Some((backend, table)) = wiring {
+			fresh.use_sound(backend, table);
+		}
+		*self = fresh;
+		Ok(())
 	}
 
 	/// Tells the host the size of the display's drawing area: the next frame gives the core's screen that size and fires `OnResolutionChange` when it changed
@@ -361,6 +542,35 @@ impl LuaHost {
 	/// turned into. The next call gives an empty list until another frame has run.
 	pub fn take_frame(&self) -> UiFrame {
 		self.client.finished_frame.borrow_mut().take()
+	}
+
+	/// The names of the events fired in this Lua world so far, in order.
+	pub fn fired_events(&self) -> Vec<String> {
+		self.events.fired_events()
+	}
+
+	/// The screen the state machine is on.
+	pub fn screen(&self) -> Screen {
+		self.machine.borrow().screen()
+	}
+
+	/// Waits until every open video has shown the frame its last draw asked for. A program that steps a simulated clock and paints each step calls this
+	/// between the frame and the paint, so the picture is the frame of that step; a window client does not.
+	pub fn settle_video(&self) {
+		self.client.video.borrow().settle_all();
+	}
+
+	/// Takes the draw list of the engine's own picture behind the interface (the title screen's background) of the last finished frame.
+	pub fn take_background(&self) -> UiFrame {
+		self.client.finished_background.borrow_mut().take()
+	}
+
+	/// The music reported its `Lightning` marker at `now_ms`: the title screen flashes (spec/audio/ui.md UA6).
+	pub fn lightning_marker(
+		&self,
+		now_ms: f64,
+	) {
+		self.machine.borrow_mut().lightning_marker(now_ms);
 	}
 
 	/// The textures of the install the draw list refers to, for the painter that loads their pictures.
@@ -394,6 +604,6 @@ impl LuaHost {
 
 impl Drop for LuaHost {
 	fn drop(&mut self) {
-		clear_registry();
+		clear_registry_of(&self.events);
 	}
 }

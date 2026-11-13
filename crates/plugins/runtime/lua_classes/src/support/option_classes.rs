@@ -8,6 +8,7 @@ use pz_actors::SimOptions;
 use pz_lua::{ClassDef, Exception, ParamType, Return, Value};
 
 use super::builder::{ClassBuilder, Ctx};
+use super::client::csv_list::split_csv_list;
 use super::host::{Host, fail};
 use super::options::{OptionKind, OptionSet, OptionValue};
 use super::sandbox_members::with_sandbox_members;
@@ -190,7 +191,7 @@ pub fn option_class(
 		OptionKind::Decimal => ParamType::Double,
 		OptionKind::Text | OptionKind::Paragraph => ParamType::Text,
 	};
-	ClassBuilder::new(host, name, &long_name)
+	let option = ClassBuilder::new(host, name, &long_name)
 		.method("getName", &[], "String", |c| {
 			let (set, at) = this_option(c)?;
 			Ok(Return::Text(with_set(c, set, |s| s.spec(at).name.clone())))
@@ -264,8 +265,27 @@ pub fn option_class(
 				rebuild_rule_options(c.host)?;
 			}
 			Ok(Return::Void)
-		})
-		.build()
+		});
+	with_split_csv_list(option, kind).build()
+}
+
+/// A text option's `getSplitCSVList`: the set of the comma-separated words of its value (spec/ui/core-and-misc-api.md N7).
+fn with_split_csv_list(
+	option: ClassBuilder,
+	kind: OptionKind,
+) -> ClassBuilder {
+	if !matches!(kind, OptionKind::Text | OptionKind::Paragraph) {
+		return option;
+	}
+	option.method("getSplitCSVList", &[], "HashSet", |c| {
+		let (set, at) = this_option(c)?;
+		let value = with_set(c, set, |s| s.value(at).clone());
+		let OptionValue::Text(text) = value else {
+			return Ok(Return::Null);
+		};
+		let words = split_csv_list(&text).iter().map(|word| Value::text(word)).collect();
+		Ok(c.host.client().lists.make("HashSet", words))
+	})
 }
 
 /// The translation key of an option's name: the sandbox table names it; a server option's is `UI_ServerOption_<name>`.
@@ -454,7 +474,7 @@ fn value_return(
 }
 
 /// Makes the rules read the option values as they are now.
-pub(super) fn rebuild_rule_options(host: &Host) -> Result<(), Exception> {
+pub(crate) fn rebuild_rule_options(host: &Host) -> Result<(), Exception> {
 	let options = SimOptions::from_source(&*host.options());
 	*host.world_mut()?.options_mut() = options;
 	Ok(())

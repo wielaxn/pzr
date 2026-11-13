@@ -1,18 +1,20 @@
 //! The textures a picture is drawn into, and getting a finished picture back from the GPU.
 
 use pz_render_shared::output::Picture;
+use pz_render_shared::view::CANVAS_DEPTH_FORMAT;
 
 use pz_render_shared::gpu::{GpuContext, GpuError};
 
 /// The format of every picture: 8 bits per channel, as the screen shows them.
 pub const COLOUR_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
-const DEPTH_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth24PlusStencil8;
+const DEPTH_FORMAT: wgpu::TextureFormat = CANVAS_DEPTH_FORMAT;
 pub const RGBA_BYTES: u32 = 4;
 
-/// The world pass's colour picture with its depth and stencil buffer.
+/// The world pass's colour picture, the picture of what the floors the polygon darkens contributed to it, and the depth and stencil buffer.
 pub struct WorldTarget {
 	pub colour: wgpu::Texture,
 	pub colour_view: wgpu::TextureView,
+	pub floor_view: wgpu::TextureView,
 	pub depth_view: wgpu::TextureView,
 }
 
@@ -52,26 +54,39 @@ pub fn make_world_target(
 	height: u32,
 ) -> WorldTarget {
 	let size = extent(width, height);
-	let colour = context.device.create_texture(&describe(
-		"world picture",
+	let usage = wgpu::TextureUsages::RENDER_ATTACHMENT
+		| wgpu::TextureUsages::TEXTURE_BINDING
+		| wgpu::TextureUsages::COPY_SRC;
+	let colour =
+		context.device.create_texture(&describe("world picture", COLOUR_FORMAT, size, usage));
+	let floor = context.device.create_texture(&describe(
+		"floors of the world picture",
 		COLOUR_FORMAT,
 		size,
-		wgpu::TextureUsages::RENDER_ATTACHMENT
-			| wgpu::TextureUsages::TEXTURE_BINDING
-			| wgpu::TextureUsages::COPY_SRC,
-	));
-	let depth = context.device.create_texture(&describe(
-		"depth and stencil",
-		DEPTH_FORMAT,
-		size,
-		// the 3D pass reads the depth the tiles left, for the depth test of the body's own samples
-		wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
+		usage,
 	));
 	WorldTarget {
 		colour_view: colour.create_view(&Default::default()),
-		depth_view: depth.create_view(&Default::default()),
+		floor_view: floor.create_view(&Default::default()),
+		depth_view: make_depth_view(context, width, height),
 		colour,
 	}
+}
+
+/// The depth and stencil buffer of a picture of this size.
+pub fn make_depth_view(
+	context: &GpuContext,
+	width: u32,
+	height: u32,
+) -> wgpu::TextureView {
+	let depth = context.device.create_texture(&describe(
+		"depth and stencil",
+		DEPTH_FORMAT,
+		extent(width, height),
+		// the 3D pass reads the depth the tiles left, for the depth test of the body's own samples
+		wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::TEXTURE_BINDING,
+	));
+	depth.create_view(&Default::default())
 }
 
 /// The picture the final pass draws.

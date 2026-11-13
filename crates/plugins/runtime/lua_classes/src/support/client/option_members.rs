@@ -137,11 +137,14 @@ pub fn change_option(
 	let changed = c.state.options.borrow_mut().change(key, text);
 	match changed {
 		Err(line) => c.state.log_line(line),
-		Ok(true) => {
-			follow_change(c, key);
-			announce_change(c, key);
+		Ok(was_changed) => {
+			if was_changed {
+				follow_change(c, key);
+				announce_change(c, key);
+			}
+			let value = c.state.options.borrow().value(key).to_owned();
+			c.state.tell_option_followers(key, &value);
 		}
-		Ok(false) => {}
 	}
 	nothing()
 }

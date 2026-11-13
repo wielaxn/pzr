@@ -8,6 +8,8 @@ use pz_entities::hecs::Entity;
 pub struct MoveIntent {
 	/// The direction of travel in the world's axes, a vector of length 1; `None` when no key gives one.
 	pub direction: Option<(f64, f64)>,
+	/// The angle the keys turn the body to, radians, single precision (animation-state AS25a); `None` when no key gives one.
+	pub wanted_angle: Option<f32>,
 	pub run_down: bool,
 	pub sprint_down: bool,
 	/// How many times the key went down since the last tick (the toggle options and the double tap act on the presses).

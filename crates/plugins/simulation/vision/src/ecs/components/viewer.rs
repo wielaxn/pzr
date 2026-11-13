@@ -14,17 +14,28 @@ use crate::logic::viewer::ViewerState;
 #[derive(Debug, Clone)]
 pub struct Viewer(pub ViewerState);
 
-/// Spawns a viewer: its state, a cone at game start, the shape that cone gives, and a field in which no square is seen. The three
-/// systems of the Vision stage move the last three from the first.
+/// The components of a viewer: its state, its radius, a cone at game start, the shape that cone gives, and a field in which no square is
+/// seen. The systems of the Vision stage move the last three from the first.
+pub type ViewerParts = (Viewer, ViewRadius, ConeState, ViewShape, SightField);
+
+pub fn viewer_parts(
+	state: ViewerState,
+	radius: ViewRadius,
+	tunables: &VisionTunables,
+) -> ViewerParts {
+	let cone = ConeState::at_start();
+	let shape = ViewShape::of(&state, &cone, tunables);
+	let square = state.square();
+	let field = SightField::blind(SquareArea::around(square.x, square.y, radius.0), square.z);
+	(Viewer(state), radius, cone, shape, field)
+}
+
+/// Spawns a viewer as an entity of its own.
 pub fn spawn_viewer(
 	world: &mut World,
 	state: ViewerState,
 	radius: ViewRadius,
 	tunables: &VisionTunables,
 ) -> Entity {
-	let cone = ConeState::at_start();
-	let shape = ViewShape::of(&state, &cone, tunables);
-	let square = state.square();
-	let field = SightField::blind(SquareArea::around(square.x, square.y, radius.0), square.z);
-	world.spawn((Viewer(state), radius, cone, shape, field))
+	world.spawn(viewer_parts(state, radius, tunables))
 }

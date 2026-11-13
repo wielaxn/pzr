@@ -1,0 +1,3 @@
+profession=doctor
+trait=athletic
+sandbox.Zombies=6

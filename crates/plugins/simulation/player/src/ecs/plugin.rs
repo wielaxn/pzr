@@ -6,6 +6,7 @@ use pz_entities::{Plugin, PluginCtx, PluginKey, deps};
 use pz_options::ControlOptions;
 use pz_stages::{SimStage, insert_unless_present};
 use pz_world::WorldPlugin;
+use pz_world::ecs::systems::apply_world_edits::apply_world_edits;
 use pz_world::ecs::systems::make_demanded_chunks::make_demanded_chunks;
 
 use crate::ecs::resources::aim_rules::AimRules;
@@ -16,6 +17,7 @@ use crate::ecs::resources::player_speed_source::PlayerSpeedSource;
 use crate::ecs::resources::smooth_stop::SmoothStop;
 use crate::ecs::resources::strafe_by_clips::StrafeByClips;
 use crate::ecs::resources::wall_clearance::WallClearance;
+use crate::ecs::systems::add_roof_floors_over_players::add_roof_floors_over_players;
 use crate::ecs::systems::character_separation::character_separation;
 use crate::ecs::systems::demand_squares_around_players::demand_squares_around_players;
 use crate::ecs::systems::player_aim::player_aim;
@@ -26,6 +28,7 @@ use crate::ecs::systems::player_speed_variables::player_speed_variables;
 use crate::ecs::systems::player_step::player_step;
 use crate::ecs::systems::player_strafe_variables::player_strafe_variables;
 use crate::ecs::systems::player_turning::player_turning;
+use crate::ecs::systems::publish_character_state::publish_character_state;
 use crate::types::PlayerControls;
 
 /// Gives an app the local player's movement: the [`PlayerKeys`] and [`PlayerAim`] the host sets, the systems of the World and Movement stages, and the
@@ -52,6 +55,9 @@ impl Plugin for PlayerPlugin {
 		insert_unless_present(ctx, PlayerControls::default());
 		insert_unless_present(ctx, ControlOptions::default());
 		ctx.add_system(SimStage::World, demand_squares_around_players).before(make_demanded_chunks);
+		ctx.add_system(SimStage::World, add_roof_floors_over_players)
+			.after(make_demanded_chunks)
+			.before(apply_world_edits);
 		build_movement_stage(ctx);
 	}
 }
@@ -67,4 +73,5 @@ fn build_movement_stage(ctx: &mut PluginCtx<'_>) {
 	ctx.add_system(stage, player_step).after(player_strafe_variables);
 	ctx.add_system(stage, player_collision).after(player_step);
 	ctx.add_system(stage, character_separation).after(player_collision);
+	ctx.add_system(stage, publish_character_state).after(player_gait);
 }

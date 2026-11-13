@@ -27,7 +27,6 @@ fn world(object: FlatObject) -> FlatWorld {
 	FlatWorld::new(tiles).with_square(HERE, &[FlatObject::plain("floor_0"), object])
 }
 
-
 fn drawn(world: &FlatWorld) -> (String, Option<String>) {
 	let tables = RenderTables::open(Path::new("/nonexistent-install"));
 	let render_world = RenderWorld::new(world, &tables);

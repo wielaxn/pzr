@@ -1,0 +1,2 @@
+# Rows of compare.py the harness cannot judge yet, one per line: the start of the difference text, then the reason. A row that no longer differs fails as stale.
+F11 flash peak the stock's flash is brighter than the lit picture alone (it adds to the dark picture); the painter has no additive blend yet

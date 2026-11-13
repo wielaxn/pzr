@@ -5,7 +5,6 @@
 
 use std::time::Duration;
 
-use clap::Parser;
 use pz_camera::logic::actions::HeldGaitKeys;
 use pz_camera::logic::camera::HeldDirections;
 use pz_client::args::Args;
@@ -22,7 +21,8 @@ const MOST_PER_UPDATE: f64 = 0.12;
 
 /// The command line of the game under test; `PZR_TEST_ARGS` adds flags (for example `--profile faithful` or `--no-animation`).
 fn test_arguments() -> Vec<String> {
-	let mut arguments = vec!["pz-client".to_owned(), "--single-player".to_owned()];
+	let mut arguments =
+		vec!["pz-client".to_owned(), "pzr".to_owned(), "play".to_owned()];
 	arguments.extend(
 		std::env::var("PZR_TEST_ARGS").unwrap_or_default().split_whitespace().map(str::to_owned),
 	);
@@ -170,7 +170,7 @@ fn spamming_toward_the_house_wall_never_crosses_it_or_jumps() {
 
 #[test]
 fn spamming_a_and_d_at_the_scene_start_never_jumps() {
-	// The start of `--single-player`: a chain-link fence and a gate lie north-east.
+	// The start of `pzr play`: a chain-link fence and a gate lie north-east.
 	for variant in ["clean", "gap", "overlap"] {
 		for seed in [4, 5] {
 			let Some((worst, still, total, _)) = spam((10690.5, 9377.5), "NE", "SW", variant, seed)

@@ -6,3 +6,7 @@ pub mod inventory_item;
 pub mod item_container;
 #[path = "types/mod.rs"]
 pub mod types;
+#[path = "ItemPickerJava.rs"]
+pub mod item_picker_java;
+#[path = "ItemPickerJava_KeyNamer.rs"]
+pub mod item_picker_java_key_namer;

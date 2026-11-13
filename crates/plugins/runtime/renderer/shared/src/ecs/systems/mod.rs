@@ -40,6 +40,7 @@ pub mod publish_plan;
 pub mod publish_scene_check;
 pub mod raw_square_lists;
 pub mod read_request;
+pub mod read_shadow_casters;
 pub mod read_square_facts;
 pub mod remember_seen_squares;
 pub mod repaint_missing_west_doors;

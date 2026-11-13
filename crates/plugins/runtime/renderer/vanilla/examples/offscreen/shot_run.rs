@@ -12,7 +12,9 @@ use pz_render_shared::scene::{Shot, unsupported_features};
 use pz_render_shared::sidecar::{RunInfo, SidecarParts, sidecar_json, sight_json, squares_json};
 use pz_render_shared::types::picture_request::SeenBefore;
 use pz_render_shared::view::{RenderTarget, RenderView};
-use pz_render_shared::world::{ModelledSight, OpenDoors, WorldLoad, WorldMap};
+use pz_render_shared::world::{
+	ModelledSight, OpenDoors, WorldLoad, WorldMap, add_roof_floors_over_player,
+};
 use pz_render_vanilla::TileRenderer;
 
 use crate::character_shot::CharacterRig;
@@ -136,10 +138,12 @@ fn render(
 	let started = Instant::now();
 	let shot = &stock_climate::with_stock_climate(shot, &options.stock_climate)?;
 	let shot = &stock_lights::with_stock_switches(shot, &options.stock_lights)?;
+	let shot = &stock_lights::with_stock_vertices(shot, &options.stock_vertices)?;
 	let camera = camera_of(shot, options.size);
 	for area in areas_to_load(shot, &camera) {
 		map.write().expect("nothing else holds the world").ensure_area(area);
 	}
+	add_roof_floors_under_the_scene_player(shot, map);
 	let world: SharedWorld = map.clone();
 	let open_doors = options.open_doors_for(&shot.shot_name)?;
 	let (frame, stats) = make_frame(shot, options, &world, view, &camera, &open_doors)?;
@@ -214,6 +218,20 @@ fn render(
 		seconds: started.elapsed().as_secs_f64(),
 		seams,
 	})
+}
+
+/// The scene's player stands at the scene's square from the first update: where that square is over a room with no roof floors yet, the
+/// world adds them (spec cutaway.md C31), and they stay for the shots after it, as in the stock run that took the scenes in turn.
+fn add_roof_floors_under_the_scene_player(
+	shot: &Shot,
+	map: &Arc<RwLock<WorldMap>>,
+) {
+	let (x, y) = shot.settings.player_position();
+	let square = (x.floor() as i32, y.floor() as i32, shot.settings.z);
+	let mut world = map.write().expect("nothing else holds the world");
+	if let Some(floors) = add_roof_floors_over_player(&mut world, square) {
+		eprintln!("{}: the player over a room adds {floors} roof floors", shot.shot_name);
+	}
 }
 
 /// The object checks only say that every scene object is in the draw list; they may fail when the sidecar names the

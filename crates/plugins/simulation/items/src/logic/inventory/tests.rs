@@ -2,12 +2,10 @@
 //! (spec/sim/items-containers.md W4, W6, R1, R4, R5, R6); the oracle cases run in `tests/sim_cases`.
 
 use super::{AcceptAnything, CharacterTraits, ContainerId, ItemId, ItemStore};
-use crate::logic::food::WorldAgeHours;
 use crate::logic::test_support::one;
 use crate::logic::tunables::Tunables;
 use pz_data_items::items::ItemLoad;
 
-const NOW: WorldAgeHours = WorldAgeHours(0.0);
 
 fn scripts() -> ItemLoad {
 	one("module T {
@@ -40,7 +38,7 @@ impl Fixture {
 		weight: Option<f32>,
 	) -> ItemId {
 		let script = self.load.catalog.get(full_type).expect("test item exists");
-		let item = self.store.create_item(script, &self.load.catalog, NOW);
+		let item = self.store.create_item(script, &self.load.catalog);
 		if let Some(weight) = weight {
 			self.store.item_mut(item).set_actual_weight(weight);
 		}

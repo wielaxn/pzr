@@ -1,5 +1,5 @@
 //! Reading a font description file: the text form of the public BMFont format, lines of `key=value` pairs after a word (`page`, `char`,
-//! `kerning`). Other lines (`info`, `common`, `chars`) say nothing the interface uses. spec/ui/fonts-and-text.md "Behaviour".
+//! `kerning`) and the baseline of the `common` line. Other lines (`info`, `chars`) say nothing the interface uses. spec/ui/fonts-and-text.md "Behaviour".
 
 use std::collections::HashMap;
 
@@ -17,6 +17,7 @@ pub fn parse_bitmap_font(text: &str) -> BitmapFont {
 		let kind = words.remove(0);
 		let pairs = pairs_of(&words);
 		match kind.as_str() {
+			"common" => font.base_line = number(&pairs, "base").unwrap_or(0),
 			"page" => add_page(&mut font, &pairs),
 			"char" => add_glyph(&mut font, &pairs),
 			"kerning" => add_kerning(&mut font, &pairs),
@@ -149,6 +150,7 @@ mod tests {
 		assert_eq!(font.kerning(65, 66), -2);
 		assert_eq!(font.kerning(66, 65), 0);
 		assert_eq!(font.highest_code(), 66);
+		assert_eq!(font.base_line, 38);
 	}
 
 	#[test]

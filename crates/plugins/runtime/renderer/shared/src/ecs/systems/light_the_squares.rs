@@ -13,7 +13,7 @@ use crate::ecs::resources::phase_times::PhaseTimes;
 use crate::ecs::resources::player_light::PlayerLight;
 use crate::ecs::resources::request::RenderRequest;
 use crate::ecs::resources::snapshot::Snapshot;
-use crate::lighting::{KeptLights, LightInputs, SquareLights, with_pan_margin};
+use crate::lighting::{KeptLights, LightInputs, SquareLights, SwitchRules, with_pan_margin};
 
 /// The squares of each level the picture draws, as the rectangles the light is made for.
 fn drawn_areas(visible: &VisibleTiles) -> Vec<(Level, LightArea)> {
@@ -86,8 +86,11 @@ pub fn light_the_squares(
 			inputs.sky,
 			light.seen.clone(),
 			inputs.nudges_walls,
-			&request.shot.switch_states,
-			request.shot.rooms_start_dark,
+			SwitchRules {
+				listed: &request.shot.switch_states,
+				unlisted_rooms_are_dark: request.shot.rooms_start_dark,
+			},
+			&request.shot.stock_vertices,
 		)
 		.with_vision_shadow_on(shadowed_level),
 	);

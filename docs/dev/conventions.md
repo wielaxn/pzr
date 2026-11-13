@@ -54,6 +54,7 @@ Record the reason next to the dependency in `Cargo.toml`, the licence in `THIRD_
 | `serde`, `serde_json` | JSON in tools, saves and harness output | in use in `xtask`, `pz-render-shared` (scene files, sidecars), `pz-probe-kit` (probe lines and JSON files for every probe), `pz-lua-api` (probe lines, boot report); add to other `crates/` when the engine reads or writes JSON in volume |
 | `toml`, `serde` | the settings file `pzr-settings.toml` (reader only, no writer) and the serialisable server-wide switch values (`pz-settings`) | in use (2026-11-04) |
 | `hecs` | entity storage behind the `pz-entities` facade | in use in `pz-entities` only, pinned `=0.11.2` (2026-11-03, milestone M2 foundation; [architecture](../design/architecture.md)) |
+| `bevy_ecs`, `bevy_tasks` | the scheduler comparison of `pz-entities` (`crates/core/benches/vs_bevy`, [ecs-benchmarks](../performance/ecs-benchmarks.md)): bevy's `Schedule` against ours on the same generated schedules. **Development dependencies only** of `pz-entities`: never a normal dependency, never in a shipped crate, no other bevy crate; `bevy_ecs` without default features (no reflection, no backtraces) and with the multi-threaded executor, `bevy_tasks` only to set the worker count. Pinned `=0.20.1`; MIT OR Apache-2.0; the reason is the owner's request (2026-11-12) to measure the ported scheduler against the best known one, which no code of our own can replace; a bench-only helper would still need it, and a dev-dependency adds nothing to the program (about 60 small crates, all permissive, in `THIRD_PARTY_NOTICES.md`) | in use as dev-dependency (2026-11-12) |
 | `wgpu` | renderer (`pz-render-vanilla` so far; Vulkan backend and WGSL only, no window) | in use (2026-11-03, milestone M1 first slice) |
 | `sdl3` (with `raw-window-handle`) | window, input, gamepad (`pz-platform`; audio later) | in use (2026-11-04, roadmap step 8.1): version 0.22, links the system SDL3 library through pkg-config (no network or C build at build time; the SDL library itself must ship with a release, Zlib licence), features `raw-window-handle` only |
 | `glam` | vectors, quaternions and matrices of the pose maths (`pz-skeleton`: `Vec3`, `Quat`, `Mat4`, `Affine3A` in its public API, so the animation plugin and the renderer share them); pinned `=0.34.3`, `f32` types only (`default-features = false`, `std`), pure Rust, no C toolchain; the game's own rules (sampler, mixer, root motion) are ours on top | in use (2026-11-08, roadmap 8.2b, task M2) |
@@ -62,6 +63,7 @@ Record the reason next to the dependency in `Cargo.toml`, the licence in `THIRD_
 | `memchr` | SIMD byte search (`pz-data-models`): the DirectX text reader finds the next brace, quote or comment when it skips a block, and the end of a line; pinned `=2.8.3`, already in the tree through `serde_json`; skipping is most of the clip files, and the change took the clips from 450 to 338 ms on one thread | in use (2026-11-08, roadmap 8.2b, DirectX reader speed-up) |
 | `wesl` | build dependency of `pz-render-vanilla`: assembles the shaders from their WESL parts (`src/shaders/<module>.wesl` and its folder, `import package::...`) into one WGSL string per module at build time (`build.rs`), exact version `=0.6.0` (pre-1.0), pure Rust | in use (2026-11-08, the shader split) |
 | `libloading` | opens the user's installed FMOD libraries at run time and resolves their functions by name (`pz-audio`, `fmod::sys`); ISC licence; nothing of FMOD is linked at build time or shipped | in use (2026-11-05, roadmap step 8.1, task A3; [audio](../design/audio.md) section 5). Already in the build through `wgpu` |
+| `libc` | the local time of the log stamps and `Logs/` folder names (`pz-log`, `clock/local_time.rs`, `localtime_r`; std has no local time); the one module of the crate with `unsafe`; MIT OR Apache-2.0; already in the build through `wgpu` and `sdl3` | in use (2026-11-12, logging task L1) |
 | `luajit-src` (source only, build dependency) and `cc` | the patched LuaJIT built by `pz-lua`'s build script; direct bindings, no `mlua` (2026-11-05) | in use |
 | An XML crate (`quick-xml`, `roxmltree`, `xmlparser`) | animation sets, action groups, mod XML | measured 2026-11-03 and not added: on the 6231 install files (3.03 MB) the in-house reader in `pz-data` takes 8.1 ms, quick-xml 9.2, xmlparser 9.5, roxmltree 12.1 (with the same `Element` tree built), and all four give equal trees. Reopen only if mod XML needs namespaces or DTD entities, or the in-house reader fails a robustness case. [Numbers](../plans/spikes/xml-crates.md); rerun with `cargo run --release -p pz-data --example xml_bench` |
 
@@ -297,3 +299,26 @@ the plan and the order are in `docs/design/audio.md` and `docs/plans/agent-queue
   sound hooks are designed with the traces and not retrofitted. Lighting, cut-away, vision, UI work, specs, harness and audit work with
   no player change continue.
 - A feature with a sound in the original lists the missing sound as an open item in its report, so the pass has the list.
+
+## Derived or fitted, and what else was happening (owner, 2026-11-11)
+
+Parity can go wrong by matching a measurement and not the game: a stock run has its own noise and quirks (a double step after a paused
+picture, positions rounded to 1/1024 tile, a fence climbed in the capture, a stale seen memory, the lighting-off picture darker
+outside a rhombus of chunks), and a constant fitted to it copies the sample. Every agent follows these rules from now on:
+
+1. **Mechanism before fit.** Look for the rule behind a number (the animation's own twist, the clips' travel, the property a tile
+   has) before fitting a constant to it. A fitted constant is the last resort and is written as one.
+2. **Mark every constant `derived` or `fitted`.** `derived`: it follows from a rule, a data file or a public document, and the source
+   is named. `fitted`: it was chosen to match measurements; the code comment starts `fitted:` and names the runs it was fitted on and
+   their number, and the ledger row's notes start `fitted:` with the same and with "replace with a rule when found". A review lists
+   the fitted constants of a pass in its report.
+3. **Hold out.** A fitted constant is checked on stock runs that were not used to fit it (a second set of scenes, other places, other
+   speeds or angles, another seed). The report gives the fit numbers and the hold-out numbers apart; a gap between them is a finding.
+4. **Ask of every stock capture what else was happening** before trusting it: paused updates (double steps), obstacles and climbs,
+   hitches under load (keep only clean runs), the display's own noise, rounded positions, seen memory and time of day, lit or lighting
+   off, the player's state (tired, sneaking, aiming), anything the script did before the shot. Say in the report what you checked.
+5. **A tolerance comes from the stock's own run-to-run spread**, never from our result, and a fit is not a pass: a row that passes
+   because the constant was tuned on it is reported as fitted, not as verified.
+6. **Do not copy the quirk of the measurement.** Copying a quirk of the game is the policy (faithful profiles); copying a quirk of
+   how it was measured is a defect. When an agent finds an artifact, the correction goes into the spec and the harness, not only
+   into the code.

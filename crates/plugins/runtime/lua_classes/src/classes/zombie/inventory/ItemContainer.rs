@@ -9,6 +9,14 @@ use pz_items::inventory::CharacterTraits;
 use pz_lua::{ClassDef, Exception, ParamType, Return};
 
 use crate::support::builder::{ClassBuilder, Ctx};
+use crate::support::container_action_members::action_members;
+use crate::support::container_add_members::add_members;
+use crate::support::container_args::this_container;
+use crate::support::container_constructors::constructors;
+use crate::support::container_find_members::find_members;
+use crate::support::container_finders::finder_members;
+use crate::support::container_place_members::place_members;
+use crate::support::container_remove_members::remove_members;
 use crate::support::host::{Host, fail};
 use crate::support::params::{FLOAT, INT, class, nothing};
 use crate::support::target::Target;
@@ -16,23 +24,16 @@ use crate::support::target::Target;
 pub const LONG_NAME: &str = "zombie.inventory.ItemContainer";
 
 pub fn build(host: &Rc<Host>) -> ClassDef {
-	let b = ClassBuilder::new(host, "ItemContainer", LONG_NAME).constructor(&[], |c| {
-		let mut world = c.host.world_mut()?;
-		let container = world.items_mut().add_free_container();
-		Ok(c.host.object(&world, Target::Container(container)))
-	});
+	let b = constructors(ClassBuilder::new(host, "ItemContainer", LONG_NAME));
 	let b = reads(b);
 	let b = capacity_reads(b);
 	let b = changes(b);
-	b.build()
-}
-
-/// The container the call was made on.
-fn this_container(c: &Ctx<'_, '_>) -> Result<pz_items::inventory::ContainerId, Exception> {
-	match c.this()? {
-		Target::Container(container) => Ok(container),
-		_ => Err(fail("not an item container")),
-	}
+	let b = action_members(b);
+	let b = add_members(b);
+	let b = remove_members(b);
+	let b = place_members(b);
+	let b = find_members(b);
+	finder_members(b).build()
 }
 
 /// The capacity traits of the character in argument `index`: a player's own, none for any other character.
@@ -80,9 +81,7 @@ fn reads(b: ClassBuilder) -> ClassBuilder {
 		Ok(Return::Bool(world.items().container(this_container(c)?).is_freezer()))
 	})
 	.method("getItems", &[], "ArrayList", |c| {
-		let target = Target::ItemList(this_container(c)?);
-		let world = c.host.world()?;
-		Ok(c.host.object(&world, target))
+		Ok(c.host.container_lists().list_of(c.host, this_container(c)?))
 	})
 }
 
@@ -146,19 +145,5 @@ fn changes(b: ClassBuilder) -> ClassBuilder {
 		let container = this_container(c)?;
 		c.host.world_mut()?.items_mut().set_container_type(container, c.text(0)?);
 		nothing()
-	})
-	.method("AddItem", &[ParamType::Text], "InventoryItem", |c| {
-		let container = this_container(c)?;
-		let mut world = c.host.world_mut()?;
-		let item = world.instance_item(c.text(0)?).map_err(fail)?;
-		world.items_mut().add_item(container, item);
-		Ok(c.host.object(&world, Target::Item(item)))
-	})
-	.method("AddItem", &[class("InventoryItem")], "InventoryItem", |c| {
-		let container = this_container(c)?;
-		let item = c.item_arg(0)?;
-		let mut world = c.host.world_mut()?;
-		world.items_mut().add_item(container, item);
-		Ok(c.host.object(&world, Target::Item(item)))
 	})
 }

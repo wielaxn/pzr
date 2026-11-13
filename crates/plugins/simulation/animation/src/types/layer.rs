@@ -9,10 +9,10 @@ pub struct Layer {
 	pub state: Option<String>,
 	pub nodes: Vec<LiveNode>,
 	pub transitions: Vec<TransitionTrack>,
+	/// How many nodes the layer has made: the id of the next one.
+	pub nodes_made: u32,
 	/// The "no condition passes" signal went out and no node has passed since (animation-state AS11).
 	pub signalled_no_node: bool,
-	/// The state the layer played at its last update.
-	pub last_state: Option<String>,
 }
 
 impl Layer {
@@ -20,18 +20,6 @@ impl Layer {
 		Layer {
 			state: Some(state.to_owned()),
 			..Layer::default()
-		}
-	}
-
-	/// The layer's state is another one than at the last update while nodes of the old state still play: the stock's reused sub-layer
-	/// starts the new state's nodes one update later (the turn clips of a walk begin the update after the child state `turning` gives way
-	/// to `turningMovement180`: trace `anim_turns`).
-	pub fn changes_state_over_playing_nodes(&self) -> bool {
-		match (&self.state, &self.last_state) {
-			(Some(now), Some(before)) => {
-				!now.eq_ignore_ascii_case(before) && self.nodes.iter().any(|live| !live.leaving)
-			}
-			_ => false,
 		}
 	}
 

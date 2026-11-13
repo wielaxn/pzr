@@ -5,13 +5,13 @@
 //! the chunks it holds.
 
 use std::fmt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::objects::TileSprites;
 use pz_core::WorldSeed;
 use pz_data::script::script_sources;
 use pz_data_maps::{DEFAULT_MAP_SETTING, MetaGrid, maps_root, open_map_folders};
-use pz_data_tiles::{load_sprite_table, read_entity_sprites, stock_tile_files};
+use pz_data_tiles::{SpriteTable, load_sprite_table, read_entity_sprites, stock_tile_files};
 
 use super::basements::{BasementPlan, BasementSource, PlacedBasements};
 use super::create::ChunkSource;
@@ -38,6 +38,8 @@ pub struct WorldRecipe {
 	pub save: Option<PathBuf>,
 	/// How many chunks the world keeps when asked to release some; `None` keeps every chunk it made.
 	pub max_loaded_chunks: Option<usize>,
+	/// The tile definitions when the caller has read them already ([`read_tile_table`]); `None`: the build reads them.
+	pub tiles: Option<SpriteTable>,
 }
 
 impl WorldRecipe {
@@ -54,8 +56,15 @@ impl WorldRecipe {
 			erosion,
 			save: None,
 			max_loaded_chunks: None,
+			tiles: None,
 		}
 	}
+}
+
+/// Reads the tile definitions of an install into the sprite name table: the stock files and the sprites the entity scripts name.
+pub fn read_tile_table(install: &Path) -> Result<SpriteTable, WorldBuildError> {
+	let entities = read_entity_sprites(&script_sources(install, &[])).map_err(build_error)?;
+	Ok(load_sprite_table(&stock_tile_files(install), &[], &entities))
 }
 
 /// Why a world could not be built.
@@ -87,6 +96,8 @@ pub struct WorldBuilder;
 impl WorldBuilder {
 	/// Reads the map folders, the tile definitions, places the basements and starts erosion. No chunk is made yet.
 	pub fn build(recipe: WorldRecipe) -> Result<WorldMap, WorldBuildError> {
+		#[cfg(feature = "build-counter")]
+		super::build_count::note_build();
 		let roots = vec![maps_root(&recipe.install)];
 		let found = open_map_folders(&recipe.map_setting, &roots).map_err(build_error)?;
 		let mut problems = Vec::new();
@@ -103,9 +114,10 @@ impl WorldBuilder {
 			_ => None,
 		};
 		let mut grid = MetaGrid::load(found.folders);
-		let entities =
-			read_entity_sprites(&script_sources(&recipe.install, &[])).map_err(build_error)?;
-		let table = load_sprite_table(&stock_tile_files(&recipe.install), &[], &entities);
+		let table = match recipe.tiles {
+			Some(table) => table,
+			None => read_tile_table(&recipe.install)?,
+		};
 		problems.extend(grid.problems.iter().cloned());
 		problems.extend(table.problems.iter().cloned());
 		let placed = PlacedBasements::make(

@@ -25,6 +25,8 @@ members = [
     "libs/protocol",
     "libs/lua",
     "libs/probe-kit",
+    "libs/log",
+    "libs/cli",
     "plugins/core/input",
     "plugins/core/settings",
     "plugins/core/options",
@@ -33,9 +35,11 @@ members = [
     "plugins/runtime/ui",
     "plugins/runtime/lua_classes",
     "plugins/runtime/lua",
+    "plugins/runtime/session",
     "plugins/runtime/lua_ports",
     "plugins/runtime/assets",
     "plugins/runtime/audio",
+    "plugins/runtime/video",
     "plugins/runtime/light",
     "plugins/runtime/save",
     "plugins/runtime/net",
@@ -65,9 +69,10 @@ members = [
 ]
 
 # External crates the apps share. `clap` parses the command lines of the client and the server (the plugins know no command line): derive
-# API, exact version, the features the derive needs and the help and error text, no colour or suggestions. Licence MIT OR Apache-2.0.
+# API, exact version, the features the derive needs, the help and error text, the environment variable of an option (`env`) and the nearest-name
+# suggestion for a mistyped command or option (`suggestions`, which brings `strsim`, MIT), no colour. Licence MIT OR Apache-2.0.
 [workspace.dependencies]
-clap = { version = "=4.6.7", default-features = false, features = ["derive", "std", "help", "usage", "error-context"] }
+clap = { version = "=4.6.7", default-features = false, features = ["derive", "std", "help", "usage", "error-context", "env", "suggestions"] }
 
 [workspace.package]
 # The version of every package of the workspace.

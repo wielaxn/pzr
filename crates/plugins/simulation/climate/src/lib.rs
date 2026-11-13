@@ -1,15 +1,19 @@
-//! Time of day and the calendar: the in-game clock (spec calendar-climate K1 to K5, body-skills B0) and the world age derived from it.
+//! Time of day, the calendar and the climate: the in-game clock (spec calendar-climate K1 to K5, body-skills B0), the world age derived from it
+//! and the climate manager (calendar-climate C1 to C5, live-start LS18).
 //!
-//! - [`logic`]: the pure rules: [`WorldClock`], the world-age arithmetic, the start options.
-//! - [`ecs`]: [`ClimatePlugin`], the [`WorldClock`] resource and the two systems of the Clock stage, `advance_clock` and
-//!   `derive_world_age`.
+//! - [`logic`]: the pure rules: [`WorldClock`], the world-age arithmetic, the start options, the natural climate and the season's values.
+//! - [`types`]: the channels, colours and settings the manager is made of.
+//! - [`ecs`]: [`ClimatePlugin`], the [`WorldClock`] and [`ClimateManager`] resources and the systems: `advance_clock` and `derive_world_age` in
+//!   the Clock stage, `update_climate` in the Climate stage.
 //!
-//! Seasons, weather and temperature are not specified yet.
+//! Weather periods (rain, snow, fog spells) are not generated yet.
 
 pub mod ecs;
 pub mod logic;
+pub mod types;
 
 pub use ecs::plugin::ClimatePlugin;
+pub use ecs::resources::climate_manager::ClimateManager;
 pub use logic::age::{clock_reading_at_age, world_age_in_hours};
 pub use logic::clock::{ClockStart, DEFAULT_DAY_LENGTH_MINUTES, WorldClock};
 pub use logic::error::ClockError;

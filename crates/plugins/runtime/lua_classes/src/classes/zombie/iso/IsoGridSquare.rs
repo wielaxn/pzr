@@ -11,6 +11,7 @@ use std::rc::Rc;
 use pz_lua::{ClassDef, ParamType, Return};
 
 use crate::support::builder::{ClassBuilder, Ctx};
+use crate::support::floor_members::world_objects;
 use crate::support::host::{Host, fail};
 use crate::support::target::{Square, Target};
 
@@ -29,6 +30,7 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 			let square = this_square(c)?;
 			Ok(Return::Bool(c.host.cell().is_in_room(square.x, square.y)))
 		})
+		.method("getWorldObjects", &[], "ArrayList", |c| world_objects(c, this_square(c)?))
 		.method("isOutside", &[], "boolean", |c| {
 			let square = this_square(c)?;
 			Ok(Return::Bool(!c.host.cell().is_in_room(square.x, square.y)))

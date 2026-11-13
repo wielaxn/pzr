@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Summarises a position log written by `pz-client --single-player --position-log FILE.jsonl`.
+"""Summarises a position log written by `pz-client pzr play --position-log FILE.jsonl`.
 
     python3 tools/position_log_summary.py FILE.jsonl [--rows 20] [--json]
     python3 tools/position_log_summary.py --check FILE.jsonl [--report REPORT.json]

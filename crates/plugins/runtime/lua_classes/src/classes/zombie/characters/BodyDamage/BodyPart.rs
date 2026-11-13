@@ -8,7 +8,7 @@
 
 use std::rc::Rc;
 
-use pz_lua::{ClassDef, Exception, ParamType};
+use pz_lua::{ClassDef, Exception, ParamType, Return};
 
 use crate::support::builder::{ClassBuilder, Ctx};
 use crate::support::host::{Host, fail};
@@ -50,6 +50,13 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 		let world = c.host.world_mut()?;
 		world.injuries_mut(handle).map_err(fail)?.part_mut(part).has_bullet = c.bool(0);
 		nothing()
+	})
+	// pzr:dev D355 the pain of a part is its added pain only; the pain of the wounds themselves is not modelled
+	.method("getPain", &[], "float", |c| {
+		let (handle, part) = body_part_of(c)?;
+		let world = c.host.world()?;
+		let pain = world.injuries_mut(handle).map_err(fail)?.part(part).additional_pain;
+		Ok(Return::Float(pain))
 	})
 	.method("setSplint", &[BOOLEAN, FLOAT], "void", |c| {
 		let (handle, part) = body_part_of(c)?;

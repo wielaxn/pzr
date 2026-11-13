@@ -18,6 +18,7 @@ use pz_core::calendar::{
 use crate::logic::age::{clock_reading_at_age, world_age_in_hours};
 use crate::logic::error::ClockError;
 use crate::logic::start_options::StartOptions;
+use crate::types::clock_reading::ClockReading;
 
 /// The length of a game day in real minutes when nothing sets it (spec scenario-format `setup.minutes_per_day`;
 /// the sandbox option `DayLength` value 4).
@@ -108,6 +109,15 @@ impl WorldClock {
 	/// The world age in hours since 07:00 of night 0.
 	pub fn age_hours(&self) -> f64 {
 		world_age_in_hours(self.nights, f64::from(self.hour))
+	}
+
+	/// The clock as the climate reads it.
+	pub fn reading(&self) -> ClockReading {
+		ClockReading {
+			date: self.date(),
+			hour_of_day: self.hour_of_day(),
+			age_hours: self.age_hours(),
+		}
 	}
 
 	/// The world age as items read it, a 32-bit float.

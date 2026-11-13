@@ -21,6 +21,8 @@ struct VertexIn {
     @location(13) tree_b: vec4<f32>,
     // Where this corner lies in the shape the light is spread over, 0 to 1 (see sprite_light).
     @location(14) light_place: vec2<f32>,
+    // The colours where the two halves of a corner wall piece meet: top and bottom (see sprite_light).
+    @location(15) light_apex: vec2<u32>,
 }
 
 struct VertexOut {
@@ -40,6 +42,7 @@ struct VertexOut {
     @location(12) picture: vec2<f32>,
     @location(13) @interpolate(flat) tree_b: vec4<f32>,
     @location(14) light_place: vec2<f32>,
+    @location(15) @interpolate(flat) light_apex: vec2<u32>,
 }
 
 
@@ -56,6 +59,7 @@ fn vertex_stage(in: VertexIn) -> VertexOut {
     out.flat_sprite = in.flat_sprite;
     out.light = in.light;
     out.light_place = in.light_place;
+    out.light_apex = in.light_apex;
     out.tie_bias = in.tie_bias;
     out.alpha = in.alpha;
     out.faint_tie_bias = in.faint_tie_bias;

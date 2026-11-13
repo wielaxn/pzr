@@ -67,7 +67,7 @@ impl fmt::Display for OptionsError {
 				text,
 			} => write!(
 				out,
-				"{file}: {text:?} is not a value of the option {name} (range and word lists: spec/data)"
+				"{file}: {text:?} is not a value of the option {name}"
 			),
 		}
 	}

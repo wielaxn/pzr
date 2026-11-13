@@ -27,19 +27,19 @@ pub fn player_turning(
 	mut players: Query<TurnParts<'_>>,
 ) {
 	for (entity, body, facing, locomotion, clip_turn, _) in players.iter() {
-		let direction = intents
+		let wanted_angle = intents
 			.0
 			.iter()
 			.find(|(asked, _)| *asked == entity)
-			.and_then(|(_, intent)| intent.direction);
-		match (aims.of(entity), direction) {
+			.and_then(|(_, intent)| intent.wanted_angle);
+		match (aims.of(entity), wanted_angle) {
 			// PL-T1, PL-T5: an aiming player faces the aim, continuous, whatever the keys say; with the mouse on the player the facing stays
 			(Some(aim), _) => {
 				if let Some(angle) = aim.facing {
 					*facing = Facing(angle);
 				}
 			}
-			(None, Some((east, south))) => *facing = Facing::along(east, south),
+			(None, Some(angle)) => *facing = Facing(f64::from(angle)),
 			// PL-T1: with no key and no aim nothing sets the facing, the body keeps the last direction it was asked to (the stock's body and
 			// facing stayed on south for 140 updates after the keys went up: `release_*`, 2026-11-11)
 			(None, None) => {}

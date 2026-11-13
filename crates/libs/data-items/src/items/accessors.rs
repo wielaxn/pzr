@@ -79,6 +79,24 @@ impl ItemScript {
 		}
 	}
 
+	/// D16: the `StaticModel` after resolution against the model blocks (`Base.Magazine`); none when the key is absent or blank.
+	pub fn static_model(&self) -> Option<&str> {
+		self.registration.static_model.as_deref()
+	}
+
+	/// D16: the `WorldStaticModel` after resolution against the model blocks; none when the key is absent or blank.
+	pub fn world_static_model(&self) -> Option<&str> {
+		self.registration.world_static_model.as_deref()
+	}
+
+	/// The elements of a list key as written (`StaticModelsByIndex`, `LearnedRecipes`); none when the script does not set it.
+	pub fn list_key(&self, key: &str) -> Option<&[String]> {
+		match self.key_value(key) {
+			Some(KeyValue::List(list)) => Some(list),
+			_ => None,
+		}
+	}
+
 	/// D20: how many vehicle part models the item lists; `None` when the key never appears.
 	pub fn vehicle_part_model_count(&self) -> Option<u32> {
 		match self.key_value("vehiclepartmodel") {

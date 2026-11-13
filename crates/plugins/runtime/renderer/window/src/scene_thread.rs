@@ -14,16 +14,22 @@ use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 use pz_entities::{App, Runner};
+use pz_render_shared::character_model::DressedMesh;
 use pz_render_shared::ecs::resources::gpu::Show;
 use pz_render_shared::ecs::resources::played_body::PlayedBody;
 use pz_render_shared::gpu::{CanvasMemory, GpuContext};
+use pz_render_shared::lighting::LiveClimate;
+use pz_render_shared::lighting::vision_shadow::{VisionShadow, polygon_for_view};
 use pz_render_shared::output::Picture;
 use pz_render_shared::rules::RenderRules;
 use pz_render_shared::stopwatch::{Lap, Stopwatch};
+use pz_render_shared::types::body_to_draw::BodyToDraw;
 use pz_render_shared::types::canvas::Canvas;
+use pz_render_shared::types::vision_casters::VisionCasters;
 use pz_render_shared::view::{
 	CANVAS_FORMAT, FrameMaker, RenderTarget, RenderView, ViewDescription, WorldPainter,
 };
+use pz_render_shared::world::SharedTerrain;
 
 use crate::client_world::ClientWorld;
 use crate::ecs::resources::late::Late;
@@ -32,6 +38,8 @@ use crate::ecs::scene::resources::{
 	CheckLaps, SceneFrames, SceneOutbox, SceneRequest, SceneSettings, SceneWorld,
 };
 use crate::ecs::scene::stages::SceneStage;
+use crate::logic::answer_timing::{AnswerTiming, STAGE_NAMES};
+use crate::logic::fade_clock::FadeClock;
 use crate::logic::renderer_kind::RendererKind;
 use crate::renderer_choice::{WarmedScene, choose_painter, choose_view, open_frames};
 
@@ -52,6 +60,8 @@ pub enum SceneMessage {
 		answer: Duration,
 		/// The steps of the check that failed.
 		check_steps: Vec<Lap>,
+		/// Where the time of the answer went, from the ask to the sending.
+		timing: AnswerTiming,
 	},
 	/// The canvas still shown is exact for the camera of request `request`.
 	Verified {
@@ -59,7 +69,16 @@ pub enum SceneMessage {
 		check: Duration,
 		/// The steps of the check, for the timing log.
 		steps: Vec<Lap>,
+		/// Where the time of the answer went, from the ask to the sending.
+		timing: AnswerTiming,
 	},
+	/// What blocks the character's sight around the camera of the request just served: the window casts the vision polygon of each pass from it
+	/// (the canvases hold no polygon). `None`: the pictures draw no polygon.
+	Casters(Option<Arc<VisionCasters>>),
+	/// The fade value of the most faded tree the request just served drew, for the frame trace; `None`: no tree was drawn.
+	TreeProbe(Option<f32>),
+	/// What the played character's 3D body is made of (its meshes, skeleton and footprint), when it changed; `None`: the pictures draw no 3D body.
+	Body(Option<BodyToDraw>),
 	/// With `--check-exact`: the picture shown for request `request` was compared with the exact picture of its camera and this many
 	/// pixels differed.
 	Checked {
@@ -76,6 +95,8 @@ pub struct SceneStart {
 	pub rules: RenderRules,
 	/// How often the stock renews the light: the client option `lightFPS`.
 	pub light_fps: u32,
+	/// How dark the vision polygon is: the client option `viewConeOpacity`.
+	pub view_cone_opacity: u32,
 	pub renderer: RendererKind,
 	/// Compare every answer with the exact picture of its camera (slow; for tests).
 	pub check_exact: bool,
@@ -83,14 +104,32 @@ pub struct SceneStart {
 	pub whole_canvases: bool,
 	/// How the sizes of the atlas and of the canvases are chosen (see `Options::canvas_memory`).
 	pub canvas_memory: CanvasMemory,
+	/// The game's world, which the simulation holds and this thread only reads and makes chunks of; `None`: the install's default world, built
+	/// here for a window that plays no game.
+	pub world: Option<SharedTerrain>,
+}
+
+/// A request the thread has taken up: the camera, its number, when the main thread asked and when the thread took it.
+#[derive(Clone, Copy)]
+struct Taken {
+	view: ViewDescription,
+	number: u64,
+	/// The window draws the 3D body itself: the picture leaves it out.
+	body_left: bool,
+	/// The time of the main thread's pass that asked: the frame the request stands for.
+	pass_time: Duration,
+	asked: Instant,
+	taken: Instant,
 }
 
 /// The newest request, which replaces any older one that was not taken yet.
 #[derive(Default)]
 struct Mailbox {
-	newest: Option<(ViewDescription, u64)>,
+	newest: Option<Taken>,
 	/// How the played character's body stands, as the main thread last said: the pose and the angle the next picture draws it with.
 	body: PlayedBody,
+	/// The climate the pictures are lit by, as the main thread last said.
+	climate: Option<LiveClimate>,
 	stop: bool,
 }
 
@@ -155,14 +194,33 @@ impl SceneThread {
 		lock(&self.shared.mailbox).body = body;
 	}
 
-	/// Asks for the picture of `view`; a request not taken yet is replaced. `number` counts the requests.
+	/// Tells the thread the climate of the game: the next picture it serves is lit by it (a change makes the main thread ask again).
+	pub fn set_live_climate(
+		&self,
+		climate: Option<LiveClimate>,
+	) {
+		lock(&self.shared.mailbox).climate = climate;
+	}
+
+	/// Asks for the picture of `view`; a request not taken yet is replaced. `number` counts the requests. `body_left` says the window draws the
+	/// played character's 3D body itself, so the picture leaves it out. `pass_time` is the time of the pass that asks.
 	pub fn request(
 		&self,
 		view: ViewDescription,
 		number: u64,
+		body_left: bool,
+		pass_time: Duration,
 	) {
 		let mut mailbox = lock(&self.shared.mailbox);
-		mailbox.newest = Some((view, number));
+		let now = Instant::now();
+		mailbox.newest = Some(Taken {
+			view,
+			number,
+			body_left,
+			pass_time,
+			asked: now,
+			taken: now,
+		});
 		self.shared.changed.notify_one();
 	}
 
@@ -205,39 +263,18 @@ struct Scene {
 	rules: RenderRules,
 	/// With `--check-exact`: a view that draws exact pictures, the reference.
 	reference: Option<Box<dyn RenderView + 'static>>,
-	/// The clock of the tree fade: the number of the frame being drawn and when the last one was.
+	/// The clock of the tree fade (`logic/fade_clock.rs`).
 	clock: FadeClock,
 	/// How the played character's body stands in the pictures served now.
 	body: PlayedBody,
+	/// The climate the pictures are lit by now.
+	climate: Option<LiveClimate>,
+	/// The meshes of the body the main thread was last told of.
+	told_body: Option<Arc<[DressedMesh]>>,
 }
 
-/// Tree fade (spec tree-fade.md TF8): every served request is one drawn frame, and a tree steps `0.045 x m` in it, `m` being the 30-frame
-/// multiplier of the time since the previous drawn frame.
-struct FadeClock {
-	frame: u64,
-	last: Option<Instant>,
-}
-
-/// The longest time one drawn frame counts for: after a stall the trees do not jump (the game smooths its frame time).
-const LONGEST_FRAME: Duration = Duration::from_millis(100);
-/// The 30-frame multiplier of a client frame that lasted `seconds` is 30 times that (the client does not smooth it: `time/frame-time-multiplier.md`
-/// M3, which `pz-time` implements as `FrameTimeMultiplier::of_update_lasting`; the window crate may not depend on `pz-time`).
-const UPDATES_PER_SECOND_OF_A_MULTIPLIER_OF_ONE: f64 = 30.0;
-/// How often the scene is drawn again while a tree is fading and nothing else asks for a picture (60 a second).
+/// How often the scene is drawn again while a tree is fading or seen squares await their marking, and nothing else asks for a picture (60 a second).
 const FADE_REDRAW_EVERY: Duration = Duration::from_micros(16_000);
-
-impl FadeClock {
-	/// The next frame: its number and multiplier (0.5 for the first, which has no frame before it, as at 60 frames a second).
-	fn tick(&mut self) -> (u64, f32) {
-		let now = Instant::now();
-		let seconds = self
-			.last
-			.map_or(1.0 / 60.0, |last| now.duration_since(last).min(LONGEST_FRAME).as_secs_f64());
-		self.last = Some(now);
-		self.frame += 1;
-		(self.frame, (UPDATES_PER_SECOND_OF_A_MULTIPLIER_OF_ONE * seconds) as f32)
-	}
-}
 
 fn run(
 	start: SceneStart,
@@ -248,6 +285,7 @@ fn run(
 	let (world, mut frames, steps) = load_world_and_packs(&start)?;
 	frames.set_rules(start.rules);
 	frames.set_light_fps(start.light_fps);
+	frames.set_view_cone_opacity(start.view_cone_opacity);
 	let _ = messages.send(SceneMessage::Loaded(steps));
 	let Ok((context, painter, warmed)) = gpu.recv() else {
 		return Ok(());
@@ -270,6 +308,7 @@ fn run(
 		let mut view =
 			choose_view(start.renderer, kept, &start.install).map_err(|e| e.to_string())?;
 		view.frame_maker().set_rules(start.rules);
+		view.frame_maker().set_light_fps(start.light_fps);
 		Some(view)
 	} else {
 		None
@@ -294,23 +333,34 @@ fn run(
 		rules: start.rules,
 		reference,
 		body: PlayedBody::default(),
-		clock: FadeClock {
-			frame: 0,
-			last: None,
-		},
+		climate: None,
+		told_body: None,
+		clock: FadeClock::default(),
 	};
-	let mut latest: Option<(ViewDescription, u64)> = None;
+	let mut latest: Option<Taken> = None;
 	let mut fading = false;
 	loop {
 		match next_request(&shared, fading.then_some(FADE_REDRAW_EVERY)) {
 			Wake::Stop => break,
-			Wake::Request(view, request) => latest = Some((view, request)),
-			Wake::Idle => {}
+			Wake::Request(taken) => latest = Some(taken),
+			Wake::Idle => {
+				// The same camera again: it is asked for now.
+				let now = Instant::now();
+				latest = latest.map(|last| Taken {
+					asked: now,
+					taken: now,
+					..last
+				});
+			}
 		}
 		// A tree still fading is drawn again with the same camera, so its next step shows.
-		if let Some((view, request)) = latest {
-			scene.body = lock(&shared.mailbox).body.clone();
-			fading = scene.serve(view, request, &messages)?;
+		if let Some(taken) = latest {
+			{
+				let mailbox = lock(&shared.mailbox);
+				scene.body = mailbox.body.clone();
+				scene.climate = mailbox.climate;
+			}
+			fading = scene.serve(taken, &messages)?;
 		}
 	}
 	Ok(())
@@ -342,7 +392,10 @@ fn load_world_and_packs(start: &SceneStart) -> Result<(ClientWorld, FrameMaker, 
 			(frames, timed("tile tables and sprite packs", started))
 		});
 		let started = Instant::now();
-		let world = ClientWorld::open(&start.install);
+		let world = match &start.world {
+			Some(world) => Ok(ClientWorld::of_game(world.clone())),
+			None => ClientWorld::open(&start.install),
+		};
 		let world_lap = timed("world", started);
 		let (frames, packs_lap) =
 			packs.join().map_err(|_| "loading the sprite packs failed".to_owned())?;
@@ -353,8 +406,8 @@ fn load_world_and_packs(start: &SceneStart) -> Result<(ClientWorld, FrameMaker, 
 /// What woke the scene thread.
 enum Wake {
 	Stop,
-	Request(ViewDescription, u64),
-	/// The wait ended with no request: a tree is fading and the last camera is to be drawn again.
+	Request(Taken),
+	/// The wait ended with no request: a tree is fading or seen squares await their marking, and the last camera is to be drawn again.
 	Idle,
 }
 
@@ -369,8 +422,11 @@ fn next_request(
 		if mailbox.stop {
 			return Wake::Stop;
 		}
-		if let Some((view, request)) = mailbox.newest.take() {
-			return Wake::Request(view, request);
+		if let Some(request) = mailbox.newest.take() {
+			return Wake::Request(Taken {
+				taken: Instant::now(),
+				..request
+			});
 		}
 		match until {
 			None => {
@@ -392,15 +448,65 @@ fn next_request(
 	}
 }
 
+/// Where the time of an answer went: each part has its own clock reading, and the whole runs from the ask to the sending.
+fn answer_timing(
+	asked: Instant,
+	taken: Instant,
+	started: Instant,
+	ticked: Instant,
+	sent: Instant,
+	stage_laps: &[Duration],
+) -> AnswerTiming {
+	let mut stages = [Duration::ZERO; STAGE_NAMES.len()];
+	for (slot, lap) in stages.iter_mut().zip(stage_laps) {
+		*slot = *lap;
+	}
+	AnswerTiming {
+		mailbox_wait: taken.saturating_duration_since(asked),
+		preparing: started.saturating_duration_since(taken),
+		stages,
+		finishing: sent.saturating_duration_since(ticked),
+		total: sent.saturating_duration_since(asked),
+	}
+}
+
+impl SceneMessage {
+	/// Puts where the time of the answer went into the message that answers; the other messages have none.
+	fn set_timing(
+		&mut self,
+		wanted: AnswerTiming,
+	) {
+		match self {
+			SceneMessage::Canvas {
+				timing,
+				..
+			}
+			| SceneMessage::Verified {
+				timing,
+				..
+			} => *timing = wanted,
+			_ => {}
+		}
+	}
+}
+
 impl Scene {
 	/// Answers a request: one tick of the scene app, then the check against the exact picture (a test option) and the messages.
 	fn serve(
 		&mut self,
-		view: ViewDescription,
-		request: u64,
+		taken: Taken,
 		messages: &Sender<SceneMessage>,
 	) -> Result<bool, String> {
-		let (frame, multiplier) = self.clock.tick();
+		let Taken {
+			view,
+			number: request,
+			body_left,
+			pass_time,
+			asked,
+			taken,
+		} = taken;
+		self.leave_body_to_the_window(body_left);
+		let (frame, multiplier) = self.clock.tick(pass_time);
 		self.runner
 			.resources
 			.write::<SceneFrames>()
@@ -416,6 +522,16 @@ impl Scene {
 			.expect("the scene plugin inserts it")
 			.0
 			.set_played_body(self.body.clone());
+		self.runner
+			.resources
+			.write::<SceneFrames>()
+			.expect("the scene plugin inserts it")
+			.0
+			.set_live_climate(self.climate);
+		if let Some(reference) = self.reference.as_mut() {
+			reference.frame_maker().set_live_climate(self.climate);
+		}
+		let started = Instant::now();
 		*self
 			.runner
 			.resources
@@ -423,30 +539,104 @@ impl Scene {
 			.expect("the scene plugin inserts it") = Late(Some(SceneRequest {
 			view,
 			number: request,
-			started: Instant::now(),
+			started,
 		}));
 		*self.runner.resources.write::<CheckLaps>().expect("the scene plugin inserts it") =
 			CheckLaps(Stopwatch::start());
-		self.runner.tick();
-		let outbox = std::mem::take(
+		let stage_laps = self.runner.tick_timed();
+		let mut outbox = std::mem::take(
 			&mut *self
 				.runner
 				.resources
 				.write::<SceneOutbox>()
 				.expect("the scene plugin inserts it"),
 		);
+		let ticked = Instant::now();
 		self.check_against_exact(&view, request, messages)?;
+		self.tell_the_body(&mut outbox);
+		self.tell_the_casters(&mut outbox);
+		self.tell_the_tree_probe(&mut outbox);
+		let sent = Instant::now();
+		let timing = answer_timing(asked, taken, started, ticked, sent, &stage_laps);
+		for message in &mut outbox.messages {
+			message.set_timing(timing);
+		}
 		for message in outbox.messages {
 			let _ = messages.send(message);
 		}
-		let fading = self
+		let frames =
+			&self.runner.resources.read::<SceneFrames>().expect("the app has the frames").0;
+		Ok(frames.trees_are_fading() || frames.seen_squares_await_marking())
+	}
+
+	/// Tells the pictures whether the window draws the played character's body itself (to the pictures and to the reference of the check).
+	fn leave_body_to_the_window(
+		&mut self,
+		left: bool,
+	) {
+		self.runner
+			.resources
+			.write::<SceneFrames>()
+			.expect("the scene plugin inserts it")
+			.0
+			.leave_body_to_the_host(left);
+		if let Some(reference) = self.reference.as_mut() {
+			reference.frame_maker().leave_body_to_the_host(left);
+		}
+	}
+
+	/// Adds a message with what blocks the character's sight around the picture just planned: the window casts the polygon of each pass from it.
+	fn tell_the_casters(
+		&mut self,
+		outbox: &mut SceneOutbox,
+	) {
+		let casters = self
 			.runner
 			.resources
 			.read::<SceneFrames>()
 			.expect("the app has the frames")
 			.0
-			.trees_are_fading();
-		Ok(fading)
+			.vision_casters();
+		outbox.messages.push(SceneMessage::Casters(casters));
+	}
+
+	/// Adds a message with the fade value of the most faded tree the picture just served drew.
+	fn tell_the_tree_probe(
+		&mut self,
+		outbox: &mut SceneOutbox,
+	) {
+		let probe = self
+			.runner
+			.resources
+			.read::<SceneFrames>()
+			.expect("the app has the frames")
+			.0
+			.tree_probe();
+		outbox.messages.push(SceneMessage::TreeProbe(probe));
+	}
+
+	/// Adds a message with the body the pictures drew, when it is not the one the window has (its meshes or its sex changed).
+	fn tell_the_body(
+		&mut self,
+		outbox: &mut SceneOutbox,
+	) {
+		let template = self
+			.runner
+			.resources
+			.read::<SceneFrames>()
+			.expect("the app has the frames")
+			.0
+			.body_template();
+		let kind_of = |body: &Option<BodyToDraw>| body.as_ref().map(|body| body.meshes.clone());
+		let same = match (kind_of(&template), &self.told_body) {
+			(Some(now), Some(told)) => Arc::ptr_eq(&now, told),
+			(None, None) => true,
+			_ => false,
+		};
+		if !same {
+			self.told_body = kind_of(&template);
+			outbox.messages.push(SceneMessage::Body(template));
+		}
 	}
 
 	/// With `--check-exact`: compares the picture the window would show from the canvas with the exact picture of the camera.
@@ -483,7 +673,15 @@ impl Scene {
 		reference
 			.draw_frame(&frame, RenderTarget::Picture(&mut exact))
 			.map_err(|e| e.to_string())?;
-		let shown = self.show_for_check(&held.canvas, view)?;
+		let polygon = self
+			.runner
+			.resources
+			.read::<SceneFrames>()
+			.expect("the app has the frames")
+			.0
+			.vision_casters()
+			.and_then(|casters| polygon_for_view(view, &casters));
+		let shown = self.show_for_check(&held.canvas, view, polygon)?;
 		let differing =
 			shown.rgba.chunks(4).zip(exact.rgba.chunks(4)).filter(|(a, b)| a != b).count();
 		let _ = messages.send(SceneMessage::Checked {
@@ -498,6 +696,7 @@ impl Scene {
 		&self,
 		canvas: &Canvas,
 		view: &ViewDescription,
+		polygon: Option<Arc<VisionShadow>>,
 	) -> Result<Picture, String> {
 		let size = view.target_size;
 		let target = self.context.device.create_texture(&wgpu::TextureDescriptor {
@@ -518,6 +717,7 @@ impl Scene {
 		let painter = self.check_painter.as_deref().expect("the check runs with a painter");
 		Show {
 			canvas: canvas.texture.clone(),
+			depth: canvas.depth.clone(),
 			origin: (
 				(picture.left - canvas.area.left) as u32,
 				(picture.top - canvas.area.top) as u32,
@@ -526,7 +726,9 @@ impl Scene {
 			window: size,
 			rules: self.rules,
 			target: target.clone(),
+			polygon,
 			marker: Vec::new(),
+			bodies: Vec::new(),
 		}
 		.draw_with(painter);
 		self.context.read_texture_rgba(&target, size).map_err(|e| e.to_string())

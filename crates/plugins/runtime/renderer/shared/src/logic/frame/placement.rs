@@ -10,7 +10,7 @@ use super::TreeLook;
 use super::build::tie_bias_class;
 use super::{Frame, FrameStats};
 use crate::fast_hash::FastMap;
-use crate::lighting::SpriteLight;
+use crate::lighting::{LightShape, SpriteLight};
 use crate::rules::RenderRules;
 use crate::sprites::SpriteImage;
 use crate::stopwatch::Lap;
@@ -305,7 +305,7 @@ impl PictureMap {
 			),
 			("another pass", a.pass == b.pass),
 			("another alpha", a.alpha == b.alpha),
-			("another light", a.light == b.light),
+			("another light", same_light(&a.light, &self.area, &b.light, &other.area)),
 			("another lamp glow", a.lamp_glow == b.lamp_glow),
 			("another late shift", a.late_shifted == b.late_shifted),
 			("another first of its tile", a.first_in_tile == b.first_in_tile),
@@ -320,6 +320,28 @@ impl PictureMap {
 		];
 		checks.into_iter().find(|(_, same)| !same).map(|(what, _)| what)
 	}
+}
+
+/// Whether two sprites are lit the same: the colours, the kind, whether the polygon darkens them, and the place a floor's diamond starts at, read in the
+/// world (each picture's area added; the diamond's corner is counted in the pixels of its own picture).
+fn same_light(
+	a: &SpriteLight,
+	a_area: &WorldRect,
+	b: &SpriteLight,
+	b_area: &WorldRect,
+) -> bool {
+	let in_world = |light: &SpriteLight, area: &WorldRect| match light.shape {
+		LightShape::Diamond {
+			top_left,
+		} => SpriteLight {
+			shape: LightShape::Diamond {
+				top_left: (top_left.0 + area.left as f32, top_left.1 + area.top as f32),
+			},
+			..*light
+		},
+		_ => *light,
+	};
+	in_world(a, a_area) == in_world(b, b_area)
 }
 
 /// Whether two placements carry the same tree fade, the places in it read in the world (each picture's area added).

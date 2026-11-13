@@ -63,7 +63,7 @@ def main():
         for n in (int(v) for v in args.frames.split(",")):
             case = out / f"frames_{n}"
             case.mkdir()
-            client = rc.start_client(ctx.client, ctx.env, case, ["--scene", args.scene, "--frames", str(n), *ctx.client_args])
+            client = rc.start_client(ctx.client, ctx.env, case, ["--frames", str(n), *ctx.client_args], scene=args.scene)
             code = rc.finish(client, f"{n} frames", case)
             shot = case / "presented.png"
             if code != 0 or not shot.exists():

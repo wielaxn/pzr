@@ -15,6 +15,7 @@ use pz_world::Level;
 
 use super::SquareLights;
 use crate::scene::Facing;
+use crate::world::Area;
 
 /// The lighting engine's lowest and highest update rate in a second (LG10).
 const LOWEST_UPDATES_PER_SECOND: u32 = 1;
@@ -51,31 +52,63 @@ impl Default for LightRate {
 	}
 }
 
-/// Where the player was when the squares he can see were last added to the memory: while it is the same and the world is the same, they have nothing
-/// new to add.
+/// Where the player was when the squares he can see were last added to the memory, and over which squares: while it is the same and the picture
+/// asks for nothing beyond, they have nothing new to add.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MarkedFor {
 	pub position: (f64, f64),
 	pub level: Level,
 	pub facing: Facing,
 	pub world_revision: u64,
+	/// The squares the can-see flags were read over: a picture of a larger area (a zoom out) sees squares the last marking did not look at.
+	pub area: Area,
 }
 
-/// Whether the memory is to be added to again: not while the player stands as he stood and the world is as it was, and not before one renewal has
-/// passed since the last time (the stock sets its flags every frame but the light follows them at `lightFPS`, so a square seen between two renewals
-/// shows at the next).
+impl MarkedFor {
+	/// Whether the player stands as `other` says: the same place, level and facing in the same world.
+	pub fn stands_as(
+		&self,
+		other: &MarkedFor,
+	) -> bool {
+		self.position == other.position
+			&& self.level == other.level
+			&& self.facing == other.facing
+			&& self.world_revision == other.world_revision
+	}
+
+	/// What a marking made now for `now_for` leaves marked, after the one that was made for `last`: a marking of the same standing over more squares
+	/// adds them to the squares marked.
+	pub fn after_marking(
+		last: Option<MarkedFor>,
+		now_for: MarkedFor,
+	) -> MarkedFor {
+		match last {
+			Some(last) if last.stands_as(&now_for) => MarkedFor {
+				area: last.area.covering(now_for.area),
+				..now_for
+			},
+			_ => now_for,
+		}
+	}
+}
+
+/// Whether the memory is to be added to again. Not while the player stands as he stood, the world is as it was and the picture looks at no squares
+/// the last marking did not. When he stands otherwise, and the host paces the marking (`pacing` is its rate), not before one renewal has passed since
+/// the last time (the stock sets its flags every frame but the light follows them at `lightFPS`, so a square seen between two renewals shows at the
+/// next); a host that gives no rate marks every picture of a player who stands otherwise.
 pub fn is_due_for_marking(
 	last: Option<(MarkedFor, Instant)>,
 	now_for: &MarkedFor,
 	now: Instant,
-	rate: LightRate,
+	pacing: Option<LightRate>,
 ) -> bool {
-	match last {
-		None => true,
-		Some((marked, at)) => {
-			marked != *now_for && now.saturating_duration_since(at) >= rate.interval()
-		}
+	let Some((marked, at)) = last else {
+		return true;
+	};
+	if marked.stands_as(now_for) {
+		return !marked.area.contains(now_for.area);
 	}
+	pacing.is_none_or(|rate| now.saturating_duration_since(at) >= rate.interval())
 }
 
 /// What a set of grids was made from: if all of it is the same, they are still right.
@@ -210,6 +243,96 @@ mod tests {
 		assert!(!kept(then, 3).serves(&inputs(3), &beyond, then, LightRate::default()));
 		let other_level = [(1, LightArea::new((5, 5), (10, 10)))];
 		assert!(!kept(then, 3).serves(&inputs(3), &other_level, then, LightRate::default()));
+	}
+
+	fn standing(x: f64) -> MarkedFor {
+		MarkedFor {
+			position: (x, 10.5),
+			level: 0,
+			facing: Facing::South,
+			world_revision: 1,
+			area: Area {
+				low: (0, 0),
+				high: (40, 40),
+			},
+		}
+	}
+
+	#[test]
+	fn a_player_who_stands_as_he_stood_has_nothing_new_to_mark_however_long_it_is() {
+		let then = Instant::now();
+		let rate = Some(LightRate::default());
+		let last = Some((standing(10.5), then));
+		assert!(!is_due_for_marking(last, &standing(10.5), then + Duration::from_millis(1), rate));
+		assert!(!is_due_for_marking(last, &standing(10.5), then + Duration::from_secs(60), rate));
+	}
+
+	#[test]
+	fn a_player_who_moved_is_marked_again_only_after_one_renewal() {
+		let then = Instant::now();
+		let rate = Some(LightRate::new(15));
+		let last = Some((standing(10.5), then));
+		assert!(!is_due_for_marking(last, &standing(10.6), then + Duration::from_millis(30), rate));
+		assert!(is_due_for_marking(last, &standing(10.6), then + Duration::from_millis(80), rate));
+		let mut turned = standing(10.5);
+		turned.facing = Facing::East;
+		assert!(is_due_for_marking(last, &turned, then + Duration::from_millis(80), rate));
+		let mut edited = standing(10.5);
+		edited.world_revision = 2;
+		assert!(!is_due_for_marking(last, &edited, then + Duration::from_millis(30), rate));
+		assert!(is_due_for_marking(last, &edited, then + Duration::from_millis(80), rate));
+	}
+
+	/// A host that gives no rate marks a player who stands otherwise at once, as every picture of a fresh world does.
+	#[test]
+	fn a_host_without_a_rate_marks_a_moved_player_at_once() {
+		let then = Instant::now();
+		let last = Some((standing(10.5), then));
+		assert!(is_due_for_marking(last, &standing(10.6), then + Duration::from_millis(1), None));
+		assert!(!is_due_for_marking(last, &standing(10.5), then + Duration::from_secs(60), None));
+	}
+
+	#[test]
+	fn nothing_marked_yet_is_due_at_once() {
+		assert!(is_due_for_marking(
+			None,
+			&standing(10.5),
+			Instant::now(),
+			Some(LightRate::default())
+		));
+	}
+
+	/// A zoom out shows squares the last marking did not look at: they are marked at once, whatever the time, and then count as marked.
+	#[test]
+	fn a_grown_area_is_marked_at_once_and_a_smaller_one_after_it_is_not() {
+		let then = Instant::now();
+		let rate = Some(LightRate::default());
+		let last = Some((standing(10.5), then));
+		let mut grown = standing(10.5);
+		grown.area = Area {
+			low: (-10, -10),
+			high: (50, 50),
+		};
+		assert!(is_due_for_marking(last, &grown, then + Duration::from_millis(1), rate));
+		let after = MarkedFor::after_marking(Some(standing(10.5)), grown);
+		let smaller_again = Some((after, then));
+		assert!(!is_due_for_marking(
+			smaller_again,
+			&standing(10.5),
+			then + Duration::from_secs(1),
+			rate
+		));
+	}
+
+	#[test]
+	fn a_marking_after_a_move_marks_the_squares_of_that_picture_alone() {
+		let mut wide = standing(10.5);
+		wide.area = Area {
+			low: (-10, -10),
+			high: (50, 50),
+		};
+		let after = MarkedFor::after_marking(Some(wide), standing(10.6));
+		assert_eq!(after, standing(10.6));
 	}
 
 	#[test]

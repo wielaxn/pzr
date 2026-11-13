@@ -18,6 +18,7 @@ use crate::ecs::resources::phase_times::PhaseTimes;
 use crate::ecs::resources::placeholder_pictures::PlaceholderPictures;
 use crate::ecs::resources::played_body::PlayedBody;
 use crate::ecs::resources::player_light::PlayerLight;
+use crate::ecs::resources::read_casters::ReadCasters;
 use crate::ecs::resources::request::RenderRequest;
 use crate::ecs::resources::snapshot::Snapshot;
 use crate::ecs::resources::tree_fades::TreeFades;
@@ -27,6 +28,7 @@ use crate::ecs::systems::assemble_square_lists::assemble_square_lists;
 use crate::ecs::systems::attach_vision_shadow::attach_vision_shadow;
 use crate::ecs::systems::canvas_is_exact::canvas_is_exact;
 use crate::ecs::systems::cast_vision_shadow::cast_vision_shadow;
+use crate::ecs::systems::read_shadow_casters::read_shadow_casters;
 use crate::ecs::systems::choose_sprites_to_draw::choose_sprites_to_draw;
 use crate::ecs::systems::choose_squares::choose_squares;
 use crate::ecs::systems::collect_character_models::collect_character_models;
@@ -127,6 +129,7 @@ impl Plugin for RendererPlugin {
 		ctx.resources.insert(CharacterModels::at(self.install.clone()));
 		ctx.resources.insert(PlayedBody::default());
 		ctx.resources.insert(PlayerLight::default());
+		ctx.resources.insert(ReadCasters::default());
 
 		ctx.add_system(RenderStage::Extract, read_request);
 		ctx.add_system(RenderStage::Extract, find_window_area);
@@ -138,6 +141,7 @@ impl Plugin for RendererPlugin {
 		ctx.add_system(RenderStage::Plan, find_visible_squares);
 		ctx.add_system(RenderStage::Plan, remember_seen_squares);
 		ctx.add_system(RenderStage::Plan, light_the_squares);
+		ctx.add_system(RenderStage::Plan, read_shadow_casters);
 		ctx.add_system(RenderStage::Plan, cast_vision_shadow);
 		ctx.add_system(RenderStage::Plan, find_kept_lists);
 		ctx.add_system(RenderStage::Plan, split_missing_lists);

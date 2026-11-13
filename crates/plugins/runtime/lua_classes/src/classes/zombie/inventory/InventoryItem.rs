@@ -14,12 +14,24 @@ use pz_lua::{ClassDef, Exception, Return};
 use crate::support::builder::{ClassBuilder, Ctx};
 use crate::support::host::Host;
 use crate::support::item_calls::this_item;
+use crate::support::item_creation_members::look_members;
+use crate::support::item_field_members::field_members;
+use crate::support::location_constants::location_object;
+use crate::support::item_identity_members::identity_members;
+use crate::support::item_start_members::item_start_members;
+use crate::support::item_use_members::{container_members, use_members};
 use crate::support::params::{FLOAT, INT, nothing};
 
 pub const LONG_NAME: &str = "zombie.inventory.InventoryItem";
 
 pub fn build(host: &Rc<Host>) -> ClassDef {
 	let b = ClassBuilder::new(host, "InventoryItem", LONG_NAME);
+	let b = identity_members(b);
+	let b = item_start_members(b);
+	let b = field_members(b);
+	let b = look_members(b);
+	let b = use_members(b);
+	let b = container_members(b);
 	let b = weights(b);
 	let b = condition(b);
 	places(b).build()
@@ -105,12 +117,7 @@ fn places(b: ClassBuilder) -> ClassBuilder {
 	b.method("getCategory", &[], "String", |c| {
 		let item = this_item(c)?;
 		let world = c.host.world()?;
-		Ok(world
-			.items()
-			.item(item)
-			.category()
-			.name()
-			.map_or(Return::Null, |name| Return::Text(name.to_owned())))
+		Ok(Return::Text(world.items().item(item).category_name().to_owned()))
 	})
 	.method("getBodyLocation", &[], "ItemBodyLocation", |c| location_of(c, Item::body_location))
 	.method("canBeEquipped", &[], "ItemBodyLocation", |c| location_of(c, Item::equip_location))
@@ -126,6 +133,8 @@ fn location_of(
 	let Some(name) = read(items.item(item)) else {
 		return Ok(Return::Null);
 	};
-	let target = c.host.location(name);
-	Ok(c.host.object(&world, target))
+	let name = name.to_owned();
+	drop(items);
+	drop(world);
+	location_object(c, &name)
 }

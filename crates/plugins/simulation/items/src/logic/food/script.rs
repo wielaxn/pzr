@@ -8,7 +8,7 @@ use crate::logic::script_values::{number_or, script_weight};
 /// Script percent values become fractions of the stat bar when the item is made.
 const PERCENT_DIVISOR: f32 = 100.0;
 /// `DaysFresh` and `DaysTotallyRotten` when the key is absent: the food never spoils.
-const NEVER_SPOILS_DAYS: f32 = 1_000_000_000.0;
+pub(super) const NEVER_SPOILS_DAYS: f32 = 1_000_000_000.0;
 
 /// Everything a food instance needs from its script.
 #[derive(Debug, Clone, PartialEq)]
@@ -25,6 +25,11 @@ pub struct FoodScript {
 	pub endurance: f32,
 	pub boredom: f32,
 	pub unhappiness: f32,
+	/// The script's nutrition values (`Calories`, `Carbohydrates`, `Lipids`, `Proteins`); 0 when the key is absent.
+	pub calories: f32,
+	pub carbohydrates: f32,
+	pub lipids: f32,
+	pub proteins: f32,
 	/// `getOffAge`: the age in days at which the food goes stale.
 	pub days_fresh: f32,
 	/// `getOffAgeMax`: the age in days at which the food is rotten.
@@ -55,6 +60,10 @@ impl FoodScript {
 			endurance: value("endurancechange") / PERCENT_DIVISOR,
 			boredom: value("boredomchange"),
 			unhappiness: value("unhappychange"),
+			calories: value("calories"),
+			carbohydrates: value("carbohydrates"),
+			lipids: value("lipids"),
+			proteins: value("proteins"),
 			days_fresh: number_or(item, "daysfresh", NEVER_SPOILS_DAYS),
 			days_totally_rotten: number_or(item, "daystotallyrotten", NEVER_SPOILS_DAYS),
 			bad_cold: item.key_is_true("badcold"),
@@ -89,6 +98,10 @@ impl FoodScript {
 			endurance: 0.0,
 			boredom: 0.0,
 			unhappiness: 0.0,
+			calories: 52.0,
+			carbohydrates: 14.0,
+			lipids: 0.2,
+			proteins: 0.3,
 			days_fresh: 5.0,
 			days_totally_rotten: 8.0,
 			bad_cold: false,

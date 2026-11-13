@@ -20,8 +20,8 @@ pub mod squares;
 pub use chunk_facts::{ChunkFacts, HIGHEST_LEVEL, LOWEST_LEVEL, MAP_LEVELS};
 pub use flags::CutFlags;
 pub use squares::{
-	BuildingRect, ListedSight, LockedSight, Place, RoofRoom, RoomKey, SightAnswers, SquareFacts,
-	SquareMap, WallPieces,
+	BuildingRect, LEVELS_SEEN_ACROSS, ListedSight, LockedSight, Place, RoofRoom, RoomKey,
+	SightAnswers, SquareFacts, SquareMap, WallPieces,
 };
 
 use crate::scene::Facing;

@@ -2,8 +2,9 @@
 //!
 //! The scheduler benchmark: the spike's synthetic ticks (spikes/ecs-core/results/2026-11-06/bench_sched_run*.txt,
 //! groups s and d) on this crate. Rows, medians in microseconds. Run: `cargo bench -p pz-entities --manifest-path
-//! crates1/Cargo.toml`. Spike medians for comparison: real 4.31 to 4.38 us per tick with empty systems (stress
-//! 18.5 to 19.1), 500 function systems with parameters 20.4 us, planning 0.35 ms (stress 1.95 ms).
+//! crates/Cargo.toml --bench tick`. Spike medians for comparison: real 4.31 to 4.38 us per tick with empty systems (stress
+//! 18.5 to 19.1), 500 function systems with parameters 20.4 us, planning 0.35 ms (stress 1.95 ms). The grid with quantiles and the
+//! gates of docs/design/ecs.md 11.3 are in the `scheduler` target next to this one.
 
 use std::hint::black_box;
 use std::sync::Arc;
@@ -19,6 +20,17 @@ mod synthetic;
 
 use synthetic::{Body, SynthConfig, SynthSchedule, build_runner, new_cells};
 
+/// `--quick` (or `PZ_BENCH_QUICK=1`): a tenth of the ticks and rounds, for a run of a few seconds.
+fn scaled(count: usize) -> usize {
+	let quick =
+		std::env::args().any(|a| a == "--quick") || std::env::var_os("PZ_BENCH_QUICK").is_some();
+	if quick {
+		(count / 10).max(3)
+	} else {
+		count
+	}
+}
+
 fn median(mut v: Vec<f64>) -> f64 {
 	v.sort_by(|a, b| a.partial_cmp(b).expect("no NaN"));
 	v[v.len() / 2]
@@ -28,6 +40,7 @@ fn tick_us(
 	runner: &mut Runner,
 	ticks: usize,
 ) -> f64 {
+	let ticks = scaled(ticks);
 	for _ in 0..30 {
 		runner.tick();
 	}
@@ -44,7 +57,7 @@ fn planning_ms(
 	schedule: &SynthSchedule,
 	rounds: usize,
 ) -> f64 {
-	let times = (0..rounds)
+	let times = (0..scaled(rounds))
 		.map(|_| {
 			let specs = schedule.specs();
 			let t = Instant::now();
@@ -257,7 +270,7 @@ fn main() {
 		);
 		let mut runner = build_runner(&schedule, Body::Empty, &cells);
 		let mut times = Vec::new();
-		for _ in 0..ticks {
+		for _ in 0..scaled(ticks) {
 			let t = Instant::now();
 			runner.tick_by_waves();
 			times.push(t.elapsed().as_nanos() as f64 / 1000.0);
@@ -294,7 +307,7 @@ fn main() {
 	chain_row("2 chains of 11 systems of about 2 us", 2, 11, 2_000, 100);
 	let mut runner = param_runner(500);
 	row(
-		"tick, 500 function systems with Res/ResMut/Query parameters, 13 stages",
+		"tick, 325 function systems with Res/ResMut/Query parameters, 13 stages (25 plugins x 13 stages x 1)",
 		tick_us(&mut runner, 600),
 		"us",
 	);

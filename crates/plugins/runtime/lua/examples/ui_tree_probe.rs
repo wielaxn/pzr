@@ -27,7 +27,7 @@ const DEFAULT_PROBES: &str = "tests/oracle/ui/probes";
 /// The runner of the scripts.
 const RUNNER: &str = include_str!("../../../../../tests/oracle/ui/engine_runner.lua");
 /// The scripts of the element tree and the frame (spec/ui/element-tree.md): those that need no input and no picture.
-const TREE_SCRIPTS: [&str; 12] = [
+const TREE_SCRIPTS: [&str; 13] = [
 	"A_tree_defaults.lua",
 	"A_tree_float.lua",
 	"A_tree_scroll.lua",
@@ -40,6 +40,7 @@ const TREE_SCRIPTS: [&str; 12] = [
 	"A_tree_update_order.lua",
 	"A_tree_callbacks.lua",
 	"A_tree_render_order.lua",
+	"A_tree_resize_marks.lua",
 ];
 /// The time between two frames, in milliseconds (60 frames a second).
 const FRAME_MS: f64 = 1000.0 / 60.0;

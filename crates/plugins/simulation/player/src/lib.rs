@@ -20,8 +20,8 @@ pub mod logic;
 pub mod types;
 
 pub use ecs::components::{
-	AdjustedVariables, Aiming, BodyTurn, ClipSpeed, ClipTurn, ClipTurnTravel, GroundUnderfoot,
-	Locomotion, Separation, StrafeVariables, TurnTravel,
+	AdjustedVariables, Aiming, BodyTurn, ClipSpeed, ClipTravelAngle, ClipTurn, GroundUnderfoot,
+	Locomotion, Separation, StrafeVariables,
 };
 pub use ecs::handoffs::{Aim, Aims};
 pub use ecs::plugin::PlayerPlugin;
@@ -37,6 +37,7 @@ pub use pz_collision::{Collided, CollidedSides, CollisionView, Side};
 pub use types::{GaitToggles, PlayerControls, PlayerRules};
 
 use logic::turning::BodyAngle;
+use pz_actors::CharacterState;
 use pz_actors::placement::Facing;
 
 /// The components a local player carries beside a character's own and the position: spawn them with the character. The player faces
@@ -51,9 +52,10 @@ pub type PlayerMovementBundle = (
 	Facing,
 	ClipSpeed,
 	ClipTurn,
-	ClipTurnTravel,
+	ClipTravelAngle,
 	Aiming,
 	StrafeVariables,
+	CharacterState,
 );
 
 /// The movement components of a player at rest facing `facing`.
@@ -68,8 +70,9 @@ pub fn player_movement(facing: f64) -> PlayerMovementBundle {
 		Facing(facing),
 		ClipSpeed::default(),
 		ClipTurn::default(),
-		ClipTurnTravel::default(),
+		ClipTravelAngle::default(),
 		Aiming::default(),
 		StrafeVariables::OFF,
+		CharacterState::default(),
 	)
 }

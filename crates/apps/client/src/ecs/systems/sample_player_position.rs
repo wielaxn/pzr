@@ -142,7 +142,8 @@ fn room_name(
 	terrain: Option<&Terrain>,
 	at: (i32, i32, i32),
 ) -> Option<String> {
-	let room = terrain?.view().room_at(SquarePos::new(at.0, at.1, at.2))?;
+	let view = terrain?.view();
+	let room = view.room_at(SquarePos::new(at.0, at.1, at.2))?;
 	Some(room.name.clone())
 }
 
@@ -181,7 +182,8 @@ pub fn sample_player_position(
 		}
 		let square = cell_of(place);
 		let blocked = terrain.as_ref().map_or_else(Vec::new, |terrain| {
-			let view = TerrainCollision::new(terrain.view(), position.level);
+			let world = terrain.view();
+			let view = TerrainCollision::new(&*world, position.level);
 			blocked_moves(&view, square, place)
 		});
 		let wanted = wanted_speed(locomotion, clip, source);

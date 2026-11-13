@@ -107,7 +107,8 @@ pub fn keen_hearing(
 		return;
 	}
 	let keen = widened(&tunables);
-	let env = step_env(&time, &keen, terrain.view(), (&[], &sounds.0));
+	let world = terrain.view();
+	let env = step_env(&time, &keen, &*world, (&[], &sounds.0));
 	let noticed: HashSet<Entity> = notices.0.iter().map(|(zombie, _)| *zombie).collect();
 	let rng_seed = seed.phase_seed(time.ticks(), SimStage::Zombies);
 	for (entity, position, stats, mind) in zombies.iter() {

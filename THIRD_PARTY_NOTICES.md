@@ -97,6 +97,8 @@ Used only by tests, benchmarks, probes or examples (`dev-dependencies`). They ar
 | xmlparser | 0.13.6 | MIT OR Apache-2.0 | pz-data (`xml_bench` example, dev-dependency only) | same |
 | smallvec | 1.16.4 (pinned with `=`) | MIT OR Apache-2.0 | pz-entities (`entities_bench` example, dev-dependency only) | one of the square-list layouts the edit-rate benchmark compares; not used by the engine (already in the lockfile through wgpu's dependencies) |
 | rayon | 1.12.0 (pinned with `=`) | MIT OR Apache-2.0 | pz-entities (old tree: `shard_bench` example, dev-dependency only); pz-entities (new tree, `crates/core`: normal dependency, added 2026-11-07 for K3) | the worker pool. Old tree: the region-sharding benchmark runs both designs on it (the pool the entity-store spike measured with). New tree: the parallel executor of the scheduler core runs the chains of a wave on it; it runs closures that borrow the stage in safe code, so the core keeps `#![forbid(unsafe_code)]` (docs/design/ecs.md section 25). rayon, rayon-core, crossbeam-deque, crossbeam-epoch, crossbeam-utils and either below are therefore linked into the new tree's engine |
+| bevy_ecs | 0.20.1 (pinned with `=`), default features off, features `std`, `async_executor`, `multi_threaded` | MIT OR Apache-2.0 | pz-entities (`crates/core`, the `vs_bevy` benchmark, dev-dependency only; added 2026-11-12) | the scheduler of bevy, benchmarked against the scheduler of the core on the same generated schedules (`docs/performance/ecs-benchmarks.md`). Only the `bevy_ecs` crate (no engine crates), never a normal dependency, never in a shipped crate |
+| bevy_tasks | 0.20.1 (pinned with `=`), feature `multi_threaded` | MIT OR Apache-2.0 | pz-entities (`crates/core`, the `vs_bevy` benchmark, dev-dependency only; added 2026-11-12) | the worker pool of bevy's multi-threaded executor; `bevy_ecs` does not re-export it, and the benchmark sets its size (1, 2 and 8 workers) |
 
 ## Build-time dependencies (build scripts only)
 
@@ -250,3 +252,16 @@ From `cargo tree -p wesl@0.6.0` on x86_64-unknown-linux-gnu; they are used by th
 | wesl-macros | 0.6.0 | MIT OR Apache-2.0 | wesl (build time) | supporting crate of wesl |
 | wgsl-parse | 0.6.0 | MIT OR Apache-2.0 | wesl (build time) | supporting crate of wesl |
 | wgsl-types | 0.6.0 | MIT OR Apache-2.0 | wesl (build time) | supporting crate of wesl |
+
+## Pulled in by bevy_ecs (development only, added 2026-11-12)
+
+From `cargo tree -p pz-entities -e normal,dev` on x86_64-unknown-linux-gnu, minus the normal tree. They are built only for the benchmarks and tests of `pz-entities` and are not in the program. Licences as the crates declare them; all are permissive.
+
+| Crate | Version | Licence | Brought in by |
+|---|---|---|---|
+| bevy_ecs_macros, bevy_ecs_macro_logic, bevy_macro_utils, bevy_platform, bevy_ptr, bevy_utils | 0.20.1 | MIT OR Apache-2.0 | bevy_ecs, bevy_tasks |
+| arrayvec 0.7.8, bitflags 2.13.2, bumpalo 3.20.3, cfg-if 1.0.5, disqualified 1.1.0, fixedbitset 0.5.9, hashbrown 0.16.1, log 0.4.35, nonmax 0.5.5, proc-macro2 1.0.107, quote 1.0.47, smallvec 1.16.5, syn 2.0.119 and 3.0.9, thiserror 2.0.21 and its macros, thread_local 1.1.10, toml_datetime 1.1.3, toml_edit 0.25.19, toml_parser 1.1.5, unicode-segmentation 1.13.3, unicode-xid 0.2.6, unsynn 0.3.0, variadics_please 2.0.0, crossbeam-queue 0.3.14, futures-core 0.3.34, futures-io 0.3.34, rustc-hash 2.1.3 | as listed | MIT OR Apache-2.0 | bevy_ecs |
+| async-channel 2.5.0, async-executor 1.14.1, async-task 4.7.1, atomic-waker 1.1.2, concurrent-queue 2.5.0, equivalent 1.0.3, event-listener 5.4.2, event-listener-strategy 0.5.4, fastrand 2.5.0, futures-lite 2.6.1, indexmap 2.14.2, parking 2.2.1, pin-project-lite 0.2.17 | as listed | Apache-2.0 OR MIT | bevy_tasks (the async executor), bevy_ecs |
+| convert_case 0.10.0, derive_more 2.1.1 and its macros, mutants 0.0.3, slab 0.4.12, winnow 1.0.5 | as listed | MIT | bevy_ecs, bevy_macro_utils |
+| slotmap 1.1.1 | 1.1.1 | Zlib | bevy_ecs |
+| unicode-ident 1.0.27 | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 | proc-macro2 |

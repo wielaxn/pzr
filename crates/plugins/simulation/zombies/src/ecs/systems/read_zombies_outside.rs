@@ -28,9 +28,10 @@ pub fn read_zombies_outside(
 	if population.is_none() {
 		return;
 	}
+	let world = terrain.view();
 	for (entity, position, look) in zombies.iter() {
 		if !loaded.0.contains(&chunk_of_position(position)) {
-			outside.0.push(snapshot_of(entity, (position, look), terrain.view()));
+			outside.0.push(snapshot_of(entity, (position, look), &*world));
 		}
 	}
 }

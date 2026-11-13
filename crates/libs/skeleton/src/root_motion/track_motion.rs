@@ -1,4 +1,5 @@
 use super::DeferredAxis;
+use super::absolute_twist::{heading_of, wrapped_to_half_turns};
 use crate::clip::{BoneTrack, Clip};
 use crate::sampler::{sample_rotation, sample_vector};
 use glam::Quat;
@@ -39,15 +40,15 @@ pub fn clip_travel(clip: &Clip, root: &BoneTrack, axis: DeferredAxis) -> f32 {
 }
 
 /// How far a clip's root bone turns about the vertical between two instants, in radians, positive towards the way the body angle grows
-/// (animation-clips AC16, deferred rotation; the axis and sign are measured on the stock's turn clips, not given by the spec): the twist
-/// about the parent's z axis of the bone's rotation at `to` taken from its rotation at `from`, for a clip whose deferred axis is `Z`.
-/// For a looping track that wrapped the part to the clip's end and the part from its start are added.
+/// (animation-clips AC16, AC16a, deferred rotation; the axis and sign are measured on the stock's turn clips): the change of the bone's
+/// absolute twist, the heading its rotation gives to its x axis, from `from` to `to`, for a clip whose deferred axis is `Z`. For a looping
+/// track that wrapped the part to the clip's end and the part from its start are added.
 pub fn track_rotation(clip: &Clip, root: &BoneTrack, from: f32, to: f32, wrapped: bool) -> f32 {
 	let keys = clip.rotations(root);
 	let ticks = clip.ticks_per_second as f32;
 	let at = |seconds: f32| sample_rotation(keys, seconds * ticks);
 	let step = |a: f32, b: f32| match (at(a), at(b)) {
-		(Some(start), Some(end)) => twist_about_z(end * start.inverse()),
+		(Some(start), Some(end)) => wrapped_to_half_turns(heading_of(end) - heading_of(start)),
 		_ => 0.0,
 	};
 	if !wrapped {
@@ -56,21 +57,9 @@ pub fn track_rotation(clip: &Clip, root: &BoneTrack, from: f32, to: f32, wrapped
 	step(from, clip.duration_seconds()) + step(0.0, to)
 }
 
-/// The angle of the rotation `q` about the z axis (the swing-twist twist), in radians.
-fn twist_about_z(q: Quat) -> f32 {
-	let angle = 2.0 * q.z.atan2(q.w);
-	if angle > std::f32::consts::PI {
-		angle - std::f32::consts::TAU
-	} else if angle < -std::f32::consts::PI {
-		angle + std::f32::consts::TAU
-	} else {
-		angle
-	}
-}
-
 /// The rotation `now` of a root bone with the turn about the vertical that the clip has made since its start rotation `start` taken out
 /// (animation-clips AC20: the drawn model does not turn by the clip's own rotation, the body angle takes the clip's rotation instead). The
 /// turn is the one `track_rotation` measures, so what the body angle gains and what the pose loses are the same angle.
 pub fn without_turn_since(start: Quat, now: Quat) -> Quat {
-	Quat::from_rotation_z(-twist_about_z(now * start.inverse())) * now
+	Quat::from_rotation_z(-wrapped_to_half_turns(heading_of(now) - heading_of(start))) * now
 }

@@ -9,6 +9,7 @@ use std::ffi::{c_char, c_int, c_uint, c_void};
 
 use libloading::Library;
 
+use super::trace::{FmodFn, Tracer};
 use super::types::*;
 
 /// A symbol the libraries do not export, or a library that would not open.
@@ -51,6 +52,8 @@ macro_rules! function_table {
 		pub struct FunctionTable {
 			$( pub $core_field: unsafe extern "C" fn($($core_arg),*) -> FmodResult, )*
 			$( pub $studio_field: unsafe extern "C" fn($($studio_arg),*) -> FmodResult, )*
+			/// Where calls are traced, when a program asked for a trace.
+			tracer: Option<Tracer>,
 			/// The open libraries; they must outlive every pointer above, so they are kept here and dropped last.
 			_libraries: Option<(Library, Library)>,
 		}
@@ -62,11 +65,21 @@ macro_rules! function_table {
 				$( concat!("FMOD_", $studio_name), )*
 			];
 
+			/// The public C name of the function a field holds (`studio_event_instance_start` is `FMOD_Studio_EventInstance_Start`), for a trace.
+			pub fn public_name(field: &str) -> &'static str {
+				match field {
+					$( stringify!($core_field) => concat!("FMOD_", $core_name), )*
+					$( stringify!($studio_field) => concat!("FMOD_", $studio_name), )*
+					_ => "FMOD_unknown",
+				}
+			}
+
 			/// Looks every function up. The first missing one is the error.
 			pub fn resolve_all(core: Library, studio: Library) -> Result<FunctionTable, LoadError> {
 				Ok(FunctionTable {
 					$( $core_field: resolve(&core, CORE_PREFIXES, $core_name)?, )*
 					$( $studio_field: resolve(&studio, STUDIO_PREFIXES, $studio_name)?, )*
+					tracer: None,
 					_libraries: Some((core, studio)),
 				})
 			}
@@ -83,11 +96,55 @@ macro_rules! function_table {
 						unsafe extern "C" fn stand_in($(_: $studio_arg),*) -> FmodResult { RESULT_UNSUPPORTED_BY_TEST_TABLE }
 						stand_in
 					}, )*
+					tracer: None,
 					_libraries: None,
 				}
 			}
 		}
 	};
+}
+
+impl FunctionTable {
+	/// Traces every call made through the table from now on.
+	pub fn attach_tracer(
+		&mut self,
+		tracer: Tracer,
+	) {
+		self.tracer = Some(tracer);
+	}
+
+	/// The tracer, when one is attached.
+	pub fn tracer(&self) -> Option<&Tracer> {
+		self.tracer.as_ref()
+	}
+
+	/// Calls one function of the table, and writes the call to the trace when there is one. The arguments are one tuple so each fits its
+	/// parameter's type, as for a direct call.
+	///
+	/// SAFETY (of the call inside): the module comment of `fmod::sys`: the table's pointers are real and typed from the API reference, every
+	/// pointer argument the callers build points at a live local, buffer or `CString`, handles are FMOD's own, and the thread is the audio thread.
+	pub(super) fn invoke<F: FmodFn>(
+		&self,
+		field: &'static str,
+		function: F,
+		args: F::Args,
+	) -> FmodResult {
+		let Some(tracer) = &self.tracer else {
+			// SAFETY: see above.
+			return unsafe { function.call(&args) };
+		};
+		let start = tracer.begin();
+		// SAFETY: see above.
+		let result = unsafe { function.call(&args) };
+		tracer.record(
+			FunctionTable::public_name(field),
+			start,
+			result,
+			&F::inputs(&args),
+			&F::outputs(&args),
+		);
+		result
+	}
 }
 
 /// What the test table's stand-ins answer. Not an FMOD result code; tests only.
@@ -183,6 +240,7 @@ function_table! {
 		studio_system_set_listener_attributes = "Studio_System_SetListenerAttributes": fn(Ss, c_int, *const Attributes3d, *const Vector);
 		studio_system_set_listener_weight = "Studio_System_SetListenerWeight": fn(Ss, c_int, f32);
 		studio_system_set_parameter_by_name = "Studio_System_SetParameterByName": fn(Ss, Text, f32, FmodBool);
+		studio_system_set_parameter_by_id = "Studio_System_SetParameterByID": fn(Ss, ParameterId, f32, FmodBool);
 		studio_system_set_parameter_by_name_with_label = "Studio_System_SetParameterByNameWithLabel": fn(Ss, Text, Text, FmodBool);
 		studio_system_get_parameter_by_name = "Studio_System_GetParameterByName": fn(Ss, Text, *mut f32, *mut f32);
 		studio_system_set_parameters_by_ids = "Studio_System_SetParametersByIDs": fn(Ss, *const ParameterId, *mut f32, c_int, FmodBool);
@@ -279,13 +337,19 @@ mod tests {
 		text.lines().skip(1).filter_map(|line| line.split('\t').nth(2)).map(str::to_owned).collect()
 	}
 
+	/// Functions the stock's call trace shows (spec/audio/ui.md UA4, UA5) that the spec's list of 159 does not hold yet
+	/// (spec/QUESTIONS.md audio.ui.boot.002).
+	const MEASURED_EXTRAS: [&str; 1] = ["FMOD_Studio_System_SetParameterByID"];
+
 	#[test]
-	fn the_table_declares_exactly_the_159_functions_of_the_spec() {
+	fn the_table_declares_the_159_functions_of_the_spec_and_the_measured_extras() {
 		let declared: BTreeSet<String> =
 			FunctionTable::SYMBOLS.iter().map(|s| (*s).to_owned()).collect();
-		assert_eq!(FunctionTable::SYMBOLS.len(), 159);
-		assert_eq!(declared.len(), 159, "no function is declared twice");
-		assert_eq!(declared, spec_symbols());
+		assert_eq!(FunctionTable::SYMBOLS.len(), 159 + MEASURED_EXTRAS.len());
+		assert_eq!(declared.len(), FunctionTable::SYMBOLS.len(), "no function is declared twice");
+		let mut expected = spec_symbols();
+		expected.extend(MEASURED_EXTRAS.iter().map(|s| (*s).to_owned()));
+		assert_eq!(declared, expected);
 	}
 
 	#[test]

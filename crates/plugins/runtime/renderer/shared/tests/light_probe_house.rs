@@ -78,7 +78,19 @@ fn compare_box(section: &str) -> Option<Agreement> {
 	}
 	let tables = RenderTables::open(&install);
 	let render_world = RenderWorld::new(&world, &tables);
-	let facts = LevelFacts::of(&render_world, read, 0, &seen, &pz_render_shared::lighting::LampRules { unlisted_rooms_are_dark: false, listed: &Default::default(), seed_text: "pzr", street_lights_are_on: false }, read);
+	let facts = LevelFacts::of(
+		&render_world,
+		read,
+		0,
+		&seen,
+		&pz_render_shared::lighting::LampRules {
+			unlisted_rooms_are_dark: false,
+			listed: &Default::default(),
+			seed_text: "pzr",
+			street_lights_are_on: false,
+		},
+		read,
+	);
 	let grid = LightGrid::compute(shown, &facts, NOON_SKY);
 	let mut agreement = Agreement {
 		squares: 0,
@@ -174,4 +186,60 @@ fn the_squares_and_vertices_of_the_open_field_agree_with_the_probe() {
 		agreement.vertices_equal, agreement.vertices,
 		"LG3 in the open: the largest of the four squares round a corner"
 	);
+}
+
+/// The lamps' light made afresh, kept for the same inputs and read back from the cache is the same (the cache is an optimization only).
+#[test]
+fn the_kept_lamp_light_equals_the_light_made_afresh() {
+	let Some(rows) = probe_rows("house_S") else {
+		eprintln!("skipped: no lgprobe run under .local/motion");
+		return;
+	};
+	let Some((box_low, box_high)) = box_of(&rows) else {
+		return;
+	};
+	let Ok(install) = oracle_install() else {
+		eprintln!("skipped: no install");
+		return;
+	};
+	let Ok(mut world) =
+		open_world(&install, &ErosionSetup::default_in(&repo_root()), WorldSeed::default())
+	else {
+		return;
+	};
+	let read = LightArea::new(box_low, box_high).grown(FLOW_REACH_SQUARES + 1);
+	world.ensure_area(SquareArea::new(read.low, read.high));
+	let mut seen = SeenSquares::default();
+	for row in rows.iter().filter(|row| row["sn"] == 1) {
+		seen.mark(row["x"].as_i64().unwrap_or(0) as i32, row["y"].as_i64().unwrap_or(0) as i32, 0);
+	}
+	let tables = RenderTables::open(&install);
+	let rules = pz_render_shared::lighting::LampRules {
+		unlisted_rooms_are_dark: false,
+		listed: &Default::default(),
+		seed_text: "pzr",
+		street_lights_are_on: false,
+	};
+	let light_of = |render_world: &RenderWorld<'_>| {
+		let facts = LevelFacts::of(render_world, read, 0, &seen, &rules, read);
+		read.squares()
+			.map(|(x, y)| {
+				(
+					pz_light::LightSurroundings::light_of_sources(&facts, x, y),
+					pz_light::LightSurroundings::light_of_rooms(&facts, x, y),
+				)
+			})
+			.collect::<Vec<_>>()
+	};
+	let made = light_of(&RenderWorld::new(&world, &tables));
+	let cache = pz_render_shared::world::SquareFactsCache::default();
+	let kept_world = RenderWorld::new(&world, &tables).with_facts_cache(&cache);
+	let first = light_of(&kept_world);
+	let second = light_of(&kept_world);
+	assert!(
+		made.iter().any(|(sources, rooms)| !sources.is_black() || !rooms.is_black()),
+		"the box has a lamp"
+	);
+	assert_eq!(first, made, "made once into the cache");
+	assert_eq!(second, made, "read back from the cache");
 }

@@ -18,7 +18,8 @@ pub fn drop_lost_targets(
 	time: Res<Time>,
 	mut zombies: Query<(&Position, &mut Mind)>,
 ) {
-	let env = step_env(&time, &tunables, terrain.view(), (&players.0, &[]));
+	let world = terrain.view();
+	let env = step_env(&time, &tunables, &*world, (&players.0, &[]));
 	for (position, mind) in zombies.iter() {
 		keep_or_drop_target(&env, *position, mind);
 	}

@@ -13,6 +13,8 @@ use serde_json::{Value, json};
 
 use pz_render_shared::stopwatch::Lap;
 
+use crate::logic::answer_timing::AnswerTiming;
+
 const PROFILE_FORMAT: &str = "pzr-profile/1";
 const NANOS_PER_MILLI: f64 = 1_000_000.0;
 /// The step of a loop pass spent waiting for events: not work, so a pass's duration leaves it out.
@@ -41,6 +43,10 @@ pub struct TimingLog {
 	answers: Vec<Duration>,
 	/// The steps of every check of the canvas against the exact picture of the newest camera, whether it held or not.
 	check_steps: Vec<Vec<Lap>>,
+	/// Where the wall-clock time of each answer went, from the ask to the sending.
+	answer_timings: Vec<AnswerTiming>,
+	/// The time of each check stage that its steps do not cover.
+	check_unlapped: Vec<Duration>,
 }
 
 impl TimingLog {
@@ -60,6 +66,8 @@ impl TimingLog {
 			canvas_checks: Vec::new(),
 			answers: Vec::new(),
 			check_steps: Vec::new(),
+			answer_timings: Vec::new(),
+			check_unlapped: Vec::new(),
 		}
 	}
 
@@ -77,10 +85,11 @@ impl TimingLog {
 		steps: Vec<Lap>,
 		answer: Duration,
 		check_steps: Vec<Lap>,
+		timing: AnswerTiming,
 	) {
 		self.canvas_builds.push(steps);
 		self.answers.push(answer);
-		self.check_steps.push(check_steps);
+		self.note_answer(check_steps, timing);
 	}
 
 	/// The scene thread confirmed that the canvas holds what an exact picture of the newest camera would, in `check`.
@@ -88,10 +97,23 @@ impl TimingLog {
 		&mut self,
 		check: Duration,
 		steps: Vec<Lap>,
+		timing: AnswerTiming,
 	) {
 		self.canvas_checks.push(check);
 		self.answers.push(check);
-		self.check_steps.push(steps);
+		self.note_answer(steps, timing);
+	}
+
+	/// What every answer has: the steps of its check and where its wall-clock time went.
+	fn note_answer(
+		&mut self,
+		check_steps: Vec<Lap>,
+		timing: AnswerTiming,
+	) {
+		let lapped: Duration = check_steps.iter().map(|lap| lap.duration).sum();
+		self.check_unlapped.push(timing.stages[0].saturating_sub(lapped));
+		self.check_steps.push(check_steps);
+		self.answer_timings.push(timing);
 	}
 
 	/// Records a pass that began at `started` and ended now.
@@ -151,6 +173,8 @@ impl TimingLog {
 			"canvas_checks_ms": duration_stats(self.canvas_checks.iter().copied()),
 			"answers_ms": duration_stats(self.answers.iter().copied()),
 			"check_steps": canvas_stats(&self.check_steps)["steps"],
+			"answer_parts_ms": answer_parts(&self.answer_timings),
+			"check_unlapped_ms": duration_stats(self.check_unlapped.iter().copied()),
 		})
 	}
 }
@@ -208,6 +232,23 @@ fn canvas_stats(builds: &[Vec<Lap>]) -> Value {
 		})
 		.collect();
 	json!({"count": builds.len(), "total_ms": duration_stats(totals), "steps": steps})
+}
+
+/// Per part of an answer, the statistics over every answer, with the whole, and how much of it no part covers.
+fn answer_parts(timings: &[AnswerTiming]) -> Value {
+	let mut parts: Vec<Value> = Vec::new();
+	let names = AnswerTiming::default().named_parts();
+	for (at, (name, _)) in names.iter().enumerate() {
+		let mut stats = duration_stats(timings.iter().map(|timing| timing.named_parts()[at].1));
+		stats["name"] = json!(name);
+		parts.push(stats);
+	}
+	let mut whole = duration_stats(timings.iter().map(|timing| timing.total));
+	whole["name"] = json!("total");
+	parts.push(whole);
+	let unaccounted = timings.iter().map(AnswerTiming::unaccounted_share);
+	let mean_unaccounted = unaccounted.sum::<f64>() / timings.len().max(1) as f64;
+	json!({"parts": parts, "unaccounted_share_mean": mean_unaccounted})
 }
 
 fn duration_stats(durations: impl Iterator<Item = Duration>) -> Value {

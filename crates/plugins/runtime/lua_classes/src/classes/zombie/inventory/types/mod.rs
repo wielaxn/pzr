@@ -1,7 +1,15 @@
 //! The classes of the package `zombie.inventory.types`, one file per class.
 
+#[path = "AlarmClock.rs"]
+pub mod alarm_clock;
+#[path = "AlarmClockClothing.rs"]
+pub mod alarm_clock_clothing;
+#[path = "AnimalInventoryItem.rs"]
+pub mod animal_inventory_item;
 #[path = "Clothing.rs"]
 pub mod clothing;
+#[path = "ComboItem.rs"]
+pub mod combo_item;
 #[path = "DrainableComboItem.rs"]
 pub mod drainable_combo_item;
 #[path = "Food.rs"]
@@ -10,3 +18,15 @@ pub mod food;
 pub mod hand_weapon;
 #[path = "InventoryContainer.rs"]
 pub mod inventory_container;
+#[path = "Key.rs"]
+pub mod key;
+#[path = "Literature.rs"]
+pub mod literature;
+#[path = "MapItem.rs"]
+pub mod map_item;
+#[path = "Moveable.rs"]
+pub mod moveable;
+#[path = "Radio.rs"]
+pub mod radio;
+#[path = "WeaponPart.rs"]
+pub mod weapon_part;

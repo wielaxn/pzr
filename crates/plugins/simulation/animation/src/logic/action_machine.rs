@@ -33,13 +33,14 @@ pub fn evaluate(
 	let mut change = ActionChange::default();
 	let before = machine.current.clone();
 	let children_before = machine.children.clone();
+	let root_events = events.seen_by_layer(0);
 	let target = group
 		.state(&machine.current)
-		.and_then(|state| state_change(machine, state, group, variables, events));
+		.and_then(|state| state_change(machine, state, group, variables, &root_events));
 	if let Some(target) = target {
 		enter(machine, group, &target);
 	}
-	add_children(machine, group, variables, events);
+	add_children(machine, group, variables, &root_events);
 	update_children(machine, group, variables, events);
 	if machine.current != before {
 		change.state = Some((before, machine.current.clone()));
@@ -90,7 +91,8 @@ fn enter(
 		.retain(|child| group.state(child).is_some_and(|child_state| state.can_hold(child_state)));
 }
 
-/// PS2 step 2: each sub-state transition of the current state that passes adds its target as a child when the state can hold it.
+/// PS2 step 2: each sub-state transition of the current state that passes adds its target as a child when the state can hold it and so can
+/// every child that is present (AS26).
 fn add_children(
 	machine: &mut ActionMachineState,
 	group: &ActionGroup,
@@ -107,11 +109,22 @@ fn add_children(
 		let already = machine.children.iter().any(|name| name.eq_ignore_ascii_case(&child.name));
 		if !already
 			&& state.can_hold(child)
+			&& children_can_hold(&machine.children, group, child)
 			&& action_conditions_hold(&transition.conditions, variables, events)
 		{
 			machine.children.push(child.name.clone());
 		}
 	}
+}
+
+/// AS26: a child state is refused while a child that cannot hold it is present (the turning states carry the tag `turning` and none of
+/// them lists it, so none is inserted while another is present, in the update the other leaves too).
+fn children_can_hold(
+	children: &[String],
+	group: &ActionGroup,
+	new_child: &ActionState,
+) -> bool {
+	children.iter().filter_map(|name| group.state(name)).all(|present| present.can_hold(new_child))
 }
 
 /// PS2 step 3: the children's own transitions. A passing "transition out" removes the child; a passing transition to a state the parent
@@ -131,7 +144,8 @@ fn update_children(
 			machine.children.remove(index);
 			continue;
 		};
-		match child_decision(child, &parent, group, variables, events) {
+		let child_events = events.seen_by_layer(index + 1);
+		match child_decision(child, &parent, group, variables, &child_events) {
 			ChildDecision::Stay => index += 1,
 			ChildDecision::Remove => {
 				machine.children.remove(index);

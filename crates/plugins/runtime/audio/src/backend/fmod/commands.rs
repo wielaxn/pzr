@@ -8,6 +8,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use crate::logic::catalogue::EventCatalogue;
 use crate::logic::ids::SoundId;
+use crate::logic::music::MusicMarker;
 use crate::logic::pose::Pose;
 use crate::logic::sound_backend::{BankReport, Placement, StopMode};
 
@@ -100,6 +101,20 @@ pub(super) enum Command {
 		group: String,
 		volume: f32,
 	},
+	/// Make the channel group the game's sounds are paused with.
+	PrepareMix,
+	/// Start the one music instance.
+	StartMusic,
+	/// Pause or resume the game's own sound (the in-game bus and its channel group).
+	PauseGame {
+		paused: bool,
+	},
+	/// Write a scenario step into the call trace, with the host's own clock and game frame.
+	Mark {
+		name: String,
+		unix_ms: u64,
+		game_frame: u64,
+	},
 	/// Run the Studio update and notice sounds that ended.
 	Update,
 	/// Load banks and answer with what they hold.
@@ -125,6 +140,8 @@ pub(super) struct Shared {
 	pub catalogue: Mutex<Arc<EventCatalogue>>,
 	/// Sounds started and not yet over.
 	pub playing: Mutex<HashSet<SoundId>>,
+	/// The timeline markers the music event passed and the client has not taken yet.
+	pub markers: Mutex<Vec<MusicMarker>>,
 	/// Requests thrown away because the queue stayed full.
 	pub dropped_commands: AtomicU64,
 	/// Requests FMOD refused (other than an unknown event).

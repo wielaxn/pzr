@@ -49,7 +49,7 @@ function math.isBetweenInclusive(v, low, high) return v >= low and v <= high end
 function math.length2sq(x, y) return x * x + y * y end
 function math.length2(x, y) return math.sqrt(x * x + y * y) end
 function math.rangesOverlap(low_a, high_a, low_b, high_b) return low_a <= high_b and low_b <= high_a end
-function string.sort(a, b) return a < b end
+function string.sort(a, b) return a > b end
 -- `math.fmod` and `math.ldexp` are not the C functions (spec lua-vm/math-functions.md, M4 and M5, measured on all 180 pairs
 -- each): `fmod(x, y)` is `x - y * trunc(x / y)` in doubles, and `ldexp(x, e)` is `x * (1 << e)` with `e` cut to an integer
 -- and the shift done in 32-bit arithmetic (the count modulo 32, the result a signed 32-bit integer).

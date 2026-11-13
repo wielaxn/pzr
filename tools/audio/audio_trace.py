@@ -22,6 +22,9 @@ OUTPUT_NOSOUND = 2
 EXPECTED_UPDATE_RATE_HZ = 60.0          # the game's default frame cap; the update thread of FMOD is driven once per frame
 UPDATE_RATE_TOLERANCE = 0.20            # validity check 4 of docs/design/audio.md: within 20 percent
 EXPECTED_ERROR_RESULTS = {74}           # event not found: the answer for a name the banks do not have, which is itself data
+# (function, event, result) answers that are measured and harmless: the loading screen's click sets zero direction vectors on its first 3D call, FMOD
+# answers invalid parameter (31) and the sound still plays (spec/audio/ui.md UA9).
+EXPECTED_CALL_ERRORS = {("FMOD_Studio_EventInstance_Set3DAttributes", "event:/UI/ClickToStart", 31)}
 
 # Calls that list or load the banks' catalogue at start-up: thousands of lines that carry no game behaviour.
 CATALOGUE_NAMES = ("Bank_Get", "EventDescription_Get", "EventDescription_Has", "EventDescription_Load", "EventDescription_Unload", "VCA_GetPath", "Bus_GetPath",
@@ -123,6 +126,16 @@ def phase_at(phases, ms):
     return None
 
 
+def state_marks(states, end_ms):
+    """Marks `state_<name>_start` and `state_<name>_end` from the mod's `state` rows [(ms, game frame, name)] in time order: a state lasts until the next one
+    (the last until `end_ms`). They cut a world scenario into its loading, in-game and later slices."""
+    marks = []
+    for index, (ms, frame, name) in enumerate(sorted(states)):
+        following = sorted(states)[index + 1][0] if index + 1 < len(states) else end_ms
+        marks += [{"name": f"state_{name}_start", "ms": ms, "gf": frame}, {"name": f"state_{name}_end", "ms": following, "gf": frame}]
+    return marks
+
+
 def add_marks(rows, marks, frames):
     """Merges mark lines (`{"k":"mark","name":..,"ms":..,"gf":..}`) into the rows before the first call at or after their time, and adds the game frame
     `gf` to every call after the first sample.
@@ -184,9 +197,16 @@ def validity(trace, required_marks=(), audio_streams=()):
     missing = [m for m in required_marks if m not in have]
     out.append(check("scenario_marks", not missing, f"{len(have)} marks, missing {missing}" if missing else f"all {len(required_marks)} marks present"))
     out.append(update_rate_check(trace))
-    bad = sorted({(c["fn"], c["r"]) for c in trace.calls if c["r"] != 0 and c["r"] not in EXPECTED_ERROR_RESULTS})
+    bad = sorted({(c["fn"], c["r"]) for c in trace.calls if is_unexpected_error(c)})
     out.append(check("no_unexpected_errors", not bad, f"unexpected results {bad[:6]}" if bad else "no unexpected FMOD error result"))
     return out
+
+
+def is_unexpected_error(call):
+    """A non-zero result that is neither an expected answer of any call nor one of the measured harmless answers of one call."""
+    if call["r"] == 0 or call["r"] in EXPECTED_ERROR_RESULTS:
+        return False
+    return (call["fn"], call.get("name"), call["r"]) not in EXPECTED_CALL_ERRORS
 
 
 def update_rate_check(trace):

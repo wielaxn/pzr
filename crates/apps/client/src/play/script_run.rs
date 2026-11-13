@@ -1,4 +1,4 @@
-//! A scripted run without a window (`--input-script`): the single-player game steps one update at a time with the keys the script holds at
+//! A scripted run without a window (`pzr script`): the single-player game steps one update at a time with the keys the script holds at
 //! that update, then leaves in order. The position log (`--position-log`) is the record of it. The same file drives the stock replay, so
 //! the two logs line up by update (`tools/parity/player_motion/`).
 
@@ -91,8 +91,7 @@ pub fn start_scripted(
 		y,
 		level: f64::from(level),
 	};
-	let game = play::start(client, at)?
-		.ok_or("--input-script needs a game of its own: add --single-player")?;
+	let game = play::start_for_script(client, at, script.facing)?;
 	Ok(Some(Box::new(ScriptedPlay::new(game, script, client.step_to))))
 }
 
@@ -107,8 +106,7 @@ pub fn run_script(
 		y,
 		level: f64::from(level),
 	};
-	let mut game = play::start(client, at)?
-		.ok_or("--input-script needs a game of its own: add --single-player")?;
+	let mut game = play::start_for_script(client, at, script.facing)?;
 	let mut before = ScriptKeys::default();
 	let mut at = (x, y);
 	for update in -(script.settle as i64)..script.updates as i64 {

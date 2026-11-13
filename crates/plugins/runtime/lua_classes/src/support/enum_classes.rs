@@ -18,11 +18,17 @@ pub fn enum_class(
 	host: &Rc<Host>,
 	class: EnumClass,
 ) -> ClassDef {
+	enum_class_builder(host, class).build()
+}
+
+/// The class of the member objects of `class`, for a class that has static functions of its own.
+pub fn enum_class_builder(
+	host: &Rc<Host>,
+	class: EnumClass,
+) -> ClassBuilder {
 	let long_name = format!("{ENUM_PACKAGE}.{}", class.class_name());
-	ClassBuilder::new(host, class.class_name(), &long_name)
-		.describe(|_, target| match target {
-			Target::Enum(value) => value.name(),
-			_ => String::new(),
-		})
-		.build()
+	ClassBuilder::new(host, class.class_name(), &long_name).describe(|_, target| match target {
+		Target::Enum(value) => value.name(),
+		_ => String::new(),
+	})
 }

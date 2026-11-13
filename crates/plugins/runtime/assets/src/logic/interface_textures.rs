@@ -5,10 +5,12 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
+use std::sync::{Arc, Mutex};
 
 use super::image::{ImageError, RgbaImage, decode_png};
 use super::texture_pack::read_texture_pack;
 use super::tile_packs::pack_path;
+use crate::types::live_picture::LivePicture;
 use crate::types::picture_id::PictureId;
 use crate::types::picture_source::PictureSource;
 use crate::types::resolved_texture::ResolvedTexture;
@@ -66,7 +68,13 @@ pub struct InterfaceTextures {
 	files: HashMap<String, PictureId>,
 	/// Every image the textures sample from: the pages of the interface packs first, then the picture files.
 	pictures: Vec<PictureSource>,
+	/// The pictures the engine replaces while it runs (playing videos), registered after the install was read. They are numbered from
+	/// [`LIVE_PICTURE_BASE`] so a number never meets a picture of the install.
+	live: Mutex<Vec<Arc<dyn LivePicture>>>,
 }
+
+/// The number of the first live picture; the pictures of the install are numbered from 0 and never reach it.
+const LIVE_PICTURE_BASE: u32 = 0x8000_0000;
 
 impl InterfaceTextures {
 	/// Reads the sizes of the interface packs and lists the picture files below `media` of the install. A pack that is missing is skipped,
@@ -143,7 +151,27 @@ impl InterfaceTextures {
 			packed,
 			files,
 			pictures,
+			live: Mutex::new(Vec::new()),
 		}
+	}
+
+	/// Registers a picture the engine replaces while it runs; the number it is known by.
+	pub fn register_live_picture(
+		&self,
+		picture: Arc<dyn LivePicture>,
+	) -> PictureId {
+		let mut live = self.live.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+		live.push(picture);
+		PictureId(LIVE_PICTURE_BASE + live.len() as u32 - 1)
+	}
+
+	/// The live picture a number stands for, when it is one.
+	pub fn live_picture(
+		&self,
+		picture: PictureId,
+	) -> Option<Arc<dyn LivePicture>> {
+		let index = picture.0.checked_sub(LIVE_PICTURE_BASE)? as usize;
+		self.live.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).get(index).cloned()
 	}
 
 	/// The size of the texture a name stands for: the pack sub-texture of the bare name, else the sub-texture of the exact name, else a
@@ -210,6 +238,10 @@ impl InterfaceTextures {
 		picture: PictureId,
 	) -> Result<RgbaImage, ImageError> {
 		let missing = |what: &str| ImageError::Decode(format!("{what} is not available"));
+		if let Some(live) = self.live_picture(picture) {
+			let (width, height) = live.size();
+			return Ok(RgbaImage { width, height, pixels: live.current().pixels.to_vec() });
+		}
 		match self.picture_source(picture).ok_or_else(|| missing("the picture"))? {
 			PictureSource::File(path) => {
 				let bytes = std::fs::read(path).map_err(|e| ImageError::Decode(e.to_string()))?;
@@ -252,6 +284,9 @@ impl InterfaceTextures {
 		&self,
 		picture: PictureId,
 	) -> Option<(u32, u32)> {
+		if let Some(live) = self.live_picture(picture) {
+			return Some(live.size());
+		}
 		match self.picture_source(picture)? {
 			PictureSource::File(path) => {
 				let size = picture_size(path)?;

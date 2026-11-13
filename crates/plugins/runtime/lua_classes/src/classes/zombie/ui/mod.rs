@@ -1,5 +1,7 @@
 //! The classes of the package `zombie.ui`, one file per class: the interface elements and the manager of the root list.
 
+#[path = "SpeedControls.rs"]
+pub mod speed_controls;
 #[path = "TextDrawObject.rs"]
 pub mod text_draw_object;
 #[path = "TextManager.rs"]

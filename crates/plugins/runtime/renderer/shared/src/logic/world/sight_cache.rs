@@ -4,6 +4,7 @@
 //! chunk; a picture's block of squares is then only the list of the chunks of its area, so the player's sight costs the lines the
 //! cut-away rules ask for and nothing for the squares nobody asks about.
 
+use std::ops::RangeInclusive;
 use std::sync::Arc;
 use std::sync::Mutex;
 
@@ -80,6 +81,18 @@ impl SightSquareCache {
 		}
 	}
 
+	/// The squares of `area` on each of `levels`, for lines that run between levels (V35).
+	pub fn levels(
+		&self,
+		view: &dyn WorldView,
+		area: SquareArea,
+		levels: RangeInclusive<Level>,
+	) -> CachedSightLevels {
+		CachedSightLevels {
+			blocks: Arc::new(levels.map(|level| self.block(view, area, level)).collect()),
+		}
+	}
+
 	fn chunk(
 		&self,
 		pos: ChunkPos,
@@ -122,5 +135,20 @@ impl SightSquares for CachedSightBlock {
 		let chunk = self.chunks.get(usize::try_from(index).ok()?)?.as_ref()?;
 		let local = pos.local();
 		chunk.squares[slot_in_chunk(local.x, local.y)].as_ref()
+	}
+}
+
+/// The squares of an area on several levels: one block per level. Cloning shares the blocks.
+#[derive(Clone)]
+pub struct CachedSightLevels {
+	blocks: Arc<Vec<CachedSightBlock>>,
+}
+
+impl SightSquares for CachedSightLevels {
+	fn square(
+		&self,
+		pos: SquarePos,
+	) -> Option<&SightSquare> {
+		self.blocks.iter().find(|block| block.level == pos.z)?.square(pos)
 	}
 }

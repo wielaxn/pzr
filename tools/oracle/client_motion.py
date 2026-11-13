@@ -182,6 +182,7 @@ def parse_args():
     ap.add_argument("--zspeed", type=int, default=0, help="zombie speed option 1..4 set before the script")
     ap.add_argument("--option", action="append", default=[], metavar="KEY=VALUE", help="line of the profile's options.ini")
     ap.add_argument("--size", default="1280x720", type=scr.size_arg)
+    ap.add_argument("--refresh", type=int, default=0, help="refresh rate (Hz) of the hidden compositor's display: it paces the client (0: the compositor's default, 60)")
     ap.add_argument("--timeout", type=int, default=420, help="seconds allowed for start-up")
     ap.add_argument("--lock-wait", type=int, default=1800)
     ap.add_argument("--wait-foreign", type=int, default=0)

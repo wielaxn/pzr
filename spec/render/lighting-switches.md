@@ -97,3 +97,8 @@ Room lights: one yes-or-no draw with chance 0.25 per room per new world, unseede
 Rows 1 to 5 of the difference list are built (lamps on at start by their tile's light data, the room roll of one in four per room, the seen rule, the street lights by night strength, grid power by the building squares round a lamp); rows 6 (shut-off day, generators), 7 (the roll kept in the save),
 8 (bulbs) and 9 are not. The room roll is made from the world seed and the room (deviation D210), not unseeded, and is not saved (it is the same on every start of one seed). A picture of a scene that lists switch states (`--stock-lights`) takes them as given and counts a room switch it does not list as off.
 See `lighting-sources.md`, "As built, 2026-11-11 (round 3)", for the numbers.
+
+## As built, 2026-11-11 (round 4)
+
+LS-S6's opposite picture of a room switch is built (`render.lighting.switch.010`): a switch whose tile has no light data draws its on-picture while its room's light is off and power reaches it (a building square within one square of it), a lamp while it is on, both only on a seen square. Against the `lights` listing of every stock sidecar (4,482 switches; `shows_on_overlay` equals the rule in every row: lamps 989 shown, room switches 446 shown, none shown against it). The stock's indoor lamps that showed on 17 to 27 percent
+of the sidecars were the room switches of the unlit rooms. Origin: ported (class E read: yes), oracle-confirmed.

@@ -1,4 +1,4 @@
-//! The cut-away map's could-see and can-see flags come from `pz-vision` (spec `spec/render/vision.md` V5 to V7, V12).
+//! The cut-away map's could-see and can-see flags come from `pz-vision` (spec `spec/render/vision.md` V5 to V7, V12, V35).
 
 use std::path::Path;
 
@@ -14,8 +14,11 @@ const SIZE: i32 = 21;
 
 /// An open field of 21 by 21 squares with a solid wall block at each of `blocks`.
 fn field(blocks: &[(i32, i32)]) -> FlatWorld {
-	let mut world =
-		FlatWorld::new(flat_catalog(&[("grass_0", &[], &[]), ("block_0", &["solid"], &[])]));
+	let mut world = FlatWorld::new(flat_catalog(&[
+		("grass_0", &[], &[]),
+		("block_0", &["solid"], &[]),
+		("roof_0", &["solidfloor"], &[]),
+	]));
 	for y in 0..SIZE {
 		for x in 0..SIZE {
 			let sprite = if blocks.contains(&(x, y)) {
@@ -115,4 +118,65 @@ fn the_sight_a_kept_world_works_out_when_asked_is_the_sight_of_the_whole_area_wo
 		}
 	}
 	assert!(compared > 20_000);
+}
+
+/// An open field with a roof of solid floor on level 1 over x 8 to 12 and y 8 to 12.
+fn field_with_a_roof() -> FlatWorld {
+	let mut world = field(&[]);
+	for y in 8..13 {
+		for x in 8..13 {
+			world = world.with_square((x, y, 1), &[FlatObject::plain("roof_0")]);
+		}
+	}
+	world
+}
+
+fn sight_from_the_roof(
+	world: &FlatWorld,
+	facts_cache: Option<&SquareFactsCache>,
+) -> impl Fn(i32, i32, i32) -> (bool, bool) {
+	let tables = RenderTables::open(Path::new("/nonexistent-install"));
+	let mut render_world = RenderWorld::new(world, &tables);
+	if let Some(cache) = facts_cache {
+		render_world = render_world.with_facts_cache(cache);
+	}
+	let player = Player {
+		x: 10.5,
+		y: 10.5,
+		level: 1,
+		facing: Facing::North,
+	};
+	let area = Area {
+		low: (0, 0),
+		high: (SIZE, SIZE),
+	};
+	let map = build_square_map(&render_world, area, &player, &ModelledSight);
+	move |x, y, z| (map.could_see(x, y, z), map.can_see(x, y, z))
+}
+
+#[test]
+fn v35_a_player_on_a_roof_sees_the_ground_beyond_it_and_not_the_ground_under_it() {
+	let world = field_with_a_roof();
+	let sight = sight_from_the_roof(&world, None);
+	assert_eq!(sight(10, 10, 1), (true, true), "his own square");
+	assert!(!sight(10, 11, 0).0, "the ground under the roof");
+	assert!(sight(10, 1, 0).0, "the ground far to the north");
+	assert!(sight(10, 1, 0).1, "in front of him, inside the cone");
+	let (could, can) = sight(10, 19, 0);
+	assert!(could && !can, "the ground far behind him: a clear line, outside the cone");
+}
+
+#[test]
+fn v35_the_sight_across_levels_a_kept_world_works_out_when_asked_is_the_sight_worked_out_at_once() {
+	let world = field_with_a_roof();
+	let kept = SquareFactsCache::default();
+	let asked = sight_from_the_roof(&world, Some(&kept));
+	let eager = sight_from_the_roof(&world, None);
+	for level in 0..=2 {
+		for y in 0..SIZE {
+			for x in 0..SIZE {
+				assert_eq!(asked(x, y, level), eager(x, y, level), "({x}, {y}, {level})");
+			}
+		}
+	}
 }

@@ -11,7 +11,7 @@ const EVENT_RESOLUTION_CHANGE: &str = "OnResolutionChange";
 
 /// When the display has another size than the core's screen, the screen takes the display's size, the change is logged and `OnResolutionChange` is fired once with the old and the
 /// new size (S2). The Lua lays its screens out again in its listeners; the engine moves no element of a root. A display of no size (a minimised window) changes nothing.
-pub(super) fn follow_display(
+pub(crate) fn follow_display(
 	client: &ClientState,
 	events: &EventRegistry,
 ) -> Result<Vec<EventError>, LuaError> {

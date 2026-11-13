@@ -1,8 +1,8 @@
 //! The colours a sprite is multiplied by (`spec/render/lighting-draw.md` LD1 to LD4).
 
-use pz_light::{Light, WallSides};
+use pz_light::{Light, WallLight, WallSides};
 
-use crate::world::ObjectRole;
+use crate::world::{Edge, ObjectRole};
 
 /// How a sprite takes its colour from its square.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -29,9 +29,35 @@ pub fn lit_as(role: ObjectRole) -> LitAs {
 			north,
 			west,
 		}),
+		ObjectRole::CornerPost => lit_on_edge(Edge::West),
 		_ => LitAs::Object,
 	}
 }
+
+/// A door, a window and the corner post are lit as the wall on their edge (the post as a west wall), with the vertex colours of the square.
+fn lit_on_edge(edge: Edge) -> LitAs {
+	LitAs::Wall(WallSides {
+		north: edge == Edge::North,
+		west: edge == Edge::West,
+	})
+}
+
+/// What a sprite of an object of `role` is lit as, `name` being the sprite's tile: as [`lit_as`], except that a door frame (the tiles of the door
+/// frame sheet) is lit as the wall on its edge, with the colours of the square's vertices, where the door leaf is lit with the square's colour
+/// (measured on `r_indoor`, `r_co_night_a1` and `r_light_dark`: the leaf of an open door is black beside a lit frame).
+pub fn lit_as_named(
+	role: ObjectRole,
+	name: &str,
+) -> LitAs {
+	match role {
+		ObjectRole::Door(edge) if name.starts_with(DOOR_FRAME_SHEET_PREFIX) => lit_on_edge(edge),
+		ObjectRole::Door(_) => LitAs::Object,
+		_ => lit_as(role),
+	}
+}
+
+/// The sheet of the door frame tiles.
+const DOOR_FRAME_SHEET_PREFIX: &str = "fixtures_doors_frames_";
 
 /// The kind of surface a sprite is, for the pictures that tell them apart.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -51,6 +77,12 @@ pub enum LightShape {
 	/// the tile the sprite's own trimmed picture covers.
 	Diamond {
 		top_left: (f32, f32),
+	},
+	/// A corner wall piece: the four colours are those of its left and right ends (top left, top right, bottom right, bottom left); the two
+	/// halves of the picture meet in the middle, where the colours are `apex_top` and `apex_bottom`.
+	SplitRectangle {
+		apex_top: Light,
+		apex_bottom: Light,
 	},
 }
 
@@ -105,6 +137,22 @@ impl SpriteLight {
 		}
 	}
 
+	/// The light of a wall piece as the light rules make it.
+	pub const fn of_wall(light: WallLight) -> SpriteLight {
+		match light {
+			WallLight::Quad(corners) => SpriteLight::wall(corners),
+			WallLight::Corner(piece) => SpriteLight {
+				corners: [piece.left_top, piece.right_top, piece.right_bottom, piece.left_bottom],
+				shape: LightShape::SplitRectangle {
+					apex_top: piece.apex_top,
+					apex_bottom: piece.apex_bottom,
+				},
+				in_vision_shadow: false,
+					role: LightRole::Wall,
+			},
+		}
+	}
+
 	/// The same light for a sprite of another kind (a surface drawn at full strength is still a floor or a wall).
 	pub const fn of_role(
 		self,
@@ -126,7 +174,14 @@ impl SpriteLight {
 
 	/// Whether the sprite is drawn black: every corner has no light.
 	pub fn is_black(&self) -> bool {
-		self.corners.iter().all(|corner| corner.is_black())
+		let apex_is_black = match self.shape {
+			LightShape::SplitRectangle {
+				apex_top,
+				apex_bottom,
+			} => apex_top.is_black() && apex_bottom.is_black(),
+			_ => true,
+		};
+		apex_is_black && self.corners.iter().all(|corner| corner.is_black())
 	}
 }
 
@@ -151,7 +206,21 @@ mod tests {
 			})
 		);
 		assert_eq!(lit_as(ObjectRole::Other), LitAs::Object);
-		assert_eq!(lit_as(ObjectRole::CornerPost), LitAs::Object);
+		let west_wall = LitAs::Wall(WallSides {
+			north: false,
+			west: true,
+		});
+		assert_eq!(lit_as(ObjectRole::CornerPost), west_wall);
+		assert_eq!(
+			lit_as_named(ObjectRole::Door(Edge::West), "fixtures_doors_frames_01_0"),
+			west_wall
+		);
+		assert_eq!(
+			lit_as_named(ObjectRole::Door(Edge::West), "fixtures_doors_01_1"),
+			LitAs::Object,
+			"the leaf of a door is lit with the square's colour"
+		);
+		assert_eq!(lit_as(ObjectRole::Window(Edge::North)), LitAs::Object);
 	}
 
 	#[test]

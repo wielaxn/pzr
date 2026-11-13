@@ -17,7 +17,8 @@ use pz_render_shared::frame::{CanvasBudget, canvas_area};
 use pz_render_shared::gpu::{AdapterPreference, GpuContext};
 use pz_render_shared::projection::FollowedPosition;
 use pz_render_shared::rules::RenderRules;
-use pz_render_shared::view::canvas_description;
+use pz_render_shared::types::canvas_textures::CanvasTextures;
+use pz_render_shared::view::make_canvas_textures;
 use pz_render_shared::view::{ViewDescription, ViewStart};
 use pz_render_shared::world::{ErosionSetup, WorldLoad, WorldSeed, open_world};
 use pz_render_vanilla::{create_frame_maker, create_painter};
@@ -211,10 +212,17 @@ fn compare_atlases(
 		let painter = create_painter(&context);
 		let mapped = frames.make_canvas(&view, area, &world, None).map_err(|e| e.to_string())?;
 		let frame = &mapped.frame;
-		let texture = context
-			.device
-			.create_texture(&canvas_description((area.width as u32, area.height as u32)));
-		painter.paint(frame, &texture).map_err(|e| e.to_string())?;
+		let (texture, depth) =
+			make_canvas_textures(&context.device, (area.width as u32, area.height as u32));
+		painter
+			.paint(
+				frame,
+				CanvasTextures {
+					colour: &texture,
+					depth: &depth,
+				},
+			)
+			.map_err(|e| e.to_string())?;
 		let picture = context
 			.read_texture_rgba(&texture, (area.width as u32, area.height as u32))
 			.map_err(|e| e.to_string())?;

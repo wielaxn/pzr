@@ -7,7 +7,7 @@ use pz_entities::hecs::Entity;
 use pz_entities::{In, Out, Query, Res, Time};
 
 use crate::ecs::components::{
-	AdjustedVariables, BodyTurn, ClipSpeed, ClipTurnTravel, Locomotion, StrafeVariables, TurnTravel,
+	AdjustedVariables, BodyTurn, ClipSpeed, ClipTravelAngle, Locomotion, StrafeVariables,
 };
 use crate::ecs::handoffs::{Aims, Gaits, MoveIntents, WantedStep, WantedSteps};
 use crate::ecs::resources::player_speed_source::PlayerSpeedSource;
@@ -23,7 +23,7 @@ type StepParts<'a> = (
 	&'a AdjustedVariables,
 	&'a Movement,
 	Option<&'a ClipSpeed>,
-	Option<&'a ClipTurnTravel>,
+	Option<&'a ClipTravelAngle>,
 	Option<&'a StrafeVariables>,
 	&'a LocalPlayer,
 );
@@ -46,9 +46,12 @@ pub fn player_step(
 	mut players: Query<StepParts<'_>>,
 ) {
 	let seconds = time.delta();
-	for (entity, locomotion, body, variables, movement, clip_speed, turn_travel, strafe, _) in
+	for (entity, locomotion, body, variables, movement, clip_speed, travel_angle, strafe, _) in
 		players.iter()
 	{
+		if locomotion.movement_ignored {
+			continue;
+		}
 		let angle = body.0.angle;
 		let aiming = aims.of(entity).is_some();
 		// pzr:dev D111 an aiming player in an app without the animation plugin moves by the speeds measured at each angle to the facing, not by the travel of the clips
@@ -57,7 +60,8 @@ pub fn player_step(
 			.filter(|_| *source == PlayerSpeedSource::ClipTravel)
 			.filter(|_| !aiming || by_clips.0);
 		let wanted = if let Some(travel) = clip_travel {
-			clip_step(travel, turn_travel.and_then(|part| part.0), angle, seconds)
+			let travel_angle = travel_angle.and_then(|made_at| made_at.0).unwrap_or(angle);
+			clip_step(travel, travel_angle, seconds)
 		} else if aiming {
 			let direction = intents
 				.0
@@ -90,21 +94,14 @@ pub fn player_step(
 	}
 }
 
-/// The clips move the player along the body angle, forwards and to the side (animation-clips AC16).
-/// The part of a turn-around clip that runs on its own line (`ClipTurnTravel`) is taken out of the sum and goes along that line.
+/// The clips move the player forwards and to the side in the frame of the body angle of the update they were made in (animation-clips
+/// AC16a (3), AC16b: the movement of an update is applied one update later).
 fn clip_step(
 	travel: (f64, f64),
-	turn_part: Option<TurnTravel>,
 	angle: f64,
 	seconds: f64,
 ) -> Option<WantedStep> {
-	let mut velocity = in_the_world(travel, angle);
-	if let Some(part) = turn_part {
-		let on_the_body = in_the_world(part.speed, angle);
-		let on_the_line = in_the_world(part.speed, part.heading);
-		velocity.0 += on_the_line.0 - on_the_body.0;
-		velocity.1 += on_the_line.1 - on_the_body.1;
-	}
+	let velocity = in_the_world(travel, angle);
 	let speed = velocity.0.hypot(velocity.1);
 	(speed > 0.0).then_some(WantedStep {
 		step: (velocity.0 * seconds, velocity.1 * seconds),

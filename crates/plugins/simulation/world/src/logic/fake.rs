@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use crate::objects::ObjectKind;
 use crate::types::Entities;
 use pz_core::WorldSeed;
+use pz_data_maps::testing::{folder, header_bytes, room};
 use pz_data_maps::{Building, MetaGrid, Room};
 use pz_data_tiles::Sprite;
 
@@ -129,6 +130,23 @@ impl FlatWorld {
 		}
 	}
 
+	/// Gives the world rooms, each in a building of its own: a name, a level and rectangles `[x, y, width, height]` in squares (the squares
+	/// of the cell at the map's origin, so below 300). The view's `room_at` and `room` read them.
+	pub fn with_rooms(
+		mut self,
+		rooms: &[(&str, i32, Vec<[i32; 4]>)],
+	) -> FlatWorld {
+		let made: Vec<_> =
+			rooms.iter().map(|(name, level, rects)| room(name, *level, rects.clone())).collect();
+		let buildings: Vec<Vec<i32>> = (0..rooms.len() as i32).map(|number| vec![number]).collect();
+		let levels = rooms.iter().map(|(_, level, _)| *level);
+		let span = (levels.clone().min().unwrap_or(0), levels.max().unwrap_or(0));
+		let header = header_bytes(&[], span, &made, &buildings, 0);
+		let header_file = ("0_0.lotheader".to_owned(), header);
+		self.rooms = RoomIndex::new(MetaGrid::load(vec![folder("FlatWorld", vec![header_file])]));
+		self
+	}
+
 	/// Puts a square with these objects, in this order, at a position. A name the catalog does not know is added without a
 	/// definition. The chunk is made when it is the first square in it.
 	pub fn with_square(
@@ -240,6 +258,13 @@ impl WorldView for FlatWorld {
 		self.rooms.room(id)
 	}
 
+	fn is_roof_fixed(
+		&self,
+		id: RoomId,
+	) -> bool {
+		self.trail.roof_is_fixed(id)
+	}
+
 	fn building_of_room(
 		&self,
 		id: RoomId,
@@ -327,6 +352,10 @@ impl WorldLoad for FlatWorld {
 		_area: SquareArea,
 	) -> LoadReport {
 		LoadReport::default()
+	}
+
+	fn has_chunk_limit(&self) -> bool {
+		false
 	}
 
 	/// A flat world keeps every chunk.

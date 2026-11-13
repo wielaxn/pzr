@@ -1,0 +1,108 @@
+//! The categories of the engine as constants, so a call reads `info!(categories::NET, ...)`. A plugin with a category of its own declares it
+//! next to its other declarations with `Category::native_only`, `Category::mapped` or `Category::also_stock`.
+
+use crate::category::Category;
+
+// Categories the stock has a counterpart for: the native column of `spec/ui/logging-categories.tsv`.
+pub const ENGINE: Category = Category::mapped("engine");
+pub const NET_PACKET: Category = Category::mapped("net.packet");
+pub const NET_FILE: Category = Category::mapped("net.file");
+pub const NET: Category = Category::mapped("net");
+pub const NET_TRANSPORT: Category = Category::mapped("net.transport");
+pub const ENGINE_DETAIL: Category = Category::mapped("engine.detail");
+pub const LUA: Category = Category::mapped("lua");
+pub const LUA_OBJECT: Category = Category::mapped("lua.object");
+pub const SETTINGS: Category = Category::mapped("settings");
+pub const MOD: Category = Category::mapped("mod");
+pub const AUDIO: Category = Category::mapped("audio");
+pub const ZOMBIES: Category = Category::mapped("zombies");
+pub const COMBAT: Category = Category::mapped("combat");
+pub const WORLD_OBJECTS: Category = Category::mapped("world.objects");
+pub const WORLD_FIREPLACE: Category = Category::mapped("world.fireplace");
+pub const RADIO: Category = Category::mapped("radio");
+pub const WORLD_MAP: Category = Category::mapped("world.map");
+pub const CLOTHING: Category = Category::mapped("clothing");
+pub const ANIM: Category = Category::mapped("anim");
+pub const ANIM_DETAIL: Category = Category::mapped("anim.detail");
+pub const ANIM_LAYERS: Category = Category::mapped("anim.layers");
+pub const ASSETS: Category = Category::mapped("assets");
+pub const DATA_SCRIPT: Category = Category::mapped("data.script");
+pub const RENDER_SHADER: Category = Category::mapped("render.shader");
+pub const RENDER_SPRITE: Category = Category::mapped("render.sprite");
+pub const INPUT: Category = Category::mapped("input");
+pub const CRAFTING: Category = Category::mapped("crafting");
+pub const PLAYER_ACTION: Category = Category::mapped("player.action");
+pub const PLAYER_ACTION_EVENTS: Category = Category::mapped("player.action.events");
+pub const WORLD_REGION: Category = Category::mapped("world.region");
+pub const SAVE_IO: Category = Category::mapped("save.io");
+pub const NET_SESSION: Category = Category::mapped("net.session");
+pub const COMBAT_DAMAGE: Category = Category::mapped("combat.damage");
+pub const COMBAT_DEATH: Category = Category::mapped("combat.death");
+pub const DISCORD: Category = Category::mapped("discord");
+pub const NET_STATS: Category = Category::mapped("net.stats");
+pub const VEHICLES: Category = Category::mapped("vehicles");
+pub const VEHICLES_HIT: Category = Category::mapped("vehicles.hit");
+pub const AUDIO_VOICE: Category = Category::mapped("audio.voice");
+pub const NET_CHECKSUM: Category = Category::mapped("net.checksum");
+pub const ANIMALS: Category = Category::mapped("animals");
+pub const ITEMS_PICKER: Category = Category::mapped("items.picker");
+pub const CRAFTING_LOGIC: Category = Category::mapped("crafting.logic");
+pub const ACTIONS: Category = Category::mapped("actions");
+pub const ENTITIES: Category = Category::mapped("entities");
+pub const CLIMATE_LIGHTNING: Category = Category::mapped("climate.lightning");
+pub const COMBAT_GRAPPLE: Category = Category::mapped("combat.grapple");
+pub const ENGINE_EXIT: Category = Category::mapped("engine.exit");
+pub const PLAYER_HEALTH: Category = Category::mapped("player.health");
+pub const DATA_XML: Category = Category::mapped("data.xml");
+pub const PHYSICS: Category = Category::mapped("physics");
+pub const COMBAT_BALLISTICS: Category = Category::mapped("combat.ballistics");
+pub const PHYSICS_RAGDOLL: Category = Category::mapped("physics.ragdoll");
+pub const PHYSICS_NATIVE: Category = Category::mapped("physics.native");
+pub const RENDER_MODELS: Category = Category::mapped("render.models");
+pub const ANIM_LOAD: Category = Category::mapped("anim.load");
+pub const WORLD_ZONES: Category = Category::mapped("world.zones");
+pub const WORLD_GEN: Category = Category::mapped("world.gen");
+pub const FORAGING: Category = Category::mapped("foraging");
+pub const SAVE: Category = Category::mapped("save");
+pub const ITEMS_FLUID: Category = Category::mapped("items.fluid");
+pub const POWER: Category = Category::mapped("power");
+pub const UI_TRANSLATION: Category = Category::mapped("ui.translation");
+pub const WORLD_MOVEABLES: Category = Category::mapped("world.moveables");
+pub const WORLD_BASEMENT: Category = Category::mapped("world.basement");
+pub const PLAYER_FALLDAMAGE: Category = Category::mapped("player.falldamage");
+pub const DEBUG_IMGUI: Category = Category::mapped("debug.imgui");
+pub const PLAYER_TRAITS: Category = Category::mapped("player.traits");
+pub const UI: Category = Category::mapped("ui");
+pub const UI_STACK: Category = Category::mapped("ui.stack");
+pub const PLAYER_FACE: Category = Category::mapped("player.face");
+pub const DEBUG_CONTEXT: Category = Category::mapped("debug.context");
+pub const LUA_COMMAND: Category = Category::mapped("lua.command");
+pub const VEHICLES_COMMAND: Category = Category::mapped("vehicles.command");
+pub const TEST: Category = Category::mapped("test");
+pub const ANIM_RECORDER: Category = Category::mapped("anim.recorder");
+
+// Sub-categories of a stock category: the call sits under the stock category named, in the compat set.
+pub const ENGINE_ARGS: Category = Category::also_stock("engine.args", "General");
+pub const ENGINE_SCRIPT: Category = Category::also_stock("engine.script", "General");
+pub const ENGINE_POSITIONLOG: Category = Category::also_stock("engine.positionlog", "General");
+pub const BOOT: Category = Category::also_stock("boot", "General");
+pub const WINDOW: Category = Category::also_stock("window", "General");
+pub const RENDER: Category = Category::also_stock("render", "General");
+pub const RENDER_SCENE: Category = Category::also_stock("render.scene", "General");
+pub const RENDER_ATLAS: Category = Category::also_stock("render.atlas", "Asset");
+pub const SAVE_CHUNK: Category = Category::also_stock("save.chunk", "Saving");
+pub const SETTINGS_RESOLVE: Category = Category::also_stock("settings.resolve", "General");
+pub const LUA_CALL: Category = Category::also_stock("lua.call", "Lua");
+pub const LUA_EVENT: Category = Category::also_stock("lua.event", "Lua");
+
+// Engine-only categories, written to the native set only.
+pub const SCHED_STAGE: Category = Category::native_only("sched.stage");
+pub const SCHED_SYSTEM: Category = Category::native_only("sched.system");
+pub const WORLD_CHUNK: Category = Category::native_only("world.chunk");
+pub const RENDER_PASS: Category = Category::native_only("render.pass");
+pub const NAV_PATH: Category = Category::native_only("nav.path");
+pub const NAV_REQUEST: Category = Category::native_only("nav.request");
+pub const ZOMBIES_SENSES: Category = Category::native_only("zombies.senses");
+pub const PLAYER_STEP: Category = Category::native_only("player.step");
+pub const ANIM_NODE: Category = Category::native_only("anim.node");
+pub const VISION_CONE: Category = Category::native_only("vision.cone");

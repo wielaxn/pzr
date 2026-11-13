@@ -6,6 +6,7 @@
 
 use std::path::{Path, PathBuf};
 
+use pz_data_text::translations::credits::translator_credits;
 use pz_data_text::translations::language::{
 	DEFAULT_LANGUAGE, Language, discover_languages, language_stack, select_language,
 };
@@ -113,6 +114,32 @@ impl TextBook {
 			.map_or_else(|| DEFAULT_LANGUAGE.to_owned(), |language| language.name.clone())
 	}
 
+	/// C1: the translators of one language folder, one name a line of its credits file.
+	pub fn translator_credits(
+		&self,
+		language: &str,
+	) -> Vec<String> {
+		translator_credits(&self.game_root, language)
+	}
+
+	/// C1, credits CR5a: the translators of every language but the default one whose list is not empty, as (the language's own text, the list), in the
+	/// order of the language list (the file system's listing). A language whose text an earlier one already has keeps that one's place and takes
+	/// the later list.
+	pub fn translator_credits_by_language(&self) -> Vec<(String, Vec<String>)> {
+		let mut lists: Vec<(String, Vec<String>)> = Vec::new();
+		for language in self.languages.iter().filter(|language| language.name != DEFAULT_LANGUAGE) {
+			let names = self.translator_credits(&language.name);
+			if names.is_empty() {
+				continue;
+			}
+			match lists.iter_mut().find(|(text, _)| *text == language.text) {
+				Some(entry) => entry.1 = names,
+				None => lists.push((language.text.clone(), names)),
+			}
+		}
+		lists
+	}
+
 	/// The position of the default language (L7).
 	pub fn default_position(&self) -> usize {
 		self.position_of(DEFAULT_LANGUAGE).unwrap_or(0)
@@ -162,5 +189,92 @@ impl TextBook {
 			.table_entries("UI")
 			.map(|(key, text)| (key.to_owned(), text.to_owned()))
 			.collect()
+	}
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+
+	fn write_language(
+		root: &Path,
+		code: &str,
+		display_name: &str,
+		translators: &str,
+	) {
+		let folder = root.join(TRANSLATE_FOLDER).join(code);
+		std::fs::create_dir_all(&folder).unwrap();
+		std::fs::write(
+			folder.join("language.json"),
+			format!("{{\"language_name\": \"{display_name}\"}}"),
+		)
+		.unwrap();
+		std::fs::write(
+			folder.join("Credits_Translator.json"),
+			format!("{{\"Translator\": \"{translators}\"}}"),
+		)
+		.unwrap();
+	}
+
+	fn scratch_install(name: &str) -> PathBuf {
+		let root = std::env::temp_dir().join(format!("pz-text-book-{name}-{}", std::process::id()));
+		let _ = std::fs::remove_dir_all(&root);
+		root
+	}
+
+	/// CR5a: the credits' languages come in the order the file system lists the folders, not sorted by code or by name.
+	#[test]
+	fn translator_languages_follow_the_listing_of_the_folders() {
+		let root = scratch_install("order");
+		let codes = ["ZH", "YY", "XX", "WW", "VV", "UU", "TT", "SS", "RR", "QQ", "PP", "OO"];
+		for code in codes {
+			write_language(&root, code, &format!("Name {code}"), "A\\nB");
+		}
+		write_language(&root, "EN", "English", " ");
+		let listing: Vec<String> = std::fs::read_dir(root.join(TRANSLATE_FOLDER))
+			.unwrap()
+			.flatten()
+			.map(|entry| format!("Name {}", entry.file_name().to_string_lossy()))
+			.filter(|text| text != "Name EN")
+			.collect();
+		let keys: Vec<String> = TextBook::read_install(&root, "EN")
+			.translator_credits_by_language()
+			.into_iter()
+			.map(|(text, _)| text)
+			.collect();
+		std::fs::remove_dir_all(&root).unwrap();
+		assert_eq!(keys, listing);
+	}
+
+	/// CR5a (2) to (4): English, a language without a list and a language with empty text are skipped; a second folder with the same display name keeps
+	/// the first key's place and takes the later list.
+	#[test]
+	fn skipped_languages_and_a_repeated_display_name() {
+		let root = scratch_install("rules");
+		write_language(&root, "EN", "English", "Someone");
+		write_language(&root, "AA", "Alpha", "First");
+		write_language(&root, "BB", "Beta", "");
+		write_language(&root, "CC", "Alpha", "Second");
+		let later_folder = std::fs::read_dir(root.join(TRANSLATE_FOLDER))
+			.unwrap()
+			.flatten()
+			.map(|entry| entry.file_name().to_string_lossy().into_owned())
+			.find(|code| code == "AA" || code == "CC")
+			.map(|first| {
+				if first == "AA" {
+					"CC"
+				} else {
+					"AA"
+				}
+			})
+			.unwrap();
+		let lists = TextBook::read_install(&root, "EN").translator_credits_by_language();
+		std::fs::remove_dir_all(&root).unwrap();
+		let expected = if later_folder == "AA" {
+			"First"
+		} else {
+			"Second"
+		};
+		assert_eq!(lists, [("Alpha".to_owned(), vec![expected.to_owned()])]);
 	}
 }

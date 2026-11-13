@@ -1,4 +1,4 @@
-//! Runs the main menu headless with scripted input and writes what it showed: the headless counterpart of `pz-client --menu` with a mouse and a keyboard.
+//! Runs the main menu headless with scripted input and writes what it showed: the headless counterpart of `pz-client` with no command (the normal start) with a mouse and a keyboard.
 //!
 //!     cargo run -p pz-client --release --example menu_input_probe -- --script FILE.jsonl [options]
 //!
@@ -9,6 +9,11 @@
 //!     --frames N       the frames to run after the settling (default: the last frame of the script plus 10)
 //!     --cache DIR      a scratch cache folder: it is made with the profile of the stock's oracle (`options.ini`), `--keys FILE` is copied to its `Lua/keysB42.ini`, the menu reads
 //!                      the options from it and the options screen writes them there; at the end `client_options.ini` and `client.log` are written to `--out`
+//!     (action `eval`: `name`, `chunk`; the text the chunk returns goes to `evals.jsonl`)
+//!     --trace FILE     writes one JSON line per frame to FILE: the frame, the screen of the state machine and the events fired in it (harness `ui_flow`)
+//!     --engine-background on   paints the title screen's own background picture behind the menu (the pictures of `shot` then show it)
+//!     --fallback-glyph-font on   draws a character the font of a text lacks with the install's CJK and Thai fonts (the render switch `fix-fallback-glyph-font`; default off, the stock's picture)
+//!     --option NAME=VALUE   one more line of the cache's `options.ini` (repeatable; needs `--cache`), e.g. `doVideoEffects=false`
 //!     --keys FILE      a key bindings file the cache folder starts with (the stock's `keysB42.ini`)
 //!     --background DIR a folder with the stock's pictures of its menu without the interface (`NAME_background.png`): a `shot` named NAME is painted over that picture;
 //!                      `stock` takes the `shots` folder of the newest stock run of the options screen under `.local/ui` (`options*-*`)
@@ -79,6 +84,10 @@ struct Options {
 	cache: Option<PathBuf>,
 	keys: Option<PathBuf>,
 	background: Option<PathBuf>,
+	trace: Option<PathBuf>,
+	with_background: bool,
+	fallback_glyph_font: bool,
+	option_lines: Vec<String>,
 }
 
 fn parse_options() -> Result<Options, String> {
@@ -91,6 +100,10 @@ fn parse_options() -> Result<Options, String> {
 		cache: None,
 		keys: None,
 		background: None,
+		trace: None,
+		with_background: false,
+		fallback_glyph_font: false,
+		option_lines: Vec::new(),
 	};
 	let mut args = std::env::args().skip(1);
 	while let Some(flag) = args.next() {
@@ -109,6 +122,10 @@ fn parse_options() -> Result<Options, String> {
 			"--cache" => options.cache = Some(PathBuf::from(value)),
 			"--keys" => options.keys = Some(PathBuf::from(value)),
 			"--background" => options.background = Some(PathBuf::from(value)),
+			"--trace" => options.trace = Some(PathBuf::from(value)),
+			"--option" => options.option_lines.push(value),
+			"--engine-background" => options.with_background = value == "on",
+			"--fallback-glyph-font" => options.fallback_glyph_font = value == "on",
 			"--frames" => {
 				options.frames = Some(value.parse().map_err(|_| "--frames needs a number")?)
 			}
@@ -177,6 +194,7 @@ fn apply(
 			let chunk = action["chunk"].as_str().unwrap_or_default();
 			host.lua().exec(chunk, "=menu-input-chunk").map_err(|e| e.to_string())?;
 		}
+		"lightning" => host.lightning_marker(host.client().now_ms.get()),
 		"type" => {
 			let text = action["text"].as_str().unwrap_or_default().to_owned();
 			host.with_input(|input| text.chars().for_each(|c| input.type_character(c)));
@@ -209,6 +227,19 @@ fn report_row(
 	Ok(row.to_string())
 }
 
+/// One line of the trace: the frame, the screen and the events fired since the last line.
+fn trace_row(
+	host: &LuaHost,
+	frame: u32,
+	screen: &str,
+	seen: &mut usize,
+) -> String {
+	let fired = host.fired_events();
+	let fresh = fired.get(*seen..).unwrap_or_default().to_vec();
+	*seen = fired.len();
+	serde_json::json!({"f": frame, "screen": screen, "events": fresh}).to_string()
+}
+
 /// The lines of the profile the stock's oracle starts from (`tools/oracle/ui_oracle.py`): the volumes off, the window size, the terms accepted.
 const PROFILE_LINES: [&str; 12] = [
 	"version=8",
@@ -230,10 +261,14 @@ fn prepare_cache(
 	cache: &Path,
 	size: (u32, u32),
 	keys: Option<&Path>,
+	option_lines: &[String],
 ) -> Result<ClientOptionsStore, String> {
 	let _ = std::fs::remove_dir_all(cache);
 	std::fs::create_dir_all(cache.join("Lua")).map_err(|e| e.to_string())?;
-	let profile = PROFILE_LINES.join("\n") + &format!("\nwidth={}\nheight={}\n", size.0, size.1);
+	let mut profile = PROFILE_LINES.join("\n") + &format!("\nwidth={}\nheight={}\n", size.0, size.1);
+	for line in option_lines {
+		profile.push_str(&format!("{line}\n"));
+	}
 	std::fs::write(cache.join("options.ini"), profile).map_err(|e| e.to_string())?;
 	if let Some(keys) = keys {
 		std::fs::copy(keys, cache.join("Lua").join("keysB42.ini")).map_err(|e| e.to_string())?;
@@ -295,12 +330,13 @@ fn run(options: &Options) -> Result<(), String> {
 	let frames = options.frames.unwrap_or(last + TAIL_FRAMES);
 	let mut start = ClientStart::default();
 	if let Some(cache) = &options.cache {
-		start = start.with_options(prepare_cache(cache, options.size, options.keys.as_deref())?);
+		start = start.with_options(prepare_cache(cache, options.size, options.keys.as_deref(), &options.option_lines)?);
 		start.cache_dir = Some(cache.clone());
 	}
 	start.resolution.new_width = options.size.0;
 	start.resolution.new_height = options.size.1;
-	let host = LuaHost::boot_client(&install, None, &start)?;
+	start.fallback_glyph_font = options.fallback_glyph_font;
+	let mut host = LuaHost::boot_client(&install, None, &start)?;
 	let out = options.out.clone().unwrap_or_else(|| {
 		let folder =
 			std::env::var(ENGINE_OUT_VARIABLE).unwrap_or_else(|_| DEFAULT_ENGINE_OUT.to_owned());
@@ -310,18 +346,36 @@ fn run(options: &Options) -> Result<(), String> {
 	let context = GpuContext::open(AdapterPreference::Automatic).map_err(|e| e.to_string())?;
 	let mut screen = UiScreen::new(&context, options.size);
 	let mut tick = 0u32;
-	let mut run_frame = |screen: &mut UiScreen| -> Result<pz_render_ui::UiFrame, String> {
+	let with_background = options.with_background;
+	let mut eval_rows: Vec<String> = Vec::new();
+	let mut events_seen = 0usize;
+	let mut trace_rows: Vec<String> = Vec::new();
+	let mut run_frame = |screen: &mut UiScreen,
+	                     host: &mut LuaHost|
+	 -> Result<pz_render_ui::UiFrame, String> {
 		tick += 1;
-		let report = host.run_menu_frame(f64::from(tick) * FRAME_MS)?;
+		let report = host.run_frame(f64::from(tick) * FRAME_MS)?;
 		for error in &report.event_errors {
 			eprintln!("event error: {} {}", error.message, error.stack);
 		}
+		host.settle_video();
 		let frame = host.take_frame();
-		screen.paint(&frame, &host.textures());
+		let behind = host.take_background();
+		if with_background {
+			screen.paint_over_background(&behind, &frame, &host.textures());
+		} else {
+			screen.paint(&frame, &host.textures());
+		}
+		trace_rows.push(trace_row(host, tick, &format!("{:?}", report.screen), &mut events_seen));
+		if let Some(kind) = report.reset {
+			host.reset_lua(kind)?;
+			events_seen = 0;
+			trace_rows.push(trace_row(host, tick, "Reset", &mut events_seen));
+		}
 		Ok(frame)
 	};
 	for _ in 0..SETTLE_FRAMES {
-		run_frame(&mut screen)?;
+		run_frame(&mut screen, &mut host)?;
 	}
 	let mut rows = Vec::new();
 	let mut report_rows: Vec<String> = Vec::new();
@@ -337,11 +391,20 @@ fn run(options: &Options) -> Result<(), String> {
 			}
 			apply(&host, &step.action)?;
 			let name = step.action["name"].as_str().unwrap_or("step");
+			if step.action["do"] == "eval" {
+				let chunk = step.action["chunk"].as_str().unwrap_or_default();
+				let values =
+					host.lua().eval(chunk, "=menu-input-eval").map_err(|e| e.to_string())?;
+				let text = values.first().and_then(Value::as_text).unwrap_or_default();
+				eval_rows.push(
+					serde_json::json!({"name": name, "frame": frame, "text": text}).to_string(),
+				);
+			}
 			if step.action["do"] == "report" {
 				rows.push((name.to_owned(), frame));
 			}
 		}
-		let this_frame = run_frame(&mut screen)?;
+		let this_frame = run_frame(&mut screen, &mut host)?;
 		for step in steps.iter().filter(|step| step.frame == frame) {
 			let name = step.action["name"].as_str().unwrap_or("step");
 			match step.action["do"].as_str().unwrap_or_default() {
@@ -362,6 +425,13 @@ fn run(options: &Options) -> Result<(), String> {
 			println!("{row}");
 			report_rows.push(row);
 		}
+	}
+	if !eval_rows.is_empty() {
+		std::fs::write(out.join("evals.jsonl"), eval_rows.join("\n") + "\n")
+			.map_err(|e| e.to_string())?;
+	}
+	if let Some(trace) = &options.trace {
+		std::fs::write(trace, trace_rows.join("\n") + "\n").map_err(|e| e.to_string())?;
 	}
 	if !report_rows.is_empty() {
 		std::fs::write(out.join("report.jsonl"), report_rows.join("\n") + "\n")

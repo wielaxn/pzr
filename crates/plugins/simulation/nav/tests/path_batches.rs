@@ -185,6 +185,6 @@ fn the_tickets_of_a_batch_are_numbered_before_a_later_request_gets_one() {
 	let terrain = runner.resources.read::<Terrain>().expect("terrain");
 	let mut service = runner.resources.write::<PathService>().expect("service");
 	let next =
-		service.request(terrain.view(), 1, asker, Actor::Zombie, square_for(1), square_for(2));
+		service.request(&*terrain.view(), 1, asker, Actor::Zombie, square_for(1), square_for(2));
 	assert_eq!(next.number(), 3, "the tickets of a batch come first, in the order asked");
 }

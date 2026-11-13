@@ -410,6 +410,18 @@ B29. **First-run flags.** The first start writes `options.ini` immediately (B1 s
     flags are options of the same file (`showSurvivalGuide`, `showWelcomeMessage2`, `shownWelcomeMessageVersion`, `tutorialDone`,
     `showFirstTimeSneakTutorial`, ...).
 
+## Measurements of the start and the loading screen (implementer, U6, 2026-11-12; oracle runs, no source read)
+
+Written by the implementer of interface step U6 from three stock runs of `tools/oracle/ui_oracle.py` (not source): `u6-gamemodes` (probe `tests/oracle/ui/probes/U6_game_modes.lua`, menu), `u6-flow` (`--solo --loading-shots`, pictures of the loading screen at fixed seconds after the solo start, the cache folder's file list) and the earlier `lightning-novideo` and `s5-census` runs. Rules checked by the harness `ui_flow`.
+
+B30. **The game modes** (`GameMode.<CONSTANT>`; measured 11 constants): `APOCALYPSE`, `OUTBREAK`, `RISING`, `EXTINCTION`, `SANDBOX`, `CHALLENGES`, `MULTIPLAYER`, `TUTORIAL`, `TWENTY_HEIGHT_MINUTES_LATER`, `WINTER_IS_COMING`, `TOP_OF_THE_WORLD`. A mode prints as its name (`Apocalypse`, `Outbreak`, `Rising`, `Extinction`, `Sandbox`, `Challenges`, `Multiplayer`, `Tutorial`, `28 Minutes Later`, `Winter is Coming`, `Top Of The World`); with the name `N` its title is the translation key `UI_NewGame_N`, its description `UI_NewGame_N_desc`, its thumbnail `media/ui/playstyleIcons/N.png` and its video `N.bik` (the keys are returned, the Lua translates them). `getCore():getGameMode()` and `getWorld():getGameMode()` are `Sandbox` at the menu.
+
+B31. **The start writes** (stock, new solo game): `latestSave.ini` with two lines, the world's name (a date and time, `yyyy-MM-dd_HH-mm-ss`, made by the Lua from the wall clock: `getTimestamp()` is the wall clock in whole seconds since 1970) and the game mode; the folder `Saves/<mode>/<world name>/` with the world's files; `getLatestSave()` reads the two lines.
+
+B32. **The new game's loading screen** (stock pictures at 1280 by 720, seconds after the mod's `loading` mark, which comes about 2 s before the screen): black; the intro text in the font `Intro`, centred on the middle row (rows 348 to 371), at full brightness (255) while it holds, the three texts of B15 c in turn; the loading text `UI_Loading` with its dots in the small font, rows 662 to 673 centred on the middle, at half brightness (127), shown while the world is built (about 7 s) and gone when it is ready; no walking figure on a new game. The screen after the world is ready shows only the intro text until 33 s have passed.
+
+B33. **The title screen without the video** (`doVideoEffects` false, `lightning-novideo`): four pieces of `media/ui` (`Title.png`, `Title2.png`, `Title3.png`, `Title4.png`) in a 1920 by 1080 plane at (0, 0), (1024, 0), (0, 1024), (1024, 1024), each 1024 wide, scaled by the window's height over 1080; their lit twins `Title_lightning*.png`; the flash is described in `spec/audio/ui.md` UA6 and `QUESTIONS.md` `ui.boot.title.001`.
+
 ## Edge cases
 
 - A Lua error in a boot-time file does not stop the boot (B2).

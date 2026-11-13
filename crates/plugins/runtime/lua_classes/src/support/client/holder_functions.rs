@@ -3,6 +3,8 @@
 
 use pz_lua::{Lua, LuaError, Value};
 
+use super::table_helpers::install_table_helpers;
+
 /// The table of the voice functions and the name of its list of record devices.
 const VOICE_TABLE: &str = "VoiceManager";
 const RECORD_DEVICES: &str = "RecordDevices";
@@ -10,6 +12,7 @@ const RECORD_DEVICES: &str = "RecordDevices";
 /// Puts the functions into their tables. A table the API list does not make is made.
 // pzr:dev D208 no microphone is listed: the list of record devices is empty whatever the machine has
 pub fn install_holder_functions(lua: &Lua) -> Result<(), LuaError> {
+	install_table_helpers(lua)?;
 	let globals = lua.globals();
 	let voice = match globals.get_str(VOICE_TABLE)? {
 		Value::Table(table) => table,

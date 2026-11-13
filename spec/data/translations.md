@@ -98,8 +98,10 @@ L1. The language list is the folders of `Translate` that contain a `language.jso
     active mod's `common` and version folder (rule M1). `EN` is always in the list and is the default language. It is
     first; the others follow in **directory order, which is not alphabetical and not stable between machines** (the
     oracle listed CS, JP, AR, FR, NL, CN, STREW, ES, PL, HU, NO, CA, RO, IT, ES_MX, TR, DA, CH, DE, UA, TH, FI, PT, KO,
-    ID, ES_CL, RU, PTBR after EN). An implementer may sort; nothing in the data depends on the order except the
-    option screen. Source: T1 (`avail` line, 29 entries).
+    ID, ES_CL, RU, PTBR after EN). The listing is the file system's own unsorted directory listing and nothing in the data depends on
+    the order, but two screens show it: the option screen's language list and the credits' translator entries, which are listed in the
+    same order (credits CR5a: 28 of 28 positions in two stock runs); a client that wants the stock's order on the same install reads the
+    folder unsorted and does not sort. Source: T1 (`avail` line, 29 entries), credits CR5a.
 L2. `language.json` is a JSON object with: `language_name` (required text; a missing, empty or blank value makes the
     folder be skipped with a logged error), `version` (integer or text of an integer; default 1; only 1 is accepted,
     anything else skips the folder), `base` (optional code of another language; **no stock file has it**), `azerty`

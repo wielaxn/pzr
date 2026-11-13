@@ -3,6 +3,7 @@
 
 #![allow(dead_code)]
 
+pub mod face_script;
 pub mod player_game;
 
 use std::path::PathBuf;

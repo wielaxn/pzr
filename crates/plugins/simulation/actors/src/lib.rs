@@ -15,19 +15,23 @@ pub mod ecs;
 pub mod headless;
 pub mod logic;
 
+pub use ecs::components::action_stack::ActionStack;
 pub use ecs::components::character::{
 	CarryState, CharacterBundle, CharacterSpec, DEFAULT_CARRY_FACTOR, Inventory, Surroundings,
 	capacity_traits, new_character,
 };
+pub use ecs::components::character_state::CharacterState;
 pub use ecs::components::local_player::LocalPlayer;
 pub use ecs::components::player_kind::PlayerKind;
+pub use ecs::components::zombie_kind::ZombieKind;
 pub use ecs::components::skills::Skills;
 pub use ecs::plugin::ActorsPlugin;
 pub use ecs::resources::options::{OptionSource, SimOptions};
 pub use ecs::resources::tunables::{SimTunables, TableLookup, TunablesError};
 pub use logic::combat::CombatConfig;
 pub use logic::movement::MovementQuirks;
+pub use logic::timed_action::{ActionId, ActionSettings, EngineAction, StopCall};
 pub use logic::{
-	body_parts, body_rates, carrying, combat, experience, looks, moodles, movement, perks,
-	placement, stats, trait_exclusions, traits, tunables,
+	body_parts, body_rates, carrying, combat, creation, experience, extra_stats, looks, moodles,
+	movement, perks, placement, stats, trait_exclusions, traits, tunables,
 };

@@ -5,7 +5,7 @@
 //!   [`WallHitInputs`], and the [`CollisionView`] trait, which is all the rules read of the world (the edge across two squares and
 //!   whether a square can be entered).
 //! - [`logic`]: the pure rules. Which square a position is on (PK16), the move between two squares with the diagonal 2 x 2 rule (PK2,
-//!   PK5), the step with the feeler, the axis cancel and the sliding (PK1, PK3, PK4), the pushing apart of characters (PK10, PK11) and
+//!   PK5), whether the objects of a square stop a character entering it (OB1, OB2), the step with the feeler, the axis cancel and the sliding (PK1, PK3, PK4), the pushing apart of characters (PK10, PK11) and
 //!   the sprint fall at a wall (PK8).
 //! - [`ecs`]: the [`Collided`] component and [`TerrainCollision`], the [`CollisionView`] over the world's squares on
 //!   one level.

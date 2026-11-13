@@ -1,0 +1,53 @@
+{"frame": 10, "do": "lua", "chunk": "\nlocal ms = MainScreen.instance\nActiveMods.getById(\"currentGame\"):copyFrom(ActiveMods.getById(\"default\"))\nms.soloScreen:setVisible(true)\nms.soloScreen:onItemClick(ms.soloScreen.panels[1], 0, 0)\nms.soloScreen:clickPlay()\n"}
+{"frame": 40, "do": "lua", "chunk": "MapSpawnSelect.instance:onOptionMouseDown({ internal = \"NEXT\" })"}
+{"frame": 100, "do": "shot", "name": "occ_start"}
+{"frame": 110, "do": "move", "x": 640, "y": 220}
+{"frame": 113, "do": "wheel", "notches": -1}
+{"frame": 119, "do": "shot", "name": "wheel_down1"}
+{"frame": 124, "do": "wheel", "notches": -1}
+{"frame": 130, "do": "shot", "name": "wheel_down2"}
+{"frame": 135, "do": "wheel", "notches": -1}
+{"frame": 141, "do": "shot", "name": "wheel_down3"}
+{"frame": 146, "do": "wheel", "notches": 1}
+{"frame": 152, "do": "shot", "name": "wheel_up1"}
+{"frame": 157, "do": "move", "x": 838, "y": 148}
+{"frame": 160, "do": "down", "button": 0}
+{"frame": 166, "do": "shot", "name": "thumb_press"}
+{"frame": 171, "do": "move", "x": 838, "y": 158}
+{"frame": 177, "do": "shot", "name": "thumb_drag1"}
+{"frame": 182, "do": "move", "x": 838, "y": 168}
+{"frame": 188, "do": "shot", "name": "thumb_drag2"}
+{"frame": 193, "do": "move", "x": 838, "y": 178}
+{"frame": 199, "do": "shot", "name": "thumb_drag3"}
+{"frame": 204, "do": "move", "x": 838, "y": 188}
+{"frame": 210, "do": "shot", "name": "thumb_drag4"}
+{"frame": 215, "do": "up", "button": 0}
+{"frame": 221, "do": "shot", "name": "thumb_release"}
+{"frame": 226, "do": "move", "x": 837, "y": 343}
+{"frame": 229, "do": "down", "button": 0}
+{"frame": 232, "do": "up", "button": 0}
+{"frame": 238, "do": "shot", "name": "arrow_down1"}
+{"frame": 243, "do": "move", "x": 837, "y": 343}
+{"frame": 246, "do": "down", "button": 0}
+{"frame": 249, "do": "up", "button": 0}
+{"frame": 255, "do": "shot", "name": "arrow_down2"}
+{"frame": 260, "do": "move", "x": 837, "y": 343}
+{"frame": 263, "do": "down", "button": 0}
+{"frame": 266, "do": "up", "button": 0}
+{"frame": 272, "do": "shot", "name": "arrow_down3"}
+{"frame": 277, "do": "move", "x": 837, "y": 102}
+{"frame": 280, "do": "down", "button": 0}
+{"frame": 283, "do": "up", "button": 0}
+{"frame": 289, "do": "shot", "name": "arrow_up1"}
+{"frame": 294, "do": "move", "x": 837, "y": 102}
+{"frame": 297, "do": "down", "button": 0}
+{"frame": 300, "do": "up", "button": 0}
+{"frame": 306, "do": "shot", "name": "arrow_up2"}
+{"frame": 311, "do": "move", "x": 837, "y": 262}
+{"frame": 314, "do": "down", "button": 0}
+{"frame": 317, "do": "up", "button": 0}
+{"frame": 323, "do": "shot", "name": "track_below"}
+{"frame": 328, "do": "move", "x": 837, "y": 136}
+{"frame": 331, "do": "down", "button": 0}
+{"frame": 334, "do": "up", "button": 0}
+{"frame": 340, "do": "shot", "name": "track_above"}

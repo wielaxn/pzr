@@ -54,7 +54,7 @@ pub fn write_classes(
 
 /// Every colour of the atlas becomes white and keeps its alpha, so a sprite's colour in the picture is its light alone.
 fn whiten(rgba: &mut [u8]) {
-	for pixel in rgba.chunks_exact_mut(4) {
+	for pixel in rgba.as_chunks_mut::<4>().0 {
 		pixel[..3].fill(255);
 	}
 }
@@ -74,7 +74,10 @@ pub fn write_floor_lights(
 				"x": top_left.0, "y": top_left.1, "level": draw.level,
 				"corners": draw.quad.light.corners.map(|c| [c.red, c.green, c.blue]),
 			})),
-			LightShape::Rectangle => None,
+			LightShape::Rectangle
+			| LightShape::SplitRectangle {
+				..
+			} => None,
 		})
 		.collect();
 	let text = serde_json::to_string(&rows).map_err(|e| e.to_string())?;
@@ -94,9 +97,10 @@ pub fn write_square_colours(
 	};
 	let rows: Vec<serde_json::Value> = (0..MOST_LEVELS)
 		.flat_map(|level| {
-			lights.colours_of_level(level).into_iter().map(move |((x, y), c)| {
-				serde_json::json!([x, y, level, c.red, c.green, c.blue])
-			})
+			lights
+				.colours_of_level(level)
+				.into_iter()
+				.map(move |((x, y), c)| serde_json::json!([x, y, level, c.red, c.green, c.blue]))
 		})
 		.collect();
 	let text = serde_json::to_string(&rows).map_err(|e| e.to_string())?;

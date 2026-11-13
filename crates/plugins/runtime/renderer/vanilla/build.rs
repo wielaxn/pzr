@@ -2,12 +2,13 @@
 //! include it with `include_wesl!`. The parts are in `src/shaders/`; a module is a root file there and the folder of the same name.
 
 /// The root files of the shader modules (below `src/shaders/`) and the name of the assembled artifact.
-const MODULES: [(&str, &str); 5] = [
+const MODULES: [(&str, &str); 6] = [
 	("tile", "tile"),
 	("clear_region", "clear_region"),
 	("final_pass", "final_pass"),
 	("character", "character"),
 	("aim_marker", "aim_marker"),
+	("vision_polygon", "vision_polygon"),
 ];
 
 fn main() {

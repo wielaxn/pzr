@@ -115,3 +115,8 @@ Rerun: `python3 tools/bench/bench.py run <scenario> --runs 5 --condition quiet -
 The first performance experiment is a headless crowd prototype: population, movement and perception for several
 thousand zombies, compared with the oracle for behaviour, then timed. Its result decides how much of the
 original's structure can be kept without losing speed.
+
+## Start-up
+
+Time from the start of the process to the main menu, the stock client against `pz-client` with no command, cold and hot boot: [startup](startup.md)
+(tool `tools/bench/startup_menu.py`). First measured 2026-11-11; the two sides do different amounts of work, so the page gives no ratio.

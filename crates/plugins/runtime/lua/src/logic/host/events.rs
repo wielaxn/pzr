@@ -35,6 +35,16 @@ pub struct EventRegistry {
 	log: Rc<RefCell<Vec<String>>>,
 }
 
+impl EventRegistry {
+	/// Whether both are the registry of one VM.
+	pub fn is_same_as(
+		&self,
+		other: &EventRegistry,
+	) -> bool {
+		Rc::ptr_eq(&self.fired, &other.fired)
+	}
+}
+
 impl std::fmt::Debug for EventRegistry {
 	fn fmt(
 		&self,

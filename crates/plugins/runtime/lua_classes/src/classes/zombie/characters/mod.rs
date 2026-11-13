@@ -1,7 +1,11 @@
 //! The classes of the package `zombie.characters`, one file per class.
 
+#[path = "AttachedItems/mod.rs"]
+pub mod attached_items;
 #[path = "BodyDamage/mod.rs"]
 pub mod body_damage;
+#[path = "CharacterTimedActions/mod.rs"]
+pub mod character_timed_actions;
 #[path = "CharacterInputBindingSet.rs"]
 pub mod character_input_binding_set;
 #[path = "CharacterJoypadAxis2dBinding.rs"]

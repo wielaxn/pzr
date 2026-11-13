@@ -416,6 +416,19 @@ impl TreeFadeStates {
 		self.kept.values().any(|kept| kept.stepped_in == frame && !kept.settled)
 	}
 
+	/// The fade value of the most faded tree drawn in `frame`: the one number of a trace that follows a tree through its fade (in a scene with a
+	/// single tree, that tree's). `None` when no tree was drawn in the frame.
+	pub fn most_faded_in(
+		&self,
+		frame: u64,
+	) -> Option<f32> {
+		self.kept
+			.values()
+			.filter(|kept| kept.stepped_in == frame)
+			.map(|kept| kept.values.fade)
+			.min_by(f32::total_cmp)
+	}
+
 	/// How many tree objects are kept.
 	pub fn len(&self) -> usize {
 		self.kept.len()
@@ -595,6 +608,28 @@ mod tests {
 		}
 		assert_eq!(last.crown, 1.0);
 		assert!(states.values_of(key, (false, false), 1.0, clock(45)).crown == 1.0);
+	}
+
+	/// The probe of a trace is the fade of the most faded tree drawn in the frame, and nothing when none was drawn.
+	#[test]
+	fn the_most_faded_tree_of_the_frame_is_the_one_a_trace_follows() {
+		let mut states = TreeFadeStates::default();
+		states.set_first_values(false);
+		let clock = |frame| {
+			Some((
+				TreeClock {
+					frame,
+					multiplier: 0.5,
+				},
+				false,
+			))
+		};
+		assert_eq!(states.most_faded_in(1), None);
+		states.values_of((1, 1, 0, 0), (true, false), 1.0, clock(1));
+		states.values_of((2, 2, 0, 0), (false, false), 1.0, clock(1));
+		let probe = states.most_faded_in(1).expect("two trees were drawn");
+		assert!((probe - (1.0 - 0.0225)).abs() < 1e-6, "the flagged tree stepped once");
+		assert_eq!(states.most_faded_in(2), None, "no tree was drawn in frame 2");
 	}
 
 	#[test]

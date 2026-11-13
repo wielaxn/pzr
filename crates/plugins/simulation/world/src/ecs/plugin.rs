@@ -15,7 +15,6 @@ use crate::ecs::systems::apply_world_edits::{apply_world_edits, edits_are_pendin
 use crate::ecs::systems::make_demanded_chunks::{make_demanded_chunks, some_area_is_demanded};
 use crate::ecs::systems::record_state_changes::{record_state_changes, requests_are_waiting};
 use crate::ecs::systems::release_unneeded_chunks::release_unneeded_chunks;
-use crate::logic::build::{WorldBuildError, WorldBuilder, WorldRecipe};
 use crate::logic::edit::WorldCommands;
 use crate::logic::shutoff::{ShutoffDays, ShutoffModes};
 use pz_core::WorldSeed;
@@ -23,7 +22,7 @@ use pz_core::WorldSeed;
 /// Gives an app a [`Terrain`] and the World stage systems that make chunks, take damage from doors and windows, record state changes as
 /// edits and apply the edits.
 ///
-/// Building a world for a seed is the startup step: [`WorldPlugin::from_recipe`] runs the builder before the app is made, and the
+/// The plugin never builds a world: the host builds the one world of its game before the app is made ([`WorldBuilder::build`], once), and the
 /// plugin hands the finished terrain to the app when it is built (a plugin has no startup stage of its own).
 pub struct WorldPlugin {
 	terrain: Mutex<Option<Terrain>>,
@@ -50,11 +49,6 @@ impl WorldPlugin {
 		self
 	}
 
-	/// The startup step: builds the world the recipe describes (map files, basements, erosion) and holds it as the terrain.
-	pub fn from_recipe(recipe: WorldRecipe) -> Result<WorldPlugin, WorldBuildError> {
-		let map = WorldBuilder::build(recipe)?;
-		Ok(WorldPlugin::with_terrain(Terrain::new(map)))
-	}
 }
 
 impl Plugin for WorldPlugin {

@@ -97,6 +97,8 @@ pub struct Component {
 	pub attributes: Vec<(String, &'static str)>,
 	/// Fluid container: how many initial fluids the `Fluids` blocks list.
 	pub initial_fluids: u32,
+	/// Fluid container: the value of each `fluid` entry as written (`Water:1.0`, `HairDye:1.0:0.1:0.09:0.08`), in the order read.
+	pub initial_fluid_entries: Vec<String>,
 	/// Context menu: how many `contextEntry` blocks were read.
 	pub menu_entries: u32,
 	/// Fluid container: the `whitelist` and `blacklist` filters (C5a); later blocks add to them.
@@ -111,6 +113,7 @@ impl Component {
 			settings: Vec::new(),
 			attributes: Vec::new(),
 			initial_fluids: 0,
+			initial_fluid_entries: Vec::new(),
 			menu_entries: 0,
 			whitelist: None,
 			blacklist: None,
@@ -245,11 +248,9 @@ fn merge_setting(component: &mut Component, piece: &str) -> Result<(), BadCompon
 fn count_nested_block(component: &mut Component, nested: &Block<'_>) {
 	match (component.kind, nested.kind()) {
 		(ComponentKind::FluidContainer, FLUIDS_BLOCK_KIND) => {
-			let fluids = nested
-				.entries()
-				.filter(|piece| is_fluid_entry(piece))
-				.count();
-			component.initial_fluids += u32::try_from(fluids).unwrap_or(u32::MAX);
+			let entries: Vec<String> = nested.entries().filter_map(fluid_entry_value).collect();
+			component.initial_fluids += u32::try_from(entries.len()).unwrap_or(u32::MAX);
+			component.initial_fluid_entries.extend(entries);
 		}
 		(ComponentKind::ContextMenuConfig, CONTEXT_ENTRY_BLOCK_KIND) => component.menu_entries += 1,
 		(ComponentKind::FluidContainer, kind)
@@ -272,6 +273,12 @@ fn count_nested_block(component: &mut Component, nested: &Block<'_>) {
 	}
 }
 
-fn is_fluid_entry(piece: &str) -> bool {
-	matches!(split_entry(piece), Entry::KeyValue { key, .. } if key.eq_ignore_ascii_case(FLUID_ENTRY_KEY))
+/// The value of a `fluid = value` entry, for any other piece nothing.
+fn fluid_entry_value(piece: &str) -> Option<String> {
+	match split_entry(piece) {
+		Entry::KeyValue { key, value } if key.eq_ignore_ascii_case(FLUID_ENTRY_KEY) => {
+			Some(value.to_owned())
+		}
+		_ => None,
+	}
 }

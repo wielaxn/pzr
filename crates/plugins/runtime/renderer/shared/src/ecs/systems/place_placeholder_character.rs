@@ -4,6 +4,7 @@ use pz_entities::{In, Out, Res};
 
 use crate::character::placeholder_sprite;
 use crate::ecs::handoffs::{CharacterBodies, PlaceholderCharacter, Setup};
+use crate::ecs::resources::character_models::CharacterModels;
 use crate::ecs::resources::context::RenderContext;
 use crate::ecs::resources::placeholder_pictures::PlaceholderPictures;
 use crate::ecs::resources::request::RenderRequest;
@@ -17,13 +18,14 @@ pub fn place_placeholder_character(
 	pictures: Res<PlaceholderPictures>,
 	setup: In<Setup>,
 	bodies: In<CharacterBodies>,
+	models: Res<CharacterModels>,
 	mut sprite: Out<PlaceholderCharacter>,
 ) {
 	if !context.rules.placeholder_character {
 		return;
 	}
-	// the 3D body stands in for the capsule when the picture draws one
-	if !bodies.0.is_empty() {
+	// the 3D body stands in for the capsule when the picture draws one, or when the host draws it over the picture
+	if !bodies.0.is_empty() || models.template.is_some() {
 		return;
 	}
 	if request.current().shot.settings.player != PlayerMode::Placeholder {

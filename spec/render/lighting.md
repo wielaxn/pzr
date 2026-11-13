@@ -6,7 +6,7 @@
 Ledger ids: render.lighting.square.001, render.lighting.fullbright.001, render.light.switch.001, render.lighting.ground.001, render.lighting.source.001, render.lighting.colour.001,
 render.lighting.object.001, render.lighting.season.001, render.lighting.weather.001, render.lighting.room.001, render.lighting.torch.001, render.lighting.timeofday.001,
 render.lighting.darkness.001, render.lighting.generator.001, render.lighting.vehicle.001, render.lighting.server.001, render.lighting.moon.001, render.lighting.nightdarkness.001,
-render.lighting.levels.001
+render.lighting.levels.003
 Tier: exact for the per-square numbers marked exact (checked square by square, `tests/oracle/render/check_lighting.py`); measured shapes and counts where stated; the picture is compared by tolerance
 Pinned build: 42.22 (Steam build 26221929; `research-lock.json`)
 

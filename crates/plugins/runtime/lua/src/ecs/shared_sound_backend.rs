@@ -8,7 +8,9 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use pz_audio::{AudioDevice, AudioReport, EventCatalogue, EventInfo, LocalPlayerId, Pose, SoundId};
+use pz_audio::{
+	AudioDevice, AudioReport, EventCatalogue, EventInfo, LocalPlayerId, MusicMarker, Pose, SoundId,
+};
 use pz_audio::{BackendInfo, BankReport, FrameInfo, Placement, SoundBackend, StopMode};
 
 /// A backend that any number of holders can call.
@@ -202,6 +204,33 @@ impl SoundBackend for SharedSoundBackend {
 		paused: bool,
 	) {
 		self.lock().pause(paused);
+	}
+
+	fn prepare_mix(&mut self) {
+		self.lock().prepare_mix();
+	}
+
+	fn start_music(&mut self) {
+		self.lock().start_music();
+	}
+
+	fn take_music_markers(&mut self) -> Vec<MusicMarker> {
+		self.lock().take_music_markers()
+	}
+
+	fn pause_game_sound(
+		&mut self,
+		paused: bool,
+	) {
+		self.lock().pause_game_sound(paused);
+	}
+
+	fn trace_mark(
+		&mut self,
+		name: &str,
+		game_frame: u64,
+	) {
+		self.lock().trace_mark(name, game_frame);
 	}
 
 	fn play_stream(

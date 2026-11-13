@@ -1,0 +1,37 @@
+# Harness scenario: the credits screen of the main menu (interface step U6, the credits part; owner note 2026-11-11: the credits screen did not scroll).
+# Tier: exact for the credits lists, the text the screen builds, the scroll position every frame, what the pause and speed buttons, the wheel, the keys and
+# a click do to it, the end of the text and the way out; frame numbers and clock times are not compared (the compare aligns the runs on the end of the fade).
+#
+# The engine side runs the oracle's probe scripts `D_credits_scroll.lua` and `D_credits_translators.lua` on the client role of the Lua host frame by frame (example
+# `ui_input_probe`): the scripts click CREDITS on the menu, read the screen's own tables and text panel and drive its buttons. The oracle side is the recorded
+# runs of the stock client under `.local/ui` (never committed). The credits lists the engine answers come from `.local/credits/credits.tsv`, which
+# `tools/gen_credits/gen_credits.py` writes from a stock run of the first script (the install holds the lists only inside the game's code).
+[harness]
+name = "ui_credits"
+tier = "exact"
+spec = "spec/ui/element-tree.md"
+
+[runner]
+crates = ["pz-ui", "pz-lua", "pz-lua-api", "pz-lua-classes", "pz-assets"]
+inputs = [
+	"spec/ui/element-tree.md",
+	"tests/oracle/ui/engine_runner.lua",
+	"tests/oracle/ui/probes/D_credits_scroll.lua",
+	"tests/oracle/ui/probes/D_credits_translators.lua",
+	"tools/parity/ui_credits/compare.py",
+	".local/oracle-install/media/lua",
+	".local/oracle-install/stdlib.lua",
+	".local/lua-api/surface.txt",
+	".local/credits/credits.tsv",
+]
+probes = [
+	"cargo run -p pz-lua-api --release --example ui_input_probe -- --scripts D_credits_scroll.lua,D_credits_translators.lua --out {engine_out}/ui_credits",
+]
+compare = "python3 tools/parity/ui_credits/compare.py --engine {engine_out}/ui_credits"
+timeout_s = 900
+
+[engine]
+output = ".local/engine/new/ui_credits"
+
+[compare]
+tier = "exact"

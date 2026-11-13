@@ -9,6 +9,7 @@ use pz_lua::{ClassDef, Return, Value};
 
 use crate::support::client::config_option_members::with_listing_members;
 use crate::support::client::core_flag_members::with_core_flag_members;
+use crate::support::client::flow_members::with_flow_members;
 use crate::support::client::key_binding_members::with_key_binding_members;
 use crate::support::client::option_file_members::with_option_file_members;
 use crate::support::client::option_members::with_option_members;
@@ -69,5 +70,6 @@ pub fn build_over(client: &SharedClient) -> ClassDef {
 	let class = with_special_option_members(class);
 	let class = with_listing_members(class);
 	let class = with_core_flag_members(class);
+	let class = with_flow_members(class);
 	with_option_file_members(class).build()
 }

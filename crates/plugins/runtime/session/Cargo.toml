@@ -1,0 +1,35 @@
+[package]
+name = "pz-session"
+description = "The game session: a built world taken into the simulation (terrain, clock, the chunk window that follows the players), the stages with the Lua events of an update, the speed and pause, and the world's teardown; for a client and a server alike, with no window, renderer, camera or audio device in its interface."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The scheduler core of this tree: the app, its plugins and the fixed-step runner.
+pz-entities = { path = "../../../core" }
+pz-stages = { path = "../../../libs/stages" }
+# The started world the loading screen's build made, the tick events of the Lua and the speed the speed control holds.
+pz-lua-api = { path = "../lua" }
+# The world the session simulates in: the terrain resource, the chunk window rule and the demand the chunk systems read.
+pz-world = { path = "../../simulation/world" }
+# The clock the world starts with and the pacing the speed scales.
+pz-climate = { path = "../../simulation/climate" }
+pz-time = { path = "../../core/time" }
+# The plugins every session has: items, characters, vision, and the sound mailboxes (no device).
+pz-items = { path = "../../simulation/items" }
+pz-actors = { path = "../../simulation/actors" }
+pz-vision = { path = "../../simulation/vision" }
+pz-audio = { path = "../audio" }
+# The zombie population of the game: how many zombies the chunks round the player hold, by the sandbox options.
+pz-zombies = { path = "../../simulation/zombies" }
+# The settings the plugins read, and the stock's server options and sandbox variables the session holds as resources.
+pz-settings = { path = "../../core/settings" }
+pz-options = { path = "../../core/options" }
+
+[dev-dependencies]
+# `FlatWorld`, the hand-built world of the tests, sits behind the `testing` feature of the world crate.
+pz-world = { path = "../../simulation/world", features = ["testing"] }

@@ -70,6 +70,10 @@ pub const FREE_CAMERA_WHOLE_BUILDINGS: &str = "fix-free-camera-whole-buildings";
 /// Q301: the played character is drawn as the stock body model (unclothed, bind pose until a pose is given) in the 3D pass. Owner task, 2026-11-08.
 pub const CHARACTER_MODEL_3D: &str = "extra-3d-character";
 
+/// Q333: a character above the font's highest glyph code is drawn with the Japanese, Chinese, Korean or Thai font of the install, not as `?`. Drawing
+/// only: the measured width stays 0. Client-local; off in `faithful`, on in `faithful-cosmetic` and `clean`.
+pub const FALLBACK_GLYPH_FONT: &str = "fix-fallback-glyph-font";
+
 /// Q296: the played character is drawn as a capsule with a facing mark until the real model exists. Owner decision, 2026-11-08.
 pub const PLACEHOLDER_CHARACTER: &str = "extra-placeholder-character";
 
@@ -80,7 +84,7 @@ pub const WALL_CORNER_NUDGE: &str = "quirk-wall-corner-nudge";
 /// Q320: the window client follows the scene file's debug option that switches the lighting off. An extension for the harness: off in every profile.
 pub const SCENE_LIGHTING_OPTION: &str = "extra-honour-scene-lighting-option";
 /// The number that fixes the hour of the day of the sky light: 0 to 24, and -1 for no fixed hour (settings file `[numbers]`, command line
-/// `number.NAME=hour`). A test setting: the client has no climate manager yet, so without it every picture is lit as a clear noon.
+/// `number.NAME=hour`). A test setting: it wins over the climate of a played game, and a picture with neither is lit as a clear noon.
 pub const FIXED_HOUR_OF_DAY: &str = "extra-fixed-hour-of-day";
 /// The value of [`FIXED_HOUR_OF_DAY`] that leaves the hour to the climate.
 const NO_FIXED_HOUR: f64 = -1.0;
@@ -282,6 +286,13 @@ pub const SWITCHES: &[SwitchDecl] = &[
 		SwitchKind::Cosmetic,
 		"The character you play is drawn as the game's own body model (unclothed, in its bind pose until the animation is wired in) instead of the plain capsule; the capsule stays when the model cannot be read. Off in the faithful profile, which draws no character in the picture.",
 	),
+	render_switch(
+		"Q333",
+		FALLBACK_GLYPH_FONT,
+		"faithful.render.cosmetic.fallback-glyph-font",
+		SwitchKind::Cosmetic,
+		"A character the font of the text lacks (Japanese, Chinese or Korean letters in an English text) is drawn with the install's Chinese, Japanese, Korean or Thai font at the same size, on the same baseline, instead of as a question mark. Only the drawing changes: the text measures as before, so no layout moves; a character that no font of the install has still draws a question mark.",
+	),
 ];
 
 /// Every render number, as the renderer declares them to the registry: the two lengths of the quick tree fade (Q300) and the fixed hour of the
@@ -291,7 +302,7 @@ pub const NUMBERS: &[NumberDecl] = &[
 		name: FIXED_HOUR_OF_DAY,
 		default: NO_FIXED_HOUR,
 		range: FIXED_HOUR_RANGE,
-		description: "The hour of the day (0 to 24) the light of the sky is made for, so a night or a dusk can be looked at; -1 leaves the hour to the climate, which a client without a climate manager reads as a clear noon.",
+		description: "The hour of the day (0 to 24) the light of the sky is made for, so a night or a dusk can be looked at; -1 leaves the hour to the climate: a played game's own, else a clear noon.",
 	},
 	NumberDecl {
 		name: TREE_FADE_OUT_SECONDS,
@@ -381,6 +392,8 @@ impl RenderRules {
 			),
 			// pzr:quirk Q295 faithful.render.lighting two corners of every wall quad are nudged 4.5 percent; the clean profile lights a wall as its vertices say
 			walls_nudge_their_corners: on(WALL_CORNER_NUDGE, stock.walls_nudge_their_corners),
+			// pzr:fix Q333 faithful.render.cosmetic.fallback-glyph-font a character beyond the font's last code is drawn from the install's CJK and Thai fonts when one has it, where the stock draws `?`; on in the player default and clean
+			fallback_glyph_font: on(FALLBACK_GLYPH_FONT, stock.fallback_glyph_font),
 			fixed_hour_hundredths: stock.fixed_hour_hundredths,
 			// pzr:ext Q320 the window follows a scene file's switch for the lighting off, where the stock's client always lights; off in every profile
 			scene_lighting_option_is_honoured: on(SCENE_LIGHTING_OPTION, false),
@@ -536,6 +549,20 @@ mod tests {
 		assert!(!off.character_model_3d);
 		let on = RenderRules::for_profile(FAITHFUL_PROFILE, &["extra-3d-character=true"]).unwrap();
 		assert!(on.character_model_3d);
+	}
+
+	#[test]
+	fn the_fallback_glyph_font_is_on_by_default_and_off_in_the_faithful_profile() {
+		assert!(!rules(FAITHFUL_PROFILE).fallback_glyph_font);
+		assert!(rules(FAITHFUL_COSMETIC_PROFILE).fallback_glyph_font);
+		assert!(rules(CLEAN_PROFILE).fallback_glyph_font);
+		let off =
+			RenderRules::for_profile(FAITHFUL_COSMETIC_PROFILE, &["fix-fallback-glyph-font=false"])
+				.unwrap();
+		assert!(!off.fallback_glyph_font);
+		let on =
+			RenderRules::for_profile(FAITHFUL_PROFILE, &["fix-fallback-glyph-font=true"]).unwrap();
+		assert!(on.fallback_glyph_font);
 	}
 
 	#[test]

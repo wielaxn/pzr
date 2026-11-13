@@ -4,7 +4,8 @@
 use std::sync::Arc;
 
 use pz_assets::{
-	FontSet, InterfaceTextures, LoadedFont, language_has_font_list, load_font_set, load_normal_font,
+	FontSet, InterfaceTextures, LoadedFont, add_fallback_glyphs, language_has_font_list,
+	load_font_set, load_normal_font,
 };
 
 /// The point sizes of the "normal" fonts (F20).
@@ -22,15 +23,22 @@ pub struct FontBook {
 
 impl FontBook {
 	/// Reads the font set of an install for a language folder at a size level (1 to 5), with the dyslexic lists when the option asks for them.
+	/// With `fallback_glyphs` the fonts get their fallback chain (Q333): a character beyond a font's range is drawn from the install's Chinese,
+	/// Japanese, Korean or Thai font, and still measures nothing.
 	pub fn read_install(
 		install: &std::path::Path,
-		textures: &InterfaceTextures,
+		textures: &Arc<InterfaceTextures>,
 		language: &str,
 		level: u32,
 		dyslexic: bool,
+		fallback_glyphs: bool,
 	) -> FontBook {
+		let mut set = load_font_set(install, textures, language, level, dyslexic);
+		if fallback_glyphs {
+			add_fallback_glyphs(&mut set, install, textures, level);
+		}
 		FontBook {
-			set: load_font_set(install, textures, language, level, dyslexic),
+			set,
 			normal: NORMAL_FONT_POINTS
 				.map(|points| load_normal_font(install, textures, points).map(Arc::new))
 				.collect(),

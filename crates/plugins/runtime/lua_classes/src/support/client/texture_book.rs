@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use pz_assets::{InterfaceTextures, ResolvedTexture, TextureSize};
+use pz_assets::{InterfaceTextures, LivePicture, ResolvedTexture, TextureRegion, TextureSize};
 
 /// The textures of one client: what the install holds and the objects made so far.
 #[derive(Default)]
@@ -52,6 +52,29 @@ impl TextureBook {
 		};
 		self.by_name.insert(name.to_string(), object);
 		Some(object)
+	}
+
+	/// A new object for a picture the engine replaces while it runs (a playing video) of `view` pixels; its texture key is `video:<name>`.
+	pub fn register_video(
+		&mut self,
+		name: &str,
+		view: (u32, u32),
+		picture: Arc<dyn LivePicture>,
+	) -> usize {
+		let (width, height) = (view.0 as i32, view.1 as i32);
+		let region = TextureRegion { picture: self.available.register_live_picture(picture), x: 0, y: 0, width, height };
+		let size = TextureSize {
+			width,
+			height,
+			frame_width: width,
+			frame_height: height,
+			offset_x: 0,
+			offset_y: 0,
+		};
+		let key = format!("video:{name}");
+		self.objects.push(Rc::new(ResolvedTexture { key: key.clone(), size, region }));
+		self.by_texture.insert(key, self.objects.len() - 1);
+		self.objects.len() - 1
 	}
 
 	/// The texture an object stands for.

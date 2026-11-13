@@ -1,27 +1,59 @@
 //! The store itself: making items and containers, putting items in and taking them out, hands and worn bag.
 
+use pz_core::WorldRng;
 use pz_data_items::items::{ItemCatalog, ItemScript};
 
 use super::character::NEW_CHARACTER_MAX_WEIGHT;
-use super::container::{BACK_LOCATION, Carrying, Container, Holder, WornItem};
+use super::container::{Carrying, Container, Holder};
+use super::floor::Floors;
 use super::ids::{ContainerId, ItemId};
 use super::item::Item;
+use super::item_class::ItemClass;
+use super::visual::ItemVisual;
 use crate::logic::capacity::{CHARACTER_INVENTORY_CAPACITY, clamp_weight_reduction};
+use crate::logic::clothing_looks::ClothingLook;
 use crate::logic::drainable::UseOutcome;
+use crate::logic::fluids::FluidContainer;
 use crate::logic::food::{AgingSettings, WorldAgeHours};
 use crate::logic::quirks::Quirks;
 use crate::logic::tunables::Tunables;
 
-/// A free container's capacity before anything sets it.
-const NEW_FREE_CONTAINER_CAPACITY: i32 = 0;
+/// CO11: a free container's capacity before anything sets it.
+const NEW_FREE_CONTAINER_CAPACITY: i32 = 50;
+/// CR3: the lowest id a new item is given.
+pub const ITEM_ID_MIN: i32 = 1_233_423;
+/// CR3: the highest id a new item is given.
+pub const ITEM_ID_MAX: i32 = 2_147_483_646;
+/// The script key that makes a key a padlock, which gets a random key id (CR7).
+const PADLOCK_KEY: &str = "padlock";
+/// CR7: padlock key ids lie below this number.
+const PADLOCK_KEY_ID_BOUND: i32 = 10_000_000;
+/// The index of the stream of creation draws (item ids, initial fluids) among the streams derived from a world seed.
+const CREATION_DRAWS_STREAM: u64 = 1;
+/// The index of the stream of floor draws among the streams derived from a world seed.
+const FLOOR_DRAWS_STREAM: u64 = 2;
 
 /// Items and containers, and the links between them.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone)]
 pub struct ItemStore {
 	items: Vec<Item>,
 	containers: Vec<Container>,
 	quirks: Quirks,
 	tunables: Tunables,
+	/// The draws made when an item is created (its id, the fluid it starts with), a stream derived from the world seed ([`ItemStore::seed_creation_draws`]).
+	creation_draws: WorldRng,
+	/// The draws made when an item is put on a floor (where inside its square it lies), a stream of its own so that dropping never moves the creation draws.
+	pub(super) floor_draws: WorldRng,
+	/// The inventories of the characters, in the order they were made: the places where an item can be held or worn.
+	character_inventories: Vec<ContainerId>,
+	/// The items on the floor of squares.
+	pub(super) floors: Floors,
+}
+
+impl Default for ItemStore {
+	fn default() -> ItemStore {
+		ItemStore::with_tunables(Quirks::default(), Tunables::default())
+	}
 }
 
 impl ItemStore {
@@ -40,7 +72,20 @@ impl ItemStore {
 			containers: Vec::new(),
 			quirks,
 			tunables,
+			creation_draws: WorldRng::for_stream(0, CREATION_DRAWS_STREAM),
+			floor_draws: WorldRng::for_stream(0, FLOOR_DRAWS_STREAM),
+			character_inventories: Vec::new(),
+			floors: Floors::default(),
 		}
+	}
+
+	/// Derives the stream of creation draws from the world's seed, so a world made from the same seed makes the same items.
+	pub fn seed_creation_draws(
+		&mut self,
+		world_seed: u64,
+	) {
+		self.creation_draws = WorldRng::for_stream(world_seed, CREATION_DRAWS_STREAM);
+		self.floor_draws = WorldRng::for_stream(world_seed, FLOOR_DRAWS_STREAM);
 	}
 
 	/// The gameplay numbers in force (vanilla unless the store was made with [`ItemStore::with_tunables`]).
@@ -53,9 +98,19 @@ impl ItemStore {
 		&self.quirks
 	}
 
-	/// `ItemContainer.new`: a container on its own, with capacity 0 until set.
+	/// `ItemContainer.new()` (CO11): a container on its own, of type `none`, with capacity 50 until set.
 	pub fn add_free_container(&mut self) -> ContainerId {
 		self.push_container(Container::new(Holder::Free, NEW_FREE_CONTAINER_CAPACITY))
+	}
+
+	/// `ItemContainer.new(name, square, parent)` (CO11): a free container whose type is the name.
+	pub fn add_named_container(
+		&mut self,
+		name: &str,
+	) -> ContainerId {
+		let container = self.add_free_container();
+		self.set_container_type(container, name);
+		container
 	}
 
 	/// A character's own inventory: capacity 50, nothing held or worn, the new-character maximum weight.
@@ -64,32 +119,88 @@ impl ItemStore {
 			primary_hand: None,
 			secondary_hand: None,
 			worn: Vec::new(),
+			attached: None,
 			max_weight: NEW_CHARACTER_MAX_WEIGHT,
 		};
-		self.push_container(Container::new(
+		let inventory = self.push_container(Container::new(
 			Holder::Character(carrying),
 			CHARACTER_INVENTORY_CAPACITY,
-		))
+		));
+		self.character_inventories.push(inventory);
+		inventory
 	}
 
-	/// `instanceItem`: a new item from its script, made at world age `now`, outside every container. A bag gets its
-	/// inner container with the script's capacity and weight reduction.
+	/// The inventories of the characters made so far.
+	pub fn character_inventories(&self) -> &[ContainerId] {
+		&self.character_inventories
+	}
+
+	/// `instanceItem`: a new item from its script, outside every container. A bag gets its inner container with the
+	/// script's capacity and weight reduction.
 	pub fn create_item(
 		&mut self,
 		script: &ItemScript,
 		catalog: &ItemCatalog,
-		now: WorldAgeHours,
 	) -> ItemId {
-		let (item, bag) = Item::from_script(script, catalog, now, self.quirks);
+		let game_id = self.draw_item_id();
+		let (mut item, bag) = Item::from_script(script, catalog, self.quirks, game_id);
+		if item.class() == ItemClass::Key && script.key_is_true(PADLOCK_KEY) {
+			item.fields_mut().set_key_id(self.draw_padlock_key_id());
+		}
 		let id = ItemId(self.items.len() as u32);
 		self.items.push(item);
 		if let Some(bag) = bag {
 			let mut inner = Container::new(Holder::Item(id), bag.capacity);
 			inner.weight_reduction = clamp_weight_reduction(bag.weight_reduction);
+			inner.container_type = self.items[id.index()].type_name().to_owned();
 			let inner_id = self.push_container(inner);
 			self.items[id.index()].inner = Some(inner_id);
 		}
 		id
+	}
+
+	/// Gives `fill` the item's own fluid container and the stream of creation draws (the item's initial fluid is drawn from it); nothing happens
+	/// for an item with no fluid container.
+	pub fn fill_fluid_container(
+		&mut self,
+		item: ItemId,
+		fill: impl FnOnce(&mut FluidContainer, &mut WorldRng),
+	) {
+		if let Some(container) = self.items[item.index()].fluid.as_mut() {
+			fill(container, &mut self.creation_draws);
+		}
+	}
+
+	/// OC19: gives a new item a model index drawn uniformly over `model_count` models (one of the item's by-index models).
+	pub fn draw_model_index(
+		&mut self,
+		item: ItemId,
+		model_count: usize,
+	) {
+		let index = self.creation_draws.below(model_count as u64) as i32;
+		self.items[item.index()].creation_mut().set_model_index(index);
+	}
+
+	/// CR7: gives a new piece of clothing its look: a texture position from each list and a tint, drawn.
+	pub fn give_visual(
+		&mut self,
+		item: ItemId,
+		look: &ClothingLook,
+	) {
+		let visual = ItemVisual::draw(look, &mut self.creation_draws);
+		self.items[item.index()].visual = Some(visual);
+	}
+
+	/// CR3: a random whole number from [`ITEM_ID_MIN`] to [`ITEM_ID_MAX`]; two items may share one by chance.
+	fn draw_item_id(&mut self) -> i32 {
+		let drawn =
+			self.creation_draws.int_in_range(i64::from(ITEM_ID_MIN), i64::from(ITEM_ID_MAX));
+		drawn.map_or(ITEM_ID_MIN, |id| id as i32)
+	}
+
+	/// CR7: the key id of a new padlock, a whole number from 0 up to [`PADLOCK_KEY_ID_BOUND`]. fitted: 400 stock draws lay between 15,176 and 9,996,754.
+	fn draw_padlock_key_id(&mut self) -> i32 {
+		self.creation_draws.below(PADLOCK_KEY_ID_BOUND as u64) as i32
 	}
 
 	fn push_container(
@@ -116,6 +227,11 @@ impl ItemStore {
 		&mut self.items[id.index()]
 	}
 
+	/// How many containers the store has made.
+	pub(super) fn container_count(&self) -> usize {
+		self.containers.len()
+	}
+
 	/// The container. Panics for an id from another store.
 	pub fn container(
 		&self,
@@ -132,17 +248,20 @@ impl ItemStore {
 	}
 
 	/// R6 `AddItem`: puts the item into the container whatever its capacity. An item in another container leaves it.
+	/// [`ItemStore::check_add`] says whether the call is allowed at all (CO1).
 	pub fn add_item(
 		&mut self,
 		container: ContainerId,
 		item: ItemId,
 	) {
 		self.remove_item(item);
-		self.container_mut(container).items.push(item);
+		let target = self.container_mut(container);
+		target.items.push(item);
+		target.mark_changed();
 		self.items[item.index()].container = Some(container);
 	}
 
-	/// Takes the item out of the container it is in, if any.
+	/// Takes the item out of the container it is in, if any (the container's list and the item's link).
 	pub fn remove_item(
 		&mut self,
 		item: ItemId,
@@ -150,7 +269,9 @@ impl ItemStore {
 		let Some(container) = self.items[item.index()].container.take() else {
 			return;
 		};
-		self.container_mut(container).items.retain(|&held| held != item);
+		let source = self.container_mut(container);
+		source.items.retain(|&held| held != item);
+		source.mark_changed();
 	}
 
 	/// `setCapacity` on a container.
@@ -191,111 +312,7 @@ impl ItemStore {
 		}
 	}
 
-	/// The item in the character's primary hand.
-	pub fn primary_hand(
-		&self,
-		inventory: ContainerId,
-	) -> Option<ItemId> {
-		match self.container(inventory).holder() {
-			Holder::Character(carrying) => carrying.primary_hand,
-			_ => None,
-		}
-	}
-
-	/// The item in the character's secondary hand.
-	pub fn secondary_hand(
-		&self,
-		inventory: ContainerId,
-	) -> Option<ItemId> {
-		match self.container(inventory).holder() {
-			Holder::Character(carrying) => carrying.secondary_hand,
-			_ => None,
-		}
-	}
-
-	/// `setPrimaryHandItem` for the character whose inventory this is.
-	pub fn set_primary_hand(
-		&mut self,
-		inventory: ContainerId,
-		item: Option<ItemId>,
-	) {
-		if let Some(carrying) = self.carrying_mut(inventory) {
-			carrying.primary_hand = item;
-		}
-	}
-
-	/// `setSecondaryHandItem`.
-	pub fn set_secondary_hand(
-		&mut self,
-		inventory: ContainerId,
-		item: Option<ItemId>,
-	) {
-		if let Some(carrying) = self.carrying_mut(inventory) {
-			carrying.secondary_hand = item;
-		}
-	}
-
-	/// `setClothingItem_Back`: the bag worn on the back replaces any worn item.
-	pub fn wear_on_back(
-		&mut self,
-		inventory: ContainerId,
-		item: Option<ItemId>,
-	) {
-		if let Some(carrying) = self.carrying_mut(inventory) {
-			carrying.worn = item
-				.into_iter()
-				.map(|item| WornItem {
-					location: BACK_LOCATION.to_owned(),
-					item,
-				})
-				.collect();
-		}
-	}
-
-	/// `setWornItem`: the item is worn at the body location, replacing what was worn there. The item stays where it
-	/// is in the store (it is not moved into the inventory, so it adds no carried weight).
-	pub fn wear_at(
-		&mut self,
-		inventory: ContainerId,
-		location: &str,
-		item: ItemId,
-	) {
-		let Some(carrying) = self.carrying_mut(inventory) else {
-			return;
-		};
-		carrying.worn.retain(|worn| worn.location != location);
-		carrying.worn.push(WornItem {
-			location: location.to_owned(),
-			item,
-		});
-	}
-
-	/// The item worn at a body location, if any.
-	pub fn worn_at(
-		&self,
-		inventory: ContainerId,
-		location: &str,
-	) -> Option<ItemId> {
-		match self.container(inventory).holder() {
-			Holder::Character(carrying) => {
-				carrying.worn.iter().find(|worn| worn.location == location).map(|worn| worn.item)
-			}
-			_ => None,
-		}
-	}
-
-	/// Every worn item, in the order they were put on.
-	pub fn worn_items(
-		&self,
-		inventory: ContainerId,
-	) -> Vec<ItemId> {
-		match self.container(inventory).holder() {
-			Holder::Character(carrying) => carrying.worn.iter().map(|worn| worn.item).collect(),
-			_ => Vec::new(),
-		}
-	}
-
-	fn carrying_mut(
+	pub(super) fn carrying_mut(
 		&mut self,
 		inventory: ContainerId,
 	) -> Option<&mut Carrying> {

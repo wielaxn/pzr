@@ -1,4 +1,4 @@
-//! A live run in which the player froze: the keys A and D alternated at run, from the start of `--single-player`. The held keys of every update
+//! A live run in which the player froze: the keys A and D alternated at run, from the start of `pzr play`. The held keys of every update
 //! of that run (a position log of 1,017 updates, run-length coded here) are fed to the animated player through the scheduler. The player
 //! had stood with the animator in the state `run` and no node for 725 of the updates and without moving for 8.4 s; now a node plays in every
 //! update, the player is never held for more than 60 updates (a turn-around of a run takes 0.6 s) and the pose changes at least every 10.

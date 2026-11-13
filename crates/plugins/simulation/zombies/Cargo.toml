@@ -14,6 +14,8 @@ pz-stages = { path = "../../../libs/stages" }
 pz-nav = { path = "../nav" }
 pz-world = { path = "../world" }
 pz-vision = { path = "../vision" }
+# The stock's sandbox variables, which the population's options and the zombies' stats are read from.
+pz-options = { path = "../../core/options" }
 # The placement types and the player marker.
 pz-actors = { path = "../actors" }
 # Shared library (group A): pz-core.
@@ -37,3 +39,8 @@ path = "examples/population_probe/main.rs"
 [[example]]
 name = "fight_probe"
 path = "examples/fight_probe/main.rs"
+
+# The probe counts the zombies the population makes in a new game's chunk window over the real map, for the stock's start places.
+[[example]]
+name = "start_window_probe"
+path = "examples/start_window_probe.rs"

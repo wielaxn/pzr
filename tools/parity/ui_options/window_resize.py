@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Resizes the window of `pz-client --menu` on a private hidden display and checks that the menu follows: the window half of the resize of the interface (step U5).
+"""Resizes the window of `pz-client pzr` (the normal start) on a private hidden display and checks that the menu follows: the window half of the resize of the interface (step U5).
 
     python3 tools/parity/ui_options/window_resize.py [--out DIR] [--profile release|dev]
 
 It starts the client through the helpers of `tools/parity/client_window/run_client.py` (a private Xvfb, no Wayland variable, a scratch home, the sound switched off with
-`--no-sound`, `PZR_AUDIO=nosound` from `silent_client_env`); nothing appears on any desktop. With `xdotool` it changes the size of the window from 1280 by 720 to 960 by 540 and then to 1600 by 900, taking a picture of the
+`-nosound`, `PZR_AUDIO=nosound` from `silent_client_env`); nothing appears on any desktop. With `xdotool` it changes the size of the window from 1280 by 720 to 960 by 540 and then to 1600 by 900, taking a picture of the
 window after each (`import`). It checks that every picture has the size of the window and that the main menu's buttons moved to the new layout (the picture is not the old one
 stretched): the picture at the new size equals, to a small RMSE and but for the logo, which fades in with the clock, the picture the headless menu draws when it is resized to that size (`menu_input_probe --size`). Exit status 0
 when all checks hold. Run it with a built client (`cargo build --release -p pz-client`) and the example (`cargo build --release -p pz-client --example menu_input_probe`).
@@ -81,7 +81,7 @@ def run(out, profile):
         env = rc.client_env(display, scratch)
         rc.require_silent_audio(env, "ui_options window resize")
         log = open(out / "client.log", "w")
-        argv = [str(binary), "--menu", "--no-sound", "--size", f"{START[0]}x{START[1]}", "--frames", str(FRAMES), "--set", "option.language=EN"]
+        argv = [str(binary), "-nosound", "pzr", "--window", f"{START[0]}x{START[1]}", "--frames", str(FRAMES), "--set", "option.language=EN"]
         client = subprocess.Popen(argv, cwd=rc.ROOT, env=env, stdout=log, stderr=subprocess.STDOUT)
         window = rc.wait_for_window(env, client)
         time.sleep(SETTLE_SECONDS)

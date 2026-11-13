@@ -88,6 +88,15 @@ impl<T: Default> ObjectStore<T> {
 		self.slots.borrow_mut().get_mut(raw as usize).map(f)
 	}
 
+	/// Reads the slot of the object with raw name `raw`, when this store made it and it is not a view (no VM is needed).
+	pub fn peek<R>(
+		&self,
+		raw: u64,
+		f: impl FnOnce(&T) -> R,
+	) -> Option<R> {
+		self.slots.borrow().get(raw as usize).map(f)
+	}
+
 	/// Runs `f` on the slot of the object the method was called on. An object this store did not make has no slot, and the call fails as an
 	/// exception.
 	pub fn with<R>(

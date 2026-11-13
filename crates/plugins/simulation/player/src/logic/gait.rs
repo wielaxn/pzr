@@ -27,6 +27,8 @@ const SPRINT_MAXIMUM_WALK_INJURY: f32 = 0.5;
 pub struct GaitInputs {
 	/// A move direction is present.
 	pub moving: bool,
+	/// The player moved in the update before (it did not stand).
+	pub moved_last_update: bool,
 	/// The run key is down (or run is forced).
 	pub run_wanted: bool,
 	/// The sprint key is down (or sprint is forced).
@@ -83,7 +85,10 @@ fn sprint_stopped(inputs: &GaitInputs) -> bool {
 		|| inputs.walk_injury > SPRINT_MAXIMUM_WALK_INJURY
 }
 
-/// PL-G1 to PL-G4: the gait of this update. A sprint key whose conditions fail runs, and a run needs the endurance to allow it.
+/// PL-G1 to PL-G4, LM1: the gait of this update. A sprint key whose conditions fail runs, and a run needs the endurance to allow it. A
+/// player that stood in the update before runs for its first update of a sprint and sprints from the second: of 372 starts from standing
+/// with the sprint key down in the stock's captures (87 runs), 370 had the run flag and the run's body step in the first moving update (the
+/// other two were real-key-event runs that walked first) and none sprinted at once.
 pub fn choose_gait(inputs: &GaitInputs) -> GaitChoice {
 	if !inputs.moving {
 		return GaitChoice::standing();
@@ -96,7 +101,11 @@ pub fn choose_gait(inputs: &GaitInputs) -> GaitChoice {
 				trips: inputs.on_trees_or_collapsed_fence,
 			};
 		}
-		return GaitChoice::moving_in(Gait::Sprint);
+		return GaitChoice::moving_in(if inputs.moved_last_update {
+			Gait::Sprint
+		} else {
+			Gait::Run
+		});
 	}
 	let runs = (inputs.run_wanted || inputs.sprint_wanted)
 		&& inputs.endurance_level < RUN_REFUSED_FROM_ENDURANCE_LEVEL;
@@ -124,6 +133,7 @@ mod tests {
 	fn healthy() -> GaitInputs {
 		GaitInputs {
 			moving: true,
+			moved_last_update: true,
 			run_wanted: false,
 			sprint_wanted: false,
 			endurance_level: 0,
@@ -190,6 +200,25 @@ mod tests {
 			..healthy()
 		};
 		assert_eq!(gait_of(inputs), Some(Gait::Run));
+	}
+
+	/// LM1: the first moving update of a sprint from standing is a run; the sprint is on from the second.
+	#[test]
+	fn a_sprint_from_standing_runs_for_one_update() {
+		let from_standing = GaitInputs {
+			sprint_wanted: true,
+			moved_last_update: false,
+			..healthy()
+		};
+		assert_eq!(gait_of(from_standing), Some(Gait::Run));
+		assert!(!choose_gait(&from_standing).sprint_forced_off);
+		assert_eq!(
+			gait_of(GaitInputs {
+				moved_last_update: true,
+				..from_standing
+			}),
+			Some(Gait::Sprint)
+		);
 	}
 
 	/// PL-G4: trees and collapsed fences, a walk variable under 0.4 and a signed injury over 0.5 put a sprint back to a run.

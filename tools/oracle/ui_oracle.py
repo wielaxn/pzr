@@ -142,9 +142,27 @@ class InputPresser(threading.Thread):
         self.stop_flag.set()
 
 
-def drive(args, cli, out_dir, client_proc, click, event):
+def take_loading_shots(grab, out_dir, tail, state, offsets):
+    """Pictures of the loading screen at fixed times after the mod said `loading`: the mod's own Lua cannot run while the loader thread is alive,
+    so the runner takes them from outside (`--loading-shots`)."""
+    if not offsets:
+        return
+    if state.get("t_loading") is None:
+        if tail_state(tail) == "loading":
+            state["t_loading"] = time.time()
+        return
+    elapsed = time.time() - state["t_loading"]
+    while offsets and elapsed >= offsets[0]:
+        offset = offsets.pop(0)
+        (out_dir / "shots").mkdir(parents=True, exist_ok=True)
+        grab(out_dir / "shots" / f"loading_{offset:03d}.png")
+
+
+def drive(args, cli, out_dir, client_proc, click, event, grab=None):
     tail = scr.JsonTail(cli / "Lua" / "pzr_ui_out.txt")
     client_log = out_dir / "client.log"
+    loading_offsets = sorted(int(x) for x in args.loading_shots.split(",") if x) if args.loading_shots else []
+    loading_state = {}
     t_start, last_click, audio_seen, ended, t_ready = time.time(), 0, set(), False, None
     while not ended:
         time.sleep(0.4)
@@ -152,6 +170,7 @@ def drive(args, cli, out_dir, client_proc, click, event):
             event(f"client exited early ({client_proc.returncode})")
             break
         scr.watch_audio(client_proc, audio_seen)
+        take_loading_shots(grab, out_dir, tail, loading_state, loading_offsets)
         if t_ready is None and time.time() - t_start > args.timeout:
             event("start-up timeout")
             break
@@ -193,6 +212,7 @@ def parse_args():
     ap.add_argument("--census", action="store_true", help="wrap the engine API and count calls (the call census)")
     ap.add_argument("--census-only", default="", help="comma list of groups to wrap: methods,statics,globals,lua,events (default all)")
     ap.add_argument("--solo", action="store_true", help="start the solo world even when no script asks for it")
+    ap.add_argument("--loading-shots", default="", metavar="S,S,...", help="seconds after the solo start at which a picture of the loading screen is taken (shots/loading_SSS.png)")
     ap.add_argument("--debug", action="store_true", help="start the client in debug mode (reflection helpers)")
     ap.add_argument("--seconds", type=int, default=900, help="seconds the scripts may run after the menu is reached")
     ap.add_argument("--option", action="append", default=[], metavar="KEY=VALUE", help="line of the profile's options.ini")
@@ -248,7 +268,7 @@ def main():
         audio_dir, grab, click = scr.launch_client(args, inst, cli, out_dir, procs, event)
         keys = InputPresser(cli, cli / "display.txt", grab, out_dir / "shots")
         keys.start()
-        tail, audio_seen, ended = drive(args, cli, out_dir, procs["client"], click, event)
+        tail, audio_seen, ended = drive(args, cli, out_dir, procs["client"], click, event, grab)
         meta["finished"] = ended
         meta["audio_streams"] = sorted(audio_seen)
         meta["inputs"] = keys.log
@@ -264,7 +284,12 @@ def main():
         meta["lua_errors_detail"] = scr.lua_errors.describe(per)
         script_errors = [r for r in tail.rows if r.get("kind") == "error"]
         meta["script_errors"] = script_errors[:5]
-        meta["valid"] = bool((ended or args.repl) and not audio_seen and ours == 0 and not script_errors)
+        game = scr.lua_errors.count_game_errors(log_text)
+        meta["lua_errors_game"] = game["errors"]
+        meta["lua_errors_game_samples"] = game["samples"]
+        # An audio call trace is only meaningful when the game's own Lua ran without errors: a broken sound call leaves a silent run.
+        game_ok = game["errors"] == 0 or not args.audio_trace
+        meta["valid"] = bool((ended or args.repl) and not audio_seen and ours == 0 and not script_errors and game_ok)
         status = 0 if meta["valid"] else 2
     except KeyboardInterrupt:
         event("interrupted")
@@ -283,8 +308,11 @@ def main():
             shutil.copytree(cli / "Logs", out_dir / "client_Logs", dirs_exist_ok=True)
         if (cli / "options.ini").exists():
             shutil.copy(cli / "options.ini", out_dir / "client_options.ini")
-        for extra in ("Lua", "Saves"):
-            pass
+        if (cli / "Saves").exists() or (cli / "latestSave.ini").exists():
+            listing = sorted(str(p.relative_to(cli)) for p in cli.rglob("*") if p.relative_to(cli).parts[0] in ("Saves", "mods", "latestSave.ini"))
+            (out_dir / "cache_files.txt").write_text("\n".join(listing) + "\n")
+            if (cli / "latestSave.ini").exists():
+                shutil.copy(cli / "latestSave.ini", out_dir / "latestSave.ini")
         (out_dir / "result.json").write_text(json.dumps(meta, indent=1, default=str) + "\n")
         if not args.keep_scratch:
             shutil.rmtree(scratch, ignore_errors=True)

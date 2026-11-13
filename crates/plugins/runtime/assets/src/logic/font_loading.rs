@@ -14,12 +14,12 @@ use crate::types::loaded_font::LoadedFont;
 use crate::types::resolved_texture::ResolvedTexture;
 
 const FONT_FOLDER: &str = "media/fonts";
-const LIST_FILE: &str = "fonts.txt";
+pub(crate) const LIST_FILE: &str = "fonts.txt";
 /// The list of a language that is read instead of the ordinary ones when the dyslexic font option is on (F4).
 /// The start of the file names of the normal fonts (F20).
 const NORMAL_FONT_PREFIX: &str = "zomboidNormal";
 const DYSLEXIC_LIST_FILE: &str = "fontsDyslexic.txt";
-const ENGLISH: &str = "EN";
+pub(crate) const ENGLISH: &str = "EN";
 const MEDIA_FOLDER: &str = "media";
 
 /// The folder inside a language folder that holds the files of a size level (F2): none for level 1, then `1x` to `4x`.
@@ -77,7 +77,7 @@ fn ordinary_entries(
 	entries
 }
 
-fn read_list_file(
+pub(crate) fn read_list_file(
 	install: &Path,
 	language: &str,
 	file: &str,
@@ -110,7 +110,7 @@ pub fn language_has_font_list(
 
 /// The first file of the F2 order that exists: the language's size folder, the language's folder, for another language the English ones,
 /// then `media/fonts` and `media`.
-fn find_in_search_order(
+pub(crate) fn find_in_search_order(
 	install: &Path,
 	language: &str,
 	level: u32,
@@ -132,7 +132,7 @@ fn find_in_search_order(
 	candidates.iter().find_map(|relative| find_install_file(install, relative))
 }
 
-fn load_font(
+pub(crate) fn load_font(
 	install: &Path,
 	textures: &InterfaceTextures,
 	fnt: &Path,
@@ -158,6 +158,7 @@ fn load_font(
 	LoadedFont {
 		font,
 		pages,
+		fallback: None,
 	}
 }
 

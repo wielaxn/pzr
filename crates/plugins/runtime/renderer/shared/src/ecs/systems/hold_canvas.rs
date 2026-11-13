@@ -8,6 +8,7 @@ use crate::ecs::handoffs::{CanvasDrawn, CanvasToDraw, DrawnFrame, SpriteMap, Sta
 use crate::ecs::resources::held::HeldSlot;
 use crate::ecs::resources::output::PictureOutput;
 use crate::types::canvas::{Canvas, CanvasWork, HeldCanvas};
+use crate::types::canvas_depth::CanvasDepth;
 use crate::types::picture_result::{PaintedCanvas, PictureResult};
 
 const WHOLE_STEP: &str = "record and submit";
@@ -42,6 +43,10 @@ pub fn hold_canvas(
 	let canvas = Canvas {
 		number: held.drawn,
 		texture: job.texture,
+		depth: Arc::new(CanvasDepth {
+			texture: job.depth,
+			smallest_key: map.references.smallest_key,
+		}),
 		area: job.area,
 		whole,
 	};

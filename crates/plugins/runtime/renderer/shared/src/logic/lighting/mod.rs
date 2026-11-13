@@ -2,7 +2,7 @@
 //! (`spec/render/lighting-sky.md`, `lighting-grid.md`, `lighting-draw.md`, `vision-darkening.md`). The rules themselves are in `pz-light`; the
 //! renderer's part is to read the world and the player's sight into them and to turn their answers into sprite colours.
 //!
-//! - [`sky`]: the sky light of a shot.
+//! - [`sky`]: the sky light of a shot. [`LiveClimate`]: the climate of a game being played, which a client's pictures take it from.
 //! - [`SeenSquares`] and [`just_ahead`]: the squares the player has seen (VD1, LG9).
 //! - [`LevelFacts`]: what the light rules read of one level, as arrays kept per chunk.
 //! - [`SquareLights`]: the light grids of a picture, one per level it draws. [`KeptLights`] and [`LightRate`] renew them at the stock's `lightFPS`.
@@ -12,6 +12,7 @@ pub mod just_ahead;
 mod lamp_sources;
 mod level_facts;
 mod light_cache;
+mod live_climate;
 mod seen_squares;
 pub mod sky;
 mod sprite_light;
@@ -21,11 +22,12 @@ mod ported;
 
 pub use lamp_sources::{LampRules, ROOM_LIGHT, SwitchStates, lamp_light, room_starts_lit};
 pub use level_facts::LevelFacts;
+pub use live_climate::LiveClimate;
 pub use light_cache::{
 	DEFAULT_LIGHT_FPS, KeptLights, LightInputs, LightRate, MarkedFor, is_due_for_marking,
 	with_pan_margin,
 };
-pub use pz_light::{FLOW_REACH_SQUARES, Light};
+pub use pz_light::{CornerPieceLight, FLOW_REACH_SQUARES, Light, WallLight};
 pub use seen_squares::SeenSquares;
-pub use sprite_light::{LightRole, LightShape, LitAs, SpriteLight, lit_as};
-pub use square_lights::SquareLights;
+pub use sprite_light::{LightRole, LightShape, LitAs, SpriteLight, lit_as, lit_as_named};
+pub use square_lights::{SquareLights, SwitchRules};

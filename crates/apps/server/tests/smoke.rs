@@ -62,7 +62,7 @@ fn a_headless_run_ticks_exactly_the_asked_number_of_times() {
 	let folder = scratch("headless");
 	let report = folder.join("report.json");
 	let status = Command::new(SERVER)
-		.args(["--ticks", &HEADLESS_TICKS.to_string(), "--report"])
+		.args(["pzr", "run", "--ticks", &HEADLESS_TICKS.to_string(), "--report"])
 		.arg(&report)
 		.status()
 		.expect("the server starts");
@@ -83,7 +83,7 @@ fn a_save_is_made_at_shutdown() {
 	copy_folder(&golden, &save);
 	let report = folder.join("report.json");
 	let status = Command::new(SERVER)
-		.args(["--ticks", "5", "--save"])
+		.args(["pzr", "run", "--ticks", "5", "--save"])
 		.arg(&save)
 		.arg("--report")
 		.arg(&report)
@@ -99,7 +99,7 @@ fn a_save_is_made_at_shutdown() {
 /// Starts the server on a free port and reads the address it says it listens on.
 fn start_listening(report: &Path) -> (Child, SocketAddrV4) {
 	let mut child = Command::new(SERVER)
-		.args(["--port", "0", "--report"])
+		.args(["-ip", "127.0.0.1", "-port", "0", "pzr", "run", "--report"])
 		.arg(report)
 		.stdout(Stdio::piped())
 		.spawn()

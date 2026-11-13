@@ -4,7 +4,6 @@
 
 use std::time::Duration;
 
-use clap::Parser;
 use pz_camera::logic::actions::HeldGaitKeys;
 use pz_camera::logic::camera::HeldDirections;
 use pz_client::args::Args;
@@ -59,7 +58,7 @@ fn run_20_seconds(
 		eprintln!("skipped: no local install");
 		return None;
 	}
-	let mut arguments = vec!["pz-client", "--single-player"];
+	let mut arguments = vec!["pz-client", "pzr", "play"];
 	if std::env::var("PZR_NO_ANIMATION").is_ok_and(|value| !value.is_empty()) {
 		arguments.push("--no-animation");
 	}
@@ -198,7 +197,7 @@ fn a_reversal_costs_how_many_updates() {
 			},
 		),
 	] {
-		let mut arguments = vec!["pz-client", "--single-player"];
+		let mut arguments = vec!["pz-client", "pzr", "play"];
 		if std::env::var("PZR_NO_ANIMATION").is_ok_and(|value| !value.is_empty()) {
 			arguments.push("--no-animation");
 		}

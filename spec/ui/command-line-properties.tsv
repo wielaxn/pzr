@@ -1,0 +1,19 @@
+id	program	property	value	effect	confirmation	ours_today	fate
+prop.debug	client+server	-Ddebug	any value, also empty	debug mode (DB1 to DB3); on a server this is the only way	M server (debugprop run, logging.md LG5); M client (--debug of the ui oracle gives the same state)	not read (no Java machine)	none as a property; the word -debug is the client's front door and our server accepts it too (extension D234)
+prop.imgui	client	-Dimgui	any value; only with debug	developer layer	S	not read	stock-noop
+prop.imguidebugviewports	client	-Dimguidebugviewports	any value; only with debug	developer windows may leave the main window	S	not read	stock-noop
+prop.nosave	client	-Dnosave	any value	the world is not saved	S	not read	stock-noop (ours: a holder switch when saves exist)
+prop.nozombies	client	-Dnozombies	any value	no zombies are created	S	not read	stock-noop
+prop.server	client	-Dserver	the text true	marks the process as a server	S	not read	none
+prop.steam	client+server	-Dzomboid.steam	1 or other	1 starts the Steam layer, anything else not; -nosteam sets 0; the server start script says 0, the JSON file of the client says 1	M server (start script, no Steam); S client	not read	none (we have no Steam)
+prop.console_size	client+server	-Dzomboid.ConsoleDotTxtSizeKB	integer kB	default of the console file limit, the argument overrides it	S	not read	stock (logging task L1)
+prop.cachedir	client+server	-Ddeployment.user.cachedir	path	replaces the user home as the root of the default cache folder (off Windows)	M server (cachedir-property)	not read	stock-noop
+prop.user_home	client+server	-Duser.home	path	the user home, root of the default cache folder <home>/Zomboid	M server (default-home)	not read: we use the real home or -cachedir=	stock: the default cache folder is <home>/Zomboid
+prop.wayland	client	-Dzomboid.wayland	1	prefer the Wayland window system when the window library supports it; otherwise X11 (the stock's default on Linux)	S (Display); not run	SDL3 opens Wayland when WAYLAND_DISPLAY is set	ours free (see spec CL36)
+prop.opengl_debugcontext	client	-Dzomboid.opengl.debugcontext	1; only in debug mode	asks for a debug OpenGL context	S	not read	none
+prop.debuglibs	client+server	-Dzomboid.debuglibs.<bullet|clipper|fmod|lighting|pathfind|popman|znet>	1	loads the debug build of that native library (file name with a d)	S	not applicable	none (native libraries are the install's)
+prop.softreset	server	-Dsoftreset	any value	the server is a soft reset start (no server window, reset id changes)	S	not read	stock-noop
+prop.rconlo	server	-Drconlo	any value	the remote console listens on the loopback address only	S	not read	stock when rcon exists
+prop.hostuser	server	-DhostUser and -Dzomboid.hostUser	text	the host's user name for a co-op slave; the first name only turns the feature on and the second is the one read	S	not read	none
+prop.prometheus	client+server	-DprometheusPort and -DprometheusHost	port; host text	starts a metrics page on that port	S	not read	none (statistics export, not scheduled)
+prop.loki	client+server	-DlokiUrl, -DlokiUser, -DlokiPass	text	ships log lines to a Loki server	S	not read	none

@@ -4,11 +4,15 @@ use pz_entities::{In, Out, Res, ResMut};
 use pz_render_shared::ecs::handoffs::{CanvasDrawn, CanvasToDraw, DrawnFrame, PosedBodies};
 use pz_render_shared::ecs::resources::gpu::Gpu;
 use pz_render_shared::types::canvas::CanvasWork;
+use pz_render_shared::types::canvas_textures::CanvasTextures;
+use pz_render_shared::view::{
+	canvas_colour_view, canvas_floor_view, canvas_late_colour_view, canvas_late_depth_view,
+};
 
-use crate::ecs::resources::canvas_depth_view::CanvasDepthView;
+use crate::canvas_copy::copy_canvas;
 use crate::ecs::resources::world_gpu::WorldGpu;
-use crate::model_pass::{ModelPass, draw_bodies};
-use crate::world_pass::{WorldPass, WorldPipelines};
+use crate::model_pass::{BodyPlace, ModelPass, draw_bodies};
+use crate::world_pass::{LateViews, WorldPass, WorldPipelines, WorldViews};
 
 const BLACK: wgpu::Color = wgpu::Color::BLACK;
 
@@ -17,7 +21,6 @@ const BLACK: wgpu::Color = wgpu::Color::BLACK;
 pub fn world_pass(
 	drawn: In<DrawnFrame>,
 	job: In<CanvasToDraw>,
-	depth: In<CanvasDepthView>,
 	posed: In<PosedBodies>,
 	gpu: Res<Gpu>,
 	mut world: ResMut<WorldGpu>,
@@ -27,13 +30,6 @@ pub fn world_pass(
 		return;
 	}
 	let context = &gpu.device.as_ref().expect("the canvas systems run only with a GPU").context;
-	let depth_view = match depth.0.as_ref().expect("the depth system has run") {
-		Ok(view) => view,
-		Err(error) => {
-			result.0 = Some(Err(error.clone()));
-			return;
-		}
-	};
 	let WorldGpu {
 		pipelines,
 		atlas,
@@ -42,22 +38,39 @@ pub fn world_pass(
 	let pipelines = pipelines.get_or_insert_with(|| WorldPipelines::new(context));
 	job.with(|job| {
 		drawn.with(|frame| {
-			let colour_view = job.texture.create_view(&Default::default());
+			let colour_view = canvas_colour_view(&job.texture);
+			let floor_view = canvas_floor_view(&job.texture);
+			let depth_view = job.depth.create_view(&Default::default());
+			let late_colour = canvas_late_colour_view(&job.texture);
+			let late_depth = canvas_late_depth_view(&job.texture);
+			let views = WorldViews {
+				colour: &colour_view,
+				floor: &floor_view,
+				depth: &depth_view,
+				late: Some(LateViews {
+					colour: &late_colour,
+					depth: &late_depth,
+				}),
+			};
 			let mut encoder = context.device.create_command_encoder(&Default::default());
 			let pass = match &job.work {
 				CanvasWork::Whole => WorldPass::Whole(BLACK),
 				CanvasWork::Region {
 					previous,
+					previous_depth,
 					region,
 				} => {
-					encoder.copy_texture_to_texture(
-						previous.as_image_copy(),
-						job.texture.as_image_copy(),
-						wgpu::Extent3d {
-							width: frame.width,
-							height: frame.height,
-							depth_or_array_layers: 1,
+					copy_canvas(
+						&mut encoder,
+						CanvasTextures {
+							colour: previous,
+							depth: previous_depth,
 						},
+						CanvasTextures {
+							colour: &job.texture,
+							depth: &job.depth,
+						},
+						(frame.width, frame.height),
 					);
 					WorldPass::Region(*region)
 				}
@@ -73,9 +86,14 @@ pub fn world_pass(
 					context,
 					encoder,
 					&posed.0,
-					(&colour_view, depth_view),
+					views,
 					(frame.width, frame.height),
-					(frame.smallest_key, body_tile_id(frame), region),
+					BodyPlace {
+						smallest_key: frame.smallest_key,
+						tile_id: body_tile_id(frame),
+						region,
+						tiles: None,
+					},
 				);
 			};
 			pipelines.record_between(
@@ -83,7 +101,7 @@ pub fn world_pass(
 				atlas,
 				&mut encoder,
 				frame,
-				(&colour_view, depth_view),
+				views,
 				pass,
 				&mut draw_between,
 			);

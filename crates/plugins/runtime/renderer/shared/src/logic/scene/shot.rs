@@ -121,6 +121,10 @@ pub struct Shot {
 	pub switch_states: crate::lighting::SwitchStates,
 	/// The room switches the scene does not list count as off (`--stock-lights`).
 	pub rooms_start_dark: bool,
+	/// The eight vertex colours of squares a golden run recorded, by square and level, as the game's packed colours (`--stock-vertices`): the
+	/// picture's floors and walls then take them where the run lists the square, which isolates the draw of a wall from the rule that makes
+	/// its vertex colours.
+	pub stock_vertices: std::collections::BTreeMap<(i32, i32, i32), [u32; 8]>,
 	scene_keys: Map<String, Value>,
 	/// Where the camera looks, in squares, when that is not where the player stands (an aim pan moves the view away from the player); `None`:
 	/// at the player. The settings' place is always the player's: the cut-away walls, the field of view, the tree fade and the character
@@ -188,6 +192,7 @@ impl SceneFile {
 			global_light: self.global_light,
 			switch_states: Default::default(),
 			rooms_start_dark: false,
+			stock_vertices: Default::default(),
 			scene_keys: self.raw.clone(),
 			view_centre: None,
 			scene_place: (self.settings.ox, self.settings.oy),
@@ -231,14 +236,16 @@ impl Shot {
 			probes: Vec::new(),
 			vis: None,
 			extra_tiles: Vec::new(),
-			debug_options: std::collections::BTreeMap::from([(
-				DEBUG_NO_LIGHTING.to_owned(),
-				view.lighting.is_off(),
-			)]),
+			// pzr:dev D213 a view whose lighting is switched off (a harness window that follows the scene's switch) draws no vision polygon either, so it equals the scene's picture, where both are off
+			debug_options: std::collections::BTreeMap::from([
+				(DEBUG_NO_LIGHTING.to_owned(), view.lighting.is_off()),
+				(DEBUG_VISION_POLYGON.to_owned(), !view.lighting.is_off()),
+			]),
 			climate: std::collections::BTreeMap::new(),
 			global_light: None,
 			switch_states: Default::default(),
 			rooms_start_dark: false,
+			stock_vertices: Default::default(),
 			scene_keys: Map::new(),
 			view_centre: view.character_place.map(|_| (view.camera.x, view.camera.y)),
 			scene_place: (place.x - square_x, place.y - square_y),

@@ -1,4 +1,4 @@
-//! The text of `--list-settings`: the two layers, each in a section of its own.
+//! The text of `pzr settings list`: the two layers, each in a section of its own.
 
 use pz_options::LoadedOptions;
 use pz_options::logic::listing::stock_options_text;

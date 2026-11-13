@@ -137,7 +137,7 @@ pub(in crate::logic) mod tests {
 		font.kernings.insert((u32::from('a'), u32::from('b')), -1);
 		LoadedFont {
 			font,
-			pages: Vec::new(),
+			..LoadedFont::default()
 		}
 	}
 

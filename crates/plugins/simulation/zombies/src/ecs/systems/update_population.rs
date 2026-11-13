@@ -24,8 +24,9 @@ pub fn update_population(
 		return;
 	};
 	let population = &mut *population;
+	let world = terrain.view();
 	let env = PopulationEnv {
-		world: terrain.view(),
+		world: &*world,
 		intensity: population.intensity.as_ref(),
 		zombie_tunables: &tunables,
 		lore: &population.lore,

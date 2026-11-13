@@ -91,12 +91,14 @@ pub struct LightGrid {
 	coloured: LightArea,
 	squares: Vec<Option<Light>>,
 	floor_vertices: Vec<Option<[Light; 4]>>,
+	/// The four colours at the top of the wall of each square of `shown`, in the order of the floor vertices; none while they are the floor's.
+	upper_vertices: Option<Vec<Option<[Light; 4]>>>,
 }
 
 impl LightGrid {
 	/// The grid of the squares of `shown`: for each present square the ground light (the sky light on open squares, the flow into buildings
 	/// that reaches [`FLOW_REACH_SQUARES`] beyond `shown`, LG2), read in full by a seen square and by the fraction of VD4 by an unseen one, then
-	/// the larger of that and the sources (Li9); then the floor vertices.
+	/// the larger of that and the sources (Li9); then the floor vertices, and the vertices at the top of the walls, which are the floor's (LG4).
 	pub fn compute(
 		shown: LightArea,
 		surroundings: &dyn LightSurroundings,
@@ -113,7 +115,7 @@ impl LightGrid {
 			})
 			.collect();
 		let colour_at = |x: i32, y: i32| coloured.slot(x, y).and_then(|slot| squares[slot]);
-		let floor_vertices = shown
+		let floor_vertices: Vec<Option<[Light; 4]>> = shown
 			.squares()
 			.map(|(x, y)| {
 				colour_at(x, y).map(|_| floor_vertex_lights(surroundings, &colour_at, x, y))
@@ -124,6 +126,7 @@ impl LightGrid {
 			coloured,
 			squares,
 			floor_vertices,
+			upper_vertices: None,
 		}
 	}
 
@@ -148,6 +151,37 @@ impl LightGrid {
 		y: i32,
 	) -> Option<[Light; 4]> {
 		self.floor_vertices[self.shown.slot(x, y)?]
+	}
+
+	/// The four colours at the top of the wall of a square of the area, in the same order.
+	pub fn upper_vertices(
+		&self,
+		x: i32,
+		y: i32,
+	) -> Option<[Light; 4]> {
+		let slot = self.shown.slot(x, y)?;
+		match &self.upper_vertices {
+			Some(upper) => upper[slot],
+			None => self.floor_vertices[slot],
+		}
+	}
+
+	/// Sets the eight vertex colours of a square of the area (floor, then upper); a square the grid does not show is left alone.
+	pub fn set_vertices(
+		&mut self,
+		x: i32,
+		y: i32,
+		floor: [Light; 4],
+		upper: [Light; 4],
+	) {
+		let Some(slot) = self.shown.slot(x, y) else {
+			return;
+		};
+		if self.floor_vertices[slot].is_some() {
+			let upper_vertices = self.upper_vertices.get_or_insert_with(|| self.floor_vertices.clone());
+			upper_vertices[slot] = Some(upper);
+			self.floor_vertices[slot] = Some(floor);
+		}
 	}
 }
 

@@ -5,7 +5,6 @@
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
-use clap::Parser;
 use pz_client::args::Args;
 use pz_engine_settings::{engine_registry, list_settings_text, resolve_engine_settings};
 use pz_options::{OptionFiles, load_options};
@@ -34,6 +33,7 @@ const BUILT_SWITCHES: &[&str] = &[
 	"quirk-cutout-roof-overhang",
 	"extra-placeholder-character",
 	"extra-3d-character",
+	"fix-fallback-glyph-font",
 	"quirk-camera-pan-clock",
 	"quirk-camera-wide-window-zoom",
 	"extra-wall-clearance",
@@ -42,18 +42,40 @@ const BUILT_SWITCHES: &[&str] = &[
 ];
 
 /// The numbers built so far.
-const BUILT_NUMBERS: &[&str] =
-	&["extra-tree-fade-out-seconds", "extra-tree-fade-in-seconds", "extra-wall-clearance-tiles"];
+const BUILT_NUMBERS: &[&str] = &[
+	"extra-tree-fade-out-seconds",
+	"extra-tree-fade-in-seconds",
+	"extra-wall-clearance-tiles",
+	"extra-idle-blend-variant",
+	"extra-random-seed",
+];
 
+/// The text of the two registries (fixes and deviations): a setting is named in one of them.
 fn fixes_text() -> String {
-	let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../docs/parity/fixes.md");
-	std::fs::read_to_string(&path).unwrap_or_else(|why| panic!("{}: {why}", path.display()))
+	["fixes.md", "deviations.md"]
+		.iter()
+		.map(|name| {
+			let path =
+				PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../docs/parity").join(name);
+			std::fs::read_to_string(&path).unwrap_or_else(|why| panic!("{}: {why}", path.display()))
+		})
+		.collect()
+}
+
+/// The run of a command line: the stock words, then `pzr`, our `--install` and the holder's words.
+fn parse_with_stock(
+	stock: &[&str],
+	holder: &[&str],
+) -> Result<pz_client::args::ClientRun, String> {
+	let mut args = vec!["pz-client"];
+	args.extend(stock);
+	args.extend(["pzr", "--install", "/game"]);
+	args.extend(holder);
+	Args::try_parse_from(args).map_err(|why| why.to_string())?.into_run()
 }
 
 fn parse(words: &[&str]) -> Result<pz_client::args::ClientRun, String> {
-	let mut args = vec!["pz-client", "--install", "/game"];
-	args.extend(words);
-	Args::try_parse_from(args).map_err(|why| why.to_string())?.into_run()
+	parse_with_stock(&[], words)
 }
 
 #[test]
@@ -251,13 +273,14 @@ fn the_stock_key_file_of_the_cache_folder_decides_the_stock_actions_and_the_comm
 		)],
 	);
 	let dir = folder.to_str().expect("a path");
-	let run = parse(&["--cache-dir", dir]).expect("a cache folder");
+	let cachedir = format!("-cachedir={dir}");
+	let run = parse_with_stock(&[&cachedir], &[]).expect("a cache folder");
 	let keys = key_bindings(&run.window).expect("keys").pairs;
 	assert!(keys.contains(&(PhysicalKey::KeyArrowUp, ClientAction::PanUp)));
 	assert!(!keys.contains(&(PhysicalKey::KeyW, ClientAction::PanUp)), "the file replaced W");
 	assert!(keys.contains(&(PhysicalKey::KeySpace, ClientAction::Run)));
 	assert!(keys.contains(&(PhysicalKey::KeyX, ClientAction::Sneak)));
-	let over = parse(&["--cache-dir", dir, "--set", "key.crouch=Z"]).expect("an override");
+	let over = parse_with_stock(&[&cachedir], &["--set", "key.crouch=Z"]).expect("an override");
 	let keys = key_bindings(&over.window).expect("keys").pairs;
 	assert!(keys.contains(&(PhysicalKey::KeyZ, ClientAction::Sneak)));
 	assert!(!keys.contains(&(PhysicalKey::KeyX, ClientAction::Sneak)));
@@ -293,7 +316,8 @@ fn the_volumes_of_the_cache_folders_options_file_reach_the_audio_settings() {
 		"volumes",
 		&[("options.ini", "version=8\nsoundVolume=3\nmusicVolume=0\n")],
 	);
-	let run = parse(&["--cache-dir", folder.to_str().expect("a path")]).expect("a cache folder");
+	let cachedir = format!("-cachedir={}", folder.display());
+	let run = parse_with_stock(&[&cachedir], &[]).expect("a cache folder");
 	assert_eq!(run.window.user_volumes.effects, 0.3);
 	assert_eq!(run.window.user_volumes.music, 0.0);
 	assert_eq!(run.window.user_volumes.ambience, 1.0);
@@ -309,18 +333,19 @@ fn the_sandbox_variables_of_the_cache_folder_are_read_for_the_single_player_game
 			"SandboxVars = {\n    VERSION = 6,\n    DayLength = 7,\n}\n",
 		)],
 	);
-	let run = parse(&["--cache-dir", folder.to_str().expect("a path")]).expect("a cache folder");
+	let cachedir = format!("-cachedir={}", folder.display());
+	let run = parse_with_stock(&[&cachedir], &[]).expect("a cache folder");
 	assert_eq!(run.options.sandbox.value("DayLength").as_deref(), Some("7"));
 	std::fs::remove_dir_all(&folder).ok();
 }
 
 #[test]
-fn sound_is_on_by_default_and_no_sound_turns_it_off_for_a_run() {
+fn sound_is_on_by_default_and_the_stock_word_nosound_turns_it_off_for_a_run() {
 	let default = parse(&[]).expect("no flags");
 	assert!(
 		!default.window.settings.iter().any(|pair| pair.starts_with("audio.mode")),
 		"nothing silences a run that did not ask for it"
 	);
-	let silent = parse(&["--no-sound"]).expect("the flag");
+	let silent = parse_with_stock(&["-nosound"], &[]).expect("the stock word");
 	assert!(silent.window.settings.iter().any(|pair| pair == "audio.mode=nosound"));
 }

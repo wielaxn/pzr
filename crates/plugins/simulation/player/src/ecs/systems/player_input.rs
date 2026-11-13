@@ -23,6 +23,7 @@ pub fn player_input(
 	let sprint_presses = std::mem::take(&mut keys.sprint_presses);
 	let intent = MoveIntent {
 		direction: keys.moves.world_direction(),
+		wanted_angle: keys.moves.wanted_angle(keys.run || keys.sprint),
 		run_down: keys.run,
 		sprint_down: keys.sprint,
 		run_presses,

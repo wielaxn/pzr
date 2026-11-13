@@ -165,7 +165,7 @@ local function readConfig()
 			elseif f[2] == "trait" then last.traits[#last.traits + 1] = f[3]
 			elseif f[2] == "srvsight" then last.srvsight = (f[3] == "1")
 			elseif f[2] == "wiggle" then last.wiggle = { dx = tonumber(f[3]) or -1, dy = tonumber(f[4]) or 0 }
-			elseif f[2] == "vis" then last.vis = { radius = tonumber(f[3]), zmin = tonumber(f[4]), zmax = tonumber(f[5]) }
+			elseif f[2] == "vis" then last.vis = { radius = tonumber(f[3]), zmin = tonumber(f[4]), zmax = tonumber(f[5]), verts = (f[6] == "1") }
 			elseif f[2] == "dbg" then last.dbg[#last.dbg + 1] = { name = f[3], value = f[4] == "1" }
 			elseif f[2] == "psettle" then last.psettle = tonumber(f[3])
 			elseif f[2] == "trace" then last.trace = tonumber(f[3])
@@ -989,6 +989,17 @@ end
 
 local function bit(cond, v) return cond and v or 0 end
 
+-- The eight vertex colours of a square for player 0 (four at the floor corners, four at the top of the wall), as the game's
+-- packed integers; listed only when the scene asks for them (`vis` option, sixth field).
+local function vertexColours(sq)
+	local list = {}
+	for i = 0, 7 do
+		local ok, v = pcall(function() return sq:getVertLight(i, 0) end)
+		list[#list + 1] = ok and v or 0
+	end
+	return list
+end
+
 local function squareRow(x, y, z)
 	local sq = getCell():getGridSquare(x, y, z)
 	if not sq then return { x, y, z, 0, 0, 0, 0, "" } end
@@ -998,7 +1009,9 @@ local function squareRow(x, y, z)
 	pcall(function() seen = sq:getSeen(0) end)
 	flags = flags + bit(seen, 8) + bit(sq:isOutside(), 16) + bit(sq:getRoom() ~= nil, 32)
 	local c = colorOf(sq)
-	return { x, y, z, flags, c[1], c[2], c[3], objectsWithAlpha(sq) }
+	local row = { x, y, z, flags, c[1], c[2], c[3], objectsWithAlpha(sq) }
+	if scene.vis and scene.vis.verts then row[9] = vertexColours(sq) end
+	return row
 end
 
 local function charactersRows()
@@ -1141,7 +1154,8 @@ local function emitVisibility(p)
 		cuts = cutRows(px, py, r), cut_fields = { "x", "y", "z", "cutflag", "room_id", "building_x", "building_y", "building_w", "building_h", "cutprops" },
 		player_dir = pdir,
 		lights = lightSwitchRows(px, py, r),
-		fields = { "x", "y", "z", "flags", "r", "g", "b", "objects" },
+		fields = (scene.vis.verts and { "x", "y", "z", "flags", "r", "g", "b", "objects", "vertex_lights" }
+			or { "x", "y", "z", "flags", "r", "g", "b", "objects" }),
 		light_fields = { "x", "y", "z", "sprite", "activated", "shows_on_overlay" } })
 end
 

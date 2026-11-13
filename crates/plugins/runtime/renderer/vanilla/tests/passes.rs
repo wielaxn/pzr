@@ -19,7 +19,7 @@ fn scene_order(stage: RenderStage) -> Vec<String> {
 }
 
 #[test]
-fn the_canvas_stage_makes_the_canvas_finds_its_depth_draws_it_and_holds_it() {
+fn the_canvas_stage_makes_the_canvas_draws_it_and_holds_it() {
 	let order = scene_order(RenderStage::Canvas);
 	let position = |name: &str| {
 		order
@@ -28,8 +28,7 @@ fn the_canvas_stage_makes_the_canvas_finds_its_depth_draws_it_and_holds_it() {
 			.unwrap_or_else(|| panic!("{name} is in the stage: {order:?}"))
 	};
 	eprintln!("{order:?}");
-	assert!(position("make_canvas") < position("keep_canvas_depth"));
-	assert!(position("keep_canvas_depth") < position("world_pass"));
+	assert!(position("make_canvas") < position("world_pass"));
 	assert!(position("world_pass") < position("hold_canvas"));
 	assert!(position("hold_canvas") < position("publish_picture"));
 	assert!(!order.iter().any(|system| system.ends_with("::draw_with_painter")));

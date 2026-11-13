@@ -20,7 +20,7 @@ pub enum Lighting {
 
 impl Lighting {
 	/// Whether the shot made for a description switches lighting off.
-	pub(crate) fn is_off(self) -> bool {
+	pub fn is_off(self) -> bool {
 		self == Lighting::Off
 	}
 }

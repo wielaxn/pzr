@@ -1,4 +1,4 @@
-//! The catalog of everything the settings can set, as text for people (`pz-client --list-settings`): every switch with its kind, its
+//! The catalog of everything the settings can set, as text for people (`pz-client pzr settings list`): every switch with its kind, its
 //! scope and its value in each built-in profile, every number with its starting value and range, every key action with its default keys.
 
 use crate::logic::error::SettingsError;

@@ -73,7 +73,8 @@ fn kind_of(
 	terrain: &Terrain,
 	hurt: ObjectDamage,
 ) -> Option<ObjectKind> {
-	let square = terrain.view().square(hurt.pos)?;
+	let view = terrain.view();
+	let square = view.square(hurt.pos)?;
 	Some(square.object(hurt.index)?.kind())
 }
 

@@ -1,0 +1,39 @@
+# Harness scenario: the scroll bars of the Lua list boxes and panels (the shipped ISScrollBar and ISScrollingListBox over our input, tree and drawing; owner report 2026-11-12:
+# "the scroll bars are drawn wrong and do not work on the spawn selection screen"). Tier: exact for the scroll offsets, the bar positions and the thumb's place; the pictures are compared
+# at the thumb's rows and the arrow areas.
+#
+# The engine side plays the oracle's probe `tests/oracle/ui/probes/C_scrollbars.lua` on the client role of the Lua host with its input devices (example `ui_input_probe`): the spawn selection
+# screen, then the occupation screen's list of 49 rows: three wheel notches down and one up, a press and four drags on the thumb, the release, clicks on the arrow areas and on the track. The
+# same steps go through the window's input as a script (`scroll_flow.jsonl`, example `menu_input_probe`) for the pictures. The oracle side is the stock client's own run of the probe with real
+# pointer and wheel input, `.local/ui/scrollbars-*` (never committed; take it with `python3 tools/oracle/resource_guard.py run --role ui -- python3 tools/oracle/ui_oracle.py --accept-tos --label scrollbars --script tests/oracle/ui/probes/C_scrollbars.lua`).
+[harness]
+name = "ui_scroll"
+tier = "exact"
+spec = "spec/ui/element-tree.md"
+
+[runner]
+crates = ["pz-ui", "pz-input", "pz-lua", "pz-lua-api", "pz-lua-classes", "pz-assets", "pz-render-ui", "pz-client"]
+inputs = [
+	"spec/ui/element-tree.md",
+	"spec/ui/input.md",
+	"tests/oracle/ui/engine_runner.lua",
+	"tests/oracle/ui/probes/C_scrollbars.lua",
+	"tools/parity/ui_scroll/scroll_flow.jsonl",
+	"tools/parity/ui_scroll/compare.py",
+	"tools/parity/ui_scroll/expected.txt",
+	".local/oracle-install/media/lua",
+	".local/oracle-install/media/ui",
+	".local/lua-api/surface.txt",
+]
+probes = [
+	"cargo run -p pz-lua-api --release --example ui_input_probe -- --scripts C_scrollbars.lua --out {engine_out}/ui_scroll/rows",
+	"cargo run -p pz-client --release --example menu_input_probe -- --script tools/parity/ui_scroll/scroll_flow.jsonl --cache {engine_out}/ui_scroll/cache --out {engine_out}/ui_scroll/pictures --frames 700",
+]
+compare = "python3 tools/parity/ui_scroll/compare.py --engine {engine_out}/ui_scroll"
+timeout_s = 900
+
+[engine]
+output = ".local/engine/new/ui_scroll"
+
+[compare]
+tier = "exact"

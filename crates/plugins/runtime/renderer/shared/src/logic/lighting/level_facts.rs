@@ -1,11 +1,14 @@
 //! The light facts of one level over an area, as arrays: what the light rules read of the world, ready for the many questions a grid asks.
 
 use pz_light::{EdgeLight, Light, LightArea, LightSurroundings, light_of_room, light_of_sources};
+use pz_vision::ChunkSeen;
 use pz_world::Level;
 
-use super::lamp_sources::{LampRules, ROOM_LIGHT, lamp_light};
 use super::SeenSquares;
-use crate::world::{ChunkLightFacts, LampFact, RenderWorld};
+use super::lamp_sources::{LampRules, ROOM_LIGHT, lamp_light};
+use std::sync::Arc;
+
+use crate::world::{ChunkLightFacts, LampFact, LampField, LampFieldKey, RenderWorld};
 
 /// LT5: how far a lit room's light reaches outside the room, in squares (measured at the windows of a room of the doorway house: linear over 7).
 const ROOM_SHINE_REACH: i32 = 7;
@@ -25,10 +28,8 @@ pub struct LevelFacts {
 	south: Vec<EdgeLight>,
 	/// The room of each square, as the map gives it.
 	room: Vec<Option<i64>>,
-	/// What the lit rooms of the level light each square with.
-	room_light: Vec<Light>,
-	/// What the lamps of the level light each square with.
-	source_light: Vec<Light>,
+	/// What the lamps of the level and the lit rooms light each square with.
+	lamp_field: Option<Arc<LampField>>,
 }
 
 impl LevelFacts {
@@ -51,10 +52,10 @@ impl LevelFacts {
 			east: vec![EdgeLight::Stopped; count],
 			south: vec![EdgeLight::Stopped; count],
 			room: vec![None; count],
-			room_light: Vec::new(),
-			source_light: Vec::new(),
+			lamp_field: None,
 		};
-		let mut lamp_chunks: Vec<std::sync::Arc<ChunkLightFacts>> = Vec::new();
+		let mut lamp_chunks: Vec<Arc<ChunkLightFacts>> = Vec::new();
+		let mut chunk_identity: Vec<usize> = Vec::new();
 		for chunk_y in area.low.1.div_euclid(CHUNK_SIDE)..=(area.high.1 - 1).div_euclid(CHUNK_SIDE)
 		{
 			for chunk_x in
@@ -62,14 +63,21 @@ impl LevelFacts {
 			{
 				let chunk = (chunk_x, chunk_y);
 				let chunk_facts = world.chunk_light_facts(chunk, level);
-				let bits = seen.chunk_bits(chunk, level);
-				facts.take_chunk(chunk, &chunk_facts, bits);
+				chunk_identity.push(Arc::as_ptr(&chunk_facts) as usize);
+				let counted = seen_through_column(world, chunk, level, &chunk_facts, seen);
+				facts.take_chunk(chunk, &chunk_facts, counted);
 				if !chunk_facts.lamps().is_empty() {
 					lamp_chunks.push(chunk_facts.clone());
 				}
 			}
 		}
-		facts.light_the_lamps(lamp_chunks.iter().flat_map(|chunk| chunk.lamps()), level, lamp_rules);
+		facts.light_the_lamps(
+			lamp_chunks.iter().flat_map(|chunk| chunk.lamps()),
+			level,
+			lamp_rules,
+			world,
+			chunk_identity,
+		);
 		facts
 	}
 
@@ -80,28 +88,64 @@ impl LevelFacts {
 		lamps: impl Iterator<Item = &'a LampFact>,
 		level: Level,
 		rules: &LampRules<'_>,
+		world: &RenderWorld<'_>,
+		chunk_facts: Vec<usize>,
 	) {
 		let made = lamp_light(lamps, level, rules, &|x, y| self.is_seen(x, y));
 		if made.plain.is_empty() && made.switched.is_empty() && made.lit_rooms.is_empty() {
 			return;
 		}
-		if !made.plain.is_empty() {
-			self.source_light = light_of_sources(self.lit, &made.plain, self);
-		}
-		let mut shining = light_of_sources(self.lit, &made.switched, self);
-		if !made.lit_rooms.is_empty() {
+		let key = LampFieldKey {
+			area: self.area,
+			lit: self.lit,
+			chunk_facts,
+			switched: made.switched,
+			plain: made.plain,
+			lit_rooms: made.lit_rooms,
+		};
+		// pzr:opt D212 the lamps' and lit rooms' light of a level is kept while the chunk facts, the lamps and the area are the same (proof: `light_probe_house.rs` test `the_kept_lamp_light_equals_the_light_made_afresh`)
+		let field = match world.lamp_fields().and_then(|cache| cache.kept(level, &key)) {
+			Some(kept) => kept,
+			None => {
+				let made = Arc::new(self.lamp_field(&key));
+				if let Some(cache) = world.lamp_fields() {
+					cache.keep(level, key, made.clone());
+				}
+				made
+			}
+		};
+		self.lamp_field = Some(field);
+	}
+
+	/// What the plain sources, the lamps and the lit rooms of `key` give the squares of the level.
+	fn lamp_field(
+		&self,
+		key: &LampFieldKey,
+	) -> LampField {
+		let source_light = if key.plain.is_empty() {
+			Vec::new()
+		} else {
+			light_of_sources(self.lit, &key.plain, self)
+		};
+		let mut shining = light_of_sources(self.lit, &key.switched, self);
+		if !key.lit_rooms.is_empty() {
 			let room_squares: Vec<(i32, i32)> = self
 				.lit
 				.grown(ROOM_SHINE_REACH)
 				.squares()
-				.filter(|&(x, y)| self.room_at(x, y).is_some_and(|room| made.lit_rooms.contains(&room)))
+				.filter(|&(x, y)| {
+					self.room_at(x, y).is_some_and(|room| key.lit_rooms.contains(&room))
+				})
 				.collect();
 			let rooms = light_of_room(self.lit, &room_squares, ROOM_LIGHT, ROOM_SHINE_REACH, self);
 			for (lamp, room) in shining.iter_mut().zip(&rooms) {
 				*lamp = lamp.brightest_of(*room);
 			}
 		}
-		self.room_light = shining;
+		LampField {
+			source_light,
+			room_light: shining,
+		}
 	}
 
 	fn room_at(
@@ -116,7 +160,7 @@ impl LevelFacts {
 		&mut self,
 		chunk: (i32, i32),
 		facts: &ChunkLightFacts,
-		bits: pz_vision::ChunkSeen,
+		counted: ChunkSeen,
 	) {
 		let (low_x, low_y) = (chunk.0 * CHUNK_SIDE, chunk.1 * CHUNK_SIDE);
 		for row in 0..CHUNK_SIDE {
@@ -129,10 +173,11 @@ impl LevelFacts {
 				self.east[slot] = facts.east(column, row);
 				self.south[slot] = facts.south(column, row);
 				self.room[slot] = facts.room(column, row);
-				self.seen[slot] = bits.is_seen(pz_world::LocalPos {
+				let local = pz_world::LocalPos {
 					x: column as u8,
 					y: row as u8,
-				});
+				};
+				self.seen[slot] = counted.is_seen(local);
 			}
 		}
 	}
@@ -146,13 +191,56 @@ impl LevelFacts {
 	}
 }
 
+/// The squares of a chunk level that count as seen for the light: the ones the memory marks, and the ones with no solid floor of their own over a
+/// square that counts as seen, through every level down until a square has a floor (what hangs in the air above a seen street counts as seen).
+// pzr:dev D215 a square with no solid floor counts as seen when the square under it does, through every level until a floor, so what hangs in the air above a seen street (a lamp's head, a wire) is lit; until the sight across levels models it
+fn seen_through_column(
+	world: &RenderWorld<'_>,
+	chunk: (i32, i32),
+	level: Level,
+	facts: &ChunkLightFacts,
+	seen: &SeenSquares,
+) -> ChunkSeen {
+	let own = seen.chunk_bits(chunk, level).0;
+	let mut counted = own;
+	let mut reaching = unfloored_squares(facts) & !own;
+	let lowest = world.view().chunk(chunk).map_or(level, |loaded| *loaded.levels().start());
+	let mut under = level - 1;
+	while reaching != 0 && under >= lowest {
+		let under_facts = world.chunk_light_facts(chunk, under);
+		let under_seen = seen.chunk_bits(chunk, under).0;
+		counted |= reaching & under_seen;
+		reaching &= !under_seen & unfloored_squares(&under_facts);
+		under -= 1;
+	}
+	ChunkSeen(counted)
+}
+
+/// The squares of a chunk level with no solid floor of their own, one bit per square by local place `y * 8 + x`.
+fn unfloored_squares(facts: &ChunkLightFacts) -> u64 {
+	let mut squares = 0u64;
+	for row in 0..CHUNK_SIDE {
+		for column in 0..CHUNK_SIDE {
+			if !facts.has_floor(column, row) {
+				squares |= 1 << (row * CHUNK_SIDE + column);
+			}
+		}
+	}
+	squares
+}
+
 impl LightSurroundings for LevelFacts {
 	fn light_of_sources(
 		&self,
 		x: i32,
 		y: i32,
 	) -> Light {
-		self.lit.slot(x, y).and_then(|slot| self.source_light.get(slot)).copied().unwrap_or(Light::BLACK)
+		let field = self.lamp_field.as_ref();
+		self.lit
+			.slot(x, y)
+			.and_then(|slot| field?.source_light.get(slot))
+			.copied()
+			.unwrap_or(Light::BLACK)
 	}
 
 	fn light_of_rooms(
@@ -160,7 +248,12 @@ impl LightSurroundings for LevelFacts {
 		x: i32,
 		y: i32,
 	) -> Light {
-		self.lit.slot(x, y).and_then(|slot| self.room_light.get(slot)).copied().unwrap_or(Light::BLACK)
+		let field = self.lamp_field.as_ref();
+		self.lit
+			.slot(x, y)
+			.and_then(|slot| field?.room_light.get(slot))
+			.copied()
+			.unwrap_or(Light::BLACK)
 	}
 
 	fn has_square(

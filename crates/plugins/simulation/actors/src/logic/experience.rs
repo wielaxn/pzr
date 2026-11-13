@@ -60,6 +60,18 @@ impl ProfessionBoosts {
 		}
 	}
 
+	/// Boosts from `(perk, level)` pairs.
+	pub fn from_perk_levels(pairs: impl IntoIterator<Item = (Perk, i32)>) -> Self {
+		ProfessionBoosts {
+			levels: pairs.into_iter().collect(),
+		}
+	}
+
+	/// The skills boosted and their levels, in the order of the perk list.
+	pub fn iter(&self) -> impl Iterator<Item = (Perk, i32)> + '_ {
+		self.levels.iter().map(|(perk, level)| (*perk, *level))
+	}
+
 	/// The boosts a profession definition lists.
 	pub fn from_definition(definition: &CharacterDefinition) -> Self {
 		Self::from_levels(definition.xp_boosts.iter().map(|(perk, level)| (perk.as_str(), *level)))
@@ -150,6 +162,15 @@ impl Experience {
 		perk: Perk,
 	) -> u8 {
 		perk.level_for_experience(self.points(perk))
+	}
+
+	/// Sets the points of a skill, limited to the skill's range (a new character's start).
+	pub fn set_points(
+		&mut self,
+		perk: Perk,
+		points: f32,
+	) {
+		self.points[perk.index()] = points.clamp(0.0, perk.max_experience());
 	}
 
 	/// X1: adds `amount` (negative lowers) with no boosts.

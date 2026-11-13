@@ -8,6 +8,13 @@
 //! sizes and rectangles of the world that hold the window (a canvas of any size, with the window anywhere inside it), the window's part of
 //! the canvas drawn with the window's depth references must equal the exact picture of the window, pixel for pixel
 //! (`--seed N`, `--profile P`).
+//!
+//! With `--zoom-exact 1` it reports instead how far a held canvas, shown for the zoom of a pass, is from the exact picture of that pass's own
+//! camera and zoom, over a zoom step of 29 passes (the game's zoom keys): from zoom 1.0 to 0.75 and to 1.25, and from 1.25 to 2.0 (the wheel's
+//! range), each from a canvas drawn for the first zoom of the range. It prints the differing pixels per pass, their mean and their largest, and
+//! exits 0: no bound has been measured yet.
+
+#![recursion_limit = "256"]
 
 use pz_render_shared::ecs::SharedWorld;
 use pz_render_shared::gpu::CanvasMemory;
@@ -18,15 +25,19 @@ use std::sync::{Arc, RwLock};
 #[allow(dead_code, reason = "shared with partition_probe, which uses the crops")]
 mod random_views;
 use pz_core::local_config::{oracle_install, repo_root};
+use pz_render_shared::ecs::resources::gpu::Show;
 use pz_render_shared::frame::canvas_area as client_canvas_area;
 use pz_render_shared::frame::{CanvasBudget, PictureMap, WorldRect};
 use pz_render_shared::gpu::{AdapterPreference, GpuContext};
+use pz_render_shared::lighting::vision_shadow::{VisionShadow, polygon_for_view};
 use pz_render_shared::output::Picture;
 use pz_render_shared::projection::FollowedPosition;
 use pz_render_shared::rules::RenderRules;
+use pz_render_shared::types::canvas_depth::CanvasDepth;
+use pz_render_shared::types::canvas_textures::CanvasTextures;
 use pz_render_shared::view::{
 	FrameMaker, RenderTarget, RenderView, ViewDescription, ViewStart, WorldPainter,
-	canvas_description,
+	make_canvas_textures,
 };
 use random_views::{CameraWalk, window_around};
 
@@ -45,6 +56,8 @@ struct Settings {
 	profile: String,
 	/// Random window and canvas pairs to compare instead of walking a path (0: walk).
 	pairs: usize,
+	/// Compare a held canvas shown at the zooms of a step with the exact pictures of those zooms (0: off).
+	zoom_exact: usize,
 	seed: u64,
 	/// The atlas and canvas sizes: `full` or `reduced` (the pictures must be the same).
 	memory: CanvasMemory,
@@ -74,6 +87,7 @@ fn parse(args: Vec<String>) -> Settings {
 		margin: None,
 		profile: "faithful".to_owned(),
 		pairs: 0,
+		zoom_exact: 0,
 		seed: 1,
 		memory: CanvasMemory::Auto,
 	};
@@ -90,6 +104,7 @@ fn parse(args: Vec<String>) -> Settings {
 				settings.memory = CanvasMemory::parse(value).expect("auto, full or reduced")
 			}
 			"--pairs" => settings.pairs = value.parse().expect("a number"),
+			"--zoom-exact" => settings.zoom_exact = value.parse().expect("a number"),
 			"--seed" => settings.seed = value.parse().expect("a number"),
 			"--zoom" => settings.zoom = value.parse().expect("a number"),
 			"--size" => {
@@ -112,6 +127,8 @@ struct Rig<'a> {
 	map: Arc<RwLock<WorldMap>>,
 	rules: RenderRules,
 	budget: CanvasBudget,
+	/// Views whose polygon cast the way a window casts it was not the polygon of the exact frame.
+	polygons_unequal: usize,
 }
 
 impl<'a> Rig<'a> {
@@ -131,7 +148,7 @@ impl<'a> Rig<'a> {
 		canvas_frames.set_rules(rules);
 		let budget = settings.memory.budget(context);
 		canvas_frames.set_canvas_budget(budget);
-		if settings.pairs == 0 {
+		if settings.pairs == 0 && settings.zoom_exact == 0 {
 			// The pair check draws canvases itself, with no agreement check, to test the painter and the frame alone.
 			canvas_frames.give_gpu(context.clone(), None);
 		}
@@ -148,7 +165,17 @@ impl<'a> Rig<'a> {
 			map,
 			rules,
 			budget,
+			polygons_unequal: 0,
 		})
+	}
+
+	/// The vision polygon cast for a view the way a window casts it for each pass: over the casters the canvas maker last read.
+	fn polygon_of(
+		&self,
+		view: &ViewDescription,
+	) -> Option<Arc<VisionShadow>> {
+		let casters = self.canvas_frames.vision_casters()?;
+		polygon_for_view(view, &casters)
 	}
 
 	/// The exact picture of a view, drawn afresh.
@@ -158,6 +185,9 @@ impl<'a> Rig<'a> {
 	) -> Result<Picture, String> {
 		let (frame, _stats) =
 			self.exact_view.frame_maker().make(view, &self.world).map_err(|e| e.to_string())?;
+		if self.polygon_of(view).as_deref() != frame.vision_shadow.as_deref() {
+			self.polygons_unequal += 1;
+		}
 		let mut exact = Picture {
 			width: 0,
 			height: 0,
@@ -182,6 +212,9 @@ fn run(settings: Settings) -> Result<usize, String> {
 	let mut rig = Rig::open(&settings, &context)?;
 	if settings.pairs > 0 {
 		return run_pairs(&settings, &context, &mut rig);
+	}
+	if settings.zoom_exact > 0 {
+		return run_zoom_exact(&settings, &context, &mut rig);
 	}
 	let (mut shown, mut rebuilt, mut differing, mut rebuilt_by_redraw) = (0, 0, 0, 0);
 	let (mut paint_times, mut repaint_times) = (Vec::new(), Vec::new());
@@ -259,8 +292,15 @@ fn run(settings: Settings) -> Result<usize, String> {
 		}
 		let held = rig.canvas_frames.held_canvas().expect("a canvas was made");
 		let (texture, area) = (&held.canvas.texture, &held.canvas.area);
-		let shown_picture =
-			show(&context, &*rig.painter, texture, *area, &window, &view, &rig.rules)?;
+		let polygon = rig.polygon_of(&view);
+		let shown_picture = show(
+			&context,
+			&*rig.painter,
+			(texture, held.canvas.depth.clone(), *area, polygon),
+			&window,
+			&view,
+			&rig.rules,
+		)?;
 		let exact = rig.exact_picture(&view)?;
 		let count = differing_pixels(&shown_picture, &exact);
 		if count > 0
@@ -341,12 +381,40 @@ fn run_pairs(
 			.canvas_frames
 			.make_canvas(&view, area, &rig.world, Some(exact_map.references))
 			.map_err(|e| e.to_string())?;
-		let texture = context
-			.device
-			.create_texture(&canvas_description((area.width as u32, area.height as u32)));
-		rig.painter.paint(&mapped.frame, &texture).map_err(|e| e.to_string())?;
-		let shown = show(context, &*rig.painter, &texture, area, &window, &view, &rig.rules)?;
-		let count = differing_pixels(&shown, &rig.exact_picture(&view)?);
+		let (texture, depth) =
+			make_canvas_textures(&context.device, (area.width as u32, area.height as u32));
+		rig.painter
+			.paint(
+				&mapped.frame,
+				CanvasTextures {
+					colour: &texture,
+					depth: &depth,
+				},
+			)
+			.map_err(|e| e.to_string())?;
+		let depth = Arc::new(CanvasDepth {
+			texture: depth,
+			smallest_key: exact_map.references.smallest_key,
+		});
+		let polygon = rig.polygon_of(&view);
+		let shown = show(
+			context,
+			&*rig.painter,
+			(&texture, depth, area, polygon),
+			&window,
+			&view,
+			&rig.rules,
+		)?;
+		let exact = rig.exact_picture(&view)?;
+		let count = differing_pixels(&shown, &exact);
+		if count > 0
+			&& let Ok(dir) = std::env::var("PROBE_DUMP")
+		{
+			std::fs::write(format!("{dir}/pair{pair}_canvas.png"), shown.to_png().expect("png"))
+				.expect("write");
+			std::fs::write(format!("{dir}/pair{pair}_exact.png"), exact.to_png().expect("png"))
+				.expect("write");
+		}
 		differing += usize::from(count > 0);
 		differing_pixels_total += count;
 		if count > 0 || pair % 100 == 0 {
@@ -362,10 +430,94 @@ fn run_pairs(
 		}
 	}
 	println!(
-		"{} pairs, {differing} differ ({differing_pixels_total} pixels), profile {}",
-		settings.pairs, settings.profile
+		"{} pairs, {differing} differ ({differing_pixels_total} pixels), {} polygons unlike the exact frame's, profile {}",
+		settings.pairs, rig.polygons_unequal, settings.profile
 	);
-	Ok(differing)
+	Ok(differing + rig.polygons_unequal)
+}
+
+/// The zoom ranges of the zoom-exact report, from the zoom the canvas is drawn for to the zoom the step ends at.
+const ZOOM_RANGES: [(f64, f64); 3] = [(1.0, 0.75), (1.0, 1.25), (1.25, 2.0)];
+/// Passes of one zoom step (the game's zoom keys: 29 drawn frames at 165 Hz).
+const ZOOM_STEP_PASSES: usize = 29;
+
+/// For each zoom range: a canvas drawn for the first zoom, the window's part of it for each zoom of the step, against the exact picture of
+/// that zoom. Prints the differing pixels of every pass and their mean and largest per range.
+fn run_zoom_exact(
+	settings: &Settings,
+	context: &GpuContext,
+	rig: &mut Rig,
+) -> Result<usize, String> {
+	let (camera, facing, lighting) = (rig.start.camera, rig.start.facing, rig.start.lighting);
+	for (from, to) in ZOOM_RANGES {
+		let view_at = |zoom: f64| ViewDescription {
+			player: 0,
+			camera,
+			facing,
+			zoom,
+			target_size: settings.size,
+			lighting,
+			character_place: None,
+			pose_serial: 0,
+		};
+		let first = view_at(from);
+		let area = canvas_area(&first.picture_area(), settings.margin, &rig.budget);
+		for chunk in first.areas_needed_for(area) {
+			world_ensure(&rig.map, chunk);
+		}
+		let exact_map = rig.canvas_frames.map_of(&first, &rig.world);
+		let mapped = rig
+			.canvas_frames
+			.make_canvas(&first, area, &rig.world, Some(exact_map.references))
+			.map_err(|e| e.to_string())?;
+		let (texture, depth) =
+			make_canvas_textures(&context.device, (area.width as u32, area.height as u32));
+		rig.painter
+			.paint(
+				&mapped.frame,
+				CanvasTextures {
+					colour: &texture,
+					depth: &depth,
+				},
+			)
+			.map_err(|e| e.to_string())?;
+		let depth = Arc::new(CanvasDepth {
+			texture: depth,
+			smallest_key: exact_map.references.smallest_key,
+		});
+		let mut counts = Vec::new();
+		for pass in 1..=ZOOM_STEP_PASSES {
+			let zoom = from + (to - from) * pass as f64 / ZOOM_STEP_PASSES as f64;
+			let view = view_at(zoom);
+			let window = view.picture_area();
+			if !area.contains(&window) {
+				println!("zoom {zoom:.4}: the part leaves the canvas");
+				continue;
+			}
+			for chunk in view.areas_needed() {
+				world_ensure(&rig.map, chunk);
+			}
+			let shown = show(
+				context,
+				&*rig.painter,
+				(&texture, depth.clone(), area, None),
+				&window,
+				&view,
+				&rig.rules,
+			)?;
+			let exact = rig.exact_picture(&view)?;
+			counts.push(differing_pixels(&shown, &exact));
+		}
+		let mean = counts.iter().sum::<usize>() as f64 / counts.len().max(1) as f64;
+		let largest = counts.iter().max().copied().unwrap_or(0);
+		println!("zoom {from} to {to}: differing pixels per pass {counts:?}");
+		println!(
+			"zoom {from} to {to}: {} passes, mean {mean:.1}, largest {largest} of {} pixels",
+			counts.len(),
+			u64::from(settings.size.0) * u64::from(settings.size.1)
+		);
+	}
+	Ok(0)
 }
 
 /// The canvas rectangle for a window: the client's, or a fixed margin on every side.
@@ -396,8 +548,12 @@ fn world_ensure(
 fn show(
 	context: &GpuContext,
 	painter: &dyn pz_render_shared::view::WorldPainter,
-	canvas: &wgpu::Texture,
-	area: WorldRect,
+	(canvas, depth, area, polygon): (
+		&wgpu::Texture,
+		Arc<CanvasDepth>,
+		WorldRect,
+		Option<Arc<VisionShadow>>,
+	),
 	window: &WorldRect,
 	view: &ViewDescription,
 	rules: &RenderRules,
@@ -417,14 +573,18 @@ fn show(
 		usage: wgpu::TextureUsages::RENDER_ATTACHMENT | wgpu::TextureUsages::COPY_SRC,
 		view_formats: &[],
 	});
-	painter.show(
-		canvas,
-		((window.left - area.left) as u32, (window.top - area.top) as u32),
-		(window.width as u32, window.height as u32),
-		size,
-		rules,
-		&target,
-	);
+	painter.show(&Show {
+		canvas: canvas.clone(),
+		depth,
+		origin: ((window.left - area.left) as u32, (window.top - area.top) as u32),
+		picture: (window.width as u32, window.height as u32),
+		window: size,
+		rules: *rules,
+		target: target.clone(),
+		polygon,
+		marker: Vec::new(),
+		bodies: Vec::new(),
+	});
 	read_texture(context, &target, size)
 }
 

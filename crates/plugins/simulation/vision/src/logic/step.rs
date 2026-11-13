@@ -278,9 +278,9 @@ impl<'a, B: SightSquares + ?Sized> StepRules<'a, B> {
 	}
 }
 
-/// Whether sight passes between two squares of one column on neighbouring levels (V1, last rule): going up is blocked by a
-/// solid floor above that is not see-through, and by `noStart` on the lower square; going down the same with the roles
-/// swapped. A level step is not measured by an oracle scene (V25): `unconfirmed`.
+/// Whether sight passes between two squares of one column on neighbouring levels (V1, last rule): it is blocked by a solid floor
+/// of the upper square that is not see-through, and by `noStart` on the lower square, going up or down alike. The lines of
+/// [`crate::logic::line_between_levels`] take it where they change level (V35).
 pub fn level_step_blocked(
 	lower: &SightSquare,
 	upper: &SightSquare,

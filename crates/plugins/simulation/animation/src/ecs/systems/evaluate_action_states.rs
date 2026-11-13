@@ -30,7 +30,7 @@ pub fn evaluate_action_states(
 			continue;
 		};
 		let change = evaluate(&mut machine.0, &kind.group, variables, events);
-		events.0.clear();
+		events.clear();
 		if change.any() {
 			changes.0.push(ActionStateChange {
 				actor,

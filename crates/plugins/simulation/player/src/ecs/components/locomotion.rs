@@ -19,4 +19,7 @@ pub struct Locomotion {
 	pub strafe_ramp: StrafeRamp,
 	/// Either hand holds an item that forbids sprinting (the umbrellas). Set by the inventory when it exists.
 	pub hand_item_forbids_sprint: bool,
+	/// The action state the character is in ignores movement (player-states PS15, player-traversal TV5, TV16): the gait keys still give the
+	/// gait the animation reads, but they move nothing. Set and cleared by the animation plugin when the state changes.
+	pub movement_ignored: bool,
 }

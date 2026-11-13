@@ -1,0 +1,31 @@
+[package]
+name = "pz-log"
+description = "The logging facade: one call carries a category and a level and reaches the compat set (the stock's console and log files) and the native set (our own text and JSON files)."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+# Not `workspace = true`: the workspace forbids `unsafe`, and the local time of the log stamps (`src/clock/local_time.rs`) calls the C
+# library. `deny` keeps every other module free of `unsafe`; only that one module allows it. The cargo lint matches the workspace table.
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.cargo]
+unused_dependencies = "allow"
+
+# What a call costs is compiled in or out by these (docs/plans/logging.md, "What we want" item 2); a build without a feature keeps
+# `error`, `warn` and `info` in release and everything in a debug build.
+[features]
+# Only `error` is compiled in.
+log-off = []
+# `debug` is compiled in (release builds).
+log-debug = []
+# `debug` and `trace` are compiled in (release builds).
+log-trace = []
+# The timing spans (`span!`) are compiled in and write their run time at `trace`.
+log-profile = []
+
+[target.'cfg(unix)'.dependencies]
+# The local time of the DebugLog stamp and of the Logs folder names (`localtime_r`); std has no local time. Already in the build through
+# wgpu and sdl3. Licence: MIT OR Apache-2.0 (THIRD_PARTY_NOTICES.md).
+libc = "0.2"
