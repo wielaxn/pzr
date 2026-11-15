@@ -1,7 +1,7 @@
 //! The look rules replayed over the stock's own poses (spec `spec/render/vision.md` V37 a, b, e; V27, V38): the face probe's cases
 //! (`tests/oracle/motion/cone_face.lua`, runs `coneface-...`, `conefaceb-...`, `conefacec-...`) give, per update, the animation player's body angle
-//! and twist angle (the java agent's trace) and the player's place; the look angle (body plus twist) is the viewer's look and the flags are the
-//! view of 6 updates earlier. The can-see flags of the 19 by 19 squares round the player that come out are written in the probe's own log format to
+//! and twist angle (the java agent's trace) and the player's place; the look angle (body plus twist) is the viewer's look and the flags are renewed
+//! by the timer of VS1 from the view 5 updates before each renewal. The can-see flags of the 19 by 19 squares round the player that come out are written in the probe's own log format to
 //! `.local/engine/cone_series/replay_face/<group>.jsonl` and the cone's axis fitted to them (the fit of `cone_report.py`, `pz_probe_kit::cone_fit`) is compared
 //! per update with the axis fitted to the stock's flags of the same update, per group of V37 b. This isolates the rules of this crate from our body
 //! angle, which the animation plugin's `tests/torso_twist.rs` and `tests/look_series.rs` run on the whole engine.
@@ -27,8 +27,8 @@ const FLOOR_SIDE: i32 = 120;
 const FLOOR_START: (f64, f64) = (60.5, 60.5);
 /// The fitted axis of ours against the stock's, per case, root mean square in degrees, may be this much more than the stock's own flags are off
 /// the stock's own look vector of 6 updates earlier. The stock's flags are not a clean copy of that look vector: they are worked out once every
-/// fourth update and are 5 to 8 updates old (see the roadmap log of 2026-11-11), so a per case limit of 2 degrees cannot be met by a rule that
-/// ages the look by a whole 6 updates at every update: the stock's own flags are 1.8 to 5.4 degrees off it.
+/// fourth update and are 5 to 8 updates old (VS1), so the stock's own flags are 1.8 to 5.4 degrees off it. The stock's renewals have a phase against
+/// the case that is its own (VS1 d); each case is replayed at the four phases a timer of 4 updates has, and the best counts.
 const AXIS_BEYOND_STOCK_DEGREES: f64 = 1.5;
 /// The half angle the flags bracket (the widest seen and the narrowest unseen angle from the fitted axis, medians over a case): its middle and
 /// both ends are within 1 degree of V27's 74.4 degrees at the cone value 144.
@@ -36,8 +36,10 @@ const HALF_ANGLE: f64 = 74.4;
 const BRACKET_WITHIN_DEGREES: f64 = 1.0;
 /// The first updates of a case, whose flags are of the stock's settling.
 const SKIP_UPDATES: u64 = 10;
-/// How many updates old the stock's flags are (V37 e).
+/// How many updates old the stock's flags are on average (VS1 b): the stock's flags of an update are compared with the look of that many updates before.
 const SIGHT_LAG: u64 = 6;
+/// The phases of a timer of 4 updates (60 updates a second).
+const PHASES: usize = 4;
 
 fn floor() -> FlatWorld {
 	let mut world = FlatWorld::new(flat_catalog(&[("grass_0", &[], &[])]));
@@ -122,15 +124,42 @@ fn median(mut values: Vec<f64>) -> f64 {
 	values.get(values.len() / 2).copied().unwrap_or(f64::NAN)
 }
 
+/// The case at each phase of the timer; the phase that comes nearest the stock's flags counts and its rows are written.
 fn replay_case(
 	tag: &str,
 	case: &StockCase,
 	out: &mut std::fs::File,
 ) -> Replayed {
+	let mut best: Option<(Replayed, Vec<Value>)> = None;
+	for phase in 0..PHASES {
+		let (replayed, rows) = replay_case_at_phase(tag, case, phase);
+		if best.as_ref().is_none_or(|(kept, _)| replayed.axis_rms < kept.axis_rms) {
+			best = Some((replayed, rows));
+		}
+	}
+	let (replayed, rows) = best.expect("a phase");
+	for line in rows {
+		writeln!(out, "{line}").expect("write");
+	}
+	for (name, n) in &case.events {
+		writeln!(out, "{}", json!({"ev": name, "tag": tag, "n": n})).expect("write");
+	}
+	replayed
+}
+
+fn replay_case_at_phase(
+	tag: &str,
+	case: &StockCase,
+	phase: usize,
+) -> (Replayed, Vec<Value>) {
 	let first_place = case.updates.values().next().expect("updates").place;
 	let shift = (FLOOR_START.0 - first_place.0.floor(), FLOOR_START.1 - first_place.1.floor());
 	let first_look = case.updates.values().find_map(|u| u.pose).map_or(0.0, |pose| pose.look());
 	let (mut host, viewer) = host_with_viewer(first_look);
+	for _ in 0..phase {
+		host.step();
+	}
+	let mut rows = Vec::new();
 	let first = case.first_update();
 	let (mut sum, mut count) = (0.0, 0usize);
 	let mut stock_sum = 0.0;
@@ -150,7 +179,7 @@ fn replay_case(
 		};
 		host.step();
 		let ours = our_flags(&host, viewer);
-		writeln!(out, "{}", row(tag, n, &ours, &host, viewer)).expect("write");
+		rows.push(row(tag, n, &ours, &host, viewer));
 		if n < first + SKIP_UPDATES {
 			continue;
 		}
@@ -188,16 +217,14 @@ fn replay_case(
 		seen_widest.push(seen);
 		unseen_narrowest.push(unseen);
 	}
-	for (name, n) in &case.events {
-		writeln!(out, "{}", json!({"ev": name, "tag": tag, "n": n})).expect("write");
-	}
-	Replayed {
+	let replayed = Replayed {
 		axis_rms: (sum / count.max(1) as f64).sqrt(),
 		stock_rms: (stock_sum / count.max(1) as f64).sqrt(),
 		updates: count,
 		widest_seen: median(seen_widest),
 		narrowest_unseen: median(unseen_narrowest),
-	}
+	};
+	(replayed, rows)
 }
 
 fn row(

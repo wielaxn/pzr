@@ -4,4 +4,6 @@ pub mod fire_clock_events;
 pub mod fire_player_update;
 pub mod fire_tick;
 pub mod fire_tick_even_paused;
+pub mod fire_window_flips;
+pub mod run_context_requests;
 pub mod update_player_action;

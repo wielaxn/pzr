@@ -9,6 +9,8 @@ use pz_lua::{HandleBits, Table, Value};
 /// One engine action and the Lua object it drives.
 struct Entry {
 	action: EngineAction,
+	/// The character the action was made for: the one its animation calls and body calls are about.
+	character: Entity,
 	/// The Lua object of the action. Dropped once the action has left its character's stack for good, so the book does not keep finished
 	/// actions (and what they refer to) alive.
 	table: Option<Table>,
@@ -24,17 +26,27 @@ pub struct TimedActionBook {
 }
 
 impl TimedActionBook {
-	/// Makes the engine action of a Lua table.
+	/// Makes the engine action of a Lua table, for a character.
 	pub fn add(
 		&mut self,
 		table: Table,
 		settings: ActionSettings,
+		character: Entity,
 	) -> ActionId {
 		self.entries.push(Entry {
 			action: EngineAction::new(settings),
+			character,
 			table: Some(table),
 		});
 		ActionId(self.entries.len() as u32 - 1)
+	}
+
+	/// The character the action was made for.
+	pub fn character_of(
+		&self,
+		id: ActionId,
+	) -> Entity {
+		self.entries[id.0 as usize].character
 	}
 
 	pub fn exists(

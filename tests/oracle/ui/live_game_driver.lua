@@ -1,6 +1,7 @@
 -- Driver of the harness tools/parity/client_window/live_game.py: it plays the creation screens of the client's menu to the loading screen with the Lua's
 -- own calls, notes the stages of the game in the file live_game.log of the cache's Lua folder, and leaves the game when the harness asks.
--- The harness writes the word `play`, `exit` or `until H` (run the game fast until its clock reads the hour H) into live_cmd.txt of the same folder. The client runs this file in each new Lua world (PZR_MENU_DRIVER).
+-- The harness writes the word `play`, `exit`, `until H` (run the game fast until its clock reads the hour H) or `drop TYPE,TYPE,...` (the character puts these items on
+-- the floor with the shipped transfer action; `drop_done` is noted when its queue is empty) into live_cmd.txt of the same folder. The client runs this file in each new Lua world (PZR_MENU_DRIVER).
 -- Public Lua API only.
 
 local COMMAND_FILE = "live_cmd.txt"
@@ -102,16 +103,45 @@ local function stop_when_reached()
 	end
 end
 
+-- `drop TYPE,TYPE,...`: the items come into the character's inventory and go to the floor of its square through the shipped transfer action
+local dropping = false
+
+local function start_dropping(list)
+	local player = getSpecificPlayer(0)
+	local inventory = player:getInventory()
+	local floor = ItemContainer.new("floor", nil, nil)
+	for kind in list:gmatch("[^,]+") do
+		local item = instanceItem(kind)
+		inventory:AddItem(item)
+		ISTimedActionQueue.add(ISInventoryTransferAction:new(player, item, inventory, floor))
+	end
+	dropping = true
+end
+
+local function note_when_dropped()
+	if dropping and getSpecificPlayer(0):getCharacterActions():size() == 0 then
+		dropping = false
+		note("drop_done")
+	end
+end
+
 Events.OnTickEvenPaused.Add(function()
 	frames = frames + 1
 	if state ~= "game" then return end
 	stop_when_reached()
+	note_when_dropped()
 	if frames % POLL_EVERY ~= 0 then return end
 	local word = command()
 	if word == "exit" then
 		clear_command()
 		note("exit")
 		getCore():exitToMenu()
+		return
+	end
+	local list = word and word:match("^drop (%S+)$")
+	if list then
+		clear_command()
+		start_dropping(list)
 		return
 	end
 	local hour = word and word:match("^until (%S+)$")

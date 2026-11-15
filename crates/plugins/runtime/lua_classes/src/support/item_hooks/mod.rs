@@ -7,10 +7,10 @@
 //!
 //! The functions run on the Lua side's one thread and are called by the item path of the Lua calls (`instanceItem`, `AddItem(text)`). An item the
 //! engine makes on a thread of its own gets none, as in the original (OC1). An item the engine makes without a Lua call, on the main thread
-//! (loot, a recipe's result), gets none either; the original gives those the function too (deviation D269, tagged below).
+//! (a recipe's result), gets none either; the original gives those the function too (deviation D269, tagged below).
 
 // pzr:dev D268 the draws run over the build's own tables only; rows that mods add to the original's registries are not drawn (no call of ours adds one)
-// pzr:dev D269 an item the engine makes on the main thread without a Lua call (loot spawning, a recipe's result) gets no creation function; the original calls it
+// pzr:dev D269 an item the engine makes on the main thread without a Lua call (a recipe's result) gets no creation function; the original calls it
 mod colours;
 mod comic_books;
 mod draw;

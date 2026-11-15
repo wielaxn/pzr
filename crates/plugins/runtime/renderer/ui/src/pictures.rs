@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 
 use pz_assets::{InterfaceTextures, LivePicture, PictureId};
+use pz_ui::model_element;
 use pz_render_shared::gpu::GpuContext;
 
 use crate::pipelines::{COLOUR_FORMAT, Pipelines};
@@ -27,6 +28,8 @@ struct LiveGpuPicture {
 pub struct GpuPictures {
 	pictures: HashMap<PictureId, Option<GpuPicture>>,
 	live: HashMap<PictureId, LiveGpuPicture>,
+	/// The pictures the 3D pass made for the model previews of the frame being painted.
+	models: HashMap<PictureId, GpuPicture>,
 	white: GpuPicture,
 	/// The filters: nearest when enlarged for the pages of the interface packs, linear for loose files (spec/ui/textures.md X9).
 	pack_filter: wgpu::Sampler,
@@ -52,6 +55,7 @@ impl GpuPictures {
 		GpuPictures {
 			pictures: HashMap::new(),
 			live: HashMap::new(),
+			models: HashMap::new(),
 			white,
 			pack_filter,
 			loose_filter,
@@ -72,6 +76,44 @@ impl GpuPictures {
 			.get(&id)
 			.and_then(Option::as_ref)
 			.or_else(|| self.live.get(&id).map(|live| &live.picture))
+			.or_else(|| self.models.get(&id))
+	}
+
+	/// Forgets the model pictures of the last frame.
+	pub fn clear_models(&mut self) {
+		self.models.clear();
+	}
+
+	/// Takes the picture the 3D pass made for a model preview (a view of a texture of `size` pixels, premultiplied) as the picture `id` for this frame.
+	pub fn set_model(
+		&mut self,
+		context: &GpuContext,
+		pipelines: &Pipelines,
+		id: PictureId,
+		view: &wgpu::TextureView,
+		size: (u32, u32),
+	) {
+		let bindings = context.device.create_bind_group(&wgpu::BindGroupDescriptor {
+			label: Some("model picture"),
+			layout: &pipelines.picture_layout,
+			entries: &[
+				wgpu::BindGroupEntry {
+					binding: 0,
+					resource: wgpu::BindingResource::TextureView(view),
+				},
+				wgpu::BindGroupEntry {
+					binding: 1,
+					resource: wgpu::BindingResource::Sampler(&self.loose_filter),
+				},
+			],
+		});
+		self.models.insert(
+			id,
+			GpuPicture {
+				size: (size.0 as f32, size.1 as f32),
+				bindings,
+			},
+		);
 	}
 
 	/// The picture, uploaded now if it is the first time; none when the install cannot give it (its quads are left off).
@@ -82,6 +124,9 @@ impl GpuPictures {
 		textures: &InterfaceTextures,
 		id: PictureId,
 	) -> Option<&GpuPicture> {
+		if model_element(id).is_some() {
+			return self.models.get(&id);
+		}
 		if let Some(live) = textures.live_picture(id) {
 			self.refresh_live(context, pipelines, id, live.as_ref());
 			return self.live.get(&id).map(|live| &live.picture);

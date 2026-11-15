@@ -3,6 +3,7 @@
 
 pub mod cache_listings;
 pub mod class_constants;
+pub mod compass;
 pub mod clip_members;
 pub mod colour_objects;
 pub mod config_option_members;
@@ -13,6 +14,7 @@ pub mod csv_list;
 pub mod definition_book;
 pub mod definition_entry;
 pub mod draw_arguments;
+pub mod draw_item_icon;
 pub mod draw_rectangle_members;
 pub mod draw_string_members;
 pub mod draw_text_members;
@@ -23,10 +25,14 @@ pub mod enum_members;
 pub mod flow_members;
 pub mod flow_requests;
 pub mod font_book;
+pub mod hair_book;
 pub mod holder_functions;
 pub mod human_look;
 pub mod input_state;
+pub mod inventory_panels;
 pub mod item_book;
+pub mod item_textures;
+pub mod item_tooltip;
 pub mod key_binding_members;
 pub mod key_names;
 pub mod key_queries;
@@ -36,7 +42,10 @@ pub mod map_cell_limits;
 pub mod map_data_registry;
 pub mod map_folders;
 pub mod map_info_table;
+pub mod meter_state;
 pub mod mod_lists;
+pub mod model_drag;
+pub mod model_draw;
 pub mod model_preview_state;
 pub mod object_store;
 pub mod option_accessors;
@@ -46,6 +55,8 @@ pub mod option_special_members;
 pub mod options_state;
 pub mod overlay_members;
 pub mod performance_state;
+pub mod radial_menu_state;
+pub mod random_look;
 pub mod rich_text_object;
 pub mod save_folders;
 pub mod screen_kind;
@@ -53,19 +64,20 @@ pub mod speed_control;
 pub mod sprite_book;
 pub mod started_world;
 pub mod state_class;
-pub mod table_helpers;
 pub mod survivor_fields;
 pub mod survivor_members;
+pub mod table_helpers;
 pub mod text_book;
+pub mod tooltip_state;
 pub mod text_box_draw;
 pub mod text_box_state;
 pub mod text_entry;
 pub mod text_functions;
 pub mod text_reader;
 pub mod texture_book;
+pub mod user_files;
 pub mod video_book;
 pub mod video_picture;
-pub mod user_files;
 pub mod world_generation;
 pub mod world_setup;
 pub mod world_setup_members;
@@ -85,15 +97,20 @@ use self::definition_book::DefinitionBook;
 use self::element_lists::ElementLists;
 use self::flow_requests::FlowRequests;
 use self::font_book::FontBook;
+use self::hair_book::{HairBook, StyleRef};
 use self::human_look::HumanLook;
 use self::input_state::InputState;
+use self::inventory_panels::InventoryPanels;
 use self::item_book::ItemBook;
 use self::map_data_registry::MapDataRegistry;
+use self::meter_state::{GaugeState, RadialBarState};
 use self::mod_lists::ModLists;
 use self::model_preview_state::ModelPreviewState;
 use self::object_store::ObjectStore;
 use self::options_state::OptionsState;
 use self::performance_state::PerformanceState;
+use self::radial_menu_state::RadialMenuState;
+use self::tooltip_state::TooltipState;
 use self::rich_text_object::RichTextObject;
 use self::sprite_book::SpriteBook;
 use self::started_world::StartedWorld;
@@ -102,8 +119,8 @@ use self::text_book::TextBook;
 use self::text_box_state::TextBoxState;
 use self::text_reader::TextReader;
 use self::texture_book::TextureBook;
-use self::video_book::VideoBook;
 use self::user_files::FileWriter;
+use self::video_book::VideoBook;
 use self::world_generation::WorldGeneration;
 use self::world_setup::WorldSetup;
 use self::zone_book::ZoneBook;
@@ -152,12 +169,26 @@ pub struct ClientState {
 	pub pointer: Cell<(f32, f32)>,
 	/// The mouse, the keyboard, the key bindings and the text entry.
 	pub input: InputState,
+	/// The inventory and loot windows the Lua made for player 0 and their tooltips.
+	pub inventory_panels: InventoryPanels,
 	/// The performance settings `getPerformance()` hands out.
 	pub performance: PerformanceState,
 	/// The text boxes' text and switches, by element.
 	pub text_boxes: RefCell<HashMap<ElementId, TextBoxState>>,
 	/// The settings of the model previews, by element.
 	pub model_previews: RefCell<HashMap<ElementId, ModelPreviewState>>,
+	/// The moodle panels of the four local player slots (`UIManager.getMoodleUI`), made when first asked for.
+	pub moodle_panels: RefCell<Vec<ElementId>>,
+	/// The ammo types the Lua was handed (`InventoryItem:getAmmoType`), as the texts of their resource locations; an object holds a place in the list.
+	pub ammo_types: RefCell<Vec<String>>,
+	/// The radii and slices of the radial menus, by element.
+	pub radial_menus: RefCell<HashMap<ElementId, RadialMenuState>>,
+	/// The flags of the item tooltip helpers, by element.
+	pub tooltips: RefCell<HashMap<ElementId, TooltipState>>,
+	/// The needles of the vehicle gauges, by element.
+	pub gauges: RefCell<HashMap<ElementId, GaugeState>>,
+	/// The values of the round progress bars, by element.
+	pub radial_bars: RefCell<HashMap<ElementId, RadialBarState>>,
 	/// The Lua tables the elements were made for; an element names its table by position in this list.
 	pub element_tables: RefCell<Vec<Table>>,
 	/// The textures asked for by name, with the sizes read from the install.
@@ -176,6 +207,8 @@ pub struct ClientState {
 	pub selected_map: RefCell<Option<String>>,
 	/// Whether the microphone test is on (`Core.setTestingMicrophone`).
 	pub testing_microphone: Cell<bool>,
+	/// Whether the inventory is in select-all (`Core.setIsSelectingAll`): a flag the Lua sets and reads; no engine rule reads it yet (spec/ui/core-and-misc-api.md N4).
+	pub selecting_all: Cell<bool>,
 	/// The engine switches `SystemDisabler` reads and writes.
 	pub system_disabler: SystemDisablerState,
 	/// The window size and mode the Lua asked for with `setResolution` and the like, that the program that owns the window may follow: width, height and
@@ -185,6 +218,14 @@ pub struct ClientState {
 	pub display_modes: RefCell<Vec<(u32, u32)>>,
 	/// The item scripts that can be looked up by name.
 	pub items: RefCell<ItemBook>,
+	/// The hair styles of the install, read the first time one is asked for.
+	pub hair_styles: RefCell<HairBook>,
+	/// The hair styles the Lua holds objects for (`HairStyle`).
+	pub hair_style_objects: Rc<ObjectStore<StyleRef>>,
+	/// The beard styles the Lua holds objects for (`BeardStyle`): the place in the list.
+	pub beard_style_objects: Rc<ObjectStore<usize>>,
+	/// The voice styles the Lua holds objects for (`VoiceStyle`): the place in the list.
+	pub voice_style_objects: Rc<ObjectStore<usize>>,
 	/// The trait and profession definitions the character creation screens list.
 	pub definitions: RefCell<DefinitionBook>,
 	/// The groups, roles and names of the credits screen.
@@ -297,9 +338,16 @@ impl Default for ClientState {
 			now_ms: Cell::new(0.0),
 			pointer: Cell::new((0.0, 0.0)),
 			input: InputState::default(),
+			inventory_panels: InventoryPanels::default(),
 			performance: PerformanceState::default(),
 			text_boxes: RefCell::default(),
 			model_previews: RefCell::default(),
+			moodle_panels: RefCell::default(),
+			ammo_types: RefCell::default(),
+			radial_menus: RefCell::default(),
+			tooltips: RefCell::default(),
+			gauges: RefCell::default(),
+			radial_bars: RefCell::default(),
 			element_tables: RefCell::default(),
 			textures: RefCell::default(),
 			video: RefCell::default(),
@@ -309,10 +357,15 @@ impl Default for ClientState {
 			console: RefCell::default(),
 			selected_map: RefCell::new(None),
 			testing_microphone: Cell::new(false),
+			selecting_all: Cell::new(false),
 			system_disabler: SystemDisablerState::default(),
 			window_request: Cell::new(None),
 			display_modes: RefCell::default(),
 			items: RefCell::default(),
+			hair_styles: RefCell::default(),
+			hair_style_objects: ObjectStore::new(),
+			beard_style_objects: ObjectStore::new(),
+			voice_style_objects: ObjectStore::new(),
 			definitions: RefCell::default(),
 			credits: RefCell::default(),
 			install: RefCell::new(None),

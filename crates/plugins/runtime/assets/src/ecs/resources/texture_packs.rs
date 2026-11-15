@@ -1,27 +1,36 @@
 //! The pages of the tile packs and an index from sprite name to sub-texture.
 
 use std::collections::HashMap;
+use std::fs::File;
 use std::path::Path;
 use std::sync::Arc;
 
-use crate::logic::texture_pack::{PackPage, SubTexture, read_texture_pack};
+use crate::logic::texture_pack::{PackError, PackFile, PackPage, SubTexture, read_range};
 use crate::logic::tile_packs::{TILE_PACKS, pack_path};
 
 /// Where a sprite's sub-texture is: its page in the store and its place in the page's list.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct SubTextureRef {
 	pub page: usize,
 	pub sub: usize,
 }
 
-/// Every page of the tile packs and an index from sprite name to sub-texture. Read once; nothing changes it during a run.
+/// Every page of the tile packs and an index from sprite name to sub-texture. The page lists are read once and nothing changes them during a
+/// run; the page images stay in the pack files and are read one page at a time when a page is decoded.
 #[derive(Clone)]
 pub struct TexturePacks {
 	store: Arc<PackStore>,
 }
 
+/// A page and the number of the pack file that holds its image.
+struct StoredPage {
+	pack: usize,
+	page: PackPage,
+}
+
 struct PackStore {
-	pages: Vec<PackPage>,
+	files: Vec<File>,
+	pages: Vec<StoredPage>,
 	by_name: HashMap<String, SubTextureRef>,
 	problems: Vec<String>,
 }
@@ -32,11 +41,11 @@ impl TexturePacks {
 		let mut store = PackStore::empty();
 		for pack in TILE_PACKS {
 			let path = pack_path(install, pack);
-			let pages = std::fs::read(&path)
-				.map_err(|e| e.to_string())
-				.and_then(|bytes| read_texture_pack(&bytes).map_err(|e| e.to_string()));
-			match pages {
-				Ok(pages) => store.add_pack(pages),
+			match PackFile::open(&path) {
+				Ok(pack) => {
+					let (file, pages) = pack.into_parts();
+					store.add_pack(file, pages);
+				}
 				Err(e) => store.problems.push(format!("{}: {e}", path.display())),
 			}
 		}
@@ -62,7 +71,7 @@ impl TexturePacks {
 		&self,
 		at: SubTextureRef,
 	) -> &SubTexture {
-		&self.store.pages[at.page].sub_textures[at.sub]
+		&self.store.pages[at.page].page.sub_textures[at.sub]
 	}
 
 	/// How many sub-textures a page lists.
@@ -70,21 +79,24 @@ impl TexturePacks {
 		&self,
 		page: usize,
 	) -> usize {
-		self.store.pages[page].sub_textures.len()
+		self.store.pages[page].page.sub_textures.len()
 	}
 
-	/// The PNG bytes of a page.
+	/// The PNG bytes of a page, read from its pack file; the caller drops them once the page is decoded.
+	// pzr:opt D390 a page image is read from its pack file when a page is decoded and not kept in memory, so the packs cost their page lists only (276 render_scene shots byte for byte equal)
 	pub fn page_png(
 		&self,
 		page: usize,
-	) -> &[u8] {
-		&self.store.pages[page].png
+	) -> Result<Vec<u8>, PackError> {
+		let stored = &self.store.pages[page];
+		read_range(&self.store.files[stored.pack], &stored.page.png)
 	}
 }
 
 impl PackStore {
 	fn empty() -> PackStore {
 		PackStore {
+			files: Vec::new(),
 			pages: Vec::new(),
 			by_name: HashMap::new(),
 			problems: Vec::new(),
@@ -93,8 +105,11 @@ impl PackStore {
 
 	fn add_pack(
 		&mut self,
+		file: File,
 		pages: Vec<PackPage>,
 	) {
+		let pack = self.files.len();
+		self.files.push(file);
 		for page in pages {
 			let page_index = self.pages.len();
 			for (sub, texture) in page.sub_textures.iter().enumerate() {
@@ -103,7 +118,10 @@ impl PackStore {
 					sub,
 				});
 			}
-			self.pages.push(page);
+			self.pages.push(StoredPage {
+				pack,
+				page,
+			});
 		}
 	}
 }
@@ -137,10 +155,11 @@ mod tests {
 				frame_width: 1,
 				frame_height: 1,
 			}],
-			png: Vec::new(),
+			png: 0..0,
 		};
-		packs.add_pack(vec![named("tree")]);
-		packs.add_pack(vec![named("tree")]);
+		let file = || File::open("/dev/null").unwrap();
+		packs.add_pack(file(), vec![named("tree")]);
+		packs.add_pack(file(), vec![named("tree")]);
 
 		assert_eq!(
 			packs.by_name.get("tree"),

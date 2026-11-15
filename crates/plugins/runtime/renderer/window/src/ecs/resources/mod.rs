@@ -8,6 +8,7 @@ pub mod frame_laps;
 pub mod game_world;
 pub mod late;
 pub mod played_body_state;
+pub mod played_floor_items;
 pub mod played_place;
 pub mod played_sky;
 pub mod presentation;

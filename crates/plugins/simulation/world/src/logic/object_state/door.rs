@@ -11,14 +11,24 @@ pub enum DoorLock {
 	LockedByKey,
 }
 
+/// The key number of a door nobody has asked for one yet: no key fits it (world-interaction WI5 step 2: the number is filled from the building
+/// the first time the door is tried).
+pub const NO_KEY_NUMBER: i32 = -1;
+
 /// A door: open or shut, locked or not, with the number of the key that fits it and what is barricaded across it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DoorState {
 	pub open: bool,
 	pub lock: DoorLock,
-	/// The number a key must carry to open the door while it is locked (D4).
+	/// The number a key must carry to open the door while it is locked (D4); [`NO_KEY_NUMBER`] when it has none.
 	pub key_number: i32,
 	pub barricade: Option<Barricade>,
+}
+
+impl Default for DoorState {
+	fn default() -> DoorState {
+		DoorState::unlocked(false)
+	}
 }
 
 impl DoorState {
@@ -27,7 +37,7 @@ impl DoorState {
 		DoorState {
 			open,
 			lock: DoorLock::Unlocked,
-			key_number: 0,
+			key_number: NO_KEY_NUMBER,
 			barricade: None,
 		}
 	}
@@ -47,7 +57,7 @@ impl DoorState {
 		&self,
 		keys: &[i32],
 	) -> bool {
-		keys.contains(&self.key_number)
+		self.key_number != NO_KEY_NUMBER && keys.contains(&self.key_number)
 	}
 }
 

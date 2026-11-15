@@ -1,12 +1,16 @@
 //! What leaving a traversal state clears (player-traversal TV31).
 
-use super::state_effects::{is_fence, is_ladder, is_rope, is_wall, is_window};
+use super::state_effects::{
+	is_collide, is_falling, is_fence, is_get_up, is_knocked_down, is_ladder, is_rope, is_wall,
+	is_window,
+};
 use super::variables::{
 	CAN_CLIMB_DOWN_ROPE, CLIMB_FENCE_FINISHED, CLIMB_FENCE_OUTCOME, CLIMB_FENCE_READY_TO_RUN,
 	CLIMB_FENCE_STARTED, CLIMB_FENCE_STRUGGLE, CLIMB_LADDER_END, CLIMB_LADDER_LOOP, CLIMB_ROPE,
 	CLIMB_WINDOW_END, CLIMB_WINDOW_FINISHED, CLIMB_WINDOW_GET_UP_BACK, CLIMB_WINDOW_GET_UP_FRONT,
-	CLIMB_WINDOW_OUTCOME, CLIMB_WINDOW_STARTED, CLIMBING_FENCE, LADDER_DIRECTION, LADDER_MOVE_DOWN,
-	VAULT_OVER_RUN, VAULT_OVER_SPRINT, empty, turn_off,
+	CLIMB_WINDOW_OUTCOME, CLIMB_WINDOW_STARTED, CLIMBING_FENCE, COLLIDE_TYPE, KNOCKED_DOWN,
+	LADDER_DIRECTION, LADDER_MOVE_DOWN, ON_FLOOR, VAULT_OVER_RUN, VAULT_OVER_SPRINT, empty,
+	turn_off,
 };
 use crate::ecs::components::animation_variables::AnimationVariables;
 
@@ -57,5 +61,16 @@ pub fn leave_state(
 	} else if is_ladder(state) {
 		turn_off(&[CLIMB_LADDER_LOOP, CLIMB_LADDER_END, LADDER_MOVE_DOWN], variables);
 		empty(&[LADDER_DIRECTION], variables);
+	} else if is_collide(state) {
+		// The hit is over: the next one sets its own type (TF16).
+		empty(&[COLLIDE_TYPE], variables);
+	} else if is_falling(state) {
+		// pzr:dev D471 leaving the falling state puts the knocked-down flag away, so a severe landing (whose clip sets it at its end) ends standing, as the stock's capture shows for 87 updates; whether the stock knocks the character down a moment later is not measured
+		turn_off(&[KNOCKED_DOWN], variables);
+	} else if is_knocked_down(state) {
+		// The knock-down is over: the get-up that follows does not send the character back (TV28, TV29).
+		turn_off(&[KNOCKED_DOWN], variables);
+	} else if is_get_up(state) {
+		turn_off(&[ON_FLOOR], variables);
 	}
 }

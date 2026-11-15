@@ -148,6 +148,32 @@ fn the_process_role_and_the_holders() {
 }
 
 #[test]
+fn a_global_object_system_keeps_its_objects_and_answers_the_lookups_of_the_shipped_lua() {
+	let (lua, _, _) = setup();
+	let answers = text(
+		&lua,
+		"local sys = SGlobalObjects.registerSystem('farm')
+		 local none = sys:getObjectCount() .. tostring(sys:getObjectAt(1, 1, 0)) .. tostring(sys:getObjectByIndex(0))
+		 local a = sys:newObject(3, 4, 0)
+		 local b = sys:newObject(20, 4, 0)
+		 local found = rawequal(sys:getObjectAt(3, 4, 0), a) and rawequal(sys:getObjectByIndex(1), b) and rawequal(a:getSystem(), sys)
+		 local chunk = sys:getObjectsInChunk(0, 0)
+		 local near = sys:getObjectsAdjacentTo(4, 4, 0)
+		 local far = sys:getObjectsInChunk(2, 0)
+		 local data = rawequal(a:getModData(), a:getModData()) and not rawequal(a:getModData(), b:getModData())
+		 sys:removeObject(a)
+		 return table.concat({none, tostring(found), chunk:size(), near:size(), far:size(), tostring(data), sys:getObjectCount(), sys:getName(),
+			 tostring(rawequal(SGlobalObjects.getSystemByName('farm'), sys)), tostring(SGlobalObjects.getSystemByName('trap')), tostring(SGlobalObjects.getSystemByIndex(1))}, ' ')",
+	);
+	assert_eq!(answers, "0nilnil true 1 1 1 true 1 farm true nil nil");
+	// A new world loaded no saved systems, so it reports the version it was made with; the client's systems have no such call.
+	assert_eq!(
+		text(&lua, "return tostring(SGlobalObjects.registerSystem('farm'):loadedWorldVersion())"),
+		"251"
+	);
+}
+
+#[test]
 fn copy_table_copies_deeply_and_replaces_the_destination() {
 	let (lua, _, _) = setup();
 	// Probes 15 to 18 and 20 of the lua_values run.

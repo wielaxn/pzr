@@ -1,21 +1,19 @@
 //! The look of each player, handed to the renderer.
 
-use pz_entities::{Query, Res, ResMut};
+use pz_entities::{Query, ResMut};
 
 use crate::ecs::components::viewer::Viewer;
 use crate::ecs::resources::player_looks::{PlayerLook, PlayerLooks};
-use crate::logic::look::ViewHistory;
-use crate::logic::tunables::VisionTunables;
+use crate::logic::refresh::FlagTimer;
 
-/// Writes the unlagged look and the lagged view of every viewer that keeps a history to [`PlayerLooks`] (V37 f).
+/// Writes the unlagged look and the view the standing flags were worked out from, of every viewer that keeps a flag timer, to [`PlayerLooks`] (V37 f).
 pub fn publish_player_looks(
-	tunables: Res<VisionTunables>,
 	mut looks: ResMut<PlayerLooks>,
-	mut viewers: Query<(&Viewer, &ViewHistory)>,
+	mut viewers: Query<(&Viewer, &FlagTimer)>,
 ) {
 	looks.clear();
-	for (viewer, history) in viewers.iter() {
-		let Some(flagged) = history.lagged(&tunables.look) else {
+	for (viewer, timer) in viewers.iter() {
+		let Some(flagged) = timer.worked_from() else {
 			continue;
 		};
 		looks.set(

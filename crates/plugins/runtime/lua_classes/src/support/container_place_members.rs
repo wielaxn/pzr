@@ -7,7 +7,7 @@ use pz_lua::{Exception, Return};
 use crate::support::builder::{ClassBuilder, Ctx};
 use crate::support::container_args::{owner_of_inventory, this_container};
 use crate::support::host::fail;
-use crate::support::params::{BOOLEAN, class, nothing};
+use crate::support::params::{BOOLEAN, TEXT, class, nothing};
 use crate::support::target::Target;
 
 /// Adds `getType`, `getParent`, `getCharacter`, `getContainingItem`, `getOutermostContainer`, `getSourceGrid`, `isInCharacterInventory`,
@@ -113,4 +113,31 @@ fn flag_members(b: ClassBuilder) -> ClassBuilder {
 		c.host.world_mut()?.items_mut().set_explored(container, c.bool(0));
 		nothing()
 	})
+	.method("getCustomName", &[], "String", |c| {
+		let world = c.host.world()?;
+		let name = world.items().container(this_container(c)?).custom_name().map(str::to_owned);
+		Ok(name.map_or(Return::Null, Return::Text))
+	})
+	.method("setCustomName", &[TEXT], "void", |c| {
+		let container = this_container(c)?;
+		let name = c.text(0)?.to_owned();
+		c.host.world_mut()?.items_mut().set_container_custom_name(container, Some(name));
+		nothing()
+	})
+	// pzr:dev D436 no vehicle exists yet, so no container is a vehicle's part or an occupied seat
+	.method("getVehiclePart", &[], "VehiclePart", |_| Ok(Return::Null))
+	.method("isOccupiedVehicleSeat", &[], "boolean", |_| Ok(Return::Bool(false)))
+	// pzr:dev D438 no container is locked to a character: the locks of built containers belong to the building rules, which do not exist yet
+	.method("isLockedToCharacter", &[class("IsoGameCharacter")], "boolean", |_| {
+		Ok(Return::Bool(false))
+	})
+	// pzr:dev D439 a container is empty or unwanted exactly when it holds nothing: the stock's filter of unwanted items is not specified
+	.method("isEmptyOrUnwanted", &[class("IsoPlayer")], "boolean", |c| {
+		let world = c.host.world()?;
+		Ok(Return::Bool(world.items().container(this_container(c)?).items().is_empty()))
+	})
+	// pzr:dev D440 containers are not processed as they are in the stock (cooking and similar), so there is nothing to take the items out of
+	.method("removeItemsFromProcessItems", &[], "void", |_| nothing())
+	// pzr:dev D434 a single-player game has no server to ask for the items of a container, so the call does nothing
+	.method("requestServerItemsForContainer", &[], "void", |_| nothing())
 }

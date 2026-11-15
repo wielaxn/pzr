@@ -7,11 +7,13 @@ use std::sync::Arc;
 use pz_audio::MusicMarker;
 use pz_lua_api::{ClientStart, InterfaceAudio, LuaHost, ProcessExit, Screen};
 use pz_options::ClientOptionsStore;
-use pz_render_ui::{HostInput, InterfaceTextures, PointerMode, UiFrame};
+use pz_render_shared::types::preview_scene::PreviewScene;
+use pz_render_ui::{ElementId, HostInput, InterfaceTextures, PointerMode, UiFrame};
 use pz_render_window::menu_window::MenuFrames;
 use pz_render_window::play::Play;
 
 use crate::args::ClientRun;
+use crate::menu::preview_scenes::PreviewScenes;
 use crate::play::client_game::ClientGame;
 
 /// What the menu starts with: the stock's options (the file, then the command line's `option.` pairs) and the cache folder the Lua's files are in.
@@ -141,6 +143,10 @@ pub struct LuaMenu {
 	event_errors: Vec<String>,
 	/// The harness's driver script, run again in each new Lua world.
 	driver_script: Option<PathBuf>,
+	/// The scenes of the interface's model previews.
+	previews: PreviewScenes,
+	/// The time of the last frame, in milliseconds.
+	last_frame_ms: f64,
 }
 
 impl LuaMenu {
@@ -172,6 +178,8 @@ impl LuaMenu {
 			game_failed: false,
 			event_errors: Vec::new(),
 			driver_script: options.driver_script.clone(),
+			previews: PreviewScenes::new(install),
+			last_frame_ms: 0.0,
 		})
 	}
 
@@ -261,6 +269,7 @@ impl LuaMenu {
 		if let Some(kind) = report.reset {
 			self.end_game();
 			self.host.reset_lua(kind)?;
+			pz_allocator::release_free_memory();
 			run_driver_script(&self.host, self.driver_script.as_deref())?;
 			self.textures = self.host.textures();
 		}
@@ -279,7 +288,10 @@ impl LuaMenu {
 			return;
 		};
 		match ClientGame::start(run, &self.host) {
-			Ok(game) => self.game = Some(game),
+			Ok(game) => {
+				self.game = Some(game);
+				pz_allocator::release_free_memory();
+			}
 			Err(why) => {
 				self.game_failed = true;
 				eprintln!("menu: the game could not be started: {why}");
@@ -322,6 +334,7 @@ impl MenuFrames for LuaMenu {
 		now_ms: f64,
 		window: (u32, u32),
 	) -> Result<UiFrame, String> {
+		self.last_frame_ms = now_ms;
 		self.host.set_display_size(window.0, window.1);
 		if self.take_music_markers().iter().any(|marker| marker.is_lightning()) {
 			self.host.lightning_marker(now_ms);
@@ -353,6 +366,17 @@ impl MenuFrames for LuaMenu {
 
 	fn background(&mut self) -> Option<UiFrame> {
 		Some(self.host.take_background())
+	}
+
+	fn install_folder(&self) -> Option<PathBuf> {
+		Some(self.previews.install().to_path_buf())
+	}
+
+	fn preview_scenes(
+		&mut self,
+		frame: &UiFrame,
+	) -> Vec<(ElementId, PreviewScene)> {
+		self.previews.scenes_of(&self.host, frame, self.last_frame_ms)
 	}
 
 	fn wants_to_stop(&self) -> bool {

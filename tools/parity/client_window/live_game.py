@@ -17,6 +17,8 @@ Memory: the client's resident and proportional set at the menu, after the build,
 Checks (each printed PASS or FAIL, written to result.json):
   walk     the logged player moved at least MIN_WALK squares while the keys were held, and the camera centre moved with it;
   exit     after the exit command the menu is back and the window is the same process (no second window), and a second game reaches the world again;
+  item_drawn  the harness has the character drop six newspapers on the floor with the shipped transfer action (the driver's `drop` command); when the action queue is
+           empty the next picture differs from the one before outside the body's own box: the items lie in the scene and are drawn (spec/render/items-on-surfaces.md);
   door_drawn_open  the harness asks the game to open the doors near the player (a file the game watches, PZR_GAME_DOOR_FILE); the simulation applies it and the
            next picture differs from the one before outside the box where two pictures of the still scene differ: the change the simulation made is drawn;
   sky      the harness runs the game at the fastest speed to 12, 18, 22, 3 and 7 o'clock (the driver's `until H` command: 40 times the clock, about 5.6 seconds a game
@@ -49,6 +51,8 @@ KEY_HOLD_S = 1.2
 MIN_WALK = 1.0
 MIN_COLOURS = 200
 DOOR_WAIT_S = 10
+MIN_ITEM_PIXELS = 150   # six newspapers cover about 1,500 pixels; part of them may lie under the body's own box, which is left out
+ITEMS_DROPPED = ",".join(["Base.Newspaper_New"] * 6)
 MIN_DOOR_PIXELS = 300   # a drawn-open door (or the sight through it) changes hundreds of pixels outside the body's breathing; a still scene changes none there
 NOISE_PAD = 12          # pixels added round the box the still scene's own changes sit in
 WORLD_WAIT_TRIES = 60   # half a second each: the first picture of the world is shown within thirty seconds of the click
@@ -189,6 +193,22 @@ def door_check(env, out):
             "changed_pixels_outside_noise": changed, "changed_box": changed_box}
 
 
+def item_check(env, cache, log_path, out, client):
+    """The character puts items on the floor of its square through the shipped transfer action (the driver's `drop`); when its queue is empty again the picture
+    must differ from the one before outside the box where two pictures of the still scene differ: the items are in the scene and drawn."""
+    screenshot(env, out / "item_before_1.png")
+    time.sleep(0.7)
+    screenshot(env, out / "item_before_2.png")
+    noise, noise_box = differing_pixels(out / "item_before_1.png", out / "item_before_2.png")
+    command(cache, "drop " + ITEMS_DROPPED)
+    wait_for(log_path, "drop_done", 1, "the items dropped", client)
+    time.sleep(1.0)
+    screenshot(env, out / "item_after.png")
+    ignore = None if noise_box is None else tuple(v + d * NOISE_PAD for v, d in zip(noise_box, (-1, -1, 1, 1)))
+    changed, changed_box = differing_pixels(out / "item_before_2.png", out / "item_after.png", ignore)
+    return {"still_scene_noise_pixels": noise, "still_scene_noise_box": noise_box, "changed_pixels_outside_noise": changed, "changed_box": changed_box}
+
+
 def wait_for_the_world(env, out):
     """After the click the loading screen stays up until the scene thread has drawn the first picture of the world (a few seconds on a busy machine): waits until the
     screen shows more than the loading screen's black and its line of text."""
@@ -307,6 +327,7 @@ def main():
             if game == 1:
                 result["world_shown"] = wait_for_the_world(env, out)
                 result["door"] = door_check(env, out)
+                result["items"] = item_check(env, cache, log_path, out, client)
                 result["sky_mean_light"] = sky_check(env, cache, log_path, out)
             walk(env)
             memory[f"game_{game}_after_walk"] = memory_of(client.pid)
@@ -335,6 +356,7 @@ def main():
     checks["exit_and_back"] = "error" not in result and (args.games < 2 or len(windows.get("after_second_game", [])) == len(windows.get("start", [1])))
     door = result.get("door", {})
     checks["door_drawn_open"] = bool(door.get("request_taken")) and door.get("changed_pixels_outside_noise", 0) >= MIN_DOOR_PIXELS
+    checks["item_drawn"] = result.get("items", {}).get("changed_pixels_outside_noise", 0) >= MIN_ITEM_PIXELS
     lights = result.get("sky_mean_light", {})
     checks["sky"] = len(lights) > len(SKY_HOURS) and lights["03"] <= NIGHT_SHARE_OF_NOON * lights["12"] and abs(lights["09"] - lights["12"]) <= DAY_LIKENESS * lights["12"]
     if picture.exists():

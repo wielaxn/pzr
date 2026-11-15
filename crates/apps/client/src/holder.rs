@@ -122,6 +122,12 @@ pub struct SharedOptions {
 	/// With --bone-log: note only every Nth update (the first, then each Nth after it; 60 updates make a second)
 	#[arg(long, global = true, value_name = "N", default_value_t = 1, value_parser = clap::value_parser!(u32).range(1..), requires = "bone_log", help_heading = MEASURING_HEADING)]
 	pub bone_every: u32,
+	// pzr:ext D610 the could-see and can-see flags, the seen marks and the look of the played character's view can be logged every update of a script, for measuring how the view follows the character
+	/// In a script run: write the flags of the played character's view (can-see, could-see, seen, over a box of squares round the start place) and its
+	/// look at every update after the settle to `DIR/<scenario>.jsonl`, in the shape of the stock's vision probe (read it with
+	/// tools/parity/vision_smooth/analyse.py)
+	#[arg(long, global = true, value_name = "DIR", env = "PZR_FLAG_LOG", help_heading = MEASURING_HEADING)]
+	pub flag_log: Option<PathBuf>,
 	/// Write the frame trace (frame time and camera place of every pass, for measuring smoothness) when the run ends
 	#[arg(long, global = true, value_name = "FILE.jsonl", env = "PZR_FRAME_TRACE", help_heading = MEASURING_HEADING)]
 	pub frame_trace: Option<PathBuf>,

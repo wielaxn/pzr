@@ -219,3 +219,33 @@ fn entity_sprites_and_start_up_extras() {
 	assert_eq!(t.sprites["media/ui/missing-tile.png"].name, None);
 	assert_eq!(sprite(&t, "jumbo_tree_01_0").id, 1_841_152);
 }
+
+#[test]
+fn sprites_with_equal_properties_and_flags_share_them_and_a_change_stays_with_its_sprite() {
+	let t = table(&[input(
+		"a",
+		Some(1),
+		&[(
+			"set_a",
+			1,
+			&[
+				&[("Material", "Wood")],
+				&[("Material", "Wood")],
+				&[("Material", "Metal")],
+			],
+		)],
+	)]);
+	let (first, second, third) = (
+		sprite(&t, "set_a_0"),
+		sprite(&t, "set_a_1"),
+		sprite(&t, "set_a_2"),
+	);
+	assert!(first.properties.is_same_copy(&second.properties));
+	assert!(!first.properties.is_same_copy(&third.properties));
+	let mut changed = first.clone();
+	changed
+		.properties
+		.insert("Material".to_owned(), "Stone".to_owned());
+	assert_eq!(changed.property("Material"), Some("Stone"));
+	assert_eq!(second.property("Material"), Some("Wood"));
+}

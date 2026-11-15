@@ -1,7 +1,7 @@
 //! The declarations of every plugin that owns a switch, a number or a key action. This is the only list: a plugin that gets a new
 //! setting declares it in its own crate, and a new owner is added here.
 
-use pz_animation::logic::rules::ANIMATION_NUMBERS;
+use pz_animation::logic::rules::{ANIMATION_NUMBERS, ANIMATION_SWITCHES};
 use pz_camera::logic::client_keys::CLIENT_KEYS;
 use pz_camera::logic::rules::CAMERA_SWITCHES;
 use pz_camera::logic::stock_keys::STOCK_KEY_DECLS;
@@ -12,9 +12,9 @@ use pz_render_shared::switches::{NUMBERS as RENDER_NUMBERS, SWITCHES as RENDER_S
 use pz_settings::{KeyDecl, NumberDecl, StockKeyDecl, SwitchDecl};
 
 /// The switches of every owner: the renderer (the stock picture's quirks and the look choices, the tree fade, the characters), the
-/// camera (Q280, Q281), the player (the wall clearance, the control options), the items (Q332).
+/// camera (Q280, Q281), the player (the wall clearance, the control options), the animation (Q339), the items (Q332).
 pub const SWITCH_OWNERS: &[&[SwitchDecl]] =
-	&[RENDER_SWITCHES, CAMERA_SWITCHES, PLAYER_SWITCHES, ITEM_SWITCHES];
+	&[RENDER_SWITCHES, CAMERA_SWITCHES, PLAYER_SWITCHES, ANIMATION_SWITCHES, ITEM_SWITCHES];
 
 /// The numbers of every owner: the tree fade's lengths, the wall clearance's distance, the idle blend's pinned variant and the Lua host's
 /// pinned random seed.

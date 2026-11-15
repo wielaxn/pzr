@@ -62,7 +62,13 @@ impl TextureBook {
 		picture: Arc<dyn LivePicture>,
 	) -> usize {
 		let (width, height) = (view.0 as i32, view.1 as i32);
-		let region = TextureRegion { picture: self.available.register_live_picture(picture), x: 0, y: 0, width, height };
+		let region = TextureRegion {
+			picture: self.available.register_live_picture(picture),
+			x: 0,
+			y: 0,
+			width,
+			height,
+		};
 		let size = TextureSize {
 			width,
 			height,
@@ -72,7 +78,11 @@ impl TextureBook {
 			offset_y: 0,
 		};
 		let key = format!("video:{name}");
-		self.objects.push(Rc::new(ResolvedTexture { key: key.clone(), size, region }));
+		self.objects.push(Rc::new(ResolvedTexture {
+			key: key.clone(),
+			size,
+			region,
+		}));
 		self.by_texture.insert(key, self.objects.len() - 1);
 		self.objects.len() - 1
 	}

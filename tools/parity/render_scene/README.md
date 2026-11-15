@@ -755,3 +755,25 @@ sprite edges (our raster); the polygon border.
 pixel lies under a roof tile's edge pixel of alpha 1/255, which the check counts as covering and a blend does not hide; the stock draws that pixel the same way (its alpha test passes any alpha above 0); the pictures of those scenes carry no listing to compare with, so the rows stay.
 
 **Costs** (`light_bench`, quiet machine): recompute standing 0.70 ms (round 2: 0.78, round 3: 1.1), walking 1.05 ms, frame work at lightFPS 15 5.99 to 6.09 ms (limit 6.15). The cache of the lamps' light per level (D212) and the quick vertex rule (D212, equal to the plain rule on 200 random blocks) did it.
+
+## Floor items (S3.6, 2026-11-15)
+
+The renderer draws the items lying on the squares (spec `spec/render/items-on-surfaces.md`): the model of the item's type, placed at (x + xoff, y + yoff, z + zoff), turned by the
+item's turn, after the square's objects, in the late pass of its square. The 276-picture baseline above draws none: its scenes list no items and the offscreen example adds
+none unless it is asked.
+
+```
+engine:  cargo run -p pz-render-vanilla --release --example vanilla_offscreen -- --profile faithful --seed pzr --scene r_item_paperwork --scene r_item_control \
+           --out OUT --run-id items --door-states-dir {engine_out}/door_states/main
+         ... --scene r_int_items_office --stock-items .local/golden/screens/int-g4 ...     # the items a golden run listed in the scene's sidecar
+compare: python3 tools/parity/render_scene/item_boxes.py --golden items-g2 --ours OUT --ours-without OUT_WITHOUT SCENE...
+scenes:  python3 tools/oracle/screen_scenes/make_item_scenes.py    # r_item_*: 16 items of one type, turned 0 to 315, floor row and raised row (runs items-g2, int-g4)
+```
+
+`--stock-items DIR` (repeatable) replaces the items of a scene by those the sidecar `DIR/<scene>.json` lists (`WorldInventoryItem#it=..;wx=..;wy=..;wz=..;rot=..`, `rot` since the
+mod of 2026-11-15): the items of a stock world are random per run (I6), so a scene is compared with the items of the run it is compared against. The scene files of `r_item_*` carry
+their items and their turns (`"arg": "Base.Axe@0.5,0.5,0.302,45"`: place, height, turn).
+
+`item_boxes.py` cuts the 40 by 30 pixel box round each item's I2 point out of the stock picture and of ours and prints the share of its pixels whose luma (3 by 3 blur) differs by more
+than 16 of 255. The spec's "at most 4 percent changed in the item boxes" is **not met by this measure and cannot be**: the boxes of a scene that draws no item already differ by 3 to 48 percent
+(the lighting of the ground and tables, the seen squares), so the number that shows the items is the share with them against the share without them.

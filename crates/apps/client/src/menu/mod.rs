@@ -3,3 +3,4 @@
 //! (`pz_lua_api::InterfaceAudio`).
 
 pub mod lua_menu;
+pub mod preview_scenes;

@@ -87,6 +87,7 @@ mod tests {
 			lighting: Lighting::Off,
 			character_place: None,
 			pose_serial: 0,
+			flagged: None,
 		}
 	}
 

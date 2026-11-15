@@ -133,7 +133,8 @@ def main():
             states = sorted({r.get("st") or "" for r in run["rows"]} | {r.get("act") or "" for r in run["rows"]})
             sv = verdict(places_stock(run["rows"]), final, d, states)
             flags, collided = collided_flags(run["rows"]), sorted({r["co"] for r in run["rows"] if r.get("co")})
-        ov = verdict(places_ours(ours), final, d) if ours else ("NONE", None, None, None)
+        ours_states = sorted({(r.get("anim") or {}).get("state") or "" for r in ours}) if ours else []
+        ov = verdict(places_ours(ours), final, d, ours_states) if ours else ("NONE", None, None, None)
         if ours is None:
             missing += 1
         rows_out.append({"scenario": name, "kind": target["kind"], "tile": target["tile"], "target": target["target"], "dir": d, "gait": name.rsplit("_", 1)[1],

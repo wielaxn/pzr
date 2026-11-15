@@ -20,7 +20,7 @@ pub struct WornGarment {
 }
 
 /// The sex, the hair, beard and skin of the description and the clothes the character wears now.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct CharacterDress {
 	pub female: bool,
 	pub look: HumanLook,

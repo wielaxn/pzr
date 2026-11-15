@@ -1,7 +1,9 @@
 //! The Studio half of [`Sys`]: banks, events, instances, parameters, listeners and the mix.
 
 use std::ffi::{CString, c_char, c_int};
+use std::path::Path;
 
+use super::mapped_file::MappedFile;
 use super::marker_callback;
 use super::types::*;
 use super::{
@@ -124,7 +126,57 @@ impl Sys {
 	}
 
 	/// Loads a bank file. The strings bank must be loaded for paths to resolve.
+	///
+	/// The file is mapped into memory and FMOD points the bank's sample data into the mapping, so the samples are not copied into the heap
+	/// when the game asks for them (380 MB for the pinned banks); a bank that cannot be mapped is loaded from its file the plain way.
+	// pzr:opt D380 a bank file is loaded through a read-only memory map, in place, not as a file whose sample data FMOD copies into the heap; every sound is the same data (the audio_trace harness is equal)
 	pub fn load_bank(
+		&mut self,
+		path: &str,
+	) -> Result<Handle<Bank>, FmodError> {
+		match self.load_bank_in_place(path) {
+			Some(bank) => Ok(bank),
+			None => self.load_bank_from_file(path),
+		}
+	}
+
+	/// The bank through a mapping of its file; none when the file cannot be mapped or FMOD refuses the memory (the caller then reads the file).
+	fn load_bank_in_place(
+		&mut self,
+		path: &str,
+	) -> Option<Handle<Bank>> {
+		let mapping = MappedFile::open(Path::new(path)).ok()?;
+		let length = c_int::try_from(mapping.length()).ok()?;
+		let mut bank: *mut Bank = std::ptr::null_mut();
+		if let Some(tracer) = self.table.tracer() {
+			tracer.name_next_call(path);
+		}
+		let loaded = fmod_call!(
+			self.table,
+			studio_system_load_bank_memory(
+				self.studio.address(),
+				mapping.address(),
+				length,
+				LOAD_BANK_MEMORY_POINT,
+				LOAD_BANK_NORMAL,
+				&mut bank
+			)
+		);
+		let bank =
+			loaded.ok().and_then(|()| handle_from("studio_system_load_bank_memory", bank).ok());
+		match bank {
+			Some(bank) => {
+				self.mapped_banks.push(mapping);
+				Some(bank)
+			}
+			None => {
+				mapping.unmap();
+				None
+			}
+		}
+	}
+
+	fn load_bank_from_file(
 		&self,
 		path: &str,
 	) -> Result<Handle<Bank>, FmodError> {
@@ -132,7 +184,12 @@ impl Sys {
 		let mut bank: *mut Bank = std::ptr::null_mut();
 		fmod_call!(
 			self.table,
-			studio_system_load_bank_file(self.studio.address(), path.as_ptr(), 0, &mut bank)
+			studio_system_load_bank_file(
+				self.studio.address(),
+				path.as_ptr(),
+				LOAD_BANK_NORMAL,
+				&mut bank
+			)
 		)?;
 		handle_from("studio_system_load_bank_file", bank)
 	}

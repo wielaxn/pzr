@@ -24,6 +24,7 @@ macro_rules! fmod_call {
 	}};
 }
 
+mod mapped_file;
 mod marker_callback;
 mod raw;
 mod studio;
@@ -215,6 +216,8 @@ pub struct Sys {
 	studio: Handle<StudioSystem>,
 	core: Handle<CoreSystem>,
 	version: LibraryVersion,
+	/// The bank files FMOD points its sample data into; they stay mapped until the Studio system is released.
+	mapped_banks: Vec<mapped_file::MappedFile>,
 }
 
 impl Sys {
@@ -234,6 +237,7 @@ impl Sys {
 				packed: 0,
 				build: 0,
 			},
+			mapped_banks: Vec::new(),
 		};
 		match read_version(&sys.table, core) {
 			Ok(version) => sys.version = version,
@@ -333,12 +337,15 @@ impl Sys {
 	}
 
 	/// Shuts the Studio system down, which also releases the core system under it.
-	pub fn shutdown(self) {
+	pub fn shutdown(mut self) {
 		let studio = self.studio.address();
 		let result =
 			self.table.invoke("studio_system_release", self.table.studio_system_release, (studio,));
 		// A failing release has nothing left to clean up, so the answer is dropped on purpose.
 		let _ = result;
+		for mapping in std::mem::take(&mut self.mapped_banks) {
+			mapping.unmap();
+		}
 		if let Some(tracer) = self.table.tracer() {
 			tracer.finish();
 		}

@@ -28,6 +28,7 @@ fn add_one_members(b: ClassBuilder) -> ClassBuilder {
 		item_or_nil(c, made)
 	})
 	.method("AddItem", &[item.clone()], "InventoryItem", add_item_call)
+	.method("addItem", &[item.clone()], "InventoryItem", add_item_call)
 	.method("DoAddItem", &[item.clone()], "InventoryItem", add_item_call)
 	.method("DoAddItemBlind", &[item], "InventoryItem", add_item_call)
 }

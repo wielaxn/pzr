@@ -14,30 +14,17 @@ pub const DEPTH_CELL_WIDTH: u32 = 128;
 /// Height of one depth cell in pixels.
 pub const DEPTH_CELL_HEIGHT: u32 = 256;
 
-/// A decoded depth picture: rows from the top, one grey level per pixel.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DepthMap {
+/// The size of a depth picture: where its 128 by 256 cells lie.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DepthSize {
 	pub width: u32,
 	pub height: u32,
-	pub levels: Vec<u8>,
 }
 
-impl DepthMap {
+impl DepthSize {
 	/// How many cells fit across the picture.
 	pub fn cells_across(&self) -> u32 {
 		(self.width / DEPTH_CELL_WIDTH).max(1)
-	}
-
-	/// The level at a pixel, `None` outside the picture.
-	pub fn level_at(
-		&self,
-		x: u32,
-		y: u32,
-	) -> Option<u8> {
-		if x >= self.width || y >= self.height {
-			return None;
-		}
-		self.levels.get(y as usize * self.width as usize + x as usize).copied()
 	}
 
 	/// The top-left pixel of cell number `index` (column `index mod across`, row `index div across`), `None`
@@ -54,32 +41,91 @@ impl DepthMap {
 	}
 }
 
-/// Decodes a depth picture to one grey level per pixel.
-pub fn decode_depth_map(bytes: &[u8]) -> Result<DepthMap, ImageError> {
-	let fail = |e: png::DecodingError| ImageError::Decode(e.to_string());
+/// A rectangle of a depth picture, in pixels from its top-left corner; it may reach past the picture's edge.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DepthWindow {
+	pub x: u32,
+	pub y: u32,
+	pub width: u32,
+	pub height: u32,
+}
+
+fn decode_error(error: png::DecodingError) -> ImageError {
+	ImageError::Decode(error.to_string())
+}
+
+fn depth_decoder(bytes: &[u8]) -> png::Decoder<std::io::Cursor<&[u8]>> {
 	let mut decoder = png::Decoder::new(std::io::Cursor::new(bytes));
 	decoder.set_transformations(png::Transformations::EXPAND | png::Transformations::STRIP_16);
-	let mut reader = decoder.read_info().map_err(fail)?;
-	let size =
-		reader.output_buffer_size().ok_or(ImageError::Decode("image too large".to_owned()))?;
-	let mut buffer = vec![0; size];
-	let frame = reader.next_frame(&mut buffer).map_err(fail)?;
-	let samples = &buffer[..frame.buffer_size()];
-	let step = match frame.color_type {
-		png::ColorType::Grayscale => 1,
-		png::ColorType::GrayscaleAlpha => 2,
-		png::ColorType::Rgb => 3,
-		png::ColorType::Rgba => 4,
-		png::ColorType::Indexed => {
-			return Err(ImageError::Decode("palette was not expanded".to_owned()));
-		}
-	};
-	let levels = samples.chunks_exact(step).map(|pixel| pixel[0]).collect();
-	Ok(DepthMap {
-		width: frame.width,
-		height: frame.height,
-		levels,
+	decoder
+}
+
+/// The size of a depth picture, from its header alone.
+pub fn depth_picture_size(bytes: &[u8]) -> Result<DepthSize, ImageError> {
+	let reader = depth_decoder(bytes).read_info().map_err(decode_error)?;
+	let info = reader.info();
+	Ok(DepthSize {
+		width: info.width,
+		height: info.height,
 	})
+}
+
+/// How many bytes one pixel takes in a decoded row of this colour type.
+fn bytes_per_pixel(color: png::ColorType) -> Result<usize, ImageError> {
+	match color {
+		png::ColorType::Grayscale => Ok(1),
+		png::ColorType::GrayscaleAlpha => Ok(2),
+		png::ColorType::Rgb => Ok(3),
+		png::ColorType::Rgba => Ok(4),
+		png::ColorType::Indexed => Err(ImageError::Decode("palette was not expanded".to_owned())),
+	}
+}
+
+/// Decodes a depth picture row by row and returns, for each window, one grey level per pixel (rows from the top); a pixel outside the
+/// picture reads 0. Only the rows down to the last window are decoded and no row is kept, so the picture is never held whole.
+pub fn decode_depth_windows(
+	bytes: &[u8],
+	windows: &[DepthWindow],
+) -> Result<Vec<Vec<u8>>, ImageError> {
+	let mut reader = depth_decoder(bytes).read_info().map_err(decode_error)?;
+	let step = bytes_per_pixel(reader.output_color_type().0)?;
+	let picture_width = reader.info().width as usize;
+	let mut levels: Vec<Vec<u8>> =
+		windows.iter().map(|w| vec![0; w.width as usize * w.height as usize]).collect();
+	let last_row = windows.iter().map(|w| u64::from(w.y) + u64::from(w.height)).max().unwrap_or(0);
+	let mut y = 0u64;
+	while y < last_row {
+		let Some(row) = reader.next_row().map_err(decode_error)? else {
+			break;
+		};
+		for (window, out) in windows.iter().zip(levels.iter_mut()) {
+			copy_row_of_window(row.data(), picture_width, step, y, window, out);
+		}
+		y += 1;
+	}
+	Ok(levels)
+}
+
+/// Copies the part of picture row `y` that window covers into the window's levels.
+fn copy_row_of_window(
+	row: &[u8],
+	picture_width: usize,
+	step: usize,
+	y: u64,
+	window: &DepthWindow,
+	out: &mut [u8],
+) {
+	let top = u64::from(window.y);
+	if y < top || y >= top + u64::from(window.height) {
+		return;
+	}
+	let width = window.width as usize;
+	let target = (y - top) as usize * width;
+	let first = window.x as usize;
+	let inside = picture_width.saturating_sub(first).min(width);
+	for column in 0..inside {
+		out[target + column] = row[(first + column) * step];
+	}
 }
 
 #[cfg(test)]
@@ -107,26 +153,56 @@ mod tests {
 		out
 	}
 
+	fn whole(bytes: &[u8]) -> Vec<u8> {
+		let size = depth_picture_size(bytes).unwrap();
+		let window = DepthWindow {
+			x: 0,
+			y: 0,
+			width: size.width,
+			height: size.height,
+		};
+		decode_depth_windows(bytes, &[window]).unwrap().remove(0)
+	}
+
 	#[test]
 	fn a_palette_picture_gives_the_grey_of_each_entry() {
 		let palette = [0, 0, 0, 250, 250, 250, 100, 100, 100];
 		let bytes = encode(3, 1, png::ColorType::Indexed, &[0, 1, 2], Some(&palette));
-		let map = decode_depth_map(&bytes).unwrap();
-		assert_eq!(map.levels, vec![0, 250, 100]);
+		assert_eq!(whole(&bytes), vec![0, 250, 100]);
 	}
 
 	#[test]
 	fn a_grey_alpha_picture_gives_the_grey_channel() {
 		let bytes = encode(2, 1, png::ColorType::GrayscaleAlpha, &[200, 255, 0, 0], None);
-		assert_eq!(decode_depth_map(&bytes).unwrap().levels, vec![200, 0]);
+		assert_eq!(whole(&bytes), vec![200, 0]);
+	}
+
+	#[test]
+	fn a_window_reads_its_rectangle_and_zero_beyond_the_picture() {
+		let data: Vec<u8> = (1..=12).collect();
+		let bytes = encode(4, 3, png::ColorType::Grayscale, &data, None);
+		let inside = DepthWindow {
+			x: 1,
+			y: 1,
+			width: 2,
+			height: 2,
+		};
+		let reaching_out = DepthWindow {
+			x: 3,
+			y: 2,
+			width: 3,
+			height: 2,
+		};
+		let levels = decode_depth_windows(&bytes, &[inside, reaching_out]).unwrap();
+		assert_eq!(levels[0], vec![6, 7, 10, 11]);
+		assert_eq!(levels[1], vec![12, 0, 0, 0, 0, 0]);
 	}
 
 	#[test]
 	fn cells_are_laid_out_row_by_row_across_the_picture() {
-		let map = DepthMap {
+		let map = DepthSize {
 			width: 256,
 			height: 512,
-			levels: vec![0; 256 * 512],
 		};
 		assert_eq!(map.cell_origin(0), Some((0, 0)));
 		assert_eq!(map.cell_origin(1), Some((128, 0)));

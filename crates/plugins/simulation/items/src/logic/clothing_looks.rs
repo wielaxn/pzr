@@ -6,11 +6,18 @@ use std::collections::HashMap;
 use pz_data_appearance::AppearanceData;
 
 /// The look-relevant part of one clothing file.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ClothingLook {
 	pub allow_random_tint: bool,
 	pub base_texture_count: usize,
 	pub texture_choice_count: usize,
+	/// The texture names the file lists, in file order.
+	pub base_textures: Vec<String>,
+	pub texture_choices: Vec<String>,
+	/// Whether the file names a model for both sexes (a garment with no model is a picture on the body).
+	pub has_model: bool,
+	/// Whether the file names a bone the garment's model is carried by.
+	pub has_attach_bone: bool,
 }
 
 /// The looks of every clothing file, by the name the item scripts give (`ClothingItem = Tshirt_DefaultTEXTURE_TINT`).
@@ -29,6 +36,10 @@ impl ClothingLooks {
 					allow_random_tint: asset.allow_random_tint,
 					base_texture_count: asset.base_textures.len(),
 					texture_choice_count: asset.texture_choices.len(),
+					base_textures: asset.base_textures.clone(),
+					texture_choices: asset.texture_choices.clone(),
+					has_model: asset.has_model(),
+					has_attach_bone: asset.attach_bone.as_deref().is_some_and(|bone| !bone.is_empty()),
 				};
 				(asset.name.clone(), look)
 			})
@@ -43,6 +54,6 @@ impl ClothingLooks {
 		&self,
 		clothing_item: &str,
 	) -> Option<ClothingLook> {
-		self.by_name.get(clothing_item).copied()
+		self.by_name.get(clothing_item).cloned()
 	}
 }

@@ -7,6 +7,6 @@ pub mod draw;
 pub mod glb;
 pub mod pose;
 
-pub use draw::{ModelPicture, Placement, draw_model};
+pub use draw::{Faces, ModelPicture, Placement, draw_model, draw_model_faces, draw_model_shaded, grey_of};
 pub use glb::{Mesh, read_glb};
 pub use pose::posed_positions;

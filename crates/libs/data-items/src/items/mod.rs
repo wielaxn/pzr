@@ -22,6 +22,7 @@ mod load;
 mod merge;
 mod models;
 mod tags;
+mod values;
 
 #[cfg(test)]
 mod tests;

@@ -57,6 +57,28 @@ fn the_root_list_changes_at_the_next_update_not_at_the_call() {
 }
 
 #[test]
+fn the_windows_of_player_zero_are_recorded_and_another_players_are_not() {
+	let f = fixture();
+	f.run("local a, b = UIElement.new({}), UIElement.new({}) UIManager.setPlayerInventory(0, a, b) UIManager.setPlayerInventoryTooltip(0, b, a)");
+	let panels = &f.client().inventory_panels;
+	assert_eq!(panels.windows.get(), Some((ElementId(0), ElementId(1))));
+	assert_eq!(panels.tooltips.get(), Some((ElementId(1), ElementId(0))));
+	f.run(
+		"local a, b = UIElement.new({}), UIElement.new({}) UIManager.setPlayerInventory(1, a, b)",
+	);
+	assert_eq!(panels.windows.get(), Some((ElementId(0), ElementId(1))));
+}
+
+#[test]
+fn the_health_panel_is_an_element_that_starts_hidden_at_the_place_it_was_made() {
+	let f = fixture();
+	assert_eq!(
+		f.text("local p = NewHealthPanel.new(7, 9, nil) p:SetCharacter(nil) return p:getX() .. ' ' .. p:getY() .. ' ' .. tostring(p:isVisible())"),
+		"7 9 false"
+	);
+}
+
+#[test]
 fn the_name_of_an_element_comes_from_its_table() {
 	let f = fixture();
 	assert_eq!(
@@ -179,4 +201,86 @@ fn a_colour_object_keeps_its_four_numbers() {
 	let sum = f.number("local c = ColorInfo.new(0.25, 0.5, 0.75, 1) c:set(1, 0, 0.5, 1) return c:getR() * 100 + c:getG() * 10 + c:getB()");
 	assert_eq!(sum, 100.5);
 	assert_eq!(f.number("return ColorInfo.new():getA()"), 1.0);
+}
+
+// windows-and-widgets W16 and W17: a radial menu is twice its outer radius wide, keeps its slices and finds the slice under a point.
+#[test]
+fn a_radial_menu_has_the_size_of_its_outer_radius_and_finds_the_slice_under_a_point() {
+	let f = fixture();
+	assert_eq!(
+		f.text(
+			"local m = RadialMenu.new(10, 20, 20, 100) m:addSlice('a', nil) m:addSlice('b', nil) m:addSlice('c', nil) m:addSlice('d', nil) \
+			 local out = {tostring(m:getWidth()), tostring(m:getHeight())} \
+			 for _, p in ipairs({{100, 50}, {150, 100}, {100, 100}, {100, 150}, {105, 100}}) do out[#out + 1] = tostring(m:getSliceIndexFromMouse(p[1], p[2])) end \
+			 return table.concat(out, ' ')"
+		),
+		"200 200 0 1 -1 2 -1"
+	);
+	assert_eq!(f.text("local m = RadialMenu.new(0, 0, 20, 100) m:addSlice('a', nil) m:clear() m:setJoypad(0) return tostring(m:getSliceIndexFromJoypad(0))"), "-1");
+}
+
+// widgets-java V7 and V8: a round bar limits its value to 0 to 1; a gauge is as large as nothing without a picture and keeps its place.
+#[test]
+fn the_round_bar_limits_its_value() {
+	let f = fixture();
+	assert_eq!(
+		f.text("local b = RadialProgressBar.new({}, nil) b:setValue(2) local high = b:getValue() b:setValue(-3) return tostring(high) .. ' ' .. tostring(b:getValue())"),
+		"1 0"
+	);
+	assert_eq!(f.number("local g = VehicleGauge.new(nil, 0, 0, 0, 180) g:setValue(-1) g:setNeedleWidth(30) g:setTexture(nil) return g:getX()"), 0.0);
+}
+
+// hair-voice H4 to H6 over an invented install: the lists keep the file's order, a name is found ignoring case, the empty name finds Bald, and a beard
+// list starts with the extra style that has no name.
+#[test]
+fn the_hair_and_beard_style_lists_come_from_the_install_files() {
+	let f = fixture();
+	let install = scratch("hair");
+	let folder = install.join("media/hairStyles");
+	fs::create_dir_all(&folder).unwrap();
+	fs::write(
+		folder.join("hairStyles.xml"),
+		"<hairStyles><male><name>Bald</name></male><male><name>Picard</name><level>2</level><model>m</model><texture>t</texture></male>\
+		 <female><name>Long</name></female></hairStyles>",
+	)
+	.unwrap();
+	fs::write(
+		folder.join("beardStyles.xml"),
+		"<beardStyles><style><name>Full</name><level>3</level></style></beardStyles>",
+	)
+	.unwrap();
+	f.client().install.replace(Some(install));
+	assert_eq!(
+		f.text(
+			"local h = getHairStylesInstance() local out = {} \
+			 out[#out + 1] = h:FindMaleStyle('PICARD'):getName() .. h:FindMaleStyle('PICARD'):getLevel() \
+			 out[#out + 1] = h:FindMaleStyle(''):getName() \
+			 out[#out + 1] = tostring(h:FindMaleStyle('Long')) \
+			 out[#out + 1] = h:FindFemaleStyle('long'):getName() \
+			 out[#out + 1] = h:getAllMaleStyles():size() .. ',' .. h:getAllMaleStyles():get(1):getName() .. tostring(h:FindMaleStyle('picard'):isValid()) \
+			 out[#out + 1] = getBeardStylesInstance():FindStyle('full'):getLevel() .. ',' .. getBeardStylesInstance():getAllStyles():size() \
+			 return table.concat(out, ' ')"
+		),
+		"Picard2 Bald nil Long 2,Picardtrue 3,2"
+	);
+}
+
+// clothing D2 and the interface names: a part's display name is its health-panel text key until a language gives the text, `MAX` stands after the 17 parts,
+// and no cheat and no animal zone exists.
+#[test]
+fn the_body_part_names_the_cheat_list_and_the_animal_zones_answer() {
+	let f = fixture();
+	assert_eq!(
+		f.text(
+			"return BodyPartType.getDisplayName(BodyPartType.UpperLeg_L) .. ' ' .. BodyPartType.getDisplayName(BodyPartType.MAX) .. ' ' .. tostring(BodyPartType.ToIndex(BodyPartType.MAX))"
+		),
+		"IGUI_health_Left_Thigh IGUI_health_Unknown_Body_Part 17"
+	);
+	assert_eq!(
+		f.text(
+			"return tostring(getCheatTypes():size()) .. tostring(DesignationZoneAnimal.getAllZones():size())"
+		),
+		"00"
+	);
+	assert_eq!(f.text("return tostring(screenToIsoX(0, 10, 10, 0))"), "nil");
 }

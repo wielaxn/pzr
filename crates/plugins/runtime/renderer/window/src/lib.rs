@@ -21,6 +21,7 @@ pub mod logic;
 pub mod menu_input;
 pub mod menu_window;
 pub mod play;
+pub mod preview_renderer;
 pub mod renderer_choice;
 pub mod run;
 pub mod scene_state;

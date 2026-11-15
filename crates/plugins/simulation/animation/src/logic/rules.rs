@@ -1,14 +1,30 @@
-//! The animation's own setting: which variant of the idle blend a game plays (`docs/design/engine-settings.md`, registry row D312).
+//! The animation's own settings: which variant of the idle blend a game plays (registry row D312) and whether the arms of a held aim stay in
+//! the aim pose through a tap of a movement key (registry row Q339); `docs/design/engine-settings.md`.
 
 use std::collections::BTreeMap;
 
-use pz_settings::NumberDecl;
+use pz_settings::{NumberDecl, SwitchDecl, SwitchKind, SwitchScope};
 
 use crate::ecs::resources::idle_blend_variant::IdleBlendVariant;
 
 /// The number that pins the idle blend's variant: 0 draws it per node file (the stock's way, and the default in every profile), 1 pins
 /// variant X (the breathing clip has its small share), 2 pins variant Y (no breathing).
 pub const IDLE_BLEND_VARIANT: &str = "extra-idle-blend-variant";
+
+/// Q339: the drawn arms of a held aim stay in the aim pose while a movement key is tapped. A cosmetic fix: on in the player default
+/// profile (`faithful-cosmetic`) and in `clean`, off in `faithful`.
+pub const AIM_ARMS_THROUGH_TAPS: &str = "fix-aim-arms-through-taps";
+
+/// Every animation switch, as the animation plugin declares them to the registry.
+pub const ANIMATION_SWITCHES: &[SwitchDecl] = &[SwitchDecl {
+	registry_id: "Q339",
+	slug: AIM_ARMS_THROUGH_TAPS,
+	namespace: "faithful.render.cosmetic.aim-arms-through-taps",
+	kind: SwitchKind::Cosmetic,
+	description: "With the aim held, tapping a movement key every few updates hands the animation's nodes over each time and the arms are drawn from the pose of the update before, so they rise and the hand crosses in front of the body; the original draws that. On, the drawn arms and spine keep the aim pose through the taps. Only the drawn pose changes: the movement, the clip weights and the body angle stay the original's.",
+	scope: SwitchScope::ClientLocal,
+	restart_required: false,
+}];
 
 /// The value that draws the variant.
 const DRAWN: f64 = 0.0;
@@ -41,7 +57,7 @@ pub fn idle_blend_variant_from(numbers: &BTreeMap<String, f64>) -> IdleBlendVari
 
 #[cfg(test)]
 mod tests {
-	use pz_settings::{Registry, load_declared_numbers};
+	use pz_settings::{Registry, load, load_declared_numbers};
 
 	use super::*;
 
@@ -59,5 +75,22 @@ mod tests {
 		assert_eq!(variant_of(&["number.extra-idle-blend-variant=1"]), IdleBlendVariant::X);
 		assert_eq!(variant_of(&["number.extra-idle-blend-variant=2"]), IdleBlendVariant::Y);
 		assert_eq!(variant_of(&["number.extra-idle-blend-variant=7"]), IdleBlendVariant::Y);
+	}
+
+	fn aim_arms_through_taps_in(profile: &str) -> bool {
+		let registry =
+			Registry::new(&[ANIMATION_SWITCHES]).expect("the declarations are well formed");
+		let pairs = [format!("profile={profile}")];
+		load(&registry, None, &pairs)
+			.expect("settings")
+			.value(AIM_ARMS_THROUGH_TAPS)
+			.expect("a declared switch has a value")
+	}
+
+	#[test]
+	fn the_arms_stay_in_the_aim_pose_in_the_player_default_and_clean_and_not_in_faithful() {
+		assert!(!aim_arms_through_taps_in("faithful"));
+		assert!(aim_arms_through_taps_in("faithful-cosmetic"));
+		assert!(aim_arms_through_taps_in("clean"));
 	}
 }

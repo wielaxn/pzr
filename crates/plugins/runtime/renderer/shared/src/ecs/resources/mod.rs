@@ -5,6 +5,7 @@ pub mod character_models;
 pub mod context;
 pub mod gpu;
 pub mod held;
+pub mod item_models;
 pub mod output;
 pub mod phase_times;
 pub mod placeholder_pictures;

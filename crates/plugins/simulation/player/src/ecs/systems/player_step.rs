@@ -3,6 +3,7 @@
 
 use pz_actors::LocalPlayer;
 use pz_actors::logic::movement::Movement;
+use pz_collision::Axis;
 use pz_entities::hecs::Entity;
 use pz_entities::{In, Out, Query, Res, Time};
 
@@ -49,10 +50,19 @@ pub fn player_step(
 	for (entity, locomotion, body, variables, movement, clip_speed, travel_angle, strafe, _) in
 		players.iter()
 	{
+		let angle = body.0.angle;
+		if let Some(vault) = locomotion.vault {
+			let travel_angle = travel_angle.and_then(|made_at| made_at.0).unwrap_or(angle);
+			let vaulted = clip_speed.and_then(|clip| clip.0).and_then(|travel| {
+				clip_step(travel, travel_angle, seconds)
+					.map(|step| along_the_axis(step, vault.axis()))
+			});
+			steps.0.extend(vaulted.map(|step| (entity, step)));
+			continue;
+		}
 		if locomotion.movement_ignored {
 			continue;
 		}
-		let angle = body.0.angle;
 		let aiming = aims.of(entity).is_some();
 		// pzr:dev D111 an aiming player in an app without the animation plugin moves by the speeds measured at each angle to the facing, not by the travel of the clips
 		let clip_travel = clip_speed
@@ -107,6 +117,21 @@ fn clip_step(
 		step: (velocity.0 * seconds, velocity.1 * seconds),
 		speed,
 	})
+}
+
+/// TV4: of a vault's step only the part along the vault's axis is made; the other coordinate stays.
+fn along_the_axis(
+	step: WantedStep,
+	axis: Axis,
+) -> WantedStep {
+	let (east, south) = step.step;
+	WantedStep {
+		step: match axis {
+			Axis::Across => (east, 0.0),
+			Axis::Down => (0.0, south),
+		},
+		..step
+	}
 }
 
 /// A `(side, forward)` vector in the frame of a body turned `angle` radians, in the world's axes.

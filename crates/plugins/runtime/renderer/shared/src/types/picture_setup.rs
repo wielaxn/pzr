@@ -17,6 +17,8 @@ pub struct PictureSetup {
 	pub has_character: bool,
 	/// Where the camera looks, in squares, when that is not where the player stands (an aim pan); `None`: at the player.
 	pub view_centre: Option<(f64, f64)>,
+	/// How far above its level the character's feet are, in levels (a stairs, a fall); the viewpoint's level is the whole level.
+	pub character_height: f64,
 	/// The zoom factor of the window's camera.
 	pub zoom: f32,
 	/// The size of the window the picture is shown through, in the units of the world picture (the window's size times the zoom): for a canvas drawn

@@ -82,7 +82,7 @@ fn read_wanted(
 }
 
 /// The stored form of a tag argument: what the tag object prints as.
-fn tag_text(
+pub(crate) fn tag_text(
 	c: &Ctx<'_, '_>,
 	index: usize,
 ) -> Result<String, Exception> {

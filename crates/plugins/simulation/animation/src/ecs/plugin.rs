@@ -1,6 +1,6 @@
 //! The animation plugin: the library and clip store resources and the systems of the Animation stage.
 
-use pz_actors::ActorsPlugin;
+use pz_actors::{ActorsPlugin, WindowFlips};
 use pz_entities::{Plugin, PluginCtx, PluginKey, deps};
 use pz_player::{PlayerPlugin, StrafeByClips};
 use pz_stages::{SimStage, WorldSeedNumber, insert_unless_present};
@@ -8,21 +8,30 @@ use pz_stages::{SimStage, WorldSeedNumber, insert_unless_present};
 use crate::ecs::resources::animation_library::AnimationLibrary;
 use crate::ecs::resources::clip_store::ClipStore;
 use crate::ecs::resources::idle_blend_variant::IdleBlendVariant;
+use crate::ecs::resources::window_events::WindowEvents;
 use crate::ecs::systems::advance_tracks::advance_tracks;
+use crate::ecs::systems::apply_falls::apply_falls;
 use crate::ecs::systems::apply_traversal_events::apply_traversal_events;
 use crate::ecs::systems::apply_traversal_states::apply_traversal_states;
+use crate::ecs::systems::apply_wall_hits::apply_wall_hits;
 use crate::ecs::systems::choose_nodes::choose_nodes;
+use crate::ecs::systems::collect_window_events::collect_window_events;
+use crate::ecs::systems::end_vaults::end_vaults;
 use crate::ecs::systems::evaluate_action_states::evaluate_action_states;
 use crate::ecs::systems::extract_root_motion::extract_root_motion;
 use crate::ecs::systems::fire_node_events::fire_node_events;
 use crate::ecs::systems::hold_body_without_nodes::hold_body_without_nodes;
 use crate::ecs::systems::hold_flags_while_alive::hold_flags_while_alive;
+use crate::ecs::systems::mix_drawn_poses::mix_drawn_poses;
 use crate::ecs::systems::mix_poses::mix_poses;
 use crate::ecs::systems::player_animation_variables::player_animation_variables;
 use crate::ecs::systems::publish_clip_speed::publish_clip_speed;
+use crate::ecs::systems::run_window_states::run_window_states;
 use crate::ecs::systems::set_animator_layers::set_animator_layers;
 use crate::ecs::systems::set_look_angle::set_look_angle;
 use crate::ecs::systems::set_twist_switch::set_twist_switch;
+use crate::ecs::systems::start_vaults::start_vaults;
+use crate::ecs::systems::start_window_tasks::start_window_tasks;
 use crate::ecs::systems::step_twist_angles::step_twist_angles;
 use crate::ecs::systems::update_nodes::update_nodes;
 
@@ -53,6 +62,8 @@ impl Plugin for ActorAnimationPlugin {
 		ctx.add_system(stage, hold_flags_while_alive).after(fire_node_events);
 		ctx.add_system(stage, extract_root_motion).after(advance_tracks);
 		ctx.add_system(stage, mix_poses).after(advance_tracks);
+		// An actor the host gave a drawn pose has it mixed once the simulated pose is (Q339); the simulated pose is the stock's either way.
+		ctx.add_system(stage, mix_drawn_poses).after(mix_poses);
 	}
 }
 
@@ -82,6 +93,20 @@ impl Plugin for AnimationPlugin {
 			.after(evaluate_action_states)
 			.before(set_animator_layers);
 		ctx.add_system(stage, apply_traversal_events).after(fire_node_events);
+		// A window the player was told to open or shut starts its state before the machine runs; the events of its nodes are acted on after they
+		// fired, and the step ends the state, moves the sash and draws the struggle.
+		insert_unless_present(ctx, WindowEvents::default());
+		insert_unless_present(ctx, WindowFlips::default());
+		ctx.add_system(stage, start_window_tasks).before(evaluate_action_states);
+		ctx.add_system(stage, collect_window_events).after(fire_node_events);
+		ctx.add_exclusive(stage, run_window_states).after(collect_window_events);
+		// A sprint into a wall is reported to the machine before it runs.
+		ctx.add_system(stage, apply_wall_hits).before(evaluate_action_states);
+		// A fall's reports set the variables before the machine chooses the state.
+		ctx.add_system(stage, apply_falls).before(evaluate_action_states);
+		// A vault the player starts is reported to the machine before it runs; the move by the vault ends with the climb state.
+		ctx.add_system(stage, start_vaults).before(evaluate_action_states);
+		ctx.add_system(stage, end_vaults).after(evaluate_action_states);
 		// The spine twist of a person: its angles step after the nodes of the update are chosen (the maximum twist reads them), the switch
 		// follows, and the pose of the update is mixed with both.
 		ctx.add_system(stage, step_twist_angles).after(update_nodes).before(mix_poses);

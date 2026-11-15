@@ -114,9 +114,19 @@ pub struct EdgeContents {
 	pub open_door: bool,
 	/// A wall piece on the edge is a low wall or fence that can be climbed over.
 	pub hoppable_wall: bool,
+	/// A piece that collides on the edge carries the edge's hoppable flag: a low fence, a low wall or a gate.
+	pub low_fence_piece: bool,
+	/// A piece that collides on the edge is not hoppable: a wall, a post or an empty window frame.
+	pub unhoppable_piece: bool,
 }
 
 impl EdgeContents {
+	/// A running character that is blocked here vaults the edge (player-traversal TF7): a low fence, low wall or gate lies on it and no piece
+	/// that cannot be hopped shares it.
+	pub fn is_vaultable(&self) -> bool {
+		self.low_fence_piece && !self.unhoppable_piece
+	}
+
 	/// W1 (movement-combat), W1 and D1 (doors-windows): the edge stops walking when it carries a wall piece, a window that nobody can
 	/// walk through (shut, or barricaded however it stands) or a door that is shut or barricaded.
 	pub fn blocks_walking(&self) -> bool {
@@ -163,6 +173,7 @@ fn add_object(
 	match object.kind() {
 		ObjectKind::Door => {
 			if collides || sprite_has_flag(world, sprite, line.door_flag()) {
+				contents.low_fence_piece |= sprite_has_flag(world, sprite, line.hoppable_flag());
 				match world.object_state(object) {
 					ObjectState::Door(door) if !door.blocks_walking() => contents.open_door = true,
 					_ => contents.closed_door = true,
@@ -181,10 +192,14 @@ fn add_object(
 		ObjectKind::WindowFrame if collides => {
 			contents.wall_piece = true;
 			contents.hoppable_wall = true;
+			contents.unhoppable_piece = true;
 		}
 		_ if collides => {
+			let hoppable = sprite_has_flag(world, sprite, line.hoppable_flag());
 			contents.wall_piece = true;
-			contents.hoppable_wall |= sprite_has_flag(world, sprite, line.hoppable_flag());
+			contents.hoppable_wall |= hoppable;
+			contents.low_fence_piece |= hoppable;
+			contents.unhoppable_piece |= !hoppable;
 		}
 		_ => {}
 	}
@@ -348,6 +363,26 @@ mod tests {
 		assert!(!can_hop(&world, at(3, 0), at(3, 1)));
 		assert!(can_hop(&world, at(4, 0), at(4, 1)), "an empty window frame is a low wall");
 		assert!(!can_step(&world, at(4, 0), at(4, 1)));
+	}
+
+	// player-traversal TF7: a runner vaults a low fence, not a wall, an empty window frame or a fence with a wall piece on the same edge.
+	#[test]
+	fn only_an_edge_of_low_fences_alone_is_vaultable() {
+		let world = world_with(&[
+			((0, 0), &[floor()]),
+			((0, 1), &[floor(), FlatObject::plain("fence_n_0")]),
+			((1, 0), &[floor()]),
+			((1, 1), &[floor(), FlatObject::plain("wall_n_0")]),
+			((2, 0), &[floor()]),
+			((2, 1), &[floor(), FlatObject::of_kind("frame_n_0", ObjectKind::WindowFrame)]),
+			((3, 0), &[floor()]),
+			((3, 1), &[floor(), FlatObject::plain("fence_n_0"), FlatObject::plain("wall_n_0")]),
+			((4, 0), &[floor()]),
+			((4, 1), &[floor()]),
+		]);
+		let vaultable = |x| edge_contents(&world, at(x, 0), at(x, 1)).is_vaultable();
+		assert!(vaultable(0));
+		assert!(!vaultable(1) && !vaultable(2) && !vaultable(3) && !vaultable(4));
 	}
 
 	// W2: a solid object does not stop the edge test, the free-square test refuses the square.

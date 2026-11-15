@@ -39,13 +39,13 @@ fn worn_reads(b: ClassBuilder) -> ClassBuilder {
 		let item = c.host.world()?.items().worn_at(inventory, BACK_LOCATION);
 		item_or_nil(c, item)
 	})
-	.method("getBodyLocationGroup", &[], "BodyLocationGroup", |c| {
-		let book = c.host.location_book();
-		let group = book
-			.borrow_mut()
-			.group_object(pz_actors::looks::dressing::location_groups::HUMAN_GROUP);
-		Ok(group)
-	})
+	.method("getBodyLocationGroup", &[], "BodyLocationGroup", |c| Ok(human_group(c)))
+}
+
+/// The body location group of the people the player plays: the one a character's worn list and the character itself answer.
+pub fn human_group(c: &Ctx<'_, '_>) -> Return {
+	let book = c.host.location_book();
+	book.borrow_mut().group_object(pz_actors::looks::dressing::location_groups::HUMAN_GROUP)
 }
 
 fn worn_changes(b: ClassBuilder) -> ClassBuilder {
@@ -87,9 +87,10 @@ pub fn wear(
 	let book = c.host.location_book().borrow();
 	let rules = HumanWearRules::new(&book);
 	let mut world = c.host.world_mut()?;
+	let drop_time = world.clock().age_hours();
 	let mut items = world.items_mut();
 	let removed = items.wear_item(inventory, location, item, &rules);
-	items.drop_what_has_no_room(inventory, &removed, square);
+	items.drop_what_has_no_room(inventory, &removed, square, drop_time);
 	Ok(())
 }
 
@@ -126,9 +127,10 @@ fn take_off_item(
 ) -> Result<(), Exception> {
 	let square = floor_square_of(c, character);
 	let mut world = c.host.world_mut()?;
+	let drop_time = world.clock().age_hours();
 	let mut items = world.items_mut();
 	if items.remove_worn(inventory, item) && drop_without_room {
-		items.drop_what_has_no_room(inventory, &[item], square);
+		items.drop_what_has_no_room(inventory, &[item], square, drop_time);
 	}
 	Ok(())
 }

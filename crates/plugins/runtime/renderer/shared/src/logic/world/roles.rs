@@ -20,6 +20,8 @@ pub enum Opening {
 	Door,
 	DoubleDoorLeft,
 	DoubleDoorRight,
+	/// A garage door: the piece is the door itself (it has no door object beside it).
+	GarageDoor,
 }
 
 impl Opening {
@@ -70,6 +72,8 @@ const DOOR_WALL_PROPERTIES: [&str; 4] =
 const WINDOW_HOLE_PROPERTIES: [&str; 2] = ["WindowN", "WindowW"];
 /// The tile property that names the cut shape of a double window or door (cutaway.md C17).
 const CUTAWAY_HINT_PROPERTY: &str = "CutawayHint";
+/// The tile property of a garage door piece (every leaf of every garage door has it).
+const GARAGE_DOOR_PROPERTY: &str = "GarageDoor";
 const RUG_SHEET_PREFIX: &str = "floors_rugs_";
 const TRANSPARENT_WALL_PROPERTIES: [&str; 3] = ["WallNTrans", "WallWTrans", "WallNWTrans"];
 const DOOR_SHEET_PREFIX: &str = "fixtures_doors_";
@@ -163,6 +167,9 @@ fn opening_of(
 			Some("DoubleWindowRight") => Opening::DoubleWindowRight,
 			_ => Opening::Window,
 		});
+	}
+	if sprite.property(GARAGE_DOOR_PROPERTY).is_some() {
+		return Some(Opening::GarageDoor);
 	}
 	if !has_any(sprite, &DOOR_WALL_PROPERTIES) {
 		return None;

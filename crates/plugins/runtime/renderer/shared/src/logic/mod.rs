@@ -4,6 +4,7 @@ pub mod aim_marker;
 pub mod character;
 pub mod character_model;
 pub mod fast_hash;
+pub mod floor_items;
 pub mod frame;
 pub mod lighting;
 pub mod models;

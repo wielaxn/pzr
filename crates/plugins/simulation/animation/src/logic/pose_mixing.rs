@@ -9,7 +9,7 @@ use pz_skeleton::{
 
 use crate::ecs::resources::clip_store::ClipStore;
 use crate::ecs::resources::kind_animation::KindAnimation;
-use crate::types::{Layer, PoseFinish};
+use crate::types::{Layer, LiveTrack, PoseFinish};
 
 /// AS18: the bones a sub-layer node plays on when it lists none, and their weights; each goes to the bone's descendants too (the neck
 /// carries the shoulders, arms and head), in this order, so a later bone's weight replaces an earlier one's below it.
@@ -52,6 +52,16 @@ pub fn mix_actor_pose(
 ) -> Option<Pose> {
 	let skeleton = clips.skeleton()?;
 	let sampled = sample_all_tracks(layers, kind, clips, skeleton);
+	Some(mix_sampled(skeleton, &sampled, previous, finish))
+}
+
+/// The sampled tracks selected, ordered, mixed on top of `previous` and finished as `finish` says.
+pub(crate) fn mix_sampled(
+	skeleton: &Skeleton,
+	sampled: &[Sampled<'_>],
+	previous: Option<&Pose>,
+	finish: &PoseFinish,
+) -> Pose {
 	let mut tracks: Vec<MixTrack<'_>> = sampled
 		.iter()
 		.map(|track| MixTrack {
@@ -75,7 +85,7 @@ pub fn mix_actor_pose(
 	{
 		finish_person(skeleton, &tracks, previous, twist.as_ref(), &mut mixed);
 	}
-	Some(mixed)
+	mixed
 }
 
 /// AC19b, AC20b: the pose of a person after the mix. The six bones that are re-parented are not taken from the mix: the re-parenting pass
@@ -111,22 +121,7 @@ pub(crate) fn sample_all_tracks<'a>(
 			let bone_weights = (layer_index > 0).then(|| bone_weight_array(node, skeleton));
 			for track in &live.tracks {
 				let weight = live.weight() * track.share;
-				let mut pose =
-					sample_track(clips, skeleton, &track.clip, track.time, node.reversed);
-				if let (Some(pose), Some(held)) =
-					(pose.as_mut(), held_bone(clips, skeleton, node, &track.clip))
-				{
-					hold_at_start(pose, &held);
-				}
-				if node.use_deferred_rotation {
-					take_out_clip_turn(
-						clips,
-						skeleton,
-						&track.clip,
-						&node.deferred_bone,
-						pose.as_mut(),
-					);
-				}
+				let pose = node_track_pose(clips, skeleton, node, track);
 				if let Some(pose) = pose.filter(|_| weight > 0.0) {
 					let layer = layer_index.min(usize::from(u8::MAX)) as u8;
 					sampled.push(Sampled {
@@ -169,6 +164,25 @@ pub(crate) fn sample_all_tracks<'a>(
 		}
 	}
 	sampled
+}
+
+/// The pose a track of a node gives at its time: the clip sampled, the root-motion bone held at its start (AC15) and, for a node that turns
+/// the body by its clip, the clip's turn taken out (AC20).
+pub(crate) fn node_track_pose(
+	clips: &ClipStore,
+	skeleton: &Skeleton,
+	node: &AnimNode,
+	track: &LiveTrack,
+) -> Option<Pose> {
+	let mut pose = sample_track(clips, skeleton, &track.clip, track.time, node.reversed);
+	if let (Some(pose), Some(held)) = (pose.as_mut(), held_bone(clips, skeleton, node, &track.clip))
+	{
+		hold_at_start(pose, &held);
+	}
+	if node.use_deferred_rotation {
+		take_out_clip_turn(clips, skeleton, &track.clip, &node.deferred_bone, pose.as_mut());
+	}
+	pose
 }
 
 fn sample_track(

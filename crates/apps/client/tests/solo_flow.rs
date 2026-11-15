@@ -994,11 +994,9 @@ Events.EveryOneMinute.Add(function() ORDER[#ORDER + 1] = "EveryOneMinute" end)
 Events.EveryTenMinutes.Add(function() ORDER[#ORDER + 1] = "EveryTenMinutes" end)
 "#;
 /// What the live game's update events still fail on, each a name of a later step (the report of S0.4 lists them with their owners): the timed action queue
-/// (S2), the mouse's world coordinates (`screenToIsoX` of the picker, S4b), and the global object systems whose set-up fails (S3: `SCampfireSystem`,
-/// `SFarmingSystem`, `STrapSystem`, `SRainBarrelSystem` have no instance).
+/// (S2) and the global object systems whose set-up fails (S3: `SCampfireSystem`, `SFarmingSystem`, `STrapSystem`, `SRainBarrelSystem` have no instance).
 const LATER_STEPS_ERRORS: &[&str] = &[
 	"attempted index: isEmpty of non-table",
-	"missing argument #1 to 'floor'",
 	"attempted index: nearCamp of non-table",
 	"attempted index: EveryTenMinutes of non-table",
 	"attempted index: system of non-table",
@@ -1307,6 +1305,19 @@ fn exit_to_the_menu_tears_the_game_down_and_a_second_game_starts_new() {
 		(9.0..9.02).contains(&time_of_day),
 		"its clock starts at the sandbox start again: {time_of_day}"
 	);
+}
+
+#[test]
+fn quit_in_a_game_goes_to_the_menu_and_does_not_end_the_process() {
+	// spec/ui/boot-and-flow.md B24: in a game `quit()` sets the same exiting flag as `exitToMenu()`; only `quitToDesktop()` ends the process
+	let Some(mut session) = Session::start_the_game() else {
+		return;
+	};
+	session.frames(120);
+	session.lua("getCore():quit()");
+	session.frames(5);
+	assert_eq!(session.host().screen(), Screen::MainMenu);
+	assert!(session.menu().current_game().is_none(), "the world is gone");
 }
 
 // ----- the character from the creation screens (slice S0.3, spec/sim/live-start.md LS9, LS15 to LS17; spec/sim/player-creation.md) -----
@@ -1838,4 +1849,133 @@ fn the_option_at_2_registers_the_building_and_the_option_at_4_registers_nothing(
 	let (nothing, _) = registered_free_place("SandboxVars.ZombieLore.PlayerSpawnZombieRemoval = 4")
 		.expect("the same install");
 	assert_eq!(nothing, None);
+}
+
+/// The resident memory of this process in MB, from the kernel's own count.
+fn resident_mb() -> f64 {
+	let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
+	let kb = status
+		.lines()
+		.find_map(|line| line.strip_prefix("VmRSS:"))
+		.and_then(|rest| rest.trim().trim_end_matches("kB").trim().parse::<f64>().ok());
+	kb.unwrap_or(0.0) / 1024.0
+}
+
+/// Worlds played and dropped one after another in one process: the first ones fill the allocator's free lists, then the resident memory stays where it is.
+const WORLDS_TO_DROP: u32 = 5;
+const WORLDS_BEFORE_THE_BASE: u32 = 2;
+/// What the allocator's retained free memory may add between the base and the last world; a world that is not freed adds about 550 MB.
+const FLAT_WITHIN_MB: f64 = 150.0;
+
+#[test]
+fn worlds_dropped_one_after_another_end_flat() {
+	let mut base = 0.0;
+	let mut last = 0.0;
+	for number in 1..=WORLDS_TO_DROP {
+		let Some(world) = Session::start_the_game() else {
+			return;
+		};
+		drop(world);
+		last = resident_mb();
+		if number == WORLDS_BEFORE_THE_BASE {
+			base = last;
+		}
+	}
+	assert!(
+		last - base < FLAT_WITHIN_MB,
+		"worlds leave memory behind: {base:.0} MB after world {WORLDS_BEFORE_THE_BASE}, {last:.0} MB after world {WORLDS_TO_DROP}"
+	);
+}
+
+/// Memory and speed by allocator (queue task MEM9, `docs/performance/allocators.md`). Runs only when `PZR_ALLOCATOR_PROBE` is set, and prints one JSON line per world to
+/// the error output: the wall time of the build (the creation screens and the world), of the loading screen's intro frames (the Lua at work) and of the click that starts the game,
+/// the mean, the 1 percent lows and the worst of 3000 game frames, a Lua churn timing, and the resident memory after the world is dropped.
+const PROBE_GAME_FRAMES: u32 = 3000;
+const PROBE_LUA_CHURN: &str = r#"
+local rows = {}
+for i = 1, 250000 do rows[i] = { id = i, name = "row" .. i, tags = { i, i + 1, i + 2 } } end
+local joined = {}
+for i = 1, #rows, 7 do joined[#joined + 1] = rows[i].name .. ":" .. #rows[i].tags end
+return #table.concat(joined, ",")
+"#;
+
+/// The peak resident memory of this process so far in MB.
+fn peak_resident_mb() -> f64 {
+	let status = std::fs::read_to_string("/proc/self/status").unwrap_or_default();
+	let kb = status
+		.lines()
+		.find_map(|line| line.strip_prefix("VmHWM:"))
+		.and_then(|rest| rest.trim().trim_end_matches("kB").trim().parse::<f64>().ok());
+	kb.unwrap_or(0.0) / 1024.0
+}
+
+/// The process's minor page faults and its user and system cpu time in milliseconds, from the kernel's own count (clock ticks of 10 ms).
+fn faults_and_cpu() -> (u64, u64, u64) {
+	let stat = std::fs::read_to_string("/proc/self/stat").unwrap_or_default();
+	let after_name = stat.rsplit_once(')').map_or("", |(_, rest)| rest);
+	let field = |index: usize| {
+		after_name.split_whitespace().nth(index).and_then(|n| n.parse::<u64>().ok()).unwrap_or(0)
+	};
+	(field(7), field(11) * 10, field(12) * 10)
+}
+
+/// The mean and the 99th percentile (the 1 percent lows' frame time) of the frame times in milliseconds.
+fn frame_statistics(times_ms: &mut [f64]) -> (f64, f64, f64) {
+	times_ms.sort_by(f64::total_cmp);
+	let mean = times_ms.iter().sum::<f64>() / times_ms.len() as f64;
+	let p99 = times_ms[(times_ms.len() * 99 / 100).min(times_ms.len() - 1)];
+	(mean, p99, times_ms[times_ms.len() - 1])
+}
+
+#[test]
+fn allocator_probe() {
+	if std::env::var_os("PZR_ALLOCATOR_PROBE").is_none() {
+		return;
+	}
+	let worlds: u32 =
+		std::env::var("PZR_ALLOCATOR_WORLDS").ok().and_then(|n| n.parse().ok()).unwrap_or(5);
+	for number in 1..=worlds {
+		let begun = std::time::Instant::now();
+		let (faults_before, user_before, system_before) = faults_and_cpu();
+		let Some(mut session) = Session::start_with_game() else {
+			return;
+		};
+		let booted_ms = begun.elapsed().as_secs_f64() * 1000.0;
+		let screens = std::time::Instant::now();
+		session.press_through_the_screens(None);
+		let screens_ms = screens.elapsed().as_secs_f64() * 1000.0;
+		let loading = std::time::Instant::now();
+		session.frames(LOADING_FRAMES);
+		let loading_ms = loading.elapsed().as_secs_f64() * 1000.0;
+		let click = std::time::Instant::now();
+		session.click();
+		let click_ms = click.elapsed().as_secs_f64() * 1000.0;
+		let mut times = Vec::new();
+		for _ in 0..PROBE_GAME_FRAMES {
+			let frame = std::time::Instant::now();
+			session.frames(1);
+			times.push(frame.elapsed().as_secs_f64() * 1000.0);
+		}
+		let (mean, p99, worst) = frame_statistics(&mut times);
+		let churn = std::time::Instant::now();
+		for _ in 0..3 {
+			session.lua(PROBE_LUA_CHURN);
+		}
+		let churn_ms = churn.elapsed().as_secs_f64() * 1000.0 / 3.0;
+		let in_world_mb = resident_mb();
+		drop(session);
+		let release = std::time::Instant::now();
+		pz_allocator::release_free_memory();
+		let release_ms = release.elapsed().as_secs_f64() * 1000.0;
+		let (faults, user, system) = faults_and_cpu();
+		eprintln!(
+			"{{\"allocator\":\"{}\",\"world\":{number},\"boot_ms\":{booted_ms:.0},\"screens_and_build_ms\":{screens_ms:.0},\"loading_frames_ms\":{loading_ms:.0},\"click_ms\":{click_ms:.0},\"frame_mean_ms\":{mean:.3},\"frame_p99_ms\":{p99:.3},\"frame_worst_ms\":{worst:.3},\"lua_churn_ms\":{churn_ms:.1},\"release_ms\":{release_ms:.1},\"minor_faults\":{},\"user_ms\":{},\"system_ms\":{},\"in_world_mb\":{in_world_mb:.0},\"peak_mb\":{:.0},\"after_drop_mb\":{:.0}}}",
+			pz_client::allocator_name(),
+			faults - faults_before,
+			user - user_before,
+			system - system_before,
+			peak_resident_mb(),
+			resident_mb()
+		);
+	}
 }

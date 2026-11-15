@@ -14,11 +14,12 @@ use pz_render_shared::ecs::resources::gpu::Show;
 use pz_render_shared::ecs::resources::played_body::PlayedBody;
 use pz_render_shared::frame::WorldRect;
 use pz_render_shared::lighting::LiveClimate;
-use pz_render_shared::lighting::vision_shadow::{VisionShadow, polygon_for_view};
+use pz_render_shared::lighting::vision_shadow::{VisionShadow, polygon_for_view_looking};
 use pz_render_shared::projection::FollowedPosition;
 use pz_render_shared::rules::RenderRules;
 use pz_render_shared::types::body_to_draw::BodyToDraw;
 use pz_render_shared::types::canvas::Canvas;
+use pz_render_shared::types::flagged_view::FlaggedView;
 use pz_render_shared::types::posed_body::PosedBody;
 use pz_render_shared::types::vision_casters::VisionCasters;
 use pz_render_shared::view::{ViewDescription, ViewStart};
@@ -60,8 +61,8 @@ pub struct ComposedFrom {
 	marker: Vec<MarkerDraw>,
 	/// The signature of each body drawn over the part.
 	bodies: Vec<u64>,
-	/// What the polygon laid over the part was cast from: the view of the part and the casters it was read over.
-	polygon: Option<(ViewDescription, usize)>,
+	/// What the polygon laid over the part was cast from: the view of the part, the casters it was read over and the look it was cast along.
+	polygon: Option<PolygonSignature>,
 }
 
 /// Where a shown picture came from: a canvas moved to the camera of the pass, or the picture the scene thread answered for its own camera.
@@ -139,6 +140,8 @@ pub struct SceneState {
 	/// The revision of the game's world as the pass found it, and as the last request was made: a world that changed under the same camera is drawn again.
 	world_revision: u64,
 	last_world_revision: u64,
+	floor_items_revision: u64,
+	last_floor_items_revision: u64,
 	/// The sky of the game as the pass found it, and as the last request was made: a sky that changed under the same camera is drawn again.
 	live_climate: Option<LiveClimate>,
 	last_live_climate: Option<LiveClimate>,
@@ -218,6 +221,14 @@ impl SceneState {
 		self.world_revision = revision;
 	}
 
+	/// Notes the revision of the list of items lying on the game's squares: a change is drawn at the next request.
+	pub fn note_floor_items(
+		&mut self,
+		revision: u64,
+	) {
+		self.floor_items_revision = revision;
+	}
+
 	/// Notes the sky the game holds now: a change of the light of the day is drawn at the next request.
 	pub fn note_live_climate(
 		&mut self,
@@ -235,11 +246,13 @@ impl SceneState {
 		body_left: bool,
 	) {
 		let scene_changed = self.last_world_revision != self.world_revision
+			|| self.last_floor_items_revision != self.floor_items_revision
 			|| self.last_live_climate != self.live_climate;
 		if self.last_request == Some((description, body_left)) && !scene_changed {
 			return;
 		}
 		self.last_world_revision = self.world_revision;
+		self.last_floor_items_revision = self.floor_items_revision;
 		self.last_live_climate = self.live_climate;
 		// A change of the body's pose alone is asked again under the same number: the picture shown stays exact for the camera, and the new pose
 		// shows when the scene thread has drawn it (an animated body changes every update, and a thread that is slower than that would never
@@ -394,14 +407,17 @@ impl SceneState {
 		}
 	}
 
-	/// What the polygon of a pass is cast from, for the check that nothing new is to be shown: the view and the casters, none when no polygon is cast.
+	/// What the polygon of a pass is cast from, for the check that nothing new is to be shown: the view, the casters and the look, none when no polygon is cast.
 	fn polygon_signature(
 		&self,
 		shown_for: &ViewDescription,
-	) -> Option<(ViewDescription, usize)> {
+	) -> Option<PolygonSignature> {
 		let casters = self.casters.as_ref()?;
-		(shown_for.has_character() && !shown_for.lighting.is_off())
-			.then_some((*shown_for, Arc::as_ptr(casters) as usize))
+		(shown_for.has_character() && !shown_for.lighting.is_off()).then_some((
+			*shown_for,
+			Arc::as_ptr(casters) as usize,
+			self.played.view_axis,
+		))
 	}
 
 	/// The vision polygon cast for the camera and the character of `shown_for` (the canvas holds none): the window puts it over the part it shows,
@@ -411,7 +427,7 @@ impl SceneState {
 		shown_for: &ViewDescription,
 	) -> Option<Arc<VisionShadow>> {
 		// pzr:dev D223 the vision polygon is cast for the camera and the character of each pass and laid over the part of the canvas shown, not drawn into the canvas, so it neither lags the character nor makes a canvas disagree with the exact picture
-		polygon_for_view(shown_for, self.casters.as_ref()?)
+		polygon_for_view_looking(shown_for, self.casters.as_ref()?, self.played.view_axis)
 	}
 
 	/// The played character's body, when the canvas leaves it out and the character stands in the view.
@@ -433,6 +449,9 @@ impl SceneState {
 	}
 }
 
+/// The view, the casters (by address) and the look a polygon was cast from.
+type PolygonSignature = (ViewDescription, usize, Option<(f64, f64)>);
+
 /// A canvas, the part of it a pass shows, and the bodies to draw over the part.
 struct Candidate {
 	canvas: Canvas,
@@ -451,6 +470,8 @@ struct Candidate {
 pub struct DrawnCharacter {
 	pub place: FollowedPosition,
 	pub facing: f64,
+	/// The view the character's flags were last worked out from (see [`PlayedPlace::flagged`](crate::play::PlayedPlace)).
+	pub flagged: Option<FlaggedView>,
 }
 
 /// What the scene thread must draw for the camera: the view centred on `camera`, which an aim pan moves away from the played character.
@@ -471,6 +492,7 @@ pub fn describe(
 		lighting: start.lighting,
 		character_place: played.map(|character| character.place),
 		pose_serial: 0,
+		flagged: played.and_then(|character| character.flagged),
 	}
 }
 
@@ -649,6 +671,7 @@ mod tests {
 			Some(DrawnCharacter {
 				place,
 				facing: 0.0,
+				flagged: None,
 			}),
 		)
 	}
@@ -662,6 +685,7 @@ mod tests {
 			facing.map(|facing| DrawnCharacter {
 				place: start().camera,
 				facing,
+				flagged: None,
 			}),
 		)
 	}
@@ -735,6 +759,7 @@ mod tests {
 			Some(DrawnCharacter {
 				place: character,
 				facing: 0.0,
+				flagged: None,
 			}),
 		);
 		assert_eq!(view.camera, panned);

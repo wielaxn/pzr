@@ -14,14 +14,14 @@ use pz_render_shared::types::body_to_draw::BodyToDraw;
 use pz_render_shared::types::posed_body::PosedBody;
 
 /// Where the body stands in the part of the world `picture` that a pass shows when the character is at `place`: the feet on whole pixels, as the
-/// sprites of the world are, the depth key of the feet's place, and the angle the body faces.
+/// sprites of the world are, the depth key of the feet's place, and the angle the body faces. `place.level` is the character's height, the
+/// fraction a stairs or a fall gives included: the feet and the depth key are those of that height.
 pub fn placement_for_pass(
 	place: FollowedPosition,
 	picture: &WorldRect,
 	played: &PlayedBody,
 	facing: Facing,
 ) -> BodyPlacement {
-	let level = place.level.floor();
 	let part = Camera {
 		offset_x: picture.left,
 		offset_y: picture.top,
@@ -29,10 +29,11 @@ pub fn placement_for_pass(
 		width: picture.width as u32,
 		height: picture.height as u32,
 	};
-	let feet = part.exact_position(place.x, place.y, level);
+	let feet = part.exact_position(place.x, place.y, place.level);
 	BodyPlacement {
 		feet_pixel: (feet.0.round() as f32, feet.1.round() as f32),
-		feet_key: place.x + place.y + 2.0 * level,
+		// pzr:dev D500 the character's depth against the world is that of its height above the level (a stairs, a fall), not of the whole level; no stock picture decides the rule
+		feet_key: place.x + place.y + 2.0 * place.level,
 		angle: played.angle.unwrap_or_else(|| angle_of(facing)),
 		sex: played.sex,
 		origin: (picture.left, picture.top),
@@ -99,6 +100,26 @@ mod tests {
 		assert_eq!(second.feet_pixel.0 - first.feet_pixel.0, 64.0);
 		assert_eq!(second.feet_pixel.1 - first.feet_pixel.1, 32.0);
 		assert_eq!(second.feet_key - first.feet_key, 1.0);
+	}
+
+	/// A character half a level up a stairs is drawn 96 units higher in the same part, and one key nearer (two keys a level).
+	#[test]
+	fn a_character_on_a_stairs_is_drawn_at_its_height() {
+		let on_floor = placement_for_pass(
+			standing_at(10.5),
+			&picture_at(100),
+			&PlayedBody::default(),
+			Facing::South,
+		);
+		let lifted = FollowedPosition {
+			level: 0.5,
+			..standing_at(10.5)
+		};
+		let on_stairs =
+			placement_for_pass(lifted, &picture_at(100), &PlayedBody::default(), Facing::South);
+		assert_eq!(on_floor.feet_pixel.1 - on_stairs.feet_pixel.1, 96.0);
+		assert_eq!(on_floor.feet_pixel.0, on_stairs.feet_pixel.0);
+		assert_eq!(on_stairs.feet_key - on_floor.feet_key, 1.0);
 	}
 
 	#[test]

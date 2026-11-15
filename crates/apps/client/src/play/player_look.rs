@@ -105,7 +105,15 @@ pub fn look_of_assembly(
 	install: &Path,
 ) -> Result<PlayerLook, String> {
 	let mut pictures = load_composer_pictures(install)?;
-	let texture = body_texture_of(&assembly, &mut pictures)?;
+	look_from_assembly(assembly, &mut pictures)
+}
+
+/// The same with the pictures of the composer already open, for a character that is dressed again and again.
+pub fn look_from_assembly(
+	assembly: CharacterAssembly,
+	pictures: &mut ComposerPictures,
+) -> Result<PlayerLook, String> {
+	let texture = body_texture_of(&assembly, pictures)?;
 	Ok(PlayerLook {
 		look: Arc::new(CharacterLook {
 			body_texture: Arc::new(texture),

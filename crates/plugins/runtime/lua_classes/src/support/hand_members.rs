@@ -147,7 +147,11 @@ fn drop_item(
 ) -> Result<(), Exception> {
 	// pzr:dev D286 the item lands on the square under the character whatever its floor; no solid-floor test, no sound
 	let square = floor_square_of(c, character);
-	let drop = c.host.world_mut()?.items_mut().drop_from_hands(inventory, item, square);
+	let drop = {
+		let mut world = c.host.world_mut()?;
+		let drop_time = world.clock().age_hours();
+		world.items_mut().drop_from_hands(inventory, item, square, drop_time)
+	};
 	fire_hand_changes(c, character, &drop.hand_changes)?;
 	fire_container_update(c)?;
 	fire_item_fall(c, item).map_err(|e| fail(e.0))

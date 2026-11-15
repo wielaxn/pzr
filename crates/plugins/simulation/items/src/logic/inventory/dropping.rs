@@ -17,15 +17,16 @@ pub struct HandDrop {
 
 impl ItemStore {
 	/// `dropPrimaryHandItem`, `dropSecondaryHandItem`, `dropHeavyItems` (CE5): the item leaves the hands (both when it is in both) and the
-	/// inventory and lies on the floor of the square.
+	/// inventory and lies on the floor of the square, made at world age `drop_time`.
 	pub fn drop_from_hands(
 		&mut self,
 		inventory: ContainerId,
 		item: ItemId,
 		square: FloorSquare,
+		drop_time: f64,
 	) -> HandDrop {
 		let hand_changes = self.remove_from_hands(inventory, item);
-		self.place_on_floor(square, item);
+		self.place_on_floor(square, item, drop_time);
 		HandDrop {
 			item,
 			hand_changes,
@@ -39,6 +40,7 @@ impl ItemStore {
 		inventory: ContainerId,
 		left_the_worn_list: &[ItemId],
 		square: FloorSquare,
+		drop_time: f64,
 	) -> Vec<ItemId> {
 		let mut dropped = Vec::new();
 		// pzr:dev D288 room is tested as the rest of the inventory plus the item against the capacity; an item outside the inventory stays put
@@ -46,7 +48,7 @@ impl ItemStore {
 			if self.container(inventory).lists(item)
 				&& !self.inventory_has_room_for(inventory, item)
 			{
-				self.place_on_floor(square, item);
+				self.place_on_floor(square, item, drop_time);
 				dropped.push(item);
 			}
 		}

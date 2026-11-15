@@ -17,7 +17,7 @@ use pz_data_items::items::{ComponentKind, ItemScript};
 use crate::logic::clothing_looks::ClothingLooks;
 use crate::logic::fluids::{FluidBook, fill_new_item};
 use crate::logic::inventory::{ItemId, ItemStore};
-use crate::logic::moveable_weight::moveable_instance_weight;
+use crate::logic::moveable_weight::{keep_moveable_item_sprites, moveable_instance_weight};
 
 /// CR1: the module a type text without a module is looked up in.
 const DEFAULT_MODULE: &str = "Base";
@@ -57,7 +57,7 @@ pub struct ItemEnvironment {
 	pub fluids: FluidBook,
 	/// What each clothing file says about the look of a new item (tint, textures).
 	pub clothing: ClothingLooks,
-	/// The world sprites, whose pick-up weight is the weight of a new moveable item (D22).
+	/// The world sprites the moveable items name, whose pick-up weight is the weight of a new moveable item (D22).
 	pub sprites: SpriteTable,
 	/// The English item names: a moveable item with no name of its own weighs nothing (D22, N3).
 	pub item_names: ItemNameTable,
@@ -69,11 +69,12 @@ impl ItemEnvironment {
 		let loaded = load_item_world(&script_sources(install, &[])).map_err(|e| e.to_string())?;
 		let appearance =
 			AppearanceData::load(&[AppearanceSource::base_game(DiskFolder::new(install))]);
+		let sprites = keep_moveable_item_sprites(read_sprites(install)?, &loaded.items.catalog);
 		Ok(ItemEnvironment {
 			catalog: loaded.items.catalog,
 			fluids: FluidBook::from_catalog(&loaded.fluids),
 			clothing: ClothingLooks::from_appearance(&appearance),
-			sprites: read_sprites(install)?,
+			sprites,
 			item_names: read_item_names(install),
 		})
 	}
@@ -256,7 +257,7 @@ fn text_is_a_moveable(text: &str) -> bool {
 }
 
 /// Whether the script has a fluid container component.
-fn has_fluid_container(script: &ItemScript) -> bool {
+pub(crate) fn has_fluid_container(script: &ItemScript) -> bool {
 	script.components().iter().any(|component| component.kind == ComponentKind::FluidContainer)
 }
 

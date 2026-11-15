@@ -84,7 +84,7 @@ field below with the same defaults. A field it cannot honour yet is reported in 
 | Kind | `arg` | Placement |
 |---|---|---|
 | `zombie` | `Outfit` or `Outfit@dx,dy` | One standing zombie of that outfit; `dx,dy` (0 to 1) is the place inside the square, default 0.5,0.5. Its look is random on the stock side |
-| `item` | `Module.Type` or `Module.Type@dx,dy,dz` | A floor item; `dz` is the height above the floor (a table top), default 0 |
+| `item` | `Module.Type`, `Module.Type@dx,dy,dz` or `Module.Type@dx,dy,dz,turn` | A floor item; `dz` is the height above the floor (a table top), default 0; `turn` (degrees about the vertical axis) is the item's own turn, which the stock draws at random when it is not given (the offscreen renderer uses 0). The sidecar's objinfo lists each item with `rot=` (since 2026-11-15) |
 | `tile` | sprite name | A sprite drawn on the square as an extra object; client side only, never part of the world |
 
 **Phases.** A scene with `phases` gives one output per phase, named `<scene>__<phase name>`; a scene without gives

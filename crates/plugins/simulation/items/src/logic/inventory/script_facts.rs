@@ -4,6 +4,7 @@
 use pz_data_items::items::{ComponentKind, ItemScript};
 
 use super::script_models::ScriptModels;
+use crate::logic::clothing_cover::ClothingCover;
 
 const FOOD_TYPE: &str = "base:food";
 const DRAINABLE_TYPE: &str = "base:drainable";
@@ -23,6 +24,7 @@ pub struct ScriptFacts {
 	fluid_container: Option<FluidContainerFacts>,
 	tags: Vec<String>,
 	clothing_item: Option<String>,
+	cover: ClothingCover,
 	vehicle_type: Option<i32>,
 	models: ScriptModels,
 }
@@ -47,6 +49,7 @@ impl ScriptFacts {
 			fluid_container: fluid_container_facts(script),
 			tags: script_tags(script),
 			clothing_item: script.clothing_item().map(str::to_owned),
+			cover: ClothingCover::from_script(script),
 			vehicle_type: script.key_integer("vehicletype"),
 			models: ScriptModels::from_script(script),
 		}
@@ -81,6 +84,11 @@ impl ScriptFacts {
 	/// The name of the clothing file the item is made from (`ClothingItem`).
 	pub fn clothing_item(&self) -> Option<&str> {
 		self.clothing_item.as_deref()
+	}
+
+	/// The parts of the body the item covers and its defenses at them.
+	pub fn cover(&self) -> &ClothingCover {
+		&self.cover
 	}
 
 	/// Whether the script gives the item the tag, in stored form (`base:alreadycooked`).

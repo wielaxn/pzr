@@ -17,8 +17,8 @@ impl SpriteDefinitions for TileDefinitions {
 		name: &str,
 	) -> Option<BTreeMap<String, String>> {
 		let sprite = self.0.sprites.get(name)?;
-		let mut properties = sprite.properties.clone();
-		for flag in &sprite.flags {
+		let mut properties = (*sprite.properties).clone();
+		for flag in sprite.flags.iter() {
 			let flag_name = FLAG_TYPES[*flag];
 			properties.entry(flag_name.to_owned()).or_default();
 		}

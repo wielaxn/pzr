@@ -3,8 +3,9 @@
 //! differ in the world around it and in who is told where it stands.
 
 use pz_actors::placement::{Facing, Position};
-use pz_animation::logic::rules::idle_blend_variant_from;
-use pz_animation::{AnimationPose, ClipStore, IdleBlendVariant};
+use pz_animation::logic::rules::{AIM_ARMS_THROUGH_TAPS, idle_blend_variant_from};
+use pz_animation::{AnimationPose, ClipStore, DrawnPose, IdleBlendVariant};
+use pz_core::LocalPlayerId;
 use pz_entities::hecs::{Entity, World};
 use pz_entities::{Runner, Stepping};
 use pz_lua_api::{GameLink, GameSpeed};
@@ -12,22 +13,27 @@ use pz_player::logic::keys::MoveKeys;
 use pz_player::logic::shortest_angle;
 use pz_player::logic::turning::BodyAngle;
 use pz_player::{
-	Aiming, BodyTurn, Locomotion, PlayerAim, PlayerControls, PlayerKeys, SmoothStop, WallClearance,
+	Aiming, BodyTurn, Height, Locomotion, PlayerAim, PlayerControls, PlayerKeys, SmoothStop,
+	WallClearance,
 };
 use pz_render_shared::character_model::{BodyPose, Skeleton};
 use pz_render_shared::ecs::resources::played_body::PlayedBody;
 use pz_render_shared::projection::FollowedPosition;
+use pz_render_shared::types::flagged_view::FlaggedView;
 use pz_render_window::logic::engine_settings::{client_settings, player_rules};
 use pz_render_window::logic::interpolation::{LastTwoFacings, LastTwoUpdates};
 use pz_render_window::logic::last_two_poses::LastTwoPoses;
 use pz_render_window::play::CameraFacts;
+use pz_vision::ecs::resources::player_looks::PlayerLooks;
 use pz_world::{SharedTerrain, Terrain};
 
 use crate::args::ClientRun;
 use crate::ecs::resources::bone_samples::BoneSamples;
+use crate::ecs::resources::flag_samples::FlagSamples;
 use crate::ecs::resources::position_samples::PositionSamples;
 use crate::play::bone_log::BoneLog;
 use crate::play::drawn_pose_trace::DrawnPoseTrace;
+use crate::play::flag_log::FlagLog;
 use crate::play::position_log::{PositionLog, header_for_run};
 use crate::play::spawn_player::{START_FACING, give_played_body, spawn_default_player};
 use crate::play::{PlayInput, PlayedPlace};
@@ -46,6 +52,9 @@ pub struct PlayedPlayer {
 	/// Which way the player's body pointed after the last two updates: the body angle lags the facing while it turns (PL-T6), and the 3D
 	/// body is drawn at the body angle.
 	bodies: LastTwoFacings,
+	/// Which way the player looked (the vision rules' look: the body angle plus the twist) after the last two updates: the vision polygon is cast along it,
+	/// blended by the same fraction as the place. Unused (the view's facing) while the player has no viewer.
+	looks: LastTwoFacings,
 	/// The pose of the player's bones after the last two updates: the 3D body is drawn between them by the same fraction as the place.
 	poses: LastTwoPoses,
 	/// How far the pose drawn this frame is from the one of the frame before, for the frame trace; kept only when the run asked for a trace.
@@ -58,6 +67,8 @@ pub struct PlayedPlayer {
 	position_log: Option<PositionLog>,
 	/// The log or dump of the player's bones, when the run asked for one.
 	bone_log: Option<BoneLog>,
+	/// The log of the flags of the played character's view, when the run asked for one.
+	flag_log: Option<FlagLog>,
 	/// The speed the game screen's speed control holds, for a game that has one: the updates run at its factor and not at all while it is paused. None:
 	/// the updates run at the plain rate.
 	pub speed: Option<GameSpeed>,
@@ -123,25 +134,32 @@ impl PlayedPlayer {
 			tick_rate,
 			max_catch_up: MAX_CATCH_UP,
 		});
+		// pzr:fix Q339 faithful.render.cosmetic.aim-arms-through-taps the drawn arms of a held aim keep the aim pose through taps of a movement key; on in the player default and clean, off in faithful
+		let drawn_pose =
+			client_settings(&run.window)?.switches.value(AIM_ARMS_THROUGH_TAPS).unwrap_or(false);
 		let player = match &game {
-			Some(link) => take_up_character(&mut runner, link, at)?,
-			None => spawn_default_player(&mut runner, at, &run.window.install),
+			Some(link) => take_up_character(&mut runner, link, at, drawn_pose)?,
+			None => spawn_default_player(&mut runner, at, &run.window.install, drawn_pose),
 		};
 		let position_log = open_position_log(run, tick_rate, at)?;
 		let bone_log =
 			run.bones.as_ref().map(|request| BoneLog::create(request, tick_rate)).transpose()?;
+		let flag_log =
+			run.flags.as_ref().map(|request| FlagLog::create(request, tick_rate)).transpose()?;
 		Ok(PlayedPlayer {
 			runner,
 			player,
 			places: LastTwoUpdates::standing_at(at),
 			facings: LastTwoFacings::standing_at(START_FACING),
 			bodies: LastTwoFacings::standing_at(START_FACING),
+			looks: LastTwoFacings::standing_at(START_FACING),
 			poses: LastTwoPoses::default(),
 			drawn_pose: run.window.frame_trace.is_some().then(DrawnPoseTrace::default),
 			blend: 0.0,
 			skeleton: None,
 			position_log,
 			bone_log,
+			flag_log,
 			speed: None,
 			world_here: game.is_none(),
 			link: game,
@@ -161,6 +179,7 @@ impl PlayedPlayer {
 		let _ = self.runner.world.insert(player, turned);
 		self.facings = LastTwoFacings::standing_at(angle);
 		self.bodies = LastTwoFacings::standing_at(body);
+		self.looks = LastTwoFacings::standing_at(angle);
 	}
 
 	/// The speed the game's speed control holds, for a game that has one.
@@ -220,15 +239,19 @@ impl PlayedPlayer {
 			None => self.runner.run_frame(input.elapsed),
 		};
 		self.keep_skeleton();
-		let now = self.at()?;
+		let now = self.drawn_at()?;
 		self.places.after_updates(now, frame.ticks_run);
 		self.facings.after_updates(self.facing()?, frame.ticks_run);
 		self.bodies.after_updates(self.body_angle()?, frame.ticks_run);
+		if let Some(look) = self.look_angle() {
+			self.looks.after_updates(look, frame.ticks_run);
+		}
 		self.poses.after_updates(self.pose_after_update(), frame.ticks_run);
 		let shown = PlayedPlace {
 			places: self.places,
 			facings: self.facings,
 			blend: frame.alpha,
+			flagged: self.flagged_view(),
 		};
 		self.blend = frame.alpha;
 		self.trace_drawn_pose();
@@ -268,6 +291,8 @@ impl PlayedPlayer {
 		keys.run_presses += u32::from(input.gait.run_pressed);
 		keys.sprint_presses += u32::from(input.gait.sprint_pressed);
 		keys.sneak_presses += u32::from(input.gait.sneak_pressed);
+		keys.interact = input.gait.interact;
+		keys.interact_shift = input.gait.interact_shift;
 		drop(keys);
 		self.aim(input);
 	}
@@ -293,9 +318,37 @@ impl PlayedPlayer {
 			// pzr:dev D236 the bones are the blend of the last two updates' poses by the fraction the place uses
 			pose: self.poses.blended(self.blend),
 			angle: Some(self.bodies.blended(self.blend) as f32),
+			view_axis: self.view_axis(),
 			aiming: self.aiming(),
 			..PlayedBody::default()
 		}
+	}
+
+	/// The way the player looks after the last update, in radians (east 0, south a quarter turn): the vision rules' look vector of the update, published
+	/// once the update's flags are worked out. `None` while the player has no viewer.
+	fn look_angle(&self) -> Option<f64> {
+		let looks = self.runner.resources.read::<PlayerLooks>()?;
+		let look = looks.of(LocalPlayerId::FIRST)?.look;
+		Some(look.y.atan2(look.x))
+	}
+
+	/// The unit vector the vision polygon is cast along this frame, the look of the last two updates blended; `None` while the player has no viewer.
+	fn view_axis(&self) -> Option<(f64, f64)> {
+		self.look_angle()?;
+		let angle = self.looks.blended(self.blend);
+		Some((angle.cos(), angle.sin()))
+	}
+
+	/// The view the player's flags were last worked out from: what the vision rules' timer renewed from, for the picture to light and cut from. `None` while
+	/// the player has no viewer.
+	fn flagged_view(&self) -> Option<FlaggedView> {
+		let looks = self.runner.resources.read::<PlayerLooks>()?;
+		let moment = looks.of(LocalPlayerId::FIRST)?.flagged;
+		Some(FlaggedView {
+			position: (moment.position.x, moment.position.y),
+			axis: (moment.axis.x, moment.axis.y),
+			cone_degrees: moment.cone_degrees,
+		})
 	}
 
 	/// The player aims after the last update.
@@ -316,6 +369,20 @@ impl PlayedPlayer {
 				level: f64::from(position.level),
 			})
 		})?
+	}
+
+	/// Where the picture draws the player after the last update: [`PlayedPlayer::at`] with the height above the level, which a stairs lifts it
+	/// by and a fall carries it down by, so that the camera and the body follow the height.
+	pub fn drawn_at(&self) -> Option<FollowedPosition> {
+		let player = self.player;
+		let at = self.at()?;
+		let above_level = self
+			.read_world(|world| world.get::<&Height>(player).map(|height| height.above_level).ok())?
+			.unwrap_or(0.0);
+		Some(FollowedPosition {
+			level: at.level + above_level,
+			..at
+		})
 	}
 
 	/// How the player stands and moves after the last update.
@@ -361,6 +428,9 @@ impl PlayedPlayer {
 		if let Some(log) = self.position_log.as_mut() {
 			log.finish();
 		}
+		if let Some(log) = self.flag_log.as_mut() {
+			log.finish();
+		}
 	}
 
 	/// The way the player faces now: the forward direction the keys set at once (spec player-locomotion PL-T6), which the cut-away and the
@@ -376,13 +446,19 @@ impl PlayedPlayer {
 		self.read_world(|world| world.get::<&BodyTurn>(player).ok().map(|body| body.0.angle))?
 	}
 
-	/// The pose the animation plugin gave the player after the last update, on the clip store's skeleton; `None` without animation (the bind pose).
+	/// The pose the player is drawn in after the last update, on the clip store's skeleton: the drawn pose when the player has one (Q339), else the
+	/// pose the animation plugin made; `None` without animation (the bind pose).
 	fn pose_after_update(&self) -> Option<BodyPose> {
 		let player = self.player;
 		let skeleton = self.skeleton.clone()?;
 		self.read_world(|world| {
-			let pose = world.get::<&AnimationPose>(player).ok()?;
-			let local = pose.0.as_ref()?;
+			let drawn = world.get::<&DrawnPose>(player).ok();
+			let simulated = world.get::<&AnimationPose>(player).ok();
+			let local = match (&drawn, &simulated) {
+				(Some(drawn), _) => drawn.pose.as_ref()?,
+				(None, Some(simulated)) => simulated.0.as_ref()?,
+				(None, None) => return None,
+			};
 			Some(BodyPose {
 				skeleton,
 				local: std::sync::Arc::from(&**local),
@@ -407,6 +483,7 @@ impl PlayedPlayer {
 	) {
 		self.log_positions(shown, camera);
 		self.log_bones();
+		self.log_flags();
 	}
 
 	fn log_positions(
@@ -426,6 +503,15 @@ impl PlayedPlayer {
 			([drawn.x, drawn.y, drawn.level], shown.shown_facing()),
 			camera,
 		);
+	}
+
+	fn log_flags(&mut self) {
+		let Some(log) = self.flag_log.as_mut() else {
+			return;
+		};
+		if let Some(mut samples) = self.runner.resources.write::<FlagSamples>() {
+			log.record_frame(&mut samples);
+		}
 	}
 
 	fn log_bones(&mut self) {
@@ -457,12 +543,13 @@ fn take_up_character(
 	runner: &mut Runner,
 	link: &GameLink,
 	at: FollowedPosition,
+	with_drawn_pose: bool,
 ) -> Result<Entity, String> {
 	let player = link.local_player().ok_or("the Lua has no local player to play")?;
 	if !link.exchange_world(runner) {
 		return Err("the Lua's world is in use".to_owned());
 	}
-	give_played_body(runner, player, at);
+	give_played_body(runner, player, at, with_drawn_pose);
 	link.exchange_world(runner);
 	Ok(player)
 }

@@ -1,0 +1,67 @@
+# Harness scenario: the played character's worn items, the stock's pictures against ours, by the body on a flat ground and by the garment of each change
+# (ledger row render.worn.stockpicture.001). Tier "free": the check is a measured ceiling per scene, not parity; the tolerance a difference is judged by is the stock's own spread
+# between its repeats of one state (compare.py prints both). Both sides run in the real window (ours) and the screens oracle (the stock): the pictures are made by
+# `python3 tools/oracle/screens.py --accept-tos --scene r_wear_...` (golden run below) and `python3 tools/parity/wear_stockpic/capture_ours.py`.
+[harness]
+name = "wear_stockpic"
+tier = "free"
+spec = "spec/sim/clothing.md"
+
+[runner]
+crates = ["pz-client"]
+inputs = ["tools/oracle/screen_scenes/r_wear_*.json", "tools/parity/wear_stockpic/capture_ours.py", "tests/oracle/ui/wear_game_driver.lua", ".local/golden/screens/wear-g1/*"]
+probes = ["python3 tools/parity/wear_stockpic/capture_ours.py --out {engine_out}/wear_stockpic"]
+compare = "python3 tools/parity/wear_stockpic/compare.py --ours {engine_out}/wear_stockpic"
+timeout_s = 1800
+
+[compare]
+stock_run = "wear-g1"
+
+# [limits.<scene>]: the worst of the first two valid launches of ours (measured, not parity: the stock's own spread is 3.1 to 3.6 percent RMSE between repeats of a state, our own 2.4 to 3.2); thresholds only tighten.
+[limits.r_wear_jacket]   # 26 rows of two launches of ours against wear-g1; measured rmse up to 4.98, ssim down to 0.948, changed up to 5.25, iou down to 0.85 (2026-11-15, WEAR-STOCKPIC)
+max_rmse_percent = 4.98
+min_ssim = 0.948
+max_changed_percent = 5.25
+min_iou = 0.85
+
+[limits.r_wear_trousers]   # 26 rows of two launches of ours against wear-g1; measured rmse up to 4.34, ssim down to 0.933, changed up to 5.35, iou down to 0.78 (2026-11-15, WEAR-STOCKPIC)
+max_rmse_percent = 4.34
+min_ssim = 0.933
+max_changed_percent = 5.35
+min_iou = 0.78
+
+[limits.r_wear_shirt]   # 26 rows of two launches of ours against wear-g1; measured rmse up to 4.56, ssim down to 0.95, changed up to 6.9, iou down to 0.81 (2026-11-15, WEAR-STOCKPIC)
+max_rmse_percent = 4.56
+min_ssim = 0.95
+max_changed_percent = 6.9
+min_iou = 0.81
+
+[limits.r_wear_hat]   # 26 rows of two launches of ours against wear-g1; measured rmse up to 4.65, ssim down to 0.952, changed up to 5.46, iou down to 0.53 (2026-11-15, WEAR-STOCKPIC)
+max_rmse_percent = 4.65
+min_ssim = 0.952
+max_changed_percent = 5.46
+min_iou = 0.53
+
+[limits.r_wear_stack]   # 22 rows of two launches of ours against wear-g1; measured rmse up to 5.0, ssim down to 0.924, changed up to 4.93, iou down to 0.2 (2026-11-15, WEAR-STOCKPIC)
+max_rmse_percent = 5.0
+min_ssim = 0.924
+max_changed_percent = 4.93
+min_iou = 0.2
+
+[limits.r_wear_jacket_NW]   # 12 rows of two launches of ours against wear-g1; measured rmse up to 2.85, ssim down to 0.967, changed up to 1.21, iou down to 0.9 (2026-11-15, WEAR-STOCKPIC)
+max_rmse_percent = 2.85
+min_ssim = 0.967
+max_changed_percent = 1.21
+min_iou = 0.9
+
+[limits.r_wear_jacket_SW]   # 12 rows of two launches of ours against wear-g1; measured rmse up to 3.61, ssim down to 0.953, changed up to 1.59, iou down to 0.73 (2026-11-15, WEAR-STOCKPIC)
+max_rmse_percent = 3.61
+min_ssim = 0.953
+max_changed_percent = 1.59
+min_iou = 0.73
+
+[limits.r_wear_jacket_NE]   # 12 rows of two launches of ours against wear-g1; measured rmse up to 3.16, ssim down to 0.961, changed up to 1.5, iou down to 0.79 (2026-11-15, WEAR-STOCKPIC)
+max_rmse_percent = 3.16
+min_ssim = 0.961
+max_changed_percent = 1.5
+min_iou = 0.79

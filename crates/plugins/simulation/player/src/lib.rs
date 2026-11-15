@@ -11,7 +11,10 @@
 //! Aiming (PL-A, PL-T5): `player_aim` (the aim input of [`PlayerAim`] to the [`Aiming`] flag and the facing the mouse point gives),
 //! the strafe variables for the animation ([`StrafeVariables`]) and the strafe speed at each angle to the facing.
 //!
-//! Not here yet (later slices of the player plugin): the state machine (bump and wall falls, hops, climbing, stairs, falling), the
+//! The height ([`Height`], the `player_height` system): the stairs' height and the level change at their ends (PL-M3, PL-M4), the fall under
+//! acceleration and its landing (player-traversal TF1 to TF3).
+//!
+//! Not here yet (later slices of the player plugin): the state machine (bump falls, window, wall, rope and ladder climbs), the
 //! trait and body effects on the move that are not speed variables, the states that end an aim, the walk-to action, the tree and bare-feet
 //! wounds, and the vehicles.
 
@@ -21,11 +24,13 @@ pub mod types;
 
 pub use ecs::components::{
 	AdjustedVariables, Aiming, BodyTurn, ClipSpeed, ClipTravelAngle, ClipTurn, GroundUnderfoot,
-	Locomotion, Separation, StrafeVariables,
+	Height, Locomotion, Separation, StrafeVariables,
 };
-pub use ecs::handoffs::{Aim, Aims};
+pub use ecs::handoffs::{Aim, Aims, FallReport, FallReports, VaultStart, VaultStarts, WallHits};
 pub use ecs::plugin::PlayerPlugin;
 pub use ecs::resources::aim_rules::AimRules;
+pub use ecs::resources::context_requests::{ContextRequest, ContextRequests};
+pub use ecs::resources::interact_key::InteractKey;
 pub use ecs::resources::keys::PlayerKeys;
 pub use ecs::resources::player_aim::PlayerAim;
 pub use ecs::resources::player_speed_source::PlayerSpeedSource;
@@ -33,8 +38,12 @@ pub use ecs::resources::smooth_stop::SmoothStop;
 pub use ecs::resources::strafe_by_clips::StrafeByClips;
 pub use ecs::resources::wall_clearance::WallClearance;
 pub use logic::gait::Gait;
+pub use logic::window::WindowPanic;
 pub use pz_collision::{Collided, CollidedSides, CollisionView, Side};
-pub use types::{GaitToggles, PlayerControls, PlayerRules};
+pub use types::{
+	Facing8, Fall, FallSeverity, GaitToggles, Held, InteractTimer, Landing, LandingClass, PlayerControls, PlayerRules,
+	VaultOutcome, VaultTravel,
+};
 
 use logic::turning::BodyAngle;
 use pz_actors::CharacterState;
@@ -47,6 +56,7 @@ pub type PlayerMovementBundle = (
 	BodyTurn,
 	AdjustedVariables,
 	GroundUnderfoot,
+	Height,
 	Collided,
 	Separation,
 	Facing,
@@ -65,6 +75,7 @@ pub fn player_movement(facing: f64) -> PlayerMovementBundle {
 		BodyTurn(BodyAngle::facing(facing)),
 		AdjustedVariables::default(),
 		GroundUnderfoot::default(),
+		Height::default(),
 		Collided::default(),
 		Separation::PLAYER,
 		Facing(facing),

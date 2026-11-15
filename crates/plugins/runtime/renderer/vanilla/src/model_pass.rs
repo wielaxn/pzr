@@ -74,6 +74,23 @@ pub struct MeshDraw<'a> {
 	pub hue: f32,
 }
 
+/// The light on a body: the ambient colour and the five lights, each a direction in the model's frame and a colour (`models-materials.md` MM14, MM15).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BodyLighting {
+	pub ambient: [f32; 3],
+	pub direction: [[f32; 4]; 5],
+	pub colour: [[f32; 4]; 5],
+}
+
+impl BodyLighting {
+	/// Every surface shows its texture's colour (ambient 1, no lamps), as the world picture draws the played character until its lighting exists.
+	pub const FULL_AMBIENT: BodyLighting = BodyLighting {
+		ambient: [FULL_AMBIENT; 3],
+		direction: [NO_LIGHT_DIRECTION; 5],
+		colour: [[0.0; 4]; 5],
+	};
+}
+
 /// A character of the picture: its meshes in drawing order and where and how it stands.
 pub struct BodyDraw<'a> {
 	pub meshes: Vec<MeshDraw<'a>>,
@@ -84,6 +101,7 @@ pub struct BodyDraw<'a> {
 	pub depth_origin: (u32, u32),
 	/// Whether the body meets the late sprites' layers of a canvas.
 	pub meets_late_layers: bool,
+	pub lighting: BodyLighting,
 }
 
 impl<'a> BodyDraw<'a> {
@@ -114,6 +132,7 @@ impl<'a> BodyDraw<'a> {
 			),
 			depth_origin,
 			meets_late_layers,
+			lighting: BodyLighting::FULL_AMBIENT,
 		}
 	}
 }
@@ -823,12 +842,13 @@ fn body_bytes(
 	floats.extend_from_slice(&[body.area.2 as f32, body.area.3 as f32, KEY_RANGE, 0.0]);
 	floats.extend_from_slice(&[OPAQUE, mesh.hue, f32::from(u8::from(body.meets_late_layers)), 0.0]);
 	floats.extend_from_slice(&[mesh.tint[0], mesh.tint[1], mesh.tint[2], 1.0]);
-	floats.extend_from_slice(&[FULL_AMBIENT, FULL_AMBIENT, FULL_AMBIENT, 0.0]);
-	for _ in 0..5 {
-		floats.extend_from_slice(&NO_LIGHT_DIRECTION);
+	let lighting = &body.lighting;
+	floats.extend_from_slice(&[lighting.ambient[0], lighting.ambient[1], lighting.ambient[2], 0.0]);
+	for direction in &lighting.direction {
+		floats.extend_from_slice(direction);
 	}
-	for _ in 0..5 {
-		floats.extend_from_slice(&[0.0; 4]);
+	for colour in &lighting.colour {
+		floats.extend_from_slice(colour);
 	}
 	floats.extend_from_slice(&[
 		body.area.0 as f32,

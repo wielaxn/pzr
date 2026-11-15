@@ -82,6 +82,12 @@ pub const STOCK_KEY_DECLS: &[StockKeyDecl] = &[
 		default_codes: (46, 0),
 		description: "Sneak: a press flips sneaking, or hold it when the engine setting toggle-to-sneak is off (the stock binding Crouch).",
 	},
+	StockKeyDecl {
+		action: "interact",
+		binding: "Interact",
+		default_codes: (18, 0),
+		description: "Interact with what is next to the player: a tap or a hold of half a second opens a door, climbs a window and the like (the stock binding Interact).",
+	},
 ];
 
 /// The client action a stock key action drives.
@@ -98,6 +104,7 @@ pub fn stock_client_action(name: &str) -> Option<ClientAction> {
 		"run" => ClientAction::Run,
 		"sprint" => ClientAction::Sprint,
 		"crouch" => ClientAction::Sneak,
+		"interact" => ClientAction::Interact,
 		_ => return None,
 	})
 }

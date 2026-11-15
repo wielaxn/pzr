@@ -64,6 +64,14 @@ impl Condition {
 		self.max = max;
 	}
 
+	/// Clothing D4: the condition as a share of the maximum, 0 to 100, worked out in 32-bit floats as the stock's readings are (0 for a maximum of 0).
+	pub fn percent(&self) -> f32 {
+		if self.max <= 0 {
+			return 0.0;
+		}
+		self.current as f32 / self.max as f32 * 100.0
+	}
+
 	/// K2 `isBroken`.
 	pub fn is_broken(&self) -> bool {
 		self.current <= 0
@@ -89,6 +97,20 @@ mod tests {
 			(13, 13, 35)
 		);
 		assert!(!condition.is_broken());
+	}
+
+	// clothing D4, measured: 1 of 30 reads 3.3333335, 3 of 10 reads 30.000002 (the shares are worked out in 32-bit floats).
+	#[test]
+	fn the_percent_is_a_share_of_the_maximum_in_32_bit_floats() {
+		let mut condition = axe_condition();
+		condition.set_max(30);
+		condition.set_current(1);
+		assert_eq!(condition.percent(), 3.333_333_5);
+		condition.set_max(10);
+		condition.set_current(3);
+		assert_eq!(condition.percent(), 30.000_002);
+		condition.set_current(0);
+		assert_eq!(condition.percent(), 0.0);
 	}
 
 	#[test]

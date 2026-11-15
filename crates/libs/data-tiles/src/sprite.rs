@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use super::names::{flag, flag_index, object_type, object_type_index};
 use super::registry::ValueRegistry;
+use super::shared::Shared;
 
 /// Where a sprite sits in a sprite grid (M7, M8).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -20,6 +21,11 @@ pub struct GridPlace {
 	pub anchor: String,
 }
 
+/// The stored properties of a sprite, sorted by character code (G2).
+pub type Properties = Shared<BTreeMap<String, String>>;
+/// The flag indices of a sprite (G2: listed in index order).
+pub type Flags = Shared<BTreeSet<usize>>;
+
 /// One sprite of the sprite name table.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Sprite {
@@ -29,9 +35,9 @@ pub struct Sprite {
 	/// Index into the object type names; `None` is `MAX` (no type).
 	pub object_type: Option<usize>,
 	/// Stored properties, sorted by character code (G2).
-	pub properties: BTreeMap<String, String>,
+	pub properties: Properties,
 	/// Flag indices (G2: listed in index order).
-	pub flags: BTreeSet<usize>,
+	pub flags: Flags,
 	/// P8.
 	pub parent_name: Option<String>,
 	/// M7, M8.

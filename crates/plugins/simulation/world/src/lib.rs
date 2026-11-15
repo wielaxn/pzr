@@ -56,7 +56,15 @@ pub use erosion::{ErosionSetup, ErosionSwitches, StartDate, tree_picture_prefixe
 #[cfg(any(test, feature = "testing"))]
 pub use fake::FlatWorld;
 pub use map::WorldMap;
-pub use object_state::{Barricade, ChangeRefused, DoorLock, DoorState, StateChange, WindowState};
+pub use object_state::{
+	Barricade, ChangeRefused, DoorFound, DoorLock, DoorSite, DoorSound, DoorSprite, DoorState,
+	DoorToggle, DoorToggleFacts, DoorWarning, GarageSide, NO_KEY_NUMBER, StateChange,
+	ThumpableToggleFacts, Toggler, WindowFound, WindowSite, WindowSprite, WindowState, WindowToggle,
+	WindowToggleFacts, door_at, door_on_edge, door_sprite, flip_one_leaf_edits, is_obstructed,
+	other_leaves, other_picture, picture_after_flip, set_window_state_edit, toggle_door, toggle_edits,
+	toggle_facts, toggle_thumpable_door, toggle_window, toggle_window_edits, window_at, window_on_edge,
+	window_sprite,
+};
 pub use objects::ObjectKind;
 pub use pz_core::WorldSeed;
 pub use pz_data_maps::basements::Placement;

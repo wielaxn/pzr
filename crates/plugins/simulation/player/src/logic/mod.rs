@@ -4,6 +4,11 @@
 //! - [`gait`]: walk, run or sprint from the keys and the character's state (PL-G1 to PL-G4), and the sprint toggle (PL-I4).
 //! - [`speed`]: the speed of a gait in squares a second from the speed variables (client-rates G2, G7, I2).
 //! - [`startup`]: how the speed climbs after the keys go down and falls after they are released (client-rates G4).
+//! - [`fall`]: the fall under constant acceleration, its speed classes and the landing class (player-traversal TF1, TF2).
+//! - [`landing_loss`]: the health a landing asks for (TF3 steps 1 to 5).
+//! - [`vertical`]: the height for one update: standing, falling and landing, with the stairs' surface (TF1, PL-M4).
+//! - [`vault`]: when a run at a fence becomes a vault, how it comes out and the stumble's chance (player-traversal TF7, TF8).
+//! - [`window`]: the open-window state's outcome, the struggle at a locked window and the panic of a hammered interact key (WI12).
 //! - [`variables`]: the factors on the walk and run variables that are not the body's (PL-V4, PL-V5, PL-V9).
 //! - [`aiming`]: the facing an aiming player takes (PL-T1, PL-T5).
 //! - [`strafe`]: the strafe variable, the move direction in the body's frame and the speed at each angle to the facing (PL-A2, AIM-S6).
@@ -15,8 +20,11 @@
 //! The step against the squares, the separation of characters and the sprint fall at a wall are in `pz-collision`.
 
 pub mod aiming;
+pub mod fall;
 pub mod gait;
+pub mod interact;
 pub mod keys;
+pub mod landing_loss;
 pub mod rules;
 pub mod shortest_angle;
 pub mod speed;
@@ -25,3 +33,6 @@ pub mod strafe;
 pub mod strafe_ramp;
 pub mod turning;
 pub mod variables;
+pub mod vault;
+pub mod vertical;
+pub mod window;

@@ -12,6 +12,8 @@ publish.workspace = true
 unsafe_code = "deny"
 
 [dependencies]
+# The counting allocator forwards to the allocator of the build (the C library's unless a feature of this crate picked another).
+pz-allocator = { path = "../allocator" }
 # `config` re-exports the repository root and install lookups of `pz_core::local_config`.
 pz-core = { path = "../core" }
 # Writes the probe output lines (`src/ordered.rs`); serde_json is the one JSON writer in the workspace. Licence MIT OR Apache-2.0.

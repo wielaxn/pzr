@@ -103,7 +103,7 @@ fn piece(
 }
 
 fn capsule(facing: Facing) -> PlacedSprite {
-	placeholder_sprite((FEET.0, FEET.1, 0), facing, &camera(), &PlaceholderPictures::new())
+	placeholder_sprite((FEET.0, FEET.1, 0), 0.0, facing, &camera(), &PlaceholderPictures::new())
 }
 
 fn frame_of(sprites: Vec<PlacedSprite>) -> Frame {

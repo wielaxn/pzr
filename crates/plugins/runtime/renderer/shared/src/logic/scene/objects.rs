@@ -8,11 +8,12 @@ pub enum SceneObjectKind {
 		outfit: String,
 		at: (f64, f64),
 	},
-	/// A floor item, at a place inside its square and a height above the floor.
+	/// A floor item, at a place inside its square, a height above the floor and, when the scene gives one, its turn in degrees.
 	Item {
 		full_type: String,
 		at: (f64, f64),
 		height: f64,
+		turn_degrees: Option<f64>,
 	},
 	/// A sprite drawn on the square as an extra object.
 	Tile {

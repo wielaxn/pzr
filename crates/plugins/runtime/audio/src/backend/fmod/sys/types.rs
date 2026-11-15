@@ -51,6 +51,13 @@ pub const MODE_2D: c_uint = 0x8;
 /// Stream from the file instead of loading it whole.
 pub const MODE_CREATE_STREAM: c_uint = 0x80;
 
+/// Studio bank load from memory, "point" mode: FMOD uses the buffer in place, with no copy, and the buffer must stay valid and unchanged until the
+/// bank is unloaded (public FMOD_STUDIO_LOAD_MEMORY_MODE value).
+pub const LOAD_BANK_MEMORY_POINT: c_int = 1;
+
+/// Studio bank load flags: none (the normal load).
+pub const LOAD_BANK_NORMAL: c_uint = 0;
+
 /// Time unit: milliseconds.
 pub const TIME_UNIT_MS: c_uint = 1;
 

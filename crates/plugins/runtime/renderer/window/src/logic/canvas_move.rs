@@ -121,6 +121,7 @@ mod tests {
 			lighting: Lighting::Off,
 			character_place: Some(place),
 			pose_serial: 0,
+			flagged: None,
 		}
 	}
 

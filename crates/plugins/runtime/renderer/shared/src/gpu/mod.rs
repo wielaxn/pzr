@@ -3,6 +3,7 @@
 //! - [`GpuContext`]: a device and queue, opened without a window or built from the parts a window client opened.
 //! - [`block_on`]: waits for the adapter and device requests, which finish without an executor.
 
+mod allocator_report;
 mod block_on;
 mod canvas_memory;
 mod context;

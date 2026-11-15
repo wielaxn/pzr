@@ -25,6 +25,7 @@ use pz_render_window::logic::options::{AdapterChoice, DEFAULT_SCENE, Options, sc
 
 use crate::logic::mode::{Mode, parse_address};
 use crate::play::script_run::read_script;
+use crate::types::flag_sample::FlagBox;
 
 /// The password of `connect` when neither `--password` nor `+password` names one.
 pub const DEFAULT_PASSWORD: &str = "pzr";
@@ -79,6 +80,23 @@ pub struct BoneRequest {
 	pub kind: BoneKind,
 }
 
+/// The flag log a run was asked for: the folder, and what the script's head says of the run.
+#[derive(Debug, Clone, PartialEq)]
+pub struct FlagRequest {
+	pub dir: PathBuf,
+	/// The scenario's name: the file is `<name>.jsonl`.
+	pub name: String,
+	pub settle: u64,
+	pub updates: u64,
+	pub start: (f64, f64, i32),
+	/// The squares written at every update.
+	pub area: FlagBox,
+}
+
+/// Squares each way from the start place that the flag log covers when the script's head names no box: 27 by 21.
+const FLAG_BOX_HALF_WIDTH: i32 = 13;
+const FLAG_BOX_HALF_HEIGHT: i32 = 10;
+
 /// What a run is: the window's options and the game beside it.
 #[derive(Debug, Clone)]
 pub struct ClientRun {
@@ -101,6 +119,8 @@ pub struct ClientRun {
 	pub position_log: Option<PositionLogRequest>,
 	/// Single-player: the log or dump of the player's bones.
 	pub bones: Option<BoneRequest>,
+	/// A script run: the log of the flags of the played character's view.
+	pub flags: Option<FlagRequest>,
 	/// Single-player: the key script to play (without a window, or in the window when a capture or a frame count is asked for).
 	pub input_script: Option<PathBuf>,
 	/// With a script in the window: the script update to hold at.
@@ -271,6 +291,38 @@ impl Args {
 		}))
 	}
 
+	/// The flag log the command line asks for: `--flag-log DIR` of a script.
+	fn flag_request(&self) -> Result<Option<FlagRequest>, String> {
+		let Some(dir) = &self.holder.shared.flag_log else {
+			return Ok(None);
+		};
+		let Some(Command::Script(script)) = &self.holder.command else {
+			return Err("--flag-log needs the command script".to_owned());
+		};
+		let parsed = read_script(&script.file)?;
+		let (x, y, level) = parsed.start;
+		let [x0, y0, x1, y1] = parsed.flag_box.unwrap_or([
+			x.floor() as i32 - FLAG_BOX_HALF_WIDTH,
+			y.floor() as i32 - FLAG_BOX_HALF_HEIGHT,
+			x.floor() as i32 + FLAG_BOX_HALF_WIDTH,
+			y.floor() as i32 + FLAG_BOX_HALF_HEIGHT,
+		]);
+		Ok(Some(FlagRequest {
+			dir: dir.clone(),
+			name: parsed.name,
+			settle: parsed.settle,
+			updates: parsed.updates,
+			start: parsed.start,
+			area: FlagBox {
+				x0,
+				y0,
+				x1,
+				y1,
+				level,
+			},
+		}))
+	}
+
 	/// The plain options the plugins take. Fails when no install can be found.
 	pub fn into_run(self) -> Result<ClientRun, String> {
 		let mode = self.mode()?;
@@ -283,6 +335,7 @@ impl Args {
 			_ => (None, None),
 		};
 		let bones = self.bone_request()?;
+		let flags = self.flag_request()?;
 		let Holder {
 			shared,
 			window,
@@ -374,6 +427,7 @@ impl Args {
 				every: shared.position_log_every,
 			}),
 			bones,
+			flags,
 			input_script,
 			step_to,
 		};
@@ -685,6 +739,53 @@ mod tests {
 			run(&["play", "--bone-log", "b", "--no-animation"]).is_err(),
 			"no pose without the animation"
 		);
+	}
+
+	#[test]
+	fn the_flag_log_is_an_option_of_a_script_and_reads_its_box_from_the_head() {
+		let folder = std::env::temp_dir().join(format!("pzr-args-flags-{}", std::process::id()));
+		std::fs::create_dir_all(&folder).unwrap();
+		let boxed = folder.join("boxed.jsonl");
+		std::fs::write(
+			&boxed,
+			r#"{"kind":"scenario","name":"b","start":[10.5,20.5,1],"settle":30,"updates":10,"box":[1,2,3,4]}"#,
+		)
+		.unwrap();
+		let plain = folder.join("plain.jsonl");
+		std::fs::write(
+			&plain,
+			r#"{"kind":"scenario","name":"p","start":[10.5,20.5,0],"updates":10}"#,
+		)
+		.unwrap();
+		let flags = |file: &Path| {
+			run(&["script", &file.display().to_string(), "--flag-log", "flags"]).unwrap().flags
+		};
+		let boxed = flags(&boxed).unwrap();
+		assert_eq!((boxed.name.as_str(), boxed.settle, boxed.updates), ("b", 30, 10));
+		assert_eq!(
+			boxed.area,
+			FlagBox {
+				x0: 1,
+				y0: 2,
+				x1: 3,
+				y1: 4,
+				level: 1
+			}
+		);
+		let plain = flags(&plain).unwrap();
+		assert_eq!(
+			plain.area,
+			FlagBox {
+				x0: -3,
+				y0: 10,
+				x1: 23,
+				y1: 30,
+				level: 0
+			}
+		);
+		assert_eq!(run(&["play"]).unwrap().flags, None);
+		assert!(run(&["play", "--flag-log", "flags"]).is_err(), "a flag log needs a script");
+		let _ = std::fs::remove_dir_all(&folder);
 	}
 
 	#[test]

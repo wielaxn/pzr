@@ -11,6 +11,7 @@
 //! Lua objects are generation-checked handles ([`target`](crate::support::target)); a stale or foreign handle is a bridge-style Lua error that is
 //! also logged ([`resolver`](crate::support::resolver)).
 
+use std::borrow::Cow;
 use std::rc::Rc;
 
 use pz_audio::SoundId;
@@ -19,7 +20,9 @@ use pz_lua::{ClassDef, Lua, LuaError, MethodDef, Value};
 use crate::logic::install::{Installed, install_surface_in, install_surface_with};
 use crate::logic::stubs::PlaceholderStyle;
 use crate::logic::surface::SurfaceList;
-use crate::registry::{all_classes, all_functions};
+use crate::profile::Profile;
+use crate::profile::surface_edit::edit_surface;
+use crate::registry::compose;
 use crate::support::sound::clip_picker;
 
 pub use crate::support::enums::{EnumClass, EnumValue};
@@ -37,6 +40,8 @@ pub struct SimApi {
 	host: Rc<Host>,
 	classes: Vec<ClassDef>,
 	functions: Vec<MethodDef>,
+	/// The version profile the API is seen under; `None` is the base API (the faithful one).
+	profile: Option<Profile>,
 }
 
 impl SimApi {
@@ -45,13 +50,46 @@ impl SimApi {
 		world: SharedWorld,
 		inputs: SimInputs,
 	) -> SimApi {
+		Self::composed(world, inputs, None)
+	}
+
+	// pzr:ext D359 the classes and the surface list of another patch's profile over the base, for a mod written for that patch
+	/// The API as a mod of another patch sees it: the base classes with `profile` laid over them (an extension, off by default).
+	pub fn under_profile(
+		world: SharedWorld,
+		inputs: SimInputs,
+		profile: Profile,
+	) -> SimApi {
+		Self::composed(world, inputs, Some(profile))
+	}
+
+	fn composed(
+		world: SharedWorld,
+		inputs: SimInputs,
+		profile: Option<Profile>,
+	) -> SimApi {
 		let host = Host::new(world, inputs);
-		let classes = all_classes(&host);
-		let functions = all_functions(&host);
+		let set = compose(&host, profile.as_ref());
 		SimApi {
 			host,
-			classes,
-			functions,
+			classes: set.classes,
+			functions: set.functions,
+			profile,
+		}
+	}
+
+	/// The surface list this API installs: the given one, with the profile's changes laid over a copy when there is a profile.
+	fn surface_under_profile<'a>(
+		&self,
+		surface: &'a SurfaceList,
+	) -> Cow<'a, SurfaceList> {
+		match &self.profile {
+			None => Cow::Borrowed(surface),
+			Some(profile) => {
+				let mut edited = surface.clone();
+				edit_surface(&mut edited, profile);
+				Cow::Owned(edited)
+			}
 		}
 	}
 
@@ -102,7 +140,8 @@ impl SimApi {
 		surface: &SurfaceList,
 	) -> Result<Installed, LuaError> {
 		lua.set_handle_resolver(Rc::new(WorldHandleResolver::new(self.host.clone())));
-		let installed = install_surface_with(lua, surface, &self.classes)?;
+		let surface = self.surface_under_profile(surface);
+		let installed = install_surface_with(lua, &surface, &self.classes)?;
 		for function in &self.functions {
 			lua.register_global_function(function.clone())?;
 		}
@@ -129,7 +168,8 @@ impl SimApi {
 			.cloned()
 			.collect();
 		classes.extend(extra.iter().cloned());
-		let installed = install_surface_in(lua, surface, &classes, style)?;
+		let surface = self.surface_under_profile(surface);
+		let installed = install_surface_in(lua, &surface, &classes, style)?;
 		for function in &self.functions {
 			lua.register_global_function(function.clone())?;
 		}
@@ -144,6 +184,10 @@ impl SimApi {
 	) -> Result<(), LuaError> {
 		for class in EnumClass::ALL {
 			let Value::Table(table) = lua.globals().get_str(class.table_name())? else {
+				// A profile may leave the class out of its build.
+				if self.profile.is_some() {
+					continue;
+				}
 				return Err(LuaError::host(format!("no class table {}", class.table_name())));
 			};
 			for (ordinal, member) in class.member_names().iter().enumerate() {

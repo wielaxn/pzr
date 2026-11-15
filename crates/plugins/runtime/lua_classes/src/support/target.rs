@@ -14,7 +14,7 @@ use pz_core::CalendarDate;
 use pz_entities::hecs::Entity;
 use pz_items::FluidTankId;
 use pz_items::fluids::FluidId;
-use pz_items::inventory::{ContainerId, ItemId};
+use pz_items::inventory::{BodyId, ContainerId, ItemId};
 use pz_lua::HandleBits;
 
 use super::climate_objects::ClimateObject;
@@ -78,6 +78,8 @@ pub enum Target {
 	Cell,
 	World,
 	Square(Square),
+	/// An object a script made by name (`IsoObject.getNew`), by the order it was made.
+	Object(u32),
 	SurvivorDescription,
 	/// A profession definition, by its position in the client state's definition book.
 	Profession(u32),
@@ -95,6 +97,8 @@ pub enum Target {
 	AttachedList(Entity),
 	/// One entry of a character's attached list: the attached item.
 	AttachedEntry(Entity, ItemId),
+	/// A dead body lying on a square.
+	DeadBody(BodyId),
 	/// The world object an item on the floor of a square is (`getWorldItem()`, an entry of `getWorldObjects()`).
 	WorldItem(ItemId),
 	/// `getSoundManager()`.

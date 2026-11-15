@@ -2,6 +2,8 @@
 //! engine harnesses and the tests make (spawn a character, update it, read and change its parts, ask the questions the Lua API asks).
 //! It is the headless world for the character scenes; it holds no rules.
 
+mod eat;
+
 use std::fmt;
 use std::sync::{Arc, RwLockReadGuard, RwLockWriteGuard};
 
@@ -215,7 +217,7 @@ impl CharacterHost {
 	}
 
 	/// The world age as items read it.
-	fn item_age(&self) -> WorldAgeHours {
+	pub fn item_age(&self) -> WorldAgeHours {
 		WorldAgeHours(
 			self.runner.resources.read::<WorldClock>().expect("the clock").item_age_hours(),
 		)

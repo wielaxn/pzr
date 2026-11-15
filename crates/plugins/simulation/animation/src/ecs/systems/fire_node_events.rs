@@ -14,8 +14,16 @@ use crate::types::AnimationEvent;
 const SET_VARIABLE: &str = "SetVariable";
 const FLAG_WHILE_ALIVE: &str = "FlagWhileAlive";
 
+/// The machine's event for the clip of the active node coming to its end (player-states PS10, PS11; player-traversal TV28, TV36): the
+/// knocked-down, get-up, collision and bump states leave on it.
+const ACTIVE_ANIM_FINISHING: &str = "ActiveAnimFinishing";
+
+/// The layer whose node is the character's active animation.
+const ACTIVE_LAYER: usize = 0;
+
 /// `SetVariable` sets a variable; `FlagWhileAlive` is held by `hold_flags_while_alive`; every other event is announced to the other plugins
-/// and reported to the actor for the `eventOccurred` conditions of its action states (AS20).
+/// and reported to the actor for the `eventOccurred` conditions of its action states (AS20). The clip of the active node (layer 0, not
+/// looping) coming to its end, or to the point where an early-fading node starts to fade, reports `ActiveAnimFinishing`.
 pub fn fire_node_events(
 	steps: In<TrackSteps>,
 	library: Res<AnimationLibrary>,
@@ -36,6 +44,14 @@ pub fn fire_node_events(
 				continue;
 			};
 			let duration = clips.duration(&step.clip).unwrap_or(0.0);
+			if step.layer == ACTIVE_LAYER
+				&& step.primary
+				&& !step.leaving
+				&& step.end_reached
+				&& !node.looped
+			{
+				reported.report(ACTIVE_ANIM_FINISHING);
+			}
 			for event in events_fired(&node.events, step, duration) {
 				match event.name.as_str() {
 					SET_VARIABLE => {

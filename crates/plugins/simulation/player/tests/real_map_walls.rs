@@ -154,8 +154,14 @@ fn the_player_never_walks_through_a_wall_of_the_real_map() {
 				walks += 1;
 				let mut before = app.place();
 				let mut penetrated = false;
+				let mut left_the_level = false;
 				for _ in 0..ticks {
 					app.tick();
+					// A walk onto a stairs ends on another level, where this level's walls are not the ones in the way.
+					if app.level() != 0 {
+						left_the_level = true;
+						break;
+					}
 					let now = app.place();
 					if crosses_the_edge(edge, before, now) {
 						penetrated = true;
@@ -165,7 +171,10 @@ fn the_player_never_walks_through_a_wall_of_the_real_map() {
 				}
 				if penetrated {
 					through.push((*edge, direction, app.place()));
-				} else if east.abs() + south.abs() < 1.01 && (east == 0.0 || south == 0.0) {
+				} else if !left_the_level
+					&& east.abs() + south.abs() < 1.01
+					&& (east == 0.0 || south == 0.0)
+				{
 					// A cardinal approach: how far from the edge the player stands when it stops.
 					head_on.push(gap(edge, app.place()));
 				}

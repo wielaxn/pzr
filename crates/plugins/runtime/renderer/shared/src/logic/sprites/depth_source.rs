@@ -2,10 +2,12 @@
 //! for some sprites, the sprite whose depth cell they share; every other sprite uses its own cell in the depth
 //! picture of its tileset.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
-use pz_assets::{DEPTH_CELL_HEIGHT, DEPTH_CELL_WIDTH, DepthMap, decode_depth_map};
+use pz_assets::{
+	DEPTH_CELL_HEIGHT, DEPTH_CELL_WIDTH, DepthWindow, decode_depth_windows, depth_picture_size,
+};
 
 const ASSIGNMENTS_FILE: &str = "media/tileDepthTextureAssignments.txt";
 const DEPTH_FOLDER: &str = "media/depthmaps";
@@ -57,62 +59,104 @@ pub fn split_tile_name(name: &str) -> Option<(&str, u32)> {
 	Some((tileset, number.parse().ok()?))
 }
 
-/// The depth pictures of an install, decoded when first asked for.
+/// The depth levels a sprite asks for: its trimmed size, where the trim sits in its frame, and the sprite whose depth cell it uses.
+pub struct DepthWish<'a> {
+	pub depth_source: &'a str,
+	pub offset: (i32, i32),
+	pub size: (u32, u32),
+	pub frame: (i32, i32),
+}
+
+/// The depth pictures of an install. A picture is read and decoded when sprites of its tileset ask for depth, only as far as the cells
+/// asked for, and dropped at once: what stays in memory is each sprite's own levels.
+// pzr:opt D390 a depth picture is decoded only as far as the cells asked for and dropped, not kept whole (276 render_scene shots byte for byte equal)
 pub struct DepthSheets {
 	folder: PathBuf,
-	loaded: HashMap<String, Option<DepthMap>>,
+	/// Tilesets whose depth picture is missing or cannot be decoded, so they are not read again.
+	unusable: HashSet<String>,
 }
 
 impl DepthSheets {
 	pub fn open(install: &Path) -> DepthSheets {
 		DepthSheets {
 			folder: install.join(DEPTH_FOLDER),
-			loaded: HashMap::new(),
+			unusable: HashSet::new(),
 		}
 	}
 
-	fn sheet(
-		&mut self,
-		tileset: &str,
-	) -> Option<&DepthMap> {
-		let folder = &self.folder;
-		self.loaded
-			.entry(tileset.to_owned())
-			.or_insert_with(|| {
-				let file = folder.join(format!("{DEPTH_FILE_PREFIX}{tileset}{DEPTH_FILE_SUFFIX}"));
-				decode_depth_map(&std::fs::read(file).ok()?).ok()
-			})
-			.as_ref()
-	}
-
-	/// The depth levels of a trimmed sprite image: for each of its pixels the level in the cell of the depth
+	/// The depth levels of each wish, in the wishes' order: for each pixel of a trimmed sprite image the level in the cell of the depth
 	/// source sprite, at the pixel's place in the untrimmed frame. `None` when the source has no depth picture or
 	/// cell, when the frame is not the default 128 by 256 one, or when the cell holds no depth at all: the bare
 	/// winter bush sprites (`f_bushes_1_0` to `_63`) have such an empty cell and the stock draws them anyway
 	/// (spec render.erosion.*, `spec/render/erosion.md`; question R-flat of draw-order.md).
 	pub fn levels_for(
 		&mut self,
-		depth_source: &str,
-		offset: (i32, i32),
-		size: (u32, u32),
-		frame: (i32, i32),
-	) -> Option<Vec<u8>> {
-		if frame != (DEPTH_CELL_WIDTH as i32, DEPTH_CELL_HEIGHT as i32) {
-			return None;
-		}
-		let (tileset, number) = split_tile_name(depth_source)?;
-		let sheet = self.sheet(tileset)?;
-		let (cell_x, cell_y) = sheet.cell_origin(number)?;
-		let mut levels = Vec::with_capacity((size.0 * size.1) as usize);
-		for row in 0..size.1 {
-			for column in 0..size.0 {
-				let x = cell_x.checked_add_signed(offset.0)? + column;
-				let y = cell_y.checked_add_signed(offset.1)? + row;
-				levels.push(sheet.level_at(x, y).unwrap_or(0));
+		wishes: &[DepthWish<'_>],
+	) -> Vec<Option<Vec<u8>>> {
+		let mut answers: Vec<Option<Vec<u8>>> = vec![None; wishes.len()];
+		let mut by_tileset: BTreeMap<&str, Vec<(usize, u32)>> = BTreeMap::new();
+		for (at, wish) in wishes.iter().enumerate() {
+			if wish.frame != (DEPTH_CELL_WIDTH as i32, DEPTH_CELL_HEIGHT as i32) {
+				continue;
+			}
+			if let Some((tileset, number)) = split_tile_name(wish.depth_source) {
+				by_tileset.entry(tileset).or_default().push((at, number));
 			}
 		}
-		levels.iter().any(|&level| level > 0).then_some(levels)
+		for (tileset, asked) in by_tileset {
+			self.answer_tileset(tileset, &asked, wishes, &mut answers);
+		}
+		answers
 	}
+
+	/// Reads one tileset's depth picture once for all the wishes that name it.
+	fn answer_tileset(
+		&mut self,
+		tileset: &str,
+		asked: &[(usize, u32)],
+		wishes: &[DepthWish<'_>],
+		answers: &mut [Option<Vec<u8>>],
+	) {
+		if self.unusable.contains(tileset) {
+			return;
+		}
+		let file = self.folder.join(format!("{DEPTH_FILE_PREFIX}{tileset}{DEPTH_FILE_SUFFIX}"));
+		let Some(bytes) = std::fs::read(file).ok() else {
+			self.unusable.insert(tileset.to_owned());
+			return;
+		};
+		let Ok(size) = depth_picture_size(&bytes) else {
+			self.unusable.insert(tileset.to_owned());
+			return;
+		};
+		let placed: Vec<(usize, DepthWindow)> = asked
+			.iter()
+			.filter_map(|&(at, number)| {
+				Some((at, window_of(&wishes[at], size.cell_origin(number)?)?))
+			})
+			.collect();
+		let windows: Vec<DepthWindow> = placed.iter().map(|(_, window)| *window).collect();
+		let Ok(levels) = decode_depth_windows(&bytes, &windows) else {
+			self.unusable.insert(tileset.to_owned());
+			return;
+		};
+		for ((at, _), levels) in placed.into_iter().zip(levels) {
+			answers[at] = levels.iter().any(|&level| level > 0).then_some(levels);
+		}
+	}
+}
+
+/// Where a wish's pixels lie in the depth picture, given the origin of its cell; `None` when the trim reaches left of or above the picture.
+fn window_of(
+	wish: &DepthWish<'_>,
+	cell_origin: (u32, u32),
+) -> Option<DepthWindow> {
+	Some(DepthWindow {
+		x: cell_origin.0.checked_add_signed(wish.offset.0)?,
+		y: cell_origin.1.checked_add_signed(wish.offset.1)?,
+		width: wish.size.0,
+		height: wish.size.1,
+	})
 }
 
 #[cfg(test)]
@@ -126,6 +170,52 @@ mod tests {
 		assert_eq!(assignments.source_of("walls_01_0"), "preset_01_4");
 		assert_eq!(assignments.source_of("floor_01_3"), "floor_01_3");
 		assert_eq!(assignments.source_of("VERSION"), "VERSION");
+	}
+
+	#[test]
+	fn a_window_starts_at_the_cell_plus_the_trim_and_never_left_of_the_picture() {
+		let wish = |offset| DepthWish {
+			depth_source: "t_1",
+			offset,
+			size: (4, 5),
+			frame: (128, 256),
+		};
+		assert_eq!(
+			window_of(&wish((3, 7)), (128, 256)),
+			Some(DepthWindow {
+				x: 131,
+				y: 263,
+				width: 4,
+				height: 5
+			})
+		);
+		assert_eq!(window_of(&wish((-1, 0)), (0, 0)), None);
+	}
+
+	#[test]
+	fn a_missing_depth_picture_gives_no_levels_and_is_not_read_again() {
+		let mut sheets = DepthSheets::open(Path::new("no install here"));
+		let wish = DepthWish {
+			depth_source: "nowhere_3",
+			offset: (0, 0),
+			size: (2, 2),
+			frame: (128, 256),
+		};
+		assert_eq!(sheets.levels_for(&[wish]), vec![None]);
+		assert!(sheets.unusable.contains("nowhere"));
+	}
+
+	#[test]
+	fn a_frame_that_is_not_the_default_cell_has_no_depth() {
+		let mut sheets = DepthSheets::open(Path::new("no install here"));
+		let wish = DepthWish {
+			depth_source: "t_3",
+			offset: (0, 0),
+			size: (2, 2),
+			frame: (64, 64),
+		};
+		assert_eq!(sheets.levels_for(&[wish]), vec![None]);
+		assert!(sheets.unusable.is_empty());
 	}
 
 	#[test]

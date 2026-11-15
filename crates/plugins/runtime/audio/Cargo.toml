@@ -33,6 +33,11 @@ libloading = "0.8"
 # through serde_json). Licence MIT OR Apache-2.0 (THIRD_PARTY_NOTICES.md).
 serde_json = "1"
 
+[target.'cfg(unix)'.dependencies]
+# Maps a bank file into memory read-only (`mmap`), so FMOD points its sample data at the file's pages instead of copying them into the heap
+# (docs/performance/memory.md, MEM3). Already in the build through wgpu and sdl3. Licence: MIT OR Apache-2.0 (THIRD_PARTY_NOTICES.md).
+libc = "0.2"
+
 [[example]]
 name = "banks_probe"
 path = "examples/banks_probe/main.rs"

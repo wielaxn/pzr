@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use super::image::{ImageError, RgbaImage, decode_png};
-use super::texture_pack::read_texture_pack;
+use super::texture_pack::{PackFile, read_range};
 use super::tile_packs::pack_path;
 use crate::types::live_picture::LivePicture;
 use crate::types::picture_id::PictureId;
@@ -104,13 +104,10 @@ impl InterfaceTextures {
 			);
 		}
 		for pack in INTERFACE_PACKS {
-			let Ok(bytes) = std::fs::read(pack_path(install, pack)) else {
+			let Ok(pack_file) = PackFile::open(&pack_path(install, pack)) else {
 				continue;
 			};
-			let Ok(pages) = read_texture_pack(&bytes) else {
-				continue;
-			};
-			for (page_number, page) in pages.iter().enumerate() {
+			for (page_number, page) in pack_file.pages().iter().enumerate() {
 				let picture = PictureId(pictures.len() as u32);
 				pictures.push(PictureSource::PackPage {
 					pack,
@@ -255,11 +252,11 @@ impl InterfaceTextures {
 				pack,
 				page,
 			} => {
-				let bytes = std::fs::read(pack_path(&self.install, pack))
+				let pack_file = PackFile::open(&pack_path(&self.install, pack))
 					.map_err(|e| ImageError::Decode(e.to_string()))?;
-				let pages =
-					read_texture_pack(&bytes).map_err(|e| ImageError::Decode(e.to_string()))?;
-				decode_png(&pages.get(*page).ok_or_else(|| missing("the pack page"))?.png)
+				let bytes =
+					pack_file.page_png(*page).map_err(|e| ImageError::Decode(e.to_string()))?;
+				decode_png(&bytes)
 			}
 		}
 	}
@@ -300,9 +297,11 @@ impl InterfaceTextures {
 				pack,
 				page,
 			} => {
-				let bytes = std::fs::read(pack_path(&self.install, pack)).ok()?;
-				let pages = read_texture_pack(&bytes).ok()?;
-				let header = pages.get(*page)?.png.get(..PNG_HEADER_BYTES + PNG_SIZE_BYTES)?;
+				let (file, pages) = PackFile::open(&pack_path(&self.install, pack)).ok()?.into_parts();
+				let image = &pages.get(*page)?.png;
+				let header_end = image.start + (PNG_HEADER_BYTES + PNG_SIZE_BYTES) as u64;
+				let header = read_range(&file, &(image.start..header_end.min(image.end))).ok()?;
+				let header = header.get(..PNG_HEADER_BYTES + PNG_SIZE_BYTES)?;
 				let number = |at: usize| {
 					u32::from_be_bytes(header[at..at + 4].try_into().expect("four bytes"))
 				};

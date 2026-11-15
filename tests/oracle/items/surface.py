@@ -121,9 +121,18 @@ def scan_lua():
     return names, sorted(set(files))
 
 
+def base_class_folder():
+    """The folder of the base class set: named after the pinned build and its commit (`b42_22_0_e013dbb529`), found by that shape."""
+    src = os.path.join(REPO, "crates", "plugins", "runtime", "lua_classes", "src")
+    src = os.path.join(src, "versions")
+    found = [d for d in os.listdir(src) if re.fullmatch(r"b\d+_\d+_\d+_[0-9a-f]+", d)]
+    assert len(found) == 1, f"expected one base class folder in {src}, found {found}"
+    return os.path.join(src, found[0])
+
+
 def ours():
     """Members the hand-written classes of the engine implement today, by class file (crates/plugins/runtime/lua_classes)."""
-    root = os.path.join(REPO, "crates", "plugins", "runtime", "lua_classes", "src", "classes", "zombie")
+    root = os.path.join(base_class_folder(), "zombie")
     out = collections.defaultdict(set)
     for path in glob.glob(os.path.join(root, "**", "*.rs"), recursive=True):
         short = os.path.basename(path)[:-3]

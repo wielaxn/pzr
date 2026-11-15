@@ -23,6 +23,8 @@ pub enum ClientAction {
 	Sprint,
 	/// The sneak key (default C): each press flips the sneaking flag.
 	Sneak,
+	/// The interact key (default E): doors, windows and what is next to the player.
+	Interact,
 }
 
 action_enum!(ClientAction);

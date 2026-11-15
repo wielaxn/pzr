@@ -20,15 +20,19 @@ const FULLY_LIT: SpriteLight = SpriteLight::FULL;
 /// The capsule is drawn whole.
 const OPAQUE: f32 = 1.0;
 
-/// The capsule of a character at `position` (x and y in squares, the level) facing `facing`, in the world picture of `camera`.
+/// The capsule of a character at `position` (x and y in squares, the level) `height` levels above that level, facing `facing`, in the world
+/// picture of `camera`; the depth is that of the height.
 pub fn placeholder_sprite(
 	position: (f64, f64, i32),
+	height: f64,
 	facing: Facing,
 	camera: &Camera,
 	pictures: &PlaceholderPictures,
 ) -> PlacedSprite {
 	let level = f64::from(position.2);
-	let feet = camera.exact_position(position.0, position.1, level);
+	let feet = camera.exact_position(position.0, position.1, level + height);
+	// pzr:dev D500 the character's depth against the world is that of its height above the level (a stairs, a fall), not of the whole level; no stock picture decides the rule
+	let drawn_at = (position.0, position.1, level + height);
 	let own_tile = (position.0.floor() as i32, position.1.floor() as i32, position.2);
 	PlacedSprite {
 		image: pictures.of(facing),
@@ -46,7 +50,7 @@ pub fn placeholder_sprite(
 		},
 		light: FULLY_LIT,
 		tree: None,
-		depth_shift_levels: depth_shift_levels((position.0, position.1, level), own_tile),
+		depth_shift_levels: depth_shift_levels(drawn_at, own_tile),
 		model_signature: 0,
 	}
 }
@@ -79,6 +83,7 @@ mod tests {
 		// The stock feet pixel at zoom 1 in a 1280 by 720 window is (640, 416) (projection C1, C3; `check_charsize.py`).
 		let sprite = placeholder_sprite(
 			(10693.5, 9372.5, 0),
+			0.0,
 			Facing::South,
 			&camera_at(10693.5, 9372.5, 1.0),
 			&PlaceholderPictures::new(),
@@ -93,6 +98,7 @@ mod tests {
 	fn the_body_box_is_the_stocks_at_zoom_one() {
 		let sprite = placeholder_sprite(
 			(50.5, 60.5, 0),
+			0.0,
 			Facing::East,
 			&camera_at(50.5, 60.5, 1.0),
 			&PlaceholderPictures::new(),
@@ -114,6 +120,7 @@ mod tests {
 		for (zoom, stock_rows) in [(1.25, 85.0), (1.5, 70.0), (2.0, 53.0), (2.5, 42.0)] {
 			let sprite = placeholder_sprite(
 				(50.5, 60.5, 0),
+				0.0,
 				Facing::South,
 				&camera_at(50.5, 60.5, zoom),
 				&PlaceholderPictures::new(),
@@ -143,10 +150,26 @@ mod tests {
 		}
 	}
 
+	/// A character half a level above the floor of its level stands 96 units (half of 192) higher on the screen, in the tile of the level, and
+	/// one key nearer (two keys a level).
+	#[test]
+	fn the_capsule_is_lifted_by_its_height_above_the_level() {
+		let camera = camera_at(100.5, 200.5, 1.0);
+		let pictures = PlaceholderPictures::new();
+		let on_floor =
+			placeholder_sprite((100.5, 200.5, 0), 0.0, Facing::South, &camera, &pictures);
+		let lifted = placeholder_sprite((100.5, 200.5, 0), 0.5, Facing::South, &camera, &pictures);
+		assert_eq!(on_floor.rect.top - lifted.rect.top, 96.0);
+		assert_eq!(on_floor.rect.left, lifted.rect.left);
+		assert_eq!(on_floor.tile, lifted.tile);
+		assert!(lifted.depth_shift_levels > on_floor.depth_shift_levels);
+	}
+
 	#[test]
 	fn the_capsule_keeps_the_depth_key_of_the_feet_tile() {
 		let sprite = placeholder_sprite(
 			(100.5, 200.5, 1),
+			0.0,
 			Facing::North,
 			&camera_at(100.5, 200.5, 1.0),
 			&PlaceholderPictures::new(),

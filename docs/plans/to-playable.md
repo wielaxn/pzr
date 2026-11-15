@@ -17,7 +17,7 @@ Status of the engine on 2026-11-08: the ECS tree runs (simulation plugins for th
    - **4e. Zombie and animal variants:** M9 zombie gaits, variety and rot-stage skins (needs outfits from 4d), M10 animals; thin data-driven layers over 4a to 4c.
    - After phase 3 (owner's order): M11 vehicles, M12 ragdolls (needs the physics plugin), M13 corpse and world item atlases and the 3D preview widget. M7 (character lighting) belongs with item 5.
 5. **Lighting and vision darkening**: squares the player cannot see are dark in the stock; the night, light sources, lamps, flashlights, the coarse lighting pass. **Specified 2026-11-08** (research whole, like the camera): `spec/render/lighting-sky.md`, `lighting-grid.md`, `lighting-sources.md`, `lighting-draw.md`, `lighting-switches.md`, `vision-darkening.md`, `lighting-coverage.md`, ledger `spec/ledger/lighting.tsv`; implementation tasks in `agent-queue.md` (night and darkness first).
-6. **Weather and day/night drawing**: rain, fog, snow, sky colour curve (climate numbers exist: `spec/sim/calendar-climate.md`); the rendering side is **not researched**.
+6. **Weather and day/night drawing**: rain, fog, snow, sky colour curve (climate numbers exist: `spec/sim/calendar-climate.md`); researched and specified 2026-11-15: the generator and the channels in `spec/time/weather.md`, the drawing in `spec/render/weather-draw.md`; implementer tasks W1 to W12 in `agent-queue.md` ("WEATHER status").
 
 ## Phase 2: the shipped Lua and the UI (the real test of the Lua runtime)
 

@@ -72,6 +72,9 @@ pub fn look_of(
 				return ObjectLook::plain();
 			}
 			let hole = opening.filter(|_| is_first_opening_of_its_edge(object, square_objects));
+			if let Some(ghost) = garage_door_ghost(hole, north, west, flags, place, plan) {
+				return ghost;
+			}
 			let walls = WallToCut {
 				north,
 				west,
@@ -120,6 +123,33 @@ pub fn look_of(
 		},
 		_ => ObjectLook::plain(),
 	}
+}
+
+/// C11, C17: a garage door on a cut square that the player could see into is not cut down to a band: it is drawn whole at the alpha of a
+/// cut door, and nothing of the wall's band remains under it. Unseen, it is cut like any wall (the band and its posts).
+// pzr:dev D574 a seen garage door is drawn whole at the cut door's alpha without the outline of its doorway (the outline row of the mask file is not drawn)
+fn garage_door_ghost(
+	hole: Option<Opening>,
+	north: bool,
+	west: bool,
+	flags: u8,
+	place: Place,
+	plan: &CutawayPlan,
+) -> Option<ObjectLook> {
+	if hole != Some(Opening::GarageDoor) {
+		return None;
+	}
+	let edge = if north {
+		Edge::North
+	} else {
+		Edge::West
+	};
+	let on_a_cut_edge = (north && flags & edge_bit(Edge::North) != 0)
+		|| (west && flags & edge_bit(Edge::West) != 0);
+	(on_a_cut_edge && could_see_through(edge, place, plan)).then_some(ObjectLook {
+		alpha: DOOR_ALPHA_SEEN,
+		cut: None,
+	})
 }
 
 /// C17: only the first piece of a square with a hole in it gets the mask rows of the hole; a second one is cut like any wall.
@@ -303,23 +333,28 @@ fn pick_around_a_hole(
 	if !could_see_through(edge, wall.place, plan) {
 		return MaskPick::plain(block);
 	}
+	let Some(row) = mask_row_of(hole) else {
+		return MaskPick::plain(block);
+	};
 	let outline_alpha = if hole.is_window() {
 		window_outline_alpha(edge, wall.place, square_objects, player)
 	} else {
 		OUTLINE_ALPHA_MOST
 	};
-	MaskPick::around_a_hole(block, mask_row_of(hole), outline_alpha)
+	MaskPick::around_a_hole(block, row, outline_alpha)
 }
 
-fn mask_row_of(hole: Opening) -> MaskRow {
-	match hole {
+/// The row of the mask file for a hole; a garage door has none (it is drawn whole when seen, see [`garage_door_ghost`]).
+fn mask_row_of(hole: Opening) -> Option<MaskRow> {
+	Some(match hole {
 		Opening::Window => MaskRow::Window,
 		Opening::DoubleWindowLeft => MaskRow::DoubleWindowLeft,
 		Opening::DoubleWindowRight => MaskRow::DoubleWindowRight,
 		Opening::Door => MaskRow::Door,
 		Opening::DoubleDoorLeft => MaskRow::DoubleDoorLeft,
 		Opening::DoubleDoorRight => MaskRow::DoubleDoorRight,
-	}
+		Opening::GarageDoor => return None,
+	})
 }
 
 /// C18: the outline of a window's hole is drawn with what the window itself leaves: `1 - 2 t` for the window's alpha `t`, between 0 and
@@ -436,4 +471,103 @@ fn curtain_alpha(
 	}
 	let own_flags = plan.flags.of(place.0, place.1, place.2);
 	other_alpha(place, own_flags, plan, player)
+}
+
+#[cfg(test)]
+mod tests {
+	use std::sync::Arc;
+
+	use super::*;
+	use crate::scene::Facing;
+	use crate::world::DrawPass;
+	use crate::world::cutaway::{CutFlags, SquareFacts, SquareMap, WallPieces};
+
+	const GARAGE_SQUARE: Place = (10, 10, 0);
+	const NORTH_CUT: u8 = 1;
+
+	fn garage_door() -> ObjectSprites {
+		ObjectSprites {
+			shown: "walls_garage_01_4".to_owned(),
+			attached: Vec::new(),
+			lamp_overlay: None,
+			lift_units: 0,
+			kind: None,
+			pass: DrawPass::Ordinary,
+			role: ObjectRole::Wall {
+				north: true,
+				west: false,
+				drawn_whole: false,
+				opening: Some(Opening::GarageDoor),
+			},
+			is_tree: false,
+			near_fade: false,
+			grid_offset: None,
+			door_open: false,
+			roof_overhang: false,
+			ambient_lit: false,
+		}
+	}
+
+	/// A row of north garage door squares on y = 10 whose north wall is cut; the player could see the squares (`seen`) or not.
+	fn plan_with_cut_garage_door(seen: bool) -> CutawayPlan {
+		let facts = SquareFacts {
+			object_count: 1,
+			walls: WallPieces {
+				north_wall_like: true,
+				..WallPieces::default()
+			},
+			..SquareFacts::default()
+		};
+		let mut map = SquareMap::new();
+		let mut flags = CutFlags::default();
+		for x in 9..12 {
+			map.insert_with_sight((x, 10, 0), facts.clone(), (seen, seen));
+			map.insert_with_sight((x, 9, 0), SquareFacts::default(), (seen, seen));
+			flags.add((x, 10, 0), NORTH_CUT);
+		}
+		CutawayPlan {
+			flags,
+			squares: Arc::new(map),
+			..CutawayPlan::default()
+		}
+	}
+
+	fn player() -> Player {
+		Player {
+			x: 10.5,
+			y: 14.5,
+			level: 0,
+			facing: Facing::North,
+			flagged: None,
+		}
+	}
+
+	fn look(plan: &CutawayPlan) -> ObjectLook {
+		let door = garage_door();
+		look_of(&door, std::slice::from_ref(&door), GARAGE_SQUARE, plan, &player())
+	}
+
+	// spec: cutaway.md C11, C17 (garage doors)
+	#[test]
+	fn a_seen_garage_door_on_a_cut_square_is_drawn_whole_at_the_door_alpha() {
+		let look = look(&plan_with_cut_garage_door(true));
+		assert_eq!(look.alpha, DOOR_ALPHA_SEEN);
+		assert!(look.cut.is_none(), "no band under the ghost of the door");
+	}
+
+	#[test]
+	fn an_unseen_garage_door_on_a_cut_square_is_cut_to_the_band_like_any_wall() {
+		let look = look(&plan_with_cut_garage_door(false));
+		assert_eq!(look.alpha, 1.0);
+		assert!(look.cut.is_some());
+	}
+
+	#[test]
+	fn a_garage_door_on_a_square_that_is_not_cut_stays_whole() {
+		let mut plan = plan_with_cut_garage_door(true);
+		plan.flags = CutFlags::default();
+		let look = look(&plan);
+		assert_eq!(look.alpha, 1.0);
+		assert!(look.cut.is_none());
+	}
 }

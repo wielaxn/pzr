@@ -83,22 +83,6 @@ impl ItemStore {
 		)
 	}
 
-	/// R7 `isItemAllowed`: a container whose bag names an accept function takes the item only when it says yes.
-	pub fn is_item_allowed(
-		&self,
-		container: ContainerId,
-		item: ItemId,
-		acceptor: &dyn ItemAcceptor,
-	) -> bool {
-		let Holder::Item(bag) = self.container(container).holder() else {
-			return true;
-		};
-		match self.item(*bag).accept_function() {
-			Some(function) => acceptor.accepts(function, self.item(*bag), self.item(item)),
-			None => true,
-		}
-	}
-
 	/// R1, R4, R5, R7 `hasRoomFor(character, item)`.
 	pub fn has_room_for_item(
 		&self,
@@ -107,9 +91,17 @@ impl ItemStore {
 		item: ItemId,
 		acceptor: &dyn ItemAcceptor,
 	) -> bool {
-		if !self.is_item_allowed(container, item, acceptor) {
-			return false;
-		}
+		self.is_item_allowed(container, item, acceptor)
+			&& self.has_room_for_allowed_item(container, character, item)
+	}
+
+	/// R1, R4, R5 `hasRoomFor(character, item)` once the container's accept rule (R7) said yes: the room alone.
+	pub fn has_room_for_allowed_item(
+		&self,
+		container: ContainerId,
+		character: &CharacterTraits,
+		item: ItemId,
+	) -> bool {
 		self.has_room(container, character, self.unequipped_weight(item), Some(item))
 	}
 

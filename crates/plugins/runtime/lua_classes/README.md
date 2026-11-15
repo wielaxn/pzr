@@ -6,7 +6,7 @@ host: `pz-lua-api` boots the Lua, fires the events and depends on this crate; th
 
 ## What is committed and what is not
 
-- **Committed: only what is implemented.** One hand-written file per class under `src/classes/`. The Lua-visible class names are allowed
+- **Committed: only what is implemented.** One hand-written file per class under the base folder `src/versions/b42_22_0_e013dbb529/` (the pinned build and its commit; `src/versions.rs` names it). The Lua-visible class names are allowed
   in file and code names, as in the specs.
 - **Not committed: the list of every other name.** The complete class and method lists are game interface data and come from the user's
   install: `.local/lua-api/surface.txt`, written by `tools/gen_lua_api/gen_lua_api.py` (gitignored with the rest of `.local/`).
@@ -25,12 +25,14 @@ reads the list at boot, and a build step would bake the install's names into the
 
 ```
 src/
-  classes/        the hand-written classes, one file per class
+  b42_22_0_e013dbb529/  the base class set: the hand-written classes of the pinned build, one file per class (mounted as `crate::classes`)
     zombie/       folders after the package of the class: zombie.characters.IsoPlayer is zombie/characters/IsoPlayer.rs
     java/         java.util.ArrayList is java/util/ArrayList.rs
     fmod/         fmod.fmod.FMODSoundBank is fmod/fmod/FMODSoundBank.rs
     globals/      the holders of global functions (Globals, SoundGlobals); not classes
-  registry.rs     the list of the class files, in registration order
+  registry.rs     the list of the class files, in registration order, and `compose` (the base set, or the base with a profile over it)
+  profile/        version profiles: another patch's API as data over the base (extension D359, off by default)
+  versions.rs     the base build named in one place (folder, version number, list file names)
   sim_api.rs      SimApi: the registry's classes over one world, ready to install
   logic/          the generator: surface list reader, install, placeholders (stubs), package tables, metatable oddities
   support/        what the class files share: the host (world, object table), the class builder, targets, option and enum books, sound state
@@ -42,7 +44,7 @@ A nested class `Outer$Inner` is `Outer_Inner.rs`. The module of every folder and
 
 ## Adding a class
 
-1. Make the file `src/classes/<package folders>/<ClassName>.rs`. It has exactly one `pub const LONG_NAME: &str` (the long name of the
+1. Make the file `src/versions/b42_22_0_e013dbb529/<package folders>/<ClassName>.rs`. It has exactly one `pub const LONG_NAME: &str` (the long name of the
    class) and one `pub fn build(host: &Rc<Host>) -> ClassDef` that makes the description with `ClassBuilder`. Take a small neighbour
    such as `zombie/combat/CombatConfig.rs` as the model. Helpers used by one class stay in its file; helpers two classes share go
    to `support/`.
@@ -56,8 +58,18 @@ A nested class `Outer$Inner` is `Outer_Inner.rs`. The module of every folder and
 
 Behaviour comes from the specs (`spec/`) and the oracle, not from the shipped Lua or the decompiled source (Track C).
 
+## Version profiles (extension D359, off by default)
+
+The classes above are the single source and the base: the pinned build's API. A mod written for another patch can load under a
+`profile::Profile`: a version number and a list of `Change`s (rename a method or a global function, hide a method, a global function or a
+class, move a class to another package, replace a method, shim a class). `registry::compose(host, Some(&profile))` applies them to a copy
+of the base classes, and `SimApi::under_profile` also applies them to the surface list at install, so the placeholders follow. With no
+profile (`SimApi::new`, the faithful API and the pinned build) nothing is consulted and nothing is copied. A profile may have its own list,
+`.local/lua-api/surface-<major.minor>.txt` (`versions::surface_file_of`); without one the base list with the profile's changes is used.
+`profile::pick_profile` chooses the profile from a mod's version window. Design: docs/design/lua.md, "Version profiles".
+
 ## Tests
 
-`cargo test -p pz-lua-classes@0.1.0` runs the class tests (the stale-handle rule, the sim API through Lua, the sound classes, the
+`cargo test -p pz-lua-classes@0.1.0` runs the class tests (the stale-handle rule, the version profiles and their pick, the sim API through Lua, the sound classes, the
 harness case runners `sim_body_lua`, `sim_combat_lua`, `sim_items_lua`, `sim_move_lua`, `sim_time_lua`) and the case runners read the sim case files
 and the install through `.local/config.toml`; the rest needs no game files.

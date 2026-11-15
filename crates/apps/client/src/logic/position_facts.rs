@@ -56,6 +56,7 @@ pub fn blocker_name(blocker: Blocker) -> &'static str {
 		Blocker::Window => "window",
 		Blocker::ClosedDoor => "door",
 		Blocker::Square => "square",
+		Blocker::LowFence => "fence",
 	}
 }
 

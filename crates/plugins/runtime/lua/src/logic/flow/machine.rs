@@ -220,7 +220,6 @@ impl Machine {
 		report.event_errors.extend(update.errors);
 		match update.leave {
 			Some(Leave::Menu) => report.reset = Some(StartKind::AfterGame),
-			Some(Leave::Quit) => report.exit = Some(ProcessExit::Quit),
 			None => {}
 		}
 		Ok(())

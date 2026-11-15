@@ -36,6 +36,8 @@ pz-items = { path = "../../plugins/simulation/items" }
 # The position log: the collision rules and the squares they read, to note what stops the player, and the stages the logging system runs in.
 pz-collision = { path = "../../plugins/simulation/collision" }
 pz-world = { path = "../../plugins/simulation/world" }
+# The flag log and the played character's viewer: the could-see and can-see flags of the played character and its seen memory.
+pz-vision = { path = "../../plugins/simulation/vision" }
 pz-stages = { path = "../../libs/stages" }
 pz-persistence = { path = "../../plugins/runtime/save" }
 pz-lua-api = { path = "../../plugins/runtime/lua" }
@@ -55,6 +57,23 @@ clap = { workspace = true }
 pz-cli = { path = "../../libs/cli" }
 # The run report and the play summaries are JSON; licence MIT OR Apache-2.0.
 serde_json = "1"
+
+# The program's memory allocator (the C library's unless a feature below picks another; docs/performance/allocators.md).
+pz-allocator = { path = "../../libs/allocator" }
+
+[features]
+# One allocator per feature (queue tasks MEM9 to MEM9c). The default is jemalloc with no decay (free pages stay with the process: few page faults in steady play) and
+# the purge of its free pages at the moments a world is loaded or dropped (owner, 2026-11-14; MSVC builds keep the platform's allocator); another allocator is chosen with
+# `--no-default-features --features alloc-X`, and with none of them the client keeps the C library's.
+default = ["alloc-jemalloc-nodecay", "alloc-jemalloc-purge"]
+alloc-jemalloc = ["pz-allocator/jemalloc"]
+alloc-jemalloc-decay = ["pz-allocator/jemalloc-decay"]
+alloc-jemalloc-nodecay = ["pz-allocator/jemalloc-nodecay"]
+alloc-jemalloc-purge = ["pz-allocator/jemalloc-purge"]
+alloc-mimalloc = ["pz-allocator/mimalloc"]
+alloc-rpmalloc = ["pz-allocator/rpmalloc"]
+alloc-glibc-trim = ["pz-allocator/glibc-trim"]
+alloc-glibc-tuned = ["pz-allocator/glibc-tuned"]
 
 [dev-dependencies]
 # The tests build the window and input plugins.

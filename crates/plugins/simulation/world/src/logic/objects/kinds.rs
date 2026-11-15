@@ -22,6 +22,8 @@ pub enum ObjectKind {
 	Television,
 	Mannequin,
 	Tree,
+	/// A world item object: an item lying on the square (it has no picture of its own).
+	WorldItem,
 	Plain,
 }
 
@@ -45,7 +47,7 @@ impl ObjectKind {
 			ObjectKind::Television => "Television",
 			ObjectKind::Mannequin => "Mannequin",
 			ObjectKind::Tree => "Tree",
-			ObjectKind::Plain => "IsoObject",
+			ObjectKind::Plain | ObjectKind::WorldItem => "IsoObject",
 		}
 	}
 

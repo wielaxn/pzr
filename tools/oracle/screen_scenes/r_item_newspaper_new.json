@@ -1,0 +1,127 @@
+{
+ "x": 10690,
+ "y": 9377,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [
+  {
+   "kind": "item",
+   "x": 10687,
+   "y": 9374,
+   "arg": "Base.Newspaper_New@0.5,0.5,0,0"
+  },
+  {
+   "kind": "item",
+   "x": 10688,
+   "y": 9374,
+   "arg": "Base.Newspaper_New@0.5,0.5,0,45"
+  },
+  {
+   "kind": "item",
+   "x": 10689,
+   "y": 9374,
+   "arg": "Base.Newspaper_New@0.5,0.5,0,90"
+  },
+  {
+   "kind": "item",
+   "x": 10690,
+   "y": 9374,
+   "arg": "Base.Newspaper_New@0.5,0.5,0,135"
+  },
+  {
+   "kind": "item",
+   "x": 10691,
+   "y": 9374,
+   "arg": "Base.Newspaper_New@0.5,0.5,0,180"
+  },
+  {
+   "kind": "item",
+   "x": 10692,
+   "y": 9374,
+   "arg": "Base.Newspaper_New@0.5,0.5,0,225"
+  },
+  {
+   "kind": "item",
+   "x": 10693,
+   "y": 9374,
+   "arg": "Base.Newspaper_New@0.5,0.5,0,270"
+  },
+  {
+   "kind": "item",
+   "x": 10694,
+   "y": 9374,
+   "arg": "Base.Newspaper_New@0.5,0.5,0,315"
+  },
+  {
+   "kind": "item",
+   "x": 10686,
+   "y": 9378,
+   "arg": "Base.Newspaper_New@0.5,0.5,0.302,0"
+  },
+  {
+   "kind": "item",
+   "x": 10687,
+   "y": 9378,
+   "arg": "Base.Newspaper_New@0.5,0.5,0.302,45"
+  },
+  {
+   "kind": "item",
+   "x": 10688,
+   "y": 9378,
+   "arg": "Base.Newspaper_New@0.5,0.5,0.302,90"
+  },
+  {
+   "kind": "item",
+   "x": 10689,
+   "y": 9378,
+   "arg": "Base.Newspaper_New@0.5,0.5,0.302,135"
+  },
+  {
+   "kind": "item",
+   "x": 10690,
+   "y": 9378,
+   "arg": "Base.Newspaper_New@0.5,0.5,0.302,180"
+  },
+  {
+   "kind": "item",
+   "x": 10691,
+   "y": 9378,
+   "arg": "Base.Newspaper_New@0.5,0.5,0.302,225"
+  },
+  {
+   "kind": "item",
+   "x": 10692,
+   "y": 9378,
+   "arg": "Base.Newspaper_New@0.5,0.5,0.302,270"
+  },
+  {
+   "kind": "item",
+   "x": 10693,
+   "y": 9378,
+   "arg": "Base.Newspaper_New@0.5,0.5,0.302,315"
+  }
+ ],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "Sixteen Base.Newspaper_New on the road, turned 0 to 315 degrees, floor row and raised row. Lighting off.",
+ "phases": [
+  {
+   "name": "items"
+  }
+ ],
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "look_around": 70,
+ "vis": {
+  "radius": 8,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "objinfo": true
+}

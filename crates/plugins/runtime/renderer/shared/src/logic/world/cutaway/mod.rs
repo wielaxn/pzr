@@ -25,6 +25,7 @@ pub use squares::{
 };
 
 use crate::scene::Facing;
+use crate::types::flagged_view::FlaggedView;
 
 /// C6: which half of its square the player is in decides which list of buildings is tried first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -49,6 +50,8 @@ pub struct Player {
 	pub y: f64,
 	pub level: i32,
 	pub facing: Facing,
+	/// The view the played character's could-see and can-see flags come from (`ViewDescription::flagged`); `None`: his place and facing.
+	pub flagged: Option<FlaggedView>,
 }
 
 impl Player {
@@ -179,6 +182,7 @@ mod tests {
 			y,
 			level: 0,
 			facing: Facing::South,
+			flagged: None,
 		}
 	}
 
@@ -240,6 +244,7 @@ mod tests {
 			y: 20.5,
 			level: 0,
 			facing: Facing::West,
+			flagged: None,
 		}
 	}
 
@@ -302,6 +307,7 @@ mod tests {
 			y,
 			level: ROOF_LEVEL,
 			facing: Facing::South,
+			flagged: None,
 		}
 	}
 

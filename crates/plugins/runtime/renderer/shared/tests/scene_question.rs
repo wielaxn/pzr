@@ -26,6 +26,7 @@ fn with_no_canvas_held_the_canvas_does_not_hold_the_picture() {
 		lighting: Lighting::Off,
 		character_place: None,
 		pose_serial: 0,
+		flagged: None,
 	};
 	let world: SharedWorld =
 		Arc::new(RwLock::new(FlatWorld::new(flat_catalog(&[("grass_0", &[], &[])]))));

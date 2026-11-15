@@ -103,12 +103,22 @@ pub fn cast_polygon(
 	)
 }
 
-/// The polygon of a view as the host shows it: cast from the place the view's character stands at, looking the way its eight-way facing says
-/// (the played character's look is wired in through [`Looker`] when its viewer exists), over the casters read on the level it stands on. `None`
-/// when the view has no character, draws no light, or the casters were read on another level (a new answer brings the right ones).
+/// The polygon of a view as a scene shows it: [`polygon_for_view_looking`] with the view's eight-way facing as the look.
 pub fn polygon_for_view(
 	view: &ViewDescription,
 	read: &VisionCasters,
+) -> Option<Arc<VisionShadow>> {
+	polygon_for_view_looking(view, read, None)
+}
+
+/// The polygon of a view as the host shows it: cast from the place the view's character stands at, looking the way `look` says (the played
+/// character's look vector of the frame, a unit vector on the map) or, with none, the way the view's eight-way facing says, over the casters read on
+/// the level it stands on. `None` when the view has no character, draws no light, or the casters were read on another level (a new answer brings the
+/// right ones).
+pub fn polygon_for_view_looking(
+	view: &ViewDescription,
+	read: &VisionCasters,
+	look: Option<(f64, f64)>,
 ) -> Option<Arc<VisionShadow>> {
 	if !view.has_character() || view.lighting.is_off() {
 		return None;
@@ -121,7 +131,7 @@ pub fn polygon_for_view(
 	let looker = Looker {
 		position: (place.x, place.y),
 		level,
-		look: view.facing.direction(),
+		look: look.unwrap_or_else(|| view.facing.direction()),
 	};
 	let camera = view.projection_camera().world_picture();
 	let picture = PolygonPicture {
@@ -148,6 +158,7 @@ mod tests {
 				y: 20.5,
 				level: 0,
 				facing,
+				flagged: None,
 			};
 			let (axis, threshold) = player_cone(&player);
 			let looker = Looker {

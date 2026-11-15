@@ -2,13 +2,9 @@
 //! placeholders; what is here is the part the shipped Lua needs to get an object back at all.
 
 use std::cell::RefCell;
-use std::collections::HashMap;
 use std::rc::Rc;
 
-use pz_lua::{
-	Call, ClassDef, Exception, HOST_OBJECT_KIND, HandleBits, Lua, LuaError, MethodDef, Overload,
-	ParamType, Return, Table, Value,
-};
+use pz_lua::{ClassDef, HOST_OBJECT_KIND, HandleBits, Lua, LuaError, MethodDef, Overload, Return};
 
 use super::HostRole;
 
@@ -22,11 +18,8 @@ const GLOBAL_HOLDERS: [(&str, &str); 7] = [
 	("getSandboxOptions", "SandboxOptions"),
 	("getServerSettingsManager", "ServerSettingsManager"),
 ];
-const INSTANCE_CLASSES: [&str; 3] = [
-	"MapSymbolDefinitions",
-	"MusicIntensityConfig",
-	"MusicThreatConfig",
-];
+const INSTANCE_CLASSES: [&str; 3] =
+	["MapSymbolDefinitions", "MusicIntensityConfig", "MusicThreatConfig"];
 const GET_INSTANCE: &str = "getInstance";
 /// The character states the shipped Lua fetches while it loads: each has one object, `State.instance()`.
 const STATE_CLASSES: [&str; 8] = [
@@ -40,34 +33,13 @@ const STATE_CLASSES: [&str; 8] = [
 	"OpenWindowState",
 ];
 const STATE_INSTANCE: &str = "instance";
-/// The registries of global object systems: the server's and the client's, each with the name its systems' class is registered under and that
-/// class's long name. A class without a global name is registered under its long name (spec surface R1); the client's has one.
-const SYSTEM_REGISTRIES: [(&str, &str, &str); 2] = [
-	(
-		"SGlobalObjects",
-		"zombie.globalObjects.SGlobalObjectSystem",
-		"zombie.globalObjects.SGlobalObjectSystem",
-	),
-	("CGlobalObjects", "CGlobalObjectSystem", "zombie.globalObjects.CGlobalObjectSystem"),
-];
-
 /// The objects handed out so far: each (class, key) names one object.
 #[derive(Default)]
 pub(super) struct HolderState {
 	keys: RefCell<Vec<(String, String)>>,
-	/// The `getModData()` table of each object that has been asked for one, by raw name.
-	mod_data: RefCell<HashMap<u64, Table>>,
 }
 
 impl HolderState {
-	/// How many objects of `class` were handed out.
-	fn count_of(
-		&self,
-		class: &str,
-	) -> usize {
-		self.keys.borrow().iter().filter(|(c, _)| c == class).count()
-	}
-
 	/// The object of `class` for `key`; the same call gives the same object.
 	fn object(
 		&self,
@@ -92,7 +64,7 @@ impl HolderState {
 	}
 }
 
-/// `isServer`, `isClient` and `getDebug` for the role (spec boot-values B1, B2).
+/// `isServer`, `isClient`, `getDebug` and `isDebugEnabled` for the role (spec boot-values B1, B2).
 pub(super) fn install_role(
 	lua: &Lua,
 	role: HostRole,
@@ -106,7 +78,8 @@ pub(super) fn install_role(
 	};
 	lua.register_global_function(answer("isServer", is_server))?;
 	lua.register_global_function(answer("isClient", is_client))?;
-	lua.register_global_function(answer("getDebug", false))
+	lua.register_global_function(answer("getDebug", false))?;
+	lua.register_global_function(answer("isDebugEnabled", false))
 }
 
 /// The holders the client does not make itself: its world and sandbox options are the sim API's classes and its text manager and core
@@ -134,7 +107,7 @@ pub(super) fn install_holder_getters(
 	Ok(())
 }
 
-/// The classes with a holder object or a keyed group, and the registry of global object systems.
+/// The classes with a holder object or a keyed group.
 pub(super) fn holder_classes(state: &Rc<HolderState>) -> Vec<ClassDef> {
 	let mut classes = Vec::new();
 	for name in INSTANCE_CLASSES {
@@ -155,61 +128,5 @@ pub(super) fn holder_classes(state: &Rc<HolderState>) -> Vec<ClassDef> {
 		));
 		classes.push(class);
 	}
-	for (registry, system_class, system_long_name) in SYSTEM_REGISTRIES {
-		classes.push(global_object_systems(state, registry, system_class));
-		classes.push(system_object_class(state, system_class, system_long_name));
-	}
 	classes
-}
-
-fn text_argument(call: &Call<'_>) -> Result<String, Exception> {
-	call.text(0)
-		.map(str::to_string)
-		.ok_or_else(|| Exception("a text argument is missing".to_string()))
-}
-
-/// `SGlobalObjects.registerSystem(name)` makes (or finds) the system of that name; `getSystemCount()` counts them.
-fn global_object_systems(
-	state: &Rc<HolderState>,
-	registry: &'static str,
-	system_class: &'static str,
-) -> ClassDef {
-	let mut class = ClassDef::new(registry, registry);
-	let register = state.clone();
-	class.statics.push(MethodDef::single(
-		"registerSystem",
-		Overload::new(&[ParamType::Text], system_class, move |call| {
-			Ok(register.object(system_class, &text_argument(call)?))
-		}),
-	));
-	let count = state.clone();
-	class.statics.push(MethodDef::single(
-		"getSystemCount",
-		Overload::new(&[], "int", move |_| Ok(Return::Int(count.count_of(system_class) as i64))),
-	));
-	class
-}
-
-/// `system:getModData()`: the table a global object system keeps its saved data in; the same table every time.
-fn system_object_class(
-	state: &Rc<HolderState>,
-	system_class: &'static str,
-	system_long_name: &'static str,
-) -> ClassDef {
-	let state = state.clone();
-	let mut class = ClassDef::new(system_class, system_long_name);
-	class.methods.push(MethodDef::single(
-		"getModData",
-		Overload::new(&[], "KahluaTable", move |call| {
-			let raw = call.this.map_or(0, |bits| bits.raw);
-			let table = state
-				.mod_data
-				.borrow_mut()
-				.entry(raw)
-				.or_insert_with(|| call.lua.create_table())
-				.clone();
-			Ok(Return::Value(Value::Table(table)))
-		}),
-	));
-	class
 }

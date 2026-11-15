@@ -1,13 +1,9 @@
 //! The objects of one square, made tile by tile (spec map-files.md O1 to O15).
 
+use super::containers::{ContainerSpec, containers_of_sprite};
 use super::kinds::{ObjectKind, TileRole, tile_role};
 use super::sprites::{SpriteKey, TileSprites};
 
-/// O13: container types that make no container.
-const NO_CONTAINER_TYPES: [&str; 6] =
-	["fruitbusha", "fruitbushb", "fruitbushc", "fruitbushd", "fruitbushe", "corn"];
-/// O13: the second container of a sprite with the `Freezer` property.
-const FREEZER_CONTAINER: &str = "freezer";
 /// O9: curtain tiles with index modulo 8 below 4 are closed and show the sprite 4 indices later.
 const CURTAIN_INDEX_PERIOD: i32 = 8;
 const CLOSED_CURTAIN_INDICES: i32 = 4;
@@ -31,8 +27,8 @@ pub struct MapObject {
 	pub kind: ObjectKind,
 	/// O15: attached sprites in attach order.
 	pub attached: Vec<SpriteKey>,
-	/// O13: container types.
-	pub containers: Vec<String>,
+	/// O13: the containers the sprite makes (C1 to C3).
+	pub containers: Vec<ContainerSpec>,
 	/// O6: in the square's special list.
 	pub special: bool,
 }
@@ -330,20 +326,14 @@ fn open_curtain_sprite(
 	closed.then(|| sprites.offset_sprite(curtain, OPEN_CURTAIN_OFFSET)).flatten()
 }
 
-/// O13.
+/// O13: the containers of a sprite; the type counts only for a sprite with the `container` flag.
 fn containers_of(
 	sprites: &TileSprites,
 	sprite: SpriteKey,
-) -> Vec<String> {
-	let mut containers = Vec::new();
-	if sprites.has(sprite, sprites.rule.container)
-		&& let Some(kind) = sprites.property(sprite, "container")
-		&& !NO_CONTAINER_TYPES.contains(&kind)
-	{
-		containers.push(kind.to_owned());
-	}
-	if sprites.property(sprite, "Freezer").is_some() {
-		containers.push(FREEZER_CONTAINER.to_owned());
-	}
-	containers
+) -> Vec<ContainerSpec> {
+	let container_type = sprites
+		.has(sprite, sprites.rule.container)
+		.then(|| sprites.property(sprite, "container"))
+		.flatten();
+	containers_of_sprite(container_type, |name| sprites.property(sprite, name))
 }

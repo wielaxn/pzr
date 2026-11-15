@@ -1,7 +1,8 @@
 //! What a character is doing, as the Lua asks about it.
 
-/// The states of a character the Lua reads (`isAiming`, `isSneaking`, `isPlayerMoving`, `isAsleep`, `isDead`). The plugin that owns the rule
-/// writes the flag it owns: the player plugin writes `aiming`, `sneaking` and `moving` every tick; nothing writes `asleep` or `dead` yet, because
+/// The states of a character the Lua reads (`isAiming`, `isSneaking`, `isPlayerMoving`, `isAsleep`, `isDead`) and the run flag the stop calls of
+/// the timed action read. The plugin that owns the rule writes the flag it owns: the player plugin writes `aiming`, `sneaking`, `moving` and
+/// `running` every tick; nothing writes `asleep` or `dead` yet, because
 /// there is no sleep or death rule, so they stay false. A character without the component answers false to all five.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct CharacterState {
@@ -11,6 +12,8 @@ pub struct CharacterState {
 	pub sneaking: bool,
 	/// The character moves by its own input this tick: it has a gait.
 	pub moving: bool,
+	/// The movement is a run or a sprint (the gait is not a walk).
+	pub running: bool,
 	pub asleep: bool,
 	pub dead: bool,
 }

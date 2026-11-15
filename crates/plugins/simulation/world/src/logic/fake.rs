@@ -34,6 +34,28 @@ pub fn flat_catalog(tiles: &[(&str, &[&str], &[&str])]) -> TileCatalog {
 	flat_catalog_with_types(&typed)
 }
 
+/// A tile for a test with a value for each property: name, flags, (property, value) pairs. Ids are given in the order of the list.
+pub type ValuedTile<'a> = (&'a str, &'a [&'a str], &'a [(&'a str, &'a str)]);
+
+/// Like [`flat_catalog`], with the value of each property (a door's leaf number, a sound name).
+pub fn flat_catalog_with_values(tiles: &[ValuedTile<'_>]) -> TileCatalog {
+	let definitions: HashMap<String, Sprite> = tiles
+		.iter()
+		.zip(1..)
+		.map(|((name, flags, properties), id)| {
+			let mut sprite = Sprite::for_tile(name, id);
+			for flag in *flags {
+				sprite.set_flag(flag);
+			}
+			for (key, value) in *properties {
+				sprite.properties.insert((*key).to_owned(), (*value).to_owned());
+			}
+			((*name).to_owned(), sprite)
+		})
+		.collect();
+	TileCatalog::from_definitions(definitions)
+}
+
 /// A tile for a test with its object type: name, object type name (`Some("stairsTW")`; `None` for no type), flags, properties.
 pub type TypedTile<'a> = (&'a str, Option<&'a str>, &'a [&'a str], &'a [&'a str]);
 
@@ -370,8 +392,8 @@ impl WorldLoad for FlatWorld {
 #[cfg(test)]
 mod tests {
 	use super::*;
-	use crate::SquareFlags;
 	use crate::view::LocalPos;
+	use crate::SquareFlags;
 
 	/// Tiles of the vision.md V1 and cutaway.md Terms cases: (name, flags, properties).
 	fn catalog() -> TileCatalog {

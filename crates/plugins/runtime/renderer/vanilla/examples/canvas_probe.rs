@@ -233,6 +233,7 @@ fn run(settings: Settings) -> Result<usize, String> {
 			lighting: rig.start.lighting,
 			character_place: None,
 			pose_serial: 0,
+			flagged: None,
 		};
 		let window = view.picture_area();
 		for area in view.areas_needed() {
@@ -370,6 +371,7 @@ fn run_pairs(
 			lighting: rig.start.lighting,
 			character_place: None,
 			pose_serial: 0,
+			flagged: None,
 		};
 		let window = view.picture_area();
 		let area = window_around(&window, &mut walk.dice);
@@ -459,6 +461,7 @@ fn run_zoom_exact(
 			lighting,
 			character_place: None,
 			pose_serial: 0,
+			flagged: None,
 		};
 		let first = view_at(from);
 		let area = canvas_area(&first.picture_area(), settings.margin, &rig.budget);

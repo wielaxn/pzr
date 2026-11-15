@@ -1,13 +1,14 @@
 //! The hand-written classes in the order they are registered (the order of the first sim API: characters, inventory, items, fluids, the
 //! clock, the option objects, the combat configuration, the stand-ins of a scene, the enum-like classes, the sound classes).
 //!
-//! Each entry names the module of one class file under `classes/`: its `LONG_NAME` and its `build` function. A new class file is
+//! Each entry names the module of one class file under the base folder ([`crate::versions::BASE_FOLDER`]): its `LONG_NAME` and its `build` function. A new class file is
 //! listed here once; `tests/class_files.rs` checks that the list and the folder agree, one class per file.
 
 use std::rc::Rc;
 
 use pz_lua::{ClassDef, MethodDef};
 
+use crate::profile::{ApiSet, Profile, class_edit::edit_set};
 use crate::support::host::Host;
 
 /// One hand-written class: the name it is registered under (long name) and how to make its description.
@@ -35,6 +36,7 @@ macro_rules! class_file {
 
 /// Every hand-written class, in registration order.
 pub const CLASS_FILES: &[ClassFile] = &[
+	class_file!(crate::classes::zombie::iso::iso_object),
 	class_file!(crate::classes::zombie::characters::iso_game_character),
 	class_file!(crate::classes::zombie::characters::iso_player),
 	class_file!(crate::classes::zombie::characters::iso_zombie),
@@ -49,6 +51,8 @@ pub const CLASS_FILES: &[ClassFile] = &[
 	class_file!(crate::classes::zombie::characters::body_damage::body_part),
 	class_file!(crate::classes::zombie::characters::body_damage::fitness),
 	class_file!(crate::classes::zombie::characters::body_damage::nutrition),
+	class_file!(crate::classes::zombie::characters::body_damage::thermoregulator),
+	class_file!(crate::classes::zombie::characters::body_damage::thermal_node),
 	class_file!(crate::classes::zombie::inventory::item_container),
 	class_file!(crate::classes::java::util::array_list),
 	class_file!(crate::classes::java::util::hash_map),
@@ -89,11 +93,15 @@ pub const CLASS_FILES: &[ClassFile] = &[
 	class_file!(crate::classes::zombie::network::server_options_string_server_option),
 	class_file!(crate::classes::zombie::network::server_options_text_server_option),
 	class_file!(crate::classes::zombie::combat::combat_config),
+	class_file!(crate::classes::zombie::iso::areas::designation_zone_animal),
 	class_file!(crate::classes::zombie::iso::iso_cell),
 	class_file!(crate::classes::zombie::iso::iso_chunk_map),
 	class_file!(crate::classes::zombie::iso::iso_grid_square),
 	class_file!(crate::classes::zombie::iso::iso_world),
 	class_file!(crate::classes::zombie::iso::objects::iso_world_inventory_object),
+	class_file!(crate::classes::zombie::iso::objects::iso_dead_body),
+	class_file!(crate::classes::zombie::iso::objects::iso_door),
+	class_file!(crate::classes::zombie::iso::objects::iso_window),
 	class_file!(crate::classes::zombie::characters::survivor_factory),
 	class_file!(crate::classes::zombie::scripting::objects::item_body_location),
 	class_file!(crate::classes::zombie::characters::worn_items::body_locations),
@@ -113,7 +121,12 @@ pub const CLASS_FILES: &[ClassFile] = &[
 	class_file!(crate::classes::zombie::enums::perk),
 	class_file!(crate::classes::zombie::enums::character_trait),
 	class_file!(crate::classes::zombie::enums::combat_config_key),
+	class_file!(crate::classes::zombie::inventory::recipe_manager),
 	class_file!(crate::classes::zombie::enums::body_part_type),
+	class_file!(crate::classes::zombie::character_textures::blood_body_part_type),
+	class_file!(crate::classes::zombie::enums::character_action_anims),
+	class_file!(crate::classes::zombie::enums::metabolics),
+	class_file!(crate::classes::zombie::enums::behavior_result),
 	class_file!(crate::classes::zombie::characters::skills::perk_factory),
 	class_file!(crate::classes::zombie::characters::skills::perk_factory_perks),
 	class_file!(crate::classes::zombie::sound_manager),
@@ -128,6 +141,13 @@ pub const CLASS_FILES: &[ClassFile] = &[
 	class_file!(crate::classes::zombie::ui::ui_element),
 	class_file!(crate::classes::zombie::ui::ui_text_box_2),
 	class_file!(crate::classes::zombie::ui::ui_3d_model),
+	// pzr:dev D462 the health panel is an inert interface element: it keeps no character, answers no damage text and draws no body; the shipped Lua builds its windows around it
+	class_file!(crate::classes::zombie::ui::moodles_ui),
+	class_file!(crate::classes::zombie::ui::new_health_panel),
+	class_file!(crate::classes::zombie::ui::object_tooltip),
+	class_file!(crate::classes::zombie::ui::radial_menu),
+	class_file!(crate::classes::zombie::ui::radial_progress_bar),
+	class_file!(crate::classes::zombie::ui::vehicle_gauge),
 	class_file!(crate::classes::zombie::world_map::ui_world_map),
 	class_file!(crate::classes::zombie::ui::ui_manager),
 	class_file!(crate::classes::zombie::ui::speed_controls),
@@ -167,12 +187,18 @@ pub const CLASS_FILES: &[ClassFile] = &[
 	class_file!(crate::classes::zombie::scripting::script_manager),
 	class_file!(crate::classes::zombie::scripting::logic::item_code_on_create),
 	class_file!(crate::classes::zombie::scripting::logic::recipe_code_on_test),
+	class_file!(crate::classes::zombie::scripting::objects::ammo_type),
 	class_file!(crate::classes::zombie::scripting::objects::item),
 	class_file!(crate::classes::org::joml::vector_3f),
 	class_file!(crate::classes::zombie::map_groups),
 	class_file!(crate::classes::zombie::core::skinnedmodel::visual::human_visual),
 	class_file!(crate::classes::zombie::core::skinnedmodel::visual::item_visual),
+	class_file!(crate::classes::zombie::core::skinnedmodel::population::beard_style),
+	class_file!(crate::classes::zombie::core::skinnedmodel::population::beard_styles),
 	class_file!(crate::classes::zombie::core::skinnedmodel::population::clothing_item),
+	class_file!(crate::classes::zombie::core::skinnedmodel::population::hair_style),
+	class_file!(crate::classes::zombie::core::skinnedmodel::population::hair_styles),
+	class_file!(crate::classes::zombie::core::skinnedmodel::population::voice_style),
 	class_file!(crate::classes::zombie::core::immutable_color),
 	class_file!(crate::classes::zombie::core::sprite_renderer),
 	class_file!(crate::classes::zombie::lua::lua_manager_global_object_lua_file_writer),
@@ -184,6 +210,7 @@ pub const CLASS_FILES: &[ClassFile] = &[
 	class_file!(crate::classes::zombie::game_states::loading_queue_state),
 	class_file!(crate::classes::zombie::game_states::main_screen_state),
 	class_file!(crate::classes::zombie::modding::active_mods),
+	class_file!(crate::classes::zombie::iso::iso_directions),
 	class_file!(crate::classes::zombie::iso::iso_meta_grid),
 	class_file!(crate::classes::zombie::iso::tile_overlays),
 	class_file!(crate::classes::zombie::iso::container_overlays),
@@ -249,6 +276,10 @@ pub const GLOBALS_FILES: &[GlobalsFile] = &[
 		functions: crate::classes::globals::joypad_globals::functions,
 	},
 	GlobalsFile {
+		name: "NetworkGlobals",
+		functions: crate::classes::globals::network_globals::functions,
+	},
+	GlobalsFile {
 		name: "OptionsGlobals",
 		functions: crate::classes::globals::options_globals::functions,
 	},
@@ -278,4 +309,20 @@ pub fn all_classes(host: &Rc<Host>) -> Vec<ClassDef> {
 /// The global functions of every holder over `host`.
 pub fn all_functions(host: &Rc<Host>) -> Vec<MethodDef> {
 	GLOBALS_FILES.iter().flat_map(|file| (file.functions)(host)).collect()
+}
+
+/// The classes and global functions over `host` as `profile` sees them: the base set with the profile's changes applied. With no profile
+/// (the faithful API, the pinned build) it is the base set itself, built the same way as [`all_classes`] and [`all_functions`].
+pub fn compose(
+	host: &Rc<Host>,
+	profile: Option<&Profile>,
+) -> ApiSet {
+	let mut set = ApiSet {
+		classes: all_classes(host),
+		functions: all_functions(host),
+	};
+	if let Some(profile) = profile {
+		edit_set(&mut set, profile, host);
+	}
+	set
 }

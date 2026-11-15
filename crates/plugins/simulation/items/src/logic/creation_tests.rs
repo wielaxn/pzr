@@ -10,7 +10,6 @@ use crate::logic::fluids::{FluidBook, FluidInfo};
 use crate::logic::inventory::{ITEM_ID_MAX, ITEM_ID_MIN, ItemClass, ItemId, ItemStore};
 use crate::logic::test_support::one;
 
-
 const SCRIPTS: &str = "module Base {
 	item Hammer { ItemType = base:weapon, DisplayCategory = ToolWeapon, Weight = 1.5, }
 	item Nails { ItemType = base:normal, DisplayCategory = Material, Weight = 0.05, Count = 5, }
@@ -35,6 +34,9 @@ fn fluid(name: &str) -> FluidInfo {
 		whitelist: None,
 		blacklist: None,
 		colour: [0.0, 0.0, 1.0],
+		properties: [0.0; 14],
+		poison_level: 0,
+		has_properties: false,
 	}
 }
 

@@ -37,7 +37,9 @@ impl Ref {
 
 impl Drop for RefSlot {
 	fn drop(&mut self) {
-		self.lua.raw().drop_ref(self.key);
+		if !self.lua.state.is_closed() {
+			self.lua.raw().drop_ref(self.key);
+		}
 	}
 }
 

@@ -161,6 +161,7 @@ fn kind_code(kind: ObjectKind) -> u16 {
 		ObjectKind::Television => 13,
 		ObjectKind::Mannequin => 14,
 		ObjectKind::Tree => 15,
+		ObjectKind::WorldItem => 17,
 		ObjectKind::Plain => 16,
 	}
 }
@@ -184,6 +185,7 @@ fn kind_of_code(code: u16) -> ObjectKind {
 		13 => ObjectKind::Television,
 		14 => ObjectKind::Mannequin,
 		15 => ObjectKind::Tree,
+		17 => ObjectKind::WorldItem,
 		_ => ObjectKind::Plain,
 	}
 }
@@ -192,7 +194,7 @@ fn kind_of_code(code: u16) -> ObjectKind {
 mod tests {
 	use super::*;
 
-	const EVERY_KIND: [ObjectKind; 17] = [
+	const EVERY_KIND: [ObjectKind; 18] = [
 		ObjectKind::Door,
 		ObjectKind::LightSwitch,
 		ObjectKind::Curtain,
@@ -209,6 +211,7 @@ mod tests {
 		ObjectKind::Television,
 		ObjectKind::Mannequin,
 		ObjectKind::Tree,
+		ObjectKind::WorldItem,
 		ObjectKind::Plain,
 	];
 

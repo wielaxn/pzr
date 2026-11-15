@@ -1,6 +1,8 @@
 //! Calls on free-standing fluid containers and the static `Fluid` and `FluidContainer` functions.
 
 use pz_items::FluidTankId;
+use pz_items::fluids::{FluidBook, FluidContainer};
+use pz_items::inventory::ItemId;
 
 use crate::scenario::run::Run;
 use crate::scenario::value::Value;
@@ -43,10 +45,39 @@ impl Run<'_> {
 		args: &[Value],
 	) -> Result<Value, String> {
 		let data = self.world.item_data().map_err(|e| e.to_string())?;
-		let book = &data.fluids;
 		let mut tanks = self.world.fluid_tanks_mut();
-		let container = tanks.get_mut(tank);
+		call_on_container(tanks.get_mut(tank), &data.fluids, function, args)
+	}
+
+	/// Calls on the fluid container an item holds (`item:getFluidContainer()`).
+	pub fn call_on_item_fluids(
+		&mut self,
+		item: ItemId,
+		function: &str,
+		args: &[Value],
+	) -> Result<Value, String> {
+		let data = self.world.item_data().map_err(|e| e.to_string())?;
+		let mut items = self.world.items_mut();
+		let container = items
+			.item_mut(item)
+			.fluid_container_mut()
+			.ok_or_else(|| "the item holds no fluid".to_owned())?;
+		call_on_container(container, &data.fluids, function, args)
+	}
+}
+
+fn call_on_container(
+	container: &mut FluidContainer,
+	book: &FluidBook,
+	function: &str,
+	args: &[Value],
+) -> Result<Value, String> {
+	{
 		match function {
+			"Empty" => {
+				container.empty();
+				Ok(Value::Nil)
+			}
 			"getAmount" => Ok(Value::float(container.amount())),
 			"getFreeCapacity" => Ok(Value::float(container.free_capacity())),
 			"getCapacity" => Ok(Value::float(container.capacity())),

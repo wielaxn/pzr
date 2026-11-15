@@ -30,11 +30,15 @@ pub enum Value {
 	/// The list `getItems` returns, of one container.
 	ItemList(ContainerId),
 	Fluid(FluidId),
+	/// The fluid container an item holds.
+	ItemFluids(ItemId),
 	/// A free-standing fluid container.
 	Tank(FluidTankId),
 	Colour([f32; 3]),
 	/// The player's body damage object (`getBodyDamage`).
 	BodyDamage,
+	/// The player's nutrition (`getNutrition`).
+	Nutrition,
 	/// One of the player's body parts.
 	BodyPart(BodyPart),
 	/// The combat configuration (`getCombatConfig`).
@@ -143,6 +147,7 @@ pub fn same_as_oracle(
 		(Value::Nil, Json::Null) => true,
 		(Value::Bool(a), Json::Bool(b)) => a == b,
 		(Value::Text(a), Json::String(b)) => a == b,
+		(Value::Number(a), Json::String(b)) if b == "nan" => a.is_nan(),
 		(Value::Number(a), Json::Number(b)) => {
 			b.as_f64().is_some_and(|b| numbers_agree(*a, b, tolerance))
 		}

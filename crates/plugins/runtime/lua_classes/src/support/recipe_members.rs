@@ -65,7 +65,7 @@ pub fn recipe_members(b: ClassBuilder) -> ClassBuilder {
 		let known: KnownRecipes = c.host.world()?.part(player(c)?).map_err(fail)?;
 		Ok(Return::Bool(known.knows(c.text(0)?)))
 	})
-		// pzr:dev D301 getKnownRecipes and the known traits list answer a copy of the list: adding to it teaches nothing
+	// pzr:dev D301 getKnownRecipes and the known traits list answer a copy of the list: adding to it teaches nothing
 	.method("getKnownRecipes", &[], "ArrayList", |c| {
 		let known: KnownRecipes = c.host.world()?.part(player(c)?).map_err(fail)?;
 		let names = known.names().iter().map(|name| Value::text(name)).collect();

@@ -15,6 +15,7 @@ use pz_world::Level;
 
 use super::SquareLights;
 use crate::scene::Facing;
+use crate::types::flagged_view::FlaggedView;
 use crate::world::Area;
 
 /// The lighting engine's lowest and highest update rate in a second (LG10).
@@ -60,6 +61,8 @@ pub struct MarkedFor {
 	pub level: Level,
 	pub facing: Facing,
 	pub world_revision: u64,
+	/// The view the flags were worked out from, for a played game (`ViewDescription::flagged`): while it is the same the flags are.
+	pub flagged: Option<FlaggedView>,
 	/// The squares the can-see flags were read over: a picture of a larger area (a zoom out) sees squares the last marking did not look at.
 	pub area: Area,
 }
@@ -73,6 +76,7 @@ impl MarkedFor {
 		self.position == other.position
 			&& self.level == other.level
 			&& self.facing == other.facing
+			&& self.flagged == other.flagged
 			&& self.world_revision == other.world_revision
 	}
 
@@ -251,6 +255,7 @@ mod tests {
 			level: 0,
 			facing: Facing::South,
 			world_revision: 1,
+			flagged: None,
 			area: Area {
 				low: (0, 0),
 				high: (40, 40),

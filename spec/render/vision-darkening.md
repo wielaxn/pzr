@@ -3,7 +3,7 @@
 DRAFT 2026-11-08 (spec writer, Track C output; class E read, see `spec/PROVENANCE.md`, entry `spec/render/vision-darkening.md`). Owner question of 2026-11-08: "squares the player cannot see are dark in the stock; the storage units' interiors are visible in ours". This file collects every mechanism that darkens or hides what the
 player does not see, and what the pictures show. The geometry of the flags is in `vision.md` (V1 to V34), `visibility.md`, `cutaway.md` and `cutout-audit.md`; the light numbers in `lighting.md`, `lighting-grid.md`, `lighting-sky.md`.
 
-Ledger ids: render.vision.dark.001 to render.vision.dark.014 (`spec/ledger/lighting.tsv`).
+Ledger ids: render.vision.dark.001 to render.vision.dark.014 and render.vision.smooth.* (`spec/ledger/lighting.tsv`).
 Pinned build: 42.22 (Steam build 26221929; `research-lock.json`).
 
 ## Behaviour
@@ -56,6 +56,7 @@ VD12. **Ghost mode and death.** A player whose character is dead, or a reanimate
 VD13. **Options.** `viewConeOpacity` (0 to 5, default 3; `options.ini`, no menu entry) scales the polygon's alpha (VD7; 0 removes the visible darkening but not the depth effect). The debug option for the polygon exists in the debug menu only; outside debug mode its default (on) holds. There is no option for brightness, contrast, gamma or night vision strength in 42.22 (the only brightness option is the world map's); the sandbox option `NightDarkness` moves the
       ground light (`lighting-sky.md` LS1).
 VD14. **Split screen.** Each local player has his own flags, polygon and black-out set; the sandbox shares one cone-darkness smoothing between players (`vision.md` V16c). Not measured.
+VD15. **Over time (2026-11-15).** The cone's look turns at 9.4 degrees an update, the flags are renewed every 66.7 ms from a view about 90 ms older (100 to 120 ms old when read), the lit set changes in steps with the seen flag and nothing fades, objects of cut walls fade per drawn frame 8 to 11 updates after their flag while wall pieces snap, and a camera pan moves no flag: rows VS1 to VS5 and their gate in `vision-smooth.md` (ledger `render.vision.smooth.*`). They refine VD3 (no timer on the memory: unchanged), VD7 (the polygon takes the look of the frame) and VD10 (fades).
 
 ## Measured (night)
 

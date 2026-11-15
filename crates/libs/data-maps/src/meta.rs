@@ -9,6 +9,7 @@ use super::grid::{
 };
 use super::header::CellHeader;
 use super::rooms::{Bounds, Building, Room, cell_based_id, is_empty_outside_name, make_building};
+use super::shared_names::SharedNames;
 
 /// One cell of the meta grid (R7).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -50,6 +51,8 @@ impl MetaGrid {
 			headers: HashMap::new(),
 			chunk_rooms: HashMap::new(),
 		};
+		// pzr:opt D427 the cell headers share one copy of each tile name, so a map's cells hold some 60,000 names once and not once per cell (the same names are read; map tests, boot and world probes)
+		let mut names = SharedNames::default();
 		let all_cells: BTreeSet<CellPos> = grid
 			.folders
 			.iter()
@@ -58,7 +61,7 @@ impl MetaGrid {
 		for cell in all_cells {
 			for priority in 0..grid.folders.len() {
 				if grid.folders[priority].has_cell(cell) {
-					grid.read_cell_of_folder(priority, cell);
+					grid.read_cell_of_folder(priority, cell, &mut names);
 				}
 			}
 		}
@@ -82,7 +85,7 @@ impl MetaGrid {
 
 	/// R1, R2, W2: one folder's header of a cell: its rooms appended to the cell's list, its buildings made and
 	/// those whose corner's legacy cell no higher folder has kept. An unreadable header gives nothing (H2).
-	fn read_cell_of_folder(&mut self, priority: usize, cell: CellPos) {
+	fn read_cell_of_folder(&mut self, priority: usize, cell: CellPos, names: &mut SharedNames) {
 		let mut header = match self.folders[priority].read_header(cell) {
 			Ok(header) => header,
 			Err(e) => {
@@ -127,6 +130,7 @@ impl MetaGrid {
 				self.buildings.push(building);
 			}
 		}
+		header.tiles = names.share_all(std::mem::take(&mut header.tiles));
 		self.headers.insert((priority, cell), header);
 	}
 

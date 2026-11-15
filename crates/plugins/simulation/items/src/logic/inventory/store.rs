@@ -14,7 +14,8 @@ use crate::logic::capacity::{CHARACTER_INVENTORY_CAPACITY, clamp_weight_reductio
 use crate::logic::clothing_looks::ClothingLook;
 use crate::logic::drainable::UseOutcome;
 use crate::logic::fluids::FluidContainer;
-use crate::logic::food::{AgingSettings, WorldAgeHours};
+use crate::logic::food::{AgingSettings, WildFoodPoison, WorldAgeHours};
+use crate::logic::loot_fill::LootBook;
 use crate::logic::quirks::Quirks;
 use crate::logic::tunables::Tunables;
 
@@ -32,6 +33,8 @@ const PADLOCK_KEY_ID_BOUND: i32 = 10_000_000;
 const CREATION_DRAWS_STREAM: u64 = 1;
 /// The index of the stream of floor draws among the streams derived from a world seed.
 const FLOOR_DRAWS_STREAM: u64 = 2;
+/// The index of the stream that picks the poisonous wild food of a world among the streams derived from a world seed.
+const WILD_FOOD_STREAM: u64 = 3;
 
 /// Items and containers, and the links between them.
 #[derive(Debug, Clone)]
@@ -44,10 +47,14 @@ pub struct ItemStore {
 	creation_draws: WorldRng,
 	/// The draws made when an item is put on a floor (where inside its square it lies), a stream of its own so that dropping never moves the creation draws.
 	pub(super) floor_draws: WorldRng,
+	/// Which wild berry and mushroom are poisonous in this world (eating.md E7).
+	wild_food: WildFoodPoison,
 	/// The inventories of the characters, in the order they were made: the places where an item can be held or worn.
 	character_inventories: Vec<ContainerId>,
 	/// The items on the floor of squares.
 	pub(super) floors: Floors,
+	/// The draws and the room counters of the loot fills, a stream of its own so that filling never moves the creation draws.
+	loot: LootBook,
 }
 
 impl Default for ItemStore {
@@ -74,8 +81,10 @@ impl ItemStore {
 			tunables,
 			creation_draws: WorldRng::for_stream(0, CREATION_DRAWS_STREAM),
 			floor_draws: WorldRng::for_stream(0, FLOOR_DRAWS_STREAM),
+			wild_food: WildFoodPoison::draw(&mut WorldRng::for_stream(0, WILD_FOOD_STREAM)),
 			character_inventories: Vec::new(),
 			floors: Floors::default(),
+			loot: LootBook::default(),
 		}
 	}
 
@@ -86,6 +95,14 @@ impl ItemStore {
 	) {
 		self.creation_draws = WorldRng::for_stream(world_seed, CREATION_DRAWS_STREAM);
 		self.floor_draws = WorldRng::for_stream(world_seed, FLOOR_DRAWS_STREAM);
+		self.wild_food =
+			WildFoodPoison::draw(&mut WorldRng::for_stream(world_seed, WILD_FOOD_STREAM));
+		self.loot = LootBook::seeded(world_seed);
+	}
+
+	/// The loot fills' draws and room counters.
+	pub fn loot_book_mut(&mut self) -> &mut LootBook {
+		&mut self.loot
 	}
 
 	/// The gameplay numbers in force (vanilla unless the store was made with [`ItemStore::with_tunables`]).
@@ -144,6 +161,9 @@ impl ItemStore {
 	) -> ItemId {
 		let game_id = self.draw_item_id();
 		let (mut item, bag) = Item::from_script(script, catalog, self.quirks, game_id);
+		if let Some(food) = item.food_mut() {
+			food.set_poison_power(self.wild_food.power_of(script.name(), food.poison_power()));
+		}
 		if item.class() == ItemClass::Key && script.key_is_true(PADLOCK_KEY) {
 			item.fields_mut().set_key_id(self.draw_padlock_key_id());
 		}
@@ -203,7 +223,7 @@ impl ItemStore {
 		self.creation_draws.below(PADLOCK_KEY_ID_BOUND as u64) as i32
 	}
 
-	fn push_container(
+	pub(super) fn push_container(
 		&mut self,
 		container: Container,
 	) -> ContainerId {

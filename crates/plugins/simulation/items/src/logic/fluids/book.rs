@@ -1,6 +1,9 @@
 //! The fluid definitions a container needs to blend and colour its contents, found by id or by name.
 
-use pz_data_items::fluids::{BlendFilter, FluidCatalog};
+use pz_data_items::fluids::{BlendFilter, FluidCatalog, POISON_EFFECTS};
+
+/// How many drinking values a fluid has.
+pub const PROPERTY_COUNT: usize = 14;
 
 /// A fluid in a [`FluidBook`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -16,6 +19,12 @@ pub struct FluidInfo {
 	pub blacklist: Option<BlendFilter>,
 	/// Red, green and blue as 0 to 1 (fluids.md F4).
 	pub colour: [f32; 3],
+	/// The per-litre drinking values in the data's own units, in the order of the data's property keys (fluids.md F6).
+	pub properties: [f32; PROPERTY_COUNT],
+	/// The level of the fluid's poison effect: 0 none, 1 to 4 mild to extreme, 100 deadly (fluids.md F8).
+	pub poison_level: u32,
+	/// Whether any drinking value differs from 0 (fluids.md F7).
+	pub has_properties: bool,
 }
 
 /// Every fluid definition, in the catalog's order.
@@ -36,6 +45,9 @@ impl FluidBook {
 				whitelist: definition.blend_whitelist.clone(),
 				blacklist: definition.blend_blacklist.clone(),
 				colour: definition.shown_colour().0,
+				properties: definition.properties,
+				poison_level: POISON_EFFECTS[definition.poison_effect].1,
+				has_properties: definition.has_properties(),
 			})
 			.collect();
 		FluidBook {

@@ -68,6 +68,7 @@ fn view_at(
 		lighting,
 		character_place: None,
 		pose_serial: 0,
+		flagged: None,
 	}
 }
 

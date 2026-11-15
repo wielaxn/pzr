@@ -44,7 +44,7 @@ fn tested_toward(
 /// Unconfirmed: the spec says the feeler is tested when the new position stays in its square. Here it is tested in every case, as the
 /// reading that does not let a slide along a wall creep into it each time the player crosses into the next row (the oracle's slides
 /// along walls stay at their distance); the two readings agree for every step that stays in its square.
-fn test_step(
+pub(crate) fn test_step(
 	view: &dyn CollisionView,
 	old: (f64, f64),
 	step: (f64, f64),

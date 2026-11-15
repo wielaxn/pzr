@@ -69,6 +69,7 @@ pub fn remember_seen_squares(
 			for facing in LOOK_AROUND {
 				let looking = Player {
 					facing,
+					flagged: None,
 					..*player
 				};
 				let map = build_square_map(&render_world, *area.value(), &looking, &*request.sight);
@@ -92,9 +93,11 @@ fn standing_of(
 	world_revision: u64,
 ) -> MarkedFor {
 	MarkedFor {
-		position: (player.x, player.y),
+		// a played game's flags are those of the renewal's view, which stands as long as the renewal does: the player's own place changes every frame
+		position: player.flagged.map_or((player.x, player.y), |view| view.position),
 		level: player.level,
 		facing: player.facing,
+		flagged: player.flagged,
 		world_revision,
 		area,
 	}
@@ -108,7 +111,8 @@ fn the_marking_is_due(
 ) -> bool {
 	let now = Instant::now();
 	// pzr:opt D238 the seen squares are marked again only when the player's place, facing, level or the world changed (one renewal of lightFPS apart, for a host that gives the rate) or the picture's area grew; the same standing marks the same squares (render_scene and the 342-shot gate byte equal, unit tests)
-	let pacing = light.rate_is_given.then_some(light.rate);
+	// a played game's flags are renewed by the simulation's own timer, so a renewal is not waited for again here
+	let pacing = light.rate_is_given.then_some(light.rate).filter(|_| standing.flagged.is_none());
 	let due = is_due_for_marking(light.marked, &standing, now, pacing);
 	light.marking_waits =
 		!due && light.marked.is_some_and(|(marked, _)| !marked.stands_as(&standing));
@@ -206,6 +210,7 @@ mod tests {
 			y: 10.5,
 			level: 1,
 			facing: Facing::North,
+			flagged: None,
 		};
 		let area = Area {
 			low: (0, 0),
@@ -231,6 +236,7 @@ mod tests {
 			y: 10.5,
 			level: 1,
 			facing: Facing::North,
+			flagged: None,
 		};
 		let area = Area {
 			low: (0, 0),
@@ -252,6 +258,7 @@ mod tests {
 				y: 10.5,
 				level: 0,
 				facing: Facing::South,
+				flagged: None,
 			},
 			Area {
 				low: (0, 0),

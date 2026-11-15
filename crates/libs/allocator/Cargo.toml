@@ -1,0 +1,50 @@
+[package]
+name = "pz-allocator"
+description = "The program's memory allocator: the C library's by default, or one of the compared allocators or settings chosen by a Cargo feature (queue task MEM9)."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+# Not `workspace = true`: the workspace forbids `unsafe`, and the call that hands the C library's free memory back to the system
+# (`src/glibc_trim.rs`) is a foreign call. `deny` keeps every other module free of `unsafe`; only that one module allows it.
+# The cargo lint matches the workspace table.
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.cargo]
+unused_dependencies = "allow"
+
+# One feature per allocator; with none the program keeps the C library's allocator (glibc's). The client turns `jemalloc-purge` on by
+# default (owner, 2026-11-14); another allocator is chosen with `--no-default-features`. Two allocator features at once do not build. Reasons, licences and measured numbers: docs/performance/allocators.md.
+[features]
+# jemalloc (the `tikv-jemallocator` crate, which builds jemalloc from its bundled source).
+jemalloc = ["dep:tikv-jemallocator"]
+# jemalloc with a shorter decay of its free pages (the compiled-in `malloc_conf`, `src/jemalloc.rs`).
+jemalloc-decay = ["jemalloc"]
+# jemalloc with no decay at all: free pages stay with the process until a purge (the compiled-in `malloc_conf`, `src/jemalloc.rs`). Not with `jemalloc-decay`.
+jemalloc-nodecay = ["jemalloc"]
+# jemalloc with its free pages purged at the moments the program names (`release_free_memory`: a world dropped, a world loaded), never on a timer.
+jemalloc-purge = ["jemalloc", "dep:tikv-jemalloc-sys"]
+# mimalloc (the `mimalloc` crate, which builds mimalloc from its bundled source).
+mimalloc = ["dep:mimalloc"]
+# rpmalloc (the `rpmalloc` crate, which builds rpmalloc from its bundled source), with rpmalloc's own thread and global caches.
+rpmalloc = ["dep:rpmalloc"]
+# The C library's allocator, with its free memory handed back to the system when a world is dropped (`release_free_memory`).
+glibc-trim = ["dep:libc"]
+# The C library's allocator with at most two arenas and a 128 KiB trim threshold (`tune_at_start`, called first in `main`).
+glibc-tuned = ["dep:libc"]
+
+[dependencies]
+# Licence: MIT.
+mimalloc = { version = "=0.1.52", optional = true }
+# Licence: MIT OR Apache-2.0.
+rpmalloc = { version = "=0.2.2", optional = true, features = ["thread_cache", "global_cache"] }
+# Licence: MIT OR Apache-2.0. Already in the build through wgpu and sdl3.
+libc = { version = "0.2", optional = true }
+
+# jemalloc does not build for the MSVC target; there the features `jemalloc*` leave the platform's allocator in place.
+[target.'cfg(not(target_env = "msvc"))'.dependencies]
+# Licence: MIT OR Apache-2.0 (the bundled jemalloc: BSD-2-Clause).
+tikv-jemallocator = { version = "=0.7.0", optional = true }
+# The `mallctl` call of `jemalloc-purge`; the crate `tikv-jemallocator` already builds it. Licence: MIT OR Apache-2.0.
+tikv-jemalloc-sys = { version = "=0.7.1", optional = true }

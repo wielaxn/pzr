@@ -5,13 +5,14 @@
 //! bundle of borrows made for one picture: the world, the client-file tables of [`RenderTables`] and the doors to draw open.
 
 use std::collections::HashSet;
-use std::path::Path;
-use std::sync::Arc;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, OnceLock};
 
 use pz_data_tiles::Sprite;
 use pz_world::{ObjectFlags, ObjectKind, ObjectRef, ObjectState, SquarePos, WorldView};
 
 use super::contents::{ObjectSprites, SquareContents};
+use crate::floor_items::ItemLooks;
 use super::door_skins::DoorSkins;
 use super::door_states::open_picture_of;
 use super::gate_models::GateModels;
@@ -40,6 +41,9 @@ const FORCE_AMBIENT: &str = "ForceAmbient";
 /// What the client files of an install say about tiles beyond their definitions: the geometry file, the door skins and the
 /// overlay tables. They are presentation, not world state, so they live here and not in the world.
 pub struct RenderTables {
+	install: PathBuf,
+	/// The model each item type shows on a floor, read from the scripts on first use (a picture with no floor item never reads them).
+	item_looks: OnceLock<ItemLooks>,
 	geometry: TileGeometry,
 	door_skins: DoorSkins,
 	gate_models: GateModels,
@@ -50,11 +54,34 @@ impl RenderTables {
 	/// Reads the tables of an install; a missing file gives an empty table.
 	pub fn open(install: &Path) -> RenderTables {
 		RenderTables {
+			install: install.to_path_buf(),
+			item_looks: OnceLock::new(),
 			geometry: TileGeometry::open(install),
 			door_skins: DoorSkins::open(install),
 			gate_models: GateModels::open(install),
 			overlays: OverlayTables::open(install),
 		}
+	}
+}
+
+impl RenderTables {
+	/// The install the tables were read from.
+	pub fn install(&self) -> &Path {
+		&self.install
+	}
+
+	/// The look of every item type that lies on floors: read from the install's scripts the first time it is asked for, unless a host gave
+	/// the scripts it has read already ([`RenderTables::use_item_looks`]).
+	pub fn item_looks(&self) -> &ItemLooks {
+		self.item_looks.get_or_init(|| ItemLooks::open(&self.install))
+	}
+
+	/// Gives the table of the scripts a host has read (mods included); ignored once the table exists.
+	pub fn use_item_looks(
+		&self,
+		looks: ItemLooks,
+	) {
+		let _ = self.item_looks.set(looks);
 	}
 }
 

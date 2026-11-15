@@ -51,6 +51,7 @@ fn map_of(world: &FlatWorld) -> (SquareMap, Player) {
 		y: f64::from(PLAYER_SQUARE.1) + 0.5,
 		level: 0,
 		facing: Facing::West,
+		flagged: None,
 	};
 	let area = Area {
 		low: (0, 0),

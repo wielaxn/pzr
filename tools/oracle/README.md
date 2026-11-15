@@ -668,3 +668,19 @@ its end. Reports: `tests/oracle/ui/census_report.py [--merge-runs] RUN...` then 
 
 `make_char_scenes.py` also writes `r_char_ar_<class>` (one object moved over the 17 squares at 0 to 2 squares round the standing player on the open field (10652, 9311): ordinary, jumbo and XXL trees as `tree:` objects, a bush, a hedge, jumbo stumps as plain sprites), `r_char_arf_stump_roots` (the player at the corners and edge middles of its square next to the stump) and `r_char_rm_<place>` (the player at places of one square round real fences and house walls of the town). Every place is a frame with the player hidden and one visible; the scenes carry the scene key `character: "body"`, which the stock mod ignores and `vanilla_offscreen` uses to draw ours through the canvas path with the 3D body. Placed wall pieces, fences, doors and windows are not generated: the stock cuts each of them near the player to a low stub (a client tile as much as a map one). Runs: `chararound-2p`, `-3`, `-4`. Reading and gate: `tools/parity/render_char_depth/` (`body_profile.py`, `table.py`, `sheet.py`, `sweep.py` for fitting a constant, `compare.py`, `limits.tsv`); `python3 tools/parity.py run render_char_depth`. A phase tile `tree:<picture>:N:closed` needs a picture that exists in the packs: a missing one fails the run (`no_lua_errors_from_our_mods`) and draws nothing.
 
+
+## Worn-change scenes: `dress`, `worn`, `wear`, `takeoff` (2026-11-15, harness author; task WEAR-STOCKPIC)
+
+New scene keys of `screens.py` and the client mod `pzr_screens` for a stock picture of a character whose worn list changes
+(`tools/oracle/screen_scenes/make_wear_scenes.py` writes `r_wear_*.json`; harness `tools/parity/wear_stockpic/`):
+
+- `dress`: `{female, hair, haircolor, beard, skin, bodyhair}`, set once per scene before it settles through the Lua calls of the player and its HumanVisual (`opt|dress|NAME|value`), and `worn`: the starting worn list
+  (`opt|worn|SPEC`, the list is cleared first, `clearWornItems`, then `setWornItem` at each item's body location). The mod writes a `description` row (what it read back) to `mod_output.jsonl`.
+- per phase `wear` and `takeoff` (lists; `pact|wear|0|0|0|SPEC`, `pact|takeoff|0|0|0|ARG`): `wear` makes a new item (an item spec is `TYPE` or `TYPE#r:g:b`: its base texture and texture choice are set to the first, its tint to white or to the
+  colour, because a new instance picks them at random: two wears of one jeans type measured three different tints), adds it to the inventory and wears it (`setWornItem` + `resetModel`); `takeoff` (item type, full type or body
+  location) calls `removeWornItem`. They stay in force in the phases after. The shipped timed actions are NOT used on this side: on the scratch server the wear action runs on the server and the client's worn list never
+  changes (measured: the action finished, the worn list stayed empty). The `ready` row and the sidecar's `phase.worn` list the worn items of the phase.
+- an unknown scene key such as `state` (a label on a phase) or `ours_keys` (the keys that turn our character) is ignored by the runner; `tools/parity/wear_stockpic` reads them.
+- the scene `facing` takes the stock's eight names; the player stands on one square and is turned by `setDir` every frame, the idle animation plays as in the game (the stock's own spread between two shots of one state is measured by the compare).
+
+Run: `python3 tools/oracle/screens.py --accept-tos --run-id wear-g1 --scene r_wear_jacket --scene r_wear_trousers ...` (all scenes in one run, 8 scenes take about 12 minutes after the client lock).

@@ -251,6 +251,8 @@ its registry from it: the client (`--set`, `--profile`, the settings file, `pzr 
 numbers (each declared number with its value, the starting one when none was given), the key names and the audio values together. An unknown switch, number
 or key action is an error that names where it was written and lists the names that exist. `pz_settings::catalog_text` prints `pzr settings list`.
 
+**Animation switch (2026-11-14).** `pz-animation` (`logic/rules.rs`) declares `fix-aim-arms-through-taps` (Q339, leaf `faithful.render.cosmetic.aim-arms-through-taps`, kind `Cosmetic`, client-local): off in `faithful`, on in `faithful-cosmetic` and `clean`; `pz-engine-settings` lists it with the other owners. The client reads it when the game starts and gives the played player a `DrawnPose` (`pz_animation::DrawnPose`) when it is on: the drawn pose is mixed apart from the simulated one, so only the picture and the bone log change. Turn it on or off with `--set fix-aim-arms-through-taps=true|false` or `--profile faithful`.
+
 **Kinds.** Besides `Quirk`, `Fix`, `Cosmetic` and `Extra`, `SwitchKind::Option(default)` is a choice about how the game is controlled that the stock does not
 offer: the same value in every profile, the one inside. Its only user is `toggle-to-sneak` (Q306, on; off is the extension D110). The stock's own control
 options (`toggleToRun`, `toggleToSprint`, `dblTapJogToSprint`) are not switches: they are read from `options.ini` (section "Two layers").

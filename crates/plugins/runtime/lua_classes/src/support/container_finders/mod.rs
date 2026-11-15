@@ -9,7 +9,7 @@
 
 mod finder;
 mod lua_calls;
-mod request;
+pub(crate) mod request;
 mod run;
 mod text_members;
 

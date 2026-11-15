@@ -1,0 +1,89 @@
+{
+ "x": 10690,
+ "y": 9377,
+ "z": 0,
+ "zoom": 0.5,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "visible",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "A character with short hair puts a cap on and takes it off, three times, facing SE. Lighting off.",
+ "facing": "SE",
+ "look_around": 70,
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "dress": {
+  "female": "0",
+  "hair": "Short",
+  "haircolor": "0.6509804,0.6431373,0.6235294",
+  "beard": "",
+  "skin": "0",
+  "bodyhair": "0"
+ },
+ "worn": [],
+ "ours_keys": "",
+ "phases": [
+  {
+   "name": "nobody",
+   "player": "hidden"
+  },
+  {
+   "name": "bare_1",
+   "player": "visible",
+   "state": "bare"
+  },
+  {
+   "name": "on_1",
+   "player": "visible",
+   "state": "worn",
+   "wear": [
+    "Base.Hat_BaseballCap"
+   ]
+  },
+  {
+   "name": "off_1",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Hat_BaseballCap"
+   ]
+  },
+  {
+   "name": "on_2",
+   "player": "visible",
+   "state": "worn",
+   "wear": [
+    "Base.Hat_BaseballCap"
+   ]
+  },
+  {
+   "name": "off_2",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Hat_BaseballCap"
+   ]
+  },
+  {
+   "name": "on_3",
+   "player": "visible",
+   "state": "worn",
+   "wear": [
+    "Base.Hat_BaseballCap"
+   ]
+  },
+  {
+   "name": "off_3",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Hat_BaseballCap"
+   ]
+  }
+ ]
+}

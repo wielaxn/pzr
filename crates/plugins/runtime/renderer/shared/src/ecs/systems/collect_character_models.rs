@@ -39,11 +39,14 @@ pub fn collect_character_models(
 	let setup = setup.value();
 	let view = &setup.viewpoint;
 	let level = f64::from(view.level);
-	let feet = setup.world_camera.exact_position(view.x, view.y, level);
+	// the feet are at the character's height above its level (a stairs, a fall)
+	// pzr:dev D500 the character's depth against the world is that of its height above the level (a stairs, a fall), not of the whole level; no stock picture decides the rule
+	let height = level + setup.character_height;
+	let feet = setup.world_camera.exact_position(view.x, view.y, height);
 	// the feet are whole pixels, as the sprites of the world are
 	let placement = BodyPlacement {
 		feet_pixel: (feet.0.round() as f32, feet.1.round() as f32),
-		feet_key: view.x + view.y + 2.0 * level,
+		feet_key: view.x + view.y + 2.0 * height,
 		angle: played.angle.unwrap_or_else(|| angle_of(view.facing)),
 		sex: played.sex,
 		origin: (setup.world_camera.offset_x, setup.world_camera.offset_y),

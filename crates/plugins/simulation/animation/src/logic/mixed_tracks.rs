@@ -6,6 +6,7 @@ use pz_skeleton::{
 
 use crate::ecs::resources::clip_store::ClipStore;
 use crate::ecs::resources::kind_animation::KindAnimation;
+use crate::logic::aim_arms_hold::aim_hold_tracks;
 use crate::logic::pose_mixing::sample_all_tracks;
 use crate::types::Layer;
 
@@ -23,17 +24,22 @@ pub struct MixedTrack {
 }
 
 /// The tracks of `layers` as the mixer takes them: the same sampling, the same selection and order as [`super::pose_mixing::mix_actor_pose`],
-/// and, for the first mix of an actor (`first_mix`: it has no pose of the update before), the same scaling of the root layer's weights.
+/// and, for the first mix of an actor (`first_mix`: it has no pose of the update before), the same scaling of the root layer's weights. With
+/// `aim_settled` (the actor's drawn pose has its aim settled, [`super::aim_arms_hold`]) the tracks that hold the aim pose are in the list too.
 pub fn mixed_tracks(
 	layers: &[Layer],
 	kind: &KindAnimation,
 	clips: &ClipStore,
 	first_mix: bool,
+	aim_settled: bool,
 ) -> Vec<MixedTrack> {
 	let Some(skeleton) = clips.skeleton() else {
 		return Vec::new();
 	};
-	let sampled = sample_all_tracks(layers, kind, clips, skeleton);
+	let mut sampled = sample_all_tracks(layers, kind, clips, skeleton);
+	if aim_settled {
+		sampled.extend(aim_hold_tracks(layers, kind, clips, skeleton));
+	}
 	let mut tracks: Vec<MixTrack<'_>> = sampled
 		.iter()
 		.map(|track| MixTrack {

@@ -145,6 +145,11 @@ python3 tools/pr_ready.py   # TODO: rustfmt, clippy, touched crates' tests, the 
 
 Never commit game files, decompiled source, golden oracle outputs or prepared resources.
 
+**Do not report our bugs to The Indie Stone.** If something is wrong here and does not happen in the original Project Zomboid, it is a
+problem of this engine and of nothing else: do not send it, or anything about this project, to The Indie Stone, on their forums, their
+issue tracker, their Discord or by mail. It is useless information to them. Report it here instead. Only a bug you can reproduce in the
+unmodified original game is something to be reported on their side.
+
 ## Project status
 
 **Player-visible gaps: [TODO N] open** of the [TODO N] the [behaviour ledger](spec/ledger) found: original behaviour a player would

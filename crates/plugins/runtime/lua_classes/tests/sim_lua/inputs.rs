@@ -4,43 +4,33 @@
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::sync::Arc;
 
 use pz_data_characters::character_definitions::{CharacterDefinition, DefinitionKind};
 use pz_items::environment::ItemEnvironment;
-use pz_items::inventory::{AcceptAnything, Item, ItemAcceptor, ItemClass};
 use pz_lua_classes::sim_api::{CellLayout, OptionBook, SimInputs};
+use pz_lua_classes::support::client::sprite_book::SpriteDefinitions;
 use pz_probe_kit::config::repo_root;
 use pz_probe_kit::files::read_json_lines;
 use pz_probe_kit::sim_cases::newest_run;
 use serde_json::Value as Json;
 
+use super::sprites;
+
 /// How far from the bot the stub cell puts its room, and how large the room is.
 const ROOM_DISTANCE: i32 = 5;
 const ROOM_SIZE: i32 = 3;
 
-/// The accept function the key ring names, standing in for the shipped Lua one: a key (category `Key`) passes.
-/// (The engine does not yet call the shipped Lua accept functions: spec/QUESTIONS.md, lua.world-access.accept.001.)
-pub struct ShippedAcceptFunctions;
-
-impl ItemAcceptor for ShippedAcceptFunctions {
-	fn accepts(
-		&self,
-		accept_function: &str,
-		container_item: &Item,
-		candidate: &Item,
-	) -> bool {
-		match accept_function {
-			"AcceptItemFunction.KeyRing" => candidate.class() == ItemClass::Key,
-			_ => AcceptAnything.accepts(accept_function, container_item, candidate),
-		}
-	}
-}
+/// The accept function the key ring names, standing in for the shipped Lua one (this runner does not boot the shipped Lua): a key (category `Key`) passes.
+pub const KEY_RING_ACCEPT_FUNCTION: &str = "AcceptItemFunction = { KeyRing = function(container, item) return item:getCategory() == 'Key' end }";
 
 /// The inputs of a case file's run.
 pub struct Inputs {
 	pub item_data: Option<Arc<ItemEnvironment>>,
 	pub professions: Vec<CharacterDefinition>,
+	/// The properties of the tile sprites, for the cases that make objects from a sprite name.
+	pub sprites: Option<Rc<dyn SpriteDefinitions>>,
 }
 
 impl Inputs {
@@ -49,6 +39,7 @@ impl Inputs {
 		Inputs {
 			item_data: None,
 			professions: professions(),
+			sprites: None,
 		}
 	}
 
@@ -60,7 +51,15 @@ impl Inputs {
 		Ok(Inputs {
 			item_data: Some(Arc::new(data)),
 			professions: professions(),
+			sprites: None,
 		})
+	}
+
+	/// The same inputs with the tile sprites of the survey the container checker reads (`.local/scratch/dc/sprites_slim.jsonl`, made by
+	/// `tests/oracle/doors_containers/make_lists.py`); the error says why they are not available.
+	pub fn with_sprites(mut self) -> Result<Inputs, String> {
+		self.sprites = Some(Rc::new(sprites::SurveyedSprites::read()?));
+		Ok(self)
 	}
 
 	/// What the host is made from, for a bot standing at `bot`.

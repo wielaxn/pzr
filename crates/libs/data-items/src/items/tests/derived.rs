@@ -81,11 +81,7 @@ fn script_version_changes_with_every_definition_and_its_source() {
 	let l = reader.finish();
 	let a = l.catalog.get("T.A").unwrap();
 	let b = l.catalog.get("T.B").unwrap();
-	assert_eq!(b.bodies().len(), 2);
-	assert_eq!(
-		b.bodies()[1],
-		("modX".to_owned(), "item B { Weight = 1, }".to_owned())
-	);
+	assert_eq!(b.definition_count(), 2);
 	assert_ne!(a.script_version(), b.script_version());
 }
 

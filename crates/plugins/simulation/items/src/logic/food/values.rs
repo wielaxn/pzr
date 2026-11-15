@@ -27,6 +27,8 @@ const COOKED_ENDURANCE_FACTOR: f32 = 2.0;
 const BURNT_ADDED_TO_DISCOMFORT: f32 = 20.0;
 const STALE_ADDED_TO_DISCOMFORT: f32 = 10.0;
 const ROTTEN_ADDED_TO_DISCOMFORT: f32 = 20.0;
+/// Boredom and unhappiness (measured on frozen foods, eating.md E2): a frozen food adds this to the base of both.
+const FROZEN_ADDED_TO_DISCOMFORT: f32 = 30.0;
 /// Unhappiness (F2): temperature adjustments of cooked, cookable food around the heat threshold.
 const HEAT_THRESHOLD: f32 = 1.3;
 const COLD_PENALTY: f32 = 2.0;
@@ -113,13 +115,21 @@ impl Food {
 
 	/// `getBoredomChange`, F2: the base plus what burnt, stale and rotten add (the additions stack).
 	pub fn boredom_change(&self) -> f32 {
-		self.base_plus_spoilage(self.boredom)
+		let frozen = if self.frozen {
+			FROZEN_ADDED_TO_DISCOMFORT
+		} else {
+			0.0
+		};
+		self.base_plus_spoilage(self.boredom) + frozen
 	}
 
 	/// `getUnhappyChange`, F2: like boredom, then cooked cookable food is 2 worse when cold if it hates being cold
 	/// and 2 better when hot if it likes being hot.
 	pub fn unhappy_change(&self) -> f32 {
 		let mut value = self.base_plus_spoilage(self.unhappiness);
+		if self.frozen {
+			value += FROZEN_ADDED_TO_DISCOMFORT;
+		}
 		let cooked_cookable = self.script.cookable && self.cooked;
 		if self.script.bad_cold && cooked_cookable && self.heat < HEAT_THRESHOLD {
 			value += COLD_PENALTY;

@@ -14,7 +14,7 @@ use crate::support::item_lists::{item_list, item_or_nil};
 use crate::support::location_constants::location_object;
 use crate::support::params::{INT, class, nothing};
 use crate::support::target::Target;
-use crate::support::worn_members::{location_arg, wear};
+use crate::support::worn_members::{human_group, location_arg, wear};
 
 const ITEM: &str = "InventoryItem";
 const LOCATION: &str = "ItemBodyLocation";
@@ -102,33 +102,35 @@ fn worn_item_at(
 }
 
 fn lookups(b: ClassBuilder) -> ClassBuilder {
-	b.method("getItem", &[class(LOCATION)], ITEM, |c| {
-		let (_, inventory) = this_list(c)?;
-		let location = location_arg(c, 0)?;
-		let item = c.host.world()?.items().worn_at(inventory, &location);
-		item_or_nil(c, item)
-	})
-	.method("getLocation", &[class(ITEM)], LOCATION, |c| {
-		let (_, inventory) = this_list(c)?;
-		let item = c.item_arg(0)?;
-		let location = c.host.world()?.items().worn_location_of(inventory, item).map(str::to_owned);
-		location.map_or(Ok(Return::Null), |name| location_object(c, &name))
-	})
-	.method("contains", &[class(ITEM)], "boolean", |c| {
-		let (_, inventory) = this_list(c)?;
-		let item = c.item_arg(0)?;
-		Ok(Return::Bool(c.host.world()?.items().is_worn_by(inventory, item)))
-	})
-	.method("getItemById", &[INT], ITEM, |c| {
-		let (_, inventory) = this_list(c)?;
-		let world = c.host.world()?;
-		let items = world.items();
-		let found = items
-			.worn_items(inventory)
-			.into_iter()
-			.find(|&item| i64::from(items.item(item).game_id()) == c.int(0));
-		item_or_nil(c, found)
-	})
+	b.method("getBodyLocationGroup", &[], "BodyLocationGroup", |c| Ok(human_group(c)))
+		.method("getItem", &[class(LOCATION)], ITEM, |c| {
+			let (_, inventory) = this_list(c)?;
+			let location = location_arg(c, 0)?;
+			let item = c.host.world()?.items().worn_at(inventory, &location);
+			item_or_nil(c, item)
+		})
+		.method("getLocation", &[class(ITEM)], LOCATION, |c| {
+			let (_, inventory) = this_list(c)?;
+			let item = c.item_arg(0)?;
+			let location =
+				c.host.world()?.items().worn_location_of(inventory, item).map(str::to_owned);
+			location.map_or(Ok(Return::Null), |name| location_object(c, &name))
+		})
+		.method("contains", &[class(ITEM)], "boolean", |c| {
+			let (_, inventory) = this_list(c)?;
+			let item = c.item_arg(0)?;
+			Ok(Return::Bool(c.host.world()?.items().is_worn_by(inventory, item)))
+		})
+		.method("getItemById", &[INT], ITEM, |c| {
+			let (_, inventory) = this_list(c)?;
+			let world = c.host.world()?;
+			let items = world.items();
+			let found = items
+				.worn_items(inventory)
+				.into_iter()
+				.find(|&item| i64::from(items.item(item).game_id()) == c.int(0));
+			item_or_nil(c, found)
+		})
 }
 
 fn changes(b: ClassBuilder) -> ClassBuilder {

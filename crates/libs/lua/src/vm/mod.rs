@@ -99,9 +99,19 @@ pub trait Native {
 	fn call(&self, raw: Raw<'_>) -> Outcome;
 }
 
+/// Where a state is on its way out: a closed state is freed, so its pointer must never be used again.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Life {
+	Open,
+	/// `lua_close` is running (the finalizers still use the state).
+	Closing,
+	Closed,
+}
+
 /// A Lua state the crate owns. Closing it runs every pending `__gc`.
 pub struct OwnedState {
 	state: NonNull<lua_State>,
+	life: Cell<Life>,
 	/// The coroutine a native function is running on, while one is. Natives called inside a coroutine work on that
 	/// coroutine's stack, not on the main one.
 	active: Cell<Option<NonNull<lua_State>>>,
@@ -128,12 +138,14 @@ impl OwnedState {
 		unsafe { luaL_openlibs(state.as_ptr()) };
 		Some(OwnedState {
 			state,
+			life: Cell::new(Life::Open),
 			active: Cell::new(None),
 		})
 	}
 
 	/// A view of the state a native function is running on (the main state when none is), for as long as `self` lives.
 	pub fn raw(&self) -> Raw<'_> {
+		assert!(self.life.get() != Life::Closed, "the Lua VM is closed");
 		let state = self.active.get().unwrap_or(self.state);
 		Raw {
 			state: state.as_ptr(),
@@ -152,10 +164,28 @@ impl OwnedState {
 	}
 }
 
+impl OwnedState {
+	/// Whether the state has been freed: nothing may be released into it any more.
+	pub fn is_closed(&self) -> bool {
+		self.life.get() == Life::Closed
+	}
+
+	/// Closes the state now: runs every pending `__gc` and frees it. A second call, or one from a finalizer, does nothing.
+	pub fn close(&self) {
+		if self.life.get() != Life::Open {
+			return;
+		}
+		self.life.set(Life::Closing);
+		// SAFETY: the state is live and was open until now, so nothing has closed it; `Raw` views cannot outlive `self`, and
+		// once `life` says closed `raw` refuses to make one.
+		unsafe { lua_close(self.state.as_ptr()) };
+		self.life.set(Life::Closed);
+	}
+}
+
 impl Drop for OwnedState {
 	fn drop(&mut self) {
-		// SAFETY: the state is live and nothing else closes it; `Raw` views cannot outlive `self`.
-		unsafe { lua_close(self.state.as_ptr()) };
+		self.close();
 	}
 }
 

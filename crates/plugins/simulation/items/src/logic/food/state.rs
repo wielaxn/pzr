@@ -18,6 +18,21 @@ impl Food {
 		self.script.days_fresh < super::script::NEVER_SPOILS_DAYS
 	}
 
+	/// Whether the food ever turns rotten: its script gives `DaysTotallyRotten`.
+	pub fn can_rot(&self) -> bool {
+		self.script.days_totally_rotten < super::script::NEVER_SPOILS_DAYS
+	}
+
+	/// `getOffAge`: the age in days at which the food goes stale.
+	pub fn stale_age_days(&self) -> f32 {
+		self.script.days_fresh
+	}
+
+	/// `getOffAgeMax`: the age in days at which the food is rotten.
+	pub fn rotten_age_days(&self) -> f32 {
+		self.script.days_totally_rotten
+	}
+
 	/// `isRotten`: at least `DaysTotallyRotten` old.
 	pub fn is_rotten(&self) -> bool {
 		self.age >= self.script.days_totally_rotten

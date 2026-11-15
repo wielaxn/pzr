@@ -27,10 +27,14 @@ pz-video = { path = "../video" }
 # The item scripts of the install, found by name, and the trait and profession definitions the character creation lists.
 pz-data-items = { path = "../../../libs/data-items" }
 pz-data-characters = { path = "../../../libs/data-characters" }
+# The hair styles file: `getHairStylesInstance` and the styles it hands out.
+pz-data-appearance = { path = "../../../libs/data-appearance" }
 # The translation tables by language: `getText` and the named lookups of the interface Lua.
 pz-data-text = { path = "../../../libs/data-text" }
 # The world the client's build makes (the map, the chunk window) is kept in the client state for the steps after it.
 pz-world = { path = "../../simulation/world" }
+# The wall, window and door rules of an edge between two squares: `isBlockedTo`, `canReachTo`.
+pz-nav = { path = "../../simulation/nav" }
 # The map folders' `map.info` files and cell file names: `getMapInfo` and the limits of the meta grid.
 pz-data-maps = { path = "../../../libs/data-maps" }
 # The named system colours (`Colors.GetColorByName`).
@@ -49,3 +53,5 @@ pz-core = { path = "../../../libs/core" }
 # The sim case runner reads the oracle install path from `.local/config.toml` and the case files.
 pz-probe-kit = { path = "../../../libs/probe-kit" }
 serde_json = "1"
+# A hand-built world for the tests of the squares that read the map.
+pz-world = { path = "../../simulation/world", features = ["testing"] }

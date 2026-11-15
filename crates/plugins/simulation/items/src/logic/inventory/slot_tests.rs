@@ -12,6 +12,8 @@ const SHIRT: &str = "base:tshirt";
 const SHOES: &str = "base:shoes";
 const JACKET: &str = "base:jacket";
 const HOODED_JACKET: &str = "base:jacket_hat";
+/// The world age in hours the drops of these tests are made at.
+const DROP_TIME: f64 = 12.0;
 const SQUARE: FloorSquare = FloorSquare {
 	x: 10,
 	y: 20,
@@ -236,11 +238,11 @@ fn a_replaced_item_that_no_longer_fits_is_dropped_and_one_with_room_stays() {
 	let mut f = Fixture::new();
 	let (shoes, boots) = (f.carry("T.Shoes"), f.make("T.Boots"));
 	f.wear(SHOES, shoes);
-	assert!(f.store.drop_what_has_no_room(f.inventory, &[shoes], SQUARE).is_empty());
+	assert!(f.store.drop_what_has_no_room(f.inventory, &[shoes], SQUARE, DROP_TIME).is_empty());
 	let filler = f.carry("T.Filler");
 	f.store.item_mut(filler).set_actual_weight(60.0);
 	let replaced = f.wear(SHOES, boots);
-	assert_eq!(f.store.drop_what_has_no_room(f.inventory, &replaced, SQUARE), [shoes]);
+	assert_eq!(f.store.drop_what_has_no_room(f.inventory, &replaced, SQUARE, DROP_TIME), [shoes]);
 	assert!(!f.store.container(f.inventory).lists(shoes));
 	assert_eq!(f.store.floor_items(SQUARE).len(), 1);
 	assert_eq!(f.store.floor_square_of(shoes), Some(SQUARE));
@@ -251,7 +253,7 @@ fn an_item_dropped_from_the_hands_leaves_them_and_the_inventory_and_lies_inside_
 	let mut f = Fixture::new();
 	let bat = f.carry("T.Bat");
 	f.store.set_primary_hand(f.inventory, Some(bat));
-	let drop = f.store.drop_from_hands(f.inventory, bat, SQUARE);
+	let drop = f.store.drop_from_hands(f.inventory, bat, SQUARE, DROP_TIME);
 	assert_eq!(
 		drop.hand_changes,
 		[HandChange {
@@ -269,8 +271,8 @@ fn an_item_dropped_from_the_hands_leaves_them_and_the_inventory_and_lies_inside_
 fn several_dropped_items_stack_on_one_square_in_the_order_dropped() {
 	let mut f = Fixture::new();
 	let (bat, knife) = (f.carry("T.Bat"), f.carry("T.Knife"));
-	f.store.drop_from_hands(f.inventory, bat, SQUARE);
-	f.store.drop_from_hands(f.inventory, knife, SQUARE);
+	f.store.drop_from_hands(f.inventory, bat, SQUARE, DROP_TIME);
+	f.store.drop_from_hands(f.inventory, knife, SQUARE, DROP_TIME);
 	let order: Vec<ItemId> = f.store.floor_items(SQUARE).iter().map(|lying| lying.item).collect();
 	assert_eq!(order, [bat, knife]);
 }

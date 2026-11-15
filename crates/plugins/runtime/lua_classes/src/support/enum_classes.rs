@@ -10,9 +10,6 @@ use super::enums::EnumClass;
 use super::host::Host;
 use super::target::Target;
 
-/// The package the enum-like classes are registered under.
-pub const ENUM_PACKAGE: &str = "zombie.enums";
-
 /// The class of the member objects of `class`.
 pub fn enum_class(
 	host: &Rc<Host>,
@@ -26,7 +23,7 @@ pub fn enum_class_builder(
 	host: &Rc<Host>,
 	class: EnumClass,
 ) -> ClassBuilder {
-	let long_name = format!("{ENUM_PACKAGE}.{}", class.class_name());
+	let long_name = format!("{}.{}", class.package(), class.class_name());
 	ClassBuilder::new(host, class.class_name(), &long_name).describe(|_, target| match target {
 		Target::Enum(value) => value.name(),
 		_ => String::new(),

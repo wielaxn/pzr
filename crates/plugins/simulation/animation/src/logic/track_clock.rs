@@ -1,7 +1,7 @@
 //! The time of the tracks of a layer: sync, then one step each (animation-state AS17, animation-clips AC7).
 
 use pz_data_characters::animsets::AnimNode;
-use pz_skeleton::advance_track_time;
+use pz_skeleton::{TimeAdvance, advance_track_time};
 
 use crate::ecs::resources::kind_animation::KindAnimation;
 use crate::types::{Layer, LiveNode, TrackStep};
@@ -88,6 +88,7 @@ fn advance_node_tracks(
 		let moved = advance_track_time(from, seconds * live.speed, duration, node.looped);
 		track.time = moved.position;
 		track.finished = !node.looped && duration > 0.0 && track.time >= duration;
+		let end_reached = reaches_end_event(node, live.speed, duration, from, &moved);
 		steps.push(TrackStep {
 			layer: layer_index,
 			state: live.state.clone(),
@@ -95,6 +96,7 @@ fn advance_node_tracks(
 			primary: track.primary,
 			node_started: started,
 			finished: moved.finished,
+			end_reached,
 			ended: track.finished,
 			leaving: live.leaving,
 			priority: node.priority,
@@ -113,6 +115,22 @@ fn advance_node_tracks(
 		});
 	}
 	steps
+}
+
+/// AS19: the moment a node's `End` event fires in this step: the track looped or finished, or, for a node that fades out early, the track
+/// crossed the point that is its fall time (in clip seconds: the time times the node's speed) before the end of the clip.
+fn reaches_end_event(
+	node: &AnimNode,
+	speed: f32,
+	duration: f32,
+	from: f32,
+	moved: &TimeAdvance,
+) -> bool {
+	if !node.early_transition_out || node.looped || duration <= 0.0 {
+		return moved.looped || moved.finished;
+	}
+	let early = duration - node.own_fall_seconds() * speed;
+	from < early && moved.position >= early
 }
 
 /// A transition clip plays once at its speed with the priority and root-motion rule of the node it came from.
@@ -135,6 +153,7 @@ fn advance_transition(
 		primary: false,
 		node_started: false,
 		finished: moved.finished,
+		end_reached: false,
 		ended: false,
 		leaving: true,
 		priority: node.priority,

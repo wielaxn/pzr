@@ -159,6 +159,74 @@ fn a_bank_that_fails_to_load_is_named_in_the_report() {
 	assert!(report.banks[1].error.as_deref().unwrap().contains("studio_system_load_bank_file"));
 }
 
+/// Two small files standing for bank files, which a bank load can map.
+fn two_bank_files(tag: &str) -> Vec<PathBuf> {
+	let folder = std::env::temp_dir().join(format!("pz_audio_banks_{tag}_{}", std::process::id()));
+	std::fs::create_dir_all(&folder).unwrap();
+	["strings.bank", "main.bank"]
+		.map(|name| {
+			let path = folder.join(name);
+			std::fs::write(&path, b"RIFF bank bytes").unwrap();
+			path
+		})
+		.to_vec()
+}
+
+#[test]
+fn a_bank_file_that_can_be_mapped_is_loaded_in_place_from_memory() {
+	let _fake = serial();
+	let (mut engine, _) = started_engine();
+	let paths = two_bank_files("place");
+	let (reply, answer) = mpsc::channel();
+	engine.handle(Command::LoadBanks {
+		paths: paths.clone(),
+		reply,
+	});
+	let report = answer.recv().unwrap();
+	std::fs::remove_dir_all(paths[0].parent().unwrap()).ok();
+	assert!(report.banks.iter().all(|bank| bank.error.is_none()));
+	assert_eq!(report.counts.events, 3, "the bank loaded from memory is read like any other");
+	assert!(position_of("load_bank_memory 15 bytes, mode 1").is_some());
+	assert!(position_of("load_bank ").is_none(), "no bank is read through the file load");
+}
+
+#[test]
+fn a_bank_file_that_cannot_be_mapped_is_loaded_from_its_file() {
+	let _fake = serial();
+	let (mut engine, _) = started_engine();
+	load_two_banks(&mut engine);
+	assert!(position_of("load_bank strings.bank").is_some());
+	assert!(position_of("load_bank_memory").is_none());
+}
+
+#[test]
+fn a_bank_loaded_from_memory_is_named_by_its_file_in_the_trace() {
+	let _fake = serial();
+	let written = std::sync::Arc::new(std::sync::Mutex::new(Vec::<u8>::new()));
+	let mut table = fake_table();
+	table.attach_tracer(Tracer::to_writer(Box::new(SharedBuffer(written.clone())), 160));
+	let mut engine =
+		Engine::start(table, FmodOutput::NoSoundNonRealTime, Arc::new(Shared::default()))
+			.expect("starts");
+	let paths = two_bank_files("trace");
+	let (reply, answer) = mpsc::channel();
+	engine.handle(Command::LoadBanks {
+		paths: paths.clone(),
+		reply,
+	});
+	answer.recv().unwrap();
+	engine.shutdown();
+	std::fs::remove_dir_all(paths[0].parent().unwrap()).ok();
+	let text = String::from_utf8(written.lock().unwrap().clone()).unwrap();
+	let load = text
+		.lines()
+		.map(|line| serde_json::from_str::<serde_json::Value>(line).unwrap())
+		.find(|line| line["fn"] == "FMOD_Studio_System_LoadBankMemory")
+		.expect("the load is traced");
+	assert_eq!(load["name"], paths[0].to_string_lossy().as_ref());
+	assert_eq!(load["a"][3], 1, "the in-place mode");
+}
+
 #[test]
 fn playing_an_event_places_it_and_sets_its_parameters_before_it_starts_and_keeps_it_until_it_stops()
 {

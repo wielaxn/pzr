@@ -44,3 +44,8 @@ fn skills_experience() {
 fn skills_strength() {
 	run("skills", "strength");
 }
+
+#[test]
+fn skills_multiplier_entries() {
+	run("skills", "mult");
+}

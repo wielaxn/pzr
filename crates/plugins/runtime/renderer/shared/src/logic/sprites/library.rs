@@ -1,48 +1,54 @@
 //! Sprite images by name, decoded from the packs when first needed.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, HashSet};
 
 use crate::fast_hash::FastMap;
 use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use pz_assets::{SubTextureRef, TexturePacks, decode_png, sub_texture_pixels};
+use pz_assets::{SubTexture, SubTextureRef, TexturePacks, cut_sub_textures};
 
 use super::cut_masks::{CutMasks, MaskPart};
-use super::depth_source::{DepthAssignments, DepthSheets};
+use super::depth_source::{DepthAssignments, DepthSheets, DepthWish};
 use crate::models::ModelPicture;
 
-/// Decoding more pages side by side than this gains little and takes the cores of the rest of the game.
+/// Decoding more pages side by side than this gains little and takes the cores of the rest of the game. A decoded page is about 4 MB, so
+/// this also bounds the pages in flight at a few tens of MB.
 const MAX_DECODE_THREADS: usize = 8;
 
-/// The pixels of the sprites of one decoded page, by the sprite's place in the page's list; `None` once an image took them, or when they
-/// could not be cut.
-#[derive(Default)]
-struct CutPage {
-	sprites: Vec<Option<Vec<u8>>>,
-}
+/// The pixels of the sprites asked for from one page, by the sprite's place in the page's list; `None` for a sprite that could not be cut.
+type CutSprites = Vec<(SubTextureRef, Option<Vec<u8>>)>;
 
-/// Decodes a page and cuts out all its sprites. A page that cannot be decoded has no sprites.
-fn cut_page(
+/// Reads a page's image from its pack and cuts the wanted sprites out of it row by row, so the page is never held whole. A page that cannot
+/// be read or decoded has no sprites.
+// pzr:opt D390 a page is decoded row by row for the sprites asked for and dropped, not cut into every sprite and kept (276 render_scene shots byte for byte equal)
+fn cut_wanted(
 	packs: &TexturePacks,
 	page: usize,
-) -> CutPage {
-	let Ok(page_image) = decode_png(packs.page_png(page)) else {
-		return CutPage::default();
+	wanted: &[usize],
+) -> CutSprites {
+	let at = |sub| SubTextureRef {
+		page,
+		sub,
 	};
-	let sprites = (0..packs.sub_texture_count(page))
-		.map(|sub| {
-			let texture = packs.sub_texture(SubTextureRef {
-				page,
-				sub,
-			});
-			sub_texture_pixels(&page_image, texture).ok()
-		})
-		.collect();
-	CutPage {
-		sprites,
+	let textures: Vec<&SubTexture> = wanted.iter().map(|&sub| packs.sub_texture(at(sub))).collect();
+	let cut = packs.page_png(page).ok().and_then(|png| cut_sub_textures(&png, &textures).ok());
+	let mut cut = cut.unwrap_or_else(|| vec![None; wanted.len()]).into_iter();
+	wanted.iter().map(|&sub| (at(sub), cut.next().flatten())).collect()
+}
+
+/// The sub-textures asked for, grouped by page.
+fn wanted_by_page(pending: &[(&str, SubTextureRef)]) -> BTreeMap<usize, Vec<usize>> {
+	let mut wanted: BTreeMap<usize, Vec<usize>> = BTreeMap::new();
+	for (_, at) in pending {
+		wanted.entry(at.page).or_default().push(at.sub);
 	}
+	for subs in wanted.values_mut() {
+		subs.sort_unstable();
+		subs.dedup();
+	}
+	wanted
 }
 
 /// A sprite's trimmed image with its place inside the untrimmed frame.
@@ -67,9 +73,6 @@ pub struct SpriteLibrary {
 	depth_sheets: DepthSheets,
 	masks: CutMasks,
 	images: FastMap<String, Option<Arc<SpriteImage>>>,
-	/// The pixels of every sprite of the pages decoded so far that no image has taken yet, by page: a page is decoded once, whichever
-	/// of its sprites is asked for first.
-	cut_pages: FastMap<usize, CutPage>,
 	/// Packs that could not be read, for the run's manifest.
 	pub problems: Vec<String>,
 }
@@ -92,20 +95,21 @@ impl SpriteLibrary {
 			depth_sheets: DepthSheets::open(install),
 			masks: CutMasks::open(install),
 			images: FastMap::default(),
-			cut_pages: FastMap::default(),
 			problems,
 		}
 	}
 
-	/// Loads every named sprite not loaded yet. The pages they are on are decoded side by side on the machine's cores, and a page is decoded once
-	/// with all its sprites cut out, so a sprite asked for later from the same page costs no decoding. Names with no sub-texture stay missing.
+	/// Loads every named sprite not loaded yet. The pages they are on are read and decoded side by side on the machine's cores; each page is
+	/// decoded once for all the sprites asked for from it and dropped at once, so only the sprites themselves stay in memory. Names with no
+	/// sub-texture stay missing.
 	pub fn load<'a>(
 		&mut self,
 		names: impl IntoIterator<Item = &'a str>,
 	) {
 		let mut pending: Vec<(&str, SubTextureRef)> = Vec::new();
+		let mut queued: HashSet<&str> = HashSet::new();
 		for name in names {
-			if self.images.contains_key(name) {
+			if self.images.contains_key(name) || !queued.insert(name) {
 				continue;
 			}
 			match self.packs.find(name) {
@@ -115,28 +119,31 @@ impl SpriteLibrary {
 				}
 			}
 		}
-		let missing_pages: BTreeSet<usize> = pending
-			.iter()
-			.map(|(_, at)| at.page)
-			.filter(|page| !self.cut_pages.contains_key(page))
-			.collect();
-		self.decode_pages(missing_pages.into_iter().collect());
+		let mut cut = self.cut_sprites(wanted_by_page(&pending));
+		let mut with_pixels: Vec<(&str, SubTextureRef, Vec<u8>)> = Vec::new();
 		for (name, at) in pending {
-			if self.images.contains_key(name) {
-				continue;
+			match cut.remove(&at).flatten() {
+				Some(rgba) => with_pixels.push((name, at, rgba)),
+				None => {
+					self.images.insert(name.to_owned(), None);
+				}
 			}
-			let image = self.image_from_cut_page(name, at);
+		}
+		let depth = self.depth_levels_of(&with_pixels);
+		for ((name, at, rgba), depth) in with_pixels.into_iter().zip(depth) {
+			let image = self.image_from(name, at, rgba, depth);
 			self.images.insert(name.to_owned(), image.map(Arc::new));
 		}
 	}
 
-	/// Decodes the pages and cuts every sprite out of them, on up to [`MAX_DECODE_THREADS`] threads.
-	fn decode_pages(
-		&mut self,
-		pages: Vec<usize>,
-	) {
+	/// Cuts the wanted sprites out of their pages, on up to [`MAX_DECODE_THREADS`] threads.
+	fn cut_sprites(
+		&self,
+		wanted: BTreeMap<usize, Vec<usize>>,
+	) -> FastMap<SubTextureRef, Option<Vec<u8>>> {
+		let pages: Vec<(usize, Vec<usize>)> = wanted.into_iter().collect();
 		if pages.is_empty() {
-			return;
+			return FastMap::default();
 		}
 		let next = AtomicUsize::new(0);
 		let workers = std::thread::available_parallelism()
@@ -144,43 +151,61 @@ impl SpriteLibrary {
 			.min(MAX_DECODE_THREADS)
 			.min(pages.len());
 		let packs = &self.packs;
-		let decoded: Vec<(usize, CutPage)> = std::thread::scope(|scope| {
+		std::thread::scope(|scope| {
 			let handles: Vec<_> = (0..workers)
 				.map(|_| {
 					scope.spawn(|| {
 						let mut done = Vec::new();
-						while let Some(&page) = pages.get(next.fetch_add(1, Ordering::Relaxed)) {
-							done.push((page, cut_page(packs, page)));
+						while let Some((page, subs)) =
+							pages.get(next.fetch_add(1, Ordering::Relaxed))
+						{
+							done.extend(cut_wanted(packs, *page, subs));
 						}
 						done
 					})
 				})
 				.collect();
 			handles.into_iter().flat_map(|handle| handle.join().unwrap_or_default()).collect()
-		});
-		self.cut_pages.extend(decoded);
+		})
 	}
 
-	/// The image of a sprite whose page has been cut: takes the sprite's pixels out of the cut page and adds its depth levels.
-	fn image_from_cut_page(
+	/// The depth levels of the cut sprites, from the depth pictures of their tilesets: each picture is read once for all of them.
+	fn depth_levels_of(
 		&mut self,
+		sprites: &[(&str, SubTextureRef, Vec<u8>)],
+	) -> Vec<Option<Vec<u8>>> {
+		let wishes: Vec<DepthWish<'_>> = sprites
+			.iter()
+			.map(|(name, at, _)| {
+				let texture = self.packs.sub_texture(*at);
+				DepthWish {
+					depth_source: self.assignments.source_of(name),
+					offset: (texture.offset_x, texture.offset_y),
+					size: (texture.width.max(0) as u32, texture.height.max(0) as u32),
+					frame: (texture.frame_width, texture.frame_height),
+				}
+			})
+			.collect();
+		self.depth_sheets.levels_for(&wishes)
+	}
+
+	/// The image of a sprite whose pixels were cut and whose depth levels were read.
+	fn image_from(
+		&self,
 		name: &str,
 		at: SubTextureRef,
+		rgba: Vec<u8>,
+		depth: Option<Vec<u8>>,
 	) -> Option<SpriteImage> {
-		let rgba = self.cut_pages.get_mut(&at.page)?.sprites.get_mut(at.sub)?.take()?;
 		let texture = self.packs.sub_texture(at);
 		let (width, height) =
 			(u32::try_from(texture.width).ok()?, u32::try_from(texture.height).ok()?);
-		let offset = (texture.offset_x, texture.offset_y);
-		let frame = (texture.frame_width, texture.frame_height);
-		let source = self.assignments.source_of(name);
-		let depth = self.depth_sheets.levels_for(source, offset, (width, height), frame);
 		Some(SpriteImage {
 			name: name.to_owned(),
 			width,
 			height,
-			offset,
-			frame,
+			offset: (texture.offset_x, texture.offset_y),
+			frame: (texture.frame_width, texture.frame_height),
 			rgba,
 			depth,
 		})
@@ -271,6 +296,30 @@ impl SpriteLibrary {
 		}
 	}
 
+	/// Makes the sprite of a picture drawn for it alone (a floor item's model, `floor_items`), under its own name, unless the name has an image or
+	/// a remembered failure already. The picture lies in the frame of a tile sprite. Returns whether the name now has an image.
+	pub fn drawn_alone(
+		&mut self,
+		name: &str,
+		draw: impl FnOnce() -> Option<ModelPicture>,
+	) -> bool {
+		if let Some(made) = self.images.get(name) {
+			return made.is_some();
+		}
+		let image = draw().map(|picture| SpriteImage {
+			name: name.to_owned(),
+			width: picture.width,
+			height: picture.height,
+			offset: picture.offset,
+			frame: TILE_FRAME,
+			depth: Some(picture.depth),
+			rgba: picture.rgba,
+		});
+		let kept = image.is_some();
+		self.images.insert(name.to_owned(), image.map(Arc::new));
+		kept
+	}
+
 	/// A loaded sprite; `None` when the name has no image (or was not loaded).
 	pub fn get(
 		&self,
@@ -280,6 +329,8 @@ impl SpriteLibrary {
 	}
 }
 
+/// The frame of a tile sprite (projection.md S1): 128 by 256 pixels, the middle of the tile's diamond at (64, 224).
+const TILE_FRAME: (i32, i32) = (128, 256);
 /// The suffix of the name of a sprite replaced by the picture of its model.
 const MODEL_SUFFIX: &str = "@model";
 /// The suffix of the name of a sprite repainted with a mirrored picture.
@@ -377,6 +428,30 @@ mod tests {
 			rgba: [left, right].concat(),
 			depth: Some(vec![10, 20]),
 		}
+	}
+
+	#[test]
+	fn sprites_asked_for_are_grouped_by_page_without_repeats() {
+		let at = |page, sub| SubTextureRef {
+			page,
+			sub,
+		};
+		let pending = [("a", at(2, 5)), ("b", at(1, 9)), ("c", at(2, 3)), ("d", at(2, 5))];
+		let wanted = wanted_by_page(&pending);
+		assert_eq!(wanted.get(&1), Some(&vec![9]));
+		assert_eq!(wanted.get(&2), Some(&vec![3, 5]));
+		assert_eq!(wanted.len(), 2);
+	}
+
+	#[test]
+	fn names_that_no_pack_holds_stay_missing_and_are_remembered() {
+		let mut library = SpriteLibrary::with_packs(
+			TexturePacks::open(Path::new("no install here")),
+			Path::new("no install here"),
+		);
+		library.load(["no_such_sprite_0", "no_such_sprite_0"]);
+		assert!(library.get("no_such_sprite_0").is_none());
+		assert!(library.images.contains_key("no_such_sprite_0"));
 	}
 
 	#[test]

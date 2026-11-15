@@ -97,6 +97,23 @@ impl Lua {
 		Ok(lua)
 	}
 
+	/// Ends the VM now, whatever still holds a value of it. A native function that keeps a value of its own VM (through state it captured) is held
+	/// by that VM and holds the VM in turn, so the VM would never close by itself; the owner of a VM that is done calls this. Every handle on the VM is
+	/// dead afterwards: dropping one is harmless, using one panics.
+	pub fn close(&self) {
+		self.inner.state.close();
+		self.release_rust_side();
+	}
+
+	/// Lets go of what the VM's own bookkeeping holds: the class table's functions and the hooks capture engine state, and that state holds values of
+	/// this VM, so they are the other half of the cycle.
+	fn release_rust_side(&self) {
+		let classes = std::mem::take(&mut *self.inner.classes.borrow_mut());
+		let resolver = self.inner.resolver.replace(Rc::new(EveryHandleLive));
+		let logger = self.inner.logger.take();
+		drop((classes, resolver, logger));
+	}
+
 	pub(crate) fn from_inner(inner: Rc<Inner>) -> Lua {
 		Lua { inner }
 	}

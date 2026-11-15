@@ -15,7 +15,10 @@ use pz_platform::{
 	WindowResolution,
 };
 use pz_render_shared::projection::FollowedPosition;
-use pz_render_ui::{Background, HostInput, InterfaceTextures, PointerMode, UiFrame, UiPainter};
+use pz_render_shared::types::preview_scene::PreviewScene;
+use pz_render_ui::{
+	Background, ElementId, HostInput, InterfaceTextures, ModelSource, NoModels, PointerMode, UiFrame, UiPainter,
+};
 use pz_stages::FrameStage;
 
 use crate::display::{Display, Presented};
@@ -28,6 +31,7 @@ use crate::logic::options::Options;
 use crate::logic::summary::{RunSummary, WINDOW_TITLE, handle_capture, rest_pass};
 use crate::menu_input::InputFeed;
 use crate::play::{Play, PlayInput, PlayedPlace};
+use crate::preview_renderer::PreviewRenderer;
 use crate::run::{pixel_size, read_resource, run_frame, step_play, write_resource};
 use crate::scene_state::SceneState;
 use crate::window_gpu::open_for_window;
@@ -68,6 +72,20 @@ pub trait MenuFrames {
 	/// Whether the interface asked for the program to end (the menu's QUIT, `quitToDesktop`).
 	fn wants_to_stop(&self) -> bool {
 		false
+	}
+
+	/// The install folder the model previews of the interface read their bodies, clothes and clips from; none: the previews draw nothing.
+	fn install_folder(&self) -> Option<std::path::PathBuf> {
+		None
+	}
+
+	/// The scene of each model preview the frame draws (the elements its quads name), as the interface's settings and the character's look make
+	/// it now.
+	fn preview_scenes(
+		&mut self,
+		_frame: &UiFrame,
+	) -> Vec<(ElementId, PreviewScene)> {
+		Vec::new()
 	}
 
 	/// The game the interface entered, once it has: the window then shows its world under the interface, gives it the keys and the time of each
@@ -116,6 +134,7 @@ pub fn run_menu(
 		context: &gpu.context,
 	};
 	let mut painter = UiPainter::new(&gpu.context);
+	let mut previews = menu.install_folder().map(|install| PreviewRenderer::new(&gpu.context, &install));
 	let textures = menu.textures();
 	let mut feed = InputFeed::default();
 	let mut last_frame = Instant::now();
@@ -148,6 +167,9 @@ pub fn run_menu(
 		let last = stop
 			|| menu.wants_to_stop()
 			|| (options.frames > 0 && frames_presented(&runner) + 1 >= options.frames);
+		if let Some(renderer) = &mut previews {
+			renderer.set_scenes(menu.preview_scenes(&frame));
+		}
 		let capture = last && options.capture_or_report();
 		let shown = write_resource(&runner, |slot: &mut Late<Display>| {
 			show_frame(
@@ -156,6 +178,7 @@ pub fn run_menu(
 				&textures,
 				&frame,
 				behind.as_ref(),
+				previews.as_mut().map_or(&mut NoModels as &mut dyn ModelSource, |renderer| renderer),
 				world_shown,
 				capture,
 			)
@@ -237,23 +260,24 @@ fn show_frame(
 	textures: &Arc<InterfaceTextures>,
 	frame: &UiFrame,
 	behind: Option<&UiFrame>,
+	models: &mut dyn ModelSource,
 	world_shown: bool,
 	capture: bool,
 ) -> Result<Presented, String> {
 	let size = display.size();
 	if world_shown {
 		let target = display.overlay_target().create_view(&Default::default());
-		let _ = painter.paint(frame, textures, &target, size, Background::KeepTarget);
+		let _ = painter.paint_with_models(frame, textures, &target, size, Background::KeepTarget, models);
 		return display.present_overlay(capture);
 	}
 	let target = display.picture_target().create_view(&Default::default());
 	match behind {
 		Some(behind) => {
 			let _ = painter.paint(behind, textures, &target, size, Background::Clear(BACKGROUND));
-			let _ = painter.paint(frame, textures, &target, size, Background::KeepTarget);
+			let _ = painter.paint_with_models(frame, textures, &target, size, Background::KeepTarget, models);
 		}
 		None => {
-			let _ = painter.paint(frame, textures, &target, size, Background::Clear(BACKGROUND));
+			let _ = painter.paint_with_models(frame, textures, &target, size, Background::Clear(BACKGROUND), models);
 		}
 	}
 	display.present(capture)

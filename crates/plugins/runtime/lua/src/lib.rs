@@ -60,11 +60,13 @@ pub use pz_lua_classes::support::client::key_names::key_code_of_name;
 pub use pz_lua_classes::support::client::map_data_registry::{MapDataRegistry, RegistrationKind};
 pub use pz_lua_classes::support::client::started_world::{StartPlace, StartedWorld};
 pub use pz_lua_classes::support::client::zone_book::{ZoneBook, ZoneKind};
+pub use pz_lua_classes::support::loot::tables_reader::read_tables as read_loot_tables;
 pub use pz_lua_classes::support::random_seed::random_seed_from;
 pub use pz_lua_classes::support::handles::{
 	CHARACTER_KIND, character_bits, character_of, handle_status,
 };
 pub use pz_lua_classes::support::sound::SharedBackend;
+pub use pz_lua_classes::support::client::model_preview_state::ModelPreviewState;
 pub use types::character_dress::{CharacterDress, WornGarment};
 pub use types::game_link::GameLink;
 pub use types::game_speed::GameSpeed;

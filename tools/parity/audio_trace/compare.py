@@ -44,8 +44,9 @@ MIN_TOLERANCE_FRAMES = 1
 # the stock and ours sets itself, and the start-up commands whose arguments the trace does not show (spec/QUESTIONS.md audio.ui.boot.001).
 UNCOMPARED = ("EventInstance_SetUserData", "System_FlushCommands", "Studio_System_FlushCommands", "System_SetOutput", "System_SetAdvancedSettings",
               "System_CreateDSP", "DSP_SetBypass", "ChannelGroup_AddDSP", "System_SetReverbProperties")
-# One command under two names (the stock's pause goes through the channel call on a group's handle, its resume through the group call).
-ALIASES = {"Channel_SetPaused": "ChannelGroup_SetPaused"}
+# One command under two names (the stock's pause goes through the channel call on a group's handle, its resume through the group call; the stock
+# loads a bank from its file, ours maps the file and loads it in place so the samples are not copied into the heap, D380: the same bank, named by its path).
+ALIASES = {"Channel_SetPaused": "ChannelGroup_SetPaused", "System_LoadBankMemory": "System_LoadBankFile"}
 # The arguments that carry the behaviour of a command; the rest (handles, pointers, the arguments of Set3DAttributes) are not compared.
 BOOT_PHASE = "boot"
 # The sub-sound lengths of the one-shot events of the interface in milliseconds (shortest, longest), spec/audio/ui.md UA34 (probe EL).

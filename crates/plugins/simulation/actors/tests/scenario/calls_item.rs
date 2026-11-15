@@ -35,6 +35,9 @@ impl Run<'_> {
 		if let Some(result) = self.drainable_call(item, function, args) {
 			return result;
 		}
+		if function == "getFluidContainer" {
+			return Ok(Value::ItemFluids(item));
+		}
 		Err(format!("item has no method {function}"))
 	}
 
@@ -182,6 +185,14 @@ fn food_value(
 		"getHungChange" => Ok(Value::float(food.stored_hunger())),
 		"getHungerChange" => Ok(Value::float(food.hunger_change(quirks))),
 		"getThirstChange" => Ok(Value::float(food.thirst_change())),
+		"getCalories" => Ok(Value::float(food.calories())),
+		"getLipids" => Ok(Value::float(food.lipids())),
+		"getCarbohydrates" => Ok(Value::float(food.carbohydrates())),
+		"getProteins" => Ok(Value::float(food.proteins())),
+		"getFoodSicknessChange" => Ok(Value::float(food.food_sickness_change())),
+		"getPoisonPower" => Ok(Value::float(food.poison_power())),
+		"getFluReduction" => Ok(Value::int(food.flu_reduction())),
+		"getPainReduction" => Ok(Value::int(food.pain_reduction())),
 		"getStressChange" => Ok(Value::float(food.stress_change())),
 		"getEnduranceChange" => Ok(Value::float(food.endurance_change())),
 		"getBoredomChange" => Ok(Value::float(food.boredom_change())),
@@ -192,6 +203,14 @@ fn food_value(
 		}),
 		"setHungChange" => args[0].as_f32().map(|hunger| {
 			food.set_stored_hunger(hunger);
+			Value::Nil
+		}),
+		"setHeat" => args[0].as_f32().map(|heat| {
+			food.set_heat(heat);
+			Value::Nil
+		}),
+		"setFrozen" => args[0].as_bool().map(|flag| {
+			food.set_frozen(flag);
 			Value::Nil
 		}),
 		"setCooked" => args[0].as_bool().map(|flag| {

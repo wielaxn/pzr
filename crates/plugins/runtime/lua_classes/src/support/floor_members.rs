@@ -26,20 +26,26 @@ pub fn world_objects(
 	c: &Ctx<'_, '_>,
 	square: Square,
 ) -> Result<Return, Exception> {
-	let items: Vec<ItemId> = c
-		.host
-		.world()?
-		.items()
-		.floor_items(floor_square(square))
-		.iter()
-		.map(|lying| lying.item)
-		.collect();
-	let values = items
+	let values = world_object_targets(c, square)?
 		.into_iter()
-		.map(|item| object_value(c, Target::WorldItem(item)))
+		.map(|target| object_value(c, target))
 		.collect::<Result<Vec<_>, _>>()
 		.map_err(|e| fail(e.0))?;
 	Ok(c.host.client().lists.make(LIST_CLASS, values))
+}
+
+/// The world objects of the items on the square's floor, in the order they were put there.
+pub fn world_object_targets(
+	c: &Ctx<'_, '_>,
+	square: Square,
+) -> Result<Vec<Target>, Exception> {
+	let world = c.host.world()?;
+	let items = world.items();
+	Ok(items
+		.floor_items(floor_square(square))
+		.iter()
+		.map(|lying| Target::WorldItem(lying.item))
+		.collect())
 }
 
 /// `getWorldItem`: the world object of the item when it lies on a floor, else nil.

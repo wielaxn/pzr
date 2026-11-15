@@ -4,7 +4,7 @@
 use pz_assets::{InterfaceTextures, PictureId, ResolvedTexture};
 use pz_render_shared::gpu::{GpuContext, GpuError};
 use pz_render_shared::output::Picture;
-use pz_ui::{Quad, UiFrame};
+use pz_ui::{Quad, UiFrame, model_element};
 
 use crate::pictures::GpuPictures;
 use crate::pipelines::{COLOUR_FORMAT, PipelineKey, Pipelines, STENCIL_FORMAT};
@@ -28,6 +28,30 @@ pub enum Background {
 	Clear([f64; 4]),
 	/// The target keeps what it holds: the frame is laid over it.
 	KeepTarget,
+}
+
+/// Where the pictures of the model previews come from: the engine's 3D pass, which draws the character of a preview element into a picture of the
+/// element's size (spec/ui/drawing.md D38).
+pub trait ModelSource {
+	/// The picture of the preview element `element`, `size` pixels, its colour multiplied by its alpha; none when the element shows nothing.
+	fn model_picture(
+		&mut self,
+		element: pz_ui::ElementId,
+		size: (u32, u32),
+	) -> Option<wgpu::TextureView>;
+}
+
+/// A source with no model: the quads of the previews are left off.
+pub struct NoModels;
+
+impl ModelSource for NoModels {
+	fn model_picture(
+		&mut self,
+		_element: pz_ui::ElementId,
+		_size: (u32, u32),
+	) -> Option<wgpu::TextureView> {
+		None
+	}
 }
 
 /// What a paint did, for tests and logs.
@@ -103,7 +127,21 @@ impl UiPainter {
 		size: (u32, u32),
 		background: Background,
 	) -> PaintReport {
+		self.paint_with_models(frame, textures, target, size, background, &mut NoModels)
+	}
+
+	/// The same, with the pictures of the frame's model previews asked of `models`.
+	pub fn paint_with_models(
+		&mut self,
+		frame: &UiFrame,
+		textures: &InterfaceTextures,
+		target: &wgpu::TextureView,
+		size: (u32, u32),
+		background: Background,
+		models: &mut dyn ModelSource,
+	) -> PaintReport {
 		let plan = plan_frame(frame, &mut self.clip);
+		self.take_model_pictures(&plan.quads, models);
 		let mut vertices: Vec<Vertex> = Vec::new();
 		let mut commands = Vec::new();
 		let mut report = PaintReport {
@@ -144,6 +182,27 @@ impl UiPainter {
 		self.context.read_texture_rgba(&texture, size)
 	}
 
+	/// Asks `models` for the picture of each model preview the frame draws; a quad whose preview has none is left off.
+	fn take_model_pictures(
+		&mut self,
+		quads: &[Quad],
+		models: &mut dyn ModelSource,
+	) {
+		self.pictures.clear_models();
+		for quad in quads {
+			let Some(id) = quad.picture else {
+				continue;
+			};
+			let Some(element) = model_element(id) else {
+				continue;
+			};
+			let size = (quad.uvs[2][0] as u32, quad.uvs[2][1] as u32);
+			if let Some(view) = models.model_picture(element, size) {
+				self.pictures.set_model(&self.context, &self.pipelines, id, &view, size);
+			}
+		}
+	}
+
 	fn build_commands(
 		&mut self,
 		step: &Step,
@@ -172,6 +231,7 @@ impl UiPainter {
 					key: PipelineKey::Draw {
 						clip_test: state.clip_test,
 						alpha_test: state.alpha_test,
+						premultiplied: picture.is_some_and(|id| model_element(id).is_some()),
 					},
 					reference: state.reference,
 					picture: *picture,

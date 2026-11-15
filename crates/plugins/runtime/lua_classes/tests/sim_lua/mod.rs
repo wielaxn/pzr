@@ -11,6 +11,7 @@
 
 mod cases_lua;
 mod inputs;
+mod sprites;
 
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -21,6 +22,7 @@ use pz_actors::headless::{CharacterHost, HostSetup};
 use pz_lua::{Lua, LuaOptions, Value};
 use pz_lua_classes::SurfaceList;
 use pz_lua_classes::sim_api::SimApi;
+use pz_lua_classes::support::host::Host;
 use pz_probe_kit::config::repo_root;
 use pz_probe_kit::sim_cases::{Group, case_lines, latest_results, reads_agree, tolerance_of_read};
 use serde_json::Value as Json;
@@ -69,6 +71,8 @@ pub struct Engine {
 	/// The messages of the bridge's log (rejected calls and engine failures).
 	pub log: Rc<RefCell<Vec<String>>>,
 	pub world: Rc<RefCell<CharacterHost>>,
+	/// The host the classes run against (the objects scripts made, the sprites).
+	pub host: Rc<Host>,
 }
 
 /// A fresh world and a VM that runs against it, with the classes alone (no surface list).
@@ -94,17 +98,21 @@ pub fn engine_over(
 			..HostSetup::default()
 		},
 	)));
-	world.borrow_mut().set_item_acceptor(Box::new(inputs::ShippedAcceptFunctions));
 	let lua = Lua::new(LuaOptions::default()).map_err(|e| e.to_string())?;
 	let log = Rc::new(RefCell::new(Vec::new()));
 	let sink = log.clone();
 	lua.set_logger(move |entry| sink.borrow_mut().push(entry.message.clone()));
 	let api = SimApi::new(world.clone(), inputs.sim_inputs(BOT_POSITION));
+	if let Some(definitions) = &inputs.sprites {
+		api.host().client().sprites.borrow_mut().use_definitions(definitions.clone());
+	}
 	api.install(&lua, surface).map_err(|e| e.to_string())?;
+	lua.exec(inputs::KEY_RING_ACCEPT_FUNCTION, "=accept").map_err(|e| e.to_string())?;
 	Ok(Engine {
 		lua,
 		log,
 		world,
+		host: api.host().clone(),
 	})
 }
 
@@ -170,8 +178,19 @@ pub fn run_case_file_over(
 	file: &str,
 	report_name: &str,
 ) -> Group {
-	let run_name = format!("{folder}_{file}");
-	let Some(results) = latest_results(&run_name) else {
+	run_case_file_against(inputs, surface, folder, file, &format!("{folder}_{file}"), report_name)
+}
+
+/// As [`run_case_file_over`], against the golden run of another name (a case file that was run as part of a larger one).
+pub fn run_case_file_against(
+	inputs: &Inputs,
+	surface: &SurfaceList,
+	folder: &str,
+	file: &str,
+	run_name: &str,
+	report_name: &str,
+) -> Group {
+	let Some(results) = latest_results(run_name) else {
 		let reason = format!("no golden oracle run `{run_name}` under .local/golden/sim");
 		eprintln!("{reason}: {file} not compared");
 		return Group::skipped(report_name, reason);

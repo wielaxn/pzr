@@ -1,5 +1,7 @@
 //! The cell header `X_Y.lotheader` (spec map-files.md H1 to H7, Z1).
 
+use std::sync::Arc;
+
 use super::MapFileError;
 use super::bytes::ByteReader;
 use super::grid::{CELL_SQUARES, CHUNK_SQUARES, CHUNKS_PER_CELL, CellPos, chunk_x_major_index};
@@ -66,7 +68,7 @@ pub struct CellHeader {
 	pub cell: CellPos,
 	pub version: i32,
 	/// The cell's tile table, trimmed (H3).
-	pub tiles: Vec<String>,
+	pub tiles: Vec<Arc<str>>,
 	pub lowest_level: i32,
 	pub highest_level: i32,
 	pub rooms: Vec<RoomRecord>,
@@ -113,6 +115,7 @@ pub fn read_cell_header(bytes: &[u8], cell: CellPos) -> Result<CellHeader, MapFi
 		return Err(MapFileError::new(format!("unsupported version {version}")));
 	}
 	let tiles = read_tile_table(&mut reader).ok_or_else(|| short("the tile table"))?;
+	let tiles = tiles.into_iter().map(Arc::from).collect();
 	if version == FIRST_VERSION {
 		reader
 			.take(VERSION_0_GAP_BYTES)

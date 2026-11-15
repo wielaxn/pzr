@@ -6,7 +6,6 @@ use crate::logic::test_support::one;
 use crate::logic::tunables::Tunables;
 use pz_data_items::items::ItemLoad;
 
-
 fn scripts() -> ItemLoad {
 	one("module T {
 		item Stuff { ItemType = base:normal, Weight = 0.5, }

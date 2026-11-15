@@ -1167,6 +1167,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
 
 [[package]]
+name = "libmimalloc-sys"
+version = "0.1.49"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6a45a52f43e1c16f667ccfe4dd8c85b7f7c204fd5e3bf46c5b0db9a5c3c0b8e9"
+dependencies = [
+ "cc",
+]
+
+[[package]]
 name = "litrs"
 version = "1.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1244,6 +1253,15 @@ name = "memchr"
 version = "2.8.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
+
+[[package]]
+name = "mimalloc"
+version = "0.1.52"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2d4139bb28d14ad1facf21d5eb8825051b326e172d216b39f6d31df53cc97862"
+dependencies = [
+ "libmimalloc-sys",
+]
 
 [[package]]
 name = "miniz_oxide"
@@ -1518,6 +1536,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "pz-allocator"
+version = "0.1.0"
+dependencies = [
+ "libc",
+ "mimalloc",
+ "rpmalloc",
+ "tikv-jemalloc-sys",
+ "tikv-jemallocator",
+]
+
+[[package]]
 name = "pz-animals"
 version = "0.1.0"
 
@@ -1557,6 +1586,7 @@ dependencies = [
 name = "pz-audio"
 version = "0.1.0"
 dependencies = [
+ "libc",
  "libloading",
  "pz-actors",
  "pz-core",
@@ -1592,6 +1622,7 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "pz-actors",
+ "pz-allocator",
  "pz-animation",
  "pz-audio",
  "pz-camera",
@@ -1617,6 +1648,7 @@ dependencies = [
  "pz-session",
  "pz-stages",
  "pz-time",
+ "pz-vision",
  "pz-world",
  "serde_json",
 ]
@@ -1875,6 +1907,7 @@ dependencies = [
  "pz-lua",
  "pz-lua-classes",
  "pz-options",
+ "pz-player",
  "pz-probe-kit",
  "pz-stages",
  "pz-time",
@@ -1895,6 +1928,7 @@ dependencies = [
  "pz-climate",
  "pz-core",
  "pz-data",
+ "pz-data-appearance",
  "pz-data-characters",
  "pz-data-entity-scripts",
  "pz-data-items",
@@ -1905,6 +1939,7 @@ dependencies = [
  "pz-input",
  "pz-items",
  "pz-lua",
+ "pz-nav",
  "pz-options",
  "pz-probe-kit",
  "pz-settings",
@@ -2019,6 +2054,7 @@ dependencies = [
 name = "pz-probe-kit"
 version = "0.1.0"
 dependencies = [
+ "pz-allocator",
  "pz-core",
  "serde",
  "serde_json",
@@ -2047,8 +2083,12 @@ version = "0.1.0"
 dependencies = [
  "png",
  "pz-assets",
+ "pz-content",
  "pz-core",
+ "pz-data",
+ "pz-data-items",
  "pz-data-models",
+ "pz-data-presentation",
  "pz-data-tiles",
  "pz-entities",
  "pz-light",
@@ -2091,6 +2131,7 @@ dependencies = [
 name = "pz-render-window"
 version = "0.1.0"
 dependencies = [
+ "pz-allocator",
  "pz-audio",
  "pz-camera",
  "pz-core",
@@ -2394,6 +2435,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "rpmalloc"
+version = "0.2.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "86179c13cdc0bcedbb60e63c1aebe3bac82162ddfa746320de6dcea31ebe2b06"
+dependencies = [
+ "rpmalloc-sys",
+]
+
+[[package]]
+name = "rpmalloc-sys"
+version = "0.2.3+b097fd0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8d4b7d5e225a53887ee57fcec492eaf114b8e290f7072d035adc6ddd6810b67b"
+dependencies = [
+ "cc",
+ "libc",
+ "pkg-config",
+]
+
+[[package]]
 name = "rustc-hash"
 version = "1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2681,6 +2742,26 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1ad99c4c6d32803332c548b1af0540b357b3f5fc0be8f6c6bfe8b2e6ae784070"
 dependencies = [
  "cfg-if",
+]
+
+[[package]]
+name = "tikv-jemalloc-sys"
+version = "0.7.1+5.3.1-0-g81034ce1f1373e37dc865038e1bc8eeecf559ce8"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1a2825c78386b4ae0314074867860ba9577875de945f05992c38815cbec327f0"
+dependencies = [
+ "cc",
+ "libc",
+]
+
+[[package]]
+name = "tikv-jemallocator"
+version = "0.7.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "249f09e49ab1609436f34c776e84231bead18d6a955f119f939bdc1d847561bd"
+dependencies = [
+ "libc",
+ "tikv-jemalloc-sys",
 ]
 
 [[package]]

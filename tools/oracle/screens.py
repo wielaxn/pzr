@@ -260,6 +260,10 @@ def scenes_file(scenes, mode, discover):
             lines.append(f"opt|stat|{name}|{value}")
         for name in s.get("traits", []):
             lines.append(f"opt|trait|{name}")
+        for name, value in s.get("dress", {}).items():       # the description of the character (female, hair, haircolor, beard, skin, bodyhair), set once per scene
+            lines.append(f"opt|dress|{name}|{value}")
+        for item_type in s.get("worn", []):                  # the starting worn list, in order
+            lines.append(f"opt|worn|{item_type}")
         if s.get("phase_settle"):
             lines.append(f"opt|psettle|{s['phase_settle']}")
         if s.get("trace"):
@@ -295,9 +299,19 @@ def scenes_file(scenes, mode, discover):
                 lines.append("|".join(["pwatch", str(w["x"]), str(w["y"]), str(w.get("z", s["z"]))]))
             for name, value in ph.get("climate", {}).items():
                 lines.append(f"pclim|{name}|{value}")
+            for name, value in ph.get("bool", {}).items():             # a climate boolean for this phase and the ones after it (BOOL_IS_SNOW)
+                lines.append(f"pbool|{name}|{1 if value else 0}")
+            if "snow" in ph:                                          # the snow cover target of the ground, 0 to 100 (-1 gives it back)
+                lines.append(f"psnow|{ph['snow']}")
+            for name, value in ph.get("puddles", {}).items():         # puddle values (FLOAT_WETGROUND, FLOAT_PUDDLESSIZE, FLOAT_MUDDYPUDDLES), "off" gives one back
+                lines.append(f"ppud|{name}|{value}")
             for name, cols in ph.get("climate_colours", {}).items():     # a colour for this phase and the ones after it: ext, int, alpha (exterior, interior)
                 ea, ia = cols.get("alpha", (1.0, 1.0))
                 lines.append("|".join(["pcolour", name] + [str(v) for v in list(cols["ext"]) + [ea] + list(cols["int"]) + [ia]]))
+            for arg in ph.get("takeoff", []):                         # take off the worn item of this type, full type or body location through the shipped action
+                lines.append(f"pact|takeoff|0|0|0|{arg}")
+            for arg in ph.get("wear", []):                            # wear a new item of this type through the shipped action
+                lines.append(f"pact|wear|0|0|0|{arg}")
             for a in ph.get("acts", []):
                 lines.append("|".join(["pact", a["kind"], str(a.get("x", 0)), str(a.get("y", 0)), str(a.get("z", s["z"])), str(a.get("arg", ""))]))
             for l in ph.get("lamps", []):
@@ -657,7 +671,7 @@ def finish_scene(scene, rows, ready, shot, span, out_dir, args, meta):
     checks = sidecar_checks(scene, ready, proj, stable, shot, args.size, frames)
     vis = visibility_rows(rows, scene["name"], phase)
     warm = [r for r in rows if r.get("kind") == "warm" and r.get("scene") == scene["name"]]
-    sidecar = {"warm": warm[-1] if warm else None, "scene": scene, "phase": ready and {k: ready.get(k) for k in ("phase", "phase_name", "phase_count", "phase_tiles")},
+    sidecar = {"warm": warm[-1] if warm else None, "scene": scene, "phase": ready and {k: ready.get(k) for k in ("phase", "phase_name", "phase_count", "phase_tiles", "worn")},
                "visibility": vis[-1] if vis else None, "resolution": args.size, "screenshot": shot.name, "debug_options_active": bool(args.use_debug), "screenshot_sha256": sha256(shot),
                "game_time": {"hour": proj["camera"]["hour"], "start_month": 7, "start_day": 9} if proj else None,
                "zoom": proj["camera"]["zoom"] if proj else None, "zombies_in_world": frames[-1]["zombies"] if frames else None, "strays_removed": frames[-1].get("strays_removed") if frames else None,

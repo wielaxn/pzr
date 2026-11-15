@@ -31,19 +31,20 @@ noise	0	0	0	14	loose files only	4	3
 ownership	0	0	0	191	loose files only	1	7
 physics	0	0	0	10	loose files only	0	4
 player	0	0	0	33	loose files only	0	1
-player_motion	25	23	0	3110		1	9
+player_motion	36	34	0	5227		1	10
 protocol_codec	0	0	0	2	loose files only	0	0
 recipes_dump	11	2	9	41		1	2
 render	0	0	0	62	loose files only	0	0
 save	0	0	0	5457	loose files only	0	1
-screens	225	179	43	12807	74 x pre-fix screens run (our mod threw Lua errors; red ERROR box in shots)	2	19
+screens	231	184	44	13015	74 x pre-fix screens run (our mod threw Lua errors; red ERROR box in shots)	2	19
 scripts_dump	30	10	20	105		1	7
-sim	548	503	45	2192	120 x older sim tool (no resources block)	360	44
+sim	602	557	45	2408	120 x older sim tool (no resources block)	366	45
 smoke	6	1	5	18		1	0
 spawn_draw	0	0	0	6	loose files only	0	0
 texturepacks_ref	0	0	0	3	loose files only	1	1
 tiles_dump	3	3	0	9		1	10
 traversal	0	0	0	2	loose files only	0	0
+vision_smooth	0	0	0	2	loose files only	0	0
 world_interaction	0	0	0	12	loose files only	0	0
 world_region	5	5	0	15		1	1
 zombies	33	33	0	448		4	12

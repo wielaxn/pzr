@@ -13,6 +13,7 @@ use crate::ecs::resources::character_models::CharacterModels;
 use crate::ecs::resources::context::RenderContext;
 use crate::ecs::resources::gpu::Gpu;
 use crate::ecs::resources::held::HeldSlot;
+use crate::ecs::resources::item_models::ItemModelCache;
 use crate::ecs::resources::output::PictureOutput;
 use crate::ecs::resources::phase_times::PhaseTimes;
 use crate::ecs::resources::placeholder_pictures::PlaceholderPictures;
@@ -128,6 +129,7 @@ impl Plugin for RendererPlugin {
 		ctx.resources.insert(PlaceholderPictures::new());
 		ctx.resources.insert(CharacterModels::at(self.install.clone()));
 		ctx.resources.insert(PlayedBody::default());
+		ctx.resources.insert(ItemModelCache::default());
 		ctx.resources.insert(PlayerLight::default());
 		ctx.resources.insert(ReadCasters::default());
 

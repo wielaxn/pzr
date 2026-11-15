@@ -15,4 +15,8 @@ pub struct HeldGaitKeys {
 	pub sneak: bool,
 	/// The sneak key went down in this frame.
 	pub sneak_pressed: bool,
+	/// The interact key is down (the sampler of the player counts the time it is held).
+	pub interact: bool,
+	/// The shift key is down with it: the key's door and window results become curtain results (the run key, left shift by default).
+	pub interact_shift: bool,
 }

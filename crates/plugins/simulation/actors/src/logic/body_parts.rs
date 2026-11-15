@@ -74,6 +74,30 @@ impl BodyPart {
 		}
 	}
 
+	/// The key of the text that names the part to the player (the data file `IG_UI` has one per part, in the game's order).
+	// pzr:dev D481 the player-facing name of each part is the text of the health-panel key for it; which key the original uses for a part is not measured
+	pub fn display_text_key(self) -> &'static str {
+		match self {
+			BodyPart::HandLeft => "IGUI_health_Left_Hand",
+			BodyPart::HandRight => "IGUI_health_Right_Hand",
+			BodyPart::ForearmLeft => "IGUI_health_Left_Forearm",
+			BodyPart::ForearmRight => "IGUI_health_Right_Forearm",
+			BodyPart::UpperArmLeft => "IGUI_health_Left_Upper_Arm",
+			BodyPart::UpperArmRight => "IGUI_health_Right_Upper_Arm",
+			BodyPart::TorsoUpper => "IGUI_health_Upper_Torso",
+			BodyPart::TorsoLower => "IGUI_health_Lower_Torso",
+			BodyPart::Head => "IGUI_health_Head",
+			BodyPart::Neck => "IGUI_health_Neck",
+			BodyPart::Groin => "IGUI_health_Groin",
+			BodyPart::UpperLegLeft => "IGUI_health_Left_Thigh",
+			BodyPart::UpperLegRight => "IGUI_health_Right_Thigh",
+			BodyPart::LowerLegLeft => "IGUI_health_Left_Shin",
+			BodyPart::LowerLegRight => "IGUI_health_Right_Shin",
+			BodyPart::FootLeft => "IGUI_health_Left_Foot",
+			BodyPart::FootRight => "IGUI_health_Right_Foot",
+		}
+	}
+
 	/// The part with this Lua name.
 	pub fn from_name(name: &str) -> Option<BodyPart> {
 		BodyPart::ALL.into_iter().find(|part| part.name() == name)
@@ -191,6 +215,15 @@ mod tests {
 		for part in BodyPart::ALL {
 			assert_eq!(BodyPart::from_name(part.name()), Some(part));
 		}
+	}
+
+	#[test]
+	fn every_part_has_its_own_display_text_key() {
+		let mut keys: Vec<_> = BodyPart::ALL.iter().map(|part| part.display_text_key()).collect();
+		keys.sort_unstable();
+		keys.dedup();
+		assert_eq!(keys.len(), BODY_PART_COUNT);
+		assert_eq!(BodyPart::UpperLegLeft.display_text_key(), "IGUI_health_Left_Thigh");
 	}
 
 	#[test]

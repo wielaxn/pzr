@@ -83,15 +83,18 @@ shoulder twist, not the pointer, not the keyed direction (V37 a, c; the head swi
 cone does not follow it). `pz-animation`'s `set_look_angle` writes it once per update as `LookInputs { look_degrees }` after `step_twist_angles`;
 `pz-vision` keeps no twist state, no cap and no growth of its own (the twist law is the animation's, AC19: 6.19 degrees an update, maximum 15 on
 the move and strafing with the aim held, 45 only in the standing aim stance, 5 in the turning clips). `set_look_vector` makes it the viewer's
-look vector, `remember_view_moment` keeps the place, axis and cone value of the last updates and `shape_view` hands the flags the view of 6
-updates earlier (`LookTunables::sight_lag_updates`; 7 is within 0.4 degrees, the stock's own is 6.5 on average because it refreshes the flags
-every fourth update, QUESTIONS `render.vision.lookangle.003`). A viewer without `LookInputs` and `ViewHistory` keeps the old behaviour (its look
-at once). If the head look-around mode is added later it adds its horizontal offset to the look angle (not measured, V37).
+look vector, `remember_view_moment` keeps the place, axis and cone value of the last updates, and the flags of a looking viewer are renewed by a
+timer (`FlagTimer`, `logic/refresh.rs`, `advance_flag_timer`; `vision-smooth.md` VS1, deviation D600): once every `1 / lightFPS` seconds of the
+run's clock (4 updates at 60 a second, 2 at 30, the first renewal at the viewer's first update), from the view `LookTunables::sight_age_seconds`
+(0.090 s: 5 updates at 60 a second, 3 at 30) before it; `shape_view`, `work_out_sight` and `remember_seen_squares` act only at a renewal, so the flags
+and the seen memory hold between renewals and change in one step. The flags an update reads are 6.5 updates old on average at 60 a second, as the
+stock's are (QUESTIONS `render.vision.lookangle.003`). A viewer without `LookInputs`, `ViewHistory` and `FlagTimer` has its flags every update from
+its look at once. If the head look-around mode is added later it adds its horizontal offset to the look angle (not measured, V37).
 
 For the renderer (V37 f): `PlayerLooks` (resource, `ecs/resources/player_looks.rs`, written by `publish_player_looks` after the flags are worked
-out) holds per local player the place and the unlagged look vector of this update (the axis of the vision polygon's shadow) and the lagged
-`ViewMoment` the flags came from (what the lit squares, the fading characters and the seen memory follow). The polygon takes `look`, the rest the
-flags. The near circle is the detection range times one minus the effective fatigue (2.5 times the stat above 0.6): the 16 brackets of V18 are a
+out) holds per local player the place and the unlagged look vector of this update (the axis of the vision polygon's shadow) and the
+`ViewMoment` the standing flags were renewed from (what the lit squares, the fading characters and the seen memory follow). The polygon takes `look`, the rest the
+flags. The client gives the played character a viewer (`play/spawn_player.rs`) and hands `flagged` to the window as `ViewDescription::flagged`; the window's `player_sight` works the seen memory's and the cut-aways' can-see flags out from that view and not from the picture's own place and facing; the polygon is cast along the look of the frame (`PlayedBody::view_axis`). The near circle is the detection range times one minus the effective fatigue (2.5 times the stat above 0.6): the 16 brackets of V18 are a
 unit test. Checks: `tests/look_replay.rs` replays the rules over the stock's own body and twist angles (the java agent's trace of the face probe
 runs, `pz_probe_kit::cone_face`) per group of V37 b and compares the cone's axis fitted to our flags with the one fitted to the stock's
 (`pz_probe_kit::cone_fit`): as near as the stock's own flags are to its Lua look vector (1.9 to 5.4 degrees rms per case, at most 0.5 more), the

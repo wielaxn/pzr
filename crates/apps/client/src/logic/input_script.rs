@@ -7,10 +7,12 @@
 //! {"u":70,"keys":"RA"}
 //! ```
 //!
+//! A head may also carry `"box":[x0,y0,x1,y1]`, the squares the flag log (`--flag-log`) writes for each update.
+//!
 //! `facing` is the way the character stands from the first update of the settle, a vector in world east and south (`[0,1]` south, `[-1,0]`
 //! west); a head without it leaves the character at the game's own start facing.
 //!
-//! `keys` is a set of letters: W A S D (forward, left, backward, right), R run, P sprint, C sneak. A line replaces the set from its update
+//! `keys` is a set of letters: W A S D (forward, left, backward, right), R run, P sprint, C sneak, E interact. A line replaces the set from its update
 //! on. Update 0 is the first update after the settle: the player stands still for `settle` updates before it.
 //!
 //! A pointer line, `{"u":-50,"mouse":[400,0],"button":"right"}`, says where the pointer is (`mouse`: pixels on the screen from the
@@ -20,7 +22,7 @@
 use serde_json::Value;
 
 /// The letters of the keys a script may hold.
-const KEY_LETTERS: &str = "WASDRPC";
+const KEY_LETTERS: &str = "WASDRPCE";
 
 /// The keys held at one update.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -32,6 +34,8 @@ pub struct ScriptKeys {
 	pub run: bool,
 	pub sprint: bool,
 	pub sneak: bool,
+	/// The interact key.
+	pub interact: bool,
 	/// The aim button (the right mouse button) is held.
 	pub aim: bool,
 	/// Where the pointer is, in screen pixels from the character's place (x right, y down); `None` until a line says.
@@ -68,6 +72,7 @@ impl ScriptKeys {
 			run: held('R'),
 			sprint: held('P'),
 			sneak: held('C'),
+			interact: held('E'),
 			aim: false,
 			pointer: None,
 			pan: false,
@@ -88,6 +93,9 @@ pub struct InputScript {
 	pub updates: u64,
 	/// The script updates the head lists in `shots`: where the stock takes its pictures and bone dumps, and `--bone-dump` writes its files.
 	pub shots: Vec<u64>,
+	/// The squares the flag log (`--flag-log`) writes at every update, `[x0, y0, x1, y1]` on the level of `start` (the head's `"box"`); `None`: 27 by 21 squares
+	/// round the start place.
+	pub flag_box: Option<[i32; 4]>,
 	/// The key sets in the order of their update numbers.
 	changes: Vec<(i64, ScriptKeys)>,
 	/// The pointer states (aim button, place) in the order of their update numbers.
@@ -120,6 +128,7 @@ impl InputScript {
 			settle: head["settle"].as_u64().unwrap_or(0),
 			updates: head["updates"].as_u64().ok_or("the scenario line needs \"updates\"")?,
 			shots: shots_of(&head)?,
+			flag_box: box_of(&head)?,
 			changes: Vec::new(),
 			pointer_changes: Vec::new(),
 		};
@@ -247,6 +256,18 @@ pub fn screen_offset_to_world(
 	let (east, south) = pointer_world_offset(dx, dy);
 	let length = east.hypot(south);
 	(length > 0.0).then(|| (east / length, south / length))
+}
+
+fn box_of(head: &Value) -> Result<Option<[i32; 4]>, String> {
+	let Some(corners) = head.get("box") else {
+		return Ok(None);
+	};
+	let list =
+		corners.as_array().filter(|list| list.len() == 4).ok_or("\"box\" is [x0, y0, x1, y1]")?;
+	let corner = |index: usize| {
+		list[index].as_i64().map(|v| v as i32).ok_or("\"box\" is [x0, y0, x1, y1] in whole squares")
+	};
+	Ok(Some([corner(0)?, corner(1)?, corner(2)?, corner(3)?]))
 }
 
 fn start_of(head: &Value) -> Result<(f64, f64, i32), String> {

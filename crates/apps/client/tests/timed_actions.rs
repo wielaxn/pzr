@@ -1,6 +1,6 @@
 //! The timed action engine in a live game: the actions the shipped queue starts for the played character run on its updates, in the order the
 //! stock's engine calls them, and the character's state the Lua asks about is the state the simulation holds (spec/sim/timed-actions.md TA3 to TA10;
-//! docs/design/lua.md, "One character").
+//! docs/design/lua.md, "One character"), and the player's own input stops what its flags say (player-interaction PJ5).
 
 use std::time::Duration;
 
@@ -227,4 +227,148 @@ fn the_player_state_the_lua_asks_about_is_the_state_the_simulation_holds() {
 	assert_eq!(game.text("getSpecificPlayer(0):isSneaking()"), "false");
 	game.frames(5);
 	assert_eq!(game.text("getSpecificPlayer(0):isPlayerMoving()"), "false");
+}
+
+/// An action that stops on walking and one that does not, built as the recording action but with its stop flags given.
+fn queue_one_action(
+	game: &Game,
+	stop_on_walk: bool,
+) {
+	game.lua(RECORDING_ACTIONS);
+	game.lua(&format!(
+		"local p = getSpecificPlayer(0)
+		 local a = PZR_ACT:new(p, 'A', 400)
+		 a.stopOnWalk = {stop_on_walk}
+		 ISTimedActionQueue.add(a)"
+	));
+}
+
+#[test]
+fn walking_by_the_players_own_input_stops_an_action_that_stops_on_walking() {
+	let Some(mut game) = started() else {
+		return;
+	};
+	queue_one_action(&game, true);
+	game.frames(3);
+	assert_eq!(game.text("getSpecificPlayer(0):getCharacterActions():size()"), "1");
+	game.frames_holding(
+		5,
+		HeldDirections {
+			down: true,
+			..HeldDirections::default()
+		},
+	);
+	assert_eq!(game.text("table.concat(PZR_SEQ, ' ')"), "A.start A.stop");
+	assert_eq!(game.text("getSpecificPlayer(0):getCharacterActions():isEmpty()"), "true");
+}
+
+#[test]
+fn walking_does_not_stop_an_action_that_does_not_stop_on_walking() {
+	let Some(mut game) = started() else {
+		return;
+	};
+	queue_one_action(&game, false);
+	game.frames_holding(
+		5,
+		HeldDirections {
+			down: true,
+			..HeldDirections::default()
+		},
+	);
+	assert_eq!(game.text("table.concat(PZR_SEQ, ' ')"), "A.start");
+	assert_eq!(game.text("getSpecificPlayer(0):getCharacterActions():size()"), "1");
+}
+
+/// The names of the engine the first-slice action classes call that a missing placeholder would answer for (the label of a missing name is
+/// `Class.member`).
+const ACTION_NAMES: [&str; 24] = [
+	"getEquipSound",
+	"getUnequipSound",
+	"getEatTime",
+	"getEatType",
+	"hasTag",
+	"setJobType",
+	"getJobType",
+	"getIsCraftingConsumed",
+	"canBeActivated",
+	"isForceDropHeavyItem",
+	"isWearingAwkwardGloves",
+	"isSitting",
+	"getVehicle",
+	"tooDarkToRead",
+	"shouldBeTurning",
+	"getContainerPosition",
+	"getTakeSound",
+	"getPutSound",
+	"isVehicleSeat",
+	"setHasBeenLooted",
+	"TreatAsSolidFloor",
+	"AddWorldInventoryItem",
+	"getTotalWeightOfItemsOnFloor",
+	"getAlreadyReadPages",
+];
+
+#[test]
+fn the_first_slice_actions_run_in_the_live_game_without_a_missing_name() {
+	let Some(mut game) = started() else {
+		return;
+	};
+	game.lua(
+		"local p = getSpecificPlayer(0)
+		 local inv = p:getInventory()
+		 PZR_HAMMER = instanceItem('Base.Hammer')
+		 PZR_NAILS = instanceItem('Base.Nails')
+		 PZR_BAG = instanceItem('Base.Bag_Schoolbag')
+		 inv:AddItem(PZR_HAMMER) inv:AddItem(PZR_NAILS) inv:AddItem(PZR_BAG)
+		 ISTimedActionQueue.add(ISEquipWeaponAction:new(p, PZR_HAMMER, 50, true, false))
+		 ISTimedActionQueue.add(ISInventoryTransferAction:new(p, PZR_NAILS, inv, PZR_BAG:getInventory()))",
+	);
+	game.frames(400);
+	assert_eq!(game.text("getSpecificPlayer(0):getPrimaryHandItem() == PZR_HAMMER"), "true");
+	assert_eq!(game.text("getSpecificPlayer(0):getVariableString('Weapon')"), "1handed");
+	assert_eq!(game.text("getSpecificPlayer(0):getCharacterActions():size()"), "0");
+	assert_eq!(game.text("PZR_NAILS:getContainer() == PZR_BAG:getInventory()"), "true");
+	let missing = game.menu.host().client().not_yet.calls();
+	let called: Vec<&String> = missing
+		.keys()
+		.filter(|label| ACTION_NAMES.iter().any(|name| label.ends_with(&format!(".{name}"))))
+		.collect();
+	assert!(called.is_empty(), "missing names called by the actions: {called:?}");
+}
+
+/// Names of the engine that eating, drinking, taking a pill and reading call (spec sim/timed-actions.md TA50 to TA53).
+const CONSUME_NAMES: [&str; 4] = ["Eat", "DrinkFluid", "JustTookPill", "ReadLiterature"];
+
+#[test]
+fn eating_and_taking_a_pill_through_the_shipped_actions_change_the_players_body_and_items() {
+	let Some(mut game) = started() else {
+		return;
+	};
+	game.lua(
+		"local p = getSpecificPlayer(0)
+		 local inv = p:getInventory()
+		 PZR_APPLE = instanceItem('Base.Apple')
+		 PZR_PILLS = instanceItem('Base.Pills')
+		 inv:AddItem(PZR_APPLE) inv:AddItem(PZR_PILLS)
+		 p:getStats():set(CharacterStat.HUNGER, 0.6)
+		 PZR_HUNGER_BEFORE = p:getStats():get(CharacterStat.HUNGER)
+		 ISTimedActionQueue.add(ISEatFoodAction:new(p, PZR_APPLE, 0.5))
+		 ISTimedActionQueue.add(ISTakePillAction:new(p, PZR_PILLS))",
+	);
+	game.frames(600);
+	assert_eq!(game.text("getSpecificPlayer(0):getCharacterActions():size()"), "0");
+	assert_eq!(game.text("tostring(PZR_APPLE:getHungChange())"), "-0.07999999821186066");
+	assert_eq!(game.text("string.format('%.1f', PZR_PILLS:getCurrentUsesFloat())"), "0.9");
+	assert_eq!(
+		game.text(
+			"tostring(PZR_HUNGER_BEFORE - getSpecificPlayer(0):getStats():get(CharacterStat.HUNGER) > 0.07)"
+		),
+		"true"
+	);
+	let missing = game.menu.host().client().not_yet.calls();
+	let called: Vec<&String> = missing
+		.keys()
+		.filter(|label| CONSUME_NAMES.iter().any(|name| label.ends_with(&format!(".{name}"))))
+		.collect();
+	assert!(called.is_empty(), "missing names called by the actions: {called:?}");
 }

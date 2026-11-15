@@ -59,7 +59,8 @@ fn is_hitch(
 	let Some(before) = update.checked_sub(1) else {
 		return false;
 	};
-	let took = stock[update]["ms"].as_f64().unwrap_or(0.0) - stock[before]["ms"].as_f64().unwrap_or(0.0);
+	let took =
+		stock[update]["ms"].as_f64().unwrap_or(0.0) - stock[before]["ms"].as_f64().unwrap_or(0.0);
 	(took - FRAME_MILLISECONDS).abs() > HITCH_MILLISECONDS
 }
 
@@ -89,8 +90,7 @@ fn replay(
 	let dir = std::env::temp_dir().join(format!("pzr-turn-{name}-{}", std::process::id()));
 	std::fs::create_dir_all(&dir).expect("a folder");
 	let log = dir.join("ours.jsonl");
-	let words =
-		["pz-client", "pzr", "play", "--profile", "faithful", "--position-log"];
+	let words = ["pz-client", "pzr", "play", "--profile", "faithful", "--position-log"];
 	let mut arguments: Vec<String> = words.iter().map(|word| (*word).to_owned()).collect();
 	arguments.push(log.display().to_string());
 	let run = Args::try_parse_from(arguments).expect("arguments").into_run().expect("a run");

@@ -29,6 +29,9 @@ pub const LADDER_MOVE_DOWN: &str = "ladderMoveDown";
 
 /// What an outcome variable reads when the one who starts the traversal has not set it (player-traversal TV6).
 pub const SUCCESS: &str = "success";
+/// The other outcomes of a fence vault (TV6).
+pub const OBSTACLE: &str = "obstacle";
+pub const FALL: &str = "fall";
 
 /// The severity a fall starts at: the first airborne node tests for it (TV37).
 const FALL_SEVERITY_NONE: &str = "None";
@@ -53,17 +56,17 @@ const FLAGS: [&str; 34] = [
 	CLIMB_LADDER_END,
 	LADDER_MOVE_DOWN,
 	"isClimbLoop",
-	"bFalling",
-	"bHardFall",
-	"bHardFall2",
-	"bLandLight",
-	"bLandAnimFinished",
-	"bGetUpFromFall",
+	FALLING,
+	HARD_FALL,
+	SEVERE_FALL,
+	LAND_LIGHT,
+	LAND_ANIM_FINISHED,
+	GET_UP_FROM_FALL,
 	"bGetUpFromKnees",
 	"bGetUpFromProne",
-	"fallOnFront",
-	"bKnockedDown",
-	"bOnFloor",
+	FALL_ON_FRONT,
+	KNOCKED_DOWN,
+	ON_FLOOR,
 	"bDead",
 	"BumpDone",
 	"getUpWalk",
@@ -72,16 +75,26 @@ const FLAGS: [&str; 34] = [
 ];
 
 /// The variables that are texts, empty at the start.
-const TEXTS: [&str; 5] = [
-	CLIMB_FENCE_OUTCOME,
-	CLIMB_WINDOW_OUTCOME,
-	LADDER_DIRECTION,
-	"collideType",
-	"PlayerVoiceSound",
-];
+const TEXTS: [&str; 5] =
+	[CLIMB_FENCE_OUTCOME, CLIMB_WINDOW_OUTCOME, LADDER_DIRECTION, COLLIDE_TYPE, "PlayerVoiceSound"];
 
 /// The countdown before a player on the ground gets up (player-states PS16).
 const REANIMATE_TIMER: &str = "reanimateTimer";
+
+/// The text of the collide type for a wall, the variable that holds it and the machine event of the hit (TF16).
+pub const COLLIDE_TYPE: &str = "collideType";
+pub const WALL: &str = "wall";
+pub const COLLIDE_WITH_WALL: &str = "collideWithWall";
+
+pub const FALLING: &str = "bFalling";
+pub const HARD_FALL: &str = "bHardFall";
+pub const SEVERE_FALL: &str = "bHardFall2";
+pub const LAND_LIGHT: &str = "bLandLight";
+pub const LAND_ANIM_FINISHED: &str = "bLandAnimFinished";
+pub const KNOCKED_DOWN: &str = "bKnockedDown";
+pub const FALL_ON_FRONT: &str = "fallOnFront";
+pub const GET_UP_FROM_FALL: &str = "bGetUpFromFall";
+pub const ON_FLOOR: &str = "bOnFloor";
 
 /// The severity of the fall in progress (`None`, `Light`, `Hard`, `Severe`, `Lethal`).
 pub const FALL_SPEED_SEVERITY: &str = "FallSpeedSeverity";

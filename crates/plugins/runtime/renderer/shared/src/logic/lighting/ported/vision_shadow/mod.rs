@@ -12,7 +12,7 @@ pub mod cast;
 pub mod geometry;
 pub mod raster;
 
-pub use cast::{Looker, PolygonPicture, cast_polygon, cone_of_look, polygon_for_view, polygon_triangles};
+pub use cast::{Looker, PolygonPicture, cast_polygon, cone_of_look, polygon_for_view, polygon_for_view_looking, polygon_triangles};
 pub use casters::ShadowCasters;
 pub use geometry::{Cone, Triangle, shadow_triangles};
 pub use raster::VisionShadow;

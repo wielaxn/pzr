@@ -111,6 +111,7 @@ fn player() -> Player {
 		y: 12.5,
 		level: 0,
 		facing: Facing::South,
+		flagged: None,
 	}
 }
 
@@ -257,6 +258,7 @@ fn the_squares_of_a_world_that_keeps_its_lists_are_the_squares_of_one_that_keeps
 			lighting: Lighting::Off,
 			character_place: None,
 			pose_serial: 0,
+			flagged: None,
 		};
 		let shot = Shot::for_view(&view);
 		let camera = view.projection_camera();
@@ -320,7 +322,7 @@ fn gather_all(
 		let finished = finish(raws, world, library, rules, false, watch);
 		keep_missing_lists(shapes, finished, &visible, world, rules)
 	});
-	let entries = choose_square_entries(shot, &visible, grids.as_deref(), world, plan, watch);
+	let entries = choose_square_entries(shot, &[], &visible, grids.as_deref(), world, plan, watch);
 	let raws = raw_square_lists(&entries, shot, world, plan);
 	let made = finish(raws, world, library, rules, true, watch);
 	assemble_square_lists(entries, made, shot)

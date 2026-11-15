@@ -5,11 +5,13 @@
 mod blend;
 mod book;
 mod container;
+mod drink;
 mod initial_fill;
 mod transfer;
 
-pub use book::{FluidBook, FluidId, FluidInfo};
+pub use book::{FluidBook, FluidId, FluidInfo, PROPERTY_COUNT};
 pub use container::{FluidContainer, FluidEntry, MAX_FLUID_KINDS};
+pub use drink::Drink;
 pub use initial_fill::fill_new_item;
 pub use transfer::{can_transfer, transfer};
 

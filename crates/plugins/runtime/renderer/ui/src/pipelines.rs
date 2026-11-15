@@ -18,6 +18,8 @@ pub enum PipelineKey {
 	Draw {
 		clip_test: bool,
 		alpha_test: bool,
+		/// The picture's colour is already multiplied by its alpha (a model preview's picture), so it is added as it is.
+		premultiplied: bool,
 	},
 	/// A mark that raises the stencil where it equals the reference.
 	Raise,
@@ -25,26 +27,30 @@ pub enum PipelineKey {
 	Lower,
 }
 
-const ALL_KEYS: [PipelineKey; 6] = [
-	PipelineKey::Draw {
-		clip_test: false,
-		alpha_test: false,
-	},
-	PipelineKey::Draw {
-		clip_test: false,
-		alpha_test: true,
-	},
-	PipelineKey::Draw {
-		clip_test: true,
-		alpha_test: false,
-	},
-	PipelineKey::Draw {
-		clip_test: true,
-		alpha_test: true,
-	},
+const ALL_KEYS: [PipelineKey; 10] = [
+	draw_key(false, false, false),
+	draw_key(false, true, false),
+	draw_key(true, false, false),
+	draw_key(true, true, false),
+	draw_key(false, false, true),
+	draw_key(false, true, true),
+	draw_key(true, false, true),
+	draw_key(true, true, true),
 	PipelineKey::Raise,
 	PipelineKey::Lower,
 ];
+
+const fn draw_key(
+	clip_test: bool,
+	alpha_test: bool,
+	premultiplied: bool,
+) -> PipelineKey {
+	PipelineKey::Draw {
+		clip_test,
+		alpha_test,
+		premultiplied,
+	}
+}
 
 /// The pipelines and the layouts of their bindings.
 pub struct Pipelines {
@@ -162,19 +168,34 @@ fn stencil_state(key: PipelineKey) -> wgpu::StencilState {
 	}
 }
 
+/// The source colour as it is plus the destination by one minus the source alpha, per channel.
+const PREMULTIPLIED_BLENDING: wgpu::BlendState = wgpu::BlendState {
+	color: wgpu::BlendComponent {
+		src_factor: wgpu::BlendFactor::One,
+		dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
+		operation: wgpu::BlendOperation::Add,
+	},
+	alpha: wgpu::BlendComponent {
+		src_factor: wgpu::BlendFactor::One,
+		dst_factor: wgpu::BlendFactor::OneMinusSrcAlpha,
+		operation: wgpu::BlendOperation::Add,
+	},
+};
+
 fn make_pipeline(
 	context: &GpuContext,
 	module: &wgpu::ShaderModule,
 	layout: &wgpu::PipelineLayout,
 	key: PipelineKey,
 ) -> wgpu::RenderPipeline {
-	let (alpha_test, writes_colour) = match key {
+	let (alpha_test, writes_colour, premultiplied) = match key {
 		PipelineKey::Draw {
 			alpha_test,
+			premultiplied,
 			..
-		} => (alpha_test, true),
+		} => (alpha_test, true, premultiplied),
 		// A mark keeps the pixels of the shape whose picture has alpha above 0 (a circle).
-		PipelineKey::Raise | PipelineKey::Lower => (true, false),
+		PipelineKey::Raise | PipelineKey::Lower => (true, false, false),
 	};
 	let attributes = [
 		wgpu::VertexAttribute {
@@ -234,7 +255,11 @@ fn make_pipeline(
 				format: COLOUR_FORMAT,
 				// Source over destination, per channel: the colour is the source colour times its alpha plus the destination times one minus
 				// that alpha, and the alpha accumulates the same way (spec/ui/drawing.md D9).
-				blend: Some(wgpu::BlendState::ALPHA_BLENDING),
+				blend: Some(if premultiplied {
+					PREMULTIPLIED_BLENDING
+				} else {
+					wgpu::BlendState::ALPHA_BLENDING
+				}),
 				write_mask: if writes_colour {
 					wgpu::ColorWrites::ALL
 				} else {

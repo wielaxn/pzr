@@ -17,7 +17,9 @@ use pz_actors::headless::CharacterHost;
 use pz_actors::placement::Position;
 use pz_data_characters::character_definitions::CharacterDefinition;
 use pz_lua::{Exception, HandleBits, Return};
+use pz_world::SharedTerrain;
 
+use super::accept_functions::AcceptFunctions;
 use super::attached_book::{AttachedBook, SharedAttachedBook};
 use super::client::{ClientState, SharedClient};
 use super::container_lists::ContainerLists;
@@ -25,6 +27,8 @@ use super::container_places::ContainerPlaces;
 use super::item_mod_data::ItemModData;
 use super::location_book::{LocationBook, SharedLocationBook};
 use super::location_constants::LocationConstants;
+use super::loot::cache::LootCache;
+use super::object_book::ObjectBook;
 use super::options::{OptionBook, OptionStore};
 use super::random_seed::FIXED_RANDOM_SEED;
 use super::sound::SoundHost;
@@ -85,10 +89,14 @@ pub struct Host {
 	client: SharedClient,
 	item_mod_data: ItemModData,
 	container_places: ContainerPlaces,
+	object_book: ObjectBook,
 	container_lists: ContainerLists,
 	survivor_names: SurvivorNames,
 	character_mod_data: RefCell<HashMap<pz_entities::hecs::Entity, pz_lua::Table>>,
 	timed_actions: RefCell<TimedActionBook>,
+	terrain: RefCell<Option<SharedTerrain>>,
+	loot: LootCache,
+	accept_functions: AcceptFunctions,
 	me: Weak<Host>,
 }
 
@@ -146,12 +154,45 @@ impl Host {
 				client,
 				item_mod_data: ItemModData::default(),
 				container_places: ContainerPlaces::default(),
+				object_book: ObjectBook::default(),
 				container_lists: ContainerLists::default(),
 				survivor_names: SurvivorNames::default(),
 				character_mod_data: RefCell::default(),
 				timed_actions: RefCell::default(),
+				terrain: RefCell::new(None),
+				loot: LootCache::default(),
+				accept_functions: AcceptFunctions::default(),
 			}
 		})
+	}
+
+	/// Gives the Lua's squares the map of the game: from now on a square exists where the map has one and holds the map's objects. Without a
+	/// map the squares are the cell's stand-ins (open ground).
+	pub fn set_terrain(
+		&self,
+		terrain: SharedTerrain,
+	) {
+		self.terrain.replace(Some(terrain));
+	}
+
+	/// Takes the map away (the game ended): the squares are stand-ins again.
+	pub fn clear_terrain(&self) {
+		self.terrain.replace(None);
+	}
+
+	/// The map of the game, when it has been given.
+	pub fn terrain(&self) -> Option<SharedTerrain> {
+		self.terrain.borrow().clone()
+	}
+
+	/// The accept functions of containers, looked up by name at their first use.
+	pub fn accept_functions(&self) -> &AcceptFunctions {
+		&self.accept_functions
+	}
+
+	/// The loot tables and options the fills read.
+	pub fn loot(&self) -> &LootCache {
+		&self.loot
 	}
 
 	/// The engine actions of the game and the facts the action classes keep with a character.
@@ -252,6 +293,11 @@ impl Host {
 	/// The parents and source squares scripts gave their containers.
 	pub fn container_places(&self) -> &ContainerPlaces {
 		&self.container_places
+	}
+
+	/// The objects scripts made by name.
+	pub fn object_book(&self) -> &ObjectBook {
+		&self.object_book
 	}
 
 	/// The shared world.
@@ -496,6 +542,11 @@ impl Host {
 			Target::Cell => "IsoCell",
 			Target::World => "IsoWorld",
 			Target::Square(_) => "IsoGridSquare",
+			Target::Object(object) => match self.object_book().map_place_of(object) {
+				Some(place) if place.kind == pz_world::ObjectKind::Door => "IsoDoor",
+				Some(place) if place.kind == pz_world::ObjectKind::Window => "IsoWindow",
+				_ => "IsoObject",
+			},
 			Target::Profession(_) => "CharacterProfessionDefinition",
 			Target::TraitDefinition(_) => "CharacterTraitDefinition",
 			Target::ProfessionType(_) => "CharacterProfession",
@@ -505,6 +556,7 @@ impl Host {
 			Target::AttachedList(_) => "AttachedItems",
 			Target::AttachedEntry(..) => "AttachedItem",
 			Target::WorldItem(_) => "IsoWorldInventoryObject",
+			Target::DeadBody(_) => "IsoDeadBody",
 			Target::SoundManager
 			| Target::SoundBank
 			| Target::DummySoundBank

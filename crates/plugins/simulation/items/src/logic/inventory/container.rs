@@ -70,6 +70,34 @@ pub struct Container {
 	pub(crate) dirty: bool,
 	/// Whether a character has looked through the container (a map container starts unexplored).
 	pub(crate) explored: bool,
+	/// C1: set for a container made fridge by its sprite (the type alone says so for most).
+	pub(crate) fridge: bool,
+	/// C3: set for the freezer part of a fridge.
+	pub(crate) freezer: bool,
+	/// Whether a character has taken from the container (the pane shows looted containers).
+	pub(crate) looted: bool,
+	/// C1, C3: the sounds and the places a sprite gives a container; none for a container no sprite made.
+	pub(crate) sprite_facts: Option<Box<SpriteContainerFacts>>,
+	/// The name a script gave the container (`setCustomName`); the loot window titles an entry by it when no text names the container's type (WC5).
+	pub(crate) custom_name: Option<String>,
+	/// R7: the accept function a script or `setAcceptItemFunction` gave this container itself; a container inside a bag item otherwise uses the bag's
+	/// script.
+	pub(crate) accept_function: Option<String>,
+	/// R7: the one item category the container takes (`setOnlyAcceptCategory`); none takes every category.
+	pub(crate) only_accept_category: Option<String>,
+}
+
+/// What a sprite says about a container besides its type and capacity: four sounds and where it sits in the furniture.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct SpriteContainerFacts {
+	pub put_sound: Option<String>,
+	pub take_sound: Option<String>,
+	pub open_sound: Option<String>,
+	pub close_sound: Option<String>,
+	/// `High` or `Low`: where the container sits.
+	pub position: Option<String>,
+	/// `High` or `Low`: where the freezer part sits.
+	pub freezer_position: Option<String>,
 }
 
 /// The container type of fridges and freezers (F4).
@@ -92,12 +120,29 @@ impl Container {
 			draw_dirty: true,
 			dirty: true,
 			explored: false,
+			fridge: false,
+			freezer: false,
+			looted: false,
+			sprite_facts: None,
+			custom_name: None,
+			accept_function: None,
+			only_accept_category: None,
 		}
 	}
 
 	/// `getItems`: the items inside, in the order they were added.
 	pub fn items(&self) -> &[ItemId] {
 		&self.items
+	}
+
+	/// `getCustomName`: the name a script gave the container.
+	pub fn custom_name(&self) -> Option<&str> {
+		self.custom_name.as_deref()
+	}
+
+	/// `getOnlyAcceptCategory`: the one item category the container takes, if one was set.
+	pub fn only_accept_category(&self) -> Option<&str> {
+		self.only_accept_category.as_deref()
 	}
 
 	/// Who holds the container.
@@ -144,13 +189,23 @@ impl Container {
 		self.weight_reduction
 	}
 
-	/// `isFridge`.
+	/// `isFridge`: the type is `fridge` or the sprite made it one.
 	pub fn is_fridge(&self) -> bool {
-		self.container_type == FRIDGE_TYPE
+		self.fridge || self.container_type == FRIDGE_TYPE
 	}
 
-	/// `isFreezer`.
+	/// `isFreezer`: the type is `freezer` or it is the freezer part of a fridge.
 	pub fn is_freezer(&self) -> bool {
-		self.container_type == FREEZER_TYPE
+		self.freezer || self.container_type == FREEZER_TYPE
+	}
+
+	/// Whether a character has taken from the container.
+	pub fn is_looted(&self) -> bool {
+		self.looted
+	}
+
+	/// The sounds and places the sprite gave the container; none for a container no sprite made.
+	pub fn sprite_facts(&self) -> Option<&SpriteContainerFacts> {
+		self.sprite_facts.as_deref()
 	}
 }

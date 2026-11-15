@@ -71,12 +71,12 @@ impl TimingLog {
 		}
 	}
 
-	/// The scene thread finished loading the world and the packs.
+	/// The scene thread finished a loading step: the world and the packs, and later the release of free memory after the first picture.
 	pub fn scene_loaded(
 		&mut self,
 		steps: Vec<Lap>,
 	) {
-		self.scene_loading = steps;
+		self.scene_loading.extend(steps);
 	}
 
 	/// The scene thread drew a canvas in these steps.

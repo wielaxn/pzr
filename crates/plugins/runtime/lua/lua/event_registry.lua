@@ -72,4 +72,11 @@ for name, event in pairs(Events) do
 	event.Remove = fresh.Remove
 end
 
+-- The engine's hooks work like events: the shipped Lua adds handlers with `Hook.<Name>.Add(f)` and the engine runs them with `triggerEvent("Hook.<Name>", ...)`.
+if type(Hook) == "table" then
+	for _, name in ipairs({ "ContextualAction" }) do
+		Hook[name] = make_event("Hook." .. name)
+	end
+end
+
 return add_event, trigger

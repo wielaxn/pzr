@@ -27,6 +27,7 @@ use crate::frame::{
 use crate::gpu::GpuContext;
 use crate::lighting::{LightRate, LiveClimate};
 use crate::projection::Camera;
+use crate::floor_items::FloorItem;
 use crate::rules::RenderRules;
 use crate::scene::{ExtraTile, SceneObject, Shot};
 use crate::sprites::SpriteLibrary;
@@ -47,6 +48,8 @@ pub struct FrameMaker {
 	scene_of_views: Option<SceneOfViews>,
 	/// The climate of the game being played, which its pictures are lit by (see [`FrameMaker::set_live_climate`]).
 	live_climate: Option<LiveClimate>,
+	/// The items lying on the squares of the game being played, which its pictures draw (see [`FrameMaker::set_floor_items`]).
+	floor_items: Arc<Vec<FloorItem>>,
 }
 
 /// The objects and tiles a harness puts in the pictures of views.
@@ -66,6 +69,7 @@ impl FrameMaker {
 			runner: app.finish().expect("the renderer's systems form a valid plan"),
 			scene_of_views: None,
 			live_climate: None,
+			floor_items: Arc::default(),
 		}
 	}
 
@@ -83,6 +87,7 @@ impl FrameMaker {
 			runner: app.finish().expect("the renderer's systems form a valid plan"),
 			scene_of_views: None,
 			live_climate: None,
+			floor_items: Arc::default(),
 		}
 	}
 
@@ -105,6 +110,15 @@ impl FrameMaker {
 		climate: Option<LiveClimate>,
 	) {
 		self.live_climate = climate;
+	}
+
+	/// The items lying on the squares of the game being played: the pictures made from now on draw them on their squares, after what the square
+	/// holds. For a client that plays a game, not for a harness (a scene file places its own).
+	pub fn set_floor_items(
+		&mut self,
+		items: Arc<Vec<FloorItem>>,
+	) {
+		self.floor_items = items;
 	}
 
 	/// Problems met while opening the sprite packs.
@@ -527,6 +541,7 @@ impl FrameMaker {
 			kind: PictureKind::Frame,
 			keeps_squares: false,
 			open_doors: Some(open_doors.clone()),
+			floor_items: Arc::default(),
 			sight,
 			seen_before,
 		};
@@ -582,6 +597,7 @@ impl FrameMaker {
 		request: PictureRequest,
 	) -> PictureResult {
 		let mut request = request;
+		request.floor_items = self.floor_items.clone();
 		if let Some(scene) = &self.scene_of_views {
 			request.shot.objects = scene.objects.clone();
 			request.shot.extra_tiles = scene.tiles.clone();
@@ -621,6 +637,7 @@ fn kept_picture(
 		kind,
 		keeps_squares: true,
 		open_doors: None,
+		floor_items: Arc::default(),
 		sight: Arc::new(ModelledSight),
 		seen_before: SeenBefore::Remembered,
 	}

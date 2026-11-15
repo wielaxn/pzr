@@ -20,7 +20,7 @@ pub struct FlowRequests {
 	pub forced: Cell<Option<ScreenKind>>,
 	/// `getCore():exitToMenu()` in a game (B24).
 	pub exit_to_menu: Cell<bool>,
-	/// `getCore():quit()` at the main menu: the options are saved and the process ends (B24).
+	/// `getCore():quit()`: at the main menu the options are saved and the process ends; in a game it leaves like `exitToMenu()` (B24).
 	pub quit: Cell<bool>,
 	/// `getCore():quitToDesktop()`: the window's close flag (B24).
 	pub quit_to_desktop: Cell<bool>,

@@ -36,7 +36,7 @@ pub use cutaway_plan::{CutawayPlan, area_of_window, keep_cuts_in_reach, player_o
 pub use gather::{
 	DrawOrder, Entry, LevelTiles, MissingShapes, PlainGrid, PlainWanted, RawSquare, SquareList,
 	assemble_square_lists, choose_square_entries, cut_walls_down, draw_order, find_kept_lists,
-	find_square_images, keep_missing_lists, load_square_sprites, model_gates, raw_square_lists,
+	find_square_images, floor_item_names, keep_missing_lists, load_square_sprites, model_gates, raw_square_lists,
 	repaint_west_doors, split_missing_lists, visible_tiles,
 };
 pub use load_area::areas_to_load;

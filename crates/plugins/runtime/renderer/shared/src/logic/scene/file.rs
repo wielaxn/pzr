@@ -95,6 +95,7 @@ fn read_settings(raw: &Map<String, Value>) -> Result<ShotSettings, SceneError> {
 		weather: string_or(raw, "weather", DEFAULT_WEATHER),
 		ui: raw.get("ui").and_then(Value::as_bool).unwrap_or(false),
 		player,
+		flagged: None,
 	})
 }
 
@@ -121,6 +122,7 @@ fn read_object(
 				full_type,
 				at: place_in_square(&numbers),
 				height,
+				turn_degrees: numbers.get(3).copied(),
 			}
 		}
 		"tile" => SceneObjectKind::Tile {
@@ -350,7 +352,8 @@ mod tests {
 			SceneObjectKind::Item {
 				full_type: "Base.Axe".into(),
 				at: (0.1, 0.2),
-				height: 0.45
+				height: 0.45,
+				turn_degrees: None,
 			}
 		);
 		assert_eq!(item.z, 0);

@@ -226,7 +226,7 @@ function_table! {
 		studio_system_flush_commands = "Studio_System_FlushCommands": fn(Ss);
 		studio_system_flush_sample_loading = "Studio_System_FlushSampleLoading": fn(Ss);
 		studio_system_load_bank_file = "Studio_System_LoadBankFile": fn(Ss, Text, c_uint, *mut *mut Bank);
-		studio_system_load_bank_memory = "Studio_System_LoadBankMemory": fn(Ss, *const c_char, c_int, c_int, c_uint, *mut *mut Bank);
+		studio_system_load_bank_memory = "Studio_System_LoadBankMemory": fn(Ss, *mut c_void, c_int, c_int, c_uint, *mut *mut Bank);
 		studio_system_unload_all = "Studio_System_UnloadAll": fn(Ss);
 		studio_system_get_bank_count = "Studio_System_GetBankCount": fn(Ss, *mut c_int);
 		studio_system_get_bank_list = "Studio_System_GetBankList": fn(Ss, *mut *mut Bank, c_int, *mut c_int);

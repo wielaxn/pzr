@@ -76,6 +76,39 @@ impl SurvivorNames {
 	}
 }
 
+impl SurvivorNames {
+	/// A forename of the sex's list at the draw `fraction` (0 up to 1); none while the list is empty.
+	pub fn forename_at_fraction(
+		&self,
+		female: bool,
+		fraction: f64,
+	) -> Option<String> {
+		let list = if female {
+			self.female.borrow()
+		} else {
+			self.male.borrow()
+		};
+		pick(&list, fraction)
+	}
+
+	/// A surname at the draw `fraction` (0 up to 1); none while the list is empty.
+	pub fn surname_at_fraction(
+		&self,
+		fraction: f64,
+	) -> Option<String> {
+		pick(&self.surnames.borrow(), fraction)
+	}
+}
+
+/// The entry of `list` a draw of `fraction` lands on (uniform over the entries).
+fn pick(
+	list: &[String],
+	fraction: f64,
+) -> Option<String> {
+	let at = ((fraction * list.len() as f64) as usize).min(list.len().checked_sub(1)?);
+	list.get(at).cloned()
+}
+
 #[cfg(test)]
 mod tests {
 	use super::*;
@@ -87,6 +120,18 @@ mod tests {
 		names.add_surname("Smith");
 		assert_eq!(names.surname_count(), 2);
 		assert_eq!(names.surname_at(1).as_deref(), Some("Smith"));
+	}
+
+	#[test]
+	fn a_draw_lands_on_an_entry_in_proportion_to_its_fraction() {
+		let names = SurvivorNames::default();
+		for name in ["A", "B", "C", "D"] {
+			names.add_surname(name);
+		}
+		assert_eq!(names.surname_at_fraction(0.0).as_deref(), Some("A"));
+		assert_eq!(names.surname_at_fraction(0.51).as_deref(), Some("C"));
+		assert_eq!(names.surname_at_fraction(0.999).as_deref(), Some("D"));
+		assert_eq!(names.forename_at_fraction(true, 0.5), None);
 	}
 
 	#[test]

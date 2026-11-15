@@ -1,4 +1,4 @@
-//! The plugins a played player needs beside the world: the stock's options, the player's movement, the position log, and the animation.
+//! The plugins a played player needs beside the world: the stock's options, the player's movement, the logs, and the animation.
 
 use pz_animation::{ActorAnimationPlugin, AnimationLibrary, AnimationPlugin, ClipStore};
 use pz_entities::App;
@@ -7,8 +7,13 @@ use pz_player::PlayerPlugin;
 
 use crate::args::BoneKind;
 use crate::args::ClientRun;
-use crate::ecs::plugin::{BoneLogPlugin, PositionLogPlugin};
+use crate::ecs::plugin::{BoneLogPlugin, FlagLogPlugin, PlayedViewerPlugin, PositionLogPlugin};
 use crate::ecs::resources::bone_samples::WantedUpdates;
+
+/// Keeps the played character's viewer at the character's place; for an app that has the vision plugin (the simulation's and the session's have it).
+pub fn add_viewer_plugin(app: &mut App) {
+	app.add_plugin(PlayedViewerPlugin);
+}
 
 /// Adds the player's plugins to `app`. `animation` is the player's animation data, when it was loaded.
 pub fn add_player_plugins(
@@ -22,6 +27,11 @@ pub fn add_player_plugins(
 	if let Some(request) = run.position_log.as_ref() {
 		app.add_plugin(PositionLogPlugin {
 			every: request.every,
+		});
+	}
+	if let Some(request) = run.flags.as_ref() {
+		app.add_plugin(FlagLogPlugin {
+			area: request.area,
 		});
 	}
 	if let Some((library, clips)) = animation {

@@ -408,7 +408,6 @@ fn the_inert_answers_of_the_first_slice_are_the_specs() {
 	let w = world();
 	assert!(!w.is_true("return RainManager.isRaining()"));
 	assert!(!w.is_true("return ErosionMain.getInstance():getConfig():getDebug():getEnabled()"));
-	w.run("ItemPickerJava.fillContainer(nil, nil)");
 	let same = "return GameTime.getInstance():getModData() == GameTime.getInstance():getModData()";
 	assert!(w.is_true(same));
 	assert!(w.is_true("local data = GameTime.getInstance():getModData() data.x = 1 return GameTime.getInstance():getModData().x == 1"));

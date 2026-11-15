@@ -1,7 +1,7 @@
 //! The layout rule of the class crate: one file per class, in folders after the package of the class, every file listed in the registry.
 //!
-//! The folder `src/classes` and `registry::CLASS_FILES` must agree: each listed class has exactly the file its long name gives
-//! (`zombie.characters.IsoPlayer` is `zombie/characters/IsoPlayer.rs`, a nested class `Outer$Inner` is `Outer_Inner.rs`), every file
+//! The base class folder (`src/versions/<BASE_FOLDER>`, named after the pinned build) and `registry::CLASS_FILES` must agree: each listed class has
+//! exactly the file its long name gives (`zombie.characters.IsoPlayer` is `zombie/characters/IsoPlayer.rs`, a nested class `Outer$Inner` is `Outer_Inner.rs`), every file
 //! of the folder is listed, and a file declares one class (one `LONG_NAME`, one `build`). The long name a file declares is the one
 //! its description carries when it is built.
 
@@ -16,13 +16,13 @@ use std::rc::Rc;
 use pz_actors::headless::{CharacterHost, HostSetup};
 use pz_lua_classes::registry::{CLASS_FILES, GLOBALS_FILES, all_classes};
 use pz_lua_classes::sim_api::Host;
+use pz_lua_classes::versions::BASE_FOLDER;
 use sim_lua::Inputs;
 
-const CLASS_ROOT: &str = "src/classes";
 const GLOBALS_FOLDER: &str = "globals";
 
 fn class_root() -> PathBuf {
-	Path::new(env!("CARGO_MANIFEST_DIR")).join(CLASS_ROOT)
+	Path::new(env!("CARGO_MANIFEST_DIR")).join("src").join("versions").join(BASE_FOLDER)
 }
 
 /// The file a class lives in, relative to the class root.

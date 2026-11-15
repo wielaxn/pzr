@@ -111,6 +111,7 @@ fn steps_between(
 			primary: false,
 			node_started: false,
 			finished: false,
+			end_reached: false,
 			ended: false,
 			leaving: false,
 			priority: 5,

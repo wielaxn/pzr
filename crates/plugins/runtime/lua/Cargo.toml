@@ -22,6 +22,8 @@ pz-assets = { path = "../assets" }
 pz-video = { path = "../video" }
 # The item scripts and fluids of the install: the client's world makes the items the Lua gives a survivor, and its script manager finds them.
 pz-items = { path = "../../simulation/items" }
+# The player's requests of the host (the interact key's door toggle and its event) are taken out of the player plugin's resource.
+pz-player = { path = "../../simulation/player" }
 # The world the loading screen builds (the map folders, the chunk window) and the tile definitions the Lua's sprites read.
 pz-world = { path = "../../simulation/world" }
 # The tick events fire from the stages of the clock: the clock the minute events read, and the pacing system the first event runs before.

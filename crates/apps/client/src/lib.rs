@@ -14,3 +14,13 @@ pub mod logic;
 pub mod menu;
 pub mod play;
 pub mod types;
+
+/// The process's allocator: the C library's, unless an `alloc-*` feature picked another (docs/performance/allocators.md).
+// pzr:dev D415 the client can run on jemalloc, mimalloc or rpmalloc (Cargo features `alloc-*`) instead of the C library's allocator; the stock's Java heap has no counterpart, so this is a speed and memory choice of ours only
+#[global_allocator]
+static ALLOCATOR: pz_allocator::Chosen = pz_allocator::CHOSEN;
+
+/// The memory allocator this build runs on (`glibc` unless a `alloc-*` feature picked another), for the probes' report lines.
+pub fn allocator_name() -> &'static str {
+	pz_allocator::name()
+}

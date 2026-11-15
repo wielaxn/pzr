@@ -19,6 +19,10 @@
 --   opt|objinfo|1                      with vis: every object also lists, after a "#", its render height offset (ry), overlay sprite (ov), attached
 --                                      sprites (at), the surface and item height of its sprite properties (sf, ih) and, for a floor item, its item type
 --                                      and its position in the square (it, wx, wy, wz)
+--   opt|dress|NAME|value              the description of the scene's character, set once before the scene settles through the Lua calls of the player and its HumanVisual
+--                                      (NAME: female 0/1, hair STYLE, haircolor r,g,b (0 to 1), beard STYLE ("" for none), skin N (texture index), bodyhair 0/1)
+--   opt|worn|ITEM_SPEC                 one garment of the starting worn list (the list is cleared first; repeat the line for each, in order), put on through setWornItem. An item spec is
+--                                      TYPE or TYPE#r:g:b: the new item gets its first base texture and texture choice and the tint white or r, g, b (0 to 1), not the random ones of a new instance
 --   opt|vis|radius|zmin|zmax           after each phase is ready, list every square within radius of the player, levels zmin..zmax
 --                                      (can see, could see, seen, light colour, objects with alpha), and every character
 --   opt|dbg|<debug option name>|0/1    set a debug option of the game (needs the client started with -debug)
@@ -39,8 +43,14 @@
 --   pact|kind|x|y|z|arg               an action at the start of the phase, undone at the start of the next one. kinds: switch (arg on/off: every light switch object on the
 --                                      square is set), fire (a fire on the square), torch (arg on/off: a hand torch equipped and switched on), power (arg on/off: the
 --                                      grid power flag of the world), light (arg "Item;hand;charge;state": a held light item, see actLightItem), door, curtain, window (arg open/closed: every such object on the square)
+--             wear (arg ITEM_SPEC: a new item is put into the inventory and worn: setWornItem at its body location) and takeoff (arg ITEM_TYPE, full type or a body location
+--                                      such as base:pants: the worn item is taken off: removeWornItem). These two stay in force in the phases after; the phase settles, then the model has been dressed again.
 --   pclim|<FLOAT_NAME>|<value>        a climate value set for this phase and the ones after it (replaces the scene's own value of that channel)
 --   pcolour|<COLOR_NAME>|er|eg|eb|ea|ir|ig|ib|ia   a climate colour set for this phase and the ones after it (replaces the scene's own override of that colour)
+--   pbool|<BOOL_NAME>|0/1             a climate boolean (BOOL_IS_SNOW) set for this phase and the ones after it
+--   psnow|<N>                         the snow cover target of the ground (0 to 100, the game's own scale; -1 gives it back): from this phase on the client forces the winter ground
+--                                      and sets the target every frame (the climate's own update would overwrite it)
+--   ppud|<FLOAT_NAME>|<value>         a puddle value (FLOAT_WETGROUND, FLOAT_PUDDLESSIZE, FLOAT_MUDDYPUDDLES, 0 to 1; `off` gives it back) set as an admin value for this phase and the ones after it
 --   ptile|x|y|z|sprite                 tile drawn only during the last phase named (on top of the scene's own tiles)
 --   scout|radius                       radius in squares of the scout listing, last scene
 -- Output: <cachedir>/Lua/pzr_screens_out.txt, one JSON line per event (the driver reads it), and console lines
@@ -136,7 +146,7 @@ local function parseScene(f)
 	return { name = f[2], x = tonumber(f[3]), y = tonumber(f[4]), z = tonumber(f[5]), zoom = tonumber(f[6]),
 		hour = tonumber(f[7]), ui = f[8] == "1", weather = f[9], player = f[10], settle = tonumber(f[11]) or 300,
 		hold = tonumber(f[12]) or 3000, baseZoom = tonumber(f[6]), basePlayer = f[10], facing = f[13] or "S", objs = {}, probes = {}, ox = 0.5, oy = 0.5,
-		dbg = {}, clim = {}, climcol = {}, phases = {}, stats = {}, traits = {} }
+		dbg = {}, clim = {}, climcol = {}, phases = {}, stats = {}, traits = {}, dress = {}, worn = {} }
 end
 
 local function readConfig()
@@ -163,6 +173,8 @@ local function readConfig()
 			elseif f[2] == "objinfo" then last.objinfo = (f[3] == "1")
 			elseif f[2] == "stat" then last.stats[#last.stats + 1] = { name = f[3], value = tonumber(f[4]) }
 			elseif f[2] == "trait" then last.traits[#last.traits + 1] = f[3]
+			elseif f[2] == "dress" then last.dress[f[3]] = f[4] or ""
+			elseif f[2] == "worn" then last.worn[#last.worn + 1] = f[3]
 			elseif f[2] == "srvsight" then last.srvsight = (f[3] == "1")
 			elseif f[2] == "wiggle" then last.wiggle = { dx = tonumber(f[3]) or -1, dy = tonumber(f[4]) or 0 }
 			elseif f[2] == "vis" then last.vis = { radius = tonumber(f[3]), zmin = tonumber(f[4]), zmax = tonumber(f[5]), verts = (f[6] == "1") }
@@ -197,6 +209,16 @@ local function readConfig()
 			local ph = last.phases[#last.phases]
 			ph.clim = ph.clim or {}
 			ph.clim[#ph.clim + 1] = { name = f[2], value = tonumber(f[3]) }
+		elseif f[1] == "pbool" and last and #last.phases > 0 then
+			local ph = last.phases[#last.phases]
+			ph.bools = ph.bools or {}
+			ph.bools[#ph.bools + 1] = { name = f[2], value = (f[3] == "1") }
+		elseif f[1] == "psnow" and last and #last.phases > 0 then
+			last.phases[#last.phases].snow = tonumber(f[2])
+		elseif f[1] == "ppud" and last and #last.phases > 0 then
+			local ph = last.phases[#last.phases]
+			ph.puddles = ph.puddles or {}
+			ph.puddles[#ph.puddles + 1] = { name = f[2], off = (f[3] == "off"), value = tonumber(f[3]) }
 		elseif f[1] == "pcolour" and last and #last.phases > 0 then
 			local ph = last.phases[#last.phases]
 			ph.climcol = ph.climcol or {}
@@ -388,9 +410,17 @@ local function applyClock()
 end
 
 local colourOverrideReported = false
+weatherSnowTarget = nil          -- the snow cover target (0 to 100) a phase forces on the ground, nil when the game's own is in force
+local function applySnow()
+	if weatherSnowTarget == nil or weatherSnowTarget < 0 then return end
+	pcall(function() getCore():setForceSnow(true) end)
+	pcall(function() getCell():setSnowTarget(weatherSnowTarget) end)
+end
+Events.OnTick.Add(function() applySnow() end)     -- the climate's own update sets the target to its own value every update: set ours after it, every tick
 local CLEAR_FLOATS = { "FLOAT_CLOUD_INTENSITY", "FLOAT_FOG_INTENSITY", "FLOAT_PRECIPITATION_INTENSITY", "FLOAT_WIND_INTENSITY" }
 local function applyWeather()
 	local cm = getClimateManager()
+	applySnow()
 	for _, d in ipairs(scene.clim) do
 		pcall(function()
 			local c = cm:getClimateFloat(ClimateManager[d.name])
@@ -691,8 +721,106 @@ local function actOpenable(class)
 	end
 end
 
+-- wear and takeoff: the worn list of the player changes through the Lua calls the played game of our client answers too (setWornItem at the item's own body location,
+-- removeWornItem, then resetModel), so the same calls dress both characters. (The shipped wear action cannot be used on this client: it is run by the server, which
+-- does not send the change back for the scratch server's player.) They stay in force in the phases after, and the phase settles as usual, so the model has been
+-- dressed again when it is announced.
+-- A new item of a garment type picks its base texture, texture choice and tint at random, so two instances of one type look different. An item spec is TYPE or TYPE#r:g:b:
+-- the item is made, its base texture and texture choice (where it has them) are set to the first, and its tint to white or to r, g, b (0 to 1), by the ItemVisual calls the played game answers too.
+local function pinnedItem(spec)
+	local kind, tint = spec:match("^([^#]+)#?(.*)$")
+	local item = instanceItem(kind)
+	if not item then return nil end
+	pcall(function()
+		local visual = item:getVisual()
+		if visual:getBaseTexture() >= 0 then visual:setBaseTexture(0) end
+		if visual:getTextureChoice() >= 0 then visual:setTextureChoice(0) end
+		local r, g, b = 1.0, 1.0, 1.0
+		if tint ~= "" then r, g, b = tint:match("^([%d%.]+):([%d%.]+):([%d%.]+)$") end
+		visual:setTint(ImmutableColor.new(tonumber(r), tonumber(g), tonumber(b), 1.0))
+	end)
+	return item
+end
+
+local function actWear(a)
+	local p = getPlayer()
+	local item = pinnedItem(a.arg)
+	if not item then say("wear: no item " .. tostring(a.arg)) return end
+	p:getInventory():AddItem(item)
+	p:setWornItem(item:getBodyLocation(), item)
+	pcall(function() p:resetModel() end)
+	say("wear " .. tostring(a.arg))
+end
+
+local function actTakeOff(a)
+	local p = getPlayer()
+	local worn = p:getWornItems()
+	for i = 0, worn:size() - 1 do
+		local item = worn:getItemByIndex(i)
+		if item and (item:getFullType() == a.arg or item:getType() == a.arg or tostring(worn:get(i):getLocation()) == a.arg) then
+			p:removeWornItem(item)
+			pcall(function() p:resetModel() end)
+			say("takeoff " .. tostring(a.arg))
+			return
+		end
+	end
+	say("takeoff: nothing worn matches " .. tostring(a.arg))
+end
+
+local function wornNow(p)
+	local out, worn = {}, p:getWornItems()
+	for i = 0, worn:size() - 1 do out[#out + 1] = tostring(worn:get(i):getLocation()) .. "=" .. worn:getItemByIndex(i):getFullType() end
+	return table.concat(out, ",")
+end
+
+-- opt dress and opt worn: the description of the scene's character and its starting worn list, once per scene, through the calls of the player and its HumanVisual.
+local function number3(text)
+	local r, g, b = text:match("^([%d%.]+),([%d%.]+),([%d%.]+)$")
+	return tonumber(r), tonumber(g), tonumber(b)
+end
+
+local function setDescription(p, d)
+	local hv = p:getHumanVisual()
+	if d.female ~= nil then
+		local female = d.female == "1"
+		pcall(function() p:getDescriptor():setFemale(female) end)
+		pcall(function() p:setFemale(female) end)
+	end
+	if d.hair then pcall(function() hv:setHairModel(d.hair) end) end
+	if d.beard then pcall(function() hv:setBeardModel(d.beard) end) end
+	if d.haircolor then
+		local r, g, b = number3(d.haircolor)
+		local ok = pcall(function() local c = ImmutableColor.new(r, g, b, 1.0) hv:setHairColor(c) hv:setNaturalHairColor(c) hv:setBeardColor(c) hv:setNaturalBeardColor(c) end)
+		if not ok then say("description: hair colour not set") end
+	end
+	if d.skin then pcall(function() hv:setSkinTextureIndex(tonumber(d.skin)) end) end
+	if d.bodyhair then pcall(function() hv:setBodyHairIndex(d.bodyhair == "1" and 0 or -1) end) end
+end
+
+local function hasKeys(t)
+	for _ in pairs(t) do return true end
+	return false
+end
+
+local function applyDescription(p)
+	if scene.descriptionDone or (not hasKeys(scene.dress) and #scene.worn == 0) then return end
+	scene.descriptionDone = true
+	setDescription(p, scene.dress)
+	pcall(function() p:clearWornItems() end)
+	for _, kind in ipairs(scene.worn) do
+		local ok, err = pcall(function() local item = pinnedItem(kind) p:setWornItem(item:getBodyLocation(), item) end)
+		if not ok then say("worn " .. kind .. " not put on: " .. tostring(err)) end
+	end
+	pcall(function() p:resetModel() end)
+	local hv = p:getHumanVisual()
+	local function g(fn) local ok, v = pcall(fn) return ok and tostring(v) or "n/a" end
+	emit({ kind = "description", scene = scene.name, female = g(function() return p:isFemale() end), hair = g(function() return hv:getHairModel() end),
+		beard = g(function() return hv:getBeardModel() end), skin = g(function() return hv:getSkinTextureIndex() end), bodyhair = g(function() return hv:getBodyHairIndex() end),
+		haircolor = g(function() local c = hv:getHairColor() return c:getRedFloat() .. "," .. c:getGreenFloat() .. "," .. c:getBlueFloat() end), worn = wornNow(p) })
+end
+
 local ACTIONS = { generator = actGenerator, vehicle = actVehicle, switch = actSwitch, fire = actFire, torch = actTorch, light = actLightItem, fireplace = actFireplace, power = actPower, door = actOpenable("IsoDoor"), curtain = actOpenable("IsoCurtain"),
-	window = actOpenable("IsoWindow") }
+	window = actOpenable("IsoWindow"), wear = actWear, takeoff = actTakeOff }
 local function doActions(ph)
 	undoActions()
 	for _, a in ipairs(ph.acts or {}) do
@@ -734,6 +862,22 @@ local function placePhaseTiles(index)
 		local replaced = false
 		for _, c in ipairs(scene.clim) do if c.name == d.name then c.value = d.value replaced = true end end
 		if not replaced then scene.clim[#scene.clim + 1] = { name = d.name, value = d.value } end
+	end
+	for _, d in ipairs(ph.bools or {}) do
+		pcall(function()
+			local c = getClimateManager():getClimateBool(ClimateManager[d.name])
+			c:setEnableOverride(true)
+			c:setOverride(d.value)
+		end)
+	end
+	if ph.snow then weatherSnowTarget = ph.snow end
+	for _, d in ipairs(ph.puddles or {}) do
+		pcall(function()
+			local f = IsoPuddles.getInstance():getPuddlesFloat(IsoPuddles[d.name])
+			if d.off then f:setEnableAdmin(false) return end
+			f:setEnableAdmin(true)
+			f:setAdminValue(d.value)
+		end)
 	end
 	for _, d in ipairs(ph.climcol or {}) do
 		local replaced = false
@@ -957,6 +1101,7 @@ local function objectExtras(o)
 		add("wx", function() return string.format("%.3f", o:getWorldPosX() - o:getSquare():getX()) end)
 		add("wy", function() return string.format("%.3f", o:getWorldPosY() - o:getSquare():getY()) end)
 		add("wz", function() return string.format("%.3f", o:getWorldPosZ() - o:getSquare():getZ()) end)
+		add("rot", function() return string.format("%.1f", o:getItem():getWorldZRotation()) end)
 	end
 	return table.concat(parts, ";")
 end
@@ -1372,6 +1517,7 @@ end
 local function onSettle(p)
 	purgeStrayZombies()
 	freezePlayer(p)
+	applyDescription(p)
 	emitTrace(p, stateFrame)
 	applyClock()
 	applyWeather()
@@ -1447,7 +1593,7 @@ local function onPhaseSettle(p)
 	if frame - stateFrame >= (scene.psettle or PHASE_SETTLE_FRAMES) then
 		local ph = scene.phases[phaseIndex]
 		emitVisibility(p)
-		emit({ kind = "ready", scene = scene.name, server = serverReady, phase = phaseIndex, phase_name = ph.name,
+		emit({ kind = "ready", scene = scene.name, server = serverReady, phase = phaseIndex, phase_name = ph.name, worn = wornNow(p),
 			phase_count = #scene.phases, phase_tiles = phaseTilesPlaced })
 		holdFrames = 0
 		setState("hold")

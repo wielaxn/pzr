@@ -243,6 +243,24 @@ unsafe extern "C" fn load_bank_file(
 	RESULT_OK
 }
 
+unsafe extern "C" fn load_bank_memory(
+	_: *mut StudioSystem,
+	buffer: *mut c_void,
+	length: c_int,
+	mode: c_int,
+	_: c_uint,
+	out: *mut *mut Bank,
+) -> c_int {
+	record(format!("load_bank_memory {length} bytes, mode {mode}"));
+	if buffer.is_null() {
+		return FAKE_FAILURE;
+	}
+	let mut fake = state();
+	unsafe { *out = address(STRINGS_BANK + fake.banks_loaded) };
+	fake.banks_loaded += 1;
+	RESULT_OK
+}
+
 unsafe extern "C" fn get_bank_count(
 	_: *mut StudioSystem,
 	out: *mut c_int,
@@ -852,6 +870,7 @@ pub fn fake_table() -> FunctionTable {
 	table.studio_system_update = studio_update;
 	table.studio_system_flush_commands = flush_commands;
 	table.studio_system_load_bank_file = load_bank_file;
+	table.studio_system_load_bank_memory = load_bank_memory;
 	table.studio_system_get_bank_count = get_bank_count;
 	table.studio_system_get_bank_list = get_bank_list;
 	table.bank_get_string_count = bank_string_count;

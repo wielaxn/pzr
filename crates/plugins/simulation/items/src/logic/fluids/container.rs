@@ -3,7 +3,7 @@
 //! and rules L3 and L7 depend on that: removing takes each fluid's share "at the last amount read".
 
 use super::blend::can_blend;
-use super::book::{FluidBook, FluidId};
+use super::book::{FluidBook, FluidId, PROPERTY_COUNT};
 use crate::logic::quirks::Quirks;
 
 /// L4: the most kinds of fluid one container holds.
@@ -341,6 +341,22 @@ impl FluidContainer {
 		fluid: FluidId,
 	) -> f32 {
 		self.entries.iter().find(|entry| entry.fluid == fluid).map_or(0.0, |entry| entry.share)
+	}
+
+	/// The per-litre values of the content as one mixture: per property the sum over the kinds of share times the kind's own value, in the data's
+	/// units (fluids-water F2: water 0.5 and bleach 0.5 give the sum of the two halves). An empty container has none.
+	pub fn mixture_properties(
+		&mut self,
+		book: &FluidBook,
+	) -> [f32; PROPERTY_COUNT] {
+		self.refresh_summary();
+		let mut mixture = [0.0_f32; PROPERTY_COUNT];
+		for entry in &self.entries {
+			for (sum, own) in mixture.iter_mut().zip(book.info(entry.fluid).properties) {
+				*sum += entry.share * own;
+			}
+		}
+		mixture
 	}
 
 	/// L5 `getColor`: per channel the sum over kinds of share times colour.

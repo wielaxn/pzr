@@ -12,6 +12,9 @@ pub struct TrackStep {
 	pub node_started: bool,
 	/// The track stopped at the end of a clip that does not loop, in this update.
 	pub finished: bool,
+	/// The track reached the moment its node's `End` event fires (animation-state AS19): the clip ended or looped, or, for a node that
+	/// fades out early (`m_EarlyTransitionOut`), the clip came within the node's fall time of its end.
+	pub end_reached: bool,
 	/// The clip is a one-shot that has played to its end: on a layer above 0 it no longer counts for the movement, the turn or the mix
 	/// (animation-clips AC11), so it cannot hold the actor still.
 	pub ended: bool,

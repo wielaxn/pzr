@@ -26,6 +26,8 @@ pz-vision = { path = "../vision" }
 pz-core = { path = "../../../libs/core" }
 # The declaration of the animation's own setting.
 pz-settings = { path = "../../core/settings" }
+# The windows the open-window and close-window states work at: read and changed through the terrain.
+pz-world = { path = "../world" }
 
 [dev-dependencies]
 # The app of the player speed test: a floor, the items, the clock and the pacing the actors plugin needs.

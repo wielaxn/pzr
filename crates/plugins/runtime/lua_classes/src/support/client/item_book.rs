@@ -40,6 +40,11 @@ impl ItemBook {
 		self.catalog.all().get(position)
 	}
 
+	/// The full types of all scripts, in catalog order.
+	pub fn full_types(&self) -> Vec<String> {
+		self.catalog.all().iter().map(|item| item.full_type()).collect()
+	}
+
 	/// How many scripts there are.
 	pub fn script_count(&self) -> usize {
 		self.catalog.all().len()

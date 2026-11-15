@@ -12,6 +12,7 @@ use pz_lua::{Arg, Call, ClassDef, Exception, MethodDef, Overload, ParamType, Ret
 
 use super::enums::EnumValue;
 use super::host::{Host, fail};
+use super::item_description::{item_text, world_item_text};
 use super::target::Target;
 
 /// What one call of a class method sees.
@@ -295,6 +296,18 @@ impl ClassBuilder {
 			None => format!("stale object {:x}", bits.raw),
 		}));
 		self
+	}
+
+	/// An item of the class prints as its full type, a colon, the class and a number.
+	pub fn describe_as_item(self) -> ClassBuilder {
+		let long_name = self.def.long_name.clone();
+		self.describe(move |host, target| item_text(host, target, &long_name))
+	}
+
+	/// A world item object of the class prints as the item's name, two fixed words, the class and a number.
+	pub fn describe_as_world_item(self) -> ClassBuilder {
+		let long_name = self.def.long_name.clone();
+		self.describe(move |host, target| world_item_text(host, target, &long_name))
 	}
 
 	pub fn build(self) -> ClassDef {

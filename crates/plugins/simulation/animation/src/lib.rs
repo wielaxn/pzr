@@ -31,6 +31,7 @@ pub use ecs::components::animation_kind::AnimationKind;
 pub use ecs::components::animation_pose::AnimationPose;
 pub use ecs::components::animation_variables::AnimationVariables;
 pub use ecs::components::animator::Animator;
+pub use ecs::components::drawn_pose::DrawnPose;
 pub use ecs::components::reported_events::ReportedEvents;
 pub use ecs::components::root_motion::RootMotion;
 pub use ecs::components::torso_twist::TorsoTwist;

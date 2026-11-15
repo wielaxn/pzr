@@ -20,9 +20,13 @@ pub use ecs::components::Collided;
 pub use ecs::terrain_collision::TerrainCollision;
 pub use logic::cells::cell_of;
 pub use logic::clearance::keep_clear_of_walls;
+pub use logic::floor::{FLOOR_SEARCH_DEPTH, floor_is_natural, floor_under, stairs_on};
 pub use logic::move_test::blocked_move;
+pub use logic::stairs::{STAIRS_STEP_FACTOR, slowed_on_stairs, stairs_height};
 pub use logic::step::{FEELER_LENGTH, resolve_step};
+pub use logic::vault::{FenceBlock, fence_block};
 pub use logic::wall_hit::wall_fall;
 pub use types::{
-	Axis, Blocker, Body, Cell, CollidedSides, CollisionView, Side, StepOutcome, WallHitInputs,
+	Axis, Blocker, Body, Cell, CollidedSides, CollisionView, FarSquare, Side, StepOutcome,
+	WallHitInputs,
 };

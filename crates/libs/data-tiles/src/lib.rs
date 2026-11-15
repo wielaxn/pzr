@@ -13,6 +13,7 @@ mod load;
 mod names;
 mod registry;
 mod rules;
+mod shared;
 mod sprite;
 pub mod view;
 
@@ -27,4 +28,5 @@ pub use load::{
 };
 pub use names::{FLAG_TYPES, OBJECT_TYPES, flag_index, object_type_index};
 pub use registry::ValueRegistry;
-pub use sprite::{GridPlace, Sprite};
+pub use shared::Shared;
+pub use sprite::{Flags, GridPlace, Properties, Sprite};

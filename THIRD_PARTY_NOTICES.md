@@ -166,7 +166,10 @@ Pulled in by the crates above, grouped by the dependency that brings them (the `
 | hashbrown | 0.16.1 | MIT OR Apache-2.0 | wgpu (and its dependencies) | supporting crate of wgpu |
 | hashbrown | 0.17.1 | MIT OR Apache-2.0 | wgpu (and its dependencies), hecs | supporting crate of wgpu and hecs |
 | indexmap | 2.14.2 | Apache-2.0 OR MIT | wgpu (and its dependencies) | supporting crate of wgpu |
-| libc | 0.2.191 | MIT OR Apache-2.0 | wgpu (and its dependencies), sdl3 | supporting crate of wgpu; C types for sdl3 |
+| tikv-jemallocator, tikv-jemalloc-sys | 0.7.0, 0.7.1 (pinned with `=`) | MIT OR Apache-2.0 (the bundled jemalloc 5.3.1 is BSD-2-Clause) | pz-allocator (feature `jemalloc`, off by default; `tikv-jemalloc-sys` is also a direct dependency of the feature `jemalloc-purge`, for the one `mallctl` call that purges free pages) | an allocator to compare with the C library's (MEM9, MEM9b, [allocators](docs/performance/allocators.md)); the crate builds jemalloc from bundled source (a C compiler and `make` are needed at build time, only when the feature is on) |
+| mimalloc, libmimalloc-sys | 0.1.52, 0.1.49 (pinned with `=`) | MIT | pz-allocator (feature `mimalloc`, off by default) | an allocator to compare (MEM9); builds mimalloc from bundled source (C compiler at build time, only when the feature is on) |
+| rpmalloc, rpmalloc-sys | 0.2.2, 0.2.3 (pinned with `=`) | MIT OR Apache-2.0 (the bundled rpmalloc C library: public domain or MIT) | pz-allocator (feature `rpmalloc`, off by default; features `thread_cache` and `global_cache`) | an allocator to compare, named by the owner (MEM9); builds rpmalloc from bundled source (C compiler at build time, only when the feature is on) |
+| libc | 0.2.191 | MIT OR Apache-2.0 | wgpu (and its dependencies), sdl3, pz-audio (Unix only) | supporting crate of wgpu; C types for sdl3; `mmap` and `munmap` of the sound bank files so FMOD points its sample data into the file's pages (MEM3, D380); already in the build, the lock file gains only the dependency line |
 | libloading | 0.8.9 | ISC | wgpu (and its dependencies); also used directly by pz-audio, see the program table above | supporting crate of wgpu |
 | libm | 0.2.16 | MIT | wgpu (and its dependencies) | supporting crate of wgpu |
 | litrs | 1.0.1 | MIT OR Apache-2.0 | wgpu (and its dependencies) | supporting crate of wgpu |

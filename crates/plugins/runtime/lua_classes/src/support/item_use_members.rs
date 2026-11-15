@@ -5,6 +5,7 @@ use pz_lua::Return;
 
 use crate::support::builder::ClassBuilder;
 use crate::support::item_calls::{read_item, this_item};
+use crate::support::params::nothing;
 use crate::support::target::Target;
 
 /// The use count of an item that is not used up bit by bit, and its fraction.
@@ -20,6 +21,12 @@ pub fn use_members(b: ClassBuilder) -> ClassBuilder {
 			Ok(Return::Float(read_item(c, |item| item.fields().use_delta())?))
 		})
 		.method("getAge", &[], "float", |_| Ok(Return::Float(0.0)))
+		// pzr:dev D426 an item with one use leaves its container when used and a food loses a hundredth of its hunger: no measurement of the use of such items exists, only of a drainable's
+		.method("UseAndSync", &[], "void", |c| {
+			let item = this_item(c)?;
+			c.host.world_mut()?.items_mut().use_up_one(item);
+			nothing()
+		})
 }
 
 /// Adds `getFluidContainer` and `getModData`.

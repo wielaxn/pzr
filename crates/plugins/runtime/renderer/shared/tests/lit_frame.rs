@@ -187,6 +187,7 @@ fn the_clients_first_picture_lights_the_same_squares_as_the_harness_picture() {
 		lighting: Lighting::FieldOfView,
 		character_place: None,
 		pose_serial: 0,
+		flagged: None,
 	};
 	let map = open_world(&install, &ErosionSetup::default_in(&repo_root()), WorldSeed::default())
 		.expect("the world");
@@ -360,6 +361,7 @@ fn lit_view(scene: &str) -> Option<(FrameMaker, SharedWorld, ViewDescription)> {
 		lighting: Lighting::FieldOfView,
 		character_place: Some(place),
 		pose_serial: 0,
+		flagged: None,
 	};
 	let map =
 		open_world(&install, &ErosionSetup::default_in(&repo_root()), WorldSeed::default()).ok()?;

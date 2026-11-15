@@ -40,7 +40,7 @@ are one command; the arguments of `Set3DAttributes` are not compared), on the li
 sub-sound window of its event (spec/audio/ui.md UA34: shortest sample minus 5 ms to longest plus 100 ms), and on the start delay in audio frames from
 the phase's start mark: not later than the stock's range widened by its spread (at least one frame); earlier is allowed, because the stock's delay
 includes the runner's input latency (UA33). The start-up commands whose arguments the trace does not show are left out (`UNCOMPARED` in `compare.py`,
-`spec/QUESTIONS.md` `audio.ui.boot.001`, deviation D230).
+`spec/QUESTIONS.md` `audio.ui.boot.001`, deviation D230). The stock loads each bank from its file and ours maps the file and loads it in place (`LoadBankMemory`, D380, to keep the samples out of the heap): the two names are one command in the comparison (`ALIASES`), the bank is named by its path in both.
 
 ## Ours
 

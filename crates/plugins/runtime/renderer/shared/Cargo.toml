@@ -17,6 +17,11 @@ pz-entities = { path = "../../../../core" }
 # Shared library (group A): hashes and the local configuration, the tile definitions and the client files of the install.
 pz-core = { path = "../../../../libs/core" }
 pz-data-tiles = { path = "../../../../libs/data-tiles" }
+# The item and model scripts of the install: which model a floor item shows, read the way the world start reads them.
+pz-data = { path = "../../../../libs/data" }
+pz-content = { path = "../../../../libs/content" }
+pz-data-items = { path = "../../../../libs/data-items" }
+pz-data-presentation = { path = "../../../../libs/data-presentation" }
 # Shared libraries (group A) for the character's 3D body: the model file reader, and the pose maths (skeleton, sampler, skin palette) whose glam
 # types the body's placement uses.
 pz-data-models = { path = "../../../../libs/data-models" }

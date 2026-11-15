@@ -35,6 +35,7 @@ pub fn place_placeholder_character(
 	// pzr:dev D094 the played character is a plain capsule with a facing mark, where the stock draws its animated 3D model
 	sprite.0 = Some(placeholder_sprite(
 		(view.x, view.y, view.level),
+		setup.value().character_height,
 		view.facing,
 		&setup.value().world_camera,
 		&pictures,

@@ -50,10 +50,20 @@ fn rig() -> Option<Rig> {
 	})
 }
 
-/// The world picture with the character at `place`: the rows of its pixels.
+/// The world picture with the character at `place` on the ground: the rows of its pixels.
 fn picture(
 	rig: &mut Rig,
 	place: (f64, f64),
+	with_body: bool,
+) -> Vec<u8> {
+	picture_at_height(rig, place, 0.0, with_body)
+}
+
+/// The world picture with the character at `place` at `height` levels (a stairs, a fall), the camera following it there.
+fn picture_at_height(
+	rig: &mut Rig,
+	place: (f64, f64),
+	height: f64,
 	with_body: bool,
 ) -> Vec<u8> {
 	let rules = RenderRules::for_profile::<&str>(
@@ -72,7 +82,7 @@ fn picture(
 	let at = FollowedPosition {
 		x: place.0,
 		y: place.1,
-		level: 0.0,
+		level: height,
 	};
 	let view = ViewDescription {
 		player: 0,
@@ -83,6 +93,7 @@ fn picture(
 		lighting: Lighting::Off,
 		character_place: Some(at),
 		pose_serial: 0,
+		flagged: None,
 	};
 	for chunk in view.areas_needed() {
 		rig.map.write().expect("the only holder").ensure_area(chunk);
@@ -347,4 +358,79 @@ fn save_crop(
 		rgba: cropped,
 	};
 	std::fs::write(path, picture.to_png().unwrap()).unwrap();
+}
+
+/// The lowest row of the picture that the body changes, in the columns of its torso.
+fn sole_row(
+	rig: &mut Rig,
+	place: (f64, f64),
+	height: f64,
+) -> Option<usize> {
+	let with = picture_at_height(rig, place, height, true);
+	let without = picture_at_height(rig, place, height, false);
+	(0..SIZE.1 as usize).rev().find(|&row| {
+		(FEET_COLUMN - TORSO_HALF_WIDTH..=FEET_COLUMN + TORSO_HALF_WIDTH).any(|column| {
+			let at = (row * SIZE.0 as usize + column) * 4;
+			(0..3).any(|c| {
+				(i16::from(with[at + c]) - i16::from(without[at + c])).abs() > CHANGED_LEVELS
+			})
+		})
+	})
+}
+
+/// On a stairs and in a fall the camera follows the character's height and the body is drawn at it, so the body stays on the feet row of the
+/// picture at every height: the soles of a character half a level up a stairs, a quarter of a level up and in the middle of a fall from a floor
+/// above lie where the soles of one on the ground lie (the body drawn at the whole level would sit 96, 48 and 115 rows too low).
+#[test]
+fn the_body_keeps_its_feet_row_at_every_height() {
+	let Some(mut rig) = rig() else {
+		eprintln!("skipped: no GPU or no install");
+		return;
+	};
+	let on_the_ground =
+		sole_row(&mut rig, OPEN_PLACE, 0.0).expect("the body is drawn on the ground");
+	for height in [0.25, 0.5, 0.97] {
+		let here = sole_row(&mut rig, OPEN_PLACE, height).expect("the body is drawn at a height");
+		assert!(
+			here.abs_diff(on_the_ground) <= 1,
+			"soles at row {here} at height {height}, {on_the_ground} on the ground"
+		);
+	}
+}
+
+/// The folder the pictures of the character on the real stairs are saved in.
+const HEIGHT_FOLDER: &str = ".local/renders/height";
+/// The stairway of the stock's capture on the real map (player-traversal TV23): the character in the middle of its middle piece is 0.6 of a
+/// level up (PL-M4: 0.4333 at the low end of the piece, 0.7666 at the high end, half way along).
+const STAIRS_PLACE: (f64, f64) = (10771.5, 10166.5);
+const STAIRS_MIDDLE_HEIGHT: f64 = 0.6;
+
+/// The character half way up the real stairs, with the camera following its height, as the window draws it (saved for a look). The picture has
+/// the body at the feet row, as at any height.
+#[test]
+fn the_character_on_the_real_stairs_is_drawn_at_its_height() {
+	let Some(mut rig) = rig() else {
+		eprintln!("skipped: no GPU or no install");
+		return;
+	};
+	let out = repo_root().join(HEIGHT_FOLDER);
+	std::fs::create_dir_all(&out).unwrap();
+	let on_stairs = picture_at_height(&mut rig, STAIRS_PLACE, STAIRS_MIDDLE_HEIGHT, true);
+	save_crop(&out.join("stairs_middle_with_body.png"), &on_stairs);
+	std::fs::write(
+		out.join("stairs_middle_full.png"),
+		pz_render_shared::output::Picture {
+			width: SIZE.0,
+			height: SIZE.1,
+			rgba: on_stairs.clone(),
+		}
+		.to_png()
+		.unwrap(),
+	)
+	.unwrap();
+	let without = picture_at_height(&mut rig, STAIRS_PLACE, STAIRS_MIDDLE_HEIGHT, false);
+	let changed = on_stairs.chunks(4).zip(without.chunks(4)).filter(|(a, b)| a != b).count();
+	assert!(changed > 1500, "the body is drawn on the stairs: {changed} pixels");
+	let row = sole_row(&mut rig, STAIRS_PLACE, STAIRS_MIDDLE_HEIGHT).expect("the body is drawn");
+	assert!(row.abs_diff(FEET_ROW + SOLE_ROWS) <= 3, "the soles of the body lie at row {row}");
 }

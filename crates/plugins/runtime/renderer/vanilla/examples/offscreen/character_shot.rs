@@ -69,6 +69,7 @@ impl CharacterRig {
 			lighting: Lighting::Off,
 			character_place: shot.character_is_shown().then_some(place),
 			pose_serial: 0,
+			flagged: None,
 		};
 		for chunk in view.areas_needed() {
 			map.write().expect("nothing else holds the world").ensure_area(chunk);

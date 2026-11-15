@@ -19,6 +19,8 @@ use crate::ecs::systems::fire_clock_events::fire_clock_events;
 use crate::ecs::systems::fire_player_update::fire_player_update;
 use crate::ecs::systems::fire_tick::fire_tick;
 use crate::ecs::systems::fire_tick_even_paused::fire_tick_even_paused;
+use crate::ecs::systems::fire_window_flips::fire_window_flips;
+use crate::ecs::systems::run_context_requests::run_context_requests;
 use crate::ecs::systems::update_player_action::update_player_action;
 
 /// Fires the update's Lua events from the stages.
@@ -42,7 +44,11 @@ impl Plugin for LuaTickEventsPlugin {
 		ctx.add_exclusive(SimStage::Climate, fire_climate_tick).before(update_climate);
 		// the player's update is in the Movement stage; the moving objects' events follow it
 		ctx.add_exclusive(SimStage::Zombies, update_player_action).before(fire_player_update);
+		// what the interact key decided in the Movement stage is done before the player's own events fire: the door is toggled, `OnContextKey` fires
+		ctx.add_exclusive(SimStage::Zombies, run_context_requests).before(update_player_action);
 		ctx.add_exclusive(SimStage::Zombies, fire_player_update);
+		// a window the animation's states opened or shut in this update tells the Lua before the update's last event
+		ctx.add_exclusive(SimStage::Net, fire_window_flips).before(fire_tick);
 		ctx.add_exclusive(SimStage::Net, fire_tick);
 	}
 }

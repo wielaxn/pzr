@@ -78,3 +78,9 @@ required-features = ["testing"]
 name = "shared_terrain"
 path = "tests/shared_terrain.rs"
 required-features = ["testing"]
+
+# The door sprite test reads the install's tile definitions into a `FlatWorld`.
+[[test]]
+name = "door_sprites"
+path = "tests/door_sprites.rs"
+required-features = ["testing"]

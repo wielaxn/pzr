@@ -5,7 +5,8 @@ use pz_actors::LocalPlayer;
 use pz_actors::placement::Facing;
 use pz_animation::logic::mixed_tracks::{MixedTrack, mixed_tracks, pose_matrices};
 use pz_animation::{
-	AnimationKind, AnimationLibrary, AnimationPose, Animator, ClipStore, TorsoTwist, TwistSwitch,
+	AnimationKind, AnimationLibrary, AnimationPose, Animator, ClipStore, DrawnPose, TorsoTwist,
+	TwistSwitch,
 };
 use pz_entities::{Query, Res, ResMut, Time};
 use pz_player::BodyTurn;
@@ -17,6 +18,7 @@ type PlayerParts<'a> = (
 	&'a AnimationKind,
 	&'a Animator,
 	&'a AnimationPose,
+	Option<&'a DrawnPose>,
 	&'a BodyTurn,
 	&'a Facing,
 	Option<&'a TorsoTwist>,
@@ -86,15 +88,18 @@ pub fn sample_player_bones(
 	let Some(skeleton) = clips.skeleton() else {
 		return;
 	};
-	for (kind, animator, pose, body, facing, twist, switch, _) in players.iter() {
-		let (Some(pose), Some(kind)) = (pose.0.as_ref(), library.kind(&kind.0)) else {
+	for (kind, animator, pose, drawn, body, facing, twist, switch, _) in players.iter() {
+		// The bones noted are the ones the player is drawn with (Q339): the drawn pose when it has one.
+		let pose = drawn.map_or(pose.0.as_ref(), |drawn| drawn.pose.as_ref());
+		let (Some(pose), Some(kind)) = (pose, library.kind(&kind.0)) else {
 			continue;
 		};
+		let aim_settled = drawn.is_some_and(|drawn| drawn.aim_settled);
 		if samples.names.is_none() {
 			samples.names = bone_names(&clips);
 		}
 		let keep_locals = samples.keep_track_locals;
-		let tracks = mixed_tracks(&animator.layers, kind, &clips, update == 1)
+		let tracks = mixed_tracks(&animator.layers, kind, &clips, update == 1, aim_settled)
 			.into_iter()
 			.map(|track| track_sample(track, keep_locals))
 			.collect();

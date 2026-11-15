@@ -15,6 +15,7 @@ use super::cutaway_look::{FLAG_READERS, is_roof_edge_sprite, look_of, roof_piece
 use super::cutaway_plan::{CutawayPlan, player_of};
 use super::region::tiles_in_window;
 use crate::fast_hash::FastMap;
+use crate::floor_items::{FLOOR_ITEM_PREFIX, FloorItem, floor_item_name, scene_items};
 use crate::lighting::LitAs;
 use crate::projection::Camera;
 use crate::rules::RenderRules;
@@ -23,7 +24,7 @@ use crate::sprites::SpriteLibrary;
 use crate::stopwatch::Stopwatch;
 use crate::world::cutaway::{Place, Player};
 use crate::world::{
-	DoorSkins, DrawnOverlay, DrawnSprite, GateModels, ListRules, NeutralChunk, NeutralLists,
+	DoorSkins, DrawPass, DrawnOverlay, DrawnSprite, GateModels, ListRules, NeutralChunk, NeutralLists,
 	NeutralSlot, ObjectLook, ObjectSprites, RenderWorld, SquareContents, SquareSprites,
 	keep_list_order_after_late_sprites, plan_levels,
 };
@@ -355,6 +356,7 @@ pub fn find_kept_lists(
 /// kept. Squares come in drawing order, the scene's own tiles added.
 pub fn choose_square_entries(
 	shot: &Shot,
+	floor_items: &[FloorItem],
 	visible: &[LevelTiles],
 	grids: Option<&[PlainGrid]>,
 	world: &RenderWorld<'_>,
@@ -380,6 +382,7 @@ pub fn choose_square_entries(
 			entries.push((draw_order(x, y, tiles.level), place, entry));
 		}
 	}
+	add_floor_items(&mut entries, floor_items, world);
 	add_extra_tiles(&mut entries, extra_tiles(shot));
 	watch.lap("gather squares");
 	entries
@@ -557,18 +560,19 @@ pub fn assemble_square_lists(
 			scene_objects: Vec::new(),
 		})
 		.collect();
-	for object in &shot.objects {
-		let SceneObjectKind::Tile {
+	let tiles = shot.objects.iter().filter_map(|object| match &object.kind {
+		SceneObjectKind::Tile {
 			sprite,
-		} = &object.kind
-		else {
-			continue;
-		};
-		let key = draw_order(object.x, object.y, object.z);
+		} => Some(((object.x, object.y, object.z), tree_tile_picture(sprite).unwrap_or(sprite).to_owned())),
+		_ => None,
+	});
+	let items = scene_items(shot).into_iter().map(|item| (item.square, floor_item_name(&item)));
+	for ((x, y, z), name) in tiles.chain(items) {
+		let key = draw_order(x, y, z);
 		if let Ok(at) = squares
 			.binary_search_by_key(&key, |s| draw_order(s.position.0, s.position.1, s.position.2))
 		{
-			squares[at].scene_objects.push(tree_tile_picture(sprite).unwrap_or(sprite).to_owned());
+			squares[at].scene_objects.push(name);
 		}
 	}
 	squares
@@ -584,6 +588,38 @@ fn extra_tiles(shot: &Shot) -> Vec<(i32, i32, i32, String)> {
 	});
 	let phase_tiles = shot.extra_tiles.iter().map(|t| (t.x, t.y, t.z, t.sprite.clone()));
 	objects.chain(phase_tiles).collect()
+}
+
+/// Adds the pictures of the floor items to the squares they lie on, in the order the items are given, after what the square holds. A square
+/// that is not drawn keeps its items undrawn. The squares are made for this picture, whatever their kept plain list says.
+fn add_floor_items(
+	entries: &mut [(DrawOrder, Place, Entry)],
+	items: &[FloorItem],
+	world: &RenderWorld<'_>,
+) {
+	for item in items {
+		let (x, y, z) = item.square;
+		let key = draw_order(x, y, z);
+		let Ok(at) = entries.binary_search_by_key(&key, |(order, _, _)| *order) else {
+			continue;
+		};
+		let entry = &mut entries[at].2;
+		if let Entry::Plain(_) = entry {
+			*entry = Entry::Made(world.square_at(x, y, z), Vec::new());
+		}
+		if let Entry::Made(_, names) = entry {
+			names.push(floor_item_name(item));
+		}
+	}
+}
+
+/// The names of the floor item pictures the raw lists hold.
+pub fn floor_item_names(raws: &[RawSquare]) -> BTreeSet<String> {
+	raws.iter()
+		.flat_map(|raw| raw.sprites.iter())
+		.filter(|sprite| sprite.name.starts_with(FLOOR_ITEM_PREFIX))
+		.map(|sprite| sprite.name.clone())
+		.collect()
 }
 
 /// Adds the extra tiles of a scene to the squares they stand on; a square nothing else made is added to the list in its place.
@@ -611,15 +647,22 @@ fn tree_tile_picture(tile: &str) -> Option<&str> {
 	tile.strip_prefix("tree:")?.split(':').next()
 }
 
-/// An extra tile as a sprite of its square: plain, in the pass its tile's geometry gives it.
+/// An extra tile as a sprite of its square: plain, in the pass its tile's geometry gives it; a floor item's picture in the late pass of its
+/// square (items-on-surfaces.md I4).
 fn extra_sprite(
 	name: &str,
 	world: &RenderWorld<'_>,
 ) -> DrawnSprite {
 	let tree = tree_tile_picture(name);
 	let name = tree.unwrap_or(name);
+	// pzr:dev D573 a floor item keeps full alpha under a faded surface: the source says it takes the alpha of the surface under it, no stock picture measured it
+	let pass = if name.starts_with(FLOOR_ITEM_PREFIX) {
+		DrawPass::Late
+	} else {
+		world.pass_of_plain_sprite(name)
+	};
 	DrawnSprite {
-		pass: world.pass_of_plain_sprite(name),
+		pass,
 		name: name.to_owned(),
 		lift_units: 0,
 		alpha: 1.0,

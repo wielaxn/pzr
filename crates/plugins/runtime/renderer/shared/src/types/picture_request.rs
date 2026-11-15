@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use crate::floor_items::FloorItem;
 use crate::frame::{DepthReferences, PictureMap, WorldRect};
 use crate::projection::Camera;
 use crate::scene::Shot;
@@ -97,6 +98,8 @@ pub struct PictureRequest {
 	/// keep them: the facts of a square depend on the doors.
 	pub keeps_squares: bool,
 	pub open_doors: Option<OpenDoors>,
+	/// The items lying on the squares of the game being played (a scene file's own items are in the shot).
+	pub floor_items: Arc<Vec<FloorItem>>,
 	/// Where the player's sight comes from.
 	pub sight: Arc<dyn SightSource + Send + Sync>,
 	/// What the player has seen already.

@@ -20,4 +20,8 @@ pub struct PlayerKeys {
 	/// How many times the sneak key went down since the last tick. Each press flips the sneaking flag (PL-I3), unless the sneak key is a
 	/// hold (setting `toggle-to-sneak` off).
 	pub sneak_presses: u32,
+	/// The interact key is down (default E): the sampler of `player_interact` reads it once an update.
+	pub interact: bool,
+	/// The shift key is down while the interact key is: the door results become curtain results.
+	pub interact_shift: bool,
 }

@@ -83,6 +83,26 @@ pub fn game_with_plugins(
 	wall_x: Option<i32>,
 	extra: impl FnOnce(&mut App),
 ) -> Option<Game> {
+	game_in_world(source, facing, floor_with_wall(wall_x), extra)
+}
+
+/// A game in a world of your own, with more plugins added after the animation's (`extra`).
+pub fn game_in_world(
+	source: PlayerSpeedSource,
+	facing: f64,
+	world: FlatWorld,
+	extra: impl FnOnce(&mut App),
+) -> Option<Game> {
+	game_in_terrain(source, facing, Terrain::new(world), extra)
+}
+
+/// A game over any terrain (the real map of the install, for instance).
+pub fn game_in_terrain(
+	source: PlayerSpeedSource,
+	facing: f64,
+	terrain: Terrain,
+	extra: impl FnOnce(&mut App),
+) -> Option<Game> {
 	let install = oracle_install().ok()?;
 	let media = install.join("media");
 	if !media.join("anims_X").is_dir() {
@@ -103,7 +123,7 @@ pub fn game_with_plugins(
 	app.resources.insert(source);
 	app.add_plugin(ItemsPlugin::new(Quirks::default(), Default::default()));
 	app.add_plugin(ActorsPlugin);
-	app.add_plugin(WorldPlugin::with_terrain(Terrain::new(floor_with_wall(wall_x))));
+	app.add_plugin(WorldPlugin::with_terrain(terrain));
 	app.add_plugin(PlayerPlugin);
 	app.add_plugin(ActorAnimationPlugin);
 	app.add_plugin(AnimationPlugin);

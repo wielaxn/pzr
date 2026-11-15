@@ -6,7 +6,7 @@ use pz_render_shared::gpu::{GpuContext, GpuError};
 use pz_render_shared::output::Picture;
 use pz_ui::{RedrawClock, UiFrame};
 
-use crate::painter::{Background, PaintReport, UiPainter};
+use crate::painter::{Background, ModelSource, NoModels, PaintReport, UiPainter};
 use crate::pipelines::COLOUR_FORMAT;
 
 /// What is under the interface frame of a screen picture: black.
@@ -74,8 +74,26 @@ impl UiScreen {
 		frame: &UiFrame,
 		textures: &InterfaceTextures,
 	) -> PaintReport {
+		self.paint_over_background_with_models(behind, frame, textures, &mut NoModels)
+	}
+
+	/// The same, with the pictures of the frame's model previews asked of `models`.
+	pub fn paint_over_background_with_models(
+		&mut self,
+		behind: &UiFrame,
+		frame: &UiFrame,
+		textures: &InterfaceTextures,
+		models: &mut dyn ModelSource,
+	) -> PaintReport {
 		self.painter.paint(behind, textures, &self.view, self.size, Background::Clear(BACKGROUND));
-		self.painter.paint(frame, textures, &self.view, self.size, Background::KeepTarget)
+		self.painter.paint_with_models(
+			frame,
+			textures,
+			&self.view,
+			self.size,
+			Background::KeepTarget,
+			models,
+		)
 	}
 
 	pub fn paint_throttled(

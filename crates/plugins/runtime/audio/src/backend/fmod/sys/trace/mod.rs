@@ -55,6 +55,7 @@ struct State {
 	label_counts: HashMap<Kind, u32>,
 	names: HashMap<usize, String>,
 	parameter_names: HashMap<(u32, u32), String>,
+	next_call_name: Option<String>,
 	calls: u64,
 	updates: u64,
 	errors: u64,
@@ -96,6 +97,7 @@ impl Tracer {
 				label_counts: HashMap::new(),
 				names: HashMap::new(),
 				parameter_names: HashMap::new(),
+				next_call_name: None,
 				calls: 0,
 				updates: 0,
 				errors: 0,
@@ -133,6 +135,14 @@ impl Tracer {
 		state.put(&thread);
 	}
 
+	/// Names the next call recorded: for a call that is given no text of its own to name it by (a bank loaded from memory is named by its file).
+	pub fn name_next_call(
+		&self,
+		name: &str,
+	) {
+		self.state.borrow_mut().next_call_name = Some(name.to_owned());
+	}
+
 	/// The moment a call starts.
 	pub fn begin(&self) -> CallStart {
 		CallStart {
@@ -152,7 +162,8 @@ impl Tracer {
 	) {
 		let microseconds = start.instant.elapsed().as_micros();
 		let mut state = self.state.borrow_mut();
-		let name = state.name_for(inputs, outputs, function);
+		let name =
+			state.name_for(inputs, outputs, function).or_else(|| state.next_call_name.take());
 		let parameter = state.parameter_for(inputs);
 		let shown_inputs: Vec<String> = inputs
 			.iter()

@@ -121,8 +121,45 @@ plugins directly (the simple way first).
   committed); `logic::surface` reads it and `logic::install` registers a placeholder for every name, then lays the hand-written classes over
   them. No `build.rs`: the VM takes class descriptions at run time, the host already reads the list at boot, and generated Rust source would
   bake the install's names into the build. Without the list the crate builds and runs with the hand-written classes alone.
-- **Layout rule** (test `class_files`): the registry and the folder list the same files, a file declares one class, its long name gives its path.
+- **The base folder is named after the build** (VER-API, 2026-11-14): the hand-written classes live in `src/versions/b42_22_0_e013dbb529/` (the pinned build and its commit; a module name cannot start with a digit), mounted as `crate::classes` by one `#[path]` line in `lib.rs`; `src/versions.rs` names the folder, the version number (42022) and the list file names in one place. `support/` stays outside, shared by every version.
+- **Layout rule** (test `class_files`): the registry and the base folder list the same files, a file declares one class, its long name gives its path.
 - How to add a class: `crates/plugins/runtime/lua_classes/README.md`.
+
+## Version profiles (VER-API, extension D359, 2026-11-14)
+
+Patches of Build 42 change the Lua-facing names and many mods break on the pinned patch (42.22). A **version profile** is the API of another
+patch as data over the base class set; it is an extension, off by default, and not part of the faithful API (the compatibility rule:
+a layer that lets a mod work here that fails in the stock needs the owner's explicit switch; the switch itself comes with the mod loader).
+Scope (owner, 2026-11-12): patches of B42, for now only patches newer than 42.22; the pinned 42.22 stays the base. Whether the base moves to
+the first B42 release with every later patch a diff is an open owner decision, not built (the folder name and the profile chain would
+change; the profile mechanism does not).
+
+- **The classes stay the single source.** A `Profile` (`pz-lua-classes` `profile/`) holds a patch number (`42_024`) and `Change`s, no class
+  of its own except a shim: rename a method or a global function (the base name is hidden, the profile's name answers with the base's
+  method), hide a method, a global function or a class (no table, no global name; a hand-written subclass takes the hidden class's
+  parent), move a class to another package (new long name, new package table; simple and global names stay), replace a method, shim a
+  class. An entry names one class; a subclass that lists the same method needs its own entry. Moves apply last, so other entries name a
+  class as the base knows it. Not covered: renaming a class, moving a method to another class, renamed events, changed argument lists or
+  return shapes of a method the base implements (a replace or a shim does that by hand).
+- **Composition.** `registry::compose(host, profile)` builds the base set and applies the changes to the copy; `profile::surface_edit` applies
+  the same changes to the surface list, so the generated placeholders follow the profile, and the install is the existing
+  `install_surface_with`. `SimApi::under_profile` does both. With no profile nothing is consulted and nothing is copied (`SimApi::new`:
+  zero cost, the same code path as before). A build's own list is optional: `.local/lua-api/surface-<major.minor>.txt`
+  (`versions::surface_file_of`); the edits are idempotent over a list that already has the profile's names. `surface.txt` stays the 42.22 list.
+- **Which profile a mod gets** (`profile::pick_profile`, from the window of `versionMin` and `versionMax`; numbers are `major * 1000 + minor`,
+  the mod reader's `VersionBound::number()`): a window that holds 42.22 is the base (no profile, whether the layer is on or not); with the layer
+  off any other window is unavailable (as in the stock, `spec/mods/load-rules.md` A-R1); with it on, the profile with the lowest patch inside
+  the window (the patch the author wrote for), else unavailable.
+- **Hook-up point for the mod loader (not built).** Where the loader reads `mod.info`: build `VersionWindow::new(min, max)` from the bounds,
+  call `pick_profile(window, &known_profiles(), layer)`, and for `Pick::Profile` install the API with `SimApi::under_profile`, else `SimApi::new`.
+  Two things the loader must still settle: the version folder of such a mod (the rule picks the largest folder not above 42.22; a profile
+  would pick the largest not above its own patch, `Profile::version`) and whether a mod sees only its profile's view (one VM has one set of
+  globals, so a per-mod view needs a per-mod environment or a run as one version: open, QUESTIONS).
+- **Data.** `known_profiles()` is empty: a profile needs the API of its patch, which comes from a signature crawl of that build (the player's
+  own install or a beta branch; nothing is shipped). The first profile is written from the diff of two crawls.
+- **Tests.** `tests/version_profiles.rs` (rename makes the profile's name callable and the base's hidden, for a hand-written method and for a
+  placeholder, hide, hidden and moved class, replace, shim, global rename and hide, the base unchanged, the real sim API under a profile) and
+  `tests/version_pick.rs` (the pick).
 
 ## What is implemented (step 6.2, second slice, 2026-11-05)
 
@@ -266,10 +303,20 @@ The shipped base action and queue run unmodified; the engine owes the object und
   into the character.
 - **Who drives the update.** `IsoPlayer:update()` in a probe host (a script-made player) and, in a game, the exclusive system `update_player_action`
   of the Lua plugin (Zombies stage, before `OnPlayerUpdate`, inside the exchange of the one world; it counts the session's `UpdatePacing` multiplier).
-- **Character state the Lua reads** is the component `CharacterState` of `pz-actors` (`aiming`, `sneaking`, `moving`, `asleep`, `dead`); the player plugin
-  writes the first three every tick (`publish_character_state`, after the gait is known); `pz-lua-classes` reads it and never names the player plugin.
-- Not here yet (S2.2): the per-update stop calls from the movement and aim code (PJ5), the animation variables, hand-model overrides and `IsPerformingAnAction`;
-  nothing in a game stops an action by walking yet.
+- **Character state the Lua reads** is the component `CharacterState` of `pz-actors` (`aiming`, `sneaking`, `moving`, `running`, `asleep`, `dead`); the
+  player plugin writes the first four every tick (`publish_character_state`, after the gait is known); `pz-lua-classes` reads it and never names the
+  player plugin.
+- **The player's input stops its action** (PJ5): before the update, `update_player_action` hands the facts (`moving`, `running`, `aiming`) to
+  `stop_by_input`, which makes the calls `input_stop_calls` (pure, `pz-actors`) names: walking, running or aiming, none while the head action owns the
+  animation.
+- **The character's variables** are the component `CharacterVariables` (`setVariable`, `getVariableString`, the action's animation calls in
+  `support/timed_actions/animation.rs`; the engine ends the animation before `perform` and `stop`); the `Weapon` variable follows the hands
+  (`logic/weapon_type.rs`). `reportEvent` fills `ReportedActionEvents`, `setReading` and `setMetabolicTarget` the component `ActionBody`. The animation
+  plugin does not read any of them yet (S2.7): one system that copies the variables into its own and takes the events is the bridge.
+- **Names the classes call** that no rule of ours answers yet are small members tagged `pzr:dev` (D400 to D414): the Lua's squares are open ground, the
+  network notices do nothing, sounds are silent. `item_probe --missing` lists the names a probe calls that the API does not implement.
+- Not here yet: the sit-on-ground wait before a start (PJ2), the weapon-model hiding (TA4), the game speed reset (TA18, TA23), the path follower the
+  walking actions use, the effects of eating, drinking, pills and reading (S2.6).
 
 ## Compat suite
 

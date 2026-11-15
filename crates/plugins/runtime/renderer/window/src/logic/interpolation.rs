@@ -13,6 +13,11 @@ use pz_render_shared::projection::FollowedPosition;
 /// A step longer than this many squares in one update is a jump (the spawn, a teleport), not walking: it is not drawn as a glide.
 pub const MOST_SQUARES_PER_UPDATE: f64 = 2.0;
 
+/// A change of height of more than this many levels in one update is a jump (a rope or ladder climbed a level, a teleport to another
+/// floor), not a stairs or a fall: it is not drawn as a glide. A stairs lifts the character by under a fiftieth of a level an update
+/// and the fastest fall by under a tenth.
+pub const MOST_LEVELS_PER_UPDATE: f64 = 0.5;
+
 /// The value `blend` of the way from `previous` to `current` (0 gives `previous`, 1 gives `current`).
 pub fn blend_between(
 	previous: f64,
@@ -36,7 +41,8 @@ pub fn blend_angle(
 	previous + difference * blend.clamp(0.0, 1.0)
 }
 
-/// The place `blend` of the way from `previous` to `current`. The level is the current one: nothing is drawn between two floors.
+/// The place `blend` of the way from `previous` to `current`, its height (the level, fraction included) too: a character on a stairs or
+/// in a fall is drawn between its heights.
 pub fn blend_place(
 	previous: FollowedPosition,
 	current: FollowedPosition,
@@ -45,7 +51,7 @@ pub fn blend_place(
 	FollowedPosition {
 		x: blend_between(previous.x, current.x, blend),
 		y: blend_between(previous.y, current.y, blend),
-		level: current.level,
+		level: blend_between(previous.level, current.level, blend),
 	}
 }
 
@@ -77,14 +83,18 @@ impl LastTwoUpdates {
 			return;
 		}
 		let (dx, dy) = (now.x - self.current.x, now.y - self.current.y);
-		self.previous = if dx.hypot(dy) > MOST_SQUARES_PER_UPDATE * f64::from(updates_run) {
+		let dz = now.level - self.current.level;
+		let each = f64::from(updates_run);
+		// pzr:dev D050 a change of height of over half a level in one update (a climbed rope or ladder, a teleport) is a jump, drawn at once like a jump in x and y
+		let jumped = dx.hypot(dy) > MOST_SQUARES_PER_UPDATE * each
+			|| dz.abs() > MOST_LEVELS_PER_UPDATE * each;
+		self.previous = if jumped {
 			now
 		} else {
-			let each = f64::from(updates_run);
 			FollowedPosition {
 				x: now.x - dx / each,
 				y: now.y - dy / each,
-				level: self.current.level,
+				level: now.level - dz / each,
 			}
 		};
 		self.current = now;
@@ -167,12 +177,36 @@ mod tests {
 	}
 
 	#[test]
-	fn a_blended_place_keeps_the_current_level() {
+	fn a_blended_place_is_between_the_two_heights() {
+		let higher = FollowedPosition {
+			level: 0.04,
+			..at(0.0, 0.0)
+		};
+		assert!((blend_place(at(0.0, 0.0), higher, 0.5).level - 0.02).abs() < 1e-12);
+	}
+
+	#[test]
+	fn a_change_of_floor_by_climbing_is_not_drawn_as_a_glide() {
+		let mut places = LastTwoUpdates::standing_at(at(0.0, 0.0));
 		let upstairs = FollowedPosition {
 			level: 1.0,
 			..at(0.0, 0.0)
 		};
-		assert_eq!(blend_place(at(0.0, 0.0), upstairs, 0.5).level, 1.0);
+		places.after_updates(upstairs, 1);
+		assert_eq!(places.blended(0.5).level, 1.0);
+	}
+
+	#[test]
+	fn a_stairs_lifts_by_equal_steps_with_the_place() {
+		let mut places = LastTwoUpdates::standing_at(at(0.0, 0.0));
+		let lifted = |walked: f64, lift: f64| FollowedPosition {
+			level: lift,
+			..at(walked, 0.0)
+		};
+		places.after_updates(lifted(0.03, 0.01), 1);
+		places.after_updates(lifted(0.06, 0.02), 1);
+		let shown = places.blended(0.5);
+		assert!((shown.level - 0.015).abs() < 1e-12);
 	}
 
 	#[test]

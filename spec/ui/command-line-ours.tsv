@@ -17,6 +17,7 @@ client	(global)	--position-log FILE.jsonl		holder		stays: harnesses use it
 client	(global)	--position-log-every N		holder		stays with --position-log
 client	(global)	--bone-log DIR		holder		stays: the bones of a live game for the pose comparison (D358)
 client	(global)	--bone-every N		holder		stays with --bone-log
+client	(global)	--flag-log DIR		holder		stays: the flags of the played character's view over a box at every update of a script, for measuring the cone's lag against the stock (D610, spec/render/vision-smooth.md)
 client	(global)	--frame-trace FILE.jsonl		holder		stays (profiling)
 client	(global)	--timing FILE.jsonl		holder		stays (profiling)
 client	(global)	--report FILE.json		holder		stays: harnesses use it

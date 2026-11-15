@@ -37,6 +37,8 @@ impl Default for ActionSettings {
 	}
 }
 
+use super::hand_override::HandOverride;
+
 /// One engine action.
 #[derive(Debug, Clone, PartialEq)]
 pub struct EngineAction {
@@ -66,6 +68,10 @@ pub struct EngineAction {
 	pub block_movement_etc: bool,
 	/// The player update treats the character as animation-overridden.
 	pub override_animation: bool,
+	/// The animation variables the action set, once each, in the order it set them (TA11): `stopTimedActionAnim` clears them.
+	pub animation_variables: Vec<String>,
+	/// The hand models the action shows instead of the real hands (TA12).
+	pub hand_override: Option<HandOverride>,
 }
 
 impl EngineAction {
@@ -91,6 +97,18 @@ impl EngineAction {
 			pathfinding: false,
 			block_movement_etc: false,
 			override_animation: false,
+			animation_variables: Vec::new(),
+			hand_override: None,
+		}
+	}
+
+	/// `setAnimVariable` remembers a name once, so that the animation can be taken off again.
+	pub fn remember_animation_variable(
+		&mut self,
+		name: &str,
+	) {
+		if !self.animation_variables.iter().any(|held| held == name) {
+			self.animation_variables.push(name.to_owned());
 		}
 	}
 

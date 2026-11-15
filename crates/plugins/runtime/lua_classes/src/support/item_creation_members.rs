@@ -5,9 +5,10 @@
 use pz_lua::{Exception, Return};
 
 use crate::support::builder::{ClassBuilder, Ctx};
+use crate::support::client::colour_objects::{COLOR_CLASS, COLOR_INFO_CLASS, WHITE, make_colour};
 use crate::support::host::fail;
 use crate::support::item_calls::{read_item, text_or_nil, this_item};
-use crate::support::params::{BOOLEAN, FLOAT, INT, nothing};
+use crate::support::params::{BOOLEAN, FLOAT, INT, class, nothing};
 
 /// The mod data keys a creation function writes to override the models the script names.
 const STATIC_MODEL_KEY: &str = "staticModel";
@@ -18,6 +19,7 @@ const LIST_CLASS: &str = "ArrayList";
 /// `InventoryItem`: the colour, the custom-name mark, the model index, the models and the world scale.
 pub fn look_members(b: ClassBuilder) -> ClassBuilder {
 	let b = colour_members(b);
+	let b = display_colour_members(b);
 	let b = mark_members(b);
 	model_members(b)
 }
@@ -26,6 +28,59 @@ fn colour_members(b: ClassBuilder) -> ClassBuilder {
 	b.method("getColorRed", &[], "float", |c| colour_channel(c, 0))
 		.method("getColorGreen", &[], "float", |c| colour_channel(c, 1))
 		.method("getColorBlue", &[], "float", |c| colour_channel(c, 2))
+		.method("setColorRed", &[FLOAT], "void", |c| set_colour_channel(c, 0))
+		.method("setColorGreen", &[FLOAT], "void", |c| set_colour_channel(c, 1))
+		.method("setColorBlue", &[FLOAT], "void", |c| set_colour_channel(c, 2))
+}
+
+fn set_colour_channel(
+	c: &Ctx<'_, '_>,
+	channel: usize,
+) -> Result<Return, Exception> {
+	let item = this_item(c)?;
+	let level = c.float32(0);
+	let mut world = c.host.world_mut()?;
+	let mut items = world.items_mut();
+	let fields = items.item_mut(item).creation_mut();
+	let mut colour = fields.colour();
+	colour[channel] = level;
+	fields.set_colour(colour);
+	nothing()
+}
+
+/// A tint is opaque.
+const OPAQUE: f32 = 1.0;
+
+/// `getColorInfo`, `getColor` and `setColor`: the colour a function set, else the tint of a piece of clothing, else white (measured:
+/// tests/oracle/items/s1_item_look.lua). Each call makes a new colour object, and changing it does not change the item.
+fn display_colour_members(b: ClassBuilder) -> ClassBuilder {
+	b.method("getColorInfo", &[], COLOR_INFO_CLASS, |c| {
+		let colour = display_colour(c)?;
+		Ok(make_colour(c.host.client(), COLOR_INFO_CLASS, colour))
+	})
+	.method("getColor", &[], COLOR_CLASS, |c| {
+		let colour = display_colour(c)?;
+		Ok(make_colour(c.host.client(), COLOR_CLASS, colour))
+	})
+	.method("setColor", &[class(COLOR_CLASS)], "void", |c| {
+		let item = this_item(c)?;
+		let raw = c.host_object_raw(0).ok_or_else(|| fail("the argument is not a colour"))?;
+		let colour = c.host.client().colors.borrow().get(raw as usize).copied();
+		let colour = colour.ok_or_else(|| fail("the colour is not of this client"))?;
+		c.host.world_mut()?.items_mut().item_mut(item).creation_mut().set_display_colour(colour);
+		nothing()
+	})
+}
+
+fn display_colour(c: &Ctx<'_, '_>) -> Result<[f32; 4], Exception> {
+	read_item(c, |item| {
+		item.creation().display_colour().unwrap_or_else(|| {
+			item.visual().map_or(WHITE, |visual| {
+				let [red, green, blue] = visual.tint();
+				[red, green, blue, OPAQUE]
+			})
+		})
+	})
 }
 
 fn colour_channel(
@@ -137,6 +192,8 @@ fn nutrition_reads(b: ClassBuilder) -> ClassBuilder {
 		.method("getLipids", &[], "float", |c| food_number(c, |f| f.lipids()))
 		.method("getProteins", &[], "float", |c| food_number(c, |f| f.proteins()))
 		.method("getBaseHunger", &[], "float", |c| food_number(c, |f| f.base_hunger()))
+		.method("getOffAge", &[], "float", |c| food_number(c, |f| f.stale_age_days()))
+		.method("getOffAgeMax", &[], "float", |c| food_number(c, |f| f.rotten_age_days()))
 }
 
 fn nutrition_writes(b: ClassBuilder) -> ClassBuilder {

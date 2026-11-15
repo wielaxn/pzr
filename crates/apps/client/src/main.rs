@@ -22,6 +22,7 @@ use pz_render_window::run::run;
 const MENU_DRIVER_VARIABLE: &str = "PZR_MENU_DRIVER";
 
 fn main() -> ExitCode {
+	pz_allocator::tune_at_start();
 	let args = Args::parse();
 	match args.job() {
 		Job::Credits => {

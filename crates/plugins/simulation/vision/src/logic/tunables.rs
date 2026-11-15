@@ -14,19 +14,37 @@ pub struct VisionTunables {
 	pub server: ServerTunables,
 }
 
-/// How old the flags are (vision.md V37 e).
+/// How the flags are renewed and how old the view is that a renewal works from (`spec/render/vision-smooth.md` VS1, deviation D600).
 #[derive(Debug, Clone, PartialEq)]
 pub struct LookTunables {
-	/// How many updates old the place, look vector and cone value are that the can-see flags are worked out from. Measured: V37 b and e
-	/// (the best lag of the look angle is 6 or 7 in all 31 cases; 6 is within 0.4 degrees of the fractional best 6.25 to 6.5).
-	pub sight_lag_updates: usize,
+	/// Seconds old the place, look vector and cone value are that a renewal of the flags is worked out from. Fitted: VS1 g (the measured age of the
+	/// flags, 100 to 120 ms, minus half the period of the renewal; held out: the 30 updates a second run predicted 117 ms and measured 103 to 120).
+	pub sight_age_seconds: f64,
+	/// Renewals of the flags a second: the client option `lightFPS`. Measured at its default only (VS1 a).
+	pub light_fps: f64,
 }
 
 impl Default for LookTunables {
 	fn default() -> LookTunables {
 		LookTunables {
-			sight_lag_updates: 6,
+			sight_age_seconds: 0.090,
+			light_fps: 15.0,
 		}
+	}
+}
+
+impl LookTunables {
+	/// Seconds between two renewals of the flags.
+	pub fn refresh_period_seconds(&self) -> f64 {
+		1.0 / self.light_fps
+	}
+
+	/// How many whole updates of `update_seconds` the view of a renewal is old (5 at 60 updates a second, 3 at 30).
+	pub fn age_updates(
+		&self,
+		update_seconds: f64,
+	) -> usize {
+		(self.sight_age_seconds / update_seconds).round() as usize
 	}
 }
 

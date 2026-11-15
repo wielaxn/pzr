@@ -37,27 +37,27 @@ The scan strips comments and strings and collects: global calls that are `java` 
 ## Counts (written by `build.py`; the numbers move as the tree and `.local` move)
 
 <!-- counts:begin (written by build.py) -->
-Rows: 1439 = 875 Lua files + 494 Python scripts + 70 harness folders. Of the Lua files, 814 are probes under tests/oracle, 19 are shared libraries or drivers, 42 are stock-side tool files (tools/oracle_mod).
+Rows: 1460 = 885 Lua files + 503 Python scripts + 72 harness folders. Of the Lua files, 824 are probes under tests/oracle, 19 are shared libraries or drivers, 42 are stock-side tool files (tools/oracle_mod).
 
 ### By class
 
 | kind | Lua | Python | harness folders | all |
 |---|---|---|---|---|
-| harness | 90 | 12 | 70 | 172 |
-| rule checker | 0 | 192 | 0 | 192 |
-| capture or runner tool | 785 | 40 | 0 | 825 |
-| data tool | 0 | 250 | 0 | 250 |
+| harness | 93 | 13 | 72 | 178 |
+| rule checker | 0 | 197 | 0 | 197 |
+| capture or runner tool | 792 | 42 | 0 | 834 |
+| data tool | 0 | 251 | 0 | 251 |
 
 ### By area
 
 | area | Lua | Python | harness | rule checker | capture or runner | data tool | probes runnable today | after names | needs client | no golden |
 |---|---|---|---|---|---|---|---|---|---|---|
-| ui | 134 | 14 | 73 | 5 | 66 | 4 | 45 | 29 | 58 | 2 |
+| ui | 137 | 14 | 74 | 5 | 68 | 4 | 46 | 29 | 59 | 3 |
 | sim | 67 | 70 | 0 | 37 | 68 | 32 | 1 | 50 | 0 | 16 |
-| motion | 62 | 25 | 1 | 1 | 61 | 24 | 0 | 32 | 6 | 22 |
-| parity_harness | 0 | 0 | 70 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| render | 14 | 54 | 5 | 30 | 16 | 17 | 0 | 8 | 4 | 2 |
-| tools/oracle | 0 | 59 | 0 | 10 | 10 | 39 | 0 | 0 | 0 | 0 |
+| motion | 62 | 25 | 2 | 1 | 60 | 24 | 0 | 33 | 5 | 22 |
+| parity_harness | 0 | 0 | 72 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| render | 14 | 55 | 5 | 30 | 17 | 17 | 0 | 8 | 4 | 2 |
+| tools/oracle | 0 | 61 | 0 | 10 | 11 | 40 | 0 | 0 | 0 | 0 |
 | player | 42 | 10 | 1 | 8 | 41 | 2 | 0 | 19 | 6 | 17 |
 | injury | 40 | 1 | 0 | 0 | 40 | 1 | 0 | 36 | 0 | 3 |
 | items_wave | 33 | 2 | 0 | 0 | 34 | 1 | 0 | 27 | 0 | 5 |
@@ -70,6 +70,7 @@ Rows: 1439 = 875 Lua files + 494 Python scripts + 70 harness folders. Of the Lua
 | appearance | 14 | 11 | 0 | 7 | 16 | 2 | 0 | 0 | 2 | 12 |
 | camera | 18 | 7 | 2 | 5 | 17 | 1 | 0 | 2 | 0 | 15 |
 | clothing | 24 | 1 | 0 | 0 | 24 | 1 | 0 | 19 | 0 | 4 |
+| loot | 17 | 8 | 0 | 8 | 17 | 0 | 0 | 17 | 0 | 0 |
 | anim | 7 | 17 | 1 | 13 | 7 | 3 | 0 | 2 | 0 | 5 |
 | skills | 22 | 2 | 0 | 0 | 22 | 2 | 0 | 17 | 0 | 3 |
 | bridge | 23 | 0 | 0 | 0 | 23 | 0 | 0 | 18 | 3 | 1 |
@@ -79,11 +80,10 @@ Rows: 1439 = 875 Lua files + 494 Python scripts + 70 harness folders. Of the Lua
 | crafting | 17 | 1 | 0 | 0 | 17 | 1 | 0 | 16 | 0 | 1 |
 | translations | 7 | 11 | 0 | 1 | 7 | 10 | 0 | 0 | 0 | 7 |
 | fire_power_fluids | 17 | 0 | 0 | 0 | 17 | 0 | 0 | 7 | 0 | 9 |
-| loot | 12 | 5 | 0 | 5 | 12 | 0 | 0 | 12 | 0 | 0 |
 | map | 3 | 14 | 0 | 9 | 3 | 5 | 0 | 3 | 0 | 0 |
 | noise | 11 | 6 | 0 | 1 | 11 | 5 | 0 | 5 | 2 | 3 |
 | maps | 4 | 11 | 0 | 6 | 6 | 3 | 0 | 0 | 0 | 4 |
-| items | 10 | 3 | 11 | 0 | 1 | 1 | 4 | 6 | 0 | 0 |
+| items | 11 | 3 | 12 | 0 | 1 | 1 | 8 | 3 | 0 | 0 |
 | zombies | 6 | 7 | 1 | 1 | 8 | 3 | 0 | 3 | 0 | 2 |
 | physics | 8 | 4 | 0 | 1 | 8 | 3 | 0 | 6 | 1 | 1 |
 | misc | 7 | 4 | 0 | 1 | 7 | 3 | 0 | 0 | 0 | 7 |
@@ -100,10 +100,10 @@ Rows: 1439 = 875 Lua files + 494 Python scripts + 70 harness folders. Of the Lua
 | tiles | 4 | 4 | 0 | 2 | 4 | 2 | 0 | 0 | 0 | 4 |
 | census | 1 | 6 | 0 | 3 | 1 | 3 | 0 | 0 | 0 | 1 |
 | entities | 1 | 6 | 0 | 3 | 1 | 3 | 0 | 0 | 0 | 1 |
+| object_collision | 0 | 7 | 2 | 3 | 0 | 2 | 0 | 0 | 0 | 0 |
 | world_interaction | 4 | 2 | 0 | 0 | 4 | 2 | 0 | 2 | 2 | 0 |
 | ownership | 1 | 4 | 0 | 1 | 2 | 2 | 0 | 1 | 0 | 0 |
 | traits | 4 | 1 | 0 | 1 | 4 | 0 | 0 | 3 | 0 | 0 |
-| object_collision | 0 | 4 | 1 | 1 | 0 | 2 | 0 | 0 | 0 | 0 |
 | population | 1 | 3 | 0 | 0 | 2 | 2 | 0 | 1 | 0 | 0 |
 | cli | 0 | 3 | 0 | 1 | 1 | 1 | 0 | 0 | 0 | 0 |
 | craft_recipes | 2 | 1 | 0 | 1 | 2 | 0 | 0 | 0 | 0 | 2 |
@@ -118,23 +118,24 @@ Rows: 1439 = 875 Lua files + 494 Python scripts + 70 harness folders. Of the Lua
 | cutout | 0 | 1 | 1 | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | followup | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 1 |
 | tests/oracle | 0 | 1 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 0 |
+| vision_smooth | 1 | 0 | 0 | 0 | 1 | 0 | 0 | 0 | 0 | 1 |
 
 ### Probes under tests/oracle: can they run on our side today
 
 | runnable_today | probes |
 |---|---|
-| yes | 52 |
-| after names | 473 |
+| yes | 57 |
+| after names | 476 |
 | needs client | 87 |
-| no golden | 202 |
+| no golden | 204 |
 
 ### How the golden of a probe was found
 
 | match | probes | meaning |
 |---|---|---|
-| meta | 308 | the sim run's meta.json names the probe file |
-| run record | 219 | result.json of a client run under .local/ui or .local/motion names the script |
-| unknown | 130 | no match found: ask the author or re-run |
+| meta | 314 | the sim run's meta.json names the probe file |
+| run record | 221 | result.json of a client run under .local/ui or .local/motion names the script |
+| unknown | 132 | no match found: ask the author or re-run |
 | cited | 60 | a doc, spec or script line names the probe with one golden or run id (no other probe or golden on the line) |
 | scratch copy: content | 34 | the run played a joined scratch copy that holds the probe's whole text |
 | name | 28 | probe name equals a golden entry's name |
@@ -145,16 +146,12 @@ Rows: 1439 = 875 Lua files + 494 Python scripts + 70 harness folders. Of the Lua
 
 ### The 30 engine names that block most probes
 
-Names are bare (the class is not resolved), counted over the 424 probes that have a golden, are not client-only and are not yet runnable; the second count is over all 814 probes.
+Names are bare (the class is not resolved), counted over the 421 probes that have a golden, are not client-only and are not yet runnable; the second count is over all 824 probes.
 
 | name | probes blocked | all probes using it |
 |---|---|---|
-| getObjects | 124 | 178 |
-| removeFromSquare | 68 | 101 |
-| transmitRemoveItemFromSquare | 53 | 85 |
-| Vector2 | 49 | 91 |
+| Vector2 | 50 | 92 |
 | addVehicleDebug | 44 | 51 |
-| getOverallBodyHealth | 44 | 51 |
 | permanentlyRemove | 43 | 48 |
 | getDef | 41 | 44 |
 | getRoom | 41 | 53 |
@@ -169,16 +166,20 @@ Names are bare (the class is not resolved), counted over the 424 probes that hav
 | getInfectionTime | 36 | 39 |
 | getNumPartsBitten | 36 | 39 |
 | getNumPartsScratched | 36 | 39 |
-| removeFromWorld | 36 | 41 |
-| refresh | 35 | 63 |
-| AddSpecialObject | 34 | 46 |
+| refresh | 36 | 63 |
 | getCurrentStateName | 34 | 34 |
 | getHoursSurvived | 34 | 35 |
 | getMaxMilkActual | 34 | 35 |
 | getMeatRatio | 34 | 34 |
 | getMilkQuantity | 34 | 35 |
 | isAlive | 34 | 36 |
+| ForceKillAllZombies | 33 | 60 |
 | getAgeGrowModifier | 33 | 33 |
+| getAnimalType | 33 | 36 |
+| getMaxMilk | 33 | 34 |
+| getMilkInc | 33 | 33 |
+| getMinMilk | 33 | 34 |
+| getMinWeight | 33 | 34 |
 
 ### Goldens that need a re-capture
 
@@ -220,7 +221,7 @@ Names are bare (the class is not resolved), counted over the 424 probes that hav
 
 ### Probes that already have a runner on our side
 
-109 probes are named by a file of our side (an example, a test, a harness folder or the probe host's file list); of them 51 miss no engine name by the bare-name scan.
+113 probes are named by a file of our side (an example, a test, a harness folder or the probe host's file list); of them 56 miss no engine name by the bare-name scan.
 
 
 ### First probes to wire for SW2 (no runner yet, an exact golden with a valid run, a checker that reads it, server side only; fewest missing names first)
@@ -228,25 +229,25 @@ Names are bare (the class is not resolved), counted over the 424 probes that hav
 | probe | golden | run id | checker | names | missing |
 |---|---|---|---|---|---|
 | tests/oracle/clothing/probes/c6b_second.lua | .local/golden/sim/clo_s5 | 20261105T184847Z-d1480a | tests/oracle/sim/check_clothing.py | 12 | 0 |
+| tests/oracle/items_wave/probes/it1_aging.lua | .local/golden/sim/r1_a | 20261106T025455Z-69c41b | tests/oracle/sim/check_items_wave.py | 20 | 0 |
+| tests/oracle/player/interact_action_engine.lua | .local/golden/sim/player_interact_engine | 20261108T041504Z-2d58a4 | tests/oracle/player/check_player_mine.py | 23 | 0 |
 | tests/oracle/clothing/probes/c10_hands.lua | .local/golden/sim/clo_s1 | 20261105T173905Z-fec5a7 | tests/oracle/sim/check_clothing.py | 28 | 0 |
+| tests/oracle/clothing/probes/c7_wet.lua | .local/golden/sim/clo_s1 | 20261105T173905Z-fec5a7 | tests/oracle/sim/check_clothing.py | 35 | 0 |
+| tests/oracle/player/probes/collide_matrix.lua | .local/golden/sim/player_collide_matrix | 20261108T043608Z-28679f | tests/oracle/player/check_collide_matrix.py | 11 | 1 |
 | tests/oracle/clothing/probes/c3_conflicts.lua | .local/golden/sim/clo_s1; .local/golden/sim/cl | 20261105T183032Z-539d66 | tests/oracle/sim/check_clothing.py | 21 | 1 |
 | tests/oracle/noise/steps.lua | .local/golden/noise/steps |  | tests/oracle/noise/golden.py; tests/oracle/sim | 8 | 2 |
 | tests/oracle/noise/react.lua | .local/golden/noise/react |  | tests/oracle/noise/golden.py; tests/oracle/sim | 10 | 2 |
-| tests/oracle/player/probes/collide_matrix.lua | .local/golden/sim/player_collide_matrix | 20261108T043608Z-28679f | tests/oracle/player/check_collide_matrix.py | 11 | 2 |
-| tests/oracle/clothing/probes/c7_wet.lua | .local/golden/sim/clo_s1 | 20261105T173905Z-fec5a7 | tests/oracle/sim/check_clothing.py | 35 | 2 |
+| tests/oracle/sim/probes/lo21_decay_lazy.lua | .local/golden/sim/decay_d2 | 20261105T112741Z-55ecc4 | tests/oracle/sim/check_decay.py | 24 | 2 |
+| tests/oracle/clothing/probes/c2_items.lua | .local/golden/sim/clo_c2 | 20261105T171123Z-094036 | tests/oracle/sim/check_clothing.py | 26 | 2 |
+| tests/oracle/sim/probes/lo20_decay.lua | .local/golden/sim/decay_d1 | 20261105T112544Z-2b9f3b | tests/oracle/sim/check_decay.py | 26 | 2 |
+| tests/oracle/items_wave/probes/boil3.lua | .local/golden/sim/r5_boil3 | 20261106T042416Z-7bde6e | tests/oracle/sim/check_items_wave.py | 28 | 2 |
 | tests/oracle/sim/probes/k7_climate_days.lua | .local/golden/sim/k7_climate | 20261105T075047Z-ef43a2 | tests/oracle/sim/check_climate.py | 46 | 2 |
 | tests/oracle/sandbox_effects/b_zz_end.lua | .local/golden/sim/sandbox_b_a; .local/golden/s | 20261112T003939Z-efcbf5 | tests/oracle/sandbox_effects/b_check.py | 17 | 3 |
-| tests/oracle/clothing/probes/c2_items.lua | .local/golden/sim/clo_c2 | 20261105T171123Z-094036 | tests/oracle/sim/check_clothing.py | 26 | 3 |
-| tests/oracle/items_wave/probes/it1_aging.lua | .local/golden/sim/r1_a | 20261106T025455Z-69c41b | tests/oracle/sim/check_items_wave.py | 20 | 4 |
-| tests/oracle/player/interact_action_engine.lua | .local/golden/sim/player_interact_engine | 20261108T041504Z-2d58a4 | tests/oracle/player/check_player_mine.py | 23 | 4 |
-| tests/oracle/sim/probes/lo21_decay_lazy.lua | .local/golden/sim/decay_d2 | 20261105T112741Z-55ecc4 | tests/oracle/sim/check_decay.py | 24 | 4 |
-| tests/oracle/sim/probes/lo20_decay.lua | .local/golden/sim/decay_d1 | 20261105T112544Z-2b9f3b | tests/oracle/sim/check_decay.py | 26 | 4 |
-| tests/oracle/skills/s4c_events.lua | .local/golden/sim/skills_s4c | 20261105T103331Z-51074e | tests/oracle/sim/check_skills.py | 31 | 4 |
-| tests/oracle/clothing/probes/c11_zombie.lua | .local/golden/sim/clo_s3 | 20261105T183032Z-539d66 | tests/oracle/sim/check_clothing.py | 33 | 4 |
-| tests/oracle/vehicles/probes/v29_alias.lua | .local/golden/sim/veh_v29 | 20261105T110514Z-1d45e9 | tests/oracle/sim/check_vehicles.py; tests/orac | 11 | 5 |
-| tests/oracle/clothing/probes/c9_layers.lua | .local/golden/sim/clo_s1 | 20261105T173905Z-fec5a7 | tests/oracle/sim/check_clothing.py | 24 | 5 |
-| tests/oracle/combat_wave/probes/m7_edges_list.lua | .local/golden/sim/combatw_b2 | 20261106T040657Z-7d779a | tests/oracle/sim/check_edges.py | 29 | 5 |
-| tests/oracle/sim/probes/l1_light_climate.lua | .local/golden/sim/l1_clear; .local/golden/sim/ | 20261106T013552Z-5bc8a2 | tests/oracle/render/check_lighting.py | 30 | 5 |
+| tests/oracle/sim/probes/lo13_corpses.lua | .local/golden/sim/loot_corp | 20261105T112300Z-ad71f9 | tests/oracle/sim/check_loot.py | 26 | 3 |
+| tests/oracle/items_wave/probes/ev3.lua | .local/golden/sim/r6_ev3a; .local/golden/sim/r | 20261106T044755Z-d8647a | tests/oracle/sim/check_items_wave.py | 27 | 3 |
+| tests/oracle/items_wave/probes/ev4.lua | .local/golden/sim/r6_ev4a | 20261106T045343Z-527a2b | tests/oracle/sim/check_items_wave.py | 27 | 3 |
+| tests/oracle/motion/endur.lua | .local/golden/motion/endur |  | tests/oracle/motion/golden.py; tests/oracle/si | 27 | 3 |
+| tests/oracle/combat_wave/probes/m7_edges_list.lua | .local/golden/sim/combatw_b2 | 20261106T040657Z-7d779a | tests/oracle/sim/check_edges.py | 29 | 3 |
 <!-- counts:end -->
 
 ## Re-captures and wiring tasks that follow (also in the queue, `docs/plans/agent-queue.md`, "SW1 done")

@@ -26,6 +26,7 @@ pub fn read_request(
 		viewpoint: viewpoint_of(&request.shot),
 		has_character: request.shot.settings.player != PlayerMode::Absent,
 		view_centre: request.shot.view_centre,
+		character_height: request.shot.character_height,
 		zoom: request.camera.zoom as f32,
 		window_units: window_units_of(request),
 	});

@@ -6,6 +6,7 @@
     python3 tests/oracle/items/check_s1.py --golden DIR --ours FILE --show 40
     python3 tests/oracle/items/check_s1.py --probe s2_actions --ours FILE.jsonl    # the S2 probes (action times and effects)
     python3 tests/oracle/items/check_s1.py --ours FILE.jsonl --rows new.,rand.,hook.,weight.set    # only the rows whose tag starts with one of these
+    python3 tests/oracle/items/check_s1.py --probe s1_accept --ours FILE.jsonl     # which items a container takes (s1_accept.lua; ours: item_probe --file s1_accept.lua), 58 rows
     python3 tests/oracle/items/check_s1.py --probe s1_oncreate --ours FILE.jsonl    # the draws of the 367 creation hooks (s1_item_oncreate.lua): rows `hook.draw`, tested by shares, see check_oncreate.py
 
 The probes are joined in order and run with the sim runner, one JSON line per observation (`tag` names it). The same files must run on our

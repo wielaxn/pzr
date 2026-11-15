@@ -115,6 +115,7 @@ fn step_of(
 		primary: true,
 		node_started: false,
 		finished: false,
+		end_reached: false,
 		ended: turn && track.time >= duration - 1e-5,
 		leaving: false,
 		priority: 0,

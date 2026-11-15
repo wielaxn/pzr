@@ -13,6 +13,10 @@ const NO_SLOT: i32 = -1;
 const NO_PAGES: i32 = -1;
 /// The use delta of a script without `UseDelta` (D1).
 const DEFAULT_USE_DELTA: f32 = 0.03125;
+/// The rounds an item that takes none holds, and the rounds of a script without `MaxAmmo`.
+const NO_AMMO: i32 = 0;
+/// The wetness of an item nothing has wetted.
+const DRY: f32 = 0.0;
 /// The key id of a key nobody made fit a lock.
 pub const UNSET_KEY_ID: i32 = -1;
 
@@ -32,6 +36,15 @@ pub struct ItemFields {
 	key_id: i32,
 	use_delta: f32,
 	requires_both_hands: bool,
+	activated: bool,
+	already_read_pages: i32,
+	job_type: Option<String>,
+	chef: Option<String>,
+	world_z_rotation: Option<i32>,
+	max_ammo: i32,
+	current_ammo: i32,
+	clip_inserted: bool,
+	wetness: f32,
 }
 
 impl ItemFields {
@@ -51,7 +64,29 @@ impl ItemFields {
 			key_id: UNSET_KEY_ID,
 			use_delta: number_or(script, "usedelta", DEFAULT_USE_DELTA),
 			requires_both_hands: script.key_is_true("requiresequippedbothhands"),
+			activated: false,
+			already_read_pages: 0,
+			job_type: None,
+			chef: None,
+			world_z_rotation: None,
+			max_ammo: integer_or(script, "maxammo", NO_AMMO),
+			current_ammo: NO_AMMO,
+			clip_inserted: false,
+			wetness: DRY,
 		}
+	}
+
+	/// `getWorldZRotation`: the turn of the item on the floor in degrees; none until set or until the item is put on a floor.
+	pub fn world_z_rotation(&self) -> Option<i32> {
+		self.world_z_rotation
+	}
+
+	/// `setWorldZRotation`.
+	pub fn set_world_z_rotation(
+		&mut self,
+		degrees: i32,
+	) {
+		self.world_z_rotation = Some(degrees);
 	}
 
 	/// `getCount`.
@@ -199,5 +234,101 @@ impl ItemFields {
 		key_id: i32,
 	) {
 		self.key_id = key_id;
+	}
+
+	/// `isActivated`: a light or a device that is switched on.
+	pub fn is_activated(&self) -> bool {
+		self.activated
+	}
+
+	/// `setActivated`.
+	pub fn set_activated(
+		&mut self,
+		activated: bool,
+	) {
+		self.activated = activated;
+	}
+
+	/// `getAlreadyReadPages` of a literature item: how far the reader got (a character's own count is the character's).
+	pub fn already_read_pages(&self) -> i32 {
+		self.already_read_pages
+	}
+
+	/// `setAlreadyReadPages`.
+	pub fn set_already_read_pages(
+		&mut self,
+		pages: i32,
+	) {
+		self.already_read_pages = pages;
+	}
+
+	/// `getJobType`: the text the progress bar shows for what an action does with the item.
+	pub fn job_type(&self) -> Option<&str> {
+		self.job_type.as_deref()
+	}
+
+	/// `setJobType`.
+	pub fn set_job_type(
+		&mut self,
+		job_type: Option<String>,
+	) {
+		self.job_type = job_type;
+	}
+
+	/// `getChef` of a food: the name of the character who handled it last.
+	pub fn chef(&self) -> Option<&str> {
+		self.chef.as_deref()
+	}
+
+	/// `setChef`.
+	pub fn set_chef(
+		&mut self,
+		chef: Option<String>,
+	) {
+		self.chef = chef;
+	}
+
+	/// `getMaxAmmo`: the rounds a full gun or magazine holds (the script's `MaxAmmo`).
+	pub fn max_ammo(&self) -> i32 {
+		self.max_ammo
+	}
+
+	/// `getCurrentAmmoCount`: the rounds a gun or magazine holds.
+	pub fn current_ammo(&self) -> i32 {
+		self.current_ammo
+	}
+
+	/// `setCurrentAmmoCount`.
+	pub fn set_current_ammo(
+		&mut self,
+		rounds: i32,
+	) {
+		self.current_ammo = rounds;
+	}
+
+	/// `isContainsClip`: a magazine is in the gun.
+	pub fn is_clip_inserted(&self) -> bool {
+		self.clip_inserted
+	}
+
+	/// `setContainsClip`.
+	pub fn set_clip_inserted(
+		&mut self,
+		inserted: bool,
+	) {
+		self.clip_inserted = inserted;
+	}
+
+	/// `getWetness` of a piece of clothing: 0 to 100.
+	pub fn wetness(&self) -> f32 {
+		self.wetness
+	}
+
+	/// `setWetness`.
+	pub fn set_wetness(
+		&mut self,
+		wetness: f32,
+	) {
+		self.wetness = wetness;
 	}
 }

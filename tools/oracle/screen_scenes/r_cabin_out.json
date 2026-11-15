@@ -1,0 +1,41 @@
+{
+ "x": 3463,
+ "y": 10910,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "Same cabin: player on the porch at the open door, facing W (peeked room). Run with --dwell. Lighting off.",
+ "phases": [
+  {
+   "name": "stand",
+   "acts": [
+    {
+     "kind": "door",
+     "x": 3462,
+     "y": 10910,
+     "z": 0,
+     "arg": "open"
+    }
+   ]
+  }
+ ],
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "vis": {
+  "radius": 14,
+  "zmin": 0,
+  "zmax": 1
+ },
+ "facing": "W",
+ "look_around": 70,
+ "ox": 0.5,
+ "oy": 0.5
+}

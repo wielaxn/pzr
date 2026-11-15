@@ -35,6 +35,7 @@ pub fn ask_scene(
 		character.0.map(|place| DrawnCharacter {
 			place: place.shown(),
 			facing: place.shown_facing(),
+			flagged: place.flagged,
 		}),
 	);
 	let mut description = state.fit_to_texture_limit(wanted, display.get().texture_limit());

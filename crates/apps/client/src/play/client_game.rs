@@ -6,6 +6,7 @@ use std::sync::Arc;
 use pz_lua_api::{CharacterDress, LuaEventErrors, LuaHost};
 use pz_render_shared::character_model::{BodySex, CharacterLook};
 use pz_render_shared::ecs::resources::played_body::PlayedBody;
+use pz_render_shared::floor_items::FloorItem;
 use pz_render_shared::lighting::LiveClimate;
 use pz_render_shared::projection::FollowedPosition;
 use pz_render_shared::world::SharedTerrain;
@@ -16,11 +17,12 @@ use pz_world::ecs::resources::state_requests::{StateRequest, StateRequests};
 
 use crate::args::ClientRun;
 use crate::play::animation_data::load_player_animation;
-use crate::play::character_look::build_character_look;
+use crate::play::character_look::CharacterDresser;
 use crate::play::door_request::{DoorRequestFile, doors_near};
+use crate::play::game_floor_items::floor_items_of;
 use crate::play::game_sky::live_climate_of;
 use crate::play::played_player::PlayedPlayer;
-use crate::play::player_plugins::add_player_plugins;
+use crate::play::player_plugins::{add_player_plugins, add_viewer_plugin};
 use crate::play::{Play, PlayInput, PlayedPlace};
 use crate::types::play_summary::PlaySummary;
 
@@ -37,8 +39,11 @@ pub struct ClientGame {
 	lua_errors_raised: usize,
 	/// How many of `lua_errors` the host was told about already.
 	told: usize,
-	/// How the played body is dressed: the look of the character the creation screens made, made once at the start.
+	/// How the played body is dressed: the look of the character the creation screens made, made again when what the character wears changes.
 	look: Option<Arc<CharacterLook>>,
+	/// The dress the look was made from, and what makes a look from a dress (none when the install's files could not be read).
+	dressed: CharacterDress,
+	dresser: Option<CharacterDresser>,
 	sex: BodySex,
 	/// The file a harness drops to have the doors near the player opened (`PZR_GAME_DOOR_FILE`).
 	door_requests: Option<DoorRequestFile>,
@@ -56,7 +61,8 @@ impl ClientGame {
 		let world = host.take_started_world().ok_or("the loading screen made no world to play")?;
 		let link = host.attach_world()?;
 		let dress = link.character_dress().ok_or("the Lua's character cannot be read")?;
-		let look = dress_the_character(run, host, &dress);
+		let mut dresser = dresser_of(run, host);
+		let look = dress_the_character(dresser.as_mut(), &dress);
 		let sex = if dress.female {
 			BodySex::Female
 		} else {
@@ -67,7 +73,10 @@ impl ClientGame {
 		setup.sandbox = world.sandbox.clone();
 		setup.climate = link.climate();
 		let animation = run.animation.then(|| load_player_animation(&run.window.install)).flatten();
-		let session = Session::start(&setup, world, |app| add_player_plugins(app, run, animation))?;
+		let session = Session::start(&setup, world, |app| {
+			add_player_plugins(app, run, animation);
+			add_viewer_plugin(app);
+		})?;
 		let at = FollowedPosition {
 			x: f64::from(session.start_place.x) + SQUARE_CENTRE,
 			y: f64::from(session.start_place.y) + SQUARE_CENTRE,
@@ -90,6 +99,8 @@ impl ClientGame {
 			lua_errors_raised: 0,
 			told: 0,
 			look,
+			dressed: dress,
+			dresser,
 			sex,
 			door_requests: DoorRequestFile::from_environment(),
 		})
@@ -165,6 +176,18 @@ impl ClientGame {
 		}
 	}
 
+	/// What the character wears or its description's look changed in the last update (a wear or take-off action, a dye, a haircut): the drawn body follows.
+	fn dress_again_when_changed(&mut self) {
+		let Some(dress) = self.played.link().and_then(|link| link.character_dress()) else {
+			return;
+		};
+		if dress == self.dressed {
+			return;
+		}
+		self.look = dress_the_character(self.dresser.as_mut(), &dress);
+		self.dressed = dress;
+	}
+
 	/// Collects what the game's Lua listeners raised in the last frame.
 	fn collect_lua_errors(&mut self) {
 		let Some(mut errors) = self.played.runner.resources.write::<LuaEventErrors>() else {
@@ -179,13 +202,22 @@ impl ClientGame {
 	}
 }
 
-/// The look of the character the creation screens made: its clothes, hair, beard and skin; none when it cannot be made (told once).
-fn dress_the_character(
+/// What makes the character's look from its dress; none, told once, when the install's files cannot be read.
+fn dresser_of(
 	run: &ClientRun,
 	host: &LuaHost,
+) -> Option<CharacterDresser> {
+	CharacterDresser::new(host, &run.window.install)
+		.map_err(|why| eprintln!("WARNING: look: {why}"))
+		.ok()
+}
+
+/// The look of the character the creation screens made: its clothes, hair, beard and skin; none when it cannot be made (told once).
+fn dress_the_character(
+	dresser: Option<&mut CharacterDresser>,
 	dress: &CharacterDress,
 ) -> Option<Arc<CharacterLook>> {
-	match build_character_look(host, &run.window.install, dress) {
+	match dresser?.look(dress) {
 		Ok(made) => Some(made.look),
 		Err(why) => {
 			eprintln!("WARNING: look: {why}");
@@ -214,6 +246,7 @@ impl Play for ClientGame {
 		self.played.speed = self.played.game_speed();
 		self.serve_door_request();
 		let place = self.played.step(&input);
+		self.dress_again_when_changed();
 		self.collect_lua_errors();
 		place
 	}
@@ -235,6 +268,10 @@ impl Play for ClientGame {
 
 	fn live_climate(&self) -> Option<LiveClimate> {
 		live_climate_of(&self.played.runner)
+	}
+
+	fn floor_items(&self) -> Option<Vec<FloorItem>> {
+		self.with_world(|_, store| floor_items_of(store))
 	}
 
 	fn trace_note(&self) -> Option<String> {

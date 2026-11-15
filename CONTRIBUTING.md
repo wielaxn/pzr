@@ -109,6 +109,13 @@ you are taking it. A claim with no open pull request is released after a few day
 - **Do not loosen a harness to make a change pass.** The harnesses are the specification. A threshold may only be tightened; if one
   must move, say why in the pull request.
 
+## Bugs of ours do not go to The Indie Stone
+
+If a bug cannot be reproduced in the unmodified original Project Zomboid, it belongs to this engine and to us alone. Do **not** send
+anything about it, or about this project or its engine, to The Indie Stone (forums, issue tracker, Discord, mail): it is useless
+information to them and it only makes noise for them. Report it in our [issues](https://github.com/wielaxn/pzr/issues). Only a bug you
+have reproduced in the original game, with no part of this project involved, is theirs to hear about.
+
 ## Talk to us
 
 [TODO Discord or discussions link] for questions and ideas, [issues](https://github.com/wielaxn/pzr/issues) for bugs.

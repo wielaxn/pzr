@@ -4,8 +4,11 @@
 //! classes in the pinned build). This crate is where they live; the host that boots the Lua and fires the events is `pz-lua-api`,
 //! which depends on this crate.
 //!
-//! - [`classes`]: the hand-written classes, **one file per class**, in folders after the package of the class (`zombie`, `java`,
-//!   `fmod`; `globals` holds the files of global functions). Only the classes and methods that are implemented are written down here.
+//! - [`classes`]: the hand-written classes of the pinned build (the base class set), **one file per class**, in folders after the package
+//!   of the class (`zombie`, `java`, `fmod`; `globals` holds the files of global functions). Only the classes and methods that are
+//!   implemented are written down here. The folder is named after the build and its commit ([`versions::BASE_FOLDER`]).
+//! - [`profile`]: version profiles, data laid over the base class set and the surface list when a mod of another patch loads (an
+//!   extension, off by default; the base alone is the faithful API).
 //! - [`registry`]: the list of those files, in registration order.
 //! - [`logic`]: the generator. [`logic::surface`] reads the list of the install (`.local/lua-api/surface.txt`, game interface data, never
 //!   committed); [`logic::install`] registers every class, class table, global function and event of it with the VM as a placeholder
@@ -17,11 +20,14 @@
 //!
 //! How to add a class: README.md of this crate. Design: docs/design/lua.md, "Where the API list lives" and "The class crate".
 
+#[path = "versions/b42_22_0_e013dbb529/mod.rs"]
 pub mod classes;
 pub mod logic;
+pub mod profile;
 pub mod registry;
 pub mod sim_api;
 pub mod support;
+pub mod versions;
 
 pub use logic::install::{
 	Installed, InstalledClass, install_surface, install_surface_in, install_surface_with,

@@ -8,6 +8,8 @@ use pz_lua::{Function, Lua, Value};
 use pz_ui::{CallbackResult, ElementCallbacks, ElementId, InputCallbacks};
 
 use super::ClientState;
+use super::model_drag;
+use super::model_draw::{self, MODEL_PREVIEW_CLASS};
 use super::text_box_draw;
 use super::text_entry::{self, TEXT_BOX_CLASS};
 
@@ -76,6 +78,30 @@ impl<'a> LuaElementCallbacks<'a> {
 				CallbackResult::Nothing
 			}
 		}
+	}
+
+	fn table_has(
+		&self,
+		id: ElementId,
+		name: &str,
+	) -> bool {
+		self.table_of(id).is_some_and(|table| matches!(table.get_str(name), Ok(Value::Function(_))))
+	}
+
+	/// Whether the element is a model preview and the callback is one it takes part in, turning its character under a drag.
+	fn drags_itself(
+		&self,
+		id: ElementId,
+		name: &str,
+	) -> bool {
+		self.is_model_preview(id) && model_drag::is_drag_callback(name)
+	}
+
+	fn is_model_preview(
+		&self,
+		id: ElementId,
+	) -> bool {
+		self.state.tree.borrow().get(id).is_some_and(|e| e.class_name == MODEL_PREVIEW_CLASS)
 	}
 
 	fn is_text_box(
@@ -154,6 +180,9 @@ impl ElementCallbacks for LuaElementCallbacks<'_> {
 		if self.is_text_box(id) {
 			text_box_draw::draw(self.state, id);
 		}
+		if self.is_model_preview(id) {
+			model_draw::draw(self.state, id);
+		}
 	}
 
 	fn update_text_box(
@@ -170,7 +199,7 @@ impl InputCallbacks for LuaElementCallbacks<'_> {
 		id: ElementId,
 		name: &str,
 	) -> bool {
-		self.table_of(id).is_some_and(|table| matches!(table.get_str(name), Ok(Value::Function(_))))
+		self.table_has(id, name) || self.drags_itself(id, name)
 	}
 
 	fn call(
@@ -180,7 +209,16 @@ impl InputCallbacks for LuaElementCallbacks<'_> {
 		arguments: &[f64],
 	) -> CallbackResult {
 		let values: Vec<Value> = arguments.iter().map(|n| Value::Number(*n)).collect();
-		self.answer(id, name, &values)
+		if !self.drags_itself(id, name) {
+			return self.answer(id, name, &values);
+		}
+		// the preview turns its character itself, besides what its table's callback does
+		let consumed = model_drag::handle(self.state, id, name, arguments);
+		match self.answer(id, name, &values) {
+			CallbackResult::Answer(answer) => CallbackResult::Answer(answer || consumed),
+			other if consumed => CallbackResult::Answer(true),
+			other => other,
+		}
 	}
 
 	fn replaced_left_down(

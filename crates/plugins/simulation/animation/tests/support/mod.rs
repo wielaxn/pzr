@@ -5,6 +5,7 @@
 
 pub mod face_script;
 pub mod player_game;
+pub mod traversal;
 
 use std::path::PathBuf;
 

@@ -6,6 +6,7 @@ use pz_items::inventory::{Hand, HandChange, ItemId};
 use pz_lua::{Exception, Return, Value};
 
 use crate::support::builder::Ctx;
+use crate::support::character_variables::restore_weapon_type;
 use crate::support::host::fail;
 use crate::support::target::Target;
 
@@ -20,12 +21,16 @@ const CONTAINER_UPDATE: &str = "OnContainerUpdate";
 /// EV4: an item fell to the floor.
 const ITEM_FALL: &str = "onItemFall";
 
-/// EV1: fires the event of each hand that changed, with the character and the item now in the hand (nothing for an emptied hand).
+/// EV1: the `Weapon` variable follows the hands (PN2), then the event of each hand that changed fires, with the character and the item now in the hand
+/// (nothing for an emptied hand).
 pub fn fire_hand_changes(
 	c: &Ctx<'_, '_>,
 	character: Entity,
 	changes: &[HandChange],
 ) -> Result<(), Exception> {
+	if !changes.is_empty() {
+		restore_weapon_type(c.host, character)?;
+	}
 	for change in changes {
 		let event = match change.hand {
 			Hand::Primary => EQUIP_PRIMARY,
@@ -35,14 +40,14 @@ pub fn fire_hand_changes(
 		if let Some(item) = change.now {
 			arguments.push(object_value(c, Target::Item(item))?);
 		}
-		fire(c, event, arguments)?;
+		fire_event(c, event, arguments)?;
 	}
 	Ok(())
 }
 
 /// EV2: fires the container update with no argument.
 pub fn fire_container_update(c: &Ctx<'_, '_>) -> Result<(), Exception> {
-	fire(c, CONTAINER_UPDATE, Vec::new())
+	fire_event(c, CONTAINER_UPDATE, Vec::new())
 }
 
 /// EV4: fires the fall of an item.
@@ -50,11 +55,11 @@ pub fn fire_item_fall(
 	c: &Ctx<'_, '_>,
 	item: ItemId,
 ) -> Result<(), Exception> {
-	fire(c, ITEM_FALL, vec![object_value(c, Target::Item(item))?])
+	fire_event(c, ITEM_FALL, vec![object_value(c, Target::Item(item))?])
 }
 
 /// Runs the listeners of the event. A host with no event machinery has no listeners; one that fails in a listener is logged by the machinery.
-fn fire(
+pub fn fire_event(
 	c: &Ctx<'_, '_>,
 	event: &str,
 	arguments: Vec<Value>,

@@ -12,6 +12,8 @@ workspace = true
 # The scheduler core of this tree and the names of the frame's stages.
 pz-entities = { path = "../../../../core" }
 pz-stages = { path = "../../../../libs/stages" }
+# The allocator of the build: the scene thread hands its free memory back once, after the first picture (`release_free_memory`).
+pz-allocator = { path = "../../../../libs/allocator" }
 # The window and input plugins (steps PW and PI) the frame runs on.
 pz-platform = { path = "../../../core/window" }
 pz-input = { path = "../../../core/input" }

@@ -112,17 +112,27 @@ double. "Reads" are Lua API calls (class D names).
 - **R6 Adding does not check room.** `AddItem` puts the item into the container whatever the capacity: three items of 4 go into a
   capacity-5 container (capacity weight 12, free capacity 0, full, `hasRoomFor` false). The checks are the caller's (shipped Lua).
   Cases: items.transfer.addpast.* (4).
-- **R7 Accepted items.** `isItemAllowed(item)` and therefore `hasRoomFor` refuse an item when the container's script names an accept
-  function (a shipped Lua function called with the container and the item) and it does not return true. Measured with the key ring:
-  a key (category `Key`) is accepted, nails and an apple are refused. The function itself is shipped Lua (the engine owes the call and
-  `getCategory`). Other refusals read in the source and not measured: vehicle seats, floor weight above 50, heavy items for a
-  character in a vehicle, clothing racks, toasters and coffee makers (source only).
+- **R7 Accepted items.** `isItemAllowed(item)` and therefore `hasRoomFor(character, item)` refuse an item when the container's script names an accept
+  function (a shipped Lua function called with the container and the item, answer `true` to accept) and it does not return true. The function is looked up by
+  name on its first use and kept (tunable-constants T8). Measured for every item of the build (5,092; run `s1_accept`, `check_s1.py --probe s1_accept`): the key ring
+  and the large key ring accept 17 item types, the six keys (category `Key`) and eleven others (by item name:
+  `Base.BottleOpener_Keychain`, `CarKey`, `CombinationPadlock`, `CompassDirectional`, `DogTag_Pet`, `DogTag_Pet_Blank`,
+  `Handiknife`, `Key1`, `KeyPadlock`, `Key_Blank`, `Necklace_DogTag`, `Necklace_DogTag_Female`, `Necklace_DogTag_Male`, `P38`, `Padlock`, `Pocketwatch`, `Whistle`); the wallet
+  and the photo album accept 617 types (papers, cards, money, photos, seeds, books); the bullet strap accepts 8 loose rifle and pistol round types, the shell strap
+  `ShotgunShells`, the shoulder holster `44Clip`, `45Clip` and `9mmClip`; a schoolbag, which names no function, accepts every
+  item but the animal item. The engine adds one rule of its own: **an animal item (`Base.Animal`) is accepted by no container** (a schoolbag, a key ring, a wallet, a free
+  container and a character's inventory all refuse it). The accept function's first argument is the container, its second the item (the holster's function reads the
+  container's items). A container made with `ItemContainer.new()` has no function and takes everything; `setAcceptItemFunction("AcceptItemFunction.KeyRing")` gives it one
+  (it then refuses a battery and takes a key), and `setOnlyAcceptCategory("Key")` makes it take the items whose `getCategory` is that text alone (`getAcceptItemFunction` and
+  `getOnlyAcceptCategory` read back the text, nil when none). **`AddItem` does not ask**: `AddItem` of an object or a type text, `addItem`, `DoAddItem`, `DoAddItemBlind`,
+  `AddItems(text, n)` and `AddItems(item, n)` all put a battery into a key ring (and `AddItem` of a held battery moves it out of its bag); the refusal is the caller's
+  (the shipped transfer action and the pages ask `isItemAllowed` and `hasRoomFor` first). Other refusals read in the source and not measured: vehicle seats, floor weight above 50,
+  heavy items for a character in a vehicle, clothing racks, toasters and coffee makers (source only).
 - **R7b Category of an item** (`getCategory`, answers sim.items.category.001; all 5,092 items of the build, run `r1_a`, `check_items_wave.py` categories). The category follows the script's item
   type: `base:food` gives "Food" (722 items), `base:clothing` "Clothing" (1,395), `base:weapon` "Weapon" (409), `base:container` "Container" (308), `base:literature` "Literature" (559),
   `base:weaponpart` "WeaponPart" (11), `base:key` "Key" (6), animals "Animal" (1), `base:alarmclock` and `base:alarmclockclothing` "AlarmClock" (2 and 16), and the types `base:normal`
   (1,098), `base:drainable` (150), `base:moveable` (383), `base:radio` (17) and `base:map` (15) all "Item". The category is not the display category of the script (a bag of the type
-  container reads "Container" whatever its display category says). Accept functions that compare the category (the key ring accepts "Key") therefore accept every item whose type
-  is `base:key` and nothing else.
+  container reads "Container" whatever its display category says). The key ring's function does not compare the category alone (R7: 17 types).
 - **R8 Stacking.** The engine has no stacking rule for item lists. Stacks shown in the inventory pane are grouped by shipped Lua. The only
   engine "can stack" test is for clothing (equal mod data and palette) and is used by merging code (source only).
 

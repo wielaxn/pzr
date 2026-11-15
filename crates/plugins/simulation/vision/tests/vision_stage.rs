@@ -6,7 +6,7 @@ use pz_stages::SimStage;
 use pz_vision::ecs::components::view_radius::ViewRadius;
 use pz_vision::ecs::resources::player_looks::PlayerLooks;
 use pz_vision::headless::VisionHost;
-use pz_vision::{LookDirection, LookInputs, ViewerState};
+use pz_vision::{FlagTimer, LookDirection, LookInputs, ViewerState};
 use pz_world::fake::{FlatObject, flat_catalog};
 use pz_world::{FlatWorld, SquarePos};
 
@@ -42,6 +42,7 @@ fn the_client_chain_runs_in_the_rule_order_and_the_server_block_beside_it() {
 			"vision::set_look_vector",
 			"vision::move_view_cone",
 			"vision::remember_view_moment",
+			"vision::advance_flag_timer",
 			"vision::shape_view",
 			"vision::work_out_sight",
 			"vision::remember_seen_squares",
@@ -137,7 +138,7 @@ fn looking_at(look_degrees: f64) -> LookInputs {
 }
 
 #[test]
-fn v37_e_a_looking_viewer_is_shown_the_axis_and_place_of_6_updates_earlier() {
+fn vs1_b_a_turn_made_at_update_10_shows_in_the_shape_of_the_renewal_at_update_16() {
 	let mut host = VisionHost::new(field_world());
 	let me = host.add_looking_viewer(viewer(0, 10, 15), looking_at(0.0), RADIUS);
 	host.settle_cone(me);
@@ -145,7 +146,7 @@ fn v37_e_a_looking_viewer_is_shown_the_axis_and_place_of_6_updates_earlier() {
 		host.step();
 	}
 	assert!((host.shape_of(me).axis.world_degrees()).abs() < 1e-9, "facing east");
-	// The look angle steps to the south: the flags are worked out from it 6 updates later.
+	// The look angle steps to the south at update 10: the renewals are at 12 (from update 7) and 16 (from update 11).
 	host.set_look_inputs(me, looking_at(90.0));
 	let mut seen_axis = Vec::new();
 	for _ in 0..10 {
@@ -163,7 +164,7 @@ fn v37_e_a_looking_viewer_is_shown_the_axis_and_place_of_6_updates_earlier() {
 }
 
 #[test]
-fn v37_e_the_place_and_the_cone_value_are_6_updates_old_too() {
+fn vs1_b_the_place_of_the_renewal_is_the_place_of_5_updates_before_it() {
 	let mut host = VisionHost::new(field_world());
 	let me = host.add_looking_viewer(viewer(0, 10, 15), looking_at(0.0), RADIUS);
 	host.settle_cone(me);
@@ -205,4 +206,74 @@ fn a_viewer_without_look_inputs_is_shown_its_own_look_at_once() {
 	let me = host.add_viewer(viewer(0, 10, 15), RADIUS);
 	host.step();
 	assert_eq!(host.shape_of(me).axis, LookDirection::EAST);
+}
+
+#[test]
+fn vs1_a_the_flags_of_a_looking_viewer_are_renewed_every_4_updates_from_the_first_and_hold_between()
+{
+	let mut host = VisionHost::new(field_world());
+	let me = host.add_looking_viewer(viewer(0, 10, 15), looking_at(0.0), RADIUS);
+	host.settle_cone(me);
+	let mut renewed = Vec::new();
+	for update in 0..13 {
+		host.step();
+		if host.runner.world.get::<&FlagTimer>(me).expect("a flag timer").is_due() {
+			renewed.push(update);
+		}
+	}
+	assert_eq!(renewed, [0, 4, 8, 12]);
+}
+
+#[test]
+fn vs3_a_turn_changes_the_flags_in_one_step_at_a_renewal_and_nothing_changes_between() {
+	let mut host = VisionHost::new(field_world());
+	let me = host.add_looking_viewer(viewer(0, 10, 15), looking_at(0.0), RADIUS);
+	host.settle_cone(me);
+	for _ in 0..10 {
+		host.step();
+	}
+	host.set_look_inputs(me, looking_at(90.0));
+	let south = SquarePos::new(10, 21, 0);
+	let east = SquarePos::new(16, 15, 0);
+	let mut flags = Vec::new();
+	for _ in 0..12 {
+		host.step();
+		let field = host.field_of(me);
+		flags.push((field.can_see(east.x, east.y), field.can_see(south.x, south.y)));
+	}
+	let before = (true, false);
+	let after = (false, true);
+	assert!(flags[..6].iter().all(|flag| *flag == before), "{flags:?}: no change for 6 updates");
+	assert!(flags[6..].iter().all(|flag| *flag == after), "{flags:?}: one step, and it holds");
+	assert!(host.is_seen(LocalPlayerId(0), south), "the seen flag came with the can-see flag");
+}
+
+#[test]
+fn vs1_a_b_at_30_updates_a_second_the_flags_are_renewed_every_2_updates_from_a_view_3_updates_old()
+{
+	let mut host = VisionHost::new(field_world());
+	*host.runner.resources.write::<pz_entities::Time>().expect("the clock") =
+		pz_entities::Time::new(30.0);
+	let me = host.add_looking_viewer(viewer(0, 10, 15), looking_at(0.0), RADIUS);
+	host.settle_cone(me);
+	let mut renewed = Vec::new();
+	for update in 0..9 {
+		host.step();
+		if host.runner.world.get::<&FlagTimer>(me).expect("a flag timer").is_due() {
+			renewed.push(update);
+		}
+	}
+	assert_eq!(renewed, [0, 2, 4, 6, 8]);
+	// a turn made at update 9 (the look input is set before it) is seen by the first renewal that works from update 9 or later: the renewal at 12
+	host.set_look_inputs(me, looking_at(90.0));
+	let mut axes = Vec::new();
+	for _ in 9..15 {
+		host.step();
+		axes.push(host.shape_of(me).axis.world_degrees());
+	}
+	assert!(axes[..3].iter().all(|degrees| degrees.abs() < 1e-9), "{axes:?}");
+	assert!(
+		(axes[3] - 90.0).abs() < 1e-6,
+		"{axes:?}: updates 9, 10, 11 hold; the renewal at 12 works from update 9"
+	);
 }

@@ -12,7 +12,7 @@ pub struct PlayerLook {
 	pub position: ViewPoint,
 	/// The look vector of this update, not lagged: the axis of the vision polygon's shadow (V37 f).
 	pub look: LookDirection,
-	/// The view the flags were worked out from, `sight_lag_updates` old: what the lit squares, the fading characters and the seen memory
+	/// The view the flags were worked out from, the age of VS1 b (about 90 ms) older than the update of its renewal: what the lit squares, the fading characters and the seen memory
 	/// follow (V37 e, f).
 	pub flagged: ViewMoment,
 }

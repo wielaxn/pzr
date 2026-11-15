@@ -7,6 +7,7 @@ use pz_world::SquareArea;
 use crate::frame::{WorldRect, areas_to_load};
 use crate::projection::{Camera, FollowedPosition};
 use crate::scene::{DEBUG_NO_LIGHTING, Facing, SceneFile, Shot};
+use crate::types::flagged_view::FlaggedView;
 
 /// How the squares are lit.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -52,6 +53,10 @@ pub struct ViewDescription {
 	pub character_place: Option<FollowedPosition>,
 	/// Counts the changes of the played body's pose and facing (the window keeps it); a picture of the same camera is drawn again when it differs.
 	pub pose_serial: u64,
+	/// The view the played character's could-see and can-see flags were last worked out from (the renewal of about 90 ms before). The lit squares, the
+	/// seen memory and the cut-aways read the flags of it and not of the place and facing above; `None`: those (a scene, a free camera, a game without
+	/// the vision rules).
+	pub flagged: Option<FlaggedView>,
 }
 
 impl ViewDescription {
@@ -165,6 +170,7 @@ mod tests {
 			lighting: Lighting::Off,
 			character_place: None,
 			pose_serial: 0,
+			flagged: None,
 		}
 	}
 

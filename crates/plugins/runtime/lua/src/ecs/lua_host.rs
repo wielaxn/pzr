@@ -8,7 +8,7 @@ use crate::ecs::lua_thread::{clear_registry_of, install_registry};
 use crate::types::game_link::{GameLink, LinkParts};
 use crate::logic::boot::{
 	BootReport, ClientStart, Runner, StartKind, StartOptions, boot_client_then,
-	boot_dedicated_server_then, start_client, start_dedicated_server,
+	boot_dedicated_server_then, collect_boot_garbage, start_client, start_dedicated_server,
 };
 use crate::logic::flow::{FlowContext, Machine, Screen, make_new_character};
 use crate::logic::frame::{FrameReport, run_menu_frame};
@@ -36,6 +36,8 @@ use pz_lua_classes::support::client::credits_constants::install_credit_constants
 use pz_lua_classes::support::client::definition_book::DefinitionBook;
 use pz_lua_classes::support::client::font_book::FontBook;
 use pz_lua_classes::support::client::holder_functions::install_holder_functions;
+use pz_lua_classes::support::client::model_preview_state::PreviewSubject;
+use pz_lua_classes::support::target::Target;
 use pz_lua_classes::support::client::options_state::OptionsState;
 use pz_lua_classes::support::client::started_world::StartedWorld;
 use pz_lua_classes::support::client::text_book::TextBook;
@@ -47,6 +49,10 @@ use pz_ui::{HostInput, PointerMode, UiFrame};
 pub const DEFAULT_SURFACE_LIST: &str = ".local/lua-api/surface.txt";
 
 /// The classes of the sim API that the client leaves out: its generic lists are its own.
+/// The Lua function the key's window results call: the player of the game triggers the contextual action `name` on the object at this place of a
+/// square's list (world-interaction WI3).
+const CONTEXTUAL_ACTION_CHUNK: &str = "return function(name, x, y, z, place)\n\tlocal square = getCell():getGridSquare(x, y, z)\n\tif square then getSpecificPlayer(0):triggerContextualAction(name, square:getObjects():get(place)) end\nend";
+
 const CLIENT_OWN_CLASSES: &[&str] = &["ArrayList"];
 
 /// The events the dedicated server's list has that a client does not: the first two are added by the server's own Lua folder, the others are
@@ -153,7 +159,8 @@ fn read_surface(surface_list: Option<&Path>) -> Result<SurfaceList, String> {
 	Ok(surface)
 }
 
-/// A booted VM. Dropping it removes the registry from the thread.
+/// A booted VM. Dropping it removes the registry from the thread and closes the VM: what the engine's functions keep (the client's tables, the event
+/// handlers) holds the VM alive in turn, so without the close the VM and everything its functions captured would stay for the rest of the process.
 pub struct LuaHost {
 	_lua: Lua,
 	report: BootReport,
@@ -205,6 +212,7 @@ impl LuaHost {
 			)
 		})
 		.map_err(|why| why.to_string())?;
+		collect_boot_garbage(&lua);
 		install_registry(events.clone());
 		Ok(LuaHost {
 			_lua: lua,
@@ -281,6 +289,7 @@ impl LuaHost {
 		.map_err(|why| why.to_string())?;
 		report.not_yet_calls = not_yet.calls();
 		report.not_yet_first_context = not_yet.first_contexts();
+		collect_boot_garbage(&lua);
 		install_registry(events.clone());
 		Ok(LuaHost {
 			_lua: lua,
@@ -393,8 +402,50 @@ impl LuaHost {
 		};
 		let player = object_of("return getSpecificPlayer(0)")?;
 		let climate = object_of("return getClimateManager()")?;
-		let parts = LinkParts::new(self.client.clone(), api.host().clone(), player, climate);
+		let contextual = match object_of(CONTEXTUAL_ACTION_CHUNK)? {
+			Some(Value::Function(function)) => Some(function),
+			_ => None,
+		};
+		let parts =
+			LinkParts::new(self.client.clone(), api.host().clone(), player, climate, contextual);
 		Ok(GameLink::new(std::rc::Rc::new(parts)))
+	}
+
+	/// What the Lua told the model preview element `element` to show; none for an element that is not a preview.
+	pub fn model_preview(
+		&self,
+		element: pz_ui::ElementId,
+	) -> Option<pz_lua_classes::support::client::model_preview_state::ModelPreviewState> {
+		self.client.model_previews.borrow().get(&element).cloned()
+	}
+
+	/// How the subject of a model preview is dressed now: what it wears and the description's look. The description's clothes are the worn list of
+	/// its holder character, which exists once the screens dressed it; before that it wears nothing. None when the world cannot be read now.
+	pub fn preview_dress(
+		&self,
+		subject: &PreviewSubject,
+	) -> Option<crate::types::character_dress::CharacterDress> {
+		let api = self.api.as_ref()?;
+		let holder = match subject {
+			PreviewSubject::Description => self.client.wardrobe.get(),
+			PreviewSubject::Character(Value::Object(object)) => {
+				match api.host().target_of(object.bits) {
+					Some(Target::Player(character)) => Some(character),
+					_ => self.client.wardrobe.get(),
+				}
+			}
+			PreviewSubject::Character(_) => self.client.wardrobe.get(),
+		};
+		match holder {
+			Some(character) => {
+				crate::types::character_dress::CharacterDress::of(api.host(), &self.client, character)
+			}
+			None => Some(crate::types::character_dress::CharacterDress {
+				female: self.client.survivor.borrow().female,
+				look: self.client.human_look.borrow().clone(),
+				worn: Vec::new(),
+			}),
+		}
 	}
 
 	/// The body-location groups the Lua built while it loaded: the slots of the clothes, their order and the matrices of
@@ -605,5 +656,6 @@ impl LuaHost {
 impl Drop for LuaHost {
 	fn drop(&mut self) {
 		clear_registry_of(&self.events);
+		self._lua.close();
 	}
 }

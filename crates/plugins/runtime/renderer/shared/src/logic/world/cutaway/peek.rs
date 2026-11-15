@@ -180,6 +180,7 @@ mod tests {
 			y: 20.5,
 			level: 0,
 			facing,
+			flagged: None,
 		}
 	}
 

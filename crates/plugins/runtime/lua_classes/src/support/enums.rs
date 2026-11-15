@@ -20,17 +20,25 @@ pub enum EnumClass {
 	CharacterTrait,
 	CombatConfigKey,
 	BodyPartType,
+	BloodBodyPartType,
+	CharacterActionAnims,
+	Metabolics,
+	BehaviorResult,
 }
 
 impl EnumClass {
 	/// Every enum-like class, in install order.
-	pub const ALL: [EnumClass; 6] = [
+	pub const ALL: [EnumClass; 10] = [
 		EnumClass::CharacterStat,
 		EnumClass::MoodleType,
 		EnumClass::Perk,
 		EnumClass::CharacterTrait,
 		EnumClass::CombatConfigKey,
 		EnumClass::BodyPartType,
+		EnumClass::BloodBodyPartType,
+		EnumClass::CharacterActionAnims,
+		EnumClass::Metabolics,
+		EnumClass::BehaviorResult,
 	];
 
 	/// The class of the member objects, as the bridge names it (a parameter of this class takes these objects).
@@ -42,6 +50,18 @@ impl EnumClass {
 			EnumClass::CharacterTrait => "CharacterTrait",
 			EnumClass::CombatConfigKey => "CombatConfigKey",
 			EnumClass::BodyPartType => "BodyPartType",
+			EnumClass::BloodBodyPartType => "BloodBodyPartType",
+			EnumClass::CharacterActionAnims => "CharacterActionAnims",
+			EnumClass::Metabolics => "Metabolics",
+			EnumClass::BehaviorResult => "BehaviorResult",
+		}
+	}
+
+	/// The package the class lives in.
+	pub fn package(self) -> &'static str {
+		match self {
+			EnumClass::BloodBodyPartType => "zombie.characterTextures",
+			_ => "zombie.enums",
 		}
 	}
 
@@ -70,12 +90,90 @@ impl EnumClass {
 			EnumClass::CombatConfigKey => {
 				CombatKey::ALL.iter().map(|key| key.name().to_owned()).collect()
 			}
-			EnumClass::BodyPartType => {
-				BodyPart::ALL.iter().map(|part| part.name().to_owned()).collect()
-			}
+			EnumClass::BodyPartType => BodyPart::ALL
+				.iter()
+				.map(|part| part.name().to_owned())
+				.chain([BODY_PART_END.to_owned()])
+				.collect(),
+			EnumClass::BloodBodyPartType => BodyPart::ALL
+				.iter()
+				.map(|part| part.name().to_owned())
+				.chain([BLOOD_BACK.to_owned(), BODY_PART_END.to_owned()])
+				.collect(),
+			EnumClass::CharacterActionAnims => names_of(&ACTION_ANIMS),
+			EnumClass::Metabolics => names_of(&METABOLICS),
+			EnumClass::BehaviorResult => names_of(&BEHAVIOR_RESULTS),
 		}
 	}
 }
+
+/// The member of `BodyPartType` after the 17 parts: it stands for "no part" and its position is the count of parts.
+const BODY_PART_END: &str = "MAX";
+
+/// The member of `BloodBodyPartType` after the 17 parts of the body: the back, which only clothes and blood lie on.
+const BLOOD_BACK: &str = "Back";
+
+fn names_of(names: &[&str]) -> Vec<String> {
+	names.iter().map(|name| (*name).to_owned()).collect()
+}
+
+/// The animations an action can name (`CharacterActionAnims`), as the Lua API lists them.
+const ACTION_ANIMS: [&str; 23] = [
+	"Bandage",
+	"Build",
+	"BuildLow",
+	"Chop_tree",
+	"Craft",
+	"Destroy",
+	"Dig",
+	"DigHoe",
+	"DigPickAxe",
+	"DigShovel",
+	"DigTrowel",
+	"Disassemble",
+	"Drink",
+	"Eat",
+	"InsertBullets",
+	"None",
+	"Paint",
+	"Pour",
+	"Read",
+	"Reload",
+	"RemoveBullets",
+	"Shave",
+	"TakePills",
+];
+
+/// The named activities the energy code takes a target from (`Metabolics`), as the Lua API lists them.
+const METABOLICS: [&str; 24] = [
+	"ClimbRope",
+	"Default",
+	"DefaultExercise",
+	"DiggingSpade",
+	"DrivingCar",
+	"Fitness",
+	"FitnessHeavy",
+	"ForestryAxe",
+	"HeavyDomestic",
+	"HeavyWork",
+	"JumpFence",
+	"LightDomestic",
+	"LightWork",
+	"MAX",
+	"MediumWork",
+	"Running10kmh",
+	"Running15kmh",
+	"SeatedResting",
+	"SedentaryActivity",
+	"Sleeping",
+	"StandingAtRest",
+	"UsingTools",
+	"Walking2kmh",
+	"Walking5kmh",
+];
+
+/// What the path finder's update answers (`BehaviorResult`).
+const BEHAVIOR_RESULTS: [&str; 3] = ["Failed", "Succeeded", "Working"];
 
 /// One member of an enum-like class: the class and the position in [`EnumClass::member_names`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -206,6 +304,19 @@ impl EnumValue {
 
 	/// The body part, if this is a `BodyPartType`.
 	pub fn body_part(self) -> Option<BodyPart> {
-		(self.class == EnumClass::BodyPartType).then(|| BodyPart::ALL[usize::from(self.ordinal)])
+		if self.class != EnumClass::BodyPartType {
+			return None;
+		}
+		BodyPart::ALL.get(usize::from(self.ordinal)).copied()
+	}
+
+	/// The position of this member in the game's order of the parts when it is a `BloodBodyPartType` (the 17 body parts, the back, then `MAX`).
+	pub fn blood_part_index(self) -> Option<usize> {
+		(self.class == EnumClass::BloodBodyPartType).then_some(usize::from(self.ordinal))
+	}
+
+	/// Whether this is the `BodyPartType` member that stands after the last part (`MAX`).
+	pub fn is_body_part_end(self) -> bool {
+		self.class == EnumClass::BodyPartType && usize::from(self.ordinal) == BodyPart::ALL.len()
 	}
 }

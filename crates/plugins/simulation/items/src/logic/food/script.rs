@@ -34,6 +34,19 @@ pub struct FoodScript {
 	pub days_fresh: f32,
 	/// `getOffAgeMax`: the age in days at which the food is rotten.
 	pub days_totally_rotten: f32,
+	/// `FatigueChange` as a fraction of the bar (a coffee drink lowers fatigue).
+	pub fatigue: f32,
+	/// `FoodSicknessChange` as written (0 to 100 scale).
+	pub food_sickness: f32,
+	/// `PoisonPower`: what a bite poisons; 0 when the key is absent.
+	pub poison_power: f32,
+	/// `DangerousUncooked`: the food poisons unless cooked or burnt.
+	pub dangerous_uncooked: bool,
+	/// `FluReduction` and `PainReduction` as written.
+	pub flu_reduction: i32,
+	pub pain_reduction: i32,
+	/// The name of the item's `OnEat` function, when it has one.
+	pub on_eat: Option<String>,
 	pub bad_cold: bool,
 	pub good_hot: bool,
 	pub cookable: bool,
@@ -66,6 +79,13 @@ impl FoodScript {
 			proteins: value("proteins"),
 			days_fresh: number_or(item, "daysfresh", NEVER_SPOILS_DAYS),
 			days_totally_rotten: number_or(item, "daystotallyrotten", NEVER_SPOILS_DAYS),
+			fatigue: value("fatiguechange") / PERCENT_DIVISOR,
+			food_sickness: value("foodsicknesschange"),
+			poison_power: value("poisonpower"),
+			dangerous_uncooked: item.key_is_true("dangerousuncooked"),
+			flu_reduction: value("flureduction") as i32,
+			pain_reduction: value("painreduction") as i32,
+			on_eat: item.key_text("oneat").map(str::to_owned),
 			bad_cold: item.key_is_true("badcold"),
 			good_hot: item.key_is_true("goodhot"),
 			cookable: item.key_is_true("iscookable"),
@@ -104,6 +124,13 @@ impl FoodScript {
 			proteins: 0.3,
 			days_fresh: 5.0,
 			days_totally_rotten: 8.0,
+			fatigue: 0.0,
+			food_sickness: 0.0,
+			poison_power: 0.0,
+			dangerous_uncooked: false,
+			flu_reduction: 0,
+			pain_reduction: 0,
+			on_eat: None,
 			bad_cold: false,
 			good_hot: false,
 			cookable: false,

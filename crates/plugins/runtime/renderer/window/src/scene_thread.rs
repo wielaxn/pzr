@@ -17,6 +17,7 @@ use pz_entities::{App, Runner};
 use pz_render_shared::character_model::DressedMesh;
 use pz_render_shared::ecs::resources::gpu::Show;
 use pz_render_shared::ecs::resources::played_body::PlayedBody;
+use pz_render_shared::floor_items::FloorItem;
 use pz_render_shared::gpu::{CanvasMemory, GpuContext};
 use pz_render_shared::lighting::LiveClimate;
 use pz_render_shared::lighting::vision_shadow::{VisionShadow, polygon_for_view};
@@ -48,7 +49,7 @@ type GpuHandover = (GpuContext, Option<Arc<dyn WorldPainter>>, Option<WarmedScen
 
 /// What the scene thread tells the main thread.
 pub enum SceneMessage {
-	/// The world and the sprite packs are loaded; the steps and how long they took.
+	/// Steps of loading and how long they took: the world and the sprite packs when they are loaded, and later the release of free memory after the first picture.
 	Loaded(Vec<Lap>),
 	/// A new canvas, checked against the exact picture of the camera of request `request`.
 	Canvas {
@@ -130,6 +131,8 @@ struct Mailbox {
 	body: PlayedBody,
 	/// The climate the pictures are lit by, as the main thread last said.
 	climate: Option<LiveClimate>,
+	/// The items lying on the squares of the game, as the main thread last said.
+	floor_items: Arc<Vec<FloorItem>>,
 	stop: bool,
 }
 
@@ -202,6 +205,14 @@ impl SceneThread {
 		lock(&self.shared.mailbox).climate = climate;
 	}
 
+	/// Tells the thread the items lying on the squares of the game: the next picture it serves draws them (a change makes the main thread ask again).
+	pub fn set_floor_items(
+		&self,
+		items: Arc<Vec<FloorItem>>,
+	) {
+		lock(&self.shared.mailbox).floor_items = items;
+	}
+
 	/// Asks for the picture of `view`; a request not taken yet is replaced. `number` counts the requests. `body_left` says the window draws the
 	/// played character's 3D body itself, so the picture leaves it out. `pass_time` is the time of the pass that asks.
 	pub fn request(
@@ -269,6 +280,8 @@ struct Scene {
 	body: PlayedBody,
 	/// The climate the pictures are lit by now.
 	climate: Option<LiveClimate>,
+	/// The items lying on the squares of the game now.
+	floor_items: Arc<Vec<FloorItem>>,
 	/// The meshes of the body the main thread was last told of.
 	told_body: Option<Arc<[DressedMesh]>>,
 }
@@ -334,11 +347,13 @@ fn run(
 		reference,
 		body: PlayedBody::default(),
 		climate: None,
+		floor_items: Arc::default(),
 		told_body: None,
 		clock: FadeClock::default(),
 	};
 	let mut latest: Option<Taken> = None;
 	let mut fading = false;
+	let mut first_picture_served = false;
 	loop {
 		match next_request(&shared, fading.then_some(FADE_REDRAW_EVERY)) {
 			Wake::Stop => break,
@@ -359,11 +374,29 @@ fn run(
 				let mailbox = lock(&shared.mailbox);
 				scene.body = mailbox.body.clone();
 				scene.climate = mailbox.climate;
+				scene.floor_items = mailbox.floor_items.clone();
 			}
 			fading = scene.serve(taken, &messages)?;
+			if !first_picture_served {
+				first_picture_served = true;
+				release_loading_memory(&messages);
+			}
 		}
 	}
 	Ok(())
+}
+
+// pzr:dev D415 once the first picture is drawn and its sprites are cut, the allocator's free pages (what the world's loading left) go back to the system; the stock has no counterpart
+/// Hands the allocator's free memory back, once, after the first picture: the world's loading and the first frame's work leave
+/// about 200 MB the allocator would only return later on its own. The time it took goes to the timing log as a loading step.
+fn release_loading_memory(messages: &Sender<SceneMessage>) {
+	let started = Instant::now();
+	pz_allocator::release_free_memory();
+	let lap = Lap {
+		name: "release free memory after the first picture",
+		duration: started.elapsed(),
+	};
+	let _ = messages.send(SceneMessage::Loaded(vec![lap]));
 }
 
 /// The one canvas failure that ends the client: the device is gone, and nothing can be drawn or shown again.
@@ -528,7 +561,14 @@ impl Scene {
 			.expect("the scene plugin inserts it")
 			.0
 			.set_live_climate(self.climate);
+		self.runner
+			.resources
+			.write::<SceneFrames>()
+			.expect("the scene plugin inserts it")
+			.0
+			.set_floor_items(self.floor_items.clone());
 		if let Some(reference) = self.reference.as_mut() {
+			reference.frame_maker().set_floor_items(self.floor_items.clone());
 			reference.frame_maker().set_live_climate(self.climate);
 		}
 		let started = Instant::now();

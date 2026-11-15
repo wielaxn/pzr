@@ -26,6 +26,9 @@ pub fn held_gait_keys(action_state: &ResourceActionState) -> HeldGaitKeys {
 		sprint_pressed: was_pressed(action_state, ClientAction::Sprint),
 		sneak: is_held(action_state, ClientAction::Sneak),
 		sneak_pressed: was_pressed(action_state, ClientAction::Sneak),
+		interact: is_held(action_state, ClientAction::Interact),
+		// pzr:dev D512 the shift key of the interact key is the run key (left shift by default), so a player who rebinds the run key moves the shift of the interact key with it
+		interact_shift: is_held(action_state, ClientAction::Run),
 	}
 }
 

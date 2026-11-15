@@ -33,6 +33,7 @@ pub mod intensity;
 pub mod lua_tables;
 pub mod meta;
 pub mod rooms;
+mod shared_names;
 pub mod spawn_points;
 pub mod squares;
 #[cfg(any(test, feature = "testing"))]

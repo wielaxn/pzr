@@ -55,6 +55,7 @@ Record the reason next to the dependency in `Cargo.toml`, the licence in `THIRD_
 | `toml`, `serde` | the settings file `pzr-settings.toml` (reader only, no writer) and the serialisable server-wide switch values (`pz-settings`) | in use (2026-11-04) |
 | `hecs` | entity storage behind the `pz-entities` facade | in use in `pz-entities` only, pinned `=0.11.2` (2026-11-03, milestone M2 foundation; [architecture](../design/architecture.md)) |
 | `bevy_ecs`, `bevy_tasks` | the scheduler comparison of `pz-entities` (`crates/core/benches/vs_bevy`, [ecs-benchmarks](../performance/ecs-benchmarks.md)): bevy's `Schedule` against ours on the same generated schedules. **Development dependencies only** of `pz-entities`: never a normal dependency, never in a shipped crate, no other bevy crate; `bevy_ecs` without default features (no reflection, no backtraces) and with the multi-threaded executor, `bevy_tasks` only to set the worker count. Pinned `=0.20.1`; MIT OR Apache-2.0; the reason is the owner's request (2026-11-12) to measure the ported scheduler against the best known one, which no code of our own can replace; a bench-only helper would still need it, and a dev-dependency adds nothing to the program (about 60 small crates, all permissive, in `THIRD_PARTY_NOTICES.md`) | in use as dev-dependency (2026-11-12) |
+| `tikv-jemallocator`, `mimalloc`, `rpmalloc` | the process's memory allocator, one per Cargo feature of `pz-allocator` (`jemalloc`, `mimalloc`, `rpmalloc`; the client's `alloc-*` features); pinned with `=`; MIT or MIT OR Apache-2.0; the reason is the owner's request (2026-11-14) to compare allocators for speed first with a middle-ground memory margin, which no code of our own replaces; default off, the C library's allocator stays until the owner picks ([allocators](../performance/allocators.md)) | optional, off by default (2026-11-14, queue task MEM9) |
 | `wgpu` | renderer (`pz-render-vanilla` so far; Vulkan backend and WGSL only, no window) | in use (2026-11-03, milestone M1 first slice) |
 | `sdl3` (with `raw-window-handle`) | window, input, gamepad (`pz-platform`; audio later) | in use (2026-11-04, roadmap step 8.1): version 0.22, links the system SDL3 library through pkg-config (no network or C build at build time; the SDL library itself must ship with a release, Zlib licence), features `raw-window-handle` only |
 | `glam` | vectors, quaternions and matrices of the pose maths (`pz-skeleton`: `Vec3`, `Quat`, `Mat4`, `Affine3A` in its public API, so the animation plugin and the renderer share them); pinned `=0.34.3`, `f32` types only (`default-features = false`, `std`), pure Rust, no C toolchain; the game's own rules (sampler, mixer, root motion) are ours on top | in use (2026-11-08, roadmap 8.2b, task M2) |
@@ -322,3 +323,10 @@ outside a rhombus of chunks), and a constant fitted to it copies the sample. Eve
 6. **Do not copy the quirk of the measurement.** Copying a quirk of the game is the policy (faithful profiles); copying a quirk of
    how it was measured is a defect. When an agent finds an artifact, the correction goes into the spec and the harness, not only
    into the code.
+
+## Keep the status pages current (owner rule proposed 2026-11-14)
+
+When a task finishes, update in the same change, with the date, the line of [milestones](../plans/milestones.md) it moves and every line of
+[checklist-to-pz](../plans/checklist-to-pz.md) it changes (research, impl, drawing, sound, ui, net, save, and the counts it quotes). Claim only what
+a gate number, a registry row or a ledger status supports; a count nobody re-measured says "not re-measured since DATE". Name both files in the
+roadmap entry, or say that no line changes. Standing gate in [agent-queue](../plans/agent-queue.md).

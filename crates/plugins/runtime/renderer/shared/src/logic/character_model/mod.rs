@@ -15,6 +15,7 @@
 //! - [`footprint`]: the invisible sprite that stands for the body in the picture's map, so a canvas knows when the body changed.
 
 pub mod body_model;
+pub mod clip_sampler;
 pub mod compose;
 pub mod dressed_mesh;
 pub mod footprint;
@@ -24,9 +25,11 @@ pub mod mesh_files;
 pub mod palette;
 pub mod placement;
 pub mod pose;
+pub mod preview_placement;
 pub mod signature;
 
 pub use body_model::{BodyModel, BodySex, ModelVertex};
+pub use clip_sampler::ClipSampler;
 pub use dressed_mesh::{DressedMesh, NO_HUE, NO_TINT, PosedMesh};
 pub use footprint::{BodyFootprint, FootprintExtent, body_footprint, footprint_sprite};
 pub use load::{load_body_model, load_body_skeleton};

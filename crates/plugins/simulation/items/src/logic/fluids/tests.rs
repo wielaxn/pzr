@@ -24,6 +24,9 @@ fn info(
 		whitelist,
 		blacklist: None,
 		colour: [0.5, 0.25, 0.0],
+		properties: [0.0; 14],
+		poison_level: 0,
+		has_properties: false,
 	}
 }
 

@@ -26,6 +26,7 @@ members = [
     "libs/lua",
     "libs/probe-kit",
     "libs/log",
+    "libs/allocator",
     "libs/cli",
     "plugins/core/input",
     "plugins/core/settings",

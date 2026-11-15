@@ -1,5 +1,7 @@
 # Checklist to Project Zomboid: what is missing (gap list, not a roadmap)
 
+**Updated 2026-11-15 for the weather lines (1.13, spec writer; the other lines as of 2026-11-14)**; **Updated 2026-11-14** (role: spec writer, docs only; from the roadmap log, the queue status paragraphs, the registries and the ledger statuses of 2026-11-12 to 2026-11-14; no code read, no stock run). What moved: the live world behind Play (S0.1 to S0.6), the item and container engine half (S1), the timed action engine half (S2.1 to S2.3, S2.6), world containers and floor items (S3.1 to S3.4), the loot rolls and first fill (LS-1), traversal (TRV1, TRV2, TRV5, TRV6), the climate manager, version profiles for the Lua classes (VER-API), the memory work (MEM1 to MEM9b), the bone log and the arm cosmetic fix, the command line and the logging crate. A line changed by that work carries the date `2026-11-14` or `2026-11-12`; every other line is as written on 2026-11-11 and was not re-read against the code. Counts that could not be derived again from the files say "not re-measured since" a date. Still being built when this was written, and not counted: the interact key and door toggle (S4a.1, S4a.2), the loot item state (LS-2). The allocator default is done since 2026-11-15 (MEM9c and MEM9d: the client runs on jemalloc with no decay and a purge of its free pages at load and drop moments; [allocators](../performance/allocators.md)), not counted as a feature line here. **Rule: a task that finishes updates the lines it changes here and in [milestones](milestones.md), in the same change, with the date** (`agent-queue.md`, "Standing gates for every task").
+
 Written 2026-11-11 by the gap-list auditor (role `pzr-auditor`; read-only on `crates/` and `tools/`; no cargo, no stock run, no client start).
 Held by the owner until every spec writer of the day had reported; it sees the loot, trait, sandbox and debug-mode specs and the
 spec corrections of that day. It lists what is missing between this repository and the stock game, not what to do first (the order of
@@ -42,7 +44,7 @@ stagger, knock-down, eat, thumps), `pz-nav`, `pz-vision`.
 - [~] zombies.research.chase: the chase, hearing, sight and speeds are measured but six rows rest on one client run each (RG-1)
 - [ ] zombies.research.states: every state beyond the chase: wander, idle, sitting, lying and fake dead, getting up, the crawler transition, burning, falling, reanimation (about 79 state classes counted in the original; no ledger row) (RG-2)
 - [ ] zombies.research.ownership: who decides that a zombie hears a sound in multiplayer (`sim.noise.ownership.001`, unspecified) (RG-3)
-- [x] zombies.impl.chase: hearing, sight, reaction timing, route following, crossings, thumps, population, respawn
+- [x] zombies.impl.chase: hearing, sight, reaction timing, route following, crossings, thumps, population, respawn; 2026-11-12: the session makes the start population from the sandbox options with the zombie-free start (S0.6; the slice's new-game default is no zombies, D350, the stock's count 4 gives the stock's population)
 - [ ] zombies.impl.wander: wandering, idling, sitting, fake dead, getting up (code searched: no wander, no fake-dead, no reanimation)
 - [ ] zombies.impl.infection: infection by a bite, the mortality option, reanimation of a corpse (`sim.body.infection.001` partial, `mp.bodies.002` source-only)
 - [ ] zombies.impl.vehicles: zombies hit by vehicles, zombies attacking vehicles, crawling under vehicles (sandbox `CrawlUnderVehicle`, SO-3)
@@ -80,21 +82,21 @@ zombie, melee damage, critical, jam, weapon skills, the zombie wound draw), the 
 Have: `spec/sim/player-*.md` (14 specs, ledger `spec/ledger/player.tsv`: 315 rows: 135 verified, 63 specified, 115 source-only, 2 unspecified);
 families `sim.player.loco` (36: 12 verified), `.collide` (13), `.creation` (143: 81 verified), `.traversal` (16: 7 verified), `.states` (29: 21
 source-only), `.stealth` (7), `.interaction` (10), `.inventory` (7), `.death` (8), `.stats` (8), `.aim` (13). Code: `pz-player` (keys to a
-direction, gait, speed from clip travel and the start-up curves, turning, collision, character separation, aiming), `pz-animation`
-(98 player states are specified, a few run), the camera plugin, the connected client plays its own player (2026-11-08).
+direction, gait, speed from clip travel and the start-up curves, turning, collision, character separation, aiming; since 2026-11-14 the fence vault, the height above the level, falls, landing and stairs), `pz-animation`
+(98 player states are specified; the traversal states run since TRV1), the camera plugin (follows the height since 2026-11-14), the connected client plays its own player (2026-11-08), the played character is made from the creation screens (S0.3, 2026-11-12). Ledger counts of this block (315 rows) not re-measured since 2026-11-11; `sim.player.traversal.*` and `sim.player.timedaction.*` rows were added and set to specified or verified by TRV0 and S2 (2026-11-12).
 
-- [~] player.research.states: 21 of 29 state rows are source-only (sleep, sit, climb rope, ladder, vault, knocked down, ...) (RG-8)
+- [~] player.research.states: 21 of 29 state rows were source-only on 2026-11-11; the traversal states (vault, window, ladder, rope, falls, stairs, knocked down, get-up) were measured on the stock by TRV0 (2026-11-12, `spec/sim/player-traversal.md` TV1 to TV44; open: the tall fence's success path, the severe fall's knock-down, a rope capture, stairs going up with a run-up); sleep, sit and the rest stay source-only (RG-8, partly done)
 - [~] player.research.shelter: the sneak shelter table of 95 tiles (`sim.player.stealth.shelter.001`, unspecified; the table is class E and cannot be committed: an oracle must rebuild it) (RG-9)
 - [~] player.research.client: sneak speed and the remaining player and camera stock-client sessions the specs wait on (`to-playable.md`, "Research still missing") (RG-10)
 - [x] player.impl.locomotion: walk, run, sprint, sneak, turning, start-up curves, collision, separation
-- [ ] player.impl.interact: decide-interact (window, door, fence, wall climb, ladder, rope, bed), the timed-action engine half (clock in multiplier units, stop flags), PI1 to PI8 and PJ1 to PJ9
-- [ ] player.impl.traversal: fence and window climbing, wall climb, falls, ladders, rope (7 rows source-only), vehicle entry and exit
+- [~] player.impl.interact: the timed-action engine half is built (S2.1 to S2.3, S2.6, 2026-11-14: action stack and clock, the character's variables and animation calls, the stop-on-input rule PJ5); decide-interact: the interact key and the hook (S4a.1), the door toggle (S4a.2) and the window states with their animation (S4a.3, 2026-11-15: tap and hold open and shut a window, the shipped action runs, the struggle at a locked window) are built; curtains, force open, seats, hops and climbs (S4a.4 to S4a.7, TRV3) are not
+- [~] player.impl.traversal: built 2026-11-12 to 2026-11-14: the 14 states and 41 variables (TRV1), the fence vault from a run or sprint (TRV2), stairs, falls, landing, get-up and the sprint into a wall (TRV5, TRV6); not built: the interact key, window, frame, low wall and tall wall climbs (TRV3), ladders and ropes (TRV4), wall climb, vehicle entry and exit
 - [ ] player.impl.stealth: noise made by the player (footsteps, `sim.noise.footsteps.001`), sneaking effect on zombies, shelter
-- [ ] player.impl.creation: a new character from the creation screens (profession start, traits, items): `sim.characters.start.001`, `sim.professions.start.001` unspecified; the 143 creation rows are measured
+- [x] player.impl.creation: a new character from the creation screens (S0.3, 2026-11-12): skills and levels, traits, weight, recipes, the worn clothes, the items the shipped start Lua hands out; the stock's four starts' rows and the 131 creation rows equal; `sim.characters.start.001` and `sim.professions.start.001` are specified; fitted: the recipe rule of a level (D302, no hold-out); left in the queue "S0.3 done": the house key, decals, blood and dirt of the look, the Lua's character not simulated after the start (owner decision)
 - [ ] player.impl.sleep: bed, rest, sleep events (source-only), waking, sitting on the ground
-- [~] player.drawing.pose: the clothed player walks and aims; no pose for climbing, sitting, sleeping, dying, hit reactions; held items not drawn (M8)
+- [~] player.drawing.pose: the clothed player walks, aims, vaults low fences, falls, lands and gets up and is drawn at its real height on stairs and in a fall (2026-11-14); no pose for window, wall, ladder or rope climbing, sitting, sleeping, dying, hit reactions; held items not drawn (M8); a bone log of the played game and a cosmetic fix for the aim arms (off in faithful, Q339) exist (2026-11-12, 2026-11-14)
 - [ ] player.sound.footsteps: footsteps, breath, voice (`audio.cat.footsteps.001` unspecified)
-- [~] player.ui.hud: creation screens run in the shipped Lua (the bridge exists since 2026-11-11), no game HUD (clock, moodles, health, speed controls, action bar) in a played game
+- [~] player.ui.hud: creation screens run in the shipped Lua; Play enters the live game (2026-11-12) and the shipped page builder `createPlayerData(0)` runs without a Lua error (2026-11-14) with inert widgets; no game HUD (clock, moodles, health, speed controls, action bar) is drawn
 - [~] player.net.sync: `sync-player.md` codecs verified; remote players are not drawn and not simulated
 - [~] player.save.row: player rows (`players.db`) round-trip in `pz-save`; the played character is not loaded from or saved to a save
 
@@ -109,8 +111,8 @@ Have: `sim.body.rates.001`, `.stats.002`, `.moodle.002`, `.nutrition.001` (verif
 - [ ] body.research.sickness: colds, food poisoning, poison, drunkenness, pills, sleep deprivation effects, smoking (some in trait-effects P2): no row for the illnesses as a system (RG-12)
 - [ ] body.impl.temperature: the thermoregulator (core, 17 skin temperatures, clothing nodes, wetness; `sim.body.temperature.001`) is specified and not coded
 - [ ] body.impl.injury: wound creation from attacks and falls, infection, treatment (bandage, stitch, splint, disinfect: shipped Lua over engine calls), healing time
-- [ ] body.impl.sickness: infection mortality draw, cold, poison, hangover
-- [~] body.impl.needs: hunger, thirst, fatigue, stress, boredom, endurance rates are coded; the moodle levels are coded; effects of moodles on the body are not wired to a played character
+- [~] body.impl.sickness: food poisoning and poison from eating are built (S2.6, 2026-11-14); a pill only uses up a dose (D416: what each pill does is `sim.body.pill.effects.001`); infection mortality draw, cold, hangover not built
+- [~] body.impl.needs: hunger, thirst, fatigue, stress, boredom, endurance rates are coded; the moodle levels are coded; eating and drinking change the played body (S2.6, 2026-11-14: bite share, nutrition counters, poison, food sickness, alcohol; the stock's eat and drink cases equal); effects of moodles on the body are not wired to a played character
 - [ ] body.drawing.moodles: the moodle icons, the 17 body-part health overlay, the blood and dirt on the body (texture composer open: M5)
 - [-] body.sound: coughing, groans (see player sound)
 - [ ] body.ui.health: moodle panel, health window, character info (the engine-made widgets `MoodlesUI`, `NewHealthPanel`; drawing not examined: `spec/ui/widgets-java.md` "Not examined")
@@ -121,15 +123,15 @@ Have: `sim.body.rates.001`, `.stats.002`, `.moodle.002`, `.nutrition.001` (verif
 
 Have: `spec/sim/trait-effects.md` (TR0 to TR16, all 97 traits: 31 fully measured, 34 partly, 3 source only, 29 creation or data only), rows
 `sim.traits.effects.*` (20 rows: 12 verified, 8 specified), `sim.traits.phobias.001`; `libs/data-characters` registers the 97 names; `pz-actors`
-carries a 13-trait flag set; `sim.professions.start.001` and `sim.characters.start.001` unspecified; queue tasks TR-1 to TR-9.
+carries a 13-trait flag set and, since 2026-11-12, all 97 traits by identifier on the played character (S0.3); `sim.professions.start.001` and `sim.characters.start.001` were set to specified on 2026-11-12 (`spec/sim/live-start.md`, `spec/ledger/start.tsv`); queue tasks TR-1 to TR-9.
 
 - [~] traits.research.remaining: 3 traits source-only; the source-only rules that need a client or a world actor (endurance cost, noticing, climbing, bumping, vehicle terms, catching a cold) (RG-13)
-- [ ] traits.research.professions: what a profession gives at the start (skills, items, granted traits, recipes, point balance) is unspecified (`sim.professions.start.001`) (RG-14)
+- [~] traits.research.professions: what a profession gives at the start is specified and measured on the stock's four starts (2026-11-12, `sim.professions.start.001`); the recipe rule of a level is fitted on 131 rows with no hold-out (D302, QUESTIONS `sim.start.autolearn.inventive.001`) (RG-14, mostly done)
 - [ ] traits.research.recipes: reading a magazine or item teaches recipes (`sim.skills.recipes.001`; 199 learned-recipe lines) (RG-15)
-- [~] traits.impl.set: 13 of 97 traits in the flag set (TR-1 to TR-9 queued)
+- [~] traits.impl.set: the played character holds all 97 traits by identifier and applies them at the start (levels, weight, recipes: S0.3, 2026-11-12); the effects of 13 of 97 are in the flag set (TR-1 to TR-9 queued); the XP multiplier of the skill traits is built (S2.6, 2026-11-14)
 - [-] traits.drawing: none (trait-driven looks belong to character creation)
 - [-] traits.sound: Deaf muting is the audio pass (TR-9)
-- [~] traits.ui.creation: the shipped creation screens run in the Lua host; the new-game screen needs task U6
+- [~] traits.ui.creation: the shipped creation screens run in the Lua host and the character they describe is built (S0.3); since 2026-11-15 (CREATE-PREVIEW) the 3D preview is drawn and every control works: gender, hair, beard, voice (8 voices), the random button and names (a new description is random and named, the typed name reaches the key ring and the identity card), the clothing panel, the avatar's turn buttons and animation box (QUESTIONS `ui.create.controls.001`, `ui.create.names.001`; open: the random skin tone, the stock's tints for the picture comparison)
 - [-] traits.net: none beyond player sync
 - [~] traits.save.traits: traits are stored in the player row; not loaded
 
@@ -140,7 +142,7 @@ specified: 169 options with a measured effect, 11 Lua or data only, 89 source on
 the sandbox options screen runs in the shipped Lua (2026-11-11). Queue tasks SO-1 to SO-9.
 
 - [~] sandbox.research.source-only: 89 options source only (events, firearm penalties, the client-side zombie options, map options, the spawn-time vehicle options: SO-9) (RG-16)
-- [~] sandbox.impl.readers: about 22 to 64 of 269 read; the `SandboxVars` copy rule (SO-1) is the first gap
+- [~] sandbox.impl.readers: about 22 to 64 of 269 read on 2026-11-11 (not re-measured); since 2026-11-12 the build copies the screens' `SandboxVars` into the options (S0.2, the `SandboxVars` copy rule), the start population reads `Zombies`, `Distribution`, `ZombieConfig.*`, `ZombieLore.*` (S0.6) and the loot fill reads the kind multipliers, `RollsMultiplier`, the removal list and the world-age options (LS-1, 13 variants checked, 2026-11-14)
 - [-] sandbox.drawing: none
 - [-] sandbox.sound: none
 - [~] sandbox.ui.screens: the options screen runs; the presets and the per-game sandbox page need U6
@@ -151,17 +153,17 @@ the sandbox options screen runs in the shipped Lua (2026-11-11). Queue tasks SO-
 
 Have: `sim.items.*` (30 rows: 25 verified, 3 specified, 1 partial, 1 open), `sim.containers.*` (4: 3 verified), `sim.moveables.*` (3),
 `sim.clothing.*` (8), `sim.player.inventory.*` (7), data kinds (`data.items.*` verified). Code: `pz-items` (weights, containers, the item store, food
-aging, drainables, fluids, conditions, loot, weapons), `pz-data-items`, `ItemContainer` and `InventoryItem` Lua classes.
+aging, drainables, fluids, conditions, loot, weapons; since 2026-11-12 item creation by the script, the container operations and finders, hands, worn and attached lists, the floor and the world item object, containers made from a sprite, dead bodies, eating and drinking, the loot fill), `pz-data-items`, the `ItemContainer`, `InventoryItem` and `IsoObject` Lua classes. The row counts of this block (30 + 4 + 3 + 8 + 7) are not re-measured since 2026-11-11; 19 `sim.inventory.*` rows and 8 `sim.player.timedaction.*` rows were added on 2026-11-12.
 
-- [~] items.research.rows: `sim.items.decay.microwave.001` (open), `sim.containers.floor.001` (partial: the client's drop limit), `sim.moveables.rules.001` (unspecified: who may pick up and place, how long, what happens to contents and connections) (RG-17)
-- [~] items.research.clothing: wear, holes, patches, dirt and blood as the engine keeps them (`sim.clothing.*` specified, one partial) (RG-18)
+- [~] items.research.rows: `sim.items.decay.microwave.001` (open), `sim.moveables.rules.001` (unspecified: who may pick up and place, how long, what happens to contents and connections) (RG-17); `sim.containers.floor.001` was closed to specified on 2026-11-12 (the floor limit of a drop is a Lua rule, measured)
+- [~] items.research.clothing: (2026-11-15: the clothing getters of every clothing item equal the stock but the covered parts and two `canBe3DRender` rows, `s1_clothing_getters` 2,822 rows; the worn-clothing tooltip lacks the covered-parts rows, `sim.clothing.coveredparts.001`) wear, holes, patches, dirt and blood as the engine keeps them (`sim.clothing.*` specified, one partial) (RG-18)
 - [ ] items.research.durability: condition loss of weapons and tools (`sim.combat.durability.001`, see fight)
-- [x] items.impl.rules: weights, capacity, accept rules, food and fluid values, condition
-- [ ] items.impl.transfer: the transfer, equip, wear, drop and hotbar actions (shipped Lua over the container operations; the engine half is the action clock)
-- [ ] items.impl.world: dropping, picking up, floor items, item removal after hours (`mp.items.005` source-only), items in vehicles
+- [x] items.impl.rules: weights, capacity, accept rules (2026-11-15, KEYRING: the shipped accept functions run on the live Lua path; stock rows `s1_accept` 0 differences), food and fluid values, condition
+- [~] items.impl.transfer: the transfer, equip, wear, drop, grab, eat and read actions of the shipped Lua run over the engine in the probe host and in the live game (S1, S2.1 to S2.3, S2.6, S3.3, S3.4, 2026-11-14): constructor rows, `xfer.*`, `equip.*`, `wear.*`, `takeoff.*`, `drop`, `grab` equal the stock's; `s2_actions` is at 4 differences (the stock's pain noise); not built: the end-to-end parts of S2.4 and S2.5, animation events and the hotbar (S2.7), holes and patches, a pointer or menu that starts an action
+- [~] items.impl.world: dropping, picking up and the floor are built (the world item object, placement, the weight sum, the Ground entry; S3.2 to S3.4, 2026-11-14: five dropped and one grabbed in a live game equal the stock's order and weights); not built: removal after hours (S3.5; `mp.items.005` source-only), the saved floor items of a loaded chunk, the radio object and the corpse body, items in vehicles
 - [ ] items.drawing: item sprites on the ground and on surfaces are not drawn (`render.items.*`, `spec/render/items-on-surfaces.md`; see 1.18), inventory icons come with the UI
 - [ ] items.sound: item sounds (drop, equip, eat, open) on the audio pass
-- [~] items.ui.inventory: the inventory pane, context menus, tooltips, drag and drop are shipped Lua; the engine names they call are placeholders (census: 1,664 engine names, about 570 methods built)
+- [~] items.ui.inventory: the inventory pane, context menus, tooltips, drag and drop are shipped Lua; the shipped loot page builds in the live game and lists the stock's 5 of 5 loot lists (2026-11-14) and `createPlayerData(0)` runs without a Lua error; the pane, loot window and hotbar draw item rows with icons, a pointer drag into the inventory works and a hover shows a name-and-weight tooltip (INV-UI, 2026-11-15; open: tooltip rows per kind, layout helpers, fluid mask); the surface list of 427 inventory members was at 155 implemented at S1.3 (2026-11-12) and is not re-measured; the stock UI's census (1,664 engine names) was 570 built on 2026-11-11 and is not re-measured
 - [~] items.net.transfer: item transaction packets (codecs verified), server rejection rules (`mp.items.003` source-only), late joiner rules
 - [~] items.save.items: item records round-trip (`save.items.*` verified); world items in chunks and container contents are read and written by `pz-save`, not by the live world
 
@@ -169,11 +171,11 @@ aging, drainables, fluids, conditions, loot, weapons), `pz-data-items`, `ItemCon
 
 Have: `spec/sim/loot-decay.md` (L1 to L20, rolls implemented in `pz-items` loot), `loot-spawning.md` (LT1 to LT39), `loot-stories.md` (LT40 to LT99); rows
 `sim.items.loot.001` (verified), `.loot.002` (partial), `sim.loot.*` (13: 10 specified, 1 verified, 2 partial), `sim.stories.*` (7: 2 verified, 4 partial, 1
-specified); queue tasks LS-1 to LS-9.
+specified); queue tasks LS-1 to LS-9 (LS-1 built 2026-11-14, LS-2 2026-11-15).
 
 - [~] loot.research.open-questions: `sim.loot.respawn.002`, `.state.002`, `.rooms.001`, `.world.002`, `.vehicle.002`, `sim.stories.*` in QUESTIONS; a large census of triggers; one solo-host run for the seen-marking of zones (RG-19)
 - [~] loot.research.stash: stash maps and annotated maps (`map.symbols.stash.001` source-only; 11 stash description files in the install; see PM-26)
-- [~] loot.impl.rolls: the loot rolls L1 to L20 are in `pz-items`; fill at load and first open, item state, respawn, zombie bodies, stories, world fill, vehicles are LS-1 to LS-9
+- [~] loot.impl.rolls: the loot rolls L1 to L20 are in `pz-items`; LS-1 (2026-11-14) fills the first container of an object at first sight and the second container and corpses at the first open, with bags and the options: the first fills of the stock's 294 (room kind, container kind) pairs agree in 294 of 294 at 1,000 fills, the loot kind of 3,282 of 3,282 table items equals the stock's, 13 option variants by 7 containers all agree; LS-2 (2026-11-15) gives every spawned item its state by the list's switches (LT10 to LT19: worn tools, part-used drainables, rotten, cooked and burnt foods, torn and wet clothing, firearm rounds and spares; 946 statistics of the stock's 11 lists and 9,021 of its survey of 5,092 item types agree at 5 sigma; shares fitted, D520); not built: fill at chunk load, respawn (LS-3), zombie bodies and attached weapons (LS-4), stories (LS-5 to LS-7), world fill (LS-8), vehicles (LS-9)
 - [-] loot.drawing: none beyond world items and corpses (1.18)
 - [-] loot.sound: none
 - [-] loot.ui: none
@@ -206,7 +208,7 @@ Have: `sim.doors.*` (7: 3 verified, 2 specified, 2 partial), `sim.windows.*` (3:
 - [~] objects.research.partials: double and garage doors (`sim.doors.multi.001`), curtains (`sim.windows.curtain.001`), zombie against a window or door (`sim.doors.zombie.001`), locked-door and key rules (specified) (RG-24); the player-side rules, window states and the E key per kind are in `spec/sim/world-interaction.md` (2026-11-12)
 - [ ] objects.research.kinds: the object kinds with their own behaviour that have only a save format or a packet: stove, oven, fireplace, barbecue, clothes washer, dryer and combined unit, jukebox, car battery charger, wheelie bin, compost, mannequin (a spec per kind or a census of the shipped Lua's engine calls) (see PM-9)
 - [x] objects.impl.state: door, window, barricade, curtain state and edits in the world
-- [ ] objects.impl.behaviour: opening, closing, locking, breaking in, smashing, thump damage, barricading, sheet rope, light switches, containers of objects
+- [~] objects.impl.behaviour: containers of objects are built (a sprite makes its containers: 1,266 of 1,266 sprites equal; S3.1, 2026-11-14); opening, closing, locking, breaking in, smashing, thump damage, barricading, sheet rope, light switches and moveables are not (S4a.1 and S4a.2, the interact key and the door toggle, were being built on 2026-11-14)
 - [~] objects.drawing.state: doors, windows, curtains and barricades draw by state (render rows verified); broken glass, blood drops, falling clothes, bullet holes, rain splashes are not drawn
 - [ ] objects.sound: door, window, switch, stove sounds (audio pass)
 - [~] objects.ui: the world context menu's builder is native in this build (`ISWorldObjectContextMenuLogic`); entries of doors, windows, floor items, beds, switches, generators captured: `spec/sim/world-interaction.md` WI40 to WI55 (2026-11-12); about 40 blocks not captured
@@ -242,7 +244,7 @@ Have: `spec/sim/farming.md` (7 rows specified, 55 crops, stage hours and yields 
 - [ ] farming.research.fishing: catch by lure, rod, zone, skill (RG-29)
 - [ ] farming.research.trapping: catch by trap type, bait, place (RG-30)
 - [ ] farming.research.globalobjects: the engine side of the global object systems (farming, traps, rain barrels, feeding troughs, camping use them): a system's save, tick and network rules (RG-31)
-- [ ] farming.impl.engine: the global object system API (the shipped Lua systems run on it), the plant clock, `PlantResilience`
+- [~] farming.impl.engine: the global object systems' Lua names exist on both sides, so the shipped campfire, farming, trap, rain-barrel and feeding-trough systems get their `instance` (D460, D461, 2026-11-14); their save, load and network halves, three unmeasured rules (QUESTIONS `sim.world.globalobjects.rules.001`), the plant clock and `PlantResilience` are not built
 - [ ] farming.impl.rules: crop growth, care, yield (specified, not coded)
 - [ ] farming.drawing: plants by stage (sprites are tile data; the object kinds draw as objects), foraging and fishing UI effects
 - [ ] farming.sound: tools, water, fish
@@ -253,18 +255,18 @@ Have: `spec/sim/farming.md` (7 rows specified, 55 crops, stage hours and yields 
 ## 1.13 Weather, climate, day and night (`weather`)
 
 Have: `spec/sim/calendar-climate.md` (clock rows `sim.clock.*` 4 specified, `sim.climate.channels.001`, `.natural.001` specified, `.weather.001` partial, `sim.world.weather.001`
-partial), `spec/render/lighting-sky.md` and the sky light law; code: `pz-climate` has the clock, world age and start options only; `pz-light` the sky light from
+partial), `spec/render/lighting-sky.md` and the sky light law; code: `pz-climate` has the clock, world age, start options and, since 2026-11-12, the climate manager (natural channels equal the 2,059 stock samples; seasons, moon, the 16 getters, one update a game minute: S0.5); `pz-light` the sky light from
 the stored climate numbers; the renderer reads climate numbers from a scene sidecar; erosion (`pz-erosion`) follows the calendar.
 
-- [~] weather.research.periods: rain, storm, snow and fog periods need many worlds for the distribution (`sim.climate.weather.001`) (RG-32)
-- [ ] weather.research.draw: the rendering side of weather (rain, snow, fog, wind, thunder flashes, wetness) is not researched at all (`to-playable.md` item 6) (RG-33)
+- [x] weather.research.periods: DONE 2026-11-15 (`spec/time/weather.md`, ledger `sim.weather.*` 20 rows `specified`): the fronts, the period generator (1,058 of 1,058 stage lists and strengths of ten stock worlds equal), the strength curve (3,684 of 3,684 hours), the channel overrides (2,495 hours), the fog day roll (110,761 of 110,761 hours in ten worlds), the view distance (13,464 of 13,464), the global light colour and intensity (780 and 1,455 hours), snow strength and the wet-ground rates (runs `w3_snow_a`, `w5_wet`), thunder (source; solo run queued), the forecast, 120 simulated worlds for the distributions; open: `Rain` 1, 2, 4, 5 worlds, the Winter-is-Coming challenge, the saved state (QUESTIONS "Weather") (RG-32)
+- [~] weather.research.draw: `spec/render/weather-draw.md` 2026-11-15 (WD1 to WD15): the particle layers and their counts (rain pixels linear in the mapped intensity), slant, zoom, the row fog with its radial alpha table, the indoors mask, the snow tiles by a noise model, puddles, lightning, the sound parameters; pictures of run `wx-1`; open: fog qualities 1 and 2, particle speed, the puddle sky reflection, wind sway of objects, a sound trace (RG-33)
 - [ ] weather.research.moon-flares: the moon and its phase, world flares (`render.lighting.sky.008` source-only) (RG-34)
-- [ ] weather.impl.climate: the natural climate (13 float, 2 colour, 1 boolean channels), weather periods, forecast, admin overrides (SO-5), temperature of the world, thunder, wind on objects
-- [ ] weather.drawing: precipitation, fog bank, cloud shadow, lightning, puddles, wet ground, snow on the ground; the weather mask of indoors (`render.cutout.weather.001` unspecified)
-- [ ] weather.sound: rain, wind, thunder (`audio.cat.weather.001`, `.ambient.001` unspecified)
+- [~] weather.impl.climate: the natural climate channels, the seasons, the moon and `OnClimateTick` are built and feed the live sky light (S0.5, S0.4b, 2026-11-12); weather periods, forecast, admin overrides (SO-5), fog, snow, wet ground, thunder and wind on objects are not (tasks W1 to W4, W11 in the queue, 2026-11-15)
+- [ ] weather.drawing: precipitation, fog bank, cloud shadow, lightning, puddles, wet ground, snow on the ground; the weather mask of indoors: specified 2026-11-15 (`weather-draw.md`, `render.cutout.weather.001` answered by WD8), not built (tasks W5 to W9)
+- [ ] weather.sound: rain, wind, thunder: the parameters, the rain ambience rule and the thunder one-shot are written from source (`weather-draw.md` WD13 to WD15, 2026-11-15; no call trace yet); not built (task W10, the audio pass)
 - [ ] weather.ui: the weather and forecast displays (shipped Lua over the climate API), TV forecasts
 - [~] weather.net: weather and time packets (verified codecs); no live climate behind them
-- [ ] weather.save: the climate manager state
+- [ ] weather.save: the climate manager state: specified from source 2026-11-15 (weather WP22), not built (task W12)
 
 ## 1.14 Animals (`animals`)
 
@@ -325,20 +327,20 @@ maths), M3 (animation plugin), M4 (assembly) and M6 (multi-mesh pass) in part, M
 
 - [~] actors-draw.research.source-only: 35 of 88 `anim.*` rows are source-only (animator, mixing, ragdoll, assembly, lighting) until the queued client runs (`char-g1`, `anim_loco`; M14) (RG-44)
 - [~] actors-draw.research.vehicles-damage: the mapping of part condition to damage flags (`anim.vehicles.damage.001`, unspecified) (RG-45)
-- [~] actors-draw.impl.player: M7 character lighting, M8 held and worn items, M9 zombie gaits, M10 animals, M11 vehicles, M12 ragdolls, M13 corpse and item atlases and the 3D preview widget (see `agent-queue.md` "3D models and animation")
+- [~] actors-draw.impl.player: M7 character lighting, M8 held and worn items, M9 zombie gaits, M10 animals, M11 vehicles, M12 ragdolls, M13 corpse and item atlases and the 3D preview widget (see `agent-queue.md` "3D models and animation"); the played body is drawn at its height on stairs and in a fall (2026-11-14, D500); the worn clothes against a stock picture (2026-11-15, WEAR-STOCKPIC, `tools/parity/wear_stockpic`): jacket, trousers, shirts and a cap agree within one to two pixels in place and shape, differences queued (ground shadow, one pixel fringe, one pixel higher, skin lighting)
 - [ ] actors-draw.drawing.others: zombies, animals, vehicles, remote players, corpses, ragdolls are not drawn
 - [-] actors-draw.sound: footsteps by animation events: on the audio pass
-- [~] actors-draw.ui.preview: the 3D preview widget in the creation screens (`UI3DModel` class exists; the preview is not drawn)
+- [~] actors-draw.ui.preview: the 3D preview widget (2026-11-15, CREATE-PREVIEW: `UI3DModel` draws the dressed character through the 3D pass in the creation screens' avatar panel and the character window's Info tab; turn buttons, animation box and the pickers re-dress it; panel RMSE 5.6 percent, SSIM 0.92 against the stock's creation picture; open: the preview light and camera are fitted (D630, D632), the idle fidgets, a stock run with equal descriptions: QUESTIONS `ui.preview.model.001`)
 - [-] actors-draw.net: none
 - [-] actors-draw.save: none
 
 ## 1.18 Items in the world, corpses, blood: the drawing (`world-items`)
 
-Have: `spec/render/items-on-surfaces.md` and `objects.md` (rows `render.items.*` 2 specified, `render.objects.*` 10), the stack offsets; no floor item or corpse is drawn by the renderer.
+Have: `spec/render/items-on-surfaces.md` and `objects.md` (rows `render.items.*` 2 specified, `render.objects.*` 10), the stack offsets; since 2026-11-15 (S3.6) the renderer draws floor items from their models (12 item types of the stock run `items-g2` agree in shape and place, light fitted; items with no model of their own, the model index, the fade under a surface and the order against furniture are open: QUESTIONS "Floor items drawn"); no corpse is drawn.
 
 - [ ] world-items.research.states: the floor item and corpse look rules are specified (items-on-surfaces); blood decals, drops and bodies' state by rot stage are not (`render.cutout.moving.corpses.001`, `render.cutout.objects.surface.001` unspecified) (RG-46)
-- [ ] world-items.impl: the world item and corpse entities (needs the item store in a live world)
-- [ ] world-items.drawing.floor: floor items and items on surfaces; corpses; blood and dirt decals on tiles; broken glass; giblets; bullet casings
+- [~] world-items.impl: the world item object, its placement and the dead body's container exist in the item store of a live world (S3.2, S3.3, 2026-11-14; the dead body is a placeholder made by `createRandomDeadBody`); the corpse entity with its rot, drag and burn rules is not built
+- [~] world-items.drawing.floor: floor items and items on surfaces are drawn from their models at their place, turn and height (S3.6, 2026-11-15: the live game's dropped items are in the scene, 310 of 310 baseline pictures unchanged; not built: items with no model, the fade and the order against furniture, mods' items); corpses; blood and dirt decals on tiles; broken glass; giblets; bullet casings
 - [-] world-items.sound: none
 - [-] world-items.ui: none
 - [~] world-items.net: item and body packets codecs verified
@@ -355,11 +357,12 @@ The 22 `unspecified` render rows: `render.cutout.walls.slope.001`, `.objects.fas
 
 - [ ] render.research.cutout-source-only: the 18 unspecified cutout rows are source only and "not built" (ramps, fascia, first frame, level gate, black-out, orphan structures, character fade by sight, vehicle fade, weather mask, split screen) (RG-47)
 - [ ] render.research.los-boundary: the stock's could-see differs from the reference line rule at shadow edges (3.5 percent of squares: `render.vision.los.boundary.001`) (RG-48)
+- [~] render.research.vision-smooth: the cone in the stock does not follow the character instantly: the look turns 9.4 degrees an update, the flags (lit and dimmed squares, seen memory, cut-away input) refresh every 66.7 ms (15 a second) from a view 100 to 120 ms old, object alpha fades 0.056 up and 0.016 down per frame starting 8 to 11 updates after the flag, wall pieces snap; the light and multiplier of a square change in one step with the seen flag; ours turns its cone at the command's own update (VIS-SMOOTH step 1 done 2026-11-15, measured with `tools/parity/vision_smooth/`, evidence in `spec/QUESTIONS.md` "Vision cone smoothing"; step 2a, the spec rows VS1 to VS5 with their gate, done 2026-11-15 in `spec/render/vision-smooth.md` (the flag timer is 66.7 ms, not 4 updates; flags 100 to 120 ms old); step 2b, the renderer's and the vision plugin's lag with a flag log, was built 2026-11-15 as VIS-SMOOTH-2b: the played character has a viewer, the flags are renewed by the timer of D600, the polygon is cast along the look of the frame, `--flag-log` (D610) and `tools/parity/vision_smooth/gates.py` give G1 to G6 and G8 on ours; open: the picture of the window by video (G9) and the object fades (VS4, CO-F1)) (RG-71)
 - [ ] render.research.levels: the pole-head chain at level 3 and above (`render.lighting.levels.002`) and the character depth rule (`render.order.character.001`) (RG-49)
 - [ ] render.research.fullbright: a fullbright view for pixel measurements (`render.lighting.fullbright.001`) (RG-50)
-- [~] render.impl.cutout: cut-away, tree fade, level above and the sight rules are built in part; the 18 rows are not
+- [~] render.impl.cutout: cut-away, tree fade, level above and the sight rules are built in part; the 18 rows are not (2026-11-14: the trailer cabin with two storefront glass panes and the ghost door, window and table shapes was compared with the stock, run `cabin-1`: same picture, RMSE 1.7 to 3.2 percent; the owner's report was stock behaviour, roadmap log of that date) (2026-11-15: garages checked, runs `gar-1`, `gar-2`: collapse of a garage in front of the player equals the stock at 1 to 4 squares, a seen garage door is the stock's ghost (D574); open: the strip and ghost of an open garage door, the ghost's light and the doorway outline, `render.cutaway.garage.001`, `render.garage.door.light.001`)
 - [~] render.impl.fitted: the fitted-constants audit (`docs/parity/fitted-constants.md`: 37 simulation groups, 36 runtime rows, 8 spec-only) lists 21 stand-ins to replace by the stock rule (tasks S23, R04, R28 and others in the queue); 15 ledger rows are `ported` (Track P, `pre-release-replacement.md`)
-- [~] render.drawing.layers: weather, vehicles, zombies, animals, corpses, items on the ground, fire, smoke, foam, reflections of water, the world flares are not drawn; split screen and the picture-in-picture views are not built
+- [~] render.drawing.layers: weather, vehicles, zombies, animals, corpses, fire, smoke, foam, reflections of water, the world flares are not drawn; split screen and the picture-in-picture views are not built
 - [-] render.sound: none
 - [~] render.ui.overlays: our debug overlays (DB-7) and the stock debug toggles (DB-4) are queued
 - [-] render.net: none
@@ -374,7 +377,7 @@ erosion, spawn draw, intensity noise, roof floors; ledger area `world`: 33 rows 
 - [ ] world.research.worldgen: the procedural generation of WorldGen zones (biomes, veins, roads, prefabs, blending) is read as zone data only (131 stock polygons) (see PM-1)
 - [ ] world.research.commands: the 76 server console commands: text and effect (`world.commands.server.001`, unspecified; the packet side is verified `mp.commands.*` 71 rows) (RG-51)
 - [ ] world.research.determinism: same seed same result at any thread count; 10 and 60 ticks agree within noise (`sim.determinism.001`, unspecified; `pz-sim-determinism` checks our own state hash) (RG-52)
-- [~] world.impl.build: map, basements, erosion, intensity and zone data are built; metazones, vehicle zones, nav zones, room tones, animal zones, stash buildings and the story zone hooks are data readers only
+- [~] world.impl.build: map, basements, erosion, intensity and zone data are built; since 2026-11-12 Play builds the real world behind the loading screen (S0.2) and one world serves the game (W-ONE); metazones, vehicle zones, nav zones, room tones, animal zones, stash buildings and the story zone hooks are data readers only
 - [-] world.drawing: see 1.19
 - [-] world.sound: room tones and ambient zones belong to audio
 - [-] world.ui: none
@@ -397,7 +400,7 @@ screens run in the shipped Lua; the engine side is 10 queue tasks; the Lua class
 ## 1.22 User interface (`ui`)
 
 Have: `spec/ui/*.md` (about 25 specs), ledger `ui.tsv` (727 rows: 297 verified, 293 source-only, 83 specified, 49 implemented, 5 unspecified); the Lua host boots the client Lua, the menu runs and draws, element tree, drawing, translations,
-fonts, input, options, events, credits and interface sounds are built (U0 to U5, credits, U7 menu part); 171 Lua class files, about 570 methods of the 1,664 engine names the stock UI calls.
+fonts, input, options, events, credits and interface sounds are built (U0 to U5, credits, U7 menu part); 196 Lua class files registered on 2026-11-14 (171 on 2026-11-11); the methods built of the 1,664 engine names the stock UI calls were about 570 on 2026-11-11 and are not re-measured since.
 
 - [ ] ui.research.census-screens: screens not visited by the census: multiplayer and server screens, mods, challenges, radio and vehicle windows, controller menus, debug windows, chat (`ui.census.coverage.001`, `ui.screens.catalogue.001`, about 60 screens) (RG-54)
 - [ ] ui.research.widgets: widgets "not examined": the clock (formats, date, 12 and 24 hour), the moodle icons and the 17 body-part overlays, `UI3DModel` internals, the speed buttons' states, the debug console, the nine-patch frame, the texture combiner and outline shader, the tutorial widgets (`spec/ui/widgets-java.md`, `drawing.md`) (RG-55)
@@ -405,9 +408,9 @@ fonts, input, options, events, credits and interface sounds are built (U0 to U5,
 - [ ] ui.research.joypad: the controller menus and focus (`ui.joypad.*`: 22 rows, 12 source-only; `spec/ui/joypad.md`) and the world side of mouse input (picking, drag objects) (RG-57)
 - [ ] ui.research.text-input: the text box specialities (selection, clipboard, input methods for non-Latin text), the chat window, rich text, right-to-left (`input.md`, `fonts-and-text.md` "Not examined") (RG-58)
 - [x] ui.impl.menu: boot, main menu, options, credits (U0 to U5)
-- [ ] ui.impl.states: game states and the loading screen, the new-game screens, the solo start (U6), windows and the layout file (U8)
-- [ ] ui.impl.hud: clock, moodles, health panel, speed controls, action bar, radial menu, tooltips, vehicle gauge, the debug console
-- [~] ui.drawing.menu: the menu draws (34 rows equal); the world map, minimap and 3D widgets are open; the Bink menu video (owner decision 2026-11-11: load the install's runtime) is a task of U6
+- [~] ui.impl.states: the loading screen, the new-game screens and the solo start run (S0.1 to S0.4, 2026-11-12: Play builds the world, makes the character and starts the live game in the menu's window); the first save, Continue and Load (S0.7, S0.8), the in-game windows and the layout file (U8) are not built
+- [ ] ui.impl.hud: clock, moodles, health panel, speed controls, action bar, radial menu, tooltips, vehicle gauge, the debug console (2026-11-14: the shipped `createPlayerData(0)` builds with inert widgets for the gauge, radial menu and health panel, none drawn)
+- [~] ui.drawing.menu: the menu draws (34 rows equal); the title video and the new-game previews play through the install's Bink runtime (VID1, 2026-11-12); the world map, minimap and 3D widgets are open
 - [~] ui.sound.ui: interface sounds for the menu (`ui_menu_click` pass, `ui_menu_screens` 47 of 49 phases); the HUD and world sounds wait for a world
 - [~] ui.net: server list, join, workshop and mods screens are shipped Lua over network and Steam names
 - [~] ui.save: `options.ini` and `keysB42.ini` are read and written; the window layout file, the saves list and thumbnails are not
@@ -420,7 +423,7 @@ Have: `docs/design/audio.md`, `spec/audio/*.md` (banks and events, categories, F
 - [ ] audio.research.categories: footsteps, zombies, weapons, ambient, weather, music, vehicles, radio are `unspecified` (8 rows `audio.cat.*`), occlusion and room parameters (`audio.occlusion.001`), return values of sound calls (`audio.lua.returns.001`), the radio bank (`audio.banks.radio-ids.001`) (RG-59)
 - [ ] audio.research.options: the sound options and the user volume file to the volume handles (`audio.options.volumes.001`, task A8) (RG-60)
 - [ ] audio.research.fallback: without usable FMOD a minimal mixer for the 39 music tracks and 16 sound names (`audio.fallback.mixer.001`; the gap is 99.5 percent of sound names silent) (RG-61)
-- [x] audio.impl.engine: backend, banks, emitter, UI sounds, Lua sound surface, silent mode
+- [x] audio.impl.engine: backend, banks, emitter, UI sounds, Lua sound surface, silent mode; the bank files are mapped and loaded in place since 2026-11-14 (MEM3: 311 MB less, the call trace equal)
 - [ ] audio.impl.game: all world sounds, music, ambience, 3D listener, occlusion (a dedicated pass: `docs/dev/conventions.md`, "Audio is a dedicated pass")
 - [-] audio.drawing: none
 - [~] audio.ui.volume: the sound options page maps to the volume handles (A8)
@@ -447,7 +450,7 @@ transport, login, chunk and detail streams, server host with a replay stub that 
 ## 1.25 Lua API and mods (`lua`)
 
 Have: `spec/lua-api/*.md`, `spec/lua-bridge`, `spec/lua-vm/*.md`, ledger `lua.tsv` (40: 21 implemented, 19 specified); the VM (patched LuaJIT, 47 clean patches plus one ported) passes the probe battery; the host boots the shipped
-shared, server and client Lua; `pz-lua-classes` has 171 class files (about 570 methods) over placeholders for the other of the 1,044 classes and 850 global functions; the 267 events are registered; `libs/content` reads
+shared, server and client Lua; `pz-lua-classes` has 196 registered class files (171 and about 570 methods on 2026-11-11; the methods are not re-measured) over placeholders for the other of the 1,044 classes and 850 global functions; the 267 events are registered; `libs/content` reads
 mod folders; spec `mods/load-rules.md`.
 
 - [ ] lua.research.signatures: argument counts and kinds of the exposed methods (`lua.api.signatures.002`, unspecified; about 22,700 declared public methods) (RG-65)
@@ -455,8 +458,9 @@ mod folders; spec `mods/load-rules.md`.
 - [ ] lua.research.differential: the same shipped pure Lua functions give the same answers on both runtimes (`lua.api.differential.001`; 18,552 functions) (RG-67)
 - [ ] lua.sweep.probes: replay every oracle probe in our engine and diff against its stock golden (875 `.lua` files under `tests/oracle`, `tools/oracle_mod`, `tools/oracle`; 48 golden folders): inventory first (DONE 2026-11-12, `docs/parity/probe-inventory.md`: 814 probes under `tests/oracle`, 52 runnable today, 473 after engine names, 87 need a client, 202 without a usable golden), then the sweep with a per-probe verdict (pass, differ, errored: engine name missing, skipped: needs a client or world) and a baseline gate (plan: `docs/plans/lua-sweeps.md`, tasks SW1, SW2)
 - [ ] lua.sweep.scripts: run the shipped Lua scripts themselves (entry points with fixed inputs, seed, clock, sandbox set, a small world fixture) on both runtimes and diff the outputs by file and by engine name involved (plan: `docs/plans/lua-sweeps.md`, task SW3; extends RG-67)
-- [~] lua.impl.classes: the classes the menu and the sim cases call; the gameplay classes (characters, world objects, vehicles, animals, climate, global objects, radio, map) are placeholders; hot reload is task DB-1
+- [~] lua.impl.classes: the classes the menu, the sim cases, the start path (S0.1), the items and containers (S1), the timed actions (S2), the world objects with containers, the floor and dead bodies (S3), the climate (S0.5), the global object systems and the interface widgets of `createPlayerData` (2026-11-14) answer; the other gameplay classes (vehicles, animals, radio, map, most of the characters and the world) are placeholders; hot reload is task DB-1
 - [ ] lua.impl.mods: mod manager, load order, mod options (the shipped Lua's `PZAPI`), world and item mod data (`ModData`), mod-provided maps and languages
+- [~] lua.impl.versions: the class files sit under the pinned build's folder and a version profile (rename, hide, move, replace, shim; data) composes a class set; the window of a mod picks the profile (VER-API, 2026-11-14, D359); no profile ships, no loader hook-up, no signature crawl of a second build
 - [-] lua.drawing: see ui
 - [~] lua.sound: the sound surface is built
 - [-] lua.ui: see ui
@@ -520,7 +524,7 @@ Stock features with no ledger row, no queue task and no step in `to-playable.md`
 | PM-22 | Mod options, mod manager, workshop item handling, mod-provided maps and sandbox presets | Mods are a project goal; today only the data layer reads mod folders | `media/lua/client/PZAPI` (20 files), `docs/design/mods.md` | M | `mods/load-rules.md` (data) |
 | PM-23 | The animal tracks, hunting and trapping animals, butchering, dung and carcass use | A loop of the new animal system | animal tracks package, butchering timed actions | M | `sim.trapping.catch.001` unspecified |
 | PM-24 | The skill books, recipe research and the learn-by-doing XP of crafting (`ISResearchRecipe`) | Progression | `sim.skills.recipes.001` unspecified | S | listed as unspecified |
-| PM-25 | The loading screen tips, the Bink intro videos, the main menu lightning and the logo state | First impression; U6 covers some | `media/videos`, boot flow | S | `boot-and-flow.md` (spec), U6 queued |
+| PM-25 | The loading screen tips, the Bink intro videos, the main menu lightning and the logo state | First impression; U6 covers some | `media/videos`, boot flow | S | `boot-and-flow.md` (spec); the intro and title videos play (VID1, 2026-11-12), U6 built in part |
 | PM-26 | Photo and map items: annotated maps, map items in the inventory, the scrapbook of stash maps | Exploration | map items, stash descriptions (11 files) | S | `map.symbols.stash.001` source-only |
 | PM-27 | Profanity filter for names and chat; text filters on servers | Server and name entry | `media/profanity`, data format row only | S | `data.misc.formats.001` (format) |
 | PM-28 | Creative-mode rectangles and the editor gizmos (polygon editor, 3D scene editor) | Debug and modding tools | gizmo package, creative package | S | `ui.debug.screens.*` partly |
@@ -537,36 +541,36 @@ Dropped candidates (checked and found on a list): the survival guide (`ui.core.g
 
 Three views. None is a percentage of parity (`docs/parity/ledger.md`: count rows by status, do not report a percentage).
 
-**A. The checklist lines of section 1** (counted from the checkbox lines of this file; `[-]` lines are facets the feature does not have). The lines name gaps and partial pieces, so the `research` facet has no `[x]` line here: what is researched and verified is in view B.
+**A. The checklist lines of section 1** (recounted 2026-11-14 from the checkbox lines of this file with the same grouping of blocks, the old counts were 10, 87, 136, 38 of 271; `[-]` lines are facets the feature does not have). The lines name gaps and partial pieces, so the `research` facet has no `[x]` line here: what is researched and verified is in view B.
 
 | Area (blocks) | Lines | Done `[x]` | Partial `[~]` | Missing `[ ]` | Not applicable `[-]` |
 |---|---|---|---|---|---|
 | Zombies and fight | 27 | 2 | 6 | 16 | 3 |
-| Player and character | 41 | 1 | 19 | 14 | 7 |
-| Items, loot, crafting | 30 | 1 | 10 | 13 | 6 |
-| World systems | 51 | 2 | 16 | 30 | 3 |
+| Player and character | 41 | 2 | 23 | 9 | 7 |
+| Items, loot, crafting | 30 | 1 | 12 | 11 | 6 |
+| World systems | 51 | 2 | 20 | 26 | 3 |
 | Animals, vehicles, radio | 32 | 0 | 8 | 24 | 0 |
-| Rendering | 26 | 0 | 10 | 8 | 8 |
-| UI, map, debug | 26 | 1 | 6 | 15 | 4 |
+| Rendering | 26 | 0 | 11 | 7 | 8 |
+| UI, map, debug | 26 | 1 | 7 | 14 | 4 |
 | Audio | 9 | 1 | 2 | 4 | 2 |
 | Multiplayer and net | 11 | 1 | 5 | 5 | 0 |
-| Lua and mods | 10 | 0 | 3 | 4 | 3 |
+| Lua and mods | 13 | 0 | 4 | 6 | 3 |
 | Saves | 8 | 1 | 2 | 3 | 2 |
-| **All** | **271** | **10** | **87** | **136** | **38** |
+| **All** | **274** | **11** | **100** | **125** | **38** |
 
 By facet (all blocks):
 
 | Facet | Done | Partial | Missing | Not applicable |
 |---|---|---|---|---|
-| research | 0 | 25 | 52 | 0 |
-| impl | 7 | 12 | 41 | 0 |
+| research | 0 | 26 | 53 | 0 |
+| impl | 8 | 23 | 30 | 0 |
 | drawing | 0 | 6 | 14 | 8 |
 | sound | 0 | 2 | 13 | 11 |
-| ui | 0 | 8 | 12 | 6 |
+| ui | 0 | 9 | 11 | 6 |
 | net | 1 | 19 | 1 | 6 |
-| save | 1 | 15 | 3 | 7 |
+| save | 2 | 15 | 3 | 7 |
 
-**B. Ledger rows by research status** (`spec/ledger/*.tsv`, mapped by id prefix to the same areas; the status describes the research, not the code). `source-only` rows were read from the original and not yet observed.
+**B. Ledger rows by research status** (`spec/ledger/*.tsv`, mapped by id prefix to the same areas; the status describes the research, not the code). **The per-area rows are as of 2026-11-11 and were not re-derived (the id-prefix mapping is not scripted); the "All" row is the file count of 2026-11-14: 2,777 rows, 1,261 verified, 225 implemented, 556 specified, 605 source-only, 54 partial, 74 unspecified, 2 open (17 ledger files, `spec/ledger/start.tsv` is new), so the area rows no longer add up to it.** `source-only` rows were read from the original and not yet observed.
 
 | Area | Rows | verified | implemented | specified | source-only | partial | unspecified | open |
 |---|---|---|---|---|---|---|---|---|
@@ -582,11 +586,12 @@ By facet (all blocks):
 | Lua and mods | 46 | 0 | 21 | 22 | 0 | 0 | 3 | 0 |
 | Saves | 24 | 21 | 0 | 2 | 0 | 0 | 1 | 0 |
 | Other (harness, constants) | 7 | 0 | 0 | 7 | 0 | 0 | 0 | 0 |
-| **All** | **2580** | **1227** | **175** | **470** | **596** | **35** | **75** | **2** |
+| **All** (2026-11-11) | **2580** | **1227** | **175** | **470** | **596** | **35** | **75** | **2** |
+| **All** (2026-11-14) | **2777** | **1261** | **225** | **556** | **605** | **54** | **74** | **2** |
 
 **C. Section 2 and the queue.** 32 features not on any list (PM-1 to PM-32: S 20, M 10, L 2); 70 research items in section 1 (RG-1 to RG-70); one queue line each at the end of `agent-queue.md`.
 
-Other measures quoted above: 171 hand-written Lua class files (about 570 methods) of 1,044 classes and 1,664 engine names called by the stock UI; 22 `render` rows `unspecified`; 596 `source-only` rows of 2,580; the fitted-constants audit lists 37 + 36 + 8 groups (`docs/parity/fitted-constants.md`); 15 rows are `ported` (`docs/plans/pre-release-replacement.md`).
+Other measures quoted above: 196 registered Lua class files on 2026-11-14 (171 with about 570 methods on 2026-11-11; the methods are not re-measured) of 1,044 classes and 1,664 engine names called by the stock UI; 22 `render` rows `unspecified` (2026-11-11, not re-measured); 605 `source-only` rows of 2,777; the fitted-constants audit lists 37 + 36 + 8 groups (`docs/parity/fitted-constants.md`); 15 rows are `ported` (`docs/plans/pre-release-replacement.md`).
 
 ---
 
@@ -594,9 +599,9 @@ Other measures quoted above: 171 hand-written Lua class files (about 570 methods
 
 Only what the gaps above show; the order of work stays `to-playable.md`.
 
-- Most gaps in 1.3 to 1.15 need the same four pieces first: (1) a live world with a played character that loads and saves (1.3, 1.26), (2) the timed-action engine half and the interaction decision (1.3, 1.7), (3) the Lua gameplay class set (1.25: about 570 of 1,664 engine names), (4) the game HUD widgets (1.22). Without them the shipped Lua for farming, medicine, crafting, building and vehicles cannot run, so no feature there can be checked in play.
+- Most gaps in 1.3 to 1.15 need the same four pieces first: (1) a live world with a played character that loads and saves (1.3, 1.26), (2) the timed-action engine half and the interaction decision (1.3, 1.7), (3) the Lua gameplay class set (1.25: 196 class files, the engine names answered not re-measured since 2026-11-11), (4) the game HUD widgets (1.22). Status on 2026-11-14: (1) is built except the save and load (S0.1 to S0.6 done, S0.7 and S0.8 not); (2) the engine half is built (S1, S2.1 to S2.3, S2.6, S3.1 to S3.4) and the interaction decision (S4a.1) was being built; (3) is built for the start path, items, containers, timed actions and the floor; (4) is not built. Without them the shipped Lua for farming, medicine, crafting, building and vehicles cannot run, so no feature there can be checked in play.
 - Drawing gaps follow the same pieces: zombies, corpses, items, vehicles and animals need a live world of entities (1.17, 1.18); weather needs the climate model first (1.13).
 - The research gaps that block implementation tasks already queued: zombie states (RG-2) for zombies in play; player states (RG-8) and the interaction decision for the player; the physics engine choice (RG-39) for every vehicle task; the weather draw (RG-33) for a lit rainy day; the corpse object (PM-5) for deaths.
 - Audio and net are late by design (audio is a pass; replication needs the world); both wait on the same live world.
 - Parallel to everything: the fitted-constants replacements and the 15 `ported` rows (`pre-release-replacement.md`) do not depend on features but gate any release.
-- Not blocked by the above and can start now: sandbox and trait readers (SO-*, TR-*), loot fill (LS-1 to LS-3), debug registry (DB-1 to DB-3), the map readers, the research items marked RG with no client need (RG-5, RG-6, RG-17, RG-20 to RG-23, RG-28 to RG-31, RG-41 to RG-43, RG-51, RG-65 to RG-67, PM-1, PM-2, PM-4, PM-6, PM-7).
+- Not blocked by the above and can start now: sandbox and trait readers (SO-*, TR-*), loot fill (LS-1 built 2026-11-14; LS-2 and LS-3 next), debug registry (DB-1 to DB-3), the map readers, the research items marked RG with no client need (RG-5, RG-6, RG-17, RG-20 to RG-23, RG-28 to RG-31, RG-41 to RG-43, RG-51, RG-65 to RG-67, PM-1, PM-2, PM-4, PM-6, PM-7).

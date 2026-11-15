@@ -61,7 +61,7 @@ pub fn chunk_tiles(
 				.tiles_of(square)
 				.iter()
 				.filter_map(|&n| usize::try_from(n).ok().and_then(|n| header.tiles.get(n)))
-				.cloned()
+				.map(|name| name.to_string())
 				.collect();
 			tiles.squares.insert((square.z, square.x, square.y), names);
 		}

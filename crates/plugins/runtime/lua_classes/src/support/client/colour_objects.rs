@@ -20,6 +20,14 @@ pub const ALPHA: usize = 3;
 
 const NOT_OF_THIS_CLIENT: &str = "the colour is not part of this client";
 
+/// The text the stock prints for a colour of any of the classes: `Color (0.98,0.56,0.11,1.0)` (spec/ui/options.md, probe C_options_misc;
+/// tests/oracle/items/s1_item_look.lua for a `Color`).
+pub fn colour_text(rgba: &[f32; 4]) -> String {
+	let text: Vec<String> =
+		rgba.iter().map(|part| pz_data::text_number::float_text(*part)).collect();
+	format!("Color ({})", text.join(","))
+}
+
 /// Makes a colour object of a class.
 pub fn make_colour(
 	state: &ClientState,

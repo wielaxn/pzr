@@ -14,7 +14,10 @@ fn a_header_gives_trimmed_tiles_absolute_rooms_and_its_intensity() {
 	}];
 	let bytes = header_bytes(&[" floor_1 ", "wall_2"], (-1, 2), &rooms, &[vec![0]], 9);
 	let header = read_cell_header(&bytes, (1, 2)).unwrap();
-	assert_eq!(header.tiles, ["floor_1", "wall_2"]);
+	assert_eq!(
+		header.tiles.iter().map(|tile| &**tile).collect::<Vec<_>>(),
+		["floor_1", "wall_2"]
+	);
 	assert_eq!((header.lowest_level, header.highest_level), (-1, 2));
 	assert_eq!(header.rooms[0].name, " kitchen ");
 	let rect = header.rooms[0].rects[0];

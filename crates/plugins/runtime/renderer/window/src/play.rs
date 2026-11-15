@@ -6,8 +6,10 @@ use std::time::Duration;
 use pz_camera::logic::actions::HeldGaitKeys;
 use pz_camera::logic::camera::HeldDirections;
 use pz_render_shared::ecs::resources::played_body::PlayedBody;
+use pz_render_shared::floor_items::FloorItem;
 use pz_render_shared::lighting::LiveClimate;
 use pz_render_shared::projection::FollowedPosition;
+use pz_render_shared::types::flagged_view::FlaggedView;
 use pz_render_shared::world::SharedTerrain;
 
 use crate::logic::interpolation::{LastTwoFacings, LastTwoUpdates};
@@ -47,6 +49,9 @@ pub struct PlayedPlace {
 	pub facings: LastTwoFacings,
 	/// 0 up to 1: the fraction of an update that has passed since the last one.
 	pub blend: f64,
+	/// The view the character's could-see and can-see flags were last worked out from, when the game has the vision rules: the renewal's place, look and
+	/// cone value (`vision-smooth.md` VS1). `None`: the picture works the flags out from the place and facing above.
+	pub flagged: Option<FlaggedView>,
 }
 
 impl PlayedPlace {
@@ -59,6 +64,7 @@ impl PlayedPlace {
 			places: LastTwoUpdates::standing_at(at),
 			facings: LastTwoFacings::standing_at(facing),
 			blend: 0.0,
+			flagged: None,
 		}
 	}
 
@@ -107,6 +113,11 @@ pub trait Play {
 	/// The climate the game's pictures are lit by: its climate manager's light channels and its clock's hour. `None` (the default): the pictures
 	/// are lit as a clear noon.
 	fn live_climate(&self) -> Option<LiveClimate> {
+		None
+	}
+
+	/// The items lying on the squares of the game's world, which the pictures draw. `None` (the default): the game has none to show.
+	fn floor_items(&self) -> Option<Vec<FloorItem>> {
 		None
 	}
 

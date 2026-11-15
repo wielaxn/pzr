@@ -1,10 +1,10 @@
 //! The collision queries over the world's squares.
 
 use pz_nav::collision::edge_contents;
-use pz_world::{SquarePos, WorldView};
+use pz_world::{SquareFlags, SquarePos, WorldView};
 
 use crate::logic::square_entry::square_stops_walking;
-use crate::types::{Blocker, Cell, CollisionView, JoinedWalkFacts};
+use crate::types::{Blocker, Cell, CollisionView, FarSquare, JoinedWalkFacts};
 
 /// The squares of one level of the world as the player's collision reads them.
 pub struct TerrainCollision<'w> {
@@ -46,6 +46,32 @@ impl<'w> TerrainCollision<'w> {
 	}
 }
 
+/// The tile flag of water (tile definitions).
+const WATER_FLAG: &str = "water";
+
+impl TerrainCollision<'_> {
+	/// Whether any object on the square is water.
+	fn holds_water(
+		&self,
+		square: pz_world::SquareRef<'_>,
+	) -> bool {
+		let tiles = self.world.tiles();
+		square.objects().any(|object| {
+			tiles.sprite(object.sprite()).is_some_and(|sprite| sprite.has_flag(WATER_FLAG))
+		})
+	}
+
+	/// Whether the square has a floor to stand on: a solid floor object, or a stairs tile.
+	fn has_standing_floor(
+		&self,
+		square: pz_world::SquareRef<'_>,
+	) -> bool {
+		let tiles = self.world.tiles();
+		square.flags().has(SquareFlags::SOLID_FLOOR)
+			|| square.objects().any(|object| tiles.walk_facts(object.sprite()).stairs.is_some())
+	}
+}
+
 impl CollisionView for TerrainCollision<'_> {
 	fn edge_blocker(
 		&self,
@@ -53,8 +79,10 @@ impl CollisionView for TerrainCollision<'_> {
 		to: Cell,
 	) -> Option<Blocker> {
 		let contents = edge_contents(self.world, self.position(from), self.position(to));
+		if contents.is_vaultable() {
+			Some(Blocker::LowFence)
 		// pzr:dev D091 a tall fence is reported as a wall piece, like a wall, until the tile data tells walls from fences apart for the sprint fall
-		if contents.wall_piece {
+		} else if contents.wall_piece {
 			Some(Blocker::Wall)
 		} else if contents.window {
 			// The walking player does not pass a window, open or shut (PK2); the climb is a later slice.
@@ -83,5 +111,25 @@ impl CollisionView for TerrainCollision<'_> {
 		let south = self.joined_facts((at.0, at.1 + 1));
 		let east = self.joined_facts((at.0 + 1, at.1));
 		square_stops_walking(own, south, east)
+	}
+
+	fn far_square(
+		&self,
+		at: Cell,
+	) -> FarSquare {
+		let Some(square) = self.world.square(self.position(at)) else {
+			return FarSquare {
+				exists: false,
+				..FarSquare::OPEN_GROUND
+			};
+		};
+		let facts = self.joined_facts(at);
+		FarSquare {
+			exists: true,
+			water: self.holds_water(square),
+			solid_floor: self.has_standing_floor(square),
+			blocked: facts.solid,
+			counter: facts.solid_trans && !facts.solid,
+		}
 	}
 }

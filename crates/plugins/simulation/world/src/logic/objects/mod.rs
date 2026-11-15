@@ -4,6 +4,7 @@
 //! squares and objects from the meta grid's folders.
 
 mod chunk;
+mod containers;
 mod kinds;
 mod sprites;
 mod square;
@@ -12,6 +13,10 @@ mod square;
 mod tests;
 
 pub use chunk::{ChunkTiles, CreatedChunk, SquareInChunk, chunk_tiles, create_chunk};
+pub use containers::{
+	ContainerSpec, DEFAULT_CONTAINER_CAPACITY, DEFAULT_FREEZER_CAPACITY, FREEZER_TYPE,
+	container_clicked_on, containers_of_sprite,
+};
 pub use kinds::{ObjectKind, TileRole, tile_role};
 pub use sprites::{SpriteKey, TileSprites, WindowVariant};
 pub use square::{MapObject, SquareObjects};

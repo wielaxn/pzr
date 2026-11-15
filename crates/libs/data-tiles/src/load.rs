@@ -1,11 +1,14 @@
 //! Building the sprite name table from the stock and mod tile files, then the start-up changes (spec
 //! tile-definitions.md F3 to F11, V1 to V4, E1, L1, L2, L5).
 
+use std::collections::HashSet;
+use std::hash::Hash;
 use std::path::{Path, PathBuf};
 
 use super::file::{TilesetRecord, read_tile_file};
 use super::registry::{ENTITY_SCRIPT_KEY, ValueRegistry};
 use super::rules::{SpriteMap, run_tileset_rules};
+use super::shared::Shared;
 use super::sprite::Sprite;
 
 /// F3: the stock files in load order with their file numbers (`None`: a patch file).
@@ -174,7 +177,29 @@ pub fn load_sprite_table(
 	apply_entity_sprites(&mut table.sprites, &registry, entities);
 	apply_start_up_flags(&mut table.sprites);
 	add_name_table_extras(&mut table.sprites);
+	share_equal_sets(&mut table.sprites);
 	table
+}
+
+/// Makes the sprites that have the same properties (or the same flags) hold one copy of them: some 60,000 sprites have a few hundred flag sets and
+/// some 8,000 property sets between them.
+// pzr:opt D424 sprites with equal properties or flags share one copy of them, so the tile definitions take a fraction of the memory (the same values are read; tile definitions tests, boot probe rows)
+fn share_equal_sets(sprites: &mut SpriteMap) {
+	let mut properties = HashSet::new();
+	let mut flags = HashSet::new();
+	for sprite in sprites.values_mut() {
+		sprite.properties = one_copy_of(&mut properties, std::mem::take(&mut sprite.properties));
+		sprite.flags = one_copy_of(&mut flags, std::mem::take(&mut sprite.flags));
+	}
+}
+
+/// The copy of `set` that `seen` already holds when it holds one equal to it; else `set`, now noted in `seen`.
+fn one_copy_of<T: Hash + Eq>(seen: &mut HashSet<Shared<T>>, set: Shared<T>) -> Shared<T> {
+	if let Some(held) = seen.get(&set) {
+		return held.clone();
+	}
+	seen.insert(set.clone());
+	set
 }
 
 /// F4, F6, F7.

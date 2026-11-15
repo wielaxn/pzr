@@ -49,10 +49,12 @@ fn pack_lines(
 	path: &Path,
 ) -> Result<Vec<String>, String> {
 	let bytes = std::fs::read(path).map_err(|e| format!("cannot read {}: {e}", path.display()))?;
-	let pages = read_texture_pack(&bytes).map_err(|e| format!("{pack}: {e}"))?;
+	let pages =
+		read_texture_pack(std::io::Cursor::new(&bytes)).map_err(|e| format!("{pack}: {e}"))?;
 	let mut lines = Vec::new();
 	for page in &pages {
-		let image = decode_png(&page.png).map_err(|e| format!("{pack}/{}: {e}", page.name))?;
+		let image = decode_png(&bytes[page.png.start as usize..page.png.end as usize])
+			.map_err(|e| format!("{pack}/{}: {e}", page.name))?;
 		for sub in &page.sub_textures {
 			let pixels =
 				sub_texture_pixels(&image, sub).map_err(|e| format!("{pack}/{}: {e}", sub.name))?;

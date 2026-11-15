@@ -32,11 +32,6 @@ pub const CLIENT_NOT_YET: &[NotYetName] = &[
 		step: U6,
 	},
 	NotYetName {
-		label: "Hook.ContextualAction.Add",
-		answers: "nothing",
-		step: U6,
-	},
-	NotYetName {
 		label: "IsoPlayer.getPlayers",
 		answers: "list",
 		step: U6,
@@ -48,11 +43,6 @@ pub const CLIENT_NOT_YET: &[NotYetName] = &[
 	},
 	NotYetName {
 		label: "getAllBeardStyles",
-		answers: "list",
-		step: U6,
-	},
-	NotYetName {
-		label: "getAllVoiceStyles",
 		answers: "list",
 		step: U6,
 	},

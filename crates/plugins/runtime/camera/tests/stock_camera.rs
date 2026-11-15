@@ -388,3 +388,27 @@ fn without_a_character_the_viewer_camera_is_published() {
 	assert_eq!(state.mode, CameraMode::FreeViewer);
 	assert_eq!(state.zoom, 1.0);
 }
+
+/// F1, F3: on a stairs and in a fall the camera follows the character's continuous height: a rise of a level moves the picture down by
+/// 192 units, a quarter of a level by 48, and the camera's level is the height itself while the cut-away logic keeps the whole level.
+#[test]
+fn the_camera_follows_the_height_on_a_stairs_and_in_a_fall() {
+	let mut runner = runner();
+	let at_height = |level: f64| {
+		CharacterFacts::standing_at(FollowedPosition {
+			x: 100.5,
+			y: 100.5,
+			level,
+		})
+	};
+	let on_the_floor = frame(&mut runner, 1000.0, at_height(0.0), vec![]);
+	let quarter_up = frame(&mut runner, 1017.0, at_height(0.25), vec![]);
+	let a_level_up = frame(&mut runner, 1034.0, at_height(1.0), vec![]);
+	assert_eq!(on_the_floor.offsets.0, quarter_up.offsets.0);
+	assert_eq!(on_the_floor.offsets.1 - quarter_up.offsets.1, 48);
+	assert_eq!(on_the_floor.offsets.1 - a_level_up.offsets.1, 192);
+	assert_eq!(quarter_up.camera_level, 0.25);
+	assert_eq!(pz_camera::logic::offsets::cutaway_level(quarter_up.camera_level), 0);
+	let falling_back = frame(&mut runner, 1051.0, at_height(0.6), vec![]);
+	assert_eq!(on_the_floor.offsets.1 - falling_back.offsets.1, 116);
+}

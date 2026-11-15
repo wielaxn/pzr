@@ -14,6 +14,7 @@ mod flags;
 mod model_tests;
 mod objects;
 mod promotion;
+mod saved_floor_items;
 mod slab;
 mod store;
 
@@ -22,5 +23,6 @@ pub use chunk::{Chunk, ChunkOrigin, column_bit};
 pub use element::{AttachedRun, Element};
 pub use flags::SquareFlags;
 pub use objects::{ObjectData, ObjectFlags};
+pub use saved_floor_items::SavedFloorItem;
 pub use slab::{LevelSlab, SQUARES_PER_LEVEL, square_index};
 pub use store::ChunkStore;

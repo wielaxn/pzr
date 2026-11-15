@@ -29,6 +29,7 @@ fn view(camera: FollowedPosition) -> ViewDescription {
 		lighting: Lighting::Off,
 		character_place: Some(CHARACTER),
 		pose_serial: 0,
+		flagged: None,
 	}
 }
 

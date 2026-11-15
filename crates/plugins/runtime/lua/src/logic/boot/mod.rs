@@ -67,6 +67,13 @@ impl From<LuaError> for BootError {
 	}
 }
 
+/// Frees what a boot left behind: the tables and closures the Lua files made while they ran and let go of. It runs when the client or the server boot
+/// ends and when the loading screen hands over to the game.
+// pzr:opt D423 one full garbage collection runs when a Lua boot ends, so the game's first frame starts without the boot's garbage (all Lua probes equal before and after)
+pub fn collect_boot_garbage(lua: &Lua) {
+	lua.collect_garbage();
+}
+
 /// Boots the dedicated-server context: library, shared Lua, server Lua. The VM keeps a logger installed that counts
 /// placeholder calls for the report.
 pub fn boot_dedicated_server(

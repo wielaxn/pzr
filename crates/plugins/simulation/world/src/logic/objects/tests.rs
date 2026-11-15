@@ -185,8 +185,11 @@ fn containers_come_from_the_container_property_and_the_freezer() {
 		let key = s.key(tile).unwrap();
 		square.place_tile(&mut s, key);
 	}
-	let found: Vec<(&str, Vec<String>)> =
-		square.objects.iter().map(|o| (o.kind.lua_name(), o.containers.clone())).collect();
+	let found: Vec<(&str, Vec<String>)> = square
+		.objects
+		.iter()
+		.map(|o| (o.kind.lua_name(), o.containers.iter().map(|c| c.kind.clone()).collect()))
+		.collect();
 	assert_eq!(
 		found,
 		[

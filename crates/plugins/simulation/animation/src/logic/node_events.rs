@@ -5,7 +5,7 @@ use pz_data_characters::animsets::{EventTime, NodeEvent};
 use crate::types::{TrackStep, VariableValue};
 
 /// The events of a node that fire in an update where its primary track went from `step.from` to `step.to` of a clip `duration` seconds
-/// long: `Start` when the node started or the track looped, `End` when it looped or finished, and a fraction event when the track's
+/// long: `Start` when the node started or the track looped, `End` when it looped or finished (or, for a node that fades out early, came within its fall time of the end), and a fraction event when the track's
 /// fraction crossed it, across the loop point too.
 pub fn events_fired<'a>(
 	events: &'a [NodeEvent],
@@ -27,7 +27,7 @@ fn fires(
 ) -> bool {
 	match time {
 		EventTime::Start => step.node_started || step.wrapped,
-		EventTime::End => step.wrapped || step.finished,
+		EventTime::End => step.end_reached,
 		EventTime::Fraction(at) if step.wrapped => at > from || at <= to,
 		EventTime::Fraction(at) => at > from && at <= to,
 	}
@@ -67,6 +67,7 @@ mod tests {
 			primary: true,
 			node_started: false,
 			finished: false,
+			end_reached: wrapped,
 			ended: false,
 			leaving: false,
 			priority: 5,

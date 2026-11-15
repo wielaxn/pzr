@@ -135,6 +135,7 @@ fn run(settings: Settings) -> Result<(), String> {
 				lighting: start.lighting,
 				character_place: None,
 				pose_serial: 0,
+				flagged: None,
 			};
 			let area = canvas_area(&view.picture_area(), &settings.budget);
 			for chunk in view.areas_needed_for(area) {
@@ -196,6 +197,7 @@ fn compare_atlases(
 		lighting: start.lighting,
 		character_place: None,
 		pose_serial: 0,
+		flagged: None,
 	};
 	let area = canvas_area(&view.picture_area(), &settings.budget);
 	for chunk in view.areas_needed_for(area) {

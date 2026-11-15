@@ -6,6 +6,7 @@
 //! returns the same object every time and a keyed holder one object per key.
 
 mod events;
+mod global_objects;
 mod holders;
 mod lists;
 mod make_up_table;
@@ -19,6 +20,7 @@ use pz_actors::looks::dressing::location_groups::LocationGroups;
 use pz_lua::{ClassDef, Lua, LuaError};
 
 use events::SharedRegistry;
+use global_objects::GlobalObjects;
 pub use events::{EventError, EventRegistry};
 use holders::HolderState;
 pub use make_up_table::read_make_up_definitions;
@@ -48,6 +50,7 @@ pub enum HostRole {
 pub struct HostApi {
 	role: HostRole,
 	holders: Rc<HolderState>,
+	global_objects: GlobalObjects,
 	events: SharedRegistry,
 	body_locations: SharedLocationBook,
 	attached_locations: SharedAttachedBook,
@@ -88,6 +91,7 @@ impl HostApi {
 		HostApi {
 			role,
 			holders: Rc::new(HolderState::default()),
+			global_objects: GlobalObjects::default(),
 			events: Rc::new(RefCell::new(None)),
 			body_locations: LocationBook::shared(),
 			attached_locations: AttachedBook::shared(),
@@ -98,6 +102,7 @@ impl HostApi {
 	/// The hand-written classes, to pass to `install_surface_with`.
 	pub fn classes(&self) -> Vec<ClassDef> {
 		let mut classes = holders::holder_classes(&self.holders);
+		classes.extend(self.global_objects.classes(&self.client.lists));
 		classes.extend(body_location_classes(&self.body_locations));
 		classes.extend(attached_location_classes(&self.attached_locations));
 		classes.extend(lists::list_classes(&self.client.lists));
@@ -142,10 +147,11 @@ fn body_location_classes(book: &SharedLocationBook) -> Vec<ClassDef> {
 }
 
 /// The global functions the host itself provides: the role, the holders, the events and the two small utilities.
-const HOST_GLOBAL_FUNCTIONS: [&str; 14] = [
+const HOST_GLOBAL_FUNCTIONS: [&str; 15] = [
 	"isServer",
 	"isClient",
 	"getDebug",
+	"isDebugEnabled",
 	"getCore",
 	"getTileOverlays",
 	"getContainerOverlays",

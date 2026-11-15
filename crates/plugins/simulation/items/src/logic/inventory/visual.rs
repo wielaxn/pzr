@@ -137,6 +137,10 @@ mod tests {
 			allow_random_tint: true,
 			base_texture_count: 1,
 			texture_choice_count: 0,
+			base_textures: vec!["Tshirt_White".to_owned()],
+			texture_choices: Vec::new(),
+			has_model: false,
+			has_attach_bone: false,
 		}
 	}
 

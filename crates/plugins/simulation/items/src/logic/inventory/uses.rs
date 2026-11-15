@@ -20,6 +20,21 @@ impl ItemStore {
 		}
 	}
 
+	/// `UseAndSync`: one use of the item is used up. A drainable loses a use and leaves its container when it is used up and not kept; a food
+	/// loses a hundredth of its hunger and any other item, which has one use, leaves its container.
+	pub fn use_up_one(
+		&mut self,
+		item: ItemId,
+	) {
+		if self.item(item).drainable().is_some() {
+			self.use_drainable(item);
+		} else if self.uses_left(item) > SINGLE_USE {
+			self.take_one_use(item);
+		} else {
+			self.remove_item(item);
+		}
+	}
+
 	/// Takes one use away from a drainable or a food; any other item is left as it is.
 	pub fn take_one_use(
 		&mut self,

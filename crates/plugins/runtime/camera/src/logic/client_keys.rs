@@ -187,10 +187,11 @@ mod tests {
 		assert!(stock.contains(&(PhysicalKey::KeyArrowUp, ClientAction::PanUp)));
 		assert!(stock.contains(&(PhysicalKey::KeyW, ClientAction::PanUp)));
 		assert!(stock.contains(&(PhysicalKey::KeyEscape, ClientAction::Quit)));
+		assert!(stock.contains(&(PhysicalKey::KeyE, ClientAction::Interact)));
 		assert_eq!(
 			stock.len(),
-			18,
-			"the 17 bindings of the first client and the right mouse button's aim"
+			19,
+			"the 17 bindings of the first client, the right mouse button's aim and the interact key"
 		);
 	}
 

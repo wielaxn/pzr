@@ -39,6 +39,7 @@ pub fn player_of(shot: &Shot) -> Player {
 		y,
 		level: shot.settings.z,
 		facing: shot.settings.facing,
+		flagged: shot.settings.flagged,
 	}
 }
 
@@ -163,6 +164,7 @@ mod tests {
 			lighting: Lighting::Off,
 			character_place: None,
 			pose_serial: 0,
+			flagged: None,
 		}
 	}
 

@@ -22,6 +22,7 @@ use crate::options::Options;
 use crate::pixel_probe;
 use crate::seam_checks::{self, SeamChecks};
 use crate::stock_climate;
+use crate::stock_items;
 use crate::stock_lights;
 use crate::stock_sight;
 
@@ -139,6 +140,7 @@ fn render(
 	let shot = &stock_climate::with_stock_climate(shot, &options.stock_climate)?;
 	let shot = &stock_lights::with_stock_switches(shot, &options.stock_lights)?;
 	let shot = &stock_lights::with_stock_vertices(shot, &options.stock_vertices)?;
+	let shot = &stock_items::with_stock_items(shot, &options.stock_items)?;
 	let camera = camera_of(shot, options.size);
 	for area in areas_to_load(shot, &camera) {
 		map.write().expect("nothing else holds the world").ensure_area(area);

@@ -76,6 +76,15 @@ struct Canvas {
 	height: usize,
 }
 
+/// Which faces of a mesh are drawn.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Faces {
+	/// Only the faces that turn their front to the camera (models-scene.md MS9).
+	FrontOnly,
+	/// Both sides of every triangle: a model whose winding is not known to face outwards.
+	Both,
+}
+
 /// Draws the mesh with the given vertex positions (already posed) and its texture; `None` when nothing of it is drawn.
 pub fn draw_model(
 	mesh: &Mesh,
@@ -83,12 +92,53 @@ pub fn draw_model(
 	texture: &RgbaImage,
 	placement: Placement,
 ) -> Option<ModelPicture> {
+	draw_model_faces(mesh, positions, texture, placement, Faces::FrontOnly)
+}
+
+/// [`draw_model`] with the faces to draw named.
+pub fn draw_model_faces(
+	mesh: &Mesh,
+	positions: &[[f32; 3]],
+	texture: &RgbaImage,
+	placement: Placement,
+	faces: Faces,
+) -> Option<ModelPicture> {
+	draw_model_shaded(mesh, positions, texture, placement, faces, &[], 0.0)
+}
+
+/// [`draw_model_faces`] with the colour multiplied by a number that varies over the surface and then raised by `add_levels` (of 255): `shades` has one
+/// number per vertex of the mesh and is blended across each triangle (a list that is too short leaves the vertices after it unshaded).
+pub fn draw_model_shaded(
+	mesh: &Mesh,
+	positions: &[[f32; 3]],
+	texture: &RgbaImage,
+	placement: Placement,
+	faces: Faces,
+	shades: &[f32],
+	add_levels: f32,
+) -> Option<ModelPicture> {
 	let placed = place_vertices(positions, placement);
 	let canvas = canvas_of(&placed)?;
 	let mut samples = vec![EMPTY_SAMPLE; canvas.width * SUPERSAMPLE * canvas.height * SUPERSAMPLE];
 	for triangle in mesh.indices.as_chunks::<3>().0 {
 		let corners = triangle.map(|i| i as usize);
-		fill_triangle(mesh, &placed, corners, texture, &canvas, &mut samples);
+		// a model drawn with no shading takes the texture's colours untouched, bit for bit
+		let shading = (!shades.is_empty()).then(|| Shading {
+			corner_shades: corners.map(|corner| shades.get(corner).copied().unwrap_or(1.0)),
+			add_levels,
+		});
+		fill_triangle(
+			mesh,
+			&placed,
+			corners,
+			texture,
+			&canvas,
+			TriangleStyle {
+				faces,
+				shading,
+			},
+			&mut samples,
+		);
 	}
 	average_down(&samples, &canvas)
 }
@@ -164,14 +214,33 @@ fn apply(
 	[0, 1, 2].map(|row| r[row][0] * p[0] + r[row][1] * p[1] + r[row][2] * p[2])
 }
 
+/// What a triangle's colour is multiplied by at each corner, and what is added to it after.
+#[derive(Clone, Copy)]
+struct Shading {
+	corner_shades: [f32; 3],
+	add_levels: f32,
+}
+
+/// Which side of a triangle is drawn and how its colour is shaded, if it is.
+#[derive(Clone, Copy)]
+struct TriangleStyle {
+	faces: Faces,
+	shading: Option<Shading>,
+}
+
 fn fill_triangle(
 	mesh: &Mesh,
 	placed: &[Placed],
 	corners: [usize; 3],
 	texture: &RgbaImage,
 	canvas: &Canvas,
+	style: TriangleStyle,
 	samples: &mut [Sample],
 ) {
+	let TriangleStyle {
+		faces,
+		shading,
+	} = style;
 	let scale = SUPERSAMPLE as f32;
 	let [a, b, c] = corners.map(|i| placed[i]);
 	let at = |p: Placed| ((p.x - canvas.left as f32) * scale, (p.y - canvas.top as f32) * scale);
@@ -182,7 +251,7 @@ fn fill_triangle(
 	}
 	// back faces are not drawn (models-scene.md MS9); a front face runs clockwise on the screen after the mirrored placement (checked on
 	// the stock's gates: 5.5 of 255 mean error over the gate tiles with the cull, 6.0 without, 9.0 with it the other way round)
-	if area > 0.0 {
+	if faces == Faces::FrontOnly && area > 0.0 {
 		return;
 	}
 	let (wide, high) = (canvas.width * SUPERSAMPLE, canvas.height * SUPERSAMPLE);
@@ -207,9 +276,19 @@ fn fill_triangle(
 					+ w1 * mesh.uvs[corners[1]][axis]
 					+ w2 * mesh.uvs[corners[2]][axis]
 			});
-			let texel = bilinear(texture, uv);
+			let mut texel = bilinear(texture, uv);
 			if texel[3] < MIN_TEXEL_ALPHA * OPAQUE {
 				continue;
+			}
+			if let Some(Shading {
+				corner_shades,
+				add_levels,
+			}) = shading
+			{
+				let shade = w0 * corner_shades[0] + w1 * corner_shades[1] + w2 * corner_shades[2];
+				for channel in &mut texel[..3] {
+					*channel = (*channel * shade + add_levels).min(OPAQUE);
+				}
 			}
 			*slot = Sample {
 				colour: texel,
@@ -258,7 +337,7 @@ fn bilinear(
 /// The grey of the depth picture for a depth key (draw-order.md O2a: a tile's far corner is key -1 from its middle and grey 255; one key
 /// unit is 64 levels). At least 1: grey 0 is a pixel the depth picture does not draw. The model counts one level nearer than the ground
 /// plane it stands on, so its foot is not lost to the floor it touches.
-fn grey_of(key: f32) -> u8 {
+pub fn grey_of(key: f32) -> u8 {
 	(GREY_RANGE - LEVELS_PER_KEY * (1.0 + key)).round().clamp(1.0, GREY_RANGE) as u8
 }
 

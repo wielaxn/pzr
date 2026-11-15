@@ -3,13 +3,15 @@
 //! The one who starts a traversal sets the outcome the climb will have before the action state machine sees the start event (TV6, TV12,
 //! TF11); entering keeps it and says `success` when none was set.
 
-use super::state_effects::{is_fence, is_ladder, is_ladder_down, is_rope, is_wall, is_window};
+use super::state_effects::{
+	is_fence, is_knocked_down, is_ladder, is_ladder_down, is_rope, is_wall, is_window,
+};
 use super::variables::{
 	CLIMB_FENCE_FINISHED, CLIMB_FENCE_OUTCOME, CLIMB_FENCE_READY_TO_RUN, CLIMB_FENCE_STARTED,
 	CLIMB_FENCE_STRUGGLE, CLIMB_LADDER_END, CLIMB_LADDER_LOOP, CLIMB_ROPE, CLIMB_WINDOW_END,
 	CLIMB_WINDOW_FINISHED, CLIMB_WINDOW_GET_UP_BACK, CLIMB_WINDOW_GET_UP_FRONT,
 	CLIMB_WINDOW_OUTCOME, CLIMB_WINDOW_STARTED, CLIMBING_FENCE, LADDER_DIRECTION, LADDER_MOVE_DOWN,
-	SUCCESS, VAULT_OVER_RUN, VAULT_OVER_SPRINT, turn_off,
+	ON_FLOOR, SUCCESS, VAULT_OVER_RUN, VAULT_OVER_SPRINT, turn_off,
 };
 use crate::ecs::components::animation_variables::AnimationVariables;
 
@@ -33,6 +35,9 @@ pub fn enter_state(
 		variables.set_flag(CLIMB_ROPE, true);
 	} else if is_ladder(state) {
 		enter_ladder(state, variables);
+	} else if is_knocked_down(state) {
+		// The character lies on the floor: the get-up after a heavy landing is chosen by it (TV26, TV28).
+		variables.set_flag(ON_FLOOR, true);
 	}
 }
 

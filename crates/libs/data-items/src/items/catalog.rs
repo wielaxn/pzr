@@ -1,6 +1,7 @@
 //! The loaded items and the problems met while loading them (spec: data.items.api.001).
 
 use std::collections::HashMap;
+use std::sync::Arc;
 
 use super::item::{ItemScript, MODULE_SEPARATOR};
 pub use pz_data::script::LoadProblem;
@@ -19,10 +20,14 @@ pub struct ItemLoad {
 }
 
 /// Every registered item, found by full type (`getScriptManager():getItem` and `getAllItems`).
+///
+/// A copy of the catalog shares the items with the catalog it was made from; changing one of them (only the linking of the recipes does) copies
+/// the items first.
+// pzr:opt D421 a copy of the item catalog shares the items instead of copying them, so the client's item book and the item environment hold them once (client memory, boot probe rows)
 #[derive(Debug, Clone, Default)]
 pub struct ItemCatalog {
-	items: Vec<ItemScript>,
-	by_full_type: HashMap<String, usize>,
+	items: Arc<Vec<ItemScript>>,
+	by_full_type: Arc<HashMap<String, usize>>,
 }
 
 impl ItemCatalog {
@@ -33,8 +38,8 @@ impl ItemCatalog {
 			.map(|(i, item)| (item.full_type(), i))
 			.collect();
 		ItemCatalog {
-			items,
-			by_full_type,
+			items: Arc::new(items),
+			by_full_type: Arc::new(by_full_type),
 		}
 	}
 
@@ -54,7 +59,7 @@ impl ItemCatalog {
 	/// The item with exactly this full type, for changing its recipe values at linking.
 	pub(crate) fn get_exact_mut(&mut self, full_type: &str) -> Option<&mut ItemScript> {
 		let index = *self.by_full_type.get(full_type)?;
-		Some(&mut self.items[index])
+		Some(&mut Arc::make_mut(&mut self.items)[index])
 	}
 
 	/// Every item, in the order of its first definition.

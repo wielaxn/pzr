@@ -95,8 +95,7 @@ fn merge_value(item: &mut ItemScript, key: ItemKeyId, new: KeyValue) {
 	} else {
 		new
 	};
-	let slot = &mut item.values[key.slot()];
-	match (item_key(key).kind, slot.as_mut(), new) {
+	match (item_key(key).kind, item.values.get_mut(key), new) {
 		(KeyKind::IdentifierSet | KeyKind::UniqueAppendedList, Some(old), new) => {
 			append_unique(old, new)
 		}
@@ -121,7 +120,7 @@ fn merge_value(item: &mut ItemScript, key: ItemKeyId, new: KeyValue) {
 		) => {
 			*old += more;
 		}
-		(_, _, new) => *slot = Some(new),
+		(_, _, new) => item.values.set(key, new),
 	}
 }
 
@@ -154,7 +153,8 @@ fn store_disappears(item: &mut ItemScript, new: KeyValue, from_keep_on_deplete: 
 		return;
 	};
 	if let Some(id) = find_item_key(DISAPPEARS_KEY) {
-		item.values[id.slot()] = Some(KeyValue::Boolean(value != from_keep_on_deplete));
+		item.values
+			.set(id, KeyValue::Boolean(value != from_keep_on_deplete));
 	}
 }
 

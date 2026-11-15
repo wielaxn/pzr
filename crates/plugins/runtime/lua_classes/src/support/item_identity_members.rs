@@ -1,14 +1,15 @@
 //! The members of an item that say what it is: its type, its names, its category, its id and what its script says about it
 //! (spec: sim/inventory-engine.md CR1, CR3, CR4).
 
-use pz_lua::Return;
+use pz_lua::{Exception, Return};
 
+use crate::support::builder::Ctx;
 use crate::support::host::fail;
 
 use crate::support::builder::ClassBuilder;
 use crate::support::item_calls::{read_item, text_or_nil, this_item};
 use crate::support::item_names::{display_name, item_name};
-use crate::support::params::{INT, TEXT, nothing};
+use crate::support::params::{INT, TEXT, class, nothing};
 
 /// The mod data key that holds the item's tooltip: setting the tooltip writes it there too.
 const TOOLTIP_MOD_DATA_KEY: &str = "Tooltip";
@@ -45,26 +46,30 @@ fn type_members(b: ClassBuilder) -> ClassBuilder {
 	})
 }
 
+fn item_name_text(c: &Ctx<'_, '_>) -> Result<Return, Exception> {
+	let item = this_item(c)?;
+	let world = c.host.world()?;
+	Ok(Return::Text(item_name(c.host, &world, item)))
+}
+
 fn name_members(b: ClassBuilder) -> ClassBuilder {
-	b.method("getName", &[], "String", |c| {
-		let item = this_item(c)?;
-		let world = c.host.world()?;
-		Ok(Return::Text(item_name(c.host, &world, item)))
-	})
-	.method("getDisplayName", &[], "String", |c| {
-		let item = this_item(c)?;
-		let world = c.host.world()?;
-		let items = world.items();
-		let shown = items.item(item);
-		let own = shown.fields().name().map(str::to_owned);
-		Ok(Return::Text(own.unwrap_or_else(|| display_name(c.host, shown))))
-	})
-	.method("setName", &[TEXT], "void", |c| {
-		let item = this_item(c)?;
-		let name = c.text(0)?.to_owned();
-		c.host.world_mut()?.items_mut().item_mut(item).fields_mut().set_name(name);
-		nothing()
-	})
+	// pzr:dev D437 the name of an item asked for a player is the same text as its name asked for none: whether the stock's differs by player is not measured
+	b.method("getName", &[], "String", item_name_text)
+		.method("getName", &[class("IsoPlayer")], "String", item_name_text)
+		.method("getDisplayName", &[], "String", |c| {
+			let item = this_item(c)?;
+			let world = c.host.world()?;
+			let items = world.items();
+			let shown = items.item(item);
+			let own = shown.fields().name().map(str::to_owned);
+			Ok(Return::Text(own.unwrap_or_else(|| display_name(c.host, shown))))
+		})
+		.method("setName", &[TEXT], "void", |c| {
+			let item = this_item(c)?;
+			let name = c.text(0)?.to_owned();
+			c.host.world_mut()?.items_mut().item_mut(item).fields_mut().set_name(name);
+			nothing()
+		})
 }
 
 fn script_members(b: ClassBuilder) -> ClassBuilder {

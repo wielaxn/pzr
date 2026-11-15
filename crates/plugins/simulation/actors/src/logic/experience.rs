@@ -83,6 +83,15 @@ impl ProfessionBoosts {
 	) -> Option<i32> {
 		self.levels.get(&perk).copied()
 	}
+
+	/// Gives the skill this boost level (`setPerkBoost`).
+	pub fn set_level(
+		&mut self,
+		perk: Perk,
+		level: i32,
+	) {
+		self.levels.insert(perk, level);
+	}
 }
 
 /// The sandbox multipliers on experience gained (spec X2).
@@ -128,16 +137,32 @@ pub struct BoostContext<'a> {
 	pub sandbox: &'a SandboxExperienceMultipliers,
 }
 
+/// X7: a multiplier entry of one skill (set when a skill book is read).
+#[derive(Debug, Clone, Copy, PartialEq)]
+struct MultiplierEntry {
+	value: f32,
+	/// The entry is deleted when an addition crosses the experience total of this level.
+	last_level: i32,
+}
+
+/// X7: the value of a skill that has no entry.
+const NO_MULTIPLIER: f32 = 0.0;
+/// X7: an entry acts on boosted additions only when its value is above this.
+const NEUTRAL_MULTIPLIER: f32 = 1.0;
+
 /// The experience of every skill of one character.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Experience {
 	points: [f32; PERK_COUNT],
+	/// X7: at most one entry per skill.
+	multipliers: BTreeMap<Perk, MultiplierEntry>,
 }
 
 impl Default for Experience {
 	fn default() -> Self {
 		Experience {
 			points: [0.0; PERK_COUNT],
+			multipliers: BTreeMap::new(),
 		}
 	}
 }
@@ -173,6 +198,44 @@ impl Experience {
 		self.points[perk.index()] = points.clamp(0.0, perk.max_experience());
 	}
 
+	/// X7 `addXpMultiplier`: the skill's entry becomes `value` until an addition crosses the total of `last_level`. A second entry replaces the
+	/// first. The first level of the call is never used (an entry acts at every level).
+	pub fn set_multiplier(
+		&mut self,
+		perk: Perk,
+		value: f32,
+		last_level: i32,
+	) {
+		self.multipliers.insert(
+			perk,
+			MultiplierEntry {
+				value,
+				last_level,
+			},
+		);
+	}
+
+	/// X7 `getMultiplier`: the value of the skill's entry, 0 when it has none.
+	pub fn multiplier(
+		&self,
+		perk: Perk,
+	) -> f32 {
+		self.multipliers.get(&perk).map_or(NO_MULTIPLIER, |entry| entry.value)
+	}
+
+	/// The value of the skill's entry when it acts on a boosted addition (X7), else 1.
+	fn acting_multiplier(
+		&self,
+		perk: Perk,
+	) -> f32 {
+		let value = self.multiplier(perk);
+		if value > NEUTRAL_MULTIPLIER {
+			value
+		} else {
+			NEUTRAL_MULTIPLIER
+		}
+	}
+
 	/// X1: adds `amount` (negative lowers) with no boosts.
 	pub fn add_plain(
 		&mut self,
@@ -189,7 +252,8 @@ impl Experience {
 		amount: f32,
 		context: &BoostContext<'_>,
 	) {
-		let scaled = amount * boost_factor(perk, context) * context.sandbox.for_perk(perk);
+		let factor = boost_factor(perk, context, self.acting_multiplier(perk));
+		let scaled = amount * factor * context.sandbox.for_perk(perk);
 		self.add_limited(perk, scaled);
 	}
 
@@ -211,8 +275,31 @@ impl Experience {
 		if self.is_full_and_gaining(perk, amount) {
 			return;
 		}
-		let total = self.points(perk) + amount;
+		let before = self.points(perk);
+		let total = before + amount;
 		self.points[perk.index()] = total.clamp(0.0, perk.max_experience());
+		self.drop_multiplier_crossed(perk, before, total);
+	}
+
+	/// X7: an addition that crosses the total of the entry's last level deletes the entry, whether or not it raises the level.
+	fn drop_multiplier_crossed(
+		&mut self,
+		perk: Perk,
+		before: f32,
+		after: f32,
+	) {
+		let Some(entry) = self.multipliers.get(&perk) else {
+			return;
+		};
+		let Ok(level) = usize::try_from(entry.last_level) else {
+			return;
+		};
+		let Some(&total) = perk.level_totals().get(level) else {
+			return;
+		};
+		if before < total && total <= after {
+			self.multipliers.remove(&perk);
+		}
 	}
 }
 
@@ -220,9 +307,10 @@ impl Experience {
 fn boost_factor(
 	perk: Perk,
 	context: &BoostContext<'_>,
+	multiplier: f32,
 ) -> f32 {
 	let from_profession = profession_factor(perk, context.profession);
-	apply_trait_factors(perk, context.traits, from_profession)
+	apply_trait_factors(perk, context.traits, from_profession) * multiplier
 }
 
 /// Strength and Fitness ignore the reduction of a low or missing boost; Sprinting ignores it as well.

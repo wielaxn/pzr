@@ -133,6 +133,7 @@ fn main() {
 			lighting: start.lighting,
 			character_place: None,
 			pose_serial: 0,
+			flagged: None,
 		};
 		let window = view.picture_area();
 		for area in view.areas_needed_for(window) {

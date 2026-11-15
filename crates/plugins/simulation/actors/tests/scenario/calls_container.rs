@@ -58,6 +58,10 @@ impl Run<'_> {
 				other => Err(format!("setType wants text, got {other:?}")),
 			},
 			"AddItem" => self.add_item(container, &args[0]),
+			"contains" => {
+				let item = args[0].as_item()?;
+				Ok(Value::Bool(self.world.items().container(container).lists(item)))
+			}
 			_ => Err(format!("a container has no method {function}")),
 		}
 	}

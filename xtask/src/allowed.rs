@@ -9,7 +9,9 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 	("pz-log", &[]),
 	// The stock layer of the command line: no workspace dependency; the client and the server read their stock arguments through it.
 	("pz-cli", &[]),
-	("pz-probe-kit", &["pz-core"]),
+	// The program's memory allocator (queue task MEM9): no workspace dependency; the client installs it and the probes' counting allocator forwards to it.
+	("pz-allocator", &[]),
+	("pz-probe-kit", &["pz-core", "pz-allocator"]),
 	// pz-core: optional, behind the `testing` feature (and a dev dependency): only `test_support` draws random scripts with it.
 	("pz-data", &["pz-core", "pz-probe-kit"]),
 	("pz-data-text", &["pz-core", "pz-data", "pz-probe-kit"]),
@@ -265,11 +267,12 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-audio",
 			"pz-options",
 			"pz-core",
+			"pz-allocator",
 		],
 	),
 	// The client (ecs.md section 45): a wrapper that wires the window half of the renderer, the camera and the sound start-up, and plays a
 	// game beside the window: a single-player world assembled by the server app's library, or a session of the net plugin's client. `pz-core`
-	// (group A) gives the repository root and the player ids.
+	// (group A) gives the repository root and the player ids. `pz-vision` gives the played character its viewer and the flag log its flags.
 	(
 		"pz-client",
 		&[
@@ -291,6 +294,7 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-animation",
 			"pz-items",
 			"pz-collision",
+			"pz-vision",
 			"pz-world",
 			"pz-persistence",
 			"pz-lua-api",
@@ -300,6 +304,7 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-climate",
 			"pz-core",
 			"pz-cli",
+			"pz-allocator",
 		],
 	),
 	// The game session (slice S0.4): a built world taken into the simulation, the stages with the Lua events, the speed and pause. No window,
@@ -445,6 +450,7 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-items",
 			"pz-climate",
 			"pz-time",
+			"pz-data-appearance", // the hair styles file: `getHairStylesInstance`
 			"pz-audio",
 			"pz-ui",
 			"pz-input",
@@ -456,6 +462,7 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-data-text",
 			"pz-data-maps",
 			"pz-world", // the world the client's build makes, kept in the client state
+			"pz-nav", // the edge rules (wall, window, closed door) behind the squares' `isBlockedTo` and `canReachTo`
 			"pz-data-entity-scripts",
 			"pz-data-options",
 			"pz-options",
@@ -481,6 +488,7 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-stages",
 			"pz-lua-classes",
 			"pz-actors",
+			"pz-player", // the interact key's requests of the host: a door to toggle, the event of a key that found nothing
 			"pz-audio",
 			"pz-items",
 			"pz-assets",
@@ -514,6 +522,10 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-entities",
 			"pz-core",
 			"pz-data-tiles",
+			"pz-data",
+			"pz-content",
+			"pz-data-items",
+			"pz-data-presentation",
 			"pz-data-models",
 			"pz-skeleton",
 			"pz-assets",

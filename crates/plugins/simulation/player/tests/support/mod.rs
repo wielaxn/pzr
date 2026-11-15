@@ -2,23 +2,23 @@
 
 #![allow(dead_code)]
 
-use pz_actors::logic::movement::Movement;
 use pz_actors::logic::movement::gear::SHOES_LOCATION;
+use pz_actors::logic::movement::Movement;
 use pz_actors::placement::Position;
-use pz_actors::{ActorsPlugin, CharacterSpec, LocalPlayer, SimOptions, new_character};
+use pz_actors::{new_character, ActorsPlugin, CharacterSpec, LocalPlayer, SimOptions};
 use pz_climate::WorldClock;
 use pz_core::local_config::oracle_install;
 use pz_entities::hecs::Entity;
 use pz_entities::{App, Runner, Stepping};
-use pz_items::ItemsPlugin;
 use pz_items::environment::ItemEnvironment;
 use pz_items::inventory::ItemStore;
 use pz_items::quirks::Quirks;
+use pz_items::ItemsPlugin;
 use pz_player::logic::keys::MoveKeys;
-use pz_player::{PlayerKeys, PlayerPlugin, WallClearance, player_movement};
+use pz_player::{player_movement, PlayerKeys, PlayerPlugin, WallClearance};
 use pz_stages::SimStage;
 use pz_time::{SimMode, UpdatePacing};
-use pz_world::fake::{FlatObject, flat_catalog};
+use pz_world::fake::{flat_catalog, FlatObject};
 use pz_world::{FlatWorld, Terrain, WorldPlugin};
 
 /// The side of the square floor the tests build, in squares.
@@ -153,6 +153,8 @@ impl PlayerApp {
 				self.runner.world.get::<&mut Position>(self.player).expect("a position");
 			position.x = at.0;
 			position.y = at.1;
+			// A walk may have ended on another level, up a stairs or down a fall.
+			position.level = 0;
 		}
 		self.runner
 			.world
@@ -211,6 +213,11 @@ impl PlayerApp {
 
 	pub fn tick(&mut self) {
 		self.runner.tick();
+	}
+
+	/// The level the player stands on.
+	pub fn level(&self) -> i32 {
+		self.runner.world.get::<&Position>(self.player).expect("a position").level
 	}
 
 	pub fn place(&self) -> (f64, f64) {

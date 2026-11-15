@@ -73,9 +73,11 @@ CLIP_TIME_MIN_WEIGHT = 0.1
 CLIP_ABSENT_WEIGHT = 0.02    # a clip lighter than this on one side is not playing there (ours logs a track share to 3 digits): the pose-visibility "clip on one side only" test
 TRACK_PRESENT = 0.05          # a track at least this heavy counts as carrying the clip (a clip time is compared only when one track carries it on both sides)
 MOVE_KEYS = set("WASD")
-OBSTACLE_STATES = ("climb", "collide", "bumped", "falldown", "smash", "openwindow", "closewindow")
-OBSTACLE_CLIPS = ("Valult", "Vault", "Trees", "Climb", "Fence", "Collide", "Bump", "LowSneak")        # LowSneak: the stooped sneak the stock plays next to a wall (nearWallCrouching)
-OBSTACLE_NODES = ("vault", "climb", "inTrees", "collide", "bump", "fall", "sneakWalkLow", "sneakRunLow")
+# The fence vault of a run or a sprint (state climbfence, the vaultOver nodes and clips) is no obstacle: both sides play it (TRV2, spec player-traversal TV2 to TV7).
+# Its stumble (the Fail clips and nodes) is a random draw and ends the compared stretch; every other climb, fall or bump does too.
+OBSTACLE_STATES = ("climbwindow", "climbwall", "climbrope", "climbdownrope", "climbladder", "collide", "bumped", "falldown", "smash", "openwindow", "closewindow")
+OBSTACLE_CLIPS = ("ValultOver_RunFail", "ValultOver_SprintFail", "Trees", "Climb", "Fence", "Collide", "Bump", "LowSneak")        # LowSneak: the stooped sneak the stock plays next to a wall (nearWallCrouching)
+OBSTACLE_NODES = ("vaultOverRunFail", "vaultOverSprintFail", "climb", "inTrees", "collide", "bump", "fall", "sneakWalkLow", "sneakRunLow")
 EXTRA_SCRIPTS = {                              # scenarios made from a recording: their key scripts are not in the catalog
     "circle_owner": ROOT / ".local" / "motion-circle" / "owner.jsonl",
     "adspam_owner": ROOT / ".local" / "motion-adspam" / "adspam_owner.jsonl",
@@ -320,6 +322,8 @@ def blocked_update(records):
         before = records[i - BLOCKED_STEADY:i]
         if not MOVE_KEYS & set(records[i]["keys"]) or any(steady_signature(x) != steady_signature(records[i]) for x in before + records[i:i + BLOCKED_FOR]):
             continue
+        if any(x["state"] == "climbfence" for x in records[i:i + BLOCKED_FOR]):
+            continue                                  # the slower step of a fence vault is the vault, which both sides play (TRV2)
         steady = sum(x["speed"] for x in before[:BLOCKED_STEADY // 2]) / (BLOCKED_STEADY // 2)
         if steady > 0.5 and all(x["speed"] < BLOCKED_DROP * steady for x in records[i:i + BLOCKED_FOR]):
             return records[i]["su"]
@@ -345,7 +349,7 @@ def obstacle_update_events(records, stock):
         for layer in r["layers"]:
             if any(n.startswith(OBSTACLE_NODES) for n in layer["nodes"]):
                 return r["su"]
-            if any(c.startswith(("Bob_Vault", "Bob_Valult", "Bob_Climb", "Bob_Trees")) or any(k in c for k in OBSTACLE_CLIPS) for c, w in layer["clips"].items() if w > 0.05):
+            if any(c.startswith(("Bob_Climb", "Bob_Trees")) or any(k in c for k in OBSTACLE_CLIPS) for c, w in layer["clips"].items() if w > 0.05):
                 return r["su"]
     return None
 

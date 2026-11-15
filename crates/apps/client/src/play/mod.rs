@@ -9,6 +9,8 @@ pub mod connected;
 pub mod connected_world;
 pub mod door_request;
 pub mod drawn_pose_trace;
+pub mod flag_log;
+pub mod game_floor_items;
 pub mod game_sky;
 pub mod look_choice;
 pub mod played_player;

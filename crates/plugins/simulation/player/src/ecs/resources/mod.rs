@@ -1,6 +1,8 @@
 //! The resources of the player plugin.
 
 pub mod aim_rules;
+pub mod context_requests;
+pub mod interact_key;
 pub mod keys;
 pub mod player_aim;
 pub mod player_demand;

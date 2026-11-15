@@ -130,6 +130,8 @@ impl ItemReader {
 			}
 			item.registration = registration_of(&item, full_type, id, &self.models);
 			item.recipe_values.researchable = item.researchable_recipes_from_keys().to_vec();
+			// pzr:opt D420 an item keeps no copy of its definition texts once its script version is made (Lua cannot read them) (items_derived test, boot probe rows)
+			item.finish_loading();
 			registered.push(item);
 		}
 		ItemLoad {

@@ -13,6 +13,7 @@ use super::load_events::{
 	EVENT_TICK_EVEN_PAUSED,
 };
 use super::local_player::fire_create_player;
+use crate::logic::boot::collect_boot_garbage;
 use crate::logic::host::EventError;
 
 /// The event that follows the save of a game that is left (B24).
@@ -26,8 +27,6 @@ const START_SPEED: i32 = 1;
 pub enum Leave {
 	/// Back to the main menu: the Lua world is made again.
 	Menu,
-	/// The process ends after the save.
-	Quit,
 }
 
 /// The game screen's own state.
@@ -60,6 +59,7 @@ pub fn enter_game(cx: &FlowContext<'_>) -> Result<Vec<EventError>, LuaError> {
 	errors.extend(first_climate_update(cx)?);
 	errors.extend(cx.fire(EVENT_GAME_START, &[])?);
 	errors.extend(cx.fire(EVENT_LOAD, &[])?);
+	collect_boot_garbage(cx.lua);
 	Ok(errors)
 }
 
@@ -119,8 +119,8 @@ pub fn draw_world(cx: &FlowContext<'_>) -> Result<Vec<EventError>, LuaError> {
 
 fn asked_to_leave(cx: &FlowContext<'_>) -> Option<Leave> {
 	let flow = &cx.client.flow;
-	if flow.quit.replace(false) {
-		return Some(Leave::Quit);
-	}
-	flow.exit_to_menu.replace(false).then_some(Leave::Menu)
+	// B24: in a game `quit()` sets the same exiting flag as `exitToMenu()`; only `quitToDesktop()` ends the process.
+	let quit = flow.quit.replace(false);
+	let exit_to_menu = flow.exit_to_menu.replace(false);
+	(quit || exit_to_menu).then_some(Leave::Menu)
 }

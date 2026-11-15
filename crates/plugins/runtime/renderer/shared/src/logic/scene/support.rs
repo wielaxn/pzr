@@ -14,11 +14,6 @@ pub fn unsupported_features(shot: &Shot) -> Vec<String> {
 	if shot.objects.iter().any(|o| matches!(o.kind, SceneObjectKind::Zombie { .. })) {
 		missing.push("objects: zombie (characters are not drawn)".to_owned());
 	}
-	if shot.objects.iter().any(|o| matches!(o.kind, SceneObjectKind::Item { .. })) {
-		missing.push(
-			"objects: item (floor items are not drawn: their pictures are models, items-on-surfaces.md I5)".to_owned(),
-		);
-	}
 	if let Some(unknown) = shot.objects.iter().find_map(|o| match &o.kind {
 		SceneObjectKind::Other {
 			kind,
@@ -79,10 +74,10 @@ mod tests {
 	}
 
 	#[test]
-	fn characters_items_and_a_visible_player_are_named() {
+	fn characters_and_a_visible_player_are_named_and_floor_items_are_not() {
 		let text = r#"{"player": "visible", "objects": [
             {"kind": "zombie", "x": 1, "y": 1, "arg": "G"}, {"kind": "item", "x": 1, "y": 1, "arg": "Base.Axe"}]}"#;
-		assert_eq!(missing_for(text).len(), 3);
+		assert_eq!(missing_for(text).len(), 2);
 	}
 
 	#[test]

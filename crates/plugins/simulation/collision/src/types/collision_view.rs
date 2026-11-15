@@ -2,6 +2,7 @@
 
 use super::blocker::Blocker;
 use super::cell::Cell;
+use super::far_square::FarSquare;
 
 /// What the collision reads of the world, for one level.
 pub trait CollisionView {
@@ -18,4 +19,12 @@ pub trait CollisionView {
 		&self,
 		at: Cell,
 	) -> bool;
+
+	/// What a character that vaults a fence would land on (TF7). The default is open ground.
+	fn far_square(
+		&self,
+		_at: Cell,
+	) -> FarSquare {
+		FarSquare::OPEN_GROUND
+	}
 }

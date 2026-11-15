@@ -38,6 +38,7 @@ const BUILT_SWITCHES: &[&str] = &[
 	"quirk-camera-wide-window-zoom",
 	"extra-wall-clearance",
 	"extra-smooth-stop",
+	"fix-aim-arms-through-taps",
 	"toggle-to-sneak",
 ];
 

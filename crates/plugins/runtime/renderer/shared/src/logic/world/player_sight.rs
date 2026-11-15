@@ -10,7 +10,8 @@ use std::ops::RangeInclusive;
 
 use pz_vision::{
 	ConeState, EdgeObjectKind, LazySight, LineOptions, LookDirection, SightBlock, SightField,
-	SightSquare, SightSquares, ViewShape, ViewerState, VisionTunables, could_see_field_on,
+	SightSquare, SightSquares, ViewPoint, ViewShape, ViewerState, VisionTunables,
+	could_see_field_on, near_circle_radius,
 };
 use pz_world::{Level, SquareArea, SquarePos};
 
@@ -100,13 +101,9 @@ pub fn player_sight(
 	area: Area,
 	player: &Player,
 ) -> PlayerSight {
-	let square = SquarePos::new(player.x.floor() as i32, player.y.floor() as i32, player.level);
 	let sight_area = SquareArea::new(area.low, area.high);
-	let viewer = viewer_of(player, square);
 	let tunables = VisionTunables::default();
-	let mut cone = ConeState::default();
-	cone.settle(&viewer, &tunables.cone);
-	let shape = ViewShape::of(&viewer, &cone, &tunables);
+	let (square, viewer, shape) = seen_from(player, &tunables);
 	let covered = levels_seen(player.level);
 	let flags_of_level = |squares: &dyn Fn(Level) -> Flags| {
 		covered.clone().map(|level| (level, squares(level))).collect()
@@ -138,6 +135,42 @@ pub fn player_sight(
 	PlayerSight {
 		levels,
 	}
+}
+
+/// The square the player's flags are worked out from, the viewer there and the field of view: those of the view the flags were last worked out from when the
+/// player has one (a played game: the renewal's place, look and cone value, VS1), else his own place and facing with the cone he settles to.
+fn seen_from(
+	player: &Player,
+	tunables: &VisionTunables,
+) -> (SquarePos, ViewerState, ViewShape) {
+	let own = SquarePos::new(player.x.floor() as i32, player.y.floor() as i32, player.level);
+	let mut viewer = viewer_of(player, own);
+	if let Some(view) = player.flagged {
+		let square = SquarePos::new(
+			view.position.0.floor() as i32,
+			view.position.1.floor() as i32,
+			player.level,
+		);
+		viewer.position = ViewPoint {
+			x: view.position.0,
+			y: view.position.1,
+		};
+		viewer.look = LookDirection {
+			x: view.axis.0,
+			y: view.axis.1,
+		};
+		let shape = ViewShape {
+			origin: viewer.position,
+			axis: viewer.look,
+			cone_degrees: view.cone_degrees,
+			circle_radius: near_circle_radius(&viewer, &tunables.circle),
+		};
+		return (square, viewer, shape);
+	}
+	let mut cone = ConeState::default();
+	cone.settle(&viewer, &tunables.cone);
+	let shape = ViewShape::of(&viewer, &cone, tunables);
+	(own, viewer, shape)
 }
 
 /// The flags of one level, worked out square by square when asked.

@@ -294,7 +294,9 @@ impl TileSprites {
 			if other != key {
 				self.changed.push(other);
 				let target = &mut self.sprites[other as usize];
-				target.properties.extend(source.properties.clone());
+				target.properties.extend(
+					source.properties.iter().map(|(name, text)| (name.clone(), text.clone())),
+				);
 				target.flags.extend(source.flags.iter().copied());
 				target.object_type = source.object_type;
 			}

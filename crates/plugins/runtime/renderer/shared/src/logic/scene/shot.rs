@@ -5,6 +5,7 @@ use serde_json::{Map, Value, json};
 use super::GlobalLightOverride;
 use super::objects::{ExtraTile, Probe, SceneObject, VisRequest};
 use super::{Facing, SceneFile};
+use crate::types::flagged_view::FlaggedView;
 use crate::view::ViewDescription;
 
 /// The name a shot made from a view description has, and the hour and weather its settings carry (only the sidecar reads them).
@@ -79,6 +80,8 @@ pub struct ShotSettings {
 	pub weather: String,
 	pub ui: bool,
 	pub player: PlayerMode,
+	/// The view the player's flags were last worked out from, when the shot is of a played game (`ViewDescription::flagged`); a scene's shot has none.
+	pub flagged: Option<FlaggedView>,
 }
 
 impl ShotSettings {
@@ -130,6 +133,9 @@ pub struct Shot {
 	/// at the player. The settings' place is always the player's: the cut-away walls, the field of view, the tree fade and the character
 	/// read it, the projection reads the request's camera.
 	pub view_centre: Option<(f64, f64)>,
+	/// How far above the level of the settings' place the character's feet are, in levels: a stairs lifts the character and a fall carries
+	/// it between levels. 0 for a scene and for a character on a floor. The settings' level is the whole level the character is in.
+	pub character_height: f64,
 	/// The scene's own `ox` and `oy`: the stock sidecar keeps these even when a phase moves the player.
 	scene_place: (f64, f64),
 }
@@ -195,6 +201,7 @@ impl SceneFile {
 			stock_vertices: Default::default(),
 			scene_keys: self.raw.clone(),
 			view_centre: None,
+			character_height: 0.0,
 			scene_place: (self.settings.ox, self.settings.oy),
 		}
 	}
@@ -225,6 +232,7 @@ impl Shot {
 			} else {
 				PlayerMode::Absent
 			},
+			flagged: view.flagged,
 		};
 		Shot {
 			scene_name: VIEW_NAME.to_owned(),
@@ -248,6 +256,9 @@ impl Shot {
 			stock_vertices: Default::default(),
 			scene_keys: Map::new(),
 			view_centre: view.character_place.map(|_| (view.camera.x, view.camera.y)),
+			character_height: view
+				.character_place
+				.map_or(0.0, |place| place.level - place.level.floor()),
 			scene_place: (place.x - square_x, place.y - square_y),
 		}
 	}

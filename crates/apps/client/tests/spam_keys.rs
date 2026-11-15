@@ -21,8 +21,7 @@ const MOST_PER_UPDATE: f64 = 0.12;
 
 /// The command line of the game under test; `PZR_TEST_ARGS` adds flags (for example `--profile faithful` or `--no-animation`).
 fn test_arguments() -> Vec<String> {
-	let mut arguments =
-		vec!["pz-client".to_owned(), "pzr".to_owned(), "play".to_owned()];
+	let mut arguments = vec!["pz-client".to_owned(), "pzr".to_owned(), "play".to_owned()];
 	arguments.extend(
 		std::env::var("PZR_TEST_ARGS").unwrap_or_default().split_whitespace().map(str::to_owned),
 	);

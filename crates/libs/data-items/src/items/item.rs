@@ -4,7 +4,8 @@ use std::borrow::Cow;
 
 use super::components::Component;
 use super::convert::KeyValue;
-use super::keys::{ITEM_KEY_COUNT, ItemKeyId, PropertyDefault, Scale, find_item_key, item_key};
+use super::keys::{ItemKeyId, PropertyDefault, Scale, find_item_key, item_key};
+use super::values::KeyValues;
 
 /// Keys whose value names a model, shown as resolved when all scripts are read (D16).
 const MODEL_KEYS: [&str; 2] = ["staticmodel", "worldstaticmodel"];
@@ -45,9 +46,9 @@ pub struct ItemScript {
 	pub(super) file_name: String,
 	pub(super) source_id: String,
 	pub(super) definition_count: u32,
-	pub(super) values: Vec<Option<KeyValue>>,
+	pub(super) values: KeyValues,
 	pub(super) components: Vec<Component>,
-	/// Source id and body text of each definition, in load order (R4).
+	/// Source id and body text of each definition, in load order (R4); only until the script version is made, then empty.
 	pub(super) bodies: Vec<(String, String)>,
 	pub(super) registration: Registration,
 	pub(crate) recipe_values: RecipeValues,
@@ -76,7 +77,7 @@ impl ItemScript {
 			file_name: String::new(),
 			source_id: String::new(),
 			definition_count: 0,
-			values: vec![None; ITEM_KEY_COUNT],
+			values: KeyValues::default(),
 			components: Vec::new(),
 			bodies: Vec::new(),
 			registration: Registration::default(),
@@ -119,9 +120,16 @@ impl ItemScript {
 		&self.components
 	}
 
-	/// Source id and body text of each definition, in load order (R4).
-	pub fn bodies(&self) -> &[(String, String)] {
+	/// Source id and body text of each definition, in load order (R4); empty once the item is registered.
+	pub(super) fn bodies(&self) -> &[(String, String)] {
 		&self.bodies
+	}
+
+	/// Frees what only loading needed: the definition texts (the script version is made from them) and the reserved room of the lists.
+	pub(super) fn finish_loading(&mut self) {
+		self.bodies = Vec::new();
+		self.values.shrink();
+		self.components.shrink_to_fit();
 	}
 
 	/// The registry id on a new world (R1).
@@ -149,7 +157,7 @@ impl ItemScript {
 
 	/// The value the scripts gave a key, if any definition set it.
 	pub fn script_value(&self, key: ItemKeyId) -> Option<&KeyValue> {
-		self.values[key.slot()].as_ref()
+		self.values.get(key)
 	}
 
 	/// The Lua-visible value of the property a key sets: the script value scaled and shown by rule, or the

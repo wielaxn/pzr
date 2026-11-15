@@ -265,7 +265,8 @@ fn prepare_cache(
 ) -> Result<ClientOptionsStore, String> {
 	let _ = std::fs::remove_dir_all(cache);
 	std::fs::create_dir_all(cache.join("Lua")).map_err(|e| e.to_string())?;
-	let mut profile = PROFILE_LINES.join("\n") + &format!("\nwidth={}\nheight={}\n", size.0, size.1);
+	let mut profile =
+		PROFILE_LINES.join("\n") + &format!("\nwidth={}\nheight={}\n", size.0, size.1);
 	for line in option_lines {
 		profile.push_str(&format!("{line}\n"));
 	}
@@ -330,7 +331,12 @@ fn run(options: &Options) -> Result<(), String> {
 	let frames = options.frames.unwrap_or(last + TAIL_FRAMES);
 	let mut start = ClientStart::default();
 	if let Some(cache) = &options.cache {
-		start = start.with_options(prepare_cache(cache, options.size, options.keys.as_deref(), &options.option_lines)?);
+		start = start.with_options(prepare_cache(
+			cache,
+			options.size,
+			options.keys.as_deref(),
+			&options.option_lines,
+		)?);
 		start.cache_dir = Some(cache.clone());
 	}
 	start.resolution.new_width = options.size.0;

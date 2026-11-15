@@ -54,6 +54,7 @@ impl GpuContext {
 		adapter: &wgpu::AdapterInfo,
 		software: bool,
 	) -> GpuContext {
+		super::allocator_report::start_if_asked(&device);
 		GpuContext {
 			device,
 			queue,

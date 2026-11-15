@@ -10,6 +10,7 @@
 //!     --install DIR    the game install whose Lua is booted (default: `[install] oracle` of `.local/config.toml`)
 //!     --sandbox NAME=NUMBER   set a sandbox option before the probe runs (repeatable; `StartYear=3` for the dates)
 //!     --log FILE       also write the bridge's log lines (rejected calls, swallowed failures) to this file
+//!     --missing        the names the API does not implement answer with a neutral value and are listed at the end (how often each was called)
 //!
 //! The probes run joined as one chunk under `tests/oracle/items/engine_driver.lua`, which gives them the `ctx` of the stock's driver mod. A
 //! section that fails reports a `section_error` line and the run goes on, so one missing name never hides the rest.
@@ -32,6 +33,7 @@ struct Options {
 	install: Option<PathBuf>,
 	log: Option<PathBuf>,
 	sandbox: Vec<(String, f64)>,
+	missing: bool,
 }
 
 fn parse_options() -> Result<Options, String> {
@@ -44,9 +46,14 @@ fn parse_options() -> Result<Options, String> {
 		install: None,
 		log: None,
 		sandbox: Vec::new(),
+		missing: false,
 	};
 	let mut args = std::env::args().skip(1);
 	while let Some(flag) = args.next() {
+		if flag == "--missing" {
+			options.missing = true;
+			continue;
+		}
 		let value = args.next().ok_or(format!("{flag} needs a value"))?;
 		match flag.as_str() {
 			"--set" => {
@@ -89,7 +96,10 @@ fn run(options: &Options) -> Result<(), String> {
 		true => ProbeFiles::read(&folder, options.set)?,
 		false => ProbeFiles::read_named(&folder, &options.files)?,
 	};
-	let host = ProbeHost::boot(&install, &surface)?;
+	let host = match options.missing {
+		true => ProbeHost::boot_noting_missing(&install, &surface)?,
+		false => ProbeHost::boot(&install, &surface)?,
+	};
 	for (name, number) in &options.sandbox {
 		host.set_sandbox_number(name, *number)?;
 	}
@@ -98,6 +108,9 @@ fn run(options: &Options) -> Result<(), String> {
 	dump::write_lines(&options.out, run.lines.iter().map(String::as_str))?;
 	if let Some(path) = &options.log {
 		dump::write_lines(path, run.log.iter().map(String::as_str))?;
+	}
+	for (name, count) in host.missing_names_called() {
+		println!("missing name called {count} times: {name}");
 	}
 	println!(
 		"wrote {} lines to {} ({} bridge log lines)",

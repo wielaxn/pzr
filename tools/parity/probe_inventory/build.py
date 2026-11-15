@@ -276,7 +276,7 @@ class Surface:
                         self.implemented.update(re.findall(r"\"([A-Za-z_][A-Za-z0-9_]+)\"", t))
                     for a, b in cls.findall(t):
                         self.implemented_classes.add(a or b)
-                    if "/classes/" in dp.replace(os.sep, "/") and f != "mod.rs":
+                    if re.search(r"/lua_classes/src/versions/b\d+_\d+_\d+_[0-9a-f]+/", dp.replace(os.sep, "/") + "/") and f != "mod.rs":
                         self.implemented_classes.update(f[:-3].split("_"))
         imp = ROOT / ".local" / "lua-api" / "implemented.txt"
         if imp.is_file():

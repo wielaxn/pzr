@@ -2,10 +2,11 @@
 //! player-interaction PJ2, PJ3, PJ5). The world is never borrowed while a Lua callback runs: the callbacks call back into the character.
 
 use pz_actors::logic::timed_action::{Ending, ending_of};
-use pz_actors::{ActionId, StopCall};
+use pz_actors::{ActionId, InputFacts, StopCall, input_stop_calls};
 use pz_entities::hecs::Entity;
 use pz_lua::Exception;
 
+use super::animation::stop_timed_action_anim;
 use super::callbacks::{is_valid, lets_start, notify};
 use super::stack::{actions_of, head_of, set_actions};
 use crate::support::host::Host;
@@ -34,6 +35,26 @@ fn start_when_it_lets(
 	}
 	host.timed_actions_mut().action_mut(id).begin();
 	notify(host, id, "start");
+}
+
+/// The stop calls the player's own input makes this update (PJ5): walking or running by its own input, following a path, holding the aim input.
+/// `facts` says what the player does; whether the head action owns the animation is read from the action.
+pub fn stop_by_input(
+	host: &Host,
+	character: Entity,
+	facts: InputFacts,
+) -> Result<(), Exception> {
+	let Some(id) = head_of(host, character)? else {
+		return Ok(());
+	};
+	let facts = InputFacts {
+		animation_overridden: host.timed_actions().action(id).override_animation,
+		..facts
+	};
+	for call in input_stop_calls(facts) {
+		stop_call(host, character, call)?;
+	}
+	Ok(())
 }
 
 /// One update of the character's action, counting `multiplier` (the game's update multiplier) of time. Nothing happens for a character without one.
@@ -81,6 +102,22 @@ fn end_action(
 	}
 }
 
+/// The action ends its animation (TA11: the engine does it at `perform` unless the action loops, and at `stop`), then the Lua callback runs. A failure
+/// to clear the variables is written to the console and does not stop the callback.
+fn end_animation_then(
+	host: &Host,
+	id: ActionId,
+	callback: &str,
+) {
+	if let Err(error) = stop_timed_action_anim(host, id) {
+		host.client()
+			.console
+			.borrow_mut()
+			.push(format!("stopping the action animation failed: {}", error.0));
+	}
+	notify(host, id, callback);
+}
+
 /// TA5: the Lua `perform` runs first (the shipped one begins the next queued action, whose `start` runs inside it and replaces the stack), then
 /// `complete`. After that, when the action is not looped (read after `perform` returned) and is still the head, it is removed. With the stop flag
 /// set as well (TA9) it is removed whatever its loop flag says, and its `stop` runs last.
@@ -90,7 +127,11 @@ fn perform_and_complete(
 	id: ActionId,
 	then_stop: bool,
 ) -> Result<(), Exception> {
-	notify(host, id, "perform");
+	if host.timed_actions().action(id).looped {
+		notify(host, id, "perform");
+	} else {
+		end_animation_then(host, id, "perform");
+	}
 	notify(host, id, "complete");
 	let leaves = then_stop || !host.timed_actions().action(id).looped;
 	if leaves && head_of(host, character)? == Some(id) {
@@ -98,7 +139,7 @@ fn perform_and_complete(
 	}
 	host.timed_actions_mut().action_mut(id).force_complete = false;
 	if then_stop {
-		notify(host, id, "stop");
+		end_animation_then(host, id, "stop");
 	}
 	if leaves {
 		host.timed_actions_mut().release_table(id);
@@ -114,7 +155,7 @@ fn stop_running(
 ) -> Result<(), Exception> {
 	remove_from_stack(host, character, id)?;
 	if host.timed_actions().action(id).is_started() {
-		notify(host, id, "stop");
+		end_animation_then(host, id, "stop");
 	}
 	host.timed_actions_mut().release_table(id);
 	Ok(())
@@ -150,7 +191,7 @@ pub fn stop_call(
 	}
 	set_actions(host, character, Vec::new())?;
 	if started {
-		notify(host, id, "stop");
+		end_animation_then(host, id, "stop");
 	} else if call.interrupts_waiting_action() {
 		notify(host, id, "interruptWaitToStart");
 	}

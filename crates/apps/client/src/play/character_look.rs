@@ -9,44 +9,66 @@ use pz_actors::looks::dressing::locations::BodyLocations;
 use pz_actors::looks::dressing::worn::{WornItem, WornItems};
 use pz_actors::looks::install_world::AppearanceWorld;
 use pz_lua_api::{CharacterDress, LuaHost, WornGarment};
+use pz_render_shared::character_model::compose::{ComposerPictures, load_composer_pictures};
 
-use crate::play::player_look::{PlayerLook, look_of_assembly};
+use crate::play::player_look::{PlayerLook, look_from_assembly};
 
 /// The texture and the base texture of a garment that names none.
 const NO_TEXTURE: i32 = -1;
 
-/// The look of the character: what it wears, the hair and beard of the description, its skin and body hair.
-pub fn build_character_look(
-	lua: &LuaHost,
-	install: &Path,
-	dress: &CharacterDress,
-) -> Result<PlayerLook, String> {
-	let locations = lua
-		.body_locations()
-		.human()
-		.ok_or("the shipped Lua defined no Human body location group")?
-		.clone();
-	let world = AppearanceWorld::load(install)?;
-	let worn = worn_items(&world, &locations, &dress.worn);
-	let body_visuals = body_visuals(&world, &locations, &dress.look.body_visuals);
-	let look = &dress.look;
-	let beard = (!look.beard_model.is_empty()).then_some(look.beard_model.as_str());
-	let assembly = assemble_character(&AssemblyInputs {
-		data: &world.data,
-		locations: &locations,
-		female: dress.female,
-		skin_index: look.skin_index.clamp(0, i32::from(u8::MAX)) as u8,
-		has_body_hair: look.body_hair_index >= 0,
-		worn: &worn,
-		body_visuals: &body_visuals,
-		head: HairLook {
-			hair_style: &look.hair_model,
-			beard_style: beard,
-			hair_colour: tint_of(look.hair_colour),
-			beard_colour: tint_of(look.beard_colour),
-		},
-	});
-	look_of_assembly(assembly, install)
+/// What dressing the played character needs from the install, read once: the Lua-built body locations, the clothing and hair files and the pictures the
+/// body texture is composed from. The look is made again each time the character's clothes change.
+pub struct CharacterDresser {
+	locations: BodyLocations,
+	world: AppearanceWorld,
+	pictures: ComposerPictures,
+}
+
+impl CharacterDresser {
+	/// Reads the install's appearance files and the body locations the booted Lua `lua` built.
+	pub fn new(
+		lua: &LuaHost,
+		install: &Path,
+	) -> Result<CharacterDresser, String> {
+		let locations = lua
+			.body_locations()
+			.human()
+			.ok_or("the shipped Lua defined no Human body location group")?
+			.clone();
+		Ok(CharacterDresser {
+			locations,
+			world: AppearanceWorld::load(install)?,
+			pictures: load_composer_pictures(install)?,
+		})
+	}
+
+	/// The look of the character: what it wears, the hair and beard of the description, its skin and body hair.
+	pub fn look(
+		&mut self,
+		dress: &CharacterDress,
+	) -> Result<PlayerLook, String> {
+		let worn = worn_items(&self.world, &self.locations, &dress.worn);
+		let body_visuals = body_visuals(&self.world, &self.locations, &dress.look.body_visuals);
+		let look = &dress.look;
+		// a woman shows no beard, whatever style her look holds (a description keeps the one it was drawn with while the sex changes)
+		let beard = (!dress.female && !look.beard_model.is_empty()).then_some(look.beard_model.as_str());
+		let assembly = assemble_character(&AssemblyInputs {
+			data: &self.world.data,
+			locations: &self.locations,
+			female: dress.female,
+			skin_index: look.skin_index.clamp(0, i32::from(u8::MAX)) as u8,
+			has_body_hair: look.body_hair_index >= 0,
+			worn: &worn,
+			body_visuals: &body_visuals,
+			head: HairLook {
+				hair_style: &look.hair_model,
+				beard_style: beard,
+				hair_colour: tint_of(look.hair_colour),
+				beard_colour: tint_of(look.beard_colour),
+			},
+		});
+		look_from_assembly(assembly, &mut self.pictures)
+	}
 }
 
 fn tint_of([red, green, blue]: [f32; 3]) -> Tint {

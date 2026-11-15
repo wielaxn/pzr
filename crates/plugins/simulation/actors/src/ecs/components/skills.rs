@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use crate::logic::experience::{
 	BoostContext, Experience, ProfessionBoosts, SandboxExperienceMultipliers,
 };
-use crate::logic::perks::Perk;
+use crate::logic::perks::{MAX_LEVEL, Perk};
 use crate::logic::traits::TraitSet;
 
 /// Experience, profession boosts and level overrides of one character.
@@ -77,13 +77,61 @@ impl Skills {
 		self.profession = profession;
 	}
 
+	/// `setPerkBoost`: the profession boost level of one skill.
+	pub fn set_boost_level(
+		&mut self,
+		perk: Perk,
+		level: i32,
+	) {
+		self.profession.set_level(perk, level);
+	}
+
+	/// X7 `addXpMultiplier`.
+	pub fn add_multiplier(
+		&mut self,
+		perk: Perk,
+		value: f32,
+		last_level: i32,
+	) {
+		self.experience.set_multiplier(perk, value, last_level);
+	}
+
+	/// X7 `getMultiplier`.
+	pub fn multiplier(
+		&self,
+		perk: Perk,
+	) -> f32 {
+		self.experience.multiplier(perk)
+	}
+
 	/// X1: adds experience with no boosts.
 	pub fn add_plain(
 		&mut self,
 		perk: Perk,
 		amount: f32,
 	) {
+		let before = self.experience.points(perk);
 		self.experience.add_plain(perk, amount);
+		self.follow_level(perk, before);
+	}
+
+	/// L2, L3: the level is a number of its own. It rises one step for each total of a higher level that the addition crosses, and falls
+	/// one step for each total of its own and lower levels that the loss crosses; a level behind or ahead of its experience stays so.
+	fn follow_level(
+		&mut self,
+		perk: Perk,
+		before: f32,
+	) {
+		let after = self.experience.points(perk);
+		let totals = perk.level_totals();
+		let mut level = usize::from(self.level(perk));
+		while level < MAX_LEVEL && before < totals[level + 1] && totals[level + 1] <= after {
+			level += 1;
+		}
+		while level > 0 && before >= totals[level] && after < totals[level] {
+			level -= 1;
+		}
+		self.level_overrides.insert(perk, level as u8);
 	}
 
 	/// X2: adds experience scaled by the profession, the character's traits and the sandbox multipliers.
@@ -99,6 +147,8 @@ impl Skills {
 			traits,
 			sandbox,
 		};
+		let before = self.experience.points(perk);
 		self.experience.add_boosted(perk, amount, &context);
+		self.follow_level(perk, before);
 	}
 }

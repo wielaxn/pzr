@@ -90,19 +90,24 @@ local function resolveZombies()
 	return #left == 0
 end
 
--- arg is "Module.Type" or "Module.Type@dx,dy,dz": the position inside the square (0..1) and the height above the floor.
+-- arg is "Module.Type", "Module.Type@dx,dy,dz" or "Module.Type@dx,dy,dz,turn": the position inside the square (0..1), the height above the
+-- floor and, when given, the item's turn about the vertical axis in degrees (without it the game draws a turn of its own).
 local function itemPlacement(arg)
 	local fullType, at = arg:match("^([^@]+)@(.+)$")
-	if not fullType then return arg, 0.5, 0.5, 0 end
-	local dx, dy, dz = at:match("^([%d%.%-]+),([%d%.%-]+),([%d%.%-]+)$")
-	return fullType, tonumber(dx), tonumber(dy), tonumber(dz)
+	if not fullType then return arg, 0.5, 0.5, 0, nil end
+	local dx, dy, dz, turn = at:match("^([%d%.%-]+),([%d%.%-]+),([%d%.%-]+),([%d%.%-]+)$")
+	if not dx then dx, dy, dz = at:match("^([%d%.%-]+),([%d%.%-]+),([%d%.%-]+)$") end
+	return fullType, tonumber(dx), tonumber(dy), tonumber(dz), tonumber(turn)
 end
 
 local function placeItem(o)
 	local sq = squareOf(o)
 	if not sq then return false end
-	local fullType, dx, dy, dz = itemPlacement(o.arg)
-	local item = sq:AddWorldInventoryItem(fullType, dx, dy, dz)
+	local fullType, dx, dy, dz, turn = itemPlacement(o.arg)
+	local made = instanceItem(fullType)
+	if not made then return false end
+	if turn then made:setWorldZRotation(turn) end
+	local item = sq:AddWorldInventoryItem(made, dx, dy, dz)
 	if not item then return false end
 	placedObjects[#placedObjects + 1] = { kind = "item", sq = sq, ref = item }
 	return true
@@ -183,9 +188,11 @@ local function removeAll()
 		elseif p.kind == "vehicle" then
 			pcall(function() p.ref:permanentlyRemove() end)
 		elseif p.kind == "item" then
-			-- AddWorldInventoryItem answers the inventory item; the square removes the world object that holds it
+			-- AddWorldInventoryItem answers the inventory item; the square removes the world object that holds it and tells the clients
 			local worldObject = p.ref:getWorldItem()
-			if worldObject then p.sq:removeWorldObject(worldObject) end
+			if worldObject then
+				if not pcall(function() p.sq:transmitRemoveItemFromSquare(worldObject) end) then p.sq:removeWorldObject(worldObject) end
+			end
 		end
 	end
 	placedObjects = {}

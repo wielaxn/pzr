@@ -73,12 +73,34 @@ pub fn run_case_file(
 	report_name: &str,
 ) -> Group {
 	let run_name = format!("{folder}_{file}");
-	let Some(results) = golden::latest_results(&run_name) else {
-		let reason = format!("no golden oracle run `{run_name}` under .local/golden/sim");
+	run_case_file_against(inputs, folder, file, &[&run_name], report_name)
+}
+
+/// Runs the cases of one file against the newest golden runs named in `run_names`; a case's answer is the one of the last run that has it,
+/// and a case none of them answered is left out (the runs were made from cut-down copies of some files).
+pub fn run_case_file_against(
+	inputs: &Inputs,
+	folder: &str,
+	file: &str,
+	run_names: &[&str],
+	report_name: &str,
+) -> Group {
+	let mut results = std::collections::HashMap::new();
+	for run_name in run_names {
+		if let Some(run) = golden::latest_results(run_name) {
+			results.extend(run);
+		}
+	}
+	if results.is_empty() {
+		let reason = format!("no golden oracle run {run_names:?} under .local/golden/sim");
 		eprintln!("{reason}: {file} not compared");
 		return Group::skipped(report_name, reason);
-	};
-	let cases = load_cases(folder, file);
+	}
+	let cases: Vec<Scenario> = load_cases(folder, file)
+		.into_iter()
+		.filter(|case| run_names.len() == 1 || results.contains_key(&case.id))
+		.filter(|case| !is_drawn_at_random(inputs, case))
+		.collect();
 	let differences = cases
 		.iter()
 		.filter_map(|case| {
@@ -92,6 +114,38 @@ pub fn run_case_file(
 		differences,
 		skipped: None,
 	}
+}
+
+/// Cases that cannot be compared read for read, because the oracle's answer came from a draw: a fish whose size is drawn when it is made, a
+/// wild berry or mushroom whose poison is drawn once for the world, and a rotten food whose dose is drawn at each bite. The draws are tested
+/// by their own tests (eating E7, E8).
+fn is_drawn_at_random(
+	inputs: &Inputs,
+	case: &Scenario,
+) -> bool {
+	let item = case.steps.iter().find_map(|step| match step {
+		parse::Step::Call {
+			function,
+			args,
+			..
+		} if function == "instanceItem" => match args.first() {
+			Some(parse::Arg::Literal(value::Value::Text(full_type))) => Some(full_type.clone()),
+			_ => None,
+		},
+		_ => None,
+	});
+	let hook = item.and_then(|full_type| {
+		let data = inputs.item_data.as_ref()?;
+		let script = data.catalog.get(&full_type)?;
+		Some(
+			script.key_text("oncreate").unwrap_or_default().to_owned()
+				+ script.key_text("oneat").unwrap_or_default(),
+		)
+	});
+	let drawn_hook = hook.is_some_and(|hook| {
+		hook.contains("Fishing.onCreateFish") || hook.contains("consumeWildFoodGeneric")
+	});
+	drawn_hook || case.id.contains("rotten")
 }
 
 /// Why our reads differ from the oracle's for one case, or `None` when they agree.

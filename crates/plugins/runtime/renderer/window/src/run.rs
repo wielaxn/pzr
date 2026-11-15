@@ -16,6 +16,7 @@ use crate::ecs::resources::frame_laps::FrameLaps;
 use crate::ecs::resources::late::Late;
 use crate::ecs::resources::played_body_state::PlayedBodyState;
 use crate::ecs::resources::played_place::PlayedCharacter;
+use crate::ecs::resources::played_floor_items::PlayedFloorItems;
 use crate::ecs::resources::played_sky::PlayedSky;
 use crate::ecs::resources::presentation::Presentation;
 use crate::logic::engine_settings::{camera_rules, key_bindings, render_rules};
@@ -469,6 +470,9 @@ pub(crate) fn step_play(
 		write_resource(runner, |state: &mut PlayedBodyState| state.set(body));
 	}
 	write_resource(runner, |sky: &mut PlayedSky| sky.0 = play.live_climate());
+	if let Some(items) = play.floor_items() {
+		write_resource(runner, |held: &mut PlayedFloorItems| held.set(items));
+	}
 	write_resource(runner, |marker: &mut AimMarker| {
 		marker.scripted_pointer = play.scripted_pointer()
 	});

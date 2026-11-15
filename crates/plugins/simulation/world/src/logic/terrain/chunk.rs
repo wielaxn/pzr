@@ -12,6 +12,7 @@ use super::element::{AttachedRun, Element};
 use super::flags::SquareFlags;
 use super::objects::ObjectData;
 use super::promotion::PromotedTable;
+use super::saved_floor_items::SavedFloorItem;
 use super::slab::{LevelSlab, NO_ROOM_SLOT, square_index};
 use crate::tiles::TileCatalog;
 use crate::view::{ChunkPos, Level, LocalPos, RoomId, SpriteId};
@@ -55,6 +56,8 @@ pub struct Chunk {
 	outdoors: u64,
 	/// One bit per column: some square above ground level in it has a solid floor.
 	floor_above: u64,
+	/// The world items a saved chunk had, until the item store takes them.
+	saved_floor_items: Vec<SavedFloorItem>,
 }
 
 impl Chunk {
@@ -76,7 +79,21 @@ impl Chunk {
 			promoted: PromotedTable::default(),
 			outdoors: u64::MAX,
 			floor_above: 0,
+			saved_floor_items: Vec::new(),
 		}
+	}
+
+	/// The world items the saved chunk had, in file order; empty for a chunk made from the map files.
+	pub fn saved_floor_items(&self) -> &[SavedFloorItem] {
+		&self.saved_floor_items
+	}
+
+	/// Notes a world item the saved chunk had, whose picture-less object is already in its square's list.
+	pub fn keep_saved_floor_item(
+		&mut self,
+		item: SavedFloorItem,
+	) {
+		self.saved_floor_items.push(item);
 	}
 
 	/// Sets which columns are outdoors, that is in no room; bit `y * 8 + x`. A column is also open to the sky when no square

@@ -14,6 +14,7 @@ const NORMAL_WORLD_SCALE: f32 = 1.0;
 pub struct CreationFields {
 	colour: [f32; 3],
 	custom_colour: bool,
+	display_colour: Option<[f32; 4]>,
 	custom_name: bool,
 	model_index: i32,
 	world_scale: f32,
@@ -29,6 +30,7 @@ impl CreationFields {
 		CreationFields {
 			colour: UNTINTED,
 			custom_colour: false,
+			display_colour: None,
 			custom_name: false,
 			model_index: NO_MODEL_INDEX,
 			world_scale: NORMAL_WORLD_SCALE,
@@ -50,6 +52,20 @@ impl CreationFields {
 		colour: [f32; 3],
 	) {
 		self.colour = colour;
+	}
+
+	/// The colour `setColor` gave the item, with its alpha; none until a function sets one (`getColorInfo` and `getColor` then answer the clothing's
+	/// tint or white).
+	pub fn display_colour(&self) -> Option<[f32; 4]> {
+		self.display_colour
+	}
+
+	/// `setColor`: the item's colour and alpha; the three channel fields (`getColorRed` and the others) stay as they are.
+	pub fn set_display_colour(
+		&mut self,
+		colour: [f32; 4],
+	) {
+		self.display_colour = Some(colour);
 	}
 
 	/// `isCustomColor`.

@@ -9,6 +9,7 @@ pub mod line;
 pub mod look;
 pub mod memory;
 pub mod objects;
+pub mod refresh;
 pub mod server;
 pub mod step;
 pub mod tunables;
@@ -27,6 +28,7 @@ pub use line::{
 };
 pub use look::{LookInputs, ViewHistory, ViewMoment};
 pub use memory::{ChunkSeen, SeenChange, SeenKey, SeenMemory};
+pub use refresh::FlagTimer;
 pub use objects::{EdgeEffect, EdgeObject, EdgeObjectKind, SightSquare};
 pub use server::{ServerSight, ServerSightUpdate};
 pub use step::{DiagonalTest, EdgePassage, LineResult, StepRules, level_step_blocked};

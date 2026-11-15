@@ -175,7 +175,8 @@ fn object_json(
 		fields.push(("a", Json::array(names)));
 	}
 	if !placed.containers.is_empty() {
-		let kinds: Vec<Json> = placed.containers.iter().map(Json::text).collect();
+		let kinds: Vec<Json> =
+			placed.containers.iter().map(|container| Json::text(&container.kind)).collect();
 		fields.push(("c", Json::array(kinds)));
 	}
 	if placed.special {

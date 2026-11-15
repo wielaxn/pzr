@@ -2,18 +2,21 @@
 
 use std::rc::Rc;
 
+use pz_actors::InputFacts;
 use pz_actors::placement::Position;
 use pz_climate::{ClimateManager, WorldClock};
 use pz_entities::hecs::{Entity, World};
 use pz_entities::{Resources, Runner};
 use pz_items::inventory::ItemStore;
-use pz_lua::Value;
+use pz_lua::{Function, Value};
 use pz_lua_classes::support::client::SharedClient;
 use pz_lua_classes::support::climate_calls::ClimateCalls;
+use pz_lua_classes::support::door_calls::{DoorPlace, toggle};
 use pz_lua_classes::support::host::Host;
-use pz_lua_classes::support::timed_actions::lifecycle::update_character;
+use pz_lua_classes::support::target::Target;
+use pz_lua_classes::support::timed_actions::lifecycle::{stop_by_input, update_character};
 use pz_lua_classes::support::world_calls::WorldCalls;
-use pz_world::ChunkWindow;
+use pz_world::{ChunkWindow, SquarePos, Terrain};
 
 use super::character_dress::CharacterDress;
 use super::game_speed::GameSpeed;
@@ -26,6 +29,7 @@ pub struct LinkParts {
 	host: Rc<Host>,
 	player: Option<Value>,
 	climate: Option<Value>,
+	contextual: Option<Function>,
 }
 
 impl LinkParts {
@@ -34,12 +38,14 @@ impl LinkParts {
 		host: Rc<Host>,
 		player: Option<Value>,
 		climate: Option<Value>,
+		contextual: Option<Function>,
 	) -> LinkParts {
 		LinkParts {
 			client,
 			host,
 			player,
 			climate,
+			contextual,
 		}
 	}
 
@@ -82,17 +88,88 @@ impl LinkParts {
 		}
 	}
 
-	/// The local player's own update of its timed action: `multiplier` of time is counted and the action's Lua callbacks run. A failure is written to
-	/// the console.
+	/// The local player's own update of its timed action: the stop calls its input makes run first (PJ5), then `multiplier` of time is counted and the
+	/// action's Lua callbacks run. A failure is written to the console.
 	pub(crate) fn update_player_action(
 		&self,
 		player: Entity,
 		multiplier: f32,
+		input: InputFacts,
 	) {
-		if let Err(error) = update_character(&self.host, player, multiplier) {
+		let result = stop_by_input(&self.host, player, input)
+			.and_then(|()| update_character(&self.host, player, multiplier));
+		if let Err(error) = result {
 			let message = format!("the player's timed action failed: {}", error.0);
 			self.client.console.borrow_mut().push(message);
 		}
+	}
+
+	/// The player's toggle of the door at this place of a square's list (the interact key found it): the engine function the Lua's `ToggleDoor` is, run with
+	/// the game's world in the host. Whether the door opened or shut; a failure is written to the console.
+	pub(crate) fn toggle_door(
+		&self,
+		player: Entity,
+		square: SquarePos,
+		index: usize,
+	) -> Option<bool> {
+		let place = DoorPlace {
+			square,
+			index,
+		};
+		match toggle(&self.host, place, Target::Player(player)) {
+			Ok(done) => Some(done.0.flipped),
+			Err(error) => {
+				let message = format!("the player's door toggle failed: {}", error.0);
+				self.client.console.borrow_mut().push(message);
+				None
+			}
+		}
+	}
+
+	/// The player's contextual action `name` on the object at this place of a square's list (the interact key found a window): the player's
+	/// `triggerContextualAction` runs, so the hook's handlers of the shipped Lua queue their actions. A failure is written to the console.
+	pub(crate) fn trigger_contextual_action(
+		&self,
+		name: &str,
+		square: SquarePos,
+		index: usize,
+	) {
+		let Some(function) = &self.contextual else {
+			return;
+		};
+		let Some(place) = self.lua_list_place(square, index) else {
+			return;
+		};
+		let arguments = [
+			Value::text(name),
+			Value::Number(f64::from(square.x)),
+			Value::Number(f64::from(square.y)),
+			Value::Number(f64::from(square.z)),
+			Value::Number(place as f64),
+		];
+		if let Err(error) = function.call(&arguments) {
+			let message = format!("the player's contextual action {name} failed: {}", error.message());
+			self.client.console.borrow_mut().push(message);
+		}
+	}
+
+	/// The place of the map's object at `index` of a square's list in the list the Lua's `getObjects` hands out, which leaves the floor items of the
+	/// map out.
+	fn lua_list_place(
+		&self,
+		square: SquarePos,
+		index: usize,
+	) -> Option<usize> {
+		let terrain = self.host.terrain()?;
+		let world = terrain.read();
+		let found = world.square(square)?;
+		Some(
+			found
+				.objects()
+				.take(index)
+				.filter(|object| object.kind() != pz_world::ObjectKind::WorldItem)
+				.count(),
+		)
 	}
 
 	/// Tells the Lua's map where the player stands now: the chunk window is the one round the player's chunk (spec/sim/live-start.md LS8). The player's own
@@ -126,7 +203,21 @@ impl LinkParts {
 			return false;
 		};
 		host.exchange_world(world, &mut items);
+		self.share_terrain(resources);
 		true
+	}
+
+	/// Gives the Lua's squares the game's map, once: the terrain of the app is the one map of the game, held by both sides from then on.
+	fn share_terrain(
+		&self,
+		resources: &Resources,
+	) {
+		if self.host.terrain().is_some() {
+			return;
+		}
+		if let Some(terrain) = resources.read::<Terrain>() {
+			self.host.set_terrain(terrain.shared());
+		}
 	}
 
 	/// Runs `read` over the entities and items of the game while they are in the host (between the updates).
@@ -202,6 +293,7 @@ impl GameLink {
 impl Drop for GameLink {
 	fn drop(&mut self) {
 		self.parts.client.flow.world_runs_updates.set(false);
+		self.parts.host.clear_terrain();
 		clear_link();
 	}
 }

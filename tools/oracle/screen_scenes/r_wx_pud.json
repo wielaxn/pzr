@@ -1,0 +1,201 @@
+{
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "natural",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "look_around": 70,
+ "phase_settle": 360,
+ "facing": "W",
+ "ox": 0.5,
+ "oy": 0.5,
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "vis": {
+  "radius": 14,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "description": "Wet ground and puddles: the paved square and grass north-east of house_a at wet 0 to 1, puddle size 0 to 1, muddy 0 and 1. Lighting off.",
+ "x": 10690,
+ "y": 9377,
+ "z": 0,
+ "phases": [
+  {
+   "name": "dry",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   },
+   "puddles": {
+    "FLOAT_WETGROUND": 0.0,
+    "FLOAT_PUDDLESSIZE": 0.0,
+    "FLOAT_MUDDYPUDDLES": 0.0
+   }
+  },
+  {
+   "name": "wet050",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   },
+   "puddles": {
+    "FLOAT_WETGROUND": 0.5,
+    "FLOAT_PUDDLESSIZE": 0.0,
+    "FLOAT_MUDDYPUDDLES": 0.0
+   }
+  },
+  {
+   "name": "wet100",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   },
+   "puddles": {
+    "FLOAT_WETGROUND": 1.0,
+    "FLOAT_PUDDLESSIZE": 0.0,
+    "FLOAT_MUDDYPUDDLES": 0.0
+   }
+  },
+  {
+   "name": "wet100_p035",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   },
+   "puddles": {
+    "FLOAT_WETGROUND": 1.0,
+    "FLOAT_PUDDLESSIZE": 0.35,
+    "FLOAT_MUDDYPUDDLES": 0.0
+   }
+  },
+  {
+   "name": "wet100_p070",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   },
+   "puddles": {
+    "FLOAT_WETGROUND": 1.0,
+    "FLOAT_PUDDLESSIZE": 0.7,
+    "FLOAT_MUDDYPUDDLES": 0.0
+   }
+  },
+  {
+   "name": "wet100_p100",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   },
+   "puddles": {
+    "FLOAT_WETGROUND": 1.0,
+    "FLOAT_PUDDLESSIZE": 1.0,
+    "FLOAT_MUDDYPUDDLES": 0.0
+   }
+  },
+  {
+   "name": "wet100_p070_m100",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   },
+   "puddles": {
+    "FLOAT_WETGROUND": 1.0,
+    "FLOAT_PUDDLESSIZE": 0.7,
+    "FLOAT_MUDDYPUDDLES": 1.0
+   }
+  },
+  {
+   "name": "wet000_p070",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   },
+   "puddles": {
+    "FLOAT_WETGROUND": 0.0,
+    "FLOAT_PUDDLESSIZE": 0.7,
+    "FLOAT_MUDDYPUDDLES": 0.0
+   }
+  },
+  {
+   "name": "wet100_p070_z2",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   },
+   "zoom": 2.0,
+   "puddles": {
+    "FLOAT_WETGROUND": 1.0,
+    "FLOAT_PUDDLESSIZE": 0.7,
+    "FLOAT_MUDDYPUDDLES": 0.0
+   }
+  },
+  {
+   "name": "off",
+   "puddles": {
+    "FLOAT_WETGROUND": "off",
+    "FLOAT_PUDDLESSIZE": "off",
+    "FLOAT_MUDDYPUDDLES": "off"
+   }
+  }
+ ]
+}

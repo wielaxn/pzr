@@ -6,8 +6,9 @@
 //! save's placement file replaces drawing the basements (see [`SaveOverlay::basements_file`]).
 //!
 //! What the world keeps of a saved object is its picture, its kind, its place in the special list and its attached
-//! sprites. Everything else the codec reads stays in the file and is not held by the world yet (spec `spec/save/chunk-files.md`):
-//! containers and the items in them, mod data, names, state of doors, windows and machines, floor items' items, dead bodies,
+//! sprites; a saved world item keeps a picture-less place in its square's list and its record in the chunk
+//! ([`SavedFloorItem`]). Everything else the codec reads stays in the file and is not held by the world yet (spec `spec/save/chunk-files.md`):
+//! containers and the items in them, mod data, names, state of doors, windows and machines, dead bodies,
 //! hutch animals, the entity blocks (kept as bytes by the codec), the natural-ground state of each square, the roof,
 //! seen and burnt-out marks, and the chunk-wide tails. Writing a chunk back (the step after this) has to carry them.
 
@@ -27,7 +28,7 @@ use pz_save::world::WorldDictionary;
 use super::builder::WorldBuildError;
 use super::create::{MadeChunk, outdoor_columns, room_of_square};
 use crate::objects::ObjectKind;
-use crate::terrain::{Chunk, ChunkOrigin, ObjectData, ObjectFlags};
+use crate::terrain::{Chunk, ChunkOrigin, ObjectData, ObjectFlags, SavedFloorItem};
 use crate::tiles::TileCatalog;
 use crate::view::{ChunkPos, LocalPos, SpriteId};
 
@@ -216,11 +217,21 @@ pub(crate) fn chunk_from_file(
 			square,
 		} in &column.squares
 		{
-			let objects: Vec<ObjectData> = square
-				.objects
-				.iter()
-				.filter_map(|object| object_data(object, tiles, &mut unknown))
-				.collect();
+			let mut objects: Vec<ObjectData> = Vec::with_capacity(square.objects.len());
+			for object in &square.objects {
+				let Some(data) = object_data(object, tiles, &mut unknown) else {
+					continue;
+				};
+				if let ObjectBody::FloorItem(record) = &object.body {
+					chunk.keep_saved_floor_item(SavedFloorItem {
+						local,
+						level: *level,
+						index: objects.len(),
+						record: (**record).clone(),
+					});
+				}
+				objects.push(data);
+			}
 			let room = room_of_square(grid, local.in_chunk(pos, *level));
 			chunk.insert_square(local, *level, room, &objects, tiles);
 		}
@@ -270,7 +281,8 @@ fn object_data(
 			kind_of_saved(&tile.kind),
 			tile.common.attached_sprites.as_deref().unwrap_or_default(),
 		),
-		ObjectBody::FloorItem(_) | ObjectBody::Barricade(_) => (NO_SPRITE, ObjectKind::Plain, &[]),
+		ObjectBody::FloorItem(_) => (NO_SPRITE, ObjectKind::WorldItem, &[]),
+		ObjectBody::Barricade(_) => (NO_SPRITE, ObjectKind::Plain, &[]),
 	};
 	Some(ObjectData {
 		sprite: sprite_of_id(tiles, sprite, unknown),
@@ -566,5 +578,63 @@ mod tests {
 			names(&made.chunk, &tiles, 0, 0, 0),
 			["floors_0", "", "unknown_saved_sprite_99999", "unknown_saved_sprite_99999", ""]
 		);
+	}
+
+	fn world_item(drop_time: f64) -> SquareObject {
+		SquareObject {
+			in_special_list: false,
+			in_world_item_list: true,
+			body: ObjectBody::FloorItem(Box::new(pz_save::object::FloorItem {
+				offset: [0.4, 0.5, 0.0],
+				display_offset: [0.0, 0.0],
+				item: pz_save::item::ItemOrRaw::Raw(vec![1, 2, 3]),
+				drop_time,
+				ignore_removal_rule: true,
+				extended_placement: false,
+				entity: None,
+			})),
+		}
+	}
+
+	#[test]
+	fn a_saved_world_item_keeps_a_pictureless_place_in_the_list_and_its_record_in_the_chunk() {
+		let mut tiles = catalog();
+		let file = file_with(vec![
+			(0, 0, square(vec![plain(10), world_item(36.5), plain(11), world_item(40.0)])),
+			(9, 0, square(vec![plain(10)])),
+		]);
+		let made = load(&file, &mut tiles);
+		assert!(made.problems.is_empty());
+		let chunk = made.chunk;
+		let objects = chunk
+			.objects_at(
+				LocalPos {
+					x: 0,
+					y: 0,
+				},
+				0,
+			)
+			.unwrap();
+		let kinds: Vec<ObjectKind> = objects.iter().map(|object| object.kind).collect();
+		assert_eq!(
+			kinds,
+			[ObjectKind::Plain, ObjectKind::WorldItem, ObjectKind::Plain, ObjectKind::WorldItem]
+		);
+		let kept = chunk.saved_floor_items();
+		assert_eq!(kept.iter().map(|item| item.index).collect::<Vec<_>>(), [1, 3]);
+		assert_eq!(kept[0].record.drop_time, 36.5);
+		assert!(kept[0].record.ignore_removal_rule && !kept[0].record.extended_placement);
+		assert_eq!(kept[0].record.offset, [0.4, 0.5, 0.0]);
+		assert_eq!(
+			(kept[1].local, kept[1].level),
+			(
+				LocalPos {
+					x: 0,
+					y: 0
+				},
+				0
+			)
+		);
+		assert!(Chunk::new((0, 0), ChunkOrigin::Created).saved_floor_items().is_empty());
 	}
 }

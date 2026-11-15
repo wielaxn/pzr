@@ -43,6 +43,7 @@ fn flags_of(
 		y: 10.5,
 		level: 0,
 		facing: Facing::North,
+		flagged: None,
 	};
 	let area = Area {
 		low: (0, 0),
@@ -98,6 +99,7 @@ fn the_sight_a_kept_world_works_out_when_asked_is_the_sight_of_the_whole_area_wo
 				y: 4.7 + index as f64 * 2.1,
 				level: 0,
 				facing,
+				flagged: None,
 			};
 			let eager = build_square_map(&from_scratch, area, &player, &ModelledSight);
 			let asked = build_square_map(&keeping, area, &player, &ModelledSight);
@@ -145,6 +147,7 @@ fn sight_from_the_roof(
 		y: 10.5,
 		level: 1,
 		facing: Facing::North,
+		flagged: None,
 	};
 	let area = Area {
 		low: (0, 0),
@@ -179,4 +182,38 @@ fn v35_the_sight_across_levels_a_kept_world_works_out_when_asked_is_the_sight_wo
 			}
 		}
 	}
+}
+
+/// A played game's flags are the renewal's view and not the place and facing of the picture (`vision-smooth.md` VS1): the player stands facing north, the
+/// flags were worked out while he looked south from a place two squares away.
+#[test]
+fn a_player_with_a_flagged_view_has_the_flags_of_that_view() {
+	use pz_render_shared::types::flagged_view::FlaggedView;
+	let world = field(&[]);
+	let tables = RenderTables::open(Path::new("/nonexistent-install"));
+	let render_world = RenderWorld::new(&world, &tables);
+	let flagged = FlaggedView {
+		position: (10.5, 8.5),
+		axis: (0.0, 1.0),
+		cone_degrees: 144.0,
+	};
+	let player = Player {
+		x: 10.5,
+		y: 10.5,
+		level: 0,
+		facing: Facing::North,
+		flagged: Some(flagged),
+	};
+	let area = Area {
+		low: (0, 0),
+		high: (SIZE, SIZE),
+	};
+	let map = build_square_map(&render_world, area, &player, &ModelledSight);
+	assert!(map.can_see(10, 16, 0), "the view looked south: the square ahead of it is seen");
+	assert!(
+		!map.can_see(10, 3, 0),
+		"and the one behind the flagged view is not, though the player faces it"
+	);
+	assert!(map.could_see(10, 3, 0), "the line is clear: could-see does not depend on the look");
+	assert!(map.can_see(10, 8, 0), "the flagged view's own square is can-see");
 }

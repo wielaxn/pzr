@@ -9,6 +9,7 @@ use pz_actors::headless::{CharacterHost, HostSetup};
 use pz_items::environment::ItemEnvironment;
 use pz_lua::{Lua, LuaOptions, Value};
 use pz_lua_classes::sim_api::{CellLayout, OptionBook, OptionValue, SimApi, SimInputs};
+use pz_lua_classes::support::client::definition_book::DefinitionBook;
 use pz_lua_classes::support::client::text_book::TextBook;
 
 use crate::logic::boot::{
@@ -56,10 +57,31 @@ impl ProbeHost {
 		install: &Path,
 		surface: &SurfaceList,
 	) -> Result<ProbeHost, String> {
+		ProbeHost::boot_in(install, surface, false)
+	}
+
+	/// As [`ProbeHost::boot`], with the names the API does not implement answering with the neutral value of their type and being counted
+	/// ([`ProbeHost::missing_names_called`]) instead of failing: a probe then runs on and says which names it needed.
+	pub fn boot_noting_missing(
+		install: &Path,
+		surface: &SurfaceList,
+	) -> Result<ProbeHost, String> {
+		ProbeHost::boot_in(install, surface, true)
+	}
+
+	fn boot_in(
+		install: &Path,
+		surface: &SurfaceList,
+		noting_missing: bool,
+	) -> Result<ProbeHost, String> {
 		let items = Arc::new(ItemEnvironment::load_install(install)?);
 		let api = sim_api_over(&items)?;
 		let client = api.host().client().clone();
 		client.texts.replace(TextBook::read_install(install, LANGUAGE));
+		// The trait and profession definitions come from the install's files, as the client reads them: a probe asks `hasTrait` of the traits the
+		// definitions name (`CharacterTrait.DEXTROUS`).
+		let (definitions, _) = DefinitionBook::read_install(install, &client.texts.borrow())?;
+		client.definitions.replace(definitions);
 		client.items.borrow_mut().use_catalog(items.catalog.clone());
 		client.install.replace(Some(install.to_path_buf()));
 		let host = HostApi::for_server(client).over_world_locations(api.host());
@@ -68,13 +90,12 @@ impl ProbeHost {
 		let sink = log.clone();
 		lua.set_logger(move |entry| sink.borrow_mut().push(entry.message.clone()));
 		let instanceof = lua.globals().get_str(INSTANCEOF).map_err(|e| e.to_string())?;
-		api.install_extended(
-			&lua,
-			surface,
-			&host.classes(),
-			HOST_OWN_CLASSES,
-			&PlaceholderStyle::Failing,
-		)
+		let style = if noting_missing {
+			PlaceholderStyle::NotYet(api.host().client().not_yet.clone())
+		} else {
+			PlaceholderStyle::Failing
+		};
+		api.install_extended(&lua, surface, &host.classes(), HOST_OWN_CLASSES, &style)
 		.map_err(|e| e.to_string())?;
 		// The surface list put a placeholder over `instanceof`; the probes need the VM's own, which knows the classes' parents.
 		lua.globals().set_str(INSTANCEOF, &instanceof).map_err(|e| e.to_string())?;
@@ -102,6 +123,11 @@ impl ProbeHost {
 		let at = options.sandbox.find(name).ok_or(format!("no sandbox option {name}"))?;
 		options.sandbox.set_value(at, OptionValue::Number(value));
 		Ok(())
+	}
+
+	/// The names the API does not implement that the probe called, and how often (empty unless booted with [`ProbeHost::boot_noting_missing`]).
+	pub fn missing_names_called(&self) -> std::collections::BTreeMap<String, usize> {
+		self.api.host().client().not_yet.calls()
 	}
 
 	/// How many male forenames, female forenames and surnames the shipped Lua registered at boot.

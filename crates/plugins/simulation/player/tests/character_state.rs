@@ -1,4 +1,4 @@
-//! The state the Lua reads (`isAiming`, `isSneaking`, `isPlayerMoving`): the player plugin writes it every tick from its own flags.
+//! The state the Lua reads (`isAiming`, `isSneaking`, `isPlayerMoving`) and the stop calls use (`running`): the player plugin writes it every tick from its own flags.
 
 mod support;
 
@@ -32,6 +32,20 @@ fn a_walking_player_is_moving() {
 		Default::default();
 	app.tick();
 	assert!(!state(&app).moving, "the movement ends with the keys");
+}
+
+#[test]
+fn a_running_player_is_running_and_a_walking_one_is_not() {
+	let mut app = standing_app();
+	app.hold(compass("E"), false, false);
+	app.tick();
+	assert!(state(&app).moving && !state(&app).running);
+	app.hold(compass("E"), true, false);
+	app.tick();
+	assert!(state(&app).running, "the run key gives a run");
+	app.hold(compass("E"), false, true);
+	app.tick();
+	assert!(state(&app).running, "a sprint counts as running");
 }
 
 #[test]

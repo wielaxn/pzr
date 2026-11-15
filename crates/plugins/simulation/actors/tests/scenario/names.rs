@@ -2,6 +2,7 @@
 
 use pz_actors::body_parts::BodyPart;
 use pz_actors::combat::CombatKey;
+use pz_actors::extra_stats::ExtraStat;
 use pz_actors::moodles::MoodleType;
 use pz_actors::perks::Perk;
 use pz_actors::stats::Stat;
@@ -54,10 +55,15 @@ pub fn perk(name: &str) -> Result<Perk, String> {
 }
 
 /// `CharacterTrait.FAST_LEARNER` is the registered identifier `base:fastlearner`.
-pub fn character_trait(name: &str) -> Result<Trait, String> {
+pub fn trait_identifier(name: &str) -> Result<String, String> {
 	let word =
 		name.strip_prefix("CharacterTrait.").ok_or_else(|| format!("unknown trait {name}"))?;
-	let identifier = format!("base:{}", word.replace('_', "").to_ascii_lowercase());
+	Ok(format!("base:{}", word.replace('_', "").to_ascii_lowercase()))
+}
+
+/// The trait the rules read for a `CharacterTrait` name.
+pub fn character_trait(name: &str) -> Result<Trait, String> {
+	let identifier = trait_identifier(name)?;
 	Trait::from_identifier(&identifier)
 		.ok_or_else(|| format!("trait {name} is not read by the rules"))
 }
@@ -74,4 +80,21 @@ pub fn body_part(name: &str) -> Result<BodyPart, String> {
 	name.strip_prefix("BodyPartType.")
 		.and_then(BodyPart::from_name)
 		.ok_or_else(|| format!("unknown body part {name}"))
+}
+
+/// A statistic by its `CharacterStat` name: one the body rules move, or one that only holds a value.
+pub enum AnyStat {
+	Body(Stat),
+	Extra(ExtraStat),
+}
+
+pub fn any_stat(name: &str) -> Result<AnyStat, String> {
+	let extra = match name {
+		"CharacterStat.FOOD_SICKNESS" => ExtraStat::FoodSickness,
+		"CharacterStat.PAIN" => ExtraStat::Pain,
+		"CharacterStat.POISON" => ExtraStat::Poison,
+		"CharacterStat.MORALE" => ExtraStat::Morale,
+		_ => return stat(name).map(AnyStat::Body),
+	};
+	Ok(AnyStat::Extra(extra))
 }

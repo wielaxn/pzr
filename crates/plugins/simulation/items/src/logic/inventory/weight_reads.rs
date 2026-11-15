@@ -69,9 +69,11 @@ impl ItemStore {
 		&self,
 		item: ItemId,
 	) -> bool {
-		self.character_inventories().iter().any(|&inventory| match self.container(inventory).holder() {
-			Holder::Character(carrying) => carrying.has_equipped(item),
-			_ => false,
+		self.character_inventories().iter().any(|&inventory| {
+			match self.container(inventory).holder() {
+				Holder::Character(carrying) => carrying.has_equipped(item),
+				_ => false,
+			}
 		})
 	}
 

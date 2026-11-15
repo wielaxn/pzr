@@ -29,6 +29,12 @@ pub fn player_gait(
 ) {
 	let toggles = GaitToggles::from_options(&options);
 	for (entity, locomotion, moodles, variables, ground, _) in players.iter() {
+		// TV4: a vault does not read the keys: the gait, and with it the variables of the animation, stay as they were until the state is
+		// left (measured: a vault that the keys were released in kept `isMoving` and `isRunning` to its last update). Other states that
+		// ignore movement are not measured.
+		if locomotion.vault.is_some() {
+			continue;
+		}
 		let Some((_, intent)) = intents.0.iter().find(|(asked, _)| *asked == entity) else {
 			continue;
 		};

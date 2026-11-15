@@ -135,6 +135,9 @@ In `audio/src/fmod/` (task A3):
 8. **Unsafe.** Each `unsafe` block has a comment on why it is sound (pointer validity, handle ownership, null checks). A fake function table lets unit
    tests run with no library.
 9. **Memory and cost.** Banks are loaded by header; sample data streams in on demand (measured: load 240 to 325 ms for 1.4 GB, so nothing is read in bulk).
+   The bank files are mapped read-only and loaded in place (`Studio_System_LoadBankMemory`, point mode, D380; a file that cannot be mapped is loaded
+   with `LoadBankFile`): the samples that the start-up asks for in the background (every event, as the stock does) are then not copied into the heap, which
+   saved 311 MB at the menu (`docs/performance/memory.md`, MEM3). The mapping stays until the Studio system is released.
    Command buffer size and the instance cap per event need tuning under a zombie horde (open question).
 
 ## 6. Silence by default, and the oracle rules
