@@ -44,6 +44,8 @@ impl UiEvent {
 pub struct MouseConsumed {
 	pub left: bool,
 	pub right: bool,
+	/// An element took the turn of the wheel this frame: the game's camera does not zoom by it.
+	pub wheel: bool,
 }
 
 /// Routes the frame's mouse input and returns the events to fire after it, in order. `before_left_press` runs when the left button went down,
@@ -80,7 +82,7 @@ pub fn route_mouse(
 	for button in 0..MOUSE_BUTTON_COUNT {
 		button_events(&mut events, mouse, button, consumed, routing.now_ms);
 	}
-	wheel_events(routing, mouse, &mut events);
+	consumed.wheel = wheel_events(routing, mouse, &mut events);
 	if pointer != mouse.last_pointer() && route_move(routing, delta(mouse)) {
 		return (events, consumed);
 	}
@@ -208,11 +210,12 @@ fn wheel_events(
 	routing: &Routing<'_>,
 	mouse: &MouseState,
 	events: &mut Vec<UiEvent>,
-) {
+) -> bool {
 	let wheel = mouse.wheel();
 	if wheel == 0 {
-		return;
+		return false;
 	}
-	route_wheel(routing, wheel);
+	let taken = route_wheel(routing, wheel);
 	events.push(UiEvent::new(events::MOUSE_WHEEL, &[f64::from(wheel)]));
+	taken
 }

@@ -1,0 +1,22 @@
+"AppState"
+{
+	"appid"		"108600"
+	"Universe"		"1"
+	"name"		"Project Zomboid"
+	"StateFlags"		"4"
+	"installdir"		"ProjectZomboid"
+	"LastUpdated"		"1700000000"
+	"SizeOnDisk"		"1000"
+	"buildid"		"26000001"
+	"TargetBuildID"		"0"
+	"UserConfig"
+	{
+		"language"		"english"
+		"BetaKey"		"pre-release"
+	}
+	"MountedConfig"
+	{
+		"language"		"english"
+		"BetaKey"		"pre-release"
+	}
+}

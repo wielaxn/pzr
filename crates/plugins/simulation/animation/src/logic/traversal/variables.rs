@@ -68,9 +68,9 @@ const FLAGS: [&str; 34] = [
 	KNOCKED_DOWN,
 	ON_FLOOR,
 	"bDead",
-	"BumpDone",
-	"getUpWalk",
-	"getUpQuick",
+	BUMP_DONE,
+	GET_UP_WALK,
+	GET_UP_QUICK,
 	"bUnderVehicle",
 ];
 
@@ -95,6 +95,11 @@ pub const KNOCKED_DOWN: &str = "bKnockedDown";
 pub const FALL_ON_FRONT: &str = "fallOnFront";
 pub const GET_UP_FROM_FALL: &str = "bGetUpFromFall";
 pub const ON_FLOOR: &str = "bOnFloor";
+/// A stumble's fall has happened: the get-up that follows is the scramble (TV28, TV40).
+pub const BUMP_DONE: &str = "BumpDone";
+/// The get-up leaves for a walk, and the faster one for a run, when the keys ask for it at the moment the get-up starts (TV28).
+pub const GET_UP_WALK: &str = "getUpWalk";
+pub const GET_UP_QUICK: &str = "getUpQuick";
 
 /// The severity of the fall in progress (`None`, `Light`, `Hard`, `Severe`, `Lethal`).
 pub const FALL_SPEED_SEVERITY: &str = "FallSpeedSeverity";
@@ -118,6 +123,16 @@ pub fn turn_off(
 ) {
 	for flag in flags {
 		variables.set_flag(flag, false);
+	}
+}
+
+/// Sets these flags.
+pub fn turn_on(
+	flags: &[&str],
+	variables: &mut AnimationVariables,
+) {
+	for flag in flags {
+		variables.set_flag(flag, true);
 	}
 }
 

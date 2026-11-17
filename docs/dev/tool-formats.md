@@ -142,6 +142,12 @@ frames, writes the PNG and the sidecar, and exits. Rules:
 - Naming follows the stock runner (`tools/oracle/screens.py`, `shot_name`): a scene with **several** phases gives
   `<scene>__<phase>`, a scene with one phase or none gives `<scene>`. The resolved `scene` replaces `zoom` and `player` by the
   phase's values but keeps the scene's own `ox` and `oy` (the phase's place inside the square is in `camera.px`, `py`).
+- Weather (2026-11-15, `spec/render/weather-draw.md`; scenes `make_weather_scenes.py`): a phase's `climate` floats
+  (`FLOAT_PRECIPITATION_INTENSITY`, `FLOAT_WIND_INTENSITY`, `FLOAT_WIND_ANGLE_INTENSITY`, `FLOAT_FOG_INTENSITY`, `FLOAT_CLOUD_INTENSITY`) and `bool`
+  (`BOOL_IS_SNOW`) drive the weather layers of our picture (rain, snow, cloud, row fog; steady weather, settled before the picture); a phase's
+  `snow` (1 to 100) lays snow tiles on the ground at that target; `px` and `py` move the player and the camera in a phase only in a scene with the
+  key `"phase_square_moves_player": true` (the older scenes were made with the player at the scene's square in every phase). The gates:
+  `python3 tests/oracle/weather/check_weather_draw.py precip|slant|cloud|zoom|fog|mask` against the stock's runs `wx-1` and `wx-2`.
 - Extension (pzr only, not compared with a stock file): for a scene with `vis`, `<stem>.squares.json` lists the squares of the
   request that exist, `{"format": "pzr-squares/1", "scene", "fields": ["x","y","z","objects"], "squares": [[x, y, z, "a|b+c"]]}`:
   the sprites of the square's objects in list order, `|` between objects and `+` between an object's shown sprite and the

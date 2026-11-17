@@ -9,8 +9,15 @@
 //! Weather periods (rain, snow, fog spells) are not generated yet.
 
 pub mod ecs;
+pub mod forecast;
+pub mod global_light;
+pub mod fog;
 pub mod logic;
+pub mod puddles;
+pub mod snow;
+pub mod thunder;
 pub mod types;
+pub mod weather_period;
 
 pub use ecs::plugin::ClimatePlugin;
 pub use ecs::resources::climate_manager::ClimateManager;

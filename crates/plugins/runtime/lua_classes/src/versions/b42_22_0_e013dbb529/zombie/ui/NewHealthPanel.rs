@@ -4,14 +4,53 @@
 use std::rc::Rc;
 
 use crate::support::client::element_members::with_element_members;
-use crate::support::client::state_class::{StateClass, nothing, object};
+use crate::support::client::state_class::{Cx, StateClass, nothing, object};
 use crate::support::client::{ClientState, SharedClient};
 use crate::support::host::Host;
 use crate::support::params::{BOOLEAN, DOUBLE};
-use pz_lua::{ClassDef, ParamType, Return};
+use pz_lua::{ClassDef, ParamType, Return, Value};
 
 pub const LONG_NAME: &str = "zombie.ui.NewHealthPanel";
 const CLASS_NAME: &str = "NewHealthPanel";
+/// The size of the panel the engine makes, whatever the position it is given (the stock's own, measured: spec/ui/widgets-java.md V5, `ui.javaw.health.001`,
+/// and the probe `B_health_panel_gender`): 149 wide for a female character and 151 for a male one, 303 high for both.
+const FEMALE_PANEL_WIDTH: f32 = 149.0;
+const MALE_PANEL_WIDTH: f32 = 151.0;
+const PANEL_HEIGHT: f32 = 303.0;
+/// Asks a character whether it is female, through the Lua API the shipped Lua uses.
+const ASK_FEMALE: &str =
+	"return function(character) return character:getDescriptor():isFemale() end";
+
+/// The width of the panel made for the character given as argument `index`; a nil or unknown character gets the male width (not measured).
+// pzr:dev D1236 a health panel made for a nil character is 151 wide and one that has its character set later keeps its width: neither case is measured
+fn panel_width(
+	c: &Cx<'_, '_, ClientState>,
+	index: usize,
+) -> f32 {
+	if character_is_female(c, index) {
+		FEMALE_PANEL_WIDTH
+	} else {
+		MALE_PANEL_WIDTH
+	}
+}
+
+fn character_is_female(
+	c: &Cx<'_, '_, ClientState>,
+	index: usize,
+) -> bool {
+	let Some(character @ Value::Object(_)) = c.value(index) else {
+		return false;
+	};
+	let asked =
+		c.lua().eval(ASK_FEMALE, "=pzr-health-panel").ok().and_then(|made| made.into_iter().next());
+	let Some(Value::Function(ask)) = asked else {
+		return false;
+	};
+	matches!(
+		ask.call(&[character]).ok().and_then(|answer| answer.into_iter().next()),
+		Some(Value::Bool(true))
+	)
+}
 
 pub fn build(host: &Rc<Host>) -> ClassDef {
 	build_over(host.client())
@@ -23,10 +62,13 @@ pub fn build_over(client: &SharedClient) -> ClassDef {
 		StateClass::<ClientState>::new(client, CLASS_NAME, LONG_NAME).parent("UIElement"),
 	)
 	.constructor(&[DOUBLE, DOUBLE, ParamType::Object], |c| {
+		let width = panel_width(c, 2);
 		let id = c.state.tree.borrow_mut().create(CLASS_NAME, None);
 		if let Some(element) = c.state.tree.borrow_mut().get_mut(id) {
 			element.x = c.float(0) as f32;
 			element.y = c.float(1) as f32;
+			element.width = width;
+			element.height = PANEL_HEIGHT;
 			element.visible = false;
 		}
 		Ok(object(CLASS_NAME, u64::from(id.0)))
@@ -61,8 +103,5 @@ fn damage_text_key(health: f32) -> &'static str {
 	if health >= 100.0 {
 		return "IGUI_health_ok";
 	}
-	STEPS
-		.iter()
-		.find(|(above, _)| health > *above)
-		.map_or("IGUI_health_Deceased", |(_, key)| key)
+	STEPS.iter().find(|(above, _)| health > *above).map_or("IGUI_health_Deceased", |(_, key)| key)
 }

@@ -17,6 +17,13 @@ const EVENT_KEY_KEEP_PRESSED: &str = "OnKeyKeepPressed";
 const EVENT_CUSTOM_KEY: &str = "OnCustomUIKey";
 const EVENT_CUSTOM_KEY_PRESSED: &str = "OnCustomUIKeyPressed";
 const EVENT_CUSTOM_KEY_RELEASED: &str = "OnCustomUIKeyReleased";
+/// The events the engine fires for a click the interface did not take (world-interaction WI30), with the object under the pointer and its place.
+const EVENT_OBJECT_LEFT_DOWN: &str = "OnObjectLeftMouseButtonDown";
+const EVENT_OBJECT_LEFT_UP: &str = "OnObjectLeftMouseButtonUp";
+const EVENT_OBJECT_RIGHT_DOWN: &str = "OnObjectRightMouseButtonDown";
+const EVENT_OBJECT_RIGHT_UP: &str = "OnObjectRightMouseButtonUp";
+/// The speed a right press sets: normal play.
+const RESUME_SPEED: i32 = 1;
 
 /// Takes the sample of this frame from the host's devices: the mouse and the keyboard states are refreshed and the text queue is kept for the
 /// box that has the keyboard (I1, I2).
@@ -106,18 +113,70 @@ pub fn route_pointer(
 	client: &ClientState,
 	events: &EventRegistry,
 ) -> Result<Vec<EventError>, LuaError> {
-	let fired = {
+	let (fired, world_clicks) = {
 		let callbacks = LuaElementCallbacks::new(client, lua);
 		let routing = routing(client, &callbacks);
 		let mut mouse = client.input.mouse.borrow().clone();
 		let mut let_go = || text_entry::let_go_at_press(client, lua);
-		let (fired, _consumed) =
+		let (fired, consumed) =
 			route_mouse(&routing, &mut mouse, client.input.first_player_exists.get(), &mut let_go);
+		let world_clicks = unconsumed_clicks(&mouse, consumed);
+		client.input.wheel_taken.set(consumed.wheel);
 		mouse.remember_pointer();
-		*client.input.mouse.borrow_mut() = mouse;
-		fired
+		*client.input.mouse.borrow_mut() = mouse.clone();
+		(fired, (world_clicks, mouse.pointer()))
 	};
-	fire_ui_events(client, events, &fired)
+	let mut errors = fire_ui_events(client, events, &fired)?;
+	errors.extend(fire_world_clicks(lua, client, events, &world_clicks.0, world_clicks.1)?);
+	Ok(errors)
+}
+
+/// The world events a click the interface did not take gives (world-interaction WI30), in the order the buttons were handled.
+fn unconsumed_clicks(
+	mouse: &pz_ui::MouseState,
+	consumed: pz_ui::MouseConsumed,
+) -> Vec<&'static str> {
+	let mut clicks = Vec::new();
+	if !consumed.left && mouse.is_pressed(0) {
+		clicks.push(EVENT_OBJECT_LEFT_DOWN);
+	}
+	if !consumed.left && mouse.is_released(0) {
+		clicks.push(EVENT_OBJECT_LEFT_UP);
+	}
+	if !consumed.right && mouse.is_pressed(1) {
+		clicks.push(EVENT_OBJECT_RIGHT_DOWN);
+	}
+	if !consumed.right && mouse.is_released(1) {
+		clicks.push(EVENT_OBJECT_RIGHT_UP);
+	}
+	clicks
+}
+
+/// Fires the object events of the clicks with the object of the map under the pointer and the pointer's place; a right press also sets the game speed to 1
+/// (WI30). Nothing fires while no game runs or when no object lies under the pointer.
+fn fire_world_clicks(
+	lua: &Lua,
+	client: &ClientState,
+	events: &EventRegistry,
+	clicks: &[&'static str],
+	pointer: (f32, f32),
+) -> Result<Vec<EventError>, LuaError> {
+	let mut errors = Vec::new();
+	let pick = client.world_pick.borrow().clone();
+	let Some(pick) = pick.filter(|_| !clicks.is_empty()) else {
+		return Ok(errors);
+	};
+	let Some(object) = pick(lua, pointer) else {
+		return Ok(errors);
+	};
+	let at = [Value::Number(f64::from(pointer.0)), Value::Number(f64::from(pointer.1))];
+	for name in clicks {
+		if *name == EVENT_OBJECT_RIGHT_DOWN {
+			client.flow.set_current_speed(RESUME_SPEED);
+		}
+		errors.extend(fire(client, events, name, &[object.clone(), at[0].clone(), at[1].clone()])?);
+	}
+	Ok(errors)
 }
 
 fn fire_ui_events(

@@ -48,6 +48,9 @@ pub struct RunSummary {
 	pub video_driver: String,
 	pub surface_format: String,
 	pub present_mode: String,
+	/// How the window stood at the end: `Windowed`, `BorderlessFullscreen` or `Fullscreen`, and whether it had its frame.
+	pub window_mode: String,
+	pub window_framed: bool,
 	/// SHA-256 of the RGBA bytes of the captured picture.
 	pub captured_rgba_sha256: Option<String>,
 	/// The audio mode that was asked for (`off`, `nosound`, ...).
@@ -85,6 +88,8 @@ impl RunSummary {
 			"video_driver": self.video_driver,
 			"surface_format": self.surface_format,
 			"present_mode": self.present_mode,
+			"window_mode": self.window_mode,
+			"window_framed": self.window_framed,
 			"captured_rgba_sha256": self.captured_rgba_sha256,
 			"audio_asked": self.audio_asked,
 			"audio_backend": self.audio_backend,

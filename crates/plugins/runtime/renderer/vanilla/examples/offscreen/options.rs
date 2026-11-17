@@ -44,6 +44,8 @@ pub struct Options {
 	pub stock_climate: Vec<PathBuf>,
 	/// Golden runs whose recorded light switch states the pictures take (`--stock-lights DIR`, repeatable).
 	pub stock_lights: Vec<PathBuf>,
+	/// Golden runs whose curtains drawn shut the pictures draw shut (`--stock-curtains DIR`, repeatable).
+	pub stock_curtains: Vec<PathBuf>,
 	/// Golden runs whose recorded vertex colours (floor and wall top) the pictures take for the squares they list (`--stock-vertices DIR`, repeatable).
 	pub stock_vertices: Vec<PathBuf>,
 	/// Golden runs whose listed floor items the pictures draw for the scenes they hold (`--stock-items DIR`, repeatable).
@@ -99,6 +101,7 @@ impl Options {
 		let mut stock_seen = Vec::new();
 		let mut stock_climate = Vec::new();
 		let mut stock_lights = Vec::new();
+		let mut stock_curtains = Vec::new();
 		let mut stock_vertices = Vec::new();
 		let mut stock_items = Vec::new();
 		let mut classes = false;
@@ -144,6 +147,7 @@ impl Options {
 				"--stock-seen" => stock_seen.push(PathBuf::from(value)),
 				"--stock-climate" => stock_climate.push(PathBuf::from(value)),
 				"--stock-lights" => stock_lights.push(PathBuf::from(value)),
+				"--stock-curtains" => stock_curtains.push(PathBuf::from(value)),
 				"--stock-vertices" => stock_vertices.push(PathBuf::from(value)),
 				"--stock-items" => stock_items.push(PathBuf::from(value)),
 				"--door-states" => door_states.push(DoorStatesFile::parse(value)),
@@ -181,6 +185,7 @@ impl Options {
 			stock_seen,
 			stock_climate,
 			stock_lights,
+			stock_curtains,
 			stock_vertices,
 			stock_items,
 			classes,

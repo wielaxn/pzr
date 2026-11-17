@@ -10,6 +10,7 @@ use pz_render_shared::floor_items::FloorItem;
 use pz_render_shared::lighting::LiveClimate;
 use pz_render_shared::projection::FollowedPosition;
 use pz_render_shared::types::flagged_view::FlaggedView;
+use pz_render_shared::weather::LiveWeather;
 use pz_render_shared::world::SharedTerrain;
 
 use crate::logic::interpolation::{LastTwoFacings, LastTwoUpdates};
@@ -104,6 +105,14 @@ pub trait Play {
 		false
 	}
 
+	/// The client options changed on an options screen: the game brings what it reads from them (the player's toggles, the sound and window groups)
+	/// in step with them.
+	fn follow_options(
+		&mut self,
+		_options: &pz_options::ClientOptionsStore,
+	) {
+	}
+
 	/// The game's world, which the window draws as the game changes it: the one world of the game, held by its simulation. `None` (the
 	/// default): the window builds the install's default world for itself.
 	fn scene_world(&self) -> Option<SharedTerrain> {
@@ -113,6 +122,12 @@ pub trait Play {
 	/// The climate the game's pictures are lit by: its climate manager's light channels and its clock's hour. `None` (the default): the pictures
 	/// are lit as a clear noon.
 	fn live_climate(&self) -> Option<LiveClimate> {
+		None
+	}
+
+	/// The weather the game's pictures draw this frame: its climate manager's channels and the options that change how they are drawn. `None` (the
+	/// default): clear weather.
+	fn live_weather(&self) -> Option<LiveWeather> {
 		None
 	}
 

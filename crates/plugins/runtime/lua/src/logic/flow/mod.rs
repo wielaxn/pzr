@@ -12,6 +12,7 @@ mod loading_screen;
 mod loading_step;
 mod machine;
 mod new_character;
+mod save;
 mod screen;
 mod title_background;
 mod title_video;

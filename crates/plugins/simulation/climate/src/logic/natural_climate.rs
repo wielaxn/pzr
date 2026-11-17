@@ -43,7 +43,7 @@ pub struct NaturalClimate {
 }
 
 /// C2: the hours per unit of air-mass noise for a `Rain` option.
-fn air_mass_period(rain_option: u8) -> f64 {
+pub fn air_mass_period(rain_option: u8) -> f64 {
 	let option = if (1..=5).contains(&rain_option) {
 		rain_option
 	} else {

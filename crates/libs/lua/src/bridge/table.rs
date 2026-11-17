@@ -27,6 +27,8 @@ pub(crate) struct ClassTable {
 	by_name: HashMap<String, ClassId>,
 	/// The text of each constant object, by the raw name the object carries.
 	constant_texts: Vec<String>,
+	/// The raw name of each enum constant already made, by class name and text: one constant is one object.
+	interned: HashMap<(String, String), u64>,
 }
 
 /// Class names of interfaces carry this prefix (spec surface S1).
@@ -99,6 +101,21 @@ impl ClassTable {
 	pub fn add_constant_text(&mut self, text: &str) -> u64 {
 		self.constant_texts.push(text.to_string());
 		(self.constant_texts.len() - 1) as u64
+	}
+
+	/// The raw name of the enum constant of this class and text: made once, then the same, so that two reads of one constant are one object (`==`).
+	pub fn intern_constant_text(
+		&mut self,
+		class: &str,
+		text: &str,
+	) -> u64 {
+		let key = (class.to_string(), text.to_string());
+		if let Some(raw) = self.interned.get(&key) {
+			return *raw;
+		}
+		let raw = self.add_constant_text(text);
+		self.interned.insert(key, raw);
+		raw
 	}
 
 	/// How an object prints.

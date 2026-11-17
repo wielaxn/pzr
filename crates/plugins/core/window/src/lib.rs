@@ -23,7 +23,7 @@ pub use ecs::resources::platform_queue::PlatformQueue;
 pub use ecs::resources::pump_mode::ResourcePumpMode;
 pub use ecs::resources::sdl_backend::SdlBackend;
 pub use ecs::resources::window_events::WindowEvents;
-pub use logic::sdl_platform::{PumpMode, QueuedEvent};
+pub use logic::sdl_platform::{PumpMode, QueuedEvent, primary_display_modes};
 pub use logic::surface::WindowSurface;
 pub use logic::tick::{FrameTicks, TickDriver};
 pub use types::event::{

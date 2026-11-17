@@ -41,6 +41,14 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 	for (name, field) in NUMBER_GETTERS {
 		b = b.method(name, &[], "float", move |c| Ok(Return::Float(injury_of(c, field)?)));
 	}
+	// pzr:dev D1231 a wound's flag (scratched, cut, bitten, bleeding) reads true while its time is above 0; the flags are not stored apart from the times
+	for (name, flag) in WOUND_FLAGS {
+		b = b.method(name, &[], "boolean", move |c| Ok(Return::Bool(injury_of(c, flag)?)));
+	}
+	// pzr:dev D1232 the poultice strengths (plantain, comfrey, garlic) read 0: no rule applies a poultice to a part yet
+	for name in POULTICE_FACTORS {
+		b = b.method(name, &[], "float", |_| Ok(Return::Float(NO_AMOUNT)));
+	}
 	// Bandaging and a bullet take more arguments (how long the bandage lasts and of what kind, how deep the bullet
 	// sits); the movement rules read only whether the part is bandaged or holds a bullet (spec movement-combat V6).
 	b.method("setBandaged", &[BOOLEAN, FLOAT, BOOLEAN, ParamType::Text], "void", |c| {
@@ -75,6 +83,12 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 	// pzr:dev D591 the health of a body part reads 100 whatever its wounds: no rule lowers it yet (as the overall health, D295)
 	.method("getHealth", &[], "float", |_| Ok(Return::Float(FULL_PART_HEALTH)))
 	.method("getStiffness", &[], "float", |_| Ok(Return::Float(NO_AMOUNT)))
+	// pzr:dev D1233 a burn never needs washing and was never washed: no rule makes a burn dirty yet
+	.method("isNeedBurnWash", &[], "boolean", |_| Ok(Return::Bool(false)))
+	.method("getLastTimeBurnWash", &[], "float", |_| Ok(Return::Float(NO_AMOUNT)))
+	// pzr:dev D1234 the kind of a bandage and of a splint are not stored: a bandaged or splinted part names no item
+	.method("getBandageType", &[], "String", |_| Ok(Return::Null))
+	.method("getSplintItem", &[], "String", |_| Ok(Return::Null))
 	.method("getWoundInfectionLevel", &[], "float", |_| Ok(Return::Float(NO_AMOUNT)))
 	.method("getBandageLife", &[], "float", |_| Ok(Return::Float(NO_AMOUNT)))
 	.method("stitched", &[], "boolean", |c| Ok(Return::Bool(injury_of(c, |injury| injury.stitch_time > 0.0)?)))
@@ -135,7 +149,20 @@ type FlagField = fn(&mut pz_actors::body_parts::PartInjury, bool);
 
 type NumberRead = fn(&pz_actors::body_parts::PartInjury) -> f32;
 
-const NUMBER_GETTERS: [(&str, NumberRead); 9] = [
+type FlagRead = fn(&pz_actors::body_parts::PartInjury) -> bool;
+
+const WOUND_FLAGS: [(&str, FlagRead); 5] = [
+	("scratched", |i| i.scratch_time > 0.0),
+	("isCut", |i| i.cut_time > 0.0),
+	("bitten", |i| i.bite_time > 0.0),
+	("bleeding", |i| i.bleeding_time > 0.0),
+	("deepWounded", |i| i.deep_wounded),
+];
+
+/// The poultice strengths a part could carry, each a number of 0 to 1 in the original.
+const POULTICE_FACTORS: [&str; 3] = ["getPlantainFactor", "getComfreyFactor", "getGarlicFactor"];
+
+const NUMBER_GETTERS: [(&str, NumberRead); 10] = [
 	("getScratchTime", |i| i.scratch_time),
 	("getCutTime", |i| i.cut_time),
 	("getBurnTime", |i| i.burn_time),
@@ -145,6 +172,7 @@ const NUMBER_GETTERS: [(&str, NumberRead); 9] = [
 	("getBleedingTime", |i| i.bleeding_time),
 	("getAdditionalPain", |i| i.additional_pain),
 	("getSplintFactor", |i| i.splint_factor),
+	("getStitchTime", |i| i.stitch_time),
 ];
 
 const NUMBER_SETTERS: [(&str, NumberField); 8] = [

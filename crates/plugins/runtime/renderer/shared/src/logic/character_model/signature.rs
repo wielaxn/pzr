@@ -6,12 +6,14 @@ use std::sync::Arc;
 
 use super::dressed_mesh::PosedMesh;
 use super::placement::BodyPlacement;
+use crate::types::body_shadow::BodyShadow;
 
-/// The signature of a body's exact place, depth, facing, meshes, their colours and pose. Two bodies with the same signature draw the same pixels,
+/// The signature of a body's exact place, depth, facing, meshes, their colours, pose and shadow. Two bodies with the same signature draw the same pixels,
 /// so a canvas that holds one needs no redraw for the other; it is never zero (zero marks the sprites of the world).
 pub fn body_signature(
 	placement: &BodyPlacement,
 	meshes: &[PosedMesh],
+	shadow: Option<&BodyShadow>,
 ) -> u64 {
 	let mut hasher = std::collections::hash_map::DefaultHasher::new();
 	// the place in the world, not in the picture: a larger canvas and the window's picture of the same body must agree
@@ -30,6 +32,11 @@ pub fn body_signature(
 		for matrix in &mesh.palette.matrices {
 			matrix.map(f32::to_bits).hash(&mut hasher);
 		}
+	}
+	if let Some(shadow) = shadow {
+		shadow.strength.to_bits().hash(&mut hasher);
+		shadow.height_levels.to_bits().hash(&mut hasher);
+		[shadow.reach.half_width, shadow.reach.front, shadow.reach.back].map(f32::to_bits).hash(&mut hasher);
 	}
 	hasher.finish().max(1)
 }
@@ -80,20 +87,20 @@ mod tests {
 	fn the_same_body_has_the_same_signature_and_any_change_makes_another() {
 		let model = model();
 		let meshes = [mesh(&model, SkinPalette::identity(4))];
-		let base = body_signature(&placement(0.5), &meshes);
-		assert_eq!(base, body_signature(&placement(0.5), &meshes));
-		assert_ne!(base, body_signature(&placement(0.6), &meshes));
+		let base = body_signature(&placement(0.5), &meshes, None);
+		assert_eq!(base, body_signature(&placement(0.5), &meshes, None));
+		assert_ne!(base, body_signature(&placement(0.6), &meshes, None));
 		let mut moved = placement(0.5);
 		moved.feet_key += 0.01;
-		assert_ne!(base, body_signature(&moved, &meshes));
+		assert_ne!(base, body_signature(&moved, &meshes, None));
 		// the same body in a picture that starts elsewhere in the world is the same body
 		let mut shifted = placement(0.5);
 		shifted.feet_pixel.0 -= 300.0;
 		shifted.origin.0 += 300;
-		assert_eq!(base, body_signature(&shifted, &meshes));
+		assert_eq!(base, body_signature(&shifted, &meshes, None));
 		let mut posed = SkinPalette::identity(4);
 		posed.matrices[2][12] = 0.1;
-		assert_ne!(base, body_signature(&placement(0.5), &[mesh(&model, posed)]));
+		assert_ne!(base, body_signature(&placement(0.5), &[mesh(&model, posed)], None));
 	}
 
 	#[test]
@@ -102,13 +109,13 @@ mod tests {
 		let palette = SkinPalette::identity(4);
 		let alone = [mesh(&body, palette.clone())];
 		let with_hair = [mesh(&body, palette.clone()), mesh(&hair, palette.clone())];
-		let base = body_signature(&placement(0.5), &with_hair);
-		assert_ne!(base, body_signature(&placement(0.5), &alone));
+		let base = body_signature(&placement(0.5), &with_hair, None);
+		assert_ne!(base, body_signature(&placement(0.5), &alone, None));
 		let mut dyed = with_hair.clone();
 		dyed[1].tint = [0.5, 0.4, 0.3];
-		assert_ne!(base, body_signature(&placement(0.5), &dyed));
+		assert_ne!(base, body_signature(&placement(0.5), &dyed, None));
 		let mut turned = with_hair.clone();
 		turned[1].hue = 0.25;
-		assert_ne!(base, body_signature(&placement(0.5), &turned));
+		assert_ne!(base, body_signature(&placement(0.5), &turned, None));
 	}
 }

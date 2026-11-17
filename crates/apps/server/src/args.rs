@@ -9,7 +9,8 @@ use std::net::Ipv4Addr;
 use std::path::PathBuf;
 
 use clap::{CommandFactory, FromArgMatches};
-use pz_cli::{DEFAULT_PORT, Program, Request, StockArgs, working_folder_install};
+use pz_cli::{DEFAULT_PORT, Program, Request, StockArgs};
+use pz_install_finder::working_folder_install;
 use pz_core::local_config::{cache_dir, oracle_install};
 use pz_net::MissingChunk;
 use pz_options::{

@@ -8,6 +8,10 @@ struct Settings {
     window_height: f32,
     // 1.0 scales a zoomed picture with the stock's smooth filter, 0.0 reads one world pixel per window pixel.
     smooth_zoom: f32,
+    // The window pixels the world picture sits right of its whole pixel when it is read by nearest (zero otherwise): the stock puts its square
+    // pixels at the exact camera, to the window's pixel.
+    phase_x: f32,
+    phase_y: f32,
 }
 
 @group(0) @binding(0) var scene: texture_2d<f32>;

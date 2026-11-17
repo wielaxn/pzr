@@ -22,6 +22,9 @@ const TILES: &[ValuedTile<'static>] = &[
 	("garage_1", &["doorN", "collideN"], &[("GarageDoor", "2"), ("InteriorSide", "1")]),
 	("garage_2", &["doorN", "collideN"], &[("GarageDoor", "3"), ("InteriorSide", "1")]),
 	("garage_8", &["doorN", "open"], &[("GarageDoor", "4")]),
+	("garage_w3", &["doorW", "collideW"], &[("GarageDoor", "3")]),
+	("garage_w2", &["doorW", "collideW"], &[("GarageDoor", "2")]),
+	("garage_w1", &["doorW", "collideW"], &[("GarageDoor", "1")]),
 	("prison_0", &["doorN", "collideN"], &[("forceLocked", "1")]),
 ];
 
@@ -113,6 +116,60 @@ fn the_other_leaves_of_a_garage_door_are_its_neighbours_of_the_same_set() {
 	let middle = found(&world, pos(4, 3), true);
 	assert_eq!(other_leaves(&world, &middle).len(), 2);
 	assert_eq!(other_leaves(&world, &found(&world, pos(3, 3), true)).len(), 2);
+}
+
+// spec: world-interaction WI5 step 7 (a garage door moves as one door); the map holds doors of two, three, four and five leaves.
+#[test]
+fn every_leaf_of_a_four_leaf_garage_door_in_a_west_edge_opens_with_any_one_of_them() {
+	let row = [(3, "garage_w3"), (4, "garage_w2"), (5, "garage_w2"), (6, "garage_w1")];
+	let world = world(&row.map(|(y, sprite)| ((3, y), vec![door(sprite)])));
+	for (y, _) in row {
+		let asked = found(&world, pos(3, y), false);
+		let mut others: Vec<i32> =
+			other_leaves(&world, &asked).iter().map(|leaf| leaf.site.square.y).collect();
+		others.sort_unstable();
+		let expected: Vec<i32> = row.iter().map(|(at, _)| *at).filter(|at| *at != y).collect();
+		assert_eq!(others, expected, "leaf at y {y}");
+	}
+}
+
+#[test]
+fn every_leaf_of_a_four_leaf_garage_door_in_a_north_edge_opens_with_any_one_of_them() {
+	let row = [(3, "garage_0"), (4, "garage_1"), (5, "garage_1"), (6, "garage_2")];
+	let world = world(&row.map(|(x, sprite)| ((x, 3), vec![door(sprite)])));
+	for (x, _) in row {
+		let asked = found(&world, pos(x, 3), true);
+		assert_eq!(other_leaves(&world, &asked).len(), 3, "leaf at x {x}");
+	}
+}
+
+#[test]
+fn the_leaves_of_a_garage_door_stop_at_its_last_leaf_where_a_second_door_begins() {
+	let world = world(&[
+		((3, 3), vec![door("garage_0")]),
+		((4, 3), vec![door("garage_1")]),
+		((5, 3), vec![door("garage_2")]),
+		((6, 3), vec![door("garage_0")]),
+		((7, 3), vec![door("garage_1")]),
+		((8, 3), vec![door("garage_2")]),
+	]);
+	let mut others: Vec<i32> = other_leaves(&world, &found(&world, pos(5, 3), true))
+		.iter()
+		.map(|leaf| leaf.site.square.x)
+		.collect();
+	others.sort_unstable();
+	assert_eq!(others, [3, 4], "the three leaves of the first door only");
+}
+
+#[test]
+fn a_shut_leaf_does_not_open_with_an_open_leaf_beside_it() {
+	let world = world(&[
+		((3, 3), vec![door("garage_0")]),
+		((4, 3), vec![door("garage_1")]),
+		((5, 3), vec![door("garage_8")]),
+	]);
+	let first = found(&world, pos(3, 3), true);
+	assert_eq!(other_leaves(&world, &first).len(), 1, "only the middle leaf, in the same state");
 }
 
 #[test]

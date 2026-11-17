@@ -56,6 +56,8 @@ pub enum Target {
 	Nutrition(Entity),
 	/// The exercise tracking of a character (`getFitness()`).
 	Fitness(Entity),
+	/// The path-find behaviour of a character (`getPathFindBehavior2()`).
+	PathFinding(Entity),
 	BodyPart(Entity, BodyPart),
 	Enum(EnumValue),
 	GameTime,
@@ -210,6 +212,7 @@ impl Target {
 			| Target::BodyDamage(h)
 			| Target::Nutrition(h)
 			| Target::Fitness(h)
+			| Target::PathFinding(h)
 			| Target::WornList(h)
 			| Target::AttachedList(h)
 			| Target::WornEntry(h, _)

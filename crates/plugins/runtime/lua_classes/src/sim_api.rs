@@ -23,6 +23,7 @@ use crate::logic::surface::SurfaceList;
 use crate::profile::Profile;
 use crate::profile::surface_edit::edit_surface;
 use crate::registry::compose;
+use crate::support::perk_facts::install_perk_list;
 use crate::support::sound::clip_picker;
 
 pub use crate::support::enums::{EnumClass, EnumValue};
@@ -76,6 +77,17 @@ impl SimApi {
 			functions: set.functions,
 			profile,
 		}
+	}
+
+	/// The classes to install: all of them in debug mode, and without the reflection classes otherwise (the mode is set before the install and never changes).
+	// pzr:ext D1061 the classes of the reflection helpers (`Field`, `Method`) exist only in debug mode, as in the stock; ours list the methods the Lua can call, not Java members
+	fn classes_in_mode(&self) -> Vec<ClassDef> {
+		let debug_mode = self.host.client().debug.mode();
+		self.classes
+			.iter()
+			.filter(|class| debug_mode || !crate::registry::DEBUG_ONLY_CLASSES.contains(&class.name.as_str()))
+			.cloned()
+			.collect()
 	}
 
 	/// The surface list this API installs: the given one, with the profile's changes laid over a copy when there is a profile.
@@ -141,7 +153,7 @@ impl SimApi {
 	) -> Result<Installed, LuaError> {
 		lua.set_handle_resolver(Rc::new(WorldHandleResolver::new(self.host.clone())));
 		let surface = self.surface_under_profile(surface);
-		let installed = install_surface_with(lua, &surface, &self.classes)?;
+		let installed = install_surface_with(lua, &surface, &self.classes_in_mode())?;
 		for function in &self.functions {
 			lua.register_global_function(function.clone())?;
 		}
@@ -162,10 +174,9 @@ impl SimApi {
 	) -> Result<Installed, LuaError> {
 		lua.set_handle_resolver(Rc::new(WorldHandleResolver::new(self.host.clone())));
 		let mut classes: Vec<ClassDef> = self
-			.classes
-			.iter()
+			.classes_in_mode()
+			.into_iter()
 			.filter(|c| !leave_out.contains(&c.name.as_str()))
-			.cloned()
 			.collect();
 		classes.extend(extra.iter().cloned());
 		let surface = self.surface_under_profile(surface);
@@ -199,6 +210,7 @@ impl SimApi {
 				table.set_str(member, &lua.make_object(bits, class.class_name())?)?;
 			}
 		}
+		install_perk_list(lua, &self.host)?;
 		Ok(())
 	}
 }

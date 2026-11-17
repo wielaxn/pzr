@@ -17,7 +17,7 @@ const TEXT_FORM: Form = "String";
 const LIST_FORM: Form = "ArrayList";
 
 /// (member, script key, form): the readers of the pane, the loot window, the hotbar and the actions.
-const MEMBERS: [(&str, &str, Form); 39] = [
+const MEMBERS: [(&str, &str, Form); 40] = [
 	("canBePlaced", "canbeplaced", BOOL),
 	("canBeRemote", "canberemote", BOOL),
 	("canBeWrite", "canbewrite", BOOL),
@@ -38,6 +38,7 @@ const MEMBERS: [(&str, &str, Form); 39] = [
 	("getIcon", "icon", TEXT_FORM),
 	("getMagazineType", "magazinetype", TEXT_FORM),
 	("getMakeUpType", "makeuptype", TEXT_FORM),
+	("getMeltingTime", "meltingtime", INT_FORM),
 	("getMinutesToBurn", "minutestoburn", INT_FORM),
 	("getMinutesToCook", "minutestocook", INT_FORM),
 	("getOpeningRecipe", "openingrecipe", TEXT_FORM),
@@ -61,11 +62,12 @@ const MEMBERS: [(&str, &str, Form); 39] = [
 
 /// The keys of the instance getters whose answer is a flag that is false, or a number that is 0, when the script does not give them (the "default" column of the
 /// item property table of the stock, measured on instances: spec/data/item-property-map.tsv rows `inst:`).
-const INSTANCE_DEFAULTS: [&str; 13] = [
+const INSTANCE_DEFAULTS: [&str; 14] = [
 	"canbeplaced",
 	"canberemote",
 	"canbewrite",
 	"explosiontimer",
+	"meltingtime",
 	"originx",
 	"originy",
 	"originz",

@@ -6,9 +6,10 @@ use std::sync::Arc;
 
 use pz_audio::MusicMarker;
 use pz_lua_api::{ClientStart, InterfaceAudio, LuaHost, ProcessExit, Screen};
-use pz_options::ClientOptionsStore;
+use pz_options::{ClientOptionsStore, StockKeyBinding, StockKeyBindings};
 use pz_render_shared::types::preview_scene::PreviewScene;
 use pz_render_ui::{ElementId, HostInput, InterfaceTextures, PointerMode, UiFrame};
+use pz_render_window::logic::live_options::{Pacing, WindowRequest};
 use pz_render_window::menu_window::MenuFrames;
 use pz_render_window::play::Play;
 
@@ -26,6 +27,9 @@ pub struct MenuOptions {
 	/// The render switch `fix-fallback-glyph-font` (Q333): characters the font of a text lacks are drawn with the install's CJK and Thai fonts instead
 	/// of as `?`. Off unless the run's profile turns it on.
 	pub fallback_glyph_font: bool,
+	/// The switch `fix-close-failed-clips` (Q345): the clips a failed `prerender` or `render` left open are closed when it ends, so one broken window
+	/// does not blank the rest of the interface. Off unless the run's profile turns it on.
+	pub close_failed_clips: bool,
 	/// A Lua file of a test harness, run in the client's VM once the interface is booted: it drives the screens with the Lua's own calls and the events
 	/// (`OnFETick` in the menu, `OnTickEvenPaused` in a game), where a window run has no hand to click with.
 	pub driver_script: Option<PathBuf>,
@@ -33,6 +37,12 @@ pub struct MenuOptions {
 	pub new_game_zombies: Option<u8>,
 	/// The seed of the Lua host's random generator; the library's fixed seed unless the program gives another (`with_random_seed`).
 	pub random_seed: u64,
+	/// The video modes of the display the options screens list (each size once); none: the headless list.
+	pub display_modes: Vec<(u32, u32)>,
+	/// The window the options file asks for at the start (width, height, full screen) when it is not the window the program opens; the window follows it on the first frame.
+	pub start_window: Option<(u32, u32, bool)>,
+	/// Debug mode for the whole run (`-debug`): the Lua host answers `getDebug()` with true and reads the stored values of the debug options.
+	pub debug_mode: bool,
 }
 
 /// The command line word that names the number of zombies of new games: the stock's own name for the sandbox variable.
@@ -54,10 +64,41 @@ impl MenuOptions {
 			store: store.clone(),
 			cache_dir,
 			fallback_glyph_font: false,
+			close_failed_clips: false,
 			driver_script: None,
 			new_game_zombies: ClientStart::default().new_game_zombies,
 			random_seed: ClientStart::default().random_seed,
+			display_modes: Vec::new(),
+			start_window: None,
+			debug_mode: false,
 		}
+	}
+
+	/// These options with debug mode on or off for the run.
+	pub fn with_debug_mode(
+		mut self,
+		debug_mode: bool,
+	) -> MenuOptions {
+		self.debug_mode = debug_mode;
+		self
+	}
+
+	/// These options with the window the options file asks for at the start.
+	pub fn with_start_window(
+		mut self,
+		window: Option<(u32, u32, bool)>,
+	) -> MenuOptions {
+		self.start_window = window;
+		self
+	}
+
+	/// These options with the video modes of the display the screens list.
+	pub fn with_display_modes(
+		mut self,
+		modes: Vec<(u32, u32)>,
+	) -> MenuOptions {
+		self.display_modes = modes;
+		self
 	}
 
 	/// These options with the command line's `option.sandbox.Zombies=N` as the number of zombies a new game gets when the screens leave the option alone: the
@@ -92,6 +133,15 @@ impl MenuOptions {
 		self
 	}
 
+	/// These options with the switch for closing the clips of failed drawing set.
+	pub fn with_close_failed_clips(
+		mut self,
+		on: bool,
+	) -> MenuOptions {
+		self.close_failed_clips = on;
+		self
+	}
+
 	/// These options with the switch for the fallback glyph fonts set.
 	pub fn with_fallback_glyph_font(
 		mut self,
@@ -122,6 +172,26 @@ impl MenuOptions {
 	}
 }
 
+/// The window size `pz-client` opens when `--window` names none.
+pub const DEFAULT_WINDOW: (u32, u32) = (1280, 720);
+
+/// The window the options file asks for (`width`, `height`, `fullScreen`) when the program was not told a window of its own and the file asks for another than the one it opens;
+/// a start with no options file opens the default window.
+pub fn start_window_asked(
+	store: &ClientOptionsStore,
+	window: (u32, u32),
+) -> Option<(u32, u32, bool)> {
+	if window != DEFAULT_WINDOW || !store.read_from_file() {
+		return None;
+	}
+	let size = |name: &str| {
+		store.value(name).and_then(|text| text.parse::<u32>().ok()).filter(|pixels| *pixels > 0)
+	};
+	let (width, height) = (size("width")?, size("height")?);
+	let full_screen = store.value("fullScreen") == Some("true");
+	((width, height) != window || full_screen).then_some((width, height, full_screen))
+}
+
 /// The shipped interface Lua booted to the main menu, run frame by frame.
 pub struct LuaMenu {
 	host: LuaHost,
@@ -147,6 +217,10 @@ pub struct LuaMenu {
 	previews: PreviewScenes,
 	/// The time of the last frame, in milliseconds.
 	last_frame_ms: f64,
+	/// The revision of the client options the window and the game last followed (`MenuFrames::take_changed_options`).
+	followed_revision: u64,
+	/// The key bindings of the interface's table the window and the game last followed (`MenuFrames::take_changed_key_bindings`).
+	followed_keys: Vec<StockKeyBinding>,
 }
 
 impl LuaMenu {
@@ -161,10 +235,14 @@ impl LuaMenu {
 		start.resolution.new_height = window.1;
 		start.cache_dir.clone_from(&options.cache_dir);
 		start.fallback_glyph_font = options.fallback_glyph_font;
+		start.close_failed_clips = options.close_failed_clips;
 		start.new_game_zombies = options.new_game_zombies;
 		start.random_seed = options.random_seed;
+		start.display_modes.clone_from(&options.display_modes);
+		start.debug_mode = options.debug_mode;
 		let host = LuaHost::boot_client(install, None, &start)?;
 		host.client().input.lock_cursor.set(options.lock_cursor());
+		host.client().window_request.set(options.start_window);
 		run_driver_script(&host, options.driver_script.as_deref())?;
 		let textures = host.textures();
 		Ok(LuaMenu {
@@ -180,6 +258,8 @@ impl LuaMenu {
 			driver_script: options.driver_script.clone(),
 			previews: PreviewScenes::new(install),
 			last_frame_ms: 0.0,
+			followed_revision: 0,
+			followed_keys: Vec::new(),
 		})
 	}
 
@@ -287,7 +367,10 @@ impl LuaMenu {
 		let (Some(run), None, false) = (&self.game_run, &self.game, self.game_failed) else {
 			return;
 		};
-		match ClientGame::start(run, &self.host) {
+		// the game reads the options as the screens left them, not as the file was when the program started
+		let mut run = run.clone();
+		run.options.client = self.host.client().options.borrow().store().clone();
+		match ClientGame::start(&run, &self.host) {
 			Ok(game) => {
 				self.game = Some(game);
 				pz_allocator::release_free_memory();
@@ -336,6 +419,8 @@ impl MenuFrames for LuaMenu {
 	) -> Result<UiFrame, String> {
 		self.last_frame_ms = now_ms;
 		self.host.set_display_size(window.0, window.1);
+		let lock = self.host.client().options.borrow().flag("lockCursorToWindow");
+		self.host.client().input.lock_cursor.set(lock);
 		if self.take_music_markers().iter().any(|marker| marker.is_lightning()) {
 			self.host.lightning_marker(now_ms);
 		}
@@ -358,6 +443,10 @@ impl MenuFrames for LuaMenu {
 		change: &mut dyn FnMut(&mut HostInput),
 	) {
 		self.host.with_input(|input| change(input));
+	}
+
+	fn wheel_taken(&self) -> bool {
+		self.host.wheel_taken()
 	}
 
 	fn pointer_mode(&self) -> PointerMode {
@@ -385,6 +474,64 @@ impl MenuFrames for LuaMenu {
 
 	fn game(&mut self) -> Option<&mut dyn Play> {
 		self.game.as_mut().map(|game| game as &mut dyn Play)
+	}
+
+	fn pacing(&self) -> Option<Pacing> {
+		let client = self.host.client();
+		let performance = &client.performance;
+		let frame_limit = if performance.uncapped.get() {
+			0
+		} else {
+			u32::try_from(performance.frame_rate.get()).unwrap_or(0)
+		};
+		Some(Pacing {
+			vsync: client.options.borrow().flag("vsync"),
+			frame_limit,
+		})
+	}
+
+	fn take_window_request(&mut self) -> Option<WindowRequest> {
+		let client = self.host.client();
+		let (width, height, full_screen) = client.window_request.take()?;
+		Some(WindowRequest {
+			width,
+			height,
+			full_screen,
+			borderless: client.options.borrow().flag("borderless"),
+		})
+	}
+
+	fn pauses_without_focus(&self) -> bool {
+		self.host.client().options.borrow().flag("focusloss")
+	}
+
+	fn take_changed_key_bindings(&mut self) -> Option<StockKeyBindings> {
+		let table = self.host.client().input.bindings.borrow();
+		let now: Vec<StockKeyBinding> = table
+			.iter()
+			.map(|binding| StockKeyBinding {
+				name: binding.name.clone(),
+				key: u32::try_from(binding.key).unwrap_or(0),
+				alt_key: u32::try_from(binding.alt_key).unwrap_or(0),
+				shift: binding.shift,
+				ctrl: binding.ctrl,
+				alt: binding.alt,
+			})
+			.collect();
+		if now == self.followed_keys {
+			return None;
+		}
+		self.followed_keys.clone_from(&now);
+		Some(StockKeyBindings::from_bindings(now))
+	}
+
+	fn take_changed_options(&mut self) -> Option<ClientOptionsStore> {
+		let options = self.host.client().options.borrow();
+		if options.revision() == self.followed_revision {
+			return None;
+		}
+		self.followed_revision = options.revision();
+		Some(options.store().clone())
 	}
 }
 

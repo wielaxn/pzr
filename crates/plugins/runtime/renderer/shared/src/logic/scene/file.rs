@@ -207,11 +207,23 @@ fn read_phase(
 		zoom: optional_number(map, "zoom")?,
 		ox: optional_number(map, "ox")?,
 		oy: optional_number(map, "oy")?,
+		square: read_square(map)?,
 		player,
 		tiles,
 		climate: read_numbers(map, "climate")?,
+		climate_flags: read_flags(map, "bool")?,
+		snow_target: optional_number(map, "snow")?.map(|target| target as i32).filter(|target| *target > 0),
 		global_light: read_global_light(map)?,
 	})
+}
+
+/// A phase's `px` and `py`: the square the player moves to.
+fn read_square(map: &Map<String, Value>) -> Result<Option<(i32, i32)>, SceneError> {
+	match (optional_number(map, "px")?, optional_number(map, "py")?) {
+		(Some(x), Some(y)) => Ok(Some((x as i32, y as i32))),
+		(None, None) => Ok(None),
+		_ => Err(SceneError::new("a phase sets `px` and `py` together")),
+	}
 }
 
 fn read_extra_tile(

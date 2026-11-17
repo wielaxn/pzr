@@ -45,6 +45,27 @@ pub struct ObjectSprites {
 	pub ambient_lit: bool,
 }
 
+impl ObjectSprites {
+	/// A flat sprite the world did not place, lying on the floor of its square (a snow tile): no attached sprites, no lift, no fade.
+	pub fn plain_floor(name: String) -> ObjectSprites {
+		ObjectSprites {
+			shown: name,
+			attached: Vec::new(),
+			lamp_overlay: None,
+			lift_units: 0,
+			kind: None,
+			pass: DrawPass::Ordinary,
+			role: ObjectRole::Floor,
+			is_tree: false,
+			near_fade: false,
+			grid_offset: None,
+			door_open: false,
+			roof_overhang: false,
+			ambient_lit: false,
+		}
+	}
+}
+
 /// A sprite to draw with the placement and layer of the object it belongs to.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DrawnSprite {
@@ -83,6 +104,9 @@ pub struct DrawnSprite {
 pub struct ObjectLook {
 	pub alpha: f32,
 	pub cut: Option<Vec<MaskPart>>,
+	/// A second picture of the object's shown sprite, cut down through these masks and drawn over the first at full strength: the outline of a
+	/// garage door's doorway round the door drawn whole (`None`: no second picture).
+	pub outline: Option<Vec<MaskPart>>,
 }
 
 impl ObjectLook {
@@ -91,6 +115,7 @@ impl ObjectLook {
 		ObjectLook {
 			alpha: 1.0,
 			cut: None,
+			outline: None,
 		}
 	}
 }
@@ -126,7 +151,9 @@ fn is_in_the_shifted_group(
 	object: &ObjectSprites,
 	alpha: f32,
 ) -> bool {
-	let late_by_kind = object.pass.is_late() && object.kind != Some(ObjectKind::Door);
+	let one_by_one =
+		object.pass.is_late() || object.pass == DrawPass::FurnitureInSquareOrder;
+	let late_by_kind = one_by_one && object.kind != Some(ObjectKind::Door);
 	late_by_kind || alpha < 1.0
 }
 
@@ -137,6 +164,37 @@ pub struct DrawnOverlay {
 	pub lift_units: i32,
 	/// The host object's pass: the overlay is painted right after the host's sprites.
 	pub pass: DrawPass,
+}
+
+/// The second picture of a sprite that has an outline: the sprite cut down through the outline's masks, at full strength.
+fn outline_sprite(
+	shown: &DrawnSprite,
+	outline: &[MaskPart],
+) -> DrawnSprite {
+	DrawnSprite {
+		alpha: 1.0,
+		pass: DrawPass::Late,
+		late_shifted: false,
+		cut: Some(outline.to_vec()),
+		lit_as: LitAs::Unlit,
+		..shown.clone()
+	}
+}
+
+/// A garage door drawn whole and faded on a cut square: it is lit with its own square's colour, not as a wall piece with the vertex colours of its edge
+/// (a ghost over an unseen interior is black, measured on `r_gar_d_n1_night`).
+fn is_a_ghost_garage_door(
+	object: &ObjectSprites,
+	alpha: f32,
+) -> bool {
+	alpha < 1.0
+		&& matches!(
+			object.role,
+			ObjectRole::Wall {
+				opening: Some(opening),
+				..
+			} if opening.is_garage_door()
+		)
 }
 
 /// What one square holds: its objects in list order.
@@ -182,11 +240,16 @@ impl SquareContents {
 						late_shifted,
 						lit_as: if o.ambient_lit {
 							LitAs::Ambient
+						} else if is_a_ghost_garage_door(o, look.alpha) {
+							LitAs::Object
 						} else {
 							crate::lighting::lit_as_named(o.role, name)
 						},
 					})
 					.collect();
+				if let Some(outline) = &look.outline {
+					drawn.push(outline_sprite(&drawn[0], outline));
+				}
 				if o.is_tree && is_tall(&o.shown) {
 					let stumps: Vec<DrawnSprite> = drawn
 						.iter()
@@ -240,6 +303,7 @@ impl SquareContents {
 #[cfg(test)]
 mod tests {
 	use super::*;
+	use crate::logic::world::roles::Opening;
 
 	fn object(
 		shown: &str,
@@ -260,6 +324,32 @@ mod tests {
 			roof_overhang: false,
 			ambient_lit: false,
 		}
+	}
+
+	#[test]
+	fn a_garage_door_drawn_as_a_ghost_is_lit_by_its_own_square_and_a_whole_one_as_a_wall() {
+		let mut door = object("walls_garage_01_4", &[]);
+		door.role = ObjectRole::Wall {
+			north: true,
+			west: false,
+			drawn_whole: false,
+			opening: Some(Opening::GarageDoorMiddle),
+		};
+		let square = SquareContents {
+			objects: vec![door],
+		};
+		let lit_as = |alpha: f32| {
+			square
+				.drawn_sprites(&|_| ObjectLook {
+					alpha,
+					cut: None,
+					outline: None,
+				})
+				.remove(0)
+				.lit_as
+		};
+		assert_eq!(lit_as(0.4), LitAs::Object, "the ghost takes its square's colour");
+		assert!(matches!(lit_as(1.0), LitAs::Wall(_)), "a whole door is a wall piece");
 	}
 
 	#[test]

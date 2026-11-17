@@ -11,6 +11,7 @@ use pz_ui::logic::input::double_click::{
 	DOUBLE_CLICK_DISTANCE, DOUBLE_CLICK_INTERVAL_MS, is_double_click,
 };
 
+use crate::classes::zombie::ui::clock::the_clock;
 use crate::classes::zombie::ui::moodles_ui::panel_object;
 use crate::classes::zombie::ui::speed_controls::the_control;
 use crate::support::client::element_lists::{elements_of_list, live_list};
@@ -80,6 +81,7 @@ pub fn build_over(client: &SharedClient) -> ClassDef {
 			nothing()
 		})
 		.static_fn("getSpeedControls", &[], "SpeedControls", |c| Ok(the_control(c.state)))
+		.static_fn("getClock", &[], "Clock", |c| Ok(the_clock(c.state)))
 		.static_fn("getMoodleUI", &[DOUBLE], "MoodlesUI", |c| {
 			Ok(panel_object(c.state, c.float(0) as i64).unwrap_or(Return::Null))
 		})

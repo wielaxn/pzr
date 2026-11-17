@@ -10,6 +10,9 @@ use crate::character_model::{
 };
 use crate::types::body_to_draw::BodyToDraw;
 
+/// The shadow picture under a character, in the install's `media` folder.
+const SHADOW_PICTURE: &str = "media/textures/NewShadow.png";
+
 /// A character ready to be placed: its meshes in drawing order, its skeleton at rest, and the footprint that stands for it in the picture's map.
 #[derive(Clone)]
 pub struct LoadedBody {
@@ -34,6 +37,8 @@ struct PlainBody {
 pub struct CharacterModels {
 	install: PathBuf,
 	bodies: HashMap<BodySex, Result<PlainBody, String>>,
+	/// The ground shadow's picture, read the first time a body is drawn; `Some(None)` when the install has none (no shadow is drawn).
+	shadow_picture: Option<Option<Arc<pz_assets::RgbaImage>>>,
 	/// The look last dressed, kept while the host hands the same one, so its models are read and uploaded once.
 	dressed: Option<(Arc<CharacterLook>, LoadedBody)>,
 	/// The host draws the body itself when it shows a picture (moving, so the body keeps pace with the camera of the pass): the pictures leave
@@ -49,6 +54,7 @@ impl CharacterModels {
 		CharacterModels {
 			install,
 			bodies: HashMap::new(),
+			shadow_picture: None,
 			dressed: None,
 			left_to_the_host: false,
 			template: None,
@@ -139,6 +145,26 @@ impl CharacterModels {
 			.as_ref()
 			.ok()
 			.cloned()
+	}
+
+	/// The picture of the ground shadow, read on first use; nothing when the install lacks it (told once on standard error).
+	pub fn shadow_picture(&mut self) -> Option<Arc<pz_assets::RgbaImage>> {
+		let install = &self.install;
+		self.shadow_picture
+			.get_or_insert_with(|| {
+				let path = install.join(SHADOW_PICTURE);
+				let decoded = std::fs::read(&path)
+					.map_err(|why| why.to_string())
+					.and_then(|bytes| pz_assets::decode_png(&bytes).map_err(|why| why.to_string()));
+				match decoded {
+					Ok(image) => Some(Arc::new(image)),
+					Err(why) => {
+						eprintln!("WARNING: no shadow picture {}: {why}", path.display());
+						None
+					}
+				}
+			})
+			.clone()
 	}
 
 	/// Why a body could not be read, when it could not.

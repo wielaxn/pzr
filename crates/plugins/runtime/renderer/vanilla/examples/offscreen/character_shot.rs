@@ -130,11 +130,13 @@ impl CharacterRig {
 			origin: (0, 0),
 			picture,
 			window: options.size,
+			phase: (0, 0),
 			rules: options.rules,
 			target: target.clone(),
 			polygon: None,
 			marker: Vec::new(),
 			bodies,
+			weather: None,
 		});
 		self.context.read_texture_rgba(&target, options.size).map_err(|e| e.to_string())
 	}

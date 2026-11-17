@@ -8,8 +8,8 @@ use pz_options::ControlOptions;
 
 use crate::ecs::components::{AdjustedVariables, GroundUnderfoot, Locomotion};
 use crate::ecs::handoffs::{Aims, Gaits, MoveIntents};
-use crate::logic::gait::{GaitInputs, choose_aiming_gait, choose_gait};
-use crate::types::{GaitToggles, KeyFlow};
+use crate::logic::gait::{GaitInputs, choose_aiming_gait, choose_gait, shown_walk_speed};
+use crate::types::{GaitToggles, HeldKeys, KeyFlow};
 
 type GaitParts<'a> = (
 	Entity,
@@ -32,13 +32,18 @@ pub fn player_gait(
 		// TV4: a vault does not read the keys: the gait, and with it the variables of the animation, stay as they were until the state is
 		// left (measured: a vault that the keys were released in kept `isMoving` and `isRunning` to its last update). Other states that
 		// ignore movement are not measured.
-		if locomotion.vault.is_some() {
-			continue;
-		}
 		let Some((_, intent)) = intents.0.iter().find(|(asked, _)| *asked == entity) else {
 			continue;
 		};
 		let moving = intent.direction.is_some();
+		locomotion.held = HeldKeys {
+			moving,
+			hurrying: intent.run_down || locomotion.toggles.force_run,
+		};
+		// TV28c: a knocked-down, getting-up or lying character does not read the keys either: its gait variables stay as they were when the state began
+		if locomotion.vault.is_some() || locomotion.lying_down {
+			continue;
+		}
 		let (run_wanted, sprint_wanted) = locomotion.toggles.update_with_presses(
 			toggles,
 			moving,
@@ -63,7 +68,7 @@ pub fn player_gait(
 				endurance_level: moodles.level(MoodleType::Endurance),
 				hand_item_forbids_sprint: locomotion.hand_item_forbids_sprint,
 				on_trees_or_collapsed_fence: ground.0.tree_size.is_some_and(|size| size > 2),
-				walk_variable: variables.0.walk,
+				walk_variable: shown_walk_speed(locomotion.gait, variables.0.walk, variables.0.run),
 				walk_injury: variables.0.walk_injury,
 			})
 		};

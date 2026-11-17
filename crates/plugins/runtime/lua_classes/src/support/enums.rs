@@ -11,6 +11,8 @@ use pz_actors::perks::Perk;
 use pz_actors::stats::Stat;
 use pz_actors::traits::Trait;
 
+use super::perk_facts::OTHER_MEMBERS;
+
 /// An enum-like class of the Lua API.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum EnumClass {
@@ -83,7 +85,10 @@ impl EnumClass {
 				.map(str::to_owned)
 				.collect(),
 			EnumClass::MoodleType => MOODLES.iter().map(|(name, _)| (*name).to_owned()).collect(),
-			EnumClass::Perk => Perk::all().map(|perk| perk.id().to_owned()).collect(),
+			EnumClass::Perk => Perk::all()
+				.map(|perk| perk.id().to_owned())
+				.chain(OTHER_MEMBERS.iter().map(|(name, _)| (*name).to_owned()))
+				.collect(),
 			EnumClass::CharacterTrait => {
 				TRAITS.iter().map(|(name, _)| (*name).to_owned()).collect()
 			}

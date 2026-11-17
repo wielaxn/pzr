@@ -10,12 +10,14 @@ use pz_render_shared::gpu::GpuContext;
 use pz_render_shared::rules::RenderRules;
 
 const SHADER: &str = include_str!(concat!(env!("OUT_DIR"), "/final_pass.wgsl"));
-const SETTINGS_FLOATS: usize = 4;
+const SETTINGS_FLOATS: usize = 6;
 
 /// Where the final pass draws: the picture, the window's size, and where to put timestamps when its time is measured.
 pub struct FinalPassTarget<'a> {
 	pub output: &'a wgpu::TextureView,
 	pub window: (u32, u32),
+	/// The window pixels the world picture sits right of its whole pixel when it is read by nearest (zero otherwise).
+	pub phase: (i32, i32),
 	pub timestamps: Option<wgpu::RenderPassTimestampWrites<'a>>,
 }
 
@@ -120,9 +122,10 @@ impl FinalPass {
 		let FinalPassTarget {
 			output,
 			window,
+			phase,
 			timestamps,
 		} = target;
-		write_settings(context, &self.settings, window, rules);
+		write_settings(context, &self.settings, window, phase, rules);
 		let bindings = context.device.create_bind_group(&wgpu::BindGroupDescriptor {
 			label: Some("final pass bindings"),
 			layout: &self.bind_group_layout,
@@ -174,6 +177,7 @@ fn write_settings(
 	context: &GpuContext,
 	buffer: &wgpu::Buffer,
 	window: (u32, u32),
+	phase: (i32, i32),
 	rules: &RenderRules,
 ) {
 	let flag = |on: bool| {
@@ -188,6 +192,8 @@ fn write_settings(
 		window.0 as f32,
 		window.1 as f32,
 		flag(rules.zoom_filter_is_the_stocks),
+		phase.0 as f32,
+		phase.1 as f32,
 	];
 	let bytes: Vec<u8> = floats.iter().flat_map(|v| v.to_le_bytes()).collect();
 	context.queue.write_buffer(buffer, 0, &bytes);

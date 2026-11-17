@@ -6,6 +6,7 @@ pub mod camera_frame;
 pub mod camera_options;
 pub mod camera_world;
 pub mod followed_character;
+pub mod interface_wheel;
 pub mod pan_memory;
 pub mod right_button_hold;
 pub mod view_surface;

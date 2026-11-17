@@ -6,11 +6,11 @@ use std::process::ExitCode;
 use pz_audio::credit_lines;
 use pz_client::args::{Args, Job};
 use pz_client::logic::mode::Mode;
-use pz_client::menu::lua_menu::{LuaMenu, MenuOptions};
+use pz_client::menu::lua_menu::{LuaMenu, MenuOptions, start_window_asked};
 use pz_client::play::script_run::{read_script, run_script, start_scripted};
 use pz_client::play::start;
 use pz_engine_settings::list_settings_text;
-use pz_lua_api::{InterfaceAudio, random_seed_from};
+use pz_lua_api::{CLOSE_FAILED_CLIPS, InterfaceAudio, random_seed_from};
 use pz_options::SoundOptions;
 use pz_render_window::logic::engine_settings::{client_settings, render_rules};
 use pz_render_window::logic::summary::write_report;
@@ -145,7 +145,13 @@ fn show_menu(client: &pz_client::args::ClientRun) -> ExitCode {
 	let mut menu_options =
 		MenuOptions::from_store(&client.options.client, client.cache_dir.clone())
 			.with_fallback_glyph_font(rules.fallback_glyph_font)
+			.with_close_failed_clips(
+				settings.switches.value(CLOSE_FAILED_CLIPS).unwrap_or(false),
+			)
+			.with_display_modes(pz_platform::primary_display_modes())
+			.with_start_window(start_window_asked(&client.options.client, client.window.size))
 			.with_random_seed(random_seed_from(&settings.numbers))
+			.with_debug_mode(client.debug_mode)
 			.with_command_line_settings(&client.window.settings)
 			.with_driver_script(std::env::var_os(MENU_DRIVER_VARIABLE).map(PathBuf::from));
 	// the stock writes the options file at once after it reads it, so every start leaves it in its format (spec/ui/options.md O4, O6)
@@ -157,11 +163,8 @@ fn show_menu(client: &pz_client::args::ClientRun) -> ExitCode {
 			let mut menu = menu.with_game(client.clone());
 			menu.attach_audio(start_menu_audio(client)?);
 			let summary = run_menu(&client.window, &mut menu)?;
-			for error in menu.callback_errors().iter().take(5) {
-				eprintln!(
-					"pz-client: lua callback error: {}",
-					error.lines().next().unwrap_or_default()
-				);
+			for error in distinct_errors(&menu.callback_errors()) {
+				eprintln!("pz-client: lua callback error: {error}");
 			}
 			write_report(&client.window, &summary)
 		});
@@ -172,4 +175,20 @@ fn show_menu(client: &pz_client::args::ClientRun) -> ExitCode {
 			ExitCode::FAILURE
 		}
 	}
+}
+
+/// The most distinct callback errors the client prints at its end.
+const MOST_ERRORS_PRINTED: usize = 40;
+
+/// The first line of each distinct callback error, in the order they first came, with how many times each came.
+fn distinct_errors(errors: &[String]) -> Vec<String> {
+	let mut counted: Vec<(String, usize)> = Vec::new();
+	for error in errors {
+		let line = error.lines().next().unwrap_or_default();
+		match counted.iter_mut().find(|(seen, _)| seen == line) {
+			Some((_, times)) => *times += 1,
+			None => counted.push((line.to_owned(), 1)),
+		}
+	}
+	counted.into_iter().take(MOST_ERRORS_PRINTED).map(|(line, times)| format!("{line} (x{times})")).collect()
 }

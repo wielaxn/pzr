@@ -39,7 +39,17 @@ const BUILT_SWITCHES: &[&str] = &[
 	"extra-wall-clearance",
 	"extra-smooth-stop",
 	"fix-aim-arms-through-taps",
+	"fix-close-failed-clips",
 	"toggle-to-sneak",
+	"extra-honour-scene-lighting-option",
+	"quirk-item-clipping-translated-name",
+	"quirk-item-fabric-lipstick-colours",
+	"quirk-item-magazine-date-range",
+	"quirk-item-random-colour-skips-last",
+	"quirk-item-remove-by-text",
+	"quirk-late-objects-smooth-zoomed-in",
+	"quirk-light-sky-red-blue-swap",
+	"quirk-wall-corner-nudge",
 ];
 
 /// The numbers built so far.
@@ -49,6 +59,7 @@ const BUILT_NUMBERS: &[&str] = &[
 	"extra-wall-clearance-tiles",
 	"extra-idle-blend-variant",
 	"extra-random-seed",
+	"extra-fixed-hour-of-day",
 ];
 
 /// The text of the two registries (fixes and deviations): a setting is named in one of them.

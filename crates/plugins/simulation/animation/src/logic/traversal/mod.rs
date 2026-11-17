@@ -16,6 +16,7 @@ pub mod variables;
 pub mod vault;
 
 use crate::ecs::components::animation_variables::AnimationVariables;
+use pz_player::HeldKeys;
 
 /// The variables of the traversal states change as the action state changes from `from` to `to`: `from` is cleared, then `to` is set up.
 /// A swap between the ladder's two states keeps the climb (TV20: the machine swaps the state at once and keeps the height), so the
@@ -23,6 +24,7 @@ use crate::ecs::components::animation_variables::AnimationVariables;
 pub fn change_state(
 	from: &str,
 	to: &str,
+	held: HeldKeys,
 	variables: &mut AnimationVariables,
 ) {
 	if state_effects::is_ladder(from) && state_effects::is_ladder(to) {
@@ -31,5 +33,5 @@ pub fn change_state(
 	}
 	leave::leave_state(from, variables);
 	crate::logic::window_states::leave_state(from, variables);
-	enter::enter_state(to, variables);
+	enter::enter_state(to, held, variables);
 }

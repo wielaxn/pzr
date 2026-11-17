@@ -6,10 +6,17 @@ use std::time::{Duration, Instant};
 
 use pz_camera::ecs::plugin::ClientControlsPlugin;
 use pz_camera::ecs::resources::follow::CameraWorld;
+use pz_camera::ecs::resources::interface_wheel::InterfaceWheel;
 use pz_camera::logic::camera::Camera;
 use pz_camera::logic::zoom::ZoomLevel;
 use pz_entities::{App, Runner};
-use pz_input::InputPlugin;
+use pz_options::{
+	AimMarkerOptions, ClientOptionsStore, ControlOptions, LightingOptions, StockKeyBindings, ZoomOptions,
+};
+use pz_camera::ecs::live_options::{follow_camera_options, follow_key_bindings};
+use pz_camera::types::key_bindings::KeyBindings;
+use pz_camera::ecs::resources::options::CameraOptions;
+use pz_input::{InputPlugin, ResourceMouseState};
 use pz_platform::{
 	LoopControl, PrimaryWindow, PumpMode, ResourcePumpMode, SdlBackend, Window, WindowPlugin,
 	WindowResolution,
@@ -26,7 +33,8 @@ use crate::ecs::present_plugin::PresentPlugin;
 use crate::ecs::resources::aim_marker::AimMarker;
 use crate::ecs::resources::late::Late;
 use crate::ecs::resources::presentation::Presentation;
-use crate::logic::engine_settings::{camera_rules, key_bindings};
+use crate::logic::engine_settings::{camera_rules, client_settings, key_bindings};
+use crate::logic::live_options::{Pacing, WindowRequest, frame_limit, waits_for_refresh};
 use crate::logic::options::Options;
 use crate::logic::summary::{RunSummary, WINDOW_TITLE, handle_capture, rest_pass};
 use crate::menu_input::InputFeed;
@@ -61,6 +69,11 @@ pub trait MenuFrames {
 		change: &mut dyn FnMut(&mut HostInput),
 	);
 
+	/// Whether an interface element took the last turn of the wheel: the camera of a game under the interface does not zoom by it.
+	fn wheel_taken(&self) -> bool {
+		false
+	}
+
 	/// How the window's own pointer is treated now (spec/ui/widgets-java.md V11).
 	fn pointer_mode(&self) -> PointerMode;
 
@@ -91,6 +104,32 @@ pub trait MenuFrames {
 	/// The game the interface entered, once it has: the window then shows its world under the interface, gives it the keys and the time of each
 	/// frame, and closes the world again when this is `None` (the game was left).
 	fn game(&mut self) -> Option<&mut dyn Play> {
+		None
+	}
+
+	/// How the options pace the loop now (the wait for the display's refresh and the frame cap); none: the command line decides alone.
+	fn pacing(&self) -> Option<Pacing> {
+		None
+	}
+
+	/// The window an options screen asked for since the last call, once: its size and whether it is full screen or has no frame.
+	fn take_window_request(&mut self) -> Option<WindowRequest> {
+		None
+	}
+
+	/// Whether the game stops while the window is not the one with the keyboard (the option `focusloss`).
+	fn pauses_without_focus(&self) -> bool {
+		false
+	}
+
+	/// The key bindings the interface's table holds now, once after they changed (a key bindings screen rebound a key); none while they stand as the
+	/// last call left them.
+	fn take_changed_key_bindings(&mut self) -> Option<StockKeyBindings> {
+		None
+	}
+
+	/// The client options as they are now, once after they changed (an options screen set one); none while they stand as the last call left them.
+	fn take_changed_options(&mut self) -> Option<ClientOptionsStore> {
 		None
 	}
 }
@@ -128,16 +167,13 @@ pub fn run_menu(
 	};
 	write_resource(&runner, |slot: &mut Late<Display>| slot.0 = Some(display));
 	write_resource(&runner, |held: &mut RunSummary| *held = summary);
-	let layer = LayerSetup {
-		options,
-		window,
-		context: &gpu.context,
-	};
+	let mut live = options.clone();
 	let mut painter = UiPainter::new(&gpu.context);
 	let mut previews = menu.install_folder().map(|install| PreviewRenderer::new(&gpu.context, &install));
 	let textures = menu.textures();
 	let mut feed = InputFeed::default();
 	let mut last_frame = Instant::now();
+	let mut waits = !options.no_vsync;
 	loop {
 		let frame_started = Instant::now();
 		let elapsed = frame_started.duration_since(last_frame);
@@ -161,7 +197,21 @@ pub fn run_menu(
 		menu.with_input(&mut |input| feed.feed(&runner.resources, input));
 		let now_ms = started_ms(run_started);
 		let frame = menu.frame(now_ms, size)?;
-		let world_shown = follow_game(&runner, &layer, menu, elapsed)?;
+		follow_options(&mut runner, window, menu, options, &mut waits);
+		leave_the_wheel_to_the_camera(&runner, menu.wheel_taken());
+		if let Some(changed) = menu.take_changed_options() {
+			follow_changed_options(&runner, &changed, &mut live, menu);
+		}
+		if let Some(keys) = menu.take_changed_key_bindings() {
+			follow_changed_keys(&runner, keys, &mut live);
+		}
+		let game_time = held_for_focus(&runner, window, menu, elapsed);
+		let layer = LayerSetup {
+			options: &live,
+			window,
+			context: &gpu.context,
+		};
+		let world_shown = follow_game(&runner, &layer, menu, game_time)?;
 		show_pointer(&mut runner, window, menu.pointer_mode(), world_shown);
 		let behind = menu.background();
 		let last = stop
@@ -199,7 +249,7 @@ pub fn run_menu(
 		if last {
 			break;
 		}
-		rest_pass(options.fps_limit, true, frame_started);
+		rest_pass(frame_limit(options.fps_limit, menu.pacing()), true, frame_started);
 	}
 	let mut summary = write_resource(&runner, |held: &mut RunSummary| std::mem::take(held));
 	if world_layer::is_open(&runner) {
@@ -207,7 +257,102 @@ pub fn run_menu(
 	}
 	world_layer::close(&runner)?;
 	summary.window_size = read_resource(&runner, |slot: &Late<Display>| slot.get().size());
+	summary.present_mode = read_resource(&runner, |slot: &Late<Display>| format!("{:?}", slot.get().present_mode()));
+	if let Ok(config) = runner.world.get::<&Window>(window) {
+		summary.window_mode = format!("{:?}", config.mode);
+		summary.window_framed = config.decorations;
+	}
 	Ok(summary)
+}
+
+/// The camera zooms by the turns of the wheel the interface did not take (a pane that scrolls by the wheel or a menu takes them; the Escape menu does not): the
+/// turns of this frame are handed over for the camera's next update.
+fn leave_the_wheel_to_the_camera(
+	runner: &Runner,
+	taken: bool,
+) {
+	let turns = read_resource(runner, |mouse: &ResourceMouseState| mouse.wheel_steps.clone());
+	write_resource(runner, |wheel: &mut InterfaceWheel| {
+		wheel.owned = true;
+		wheel.steps = if taken { Vec::new() } else { turns };
+	});
+}
+
+/// Brings the running window and the game to the options an options screen changed: the camera's zoom list and pans, the aim marker, the player's
+/// toggles and the groups the game reads. What the world layer reads when a game opens (the light's renewal, the vision cone's opacity, the
+/// marker's options) is kept in `live` for the next game. The camera flags of the command line (`--zoom-levels`, `--no-zoom`, `--auto-zoom`, `--no-aim-pan`) belong to the commands
+/// that play without screens; a change on the screens gives the camera the options of the screens.
+fn follow_changed_options(
+	runner: &Runner,
+	store: &ClientOptionsStore,
+	live: &mut Options,
+	menu: &mut dyn MenuFrames,
+) {
+	let options = store.options();
+	live.camera = CameraOptions::from_stock_options(
+		&ZoomOptions::from_options(options),
+		&ControlOptions::from_options(options),
+	);
+	live.aim_marker = AimMarkerOptions::from_options(options);
+	live.lighting = LightingOptions::from_options(options);
+	follow_camera_options(&runner.resources, &live.camera);
+	write_resource(runner, |marker: &mut AimMarker| marker.options = live.aim_marker.clone());
+	if let Some(game) = menu.game() {
+		game.follow_options(store);
+	}
+}
+
+// pzr:dev D942 a key bindings table that gives two of the client's actions one key is not taken while the window runs; the keys stand as they were
+/// Rebinds the client's keys to the bindings the key bindings screen set; a table that gives two actions one key is refused and the keys stand as they were.
+fn follow_changed_keys(
+	runner: &Runner,
+	stock: StockKeyBindings,
+	live: &mut Options,
+) {
+	let rebound = client_settings(live).map(|settings| settings.keys);
+	match rebound.and_then(|rebound| KeyBindings::from_sources(&stock, &rebound)) {
+		Ok(keys) => {
+			follow_key_bindings(&runner.resources, keys);
+			live.stock_keys = stock;
+		}
+		Err(why) => eprintln!("keys: the key bindings of the screen were not taken: {why}"),
+	}
+}
+
+/// Carries out what the options screens asked of the window and the loop since the last frame: the window's size and mode, the wait for the
+/// display's refresh. `waits` is whether the swapchain waits now, so it is changed only when the option does.
+fn follow_options(
+	runner: &mut Runner,
+	window: pz_entities::hecs::Entity,
+	menu: &mut dyn MenuFrames,
+	options: &Options,
+	waits: &mut bool,
+) {
+	if let Some(request) = menu.take_window_request()
+		&& let Ok(config) = runner.world.query_one_mut::<&mut Window>(window)
+	{
+		request.apply_to(config);
+	}
+	let wanted = waits_for_refresh(options.no_vsync, menu.pacing());
+	if wanted != *waits {
+		write_resource(runner, |slot: &mut Late<Display>| slot.get_mut().set_vsync(wanted));
+		*waits = wanted;
+	}
+}
+
+/// The time the game is given this pass: none while the window lost the keyboard and the option `focusloss` asks the game to pause (the interface keeps running).
+fn held_for_focus(
+	runner: &Runner,
+	window: pz_entities::hecs::Entity,
+	menu: &dyn MenuFrames,
+	elapsed: Duration,
+) -> Duration {
+	let focused = runner.world.get::<&Window>(window).map_or(true, |config| config.focused);
+	if !focused && menu.pauses_without_focus() {
+		Duration::ZERO
+	} else {
+		elapsed
+	}
 }
 
 fn started_ms(run_started: Instant) -> f64 {
@@ -254,6 +399,8 @@ fn first_place(game: &mut dyn Play) -> FollowedPosition {
 
 /// Paints one frame of the interface and presents it: over a copy of the world's picture when the world is shown (the picture itself stays the world's
 /// alone), on its own picture otherwise (the menu, with the engine's own background behind the interface when the frame has one).
+// the display, the painter, the textures, the two frames, the models and the two flags are the one frame's own inputs
+#[allow(clippy::too_many_arguments)]
 fn show_frame(
 	display: &mut Display,
 	painter: &mut UiPainter,
@@ -283,7 +430,6 @@ fn show_frame(
 	display.present(capture)
 }
 
-// pzr:dev D203 the captured pointer mode hides the window's pointer and the engine draws its own, but the system pointer is not confined to the window
 /// Shows or hides the operating system's pointer over the window: it is shown only in the shown mode (the engine draws the pointer itself when
 /// it is captured, spec/ui/widgets-java.md V11), and not while the played character aims with the pointer hidden.
 fn show_pointer(
@@ -297,6 +443,7 @@ fn show_pointer(
 	let visible = pz_render_ui::os_pointer_visible(mode) && !hidden_by_aim;
 	if let Ok(config) = runner.world.query_one_mut::<&mut Window>(window) {
 		config.cursor_visible = visible;
+		config.cursor_confined = mode == PointerMode::Captured;
 	}
 }
 

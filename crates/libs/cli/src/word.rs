@@ -25,6 +25,8 @@ pub enum Form {
 pub enum Setting {
 	CacheFolder,
 	NoSound,
+	/// `-debug` and the words that also turn debug mode on.
+	Debug,
 	ServerName,
 	BindAddress,
 	Port,

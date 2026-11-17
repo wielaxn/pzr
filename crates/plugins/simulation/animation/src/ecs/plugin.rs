@@ -20,17 +20,20 @@ use crate::ecs::systems::end_vaults::end_vaults;
 use crate::ecs::systems::evaluate_action_states::evaluate_action_states;
 use crate::ecs::systems::extract_root_motion::extract_root_motion;
 use crate::ecs::systems::fire_node_events::fire_node_events;
+use crate::ecs::systems::follow_action_variables::follow_action_variables;
 use crate::ecs::systems::hold_body_without_nodes::hold_body_without_nodes;
 use crate::ecs::systems::hold_flags_while_alive::hold_flags_while_alive;
 use crate::ecs::systems::mix_drawn_poses::mix_drawn_poses;
 use crate::ecs::systems::mix_poses::mix_poses;
 use crate::ecs::systems::player_animation_variables::player_animation_variables;
 use crate::ecs::systems::publish_clip_speed::publish_clip_speed;
+use crate::ecs::systems::run_window_climbs::run_window_climbs;
 use crate::ecs::systems::run_window_states::run_window_states;
 use crate::ecs::systems::set_animator_layers::set_animator_layers;
 use crate::ecs::systems::set_look_angle::set_look_angle;
 use crate::ecs::systems::set_twist_switch::set_twist_switch;
 use crate::ecs::systems::start_vaults::start_vaults;
+use crate::ecs::systems::start_window_climbs::start_window_climbs;
 use crate::ecs::systems::start_window_tasks::start_window_tasks;
 use crate::ecs::systems::step_twist_angles::step_twist_angles;
 use crate::ecs::systems::update_nodes::update_nodes;
@@ -87,6 +90,8 @@ impl Plugin for AnimationPlugin {
 		}
 		let stage = SimStage::Animation;
 		ctx.add_system(stage, player_animation_variables).before(evaluate_action_states);
+		// What a timed action's animation calls set reaches the animation variables before the machine runs (the actions sub-state, the node choice).
+		ctx.add_system(stage, follow_action_variables).before(evaluate_action_states);
 		ctx.add_system(stage, publish_clip_speed).after(extract_root_motion);
 		// A traversal state sets its variables before the nodes of the update are chosen; the events of the nodes act after they fired.
 		ctx.add_system(stage, apply_traversal_states)
@@ -100,6 +105,9 @@ impl Plugin for AnimationPlugin {
 		ctx.add_system(stage, start_window_tasks).before(evaluate_action_states);
 		ctx.add_system(stage, collect_window_events).after(fire_node_events);
 		ctx.add_exclusive(stage, run_window_states).after(collect_window_events);
+		// A window the player was told to climb through starts its climb state before the machine runs; the move through it follows the state.
+		ctx.add_system(stage, start_window_climbs).before(evaluate_action_states);
+		ctx.add_system(stage, run_window_climbs).after(apply_traversal_events);
 		// A sprint into a wall is reported to the machine before it runs.
 		ctx.add_system(stage, apply_wall_hits).before(evaluate_action_states);
 		// A fall's reports set the variables before the machine chooses the state.

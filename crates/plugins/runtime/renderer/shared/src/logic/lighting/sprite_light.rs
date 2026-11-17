@@ -15,6 +15,8 @@ pub enum LitAs {
 	Object,
 	/// A sprite whose tile forces the ambient (roof pieces): one grey, the sky's ambient, whatever its square holds (LD6).
 	Ambient,
+	/// A picture drawn at full strength whatever the light of its square (the outline of a garage door's doorway).
+	Unlit,
 }
 
 /// What an object of the cut-away rules is lit as.

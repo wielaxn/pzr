@@ -25,6 +25,8 @@ use crate::targets::{
 	COLOUR_FORMAT, WorldTarget, copy_out, make_screen_target, make_world_target, read_back,
 };
 use crate::vision_polygon_pass::{PolygonTarget, VisionPolygonPass, polygon_of};
+use crate::fog_pass::FogDepth;
+use crate::weather_pass::WeatherPass;
 use crate::window_part::{PartToShow, WindowPart};
 use crate::world_pass::{GpuAtlasSlot, LateViews, WorldPass, WorldPipelines, WorldViews};
 
@@ -44,6 +46,8 @@ pub struct TileRenderer {
 	timer: Option<GpuTimer>,
 	/// The 3D pass of the bodies, built when a picture first asks for one.
 	models: Mutex<Option<ModelPass>>,
+	/// The weather layers laid over a picture, built when a picture first has weather.
+	weather: Mutex<Option<WeatherPass>>,
 }
 
 fn locked<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -61,6 +65,7 @@ impl TileRenderer {
 			polygon: Mutex::new(VisionPolygonPass::new(context)),
 			timer: GpuTimer::new(context),
 			models: Mutex::new(None),
+			weather: Mutex::new(None),
 			context: context.clone(),
 		}
 	}
@@ -89,6 +94,7 @@ impl TileRenderer {
 			FinalPassTarget {
 				output: &target.create_view(&Default::default()),
 				window: frame.window,
+				phase: (0, 0),
 				timestamps: None,
 			},
 			&frame.rules,
@@ -122,6 +128,7 @@ impl TileRenderer {
 			FinalPassTarget {
 				output: &screen_view,
 				window: (window_width, window_height),
+				phase: (0, 0),
 				timestamps: None,
 			},
 			&frame.rules,
@@ -219,7 +226,28 @@ impl TileRenderer {
 			WorldPass::Whole(background),
 		);
 		self.lay_polygon(encoder, &target, frame);
+		self.lay_weather(encoder, &target, frame);
 		target
+	}
+
+	/// Lays the frame's weather (precipitation and cloud) over its world picture, when it has any.
+	fn lay_weather(
+		&self,
+		encoder: &mut wgpu::CommandEncoder,
+		world: &WorldTarget,
+		frame: &Frame,
+	) {
+		let Some(weather) = &frame.weather else {
+			return;
+		};
+		locked(&self.weather).get_or_insert_with(|| WeatherPass::new(&self.context)).record(
+			&self.context,
+			encoder,
+			&world.colour_view,
+			FogDepth::Held(&world.depth_view),
+			(frame.width, frame.height),
+			weather,
+		);
 	}
 
 	/// Lays the frame's vision polygon over its world picture, when it has one.
@@ -328,11 +356,13 @@ impl WorldPainter for TileRenderer {
 				origin: show.origin,
 				picture: show.picture,
 				window: show.window,
+				phase: show.phase,
 				rules: &show.rules,
 				target: &show.target,
 				marker: &[],
 				polygon: show.polygon.as_deref(),
 				bodies: &show.bodies,
+				weather: show.weather.as_deref(),
 			},
 		);
 	}

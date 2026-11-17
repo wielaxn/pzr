@@ -5,6 +5,8 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use pz_lua::{ClassDef, HOST_OBJECT_KIND, HandleBits, Lua, LuaError, MethodDef, Overload, Return};
+use pz_lua_classes::support::client::SharedClient;
+use pz_lua_classes::support::character_states::{CHARACTER_STATES, state_object};
 
 use super::HostRole;
 
@@ -21,17 +23,6 @@ const GLOBAL_HOLDERS: [(&str, &str); 7] = [
 const INSTANCE_CLASSES: [&str; 3] =
 	["MapSymbolDefinitions", "MusicIntensityConfig", "MusicThreatConfig"];
 const GET_INSTANCE: &str = "getInstance";
-/// The character states the shipped Lua fetches while it loads: each has one object, `State.instance()`.
-const STATE_CLASSES: [&str; 8] = [
-	"ClimbDownState",
-	"ClimbOverFenceState",
-	"ClimbOverWallState",
-	"ClimbState",
-	"ClimbThroughWindowState",
-	"CloseWindowState",
-	"ForceOpenState",
-	"OpenWindowState",
-];
 const STATE_INSTANCE: &str = "instance";
 /// The objects handed out so far: each (class, key) names one object.
 #[derive(Default)]
@@ -68,6 +59,7 @@ impl HolderState {
 pub(super) fn install_role(
 	lua: &Lua,
 	role: HostRole,
+	client: &SharedClient,
 ) -> Result<(), LuaError> {
 	let (is_server, is_client) = match role {
 		HostRole::DedicatedServer => (true, false),
@@ -78,8 +70,16 @@ pub(super) fn install_role(
 	};
 	lua.register_global_function(answer("isServer", is_server))?;
 	lua.register_global_function(answer("isClient", is_client))?;
-	lua.register_global_function(answer("getDebug", false))?;
-	lua.register_global_function(answer("isDebugEnabled", false))
+	// both answer the process's debug flag, set once at the start (spec/ui/debug-mode.md DB3, DB4)
+	for name in ["getDebug", "isDebugEnabled"] {
+		let state = client.clone();
+		let method = MethodDef::single(
+			name,
+			Overload::new(&[], "boolean", move |_| Ok(Return::Bool(state.debug.mode()))),
+		);
+		lua.register_global_function(method)?;
+	}
+	Ok(())
 }
 
 /// The holders the client does not make itself: its world and sandbox options are the sim API's classes and its text manager and core
@@ -119,12 +119,11 @@ pub(super) fn holder_classes(state: &Rc<HolderState>) -> Vec<ClassDef> {
 		));
 		classes.push(class);
 	}
-	for name in STATE_CLASSES {
-		let state = state.clone();
+	for (name, _) in CHARACTER_STATES {
 		let mut class = ClassDef::new(name, name);
 		class.statics.push(MethodDef::single(
 			STATE_INSTANCE,
-			Overload::new(&[], name, move |_| Ok(state.object(name, ""))),
+			Overload::new(&[], name, move |c| state_object(c.lua, name)),
 		));
 		classes.push(class);
 	}

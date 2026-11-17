@@ -5,9 +5,11 @@
 
 use std::rc::Rc;
 
+use pz_data_items::fluids::FLUID_CATEGORIES;
 use pz_lua::{ClassDef, ParamType, Return};
 
 use crate::support::builder::ClassBuilder;
+use crate::support::container_finders::request::tag_text;
 use crate::support::host::{Host, fail};
 use crate::support::target::Target;
 
@@ -29,6 +31,16 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 			let world = c.host.world()?;
 			let data = world.item_data().map_err(fail)?;
 			Ok(Return::Text(data.fluids.info(id).name.clone()))
+		})
+		.method("isCategory", &[ParamType::Object], "boolean", |c| {
+			let Target::Fluid(id) = c.this()? else {
+				return Err(fail("not a fluid"));
+			};
+			let wanted = tag_text(c, 0)?;
+			let world = c.host.world()?;
+			let data = world.item_data().map_err(fail)?;
+			let has = data.fluids.info(id).categories.iter().any(|&at| FLUID_CATEGORIES[at].eq_ignore_ascii_case(&wanted));
+			Ok(Return::Bool(has))
 		})
 		.describe(|host, target| match (target, host.world()) {
 			(Target::Fluid(id), Ok(world)) => {

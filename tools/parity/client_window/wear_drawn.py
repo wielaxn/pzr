@@ -124,7 +124,8 @@ def main():
         lg.wait_for(log_path, "build_done", 1, "the end of the build", client)
         result["start"] = lg.click_to_end_the_loading_screen(env, client, log_path, 1)
         time.sleep(1.5)
-        result["world_shown"] = lg.wait_for_the_world(env, out)
+        result["world_changed_pixels"] = lg.require_world_running(env, out)
+        result["world_shown"] = True
         time.sleep(SETTLE_S)
         lg.screenshot(env, out / "body_before.png")
         time.sleep(0.7)

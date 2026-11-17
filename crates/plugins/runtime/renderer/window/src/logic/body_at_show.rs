@@ -5,11 +5,13 @@
 //! carry the other player-attached layers (the vision polygon) later; they too depend on the exact place of the pass and not on the canvas.
 
 use pz_render_shared::character_model::BodyPlacement;
+use pz_render_shared::character_model::shadow_strength;
 use pz_render_shared::ecs::resources::played_body::PlayedBody;
 use pz_render_shared::ecs::systems::collect_character_models::angle_of;
 use pz_render_shared::frame::WorldRect;
 use pz_render_shared::projection::{Camera, FollowedPosition};
 use pz_render_shared::scene::Facing;
+use pz_render_shared::types::body_shadow::BodyShadow;
 use pz_render_shared::types::body_to_draw::BodyToDraw;
 use pz_render_shared::types::posed_body::PosedBody;
 
@@ -51,9 +53,25 @@ pub fn body_for_pass(
 	let body = BodyToDraw {
 		placement: placement_for_pass(place, picture, played, facing),
 		own_tile: (place.x.floor() as i32, place.y.floor() as i32, place.level.floor() as i32),
+		shadow: template.shadow.as_ref().map(|shadow| shadow_at(shadow, place.level)),
 		..template.clone()
 	};
 	PosedBody::of(&body, played.pose.as_ref())
+}
+
+/// The template's shadow for a character at height `level`: it lies on the floor of the level the character stands in, so it is as far below the body as the
+/// character is above that floor.
+// pzr:dev D1202 the light of the shadow is the one the template was collected with, held while the window draws the body over a held canvas
+fn shadow_at(
+	shadow: &BodyShadow,
+	level: f64,
+) -> BodyShadow {
+	let height_levels = (level - level.floor()) as f32;
+	BodyShadow {
+		strength: shadow_strength(1.0, shadow.light, height_levels),
+		height_levels,
+		..shadow.clone()
+	}
 }
 
 #[cfg(test)]

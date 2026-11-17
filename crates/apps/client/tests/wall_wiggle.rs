@@ -25,6 +25,8 @@ struct Wall {
 	extent: (f64, f64),
 	/// The player starts on the smaller side of the line.
 	from_below: bool,
+	/// The wall is a low fence the stock's player vaults when it runs or sprints into it (player-traversal TV1, TV2): only a walk is stopped by it.
+	hoppable: bool,
 	/// The direction into the wall, its two neighbours, and the two along it.
 	toward: &'static str,
 	neighbours: [&'static str; 2],
@@ -39,11 +41,12 @@ const HOUSE_WALL: Wall = Wall {
 	on_x: true,
 	extent: (10266.0, 10276.0),
 	from_below: true,
+	hoppable: false,
 	toward: "E",
 	neighbours: ["NE", "SE"],
 	along: ["N", "S"],
 };
-/// A wall north of the scene's start (y = 9373), approached from the south.
+/// The chain-link fence north of the scene's start (y = 9373), approached from the south.
 const START_WALL: Wall = Wall {
 	name: "start wall (y)",
 	start: (10690.5, 9377.5),
@@ -51,6 +54,7 @@ const START_WALL: Wall = Wall {
 	on_x: false,
 	extent: (10680.0, 10720.0),
 	from_below: false,
+	hoppable: true,
 	toward: "N",
 	neighbours: ["NE", "NW"],
 	along: ["E", "W"],
@@ -266,6 +270,9 @@ fn wiggle_wall(
 			},
 		),
 	] {
+		if wall.hoppable && gait_name != "walk" {
+			continue;
+		}
 		for (name, pieces) in sequences(wall) {
 			let result = play_sequence(game.as_mut(), wall, &pieces, gait);
 			// Back away from the wall so that the next sequence starts in the open.

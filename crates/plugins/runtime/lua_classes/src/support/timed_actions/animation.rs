@@ -26,7 +26,7 @@ pub fn set_anim_variable(
 		book.action_mut(id).remember_animation_variable(name);
 		book.character_of(id)
 	};
-	change_variables(host, character, |variables| variables.set(name, value))
+	change_variables(host, character, |variables| variables.set_for_action(name, value))
 }
 
 /// `setActionAnim`: the animation name, and the character counts as performing an action.
@@ -37,7 +37,9 @@ pub fn set_action_anim(
 ) -> Result<(), Exception> {
 	set_anim_variable(host, id, PERFORMING_ACTION, ScriptVariable::Text(name.to_owned()))?;
 	let character = host.timed_actions().character_of(id);
-	change_variables(host, character, |variables| variables.set_flag(IS_PERFORMING_AN_ACTION, true))
+	change_variables(host, character, |variables| {
+		variables.set_for_action(IS_PERFORMING_AN_ACTION, ScriptVariable::Flag(true))
+	})
 }
 
 /// `stopTimedActionAnim`: every variable the action set is cleared, the character is no longer performing an action, and an override of the hand
@@ -55,9 +57,9 @@ pub fn stop_timed_action_anim(
 	};
 	change_variables(host, character, |variables| {
 		for name in &names {
-			variables.clear(name);
+			variables.clear_for_action(name);
 		}
-		variables.set_flag(IS_PERFORMING_AN_ACTION, false);
+		variables.set_for_action(IS_PERFORMING_AN_ACTION, ScriptVariable::Flag(false));
 	})?;
 	if overrode_hands {
 		restore_weapon_type(host, character)?;

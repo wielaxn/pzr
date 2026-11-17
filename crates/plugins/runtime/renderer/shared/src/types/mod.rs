@@ -1,5 +1,6 @@
 //! The data of the renderer that is not an ECS type: the rules a picture is made under, what is asked for and what a picture is.
 
+pub mod body_shadow;
 pub mod body_to_draw;
 pub mod canvas;
 pub mod canvas_depth;

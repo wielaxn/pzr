@@ -55,6 +55,21 @@ fn lots_of(text: &str) -> Vec<String> {
 		.collect()
 }
 
+/// The groups of the challenges' maps: each folder `challengemaps/<name>` with a `map.info` is a group of its own (`createGroups` over the mods, asked to include them).
+pub fn challenge_map_groups(install: &Path) -> Vec<Vec<String>> {
+	let folder = install.join(MAPS_FOLDER).join(CHALLENGE_MAPS_FOLDER);
+	let Ok(listing) = std::fs::read_dir(&folder) else {
+		return Vec::new();
+	};
+	let mut names: Vec<String> = listing
+		.flatten()
+		.filter(|entry| entry.path().join(MAP_INFO_FILE).is_file())
+		.map(|entry| entry.file_name().to_string_lossy().into_owned())
+		.collect();
+	names.sort();
+	names.into_iter().map(|name| vec![format!("{CHALLENGE_MAPS_FOLDER}/{name}")]).collect()
+}
+
 /// The groups of map folders: maps that name each other in `lots=` lines are one group. Within a group the maps that build on others come first in the file
 /// system's order and the maps they build on last; groups follow the order their first map was listed in.
 pub fn map_groups(install: &Path) -> Vec<Vec<String>> {

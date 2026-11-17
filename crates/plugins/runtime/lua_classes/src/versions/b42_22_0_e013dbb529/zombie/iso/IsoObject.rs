@@ -5,7 +5,7 @@
 
 use std::rc::Rc;
 
-use pz_lua::ClassDef;
+use pz_lua::{ClassDef, Return};
 
 use crate::support::builder::ClassBuilder;
 use crate::support::host::Host;
@@ -16,5 +16,7 @@ pub const LONG_NAME: &str = "zombie.iso.IsoObject";
 
 pub fn build(host: &Rc<Host>) -> ClassDef {
 	let b = constructors(ClassBuilder::new(host, "IsoObject", LONG_NAME));
-	object_highlight_members(identity_members(container_members(b))).build()
+	let b = object_highlight_members(identity_members(container_members(b)));
+	// pzr:dev D744 an object has no overlay sprite: the question answers nil (the stock's street bins have none either, measured; a mailbox's was not)
+	b.method("getOverlaySprite", &[], "IsoSprite", |_| Ok(Return::Null)).build()
 }

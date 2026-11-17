@@ -52,10 +52,12 @@ pub fn character_start_members(b: ClassBuilder) -> ClassBuilder {
 		.method("isInvisible", &[], "boolean", |_| Ok(Return::Bool(false)))
 		.method("isGodMod", &[], "boolean", |_| Ok(Return::Bool(false)))
 		.method("isDead", &[], "boolean", |c| Ok(Return::Bool(state_of(c)?.dead)))
+		.method("isAlive", &[], "boolean", |c| Ok(Return::Bool(!state_of(c)?.dead)))
 		.method("isAsleep", &[], "boolean", |c| Ok(Return::Bool(state_of(c)?.asleep)))
 		.method("isAiming", &[], "boolean", |c| Ok(Return::Bool(state_of(c)?.aiming)))
 		.method("isSneaking", &[], "boolean", |c| Ok(Return::Bool(state_of(c)?.sneaking)))
 		.method("isPlayerMoving", &[], "boolean", |c| Ok(Return::Bool(state_of(c)?.moving)))
+		.method("isRunning", &[], "boolean", |c| Ok(Return::Bool(state_of(c)?.running)))
 }
 
 /// What the character is doing now; a character that no plugin writes the state of (a script-made one) is doing nothing.

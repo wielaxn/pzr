@@ -9,7 +9,7 @@ pub enum WindowContext {
 	Open,
 	/// A tap at an open window: the window is shut.
 	Close,
-	/// A hold at an open window: the player climbs through.
+	/// A hold at an open or broken window, or a tap at one with its glass out: the player climbs through.
 	ClimbThrough,
 }
 

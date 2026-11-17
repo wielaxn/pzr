@@ -181,6 +181,7 @@ pub fn posed_meshes(
 			},
 		},
 		own_tile: (10, 20, 0),
+		shadow: None,
 		signature: 1,
 	}
 }

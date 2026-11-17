@@ -17,7 +17,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 BASE = {"zoom": 1.0, "hour": 12.0, "weather": "natural", "ui": False, "player": "hidden", "objects": [], "probes": [], "settle_frames": 420,
         "look_around": 70, "phase_settle": 360, "facing": "W", "ox": 0.5, "oy": 0.5,
-        "debug_options": {"FBORenderChunk.NoLighting": True, "FBORenderChunk.RenderVisionPolygon": False},
+        "phase_square_moves_player": True, "debug_options": {"FBORenderChunk.NoLighting": True, "FBORenderChunk.RenderVisionPolygon": False},
         "vis": {"radius": 9, "zmin": 0, "zmax": 0}}
 F = {"p": "FLOAT_PRECIPITATION_INTENSITY", "w": "FLOAT_WIND_INTENSITY", "a": "FLOAT_WIND_ANGLE_INTENSITY", "f": "FLOAT_FOG_INTENSITY", "c": "FLOAT_CLOUD_INTENSITY"}
 

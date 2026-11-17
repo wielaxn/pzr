@@ -105,12 +105,12 @@ pub fn help_commands(help: &str) -> Vec<String> {
 			continue;
 		}
 		let indent = line.len() - line.trim_start().len();
-		if in_section && indent == COMMAND_INDENT {
-			if let Some(name) = line.split_whitespace().next() {
-				if name != HELP_COMMAND {
-					commands.push(name.to_owned());
-				}
-			}
+		if in_section
+			&& indent == COMMAND_INDENT
+			&& let Some(name) = line.split_whitespace().next()
+			&& name != HELP_COMMAND
+		{
+			commands.push(name.to_owned());
 		}
 	}
 	commands

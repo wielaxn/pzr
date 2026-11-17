@@ -34,6 +34,9 @@ const MOMENTUM_RISE_SECONDS: f32 = 0.55;
 const MOMENTUM_FALL_SECONDS: f32 = 0.25;
 
 /// The body angle in radians (single precision) at the end of the update before, which the twist is measured from (AS25, AS25a).
+/// A movement key is held, as the key state says, also in a state that keeps the gait it had (the get-up leaves for the walk or the run on it).
+const PRESSED_MOVEMENT_VARIABLE: &str = "pressedMovement";
+
 const BODY_ANGLE_VARIABLE: &str = "bodyAngle";
 
 /// The direction in degrees the turn-around began at (AS25).
@@ -146,6 +149,7 @@ pub fn player_animation_variables(
 			},
 		);
 		variables.set_number(TURN_START_DIRECTION_VARIABLE, turn_around.start_direction);
+		variables.set_flag(PRESSED_MOVEMENT_VARIABLE, locomotion.held.moving);
 		// LM2: the update after one in which nothing played has no turn flags and no body turn (QUESTIONS `anim.state.nonode.reset.001`)
 		if nothing_played_last_update {
 			without_turn_flags(variables);

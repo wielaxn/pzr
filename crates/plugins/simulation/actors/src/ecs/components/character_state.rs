@@ -14,6 +14,8 @@ pub struct CharacterState {
 	pub moving: bool,
 	/// The movement is a run or a sprint (the gait is not a walk).
 	pub running: bool,
+	/// A movement key is held (the player's own input asks for a move, whether or not a path steers the character too).
+	pub pressed_movement: bool,
 	pub asleep: bool,
 	pub dead: bool,
 }

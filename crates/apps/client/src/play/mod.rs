@@ -12,6 +12,7 @@ pub mod drawn_pose_trace;
 pub mod flag_log;
 pub mod game_floor_items;
 pub mod game_sky;
+pub mod game_weather;
 pub mod look_choice;
 pub mod played_player;
 pub mod player_look;

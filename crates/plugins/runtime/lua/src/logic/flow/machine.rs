@@ -143,6 +143,9 @@ impl Machine {
 		now_ms: f64,
 	) -> Result<(), LuaError> {
 		match kind {
+			ScreenKind::LoadingQueue if cx.client.setup.borrow().is_tutorial() => {
+				refuse_the_tutorial(cx, report);
+			}
 			ScreenKind::LoadingQueue => {
 				self.title_video.leave(now_ms);
 				self.enter_loading_queue(cx);
@@ -289,6 +292,19 @@ impl Machine {
 			report.reset = Some(StartKind::AfterReset(reset.reason));
 		}
 	}
+}
+
+/// The tutorial's start: no world is built, the menu is made again.
+const TUTORIAL_NOT_BUILT: &str = "the tutorial is not built yet: back to the main menu";
+
+// pzr:dev D640 a start of the tutorial builds no world: one line says so and the main menu is made again
+fn refuse_the_tutorial(
+	cx: &FlowContext<'_>,
+	report: &mut FrameReport,
+) {
+	cx.client.log_line(TUTORIAL_NOT_BUILT.to_owned());
+	eprintln!("{TUTORIAL_NOT_BUILT}");
+	report.reset = Some(StartKind::AfterGame);
 }
 
 /// The click that ends the loading screen plays the interface sound `UIClickToStart` (B15).

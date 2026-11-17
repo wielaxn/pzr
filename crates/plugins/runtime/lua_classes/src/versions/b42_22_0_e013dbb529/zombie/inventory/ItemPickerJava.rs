@@ -5,7 +5,7 @@
 use std::rc::Rc;
 
 use pz_items::loot_fill::{CatalogItems, LootItems};
-use pz_lua::{ClassDef, Return};
+use pz_lua::{ClassDef, ParamType, Return};
 
 use crate::support::builder::ClassBuilder;
 use crate::support::host::{Host, fail};
@@ -31,6 +31,8 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 			c.host.loot().read_options_again();
 			nothing()
 		})
+		// pzr:dev D744 the overlay update of a container object changes nothing: the stock's street bins keep their sprite when filled and emptied (measured); a mailbox's was not measured
+		.static_fn("updateOverlaySprite", &[ParamType::Object], "void", |_| nothing())
 		// pzr:dev D495 `getLootModifier` answers 0 for a name that is no item: the stock's answer for an unknown name is not measured
 		.static_fn("getLootModifier", &[TEXT], "float", |c| {
 			let options = c.host.loot().options(c.host);

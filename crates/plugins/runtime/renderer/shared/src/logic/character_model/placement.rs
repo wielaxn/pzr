@@ -77,6 +77,15 @@ impl BodyPlacement {
 		]
 	}
 
+	/// Where a posed body-space point stands on the ground against the character's place, in tiles: across its facing (positive to its right) and
+	/// along it (positive ahead).
+	pub fn ground_across_and_along(
+		&self,
+		point: [f32; 3],
+	) -> (f32, f32) {
+		(BODY_UNIT_TILES * point[0] * RIGHT_OF_MESH, BODY_UNIT_TILES * point[2] * FRONT_OF_MESH)
+	}
+
 	/// The map applied to a posed point.
 	pub fn project(
 		&self,

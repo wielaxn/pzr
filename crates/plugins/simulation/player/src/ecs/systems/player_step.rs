@@ -3,12 +3,14 @@
 
 use pz_actors::LocalPlayer;
 use pz_actors::logic::movement::Movement;
+use pz_actors::placement::Position;
 use pz_collision::Axis;
 use pz_entities::hecs::Entity;
 use pz_entities::{In, Out, Query, Res, Time};
 
 use crate::ecs::components::{
-	AdjustedVariables, BodyTurn, ClipSpeed, ClipTravelAngle, Locomotion, StrafeVariables,
+	AdjustedVariables, BodyTurn, ClipSpeed, ClipTravelAngle, FollowStage, Locomotion, PathFollow,
+	StrafeVariables,
 };
 use crate::ecs::handoffs::{Aims, Gaits, MoveIntents, WantedStep, WantedSteps};
 use crate::ecs::resources::player_speed_source::PlayerSpeedSource;
@@ -16,9 +18,12 @@ use crate::ecs::resources::strafe_by_clips::StrafeByClips;
 use crate::logic::speed::{SpeedInputs, steady_speed};
 use crate::logic::strafe::strafe_ground_speed;
 use crate::logic::strafe_ramp::{HeldKeys, StrafeRamp};
+use crate::logic::window_slide::slide_step;
+use crate::types::{VaultTravel, WindowSlide};
 
 type StepParts<'a> = (
 	Entity,
+	&'a Position,
 	&'a mut Locomotion,
 	&'a BodyTurn,
 	&'a AdjustedVariables,
@@ -26,6 +31,7 @@ type StepParts<'a> = (
 	Option<&'a ClipSpeed>,
 	Option<&'a ClipTravelAngle>,
 	Option<&'a StrafeVariables>,
+	Option<&'a PathFollow>,
 	&'a LocalPlayer,
 );
 
@@ -47,20 +53,54 @@ pub fn player_step(
 	mut players: Query<StepParts<'_>>,
 ) {
 	let seconds = time.delta();
-	for (entity, locomotion, body, variables, movement, clip_speed, travel_angle, strafe, _) in
-		players.iter()
+	for (
+		entity,
+		position,
+		locomotion,
+		body,
+		variables,
+		movement,
+		clip_speed,
+		travel_angle,
+		strafe,
+		follow,
+		_,
+	) in players.iter()
 	{
-		let angle = body.0.angle;
+		// PL-P3: a player that stopped at the end of its route is moved the rest of the way by the walk (a creep), not by the clips that wind down
+		if follow.is_some_and(|follow| matches!(follow.stage, FollowStage::Settling { .. })) {
+			continue;
+		}
+		// PL-P7: a player that follows a route moves along the route's direction, not the angle its body has turned to so far (measured: the stock's walk takes a corner
+		// at once and passes the corner point of the route to within a step)
+		let angle = follow
+			.and_then(|follow| follow.steer)
+			.map_or(body.0.angle, |steer| steer.direction.1.atan2(steer.direction.0));
 		if let Some(vault) = locomotion.vault {
 			let travel_angle = travel_angle.and_then(|made_at| made_at.0).unwrap_or(angle);
 			let vaulted = clip_speed.and_then(|clip| clip.0).and_then(|travel| {
 				clip_step(travel, travel_angle, seconds)
 					.map(|step| along_the_axis(step, vault.axis()))
 			});
-			steps.0.extend(vaulted.map(|step| (entity, step)));
+			let moved = match vault.window {
+				Some(slide) => {
+					through_window(vault, &slide, (position.x, position.y), vaulted, seconds)
+				}
+				None => vaulted,
+			};
+			steps.0.extend(moved.map(|step| (entity, step)));
 			continue;
 		}
 		if locomotion.movement_ignored {
+			let driven = locomotion
+				.clip_driven
+				.then_some(())
+				.and_then(|()| clip_speed?.0)
+				.and_then(|travel| {
+					let travel_angle = travel_angle.and_then(|made_at| made_at.0).unwrap_or(angle);
+					clip_step(travel, travel_angle, seconds)
+				});
+			steps.0.extend(driven.map(|step| (entity, step)));
 			continue;
 		}
 		let aiming = aims.of(entity).is_some();
@@ -70,7 +110,11 @@ pub fn player_step(
 			.filter(|_| *source == PlayerSpeedSource::ClipTravel)
 			.filter(|_| !aiming || by_clips.0);
 		let wanted = if let Some(travel) = clip_travel {
-			let travel_angle = travel_angle.and_then(|made_at| made_at.0).unwrap_or(angle);
+			let travel_angle = if follow.is_some_and(|follow| follow.steer.is_some()) {
+				angle
+			} else {
+				travel_angle.and_then(|made_at| made_at.0).unwrap_or(angle)
+			};
 			clip_step(travel, travel_angle, seconds)
 		} else if aiming {
 			let direction = intents
@@ -115,6 +159,25 @@ fn clip_step(
 	let speed = velocity.0.hypot(velocity.1);
 	(speed > 0.0).then_some(WantedStep {
 		step: (velocity.0 * seconds, velocity.1 * seconds),
+		speed,
+	})
+}
+
+/// TV11: a window climb moves the character by its own slide where the slide says so, and by the clips' travel along the axis otherwise.
+fn through_window(
+	vault: VaultTravel,
+	slide: &WindowSlide,
+	position: (f64, f64),
+	clips: Option<WantedStep>,
+	seconds: f64,
+) -> Option<WantedStep> {
+	let sliding = slide_step(vault.side, slide, position, seconds);
+	let clips =
+		clips.filter(|_| !sliding.replaces_clip_travel).map_or((0.0, 0.0), |clip| clip.step);
+	let step = (sliding.step.0 + clips.0, sliding.step.1 + clips.1);
+	let speed = step.0.hypot(step.1) / seconds;
+	(speed > 0.0).then_some(WantedStep {
+		step,
 		speed,
 	})
 }

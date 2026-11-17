@@ -67,6 +67,6 @@ pub fn build_over(client: &SharedClient) -> ClassDef {
 			Ok(Return::Text(location.split_once(':').map_or(location.clone(), |(_, name)| name.to_owned())))
 		})
 		.method("toString", &[], "String", |c| Ok(Return::Text(location_of(c.state, c.this_raw()?))))
-		.describe(|state, raw| location_of(state, raw))
+		.describe(location_of)
 		.build()
 }

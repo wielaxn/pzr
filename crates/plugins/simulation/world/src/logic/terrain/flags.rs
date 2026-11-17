@@ -126,7 +126,8 @@ fn edge_flags(
 ) -> SquareFlags {
 	let see_through = facts.has(edge.transparent) && !facts.has(edge.opaque_cut_piece);
 	let blocks_sight = facts.has(edge.collides) && !see_through && !facts.has(edge.door);
-	let is_wall_like = facts.has(edge.cut_piece) && facts.has(edge.wall_like);
+	let is_wall_like =
+		facts.has(edge.garage_leaf) || (facts.has(edge.cut_piece) && facts.has(edge.wall_like));
 	blocks.if_true(blocks_sight).with(wall_like.if_true(is_wall_like))
 }
 
@@ -193,6 +194,24 @@ mod tests {
 		// A piece with the cut flag but no wall-like property is not wall-like.
 		let glass = flags_of(&[(&["transparentW", "cutW"], &["WallWTrans"], ObjectKind::Plain)]);
 		assert!(!glass.has(SquareFlags::WEST_WALL_LIKE));
+	}
+
+	// spec: cutaway.md Terms (a wall-like square holds a garage door), C8 d (measured: the open leaves of a door row are cut with the row)
+	#[test]
+	fn a_square_holding_a_garage_door_leaf_is_wall_like_on_its_edge_open_or_shut() {
+		let open_north = flags_of(&[(&["doorN", "open"], &["GarageDoor"], ObjectKind::Door)]);
+		assert!(
+			open_north.has(SquareFlags::NORTH_WALL_LIKE)
+				&& !open_north.has(SquareFlags::WEST_WALL_LIKE)
+		);
+		let open_west = flags_of(&[(&["doorW", "open"], &["GarageDoor"], ObjectKind::Door)]);
+		assert!(
+			open_west.has(SquareFlags::WEST_WALL_LIKE)
+				&& !open_west.has(SquareFlags::NORTH_WALL_LIKE)
+		);
+		let plain_open_door = flags_of(&[(&["doorN", "open"], &[], ObjectKind::Door)]);
+		assert!(!plain_open_door.has(SquareFlags::NORTH_WALL_LIKE));
+		assert!(!open_north.has(SquareFlags::NORTH_WALL), "an open leaf blocks no sight");
 	}
 
 	#[test]

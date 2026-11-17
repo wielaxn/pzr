@@ -84,6 +84,14 @@ impl ProfessionBoosts {
 		self.levels.get(&perk).copied()
 	}
 
+	/// The boost level of a skill: zero when the profession and traits do not boost it.
+	pub fn boost_level(
+		&self,
+		perk: Perk,
+	) -> i32 {
+		self.level_of(perk).unwrap_or(0)
+	}
+
 	/// Gives the skill this boost level (`setPerkBoost`).
 	pub fn set_level(
 		&mut self,

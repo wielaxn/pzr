@@ -1,7 +1,8 @@
 //! The sky light of a picture: the climate numbers the local player holds, made into the colour of an open square (`spec/render/lighting-sky.md`).
 //!
-//! The client has no climate manager yet, so the numbers are those of a clear day at the hour the rules fix (a run for tests, LS12) or at noon,
-//! with the climate overrides a scene sets on top (`climate`, `climate_colours`): a stand-in with the numbers' measured shape, deviation D129.
+//! A picture that is not of a played game has the numbers of a clear day at the hour the rules fix (a run for tests, LS12) or at noon, with the
+//! climate overrides a scene sets on top (`climate`, `climate_colours`): a stand-in with the numbers' measured shape, deviation D129. A played
+//! game's picture takes the climate manager's numbers through those overrides (`LiveClimate`).
 
 use pz_light::{ClimateLight, ExteriorColour, Light, SkySettings, ambient_light, sky_light};
 
@@ -15,6 +16,8 @@ const AMBIENT: &str = "FLOAT_AMBIENT";
 const NIGHT_STRENGTH: &str = "FLOAT_NIGHT_STRENGTH";
 const DAYLIGHT_STRENGTH: &str = "FLOAT_DAYLIGHT_STRENGTH";
 pub(super) const DESATURATION: &str = "FLOAT_DESATURATION";
+/// The moon float of the date: our own name, a played game sets it (a scene file has the start date's).
+pub(super) const MOON: &str = "FLOAT_MOON";
 
 /// The climate numbers of a shot: a clear day at the hour of the rules, then the shot's overrides.
 pub fn climate_of(
@@ -34,6 +37,7 @@ pub fn climate_of(
 	overridden(NIGHT_STRENGTH, &mut climate.night_strength);
 	overridden(DAYLIGHT_STRENGTH, &mut climate.daylight_strength);
 	overridden(DESATURATION, &mut climate.desaturation);
+	overridden(MOON, &mut climate.moon);
 	if let Some(light) = shot.global_light {
 		climate.exterior = ExteriorColour {
 			red: light.exterior[0] as f32,

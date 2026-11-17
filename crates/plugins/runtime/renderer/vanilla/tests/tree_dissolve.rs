@@ -75,6 +75,7 @@ fn picture_of(
 			first_in_tile: true,
 			level: 0,
 			late_pass: false,
+			drawn_one_by_one: false,
 			lamp_glow: false,
 			ground_cover_writes_no_depth: false,
 			quad,
@@ -84,6 +85,7 @@ fn picture_of(
 		tree_mask: None,
 		vision_shadow: None,
 		square_lights: None,
+		weather: None,
 	};
 	let context = {
 		let _one_at_a_time = OPENING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());

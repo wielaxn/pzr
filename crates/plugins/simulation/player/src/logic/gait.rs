@@ -16,7 +16,7 @@ pub enum Gait {
 const RUN_REFUSED_FROM_ENDURANCE_LEVEL: u8 = 3;
 /// PL-G3: at this endurance moodle level or above the sprint key plays the run.
 const SPRINT_REFUSED_FROM_ENDURANCE_LEVEL: u8 = 2;
-/// PL-G4: a sprinter whose walk variable is below this is put back to a run.
+/// PL-G4: a sprinter whose shown `WalkSpeed` (see [`shown_walk_speed`]) is below this is put back to a run.
 const SPRINT_MINIMUM_WALK_VARIABLE: f32 = 0.4;
 /// PL-G4: a sprinter whose signed walk injury variable is above this is put back to a run. The sign is kept on purpose, as in the
 /// original: a wound that makes the variable negative does not stop a sprint (quirk Q-loco-1).
@@ -38,6 +38,7 @@ pub struct GaitInputs {
 	pub hand_item_forbids_sprint: bool,
 	/// The player's square holds a tree or hedge, or a collapsed fence.
 	pub on_trees_or_collapsed_fence: bool,
+	/// The `WalkSpeed` the player shows ([`shown_walk_speed`]).
 	pub walk_variable: f32,
 	pub walk_injury: f32,
 }
@@ -76,6 +77,19 @@ fn may_sprint(inputs: &GaitInputs) -> bool {
 	inputs.sprint_wanted
 		&& inputs.endurance_level < SPRINT_REFUSED_FROM_ENDURANCE_LEVEL
 		&& !inputs.hand_item_forbids_sprint
+}
+
+/// PL-G4a: the `WalkSpeed` the player shows, which the sprint test reads: the run variable while it runs or sprints, the walk variable otherwise.
+pub fn shown_walk_speed(
+	last_gait: Option<Gait>,
+	walk_variable: f32,
+	run_variable: f32,
+) -> f32 {
+	if matches!(last_gait, Some(Gait::Run | Gait::Sprint)) {
+		run_variable
+	} else {
+		walk_variable
+	}
 }
 
 /// PL-G4: whether a sprint is put back to a run, and if so whether the player trips.
@@ -219,6 +233,23 @@ mod tests {
 			}),
 			Some(Gait::Sprint)
 		);
+	}
+
+	/// PL-G4a: at heavy-load level 2 (walk variable 0.50, run variable 0.35) a runner shows 0.35, so the stock never sprints there.
+	#[test]
+	fn the_sprint_test_reads_the_run_variable_while_the_player_runs() {
+		assert_eq!(shown_walk_speed(Some(Gait::Run), 0.5, 0.35), 0.35);
+		assert_eq!(shown_walk_speed(Some(Gait::Sprint), 0.5, 0.35), 0.35);
+		assert_eq!(shown_walk_speed(Some(Gait::Walk), 0.5, 0.35), 0.5);
+		assert_eq!(shown_walk_speed(None, 0.5, 0.35), 0.5);
+		let sprinting = GaitInputs {
+			sprint_wanted: true,
+			moved_last_update: true,
+			walk_variable: shown_walk_speed(Some(Gait::Run), 0.5, 0.35),
+			..healthy()
+		};
+		assert_eq!(gait_of(sprinting), Some(Gait::Run));
+		assert!(choose_gait(&sprinting).sprint_forced_off);
 	}
 
 	/// PL-G4: trees and collapsed fences, a walk variable under 0.4 and a signed injury over 0.5 put a sprint back to a run.

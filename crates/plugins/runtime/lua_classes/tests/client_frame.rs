@@ -249,3 +249,101 @@ fn the_stencil_calls_count_the_nesting_and_clamping_stays_in_the_parent() {
 		"100,150"
 	);
 }
+
+/// The clip edits of the frame in progress, as their names (`Rectangle`, `Clear`...), and the quads between them as `Quad`.
+fn draw_list(f: &Fixture) -> Vec<String> {
+	f.client()
+		.frame
+		.borrow()
+		.items
+		.iter()
+		.map(|item| match item {
+			pz_ui::DrawItem::Clip(edit) => {
+				format!("{edit:?}").split('(').next().unwrap_or_default().to_owned()
+			}
+			pz_ui::DrawItem::Quad(_) => "Quad".to_owned(),
+		})
+		.collect()
+}
+
+/// The first frame lists the roots the Lua added; the errors it raised are forgotten so the tests count their own.
+fn list_the_roots(f: &Fixture) {
+	f.frame();
+	f.client().callback_errors.borrow_mut().clear();
+}
+
+/// One frame with the draw list and the clip nesting of the last one thrown away, as the interface frame does at its start.
+fn fresh_frame(f: &Fixture) {
+	f.client().frame.borrow_mut().items.clear();
+	f.client().clip_level.set(0);
+	f.client().clip_suspended.set(false);
+	f.frame();
+}
+
+/// A broken window that turned a clip on and raised an error, drawn before a healthy one that draws a rectangle.
+const BROKEN_THEN_HEALTHY: &str = "local broken, healthy = {}, {} \
+	local b, h = UIElement.new(broken), UIElement.new(healthy) \
+	function broken.render() b:setStencilRect(0, 0, 10, 10) error('broken window') end \
+	function healthy.render() h:DrawTextureScaledColor(nil, 0, 0, 5, 5, 1, 1, 1, 1) end \
+	UIManager.AddUI(b) UIManager.AddUI(h)";
+
+#[test]
+fn a_failed_render_leaves_its_clip_open_for_the_rest_of_the_frame_unless_the_switch_closes_it() {
+	let f = fixture();
+	f.run(BROKEN_THEN_HEALTHY);
+	list_the_roots(&f);
+	fresh_frame(&f);
+	assert_eq!(
+		draw_list(&f),
+		["Rectangle", "Quad"],
+		"the original's leak: the healthy window draws inside the broken one's clip"
+	);
+	assert_eq!(f.client().clip_level.get(), 1);
+	assert_eq!(f.client().callback_errors.borrow().len(), 1);
+
+	f.client().close_failed_clips.set(true);
+	fresh_frame(&f);
+	assert_eq!(
+		draw_list(&f),
+		["Rectangle", "Clear", "Quad"],
+		"the switch closes the clip when the broken window's drawing ends"
+	);
+	assert_eq!(f.client().clip_level.get(), 0);
+	let errors = f.client().callback_errors.borrow();
+	assert_eq!(errors.len(), 2, "the error is still raised and kept: {errors:?}");
+	assert!(errors[1].starts_with("render: "), "{errors:?}");
+}
+
+#[test]
+fn a_failed_prerender_whose_render_closes_the_clip_is_not_closed_twice() {
+	let f = fixture();
+	f.client().close_failed_clips.set(true);
+	f.run(
+		"local t = {} local e = UIElement.new(t) \
+		 function t.prerender() e:setStencilRect(0, 0, 10, 10) error('broken') end \
+		 function t.render() e:clearStencilRect() end \
+		 UIManager.AddUI(e)",
+	);
+	list_the_roots(&f);
+	fresh_frame(&f);
+	assert_eq!(draw_list(&f), ["Rectangle", "Clear"]);
+	assert_eq!(f.client().clip_level.get(), 0);
+}
+
+#[test]
+fn a_failed_child_closes_only_its_own_clips_and_a_healthy_window_is_untouched() {
+	let f = fixture();
+	f.client().close_failed_clips.set(true);
+	f.run(
+		"local parent, child = {}, {} local p, k = UIElement.new(parent), UIElement.new(child) \
+		 function parent.prerender() p:setStencilRect(0, 0, 50, 50) end \
+		 function parent.render() p:clearStencilRect() end \
+		 function child.render() k:setStencilRect(0, 0, 10, 10) k:suspendStencil() error('broken') end \
+		 p:AddChild(k) UIManager.AddUI(p)",
+	);
+	list_the_roots(&f);
+	fresh_frame(&f);
+	assert_eq!(draw_list(&f), ["Rectangle", "Rectangle", "Suspend", "Clear", "Resume", "Clear"]);
+	assert_eq!(f.client().clip_level.get(), 0);
+	assert!(!f.client().clip_suspended.get());
+}

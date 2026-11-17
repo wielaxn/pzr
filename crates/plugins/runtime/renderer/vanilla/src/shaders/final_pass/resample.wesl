@@ -11,7 +11,8 @@ fn inside_world(x: i32, y: i32) -> bool {
 // The world pixel under the centre of the window pixel (x, y): sharp square pixels at any zoom factor.
 fn nearest_world_pixel(x: i32, y: i32, scale: vec2<f32>) -> vec3<f32> {
     let size = vec2<i32>(textureDimensions(scene));
-    let at = vec2<i32>(floor((vec2<f32>(f32(x), f32(y)) + vec2<f32>(0.5)) * scale));
+    let phase = vec2<f32>(settings.phase_x, settings.phase_y);
+    let at = vec2<i32>(floor((vec2<f32>(f32(x), f32(y)) + vec2<f32>(0.5) + phase) * scale));
     return textureLoad(scene, clamp(at, vec2<i32>(0, 0), size - vec2<i32>(1, 1)), 0).rgb;
 }
 

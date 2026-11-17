@@ -97,6 +97,9 @@ function PZR_FIND()
 end
 "#;
 
+/// Tests of one file run side by side: each takes a folder of its own.
+static NEXT_CACHE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
 struct Game {
 	menu: LuaMenu,
 	step: u32,
@@ -150,6 +153,28 @@ impl Game {
 		values.into_iter().next().and_then(|value| value.as_text()).expect("a text")
 	}
 
+	/// The names that answered nothing since `before` was taken, with the number of calls.
+	fn missing_since(
+		&self,
+		before: &std::collections::BTreeMap<String, usize>,
+	) -> Vec<String> {
+		self.menu
+			.host()
+			.client()
+			.not_yet
+			.calls()
+			.into_iter()
+			.filter(|(label, count)| *count > before.get(label).copied().unwrap_or(0))
+			.map(|(label, count)| {
+				format!("{label} x{}", count - before.get(&label).copied().unwrap_or(0))
+			})
+			.collect()
+	}
+
+	fn calls_so_far(&self) -> std::collections::BTreeMap<String, usize> {
+		self.menu.host().client().not_yet.calls()
+	}
+
 	/// The menu, the creation screens, the build, the loading screen and the click that starts the game.
 	fn play(&mut self) {
 		self.frames(30);
@@ -185,7 +210,11 @@ fn started() -> Option<Game> {
 		eprintln!("skipped: no .local/lua-api/surface.txt");
 		return None;
 	}
-	let cache = std::env::temp_dir().join(format!("pz-timed-actions-{}", std::process::id()));
+	let cache = std::env::temp_dir().join(format!(
+		"pz-timed-actions-{}-{}",
+		std::process::id(),
+		NEXT_CACHE.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+	));
 	let _ = std::fs::remove_dir_all(&cache);
 	std::fs::create_dir_all(cache.join("Lua")).expect("the cache folder");
 	let words = ["pz-client".to_owned(), format!("-cachedir={}", cache.display())];
@@ -201,9 +230,12 @@ fn started() -> Option<Game> {
 	Some(game)
 }
 
+/// One golden loot list: the container type, where the player stood, and the (container type, parent sprite) rows listed.
+type GoldenLootList = (String, (f64, f64), Vec<(String, String)>);
+
 /// The loot lists of the stock's menu capture (`tests/oracle/world_interaction/menus_client.lua`, run `wi-menus3`): where the player stood and what the loot
 /// window listed, as (container type, sprite of the parent object), the floor entry last. Empty when the golden is not on this machine.
-fn golden_loot_lists() -> Vec<(String, (f64, f64), Vec<(String, String)>)> {
+fn golden_loot_lists() -> Vec<GoldenLootList> {
 	let root = repo_root().join(".local/golden/world_interaction");
 	let Some(run) = std::fs::read_dir(&root).ok().and_then(|runs| {
 		runs.filter_map(Result::ok).map(|entry| entry.path()).find(|path| {
@@ -499,7 +531,11 @@ fn items_dropped_by_the_shipped_action_are_pictures_on_their_squares_of_the_scen
 		.map(|item| item.full_type)
 		.collect();
 	eprintln!("pictures of the dropped items: {pictures:?}");
-	assert_eq!(types, ["Base.Newspaper_New", "Base.Paperwork", "Base.Apple"], "one picture each, in the order they were dropped");
+	assert_eq!(
+		types,
+		["Base.Newspaper_New", "Base.Paperwork", "Base.Apple"],
+		"one picture each, in the order they were dropped"
+	);
 }
 
 #[test]
@@ -596,4 +632,207 @@ fn a_radio_a_generator_and_a_corpse_item_dropped_by_the_shipped_action_lie_on_th
 		})
 		.collect();
 	assert!(called.is_empty(), "missing names called by the drops: {called:?}");
+}
+
+/// A container of the real map to take an item out of: its type, the square of its object, and what stands on the neighbouring squares.
+const OUTDOOR_TARGETS: [(&str, i32, i32); 6] = [
+	("bin", 10680, 10248),
+	("bin", 10654, 10273),
+	("postbox", 10656, 10228),
+	("postbox", 10657, 10223),
+	("cardboardbox", 10646, 10259),
+	("logs", 10644, 10197),
+];
+
+/// Puts the player on a free square beside the container and makes it the one the page shows later; the container is `PZR_BOX`, its object `PZR_OBJECT`.
+fn stand_beside(
+	game: &mut Game,
+	(kind, x, y): (&str, i32, i32),
+) -> String {
+	let chunk = "(function()
+		local sq = getCell():getGridSquare(@X, @Y, 0)
+		if not sq then return 'no square' end
+		PZR_BOX = nil
+		for i = 0, sq:getObjects():size() - 1 do
+			local o = sq:getObjects():get(i)
+			for n = 0, o:getContainerCount() - 1 do
+				if o:getContainerByIndex(n):getType() == '@KIND' then PZR_BOX = o:getContainerByIndex(n) PZR_OBJECT = o end
+			end
+		end
+		if not PZR_BOX then return 'no container' end
+		for _, d in ipairs({{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) do
+			local n = getCell():getGridSquare(@X + d[1], @Y + d[2], 0)
+			if n and n:isFree(false) and n:canReachTo(sq) then
+				local p = getSpecificPlayer(0)
+				p:setX(@X + d[1] + 0.5) p:setY(@Y + d[2] + 0.5)
+				return 'ok ' .. d[1] .. ',' .. d[2]
+			end
+		end
+		return 'no free neighbour that reaches it'
+	end)()"
+		.replace("@X", &x.to_string())
+		.replace("@Y", &y.to_string())
+		.replace("@KIND", kind);
+	let found = game.text(&chunk);
+	game.frames(30);
+	found
+}
+
+/// Clicks the left button once at a place of the screen; `times` clicks in a row make a double click.
+fn click_at(
+	game: &mut Game,
+	(x, y): (f32, f32),
+	times: u32,
+) {
+	game.menu.host().with_input(|input| input.move_pointer(x, y));
+	game.frames(3);
+	for _ in 0..times {
+		game.menu.host().with_input(|input| input.press_button(LEFT_BUTTON));
+		game.frames(2);
+		game.menu.host().with_input(|input| input.release_button(LEFT_BUTTON));
+		game.frames(2);
+	}
+	game.frames(5);
+}
+
+/// The place of the middle of the first item row of a page's list on the screen.
+fn first_row_of(
+	game: &Game,
+	page: &str,
+) -> (f32, f32) {
+	let at = game.text(&format!(
+		"(function() local pane = {page}.inventoryPane return (pane:getAbsoluteX() + 60) .. ',' .. (pane:getAbsoluteY() + pane.headerHgt + pane.itemHgt / 2) end)()"
+	));
+	let (x, y) = at.split_once(',').expect("two numbers");
+	(x.parse().expect("x"), y.parse().expect("y"))
+}
+
+/// The place of the "Take All" button: at the left end of the row of buttons along the bottom of the loot page (as the picture of the page shows it).
+fn take_all_button(game: &Game) -> (f32, f32) {
+	let at = game.text(
+		"(function() local page = getPlayerLoot(0) return (page:getAbsoluteX() + 25) .. ',' .. (page:getAbsoluteY() + page:getHeight() - 23) end)()",
+	);
+	let (x, y) = at.split_once(',').expect("two numbers");
+	(x.parse().expect("x"), y.parse().expect("y"))
+}
+
+/// What the loot page shows is the container `PZR_BOX`: its button is clicked as the player does.
+fn show_the_box(game: &mut Game) {
+	refresh_the_loot_page(game);
+	game.lua(
+		"local page = getPlayerLoot(0)
+		 for _, b in ipairs(page.backpacks) do if b.inventory == PZR_BOX then page:onBackpackClick(b) end end",
+	);
+	game.frames(10);
+	assert_eq!(
+		game.text("tostring(getPlayerLoot(0).inventoryPane.inventory == PZR_BOX)"),
+		"true",
+		"the page shows the container; it lists {}",
+		game.text("(function() local out = {} for _, b in ipairs(getPlayerLoot(0).backpacks) do out[#out + 1] = b.inventory:getType() end
+			local p = getSpecificPlayer(0) local here = p:getCurrentSquare() local there = PZR_OBJECT:getSquare()
+			return table.concat(out, ',') .. ' at ' .. p:getX() .. ',' .. p:getY() .. ' reach=' .. tostring(here:canReachTo(there)) .. ' blocked=' .. tostring(here:isBlockedTo(there))
+				.. ' here=' .. tostring(here:getX()) .. ',' .. tostring(here:getY()) .. ' there=' .. there:getX() .. ',' .. there:getY() end)()")
+	);
+}
+
+/// How many items the container holds and how many of them the player's inventory holds, as two numbers.
+fn counts(game: &Game) -> (usize, usize) {
+	let text = game.text(
+		"PZR_BOX:getItems():size() .. ',' .. getSpecificPlayer(0):getInventory():getItems():size()",
+	);
+	let (a, b) = text.split_once(',').expect("two numbers");
+	(a.parse().expect("a"), b.parse().expect("b"))
+}
+
+/// Runs the game until the played character has no action left, and says how many frames that took; at most `limit` frames.
+fn frames_until_idle(
+	game: &mut Game,
+	limit: u32,
+) -> u32 {
+	let mut waited = 0;
+	while waited < limit && game.text("getSpecificPlayer(0):getCharacterActions():size()") != "0" {
+		game.frames(10);
+		waited += 10;
+	}
+	waited
+}
+
+/// The row of the loot page dragged onto the inventory page with the pointer.
+fn drag_first_row_to_the_inventory(game: &mut Game) {
+	let from = first_row_of(game, "getPlayerLoot(0)");
+	let to = first_row_of(game, "getPlayerInventory(0)");
+	game.menu.host().with_input(|input| input.move_pointer(from.0, from.1));
+	game.frames(3);
+	game.menu.host().with_input(|input| input.press_button(LEFT_BUTTON));
+	game.frames(3);
+	for step in 1..=10 {
+		let t = step as f32 / 10.0;
+		game.menu.host().with_input(|input| {
+			input.move_pointer(from.0 + (to.0 - from.0) * t, from.1 + (to.1 - from.1) * t)
+		});
+		game.frames(2);
+	}
+	game.menu.host().with_input(|input| input.release_button(LEFT_BUTTON));
+	game.frames(5);
+}
+
+/// Items taken out of the containers that stand in the street and out of other outdoor containers (street bins, mailboxes, a cardboard box and a pile of logs
+/// of the real map) by a drag, a double click and the "Take All" button of the shipped loot page: each moves items into the inventory, without a walk (the
+/// container is next to the player) and without an error.
+#[test]
+fn items_come_out_of_street_bins_mailboxes_and_other_outdoor_containers_by_drag_double_click_and_take_all()
+ {
+	let Some(mut game) = started() else {
+		return;
+	};
+	make_the_loot_page(&game);
+	stand_at(&mut game, KITCHEN.0, KITCHEN.1);
+	game.frames(60);
+	game.lua("getPlayerInfoPanel(0):setVisible(false) getPlayerInventory(0):setVisible(true) getPlayerInventory(0):setPinned() getPlayerLoot(0):setVisible(true) getPlayerLoot(0):setPinned()");
+	for target in OUTDOOR_TARGETS {
+		let standing = stand_beside(&mut game, target);
+		assert!(standing.starts_with("ok"), "{target:?}: {standing}");
+		show_the_box(&mut game);
+		let before = game.calls_so_far();
+		let (kind, inventory_before) = (target.0, counts(&game).1);
+		let box_before = counts(&game).0;
+		drag_first_row_to_the_inventory(&mut game);
+		frames_until_idle(&mut game, 3000);
+		let (box_after, inventory_after) = counts(&game);
+		let dragged = box_before - box_after;
+		assert!(
+			dragged >= 1 && inventory_after == inventory_before + dragged,
+			"{kind}: a drag moved {dragged}"
+		);
+		let row = first_row_of(&game, "getPlayerLoot(0)");
+		click_at(&mut game, row, 2);
+		let waited = frames_until_idle(&mut game, 3000);
+		let (box_now, inventory_now) = counts(&game);
+		let moved = box_after - box_now;
+		if box_after > 0 {
+			assert!(
+				moved >= 1 && inventory_now == inventory_after + moved,
+				"{kind}: a double click moved {moved} ({waited} frames)"
+			);
+		}
+		let button = take_all_button(&game);
+		click_at(&mut game, button, 1);
+		let waited = frames_until_idle(&mut game, 3000);
+		let (box_last, inventory_last) = counts(&game);
+		if box_now > 0 {
+			assert!(
+				box_last < box_now && inventory_last > inventory_now,
+				"{kind}: Take All took nothing ({waited} frames)"
+			);
+		}
+		assert!(
+			game.missing_since(&before).iter().all(|name| !name.contains("getPathFindBehavior2")),
+			"{kind}: the transfer waited for a walk"
+		);
+		assert!(
+			game.menu.callback_errors().is_empty(),
+			"{kind}: {:?}",
+			game.menu.callback_errors()
+		);
+	}
 }

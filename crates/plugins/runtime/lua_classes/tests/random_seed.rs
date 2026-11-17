@@ -1,5 +1,6 @@
 //! The seed of the host's random generator: the draws follow the seed, and a host seeded with another host's state goes on with its draws.
 
+#[allow(dead_code, reason = "the shared fixture also holds the helpers other tests use")]
 mod support;
 
 use support::fixture;

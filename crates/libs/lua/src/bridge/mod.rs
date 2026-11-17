@@ -9,7 +9,7 @@ mod table;
 
 pub use def::{
 	Arg, Call, ClassDef, ClassId, Constant, Describe, Exception, Implementation, MethodDef,
-	Overload, Param, ParamType, Return,
+	MethodSummary, Overload, Param, ParamType, Return,
 };
 pub use dispatch::ERROR_SUFFIX;
 pub(crate) use install::{push_class_value, push_object};

@@ -20,7 +20,8 @@ struct Entry {
 #[derive(Default)]
 pub struct TimedActionBook {
 	entries: Vec<Entry>,
-	retrigger: HashMap<Entity, Value>,
+	/// The action each character's interact key kept for the Lua to start again (spec player-interaction PI2), with the engine action it is.
+	retrigger: HashMap<Entity, (Value, Option<ActionId>)>,
 	farming: HashSet<Entity>,
 	stack_lists: HashMap<Entity, HandleBits>,
 }
@@ -78,32 +79,45 @@ impl TimedActionBook {
 		self.entries[id.0 as usize].table.clone()
 	}
 
-	// pzr:dev D356 a finished action's Lua table is dropped, so `getTable()` of its engine object answers nil afterwards
+	// pzr:dev D356 a finished action's Lua table is dropped, so `getTable()` of its engine object answers nil afterwards (except while a retrigger slot holds the action)
 	/// The action has left the stack for good: its Lua object is not kept any more.
 	pub fn release_table(
 		&mut self,
 		id: ActionId,
 	) {
+		if self.holds_retrigger(id) {
+			return;
+		}
 		self.entries[id.0 as usize].table = None;
 	}
 
-	/// `setTimedActionToRetrigger`: the Lua action to queue again, or nil.
+	/// Whether a character's retrigger slot holds the action: its Lua object stays for the Lua to start again (spec action-animations AA-W2).
+	fn holds_retrigger(
+		&self,
+		id: ActionId,
+	) -> bool {
+		self.retrigger.values().any(|(_, held)| *held == Some(id))
+	}
+
+	/// `setTimedActionToRetrigger`: the Lua action to queue again, or nil. Answers the engine action the slot held before, when it held one.
 	pub fn set_retrigger(
 		&mut self,
 		character: Entity,
 		action: Value,
-	) {
-		match action {
+		id: Option<ActionId>,
+	) -> Option<ActionId> {
+		let before = match action {
 			Value::Nil => self.retrigger.remove(&character),
-			action => self.retrigger.insert(character, action),
+			action => self.retrigger.insert(character, (action, id)),
 		};
+		before.and_then(|(_, held)| held)
 	}
 
 	pub fn retrigger(
 		&self,
 		character: Entity,
 	) -> Value {
-		self.retrigger.get(&character).cloned().unwrap_or(Value::Nil)
+		self.retrigger.get(&character).map_or(Value::Nil, |(action, _)| action.clone())
 	}
 
 	pub fn set_farming(

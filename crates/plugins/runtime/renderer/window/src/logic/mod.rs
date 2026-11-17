@@ -10,6 +10,7 @@ pub mod fade_clock;
 pub mod frame_trace;
 pub mod interpolation;
 pub mod last_two_poses;
+pub mod live_options;
 pub mod options;
 pub mod pointer_hiding;
 pub mod present_times;

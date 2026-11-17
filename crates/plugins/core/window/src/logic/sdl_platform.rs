@@ -14,6 +14,7 @@ use sdl3::joystick::JoystickId;
 
 use crate::ecs::components::window::Window;
 use crate::logic::convert::convert_event;
+use crate::logic::display_modes::modes_by_area;
 use crate::logic::surface::WindowSurface;
 use crate::types::event::InputEvent;
 use crate::types::platform_error::PlatformError;
@@ -145,18 +146,24 @@ impl SdlPlatform {
 		if from.title != to.title {
 			let _ = window.set_title(&to.title);
 		}
-		if from.resolution != to.resolution {
-			let _ = window.set_size(to.resolution.width, to.resolution.height);
-		}
 		if from.decorations != to.decorations {
 			window.set_bordered(to.decorations);
 		}
-		if from.mode != to.mode {
-			let _ = window.set_fullscreen(to.mode != WindowMode::Windowed);
+		let mode_changed = from.mode != to.mode
+			|| (to.mode == WindowMode::Fullscreen && from.resolution != to.resolution);
+		if mode_changed {
+			set_window_mode(window, to);
+		}
+		// a window that leaves a full screen takes the size it was asked for after the mode has changed back
+		if to.mode == WindowMode::Windowed && (from.resolution != to.resolution || mode_changed) {
+			let _ = window.set_size(to.resolution.width, to.resolution.height);
 		}
 		apply_window_state(window, from, to);
 		if from.mouse_captured != to.mouse_captured {
 			self.sdl.mouse().set_relative_mouse_mode(window, to.mouse_captured);
+		}
+		if from.cursor_confined != to.cursor_confined {
+			window.set_mouse_grab(to.cursor_confined);
 		}
 		if from.cursor_visible != to.cursor_visible {
 			self.sdl.mouse().show_cursor(to.cursor_visible);
@@ -238,6 +245,52 @@ impl SdlPlatform {
 			self.open_gamepads.insert(id, gamepad);
 		}
 	}
+}
+
+/// The video modes of the primary display the options screens list: each size once, the smallest picture first. It starts the window library for the
+/// look and lets it go again, so it can run before the window exists (the interface builds its option screens when it boots); empty when there is no display.
+pub fn primary_display_modes() -> Vec<(u32, u32)> {
+	let Ok(sdl) = sdl3::init() else {
+		return Vec::new();
+	};
+	let Ok(video) = sdl.video() else {
+		return Vec::new();
+	};
+	let Ok(display) = video.get_primary_display() else {
+		return Vec::new();
+	};
+	let modes = display.get_fullscreen_modes().unwrap_or_default();
+	modes_by_area(
+		modes.iter().filter_map(|mode| Some((u32::try_from(mode.w).ok()?, u32::try_from(mode.h).ok()?))),
+	)
+}
+
+/// Puts the window in the mode the configuration names: a full screen of the display's own picture (borderless), a full screen that takes the
+/// display over at the size the configuration asks for when the display lists it (exclusive), or a window.
+fn set_window_mode(
+	window: &mut sdl3::video::Window,
+	to: &Window,
+) {
+	let exclusive = (to.mode == WindowMode::Fullscreen)
+		.then(|| exclusive_mode_for(window, to.resolution.width, to.resolution.height))
+		.flatten();
+	let _ = window.set_display_mode(exclusive);
+	let _ = window.set_fullscreen(to.mode != WindowMode::Windowed);
+}
+
+/// The display's mode of exactly this size with the highest refresh rate, when it lists one.
+fn exclusive_mode_for(
+	window: &sdl3::video::Window,
+	width: u32,
+	height: u32,
+) -> Option<sdl3::video::DisplayMode> {
+	let display = window.get_display().ok()?;
+	let modes = display.get_fullscreen_modes().ok()?;
+	let (width, height) = (i32::try_from(width).ok()?, i32::try_from(height).ok()?);
+	modes
+		.into_iter()
+		.filter(|mode| mode.w == width && mode.h == height)
+		.max_by(|a, b| a.refresh_rate.total_cmp(&b.refresh_rate))
 }
 
 /// Maximised, minimised or restored, as the configuration says.

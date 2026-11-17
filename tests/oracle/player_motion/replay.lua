@@ -272,6 +272,29 @@ local function equip(spec)
 	Pz.log({ ev = "equip", item = spec.item, ok = carried ~= nil, prim = tostring(Pz.call(p, "getPrimaryHandItem")) })
 end
 
+-- A loaded character (head field `load`, the turning audit): axes (then pencils to the exact share) are added to the inventory until the carried weight reaches the share of the limit
+-- that the heavy-load level asks for (level 1 just above the limit, 2 from 1.25 times, 3 from 1.5 times, 4 from 1.75 times); removed again at the end.
+local LOAD_SHARE = { [1] = 1.02, [2] = 1.27, [3] = 1.52, [4] = 1.77 }
+local loadedItems = {}
+local function unload()
+	pcall(function() for _, it in ipairs(loadedItems) do p:getInventory():Remove(it) end end)
+	loadedItems = {}
+end
+local function applyLoad(level)
+	unload()
+	if not level or level <= 0 then return end
+	pcall(function()
+		local inv = p:getInventory()
+		local want = LOAD_SHARE[level] * p:getMaxWeight()
+		local k = 0
+		while inv:getCapacityWeight() < want and k < 400 do
+			local kind = (inv:getCapacityWeight() + 3.0 <= want) and "Base.Axe" or "Base.Pencil"
+			loadedItems[#loadedItems + 1] = inv:AddItem(kind) k = k + 1
+		end
+	end)
+	Pz.log({ ev = "load", level = level, items = #loadedItems, maxw = Pz.call(p, "getMaxWeight"), weight = Pz.call(p:getInventory(), "getCapacityWeight") })
+end
+
 -- Object-collision study (spec/sim/object-collision.md): for the squares a scenario lists under `probe`, one "pmo" row each with the objects (tile name, class,
 -- type), the square's collision-relevant flags, whether the square is free, the moving objects on it, and the engine's own grid verdict from the square to the
 -- next one along the walk (`link`: {x, y, dx, dy}). One "pmv" row counts the vehicles and zombies near the player.
@@ -356,13 +379,50 @@ local function settleTimed(scn)
 	end
 end
 
+-- window states for the window scenarios (head `windows`: {x, y, edge, op}; op is "open", "smashed" or "glass_removed"): the window on that square's north
+-- (or west) edge is put into the state before the settle, and one "pmw" row logs what the window reports afterwards (or why it could not be changed).
+local function setWindowState(scn, w)
+	local row = { kind = "pmw", scn = scn.name, x = w.x, y = w.y, edge = w.edge, op = w.op, found = false, errors = {} }
+	local sq = getCell():getGridSquare(w.x, w.y, w.z or 0)
+	local list = sq and sq:getObjects()
+	for i = 0, (list and list:size() or 0) - 1 do
+		local o = list:get(i)
+		if Pz.call(o, "getObjectName") == "Window" and (Pz.call(o, "getNorth") == (w.edge == "N")) then
+			row.found = true
+			local function try(label, fn)
+				local ok, err = pcall(fn)
+				if not ok then row.errors[#row.errors + 1] = label .. ": " .. tostring(err) end
+			end
+			try("unlock", function() o:setIsLocked(false) o:setPermaLocked(false) end)
+			if w.op == "open" then
+				try("open", function() if not o:IsOpen() then o:ToggleWindow(p) end end)
+			else
+				try("smash", function() o:smashWindow() end)
+				if w.op == "glass_removed" then try("glass", function() o:removeBrokenGlass() end) end
+			end
+			row.open, row.smashed, row.glass_removed = Pz.call(o, "IsOpen"), Pz.call(o, "isDestroyed"), Pz.call(o, "isGlassRemoved")
+			local spr = Pz.call(o, "getSprite")
+			row.sprite = tostring(spr and Pz.call(spr, "getName") or "")
+		end
+	end
+	Pz.log(row)
+end
+
+-- a fall, a trip or a scratch of one scenario must not carry into the next (the turning audit found a leg wound of a sprint through a hedge slowing the walks after it)
+local function heal()
+	pcall(function() p:getBodyDamage():RestoreToFullHealth() end)
+	pcall(function() p:getStats():set(CharacterStat.ENDURANCE, 1.0) end)
+end
+
 local function place(scn)
 	local s = scn.start
+	heal()
 	Pz.tpHold(s[1], s[2], s[3], 60)
 	p:setX(s[1]) p:setY(s[2]) p:setZ(s[3])
 	applyKeys("")
 	releasePointer()
 	equip(scn.equip)
+	applyLoad(scn.load)
 	zoomedPointer = scn.zoomed == true
 	if not scn.timed then
 		for _, ev in ipairs(scn.pointer or {}) do
@@ -371,6 +431,7 @@ local function place(scn)
 	end
 	local dir = scn.facing
 	if dir then Pz.call(p, "setForwardDirection", Vector2.new(dir[1], dir[2])) end
+	for _, w in ipairs(scn.windows or {}) do setWindowState(scn, w) end
 	if scn.probe then pcall(Pz.clearZombies) end
 	if scn.timed then settleTimed(scn) else Pz.wait(scn.settle or 120) end
 	if scn.probe then
@@ -392,7 +453,7 @@ end
 
 -- the game's time step follows the real frame time (a slow frame makes a longer step and a longer movement); a run is clean when every step
 -- had the length of 60 updates a second. An unclean run is run again (up to RETRIES times) so that the golden holds clean runs.
-local CLEAN_TF, RETRIES = 0.03, 4
+local CLEAN_TF, RETRIES, STUMBLE_TRIES = 0.03, 4, 16
 local hitches = 0
 
 -- the stock's spine twist can be switched off (a debug option of the animator): scenarios with notwist=true play without it, the others with it
@@ -401,6 +462,25 @@ local function setTwist(off)
 	pcall(function() getDebugOptions():setBoolean(TWIST_OPTION, off) end)
 	local ok, now = pcall(function() return getDebugOptions():getBoolean(TWIST_OPTION) end)
 	Pz.log({ ev = "twist_option", off = off, readback = ok and now or "error" })
+end
+
+-- stumble scenarios (head flag `stumble`, the fence-vault picture comparison): the character is set up for a high stumble chance (clumsy, obese, fitness 0)
+-- and a trial whose vault does not come out as the stumble is stopped and played again from the start (the shots of the stopped trial are overwritten)
+local STUMBLE_TRAITS = { "CLUMSY", "OBESE" }
+local function setStumbleSetup(on)
+	for _, name in ipairs(STUMBLE_TRAITS) do
+		pcall(function()
+			local traits = p:getCharacterTraits()
+			if on then traits:add(CharacterTrait[name]) else traits:remove(CharacterTrait[name]) end
+		end)
+	end
+	pcall(function() p:setPerkLevelDebug(Perks.Fitness, on and 0 or 5) end)
+	Pz.log({ ev = "stumble_setup", on = on })
+end
+local function vaultOutcome()
+	if Pz.call(p, "getCurrentStateName") ~= "ClimbOverFenceState" then return nil end
+	local ok, v = pcall(function() return p:getVariableString("ClimbFenceOutcome") end)
+	return ok and v or ""
 end
 
 local function run(scn)
@@ -429,11 +509,17 @@ local function run(scn)
 		if shots[su] then
 			takeShots(scn.name .. "_" .. su)
 		end
+		local outcome = scn.stumble and vaultOutcome()
+		if outcome then
+			Pz.log({ ev = "vault_outcome", scn = scn.name, su = su, outcome = outcome })
+			if outcome ~= "fall" then hitches = hitches + 1 break end
+		end
 	end
 	frameLog = false
 	applyKeys("")
 	releasePointer()
 	equip(nil)
+	unload()
 	if zoomScrolled ~= 0 then
 		pcall(function() for _ = 1, math.abs(zoomScrolled) do getCore():doZoomScroll(0, zoomScrolled < 0 and 1 or -1) end end)
 		zoomScrolled = 0
@@ -449,7 +535,9 @@ pcall(function() getCore():addKeyBinding("PanCamera", Keyboard[PAN_KEY_LUA], 0, 
 Pz.call(getCore(), "setToggleToRun", true)
 for _, scn in ipairs(SCEN) do
 	local attempt = 1
-	local limit = scn.timed and 1 or RETRIES      -- a timed (pointer-driven) scenario is not repeated for a hitch: the pointer makes it a steady-state run anyway, and a hitch pair at the same update showed in every repeat
+	local limit = scn.timed and 1 or (scn.stumble and STUMBLE_TRIES or RETRIES)
+	if scn.stumble then setStumbleSetup(true) end      -- a timed (pointer-driven) scenario is not repeated for a hitch: the pointer makes it a steady-state run anyway, and a hitch pair at the same update showed in every repeat
 	while run(scn) > 0 and attempt < limit do attempt = attempt + 1 end
+	if scn.stumble then setStumbleSetup(false) end
 end
 Pz.done()

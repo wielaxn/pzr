@@ -19,6 +19,11 @@ type TurnParts<'a> = (
 	&'a LocalPlayer,
 );
 
+/// PL-T7: the character cannot turn while it is knocked down, getting up or lying on the ground.
+fn turn_is_locked(locomotion: &Locomotion) -> bool {
+	locomotion.lying_down
+}
+
 pub fn player_turning(
 	intents: In<MoveIntents>,
 	aims: In<Aims>,
@@ -27,6 +32,11 @@ pub fn player_turning(
 	mut players: Query<TurnParts<'_>>,
 ) {
 	for (entity, body, facing, locomotion, clip_turn, _) in players.iter() {
+		// PL-T7: the knock-down, the get-up and lying on the ground freeze the facing and the body; the turn the keys ask for is played after
+		// the state is left.
+		if turn_is_locked(locomotion) {
+			continue;
+		}
 		let wanted_angle = intents
 			.0
 			.iter()

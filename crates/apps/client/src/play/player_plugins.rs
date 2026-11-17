@@ -3,7 +3,7 @@
 use pz_animation::{ActorAnimationPlugin, AnimationLibrary, AnimationPlugin, ClipStore};
 use pz_entities::App;
 use pz_options::OptionsPlugin;
-use pz_player::PlayerPlugin;
+use pz_player::{PathFollowPlugin, PlayerPlugin};
 
 use crate::args::BoneKind;
 use crate::args::ClientRun;
@@ -13,6 +13,12 @@ use crate::ecs::resources::bone_samples::WantedUpdates;
 /// Keeps the played character's viewer at the character's place; for an app that has the vision plugin (the simulation's and the session's have it).
 pub fn add_viewer_plugin(app: &mut App) {
 	app.add_plugin(PlayedViewerPlugin);
+}
+
+/// Gives the played player a path follower, for an app that has the nav plugin (the simulation's and the session's have it): the walks the shipped Lua
+/// asks for are routed and walked.
+pub fn add_path_follow(app: &mut App) {
+	app.add_plugin(PathFollowPlugin);
 }
 
 /// Adds the player's plugins to `app`. `animation` is the player's animation data, when it was loaded.

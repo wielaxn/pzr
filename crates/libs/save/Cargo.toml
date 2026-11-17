@@ -8,6 +8,11 @@ publish.workspace = true
 [lints]
 workspace = true
 
+[dependencies]
+# The two databases of a single-player world (`players.db`, `vehicles.db`) are SQLite files: the stock's own tables are written and read through SQLite's
+# C library, bundled so the build needs no system library. Licence: MIT (the library of SQLite is public domain).
+rusqlite = { version = "0.32.1", features = ["bundled"] }
+
 [dev-dependencies]
 # The golden round trip finds the repository root with the probe kit and writes its report as JSON.
 pz-probe-kit = { path = "../probe-kit" }

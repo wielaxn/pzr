@@ -155,6 +155,23 @@ fn read_back(
 	rgba
 }
 
+/// Whether the body (not its ground shadow) changed this pixel: the shadow darkens the ground and keeps its colour, so a change whose three channels
+/// shrank by the same share is the shadow's.
+fn body_changed(
+	with: &[u8],
+	without: &[u8],
+	levels: i16,
+) -> bool {
+	if (0..3).all(|c| (i16::from(with[c]) - i16::from(without[c])).abs() <= levels) {
+		return false;
+	}
+	let ratios: Vec<f32> =
+		(0..3).map(|c| (f32::from(with[c]) + 1.0) / (f32::from(without[c]) + 1.0)).collect();
+	let (lowest, highest) = ratios.iter().fold((f32::MAX, f32::MIN), |(l, h), r| (l.min(*r), h.max(*r)));
+	let darkening_that_keeps_the_colour = highest <= 1.0 && highest - lowest < 0.06;
+	!darkening_that_keeps_the_colour
+}
+
 /// How many pixels of the picture the body changes.
 fn body_pixels(
 	rig: &mut Rig,
@@ -162,7 +179,7 @@ fn body_pixels(
 ) -> usize {
 	let with = picture(rig, place, true);
 	let without = picture(rig, place, false);
-	with.chunks(4).zip(without.chunks(4)).filter(|(a, b)| a != b).count()
+	with.chunks(4).zip(without.chunks(4)).filter(|(a, b)| a != b && body_changed(a, b, 0)).count()
 }
 
 #[test]
@@ -204,9 +221,7 @@ fn body_bands(
 		let band = ((FEET_ROW + SOLE_ROWS - row) / BAND_ROWS).min(BANDS - 1);
 		for column in FEET_COLUMN - TORSO_HALF_WIDTH..=FEET_COLUMN + TORSO_HALF_WIDTH {
 			let at = (row * SIZE.0 as usize + column) * 4;
-			let differs = (0..3).any(|c| {
-				(i16::from(with[at + c]) - i16::from(without[at + c])).abs() > CHANGED_LEVELS
-			});
+			let differs = body_changed(&with[at..at + 4], &without[at..at + 4], CHANGED_LEVELS);
 			bands[band] += usize::from(differs);
 		}
 	}
@@ -371,9 +386,7 @@ fn sole_row(
 	(0..SIZE.1 as usize).rev().find(|&row| {
 		(FEET_COLUMN - TORSO_HALF_WIDTH..=FEET_COLUMN + TORSO_HALF_WIDTH).any(|column| {
 			let at = (row * SIZE.0 as usize + column) * 4;
-			(0..3).any(|c| {
-				(i16::from(with[at + c]) - i16::from(without[at + c])).abs() > CHANGED_LEVELS
-			})
+			body_changed(&with[at..at + 4], &without[at..at + 4], CHANGED_LEVELS)
 		})
 	})
 }
@@ -429,7 +442,7 @@ fn the_character_on_the_real_stairs_is_drawn_at_its_height() {
 	)
 	.unwrap();
 	let without = picture_at_height(&mut rig, STAIRS_PLACE, STAIRS_MIDDLE_HEIGHT, false);
-	let changed = on_stairs.chunks(4).zip(without.chunks(4)).filter(|(a, b)| a != b).count();
+	let changed = on_stairs.chunks(4).zip(without.chunks(4)).filter(|(a, b)| a != b && body_changed(a, b, 0)).count();
 	assert!(changed > 1500, "the body is drawn on the stairs: {changed} pixels");
 	let row = sole_row(&mut rig, STAIRS_PLACE, STAIRS_MIDDLE_HEIGHT).expect("the body is drawn");
 	assert!(row.abs_diff(FEET_ROW + SOLE_ROWS) <= 3, "the soles of the body lie at row {row}");

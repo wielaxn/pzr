@@ -23,6 +23,8 @@ pub struct Window {
 	pub cursor_visible: bool,
 	/// Traps the mouse inside the window and gives relative motion.
 	pub mouse_captured: bool,
+	/// Keeps the system pointer inside the window (it still moves freely and gives absolute positions).
+	pub cursor_confined: bool,
 	/// Asks the system to flash the window; the system clears it once done.
 	pub flash_request: bool,
 }
@@ -43,6 +45,7 @@ impl Default for Window {
 			always_on_top: false,
 			cursor_visible: true,
 			mouse_captured: false,
+			cursor_confined: false,
 			flash_request: false,
 		}
 	}

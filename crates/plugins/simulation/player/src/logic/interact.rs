@@ -3,10 +3,10 @@
 
 use pz_collision::Side;
 use pz_world::{
-	door_on_edge, window_on_edge, DoorFound, SquarePos, WindowFound, WindowState, WorldView,
+	DoorFound, SquarePos, WindowFound, WindowState, WorldView, door_on_edge, window_on_edge,
 };
 
-use crate::types::interact_side::{sides_to_try, Facing8};
+use crate::types::interact_side::{Facing8, sides_to_try};
 use crate::types::interact_timer::Held;
 use crate::types::{Found, InteractResult, WindowContext};
 
@@ -53,7 +53,7 @@ fn result_on_side(
 	inputs: &InteractInputs,
 	side: Side,
 ) -> Option<InteractResult> {
-	// pzr:dev D514 the key finds doors and windows only: the window frames, curtains, seats, hutches, hooks, animals, hops, wall climbs, ladders and ropes of the original's table are built with their tasks, and so are the climb over a gate by a hold, the open door on the far edge of the next square, and the climb through a broken window
+	// pzr:dev D514 the key finds doors and windows only: the window frames, curtains, seats, hutches, hooks, animals, hops, wall climbs, ladders and ropes of the original's table are built with their tasks, and so are the climb over a gate by a hold and the open door on the far edge of the next square
 	if inputs.shift {
 		return None;
 	}
@@ -109,15 +109,22 @@ pub fn window_on_side(
 	window_on_edge(world, holder, north)
 }
 
-/// PI5, WI2 (measured): what the key does at a window of this state. A barricaded window, and a shut one that is permanently locked, give nothing (the
-/// Lua event fires instead). A shut window is opened by a tap and by a hold. An open window is shut by a tap and climbed through by a hold. A window that
-/// is broken, or has its glass out, is the traversal's: nothing is found here.
+/// PI5, WI2 (measured: the stock's trials of a window in each state, tap and hold, from the room and from outdoors): what the key does at a window of this
+/// state. A barricaded window gives nothing (the Lua event fires instead). A window with its glass out is climbed through by a tap and by a hold. A window
+/// whose glass is broken and left is climbed through by a hold and a tap does nothing. An open window is shut by a tap and climbed through by a hold. A
+/// shut window is opened by a tap and by a hold, unless it is permanently locked, which gives nothing.
 pub fn window_context(
 	window: &WindowState,
 	held: Held,
 ) -> Option<WindowContext> {
 	if window.barricade.is_some() {
 		return None;
+	}
+	if window.glass_removed {
+		return Some(WindowContext::ClimbThrough);
+	}
+	if window.smashed {
+		return held.is_hold().then_some(WindowContext::ClimbThrough);
 	}
 	if window.open {
 		return Some(if held.is_hold() {
@@ -126,7 +133,7 @@ pub fn window_context(
 			WindowContext::Close
 		});
 	}
-	if window.smashed || window.glass_removed || window.permanently_locked {
+	if window.permanently_locked {
 		return None;
 	}
 	Some(WindowContext::Open)
@@ -160,8 +167,8 @@ fn beats(
 #[cfg(test)]
 mod tests {
 	use super::*;
-	use pz_world::fake::{flat_catalog_with_values, FlatObject, FlatWorld};
 	use pz_world::ObjectKind;
+	use pz_world::fake::{FlatObject, FlatWorld, flat_catalog_with_values};
 
 	fn square(
 		x: i32,
@@ -310,9 +317,7 @@ mod tests {
 	#[test]
 	fn a_shut_window_is_found_from_both_sides_and_opens_for_a_tap_and_a_hold() {
 		let world = window_world();
-		for (standing, facing) in
-			[(square(8, 5), Facing8::West), (square(7, 5), Facing8::East)]
-		{
+		for (standing, facing) in [(square(8, 5), Facing8::West), (square(7, 5), Facing8::East)] {
 			for seconds in [0.1, 0.6] {
 				let found = decide(&world, &inputs(standing, facing, seconds)).expect("a window");
 				assert_eq!(
@@ -327,9 +332,10 @@ mod tests {
 		}
 	}
 
-	// spec: WI2: no result for a barricaded window, a shut perma-locked window or a broken one; the shift key takes the window result away too.
+	// spec: WI2: no result for a barricaded window or a shut perma-locked one; a tap at a window with its glass broken and left gives nothing; the shift
+	// key takes the window result away too.
 	#[test]
-	fn a_barricaded_perma_locked_or_broken_window_gives_nothing() {
+	fn a_barricaded_perma_locked_or_broken_window_gives_nothing_for_a_tap() {
 		let tap = Held {
 			seconds: 0.1,
 		};
@@ -356,6 +362,40 @@ mod tests {
 		assert!(decide(&world, &shifted).is_none());
 	}
 
+	// spec: TV1, WI2 (measured, 28 stock trials): a hold climbs through a window whose glass is broken, whether the sash is open or shut; a tap climbs
+	// through one whose glass is out and does nothing at one whose glass is left; a barricade stops both.
+	#[test]
+	fn a_broken_window_is_climbed_through_by_a_hold_and_one_with_its_glass_out_by_a_tap_too() {
+		let (tap, hold) = (
+			Held {
+				seconds: 0.1,
+			},
+			Held {
+				seconds: 0.6,
+			},
+		);
+		for open in [false, true] {
+			let smashed = WindowState {
+				open,
+				smashed: true,
+				..WindowState::default()
+			};
+			assert_eq!(window_context(&smashed, hold), Some(WindowContext::ClimbThrough));
+			assert_eq!(window_context(&smashed, tap), None);
+			let glass_out = WindowState {
+				glass_removed: true,
+				..smashed
+			};
+			assert_eq!(window_context(&glass_out, tap), Some(WindowContext::ClimbThrough));
+			assert_eq!(window_context(&glass_out, hold), Some(WindowContext::ClimbThrough));
+			let barred = WindowState {
+				barricade: Some(pz_world::Barricade::empty()),
+				..glass_out
+			};
+			assert_eq!(window_context(&barred, hold), None);
+		}
+	}
+
 	// spec: WI2: a locked window is opened by the key (a struggle outdoors), so the lock plays no part in the decision; an open window is shut by a tap and
 	// climbed through by a hold; a barricade stops both.
 	#[test]
@@ -364,17 +404,49 @@ mod tests {
 			locked: true,
 			..WindowState::default()
 		};
-		assert_eq!(window_context(&locked, Held { seconds: 0.1 }), Some(WindowContext::Open));
+		assert_eq!(
+			window_context(
+				&locked,
+				Held {
+					seconds: 0.1
+				}
+			),
+			Some(WindowContext::Open)
+		);
 		let open = WindowState {
 			open: true,
 			..WindowState::default()
 		};
-		assert_eq!(window_context(&open, Held { seconds: 0.1 }), Some(WindowContext::Close));
-		assert_eq!(window_context(&open, Held { seconds: 0.6 }), Some(WindowContext::ClimbThrough));
+		assert_eq!(
+			window_context(
+				&open,
+				Held {
+					seconds: 0.1
+				}
+			),
+			Some(WindowContext::Close)
+		);
+		assert_eq!(
+			window_context(
+				&open,
+				Held {
+					seconds: 0.6
+				}
+			),
+			Some(WindowContext::ClimbThrough)
+		);
 		let barred_open = WindowState {
 			barricade: Some(pz_world::Barricade::empty()),
 			..open
 		};
-		assert_eq!(window_context(&barred_open, Held { seconds: 0.1 }), None);
+		assert_eq!(
+			window_context(
+				&barred_open,
+				Held {
+					seconds: 0.1
+				}
+			),
+			None
+		);
 	}
 }

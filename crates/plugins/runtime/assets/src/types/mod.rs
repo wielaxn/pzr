@@ -1,6 +1,7 @@
 //! Plain data of the interface pictures and fonts, one type to a file.
 
 pub mod bitmap_font;
+pub mod builtin_font_page;
 pub mod fallback_chain;
 pub mod fallback_font;
 pub mod font_entry;

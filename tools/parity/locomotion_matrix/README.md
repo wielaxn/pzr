@@ -25,7 +25,7 @@ the reasons and the pose numbers per scenario (`severity_rules` in its meta; a b
 
 ## What is compared and what is left out
 
-See the docstring of `matrix.py`. Left out with a reason in the report: scenarios with no clean stock run (frame-time hitches), real key events (`keysmode_*`),
+See the docstring of `matrix.py`. Left out with a reason in the report: scenarios with no clean stock run (frame-time hitches), scenarios whose every clean stock run was played by a wounded character (listed apart as "stock state differs", neither match nor differ: a walk or run variable 0.1 or more under 0.8 and 0.65 outside trees, player-locomotion PL-B7), real key events (`keysmode_*`),
 scenarios whose keys differ from the script's (the script changed since the capture), scenarios with a weapon in hand (`equip`: our script runner has no equip event),
 and the stretch after the first obstacle (the stock climbs a fence or is held by a wall edge where ours is not) or after the first picture of a `pose_*` scenario.
 

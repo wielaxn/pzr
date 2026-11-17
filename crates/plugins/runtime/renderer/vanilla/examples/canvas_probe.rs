@@ -582,11 +582,13 @@ fn show(
 		origin: ((window.left - area.left) as u32, (window.top - area.top) as u32),
 		picture: (window.width as u32, window.height as u32),
 		window: size,
+		phase: (0, 0),
 		rules: *rules,
 		target: target.clone(),
 		polygon,
 		marker: Vec::new(),
 		bodies: Vec::new(),
+		weather: None,
 	});
 	read_texture(context, &target, size)
 }

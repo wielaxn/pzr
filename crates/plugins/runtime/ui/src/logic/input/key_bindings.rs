@@ -77,6 +77,11 @@ impl KeyBindings {
 		self.list.len()
 	}
 
+	/// The bindings, in the order the Lua added them.
+	pub fn iter(&self) -> impl Iterator<Item = &KeyBinding> {
+		self.list.iter()
+	}
+
 	pub fn is_empty(&self) -> bool {
 		self.list.is_empty()
 	}

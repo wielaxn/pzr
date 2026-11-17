@@ -7,6 +7,7 @@ use pz_climate::types::color_slot::ColorSlot;
 use pz_climate::types::float_channel_id::{FLOAT_CHANNEL_COUNT, FloatChannelId};
 use pz_climate::types::rgba::Rgba;
 use pz_climate::types::season_colour_key::{DayPart, SeasonColourKey};
+use pz_climate::weather_period::stage_kind::StageKind;
 use pz_lua::{ClassDef, Constant, Return};
 
 use crate::support::builder::ClassBuilder;
@@ -31,6 +32,7 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 	let b = colour_objects(b);
 	let b = channel_objects(b);
 	let b = controls(b);
+	let b = weather_calls(b);
 	with_constants(b.build())
 }
 
@@ -91,8 +93,15 @@ fn derived_getters(b: ClassBuilder) -> ClassBuilder {
 		})?;
 		Ok(Return::Float(snowing.unwrap_or(0.0)))
 	})
-	// pzr:dev D281 the snow on the ground is not modelled: the snow strength reads 0
-	.method("getSnowStrength", &[], "float", |_| Ok(Return::Float(0.0)))
+	.method("getSnowStrength", &[], "float", |c| {
+		Ok(Return::Float(with_climate(c.host, |m| m.snow_ground().strength())?))
+	})
+	.method("getSnowFracNow", &[], "float", |c| {
+		Ok(Return::Float(with_climate(c.host, |m| m.snow_ground().fraction())?))
+	})
+	.method("getPrecipitationIsSnow", &[], "boolean", |c| {
+		Ok(Return::Bool(with_climate(c.host, |m| m.snow().final_value())?))
+	})
 	.method("isUpdated", &[], "boolean", |c| {
 		Ok(Return::Bool(with_climate(c.host, |m| m.is_updated())?))
 	})
@@ -100,6 +109,95 @@ fn derived_getters(b: ClassBuilder) -> ClassBuilder {
 	.method("getSimplexOffsetB", &[], "float", |c| offset(c, |o| o.b))
 	.method("getSimplexOffsetC", &[], "float", |c| offset(c, |o| o.c))
 	.method("getSimplexOffsetD", &[], "float", |c| offset(c, |o| o.d))
+}
+
+/// The weather's own calls: the front, the thunder, the wind and the season the manager reads, and starting and stopping weather by hand.
+// pzr:dev D761 not built: the modded period builder, `startThunderCloud`, `triggerKateBobIntroStorm`, the `transmit*` calls, `getWindForceMovement` and `getClimateHistory`
+fn weather_calls(b: ClassBuilder) -> ClassBuilder {
+	let b = weather_objects(b);
+	let b = weather_readings(b);
+	weather_triggers(b)
+}
+
+fn weather_objects(b: ClassBuilder) -> ClassBuilder {
+	b.method("getGlobalLight", &[], "ClimateColorInfo", |c| {
+		climate_object(c.host, ClimateObject::ChannelColour(0))
+	})
+	.method("getNewFog", &[], "ClimateColorInfo", |c| {
+		climate_object(c.host, ClimateObject::ChannelColour(1))
+	})
+	.method("getThunderStorm", &[], "ThunderStorm", |c| {
+		climate_object(c.host, ClimateObject::Thunder)
+	})
+	.method("getClimateForecaster", &[], "ClimateForecaster", |c| {
+		climate_object(c.host, ClimateObject::Forecaster)
+	})
+}
+
+fn weather_readings(b: ClassBuilder) -> ClassBuilder {
+	b.method("getFrontStrength", &[], "float", |c| {
+		Ok(Return::Float(with_climate(c.host, |m| m.weather().front_strength())?))
+	})
+	.method("getIsThunderStorming", &[], "boolean", |c| {
+		Ok(Return::Bool(with_climate(c.host, |m| m.thunder().has_active_clouds())?))
+	})
+	.method("getWeatherInterference", &[], "float", |c| {
+		Ok(Return::Float(with_climate(c.host, |m| m.weather_interference())?))
+	})
+	.method("getSeasonId", &[], "int", |c| {
+		let date = c.host.world()?.clock().date();
+		Ok(Return::Int(i64::from(with_climate(c.host, |m| m.manager_season(date).0)?)))
+	})
+	.method("getSeasonProgression", &[], "float", |c| {
+		let date = c.host.world()?.clock().date();
+		Ok(Return::Float(with_climate(c.host, |m| m.manager_season(date).1)?))
+	})
+	.method("getWindPower", &[], "float", |c| {
+		Ok(Return::Float(with_climate(c.host, |m| m.value(FloatChannelId::WindIntensity))?))
+	})
+	.method("getWindAngleRadians", &[], "float", |c| {
+		Ok(Return::Float(with_climate(c.host, |m| m.wind_angle_degrees().to_radians())?))
+	})
+	.method("getWindSpeedMovement", &[], "float", |c| {
+		Ok(Return::Float(with_climate(c.host, |m| m.wind_speed_movement())?))
+	})
+	.method("getEnabledWeatherGeneration", &[], "boolean", |c| {
+		Ok(Return::Bool(with_climate(c.host, |m| m.is_weather_generation_enabled())?))
+	})
+	.method("setEnabledWeatherGeneration", &[BOOLEAN], "void", |c| {
+		let enabled = c.bool(0);
+		change_climate(c.host, |m| m.set_weather_generation_enabled(enabled))?;
+		nothing()
+	})
+}
+
+/// `triggerCustomWeather` and its like: the clock's reading is the moment the period starts.
+fn weather_triggers(b: ClassBuilder) -> ClassBuilder {
+	b.method("triggerCustomWeather", &[FLOAT, BOOLEAN], "boolean", |c| {
+		let (strength, warm) = (c.float32(0), c.bool(1));
+		let reading = c.host.world()?.clock().reading();
+		Ok(Return::Bool(change_climate(c.host, |m| {
+			m.trigger_custom_weather(&reading, strength, warm)
+		})?))
+	})
+	.method("triggerCustomWeatherStage", &[INT, FLOAT], "boolean", |c| {
+		let Some(stage) = StageKind::from_id(c.int32(0)) else {
+			return Ok(Return::Bool(false));
+		};
+		let hours = c.float32(1);
+		let reading = c.host.world()?.clock().reading();
+		Ok(Return::Bool(change_climate(c.host, |m| {
+			m.trigger_custom_weather_stage(&reading, stage, hours)
+		})?))
+	})
+	.method("triggerWinterIsComingStorm", &[], "boolean", |c| {
+		let reading = c.host.world()?.clock().reading();
+		Ok(Return::Bool(change_climate(c.host, |m| m.trigger_winter_is_coming_storm(&reading))?))
+	})
+	.method("stopWeatherAndThunder", &[], "void", |c| {
+		change_climate(c.host, |m| m.stop_weather())?;
+		nothing()
+	})
 }
 
 fn offset(

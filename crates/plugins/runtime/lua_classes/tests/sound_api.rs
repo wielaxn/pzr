@@ -563,7 +563,7 @@ fn stopping_a_playing_ui_sound_stops_it_with_the_fade_the_event_is_authored_with
 fn a_ui_sound_while_a_game_is_on_is_placed_at_the_listener_with_its_facing() {
 	let f = fixture();
 	let mut listener = Pose::at(10770.5, 10271.5, 0.0);
-	listener.forward = pz_audio::Vec3::new(-0.707_107, -0.707_107, 0.0);
+	listener.forward = pz_audio::Vec3::new(-std::f32::consts::FRAC_1_SQRT_2, -std::f32::consts::FRAC_1_SQRT_2, 0.0);
 	listener.up = pz_audio::Vec3::new(0.0, 0.0, 1.0);
 	f.api.sound().set_ui_listener(Some(listener));
 	f.run("getSoundManager():playUISound('UIClick')");

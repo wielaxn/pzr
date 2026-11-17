@@ -11,11 +11,12 @@ use pz_core::local_config::{oracle_install, repo_root};
 use pz_render_shared::ecs::SharedWorld;
 use pz_render_shared::frame::areas_to_load;
 use pz_render_shared::lighting::LiveClimate;
-use pz_render_shared::lighting::sky::sky_light_of;
+use pz_render_shared::lighting::sky::{climate_of, sky_light_of};
 use pz_render_shared::projection::{Camera, FollowedPosition};
 use pz_render_shared::rules::RenderRules;
 use pz_render_shared::scene::{SceneFile, Shot};
 use pz_render_shared::view::FrameMaker;
+use pz_render_shared::weather::WeatherOptions;
 use pz_render_shared::world::{
 	ErosionSetup, ModelledSight, OpenDoors, WorldLoad, WorldSeed, open_world,
 };
@@ -46,6 +47,27 @@ const ROWS: [(f64, u32); 11] = [
 	(23.02, 0xabb0b4),
 ];
 
+/// What a played game tells the picture of its sky at `hour`: the manager's light channels, with the colour, the desaturation and the moon of the
+/// measured clear day (a bare manager has no season colours: the game's Lua sets them, and the live game's own colour is checked in `weather_live`).
+fn live_climate_of(
+	manager: &ClimateManager,
+	hour: f64,
+) -> LiveClimate {
+	let rules = RenderRules {
+		fixed_hour_hundredths: Some((hour * 100.0).round() as u16),
+		..RenderRules::FAITHFUL
+	};
+	let day = climate_of(&shot(), &rules);
+	LiveClimate {
+		light_channels: manager.light_inputs(),
+		desaturation: day.desaturation,
+		global_light: [day.exterior.red, day.exterior.green, day.exterior.blue, day.exterior.alpha],
+		moon: manager.moon_float(START_DATE),
+		snow_target: None,
+		weather_options: WeatherOptions::DEFAULT,
+	}
+}
+
 fn shot() -> Shot {
 	SceneFile::parse(r#"{"x": 1}"#, "t").unwrap().shots().remove(0)
 }
@@ -59,12 +81,8 @@ fn sky_at(hour: f64) -> [u8; 3] {
 		age_hours: hour - AGE_ZERO_HOUR,
 	});
 	assert!(manager.is_updated());
-	let climate = LiveClimate {
-		light_channels: manager.light_inputs(),
-		hour_of_day: hour as f32,
-	};
 	let mut shot = shot();
-	climate.apply_to(&mut shot);
+	live_climate_of(&manager, hour).apply_to(&mut shot);
 	let light = sky_light_of(&shot, &RenderRules::FAITHFUL);
 	[light.blue, light.green, light.red]
 }
@@ -75,6 +93,7 @@ fn bytes_of(packed: u32) -> [u8; 3] {
 
 #[test]
 fn the_sky_of_each_probe_hour_is_the_probes() {
+	let mut misses = Vec::new();
 	for (hour, packed) in ROWS {
 		let ours = sky_at(hour);
 		let stock = bytes_of(packed);
@@ -86,8 +105,11 @@ fn the_sky_of_each_probe_hour_is_the_probes() {
 		};
 		let worst = ours.iter().zip(stock).map(|(got, want)| got.abs_diff(want)).max().unwrap();
 		eprintln!("{hour:5.2}: ours {ours:02x?} stock {stock:02x?} (worst {worst})");
-		assert!(worst <= tolerance, "hour {hour}: ours {ours:02x?} against {stock:02x?}");
+		if worst > tolerance {
+			misses.push(format!("hour {hour}: ours {ours:02x?} against {stock:02x?}"));
+		}
 	}
+	assert!(misses.is_empty(), "{misses:?}");
 }
 
 #[test]
@@ -114,10 +136,7 @@ fn mean_light_at(
 		hour_of_day: hour,
 		age_hours: hour - AGE_ZERO_HOUR,
 	});
-	maker.set_live_climate(Some(LiveClimate {
-		light_channels: manager.light_inputs(),
-		hour_of_day: hour as f32,
-	}));
+	maker.set_live_climate(Some(live_climate_of(&manager, hour)));
 	let install = oracle_install().ok()?;
 	let path = repo_root().join("tools/oracle/screen_scenes/r_light_dark.json");
 	let shot = SceneFile::from_path(&path).ok()?.shots().into_iter().next()?;
@@ -178,3 +197,4 @@ fn the_picture_of_the_start_square_changes_with_the_hour() {
 	assert!(at(3.0) < 0.5 * at(12.0), "the night is far darker than noon");
 	assert!((at(9.0) - at(12.0)).abs() < 1.0, "the day is one light from 07:00 to 21:00");
 }
+

@@ -89,6 +89,7 @@ mod tests {
 			},
 			footprint,
 			own_tile: (0, 0, 0),
+			shadow: None,
 		}
 	}
 

@@ -114,6 +114,31 @@ fn named_lookups(class: StateClass<ClientState>) -> StateClass<ClientState> {
 		.static_fn("getItemNameFromFullType", &[TEXT], "String", |c| {
 			Ok(item_name_from_full_type(c, c.text(0).unwrap_or_default()))
 		})
+		.static_fn("getItemDisplayName", &[TEXT], "String", |c| {
+			Ok(item_display_name(c, c.text(0).unwrap_or_default()))
+		})
+}
+
+/// The module an item name without one is looked up in.
+const DEFAULT_ITEM_MODULE: &str = "Base";
+
+/// `getItemDisplayName`: the text of an item's type; a name with no item behind it comes back as it was given (measured with a name of no item, and with a
+/// type and a short name of an item); a name without a module is looked up in the base module.
+pub(crate) fn item_display_name(
+	c: &Cx<'_, '_, ClientState>,
+	name: &str,
+) -> Return {
+	let full_type = if name.contains('.') {
+		name.to_owned()
+	} else {
+		format!("{DEFAULT_ITEM_MODULE}.{name}")
+	};
+	let exists = c.state.items.borrow().position_of(&full_type).is_some();
+	if exists {
+		item_name_from_full_type(c, &full_type)
+	} else {
+		Return::Text(name.to_owned())
+	}
 }
 
 /// K3: the text of an item's full type; the script's own name when the table has none, and the full type when there is no such item. A name with no

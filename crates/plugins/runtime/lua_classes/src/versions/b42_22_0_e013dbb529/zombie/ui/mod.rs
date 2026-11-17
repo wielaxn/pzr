@@ -1,5 +1,7 @@
 //! The classes of the package `zombie.ui`, one file per class: the interface elements and the manager of the root list.
 
+#[path = "Clock.rs"]
+pub mod clock;
 #[path = "MoodlesUI.rs"]
 pub mod moodles_ui;
 #[path = "NewHealthPanel.rs"]

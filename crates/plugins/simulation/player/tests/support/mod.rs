@@ -15,7 +15,7 @@ use pz_items::inventory::ItemStore;
 use pz_items::quirks::Quirks;
 use pz_items::ItemsPlugin;
 use pz_player::logic::keys::MoveKeys;
-use pz_player::{player_movement, PlayerKeys, PlayerPlugin, WallClearance};
+use pz_player::{player_movement, PathFollowPlugin, PlayerKeys, PlayerPlugin, WallClearance};
 use pz_stages::SimStage;
 use pz_time::{SimMode, UpdatePacing};
 use pz_world::fake::{flat_catalog, FlatObject};
@@ -80,6 +80,22 @@ impl PlayerApp {
 		terrain: Terrain,
 		start: (f64, f64),
 	) -> PlayerApp {
+		PlayerApp::made(terrain, start, false)
+	}
+
+	/// The app with the path service and the player's path follower, over a hand-built world.
+	pub fn walking(
+		world: FlatWorld,
+		start: (f64, f64),
+	) -> PlayerApp {
+		PlayerApp::made(Terrain::new(world), start, true)
+	}
+
+	fn made(
+		terrain: Terrain,
+		start: (f64, f64),
+		path_follow: bool,
+	) -> PlayerApp {
 		let options = SimOptions::default();
 		let mut app = App::new(&SimStage::ALL);
 		app.resources.insert(
@@ -91,6 +107,9 @@ impl PlayerApp {
 		app.add_plugin(ActorsPlugin);
 		app.add_plugin(WorldPlugin::with_terrain(terrain));
 		app.add_plugin(PlayerPlugin);
+		if path_follow {
+			app.add_plugin(PathFollowPlugin);
+		}
 		let mut runner = app.finish().expect("the plugins plan");
 		let bundle = {
 			let mut items = runner.resources.write::<ItemStore>().expect("the item store");

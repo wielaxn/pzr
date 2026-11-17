@@ -41,6 +41,9 @@ pub struct SquareLights {
 	vision_shadow_level: Option<Level>,
 }
 
+/// One square's place, its four floor vertex colours and its four colours at the top of the wall.
+pub type SquareVertices = ((i32, i32), [Light; 4], [Light; 4]);
+
 impl SquareLights {
 	/// Every sprite at full strength: the lighting is switched off.
 	pub fn everything_lit(seen: SeenSquares) -> SquareLights {
@@ -126,7 +129,7 @@ impl SquareLights {
 		let role = match lit_as {
 			LitAs::Floor => LightRole::Floor,
 			LitAs::Wall(_) => LightRole::Wall,
-			LitAs::Object | LitAs::Ambient => LightRole::Object,
+			LitAs::Object | LitAs::Ambient | LitAs::Unlit => LightRole::Object,
 		};
 		self.lit_by_the_grids(place, lit_as, north_corner).of_role(role)
 	}
@@ -143,6 +146,9 @@ impl SquareLights {
 		if lit_as == LitAs::Ambient {
 			return SpriteLight::uniform(self.ambient);
 		}
+		if lit_as == LitAs::Unlit {
+			return SpriteLight::FULL;
+		}
 		let Some(grid) = grids.get(&level) else {
 			return SpriteLight::FULL;
 		};
@@ -152,7 +158,7 @@ impl SquareLights {
 			return SpriteLight::FULL;
 		};
 		match lit_as {
-			LitAs::Object | LitAs::Ambient => SpriteLight::uniform(colour),
+			LitAs::Object | LitAs::Ambient | LitAs::Unlit => SpriteLight::uniform(colour),
 			LitAs::Floor => SpriteLight::floor(
 				vertices,
 				((north_corner.0 - HALF_TILE_WIDTH_PIXELS) as f32, north_corner.1 as f32),
@@ -186,6 +192,20 @@ impl SquareLights {
 		grid.area()
 			.squares()
 			.filter_map(|(x, y)| Some(((x, y), grid.square_light(x, y)?)))
+			.collect()
+	}
+
+	/// The floor vertex colours and the colours at the top of the wall of every square the grid of `level` shows, with its place.
+	pub fn vertices_of_level(
+		&self,
+		level: Level,
+	) -> Vec<SquareVertices> {
+		let Some(grid) = self.grids.as_ref().and_then(|grids| grids.get(&level)) else {
+			return Vec::new();
+		};
+		grid.area()
+			.squares()
+			.filter_map(|(x, y)| Some(((x, y), grid.floor_vertices(x, y)?, grid.upper_vertices(x, y)?)))
 			.collect()
 	}
 

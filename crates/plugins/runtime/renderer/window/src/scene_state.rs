@@ -23,6 +23,7 @@ use pz_render_shared::types::flagged_view::FlaggedView;
 use pz_render_shared::types::posed_body::PosedBody;
 use pz_render_shared::types::vision_casters::VisionCasters;
 use pz_render_shared::view::{ViewDescription, ViewStart};
+use pz_render_shared::weather::{LiveWeather, PartOfCanvas, WeatherFrame};
 
 use crate::display::Display;
 use crate::logic::body_at_show::body_for_pass;
@@ -45,6 +46,9 @@ pub const REST_AFTER_MOTION: Duration = Duration::from_millis(100);
 // fitted: 3 chosen by hand (the newest, and two that may reach what a window-sized newest one does not); not measured; replace with a rule when found.
 /// How many of the canvases the scene thread drew are kept to show passes from.
 const CANVASES_KEPT: usize = 3;
+/// How long after the weather stopped being drawn the pictures are still composed anew each pass: the layers fade out by their steps (200 updates of
+/// the stock, about 8 seconds at the stock's rate), and a picture that is not composed again would hold the rain where it was.
+const WEATHER_FADE_OUT: Duration = Duration::from_secs(12);
 /// The pose serial a request carries while the window draws the body: the pose changes every update, and none of them may ask for a picture.
 pub const BODY_AT_SHOW_SERIAL: u64 = u64::MAX;
 
@@ -58,11 +62,15 @@ pub struct ComposedFrom {
 	/// The size of the part in canvas pixels: a zoom step changes it while the origin may stay.
 	picture: (u32, u32),
 	window: (u32, u32),
+	/// The window pixels the part sits right of its whole pixel, when it is zoomed in by a whole number.
+	phase: (i32, i32),
 	marker: Vec<MarkerDraw>,
 	/// The signature of each body drawn over the part.
 	bodies: Vec<u64>,
 	/// What the polygon laid over the part was cast from: the view of the part, the casters it was read over and the look it was cast along.
 	polygon: Option<PolygonSignature>,
+	/// The pass the picture was composed in while the weather runs: the layers move every pass, so each pass composes anew (none: no weather).
+	weather_pass: Option<u64>,
 }
 
 /// Where a shown picture came from: a canvas moved to the camera of the pass, or the picture the scene thread answered for its own camera.
@@ -145,6 +153,9 @@ pub struct SceneState {
 	/// The sky of the game as the pass found it, and as the last request was made: a sky that changed under the same camera is drawn again.
 	live_climate: Option<LiveClimate>,
 	last_live_climate: Option<LiveClimate>,
+	/// The weather of the game as the pass found it, and the time until which the pictures are composed each pass for it.
+	live_weather: Option<LiveWeather>,
+	weather_until: Option<Instant>,
 	/// Passes that asked so far.
 	passes: u64,
 	/// The camera of the pass being shown: what the picture is made for.
@@ -235,6 +246,34 @@ impl SceneState {
 		climate: Option<LiveClimate>,
 	) {
 		self.live_climate = climate;
+	}
+
+	/// Notes the weather the game holds in this pass: while it draws anything, and for a while after, each pass composes its picture anew (the layers
+	/// move by the time between passes).
+	// pzr:dev D1001 each pass composes anew while the weather draws anything and for 12 seconds after, so the layers move and fade out between canvases
+	pub fn note_live_weather(
+		&mut self,
+		weather: Option<LiveWeather>,
+		now: Instant,
+	) {
+		self.live_weather = weather;
+		if weather.is_some_and(|weather| weather.is_drawn()) {
+			self.weather_until = Some(now + WEATHER_FADE_OUT);
+		}
+	}
+
+	/// The weather frame to lay over `part` of the canvas `canvas`, when the weather runs or is still fading out and the canvas holds its facts.
+	fn weather_over(
+		&self,
+		canvas: &Canvas,
+		part: &PartOfCanvas,
+	) -> Option<Arc<WeatherFrame>> {
+		let live = self.live_weather?;
+		let still_drawn = self.weather_until.is_some_and(|until| Instant::now() < until);
+		if !still_drawn {
+			return None;
+		}
+		Some(Arc::new(canvas.weather.as_ref()?.over_part(&live, part)))
 	}
 
 	/// Asks the scene thread to draw `description` unless it is the camera asked for last over the same world and sky. `body_left` says the window draws
@@ -601,9 +640,24 @@ pub fn picture_to_show(
 		origin: part_origin(&candidate.canvas.area, &candidate.picture),
 		picture: (candidate.picture.width as u32, candidate.picture.height as u32),
 		window,
+		phase: candidate.shown_for.picture_phase(),
 		marker: marker.to_vec(),
 		bodies: candidate.bodies.iter().map(|body| body.signature).collect(),
 		polygon: state.polygon_signature(&candidate.shown_for),
+		weather_pass: None,
+	};
+	let weather = state.weather_over(
+		&candidate.canvas,
+		&PartOfCanvas {
+			origin: from.origin,
+			picture: from.picture,
+			camera_offset: (candidate.picture.left as f32, candidate.picture.top as f32),
+			zoom: candidate.shown_for.zoom as f32,
+		},
+	);
+	let from = ComposedFrom {
+		weather_pass: weather.as_ref().map(|_| state.passes),
+		..from
 	};
 	if composed.as_ref() == Some(&from) {
 		return None;
@@ -614,11 +668,13 @@ pub fn picture_to_show(
 		origin: from.origin,
 		picture: from.picture,
 		window,
+		phase: from.phase,
 		rules: rules_for_zoom(rules, candidate.shown_for.zoom),
 		target: display.picture_target().clone(),
 		polygon: state.polygon_over(&candidate.shown_for),
 		marker: marker.to_vec(),
 		bodies: candidate.bodies,
+		weather,
 	};
 	*composed = Some(from);
 	let picture_age_passes = match candidate.source {

@@ -41,6 +41,9 @@ solo:onItemClick(solo.panels[1], 0, 0)
 solo:clickPlay()
 "#;
 
+/// Tests of one file run side by side: each takes a folder of its own.
+static NEXT_CACHE: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
+
 struct Game {
 	menu: LuaMenu,
 	step: u32,
@@ -130,7 +133,11 @@ fn started() -> Option<Game> {
 		eprintln!("skipped: no .local/lua-api/surface.txt");
 		return None;
 	}
-	let cache = std::env::temp_dir().join(format!("pz-key-ring-{}", std::process::id()));
+	let cache = std::env::temp_dir().join(format!(
+		"pz-key-ring-{}-{}",
+		std::process::id(),
+		NEXT_CACHE.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+	));
 	let _ = std::fs::remove_dir_all(&cache);
 	std::fs::create_dir_all(cache.join("Lua")).expect("the cache folder");
 	let words = ["pz-client".to_owned(), format!("-cachedir={}", cache.display())];
@@ -195,7 +202,7 @@ fn lua_errors(game: &Game) -> Vec<String> {
 
 #[test]
 fn the_key_ring_a_new_game_starts_with_holds_nothing_but_what_it_accepts() {
-	let Some(mut game) = started() else {
+	let Some(game) = started() else {
 		return;
 	};
 	game.lua(NAMES_OF);
@@ -214,7 +221,7 @@ fn the_key_ring_a_new_game_starts_with_holds_nothing_but_what_it_accepts() {
 
 #[test]
 fn the_key_ring_takes_exactly_the_items_the_stocks_accept_rule_lets_in() {
-	let Some(mut game) = started() else {
+	let Some(game) = started() else {
 		return;
 	};
 	game.lua(NAMES_OF);
@@ -251,7 +258,7 @@ fn the_key_ring_takes_exactly_the_items_the_stocks_accept_rule_lets_in() {
 
 #[test]
 fn adding_an_item_to_the_key_ring_does_not_ask_the_rule_as_in_the_stock() {
-	let Some(mut game) = started() else {
+	let Some(game) = started() else {
 		return;
 	};
 	game.lua(RING_AND_ITEMS);
@@ -556,4 +563,119 @@ fn a_container_item_a_fill_spawns_holds_only_what_its_own_list_gives() {
 			"bottle openers per ring: stock {stock_rate}, ours {ours_rate}"
 		);
 	}
+}
+
+/// Selects the container of an item of the inventory in the shipped inventory page, as a click on its button at the side of the page does.
+fn open_item_container_in_page(
+	game: &mut Game,
+	item_type: &str,
+) {
+	game.lua(&format!(
+		"local page = getPlayerInventory(0)
+		 page:refreshBackpacks()
+		 for _, button in ipairs(page.backpacks) do
+			local item = button.inventory:getContainingItem()
+			if item and item:getType() == '{item_type}' then page:onBackpackClick(button) break end
+		 end"
+	));
+	game.frames(10);
+}
+
+#[test]
+fn opening_the_key_ring_and_a_bag_in_the_inventory_page_rolls_no_loot_into_them() {
+	let Some(mut game) = started() else {
+		return;
+	};
+	open_pages(&mut game);
+	game.lua(NAMES_OF);
+	game.lua(RING_AND_ITEMS);
+	game.lua(
+		"local inv = getSpecificPlayer(0):getInventory()
+		 local bag = inv:AddItem('Base.Bag_Schoolbag')
+		 getSpecificPlayer(0):setClothingItem_Back(bag)
+		 PZR_BAG = bag:getInventory()",
+	);
+	let ring_before = names(&game.text("PZR_NAMES(PZR_RING)"));
+	let bag_before = names(&game.text("PZR_NAMES(PZR_BAG)"));
+	for _ in 0..3 {
+		open_item_container_in_page(&mut game, "KeyRing");
+		assert_eq!(
+			game.text("tostring(getPlayerInventory(0).inventoryPane.inventory == PZR_RING)"),
+			"true",
+			"the page shows the key ring"
+		);
+		open_item_container_in_page(&mut game, "Bag_Schoolbag");
+		assert_eq!(
+			game.text("tostring(getPlayerInventory(0).inventoryPane.inventory == PZR_BAG)"),
+			"true",
+			"the page shows the bag"
+		);
+	}
+	assert_eq!(names(&game.text("PZR_NAMES(PZR_RING)")), ring_before, "the key ring");
+	assert_eq!(names(&game.text("PZR_NAMES(PZR_BAG)")), bag_before, "the bag");
+	assert!(lua_errors(&game).is_empty(), "{:?}", lua_errors(&game));
+}
+
+/// The stock's fill (`inv_inner_fill`, 300 fills each): a container on no square, such as the inside of a held or a loose bag, spawns nothing; a shelf on a
+/// square does.
+#[test]
+fn a_fill_spawns_nothing_into_the_inside_of_a_bag_item_and_something_into_a_shelf() {
+	let Some(mut game) = started() else {
+		return;
+	};
+	game.stand_at(10597.5, 10240.5);
+	let spawned = game.text(
+		"(function()
+			local square = getCell():getGridSquare(10597, 10240, 0)
+			local player = getSpecificPlayer(0)
+			local function fills(make)
+				local made = 0
+				for _ = 1, 150 do
+					local box = make()
+					ItemPicker.fillContainer(box, player)
+					made = made + box:getItems():size()
+				end
+				return made
+			end
+			local out = {}
+			for _, full in ipairs({'Base.KeyRing', 'Base.Bag_Schoolbag', 'Base.Wallet'}) do
+				out[#out + 1] = full .. '=' .. fills(function() return instanceItem(full):getInventory() end)
+				out[#out + 1] = full .. '.held=' .. fills(function() return player:getInventory():AddItem(full):getInventory() end)
+			end
+			out[#out + 1] = 'shelves=' .. fills(function() local box = ItemContainer.new('shelves', square, nil) box:setSourceGrid(square) return box end)
+			return table.concat(out, ' ')
+		end)()",
+	);
+	for entry in spawned.split(' ') {
+		let (name, count) = entry.split_once('=').expect("a count");
+		let count: i32 = count.parse().expect("a number");
+		if name == "shelves" {
+			assert!(count > 0, "a shelf on a square is filled: {spawned}");
+		} else {
+			assert_eq!(count, 0, "{name} spawned items: {spawned}");
+		}
+	}
+	let explored = game.text("tostring(instanceItem('Base.KeyRing'):getInventory():isExplored())");
+	assert_eq!(explored, "false");
+}
+
+/// The ring a new game gives the character is named after the character in the stock's format: the forename and the surname of the description, never a name
+/// with both blank.
+#[test]
+fn the_key_ring_is_named_after_the_played_character() {
+	let Some(game) = started() else {
+		return;
+	};
+	let forename = game.text("getSpecificPlayer(0):getDescriptor():getForename()");
+	let surname = game.text("getSpecificPlayer(0):getDescriptor():getSurname()");
+	assert!(
+		!forename.is_empty() && !surname.is_empty(),
+		"the character is called '{forename} {surname}'"
+	);
+	let ring_name = game.text(
+		"(function() local inv = getSpecificPlayer(0):getInventory() for i = 0, inv:getItems():size() - 1 do local item = inv:getItems():get(i) if item:getType() == 'KeyRing' then return item:getName() end end end)()",
+	);
+	let expected = game.text(&format!("getText('IGUI_KeyRingName', '{forename}', '{surname}')"));
+	assert_eq!(ring_name, expected);
+	assert!(ring_name.contains(&forename) && ring_name.contains(&surname), "{ring_name}");
 }

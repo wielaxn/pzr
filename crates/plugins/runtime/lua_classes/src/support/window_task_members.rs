@@ -1,5 +1,5 @@
-//! `openWindow`, `closeWindow` and `faceThisObject` of a character: what the shipped open-window and close-window actions ask of the engine (spec:
-//! sim/world-interaction.md WI12, WI16).
+//! `openWindow`, `closeWindow`, `climbThroughWindow` and `faceThisObject` of a character: what the shipped open-window, close-window and climb-through actions
+//! ask of the engine (spec: sim/world-interaction.md WI12, WI16; sim/player-traversal.md TV10).
 
 use pz_actors::WindowTaskKind;
 use pz_lua::{Exception, ParamType, Return};
@@ -8,16 +8,16 @@ use crate::support::builder::{ClassBuilder, Ctx};
 use crate::support::character_calls::player;
 use crate::support::params::nothing;
 use crate::support::target::Target;
-use crate::support::window_calls::{WindowPlace, face_window, give_task};
+use crate::support::window_calls::{WindowPlace, face_window, give_climb, give_task};
 
 /// Adds the calls to `IsoGameCharacter`.
 pub fn window_task_members(b: ClassBuilder) -> ClassBuilder {
-	b.method("openWindow", &[ParamType::Object], "void", |c| start(c, WindowTaskKind::Open)).method(
-		"closeWindow",
-		&[ParamType::Object],
-		"void",
-		|c| start(c, WindowTaskKind::Close),
-	)
+	b.method("openWindow", &[ParamType::Object], "void", |c| start(c, WindowTaskKind::Open))
+		.method("closeWindow", &[ParamType::Object], "void", |c| start(c, WindowTaskKind::Close))
+		.method("climbThroughWindow", &[ParamType::Object], "void", |c| {
+			give_climb(c.host, player(c)?, window_arg(c)?)?;
+			nothing()
+		})
 }
 
 /// The window the first argument names.

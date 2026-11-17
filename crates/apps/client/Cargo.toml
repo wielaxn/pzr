@@ -11,6 +11,8 @@ workspace = true
 [dependencies]
 # The scheduler core of this tree.
 pz-entities = { path = "../../core" }
+# The video modes of the display the options screens list, asked before the window exists; the tests build the window plugin.
+pz-platform = { path = "../../plugins/core/window" }
 # The window's half of the renderer (the frame runner, the scene thread, the swapchain, the presentation systems), the view and its keys,
 # and the sound start-up: the client only wires them.
 pz-render-window = { path = "../../plugins/runtime/renderer/window" }
@@ -55,6 +57,7 @@ pz-core = { path = "../../libs/core" }
 clap = { workspace = true }
 # The stock layer of the command line: the stock's arguments from one table, in front of the word `pzr`.
 pz-cli = { path = "../../libs/cli" }
+pz-install-finder = { path = "../../libs/install-finder" }
 # The run report and the play summaries are JSON; licence MIT OR Apache-2.0.
 serde_json = "1"
 
@@ -76,11 +79,14 @@ alloc-glibc-trim = ["pz-allocator/glibc-trim"]
 alloc-glibc-tuned = ["pz-allocator/glibc-tuned"]
 
 [dev-dependencies]
-# The tests build the window and input plugins.
-pz-platform = { path = "../../plugins/core/window" }
+# The save test reads the player database of the folder a game wrote.
+pz-save = { path = "../../libs/save" }
+# The tests build the input plugin.
 pz-input = { path = "../../plugins/core/input" }
 # The test that a game holds one world counts the builds of the process.
 pz-world = { path = "../../plugins/simulation/world", features = ["build-counter"] }
+# The test that the title screen plays its video finds the install's video runtime by the same path the client loads.
+pz-video = { path = "../../plugins/runtime/video" }
 
 [[bin]]
 name = "pz-client"

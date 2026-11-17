@@ -145,6 +145,21 @@ fn a_paused_game_ignores_the_zoom_keys() {
 	assert_eq!(state.target_level, 1.0);
 }
 
+/// Z7b, the stock's probe `CL_cleanup` (2026-11-15): the wheel zooms while the game is paused, with the Escape menu open as with none; only the zoom keys stand
+/// still. Two notches up at the stock's resting zoom give the level 0.5, here the two levels below 1.
+#[test]
+fn a_paused_game_still_zooms_with_the_wheel() {
+	let mut runner = runner();
+	let me = played_at(100.0, 100.0);
+	frame(&mut runner, 1000.0, me, vec![]);
+	runner.resources.write::<CameraWorld>().expect("world").game_paused = true;
+	let notch = |at: f64| RawInputEvent::analog(PhysicalKey::MouseWheelY, 1.0, at, DEVICE_ID_MOUSE);
+	let first = frame(&mut runner, 1017.0, me, vec![notch(1017.0)]);
+	assert_eq!(first.target_level, 0.75);
+	let second = frame(&mut runner, 1100.0, me, vec![notch(1100.0)]);
+	assert_eq!(second.target_level, 0.5);
+}
+
 /// P3, P9: the right mouse button is an aim input, and the pan slides toward the mouse at the edge of the window.
 #[test]
 fn the_right_mouse_button_aims_and_pans_toward_the_mouse() {

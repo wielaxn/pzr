@@ -1,0 +1,27 @@
+[package]
+name = "pz-install-finder"
+description = "Finds the player's own Steam copy of the game by reading Steam's files, checks it against the pinned build, and remembers a folder the player points at (spec mods/pzr-layout.md, section 6)."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+# Not `workspace = true`: the workspace forbids `unsafe`, and the Windows registry read (`src/registry.rs`, built on Windows only) is a
+# foreign call. `deny` keeps every other module free of `unsafe`; only that one module allows it. The cargo lint matches the workspace table.
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.cargo]
+unused_dependencies = "allow"
+
+[dependencies]
+# The one SHA-256 helper of the workspace (the jar's identity).
+pz-core = { path = "../core" }
+
+[target.'cfg(windows)'.dependencies]
+# `HKCU\Software\Valve\Steam` and `HKLM\SOFTWARE\WOW6432Node\Valve\Steam`, read only. Already in the build through the window and logging
+# crates. Licence: MIT OR Apache-2.0.
+windows-sys = { version = "0.61", features = ["Win32_System_Registry", "Win32_Foundation"] }
+
+[build-dependencies]
+# Reads `research-lock.json` at build time to make the pin table.
+serde_json = "1"

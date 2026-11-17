@@ -32,8 +32,18 @@ pub fn sandbox_presets(cache: &Path) -> Vec<String> {
 	names
 }
 
+/// Every saved game as `<game mode>/<world>`, the way the load screen names it, in the order of their names.
+pub fn saved_game_names(cache: &Path) -> Vec<String> {
+	let saves = cache.join(SAVES_FOLDER);
+	saved_games(cache)
+		.iter()
+		.filter_map(|path| path.strip_prefix(&saves).ok())
+		.map(|relative| relative.to_string_lossy().replace('\\', "/"))
+		.collect()
+}
+
 /// The full path of every saved game, `Saves/<game mode>/<world>`, in the order of their names.
-pub fn saved_games(cache: &Path) -> Vec<PathBuf> {
+fn saved_games(cache: &Path) -> Vec<PathBuf> {
 	let saves = cache.join(SAVES_FOLDER);
 	let mut worlds = Vec::new();
 	for mode in read_names(&saves) {

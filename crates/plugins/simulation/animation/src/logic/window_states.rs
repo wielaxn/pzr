@@ -10,6 +10,9 @@ pub const OPEN_WINDOW_STATE: &str = "openwindow";
 /// The state the machine is in while a window shuts.
 pub const CLOSE_WINDOW_STATE: &str = "closewindow";
 
+/// The event that leaves the gait's state for the climb through a window (player-traversal TV10).
+pub const CLIMB_WINDOW_EVENT: &str = "EventClimbWindow";
+
 /// The flags the two states stay in while they are true (`bOpenWindow` and `bCloseWindow` are the states' exit conditions).
 pub const OPEN_WINDOW_FLAG: &str = "bOpenWindow";
 pub const CLOSE_WINDOW_FLAG: &str = "bCloseWindow";

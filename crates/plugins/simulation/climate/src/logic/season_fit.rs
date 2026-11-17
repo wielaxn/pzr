@@ -3,7 +3,8 @@
 //! The spec takes the season values as inputs and leaves their rule open (QUESTIONS sim.climate.season.001). What the oracle gives:
 //! - **derived** (spec C3 and erosion R40 to R42 name the mechanism): the day share is a triangle between the winter and summer solstice
 //!   (22 December and 22 June); the mean temperature follows a cosine between the coldest and the hottest temperature of the `Temperature`
-//!   setting, hottest 31 days after the summer solstice; the high noon is 12.5.
+//!   setting, hottest 31 days after the summer solstice; the high noon is the middle of the day's light (measured on the sky colour: the day
+//!   colour holds until two hours after it; the 12.5 of calendar-climate C3 does not fit it, QUESTIONS sim.climate.highnoon.001).
 //! - **fitted** (no rule is known): the amplitude and offset of that cosine, and dawn and dusk as the first and third harmonics of the year.
 //!   Fitted on the probe days of 1993 (the 13 monthly samples `l1_*` for dawn and dusk, the 86 consecutive days `k7_climate` for the mean).
 //!   Hold-out: dawn and dusk fitted on the monthly samples alone read the 86 days within 0.023 and 0.027 hours; the mean fitted on one half of
@@ -25,8 +26,6 @@ const SUMMER_SOLSTICE_DAY: f64 = 172.0;
 const SOLSTICE_SPAN_DAYS: f64 = 183.0;
 /// C3 (source only): the hottest day comes this many days after the summer solstice.
 const HOTTEST_DAY_LAG_DAYS: f64 = 31.0;
-/// The hour of high noon (C3).
-const HIGH_NOON_HOUR: f64 = 12.5;
 /// fitted: the cosine's amplitude as a multiple of half the temperature range, and its offset from the middle of the range, in degrees.
 const MEAN_AMPLITUDE_SCALE: f64 = 1.0318;
 const MEAN_OFFSET_DEGREES: f64 = -0.0689;
@@ -95,12 +94,13 @@ pub fn season_day(
 	range: TemperatureRange,
 ) -> SeasonDay {
 	let day = curve_day(date, offset_days);
+	let (dawn, dusk) = (DAWN_CURVE.at(day), DUSK_CURVE.at(day));
 	SeasonDay {
-		dawn: DAWN_CURVE.at(day),
-		dusk: DUSK_CURVE.at(day),
+		dawn,
+		dusk,
 		mean_temperature: mean_temperature(day, range),
 		day_share: day_share(day),
-		high_noon: HIGH_NOON_HOUR,
+		high_noon: (dawn + dusk) / 2.0,
 	}
 }
 

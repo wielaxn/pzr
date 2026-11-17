@@ -8,6 +8,7 @@ use crate::rules::RenderRules;
 use crate::types::canvas_depth::CanvasDepth;
 use crate::types::posed_body::PosedBody;
 use crate::view::WorldPainter;
+use crate::weather::WeatherFrame;
 
 /// The device of the view. The program that opens the GPU fills it; without it the canvas systems do not run and the app makes frames
 /// and maps only.
@@ -41,6 +42,10 @@ pub struct Show {
 	/// The size of the world picture of the window in the canvas.
 	pub picture: (u32, u32),
 	pub window: (u32, u32),
+	/// The window pixels the picture sits right of the whole pixel its origin names, when it is zoomed in by a whole number and read by nearest
+	/// (`ViewDescription::picture_phase`): each window pixel takes the pixel of the picture that lies under it once the picture is moved by this
+	/// much. (0, 0) at zoom 1 and wherever the camera stands on a whole pixel.
+	pub phase: (i32, i32),
 	pub rules: RenderRules,
 	pub target: wgpu::Texture,
 	/// The vision polygon cast for the camera of this part, laid over the part's floors before anything is drawn over them (none: no polygon).
@@ -50,6 +55,9 @@ pub struct Show {
 	/// The bodies the picture's canvas leaves out, drawn over the part of the canvas before the final pass, at the places and in the poses of
 	/// the pass that shows them (the host's player layer; empty when the canvas holds the body).
 	pub bodies: Vec<PosedBody>,
+	/// The weather laid over the part before the bodies are drawn: the layers of the climate of this frame over the facts of the canvas (none: clear
+	/// weather, or a picture of a scene without weather).
+	pub weather: Option<Arc<WeatherFrame>>,
 }
 
 /// What the Compose stage puts on the target next. The host puts a request in before it ticks; the system that draws it takes it out.

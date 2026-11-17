@@ -469,7 +469,8 @@ OBJCOL_FILES = (("objcol", Path(__file__).resolve().parents[3] / ".local" / "obj
                 ("objcolb", Path(__file__).resolve().parents[3] / ".local" / "object_collision" / "targets_b.json"),
                 ("furn", Path(__file__).resolve().parents[3] / ".local" / "object_collision" / "targets_furn.json"),
                 ("furn2", Path(__file__).resolve().parents[3] / ".local" / "object_collision" / "targets_furn2.json"),
-                ("furn3", Path(__file__).resolve().parents[3] / ".local" / "object_collision" / "targets_furn3.json"))
+                ("furn3", Path(__file__).resolve().parents[3] / ".local" / "object_collision" / "targets_furn3.json"),
+                ("porch", Path(__file__).resolve().parents[3] / ".local" / "object_collision" / "targets_porch.json"))
 OBJCOL_KEYS = {"E": "SD", "W": "WA", "S": "SA", "N": "WD"}
 OBJCOL_VECTOR = {"E": (1.0, 0.0), "W": (-1.0, 0.0), "S": (0.0, 1.0), "N": (0.0, -1.0)}
 OBJCOL_WALK_UPDATES = 240
@@ -527,6 +528,75 @@ def fence_body_catalog():
         out.append(scenario(f"fencebody_{kind}_stand", [(90, "")], tail=0, start=start, note=f"standing one square north of a {kind} fence"))
         for way, keys in FENCE_BODY_WALKS.items():
             out.append(scenario(f"fencebody_{kind}_walk_{way}", [(120, keys)], tail=30, start=start, note=f"walking {way} along a {kind} fence, the fence in front"))
+    return out
+
+
+# Diagonal and sliding approaches to the shuttered front (the owner's character stood closer to the wall than the straight walk's 0.5 tile): the north key alone
+# (up-right on the screen) and the west key alone (up-left) slide along the wall; both together walk straight at it. Walk, run and sprint, two squares.
+SHUTTER_DIAGONAL_KEYS = {"ne": "D", "nw": "W", "n": "WD"}
+
+
+def shutter_diagonal_catalog():
+    out = []
+    for gait in ("walk", "run", "sprint"):
+        for way, keys in SHUTTER_DIAGONAL_KEYS.items():
+            for name, x in SHUTTER_BODY_PLACES.items():
+                out.append(scenario(f"shutdiag_{gait}_{way}_{name}", [(150, GAITS[gait] + keys)], tail=30, start=(x, SHUTTER_FRONT_ROW + 2.0, 0),
+                                    note=f"{gait} with the keys {keys} from two squares south of the wall of the {name} square of the shuttered front"))
+    return out
+
+
+# Window-state scenarios (spec/sim/object-collision.md, "Window shutters and porch posts"): the walks into a window of the porch group (`porch_win_*`, the two windows of
+# the shuttered front) again with the window opened, smashed, or smashed with the glass taken out (head field `windows`, put into that state by replay.lua before the
+# walk). The walking player is stopped at the wall's edge in every state (the way through a window is the climb).
+PORCH_WINDOW_STATES = ("open", "smashed", "glass_removed")
+PORCH_WINDOW_KINDS = ("win_shutter_a", "win_plain_a", "site_n_10761", "site_n_10767")
+
+
+def porch_window_catalog():
+    file = dict(OBJCOL_FILES)["porch"]
+    if not file.exists():
+        return []
+    data = json.loads(file.read_text())
+    out, counts = [], {}
+    for target in data["targets"]:
+        if not target["kind"].startswith(PORCH_WINDOW_KINDS):
+            continue
+        target = dict(target, lane=data["lane"])
+        counts[target["kind"]] = counts.get(target["kind"], 0) + 1
+        for state in PORCH_WINDOW_STATES:
+            lines = objcol_scenario(counts[target["kind"]], target, "walk", f"porchwin_{state}")
+            x, y = target["target"]
+            lines[0]["windows"] = [{"x": x, "y": y, "z": 0, "edge": target["edge"], "op": state}]
+            out.append(lines)
+    return out
+
+
+# Shutter-and-window scenarios (spec/sim/object-collision.md, "Window shutters and porch posts"; owner report of 2026-11-15: the character's head is covered by
+# a window's shutter): the south front of a house of the start map whose north-edge wall pieces carry shutters (the squares of row 9490, x 10760 to 10769).
+# The pictures are taken at the updates frames.py or capture_ours.py are given: standing in front of the window square and of the square beside it, and
+# walking north into the wall until the stop 0.5 tile short of it.
+SHUTTER_FRONT_ROW = 9490
+SHUTTER_BODY_PLACES = {"win": 10767.5, "right": 10768.5}
+SHUTTER_GRID_X = (10767.2, 10767.6, 10768.0, 10768.4, 10768.8, 10769.2)
+SHUTTER_GRID_Y = (0.2, 0.5, 0.9)
+
+
+def shutter_body_catalog():
+    out = []
+    for name, x in SHUTTER_BODY_PLACES.items():
+        out.append(scenario(f"shutbody_{name}_stand", [(130, "")], tail=0, start=(x, SHUTTER_FRONT_ROW + 0.5, 0),
+                            note=f"standing 0.5 tile south of the wall of the {name} square of the shuttered front"))
+        out.append(scenario(f"shutbody_{name}_walk_n", [(130, "WD")], tail=0, start=(x, SHUTTER_FRONT_ROW + 2.5, 0),
+                            note=f"walking north into the wall of the {name} square until it stops the walk"))
+    rest = scenario("shutbody_rest_n", [(130, "")], tail=0, start=(10768.348, SHUTTER_FRONT_ROW + 0.481, 0),
+                    note="standing where our window client's character came to rest against the wall beside the shutter, facing north")
+    rest[0]["facing"] = [0.0, -1.0]
+    out.append(rest)
+    for x in SHUTTER_GRID_X:
+        for y in SHUTTER_GRID_Y:
+            out.append(scenario(f"shutbody_grid_{round((x - 10767) * 10)}_{round(y * 10)}", [(40, "")], tail=0, start=(x, SHUTTER_FRONT_ROW + y, 0),
+                                note=f"standing at ({x}, {SHUTTER_FRONT_ROW + y}) in front of the shuttered window and its right shutter"))
     return out
 
 
@@ -857,6 +927,12 @@ def catalog():
         add(lines)
     for lines in fence_body_catalog():
         add(lines)
+    for lines in shutter_body_catalog():
+        add(lines)
+    for lines in porch_window_catalog():
+        add(lines)
+    for lines in shutter_diagonal_catalog():
+        add(lines)
     for lines in rack_body_catalog():
         add(lines)
     for lines in armleft_catalog():
@@ -865,6 +941,21 @@ def catalog():
         add(lines)
     for lines in recording_catalog():
         add(lines)
+    for lines in turning_audit_catalog():
+        add(lines)
+    return out
+
+
+def turning_audit_catalog():
+    """The turning audit's corpus (tools/parity/turning_audit/gen.py), names prefixed `ta_`: random presses, A and D, W and S, diagonal and quarter-turn spam at 1 to 12 presses a second,
+    holds, steady holds, a fence start, obstacles, and loaded copies (`ta_ld<N>_...`, head `load` N: the stock puts the character at heavy-load level N; ours cannot yet, see the
+    queue task LOCO-LOAD-HEADER). Groups `turnaudit`, `turnaudit_loaded`; not in `all`."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "turning_audit"))
+    import gen  # noqa: E402
+    out = []
+    for name, lines in gen.build(gen.DEFAULT_SEED).items():
+        head = dict(lines[0], name=f"ta_{name}")
+        out.append([head] + lines[1:])
     return out
 
 
@@ -924,6 +1015,10 @@ GROUPS = {
     "furn": lambda n: n.startswith("furn_"),
     "furn2": lambda n: n.startswith("furn2_"),
     "furn3": lambda n: n.startswith("furn3_"),
+    "porch": lambda n: n.startswith("porch_"),
+    "shutbody": lambda n: n.startswith("shutbody_"),
+    "porchwin": lambda n: n.startswith("porchwin_"),
+    "shutdiag": lambda n: n.startswith("shutdiag_"),
     "fencebody": lambda n: n.startswith("fencebody_"),
     "rackbody": lambda n: n.startswith("rackbody_"),
     "armleft": lambda n: n.startswith("armleft_") and not n.startswith("armleft_pose_"),
@@ -938,7 +1033,9 @@ GROUPS = {
     "owner_arm": lambda n: n == "owner_arm",
     "owner_adadad2": lambda n: n == "owner_adadad2",
     "owner_rec": lambda n: n.startswith("owner_") and n in RECORDINGS,
-    "all": lambda n: not n.startswith(("owner_", "keysmode_", "pose_", "sneakpose_", "crouch_", "zoomframes_", "circle", "adspam_", "objcol_", "objcolb_", "furn_", "furn2_", "furn3_", "fencebody_", "rackbody_", "armleft_")),
+    "turnaudit": lambda n: n.startswith("ta_"),
+    "turnaudit_loaded": lambda n: n.startswith("ta_ld"),
+    "all": lambda n: not n.startswith(("ta_", "owner_", "keysmode_", "pose_", "sneakpose_", "crouch_", "zoomframes_", "circle", "adspam_", "objcol_", "objcolb_", "furn_", "furn2_", "furn3_", "porch_", "porchwin_", "shutdiag_", "shutbody_", "fencebody_", "rackbody_", "armleft_")),
 }
 
 
@@ -984,6 +1081,11 @@ def lua_equip(head):
     return f'equip={{item="{equip["item"]}",two={"true" if equip["two_handed"] else "false"}}},' if equip else ""
 
 
+def lua_load(head):
+    """`load=N,` for a head carrying `"load": N` (the heavy-load level the stock puts the character at: replay.lua `applyLoad`), else an empty text."""
+    return f"load={int(head['load'])}," if head.get("load") else ""
+
+
 def lua_probe(head):
     """`,probe={{x,y,z,{dx,dy}},...}` for a scenario that lists squares to dump (the object-collision study), else an empty text."""
     if not head.get("probe"):
@@ -993,6 +1095,14 @@ def lua_probe(head):
         link = f",{{{q[3][0]},{q[3][1]}}}" if len(q) > 3 else ""
         rows.append(f"{{{q[0]},{q[1]},{q[2]}{link}}}")
     return ",probe={" + ",".join(rows) + "}"
+
+
+def lua_windows(head):
+    """`,windows={{x=,y=,z=,edge=,op=},...}` for a scenario that puts windows into a state before the walk (replay.lua `setWindowState`), else an empty text."""
+    if not head.get("windows"):
+        return ""
+    rows = [f'{{x={w["x"]},y={w["y"]},z={w.get("z", 0)},edge="{w["edge"]}",op="{w["op"]}"}}' for w in head["windows"]]
+    return ",windows={" + ",".join(rows) + "}"
 
 
 def lua_table(scripts, shots=None):
@@ -1021,8 +1131,8 @@ def lua_table(scripts, shots=None):
                     fields.append(f'button="{l["button"]}"')
                 pointer.append("{" + ",".join(fields) + "}")
         shot = ",".join(str(u) for u in shots.get(head["name"], head.get("shots", [])))
-        probe = lua_probe(head)
+        probe = lua_probe(head) + lua_windows(head)
         out.append(f'  {{name="{head["name"]}",start={{{",".join(map(str, head["start"]))}}},facing={{{",".join(map(str, head["facing"]))}}},'
-                   f'settle={head["settle"]},updates={head["updates"]},input="{head.get("input", "autowalk")}",frames={"true" if head.get("frames") else "false"},{lua_equip(head)}fullbright={"true" if head.get("fullbright", True) else "false"},timed={"true" if head.get("timed") else "false"},zoomed={"true" if head.get("zoomed") else "false"},notwist={"true" if head.get("notwist") else "false"},steps={{{",".join(steps)}}},pointer={{{",".join(pointer)}}},shots={{{shot}}}{probe}}},')
+                   f'settle={head["settle"]},updates={head["updates"]},input="{head.get("input", "autowalk")}",frames={"true" if head.get("frames") else "false"},{lua_equip(head)}{lua_load(head)}fullbright={"true" if head.get("fullbright", True) else "false"},timed={"true" if head.get("timed") else "false"},zoomed={"true" if head.get("zoomed") else "false"},notwist={"true" if head.get("notwist") else "false"},stumble={"true" if head.get("stumble") else "false"},steps={{{",".join(steps)}}},pointer={{{",".join(pointer)}}},shots={{{shot}}}{probe}}},')
     out.append("}")
     return "\n".join(out) + "\n"

@@ -2,10 +2,12 @@
 //! driving, reads in the light it has, wears gloves that make it clumsy, and the calls of the animation and radio that follow an action (spec:
 //! sim/timed-actions.md "Engine surface", TA26, TA32, TA40, TA53).
 
-use pz_lua::{ParamType, Return};
+use pz_lua::{Exception, ParamType, Return};
 
-use crate::support::builder::ClassBuilder;
+use crate::support::builder::{ClassBuilder, Ctx};
 use crate::support::character_calls::{inventory, player};
+use crate::support::character_start_members::state_of;
+use crate::support::character_states::{AIM_STATE, IDLE_STATE, MOVEMENT_STATE, state_object};
 use crate::support::params::{BOOLEAN, TEXT, nothing};
 use crate::support::window_task_members::face_this_object;
 
@@ -21,20 +23,41 @@ pub fn character_action_questions(b: ClassBuilder) -> ClassBuilder {
 	worn_questions(b)
 }
 
+// pzr:dev D741 the state a character is in is one of three: aiming, moving by its own input, or standing (the stock's states for climbing, falling, sitting, attacking and the rest are not asked for yet)
+/// The state object of the character: the value `State.instance()` gives for the state it is in.
+fn current_state(c: &Ctx<'_, '_>) -> Result<Return, Exception> {
+	let Ok(state) = state_of(c) else {
+		return Ok(Return::Null);
+	};
+	let name = if state.aiming {
+		AIM_STATE
+	} else if state.moving {
+		MOVEMENT_STATE
+	} else {
+		IDLE_STATE
+	};
+	state_object(c.lua(), name)
+}
+
 fn state_questions(b: ClassBuilder) -> ClassBuilder {
 	b.method("isSitting", &[], "boolean", |_| Ok(Return::Bool(false)))
 		.method("isSittingOnFurniture", &[], "boolean", |_| Ok(Return::Bool(false)))
 		.method("isDraggingCorpse", &[], "boolean", |_| Ok(Return::Bool(false)))
 		.method("isSeatedInVehicle", &[], "boolean", |_| Ok(Return::Bool(false)))
 		.method("getVehicle", &[], "BaseVehicle", |_| Ok(Return::Null))
-		.method("getCurrentState", &[], "State", |_| Ok(Return::Null))
+		// pzr:dev D745 no vehicle exists near a character or can be used by it: both questions answer nil
+		.method("getNearVehicle", &[], "BaseVehicle", |_| Ok(Return::Null))
+		.method("getUseableVehicle", &[], "BaseVehicle", |_| Ok(Return::Null))
+		.method("getCurrentState", &[], "State", current_state)
 		.method("tooDarkToRead", &[], "boolean", |_| Ok(Return::Bool(false)))
 		.method("shouldBeTurning", &[], "boolean", |_| Ok(Return::Bool(false)))
 }
 
-// pzr:dev D412 the player's key presses are not asked of the character: the movement and cancel-action questions answer false
+// pzr:dev D412 the cancel-action key is not asked of the character: the cancel-action question answers false
 fn input_questions(b: ClassBuilder) -> ClassBuilder {
-	b.method("pressedMovement", &[BOOLEAN], "boolean", |_| Ok(Return::Bool(false)))
+	b.method("pressedMovement", &[BOOLEAN], "boolean", |c| {
+		Ok(Return::Bool(state_of(c)?.pressed_movement))
+	})
 		.method("pressedCancelAction", &[], "boolean", |_| Ok(Return::Bool(false)))
 		.method("faceThisObject", &[ParamType::Object], "void", face_this_object)
 		.method("updateEquippedRadioFreq", &[], "void", |_| nothing())

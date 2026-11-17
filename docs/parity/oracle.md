@@ -506,3 +506,8 @@ Harness `tools/parity/vision_smooth/` (README there), stock probe `tests/oracle/
   Lua error in the mod; the item pinning added).
 - **What the stock run could not give**: a pinned pose; the shipped wear action; a world with ours' lighting off; the same background on both sides; a woman, other skins, beards, decals, blood, holes.
 - **Result and findings**: QUESTIONS `render.worn.stockpicture.001`, queue "WEAR-STOCKPIC status" (ground shadow, a one pixel fringe round ours, one pixel higher, skin lighting, hair colour by Lua).
+
+## A saved world in the stock client: `--seed-save` (2026-11-15)
+
+`python3 tools/oracle/ui_oracle.py --accept-tos --seed-save DIR --script PROBE.lua`: DIR, a world folder (the stock's own, or one our game wrote), is copied to `Saves/Apocalypse/<its name>` of the scratch profile and named in `latestSave.ini` before the start, so the main menu has a Continue entry. Probes: `SV_continue_info.lua` (`getLatestSave`, `getFullSaveDirectoryTable`, `getSaveInfo`), `SV_continue_calls.lua` (clicks Continue, then reports the stock player's name, place, items, the clock and the sandbox value), `SV_check_calls.lua` and `SV_check_funcs.lua` (the calls and answers of the menu's save checks). The stock's own solo folder, taken with `SV_save_bytes.lua` and `--keep-scratch`, is `.local/golden/save-solo/sv1`. Rule learned: Continue switches the active mods to the folder's `mods.txt`; a folder that lists no mod switches off the oracle's probe mod (`pzr_ui`) and the probe stops, which looks like a hang of the stock.
+

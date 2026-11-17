@@ -51,7 +51,12 @@ pub const DEFAULT_SURFACE_LIST: &str = ".local/lua-api/surface.txt";
 /// The classes of the sim API that the client leaves out: its generic lists are its own.
 /// The Lua function the key's window results call: the player of the game triggers the contextual action `name` on the object at this place of a
 /// square's list (world-interaction WI3).
-const CONTEXTUAL_ACTION_CHUNK: &str = "return function(name, x, y, z, place)\n\tlocal square = getCell():getGridSquare(x, y, z)\n\tif square then getSpecificPlayer(0):triggerContextualAction(name, square:getObjects():get(place)) end\nend";
+/// The action that runs when the key is pressed is kept for the Lua to start again after the interact action (player-interaction PI2, action-animations
+/// AA-W2; not measured: QUESTIONS `sim.action.retrigger.001`).
+const CONTEXTUAL_ACTION_CHUNK: &str = "return function(name, x, y, z, place)\n\tlocal square = getCell():getGridSquare(x, y, z)\n\tif not square then return end\n\tlocal player = getSpecificPlayer(0)\n\tlocal running = player:getCharacterActions()\n\tif running:size() > 0 then player:setTimedActionToRetrigger(running:get(0)) end\n\tplayer:triggerContextualAction(name, square:getObjects():get(place))\nend";
+
+/// The Lua function that finds the weather period an event is about: the world's (kind 0) or the dummy of a forecast day (kind 1, the day's offset).
+const WEATHER_PERIOD_CHUNK: &str = "return function(kind, offset)\n\tlocal manager = getClimateManager()\n\tif kind == 0 then return manager:getWeatherPeriod() end\n\tlocal day = manager:getClimateForecaster():getForecast(offset)\n\treturn day and day:getWeatherPeriod()\nend";
 
 const CLIENT_OWN_CLASSES: &[&str] = &["ArrayList"];
 
@@ -243,6 +248,8 @@ impl LuaHost {
 		let api = client_sim_api(&items, start.random_seed)?;
 		let host = HostApi::for_client(api.host().client().clone()).over_world_locations(api.host());
 		let client = host.client();
+		// the mode is set before any class is built or any Lua runs: the reflection classes exist only in debug mode and it never changes (DB4)
+		client.debug.set_mode(start.debug_mode);
 		let textures = Arc::new(InterfaceTextures::read_install(install));
 		client.options.replace(OptionsState::over(start.options.clone()));
 		client.apply_options_to_settings();
@@ -269,7 +276,9 @@ impl LuaHost {
 			.credits
 			.replace(CreditsBook::read_file_or_empty(&repo_root().join(DEFAULT_CREDITS_FILE)));
 		client.cache_dir.replace(start.cache_dir.clone());
+		client.debug.read_start_files(start.cache_dir.as_deref());
 		client.new_game_zombies.set(start.new_game_zombies);
+		client.close_failed_clips.set(start.close_failed_clips);
 		client.install.replace(Some(install.to_path_buf()));
 		client.video.borrow_mut().use_library(pz_video::library_path(install));
 		let not_yet = host.client().not_yet.clone();
@@ -280,6 +289,7 @@ impl LuaHost {
 			.map_err(|why| why.to_string())?;
 		host.install_globals(&lua).map_err(|why| why.to_string())?;
 		install_holder_functions(&lua).map_err(|why| why.to_string())?;
+		pz_lua_classes::support::world_menu::install(&lua, api.host()).map_err(|why| why.to_string())?;
 		install_credit_constants(&lua, &client.credits.borrow())?;
 		remove_server_only_events(&lua)?;
 		let events = host.event_registry().ok_or("the host API is not installed")?;
@@ -406,8 +416,18 @@ impl LuaHost {
 			Some(Value::Function(function)) => Some(function),
 			_ => None,
 		};
-		let parts =
-			LinkParts::new(self.client.clone(), api.host().clone(), player, climate, contextual);
+		let weather_period = match object_of(WEATHER_PERIOD_CHUNK)? {
+			Some(Value::Function(function)) => Some(function),
+			_ => None,
+		};
+		let parts = LinkParts::new(
+			self.client.clone(),
+			api.host().clone(),
+			player,
+			climate,
+			contextual,
+			weather_period,
+		);
 		Ok(GameLink::new(std::rc::Rc::new(parts)))
 	}
 
@@ -549,6 +569,7 @@ impl LuaHost {
 		// the new Lua world goes on with the draws of the old one: a second game of a process is not the first one's again
 		start.random_seed = self.api.as_ref().map_or(start.random_seed, |api| api.host().random_state());
 		let options = self.client.options.borrow().store().clone();
+		let revision = self.client.options.borrow().revision();
 		start.options = options;
 		start.cache_dir = self.client.cache_dir.borrow().clone();
 		let display = self.client.display_size.get();
@@ -558,6 +579,7 @@ impl LuaHost {
 			LuaHost::boot_client(&restart.install, restart.surface_list.as_deref(), &start)?;
 		fresh.client.display_size.set(display);
 		fresh.client.input.lock_cursor.set(lock_cursor);
+		fresh.client.options.borrow_mut().continue_after(revision);
 		if let Some((backend, table)) = wiring {
 			fresh.use_sound(backend, table);
 		}
@@ -581,6 +603,11 @@ impl LuaHost {
 		change: impl FnOnce(&mut HostInput),
 	) {
 		change(&mut self.client.input.host.borrow_mut());
+	}
+
+	/// Whether an interface element took the last turn of the wheel: the camera of a game under the interface does not zoom by it.
+	pub fn wheel_taken(&self) -> bool {
+		self.client.input.wheel_taken.get()
 	}
 
 	/// How the window's pointer is treated now: shown, hidden, or captured and drawn by the engine (spec/ui/widgets-java.md V11).

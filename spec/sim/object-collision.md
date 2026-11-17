@@ -211,6 +211,50 @@ and a shop rack (`location_shop_generic_01_9`, 0.50 and 0.49) the character stan
   walking walks; the 18 others are the 17 of D-OB1 and the one tree square of D-OB3. If the owner sees a pole or a trash can block in the stock, it is one of the tiles that carries `solid` or `solidtrans`
   (garbage bins and dumpsters, public and large mailboxes, newspaper boxes, park benches, barrels, crates) which ours blocks too, or a vehicle.
 
+## Window shutters and porch posts (measured 2026-11-15)
+
+Origin: owner report of 2026-11-15 (two pictures of the played game: the character stands against a grey-sided house with a window and two dark blue shutters, the
+shutter drawn over its head; "whatever part this is of a window we can phase through; pretty sure that is not stock"), and the owner's addition: the posts and pillars
+that hold a porch up can be walked through.
+
+**What the objects are.** A shutter is an attached sprite of the wall (the tile set `fixtures_windows_detailing_01`, tiles 16 to 35: five colours, each with a west and a north
+pair; dark blue is 28 to 31): it carries the properties `WallOverlay` and `attachedN` (or `attachedW`) and no collision flag, so it never changes a walk. The window itself is two
+objects on one square, a wall piece with a window opening (flag `WindowN`/`WindowW`, which gives it `collideN`/`collideW` as the tile files are read) and the window object
+(`windowN`/`windowW`); the shutters sit on the squares of the window and on the ones beside it (in the start map's shuttered fronts the window square carries both blue shutter tiles and
+each neighbour one). A porch post is a tall thin tile with no collision flag: the thick cream post and the thin one of `fixtures_railings_01` (tiles 78, 79 and 33, 73: `BlocksPlacement`
+only), the stair post (`fixtures_stairs_01_14`), the grey columns (`walls_detailing_02_0` to `_3`: no property at all), the large wooden post (`carpentry_03_0` to `_12`), the corner posts
+of railings and walls (`WallSE`: cut flag only).
+
+- **SH1 A wall, a window and a door stop the walking player at their edge whatever is attached to them.** Walking at the north (or west) edge of a shuttered window square, a shuttered
+  wall square, a plain window square or a door square, from either side, stops the player 0.47 to 0.50 tile short of the edge: 27 of 27 walks (17 at squares chosen by the map scan,
+  10 along the front of the one house below), the stock's and ours equal. A shutter, grime or a post on the same square changes nothing. **Measured** (`porch_win_*`, `porch_wall_shutter_a/b_*`, `porch_site_n_*`).
+- **SH2 A walk along the wall passes.** The squares in front of the wall can be walked along end to end, past the squares that hold a shutter, a post or a window: 20 of 20 walks passed in the
+  stock and in ours (`porch_site_e_*`, `porch_site_w_*`, `porch_wall_shutter_along_2/3`; `_along_1` stopped at the same place in both). **Measured.**
+- **SH3 A porch post, a pillar and a corner post are walked through.** 15 of 15 walks into squares whose only collision-relevant object is one of the post tiles above passed in the stock and in ours
+  (thin railing posts, stair posts, grey columns, wooden posts, corner posts), and the two thick cream posts of the measured house stand on wall squares of the front and were walked past along the wall
+  (4 of 4 passed, inside the 20 of SH2). This is OB4 for the porch family: a post stops a character only when its tile carries `solid`, `solidtrans` or a collide flag, and these carry none.
+  The owner's belief that the posts hold the walker is not what the stock does. **Measured.**
+- **SH4 The state of the window does not let the walking player through.** With the window put into a state before the walk, every walk at its edge was stopped 0.47 to 0.50 short: 24 of 24 stock
+  walks (`porchwin_*`: opened 8, smashed 8, smashed with the glass taken out 8; at the six windows chosen by the scan the stock reported the state it was put in, at the two windows of the measured
+  house the smashing took and the opening did not: those two are shut in the walk, so "opened" is measured at 6 windows). The wall piece with the opening collides whatever the window object shows, and
+  the walking player does not pass a window frame (the climb is the way through, [player-traversal](player-traversal.md) TV10 to TV12). Ours: `crates/plugins/simulation/player/tests/open_window_front.rs` (open,
+  smashed, glass out at both windows of the real front: still stopped on the front and from inside).
+- **SH5 Sliding along the wall, running and sprinting at it.** From two squares in front of the window and of the square beside it (`shutdiag_*`, 18 scenarios: walk, run and sprint with the north key
+  alone, the west key alone and both together): 12 of 18 final places of the stock and of ours agree within 0.1 tile; the walk straight at the wall stops 0.43 to 0.48 tile short; the north key alone
+  slides the character east along the wall, round the house corner and on, in both; the sprints swing round the corner in both (3 of the 6 sprints differ by 0.2 to 0.7 tile, the stock's spread of a
+  sprint's curve). The 3 that differ by 1 to 5 tiles (`shutdiag_walk_nw_win`, `shutdiag_run_nw_win`, `shutdiag_run_nw_right`) are the west key alone: in the stock the character slides west along the wall
+  and goes in at x = 10764, the front door of the house (crossing the wall line there); ours keeps sliding along the wall to its end. The stock opens house doors at random at world start; this one stood
+  open in the run. Not a window or shutter difference. **Measured.**
+- **SH6 Where the character stands and how it is drawn.** The walk stops 0.47 to 0.50 tile short of the wall's edge (PK3), so a character stopped at a wall stands about half a tile in front of the
+  wall line, with the dark skirting band under its feet. At the one place compared at the same coordinates and facing (10768.348, 9490.481, facing north: where our window client's character came to rest
+  with the north keys held against the wall beside a shutter) the stock's head and ours are both in front of the shutter's lower end, and our live window picture equals our scripted one there (the
+  head over the shutter, pixel for pixel within the sprite's edge). On the grid of places (`shutbody_grid_*`, six places 0.4 tile apart, three depths 0.2, 0.5, 0.9 tile south of the wall line) the stock's
+  pictures show the body in front of the wall and its shutters at the places looked at (columns 14, 18 and 22 at depths 0.2 and 0.5 and the two measured places of `shutbody_win_*`/`shutbody_right_*`); the stock run was in fog, so the pixel counts of the check script (`tests/oracle/object_collision/shutter_body_check.py`) are
+  not a gate (the check reads 0.65 to 1.03 of the clear-air count in the stock and 0.97 to 1.09 in ours; fog washes body pixels towards the background); the pictures are. **The owner's pictures (shutter
+  over the character's head) were not reproduced**: neither the stock nor ours draws the shutter over the head at a place the walk allows. The character in those pictures stands closer to the wall than the
+  walk's stop (the shutter's lower end is about 15 percent of the body's height lower against the head than at the stop), about on the wall line itself, so it got there by a way these walks did not take
+  (a climb through the opened window, a spawn, a push). Question `sim.player.collide.shutter.front.001`.
+
 ## Randomness
 
 None.

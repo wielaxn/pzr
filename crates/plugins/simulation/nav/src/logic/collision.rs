@@ -20,6 +20,9 @@ const WEST_COLLIDE_FLAG: &str = "collideW";
 /// The tile flags of a low wall or fence that can be climbed over, on the north (west) edge (tile definitions P5).
 const NORTH_HOPPABLE_FLAG: &str = "HoppableN";
 const WEST_HOPPABLE_FLAG: &str = "HoppableW";
+/// The tile flags of a see-through wall piece (a chain-link fence, a glass wall) on the north (west) edge: the wall flags of the opaque pieces are `WallN` and `WallW`.
+const NORTH_SEE_THROUGH_WALL_FLAG: &str = "WallNTrans";
+const WEST_SEE_THROUGH_WALL_FLAG: &str = "WallWTrans";
 /// The tile flag or property of a window piece, and of a door piece, on the north (west) edge (tile definitions P4).
 const NORTH_WINDOW_NAME: &str = "WindowN";
 const WEST_WINDOW_NAME: &str = "WindowW";
@@ -45,6 +48,13 @@ impl EdgeLine {
 		match self {
 			EdgeLine::North => NORTH_HOPPABLE_FLAG,
 			EdgeLine::West => WEST_HOPPABLE_FLAG,
+		}
+	}
+
+	fn see_through_wall_flag(self) -> &'static str {
+		match self {
+			EdgeLine::North => NORTH_SEE_THROUGH_WALL_FLAG,
+			EdgeLine::West => WEST_SEE_THROUGH_WALL_FLAG,
 		}
 	}
 
@@ -118,6 +128,8 @@ pub struct EdgeContents {
 	pub low_fence_piece: bool,
 	/// A piece that collides on the edge is not hoppable: a wall, a post or an empty window frame.
 	pub unhoppable_piece: bool,
+	/// A piece that collides on the edge is not see-through: a wall or a tall wooden fence. A tall chain-link fence is see-through.
+	pub opaque_piece: bool,
 }
 
 impl EdgeContents {
@@ -193,6 +205,7 @@ fn add_object(
 			contents.wall_piece = true;
 			contents.hoppable_wall = true;
 			contents.unhoppable_piece = true;
+			contents.opaque_piece = true;
 		}
 		_ if collides => {
 			let hoppable = sprite_has_flag(world, sprite, line.hoppable_flag());
@@ -200,6 +213,7 @@ fn add_object(
 			contents.hoppable_wall |= hoppable;
 			contents.low_fence_piece |= hoppable;
 			contents.unhoppable_piece |= !hoppable;
+			contents.opaque_piece |= !sprite_has_flag(world, sprite, line.see_through_wall_flag());
 		}
 		_ => {}
 	}

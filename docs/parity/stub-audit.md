@@ -142,7 +142,6 @@ status paragraph has no retiring task. The registries do not give a retiring tas
 | D440 | dev | Containers are not processed (cooking and the like). | none yet (crafting) | C |
 | D544 | dev | A player has read no map, knows no poisonous food, never attacks while the pane runs. | none yet | C |
 | D547 | dev | `timSort` follows a comparing convention not measured against the stock. | documented | C |
-| D548 | dev | Distance from a square to an object: flat distance from the square's middle. | QUESTIONS `ui.inventory.disttoproper.001` | C |
 | D549 | dev | Room for a character and two weights is room for their sum. | QUESTIONS `ui.inventory.hasroomfor.001` | C |
 | D426 | dev | `UseAndSync` on a non-drainable takes 1/100 of a food's hunger or removes a one-use item. | documented | C |
 | D520 | dev | The state of spawned loot follows fitted shares, not the stock's mechanism. | documented (fitted) | C |

@@ -19,13 +19,22 @@ pub fn update_movement(
 	steps: &[TrackStep],
 	clips: &ClipStore,
 ) -> [f32; 2] {
-	let mut ordered: Vec<&TrackStep> =
-		steps.iter().filter(|step| step.use_deferred_movement && counts(step)).collect();
-	ordered.sort_by(|a, b| {
-		a.layer.cmp(&b.layer).then(a.priority.cmp(&b.priority)).then(a.weight.total_cmp(&b.weight))
+	let mut ordered: Vec<(usize, &TrackStep)> = steps
+		.iter()
+		.enumerate()
+		.filter(|(_, step)| step.use_deferred_movement && counts(step))
+		.collect();
+	// fitted: of two tracks that tie in layer, priority and weight the one listed first is walked last and takes the budget: the stock's scramble get-up
+	// with the run held (two nodes, to the walk and to the run, play at weight 1 together) moves 1.01 tiles, which is the run clip's travel alone
+	ordered.sort_by(|(index_a, a), (index_b, b)| {
+		a.layer
+			.cmp(&b.layer)
+			.then(a.priority.cmp(&b.priority))
+			.then(a.weight.total_cmp(&b.weight))
+			.then(index_b.cmp(index_a))
 	});
 	let movements: Vec<TrackMovement> =
-		ordered.iter().filter_map(|step| track_movement(step, clips)).collect();
+		ordered.iter().filter_map(|(_, step)| track_movement(step, clips)).collect();
 	root_motion_step(&movements, MotionScales::default())
 }
 

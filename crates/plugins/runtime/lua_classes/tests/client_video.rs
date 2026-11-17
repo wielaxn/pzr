@@ -1,6 +1,7 @@
 //! `getVideo` and the video texture through Lua (spec/ui/video.md VD3, VD16, VD21): with no runtime, a request answers nil and one line of the log says
 //! why; a name that climbs out of the video folder answers nil. The playing of real files is checked by `tests/oracle/ui/video_flow_check.py`.
 
+#[allow(dead_code, reason = "the shared fixture also holds the helpers other tests use")]
 mod support;
 
 use support::{fixture, scratch};

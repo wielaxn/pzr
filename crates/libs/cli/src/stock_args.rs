@@ -10,6 +10,8 @@ pub struct StockArgs {
 	pub cache_folder: Option<PathBuf>,
 	/// `-nosound`: the client starts without a sound system.
 	pub no_sound: bool,
+	/// `-debug`, `-imgui` and `-imguidebugviewports`: debug mode is on for the run (spec/ui/debug-mode.md DB1, DB4).
+	pub debug: bool,
 	/// `-servername`: the server's name.
 	pub server_name: Option<String>,
 	/// `-ip`: the address the server's socket binds to.

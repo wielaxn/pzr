@@ -9,6 +9,9 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 	("pz-log", &[]),
 	// The stock layer of the command line: no workspace dependency; the client and the server read their stock arguments through it.
 	("pz-cli", &[]),
+	// The Steam finder and verifier (spec mods/pzr-layout.md section 6): reads Steam's files through a read-only file view, checks the
+	// install against the pin; `pz-core` is the one SHA-256 helper. The client and the server take the working folder's install from it.
+	("pz-install-finder", &["pz-core"]),
 	// The program's memory allocator (queue task MEM9): no workspace dependency; the client installs it and the probes' counting allocator forwards to it.
 	("pz-allocator", &[]),
 	("pz-probe-kit", &["pz-core", "pz-allocator"]),
@@ -190,7 +193,7 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 	// The player plugin (spec player-locomotion, player-collision): the keys, the gait, the speed with its start-up curves, the turning,
 	// and the systems that run the step against the squares and the separation of characters, over the characters of the actors plugin
 	// and the collision crate's rules. The items, climate and time plugins are the tests' dev dependencies (the app the actors plugin
-	// needs); `pz-core` (group A) gives the golden tests the repository root.
+	// needs); `pz-core` (group A) gives the golden tests the repository root. `pz-nav` answers the routes of the player's path follower.
 	(
 		"pz-player",
 		&[
@@ -199,6 +202,7 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-actors",
 			"pz-world",
 			"pz-collision",
+			"pz-nav",
 			"pz-settings",
 			"pz-options",
 			"pz-items",
@@ -304,7 +308,12 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-climate",
 			"pz-core",
 			"pz-cli",
+			"pz-install-finder",
 			"pz-allocator",
+			// Only the title-video test (menu_picture.rs) uses it, as a dev-dependency.
+			"pz-video",
+			// Only the save test (save_continue.rs) uses it, as a dev-dependency: it reads the player database of the folder the game wrote.
+			"pz-save",
 		],
 	),
 	// The game session (slice S0.4): a built world taken into the simulation, the stages with the Lua events, the speed and pause. No window,
@@ -350,6 +359,7 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-lua-api",
 			"pz-core",
 			"pz-cli",
+			"pz-install-finder",
 		],
 	),
 	// The determinism app (ecs.md section 38): every simulation plugin in one app on the real map, run under every executor.
@@ -392,10 +402,11 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 	// The time plugin (PT): the pacing resource and its system; `pz-core` (group A) gives the tick rate type.
 	("pz-time", &["pz-entities", "pz-stages", "pz-core"]),
 	// The climate plugin (PT): the clock and the climate manager; it follows the time plugin's pacing; `pz-core` (group A) gives the calendar date;
-	// `pz-erosion` (group A) gives the calendar of seasons.
+	// `pz-erosion` (group A) gives the calendar of seasons; `pz-log` (group A) gives the host's local time, which the front strength reads
+	// (spec weather WP2, owner decision sim.weather.dst.001).
 	(
 		"pz-climate",
-		&["pz-entities", "pz-stages", "pz-time", "pz-core", "pz-erosion"],
+		&["pz-entities", "pz-stages", "pz-time", "pz-core", "pz-erosion", "pz-log"],
 	),
 	// The items plugin (PA): the item rules are pure apart from the scheduler core, which carries the plugin and the resources; the
 	// script readers and the sprite table are shared libraries (group A); `pz-probe-kit` is the case runner's dev
@@ -465,6 +476,8 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-nav", // the edge rules (wall, window, closed door) behind the squares' `isBlockedTo` and `canReachTo`
 			"pz-data-entity-scripts",
 			"pz-data-options",
+			"pz-save", // the players.db of a save folder: `checkSavePlayerExists`, `getSaveInfo`
+			"pz-log", // the local time of the load screen's `lastPlayed`
 			"pz-options",
 			"pz-settings", // the number that pins the host's random seed
 			"pz-lua",
@@ -476,6 +489,22 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 	// rules of the drawing (quads, text, clips, overlays), as pure logic. It reads the textures and fonts of `pz-assets`; the input step adds the
 	// scheduler and the window.
 	("pz-ui", &["pz-assets"]),
+	// Our own interface library (spec/ui/debug-framework.md, task DBG-A1a): the Lua widget set `pzr.ui` as real .lua files of a module folder and the loader that
+	// runs them in a client's VM; it needs the Lua VM and the classes the library's Lua calls (the handles of the built-in font). Dev only: the host that
+	// runs the frames of the tests (`pz-lua-api`, `pz-actors`, `pz-ui`) and the painter of the picture example (`pz-render-ui`, `pz-render-shared`, `pz-assets`).
+	(
+		"pz-ui-kit",
+		&[
+			"pz-lua",
+			"pz-lua-classes",
+			"pz-lua-api",
+			"pz-actors",
+			"pz-ui",
+			"pz-render-ui",
+			"pz-render-shared",
+			"pz-assets",
+		],
+	),
 	// The interface painter (interface step U2): turns the draw list of `pz-ui` into pixels on a texture, with the pictures of `pz-assets` and the
 	// device of `pz-render-shared`. `pz-core` gives the tests the install.
 	("pz-render-ui", &["pz-ui", "pz-assets", "pz-render-shared", "pz-core"]),
@@ -488,6 +517,7 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-stages",
 			"pz-lua-classes",
 			"pz-actors",
+			"pz-save", // the world folder the build and the exit write and the Continue reads
 			"pz-player", // the interact key's requests of the host: a door to toggle, the event of a key that found nothing
 			"pz-audio",
 			"pz-items",

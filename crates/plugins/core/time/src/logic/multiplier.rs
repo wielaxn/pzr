@@ -145,6 +145,12 @@ impl UpdatePacing {
 		self.fixed_raw.unwrap_or_else(|| self.current.raw()) * self.speed_factor
 	}
 
+	/// The thirty-per-second form of the multiplier about to run (`getThirtyFPSMultiplier`), times the speed control's factor.
+	pub fn thirty_fps(&self) -> f64 {
+		self.fixed_raw.map_or_else(|| self.current.thirty_fps(), |raw| raw / RAW_PER_THIRTY_FPS)
+			* self.speed_factor
+	}
+
 	/// Sets the factor the speed control scales every update by (1, 5, 20 or 40; spec live-start LS24). The clock and every rate rule that reads
 	/// [`UpdatePacing::raw`] follow it.
 	pub fn set_speed_factor(

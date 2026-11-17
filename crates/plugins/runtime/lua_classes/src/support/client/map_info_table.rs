@@ -105,12 +105,11 @@ fn fill_table(
 			set(key, Value::Number(number))?;
 		}
 	}
-	for (key, value) in
-		[("demoVideo", &info.demo_video), ("only_for_game_mode", &info.only_for_game_mode)]
-	{
-		if let Some(text) = value {
-			set(key, Value::text(text))?;
-		}
+	if let Some(text) = &info.demo_video {
+		set("demoVideo", Value::text(text))?;
+	}
+	if let Some(text) = &info.only_for_game_mode {
+		set("only_for_game_mode", game_mode_object(lua, text))?;
 	}
 	let pyramid = directory.join(SPAWN_SELECT_PYRAMID);
 	if pyramid.is_file() {
@@ -120,6 +119,20 @@ fn fill_table(
 		set("thumb", thumbnail)?;
 	}
 	Ok(())
+}
+
+/// The game mode a map is for, as the game mode object the screens compare with the mode of the world; the text of a mode this build has no object for stays
+/// text. The file writes the name in capitals (`SANDBOX`).
+fn game_mode_object(
+	lua: &Lua,
+	text: &str,
+) -> Value {
+	let mut letters = text.chars();
+	let canonical: String = letters
+		.next()
+		.map(|first| first.to_uppercase().chain(letters.flat_map(char::to_lowercase)).collect())
+		.unwrap_or_default();
+	lua.java_enum_value("GameMode", &canonical).unwrap_or_else(|_| Value::text(text))
 }
 
 /// The map list's picture as a texture object (the table holds the texture, not its name), when the folder has one the install lists.

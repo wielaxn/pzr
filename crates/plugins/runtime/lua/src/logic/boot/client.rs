@@ -91,11 +91,17 @@ pub struct ClientStart {
 	/// Whether a character the font of a text lacks is drawn with the install's Chinese, Japanese, Korean and Thai fonts instead of as `?` (the
 	/// render switch of registry row Q333; drawing only, measures do not change). Off for a start that follows the stock's picture.
 	pub fallback_glyph_font: bool,
+	/// Whether the clips a failed `prerender` or `render` left open are closed when it ends (the switch `fix-close-failed-clips`, registry row Q345).
+	/// Off keeps the original's leak, which blanks the rest of the interface.
+	pub close_failed_clips: bool,
 	/// The number of zombies a new game gets when the screens leave the sandbox option `Zombies` at its default (6 is none); none: the screens' value stands.
 	pub new_game_zombies: Option<u8>,
 	/// The seed of the host's random generator (the world seed box, the start point and the outfit draws): a start made in this process keeps the library's
 	/// fixed seed; the client program gives the clock's, or the one a setting pins (`number.extra-random-seed`).
 	pub random_seed: u64,
+	/// Debug mode for the process (`-debug`, spec/ui/debug-mode.md DB1): `getDebug()` answers true, the debug options read their stored values and the
+	/// classes of the reflection helpers exist. It is fixed for the run (DB4).
+	pub debug_mode: bool,
 }
 
 impl Default for ClientStart {
@@ -117,9 +123,11 @@ impl Default for ClientStart {
 			display_modes: Vec::new(),
 			kind: StartKind::default(),
 			fallback_glyph_font: false,
+			close_failed_clips: false,
 			// pzr:dev D350 a new game has no zombies (`Zombies` 6) unless the screens set another count: the slice's world is calm until zombies are drawn
 			new_game_zombies: Some(NO_ZOMBIES),
 			random_seed: FIXED_RANDOM_SEED,
+			debug_mode: false,
 		}
 	}
 }

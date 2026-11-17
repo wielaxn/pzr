@@ -58,10 +58,16 @@ pub struct PhaseSpec {
 	pub zoom: Option<f64>,
 	pub ox: Option<f64>,
 	pub oy: Option<f64>,
+	/// The square the player (and with it the camera) stands on in this phase (`px`, `py`).
+	pub square: Option<(i32, i32)>,
 	pub player: Option<PlayerMode>,
 	pub tiles: Vec<ExtraTile>,
 	/// Climate float overrides this phase sets over the scene's.
 	pub climate: std::collections::BTreeMap<String, f64>,
+	/// Climate boolean overrides this phase sets over the scene's (`BOOL_IS_SNOW`).
+	pub climate_flags: std::collections::BTreeMap<String, bool>,
+	/// The snow target (0 to 100) this phase puts on the winter ground, or none (`snow`: a negative number switches it off).
+	pub snow_target: Option<i32>,
 	/// The exterior light colour this phase sets over the scene's.
 	pub global_light: Option<GlobalLightOverride>,
 }
@@ -117,6 +123,13 @@ pub struct Shot {
 	pub extra_tiles: Vec<ExtraTile>,
 	pub debug_options: std::collections::BTreeMap<String, bool>,
 	pub climate: std::collections::BTreeMap<String, f64>,
+	/// The climate's boolean channels this shot sets (`BOOL_IS_SNOW`).
+	pub climate_flags: std::collections::BTreeMap<String, bool>,
+	/// The snow target of the winter ground, when this shot has snow on it (phase key `snow`, 1 to 100).
+	pub snow_target: Option<i32>,
+	/// A played game's shot: the picture's frame carries the world's facts for the weather (the fog rows, the player's building) under these
+	/// options, whatever the channels say, and the window lays the layers over the part it shows. `None`: the scene's own climate decides.
+	pub live_weather: Option<crate::weather::WeatherOptions>,
 	/// The exterior colour of the climate's global light the scene sets by script, with its alpha.
 	pub global_light: Option<GlobalLightOverride>,
 	/// The state of light switches a golden run recorded, by square and level (`--stock-lights`): a switch not listed has the state the world
@@ -156,6 +169,10 @@ impl SceneFile {
 				settings.zoom = phase.zoom.unwrap_or(settings.zoom);
 				settings.ox = phase.ox.unwrap_or(settings.ox);
 				settings.oy = phase.oy.unwrap_or(settings.oy);
+				if let Some((x, y)) = phase.square.filter(|_| self.phases_move_the_player()) {
+					settings.x = x;
+					settings.y = y;
+				}
 				settings.player = phase.player.unwrap_or(settings.player);
 				let info = PhaseInfo {
 					number: index + 1,
@@ -170,10 +187,18 @@ impl SceneFile {
 				};
 				let mut shot = self.shot(shot_name, Some(info), settings, phase.tiles.clone());
 				shot.climate.extend(phase.climate.clone());
+				shot.climate_flags.extend(phase.climate_flags.clone());
+				shot.snow_target = phase.snow_target;
 				shot.global_light = phase.global_light.or(shot.global_light);
 				shot
 			})
 			.collect()
+	}
+
+	/// Whether the phases' `px` and `py` move the player and the camera with him (scene key `phase_square_moves_player`): off for the older scenes,
+	/// whose pictures were made with the player at the scene's square in every phase.
+	fn phases_move_the_player(&self) -> bool {
+		self.raw.get("phase_square_moves_player").and_then(Value::as_bool).unwrap_or(false)
 	}
 
 	fn shot(
@@ -195,6 +220,9 @@ impl SceneFile {
 			extra_tiles: tiles,
 			debug_options: self.debug_options.clone(),
 			climate: self.climate.clone(),
+			climate_flags: Default::default(),
+			snow_target: None,
+			live_weather: None,
 			global_light: self.global_light,
 			switch_states: Default::default(),
 			rooms_start_dark: false,
@@ -250,6 +278,9 @@ impl Shot {
 				(DEBUG_VISION_POLYGON.to_owned(), !view.lighting.is_off()),
 			]),
 			climate: std::collections::BTreeMap::new(),
+			climate_flags: Default::default(),
+			snow_target: None,
+			live_weather: None,
 			global_light: None,
 			switch_states: Default::default(),
 			rooms_start_dark: false,

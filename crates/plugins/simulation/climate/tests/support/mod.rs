@@ -20,8 +20,12 @@ fn json_lines(path: PathBuf) -> Option<Vec<Value>> {
 
 /// The rows of the newest run of a `.local/golden/sim` probe.
 pub fn golden_rows(probe: &str) -> Option<Vec<Value>> {
-	let folder =
+	let mut folder =
 		newest_folder(pz_core::local_config::repo_root().join(".local/golden/sim").join(probe))?;
+	// A run stored as discarded keeps its files one folder further down.
+	if !folder.join("out.jsonl").exists() {
+		folder = newest_folder(folder)?;
+	}
 	json_lines(folder.join("out.jsonl"))
 }
 

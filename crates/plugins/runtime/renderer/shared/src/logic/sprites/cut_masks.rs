@@ -15,6 +15,8 @@ const BLOCK_HEIGHT: i32 = 226;
 const NORTH_ORIGIN_X: i32 = 60;
 const WEST_ORIGIN_X: i32 = 0;
 const RGBA_BYTES: usize = 4;
+/// What the garage blocks' numbers carry on top of the picture column of their left edge, so that they differ from the plain blocks that start at the same column.
+const GARAGE_BLOCK_TAG: i32 = 10_000;
 /// Red of the mask where it is fully inside, and of its anti-aliased edge (C10: the edge darkens the wall's colour).
 const MASK_RED_FULL: f32 = 255.0;
 
@@ -29,6 +31,8 @@ pub enum MaskRow {
 	Door = 904,
 	DoubleDoorLeft = 1130,
 	DoubleDoorRight = 1356,
+	/// The outline of a garage door's doorway: three blocks a piece wide, the left, middle and right pieces of the door.
+	GarageDoor = 1808,
 }
 
 /// The mask that cuts one half of a wall piece: a block, its row, and how strongly the outline of the hole is drawn (C17, C18).
@@ -89,12 +93,27 @@ pub enum MaskBlock {
 	/// The corner post: a short stub, and the whole post.
 	PostStub = 1084,
 	PostWhole = 1212,
+	/// The outline blocks of the garage door row of the mask picture, for the pieces of a door in a north wall and in a west wall.
+	GarageNorthLeft = 10_444,
+	GarageNorthMiddle = 10_572,
+	GarageNorthRight = 10_700,
+	GarageWestLeft = 10_000,
+	GarageWestMiddle = 10_128,
+	GarageWestRight = 10_256,
 }
 
 impl MaskBlock {
 	/// The picture column of the block's left edge.
 	fn left_edge(self) -> i32 {
-		self as i32
+		match self {
+			MaskBlock::GarageNorthLeft
+			| MaskBlock::GarageNorthMiddle
+			| MaskBlock::GarageNorthRight
+			| MaskBlock::GarageWestLeft
+			| MaskBlock::GarageWestMiddle
+			| MaskBlock::GarageWestRight => self as i32 - GARAGE_BLOCK_TAG,
+			_ => self as i32,
+		}
 	}
 
 	/// The column of the wall's frame where the block's first column lies.
@@ -103,13 +122,17 @@ impl MaskBlock {
 			MaskBlock::WestBand
 			| MaskBlock::WestBandAndLeftPost
 			| MaskBlock::WestBandAndRightPost
-			| MaskBlock::WestWhole => WEST_ORIGIN_X,
+			| MaskBlock::WestWhole
+			| MaskBlock::GarageWestLeft
+			| MaskBlock::GarageWestMiddle
+			| MaskBlock::GarageWestRight => WEST_ORIGIN_X,
 			_ => NORTH_ORIGIN_X,
 		}
 	}
 }
 
-/// What a mask does to one pixel of a wall picture that it covers.
+/// What a mask does to one pixel of a wall picture that it covers. The outline of a garage door keeps its colour (the stock draws it as a light line
+/// whatever the light, measured at night and by day); the other rows darken their outline by the mask's red, which is none.
 struct MaskPixel {
 	/// The factor the pixel's colour is multiplied by.
 	darkening: f32,
@@ -162,7 +185,11 @@ impl CutMasks {
 		}
 		let outline = pixel[1] > 0 || pixel[2] > 0;
 		Some(MaskPixel {
-			darkening: f32::from(pixel[0]) / MASK_RED_FULL,
+			darkening: if outline && pick.row == MaskRow::GarageDoor {
+				1.0
+			} else {
+				f32::from(pixel[0]) / MASK_RED_FULL
+			},
 			alpha: if outline {
 				pick.outline_alpha
 			} else {

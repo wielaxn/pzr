@@ -709,7 +709,7 @@ and `r_gate_map_10624_9390` fractions, `r_co_night_a1` and the rest: listed, not
 ## Light round 3 (2026-11-11, later: ForceAmbient roofs, lamps and room lights, the per-square check)
 
 **New harness inputs** (`vanilla_offscreen`): `--stock-climate RUN` takes the ambient, night, daylight, desaturation and global light colour of the stock sidecar's `projection.camera` as the picture's climate (the roofs' grey and the sky are then the stock picture's, whatever its weather was);
-`--stock-lights RUN` takes the stock's `visibility.lights` list (each switch's `activated`) as the states of the switches and counts the room switches it does not list as off (the stock's room roll is unseeded and cannot be reproduced); `--classes` also writes `<shot>.lights.json`, the colour of
+`--stock-lights RUN` takes the stock's `visibility.lights` list (each switch's `activated`) as the states of the switches and counts the room switches it does not list as off (the stock's room roll is unseeded and cannot be reproduced); `square_lights.py OURS_DIR GOLDEN_RUN [--vertices] [-v]` counts the differing squares or vertices. `--classes` also writes `<shot>.lights.json`, the colour of
 every square of every level the light grids hold (`[x, y, level, r, g, b]`). The check that makes the grid exact or not independent of the picture: our square colours against the stock sidecar's own `squares` r, g, b (a stock value is a float with four decimals, round it times 255):
 `r_indoor` 911 squares on levels 0 and 1, 99.8 percent exact; `r_co_night_a1` 879, 100 percent; `r_light_dark` 739, 100 percent; `r_lt_switch` (20 states of the doorway house at night, run `lt-e8`, 346 squares each) `asis` 84.7 percent exact, mean error 6.4 levels (it was 40 before lamps and rooms).
 
@@ -777,3 +777,28 @@ their items and their turns (`"arg": "Base.Axe@0.5,0.5,0.302,45"`: place, height
 `item_boxes.py` cuts the 40 by 30 pixel box round each item's I2 point out of the stock picture and of ours and prints the share of its pixels whose luma (3 by 3 blur) differs by more
 than 16 of 255. The spec's "at most 4 percent changed in the item boxes" is **not met by this measure and cannot be**: the boxes of a scene that draws no item already differ by 3 to 48 percent
 (the lighting of the ground and tables, the seen squares), so the number that shows the items is the share with them against the share without them.
+
+## Garage lighting round (2026-11-15)
+
+```
+engine:  vanilla_offscreen --profile faithful --seed pzr --classes --scene r_gar_a_n_d1 \
+           --stock-seen .local/golden/screens/gar-2 --stock-climate .local/golden/screens/gar-2 \
+           --stock-lights .local/golden/screens/gar-2 --stock-curtains .local/golden/screens/gar-2 --out OUT
+```
+
+`--stock-curtains DIR` (repeatable) draws the curtains the sidecar `DIR/<scene>.json` lists as shut (`...curtains_02_25:1.000:1.000#op=0` in the squares' objects): a stock world starts with
+about 6 percent of its curtains shut (QUESTIONS `render.curtains.start.001`) and the map holds every curtain open, so a scene is compared with the curtain states of the run it is compared
+against. The shut picture replaces the curtain object's sprite in the world (`draw_curtains_shut`), which makes it shut for sight and light; the curtains of the shot before are shown as the
+map has them first. The listing of a run that holds shots with different curtain states (`lt-e8`) is read shot by shot.
+
+`--classes` also writes `<shot>.lights.json` (`[x, y, level, red, green, blue]` per square) and `<shot>.vertices.json` (`[x, y, level, [4 floor vertex colours], [4 upper vertex colours]]`). Against
+the stock's `visibility.squares` (colour and the eight vertex colours of each listed square) they say which squares and vertices are wrong, which the pictures cannot: squares more than 6 of 255 off, over
+`gar-2` (10 shots, 8,723 squares) 261 before, 207 after; over `lt-e8` (177 shots, 53,329 squares) 3,989 before, 2,689 after (D720, D721).
+
+
+## Garage gate (2026-11-15)
+
+`python3 tools/parity/render_scene/garage_gate.py OURS_DIR [--base BASE_DIR]` compares the cut flags and the picture RMSE of the garage, gate and storage-unit
+scenes (`GARAGE_SCENES` in the script) with the stock's runs `gar-1`, `gar-2`, `gates-2` and `cut-store`, and with a folder from a build before a change: a scene
+fails when its flag differences or its RMSE grow. The docstring has the two `vanilla_offscreen` calls that make `OURS_DIR` (the `gar-2` scenes take the stock's
+seen squares, climate, lights and shut curtains as inputs). Known open differences are in `LIMITS` (QUESTIONS "Garage doors").

@@ -10,6 +10,9 @@ use super::option_classes::{
 };
 use super::options::{OptionKind, OptionSet, OptionValue};
 use super::params::{INT, class};
+use super::sandbox_files::{
+	read_preset, read_server_file, valid_preset_name, write_preset, write_server_file,
+};
 use super::shutoff_draw::{Service, shutoff_day};
 use super::target::Target;
 
@@ -56,6 +59,53 @@ pub fn with_sandbox_members(builder: ClassBuilder) -> ClassBuilder {
 		.method("randomElectricityShut", &[INT], "int", |c| {
 			Ok(Return::Int(draw_shutoff(c, Service::Electricity)))
 		})
+		.method("savePresetFile", &[ParamType::Text], "boolean", |c| {
+			let name = c.text(0)?.to_owned();
+			let Some(cache) = cache_folder(c) else {
+				return Ok(Return::Bool(false));
+			};
+			Ok(Return::Bool(with_set(c, Set::Sandbox, |options| write_preset(&cache, &name, options))))
+		})
+		.method("loadPresetFile", &[ParamType::Text], "boolean", |c| {
+			let name = c.text(0)?.to_owned();
+			let Some(cache) = cache_folder(c) else {
+				return Ok(Return::Bool(false));
+			};
+			let mut loaded = false;
+			let own = with_set_mut(c, Set::Sandbox, |options| {
+				loaded = read_preset(&cache, &name, options);
+			});
+			if own && loaded {
+				rebuild_rule_options(c.host)?;
+			}
+			Ok(Return::Bool(loaded))
+		})
+		.method("saveServerLuaFile", &[ParamType::Text], "boolean", |c| {
+			let server = c.text(0)?.to_owned();
+			let Some(cache) = cache_folder(c) else {
+				return Ok(Return::Bool(false));
+			};
+			Ok(Return::Bool(with_set(c, Set::Sandbox, |options| {
+				write_server_file(&cache, &server, options)
+			})))
+		})
+		.method("loadServerLuaFile", &[ParamType::Text], "boolean", |c| {
+			let server = c.text(0)?.to_owned();
+			let Some(cache) = cache_folder(c) else {
+				return Ok(Return::Bool(false));
+			};
+			let mut loaded = false;
+			let own = with_set_mut(c, Set::Sandbox, |options| {
+				loaded = read_server_file(&cache, &server, options);
+			});
+			if own && loaded {
+				rebuild_rule_options(c.host)?;
+			}
+			Ok(Return::Bool(loaded))
+		})
+		.static_fn("isValidPresetName", &[ParamType::Text], "boolean", |c| {
+			Ok(Return::Bool(valid_preset_name(c.text(0)?)))
+		})
 		.method("loadGameFile", &[ParamType::Text], "boolean", |c| {
 			let (loaded, own) = load_preset(c)?;
 			if own {
@@ -63,6 +113,11 @@ pub fn with_sandbox_members(builder: ClassBuilder) -> ClassBuilder {
 			}
 			Ok(Return::Bool(loaded))
 		})
+}
+
+/// The cache folder the preset and server files live in; none for a host with no cache folder.
+fn cache_folder(c: &Ctx<'_, '_>) -> Option<std::path::PathBuf> {
+	c.host.client().cache_dir.borrow().clone()
 }
 
 fn flag_of(

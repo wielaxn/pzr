@@ -52,7 +52,7 @@ pub use build::{
 	WorldRecipe, read_tile_table,
 };
 pub use chunk_window::{ChunkWindow, area_of_chunk, grid_width_for_screen};
-pub use erosion::{ErosionSetup, ErosionSwitches, StartDate, tree_picture_prefixes};
+pub use erosion::{ErosionSetup, ErosionSwitches, SnowGroundNoise, StartDate, tree_picture_prefixes};
 #[cfg(any(test, feature = "testing"))]
 pub use fake::FlatWorld;
 pub use map::WorldMap;

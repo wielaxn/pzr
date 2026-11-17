@@ -32,21 +32,34 @@ pub fn square_members(b: ClassBuilder) -> ClassBuilder {
 	square_flag_members(b)
 }
 
-/// How far the middle of a square is from an object standing on the map.
+/// How far the middle of a square is from its corner.
 const SQUARE_MIDDLE: f64 = 0.5;
 
-// pzr:dev D548 the distance from a square to an object is the flat distance from the middle of the square to the object's place: the stock's form is not measured (spec/QUESTIONS.md ui.inventory.disttoproper.001)
+/// `DistToProper`: from a square to another square the flat distance between their coordinates; from a square to a character the flat distance from the
+/// middle of the square to the character (measured on characters standing in the middle of their squares, `inv_dist_proper`). The stock has no form that
+/// takes a map object.
 fn distance_questions(b: ClassBuilder) -> ClassBuilder {
 	b.method("DistToProper", &[ParamType::Object], "float", |c| {
 		let square = this_square(c)?;
-		let Some(object) = c.target_arg(0)? else {
-			return Ok(Return::Float(0.0));
-		};
-		let place = c.host.position(object);
-		let across = f64::from(square.x) + SQUARE_MIDDLE - place[0];
-		let along = f64::from(square.y) + SQUARE_MIDDLE - place[1];
-		Ok(Return::Float(across.hypot(along) as f32))
+		match c.target_arg(0)? {
+			None => Ok(Return::Float(0.0)),
+			Some(Target::Square(other)) => Ok(Return::Float(distance_between(square, other))),
+			Some(mover @ (Target::Player(_) | Target::Zombie(_))) => {
+				let place = c.host.position(mover);
+				let across = f64::from(square.x) + SQUARE_MIDDLE - place[0];
+				let along = f64::from(square.y) + SQUARE_MIDDLE - place[1];
+				Ok(Return::Float(across.hypot(along) as f32))
+			}
+			Some(_) => Err(fail("No implementation found for function: DistToProper")),
+		}
 	})
+}
+
+fn distance_between(
+	from: Square,
+	to: Square,
+) -> f32 {
+	f64::from(from.x - to.x).hypot(f64::from(from.y - to.y)) as f32
 }
 
 fn this_square(c: &Ctx<'_, '_>) -> Result<Square, Exception> {
@@ -209,6 +222,8 @@ fn ground_questions(b: ClassBuilder) -> ClassBuilder {
 	.method("isSolidTrans", &[], "boolean", |c| {
 		Ok(Return::Bool(body_of_this(c)?.is_some_and(|body| body.solid_trans)))
 	})
+	// pzr:dev D657 every square the map has counts as seen by the player: the seen memory of the vision plugin is not shared with the Lua host, so a menu is made for squares the stock would call unseen
+	.method("isSeen", &[INT], "boolean", |c| Ok(Return::Bool(body_of_this(c)?.is_some())))
 	.method("HasStairs", &[], "boolean", |_| Ok(Return::Bool(false)))
 	.method("isSameStaircase", &[INT, INT, INT], "boolean", |_| Ok(Return::Bool(false)))
 	.method("getApparentZ", &[FLOAT, FLOAT], "float", |c| {

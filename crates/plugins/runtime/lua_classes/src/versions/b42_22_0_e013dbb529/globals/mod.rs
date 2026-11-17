@@ -6,6 +6,8 @@ pub mod character_globals;
 pub mod client_globals;
 #[path = "ClimateGlobals.rs"]
 pub mod climate_globals;
+#[path = "DebugGlobals.rs"]
+pub mod debug_globals;
 #[path = "FileGlobals.rs"]
 pub mod file_globals;
 #[path = "FlowGlobals.rs"]

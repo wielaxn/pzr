@@ -47,6 +47,22 @@ fn locks(b: ClassBuilder) -> ClassBuilder {
 		})?;
 		nothing()
 	})
+	.method("setSmashed", &[BOOLEAN], "void", |c| {
+		let smashed = c.bool(0);
+		change_state(c.host, this_place(c)?, |state| pz_world::WindowState {
+			smashed,
+			..state
+		})?;
+		nothing()
+	})
+	.method("setGlassRemoved", &[BOOLEAN], "void", |c| {
+		let glass_removed = c.bool(0);
+		change_state(c.host, this_place(c)?, |state| pz_world::WindowState {
+			glass_removed,
+			..state
+		})?;
+		nothing()
+	})
 	.method("isPermaLocked", &[], "boolean", |c| {
 		Ok(Return::Bool(read_window(c.host, this_place(c)?)?.state.permanently_locked))
 	})

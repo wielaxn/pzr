@@ -61,7 +61,7 @@ impl Session {
 			(&place, window),
 			(zombie_free, ticks_per_second),
 		);
-		// pzr:dev D273 the zombies do not think or move, and no path finder runs: the population plugin makes them and the zombies plugin is not added
+		// pzr:dev D273 the zombies do not think or move, and no path finder runs for them: the population plugin makes them and the zombies plugin is not added
 		let mut app = App::new(&SimStage::ALL);
 		app.resources.insert(population);
 		app.resources.insert(WorldSeedNumber(setup.random_seed));

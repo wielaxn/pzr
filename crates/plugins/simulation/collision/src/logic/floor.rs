@@ -47,6 +47,31 @@ pub fn floor_is_natural(
 	square.objects().any(|object| tiles.name(object.sprite()).starts_with(NATURAL_GROUND))
 }
 
+/// The floor material the tile definitions give to sand.
+const SAND_MATERIAL: &str = "Sand";
+const FLOOR_MATERIAL_PROPERTY: &str = "FloorMaterial";
+
+/// Whether the square holds a floor tile whose definition names sand as its floor material (PL-V2, PL-B6: the sand's squares of the
+/// stock's captures all carry such a tile, and no other square does).
+pub fn floor_is_sand(
+	world: &dyn WorldView,
+	place: (f64, f64),
+	level: i32,
+) -> bool {
+	let Some(square) =
+		world.square(SquarePos::new(place.0.floor() as i32, place.1.floor() as i32, level))
+	else {
+		return false;
+	};
+	let tiles = world.tiles();
+	square.objects().any(|object| {
+		tiles
+			.sprite(object.sprite())
+			.and_then(|sprite| sprite.property(FLOOR_MATERIAL_PROPERTY))
+			.is_some_and(|material| material == SAND_MATERIAL)
+	})
+}
+
 /// The stairs piece on the square `place` lies on, on `level`, if the square holds one.
 pub fn stairs_on(
 	world: &dyn WorldView,
@@ -130,5 +155,24 @@ mod tests {
 		assert!(stairs_on(&world, (5.5, 7.5), 0).is_some());
 		assert!(stairs_on(&world, (5.5, 7.5), 1).is_none());
 		assert!(stairs_on(&world, (4.5, 7.5), 0).is_none());
+	}
+
+	/// PL-B6: a tile whose floor material is sand makes a sand square; grass, a street and a square with no tile do not.
+	#[test]
+	fn only_a_floor_tile_of_sand_is_sand() {
+		use pz_world::fake::flat_catalog_with_values;
+		let tiles = flat_catalog_with_values(&[
+			("blends_natural_01_5", &[], &[("FloorMaterial", "Sand")]),
+			("blends_natural_01_22", &[], &[("FloorMaterial", "Grass_Dark")]),
+			("blends_street_01_85", &[], &[]),
+		]);
+		let world = FlatWorld::new(tiles)
+			.with_square((1, 1, 0), &[FlatObject::plain("blends_natural_01_5")])
+			.with_square((2, 1, 0), &[FlatObject::plain("blends_natural_01_22")])
+			.with_square((3, 1, 0), &[FlatObject::plain("blends_street_01_85")]);
+		assert!(floor_is_sand(&world, (1.5, 1.5), 0));
+		assert!(!floor_is_sand(&world, (2.5, 1.5), 0));
+		assert!(!floor_is_sand(&world, (3.5, 1.5), 0));
+		assert!(!floor_is_sand(&world, (4.5, 1.5), 0));
 	}
 }

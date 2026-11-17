@@ -102,6 +102,7 @@ fn draw(
 		first_in_tile: true,
 		level: 0,
 		late_pass: false,
+		drawn_one_by_one: false,
 		lamp_glow: false,
 		ground_cover_writes_no_depth: false,
 		quad,
@@ -151,6 +152,7 @@ fn frame(
 		tree_mask: None,
 		vision_shadow,
 		square_lights: None,
+		weather: None,
 	}
 }
 
@@ -261,11 +263,13 @@ fn the_polygon_laid_over_the_part_of_a_canvas_gives_the_picture_the_whole_frame_
 		origin: (0, 0),
 		picture: (SIZE, SIZE),
 		window: (SIZE, SIZE),
+		phase: (0, 0),
 		rules: RenderRules::FAITHFUL,
 		target: target.clone(),
 		polygon: Some(polygon()),
 		marker: Vec::new(),
 		bodies: Vec::new(),
+		weather: None,
 	});
 	let shown = context.read_texture_rgba(&target, (SIZE, SIZE)).expect("the part is read back");
 	assert_eq!(shown.rgba, whole.rgba, "the polygon over the part is the polygon of the frame");
@@ -305,11 +309,13 @@ fn canvas_part(
 		origin: (0, 0),
 		picture: (SIZE, SIZE),
 		window: (SIZE, SIZE),
+		phase: (0, 0),
 		rules: RenderRules::FAITHFUL,
 		target: target.clone(),
 		polygon: None,
 		marker: Vec::new(),
 		bodies: Vec::new(),
+		weather: None,
 	});
 	target
 }

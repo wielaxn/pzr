@@ -31,6 +31,7 @@ pub fn functions(host: &Rc<Host>) -> Vec<MethodDef> {
 		.static_fn("getTextManager", &[], "TextManager", |_| Ok(object("TextManager", 0)))
 		.static_fn("getTimestampMs", &[], "long", |c| Ok(Return::Int(c.state.now_ms.get() as i64)))
 		.static_fn("getCore", &[], "Core", |_| Ok(core_object()))
+		.static_fn("getDebugOptions", &[], "DebugOptions", |_| Ok(object("DebugOptions", 0)))
 		.static_fn("getPerformance", &[], "PerformanceSettings", |_| {
 			Ok(object("PerformanceSettings", 0))
 		})
@@ -62,6 +63,8 @@ pub fn functions(host: &Rc<Host>) -> Vec<MethodDef> {
 		.static_fn("useTextureFiltering", &[BOOLEAN], "void", |_| nothing())
 		.static_fn("getISUIStackTrace", &[INT], "String", |_| Ok(Return::Null))
 		.static_fn("isDemo", &[], "boolean", |_| Ok(Return::Bool(false)))
+		// pzr:dev D743 the played character has no access level in a client: it is never an admin (the stock's single-player answer; a connected client's level is not read yet)
+		.static_fn("isAdmin", &[], "boolean", |_| Ok(Return::Bool(false)))
 		// spec/ui/core-and-misc-api.md N1: a client is multiplayer only while connected to a server, and the menu is not
 		.static_fn("isMultiplayer", &[], "boolean", |_| Ok(Return::Bool(false)))
 		.static_fn("getSteamModeActive", &[], "boolean", |_| Ok(Return::Bool(false)))

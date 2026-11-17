@@ -14,4 +14,5 @@ pub mod sidecar;
 pub mod sprites;
 pub mod stopwatch;
 pub mod switches;
+pub mod weather;
 pub mod world;

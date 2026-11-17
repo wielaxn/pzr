@@ -4,7 +4,7 @@
 //! A window is read from and written to the map by its place (the square and the place in the square's list); the Lua object only names that place.
 
 use pz_actors::placement::Facing;
-use pz_actors::{WindowTask, WindowTaskKind};
+use pz_actors::{WindowClimb, WindowTask, WindowTaskKind};
 use pz_entities::hecs::Entity;
 use pz_lua::Exception;
 use pz_world::edit::WorldEdit;
@@ -158,6 +158,19 @@ pub fn give_task(
 	let task =
 		WindowTask::new(kind, [square.x, square.y, square.z], window.site.index, window.site.north);
 	host.world_mut()?.insert_part(character, task).map_err(fail)
+}
+
+/// `climbThroughWindow(window)`: the character faces the window and the animation plugin starts the climb state and moves it through.
+pub fn give_climb(
+	host: &Host,
+	character: Entity,
+	place: WindowPlace,
+) -> Result<(), Exception> {
+	let window = face_window(host, character, place)?;
+	let square = window.site.square;
+	let climb =
+		WindowClimb::new([square.x, square.y, square.z], window.site.index, window.site.north);
+	host.world_mut()?.insert_part(character, climb).map_err(fail)
 }
 
 /// The square of a character: the one it stands on.

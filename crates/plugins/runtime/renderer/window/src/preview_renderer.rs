@@ -88,6 +88,7 @@ impl PreviewRenderer {
 			},
 			footprint: loaded.footprint,
 			own_tile: (0, 0, 0),
+			shadow: None,
 		};
 		Some(PosedBody::of(&body, pose.as_ref()))
 	}
@@ -148,6 +149,7 @@ impl PreviewRenderer {
 			depth_origin: (0, 0),
 			meets_late_layers: false,
 			lighting: preview_lighting(),
+			shadow: None,
 		};
 		let context = self.context.clone();
 		self.target(element, size);

@@ -26,6 +26,7 @@ pub fn with_overlay_members(class_def: Class) -> Class {
 		})
 		.static_fn("setVisibleAllUI", &[BOOLEAN], "void", |c| {
 			c.state.overlays.borrow_mut().all_interface_visible = c.bool(0);
+			show_the_moodles(c.state, c.bool(0));
 			nothing()
 		})
 		.static_fn("DrawTexture", &[class("Texture"), DOUBLE, DOUBLE], "void", |c| {
@@ -62,6 +63,30 @@ pub fn with_overlay_members(class_def: Class) -> Class {
 				nothing()
 			},
 		)
+}
+
+/// Hides the moodle panels that are shown when all the interface is hidden and shows those it hid when all the interface is shown again (the stock: the Escape menu
+/// hides the moodle panel, the hotbar's own update follows the panel's shown state; `spec/ui/escape-and-wheel.md` EW5).
+fn show_the_moodles(
+	state: &ClientState,
+	shown: bool,
+) {
+	let mut tree = state.tree.borrow_mut();
+	let mut hidden = state.moodles_hidden_by_all_ui.borrow_mut();
+	if shown {
+		for id in hidden.drain(..) {
+			if let Some(element) = tree.get_mut(id) {
+				element.visible = true;
+			}
+		}
+		return;
+	}
+	for id in state.moodle_panels.borrow().iter() {
+		if let Some(element) = tree.get_mut(*id).filter(|element| element.visible) {
+			element.visible = false;
+			hidden.push(*id);
+		}
+	}
 }
 
 fn fades(class_def: Class) -> Class {

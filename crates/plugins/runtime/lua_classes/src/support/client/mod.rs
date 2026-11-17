@@ -4,11 +4,13 @@
 pub mod cache_listings;
 pub mod class_constants;
 pub mod compass;
+pub mod clip_mark;
 pub mod clip_members;
 pub mod colour_objects;
 pub mod config_option_members;
 pub mod core_flag_members;
 pub mod credits_book;
+pub mod debug_state;
 pub mod credits_constants;
 pub mod csv_list;
 pub mod definition_book;
@@ -55,10 +57,12 @@ pub mod option_special_members;
 pub mod options_state;
 pub mod overlay_members;
 pub mod performance_state;
+pub mod pzr_font;
 pub mod radial_menu_state;
 pub mod random_look;
 pub mod rich_text_object;
 pub mod save_folders;
+pub mod save_info;
 pub mod screen_kind;
 pub mod speed_control;
 pub mod sprite_book;
@@ -128,6 +132,9 @@ use crate::logic::stubs::NotYetLog;
 
 /// The window size of the stock client's first start, in pixels (spec/ui/boot-and-flow.md B1 step 2; the oracle runs at 1280 by 720).
 pub const DEFAULT_SCREEN: (u32, u32) = (1280, 720);
+/// What an option set from Lua does outside the client's own state: told the option's name and its new text.
+pub type OptionFollower = Rc<dyn Fn(&str, &str)>;
+
 /// The switches of `SystemDisabler`: off until something sets them.
 #[derive(Debug, Default)]
 pub struct SystemDisablerState {
@@ -136,6 +143,9 @@ pub struct SystemDisablerState {
 	/// The advanced sound page of the options is shown when this is on.
 	pub advanced_sound_options: Cell<bool>,
 }
+
+/// How the frame asks which object of the map lies under a window point (world-interaction WI30).
+pub type WorldPicker = Rc<dyn Fn(&pz_lua::Lua, (f32, f32)) -> Option<pz_lua::Value>>;
 
 /// The state of the client's classes in one VM.
 pub struct ClientState {
@@ -149,6 +159,11 @@ pub struct ClientState {
 	pub callback_errors: RefCell<Vec<String>>,
 	/// How deep the stencil clip is nested (spec/ui/element-tree.md T25); the root render resets it to 0.
 	pub clip_level: Cell<u32>,
+	/// Whether `suspendStencil` turned the clip test off and `resumeStencil` has not turned it on again; the root render resets it with the clip level.
+	pub clip_suspended: Cell<bool>,
+	/// Whether a failed `prerender` or `render` has the clips it opened closed when it ends (registry row Q345, the switch `fix-close-failed-clips`);
+	/// off keeps the original's leak.
+	pub close_failed_clips: Cell<bool>,
 	/// The draw list of the frame in progress: what the draw calls the Lua made since the frame began turned into (spec/ui/drawing.md). The host
 	/// hands it to the painter after the frame.
 	pub frame: RefCell<UiFrame>,
@@ -179,6 +194,10 @@ pub struct ClientState {
 	pub model_previews: RefCell<HashMap<ElementId, ModelPreviewState>>,
 	/// The moodle panels of the four local player slots (`UIManager.getMoodleUI`), made when first asked for.
 	pub moodle_panels: RefCell<Vec<ElementId>>,
+	/// The clock element of the game screen (`UIManager.getClock`), made when first asked for.
+	pub clock_panel: Cell<Option<ElementId>>,
+	/// The moodle panels `UIManager.setVisibleAllUI(false)` hid (they were shown), to be shown again by `setVisibleAllUI(true)`.
+	pub moodles_hidden_by_all_ui: RefCell<Vec<ElementId>>,
 	/// The ammo types the Lua was handed (`InventoryItem:getAmmoType`), as the texts of their resource locations; an object holds a place in the list.
 	pub ammo_types: RefCell<Vec<String>>,
 	/// The radii and slices of the radial menus, by element.
@@ -193,6 +212,8 @@ pub struct ClientState {
 	pub element_tables: RefCell<Vec<Table>>,
 	/// The textures asked for by name, with the sizes read from the install.
 	pub textures: RefCell<TextureBook>,
+	/// Debug mode: the flag of the process, the registry of the debug options and the errors of the debug-gated calls.
+	pub debug: debug_state::DebugState,
 	/// The videos that are open and the runtime that plays them.
 	pub video: RefCell<VideoBook>,
 	/// The size of the window in pixels, as the Lua sees it (`getCore():getScreenWidth()`).
@@ -209,6 +230,8 @@ pub struct ClientState {
 	pub testing_microphone: Cell<bool>,
 	/// Whether the inventory is in select-all (`Core.setIsSelectingAll`): a flag the Lua sets and reads; no engine rule reads it yet (spec/ui/core-and-misc-api.md N4).
 	pub selecting_all: Cell<bool>,
+	/// The cursor the interface draws is the engine's own (`setDisplayCursor`; the stock's default is on).
+	pub display_cursor: Cell<bool>,
 	/// The engine switches `SystemDisabler` reads and writes.
 	pub system_disabler: SystemDisablerState,
 	/// The window size and mode the Lua asked for with `setResolution` and the like, that the program that owns the window may follow: width, height and
@@ -283,6 +306,10 @@ pub struct ClientState {
 	pub map_data: RefCell<MapDataRegistry>,
 	/// The sprites the Lua looked up by name, with the properties it changed.
 	pub sprites: RefCell<SpriteBook>,
+	/// The pictures of the tile packs as masks, for the object under the pointer.
+	pub picture_masks: RefCell<crate::support::object_picker::PictureMasks>,
+	/// The pick of a running game's pointer: the object of the map under a window point, as a Lua value. None while no game runs.
+	pub world_pick: RefCell<Option<WorldPicker>>,
 	/// The parameters of the world generator the screens set.
 	pub world_generation: RefCell<WorldGeneration>,
 	/// The world the loading screen's build made; none before the build ends.
@@ -315,7 +342,7 @@ pub struct ClientState {
 	pub last_update_ms: Cell<Option<f64>>,
 	/// What an option set from Lua does outside the client's own state, told its name and its new text: the sound volumes move the mix at once
 	/// (spec/audio/ui.md UA19). Called on every successful set, changed or not.
-	pub option_followers: RefCell<Vec<Rc<dyn Fn(&str, &str)>>>,
+	pub option_followers: RefCell<Vec<OptionFollower>>,
 }
 
 impl Default for ClientState {
@@ -329,6 +356,8 @@ impl Default for ClientState {
 			element_lists: RefCell::default(),
 			callback_errors: RefCell::default(),
 			clip_level: Cell::new(0),
+			clip_suspended: Cell::new(false),
+			close_failed_clips: Cell::new(false),
 			frame: RefCell::default(),
 			finished_frame: RefCell::default(),
 			finished_background: RefCell::default(),
@@ -343,6 +372,8 @@ impl Default for ClientState {
 			text_boxes: RefCell::default(),
 			model_previews: RefCell::default(),
 			moodle_panels: RefCell::default(),
+			clock_panel: Cell::new(None),
+			moodles_hidden_by_all_ui: RefCell::default(),
 			ammo_types: RefCell::default(),
 			radial_menus: RefCell::default(),
 			tooltips: RefCell::default(),
@@ -350,6 +381,7 @@ impl Default for ClientState {
 			radial_bars: RefCell::default(),
 			element_tables: RefCell::default(),
 			textures: RefCell::default(),
+			debug: debug_state::DebugState::default(),
 			video: RefCell::default(),
 			screen: Cell::new(DEFAULT_SCREEN),
 			display_size: Cell::new(None),
@@ -358,6 +390,7 @@ impl Default for ClientState {
 			selected_map: RefCell::new(None),
 			testing_microphone: Cell::new(false),
 			selecting_all: Cell::new(false),
+			display_cursor: Cell::new(true),
 			system_disabler: SystemDisablerState::default(),
 			window_request: Cell::new(None),
 			display_modes: RefCell::default(),
@@ -394,6 +427,8 @@ impl Default for ClientState {
 			zones: RefCell::default(),
 			map_data: RefCell::default(),
 			sprites: RefCell::default(),
+			picture_masks: RefCell::default(),
+			world_pick: RefCell::default(),
 			world_generation: RefCell::default(),
 			started_world: RefCell::new(None),
 			new_game_zombies: Cell::new(None),
@@ -419,7 +454,15 @@ pub type SharedClient = Rc<ClientState>;
 impl ClientState {
 	/// A new state: an empty tree, no textures, the default window.
 	pub fn shared() -> SharedClient {
-		Rc::new(ClientState::default())
+		let state = Rc::new(ClientState::default());
+		state.install_builtin_fonts();
+		state
+	}
+
+	/// Gives the font book the built-in fonts over the picture table the textures hold now.
+	pub fn install_builtin_fonts(&self) {
+		let textures = self.textures.borrow().install_textures();
+		self.fonts.borrow_mut().use_builtin(&textures);
 	}
 
 	/// The size level of the fonts: the option, or what the window height gives when the option is automatic.

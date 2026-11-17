@@ -921,3 +921,15 @@ zombie/characters/Moodles/Moodles.rs our own file, named after the Lua-visible c
 zombie/ui/MoodlesUI.rs our own file, named after the Lua-visible class it implements (crates/plugins/runtime/lua_classes layout, one file per class)
 zombie/characters/BodyDamage/Thermoregulator.rs our own file, named after the Lua-visible class it implements (crates/plugins/runtime/lua_classes layout, one file per class)
 zombie/characters/BodyDamage/Thermoregulator_ThermalNode.rs our own file, named after the Lua-visible class it implements (crates/plugins/runtime/lua_classes layout, one file per class)
+getRandomized Lua-visible: the world's randomized story-list getters that the shipped Lua calls (written with a star in prose)
+pzBullet a label the stock prints in its own log, quoted as output
+getDragging Lua-visible: the shipped interface Lua's drag state accessor, named in a queue status
+setDragging Lua-visible: the shipped interface Lua's drag state setter, named in a queue status
+startTutorial Lua-visible: the main screen's TUTORIAL button call of the shipped interface Lua
+getNewFog Lua-visible: the climate manager's fog colour accessor that the shipped Lua and our probes call
+getOptionVideo Lua-visible: the core's video option accessor that the shipped Lua calls
+isFishing Lua-visible: the player's fishing question that the shipped Lua calls (raises in the stock too)
+getClient Lua-visible: the global the shipped Lua calls for the client's stored zones and tables
+getMissingMods Lua-visible: the main menu's mods check that the shipped Lua calls
+setWindowState Lua-visible: the window-state call of our motion-oracle replay script
+NodeFade::rising_from our own function, named in a dated roadmap log entry

@@ -4,10 +4,13 @@
 //! The name is looked up like a normal field read, so a method of the shipped Lua class is found too (T3). The call is protected: an error is
 //! kept in the client's list of callback errors and the frame goes on.
 
+use std::cell::RefCell;
+
 use pz_lua::{Function, Lua, Value};
 use pz_ui::{CallbackResult, ElementCallbacks, ElementId, InputCallbacks};
 
 use super::ClientState;
+use super::clip_mark::ClipMark;
 use super::model_drag;
 use super::model_draw::{self, MODEL_PREVIEW_CLASS};
 use super::text_box_draw;
@@ -17,6 +20,8 @@ use super::text_entry::{self, TEXT_BOX_CLASS};
 pub struct LuaElementCallbacks<'a> {
 	state: &'a ClientState,
 	lua: &'a Lua,
+	/// The elements whose `prerender` has run and whose `render` has not: where the clip stood when each began and whether its drawing has failed.
+	drawing: RefCell<Vec<ClipMark>>,
 }
 
 impl<'a> LuaElementCallbacks<'a> {
@@ -27,6 +32,7 @@ impl<'a> LuaElementCallbacks<'a> {
 		LuaElementCallbacks {
 			state,
 			lua,
+			drawing: RefCell::new(Vec::new()),
 		}
 	}
 
@@ -37,15 +43,28 @@ impl<'a> LuaElementCallbacks<'a> {
 		name: &str,
 		arguments: &[Value],
 	) {
+		self.call_and_say_if_it_raised(id, name, arguments);
+	}
+
+	/// The same call, and whether it raised an error (kept in the client's list of callback errors).
+	fn call_and_say_if_it_raised(
+		&self,
+		id: ElementId,
+		name: &str,
+		arguments: &[Value],
+	) -> bool {
 		let Some(table) = self.table_of(id) else {
-			return;
+			return false;
 		};
 		let function = match table.get_str(name) {
 			Ok(Value::Function(function)) => function,
-			Ok(_) => return,
-			Err(why) => return self.keep_error(name, &why.to_string()),
+			Ok(_) => return false,
+			Err(why) => {
+				self.keep_error(name, &why.to_string());
+				return true;
+			}
 		};
-		self.run(&function, Value::Table(table), arguments, name);
+		self.run(&function, Value::Table(table), arguments, name)
 	}
 
 	/// Calls `name(table, arguments...)` and says what it answered (spec/ui/input.md I9).
@@ -125,11 +144,15 @@ impl<'a> LuaElementCallbacks<'a> {
 		table: Value,
 		arguments: &[Value],
 		name: &str,
-	) {
+	) -> bool {
 		let mut all = vec![table];
 		all.extend_from_slice(arguments);
-		if let Err(why) = function.call(&all) {
-			self.keep_error(name, &why.to_string());
+		match function.call(&all) {
+			Ok(_) => false,
+			Err(why) => {
+				self.keep_error(name, &why.to_string());
+				true
+			}
 		}
 	}
 
@@ -139,6 +162,29 @@ impl<'a> LuaElementCallbacks<'a> {
 		message: &str,
 	) {
 		self.state.callback_errors.borrow_mut().push(format!("{name}: {message}"));
+	}
+
+	/// The element's drawing is over (its `render` ran): when a call of it failed and the switch is on, the clips it opened and left open are closed
+	/// (registry row Q345; the original leaves them on for the rest of the frame).
+	fn end_drawing(
+		&self,
+		id: ElementId,
+		render_raised: bool,
+	) {
+		let mark = {
+			let mut drawing = self.drawing.borrow_mut();
+			match drawing.last() {
+				Some(last) if last.element == id => drawing.pop(),
+				_ => None,
+			}
+		};
+		let Some(mark) = mark else {
+			return;
+		};
+		// pzr:fix Q345 a failed prerender or render has the clips it left open closed when the element's drawing ends, so the rest of the interface still draws
+		if (mark.failed || render_raised) && self.state.close_failed_clips.get() {
+			mark.close_what_is_left_open(self.state);
+		}
 	}
 
 	/// The VM the calls go to.
@@ -169,14 +215,17 @@ impl ElementCallbacks for LuaElementCallbacks<'_> {
 		&self,
 		id: ElementId,
 	) {
-		self.call(id, "prerender", &[]);
+		let mut mark = ClipMark::here(self.state, id);
+		mark.failed = self.call_and_say_if_it_raised(id, "prerender", &[]);
+		self.drawing.borrow_mut().push(mark);
 	}
 
 	fn render(
 		&self,
 		id: ElementId,
 	) {
-		self.call(id, "render", &[]);
+		let raised = self.call_and_say_if_it_raised(id, "render", &[]);
+		self.end_drawing(id, raised);
 		if self.is_text_box(id) {
 			text_box_draw::draw(self.state, id);
 		}
@@ -216,7 +265,7 @@ impl InputCallbacks for LuaElementCallbacks<'_> {
 		let consumed = model_drag::handle(self.state, id, name, arguments);
 		match self.answer(id, name, &values) {
 			CallbackResult::Answer(answer) => CallbackResult::Answer(answer || consumed),
-			other if consumed => CallbackResult::Answer(true),
+			_ if consumed => CallbackResult::Answer(true),
 			other => other,
 		}
 	}

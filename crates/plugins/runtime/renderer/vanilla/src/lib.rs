@@ -12,16 +12,21 @@
 
 mod aim_marker_pass;
 mod canvas_copy;
+mod depth_copy_pass;
 pub mod ecs;
 mod final_pass;
+mod fog_pass;
 mod gpu_timer;
 pub mod model_pass;
 pub mod renderer;
+mod shadow_pass;
+mod smooth_late_pass;
 mod targets;
 mod tile_pipelines;
 mod vertices;
 mod view;
 mod vision_polygon_pass;
+mod weather_pass;
 mod window_part;
 mod world_pass;
 

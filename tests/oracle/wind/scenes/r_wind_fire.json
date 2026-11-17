@@ -1,0 +1,163 @@
+{
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "natural",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "look_around": 70,
+ "phase_settle": 480,
+ "facing": "W",
+ "ox": 0.5,
+ "oy": 0.5,
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "vis": {
+  "radius": 12,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "description": "A fire on one square, the wind 0 and 1.0 with the two wind angle signs: does the smoke bend. Lighting off.",
+ "x": 10652,
+ "y": 9311,
+ "z": 0,
+ "probe_labels": [],
+ "phases": [
+  {
+   "name": "fire_w000_0",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 1.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   },
+   "acts": [
+    {
+     "kind": "fire",
+     "x": 10652,
+     "y": 9313,
+     "z": 0,
+     "arg": ""
+    }
+   ]
+  },
+  {
+   "name": "fire_w100p_0",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 1.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 1.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   },
+   "acts": [
+    {
+     "kind": "fire",
+     "x": 10652,
+     "y": 9313,
+     "z": 0,
+     "arg": ""
+    }
+   ]
+  },
+  {
+   "name": "fire_w100n_0",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 1.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": -1.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   },
+   "acts": [
+    {
+     "kind": "fire",
+     "x": 10652,
+     "y": 9313,
+     "z": 0,
+     "arg": ""
+    }
+   ]
+  },
+  {
+   "name": "fire_w000_1",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 1.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   },
+   "acts": [
+    {
+     "kind": "fire",
+     "x": 10652,
+     "y": 9313,
+     "z": 0,
+     "arg": ""
+    }
+   ]
+  },
+  {
+   "name": "fire_w100p_1",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 1.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 1.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   },
+   "acts": [
+    {
+     "kind": "fire",
+     "x": 10652,
+     "y": 9313,
+     "z": 0,
+     "arg": ""
+    }
+   ]
+  },
+  {
+   "name": "fire_w100n_1",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 1.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": -1.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   },
+   "acts": [
+    {
+     "kind": "fire",
+     "x": 10652,
+     "y": 9313,
+     "z": 0,
+     "arg": ""
+    }
+   ]
+  }
+ ]
+}

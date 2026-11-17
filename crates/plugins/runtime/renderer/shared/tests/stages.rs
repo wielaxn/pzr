@@ -79,6 +79,7 @@ fn check_compares_with_the_canvas_and_canvas_packs_draws_and_publishes() {
 			"pack_atlas",
 			"make_frame_draws",
 			"attach_vision_shadow",
+			"attach_weather",
 			"make_frame_stats",
 			"make_canvas",
 			"draw_with_painter",

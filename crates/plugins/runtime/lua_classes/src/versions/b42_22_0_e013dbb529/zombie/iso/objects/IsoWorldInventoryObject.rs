@@ -12,7 +12,8 @@ use crate::support::builder::{ClassBuilder, Ctx};
 use crate::support::host::{Host, fail};
 use crate::support::item_lists::item_or_nil;
 use crate::support::item_names::item_name;
-use crate::support::params::{BOOLEAN, nothing};
+use crate::support::params::{BOOLEAN, INT, nothing};
+use crate::support::world_view::WorldView;
 use crate::support::target::Target;
 
 pub const LONG_NAME: &str = "zombie.iso.objects.IsoWorldInventoryObject";
@@ -56,6 +57,13 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 		})
 		.method("getWorldPosZ", &[], "float", |c| {
 			world_position(c, |lying, square| square.z as f32 + lying.z)
+		})
+		// pzr:dev D652 the screen point of a floor item is that of the neutral camera that follows the played character (D484), over the item's own place in its square
+		.method("getScreenPosX", &[INT], "float", |c| {
+			Ok(Return::Float(screen_position(c)?.0))
+		})
+		.method("getScreenPosY", &[INT], "float", |c| {
+			Ok(Return::Float(screen_position(c)?.1))
 		})
 		.method("isIgnoreRemoveSandbox", &[], "boolean", |c| {
 			let item = this_world_item(c)?;
@@ -112,6 +120,18 @@ fn world_position(
 		return Err(fail("the world object is not on a square"));
 	};
 	Ok(Return::Float(read(lying, square)))
+}
+
+/// The screen point of the item lying on the floor, for the player the call names.
+fn screen_position(c: &Ctx<'_, '_>) -> Result<(f32, f32), Exception> {
+	let item = this_world_item(c)?;
+	let view = WorldView::of_player(c.host, c.int(0)).ok_or_else(|| fail("no camera follows that player"))?;
+	let world = c.host.world()?;
+	let items = world.items();
+	let (Some(lying), Some(square)) = (items.floor_object(item), items.floor_square_of(item)) else {
+		return Err(fail("the world object is not on a square"));
+	};
+	Ok(view.screen_of(square.x as f32 + lying.x, square.y as f32 + lying.y, square.z as f32 + lying.z))
 }
 
 /// The world object leaves the floor of its square; the item stays where it is otherwise.

@@ -1,7 +1,8 @@
 -- Driver of the harness tools/parity/client_window/live_game.py: it plays the creation screens of the client's menu to the loading screen with the Lua's
 -- own calls, notes the stages of the game in the file live_game.log of the cache's Lua folder, and leaves the game when the harness asks.
 -- The harness writes the word `play`, `exit`, `until H` (run the game fast until its clock reads the hour H) or `drop TYPE,TYPE,...` (the character puts these items on
--- the floor with the shipped transfer action; `drop_done` is noted when its queue is empty) into live_cmd.txt of the same folder. The client runs this file in each new Lua world (PZR_MENU_DRIVER).
+-- the floor with the shipped transfer action; `drop_done` is noted when its queue is empty), `place X Y` (the character is put at that place; `placed` is noted), `weather KIND` (clear, rain, fog, snow, storm: the climate's admin
+-- values and the shipped `triggerCustomWeatherStage`; `weather_set KIND` is noted) or `play NAME=VALUE` (the sandbox variable is set when the build starts) into live_cmd.txt of the same folder. The client runs this file in each new Lua world (PZR_MENU_DRIVER).
 -- Public Lua API only.
 
 local COMMAND_FILE = "live_cmd.txt"
@@ -38,6 +39,8 @@ local function start_solo()
 	solo:clickPlay()
 end
 
+local sandbox_choice = nil
+
 local function press_next()
 	local main = MainScreen.instance
 	local function press(screen)
@@ -58,7 +61,10 @@ note("menu")
 
 Events.OnFETick.Add(function()
 	frames = frames + 1
-	if state == "menu" and frames % POLL_EVERY == 0 and command() == "play" then
+	local word = state == "menu" and frames % POLL_EVERY == 0 and command() or nil
+	local choice = word and word:match("^play (%S+=%S+)$")
+	if choice then sandbox_choice = { choice:match("^(%S-)=(%S+)$") } end
+	if word == "play" or choice then
 		clear_command()
 		start_solo()
 		state, presses = "screens", 0
@@ -69,7 +75,11 @@ Events.OnFETick.Add(function()
 	end
 end)
 
-Events.OnPreMapLoad.Add(function() state = "loading" note("loading") end)
+Events.OnPreMapLoad.Add(function()
+	state = "loading"
+	note("loading")
+	if sandbox_choice then SandboxVars[sandbox_choice[1]] = tonumber(sandbox_choice[2]) end
+end)
 Events.OnSave.Add(function() note("build_done") end)
 
 Events.OnCreatePlayer.Add(function(_, player)
@@ -125,6 +135,37 @@ local function note_when_dropped()
 	end
 end
 
+-- `weather KIND`: the climate's admin values (a channel with its admin value on reads that value whatever the weather does), and for the storm the
+-- shipped call that starts a stage
+local function admin(channel_id, value)
+	local channel = getClimateManager():getClimateFloat(channel_id)
+	channel:setEnableAdmin(value ~= nil)
+	if value ~= nil then channel:setAdminValue(value) end
+end
+
+local function set_weather(kind)
+	local climate = getClimateManager()
+	climate:stopWeatherAndThunder()
+	climate:resetAdmin()
+	local snow = climate:getClimateBool(ClimateManager.BOOL_IS_SNOW)
+	if kind == "rain" then
+		admin(ClimateManager.FLOAT_PRECIPITATION_INTENSITY, 0.8)
+		admin(ClimateManager.FLOAT_CLOUD_INTENSITY, 0.6)
+		admin(ClimateManager.FLOAT_WIND_INTENSITY, 0.3)
+	elseif kind == "fog" then
+		admin(ClimateManager.FLOAT_FOG_INTENSITY, 0.85)
+	elseif kind == "snow" then
+		snow:setEnableAdmin(true)
+		snow:setAdminValue(true)
+		admin(ClimateManager.FLOAT_PRECIPITATION_INTENSITY, 0.8)
+		admin(ClimateManager.FLOAT_CLOUD_INTENSITY, 0.5)
+		admin(ClimateManager.FLOAT_WIND_INTENSITY, 0.2)
+	elseif kind == "storm" then
+		climate:triggerCustomWeatherStage(3, 2)
+	end
+	note("weather_set " .. kind)
+end
+
 Events.OnTickEvenPaused.Add(function()
 	frames = frames + 1
 	if state ~= "game" then return end
@@ -142,6 +183,21 @@ Events.OnTickEvenPaused.Add(function()
 	if list then
 		clear_command()
 		start_dropping(list)
+		return
+	end
+	local px, py = nil, nil
+	if word then px, py = word:match("^place (%S+) (%S+)$") end
+	if px then
+		clear_command()
+		getSpecificPlayer(0):setX(tonumber(px))
+		getSpecificPlayer(0):setY(tonumber(py))
+		note("placed")
+		return
+	end
+	local kind = word and word:match("^weather (%S+)$")
+	if kind then
+		clear_command()
+		set_weather(kind)
 		return
 	end
 	local hour = word and word:match("^until (%S+)$")

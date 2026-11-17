@@ -99,11 +99,13 @@ impl Compose {
 				origin: (0, 0),
 				picture: size,
 				window,
+				phase: (0, 0),
 				rules: RenderRules::FAITHFUL,
 				target: target.clone(),
 				polygon: None,
 				marker,
 				bodies: Vec::new(),
+				weather: None,
 			},
 		);
 		self.runner.tick();

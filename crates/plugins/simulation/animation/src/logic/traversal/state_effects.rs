@@ -31,6 +31,9 @@ const IGNORING_MOVEMENT: [&str; 13] = [
 	"closewindow",
 ];
 
+/// The states in which the character is down (TV28c): the knock-down, the get-up and the downed pose.
+const LYING_DOWN: [&str; 4] = [KNOCKED_DOWN, GET_UP, "falldown", "onground"];
+
 /// The states in which the character is not collidable from the moment it enters (TV5: the vault, until its half; TV16: ropes and ladders).
 const NOT_COLLIDABLE: [&str; 5] = [FENCE, ROPE_UP, ROPE_DOWN, LADDER_UP, LADDER_DOWN];
 
@@ -47,6 +50,11 @@ fn is_one_of(
 /// PS15: the state ignores movement.
 pub fn ignores_movement(state: &str) -> bool {
 	is_one_of(state, &IGNORING_MOVEMENT)
+}
+
+/// TV28c: the character is knocked down, getting up or lying on the ground: the keys are not read in these states.
+pub fn is_lying_down(state: &str) -> bool {
+	is_one_of(state, &LYING_DOWN)
 }
 
 /// TF1: the state is a climb: the character in it does not fall.
@@ -121,6 +129,16 @@ mod tests {
 		}
 		for state in ["idle", "movement", "run", "sprint", "collide", "falling", "bumped"] {
 			assert!(!ignores_movement(state), "{state}");
+		}
+	}
+
+	#[test]
+	fn the_knock_down_the_get_up_and_the_downed_pose_are_lying_down_and_the_landing_is_not() {
+		for state in ["knockeddown", "getUp", "onground", "falldown"] {
+			assert!(is_lying_down(state), "{state}");
+		}
+		for state in ["falling", "collide", "climbFence", "idle", "run"] {
+			assert!(!is_lying_down(state), "{state}");
 		}
 	}
 

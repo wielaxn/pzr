@@ -79,6 +79,20 @@ impl Camera {
 		}
 	}
 
+	/// C1: what the whole-pixel cut of [`Camera::following`] leaves out of each offset, in zoomed units: the place the exact camera is right of the
+	/// cut one (left of it when negative), less than a whole unit.
+	pub fn following_remainder(
+		at: FollowedPosition,
+		zoom: f64,
+		width: u32,
+		height: u32,
+	) -> (f64, f64) {
+		let (wx, wy) = world_to_screen_units(at.x, at.y, at.level);
+		let exact_x = wx - f64::from(width) * zoom / 2.0;
+		let exact_y = wy - f64::from(height) * zoom / 2.0 - FEET_BELOW_CENTRE_UNITS;
+		(exact_x - exact_x.trunc(), exact_y - exact_y.trunc())
+	}
+
 	/// The world picture: what the world pass draws before it is scaled to the window (final-pass.md S2). It is the
 	/// camera at zoom 1 for a window `zoom` times as large, with the same offsets (C1 counts them in zoomed units
 	/// already), so every sprite sits on whole pixels at any zoom.

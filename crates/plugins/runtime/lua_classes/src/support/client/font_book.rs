@@ -4,8 +4,8 @@
 use std::sync::Arc;
 
 use pz_assets::{
-	FontSet, InterfaceTextures, LoadedFont, add_fallback_glyphs, language_has_font_list,
-	load_font_set, load_normal_font,
+	BUILTIN_FONT_NAMES, FontSet, InterfaceTextures, LoadedFont, add_fallback_glyphs,
+	language_has_font_list, load_font_set, load_normal_font, register_builtin_fonts,
 };
 
 /// The point sizes of the "normal" fonts (F20).
@@ -19,6 +19,8 @@ pub struct FontBook {
 	normal: Vec<Option<Arc<LoadedFont>>>,
 	/// Whether the language has a font list of its own (`isUsingNonEnglishFonts`, F17).
 	non_english: bool,
+	/// The built-in fonts of ours, one for each of [`BUILTIN_FONT_NAMES`]; empty until [`FontBook::use_builtin`].
+	builtin: Vec<Arc<LoadedFont>>,
 }
 
 impl FontBook {
@@ -43,7 +45,26 @@ impl FontBook {
 				.map(|points| load_normal_font(install, textures, points).map(Arc::new))
 				.collect(),
 			non_english: language_has_font_list(install, language),
+			builtin: register_builtin_fonts(textures),
 		}
+	}
+
+	/// Gives the book the built-in fonts, with their pictures registered with `textures` (the table the painter loads pictures from). They need no
+	/// file of the install, so they are there in a client that found none.
+	pub fn use_builtin(
+		&mut self,
+		textures: &InterfaceTextures,
+	) {
+		self.builtin = register_builtin_fonts(textures);
+	}
+
+	/// The built-in font a name stands for, when the book has them.
+	pub fn builtin_font(
+		&self,
+		name: &str,
+	) -> Option<Arc<LoadedFont>> {
+		let place = BUILTIN_FONT_NAMES.iter().position(|known| *known == name)?;
+		self.builtin.get(place).cloned()
 	}
 
 	/// The font a `UIFont` name stands for; a name that has no font, and a missing name, give the default font.
@@ -51,6 +72,10 @@ impl FontBook {
 		&self,
 		name: &str,
 	) -> Option<Arc<LoadedFont>> {
+		// pzr:ext D902 a name of the built-in fonts (ours, not values of the stock's font enumeration) stands for a font that needs no install
+		if let Some(builtin) = self.builtin_font(name) {
+			return Some(builtin);
+		}
 		self.set.font(name).cloned()
 	}
 

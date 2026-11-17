@@ -25,6 +25,7 @@ pub fn render_interface(
 ) -> Result<Vec<EventError>, LuaError> {
 	client.frame.borrow_mut().items.clear();
 	client.clip_level.set(0);
+	client.clip_suspended.set(false);
 	advance_transition_clock(client);
 	let mut errors = fire(client, events, EVENT_PRE_UI_DRAW, &[])?;
 	draw_fades(client, true);

@@ -684,6 +684,7 @@ pub fn make_draws(
 			tile_id: tile_id(p.tile),
 			first_in_tile: p.first_in_tile,
 			late_pass: p.pass.is_late() && !p.lamp_glow,
+			drawn_one_by_one: p.late_shifted && !p.lamp_glow,
 			level: p.tile.2,
 			lamp_glow: p.lamp_glow,
 			ground_cover_writes_no_depth: depth_rules.rules.ground_cover_stays_behind_objects
@@ -705,6 +706,7 @@ pub fn make_draws(
 		tree_mask: None,
 		vision_shadow: None,
 		square_lights: None,
+		weather: None,
 	}
 }
 

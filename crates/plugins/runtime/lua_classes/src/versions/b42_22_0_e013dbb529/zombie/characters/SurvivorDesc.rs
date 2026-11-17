@@ -10,9 +10,11 @@ use std::rc::Rc;
 
 use std::cell::RefCell;
 
+use pz_actors::Skills;
 use pz_actors::experience::ProfessionBoosts;
 use pz_lua::{ClassDef, Exception, Return, Value};
 
+use crate::classes::java::lang::integer::integer_value;
 use crate::classes::zombie::core::skinnedmodel::visual::human_visual::CLASS_NAME as HUMAN_VISUAL_CLASS;
 use crate::support::builder::{ClassBuilder, Ctx};
 use crate::support::client::ClientState;
@@ -21,6 +23,7 @@ use crate::support::client::state_class::object;
 use crate::support::client::survivor_members::with_survivor_members;
 use crate::support::host::{Host, fail};
 use crate::support::params::{class, nothing};
+use crate::support::perk_facts::member_object;
 use crate::support::target::Target;
 
 pub const LONG_NAME: &str = "zombie.characters.SurvivorDesc";
@@ -49,6 +52,17 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 			}
 			nothing()
 		})
+		.method("getXPBoostMap", &[], "HashMap", |c| {
+			let boosts = boosts_of(c)?;
+			let pairs = boosts
+				.iter()
+				.filter_map(|(perk, level)| {
+					let key = member_object(c.lua(), perk.id())?;
+					Some((key, integer_value(c.lua(), level).ok()?))
+				})
+				.collect();
+			Ok(c.host.client().maps.make("HashMap", pairs))
+		})
 		// The colours the shipped Lua registers while it loads: the hair colours a new character may start with, and the trouser colours.
 		.static_fn("addHairColor", &[class("ColorInfo")], "void", |c| {
 			remember_colour(c, |client| &client.hair_colors)
@@ -74,6 +88,17 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 			Ok(client.lists.make("ArrayList", objects))
 		})
 		.build()
+}
+
+/// The skill boosts of the description the call was made on: a character's, or the description the creation screens are making.
+fn boosts_of(c: &Ctx<'_, '_>) -> Result<ProfessionBoosts, Exception> {
+	match c.this()? {
+		Target::Descriptor(handle) => {
+			let skills: Skills = c.host.world()?.part(handle).map_err(fail)?;
+			Ok(skills.profession().clone())
+		}
+		_ => Ok(c.host.client().survivor.borrow().boosts.clone()),
+	}
 }
 
 /// Adds the colour of the `ColorInfo` argument to one of the client's colour lists (spec/data/hair-voice.md C6).

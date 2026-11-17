@@ -118,7 +118,7 @@ impl HostApi {
 	) -> Result<(), LuaError> {
 		*self.events.borrow_mut() = Some(EventRegistry::install(lua)?);
 		lua.register_global_function(events::trigger_global(&self.events))?;
-		holders::install_role(lua, self.role)?;
+		holders::install_role(lua, self.role, &self.client)?;
 		holders::install_holder_getters(lua, &self.holders, self.role)?;
 		tables::install_copy_table(lua)?;
 		for function in text_functions::functions(&self.client) {

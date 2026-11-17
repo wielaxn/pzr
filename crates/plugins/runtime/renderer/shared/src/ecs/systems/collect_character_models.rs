@@ -3,12 +3,14 @@
 use pz_entities::{In, Out, Res, ResMut};
 
 use crate::character_model::BodyPlacement;
-use crate::ecs::handoffs::{CharacterBodies, Setup};
+use crate::ecs::handoffs::{CharacterBodies, PictureLights, Setup};
 use crate::ecs::resources::character_models::CharacterModels;
 use crate::ecs::resources::context::RenderContext;
 use crate::ecs::resources::played_body::PlayedBody;
 use crate::ecs::resources::request::RenderRequest;
 use crate::scene::{Facing, PlayerMode};
+use crate::character_model::{ShadowReach, shadow_strength};
+use crate::types::body_shadow::BodyShadow;
 use crate::types::body_to_draw::BodyToDraw;
 
 /// The stock body stands at the played character's feet when the rule is on, the view follows a played character and the install has the model.
@@ -19,6 +21,7 @@ pub fn collect_character_models(
 	played: Res<PlayedBody>,
 	mut models: ResMut<CharacterModels>,
 	setup: In<Setup>,
+	lights: In<PictureLights>,
 	mut bodies: Out<CharacterBodies>,
 ) {
 	models.template = None;
@@ -28,7 +31,7 @@ pub fn collect_character_models(
 	if request.current().shot.settings.player != PlayerMode::Placeholder {
 		return;
 	}
-	// pzr:dev D100 the played character is fully lit, with no shadow or fade, where the stock lights it by the square and its lamps
+	// pzr:dev D100 the played character is fully lit, with no fade, where the stock lights it by the square and its lamps
 	let loaded = match &played.look {
 		Some(look) => models.dressed(played.sex, look),
 		None => models.body(played.sex),
@@ -57,12 +60,43 @@ pub fn collect_character_models(
 		placement,
 		footprint: loaded.footprint,
 		own_tile: (view.x.floor() as i32, view.y.floor() as i32, view.level),
+		shadow: models.shadow_picture().map(|texture| {
+			ground_shadow(texture, light_of_square(&lights, (view.x, view.y, view.level)), setup.character_height as f32)
+		}),
 	};
 	models.template = Some(body.clone());
 	// pzr:dev D221 with the body left to the window the canvas holds none; the window draws it over the canvas at each pass's place
 	if !models.left_to_the_host {
 		bodies.0.push(body);
 	}
+}
+
+/// The shadow of a character `height_levels` above its floor, the quad at its smallest until a pose widens it.
+// pzr:dev D1202 the shadow's light is the square's at this picture and the window keeps it for the body it draws over a held canvas, where the stock reads it every frame
+pub fn ground_shadow(
+	texture: std::sync::Arc<pz_assets::RgbaImage>,
+	light: f32,
+	height_levels: f32,
+) -> BodyShadow {
+	BodyShadow {
+		texture,
+		reach: ShadowReach::MINIMUM,
+		light,
+		strength: shadow_strength(1.0, light, height_levels),
+		height_levels,
+	}
+}
+
+/// The mean of the light colour of the square the character stands on, 0 to 1; 1 where no square has a light.
+fn light_of_square(
+	lights: &PictureLights,
+	(x, y, level): (f64, f64, i32),
+) -> f32 {
+	let Some(lights) = &lights.0 else {
+		return 1.0;
+	};
+	let colour = lights.square_colour(x.floor() as i32, y.floor() as i32, level);
+	(f32::from(colour.red) + f32::from(colour.green) + f32::from(colour.blue)) / (3.0 * 255.0)
 }
 
 /// The body angle of an eight-way facing: east is 0 and south a quarter turn.

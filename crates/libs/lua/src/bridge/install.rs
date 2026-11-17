@@ -6,7 +6,7 @@
 
 use std::rc::Rc;
 
-use super::def::{ClassDef, ClassId, Constant, MethodDef, Overload, Return};
+use super::def::{ClassDef, ClassId, Constant, MethodDef, MethodSummary, Overload, Return};
 use super::dispatch::{CallKind, CallNative};
 use super::table::ClassEntry;
 use crate::error::LuaError;
@@ -164,6 +164,24 @@ impl Lua {
 		Ok(value)
 	}
 
+	/// The Java enum constant of `class` named `text`: as [`Lua::java_value`], but one constant is one object, so reading it twice gives values that
+	/// compare equal and are the same table key.
+	pub fn java_enum_value(&self, class: &str, text: &str) -> Result<Value, LuaError> {
+		let id = match self.class_id(class) {
+			Some(id) => id,
+			None => self.plain_value_class()?,
+		};
+		let raw_name = self.inner.classes.borrow_mut().intern_constant_text(class, text);
+		let bits = HandleBits {
+			raw: raw_name,
+			kind: CONSTANT_KIND,
+		};
+		push_object(self, bits, id);
+		let value = self.read(-1);
+		self.raw().pop(1);
+		Ok(value)
+	}
+
 	/// The class of constants whose own class is unknown or not registered: no methods, never published.
 	fn plain_value_class(&self) -> Result<ClassId, LuaError> {
 		if let Some(id) = self.class_id(PLAIN_VALUE_CLASS) {
@@ -307,6 +325,26 @@ impl Lua {
 		self.inner.classes.borrow().name(object.class).to_string()
 	}
 
+	/// The instance methods of the class an object belongs to, inherited ones included, one entry for each signature, as the reflection helpers of
+	/// debug mode list them (spec/ui/debug-mode.md DB81, DB95).
+	pub fn class_methods_of(&self, object: &crate::value::Object) -> Vec<MethodSummary> {
+		let classes = self.inner.classes.borrow();
+		let entry = classes.entry(object.class);
+		let class = entry.name.clone();
+		entry
+			.methods
+			.iter()
+			.flat_map(|method| {
+				method.overloads.iter().map(|overload| MethodSummary {
+					class: class.clone(),
+					name: method.name.clone(),
+					parameters: overload.params.iter().map(|param| param.ty.display()).collect(),
+					returns: overload.returns.clone(),
+				})
+			})
+			.collect()
+	}
+
 	/// The values 1..#t of a table (raw access); empty for other values.
 	pub(crate) fn array_items(&self, table: &Value) -> Vec<Value> {
 		let Value::Table(_) = table else {
@@ -333,7 +371,9 @@ impl Lua {
 			Constant::Number(n) => Value::Number(*n),
 			Constant::Bool(b) => Value::Bool(*b),
 			Constant::Text(text) => Value::text(text),
-			Constant::JavaValue { class, text } => self.java_value(class.as_deref(), text)?,
+			// one constant is one object: the value a method hands out for it (`java_enum_value`) is this one
+			Constant::JavaValue { class: Some(class), text } => self.java_enum_value(class, text)?,
+			Constant::JavaValue { class: None, text } => self.java_value(None, text)?,
 		})
 	}
 }

@@ -6,6 +6,9 @@ use pz_lua::Value;
 /// The game mode text of a client at its menu (spec/ui/boot-and-flow.md B10, measured: `getCore():getGameMode()` is `Sandbox` there).
 pub const MENU_GAME_MODE: &str = "Sandbox";
 
+/// The game mode the tutorial's start sets.
+pub const TUTORIAL_GAME_MODE: &str = "Tutorial";
+
 /// The setup of the game being started.
 #[derive(Clone, Debug, Default)]
 pub struct WorldSetup {
@@ -33,6 +36,11 @@ impl WorldSetup {
 	/// The world map setting: the Lua's choice, else the default setting.
 	pub fn map_setting(&self) -> &str {
 		self.map.as_deref().unwrap_or(super::map_folders::DEFAULT_MAP)
+	}
+
+	/// Whether the screens asked for the tutorial.
+	pub fn is_tutorial(&self) -> bool {
+		self.game_mode_text() == TUTORIAL_GAME_MODE
 	}
 
 	/// The game mode `getCore():getGameMode()` answers: the one set for the game, else the menu's.

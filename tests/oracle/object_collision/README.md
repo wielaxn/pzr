@@ -31,3 +31,16 @@ python3 tests/oracle/object_collision/furniture_table.py OUT.json [--differences
 `expect` of a target is the data rule (block, free, or pass for a `solidtrans` square with the OB2 exception), so the checker prints the stock, ours and the data side by side. Pictures of a stop or of a state:
 `player_motion_stock.py --script PIC.jsonl ... --shots 20,50,80,100 --debug` (stock) and `tools/parity/player_motion/capture_ours.py` (ours at the same updates); the live moving picture of ours:
 `tests/oracle/render/fence_body_ours.py --scene SCENE.json` (scene of the rack: a copy of the fence scene with the shop's x, y). The gate for FU1-IMPL is in `docs/plans/agent-queue.md`, "Furniture hitboxes".
+
+## Window shutters and porch posts (2026-11-15)
+
+```
+python3 tests/oracle/object_collision/porch_squares.py --cells 36:46:32:44 --site 10760:10769:9490     # porch_*: windows, shuttered walls, posts, the house row -> targets_porch.json
+python3 tools/oracle/player_motion_stock.py --scenarios porch --label porch --lock-wait 3600 --out .local/golden/player_motion/porch-stock   # run in two halves under a 6 GB cap (one OOM at 12 minutes); then concatenate the two mod_output.jsonl into .local/motion/porch-merged/
+python3 tools/parity/player_motion/probe.py --no-build --scenarios porch --out .local/golden/player_motion/porch-ours
+python3 tests/oracle/object_collision/check_object_collision.py --stock .local/motion/porch-merged --ours .local/golden/player_motion/porch-ours --prefix porch_   # 63 of 63 equal
+python3 tools/oracle/player_motion_stock.py --scenarios porchwin ...      # the same walks with the window opened, smashed, glass out (replay.lua `windows`, rows `pmw`)
+python3 tools/oracle/player_motion_stock.py --scenarios shutdiag ...      # sliding, running, sprinting at the front; compare the final places with ours (probe.py)
+python3 tests/oracle/render/shutter_body_ours.py --out DIR                # our window client against the wall: stand, move (keys W and D held), rest
+cargo test -p pz-collision --test window_shutters_and_porch_posts; cargo test -p pz-player --test open_window_front     # ours, the real front and a hand-made one
+```

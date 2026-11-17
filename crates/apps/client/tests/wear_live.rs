@@ -545,8 +545,8 @@ fn a_double_click_on_worn_jeans_takes_them_off_and_the_body_shows_it() {
 
 #[test]
 fn the_item_menu_takes_worn_jeans_off_and_the_body_shows_it() {
-	// the worn jeans: Inspect, then Unequip
-	take_off_the_jeans(Asks::ItemMenu(1));
+	// the worn jeans: Craft, Inspect, then Unequip
+	take_off_the_jeans(Asks::ItemMenu(2));
 }
 
 #[test]

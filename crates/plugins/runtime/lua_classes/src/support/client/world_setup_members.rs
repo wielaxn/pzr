@@ -41,7 +41,7 @@ pub fn game_mode_value(
 	name: &str,
 ) -> Result<Return, pz_lua::Exception> {
 	let value =
-		lua.java_value(Some("GameMode"), name).map_err(|why| pz_lua::Exception(why.to_string()))?;
+		lua.java_enum_value("GameMode", name).map_err(|why| pz_lua::Exception(why.to_string()))?;
 	Ok(Return::Value(value))
 }
 
@@ -71,7 +71,7 @@ fn with_text_members(class: ClassBuilder) -> ClassBuilder {
 			Ok(Return::Void)
 		})
 		.method("getWorld", &[], "String", |c| {
-			Ok(text_or_nil(setup_of(c, |s| s.world_name.clone())))
+			Ok(Return::Text(setup_of(c, |s| s.world_name.clone().unwrap_or_default())))
 		})
 		.method("setMap", &[TEXT], "void", |c| {
 			let map = c.text(0)?.to_owned();

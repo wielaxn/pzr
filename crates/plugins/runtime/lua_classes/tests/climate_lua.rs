@@ -113,3 +113,32 @@ fn the_class_table_has_the_channel_numbers() {
 	assert_eq!(results[2].as_number(), Some(0.0));
 	assert_eq!(results[3].as_number(), Some(2.0));
 }
+
+#[test]
+fn a_period_started_by_hand_rains_and_its_stages_and_the_forecast_answer() {
+	let results = eval(&format!(
+		"{START_THE_CLOCK}
+		 local c = getClimateManager()
+		 c:update()
+		 local started = c:triggerCustomWeather(0.8, true)
+		 local again = c:triggerCustomWeather(0.8, true)
+		 local w = c:getWeatherPeriod()
+		 local stages = w:getWeatherStages()
+		 local forecast = c:getClimateForecaster()
+		 local today = forecast:getForecast(0)
+		 return started, again, w:isRunning(), w:getTotalStrength(), stages:size() > 3, stages:get(0):getStageID(),
+		        forecast:getForecasts():size(), today:getName(), w:equals(w), RainManager.isRaining() == c:isRaining(),
+		        IsoPuddles.getInstance():getWetGroundFinalValue()"
+	));
+	assert_eq!(results[0].as_bool(), Some(true));
+	assert_eq!(results[1].as_bool(), Some(false));
+	assert_eq!(results[2].as_bool(), Some(true));
+	assert!((results[3].as_number().unwrap() - 0.8).abs() < 1e-6);
+	assert_eq!(results[4].as_bool(), Some(true));
+	assert_eq!(results[5].as_number(), Some(0.0));
+	assert_eq!(results[6].as_number(), Some(40.0));
+	assert_eq!(results[7].as_text().as_deref(), Some("Day: 1993 - 7 - 9"));
+	assert_eq!(results[8].as_bool(), Some(true));
+	assert_eq!(results[9].as_bool(), Some(true));
+	assert_eq!(results[10].as_number(), Some(0.0));
+}

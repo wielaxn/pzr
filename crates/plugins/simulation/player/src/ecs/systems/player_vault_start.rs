@@ -89,9 +89,7 @@ pub fn player_vault_start(
 		starts.0.push((
 			*entity,
 			VaultStart {
-				travel: VaultTravel {
-					side: block.side,
-				},
+				travel: VaultTravel::over_fence(block.side),
 				outcome,
 				gait,
 			},

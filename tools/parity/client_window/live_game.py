@@ -56,6 +56,8 @@ ITEMS_DROPPED = ",".join(["Base.Newspaper_New"] * 6)
 MIN_DOOR_PIXELS = 300   # a drawn-open door (or the sight through it) changes hundreds of pixels outside the body's breathing; a still scene changes none there
 NOISE_PAD = 12          # pixels added round the box the still scene's own changes sit in
 WORLD_WAIT_TRIES = 60   # half a second each: the first picture of the world is shown within thirty seconds of the click
+RUN_HOLD_S = 1.0        # the walk key of require_world_running is held this long
+MIN_RUN_CHANGE_PIXELS = 5000   # a second of walking scrolls the whole picture: far more than the breathing body's few hundred pixels
 WORLD_SHOWN_MEAN = 20   # the loading screen's mean grey is under 1; the world's is about 70
 SKY_HOURS = (12.0, 18.0, 22.0, 3.0, 7.0)   # the hours the sky check runs to, in the order the clock reaches them from the start hour 09:00
 START_HOUR = 9
@@ -218,6 +220,25 @@ def wait_for_the_world(env, out):
             return True
         time.sleep(0.5)
     return False
+
+
+def require_world_running(env, out):
+    """The gate on the click that enters the game: the window must show the world (not the loading screen's black and its line of text) and must go on answering:
+    a real key held for a second moves the camera, so the picture changes. A window that froze after the click (the interface thread stuck on a lock) shows
+    one picture for ever, and the screen is the only place the owner sees it. Raises with the reason; the pictures world_wait.png, run_before.png and run_after.png
+    stay in `out`."""
+    if not wait_for_the_world(env, out):
+        raise RuntimeError("the window still shows the loading screen after the click: the first picture of the world never came (a frozen interface thread?)")
+    screenshot(env, out / "run_before.png")
+    rc.xdo(env, "keydown", "d")
+    time.sleep(RUN_HOLD_S)
+    rc.xdo(env, "keyup", "d")
+    time.sleep(0.5)
+    screenshot(env, out / "run_after.png")
+    changed, _ = differing_pixels(out / "run_before.png", out / "run_after.png")
+    if changed < MIN_RUN_CHANGE_PIXELS:
+        raise RuntimeError(f"the picture did not change while the walk key was held ({changed} pixels differ): the window is not presenting new pictures")
+    return changed
 
 
 def mean_light(path):

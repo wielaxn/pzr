@@ -26,6 +26,6 @@ pub mod view;
 // the views, the harness programs and the client read the same way.
 pub use logic::{
 	aim_marker, character, character_model, fast_hash, floor_items, frame, lighting, models, projection, scene,
-	sidecar, sprites, stopwatch, switches, world,
+	sidecar, sprites, stopwatch, switches, weather, world,
 };
 pub use types::rules;

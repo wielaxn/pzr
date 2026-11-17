@@ -131,11 +131,13 @@ fn over_the_canvas_drawn(
 		origin: (0, 0),
 		picture: WINDOW,
 		window: WINDOW,
+		phase: (0, 0),
 		rules: RenderRules::FAITHFUL,
 		target: target.clone(),
 		polygon: None,
 		marker: Vec::new(),
 		bodies,
+		weather: None,
 	});
 	context.read_texture_rgba(&target, WINDOW).expect("the picture is read back")
 }

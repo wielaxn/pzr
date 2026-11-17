@@ -42,6 +42,7 @@ pub const CLASS_FILES: &[ClassFile] = &[
 	class_file!(crate::classes::zombie::characters::iso_zombie),
 	class_file!(crate::classes::zombie::characters::character_timed_actions::lua_timed_action_new),
 	class_file!(crate::classes::zombie::characters::stats),
+	class_file!(crate::classes::zombie::pathfind::path_find_behavior2),
 	class_file!(crate::classes::zombie::characters::moodles::moodles),
 	class_file!(crate::classes::zombie::characters::iso_game_character_xp),
 	class_file!(crate::classes::zombie::characters::traits::character_traits),
@@ -57,6 +58,8 @@ pub const CLASS_FILES: &[ClassFile] = &[
 	class_file!(crate::classes::java::util::array_list),
 	class_file!(crate::classes::java::util::hash_map),
 	class_file!(crate::classes::java::lang::integer),
+	class_file!(crate::classes::java::lang::reflect::field),
+	class_file!(crate::classes::java::lang::reflect::method),
 	class_file!(crate::classes::java::text::simple_date_format),
 	class_file!(crate::classes::zombie::inventory::inventory_item),
 	class_file!(crate::classes::zombie::inventory::types::inventory_container),
@@ -94,9 +97,14 @@ pub const CLASS_FILES: &[ClassFile] = &[
 	class_file!(crate::classes::zombie::network::server_options_text_server_option),
 	class_file!(crate::classes::zombie::combat::combat_config),
 	class_file!(crate::classes::zombie::iso::areas::designation_zone_animal),
+	class_file!(crate::classes::zombie::iso::iso_camera),
 	class_file!(crate::classes::zombie::iso::iso_cell),
 	class_file!(crate::classes::zombie::iso::iso_chunk_map),
 	class_file!(crate::classes::zombie::iso::iso_grid_square),
+	class_file!(crate::classes::zombie::iso::iso_object_picker),
+	class_file!(crate::classes::zombie::iso::iso_puddles),
+	class_file!(crate::classes::zombie::iso::iso_puddles_puddles_float),
+	class_file!(crate::classes::zombie::iso::iso_utils),
 	class_file!(crate::classes::zombie::iso::iso_world),
 	class_file!(crate::classes::zombie::iso::objects::iso_world_inventory_object),
 	class_file!(crate::classes::zombie::iso::objects::iso_dead_body),
@@ -122,6 +130,7 @@ pub const CLASS_FILES: &[ClassFile] = &[
 	class_file!(crate::classes::zombie::enums::character_trait),
 	class_file!(crate::classes::zombie::enums::combat_config_key),
 	class_file!(crate::classes::zombie::inventory::recipe_manager),
+	class_file!(crate::classes::zombie::entity::components::crafting::recipe::craft_recipe_manager),
 	class_file!(crate::classes::zombie::enums::body_part_type),
 	class_file!(crate::classes::zombie::character_textures::blood_body_part_type),
 	class_file!(crate::classes::zombie::enums::character_action_anims),
@@ -142,6 +151,7 @@ pub const CLASS_FILES: &[ClassFile] = &[
 	class_file!(crate::classes::zombie::ui::ui_text_box_2),
 	class_file!(crate::classes::zombie::ui::ui_3d_model),
 	// pzr:dev D462 the health panel is an inert interface element: it keeps no character, answers no damage text and draws no body; the shipped Lua builds its windows around it
+	class_file!(crate::classes::zombie::ui::clock),
 	class_file!(crate::classes::zombie::ui::moodles_ui),
 	class_file!(crate::classes::zombie::ui::new_health_panel),
 	class_file!(crate::classes::zombie::ui::object_tooltip),
@@ -202,6 +212,8 @@ pub const CLASS_FILES: &[ClassFile] = &[
 	class_file!(crate::classes::zombie::core::immutable_color),
 	class_file!(crate::classes::zombie::core::sprite_renderer),
 	class_file!(crate::classes::zombie::lua::lua_manager_global_object_lua_file_writer),
+	class_file!(crate::classes::zombie::debug::boolean_debug_option),
+	class_file!(crate::classes::zombie::debug::debug_options),
 	class_file!(crate::classes::zombie::debug::debug_type),
 	class_file!(crate::classes::java::io::buffered_reader),
 	class_file!(crate::classes::zombie::game_window),
@@ -242,6 +254,13 @@ pub const CLASS_FILES: &[ClassFile] = &[
 	class_file!(crate::classes::zombie::iso::weather::climate_color_info),
 	class_file!(crate::classes::zombie::iso::weather::climate_moon),
 	class_file!(crate::classes::zombie::iso::weather::weather_period),
+	class_file!(crate::classes::zombie::iso::weather::weather_period_weather_stage),
+	class_file!(crate::classes::zombie::iso::weather::weather_period_str_lerp_val),
+	class_file!(crate::classes::zombie::iso::weather::climate_forecaster),
+	class_file!(crate::classes::zombie::iso::weather::climate_forecaster_day_forecast),
+	class_file!(crate::classes::zombie::iso::weather::climate_forecaster_forecast_value),
+	class_file!(crate::classes::zombie::iso::weather::thunder_storm),
+	class_file!(crate::classes::zombie::iso::weather::thunder_storm_thunder_cloud),
 	class_file!(crate::classes::zombie::erosion::season::erosion_season),
 ];
 
@@ -258,6 +277,10 @@ pub const GLOBALS_FILES: &[GlobalsFile] = &[
 	GlobalsFile {
 		name: "ClientGlobals",
 		functions: crate::classes::globals::client_globals::functions,
+	},
+	GlobalsFile {
+		name: "DebugGlobals",
+		functions: crate::classes::globals::debug_globals::functions,
 	},
 	GlobalsFile {
 		name: "FileGlobals",
@@ -305,6 +328,9 @@ pub const GLOBALS_FILES: &[GlobalsFile] = &[
 pub fn all_classes(host: &Rc<Host>) -> Vec<ClassDef> {
 	CLASS_FILES.iter().map(|file| (file.build)(host)).collect()
 }
+
+/// The classes that exist only in debug mode, by their Lua names (spec/ui/debug-mode.md DB13): the reflection classes of the helpers.
+pub const DEBUG_ONLY_CLASSES: [&str; 2] = ["Field", "Method"];
 
 /// The global functions of every holder over `host`.
 pub fn all_functions(host: &Rc<Host>) -> Vec<MethodDef> {

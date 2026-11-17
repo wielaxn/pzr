@@ -11,6 +11,7 @@
 //! - [`dressed_mesh`]: a mesh ready to draw with its tint and hue, and with the palette of its pose.
 //! - [`placement`]: the camera: the map from a point of the body to a pixel and a depth key of the world picture.
 //! - [`palette`]: the skin palette a pose gives (the seam the animation plugin's pose comes through) and the bind pose.
+//! - [`shadow`]: the soft shadow on the ground under a character: the quad it covers and how dark it is.
 //! - [`signature`]: a number that is equal for two bodies that are drawn the same.
 //! - [`footprint`]: the invisible sprite that stands for the body in the picture's map, so a canvas knows when the body changed.
 
@@ -26,6 +27,7 @@ pub mod palette;
 pub mod placement;
 pub mod pose;
 pub mod preview_placement;
+pub mod shadow;
 pub mod signature;
 
 pub use body_model::{BodyModel, BodySex, ModelVertex};
@@ -43,4 +45,8 @@ pub use placement::{BODY_UNIT_TILES, BodyPlacement, FRONT_OF_MESH, PixelsAndKey,
 pub use pose::BodyPose;
 pub use pz_assets::RgbaImage;
 pub use pz_skeleton::{BoneTransform, Skeleton};
+pub use shadow::{
+	SHADOW_GONE_HEIGHT_LEVELS, SHADOW_MIN_EXTENT_TILES, SHADOW_PEAK_ALPHA, ShadowCorner, ShadowReach, reach_of_pose,
+	shadow_corners, shadow_strength,
+};
 pub use signature::body_signature;

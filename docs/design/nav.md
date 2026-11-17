@@ -134,6 +134,7 @@ each request: `cache.view(&world)`.
   walks to (N22), handle `CornerFlags::CROSSING` (break, climb or open), keep the position-dependent routes (Q2, Q3) and the client's refusal of the thump-wall route (N20) in its own module.
 - Done 2026-11-06 (world.md deviation 20): a door's and a window's state in the view; an open window costs the player 20 instead of the last-resort cost, and an open garage door has no crossing flag.
 - Built 2026-11-07 (ecs.md section 32): one finder and cache per worker (`Searcher`), the requests of a tick accepted with their tickets and searched as one batch, in parallel from two requests; the answers are the serial ones.
+- Built 2026-11-15 (player-locomotion PL-P1 to PL-P7): the player's follower, `pz_player::PathFollowPlugin`. It asks `PathService::request` itself (dated one update back, so the answer is due three updates after the Lua's call: a route that does not exist fails in three), keeps its own service and delivery step when the app has no nav plugin, walks the corner points of the answer as if the keys gave the direction (the gait, turning, clips and collision are the key walk's), opens a closed door at a `CornerFlags::CROSSING` corner when the player is within half a square of its plane, and reports the walk to the shipped Lua through the `PathGoal` component and the class `PathFindBehavior2`.
 - Player-built pieces, farming plants and a lit campfire as map objects with their own kinds (they are `ThumpWall`, `ThumpBlock`, `Plant`, `LitFire` in the view and nothing produces them yet).
 
 ## 7. Verification

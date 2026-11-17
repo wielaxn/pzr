@@ -24,6 +24,8 @@ const WEST_EDGE_FLAGS: EdgeFlags = EdgeFlags {
 	door: "doorW",
 	cut: "cutW",
 };
+/// The tile property of a leaf of a garage door; the open picture of a leaf has no wall property and no cut flag, only this one and the edge's door flag.
+const GARAGE_DOOR_PROPERTY: &str = "GarageDoor";
 const CORNER_POST_FLAG: &str = "WallSE";
 const SOLID_FLAG: &str = "solid";
 const BLOCKS_SIGHT_FLAG: &str = "blocksight";
@@ -51,6 +53,8 @@ pub struct EdgeFacts {
 	pub opaque_cut_piece: SpriteFacts,
 	/// Has one of the properties that make a square wall-like on that edge (cutaway.md Terms).
 	pub wall_like: SpriteFacts,
+	/// Is a leaf of a garage door on that edge, open or shut: a square that holds one is wall-like by itself (cutaway.md Terms).
+	pub garage_leaf: SpriteFacts,
 }
 
 /// The facts of one tile, as a set of bits.
@@ -65,6 +69,7 @@ impl SpriteFacts {
 		cut_piece: SpriteFacts(1 << 3),
 		opaque_cut_piece: SpriteFacts(1 << 4),
 		wall_like: SpriteFacts(1 << 5),
+		garage_leaf: SpriteFacts(1 << 18),
 	};
 	pub const WEST_EDGE: EdgeFacts = EdgeFacts {
 		collides: SpriteFacts(1 << 6),
@@ -73,6 +78,7 @@ impl SpriteFacts {
 		cut_piece: SpriteFacts(1 << 9),
 		opaque_cut_piece: SpriteFacts(1 << 10),
 		wall_like: SpriteFacts(1 << 11),
+		garage_leaf: SpriteFacts(1 << 19),
 	};
 	pub const CORNER_POST: SpriteFacts = SpriteFacts(1 << 12);
 	pub const SOLID: SpriteFacts = SpriteFacts(1 << 13);
@@ -90,6 +96,8 @@ impl SpriteFacts {
 			let is_cut_piece = sprite.has_flag(flags.cut) && !is_corner_post;
 			let is_transparent = sprite.has_flag(flags.transparent);
 			let is_wall_like = wall_like.iter().any(|key| sprite.property(key).is_some());
+			let is_garage_leaf =
+				sprite.property(GARAGE_DOOR_PROPERTY).is_some() && sprite.has_flag(flags.door);
 			SpriteFacts::NONE
 				.with(facts.collides.if_true(sprite.has_flag(flags.collide)))
 				.with(facts.transparent.if_true(is_transparent))
@@ -97,6 +105,7 @@ impl SpriteFacts {
 				.with(facts.cut_piece.if_true(is_cut_piece))
 				.with(facts.opaque_cut_piece.if_true(is_cut_piece && !is_transparent))
 				.with(facts.wall_like.if_true(is_wall_like))
+				.with(facts.garage_leaf.if_true(is_garage_leaf))
 		};
 		SpriteFacts::NONE
 			.with(edge(&NORTH_EDGE_FLAGS, SpriteFacts::NORTH_EDGE, &NORTH_WALL_LIKE_PROPERTIES))
@@ -182,6 +191,23 @@ mod tests {
 		let post = SpriteFacts::of_sprite(&tile(&["WallSE", "cutW"], &[]));
 		assert!(post.has(SpriteFacts::CORNER_POST));
 		assert!(!post.has(west.cut_piece) && !post.has(west.opaque_cut_piece));
+	}
+
+	// spec: cutaway.md Terms (a wall-like square holds a garage door), C8 d (measured: the open leaves of a door row are cut with the row)
+	#[test]
+	fn a_leaf_of_a_garage_door_is_a_garage_leaf_on_its_edge_whether_it_is_open_or_shut() {
+		let (north, west) = (SpriteFacts::NORTH_EDGE, SpriteFacts::WEST_EDGE);
+		let open_north = SpriteFacts::of_sprite(&tile(&["doorN", "open"], &["GarageDoor"]));
+		assert!(open_north.has(north.garage_leaf) && !open_north.has(west.garage_leaf));
+		assert!(!open_north.has(north.cut_piece), "the open leaf is not a wall piece");
+		let shut_west =
+			SpriteFacts::of_sprite(&tile(&["doorW", "collideW", "cutW"], &["GarageDoor", "WallW"]));
+		assert!(shut_west.has(west.garage_leaf) && !shut_west.has(north.garage_leaf));
+		let plain_open_door = SpriteFacts::of_sprite(&tile(&["doorN", "open"], &[]));
+		assert!(
+			!plain_open_door.has(north.garage_leaf),
+			"an open door of the other kinds is no garage leaf"
+		);
 	}
 
 	#[test]

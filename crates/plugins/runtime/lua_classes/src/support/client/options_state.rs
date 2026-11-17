@@ -24,6 +24,8 @@ pub struct OptionsState {
 	mods_enabled: bool,
 	/// The options the Lua can list (`getOptionCount`, `getOptionByIndex`), in the order of their declaration (O9).
 	listed: Vec<ClientOptionDef>,
+	/// How many changes of a value the options have had; the program that runs the game reads it to follow the options while they change.
+	revision: u64,
 }
 
 impl Default for OptionsState {
@@ -49,7 +51,21 @@ impl OptionsState {
 			on_startup: HashMap::new(),
 			mods_enabled: true,
 			listed,
+			revision: 0,
 		}
+	}
+
+	/// The count of changes of a value so far: it differs between two looks when an option changed in between.
+	pub fn revision(&self) -> u64 {
+		self.revision
+	}
+
+	/// Makes these options the next ones after those of `revision`: every value may differ, so the count of changes moves on past it.
+	pub fn continue_after(
+		&mut self,
+		revision: u64,
+	) {
+		self.revision = revision + 1;
 	}
 
 	/// How many options the Lua can list.
@@ -127,7 +143,11 @@ impl OptionsState {
 	) -> Result<bool, String> {
 		let before = self.value(name).to_owned();
 		match self.store.set(name, text) {
-			Ok(()) => Ok(self.value(name) != before),
+			Ok(()) => {
+				let changed = self.value(name) != before;
+				self.revision += u64::from(changed);
+				Ok(changed)
+			}
 			Err(OptionsError::Rejected {
 				..
 			}) => Err(self.rejection(name, text)),

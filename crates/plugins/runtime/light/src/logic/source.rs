@@ -88,12 +88,20 @@ impl LightSource {
 		&self,
 		square: (i32, i32),
 	) -> Light {
+		if square == self.place {
+			let [red, green, blue] = self.bytes;
+			return Light::new(red, green, blue);
+		}
+		self.light_at_distance(self.octagon_distance(square))
+	}
+
+	/// The light of the source at a distance in squares along the way the light travelled: the colour times one minus the distance over the radius.
+	pub fn light_at_distance(
+		&self,
+		distance: f32,
+	) -> Light {
 		let radius = self.held_radius() as f32;
-		let strength = if square == self.place {
-			1.0
-		} else {
-			(1.0 - self.octagon_distance(square) / radius).max(0.0)
-		};
+		let strength = (1.0 - distance / radius).max(0.0);
 		let [red, green, blue] = self.bytes.map(|byte| (f32::from(byte) * strength).floor() as u8);
 		Light::new(red, green, blue)
 	}
@@ -125,7 +133,7 @@ mod tests {
 		let across = source.octagon_distance((13, 10));
 		let diagonal = source.octagon_distance((13, 13));
 		assert_eq!(across, 3.0);
-		assert!((diagonal - 3.0 * 1.414_213_6).abs() < 1e-5);
+		assert!((diagonal - 3.0 * std::f32::consts::SQRT_2).abs() < 1e-5);
 	}
 
 	#[test]

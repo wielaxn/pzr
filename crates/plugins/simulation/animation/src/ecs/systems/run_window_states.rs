@@ -8,7 +8,7 @@
 use pz_actors::logic::perks::Perk;
 use pz_actors::placement::Position;
 use pz_actors::{
-	LocalPlayer, Skills, WindowFlips, WindowTask, WindowTaskKind,
+	LocalPlayer, Skills, WindowClimb, WindowFlips, WindowTask, WindowTaskKind,
 	ecs::components::known_traits::KnownTraits,
 };
 use pz_core::WorldRng;
@@ -25,7 +25,6 @@ use pz_world::{
 
 use crate::ecs::components::action_machine::ActionMachine;
 use crate::ecs::components::animation_variables::AnimationVariables;
-use crate::ecs::components::reported_events::ReportedEvents;
 use crate::ecs::resources::window_events::WindowEvents;
 use crate::logic::window_states::{
 	ANIM_LOOPED_EVENT, CLOSE_SUCCESS_EVENT, FAIL_PARAMETER, OPEN_ATTEMPT_EVENT, OPEN_SUCCESS_EVENT,
@@ -35,9 +34,6 @@ use crate::logic::window_states::{
 use crate::types::AnimationEvent;
 
 const BURGLAR: &str = "base:burglar";
-
-/// The event the machine climbs through a window on (player-traversal TV10).
-const CLIMB_WINDOW_EVENT: &str = "EventClimbWindow";
 
 /// For each local player with a window task: the task is followed through the state, the events of the nodes are acted on, and the task is dropped
 /// when the state is over. The changes to the window are applied to the map at once.
@@ -238,9 +234,10 @@ impl Step<'_> {
 			};
 			self.apply(vec![set_window_state_edit(&window, smashed)]);
 		}
-		if let Ok(mut events) = self.world.get::<&mut ReportedEvents>(self.player) {
-			events.report(CLIMB_WINDOW_EVENT);
-		}
+		let task = self.task;
+		let _ = self
+			.world
+			.insert_one(self.player, WindowClimb::new(task.square, task.index, task.north));
 		let _ = self.world.remove_one::<WindowPanic>(self.player);
 	}
 

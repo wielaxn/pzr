@@ -304,3 +304,14 @@ impl ClassDef {
 		}
 	}
 }
+
+/// One signature of an instance method, as the reflection helpers describe it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MethodSummary {
+	/// The simple name of the class the object belongs to.
+	pub class: String,
+	pub name: String,
+	/// The parameter types as the call syntax help prints them.
+	pub parameters: Vec<String>,
+	pub returns: String,
+}

@@ -3,6 +3,7 @@
 pub mod add_character_sprite;
 pub mod assemble_square_lists;
 pub mod attach_vision_shadow;
+pub mod attach_weather;
 pub mod canvas_is_exact;
 pub mod cast_vision_shadow;
 pub mod choose_sprites_to_draw;

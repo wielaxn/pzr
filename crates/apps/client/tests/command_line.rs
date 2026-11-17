@@ -16,7 +16,16 @@ const KIND: &str = "client";
 
 /// The stock words of the client that have an effect (or, for `-nosteam`, accept it silently) in this build; every other row says
 /// `not implemented: <word>`.
-const BUILT_WORDS: &[&str] = &["-cachedir=", "-nosound", "+connect", "+password", "-nosteam"];
+const BUILT_WORDS: &[&str] = &[
+	"-cachedir=",
+	"-nosound",
+	"+connect",
+	"+password",
+	"-nosteam",
+	"-debug",
+	"-imgui",
+	"-imguidebugviewports",
+];
 /// The words of the stock's `unknown` run that stay unknown to ours (spec CL3, CL57 (3)), and words of ours that stand outside `pzr`.
 const UNKNOWN_WORDS: &[&str] = &[
 	"-bogus",

@@ -27,7 +27,7 @@ pub fn hold_canvas(
 	if !job.is_made() {
 		return;
 	}
-	let (mut job, _frame, map) = (job.take(), drawn.take(), map.take());
+	let (mut job, frame, map) = (job.take(), drawn.take(), map.take());
 	if let Err(error) = result.value() {
 		output.put(PictureResult::Failed(error.to_string()));
 		return;
@@ -49,6 +49,7 @@ pub fn hold_canvas(
 		}),
 		area: job.area,
 		whole,
+		weather: frame.weather,
 	};
 	held.held = Some(HeldCanvas {
 		canvas: canvas.clone(),

@@ -106,3 +106,24 @@ pub fn write_square_colours(
 	let text = serde_json::to_string(&rows).map_err(|e| e.to_string())?;
 	std::fs::write(path, text).map_err(|e| format!("cannot write {}: {e}", path.display()))
 }
+
+/// Writes `<shot>.vertices.json`: the floor vertex colours then the colours at the top of the wall of every square the light grids show, as
+/// `[x, y, level, [[red, green, blue] x 4 floor], [[red, green, blue] x 4 upper]]` rows.
+pub fn write_square_vertices(
+	frame: &Frame,
+	path: &Path,
+) -> Result<(), String> {
+	let Some(lights) = &frame.square_lights else {
+		return Ok(());
+	};
+	let colour = |c: &Light| [c.red, c.green, c.blue];
+	let rows: Vec<serde_json::Value> = (0..MOST_LEVELS)
+		.flat_map(|level| {
+			lights.vertices_of_level(level).into_iter().map(move |((x, y), floor, upper)| {
+				serde_json::json!([x, y, level, floor.iter().map(colour).collect::<Vec<_>>(), upper.iter().map(colour).collect::<Vec<_>>()])
+			})
+		})
+		.collect();
+	let text = serde_json::to_string(&rows).map_err(|e| e.to_string())?;
+	std::fs::write(path, text).map_err(|e| format!("cannot write {}: {e}", path.display()))
+}

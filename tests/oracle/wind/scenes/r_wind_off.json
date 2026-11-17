@@ -1,0 +1,267 @@
+{
+ "zoom": 2.5,
+ "hour": 12.0,
+ "weather": "natural",
+ "ui": false,
+ "player": "hidden",
+ "objects": [
+  {
+   "kind": "tile",
+   "x": 10634,
+   "y": 9309,
+   "z": 0,
+   "arg": "tree:e_virginiapine_1_3:N:closed"
+  },
+  {
+   "kind": "tile",
+   "x": 10638,
+   "y": 9305,
+   "z": 0,
+   "arg": "tree:e_virginiapine_1_3:N:closed"
+  },
+  {
+   "kind": "tile",
+   "x": 10642,
+   "y": 9301,
+   "z": 0,
+   "arg": "tree:e_virginiapine_1_3:N:closed"
+  },
+  {
+   "kind": "tile",
+   "x": 10646,
+   "y": 9297,
+   "z": 0,
+   "arg": "tree:e_virginiapine_1_3:N:closed"
+  },
+  {
+   "kind": "tile",
+   "x": 10650,
+   "y": 9293,
+   "z": 0,
+   "arg": "tree:e_virginiapine_1_3:N:closed"
+  },
+  {
+   "kind": "tile",
+   "x": 10638,
+   "y": 9313,
+   "z": 0,
+   "arg": "tree:e_americanlinden_1_3:N:closed"
+  },
+  {
+   "kind": "tile",
+   "x": 10642,
+   "y": 9309,
+   "z": 0,
+   "arg": "tree:e_americanlinden_1_3:N:closed"
+  },
+  {
+   "kind": "tile",
+   "x": 10646,
+   "y": 9305,
+   "z": 0,
+   "arg": "tree:e_americanlinden_1_3:N:closed"
+  },
+  {
+   "kind": "tile",
+   "x": 10650,
+   "y": 9301,
+   "z": 0,
+   "arg": "tree:e_americanlinden_1_3:N:closed"
+  },
+  {
+   "kind": "tile",
+   "x": 10654,
+   "y": 9297,
+   "z": 0,
+   "arg": "tree:e_americanlinden_1_3:N:closed"
+  },
+  {
+   "kind": "tile",
+   "x": 10642,
+   "y": 9317,
+   "z": 0,
+   "arg": "tree:e_americanholly_1_3:N:closed"
+  },
+  {
+   "kind": "tile",
+   "x": 10646,
+   "y": 9313,
+   "z": 0,
+   "arg": "tree:e_americanholly_1_3:N:closed"
+  },
+  {
+   "kind": "tile",
+   "x": 10650,
+   "y": 9309,
+   "z": 0,
+   "arg": "tree:e_americanholly_1_3:N:closed"
+  },
+  {
+   "kind": "tile",
+   "x": 10654,
+   "y": 9305,
+   "z": 0,
+   "arg": "tree:e_americanholly_1_3:N:closed"
+  },
+  {
+   "kind": "tile",
+   "x": 10658,
+   "y": 9301,
+   "z": 0,
+   "arg": "tree:e_americanholly_1_3:N:closed"
+  }
+ ],
+ "probes": [],
+ "settle_frames": 420,
+ "look_around": 70,
+ "phase_settle": 480,
+ "facing": "W",
+ "ox": 0.5,
+ "oy": 0.5,
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "vis": {
+  "radius": 12,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "description": "The tree rows with the sprite effects option off: wind 0, then 1.0. Lighting off.",
+ "x": 10652,
+ "y": 9311,
+ "z": 0,
+ "probe_labels": [
+  {
+   "label": "t1c0",
+   "x": 10634,
+   "y": 9309,
+   "z": 0
+  },
+  {
+   "label": "t1c1",
+   "x": 10638,
+   "y": 9305,
+   "z": 0
+  },
+  {
+   "label": "t1c2",
+   "x": 10642,
+   "y": 9301,
+   "z": 0
+  },
+  {
+   "label": "t1c3",
+   "x": 10646,
+   "y": 9297,
+   "z": 0
+  },
+  {
+   "label": "t1c4",
+   "x": 10650,
+   "y": 9293,
+   "z": 0
+  },
+  {
+   "label": "t2c0",
+   "x": 10638,
+   "y": 9313,
+   "z": 0
+  },
+  {
+   "label": "t2c1",
+   "x": 10642,
+   "y": 9309,
+   "z": 0
+  },
+  {
+   "label": "t2c2",
+   "x": 10646,
+   "y": 9305,
+   "z": 0
+  },
+  {
+   "label": "t2c3",
+   "x": 10650,
+   "y": 9301,
+   "z": 0
+  },
+  {
+   "label": "t2c4",
+   "x": 10654,
+   "y": 9297,
+   "z": 0
+  },
+  {
+   "label": "t3c0",
+   "x": 10642,
+   "y": 9317,
+   "z": 0
+  },
+  {
+   "label": "t3c1",
+   "x": 10646,
+   "y": 9313,
+   "z": 0
+  },
+  {
+   "label": "t3c2",
+   "x": 10650,
+   "y": 9309,
+   "z": 0
+  },
+  {
+   "label": "t3c3",
+   "x": 10654,
+   "y": 9305,
+   "z": 0
+  },
+  {
+   "label": "t3c4",
+   "x": 10658,
+   "y": 9301,
+   "z": 0
+  }
+ ],
+ "phases": [
+  {
+   "name": "w000_0",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 1.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "w100_0",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 1.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 1.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "w100_1",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 1.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 1.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  }
+ ]
+}

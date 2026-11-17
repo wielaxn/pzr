@@ -1,7 +1,7 @@
 //! Zombies stage, before `OnPlayerUpdate`: the player's own update of the timed action it runs (spec timed-actions TA4, TA5; player-interaction PJ2).
 //! The player's input stops the action first (PJ5): walking or running by its own input, holding the aim input.
 
-use pz_actors::{CharacterState, InputFacts, LocalPlayer};
+use pz_actors::{CharacterState, InputFacts, LocalPlayer, PathGoal};
 use pz_entities::Resources;
 use pz_entities::hecs::{Entity, World};
 use pz_time::UpdatePacing;
@@ -11,14 +11,16 @@ use crate::ecs::lua_thread::{lend_world, with_link};
 /// The multiplier an update counts when the game has no pacing to ask.
 const STEADY_MULTIPLIER: f32 = 1.0;
 
-/// What the player does by its own input this update. No path follower exists for the player yet, so `following_path` stays false.
+/// What the player does by its own input this update, and whether a walk along a route steers it (the player's movement is the route's then, not its own).
 fn input_of(
 	world: &World,
 	player: Entity,
 ) -> InputFacts {
 	let state = world.get::<&CharacterState>(player).map(|state| *state).unwrap_or_default();
+	let following_path = world.get::<&PathGoal>(player).is_ok_and(|goal| goal.steering);
 	InputFacts {
-		moving: state.moving,
+		moving: state.moving && !following_path,
+		following_path,
 		running: state.running,
 		aiming: state.aiming,
 		..InputFacts::default()

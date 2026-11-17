@@ -1,14 +1,26 @@
 //! The climate's events in the flow (spec/sim/live-start.md LS12, LS18, LS21): the manager as the argument of `OnClimateManagerInit`, the first
 //! update when the game screen is entered, and `OnClimateTick` once for every game minute the manager worked.
 
+use pz_climate::weather_period::weather_event::{PeriodRef, WeatherEventKind};
 use pz_lua::{LuaError, Value};
 use pz_lua_classes::support::climate_calls::{ClimateCalls, first_update};
-use pz_lua_classes::support::climate_objects::{manager_value, season_value};
+use pz_lua_classes::support::climate_objects::{
+	ClimateObject, manager_value, object_value, season_value,
+};
 
 use super::context::FlowContext;
 use crate::logic::host::EventError;
 
 const EVENT_CLIMATE_TICK: &str = "OnClimateTick";
+
+fn weather_event_name(kind: WeatherEventKind) -> &'static str {
+	match kind {
+		WeatherEventKind::PeriodStart => "OnWeatherPeriodStart",
+		WeatherEventKind::PeriodStage => "OnWeatherPeriodStage",
+		WeatherEventKind::PeriodStop => "OnWeatherPeriodStop",
+		WeatherEventKind::PeriodComplete => "OnWeatherPeriodComplete",
+	}
+}
 
 /// The arguments of an event that gets the climate manager: the manager, or nothing when the host has no sim API.
 pub fn manager_arguments(cx: &FlowContext<'_>) -> Result<Vec<Value>, LuaError> {
@@ -43,12 +55,25 @@ pub fn fire_climate_tick(cx: &FlowContext<'_>) -> Result<Vec<EventError>, LuaErr
 	let Some(api) = cx.api else {
 		return Ok(Vec::new());
 	};
-	let due = match api.host().world_mut() {
-		Ok(mut world) => world.climate_mut().take_minute_tick(),
-		Err(_) => false,
+	let (due, weather) = match api.host().world_mut() {
+		Ok(mut world) => {
+			let mut manager = world.climate_mut();
+			(manager.take_minute_tick(), manager.take_weather_events())
+		}
+		Err(_) => (false, Vec::new()),
 	};
-	if !due {
-		return Ok(Vec::new());
+	let mut errors = Vec::new();
+	for event in weather {
+		let object = match event.period {
+			PeriodRef::Real => ClimateObject::Weather,
+			PeriodRef::Forecast(offset) => ClimateObject::ForecastPeriod(offset),
+		};
+		let argument = object_value(api.host(), cx.lua, object)?;
+		errors.extend(cx.fire(weather_event_name(event.kind), &[argument])?);
 	}
-	cx.fire(EVENT_CLIMATE_TICK, &manager_arguments(cx)?)
+	if !due {
+		return Ok(errors);
+	}
+	errors.extend(cx.fire(EVENT_CLIMATE_TICK, &manager_arguments(cx)?)?);
+	Ok(errors)
 }

@@ -8,6 +8,7 @@ use pz_input::{ResourceActionState, ResourceInputClock, ResourceMouseState};
 use pz_platform::ClientTicks;
 
 use crate::ecs::handoffs::{Sampled, SampledInput};
+use crate::ecs::resources::interface_wheel::InterfaceWheel;
 use crate::ecs::resources::right_button_hold::RightButtonHold;
 use crate::ecs::resources::surface::ViewSurface;
 use crate::logic::actions::{is_held, was_pressed};
@@ -36,9 +37,12 @@ fn key_del(action_state: &ResourceActionState) -> i32 {
 /// P10: no mode of this client locks the cursor inside the window, so the pointer pair is always cut to the window.
 const CURSOR_LOCKED: bool = false;
 
+// The scheduler takes a system's inputs as parameters, so the count follows what the one job reads.
+#[allow(clippy::too_many_arguments)]
 pub fn sample_camera_input(
 	action_state: Res<ResourceActionState>,
 	mouse: Res<ResourceMouseState>,
+	interface_wheel: Res<InterfaceWheel>,
 	clock: Res<ResourceInputClock>,
 	ticks: Res<ClientTicks>,
 	surface: Res<ViewSurface>,
@@ -57,7 +61,7 @@ pub fn sample_camera_input(
 	sampled.0 = Some(Sampled {
 		mouse: game_pointer((mouse.x, mouse.y), window, CURSOR_LOCKED),
 		// pzr:dev D056 several wheel notches inside one frame count as one step (the stock polls the wheel once per update, source only); the frame is shorter on a fast display
-		wheel_del: wheel_del(&mouse.wheel_steps),
+		wheel_del: wheel_del(interface_wheel.steps_for(&mouse.wheel_steps)),
 		key_del: key_del(&action_state),
 		// P3a, AIM-A1: the aim key counts at once, the right button after its delay; the player and the pan both read this one value
 		aim_held: is_held(&action_state, ClientAction::Aim) || right_button_aims(right_button.0),

@@ -136,6 +136,7 @@ fn frame(
 		tree_mask: None,
 		vision_shadow: None,
 		square_lights: None,
+		weather: None,
 	}
 }
 
@@ -149,6 +150,7 @@ fn draw(
 		first_in_tile: first,
 		level: 0,
 		late_pass: false,
+		drawn_one_by_one: false,
 		lamp_glow: false,
 		ground_cover_writes_no_depth: false,
 		quad,
@@ -161,6 +163,7 @@ fn late_draw(
 ) -> TileDraw {
 	TileDraw {
 		late_pass: true,
+		drawn_one_by_one: false,
 		..draw(tile_id, false, quad)
 	}
 }

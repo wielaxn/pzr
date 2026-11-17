@@ -1,0 +1,25 @@
+-- context: world
+-- When the engine's health panel (NewHealthPanel) is 149 wide and when 151: rows `created`, `visible`, `later`, `added`, `rooted`, `drawn`; each holds the object's width and height and the Lua table's.
+P.wait(30)
+local pl = getPlayer()
+local panel = ISNewHealthPanel:new(11, 11, pl)
+panel:initialise(); panel:instantiate()
+local jo = panel.javaObject
+local function row(tag) P.emit(tag, { w = jo:getWidth(), h = jo:getHeight(), tw = panel.width, th = panel.height, visible = tostring(jo:isVisible()) }) end
+row("created")
+panel:setVisible(true)
+row("visible")
+P.wait(3)
+row("later")
+local parent = ISPanel:new(0, 0, 300, 400)
+parent:initialise(); parent:instantiate()
+parent:addChild(panel)
+row("added")
+parent:addToUIManager()
+parent:setVisible(true)
+P.wait(1)
+row("rooted")
+P.wait(5)
+row("drawn")
+parent:removeFromUIManager()
+P.done()

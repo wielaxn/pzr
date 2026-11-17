@@ -8,6 +8,7 @@ use pz_lua::{Exception, ParamType, Return, Value};
 
 use super::builder::{ClassBuilder, Ctx};
 use super::client::class_constants::{constant_of, identifier_of};
+use super::client::definition_book::packed_trait_picture;
 use super::client::definition_entry::DefinitionEntry;
 use super::client::state_class::object;
 use super::enums::{EnumClass, EnumValue};
@@ -185,6 +186,16 @@ fn texture_of(
 	}
 }
 
+/// The picture a trait with no picture in its script uses: the one of the interface packs that is named for it, else `fallback` (the loose file or the generic one).
+fn packed_or(
+	c: &Ctx<'_, '_>,
+	type_id: &str,
+	fallback: Option<String>,
+) -> Option<String> {
+	let textures = c.host.client().textures.borrow().install_textures();
+	packed_trait_picture(&textures, type_id).or(fallback)
+}
+
 /// Adds the getters and setters that traits and professions have in common to a class under construction.
 pub fn with_common_methods(
 	class_builder: ClassBuilder,
@@ -256,8 +267,9 @@ pub fn with_common_methods(
 			boosts_table(c, &boosts)
 		})
 		.method("getTexture", &[], "Texture", move |c| {
-			let name = with_entry(c, kind, |e| e.texture_name.clone())?;
-			Ok(texture_of(c, name))
+			let (name, default_picture, type_id) =
+				with_entry(c, kind, |e| (e.texture_name.clone(), e.default_picture, e.type_id().to_owned()))?;
+			Ok(texture_of(c, if default_picture { packed_or(c, &type_id, name) } else { name }))
 		})
 }
 

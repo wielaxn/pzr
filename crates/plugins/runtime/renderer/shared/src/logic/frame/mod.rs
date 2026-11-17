@@ -96,6 +96,10 @@ pub struct TileDraw {
 	/// Painted in a late pass of its level (objects.md T1): after the ordinary sprites, tested against the depth of the ordinary
 	/// objects (not of the flat sprites), writing none, in the order the pass lists them.
 	pub late_pass: bool,
+	/// The sprite belongs to the group the stock draws one by one at the window's scale, whatever pass it is painted in here: furniture, windows and
+	/// whatever is fading (edges-and-shadows.md E3a). Zoomed in by a whole number the stock reads such a sprite with a smooth filter at the window's
+	/// resolution, while the chunk pictures stay square pixels; the canvas records these sprites in its late layers so the window can do the same.
+	pub drawn_one_by_one: bool,
 	/// A lit lamp's second sprite (lighting.md Li7): ordered with its tile's sprites, at the depth of the tile's far edge.
 	pub lamp_glow: bool,
 	/// Ground cover (grass tufts, small plants) that is tested against the depth but writes none, so an object of the late pass is
@@ -134,6 +138,8 @@ pub struct Frame {
 	pub vision_shadow: Option<std::sync::Arc<crate::lighting::vision_shadow::VisionShadow>>,
 	/// The light grids the draws were coloured with; a check reads the colour of every square from them.
 	pub square_lights: Option<std::sync::Arc<crate::lighting::SquareLights>>,
+	/// The weather laid over the picture (precipitation, cloud and fog); `None` when the weather is clear.
+	pub weather: Option<std::sync::Arc<crate::weather::WeatherFrame>>,
 }
 
 impl Frame {

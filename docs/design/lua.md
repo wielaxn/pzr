@@ -292,7 +292,7 @@ drifting, through the same object). Ours is the same:
 
 The shipped base action and queue run unmodified; the engine owes the object under them (spec/sim/timed-actions.md TA1 to TA10, TA17):
 
-- **The engine action** (`LuaTimedActionNew`, `zombie.characters.CharacterTimedActions`): its numbers and flags are plain data in `pz-actors`
+- **The engine action** (`LuaTimedActionNew`, the class of the character's timed-action queue): its numbers and flags are plain data in `pz-actors`
   (`logic/timed_action/`: `EngineAction` with the clock in multiplier units as 32-bit floats, `ending_of` for the end rules, `StopCall` for the stop
   calls; pure, unit-tested). The Lua table it drives lives in the host's book (`support/timed_actions/book.rs`) beside it, dropped when the action has
   left the character's stack. The class reads the table once at `new` (`settings.rs`).

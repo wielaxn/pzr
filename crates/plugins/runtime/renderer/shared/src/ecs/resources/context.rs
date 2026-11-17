@@ -1,12 +1,14 @@
 //! What lasts from picture to picture besides the sprites: the client-file tables, the squares kept, the rules.
 
-use std::path::Path;
-use std::sync::Arc;
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, OnceLock};
 
-use pz_world::WorldView;
+use pz_world::{SnowGroundNoise, WorldView};
 
 use crate::rules::RenderRules;
 use crate::types::picture_request::PictureRequest;
+use crate::weather::WeatherTextures;
+use crate::world::SnowGround;
 use crate::world::trees::mask::TreeMask;
 use crate::world::{RenderTables, RenderWorld, SquareFactsCache};
 
@@ -18,6 +20,9 @@ pub struct RenderContext {
 	pub rules: RenderRules,
 	/// The stock's see-through picture of the tree fade, read from the install.
 	pub tree_mask: Option<Arc<TreeMask>>,
+	install: PathBuf,
+	weather_textures: OnceLock<Option<Arc<WeatherTextures>>>,
+	snow_noise: OnceLock<Option<SnowGroundNoise>>,
 }
 
 impl RenderContext {
@@ -28,7 +33,15 @@ impl RenderContext {
 			kept_squares: SquareFactsCache::default(),
 			rules: RenderRules::default(),
 			tree_mask: TreeMask::open(install),
+			install: install.to_owned(),
+			weather_textures: OnceLock::new(),
+			snow_noise: OnceLock::new(),
 		}
+	}
+
+	/// The pictures the weather layers draw with, read from the install when the first weather picture asks; `None` when the install has none.
+	pub fn weather_textures(&self) -> Option<Arc<WeatherTextures>> {
+		self.weather_textures.get_or_init(|| WeatherTextures::load(&self.install).ok().map(Arc::new)).clone()
 	}
 
 	/// The world as the renderer reads it for this request: squares kept when the request keeps them, the doors it draws open, and
@@ -45,6 +58,15 @@ impl RenderContext {
 		if let Some(open_doors) = &request.open_doors {
 			world = world.with_open_doors(open_doors);
 		}
-		world.with_translucent_objects_ordinary(self.rules.translucent_objects_are_ordinary)
+		world = world.with_translucent_objects_ordinary(self.rules.translucent_objects_are_ordinary);
+		match (request.shot.snow_target, self.snow_noise()) {
+			(Some(target), Some(noise)) => world.with_snow(SnowGround::new(target, noise)),
+			_ => world,
+		}
+	}
+
+	/// The layered noise that spreads the snow over the ground: the erosion's square noise, built when the first snow picture asks.
+	fn snow_noise(&self) -> Option<&SnowGroundNoise> {
+		self.snow_noise.get_or_init(SnowGroundNoise::built_in).as_ref()
 	}
 }

@@ -5,10 +5,11 @@ use std::rc::Rc;
 
 use pz_climate::types::color_slot::ColorSlot;
 use pz_climate::types::rgba::Rgba;
-use pz_lua::{ClassDef, Exception};
+use pz_lua::{ClassDef, Exception, Return};
 
 use crate::support::builder::{ClassBuilder, Ctx};
-use crate::support::climate_objects::{ClimateObject, change_climate, this_object};
+use crate::support::client::colour_objects::{COLOR_CLASS, make_colour};
+use crate::support::climate_objects::{ClimateObject, change_climate, this_object, with_climate};
 use crate::support::host::{Host, fail};
 use crate::support::params::{FLOAT, nothing};
 
@@ -22,7 +23,32 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 		.method("setInterior", &[FLOAT, FLOAT, FLOAT, FLOAT], "void", |c| {
 			set_colour(c, |info, colour| info.interior = colour)
 		})
+		.method("getExterior", &[], "Color", |c| side(c, |info| info.exterior))
+		.method("getInterior", &[], "Color", |c| side(c, |info| info.interior))
 		.build()
+}
+
+/// The colour of one side as a `Color` object: the fixed colour of the slot, or the final value of a colour channel.
+fn side(
+	c: &Ctx<'_, '_>,
+	pick: impl FnOnce(pz_climate::types::color_info::ColorInfo) -> Rgba,
+) -> Result<Return, Exception> {
+	let info = match this_object(c)? {
+		ClimateObject::ColorInfo(slot) => with_climate(c.host, |manager| manager.color(slot))?,
+		ClimateObject::ChannelColour(0) => {
+			with_climate(c.host, |manager| manager.global_light().final_value())?
+		}
+		ClimateObject::ChannelColour(_) => {
+			with_climate(c.host, |manager| manager.new_fog().final_value())?
+		}
+		_ => return Err(fail("the object is not a climate colour")),
+	};
+	let colour = pick(info);
+	Ok(make_colour(
+		c.host.client(),
+		COLOR_CLASS,
+		[colour.red, colour.green, colour.blue, colour.alpha],
+	))
 }
 
 fn slot_of(c: &Ctx<'_, '_>) -> Result<ColorSlot, Exception> {

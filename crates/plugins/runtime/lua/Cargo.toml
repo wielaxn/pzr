@@ -39,6 +39,8 @@ pz-data-presentation = { path = "../../../libs/data-presentation" }
 pz-ui = { path = "../ui" }
 # The client options a client starts with: the store the options screen changes and writes.
 pz-options = { path = "../../core/options" }
+# The world folder: the files the first save, the autosave and the exit write, and the ones Continue reads.
+pz-save = { path = "../../../libs/save" }
 # The Lua-visible classes (one file per class) and the generator of the placeholders; the host boots them.
 pz-lua-classes = { path = "../lua_classes" }
 # Shared library (group A): the patched LuaJIT host has no world coupling, so it stays one crate.

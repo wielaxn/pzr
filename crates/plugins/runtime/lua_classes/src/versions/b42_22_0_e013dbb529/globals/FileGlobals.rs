@@ -29,11 +29,34 @@ pub fn functions(host: &Rc<Host>) -> Vec<MethodDef> {
 			let found = cache.is_some_and(|cache| save_folders::save_folder_exists(&cache, name));
 			Ok(Return::Bool(found))
 		})
+		// the file is one of the folder of the world the screens named (`setWorld`, the game mode)
+		.static_fn("checkSaveFileExists", &[TEXT], "boolean", |c| {
+			let name = c.text(0).unwrap_or_default();
+			let found = current_world_folder(c.state).is_some_and(|folder| folder.join(name).exists());
+			Ok(Return::Bool(found))
+		})
+		// a living character is saved in the world's player database
+		.static_fn("checkSavePlayerExists", &[], "boolean", |c| {
+			Ok(Return::Bool(current_world_folder(c.state).is_some_and(|folder| has_living_player(&folder))))
+		})
 		.static_fn("sanitizeWorldName", &[TEXT], "String", |c| {
 			Ok(Return::Text(sanitize_world_name(c.text(0).unwrap_or_default())))
 		})
 		.static_fn("reloadLuaFile", &[TEXT], "void", reload_lua_file);
 	class.build().statics
+}
+
+/// The folder of the world the screens named: `Saves/<game mode>/<world name>` of the cache folder.
+fn current_world_folder(state: &ClientState) -> Option<std::path::PathBuf> {
+	let cache = state.cache_dir.borrow().clone()?;
+	let setup = state.setup.borrow();
+	save_folders::world_folder(&cache, setup.game_mode_text(), setup.world_name.as_deref()?)
+}
+
+/// Whether the folder's `players.db` holds the local player (row 1) alive.
+pub fn has_living_player(folder: &std::path::Path) -> bool {
+	pz_save::database::read_local_players(&folder.join("players.db"))
+		.is_ok_and(|rows| rows.iter().any(|row| row.id == pz_save::database::LOCAL_PLAYER_ID && !row.is_dead))
 }
 
 // pzr:dev D250 `fileExists` looks in the installed game only: a mod cannot shadow a file

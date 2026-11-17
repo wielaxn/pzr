@@ -28,11 +28,13 @@ pub fn final_pass(
 			origin: show.origin,
 			picture: show.picture,
 			window: show.window,
+			phase: show.phase,
 			rules: &show.rules,
 			target: &show.target,
 			polygon: show.polygon.as_deref(),
 			marker: &show.marker,
 			bodies: &show.bodies,
+			weather: show.weather.as_deref(),
 		},
 	);
 }

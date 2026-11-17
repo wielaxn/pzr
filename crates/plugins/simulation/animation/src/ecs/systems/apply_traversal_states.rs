@@ -6,7 +6,9 @@ use pz_player::{Locomotion, Separation};
 
 use crate::ecs::handoffs::ActionStateChanges;
 use crate::logic::traversal::change_state;
-use crate::logic::traversal::state_effects::{ignores_movement, is_climbing, is_not_collidable};
+use crate::logic::traversal::state_effects::{
+	ignores_movement, is_climbing, is_get_up, is_lying_down, is_not_collidable,
+};
 
 type StateParts<'a> = (
 	&'a mut crate::ecs::components::animation_variables::AnimationVariables,
@@ -30,8 +32,10 @@ pub fn apply_traversal_states(
 		let Some((variables, locomotion, separation, _)) = view.get_mut(change.actor) else {
 			continue;
 		};
-		change_state(from, to, variables);
+		change_state(from, to, locomotion.held, variables);
 		locomotion.movement_ignored = ignores_movement(to);
+		locomotion.lying_down = is_lying_down(to);
+		locomotion.clip_driven = is_get_up(to);
 		locomotion.climbing = is_climbing(to);
 		if is_not_collidable(from) || is_not_collidable(to) {
 			separation.solid = !is_not_collidable(to);

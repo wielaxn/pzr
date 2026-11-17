@@ -18,7 +18,7 @@ pub const LONG_NAME: &str = "zombie.GameTime";
 pub fn build(host: &Rc<Host>) -> ClassDef {
 	let b = ClassBuilder::new(host, "GameTime", LONG_NAME);
 	let b = multiplier(b);
-	with_mod_data(start_fields(date(clock(b)))).build()
+	with_month_length(with_mod_data(start_fields(date(clock(b))))).build()
 }
 
 /// `GameTime.getInstance()` is the one clock; its `getModData()` is a table kept with the world (spec/sim/live-start.md LS34).
@@ -230,5 +230,20 @@ fn start_part(
 		write(&mut start.date, c.int32(0));
 		world.clock_mut().set_start(start);
 		Ok(Return::Void)
+	})
+}
+
+/// The months of a year: `daysInMonth` takes a month from 0 to this number less one.
+const MONTHS_IN_YEAR: i32 = 12;
+
+/// `daysInMonth(year, month)`: the days of a month, the month counted from 0; a month outside 0 to 11 is an error (measured on the stock client, 1993 and 1996).
+fn with_month_length(b: ClassBuilder) -> ClassBuilder {
+	b.method("daysInMonth", &[INT, INT], "int", |c| {
+		let month = c.int32(1);
+		if !(0..MONTHS_IN_YEAR).contains(&month) {
+			return Err(fail(format!("the month {month} is not between 0 and 11")));
+		}
+		let days = CalendarDate { year: c.int32(0), month, day: 0 }.days_in_month();
+		Ok(Return::Int(i64::from(days)))
 	})
 }

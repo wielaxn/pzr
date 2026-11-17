@@ -7,7 +7,7 @@ use std::rc::Rc;
 
 use pz_lua::{ClassDef, Exception, ParamType, Return, Value};
 
-use crate::support::client::map_folders::{MAP_SEPARATOR, map_groups};
+use crate::support::client::map_folders::{MAP_SEPARATOR, challenge_map_groups, map_groups};
 use crate::support::client::state_class::{Cx, StateClass, nothing};
 use crate::support::client::{ClientState, SharedClient};
 use crate::support::host::Host;
@@ -24,6 +24,17 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 fn create_groups(c: &Cx<'_, '_, ClientState>) -> Result<Return, Exception> {
 	let install = c.state.install.borrow().clone();
 	let groups = install.map(|install| map_groups(&install)).unwrap_or_default();
+	c.state.map_groups.with(c.call(), |slot| *slot = groups)?;
+	nothing()
+}
+
+/// `createGroups(mods, a, include)`: with the last flag on, the groups of the challenges' maps follow the maps' (measured on the stock client: 2 groups, the second `challengemaps/Tutorial`).
+fn create_groups_with_challenges(c: &Cx<'_, '_, ClientState>) -> Result<Return, Exception> {
+	let install = c.state.install.borrow().clone();
+	let mut groups = install.as_ref().map(|install| map_groups(install)).unwrap_or_default();
+	if c.bool(2) {
+		groups.extend(install.as_ref().map(|install| challenge_map_groups(install)).unwrap_or_default());
+	}
 	c.state.map_groups.with(c.call(), |slot| *slot = groups)?;
 	nothing()
 }
@@ -45,11 +56,26 @@ pub fn build_over(client: &SharedClient) -> ClassDef {
 	let mut class_def = StateClass::<ClientState>::new(client, CLASS_NAME, LONG_NAME)
 		.constructor(&[], |c| Ok(c.state.map_groups.make(CLASS_NAME, Vec::new())));
 	for params in with_mods {
-		class_def = class_def.method("createGroups", params, "void", create_groups);
+		class_def = if params.len() == 3 {
+			class_def.method("createGroups", params, "void", create_groups_with_challenges)
+		} else {
+			class_def.method("createGroups", params, "void", create_groups)
+		};
 	}
 	class_def
 		.method("getNumberOfGroups", &[], "int", |c| {
 			Ok(Return::Int(c.state.map_groups.with(c.call(), |groups| groups.len())? as i64))
+		})
+		// every folder of every group, in the groups' order
+		.method("getAllMapsInOrder", &[], "ArrayList", |c| {
+			let folders: Vec<Value> = c
+				.state
+				.map_groups
+				.with(c.call(), |groups| groups.iter().flatten().cloned().collect::<Vec<String>>())?
+				.iter()
+				.map(|folder| Value::text(folder))
+				.collect();
+			Ok(c.state.lists.make("ArrayList", folders))
 		})
 		.method("getMapDirectoriesInGroup", &[INT], "ArrayList", |c| {
 			let folders = group_folders(c, c.int(0))?;

@@ -1,0 +1,3 @@
+name=PZR Wind Probe
+id=pzr_windprobe
+description=Client-side probe of the oracle: logs the wind sway displacement of watched squares every second update, with the gust and the wind channels. Test use only.

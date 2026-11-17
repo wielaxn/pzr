@@ -72,6 +72,7 @@ fn draw(
 		first_in_tile: spec.first_in_tile,
 		level: 0,
 		late_pass: spec.late,
+		drawn_one_by_one: false,
 		lamp_glow: false,
 		ground_cover_writes_no_depth: false,
 		quad: SpriteQuad {
@@ -116,6 +117,7 @@ fn frame(
 		tree_mask: None,
 		vision_shadow: None,
 		square_lights: None,
+		weather: None,
 	}
 }
 

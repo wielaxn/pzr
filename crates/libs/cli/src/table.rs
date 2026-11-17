@@ -44,9 +44,9 @@ pub const STOCK_WORDS: &[Word] = &[
 	word("-novoip", Exact, Client, NotImplemented, ValueCheck::None, "", "voice chat off"),
 	word("-coop", Exact, Server, NotImplemented, ValueCheck::None, "", "run as the slave of a hosting client"),
 	word("-anti-cheats", Exact, Both, NotImplemented, ValueCheck::None, "", "anti-cheat checks"),
-	word("-debug", Exact, Client, NotImplemented, ValueCheck::None, "", "debug mode"),
-	word("-imguidebugviewports", Exact, Client, NotImplemented, ValueCheck::None, "", "debug mode, developer windows may leave the window"),
-	word("-imgui", Exact, Client, NotImplemented, ValueCheck::None, "", "debug mode and the developer layer"),
+	word("-debug", Exact, Client, Applied(Setting::Debug), ValueCheck::None, "", "debug mode"),
+	word("-imguidebugviewports", Exact, Client, Applied(Setting::Debug), ValueCheck::None, "", "debug mode, developer windows may leave the window"),
+	word("-imgui", Exact, Client, Applied(Setting::Debug), ValueCheck::None, "", "debug mode and the developer layer"),
 	word("-debuglog=", Prefix, Both, NotImplemented, ValueCheck::None, "<list>", "categories that log at the debug level"),
 	word("-disablelog=", Prefix, Server, NotImplemented, ValueCheck::None, "<list>", "categories that log nothing"),
 	word("+connect", NextWord, Client, Applied(Setting::ConnectAddress), ValueCheck::None, "<ip:port>", "join this server as soon as the menu shows"),
@@ -73,7 +73,7 @@ pub const STOCK_WORDS: &[Word] = &[
 #[rustfmt::skip]
 pub const EXTENSION_WORDS: &[Word] = &[
 	// pzr:ext D234 the server takes the client's -debug word; the stock server has no such word (debug mode is a Java property there)
-	word("-debug", Exact, Server, Silent, ValueCheck::None, "", "debug mode (ours)"),
+	word("-debug", Exact, Server, Applied(Setting::Debug), ValueCheck::None, "", "debug mode (ours)"),
 ];
 
 /// The rows of the stock's table that `program` reads, in testing order.

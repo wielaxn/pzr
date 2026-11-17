@@ -24,12 +24,8 @@ pub static MALLOC_CONF: Option<&'static core::ffi::c_char> = Some(
 #[allow(unsafe_code)]
 #[unsafe(export_name = "_rjem_malloc_conf")]
 pub static MALLOC_CONF_NO_DECAY: Option<&'static core::ffi::c_char> = Some(
-	// SAFETY: the byte string is static and ends in a zero byte, which is what jemalloc reads; `u8` and `c_char` have the same size.
-	unsafe {
-		&*(b"dirty_decay_ms:-1,muzzy_decay_ms:-1\0"
-			.as_ptr()
-			.cast::<core::ffi::c_char>())
-	},
+	// SAFETY: the C string literal is static and ends in a zero byte, which is what jemalloc reads.
+	unsafe { &*c"dirty_decay_ms:-1,muzzy_decay_ms:-1".as_ptr() },
 );
 
 /// The arena number that names every arena in jemalloc's `arena.<i>.purge` call.

@@ -25,6 +25,7 @@ use crate::ecs::systems::demand_squares_around_players::demand_squares_around_pl
 use crate::ecs::systems::player_aim::player_aim;
 use crate::ecs::systems::player_collision::player_collision;
 use crate::ecs::systems::player_gait::player_gait;
+use crate::ecs::systems::player_ground::player_ground;
 use crate::ecs::systems::player_height::player_height;
 use crate::ecs::systems::player_interact::player_interact;
 use crate::ecs::systems::player_input::player_input;
@@ -76,6 +77,7 @@ fn build_movement_stage(ctx: &mut PluginCtx<'_>) {
 	let stage = SimStage::Movement;
 	ctx.add_system(stage, player_input);
 	ctx.add_system(stage, player_aim).after(player_input);
+	ctx.add_system(stage, player_ground).before(set_speed_variables);
 	ctx.add_system(stage, player_speed_variables).after(set_speed_variables);
 	ctx.add_system(stage, player_gait).after(player_speed_variables).after(player_aim);
 	ctx.add_system(stage, player_turning).after(player_gait);

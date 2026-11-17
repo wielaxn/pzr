@@ -11,7 +11,9 @@ use pz_lua::{MethodDef, ParamType, Return, Value};
 
 use crate::classes::zombie::network::server_settings_manager::CLASS_NAME as SETTINGS_MANAGER_CLASS;
 use crate::support::client::ClientState;
-use crate::support::client::cache_listings::{mod_folders, sandbox_presets, saved_games};
+use crate::support::client::cache_listings::{mod_folders, sandbox_presets, saved_game_names};
+use crate::support::client::save_info::save_info;
+use crate::support::sandbox_files::preset_file;
 use crate::support::client::state_class::{StateClass, object};
 use crate::support::host::Host;
 
@@ -26,9 +28,25 @@ pub fn functions(host: &Rc<Host>) -> Vec<MethodDef> {
 				.lists
 				.make("ArrayList", names.iter().map(|name| Value::text(name)).collect()))
 		})
+		// the preset file of the user's folder is removed; a name with no file is not an error (measured on the stock client)
+		.static_fn("deleteSandboxPreset", &[ParamType::Text], "void", |c| {
+			if let (Some(cache), Some(name)) = (cache_of(c.state), c.text(0)) {
+				let _ = std::fs::remove_file(preset_file(&cache, name));
+			}
+			Ok(Return::Void)
+		})
+		// the saved games as `<game mode>/<world>`, below the saves folder (measured on the stock client); the other table is empty there
 		.static_fn("getFullSaveDirectoryTable", &[], "KahluaTable", |c| {
-			let saves = cache_of(c.state).map(|cache| saved_games(&cache)).unwrap_or_default();
-			Ok(path_array(&saves))
+			let saves = cache_of(c.state).map(|cache| saved_game_names(&cache)).unwrap_or_default();
+			Ok(Return::Array(saves.into_iter().map(Return::Text).collect()))
+		})
+		.static_fn("getSaveDirectoryTable", &[], "KahluaTable", |_| Ok(Return::Array(Vec::new())))
+		// what the load screen shows of a saved game (measured on the stock client)
+		.static_fn("getSaveInfo", &[ParamType::Text], "KahluaTable", |c| {
+			let Some((cache, relative)) = cache_of(c.state).zip(c.text(0).map(str::to_owned)) else {
+				return Ok(Return::Null);
+			};
+			save_info(c, &cache, &relative)
 		})
 		.static_fn("getModDirectoryTable", &[], "KahluaTable", |c| {
 			let mods = cache_of(c.state).map(|cache| mod_folders(&cache)).unwrap_or_default();

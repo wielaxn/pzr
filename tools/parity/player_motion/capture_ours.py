@@ -28,7 +28,7 @@ def capture_update(script, settle, update, out_png, env, size, extra, log=None, 
         raise RuntimeError(f"{' '.join(cmd)}\n{done.stderr[-2000:]}")
 
 
-def capture(script, settle, updates, out_dir, size="1280x720", with_background_pair=True):
+def capture(script, settle, updates, out_dir, size="1280x720", with_background_pair=True, extra=()):
     """Writes <out_dir>/<update>.png and <update>_bg.png (the same frame without the character) for each update."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -37,8 +37,8 @@ def capture(script, settle, updates, out_dir, size="1280x720", with_background_p
     try:
         env = client_env(display, scratch)
         for update in updates:
-            capture_update(script, settle, update, out_dir / f"{update}.png", env, size, [], log=out_dir / f"{update}.log.jsonl")
+            capture_update(script, settle, update, out_dir / f"{update}.png", env, size, list(extra), log=out_dir / f"{update}.log.jsonl")
             if with_background_pair:
-                capture_update(script, settle, update, out_dir / f"{update}_bg.png", env, size, NO_CHARACTER)
+                capture_update(script, settle, update, out_dir / f"{update}_bg.png", env, size, [*extra, *NO_CHARACTER])
     finally:
         display.stop()

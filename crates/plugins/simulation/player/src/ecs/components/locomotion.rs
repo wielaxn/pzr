@@ -3,7 +3,7 @@
 use crate::logic::gait::{Gait, ToggleState};
 use crate::logic::startup::Motion;
 use crate::logic::strafe_ramp::StrafeRamp;
-use crate::types::VaultTravel;
+use crate::types::{HeldKeys, VaultTravel};
 
 /// The player's state of movement between ticks.
 #[derive(Debug, Clone, Copy, Default)]
@@ -23,6 +23,13 @@ pub struct Locomotion {
 	/// The action state the character is in ignores movement (player-states PS15, player-traversal TV5, TV16): the gait keys still give the
 	/// gait the animation reads (a vault excepted: it keeps the gait it had), but they move nothing. Set and cleared by the animation plugin when the state changes.
 	pub movement_ignored: bool,
+	/// The character is knocked down, getting up or lying on the ground (player-traversal TV28c): the keys are not read at all, so the gait variables stay as
+	/// they were when the state began, and the facing and the body angle do not turn; what the keys ask for is played once control returns. Set and cleared by
+	/// the animation plugin with the state.
+	pub lying_down: bool,
+	/// The state that ignores the keys moves the character by the travel of its clips all the same (the get-up's scramble clips: player-traversal TV28). Set
+	/// and cleared by the animation plugin with the state.
+	pub clip_driven: bool,
 	/// The character is vaulting a fence (player-traversal TV4, TV5): the clips' travel along the vault's axis moves it, through the fence's
 	/// edge, and it faces the way it vaults. Set and cleared by the animation plugin with the climb state.
 	pub vault: Option<VaultTravel>,
@@ -31,4 +38,6 @@ pub struct Locomotion {
 	pub climbing: bool,
 	/// The update-units (a thirtieth of a second each) left before a sprint into a wall can throw the player down again (player-collision PK8).
 	pub wall_hit_units_left: f64,
+	/// The keys held in the last update, also while a vault keeps the gait (player-traversal TV28).
+	pub held: HeldKeys,
 }

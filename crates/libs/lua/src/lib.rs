@@ -24,7 +24,7 @@ mod vm;
 
 pub use bridge::{
 	Arg, Call, ClassDef, ClassId, Constant, Describe, ERROR_SUFFIX, Exception, Implementation,
-	MethodDef, Overload, Param, ParamType, Return,
+	MethodDef, MethodSummary, Overload, Param, ParamType, Return,
 };
 pub use engine_script::{ENGINE_SCRIPT_MARKER, engine_script};
 pub use error::LuaError;

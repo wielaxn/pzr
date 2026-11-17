@@ -39,7 +39,11 @@ pub fn update_from_clock(host: &Host) -> Result<bool, Exception> {
 /// The first update of the game's climate, when the game screen is entered: the sandbox's `Rain` and `Temperature` settings are read, then the
 /// manager works for the first time (before this every channel reads 0).
 pub fn first_update(host: &Host) -> Result<bool, Exception> {
-	let settings = ClimateSettings::from_options(&*host.options());
+	// The game screen is the client's: it has the weather shader, which changes the fog's desaturation, fog colour and light intensity (spec weather WP15, WP18).
+	let settings = ClimateSettings {
+		client_weather_shader: true,
+		..ClimateSettings::from_options(&*host.options())
+	};
 	host.world_mut()?.climate_mut().set_settings(settings);
 	update_from_clock(host)
 }

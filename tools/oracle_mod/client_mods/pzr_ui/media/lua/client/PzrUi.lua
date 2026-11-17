@@ -11,7 +11,7 @@
 -- Input requests <cachedir>/Lua/pzr_ui_keys.txt: "seq|act|arg" (act: down, up, move, mousedown, mouseup, type, shot); the runner does them on the hidden
 -- display and writes seq to pzr_ui_keys_ack.txt.
 --
--- Helper table P (for scripts): P.emit(tag, tbl)  P.wait(frames)  P.waitMs(ms)  P.mouse(x, y)  P.click(button)  P.key(name)  P.keydown(name)  P.keyup(name)
+-- Helper table P (for scripts): P.start_solo()  P.emit(tag, tbl)  P.wait(frames)  P.waitMs(ms)  P.mouse(x, y)  P.click(button)  P.key(name)  P.keydown(name)  P.keyup(name)
 --   P.type(text)  P.trace(name, max)  P.traceStop()  P.wheel(dir)  P.mousedown(b)  P.mouseup(b)  P.shot(name)  P.phase(name)  P.frame()  P.ms()  P.done()  P.surface()  P.call(obj, method, ...)  P.world()  P.spawn(fn)
 -- The census wraps the library tables in place, so the mod keeps its own copies and does not count its own use.
 local function copyTable(t) local c = {} for k, v in pairs(t) do c[k] = v end return c end
@@ -512,6 +512,9 @@ local function startSolo()
 	say("solo start " .. tostring(ok) .. " " .. tostring(err))
 	return true
 end
+
+-- For a menu-context script that plays the creation screens itself: starts the solo world (and tells the runner the loading screen is up, so that it clicks it away).
+function P.start_solo() return startSolo() end
 
 local SCREEN_PRESS_FIRST, SCREEN_PRESS_REPEAT = 60, 300
 local screenSeen = {}

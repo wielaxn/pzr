@@ -81,6 +81,8 @@ pub struct Host {
 	zombies_made: Cell<u32>,
 	locations: RefCell<Vec<String>>,
 	multiplier_factor: Cell<f32>,
+	/// A script changed the climate since the simulation last took its changes.
+	climate_changed: Cell<bool>,
 	random: RefCell<SplitMix>,
 	sound: Rc<SoundHost>,
 	location_book: SharedLocationBook,
@@ -146,6 +148,7 @@ impl Host {
 				zombies_made: Cell::new(0),
 				locations: RefCell::new(Vec::new()),
 				multiplier_factor: Cell::new(DEFAULT_MULTIPLIER_FACTOR),
+				climate_changed: Cell::new(false),
 				random: RefCell::new(SplitMix(FIXED_RANDOM_SEED)),
 				sound,
 				location_book: LocationBook::shared(),
@@ -393,6 +396,16 @@ impl Host {
 	}
 
 	/// The factor of the update multiplier a script set (`GameTime.setMultiplier`).
+	/// Notes that a script changed the climate (a trigger, an admin value, a colour): the simulation takes the change at its next climate stage.
+	pub fn note_climate_changed(&self) {
+		self.climate_changed.set(true);
+	}
+
+	/// Whether a script changed the climate since the last call; the note is cleared.
+	pub fn take_climate_changed(&self) -> bool {
+		self.climate_changed.replace(false)
+	}
+
 	pub fn multiplier_factor(&self) -> f32 {
 		self.multiplier_factor.get()
 	}
@@ -518,6 +531,7 @@ impl Host {
 			Target::BodyDamage(_) => "BodyDamage",
 			Target::Nutrition(_) => "Nutrition",
 			Target::Fitness(_) => "Fitness",
+			Target::PathFinding(_) => "PathFindBehavior2",
 			Target::BodyPart(..) => "BodyPart",
 			Target::Enum(value) => value.class.class_name(),
 			Target::GameTime => "GameTime",

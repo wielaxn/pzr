@@ -105,6 +105,49 @@ local function take_off(location)
 	note("takeoff_nothing_worn_at " .. location)
 end
 
+-- `act POSE` queues the shipped action of the pose the harness tools/parity/client_window/action_pose_drawn.py pictures and notes `pose_ready` after POSE_UPDATES game
+-- updates, when the action's node is at full weight, and pauses the game there; `stand` clears the queue, the hands and the inventory and lets the game run again
+local POSE_UPDATES = 60
+local pose_wait = 0
+local POSES = {
+	eat = function(p, give) ISTimedActionQueue.add(ISEatFoodAction:new(p, give("Base.Apple"), 1)) end,
+	eat_burger = function(p, give) ISTimedActionQueue.add(ISEatFoodAction:new(p, give("Base.Burger"), 1)) end,
+	drink = function(p, give) ISTimedActionQueue.add(ISDrinkFluidAction:new(p, give("Base.WaterBottle"), 1)) end,
+	pills = function(p, give) ISTimedActionQueue.add(ISTakePillAction:new(p, give("Base.Pills"))) end,
+	equip = function(p, give) ISTimedActionQueue.add(ISEquipWeaponAction:new(p, give("Base.Axe"), 100, true, true)) end,
+	wear_hat = function(p, give) ISTimedActionQueue.add(ISWearClothing:new(p, give("Base.Hat_BaseballCap"))) end,
+	wear_jacket = function(p, give) ISTimedActionQueue.add(ISWearClothing:new(p, give("Base.Jacket_Black"))) end,
+	idle = function() end,
+}
+
+local function act(pose)
+	local player = getSpecificPlayer(0)
+	local function give(kind) return player:getInventory():AddItem(kind) end
+	if not POSES[pose] then note("act_unknown " .. pose) return end
+	POSES[pose](player, give)
+	pose_wait = pose == "wear_hat" and 35 or pose == "wear_jacket" and 35 or POSE_UPDATES
+end
+
+local function stand()
+	local player = getSpecificPlayer(0)
+	pcall(function() ISTimedActionQueue.clear(player) end)
+	pcall(function() player:setPrimaryHandItem(nil) player:setSecondaryHandItem(nil) end)
+	pcall(function() player:clearWornItems() player:getInventory():clear() end)
+	pcall(function() player:resetModel() end)
+	pcall(function() UIManager.getSpeedControls():SetCurrentGameSpeed(1) end)
+	note("stood")
+end
+
+Events.OnTick.Add(function()
+	if pose_wait > 0 then
+		pose_wait = pose_wait - 1
+		if pose_wait == 0 then
+			local ok = pcall(function() UIManager.getSpeedControls():SetCurrentGameSpeed(0) end)    -- the picture is of the paused frame, as the stock's
+			note(ok and "pose_ready" or "pose_ready_not_paused")
+		end
+	end
+end)
+
 local function number3(text)
 	local r, g, b = text:match("^([%d%.]+),([%d%.]+),([%d%.]+)$")
 	return tonumber(r), tonumber(g), tonumber(b)
@@ -222,6 +265,9 @@ Events.OnTickEvenPaused.Add(function()
 		take_off(kind)
 		return
 	end
+	kind = word and word:match("^act (%S+)$")
+	if kind then clear_command() act(kind) return end
+	if word == "stand" then clear_command() stand() return end
 	if word == "hideui" then
 		clear_command()
 		pcall(function() UIManager.setVisibleAllUI(false) end)

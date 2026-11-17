@@ -25,12 +25,21 @@ impl ScriptVariable {
 	}
 }
 
+/// A variable an action's animation call changed, which the animation follows (spec action-animations AA1).
+#[derive(Debug, Clone, PartialEq)]
+pub enum ActionVariableChange {
+	Set(String, ScriptVariable),
+	Clear(String),
+}
+
 /// The character variables of the Lua, kept in name order. Names are matched ignoring case. A variable nobody set reads as an empty text and a
 /// false flag. The animation plugin reads these as the variables of the state machine's conditions once it is wired to (the action's
 /// `IsPerformingAnAction` puts the player's action group into its actions sub-state, spec timed-actions TA11).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct CharacterVariables {
 	values: Vec<(String, ScriptVariable)>,
+	/// The changes the action animation calls made since the animation last took them.
+	action_changes: Vec<ActionVariableChange>,
 }
 
 impl CharacterVariables {
@@ -68,6 +77,30 @@ impl CharacterVariables {
 	) {
 		let key = name.to_ascii_lowercase();
 		self.values.retain(|(held, _)| *held != key);
+	}
+
+	/// `setAnimVariable` of an action: the variable is set and the animation is to follow it.
+	pub fn set_for_action(
+		&mut self,
+		name: &str,
+		value: ScriptVariable,
+	) {
+		self.set(name, value.clone());
+		self.action_changes.push(ActionVariableChange::Set(name.to_owned(), value));
+	}
+
+	/// An action's variable cleared when the action ends: the animation is to follow it.
+	pub fn clear_for_action(
+		&mut self,
+		name: &str,
+	) {
+		self.clear(name);
+		self.action_changes.push(ActionVariableChange::Clear(name.to_owned()));
+	}
+
+	/// The changes the actions' animation calls made since the last call, in order; the animation applies them to its own variables.
+	pub fn take_action_changes(&mut self) -> Vec<ActionVariableChange> {
+		std::mem::take(&mut self.action_changes)
 	}
 
 	pub fn get(
@@ -109,6 +142,30 @@ mod tests {
 		variables.clear("PerformingAction");
 		assert_eq!(variables.text("PerformingAction"), "");
 		assert!(variables.get("PerformingAction").is_none());
+	}
+
+	#[test]
+	fn the_changes_of_the_actions_animation_calls_are_handed_over_once_in_order() {
+		let mut variables = CharacterVariables::default();
+		variables.set_for_action("PerformingAction", ScriptVariable::Text("Eat".to_owned()));
+		variables.set_text("Other", "x");
+		variables.clear_for_action("PerformingAction");
+		assert_eq!(
+			variables.take_action_changes(),
+			vec![
+				ActionVariableChange::Set(
+					"PerformingAction".to_owned(),
+					ScriptVariable::Text("Eat".to_owned())
+				),
+				ActionVariableChange::Clear("PerformingAction".to_owned()),
+			]
+		);
+		assert!(variables.take_action_changes().is_empty());
+		assert_eq!(
+			variables.text("other"),
+			"x",
+			"a variable the Lua set itself is not an action's"
+		);
 	}
 
 	#[test]

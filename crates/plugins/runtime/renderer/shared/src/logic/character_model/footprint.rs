@@ -24,6 +24,10 @@ const LIFT_PIXELS_PER_UNIT: f32 = 117.57;
 /// Room around the body's reach for a pose that stretches a little farther than the bind pose, as a share of the reach, and in pixels.
 const REACH_MARGIN_SHARE: f32 = 0.25;
 const MARGIN_PIXELS: f32 = 4.0;
+/// How far from the feet the ground shadow may reach, in tiles, and how far it can lie below them (a character half a level up casts it on the floor
+/// 96 pixels lower): the footprint holds the shadow too, so the canvas draws it again when it changes.
+const SHADOW_REACH_TILES: f32 = 1.5;
+const SHADOW_DROP_PIXELS: f32 = 96.0;
 /// The footprint is not lit or faded: it draws nothing.
 const NEUTRAL: f32 = 1.0;
 /// How far the footprint's tile is moved along the diagonal, as the capsule's is (`character::sprite::STENCIL_SHIFT_SQUARES`).
@@ -46,13 +50,14 @@ fn extent_of(model: &BodyModel) -> FootprintExtent {
 		.fold(0.0, f32::max)
 		* (1.0 + REACH_MARGIN_SHARE)
 		+ MARGIN_PIXELS / (ACROSS_PER_TILE * BODY_UNIT_TILES);
-	let ground_tiles = reach * BODY_UNIT_TILES * std::f32::consts::SQRT_2;
+	// pzr:dev D1201 the invisible footprint that tells a canvas where the body can change is wider and deeper than the body, so that the ground shadow lies inside it
+	let ground_tiles = (reach * BODY_UNIT_TILES * std::f32::consts::SQRT_2).max(SHADOW_REACH_TILES);
 	let below = ground_tiles * DOWN_PER_TILE + MARGIN_PIXELS;
 	FootprintExtent {
 		half_width: (ground_tiles * ACROSS_PER_TILE + MARGIN_PIXELS).ceil() as u32,
 		above_feet: (high[1].max(0.0) * LIFT_PIXELS_PER_UNIT * (1.0 + REACH_MARGIN_SHARE) + below)
 			.ceil() as u32,
-		below_feet: below.ceil() as u32,
+		below_feet: (below + SHADOW_DROP_PIXELS).ceil() as u32,
 	}
 }
 

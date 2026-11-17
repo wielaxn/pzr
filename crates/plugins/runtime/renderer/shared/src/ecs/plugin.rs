@@ -27,6 +27,7 @@ use crate::ecs::stages::RenderStage;
 use crate::ecs::systems::add_character_sprite::add_character_sprite;
 use crate::ecs::systems::assemble_square_lists::assemble_square_lists;
 use crate::ecs::systems::attach_vision_shadow::attach_vision_shadow;
+use crate::ecs::systems::attach_weather::attach_weather;
 use crate::ecs::systems::canvas_is_exact::canvas_is_exact;
 use crate::ecs::systems::cast_vision_shadow::cast_vision_shadow;
 use crate::ecs::systems::read_shadow_casters::read_shadow_casters;
@@ -181,9 +182,10 @@ impl Plugin for RendererPlugin {
 		ctx.add_system(RenderStage::Canvas, attach_vision_shadow)
 			.run_if(draws_sprites)
 			.after(make_frame_draws);
+		ctx.add_system(RenderStage::Canvas, attach_weather).run_if(draws_sprites).after(attach_vision_shadow);
 		ctx.add_system(RenderStage::Canvas, make_frame_stats).run_if(draws_sprites);
 		ctx.add_system(RenderStage::Canvas, make_canvas).run_if(draws_a_canvas);
-		ctx.add_system(RenderStage::Canvas, draw_with_painter).after(attach_vision_shadow);
+		ctx.add_system(RenderStage::Canvas, draw_with_painter).after(attach_vision_shadow).after(attach_weather);
 		ctx.add_system(RenderStage::Canvas, hold_canvas);
 		ctx.add_system(RenderStage::Canvas, publish_scene_check)
 			.run_if(asks_whether_the_canvas_is_exact);

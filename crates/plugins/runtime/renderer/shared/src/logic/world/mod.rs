@@ -29,12 +29,14 @@ mod player_sight;
 mod render_world;
 mod roles;
 mod sight_cache;
+mod snow_ground;
 mod square_cache;
 mod stacking;
 mod tile_facts;
 pub mod trees;
 pub mod vision;
 
+pub use snow_ground::SnowGround;
 pub use contents::{
 	DrawnOverlay, DrawnSprite, ObjectLook, ObjectSprites, SquareContents,
 	keep_list_order_after_late_sprites,
@@ -50,7 +52,10 @@ pub use levels::{LevelPlan, plan_levels};
 pub use light_facts::ChunkLightFacts;
 pub use light_lamps::{LampFact, LampKind};
 pub use neutral_lists::{ListRules, NeutralChunk, NeutralLists, NeutralSlot, SquareSprites};
-pub use open::{WorldOpenError, add_roof_floors_over_player, open_recipe, open_world};
+pub use open::{
+	ChangedCurtain, WorldOpenError, add_roof_floors_over_player, draw_curtains_shut, open_recipe,
+	open_world,
+};
 pub use passes::DrawPass;
 pub use player_sight::{LevelSightSquares, level_sight_squares, player_cone};
 pub use pz_world::{

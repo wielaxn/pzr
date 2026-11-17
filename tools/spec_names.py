@@ -271,7 +271,7 @@ def load_extra_vocab(root):
 
 
 def load_own_vocab(root):
-    """Identifiers of our crates, xtask and tools: our own names, never the original's."""
+    """Identifiers of our crates, xtask, tools and tests: our own names, never the original's."""
     words = set()
     for folder in ("crates", "xtask"):
         for path in (root / folder).rglob("*.rs"):
@@ -280,7 +280,7 @@ def load_own_vocab(root):
             _, idents = rust_comments_and_identifiers(path.read_text(encoding="utf-8", errors="replace"))
             words |= idents
     words |= load_extra_vocab(root)
-    for path in (root / "tools").rglob("*.py"):
+    for path in [*(root / "tools").rglob("*.py"), *(root / "tests").rglob("*.py")]:
         words.update(re.findall(rf"(?:def|class)\s+({IDENT})", path.read_text(encoding="utf-8", errors="replace")))
     return {w for w in words if any(c.isupper() for c in w)}
 
@@ -324,14 +324,24 @@ class Allow:
         return sorted(set(names) - self.used)
 
 
+def load_own_files(root):
+    """Paths of our own Rust files, relative to the repository: a path in prose that ends like one of them names our file, not the original's."""
+    return {path.relative_to(root).as_posix() for path in (root / "crates").rglob("*.rs") if "/target/" not in path.as_posix()}
+
+
 class Vocabulary:
-    def __init__(self, surface, data, own, allow):
+    def __init__(self, surface, data, own, allow, own_files=frozenset()):
         self.surface, self.data, self.own, self.allow = surface, data, own, allow
+        self.own_files = own_files
+
+    def names_our_file(self, path):
+        tail = "/" + path.lstrip("./")
+        return any(("/" + name).endswith(tail) for name in self.own_files)
 
     @classmethod
     def load(cls, root):
         return cls(Surface.load(root / SURFACE), load_data_vocab(root), load_own_vocab(root),
-                   Allow.load(root / ALLOW_FILE))
+                   Allow.load(root / ALLOW_FILE), load_own_files(root))
 
     def is_ours_or_allowed(self, word):
         return self.allow.allows(word) or word in self.own
@@ -482,7 +492,7 @@ def occurrences(unit, vocab):
     """Yield (class, token) for each game-code-style name on a line."""
     text, java_files = clean_line(unit.text)
     for name in java_files:
-        if not vocab.is_known_non_game(name):
+        if not vocab.is_known_non_game(name) and not vocab.names_our_file(name):
             yield "B", name
     for match in TOKEN.finditer(text):
         token = match.group(0)

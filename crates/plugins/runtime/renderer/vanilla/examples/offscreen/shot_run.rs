@@ -23,6 +23,7 @@ use crate::pixel_probe;
 use crate::seam_checks::{self, SeamChecks};
 use crate::stock_climate;
 use crate::stock_items;
+use crate::stock_curtains;
 use crate::stock_lights;
 use crate::stock_sight;
 
@@ -146,6 +147,7 @@ fn render(
 		map.write().expect("nothing else holds the world").ensure_area(area);
 	}
 	add_roof_floors_under_the_scene_player(shot, map);
+	draw_the_stock_curtains_shut(shot, options, map)?;
 	let world: SharedWorld = map.clone();
 	let open_doors = options.open_doors_for(&shot.shot_name)?;
 	let (frame, stats) = make_frame(shot, options, &world, view, &camera, &open_doors)?;
@@ -172,6 +174,10 @@ fn render(
 		crate::class_map::write_square_colours(
 			&frame,
 			&options.out.join(format!("{}.lights.json", shot.shot_name)),
+		)?;
+		crate::class_map::write_square_vertices(
+			&frame,
+			&options.out.join(format!("{}.vertices.json", shot.shot_name)),
 		)?;
 		crate::class_map::write_floor_lights(
 			&frame,
@@ -234,6 +240,29 @@ fn add_roof_floors_under_the_scene_player(
 	if let Some(floors) = add_roof_floors_over_player(&mut world, square) {
 		eprintln!("{}: the player over a room adds {floors} roof floors", shot.shot_name);
 	}
+}
+
+/// The curtains drawn shut for the shot before, to show as they were before the next shot's are drawn shut.
+static CHANGED_CURTAINS: std::sync::Mutex<Vec<pz_render_shared::world::ChangedCurtain>> =
+	std::sync::Mutex::new(Vec::new());
+
+/// The curtains the stock's run had drawn shut in this shot are drawn shut in the world, and the ones of the shot before are shown as the map has them.
+fn draw_the_stock_curtains_shut(
+	shot: &Shot,
+	options: &Options,
+	map: &Arc<RwLock<WorldMap>>,
+) -> Result<(), String> {
+	if options.stock_curtains.is_empty() {
+		return Ok(());
+	}
+	let shut = stock_curtains::shut_curtains_of(shot, &options.stock_curtains)?;
+	let mut world = map.write().expect("nothing else holds the world");
+	let mut changed = CHANGED_CURTAINS.lock().expect("one shot at a time");
+	let drawn = pz_render_shared::world::draw_curtains_shut(&mut world, &shut, &mut changed);
+	if drawn > 0 {
+		eprintln!("{}: {drawn} curtains drawn shut as the stock's run had them", shot.shot_name);
+	}
+	Ok(())
 }
 
 /// The object checks only say that every scene object is in the draw list; they may fail when the sidecar names the

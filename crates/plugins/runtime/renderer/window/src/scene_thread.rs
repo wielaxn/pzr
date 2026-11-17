@@ -764,11 +764,13 @@ impl Scene {
 			),
 			picture: (picture.width as u32, picture.height as u32),
 			window: size,
+			phase: (0, 0),
 			rules: self.rules,
 			target: target.clone(),
 			polygon,
 			marker: Vec::new(),
 			bodies: Vec::new(),
+			weather: None,
 		}
 		.draw_with(painter);
 		self.context.read_texture_rgba(&target, size).map_err(|e| e.to_string())

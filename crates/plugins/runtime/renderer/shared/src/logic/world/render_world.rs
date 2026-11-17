@@ -22,6 +22,7 @@ use super::neutral_lists::NeutralLists;
 use super::overlays::OverlayTables;
 use super::passes::{DrawPass, pass_of};
 use super::roles::{ObjectRole, is_roof_overhang_sprite, role_of};
+use super::snow_ground::SnowGround;
 use super::square_cache::SquareFactsCache;
 use super::stacking::height_offsets;
 use super::tile_facts::{StackFacts, TileGeometry};
@@ -93,6 +94,7 @@ pub struct RenderWorld<'a> {
 	open_doors: Option<&'a OpenDoors>,
 	facts: Option<&'a SquareFactsCache>,
 	translucent_objects_are_ordinary: bool,
+	snow: Option<SnowGround<'a>>,
 }
 
 impl<'a> RenderWorld<'a> {
@@ -107,6 +109,19 @@ impl<'a> RenderWorld<'a> {
 			open_doors: None,
 			facts: None,
 			translucent_objects_are_ordinary: false,
+			snow: None,
+		}
+	}
+
+	/// Lays snow tiles on the ground squares that carry snow at this ground's target (WD10). The kept squares of a cache know nothing of the
+	/// snow, so a world with snow keeps none.
+	pub fn with_snow(
+		self,
+		snow: SnowGround<'a>,
+	) -> RenderWorld<'a> {
+		RenderWorld {
+			snow: Some(snow),
+			..self
 		}
 	}
 
@@ -147,7 +162,7 @@ impl<'a> RenderWorld<'a> {
 
 	/// The cache that serves `world_square`, when this world may use one.
 	pub(super) fn facts_cache(&self) -> Option<&'a SquareFactsCache> {
-		self.facts.filter(|_| self.open_doors.is_none())
+		self.facts.filter(|_| self.open_doors.is_none() && self.snow.is_none())
 	}
 
 	/// Whether furniture and other translucent tiles are ordinary objects in this picture (`RenderRules`).
@@ -240,6 +255,7 @@ impl<'a> RenderWorld<'a> {
 		let objects = square.objects().map(|object| self.object_sprites(object, pos)).collect();
 		let objects = self.with_open_doors_shown(objects, (x, y, z));
 		let objects = self.with_tile_overlays(objects, (x, y, z));
+		let objects = self.with_snow_tiles(objects, (x, y, z));
 		Some(SquareContents {
 			objects: self.stacked_and_layered(objects),
 		})
@@ -345,6 +361,23 @@ impl<'a> RenderWorld<'a> {
 			if let Some(overlay) = overlay {
 				object.attached.insert(0, overlay.to_owned());
 			}
+		}
+		objects
+	}
+
+	/// WD10: the snow tiles of a ground square lie on its floor, before the objects that stand on it.
+	fn with_snow_tiles(
+		&self,
+		mut objects: Vec<ObjectSprites>,
+		(x, y, z): (i32, i32, i32),
+	) -> Vec<ObjectSprites> {
+		let Some(snow) = self.snow.as_ref().filter(|_| z == 0) else {
+			return objects;
+		};
+		let floors = objects.iter().take_while(|object| object.role == ObjectRole::Floor).count();
+		for (offset, name) in snow.tiles_of(self.view, x, y).into_iter().enumerate() {
+			let tile = ObjectSprites::plain_floor(name);
+			objects.insert(floors.max(1).min(objects.len()) + offset, tile);
 		}
 		objects
 	}

@@ -220,13 +220,27 @@ fn the_screen_modes_are_listed_once_and_kept_in_a_file_with_crlf_and_a_trailing_
 	);
 	let file = fs::read(folder.join("Lua").join("screenresolution.ini")).expect("the file");
 	assert_eq!(file, b"640 x 480 \r\n1280 x 720 \r\n");
-	f.client().display_modes.replace(vec![(1, 1)]);
+	f.client().display_modes.replace(vec![(640, 480), (1280, 720), (1920, 1080)]);
 	assert_eq!(
 		f.number("return #getCore():getScreenModes()"),
 		2.0,
-		"the list is frozen after the first call (O11)"
+		"the list is frozen after the first call while the display still lists its sizes (O11)"
 	);
-	assert!(f.run("return getCore():supportRes(1, 1)")[0].as_bool().expect("a boolean"));
+	assert!(f.run("return getCore():supportRes(1920, 1080)")[0].as_bool().expect("a boolean"));
+	fs::remove_dir_all(&folder).ok();
+}
+
+#[test]
+fn a_kept_list_that_names_a_size_the_display_does_not_list_is_made_again() {
+	let folder = scratch("stale-modes");
+	let f = fixture();
+	f.client().cache_dir.replace(Some(folder.clone()));
+	f.client().display_modes.replace(vec![(640, 480), (1280, 720)]);
+	assert_eq!(f.number("return #getCore():getScreenModes()"), 2.0);
+	f.client().display_modes.replace(vec![(800, 600), (1024, 768), (1280, 720)]);
+	assert_eq!(f.number("return #getCore():getScreenModes()"), 3.0, "D941");
+	let file = fs::read(folder.join("Lua").join("screenresolution.ini")).expect("the file");
+	assert_eq!(file, b"800 x 600 \r\n1024 x 768 \r\n1280 x 720 \r\n");
 	fs::remove_dir_all(&folder).ok();
 }
 
@@ -282,7 +296,7 @@ fn the_cache_folder_lists_the_presets_the_saves_and_the_mods_and_names_the_setti
 	);
 	let root = folder.display();
 	assert_eq!(text, format!("1mine,1,1,{root}/Server,0ServerList.txt"));
-	assert!(f.text("return getFullSaveDirectoryTable()[1]").ends_with("Saves/Sandbox/w1"));
+	assert_eq!(f.text("return getFullSaveDirectoryTable()[1]"), "Sandbox/w1");
 	assert!(f.text("return getModDirectoryTable()[1]").ends_with("mods/amod"));
 	fs::remove_dir_all(&folder).ok();
 }

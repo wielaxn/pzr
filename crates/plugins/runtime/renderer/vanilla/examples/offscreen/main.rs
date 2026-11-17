@@ -24,6 +24,7 @@ mod seam_checks;
 mod shot_run;
 mod stock_climate;
 mod stock_items;
+mod stock_curtains;
 mod stock_lights;
 mod stock_sight;
 

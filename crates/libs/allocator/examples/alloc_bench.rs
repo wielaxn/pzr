@@ -124,9 +124,12 @@ fn resident_kb() -> u64 {
 		.unwrap_or(0)
 }
 
+/// A named workload, the rounds it runs and the function that runs one.
+type Pattern = (&'static str, usize, fn() -> usize);
+
 fn main() {
 	pz_allocator::tune_at_start();
-	let patterns: [(&str, usize, fn() -> usize); 7] = [
+	let patterns: [Pattern; 7] = [
 		("small_churn", 10, small_churn),
 		("live_set", 5, live_set),
 		("tables", 5, tables),

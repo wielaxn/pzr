@@ -4,6 +4,7 @@
 use pz_climate::ClimateManager;
 use pz_climate::types::color_slot::ColorSlot;
 use pz_climate::types::float_channel_id::FloatChannelId;
+use pz_climate::weather_period::weather_event::PeriodRef;
 use pz_lua::{Exception, Lua, LuaError, Return, Value};
 
 use super::builder::Ctx;
@@ -27,10 +28,30 @@ pub enum ClimateObject {
 	Color(u8),
 	/// A fixed colour of the manager or the weather period.
 	ColorInfo(ColorSlot),
+	/// The final colour of a colour channel (0 the global light, 1 the new fog), as `getGlobalLight()` hands it out.
+	ChannelColour(u8),
 	/// The season object of the day this many days from the clock's date.
 	Season(i32),
 	/// The day record of the day this many days from the clock's date.
 	Day(i32),
+	/// The dummy weather period of the forecast day this many days from today.
+	ForecastPeriod(i32),
+	/// A stage of a weather period: the period and the stage's place in its list.
+	Stage(PeriodRef, u16),
+	/// `getClimateForecaster()`.
+	Forecaster,
+	/// The forecast of the day this many days from today.
+	Forecast(i32),
+	/// One quantity of a day forecast: the day and the quantity (`ForecastQuantity` as a number).
+	ForecastValue(i32, u8),
+	/// `getThunderStorm()`.
+	Thunder,
+	/// A thunder cloud by its place in the storm's list.
+	ThunderCloud(u16),
+	/// `IsoPuddles.getInstance()`.
+	Puddles,
+	/// One of the puddle values by its number.
+	PuddleFloat(u8),
 }
 
 impl ClimateObject {
@@ -39,11 +60,19 @@ impl ClimateObject {
 		match self {
 			ClimateObject::Manager => "ClimateManager",
 			ClimateObject::Moon => "ClimateMoon",
-			ClimateObject::Weather => "WeatherPeriod",
+			ClimateObject::Weather | ClimateObject::ForecastPeriod(_) => "WeatherPeriod",
+			ClimateObject::Stage(..) => "WeatherStage",
+			ClimateObject::Forecaster => "ClimateForecaster",
+			ClimateObject::Forecast(_) => "DayForecast",
+			ClimateObject::ForecastValue(..) => "ForecastValue",
+			ClimateObject::Thunder => "ThunderStorm",
+			ClimateObject::ThunderCloud(_) => "ThunderCloud",
+			ClimateObject::Puddles => "IsoPuddles",
+			ClimateObject::PuddleFloat(_) => "PuddlesFloat",
 			ClimateObject::Float(_) => "ClimateFloat",
 			ClimateObject::Snow => "ClimateBool",
 			ClimateObject::Color(_) => "ClimateColor",
-			ClimateObject::ColorInfo(_) => "ClimateColorInfo",
+			ClimateObject::ColorInfo(_) | ClimateObject::ChannelColour(_) => "ClimateColorInfo",
 			ClimateObject::Season(_) => "ErosionSeason",
 			ClimateObject::Day(_) => "DayInfo",
 		}
@@ -84,6 +113,7 @@ pub fn change_climate<R>(
 ) -> Result<R, Exception> {
 	let mut world = host.world_mut()?;
 	let mut manager = world.climate_mut();
+	host.note_climate_changed();
 	Ok(change(&mut manager))
 }
 

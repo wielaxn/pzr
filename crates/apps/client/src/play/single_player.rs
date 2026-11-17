@@ -17,7 +17,7 @@ use crate::play::animation_data::load_player_animation;
 use crate::play::look_choice::LookChoice;
 use crate::play::played_player::PlayedPlayer;
 use crate::play::player_look::build_player_look;
-use crate::play::player_plugins::{add_player_plugins, add_viewer_plugin};
+use crate::play::player_plugins::{add_path_follow, add_player_plugins, add_viewer_plugin};
 use crate::play::{Play, PlayInput, PlayedPlace};
 use crate::types::play_summary::PlaySummary;
 
@@ -52,6 +52,7 @@ impl SinglePlayer {
 		};
 		let simulation = build_simulation(&setup, None, |app| {
 			add_player_plugins(app, run, animation);
+			add_path_follow(app);
 			add_viewer_plugin(app);
 		})?;
 		for problem in &simulation.problems {

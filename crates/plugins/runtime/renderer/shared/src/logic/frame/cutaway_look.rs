@@ -9,6 +9,10 @@ use crate::world::{Edge, ObjectLook, ObjectRole, ObjectSprites, Opening};
 
 /// C11: the target alpha of a cut door that can be seen, and of one that cannot.
 const DOOR_ALPHA_SEEN: f32 = 0.4;
+/// How strongly a garage door seen on a cut square covers what is behind it: two pictures of the door at the door's alpha, one over the other.
+/// fitted: the door box of `r_cutstore_in_s` (RMSE 5.4 to 3.4) and of the gate scene `r_gate_map_10824_9409` (7.1 to 3.6) at the best of 0.55, 0.65, 0.75;
+/// held out: the garage scenes of `gar-2` (door box of `r_gar_d_n1_lit` RMSE 10.2 to 2.7).
+const GARAGE_DOOR_ALPHA_SEEN: f32 = 1.0 - (1.0 - DOOR_ALPHA_SEEN) * (1.0 - DOOR_ALPHA_SEEN);
 const DOOR_ALPHA_UNSEEN: f32 = 0.0;
 /// objects.md D9: how strongly an open door is drawn (measured 0.47 to 0.75, mean 0.59).
 const OPEN_DOOR_ALPHA: f32 = 0.6;
@@ -59,6 +63,7 @@ pub fn look_of(
 		return ObjectLook {
 			alpha: ROOF_OVERHANG_ALPHA,
 			cut: None,
+			outline: None,
 		};
 	}
 	match object.role {
@@ -92,14 +97,21 @@ pub fn look_of(
 		ObjectRole::Door(edge) if flags & edge_bit(edge) != 0 => ObjectLook {
 			alpha: door_alpha(edge, place, plan),
 			cut: None,
+			outline: None,
 		},
+		ObjectRole::OpenGarageDoor {
+			edge,
+			opening,
+		} if flags & edge_bit(edge) != 0 => open_garage_door_look(edge, opening, place, plan),
 		ObjectRole::Door(edge) if object.door_open => ObjectLook {
 			alpha: open_door_alpha(edge, place, plan),
 			cut: None,
+			outline: None,
 		},
 		ObjectRole::Window(edge) if flags & edge_bit(edge) != 0 => ObjectLook {
 			alpha: window_alpha(place, player),
 			cut: None,
+			outline: None,
 		},
 		ObjectRole::Curtain {
 			edge,
@@ -107,6 +119,7 @@ pub fn look_of(
 		} => ObjectLook {
 			alpha: curtain_alpha(edge, window_square, place, plan, player),
 			cut: None,
+			outline: None,
 		},
 		ObjectRole::Other
 			if !plan.roof_overhangs_by_tile_type
@@ -115,19 +128,22 @@ pub fn look_of(
 			ObjectLook {
 				alpha: ROOF_OVERHANG_ALPHA,
 				cut: None,
+				outline: None,
 			}
 		}
 		ObjectRole::Other => ObjectLook {
 			alpha: other_alpha(place, flags, plan, player),
 			cut: None,
+			outline: None,
 		},
 		_ => ObjectLook::plain(),
 	}
 }
 
 /// C11, C17: a garage door on a cut square that the player could see into is not cut down to a band: it is drawn whole at the alpha of a
-/// cut door, and nothing of the wall's band remains under it. Unseen, it is cut like any wall (the band and its posts).
-// pzr:dev D574 a seen garage door is drawn whole at the cut door's alpha without the outline of its doorway (the outline row of the mask file is not drawn)
+/// cut door, with the outline of its doorway drawn over it (the mask row of the garage doors, at the alpha of a door's outline, C18), and nothing of
+/// the wall's band remains under it. Unseen, it is cut like any wall (the band and its posts).
+// pzr:dev D574 a seen garage door is drawn whole at an alpha fitted to the stock's pictures (its own rule is not known) with the outline of its doorway over it at full strength
 fn garage_door_ghost(
 	hole: Option<Opening>,
 	north: bool,
@@ -136,9 +152,7 @@ fn garage_door_ghost(
 	place: Place,
 	plan: &CutawayPlan,
 ) -> Option<ObjectLook> {
-	if hole != Some(Opening::GarageDoor) {
-		return None;
-	}
+	let door = hole.filter(|opening| opening.is_garage_door())?;
 	let edge = if north {
 		Edge::North
 	} else {
@@ -146,10 +160,64 @@ fn garage_door_ghost(
 	};
 	let on_a_cut_edge = (north && flags & edge_bit(Edge::North) != 0)
 		|| (west && flags & edge_bit(Edge::West) != 0);
-	(on_a_cut_edge && could_see_through(edge, place, plan)).then_some(ObjectLook {
-		alpha: DOOR_ALPHA_SEEN,
+	(on_a_cut_edge && could_see_through(edge, place, plan)).then(|| ObjectLook {
+		alpha: GARAGE_DOOR_ALPHA_SEEN,
 		cut: None,
+		outline: Some(garage_door_outline(door, north)),
 	})
+}
+
+/// A leaf of a garage door that stands open on a cut square, seen: a ghost at the alpha of a shut garage door's ghost with the outline of its doorway over it;
+/// unseen it fades away like a cut door. Measured on the open door of garage A (`r_gar_a_d0`, `_lit_d0`, `_n_d0`: the door box 20.9, 22.3, 14.6 before, 17.6, 18.9,
+/// 14.6 after, RMSE percent), where the stock draws the frame of the open door as a ghost; a ghost at a cut door's 0.4 was further off (18.9, 20.3, 16.6).
+// pzr:dev D574 an open garage door's leaf on a cut square is a ghost at the shut garage door's alpha with the outline of its doorway over it (fitted to the stock's pictures, not a known rule)
+fn open_garage_door_look(
+	edge: Edge,
+	opening: Opening,
+	place: Place,
+	plan: &CutawayPlan,
+) -> ObjectLook {
+	let seen = could_see_through(edge, place, plan);
+	let outline = seen.then(|| garage_door_outline(opening, edge == Edge::North));
+	ObjectLook {
+		alpha: if seen {
+			GARAGE_DOOR_ALPHA_SEEN
+		} else {
+			DOOR_ALPHA_UNSEEN
+		},
+		cut: None,
+		outline,
+	}
+}
+
+/// The outline of a garage door's doorway over one piece of it: the block of its position, from the mask's garage door row, at an outline's alpha.
+fn garage_door_outline(
+	door: Opening,
+	north: bool,
+) -> Vec<MaskPart> {
+	vec![(
+		Some(MaskPick::around_a_hole(
+			garage_door_block(door, north),
+			MaskRow::GarageDoor,
+			OUTLINE_ALPHA_MOST,
+		)),
+		(0, FRAME_WIDTH),
+	)]
+}
+
+/// The block of the garage door row of the mask picture that outlines one piece of a door.
+fn garage_door_block(
+	door: Opening,
+	north: bool,
+) -> MaskBlock {
+	match (door, north) {
+		(Opening::GarageDoorMiddle, true) => MaskBlock::GarageNorthMiddle,
+		(Opening::GarageDoorRight, true) => MaskBlock::GarageNorthRight,
+		(_, true) => MaskBlock::GarageNorthLeft,
+		(Opening::GarageDoorMiddle, false) => MaskBlock::GarageWestMiddle,
+		(Opening::GarageDoorRight, false) => MaskBlock::GarageWestRight,
+		(_, false) => MaskBlock::GarageWestLeft,
+	}
 }
 
 /// C17: only the first piece of a square with a hole in it gets the mask rows of the hole; a second one is cut like any wall.
@@ -249,6 +317,7 @@ fn cut_look(cut: Option<Vec<MaskPart>>) -> ObjectLook {
 	ObjectLook {
 		alpha: 1.0,
 		cut,
+		outline: None,
 	}
 }
 
@@ -344,7 +413,7 @@ fn pick_around_a_hole(
 	MaskPick::around_a_hole(block, row, outline_alpha)
 }
 
-/// The row of the mask file for a hole; a garage door has none (it is drawn whole when seen, see [`garage_door_ghost`]).
+/// The row of the mask file for a hole; a garage door has none here (it is drawn whole when seen, with its outline over it, see [`garage_door_ghost`]).
 fn mask_row_of(hole: Opening) -> Option<MaskRow> {
 	Some(match hole {
 		Opening::Window => MaskRow::Window,
@@ -353,7 +422,9 @@ fn mask_row_of(hole: Opening) -> Option<MaskRow> {
 		Opening::Door => MaskRow::Door,
 		Opening::DoubleDoorLeft => MaskRow::DoubleDoorLeft,
 		Opening::DoubleDoorRight => MaskRow::DoubleDoorRight,
-		Opening::GarageDoor => return None,
+		Opening::GarageDoorLeft | Opening::GarageDoorMiddle | Opening::GarageDoorRight => {
+			return None;
+		}
 	})
 }
 
@@ -497,7 +568,7 @@ mod tests {
 				north: true,
 				west: false,
 				drawn_whole: false,
-				opening: Some(Opening::GarageDoor),
+				opening: Some(Opening::GarageDoorMiddle),
 			},
 			is_tree: false,
 			near_fade: false,
@@ -549,10 +620,27 @@ mod tests {
 
 	// spec: cutaway.md C11, C17 (garage doors)
 	#[test]
-	fn a_seen_garage_door_on_a_cut_square_is_drawn_whole_at_the_door_alpha() {
+	fn a_seen_garage_door_on_a_cut_square_is_drawn_whole_with_the_outline_of_its_doorway_over_it() {
 		let look = look(&plan_with_cut_garage_door(true));
-		assert_eq!(look.alpha, DOOR_ALPHA_SEEN);
+		assert_eq!(look.alpha, GARAGE_DOOR_ALPHA_SEEN);
+		assert!(look.alpha > DOOR_ALPHA_SEEN, "two pictures of the door cover more than one");
 		assert!(look.cut.is_none(), "no band under the ghost of the door");
+		let outline = look.outline.expect("the outline of the doorway");
+		let (pick, columns) = &outline[0];
+		let pick = pick.expect("a mask");
+		assert_eq!(pick.row, MaskRow::GarageDoor);
+		assert_eq!(pick.block, MaskBlock::GarageNorthMiddle, "the middle piece of a door in a north wall");
+		assert_eq!(pick.outline_alpha, OUTLINE_ALPHA_MOST);
+		assert_eq!(*columns, (0, FRAME_WIDTH));
+	}
+
+	#[test]
+	fn the_pieces_of_a_garage_door_take_their_outline_blocks_by_position_and_wall() {
+		assert_eq!(garage_door_block(Opening::GarageDoorLeft, true), MaskBlock::GarageNorthLeft);
+		assert_eq!(garage_door_block(Opening::GarageDoorRight, true), MaskBlock::GarageNorthRight);
+		assert_eq!(garage_door_block(Opening::GarageDoorLeft, false), MaskBlock::GarageWestLeft);
+		assert_eq!(garage_door_block(Opening::GarageDoorMiddle, false), MaskBlock::GarageWestMiddle);
+		assert_eq!(garage_door_block(Opening::GarageDoorRight, false), MaskBlock::GarageWestRight);
 	}
 
 	#[test]
@@ -569,5 +657,41 @@ mod tests {
 		let look = look(&plan);
 		assert_eq!(look.alpha, 1.0);
 		assert!(look.cut.is_none());
+	}
+
+	fn open_garage_leaf() -> ObjectSprites {
+		ObjectSprites {
+			shown: "walls_garage_01_12".to_owned(),
+			role: ObjectRole::OpenGarageDoor {
+				edge: Edge::North,
+				opening: Opening::GarageDoorMiddle,
+			},
+			..garage_door()
+		}
+	}
+
+	fn open_leaf_look(plan: &CutawayPlan) -> ObjectLook {
+		let leaf = open_garage_leaf();
+		look_of(&leaf, std::slice::from_ref(&leaf), GARAGE_SQUARE, plan, &player())
+	}
+
+	// spec: cutaway.md Terms, C8 d (the open leaves of a garage door are cut with their row); the stock's open frame is a ghost (`r_gar_a_d0`)
+	#[test]
+	fn an_open_garage_door_leaf_on_a_cut_square_that_the_player_could_see_through_is_a_ghost_with_the_outline_of_its_doorway() {
+		let look = open_leaf_look(&plan_with_cut_garage_door(true));
+		assert_eq!(look.alpha, GARAGE_DOOR_ALPHA_SEEN);
+		assert!(look.cut.is_none(), "the open frame is no wall piece: no band");
+		let (pick, _) = &look.outline.expect("the outline of the doorway")[0];
+		assert_eq!(pick.expect("a mask").block, MaskBlock::GarageNorthMiddle);
+	}
+
+	#[test]
+	fn an_open_garage_door_leaf_on_a_cut_square_that_the_player_could_not_see_through_fades_away_and_a_whole_one_stays() {
+		let unseen = open_leaf_look(&plan_with_cut_garage_door(false));
+		assert_eq!(unseen.alpha, DOOR_ALPHA_UNSEEN);
+		assert!(unseen.outline.is_none());
+		let mut plan = plan_with_cut_garage_door(true);
+		plan.flags = CutFlags::default();
+		assert_eq!(open_leaf_look(&plan).alpha, 1.0, "a leaf on a square that is not cut stays whole");
 	}
 }

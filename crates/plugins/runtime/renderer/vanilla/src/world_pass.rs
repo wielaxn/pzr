@@ -249,7 +249,7 @@ impl WorldPipelines {
 		let Some(late) = sprites.views.late else {
 			return;
 		};
-		if !sprites.draws.iter().any(|draw| draw.late_pass) {
+		if !sprites.draws.iter().any(records_in_late_layers) {
 			return;
 		}
 		// pzr:dev D221 the late sprites that cover are recorded after the picture so a body drawn over it later meets them; the stock's late pass draws over the body in the picture
@@ -267,7 +267,8 @@ impl WorldPipelines {
 		pass.set_vertex_buffer(0, sprites.vertices.slice(..));
 		pass.set_pipeline(&self.late_cover_pipeline);
 		let mut next_atlas = 1;
-		for (index, _) in sprites.draws.iter().enumerate().filter(|(_, draw)| draw.late_pass) {
+		let recorded = sprites.draws.iter().enumerate().filter(|(_, draw)| records_in_late_layers(draw));
+		for (index, _) in recorded {
 			while next_atlas < bindings.len() && bindings[next_atlas].0 <= index {
 				pass.set_bind_group(0, &bindings[next_atlas].1, &[]);
 				next_atlas += 1;
@@ -558,6 +559,12 @@ fn write_sprite(
 fn quad_vertices(index: usize) -> std::ops::Range<u32> {
 	let first = index as u32 * VERTICES_PER_QUAD;
 	first..first + VERTICES_PER_QUAD
+}
+
+/// Whether a draw leaves its covering pixels in the late layers: the late pass, and the sprites the stock draws one by one in whatever pass they
+/// are painted here (the window reads these at its own resolution when it is zoomed in).
+fn records_in_late_layers(draw: &TileDraw) -> bool {
+	draw.late_pass || draw.drawn_one_by_one
 }
 
 /// A render pass over the late layers of a canvas, with the depth and stencil buffer the sprites are tested against (read only) when there is one.

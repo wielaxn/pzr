@@ -11,8 +11,8 @@ cli.nosound	client	-nosound	exact word	none	off	no sound system: no sound librar
 cli.aitest	client	-aitest	exact word	none	off	every player is treated as a non-player character each update (test of the character AI)	S	not accepted	stock-noop
 cli.novoip	client	-novoip	exact word	none	off	voice chat off (the voice record device list is empty and the voice part does not start)	S	not accepted	stock-noop until voice chat exists
 cli.debug	client	-debug	exact word	none	off	debug mode (spec/ui/debug-mode.md DB1, DB90); server has no such word (property debug)	M client (ui oracle --debug run, spec/ui/debug-mode.md); M server: the word is an unknown option	not accepted	stock (debug tasks DB-1 and following)
-cli.imgui	client	-imgui	exact word	none	off	debug mode and the developer layer (DB68)	S	not accepted	stock-noop (DB68 open)
-cli.imguidebugviewports	client	-imguidebugviewports	exact word	none	off	as -imgui and the developer windows may leave the main window	S	not accepted	stock-noop (DB68 open)
+cli.imgui	client	-imgui	exact word	none	off	debug mode and the developer layer (DB68)	S	not accepted	stock (turns debug mode on; the developer layer of DB68 is task DBG-A4)
+cli.imguidebugviewports	client	-imguidebugviewports	exact word	none	off	as -imgui and the developer windows may leave the main window	S	not accepted	stock (turns debug mode on; the developer layer of DB68 is task DBG-A4)
 cli.debugtranslation	client	-debugtranslation	contains	none (any word that contains the text)	off	missing-translation reports go to translationProblems.txt in the cache folder	S	not accepted	stock-noop until the translation debug file exists
 cli.debugcfg	client	-debugcfg=	prefix	path (tried as given, then below the parent of the working folder)	<cache>/debuglog.cfg	log configuration file read in debug mode (DB100)	S	not accepted	stock (debug tasks)
 cli.modfolders	client	-modfolders	next word	comma list of workshop, steam, mods	workshop,steam,mods	order in which the mod folders are searched; a missing value is ignored	S	not accepted	stock (mods task)

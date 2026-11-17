@@ -8,6 +8,8 @@ pub mod bent_fences;
 pub mod broken_fences;
 #[path = "ContainerOverlays.rs"]
 pub mod container_overlays;
+#[path = "IsoCamera.rs"]
+pub mod iso_camera;
 #[path = "IsoCell.rs"]
 pub mod iso_cell;
 #[path = "IsoChunkMap.rs"]
@@ -20,6 +22,14 @@ pub mod iso_grid_square;
 pub mod iso_meta_grid;
 #[path = "IsoObject.rs"]
 pub mod iso_object;
+#[path = "IsoObjectPicker.rs"]
+pub mod iso_object_picker;
+#[path = "IsoPuddles.rs"]
+pub mod iso_puddles;
+#[path = "IsoPuddles_PuddlesFloat.rs"]
+pub mod iso_puddles_puddles_float;
+#[path = "IsoUtils.rs"]
+pub mod iso_utils;
 #[path = "IsoWorld.rs"]
 pub mod iso_world;
 #[path = "objects/mod.rs"]

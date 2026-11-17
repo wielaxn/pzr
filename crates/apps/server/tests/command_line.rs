@@ -102,6 +102,7 @@ fn start_listening(stock: &[&str]) -> (Child, SocketAddrV4) {
 		}
 	}
 	let _ = child.kill();
+	let _ = child.wait();
 	panic!("the server did not say where it listens");
 }
 

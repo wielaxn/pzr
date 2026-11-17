@@ -20,7 +20,7 @@ const KNOWN_LIMITS: [&str; 8] = [
 	"windows, doors and fading objects are drawn opaque in the one pass (draw-order A1 to A3)",
 	"sprites without a depth picture are placed on the ground plane of their tile (open question R-flat)",
 	"sprites with a frame other than 128 by 256 (jumbo trees) have no depth picture",
-	"characters, floor items, shadows, particles and weather are not drawn",
+	"characters, floor items, shadows and particles are not drawn; weather (rain, snow, cloud, row fog, the indoors mask, snow on the ground) is drawn only when a scene sets its climate channels",
 	"camera climate numbers are fixed noon values, not from a climate simulation",
 ];
 

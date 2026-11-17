@@ -11,14 +11,14 @@ use std::rc::Rc;
 
 use pz_actors::ZombieKind;
 use pz_entities::hecs::{Entity, With};
-use pz_lua::{ClassDef, Return};
+use pz_lua::{ClassDef, ParamType, Return};
 
 use super::iso_chunk_map::chunk_map_of_player;
 use crate::support::builder::{ClassBuilder, Ctx};
 use crate::support::character_events::object_value;
 use crate::support::host::Host;
 use crate::support::map_squares::square_exists;
-use crate::support::params::{DOUBLE, INT};
+use crate::support::params::{DOUBLE, INT, nothing};
 use crate::support::target::{Square, Target};
 
 pub const LONG_NAME: &str = "zombie.iso.IsoCell";
@@ -43,6 +43,8 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 		.method("getZombieList", &[], "ArrayList", zombie_list)
 		// pzr:dev D545 no object is being dragged for placement: the cell answers nil for every player
 		.method("getDrag", &[INT], "KahluaTable", |_| Ok(Return::Null))
+		// pzr:dev D545 setting the drag object of a player keeps nothing: the build cursors are not drawn or kept by the cell, so `getDrag` stays nil
+		.method("setDrag", &[ParamType::Object, INT], "void", |_| nothing())
 		.build()
 }
 

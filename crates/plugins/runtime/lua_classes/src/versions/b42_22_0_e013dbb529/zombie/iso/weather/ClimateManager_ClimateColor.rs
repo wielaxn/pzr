@@ -1,6 +1,5 @@
 //! The Lua class `zombie.iso.weather.ClimateManager$ClimateColor`: a colour channel of the climate (the global light colour and the new fog
-//! colour). The switches of the admin and override controls work; the colours themselves are not read (the light colour of the day is not
-//! modelled, deviation D284).
+//! colour). The switches of the admin and override controls work; the colours are read through `getGlobalLight()` and `getNewFog()`.
 
 use std::rc::Rc;
 

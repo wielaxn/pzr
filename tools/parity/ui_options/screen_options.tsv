@@ -1,0 +1,119 @@
+# name	keys	tab	kind	label	choices
+displayMode			left out	Display Mode	0
+resolution			left out	Resolution	0
+framerate	zoomLevels2x	1	combo	Lock Framerate	13
+vsync	vsync	1	tick	Vertical Sync	1
+focusloss	focusloss	1	tick	Pause on Focus Loss	1
+texcompress	textureCompression	1	tick	Texture Compression	1
+maxTextureSize	maxTextureSize	1	combo	Maximum Texture Size	4
+maxVehicleTextureSize	maxVehicleTextureSize	1	combo	Maximum Vehicle Texture Size	4
+simpleClothingTex	simpleClothingTextures	1	combo	Simple Clothing Textures	3
+simpleWeaponTex	simpleWeaponTextures	1	tick	Simple Weapon Textures	1
+screenFilter	screenFilter	1	combo	Screen Filter	2
+usePhysicsHitReaction	usePhysicsHitReaction	1	tick	Use Physics Hit Reactions	1
+maxActiveRagdolls	maxActiveRagdolls	1	combo	Maximum Active Ragdolls	8
+doVideoEffects	doVideoEffects	1	tick	Video Effects	1
+doWindSpriteEffects	doWindSpriteEffects	1	tick	Wind Sprite Effects	1
+doDoorSpriteEffects	doDoorSpriteEffects	1	tick	Door Shaking on Hit	1
+doContainerOutline	doContainerOutline	1	tick	Highlight Selected Container/Crafting Station	1
+objHighColor		1	button	Color of Highlighted Container	0
+worldItemHighlightColor		1	button	Color of Highlighted World Items	0
+zombieUpdateOpt		1	tick	Tiered Zombie Updates	1
+bloodDecals	bloodDecals	1	combo	Blood Decals	11
+corpseShadows	corpseShadows	1	tick	Corpse Shadows	1
+lightingFPS		1	combo	Lighting Updates	8
+perf_skybox	perfSkybox	1	combo	Dynamic Skybox	3
+waterQuality		1	combo	Water Quality	3
+perf_puddles	perfPuddles	1	combo	Dynamic Puddles	4
+puddlesQuality		1	combo	Puddles Quality	3
+perf_reflections	bPerfReflections	1	tick	Environment Reflections	1
+perf_3Ditems	3DGroundItem	1	tick	Display 3D Items	1
+highResPlacedItems	highResPlacedItems	1	tick	High-resolution Placed Items	1
+precipOption	renderPrecipitation	1	combo	Render Rain and Snow	3
+precipitationSpeedMultiplier		1	slider	1.00	0
+viewConeOpacity		1	slider	3.00	0
+fogQuality		1	combo	Fog Quality	3
+searchModeOverlayEffect	searchModeOverlayEffect	1	combo	Search Mode Overlay Effect	4
+UIFBO	uiRenderOffscreen	2	tick	UI Offscreen Rendering	1
+UIRenderFPS	uiRenderFPS	2	combo	UI Rendering FPS	7
+inventoryContainerSize	inventoryContainerSize	2	combo	Inventory Container Button Size	3
+showItemModInfo	showItemModInfo	2	tick	Show mod info in item tooltip	1
+showSurvivalGuide	showSurvivalGuide	2	tick	Show the Survival Guide on startup	1
+actionProgressBarSize	actionProgressBarSize	2	combo	Action Progress Bar Size	4
+moodleSize	moodleSize	2	combo	Moodle Size	7
+sidebarSize	sidebarSize	2	combo	Sidebar Icon Size	6
+showCraftingXP	showCraftingXP	2	tick	Show Crafting XP	1
+fontSize	fontSize	2	combo	Font Size	6
+contextMenuFont	contextMenuFont	2	combo	Context Menu Font	3
+inventoryFont	inventoryFont	2	combo	Inventory Font	3
+tooltipFont	tooltipFont	2	combo	Tooltip Font	3
+zoom	zoom	2	tick	Enable Zoom	1
+zoomLevels	zoomLevels2x	2	tick	Zoom Levels	9
+autoZoom	autozoom	2	tick	Auto-zoom	4
+panCameraWhileAiming	panCameraWhileAiming	2	tick	Pan Camera While Aiming	1
+panCameraWhileDriving	panCameraWhileDriving	2	tick	Pan Camera While Driving	1
+iso_cursor	iso_cursor	2	combo	Iso Cursor Visibility	7
+showCursorWhileAiming	showCursorWhileAiming	2	tick	Show Mouse Cursor While Aiming	1
+meleeOutline	meleeOutline	2	tick	Melee Target Outline	1
+lockCursorToWindow	lockCursorToWindow	2	tick	Lock Cursor to Window	1
+reticleMode	reticleMode	2	combo	Reticle Mode	2
+showAimTexture	showAimTexture	2	tick	Use Aim Texture	1
+aimTexture	aimTextureIndex	2	combo	Aim Texture	18
+showReticleTexture	showReticleTexture	2	tick	Use Reticle Texture	1
+reticleTexture	reticleTextureIndex	2	combo	Reticle Texture	7
+showValidTargetReticleTexture	showValidTargetReticleTexture	2	tick	Use Valid Target Reticle Texture	1
+validTargetReticleTexture	validTargetReticleTextureIndex	2	combo	Valid Target Reticle Texture	7
+targetColor		2	button	Reticle Target Color	0
+noTargetColor		2	button	Reticle No Target Color	0
+crosshairTexture	crosshairTextureIndex	2	combo	Crosshair Texture	3
+maxCrosshairOffset		2	combo	Max Crosshair Offset	11
+reticleCameraZoom	reticleCameraZoom	2	tick	Reticle Camera Zoom	1
+clockFormat	clockFormat	2	combo	Clock Format	2
+clockSize	clockSize	2	combo	Clock display size	2
+clock24hour	clock24Hour	2	combo	Clock 24/12	2
+temperatureDisplay	temperatureDisplayCelsius	2	combo	Temperature Display	2
+language	language	2	combo	Language	29
+comlang	contentTranslationsEnabled	2	tick	Enable Radio/TV Community Translation	1
+soundVolume	soundVolume	3	slider	Sound Volume	0
+musicVolume	musicVolume	3	slider	Music Volume	0
+jumpscareVolume	jumpScareVolume	3	slider	Jump-scare SFX Volume	0
+vehicleEngineVolume	vehicleEngineVolume	3	slider	Vehicle Engine Volume	0
+musicLibrary	musicLibrary	3	combo	Music Library	3
+musicActionStyle	musicActionStyle	3	combo	Music Action Style	2
+voiceEnable	voiceEnable	3	combo	Enable VOIP	2
+voiceRecordDevice		3	combo	Recording Device	0
+voiceMode	voiceMode	3	combo	VOIP Mode	3
+voiceVADMode	voiceVADMode	3	combo	Voice Activity Detected Mode	4
+voiceAGCMode	voiceAGCMode	3	combo	Automatic Gain Control Mode	3
+voiceVolumeMic	voiceVolumeMic	3	slider	Microphone Boost	0
+voiceVolumePlayers	voiceVolumePlayers	3	slider	Incoming Voice Volume	0
+streamerMode	vehicleStreamerMode	3	tick	Streamer Mode	1
+toggleToRun	toggleToRun	4	tick		1
+dblTapRunToSprint	dblTapJogToSprint	4	tick		1
+toggleToSprint	toggleToSprint	4	tick		1
+toggleToAim	toggleToAim	4	tick		1
+autoProneAtk	autoProneAtk	4	tick		1
+singleContextMenu	singleContextMenu	5	tick	Single Context Menu	4
+radialMenuKeyToggle	radialMenuKeyToggle	5	tick	Show/hide radial menus with each keypress	1
+reloadRadialInstant	reloadRadialInstant	5	tick	Display reloading radial menu immediately	1
+cycleContainerKey	cycleContainerKey	5	combo	Cycle Container Key	3
+dropItemsOnSquareCenter	dropItemsOnSquareCenter	5	tick	Drop items near square center	1
+timedActionGameSpeedReset	timedActionGameSpeedReset	5	tick	Resume normal speed when timed actions complete	1
+mapViewPause	mapViewPause	5	tick	Pause game when viewing map	1
+shoulderButtonContainerSwitch	shoulderButtonContainerSwitch	5	combo	Shoulder Button Container Switching	3
+enableLeftJoystickRadialMenu	enableLeftJoystickRadialMenu	5	tick	Enable left joystick radial menu	1
+autoDrink	autoDrink	5	tick	Automatically drink water when thirsty	1
+keyInIgnition	leaveKeyInIgnition	5	tick	Leave key in ignition	1
+autoWalkContainer	autoWalkContainer	5	tick	Auto walk to clicked container	1
+autoRevealPrintMediaMapLocations	autoRevealPrintMediaMapLocations	5	tick	Auto reveal print-media map locations	1
+goodHighColor		5	button	'Good' Highlight Color	0
+badHighColor		5	button	'Bad' Highlight Color	0
+colorblindPatterns	colorblindPatterns	5	tick	Colorblind Patterns	1
+enableDyslexicFont	enableDyslexicFont	5	tick	Enable Dyslexic Font	1
+disableLightningDuringStorms	disableLightningDuringStorms	5	tick	Disable Lightning During Storms	1
+gamepadBindingPresets	gamepadBindingPreset	6	combo	Select Preset	3
+UI_optionscreen_ControllerButtonStyle		6	combo		3
+controllers		6	tick		0
+showUsername	showYourUsername	7	tick	Show your username	1
+mpTextColor		7	button	Personal text color	0
+populateServerListOnStart	populateServerListOnStart	7	tick	Populate server list on start	1

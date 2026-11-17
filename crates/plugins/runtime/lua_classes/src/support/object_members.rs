@@ -80,6 +80,9 @@ pub fn identity_members(b: ClassBuilder) -> ClassBuilder {
 		}
 		_ => Ok(Return::Null),
 	})
+	.method("getX", &[], "float", |c| Ok(Return::Float(object_place(c)?[0] as f32)))
+	.method("getY", &[], "float", |c| Ok(Return::Float(object_place(c)?[1] as f32)))
+	.method("getZ", &[], "float", |c| Ok(Return::Float(object_place(c)?[2] as f32)))
 	.method("getSquare", &[], "IsoGridSquare", |c| match c.this()? {
 		Target::Object(object) => {
 			let square = c.host.object_book().square_of(object);
@@ -93,6 +96,17 @@ pub fn identity_members(b: ClassBuilder) -> ClassBuilder {
 		}
 		_ => Ok(Return::Null),
 	})
+}
+
+/// Where an object is: a map object has the coordinates of its square (measured, `inv_dist_proper`), anything else the place the host holds for it.
+fn object_place(c: &Ctx<'_, '_>) -> Result<[f64; 3], Exception> {
+	let this = c.this()?;
+	if let Target::Object(object) = this
+		&& let Some(square) = c.host.object_book().square_of(object)
+	{
+		return Ok([f64::from(square.x), f64::from(square.y), f64::from(square.z)]);
+	}
+	Ok(c.host.position(this))
 }
 
 fn this_container_arg(c: &Ctx<'_, '_>) -> Result<ContainerId, Exception> {

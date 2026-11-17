@@ -18,7 +18,6 @@ pub enum BuildStep {
 	/// The clock is set from the sandbox start values (step 6).
 	Clock,
 	/// Erosion starts, `OnInitSeasons`; the map's world is built from here on (step 6).
-	// pzr:dev D263 the weather periods the climate set-up draws here are not made, so no `OnWeatherPeriodStop` or `OnWeatherPeriodStart` fires
 	Seasons,
 	/// `OnLoadMapZones`: the Lua registers the map's zones (step 7).
 	MapZones,

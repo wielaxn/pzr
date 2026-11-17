@@ -8,6 +8,7 @@ pub mod clip_travel_angle;
 pub mod ground_underfoot;
 pub mod height;
 pub mod locomotion;
+pub mod path_follow;
 pub mod separation;
 pub mod strafe_variables;
 
@@ -19,5 +20,6 @@ pub use clip_travel_angle::ClipTravelAngle;
 pub use ground_underfoot::GroundUnderfoot;
 pub use height::Height;
 pub use locomotion::Locomotion;
+pub use path_follow::{FollowStage, PathFollow, Steer};
 pub use separation::Separation;
 pub use strafe_variables::StrafeVariables;

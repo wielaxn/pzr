@@ -1,5 +1,6 @@
 //! The resources of the options plugin.
 
+pub mod debug_options;
 pub mod aim_marker_options;
 pub mod client_options_store;
 pub mod control_options;

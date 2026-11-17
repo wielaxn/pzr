@@ -1,0 +1,56 @@
+{
+ "x": 10767,
+ "y": 9490,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "The same house: the player in front of the window square (10767,9490). Lighting off.",
+ "phases": [
+  {
+   "name": "oy52_hid",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.52
+  },
+  {
+   "name": "oy52_vis",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.52
+  },
+  {
+   "name": "oy90_hid",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.9
+  },
+  {
+   "name": "oy90_vis",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.9
+  },
+  {
+   "name": "oy20_hid",
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.2
+  },
+  {
+   "name": "oy20_vis",
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.2
+  }
+ ],
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true
+ },
+ "character": "body"
+}

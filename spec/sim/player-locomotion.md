@@ -73,6 +73,13 @@ the item in each hand, its square (tree, bush, hedge, stairs, outdoor floor), th
   trips: it enters the bumped fall (PL-K4) with the obstacle type tree. When the character's run speed modifier is below 1 (no shoes on, or ruined
   ones) the "cannot sprint" moodle is shown for 300 update-units. Source only; the fall in trees is measured (earlier I1: sprinting through the
   east-arm stretch fell 2 to 3 times in 260 updates).
+- **PL-G4a Which variable the sprint test reads (measured 2026-11-16; the turning audit, `docs/parity/turning-audit.md` section 2).** The test of PL-G4 reads the
+  variable the character shows as `WalkSpeed`, and the character shows its **run variable** there while it runs or sprints (at heavy-load level 2: 0.35 and 0.35, the
+  walk variable 0.50). At heavy-load level 2 (the load between 1.25 and 1.5 times the carrying limit: walk variable 0.50, run variable 0.35) the stock therefore **never sprints**
+  with the sprint key held: it runs at 3.34 to 3.40 tile/s (steady, flat ground, 200 updates from standing; the run key gives the same), while a rule that read the walk variable (0.50, over 0.4)
+  sprints at 4.83 tile/s (+43 percent), and the A and D spam on the sprint key covers 8.6 tiles in 240 updates against 15.1. Levels 1 (run variable 0.50, sprint 4.81 tile/s) and 4 (0.05, 2.52) agree either way.
+  A standing character's first sprint update is a run (LM1), so it shows the run variable from the first moving update on; a walking character that presses the sprint key reads the walk
+  variable it showed in the update before (not measured: one update at most). Evidence: stock `ld2_st_sprint_*` and `ld2_ad_sprint_*` (`.local/turnaudit/stock/C`: `WalkSpeed` and `RunSpeed` both 0.35 in every update, node `defaultRun`, never `defaultSprint`).
 - **PL-G5 Ghost mode and noclip.** A player in ghost mode or noclip ignores PL-G4, is not solid for the separation of characters, is not
   slowed by trees and is not stopped by walls (noclip). A debug or admin feature; implement it as a flag only. The admin "fast move" cheat (switched together with admin god mode, needs the role capability) changes no
   speed in the player update; it only tells the server's no-clip and speed checks to let the player through ([anti-cheat](../protocol/anti-cheat.md)). Source only.
@@ -173,6 +180,153 @@ the item in each hand, its square (tree, bush, hedge, stairs, outdoor floor), th
   Source: the base class of every moving object keeps its place as floats and adds the step to the next place as floats (read; the player, zombies and animals share it, measured on the player only).
   Difference from ours before the fix: ours keeps the place as 64-bit numbers (steady walk 2.1815 in every direction, queue task LM4). Not measured: places at other coordinates (the rule says what to expect: the spacing there), the zombies' own steps.
 
+## Rules: the start of a walk or run, the blend shares, and the state of the character that sets them (PL-B1 to PL-B10)
+
+Written 2026-11-16 (spec writer, class E read: yes, paths in `.local/class-e-reads/walk-start-weight-2026-11-16.txt`; answers QUESTIONS `sim.anim.walk.start.weight.001`).
+Evidence: the stock's per-update logs of the locomotion matrix goldens (`.local/golden/player_motion/*`, 233,098 updates of every stock golden in which a walk or run blend of two clips shows), ours in
+`.local/matrix-trip/ours` (the matrix run of 2026-11-16: 878 compared, 558 match, 320 differ). **No new stock run was made** (the client lock was held by another job and the memory
+guard did not allow one); every number below is read from the existing goldens, and the one thing that only a new run can settle is marked **pending**.
+
+**The finding in one sentence: there is no start weight rule that ours lacks.** The weights of the nodes at the start of a walk or run from standing are the same in the stock and in ours to
+7e-5 (972 updates, the first 18 of 54 scenarios: the idle node's weight, every update); the clip shares inside the walk or run node are the speed variable (PL-B3), and what differs in the
+`objcol_*` scenarios is the value of the speed variable itself: the stock's character in those captures was not a fresh character (PL-B6, PL-B7). The 0.01 an update the matrix shows is the
+variable's gap (0.1 or 0.05) times the node's rising weight, not a ramp.
+
+- **PL-B1 The fade from standing into a walk (measured; ours equal, no change).** With a movement key held from standing, the idle node gives its weight to the walk node on the ease
+  curve of [animation-clips](../render/animation-clips.md) AC13 and [animation-state](../render/animation-state.md) AS13, AS-E and AS-T1 over **18 updates** (0.3 s at 60 updates a second): at update `u` (0 the first update with the key held) the walk node's
+  weight is `E((u + 1) / 18)` and the idle node's `1 - E((u + 1) / 18)`, with `E(t) = 2 t^2` for `t` up to a half and `1 - 2 (1 - t)^2` above. Idle weights, updates 0 to 17:
+  0.9938, 0.9753, 0.9444, 0.9012, 0.8457, 0.7778, 0.6975, 0.6049, 0.5000, 0.3951, 0.3025, 0.2222, 0.1543, 0.0988, 0.0556, 0.0247, 0.0062, then the idle node is gone (in the stock it
+  leaves the list at update 17). Walk node weights are the complements: 0.0062, 0.0247, 0.0556, 0.0988 ... (that is `k^2 / 162` for `k = u + 1` up to 9). The very first update already
+  carries weight (0.0062, one 162nd), not 0: the fade clock has run for one update when the weights are first read. Measured in 54 walk scenarios of `objcol-a`: stock minus ours at most 7e-5.
+- **PL-B2 The fade from standing into a run (measured; ours equal for the idle weights).** The same curve over **6 updates** (0.1 s): idle 0.9444, 0.7778, 0.5000, 0.2222, 0.0556 at updates 0
+  to 4, gone at update 5. The run node does not show its own two clips at first: the start clip `Bob_IdleToRun` takes the node's weight (0.0556, 0.2222, 0.5, 0.7778, 0.9444, 1.0) and plays at
+  weight 1 for about 38 updates; then it fades out over 6 updates (its weight 0.9444 ... 0.0556, e.g. 0.7778 at update 44 and 0.2222 at update 46 of `objcol_fence_low_metal_n_1_run`) while
+  the run node's two clips rise in the shares of PL-B3 (animation-state AS14; our log does not list the start clip, queue task LM9, so the matrix cannot compare it).
+- **PL-B3 The shares of the two clips of a walk or run node are the speed variable (measured).** In the walk node (`defaultWalk`) the clip `Bob_Walk` has the share `WalkSpeed` and `Bob_WalkSlow`
+  the share `1 - WalkSpeed` (injury variable 0; with a leg injury the limp clips take part, animation-state AS16). In the run node `Bob_Run` has the share of the variable `WalkSpeed` as it
+  stands while running (that is the run variable `RunSpeed`, PL-V2 of movement-combat) and `Bob_Walk` the rest. A clip's weight is **node weight times share**, in every update from the first:
+  the stock's `Bob_Walk` at update 0 of `objcol_fence_low_metal_n_1_walk` is 0.0043 = 0.0062 x 0.7, at update 1 0.0173 = 0.0247 x 0.7. The share read in an update is the variable of that
+  update (no delay: the variable is written before the animation reads it). Confirmed on 233,098 updates of every golden in which two such clips show (the walk or run node alone at weight
+  above 0.5, no leg injury, not on a tree square): the largest difference between the share and the logged variable is 1.3e-6; the 28 updates that disagree are the `objcol_tree_nosolid_*`
+  walks on tree squares, where the factor of PL-V4 multiplies the variable after the share is chosen. Ours uses the same rule (its shares are 0.8 and 0.2 whenever its variable is 0.8).
+- **PL-B4 So the blend at a start depends only on the variable and the fade.** A fresh character walks with `WalkSpeed` 0.8 (shares 0.8 and 0.2) and runs with `RunSpeed` 0.65 (0.65 and
+  0.35): PL-V1 of this file and movement-combat V1, V2 at all moodles 0 with shoes on, as the matrix scripts run. Any other value of the variable moves the shares one for one.
+- **PL-B5 The variable follows the square the character stood on at the end of the previous update (measured).** `objcol_barrel_1_walk` (the clean repeat `@3`) walks south along x 10961: the
+  place passes y 9639.0 in update 50 (9639.002) and `WalkSpeed` goes 0.8 to 0.75 in update 51, `RunSpeed` 0.65 to 0.60 (the other two repeats the same, one update later: their place is one step behind). The variable of an update is computed from the square of the place the
+  previous update left (the logged place is after the move, the variable before it). It is a step, not a ramp: the shares then move with the node's own fade only.
+- **PL-B6 Sand takes 0.05 off the variables (measured at seven runs of squares; PL-V2 confirmed).** On the squares listed in the table below `WalkSpeed` read 0.75 and `RunSpeed` 0.60 while the
+  character was healthy and on foot, and 0.80 and 0.65 on the squares next to them (the wet-ground value is not in the logs; the deficit is an exact 0.05 on a few squares, which a quarter of a varying wetness over all natural squares would not be: of the 2,484 squares the goldens walked, these 20 are the only ones with a deficit of 0.05
+  on a healthy character; (10718, 9384), (10719, 9384) and (10720, 9384) of `objcol_bush_berry_2_walk` read 0.15 under the fresh value on the wounded character of PL-B7: 0.1 and 0.05). 0.05 is exactly the sand term of PL-V2 (a wet-ground term would be a quarter of a changing value, not a constant). **Which tile it is on those squares is not read
+  yet** (no floor names in the logs); the expectation is a floor of the sand family named in PL-V2; **pending: one lookup of the floor tiles of those squares in the map data** (QUESTIONS
+  `sim.player.ground.sand.squares.001`). Our played player has `WalkSpeed` 0.8 on them (it does not read the square's floor into the variable: the ground term is built in `pz-actors` but the
+  played player's surroundings are not filled).
+
+  | scenario (stock golden, the clean run the matrix uses) | squares (x, y) with the deficit 0.05 | stock updates with the 0.75 |
+  |---|---|---|
+  | `objcol_barrel_1_walk` (`objcol-a`) | (10961, 9639), (10961, 9640) | 51 on |
+  | `objcol_barrel_3_walk` | (10971, 9654), (10971, 9655) | 52 on |
+  | `objcol_bench_oak_3_walk` | (10719, 9465), (10720, 9465), (10721, 9465), (10722, 9465) | 0 to 79 |
+  | `objcol_sign_streetname_1_walk` | (10662, 9434), (10663, 9434), (10664, 9434), (10665, 9434) | 106 to 190 |
+  | `objcol_sign_streetname_2_walk` | (10665, 9432), (10665, 9433), (10665, 9434) | 107 to 163 |
+  | `furn_lightroundtabl_nocont_TL_1_walk` (`furn-stock`) | (10984, 9681), (10985, 9681), (10986, 9681) | 0 to 52 |
+  | `furn2_inc_recreational_sports_43_1_walk` | (10982, 9733), (10983, 9733), (10984, 9733) | 0 to 52 |
+
+- **PL-B7 The stock character of the `objcol-a` session was wounded from about 1,023 s into the session on (measured as a variable; the cause is read from the source and unconfirmed).**
+  From update 147 of the run `objcol_hedge_low_1_run@2` (the run variable 0.65 to 0.55; the walk variable at standstill 0.8 to 0.7) to the end of the session (the 89 runs from that one
+  on, 26,700 updates of the 1,688 s session), `WalkSpeed` reads 0.70 and `RunSpeed` 0.55 on squares without sand (0.65 and 0.50 on sand), a constant 0.1 under the fresh values,
+  **additive** (`0.55 = 0.65 - 0.1`; a factor would give 0.57). The V1 terms of movement-combat that are constant and worth 0.1 are one wounded part among Torso_Upper, Torso_Lower,
+  Head and Neck (V5: minus 0.1 for each of the four with a scratch, cut, burn, bite, fracture, bullet or deep wound); the other terms do not fit (the pain term of V7 falls by 0.005 an
+  update and cannot last 26,700 updates; the endurance and load terms move in 0.15; a bandage adds 0.05). In that run the character crossed a hedge square in the in-trees node from update
+  61, vaulted it from update 119 to 146, and the variable fell one update after the vault clip ended. The source has two writers of a random body wound that fit (read, not seen working):
+  the tree and hedge scratch roll of PL-S3 (in solo play it is also run by an event at half of each loop of the in-trees clips; a small chance per roll, then a second small chance,
+  on a random one of the 17 body parts, 4 of which are torso, head or neck) and the knee fall that follows a stumble over a fence (its parts are arms and legs, so it does not fit a
+  torso wound). **The harness never healed the character between the scenarios of a session** (the stock replay script sets the endurance to full at every update and does nothing else
+  to the body), so the wound stayed. The differences that start in `weight` at update 0 or 1 are this session's later runs: 59 scenarios (44 walks and 12 runs with the 0.1 deficit, two
+  tree walks and one bush walk that also show the tree factor or sand), which with the 7 sand scenarios of PL-B6 make the 66 of the matrix of 2026-11-16 whose first difference is a
+  weight. **Pending:** a stock run that heals the character before each scenario (queue task WS1) must read 0.8 and 0.65 everywhere except on the sand squares of PL-B6; that run is the
+  confirmation. Until then this rule is **measured as a variable, mechanism read from the source only**.
+- **PL-B8 What ours must do (and what it must not).** Ours needs no change in the start fade (PL-B1, PL-B2) or in the shares (PL-B3): do not touch the node weights, the blend field or the
+  ease curve for this. The difference to close is the variable: (a) the played player reads the ground term of PL-V2 from the square it stood on at the end of the previous update
+  (PL-B5; sand 0.05, wet natural ground a quarter of the wetness value, indoors and roads nothing); (b) the matrix must not compare ours (a fresh character) with a stock run whose
+  character was not fresh: a stock run whose walk or run variable is 0.1 or more under the fresh value outside tree squares is **stock state differs** (PL-B7), listed apart from match
+  and differ, and the scenario is taken again from a healed session (queue "WS1"). A wound is not copied into ours to make the numbers agree.
+- **PL-B9 What stays when the variable agrees: the rounded step.** Today the 66 scenarios also differ in the place (0.03 to 0.37 tile) and in the steady speed (stock 2.109 tile/s on the
+  two-key diagonals at the variable 0.7 and 0.75, ours 2.182) because the variable differs. With the variable equal, ours walks about 2.09 tile/s at 0.7 (the clips: 1.461 + 0.898 x
+  variable, animation-clips AC17) and the stock 2.109 (36 spacings of 2^-10 an update, PL-M7): about 0.02 tile/s and 0.03 to 0.10 tile of place stay until PL-M7 is done. So the 66 reach
+  `match` only with the variable and PL-M7 (queue LM4) both done; the weight difference is gone with the variable alone.
+- **PL-B10 Check tables (stock values per update, from the clean stock runs the matrix uses; ours is the matrix run of 2026-11-16).** Reproduce any line with
+  `python3 tools/parity/player_motion/matrix.py --ours .local/matrix-trip/ours --detail NAME --range A:B`. The gate for the implementer is not these numbers but the matrix counts (queue
+  "Matrix 2026-11-16"); the numbers say what the stock shows. (a) Twenty-four of the 66 scenarios whose first difference is a weight: the stock's variable (the update where it takes the
+  value) and the shares of the two clips at one update of the steady stretch, ours today (shares 0.800 and 0.200, or 0.650 and 0.350 in a run):
+
+  | scenario | keys | stock variable (update: value) | update | stock clip shares | ours now | first differing update (matrix) |
+  |---|---|---|---|---|---|---|
+  | `objcol_barrel_1_walk` | SA | 0: 0.8, 51: 0.75 | 80 | Walk 0.750 / Slow 0.250 | 0.800 / 0.200 | 52 (weight) |
+  | `objcol_barrel_3_walk` | SA | 0: 0.8, 52: 0.75 | 80 | Walk 0.750 / Slow 0.250 | 0.800 / 0.200 | 53 (weight) |
+  | `objcol_bench_oak_3_walk` | SD | 0: 0.75, 80: 0.8 | 40 | Walk 0.750 / Slow 0.250 | 0.800 / 0.200 | 2 (weight) |
+  | `objcol_sign_streetname_1_walk` | WA | 0: 0.8, 106: 0.75, 191: 0.8 | 150 | Walk 0.750 / Slow 0.250 | 0.800 / 0.200 | 107 (weight) |
+  | `objcol_sign_streetname_2_walk` | WD | 0: 0.8, 107: 0.75, 164: 0.8 | 130 | Walk 0.750 / Slow 0.250 | 0.800 / 0.200 | 108 (weight) |
+  | `furn_lightroundtabl_nocont_TL_1_walk` | WA | 0: 0.75, 53: 0.8 | 30 | Walk 0.750 / Slow 0.250 | 0.800 / 0.200 | 2 (weight) |
+  | `furn2_inc_recreational_sports_43_1_walk` | WA | 0: 0.75, 53: 0.8 | 30 | Walk 0.750 / Slow 0.250 | 0.800 / 0.200 | 2 (weight) |
+  | `objcol_hedge_low_2_walk` | SA | 0: 0.7 | 60 | Walk 0.700 / Slow 0.300 | 0.800 / 0.200 | 1 (weight) |
+  | `objcol_bush_berry_3_walk` | WA | 0: 0.7 | 30 | Walk 0.700 / Slow 0.300 | 0.800 / 0.200 | 1 (weight) |
+  | `objcol_fence_low_wood_n_2_walk` | WD | 0: 0.7 | 60 | Walk 0.700 / Slow 0.300 | 0.800 / 0.200 | 1 (weight) |
+  | `objcol_fence_low_metal_n_1_walk` | WD | 0: 0.7 | 60 | Walk 0.700 / Slow 0.300 | 0.800 / 0.200 | 1 (weight) |
+  | `objcol_fence_low_barb_n_2_walk` | SA | 0: 0.7 | 60 | Walk 0.700 / Slow 0.300 | 0.800 / 0.200 | 1 (weight) |
+  | `objcol_fence_tall_wood_w_2_walk` | SD | 0: 0.7 | 60 | Walk 0.700 / Slow 0.300 | 0.800 / 0.200 | 1 (weight) |
+  | `objcol_fence_tall_metal_n_3_walk` | SA | 0: 0.7 | 60 | Walk 0.700 / Slow 0.300 | 0.800 / 0.200 | 1 (weight) |
+  | `objcol_fence_nocross_n_1_walk` | WD | 0: 0.7 | 60 | Walk 0.700 / Slow 0.300 | 0.800 / 0.200 | 1 (weight) |
+  | `objcol_fence_post_2_walk` | WA | 0: 0.7 | 60 | Walk 0.700 / Slow 0.300 | 0.800 / 0.200 | 1 (weight) |
+  | `objcol_gate_n_2_walk` | SA | 0: 0.7 | 60 | Walk 0.700 / Slow 0.300 | 0.800 / 0.200 | 1 (weight) |
+  | `objcol_control_fridge_1_walk` | SA | 0: 0.7 | 60 | Walk 0.700 / Slow 0.300 | 0.800 / 0.200 | 1 (weight) |
+  | `objcol_tree_solid_1_walk` | SD | 0: 0.7 | 60 | Walk 0.700 / Slow 0.300 | 0.800 / 0.200 | 1 (weight) |
+  | `objcol_bush_berry_1_run` | RWA | 0: 0.55 | 150 | Run 0.550 / Walk 0.450 | 0.650 / 0.350 | 43 (weight) |
+  | `objcol_fence_low_wood_n_1_run` | RSA | 0: 0.55 | 150 | Run 0.550 / Walk 0.450 | 0.650 / 0.350 | 43 (weight) |
+  | `objcol_fence_tall_metal_w_1_run` | RSD | 0: 0.55 | 150 | Run 0.550 / Walk 0.450 | 0.650 / 0.350 | 43 (weight) |
+  | `objcol_gate_n_1_run` | RSA | 0: 0.55 | 150 | Run 0.550 / Walk 0.450 | 0.650 / 0.350 | 43 (weight) |
+  | `objcol_fence_low_barb_n_1_run` | RSA | 0: 0.55 | 150 | Run 0.550 / Walk 0.450 | 0.650 / 0.350 | 43 (weight) |
+
+  (b) One injured start, update by update (`objcol_fence_low_metal_n_1_walk`, keys W and D held from update 0; the stock's idle weight equals ours to 7e-5, its two walk clips are the node's weight 1 - idle times 0.7 and 0.3; the last column is ours today multiplied by the stock's variable and must equal the stock's two columns):
+
+  | update | Idle (stock = ours) | stock Walk | stock WalkSlow | ours Walk | ours WalkSlow | expected ours with the variable 0.7 (Walk / Slow) |
+  |---|---|---|---|---|---|---|
+  | 0 | 0.9938 | 0.0043 | 0.0019 | 0.0050 | 0.0012 | 0.0043 / 0.0019 |
+  | 1 | 0.9753 | 0.0173 | 0.0074 | 0.0198 | 0.0049 | 0.0173 / 0.0074 |
+  | 2 | 0.9444 | 0.0389 | 0.0167 | 0.0445 | 0.0111 | 0.0389 / 0.0167 |
+  | 3 | 0.9012 | 0.0691 | 0.0296 | 0.0790 | 0.0198 | 0.0692 / 0.0296 |
+  | 4 | 0.8457 | 0.1080 | 0.0463 | 0.1234 | 0.0309 | 0.1080 / 0.0463 |
+  | 6 | 0.6975 | 0.2117 | 0.0907 | 0.2420 | 0.0605 | 0.2117 / 0.0907 |
+  | 8 | 0.5000 | 0.3500 | 0.1500 | 0.4000 | 0.1000 | 0.3500 / 0.1500 |
+  | 10 | 0.3025 | 0.4883 | 0.2093 | 0.5580 | 0.1395 | 0.4882 / 0.2092 |
+  | 12 | 0.1543 | 0.5920 | 0.2537 | 0.6766 | 0.1691 | 0.5920 / 0.2537 |
+  | 14 | 0.0556 | 0.6611 | 0.2833 | 0.7555 | 0.1889 | 0.6611 / 0.2833 |
+  | 16 | 0.0062 | 0.6957 | 0.2981 | 0.7950 | 0.1988 | 0.6957 / 0.2981 |
+  | 17 | 0.0000 | 0.7000 | 0.3000 | 0.8000 | 0.2000 | 0.7000 / 0.3000 |
+  | 18 | 0.0000 | 0.7000 | 0.3000 | 0.8000 | 0.2000 | 0.7000 / 0.3000 |
+
+  (c) The run node's hand-over from the start clip (`objcol_fence_low_metal_n_1_run`, variable `RunSpeed` 0.55; ours does not list the start clip, so its first column is absent; the sum of ours is the node's weight 1 - start clip; stock Run = 0.55 x the sum, Walk = 0.45 x the sum):
+
+  | update | stock IdleToRun | stock Run | stock Walk | ours Run | ours Walk |
+  |---|---|---|---|---|---|
+  | 42 | 1.0000 | 0.0000 | 0.0000 | 0.0000 | 0.0000 |
+  | 43 | 0.9444 | 0.0306 | 0.0250 | 0.0361 | 0.0195 |
+  | 44 | 0.7778 | 0.1222 | 0.1000 | 0.1444 | 0.0778 |
+  | 45 | 0.5000 | 0.2750 | 0.2250 | 0.3250 | 0.1750 |
+  | 46 | 0.2222 | 0.4278 | 0.3500 | 0.5056 | 0.2722 |
+  | 47 | 0.0556 | 0.5194 | 0.4250 | 0.6139 | 0.3305 |
+  | 48 | 0.0000 | 0.5500 | 0.4500 | 0.6500 | 0.3500 |
+  | 49 | 0.0000 | 0.5500 | 0.4500 | 0.6500 | 0.3500 |
+
+  (d) The step at a sand square (`objcol_barrel_1_walk`, clean run `@3`, keys S and A; the place enters the sand square in update 50):
+
+  | update | stock `WalkSpeed` | stock Walk | stock WalkSlow | ours Walk | ours WalkSlow |
+  |---|---|---|---|---|---|
+  | 50 | 0.80 | 0.8000 | 0.2000 | 0.8000 | 0.2000 |
+  | 51 | 0.75 | 0.7500 | 0.2500 | 0.8000 | 0.2000 |
+  | 52 | 0.75 | 0.7500 | 0.2500 | 0.8000 | 0.2000 |
+  | 53 | 0.75 | 0.7500 | 0.2500 | 0.8000 | 0.2000 |
+  | 54 | 0.75 | 0.7500 | 0.2500 | 0.8000 | 0.2000 |
+
 ## Rules: turning and facing
 
 - **PL-T0 What turns.** Two angles exist: the **target facing** (the direction the character wants to face) and the **body angle** (what the animation
@@ -202,6 +356,7 @@ the item in each hand, its square (tree, bush, hedge, stairs, outdoor floor), th
 - **PL-T5 Aim facing is continuous.** While aiming, the forward vector is the aim direction itself (not the nearest of eight); the eight-direction facing for tests (cone, "in front") is derived from the forward
   vector. The mouse pixel is taken at the player's chest height, so a pointer level with the feet leans to the south side of the world (AIM-F4). Source and measured ([player-aiming](player-aiming.md) AIM-F2 to AIM-F4).
 
+- **PL-T7 No turn while down (measured 2026-11-16; player-traversal TV28c).** While the character is in the vault, the knock-down, the get-up or on the ground, the facing and the body angle ignore the keys (the vault's own axis aside); at the first update outside them the facing takes the key direction at once and the body turns by PL-T1 and PL-T2, so the turn clip plays then. Measured in 63 stumbles (the keys changed at 5 to 135 updates after the vault began: 0 degrees of turn beyond the vault's axis) and in the audit's 17 trials.
 - **PL-T6 The rules see the target facing at once; the animation sees the body angle that lags.** The forward direction vector that other rules read
   (`getForwardDirection`, `getDir`, the eight-direction facing) jumps to the target facing in the update the keys change; the body angle (`getAnimAngle`)
   then follows by PL-T2/PL-T3 while `isTurning` is true. Measured (golden `clean-20261105T080005Z-f14431`, tag `turn_stand_E_SE` and `turn_stand_E_S`,
@@ -293,8 +448,42 @@ step), AIM-C (the camera), AIM-J and AIM-V (controller, vehicle). The old number
   square and each update asks it to move; it fails (and stops) on a failed path, completes on arrival (or when its optional test says so), and is
   stopped **at once by any movement key or the cancel key**, and is invalid while in a vehicle or when the game speed is above 2. Holding the run
   key while the action runs makes the player run on the path (the gait is read from the keys as usual); with a path the target facing is the
-  path direction and a running character uses a turn delta of at least 2. Not observed until `locomotion_walkto.lua` is read (see PL-P2).
-- **PL-P2 Arrival** (measured by `locomotion_walkto.lua`: marker PL-P2 below).
+  path direction and a running character uses a turn delta of at least 2 (source only). The measured timeline, arrival and end of the walk are PL-P2 to PL-P6.
+- **PL-P2 Timeline of a walk (measured, 2026-11-15, `tests/oracle/motion/walkto.lua`, runs `walkto3`, `walkto5`, stock client, solo world, open field; every number below is a count of
+  updates after the update `n0` in which the action was queued, the update that calls the path behaviour's `pathToLocation(x, y, z)` for the square, which the behaviour keeps as the
+  square's middle: `getTargetX` 10634.5 for the square 10634).** `shouldBeMoving` is true and `getPathLength` is the straight distance at the first call of the action's update (n0 + 1);
+  the character has a path (`hasPath`) from n0 + 2; its action state is the movement state and `isMoving` is true from n0 + 3 (a start-up of three updates, the path finder's answer delay of
+  [navigation](navigation.md) N2); `hasStartedMoving` is true from n0 + 4, the facing is the direction of the first leg (the `isTurning` flag is up while the body turns) from n0 + 4; the first
+  step is made in n0 + 5, and the steps climb as those of a key walk from rest (0.00098, 0.00195, 0.00391, 0.00586, 0.00781, 0.01074, 0.01465, 0.01856 squares in an update, 0.03613 from about
+  the 30th: the walk of the speed variables 0.8, a run held on 0.07031, a sprint 0.08789). The path length falls with the steps. A walk to the square the character stands on succeeds at n0 + 2 with
+  no step (the path result of the finder is "arrived", navigation N15), and `isStrafing` is true for it (player-aiming AIM-S0: a path of under half a square). A route that does not exist
+  (the finder's failed answer) makes the action's update answer failed at n0 + 3, the action stops and the queue goes on.
+- **PL-P3 Arrival (measured, same runs, 5 walks of 1 to 10 squares, a walk, a run and a sprint, straight and diagonal).** At the start of each update the follower looks at the distance left
+  to the end of the route; when it is **no more than 0.05 squares** (the walk and the run stopped between 0.0483 and 0.0527) the character is no longer moving (`shouldBeMoving` false,
+  `isMoving` false, the state falls to idle one update later) and the last of the way is made at a **creep of about 0.004 squares an update** (steps of 0.00391 along an axis and 0.00414 along
+  a diagonal, whole steps of the float grid at the coordinates measured) **until the character stands exactly on the middle of the square** (every one of 21 walks ended at the target
+  middle to the last digit, also from a start off the middle of its square and after a stop by a movement key). A character that arrives exactly (the sprint) makes no creep.
+- **PL-P4 When the action ends (measured).** The path result is "working" until **19 updates after the character stopped** for a walk (five walks of 1, 1.5, 6 and 10 squares: 19 in each),
+  43 for a run and 58 for a sprint (single walks of 6 squares with the shift or the alt key held, which the character keeps held: `isRunning` stays up), and then "succeeded": the action
+  ends and the character's path is cleared (`hasPath` false). The next action of the queue starts then, not at the stop.
+- **PL-P5 A closed door on the route is opened by the walk (measured, `walkto_door.lua`, runs `walkto_door`, `walkto_door2`, a plain unlocked door of the real map, from 6 squares and from
+  half a square).** The door is toggled **one update after the character's distance to the door's plane fell under 0.5 squares**: from 6 squares away the door stood open at the update in which the
+  character was 0.431 from the plane (0.467 the update before); from the middle of the square beside the door (0.5 from the plane) the door opened one update after the first step. The character does
+  not stop or slow for it (steady steps 0.0127 on a one-square walk, which the turning from the earlier facing limits, as in the open field). An open door is walked through as open ground.
+  Not measured: a locked or barricaded door, a window, a low fence or a wall on the route, the walk of a character that holds a key (the stock's walk to a one-square room of player-built walls
+  with a door answered failed, with no path at all, for a reason not found: the walls of player-built kind are climbed over by the walk in one run (`ClimbOverWallState`) and refused in another).
+- **PL-P6 Stopping from outside (measured).** A movement key pressed during the walk stops the action at once and the character moves by the key from that update (`walkto3`, tag
+  `cancel_key`: the facing took the key's direction in the same update). Clearing the action queue while the character walks ends the walk (`cancel`, the character's path cleared) and the
+  character carries on for two updates at the walking steps and then slows down as after a released key (0.0352 down to 0.00098 in 15 updates), as for any stop of the keys.
+- **PL-P7 The direction of a walk along a route (measured, `walkto_route.lua`, run `walkto_route`: six walks of 8 to 25 squares over the real map near the field's middle, with 1 to 4 corners
+  each).** The character moves along the **direction of the route's leg**, not along the angle its body has turned to: the position's direction changes **at the update the route's corner
+  is reached** (to within one step of 0.036 squares: the turns of the direction angle were at (10635.5, 9279.5), (10637.5, 9279.5) and (10639.5, 9278.5), each the middle of a square), with no
+  arc, while the body (the facing and the `isTurning` flag) turns at its own rate and the turn clips carry the speed (a 45 degree turn at a corner slowed the steps for a few updates only). The
+  first leg of a walk from rest leaves in the direction of the route at once (the facing is the leg's direction from n0 + 4, PL-P2). The routes themselves, as far as seen, are the path
+  finder's (one round something that stands between, of length 10.485 for 10 squares).
+- **Harness caveat (not a rule).** After a walk that answered failed, a walk after a harness teleport and a walk begun while the character stood in a climb state, the behaviour of the
+  stock client answered failed for every later request of the run (no path, length 0, at the 3rd to 8th update); the walks above were therefore chained from where the last one ended,
+  with no teleport between them and every failing case last.
 
 ## Rules: remote players and the server
 
@@ -386,7 +575,8 @@ How each rule is known. **M** = measured by the client oracle in this pass, **E*
 | PL-T6 forward vector at once | M (golden clean-20261105T080005Z-f14431) | PL-S0, PL-S2 no floor term | S + P (`locomotion_surfaces`) |
 | PL-S1 in-trees classification | D (tile dump) + S + E (G8, I1) | PL-S3 tree scratches | S |
 | PL-S4 water | S | PL-F1 barefoot wounds | S |
-| PL-D1 drunk routine unused | S (no caller) + P (`locomotion_drunk`) | PL-P1, PL-P2 walk-to | D (Lua) + P (`locomotion_walkto`) |
+| PL-D1 drunk routine unused | S (no caller) + P (`locomotion_drunk`) | PL-P1 walk-to | D (Lua) + S |
+| PL-P2 to PL-P6 walk-to timeline, arrival, door, stops | M (`motion/walkto.lua`, `walkto_door.lua`, 2026-11-15) | | |
 | PL-R1 to PL-R3 multiplayer | S + E (R1) | | |
 
 ## Searches run (source, data, Lua API), by rule

@@ -4,7 +4,7 @@ use pz_actors::LocalPlayer;
 use pz_actors::placement::Position;
 use pz_collision::{
 	Axis, Collided, StepOutcome, TerrainCollision, fence_block, keep_clear_of_walls, resolve_step,
-	slowed_on_stairs, stairs_on,
+	slowed_on_stairs, stairs_on, step_level,
 };
 use pz_entities::hecs::Entity;
 use pz_entities::{In, Out, Query, Res, Time};
@@ -13,6 +13,7 @@ use pz_world::Terrain;
 use crate::ecs::components::Locomotion;
 use crate::ecs::handoffs::{FenceBlocks, StepOutcomes, WantedSteps};
 use crate::ecs::resources::wall_clearance::WallClearance;
+use crate::logic::single_place::stored;
 
 /// Which axis is tried first when both are blocked: it alternates update by update (PK1).
 fn favoured_axis(tick: u64) -> Axis {
@@ -37,8 +38,12 @@ pub fn player_collision(
 ) {
 	let favoured = favoured_axis(time.ticks());
 	for (entity, position, collided, locomotion, _) in players.iter() {
-		let wanted =
-			steps.0.iter().find(|(asked, _)| *asked == entity).map(|(_, wanted)| wanted.step);
+		// PL-M7: the step is a 32-bit number, added to the 32-bit place in single precision (the sum below, rounded to a float when it is stored)
+		let wanted = steps
+			.0
+			.iter()
+			.find(|(asked, _)| *asked == entity)
+			.map(|(_, wanted)| (stored(wanted.step.0), stored(wanted.step.1)));
 		let old = (position.x, position.y);
 		let standing = StepOutcome {
 			position: old,
@@ -51,7 +56,11 @@ pub fn player_collision(
 			(Some(step), None) => taken_whole(standing, Some(step)),
 			(step, Some(terrain)) => {
 				let world = terrain.view();
-				let view = TerrainCollision::new(&*world, position.level);
+				// A step off the top of a stairs is tested where the way out is: on the level above (STAIRS-TOP).
+				let level = step.map_or(position.level, |step| {
+					step_level(&*world, old, position.level, step)
+				});
+				let view = TerrainCollision::new(&*world, level);
 				let mut outcome = match step {
 					Some(step) => resolve_step(&view, old, step, favoured),
 					None => standing,
@@ -69,8 +78,8 @@ pub fn player_collision(
 				outcome
 			}
 		};
-		position.x = outcome.position.0;
-		position.y = outcome.position.1;
+		position.x = stored(outcome.position.0);
+		position.y = stored(outcome.position.1);
 		*collided = Collided {
 			sides: outcome.collided,
 			blocker: outcome.blocker,

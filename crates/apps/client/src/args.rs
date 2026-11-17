@@ -14,7 +14,8 @@ use crate::play::player_look::DEFAULT_OUTFIT;
 use clap::{CommandFactory, FromArgMatches};
 use pz_audio::UserVolumes;
 use pz_camera::ecs::resources::options::CameraOptions;
-use pz_cli::{Program, Request, StockArgs, working_folder_install};
+use pz_cli::{Program, Request, StockArgs};
+use pz_install_finder::working_folder_install;
 use pz_core::local_config::{cache_dir, oracle_install};
 use pz_options::{
 	AimMarkerOptions, ControlOptions, LightingOptions, LoadedOptions, OptionFiles, SoundOptions,
@@ -106,6 +107,8 @@ pub struct ClientRun {
 	pub options: LoadedOptions,
 	/// The stock's cache folder of this run (`-cachedir=`, else the machine's): the Lua's files (the key bindings) live in it.
 	pub cache_dir: Option<PathBuf>,
+	/// `-debug`, `-imgui` or `-imguidebugviewports` was given: the Lua host starts in debug mode (spec/ui/debug-mode.md DB1).
+	pub debug_mode: bool,
 	pub mode: Mode,
 	pub save: Option<PathBuf>,
 	pub lua: bool,
@@ -415,6 +418,7 @@ impl Args {
 			},
 			options,
 			cache_dir: cache_folder,
+			debug_mode: self.stock.debug,
 			mode,
 			save: game.save,
 			lua: game.lua,

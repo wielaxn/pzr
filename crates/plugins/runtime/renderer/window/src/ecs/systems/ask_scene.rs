@@ -48,7 +48,8 @@ pub fn ask_scene(
 		body.serial
 	};
 	scene.get().set_played_body(body.body.clone());
-	scene.get().set_live_climate(sky.0);
-	state.note_live_climate(sky.0);
+	scene.get().set_live_climate(sky.climate);
+	state.note_live_climate(sky.climate);
+	state.note_live_weather(sky.weather, Instant::now());
 	state.request_if_changed(scene.get(), description, body_left);
 }

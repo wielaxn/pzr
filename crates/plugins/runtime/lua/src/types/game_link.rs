@@ -30,6 +30,7 @@ pub struct LinkParts {
 	player: Option<Value>,
 	climate: Option<Value>,
 	contextual: Option<Function>,
+	weather_period: Option<Function>,
 }
 
 impl LinkParts {
@@ -39,6 +40,7 @@ impl LinkParts {
 		player: Option<Value>,
 		climate: Option<Value>,
 		contextual: Option<Function>,
+		weather_period: Option<Function>,
 	) -> LinkParts {
 		LinkParts {
 			client,
@@ -46,7 +48,22 @@ impl LinkParts {
 			player,
 			climate,
 			contextual,
+			weather_period,
 		}
+	}
+
+	/// The Lua object of a weather period (the world's, or a forecast day's dummy): what the `OnWeatherPeriod*` events carry.
+	pub fn weather_period(
+		&self,
+		source: pz_climate::weather_period::weather_event::PeriodRef,
+	) -> Option<Value> {
+		use pz_climate::weather_period::weather_event::PeriodRef;
+		let (kind, offset) = match source {
+			PeriodRef::Real => (0.0, 0.0),
+			PeriodRef::Forecast(offset) => (1.0, f64::from(offset)),
+		};
+		let answer = self.weather_period.as_ref()?.call(&[Value::Number(kind), Value::Number(offset)]).ok()?;
+		answer.into_iter().next().filter(|value| !matches!(value, Value::Nil))
 	}
 
 	/// The Lua object of the local player: what `OnPlayerUpdate` carries.
@@ -76,6 +93,20 @@ impl LinkParts {
 		if let Ok(mut world) = self.host.world_mut() {
 			*world.clock_mut() = clock;
 		}
+	}
+
+	/// The Lua's copy of the climate manager when a script changed it since the last call (a trigger, an admin value, a colour), else none.
+	pub fn take_climate_changes(&self) -> Option<ClimateManager> {
+		if !self.host.take_climate_changed() {
+			return None;
+		}
+		let mut world = self.host.world_mut().ok()?;
+		let mut copy = world.climate_mut();
+		let changed = copy.clone();
+		// the events the script queued go to the simulation with the change, not a second time with the next one
+		copy.take_weather_events();
+		copy.take_thunder_events();
+		Some(changed)
 	}
 
 	/// Tells the Lua what the climate is now: the getters of the manager answer the simulation's manager.

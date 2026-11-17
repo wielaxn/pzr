@@ -1,0 +1,1021 @@
+{
+ "zoom": 1.25,
+ "hour": 12.0,
+ "weather": "natural",
+ "ui": false,
+ "player": "hidden",
+ "objects": [
+  {
+   "kind": "tile",
+   "x": 10642,
+   "y": 9311,
+   "z": 0,
+   "arg": "e_newgrass_1_0"
+  },
+  {
+   "kind": "tile",
+   "x": 10643,
+   "y": 9310,
+   "z": 0,
+   "arg": "e_newgrass_1_0"
+  },
+  {
+   "kind": "tile",
+   "x": 10644,
+   "y": 9309,
+   "z": 0,
+   "arg": "e_newgrass_1_0"
+  },
+  {
+   "kind": "tile",
+   "x": 10645,
+   "y": 9308,
+   "z": 0,
+   "arg": "e_newgrass_1_0"
+  },
+  {
+   "kind": "tile",
+   "x": 10646,
+   "y": 9307,
+   "z": 0,
+   "arg": "e_newgrass_1_0"
+  },
+  {
+   "kind": "tile",
+   "x": 10647,
+   "y": 9306,
+   "z": 0,
+   "arg": "e_newgrass_1_0"
+  },
+  {
+   "kind": "tile",
+   "x": 10648,
+   "y": 9305,
+   "z": 0,
+   "arg": "e_newgrass_1_0"
+  },
+  {
+   "kind": "tile",
+   "x": 10649,
+   "y": 9304,
+   "z": 0,
+   "arg": "e_newgrass_1_0"
+  },
+  {
+   "kind": "tile",
+   "x": 10650,
+   "y": 9303,
+   "z": 0,
+   "arg": "e_newgrass_1_0"
+  },
+  {
+   "kind": "tile",
+   "x": 10651,
+   "y": 9302,
+   "z": 0,
+   "arg": "e_newgrass_1_0"
+  },
+  {
+   "kind": "tile",
+   "x": 10644,
+   "y": 9313,
+   "z": 0,
+   "arg": "e_newgrass_1_8"
+  },
+  {
+   "kind": "tile",
+   "x": 10645,
+   "y": 9312,
+   "z": 0,
+   "arg": "e_newgrass_1_8"
+  },
+  {
+   "kind": "tile",
+   "x": 10646,
+   "y": 9311,
+   "z": 0,
+   "arg": "e_newgrass_1_8"
+  },
+  {
+   "kind": "tile",
+   "x": 10647,
+   "y": 9310,
+   "z": 0,
+   "arg": "e_newgrass_1_8"
+  },
+  {
+   "kind": "tile",
+   "x": 10648,
+   "y": 9309,
+   "z": 0,
+   "arg": "e_newgrass_1_8"
+  },
+  {
+   "kind": "tile",
+   "x": 10649,
+   "y": 9308,
+   "z": 0,
+   "arg": "e_newgrass_1_8"
+  },
+  {
+   "kind": "tile",
+   "x": 10650,
+   "y": 9307,
+   "z": 0,
+   "arg": "e_newgrass_1_8"
+  },
+  {
+   "kind": "tile",
+   "x": 10651,
+   "y": 9306,
+   "z": 0,
+   "arg": "e_newgrass_1_8"
+  },
+  {
+   "kind": "tile",
+   "x": 10652,
+   "y": 9305,
+   "z": 0,
+   "arg": "e_newgrass_1_8"
+  },
+  {
+   "kind": "tile",
+   "x": 10653,
+   "y": 9304,
+   "z": 0,
+   "arg": "e_newgrass_1_8"
+  },
+  {
+   "kind": "tile",
+   "x": 10646,
+   "y": 9315,
+   "z": 0,
+   "arg": "e_newgrass_1_16"
+  },
+  {
+   "kind": "tile",
+   "x": 10647,
+   "y": 9314,
+   "z": 0,
+   "arg": "e_newgrass_1_16"
+  },
+  {
+   "kind": "tile",
+   "x": 10648,
+   "y": 9313,
+   "z": 0,
+   "arg": "e_newgrass_1_16"
+  },
+  {
+   "kind": "tile",
+   "x": 10649,
+   "y": 9312,
+   "z": 0,
+   "arg": "e_newgrass_1_16"
+  },
+  {
+   "kind": "tile",
+   "x": 10650,
+   "y": 9311,
+   "z": 0,
+   "arg": "e_newgrass_1_16"
+  },
+  {
+   "kind": "tile",
+   "x": 10651,
+   "y": 9310,
+   "z": 0,
+   "arg": "e_newgrass_1_16"
+  },
+  {
+   "kind": "tile",
+   "x": 10652,
+   "y": 9309,
+   "z": 0,
+   "arg": "e_newgrass_1_16"
+  },
+  {
+   "kind": "tile",
+   "x": 10653,
+   "y": 9308,
+   "z": 0,
+   "arg": "e_newgrass_1_16"
+  },
+  {
+   "kind": "tile",
+   "x": 10654,
+   "y": 9307,
+   "z": 0,
+   "arg": "e_newgrass_1_16"
+  },
+  {
+   "kind": "tile",
+   "x": 10655,
+   "y": 9306,
+   "z": 0,
+   "arg": "e_newgrass_1_16"
+  },
+  {
+   "kind": "tile",
+   "x": 10648,
+   "y": 9317,
+   "z": 0,
+   "arg": "f_bushes_1_0"
+  },
+  {
+   "kind": "tile",
+   "x": 10649,
+   "y": 9316,
+   "z": 0,
+   "arg": "f_bushes_1_0"
+  },
+  {
+   "kind": "tile",
+   "x": 10650,
+   "y": 9315,
+   "z": 0,
+   "arg": "f_bushes_1_0"
+  },
+  {
+   "kind": "tile",
+   "x": 10651,
+   "y": 9314,
+   "z": 0,
+   "arg": "f_bushes_1_0"
+  },
+  {
+   "kind": "tile",
+   "x": 10652,
+   "y": 9313,
+   "z": 0,
+   "arg": "f_bushes_1_0"
+  },
+  {
+   "kind": "tile",
+   "x": 10653,
+   "y": 9312,
+   "z": 0,
+   "arg": "f_bushes_1_0"
+  },
+  {
+   "kind": "tile",
+   "x": 10654,
+   "y": 9311,
+   "z": 0,
+   "arg": "f_bushes_1_0"
+  },
+  {
+   "kind": "tile",
+   "x": 10655,
+   "y": 9310,
+   "z": 0,
+   "arg": "f_bushes_1_0"
+  },
+  {
+   "kind": "tile",
+   "x": 10656,
+   "y": 9309,
+   "z": 0,
+   "arg": "f_bushes_1_0"
+  },
+  {
+   "kind": "tile",
+   "x": 10657,
+   "y": 9308,
+   "z": 0,
+   "arg": "f_bushes_1_0"
+  },
+  {
+   "kind": "tile",
+   "x": 10650,
+   "y": 9319,
+   "z": 0,
+   "arg": "f_bushes_1_8"
+  },
+  {
+   "kind": "tile",
+   "x": 10651,
+   "y": 9318,
+   "z": 0,
+   "arg": "f_bushes_1_8"
+  },
+  {
+   "kind": "tile",
+   "x": 10652,
+   "y": 9317,
+   "z": 0,
+   "arg": "f_bushes_1_8"
+  },
+  {
+   "kind": "tile",
+   "x": 10653,
+   "y": 9316,
+   "z": 0,
+   "arg": "f_bushes_1_8"
+  },
+  {
+   "kind": "tile",
+   "x": 10654,
+   "y": 9315,
+   "z": 0,
+   "arg": "f_bushes_1_8"
+  },
+  {
+   "kind": "tile",
+   "x": 10655,
+   "y": 9314,
+   "z": 0,
+   "arg": "f_bushes_1_8"
+  },
+  {
+   "kind": "tile",
+   "x": 10656,
+   "y": 9313,
+   "z": 0,
+   "arg": "f_bushes_1_8"
+  },
+  {
+   "kind": "tile",
+   "x": 10657,
+   "y": 9312,
+   "z": 0,
+   "arg": "f_bushes_1_8"
+  },
+  {
+   "kind": "tile",
+   "x": 10658,
+   "y": 9311,
+   "z": 0,
+   "arg": "f_bushes_1_8"
+  },
+  {
+   "kind": "tile",
+   "x": 10659,
+   "y": 9310,
+   "z": 0,
+   "arg": "f_bushes_1_8"
+  },
+  {
+   "kind": "tile",
+   "x": 10652,
+   "y": 9321,
+   "z": 0,
+   "arg": "d_plants_1_0"
+  },
+  {
+   "kind": "tile",
+   "x": 10653,
+   "y": 9320,
+   "z": 0,
+   "arg": "d_plants_1_0"
+  },
+  {
+   "kind": "tile",
+   "x": 10654,
+   "y": 9319,
+   "z": 0,
+   "arg": "d_plants_1_0"
+  },
+  {
+   "kind": "tile",
+   "x": 10655,
+   "y": 9318,
+   "z": 0,
+   "arg": "d_plants_1_0"
+  },
+  {
+   "kind": "tile",
+   "x": 10656,
+   "y": 9317,
+   "z": 0,
+   "arg": "d_plants_1_0"
+  },
+  {
+   "kind": "tile",
+   "x": 10657,
+   "y": 9316,
+   "z": 0,
+   "arg": "d_plants_1_0"
+  },
+  {
+   "kind": "tile",
+   "x": 10658,
+   "y": 9315,
+   "z": 0,
+   "arg": "d_plants_1_0"
+  },
+  {
+   "kind": "tile",
+   "x": 10659,
+   "y": 9314,
+   "z": 0,
+   "arg": "d_plants_1_0"
+  },
+  {
+   "kind": "tile",
+   "x": 10660,
+   "y": 9313,
+   "z": 0,
+   "arg": "d_plants_1_0"
+  },
+  {
+   "kind": "tile",
+   "x": 10661,
+   "y": 9312,
+   "z": 0,
+   "arg": "d_plants_1_0"
+  }
+ ],
+ "probes": [],
+ "settle_frames": 420,
+ "look_around": 70,
+ "phase_settle": 480,
+ "facing": "W",
+ "ox": 0.5,
+ "oy": 0.5,
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "vis": {
+  "radius": 12,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "description": "Rows of ten grass tufts (wind types 1, 2, 3), bushes (types 2 and 1) and a plant row (type 2), the wind 0 to 1, three pictures each. Lighting off.",
+ "x": 10652,
+ "y": 9311,
+ "z": 0,
+ "probe_labels": [
+  {
+   "label": "g1c0",
+   "x": 10642,
+   "y": 9311,
+   "z": 0
+  },
+  {
+   "label": "g1c1",
+   "x": 10643,
+   "y": 9310,
+   "z": 0
+  },
+  {
+   "label": "g1c2",
+   "x": 10644,
+   "y": 9309,
+   "z": 0
+  },
+  {
+   "label": "g1c3",
+   "x": 10645,
+   "y": 9308,
+   "z": 0
+  },
+  {
+   "label": "g1c4",
+   "x": 10646,
+   "y": 9307,
+   "z": 0
+  },
+  {
+   "label": "g1c5",
+   "x": 10647,
+   "y": 9306,
+   "z": 0
+  },
+  {
+   "label": "g1c6",
+   "x": 10648,
+   "y": 9305,
+   "z": 0
+  },
+  {
+   "label": "g1c7",
+   "x": 10649,
+   "y": 9304,
+   "z": 0
+  },
+  {
+   "label": "g1c8",
+   "x": 10650,
+   "y": 9303,
+   "z": 0
+  },
+  {
+   "label": "g1c9",
+   "x": 10651,
+   "y": 9302,
+   "z": 0
+  },
+  {
+   "label": "g2c0",
+   "x": 10644,
+   "y": 9313,
+   "z": 0
+  },
+  {
+   "label": "g2c1",
+   "x": 10645,
+   "y": 9312,
+   "z": 0
+  },
+  {
+   "label": "g2c2",
+   "x": 10646,
+   "y": 9311,
+   "z": 0
+  },
+  {
+   "label": "g2c3",
+   "x": 10647,
+   "y": 9310,
+   "z": 0
+  },
+  {
+   "label": "g2c4",
+   "x": 10648,
+   "y": 9309,
+   "z": 0
+  },
+  {
+   "label": "g2c5",
+   "x": 10649,
+   "y": 9308,
+   "z": 0
+  },
+  {
+   "label": "g2c6",
+   "x": 10650,
+   "y": 9307,
+   "z": 0
+  },
+  {
+   "label": "g2c7",
+   "x": 10651,
+   "y": 9306,
+   "z": 0
+  },
+  {
+   "label": "g2c8",
+   "x": 10652,
+   "y": 9305,
+   "z": 0
+  },
+  {
+   "label": "g2c9",
+   "x": 10653,
+   "y": 9304,
+   "z": 0
+  },
+  {
+   "label": "g3c0",
+   "x": 10646,
+   "y": 9315,
+   "z": 0
+  },
+  {
+   "label": "g3c1",
+   "x": 10647,
+   "y": 9314,
+   "z": 0
+  },
+  {
+   "label": "g3c2",
+   "x": 10648,
+   "y": 9313,
+   "z": 0
+  },
+  {
+   "label": "g3c3",
+   "x": 10649,
+   "y": 9312,
+   "z": 0
+  },
+  {
+   "label": "g3c4",
+   "x": 10650,
+   "y": 9311,
+   "z": 0
+  },
+  {
+   "label": "g3c5",
+   "x": 10651,
+   "y": 9310,
+   "z": 0
+  },
+  {
+   "label": "g3c6",
+   "x": 10652,
+   "y": 9309,
+   "z": 0
+  },
+  {
+   "label": "g3c7",
+   "x": 10653,
+   "y": 9308,
+   "z": 0
+  },
+  {
+   "label": "g3c8",
+   "x": 10654,
+   "y": 9307,
+   "z": 0
+  },
+  {
+   "label": "g3c9",
+   "x": 10655,
+   "y": 9306,
+   "z": 0
+  },
+  {
+   "label": "b2c0",
+   "x": 10648,
+   "y": 9317,
+   "z": 0
+  },
+  {
+   "label": "b2c1",
+   "x": 10649,
+   "y": 9316,
+   "z": 0
+  },
+  {
+   "label": "b2c2",
+   "x": 10650,
+   "y": 9315,
+   "z": 0
+  },
+  {
+   "label": "b2c3",
+   "x": 10651,
+   "y": 9314,
+   "z": 0
+  },
+  {
+   "label": "b2c4",
+   "x": 10652,
+   "y": 9313,
+   "z": 0
+  },
+  {
+   "label": "b2c5",
+   "x": 10653,
+   "y": 9312,
+   "z": 0
+  },
+  {
+   "label": "b2c6",
+   "x": 10654,
+   "y": 9311,
+   "z": 0
+  },
+  {
+   "label": "b2c7",
+   "x": 10655,
+   "y": 9310,
+   "z": 0
+  },
+  {
+   "label": "b2c8",
+   "x": 10656,
+   "y": 9309,
+   "z": 0
+  },
+  {
+   "label": "b2c9",
+   "x": 10657,
+   "y": 9308,
+   "z": 0
+  },
+  {
+   "label": "b1c0",
+   "x": 10650,
+   "y": 9319,
+   "z": 0
+  },
+  {
+   "label": "b1c1",
+   "x": 10651,
+   "y": 9318,
+   "z": 0
+  },
+  {
+   "label": "b1c2",
+   "x": 10652,
+   "y": 9317,
+   "z": 0
+  },
+  {
+   "label": "b1c3",
+   "x": 10653,
+   "y": 9316,
+   "z": 0
+  },
+  {
+   "label": "b1c4",
+   "x": 10654,
+   "y": 9315,
+   "z": 0
+  },
+  {
+   "label": "b1c5",
+   "x": 10655,
+   "y": 9314,
+   "z": 0
+  },
+  {
+   "label": "b1c6",
+   "x": 10656,
+   "y": 9313,
+   "z": 0
+  },
+  {
+   "label": "b1c7",
+   "x": 10657,
+   "y": 9312,
+   "z": 0
+  },
+  {
+   "label": "b1c8",
+   "x": 10658,
+   "y": 9311,
+   "z": 0
+  },
+  {
+   "label": "b1c9",
+   "x": 10659,
+   "y": 9310,
+   "z": 0
+  },
+  {
+   "label": "p2c0",
+   "x": 10652,
+   "y": 9321,
+   "z": 0
+  },
+  {
+   "label": "p2c1",
+   "x": 10653,
+   "y": 9320,
+   "z": 0
+  },
+  {
+   "label": "p2c2",
+   "x": 10654,
+   "y": 9319,
+   "z": 0
+  },
+  {
+   "label": "p2c3",
+   "x": 10655,
+   "y": 9318,
+   "z": 0
+  },
+  {
+   "label": "p2c4",
+   "x": 10656,
+   "y": 9317,
+   "z": 0
+  },
+  {
+   "label": "p2c5",
+   "x": 10657,
+   "y": 9316,
+   "z": 0
+  },
+  {
+   "label": "p2c6",
+   "x": 10658,
+   "y": 9315,
+   "z": 0
+  },
+  {
+   "label": "p2c7",
+   "x": 10659,
+   "y": 9314,
+   "z": 0
+  },
+  {
+   "label": "p2c8",
+   "x": 10660,
+   "y": 9313,
+   "z": 0
+  },
+  {
+   "label": "p2c9",
+   "x": 10661,
+   "y": 9312,
+   "z": 0
+  }
+ ],
+ "phases": [
+  {
+   "name": "w000_0",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 1.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "w000_1",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 1.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "w010_0",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.1,
+    "FLOAT_WIND_ANGLE_INTENSITY": 1.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "w010_1",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.1,
+    "FLOAT_WIND_ANGLE_INTENSITY": 1.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "w020_0",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.2,
+    "FLOAT_WIND_ANGLE_INTENSITY": 1.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "w020_1",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.2,
+    "FLOAT_WIND_ANGLE_INTENSITY": 1.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "w030_0",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.3,
+    "FLOAT_WIND_ANGLE_INTENSITY": 1.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "w030_1",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.3,
+    "FLOAT_WIND_ANGLE_INTENSITY": 1.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "w050_0",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.5,
+    "FLOAT_WIND_ANGLE_INTENSITY": 1.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "w050_1",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.5,
+    "FLOAT_WIND_ANGLE_INTENSITY": 1.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "w070_0",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.7,
+    "FLOAT_WIND_ANGLE_INTENSITY": 1.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "w070_1",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.7,
+    "FLOAT_WIND_ANGLE_INTENSITY": 1.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "w100_0",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 1.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 1.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "w100_1",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 1.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 1.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "w050_neg",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.5,
+    "FLOAT_WIND_ANGLE_INTENSITY": -1.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "w100_neg",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 1.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": -1.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  }
+ ]
+}

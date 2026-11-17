@@ -752,3 +752,203 @@ fn the_stocks_window_trials_come_out_the_same_with_the_interact_key_on_our_clien
 
 /// The updates of slack on the stock's spread: the stock's animation clock counts real time.
 const TOLERANCE: u32 = 4;
+
+// ------------------------------------------------------------------------------------------------------------------------------ the climb through a window
+
+/// The stock's trials of E held at an open window, from `win_open_room_e45` and `win_open_outdoor_e45`: where the player stood, which way it faced, how long
+/// E was held, and the per-update rows of the trial (the place and whether the climb state was entered), counted from the press.
+struct StockClimb {
+	tag: &'static str,
+	at: (f64, f64),
+	facing: &'static str,
+	updates: u32,
+	/// The place and the state name of each update of the stock's trial.
+	rows: Vec<((f64, f64), String)>,
+}
+
+impl StockClimb {
+	/// The update at which the stock's climb state was entered, and the one at which it was left.
+	fn span(&self) -> Option<(usize, usize)> {
+		let begin = self.rows.iter().position(|(_, state)| state == "ClimbThroughWindowState")?;
+		let end = begin
+			+ self.rows[begin..].iter().position(|(_, state)| state != "ClimbThroughWindowState")?;
+		Some((begin, end))
+	}
+}
+
+const CLIMB_TRIALS: [&str; 2] = ["win_open_room_e45", "win_open_outdoor_e45"];
+
+fn golden_climbs() -> Vec<StockClimb> {
+	let root = repo_root().join(".local/golden/world_interaction");
+	let Some(entries) = std::fs::read_dir(&root).ok() else {
+		return Vec::new();
+	};
+	for run in entries.filter_map(Result::ok).map(|entry| entry.path()) {
+		let text = std::fs::read_to_string(run.join("mod_output.jsonl")).unwrap_or_default();
+		if !text.contains("win_open_room_e45") {
+			continue;
+		}
+		let rows: Vec<serde_json::Value> =
+			text.lines().filter_map(|line| serde_json::from_str(line).ok()).collect();
+		return CLIMB_TRIALS
+			.iter()
+			.filter_map(|tag| {
+				let start = rows.iter().find(|row| row["ev"] == "trial_start" && row["tag"] == *tag)?;
+				let path = rows
+					.iter()
+					.filter(|row| row["kind"] == "row" && row["tag"] == *tag)
+					.filter_map(|row| {
+						let p = &row["p"];
+						Some(((p["x"].as_f64()?, p["y"].as_f64()?), p["st"].as_str()?.to_owned()))
+					})
+					.collect();
+				Some(StockClimb {
+					tag,
+					at: (start["x"].as_f64()?, start["y"].as_f64()?),
+					facing: if start["dir"] == "E" {
+						"E"
+					} else {
+						"W"
+					},
+					updates: start["updates"].as_u64()? as u32,
+					rows: path,
+				})
+			})
+			.collect();
+	}
+	Vec::new()
+}
+
+/// The player's place, from the Lua.
+fn place_of(game: &Game) -> (f64, f64) {
+	let text = game.text("getSpecificPlayer(0):getX() .. ' ' .. getSpecificPlayer(0):getY()");
+	let mut parts = text.split(' ').map(|part| part.parse::<f64>().expect("a number"));
+	(parts.next().expect("x"), parts.next().expect("y"))
+}
+
+/// What our climb did: the update at which the state began, the one at which it ended and the places of the updates in it, counted from the press.
+#[derive(Debug, Default)]
+struct ClimbRun {
+	begin: Option<usize>,
+	end: Option<usize>,
+	path: Vec<(f64, f64)>,
+	end_place: (f64, f64),
+}
+
+fn run_climb_trial(
+	game: &mut Game,
+	trial: &StockClimb,
+) -> ClimbRun {
+	game.lua("PZR_WRESET(true, false, false) PZR_CTX = 0 PZR_CONTAINER = 0");
+	press_at_the_sill(game, trial.at, trial.facing, trial.updates as usize)
+}
+
+/// Stands the player at `at` facing east or west, presses E for `updates` updates and watches 200 more: when the climb state began and ended, and the places.
+fn press_at_the_sill(
+	game: &mut Game,
+	at: (f64, f64),
+	facing: &str,
+	updates: usize,
+) -> ClimbRun {
+	game.lua(&format!("local p = getSpecificPlayer(0) p:setX({}) p:setY({})", at.0, at.1));
+	game.frames(3);
+	game.frames_holding(4, facing_keys(facing));
+	game.frames(20);
+	let down = HeldGaitKeys {
+		interact: true,
+		..HeldGaitKeys::default()
+	};
+	let mut run = ClimbRun::default();
+	for update in 1..=updates + 200 {
+		let gait = if update <= updates {
+			down
+		} else {
+			HeldGaitKeys::default()
+		};
+		game.frames_with(1, HeldDirections::default(), gait);
+		let state = game.machine_state();
+		let climbing = state == "climbwindow";
+		if climbing && run.begin.is_none() {
+			run.begin = Some(update);
+		}
+		if run.begin.is_some() && run.end.is_none() {
+			run.path.push(place_of(game));
+			if !climbing {
+				run.end = Some(update);
+			}
+		}
+	}
+	run.end_place = place_of(game);
+	run
+}
+
+/// E held at an open window climbs through it on our client as in the stock: the same state began a hold's half second after the press, the climb lasts
+/// the same updates (within 2), and the player ends the same distance past the window's line.
+#[test]
+fn e_held_at_an_open_window_climbs_through_it_as_in_the_stock() {
+	let trials = golden_climbs();
+	if trials.is_empty() {
+		eprintln!("skipped: no golden run wi-interact with the climb trials under .local/golden/world_interaction");
+		return;
+	}
+	let Some(mut game) = started() else {
+		return;
+	};
+	game.lua("local p = getSpecificPlayer(0) p:setX(10724.5) p:setY(10266.5)");
+	game.frames(90);
+	game.lua(WINDOW_LUA);
+	let mut differing = Vec::new();
+	for trial in &trials {
+		let run = run_climb_trial(&mut game, trial);
+		let (Some((stock_begin, stock_end)), Some(begin), Some(end)) = (trial.span(), run.begin, run.end)
+		else {
+			differing.push(format!("{}: no climb: ours {run:?}", trial.tag));
+			continue;
+		};
+		let stock_length = stock_end - stock_begin;
+		let length = end - begin;
+		let stock_place = trial.rows[stock_end].0;
+		let off = (run.path.last().map_or(0.0, |place| place.0) - stock_place.0)
+			.hypot(run.path.last().map_or(0.0, |place| place.1) - stock_place.1);
+		eprintln!(
+			"{}: stock began at {stock_begin} and lasted {stock_length}, ours began at {begin} and lasted {length}; ends {:.3} from the stock's",
+			trial.tag, off
+		);
+		if length.abs_diff(stock_length) > 2 || begin.abs_diff(stock_begin) > 8 || off > 0.05 {
+			differing.push(format!("{}: stock {stock_begin}+{stock_length} ours {begin}+{length}, {off:.3} tile apart", trial.tag));
+		}
+	}
+	assert!(differing.is_empty(), "{}", differing.join("\n"));
+}
+
+/// E at a window with its glass broken (measured on the stock, 28 trials): a tap at a window whose glass is left does nothing and a hold climbs through it; a
+/// tap at a window whose glass is out climbs through at once; a plank across it stops both (shipped Lua handler, `climbThroughWindow` of the engine).
+#[test]
+fn e_at_a_broken_window_climbs_on_a_hold_when_the_glass_is_left_and_on_a_tap_when_it_is_out() {
+	let Some(mut game) = started() else {
+		return;
+	};
+	game.lua("local p = getSpecificPlayer(0) p:setX(10724.5) p:setY(10266.5)");
+	game.frames(90);
+	game.lua(WINDOW_LUA);
+	let room = (10724.6, 10266.5);
+	for (name, glass_out, updates, climbs, begin_at_most) in [
+		("glass left, a tap", false, 3, false, 0),
+		("glass left, a hold", false, 45, true, 36),
+		("glass out, a tap", true, 3, true, 16),
+		("glass out, a hold", true, 45, true, 36),
+	] {
+		game.lua(&format!(
+			"PZR_WRESET(true, false, false) local w = PZR_WINDOW() w:setSmashed(true) w:setGlassRemoved({glass_out}) PZR_CTX = 0"
+		));
+		let run = press_at_the_sill(&mut game, room, "E", updates);
+		eprintln!("{name}: {run:?}");
+		assert_eq!(run.begin.is_some(), climbs, "{name}: the climb {run:?}");
+		if let (Some(begin), Some(end)) = (run.begin, run.end) {
+			assert!(begin <= begin_at_most, "{name}: the climb began {begin} updates after the press");
+			assert!((82..=86).contains(&(end - begin)), "{name}: the climb lasted {} updates", end - begin);
+			assert!(run.end_place.0 > 10725.0, "{name}: the player ended on the far side: {:?}", run.end_place);
+		}
+	}
+	game.lua("local w = PZR_WINDOW() w:setSmashed(false) w:setGlassRemoved(false)");
+}

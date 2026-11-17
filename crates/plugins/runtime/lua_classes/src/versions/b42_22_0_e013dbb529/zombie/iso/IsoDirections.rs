@@ -32,7 +32,7 @@ pub fn build_over(client: &SharedClient) -> ClassDef {
 		.method("RotRight", &[INT], "IsoDirections", |c| turned(c, -c.int(0)))
 		.method("Rot180", &[], "IsoDirections", |c| turned(c, 4))
 		.method("isCardinal", &[], "boolean", |c| {
-			Ok(Return::Bool(place_of(&this_name(c, CLASS_NAME)?) % 2 == 0))
+			Ok(Return::Bool(place_of(&this_name(c, CLASS_NAME)?).is_multiple_of(2)))
 		})
 		.method("isDiagonal", &[], "boolean", |c| {
 			Ok(Return::Bool(place_of(&this_name(c, CLASS_NAME)?) % 2 == 1))

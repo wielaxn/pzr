@@ -469,7 +469,10 @@ pub(crate) fn step_play(
 	if let Some(body) = play.played_body() {
 		write_resource(runner, |state: &mut PlayedBodyState| state.set(body));
 	}
-	write_resource(runner, |sky: &mut PlayedSky| sky.0 = play.live_climate());
+	write_resource(runner, |sky: &mut PlayedSky| {
+		sky.climate = play.live_climate();
+		sky.weather = play.live_weather();
+	});
 	if let Some(items) = play.floor_items() {
 		write_resource(runner, |held: &mut PlayedFloorItems| held.set(items));
 	}

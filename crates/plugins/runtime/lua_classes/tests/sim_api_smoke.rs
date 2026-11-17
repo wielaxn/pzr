@@ -99,3 +99,17 @@ fn a_character_that_left_the_world_is_a_stale_handle_error_and_is_logged() {
 	assert!(error.message().contains("stale"), "{}", error.message());
 	assert!(!engine.log.borrow().is_empty(), "the refusal is also logged");
 }
+
+/// A character who has not exercised: every regularity and stiffness reads 0 and the regularity map is empty (measured on the stock with a new character), so the
+/// Fitness window can divide by a regularity and show a stiffness.
+#[test]
+fn a_character_who_has_not_exercised_reads_zero_regularity_and_stiffness() {
+	let results = eval(
+		"local p = IsoPlayer.new(getCell(), SurvivorFactory.CreateSurvivor(), 1, 1, 0)
+		 local fitness = p:getFitness()
+		 return fitness:getRegularity('squats'), fitness:getCurrentExeStiffnessTimer('arms'), fitness:getCurrentExeStiffnessInc('legs'),
+		        fitness:getRegularityMap():size()",
+	);
+	let numbers: Vec<_> = results.iter().map(|v| v.as_number()).collect();
+	assert_eq!(numbers, [Some(0.0), Some(0.0), Some(0.0), Some(0.0)]);
+}

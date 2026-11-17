@@ -493,8 +493,15 @@ pub fn remember_table(
 	tables.len() - 1
 }
 
+/// The text an element prints as: the class name and the element's number, so that every element has a text of its own.
+pub fn element_text(raw: u64) -> String {
+	format!("zombie.ui.UIElement@{raw:x}")
+}
+
 fn names(class: StateClass<ClientState>) -> StateClass<ClientState> {
 	class
+		// pzr:dev D750 an element prints as its class name and its number in hexadecimal, so that every element has a text of its own (the Escape menu keeps each element's shown state under that text); the stock prints the class name and its identity hash
+		.method("toString", &[], "String", |c| Ok(Return::Text(element_text(c.this_raw()?))))
 		.method("setUIName", &[TEXT], "void", |c| {
 			let name = c.text(0).unwrap_or_default().to_string();
 			write(c, |e| e.name = name)

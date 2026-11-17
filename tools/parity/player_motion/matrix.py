@@ -36,6 +36,12 @@ obstacle on either side (a state, node, clip or hit of a fence, tree, window, wa
 take pictures, before the first shot (the paused picture makes the next update a double step). A scenario whose stock keys differ from the script's keys,
 that is played through real key events (`keysmode_*`: 1 to 3 updates of delay per edge), or whose clean stretch is under MIN_UPDATES is left out and says why.
 
+Stock state differs: a stock run whose walk or run variable (`WalkSpeed` while walking, `RunSpeed` always; the log's `debug_vars`) is 0.1 or more under the fresh
+0.8 and 0.65 outside tree squares was played by a character that was not fresh (player-locomotion PL-B7: a wound the replay did not heal). The scenario is taken
+from another clean run of the same scenario when one reads fresh; when none does it is listed apart (`status` "stock_state", the table "stock state differs")
+and counts neither as match nor as differ. The sand squares (0.05 under, PL-B6) and the tree factor are not a wound. The stock's aim flag is the animator's
+`aim` variable.
+
 Python 3.11+, standard library only (numpy only for the optional pose check).
 """
 import argparse
@@ -117,7 +123,7 @@ SCENARIO_VALUES = ("crawl", "no_node", "net", "dist", "steady")
 INFORMATIONAL = ("steady",)        # reported, not part of the verdict: the stock's steady speed differs by direction by up to 1 percent and ours does not; the path error carries it into the verdict once it adds up        # compared once per scenario
 
 # How often the family occurs in the player's real play, most often first: the ranking of the report orders the differing families by this and by size.
-PLAY_ORDER = ["start", "stop", "turn", "release", "reversal", "sneak", "strafe", "circle", "adspam", "spam", "mash", "pivot", "recording"]
+PLAY_ORDER = ["start", "stop", "turn", "release", "reversal", "sneak", "strafe", "circle", "adspam", "spam", "mash", "pivot", "turnaudit", "recording"]
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------------------------
@@ -216,6 +222,8 @@ def classify(name, lines):
         return "spam", gait
     if name.startswith("mash_"):
         return "mash", gait
+    if name.startswith("ta_"):
+        return "turnaudit", name.split("_")[1]
     if name in sc.RECORDINGS:
         return "recording", gait
     return "other", gait
@@ -298,10 +306,43 @@ def read_run(path, settle):
         out.append({
             "su": su, "x": x, "y": y, "speed": speed, "body": line.get("body"), "facing": line.get("facing"), "keys": line.get("keys", "") or "",
             "flags": tuple(flag(vars_, n) for n in ("isTurning", "isTurning90", "isTurningAround")), "twist": twist,
-            "layers": layers, "root": anim.get("root_motion"), "state": anim.get("state") or "", "hit": line.get("hit"), "aim": bool(line.get("aim")),
+            "layers": layers, "root": anim.get("root_motion"), "state": anim.get("state") or "", "hit": line.get("hit"),
+            # the stock's log has no aim field of its own: its aim is the animator's `aim` variable
+            "aim": flag(vars_, "aim") if stock else bool(line.get("aim")),
             "gait": line.get("gait"), "sneak": bool(line.get("sneak")),
+            "walk_variable": number(vars_, "WalkSpeed"), "run_variable": number(vars_, "RunSpeed"), "walk_injury": number(vars_, "WalkInjury"),
+            "in_trees": flag(vars_, "inTrees"),
         })
     return header, end, out
+
+
+FRESH_WALK_VARIABLE, FRESH_RUN_VARIABLE = 0.8, 0.65     # the variables of a healthy, shod, unloaded character (PL-V1)
+STATE_DEFICIT = 0.1         # a stock run whose walk or run variable is this much under the fresh value outside tree squares was played by a character that was not fresh (PL-B7)
+
+
+def under_fresh(value, fresh):
+    return value is not None and fresh - value >= STATE_DEFICIT - 1e-4
+
+
+def state_deficit(r):
+    """Whether the stock's variables of this record are those of a wounded character. The run variable is read always; the walk variable only while the
+    character walks (while it runs the stock sets the walk variable to the run variable's value) and has no limping leg (a limp replaces it)."""
+    if under_fresh(r["run_variable"], FRESH_RUN_VARIABLE):
+        return True
+    walking = r["walk_variable"] is not None and r["run_variable"] is not None and abs(r["walk_variable"] - r["run_variable"]) > 1e-4
+    limping = abs(r["walk_injury"] or 0.0) > 0.1
+    return walking and not limping and under_fresh(r["walk_variable"], FRESH_WALK_VARIABLE)
+
+
+def first_state_deficit(records, end_u=None):
+    """The script update of the first record outside tree squares whose variables are those of a wounded character (the sand's 0.05 and the tree factor
+    are not it), None if there is none."""
+    for r in records:
+        if end_u is not None and r["su"] >= end_u:
+            break
+        if not r["in_trees"] and state_deficit(r):
+            return r["su"]
+    return None
 
 
 BLOCKED_STEADY = 10         # updates the keys, the flags and the live nodes stood unchanged before a drop of speed counts as a block
@@ -337,6 +378,12 @@ def obstacle_update(records, stock):
         first = obstacle_update_events(records, stock)
         return min(x for x in (blocked, first) if x is not None) if blocked is not None or first is not None else None
     return obstacle_update_events(records, stock)
+
+
+def clean_stretch_end(records):
+    """The script update the stock's clean stretch ends at: two updates before its first obstacle, the end of the run if there is none."""
+    obstacle = obstacle_update(records, True)
+    return None if obstacle is None else obstacle - OBSTACLE_MARGIN
 
 
 def obstacle_update_events(records, stock):
@@ -824,6 +871,13 @@ def compare_scenario(name, lines, runs, ours_path, ours_dir):
     _, _, ours = read_run(ours_path, settle)
     if not ours:
         return {**res, "status": "missing_ours", "reason": "our log has no updates"}
+    fresh = [c for c in clean if first_state_deficit(c[2], clean_stretch_end(c[2])) is None]
+    if not fresh:
+        first = min(first_state_deficit(c[2], clean_stretch_end(c[2])) for c in clean)
+        return {**res, "status": "stock_state", "first_deficit": first,
+                "reason": f"every clean stock run was played by a character whose walk or run variable is {STATE_DEFICIT} or more under the fresh value (from update {first}): a wound the harness did not heal (PL-B7)"}
+    clean = fresh
+    res["stock_clean_runs"] = len(clean)
     start = lines[0].get("start")
     header0 = clean[0][1]
     if start and header0.get("start_place") and math.hypot(header0["start_place"][0] - start[0], header0["start_place"][1] - start[1]) > 0.05:
@@ -1067,7 +1121,7 @@ def family_table(results):
         key = (r["family"], r["sub"])
         f = fam.setdefault(key, {"family": r["family"], "sub": r["sub"], "scenarios": 0, "match": 0, "differ": 0, "excluded": 0, "worst_pos": 0.0, "worst_net": 0.0,
                                  "worst_crawl": 0, "first": [], "names_differ": [], "large": 0, "visible": 0, "small": 0})
-        if r["status"] in ("excluded", "missing_ours"):
+        if r["status"] in ("excluded", "missing_ours", "stock_state"):
             f["excluded"] += 1
             continue
         f["scenarios"] += 1
@@ -1153,7 +1207,8 @@ def print_report(doc, out=sys.stdout, top=3):
       f"binary {'OLDER than' if meta.get('binary_older_than_sources') else 'newer than'} the sources); git status animation+player: {meta['git_status_animation_player']}")
     counted = [r for r in results if r["status"] in ("match", "differ")]
     w(f"{len(results)} scenarios with a stock golden: {len(counted)} compared ({sum(r['status'] == 'match' for r in counted)} match, {sum(r['status'] == 'differ' for r in counted)} differ), "
-      f"{sum(r['status'] == 'excluded' for r in results)} left out, {sum(r['status'] == 'missing_ours' for r in results)} without a run of ours")
+      f"{sum(r['status'] == 'excluded' for r in results)} left out, {sum(r['status'] == 'missing_ours' for r in results)} without a run of ours, "
+      f"{sum(r['status'] == 'stock_state' for r in results)} with a stock state that differs (neither match nor differ)")
     w()
     print_severity(results, w)
     w(f"{'family':9} {'sub':16} {'scen':>5} {'match':>5} {'differ':>6} {'large':>5} {'visible':>7} {'small':>5} {'left out':>8} {'worst pos':>10} {'worst net':>10} {'worst crawl':>11}")
@@ -1206,6 +1261,12 @@ def print_report(doc, out=sys.stdout, top=3):
             extra = f"; crawl {sv['crawl']['stock']}/{sv['crawl']['ours']}" if not sv["crawl"]["ok"] else ""
             extra += f"; net {sv['net']['stock']:.2f}/{sv['net']['ours']:.2f}" if not sv["net"]["ok"] else ""
             w(f"    {r['scenario']}: first {fd['variable'] if fd else '-'} at update {fd['update'] if fd else '-'}; outside: {vs}{extra}")
+    w()
+    stateful = [r for r in results if r["status"] == "stock_state"]
+    w(f"stock state differs ({len(stateful)}): the stock's character was not fresh (a walk or run variable {STATE_DEFICIT} or more under 0.8 and 0.65 outside tree squares, PL-B7); not compared, "
+      f"take the scenario again from a healed session")
+    for r in sorted(stateful, key=lambda r: (r["family"], r["scenario"])):
+        w(f"  {r['scenario']}: from update {r['first_deficit']}")
     w()
     left = [r for r in results if r["status"] in ("excluded", "missing_ours")]
     reasons = {}

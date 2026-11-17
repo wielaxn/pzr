@@ -1,0 +1,23 @@
+namespace = "ui"
+version = "0.1.0"
+description = "The widget library pzr.ui: windows, layout, theme and the built-in font, used by the debug tools and the fallback menu."
+
+[load]
+when = "demand"
+
+[lua]
+client = [
+	"lua/theme.lua",
+	"lua/text.lua",
+	"lua/protect.lua",
+	"lua/draw.lua",
+	"lua/layout.lua",
+	"lua/widget.lua",
+	"lua/container.lua",
+	"lua/label.lua",
+	"lua/button.lua",
+	"lua/scroll.lua",
+	"lua/layout_file.lua",
+	"lua/window.lua",
+	"lua/ui.lua",
+]

@@ -4,6 +4,7 @@
 use std::path::Path;
 
 use pz_actors::creation::auto_learn::AutoLearnTable;
+use pz_assets::InterfaceTextures;
 use pz_actors::trait_exclusions::close_exclusions;
 use pz_data::script::{read_all_script_files, script_sources};
 use pz_data::tables::TranslationTable;
@@ -50,7 +51,8 @@ impl DefinitionBook {
 		Ok((book, AutoLearnTable::from_recipes(&recipes.finish())))
 	}
 
-	/// C3: a trait whose script names no picture uses the picture of its name in the trait folder, or the generic one when the folder has none.
+	/// C3: a trait whose script names no picture uses the picture of its name in the trait folder, or the generic one when the folder has none (a picture
+	/// of the interface packs counts as in the folder: see `packed_trait_picture`).
 	fn use_default_trait_pictures(
 		&mut self,
 		folder: &Path,
@@ -73,6 +75,7 @@ impl DefinitionBook {
 			});
 			let file = own.map_or(GENERIC_TRAIT_PICTURE, String::as_str);
 			entry.texture_name = Some(format!("{TRAIT_PICTURE_FOLDER}/{file}"));
+			entry.default_picture = true;
 		}
 	}
 
@@ -154,4 +157,18 @@ impl DefinitionBook {
 			local_name(entry.type_id()) == given || local_name(entry.type_id()) == spelled
 		})
 	}
+}
+
+/// The texture the interface packs hold for a trait whose script names no picture: the `trait_` texture whose name spells the trait's identifier
+/// (`trait_gardener` for `base:gardener`), as a picture name the Lua can ask for; none when the packs hold none.
+pub fn packed_trait_picture(
+	textures: &InterfaceTextures,
+	type_id: &str,
+) -> Option<String> {
+	let wanted = local_name(type_id);
+	textures
+		.packed_names_starting(TRAIT_PICTURE_PREFIX)
+		.into_iter()
+		.find(|name| identifier_spelling(&name[TRAIT_PICTURE_PREFIX.len()..]) == wanted)
+		.map(|name| format!("{TRAIT_PICTURE_FOLDER}/{name}{PICTURE_SUFFIX}"))
 }

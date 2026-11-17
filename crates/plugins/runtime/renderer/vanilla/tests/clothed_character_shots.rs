@@ -108,6 +108,7 @@ fn the_clothed_character_at_four_facings() {
 				placement: placement(*angle),
 				footprint: loaded.footprint.clone(),
 				own_tile: (10, 20, 0),
+				shadow: None,
 			};
 			let posed = PosedBody::of(&to_draw, Some(&pose));
 			let picture = draw(&renderer, &[background()], &[posed]);

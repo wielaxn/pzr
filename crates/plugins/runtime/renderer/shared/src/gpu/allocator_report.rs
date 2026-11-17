@@ -76,7 +76,7 @@ fn groups_by_label(report: &wgpu::AllocatorReport) -> Vec<serde_json::Value> {
 		entry.1 += 1;
 	}
 	let mut groups: Vec<_> = by_label.into_iter().collect();
-	groups.sort_by(|a, b| b.1.0.cmp(&a.1.0));
+	groups.sort_by_key(|a| std::cmp::Reverse(a.1.0));
 	groups.truncate(GROUPS_PER_LINE);
 	groups
 		.into_iter()

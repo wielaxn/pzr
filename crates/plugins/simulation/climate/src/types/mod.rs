@@ -10,4 +10,3 @@ pub mod float_channel;
 pub mod float_channel_id;
 pub mod rgba;
 pub mod season_colour_key;
-pub mod weather_period;

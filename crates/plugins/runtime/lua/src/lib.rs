@@ -61,6 +61,7 @@ pub use pz_lua_classes::support::client::map_data_registry::{MapDataRegistry, Re
 pub use pz_lua_classes::support::client::started_world::{StartPlace, StartedWorld};
 pub use pz_lua_classes::support::client::zone_book::{ZoneBook, ZoneKind};
 pub use pz_lua_classes::support::loot::tables_reader::read_tables as read_loot_tables;
+pub use pz_lua_classes::support::close_failed_clips::CLOSE_FAILED_CLIPS;
 pub use pz_lua_classes::support::random_seed::random_seed_from;
 pub use pz_lua_classes::support::handles::{
 	CHARACTER_KIND, character_bits, character_of, handle_status,

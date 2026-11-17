@@ -33,6 +33,15 @@ impl StockKeyBindings {
 		}
 	}
 
+	/// The bindings as a running client holds them (the table its options screen edits), in place of a file's.
+	pub fn from_bindings(bindings: Vec<StockKeyBinding>) -> StockKeyBindings {
+		StockKeyBindings {
+			bindings,
+			path: None,
+			skipped_lines: Vec::new(),
+		}
+	}
+
 	/// The binding of an action, by the file's name for it; none when the file does not name it.
 	pub fn get(
 		&self,

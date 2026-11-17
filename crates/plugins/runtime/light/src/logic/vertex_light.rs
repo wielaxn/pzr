@@ -1,7 +1,14 @@
 //! The four floor vertex colours of a square (`spec/render/lighting-grid.md` LG3).
 
 use super::light::Light;
-use super::surroundings::LightSurroundings;
+use super::surroundings::{EdgeLight, LightSurroundings};
+
+/// Whether the squares on the two sides of an edge share the colour of a vertex: where light passes, not through a shut curtain (the wall behind a shut
+/// curtain stays black beside a lit room, measured at the garage's curtained window).
+// pzr:dev D721 a shut curtain does not join the squares beside it for the vertex colours (the stock leaves the wall behind it black beside a lit room); the daylight flow passes a third
+fn joins(edge: EdgeLight) -> bool {
+	edge == EdgeLight::Passes
+}
 
 /// The floor vertex colours of the square at (`x`, `y`): each the largest, per channel, of the light of the squares that share the corner and
 /// that no wall separates from the square (`colour_at` gives a square's colour, `None` for one that is not there).
@@ -20,7 +27,7 @@ pub fn floor_vertex_lights(
 	let own = colour_at(x, y).unwrap_or(Light::BLACK);
 	let joined = |offset: (i32, i32)| {
 		colour_at(x + offset.0, y + offset.1).filter(|_| {
-			surroundings.edge_between((x, y), (x + offset.0, y + offset.1)).lets_light_through()
+			joins(surroundings.edge_between((x, y), (x + offset.0, y + offset.1)))
 		})
 	};
 	let (north, east, south, west) = (joined((0, -1)), joined((1, 0)), joined((0, 1)), joined((-1, 0)));
@@ -33,12 +40,7 @@ pub fn floor_vertex_lights(
 			.filter(|_| {
 				let reached_from = |side: Option<Light>, offset: (i32, i32)| {
 					side.is_some()
-						&& surroundings
-							.edge_between(
-								(x + offset.0, y + offset.1),
-								(x + diagonal.0, y + diagonal.1),
-							)
-							.lets_light_through()
+						&& joins(surroundings.edge_between((x + offset.0, y + offset.1), (x + diagonal.0, y + diagonal.1)))
 				};
 				reached_from(side_x, across_x) || reached_from(side_y, across_y)
 			});
@@ -171,21 +173,14 @@ mod tests {
 		CORNERS.map(|[across_x, across_y, diagonal]| {
 			let joined = |offset: (i32, i32)| {
 				colour_at(x + offset.0, y + offset.1).filter(|_| {
-					surroundings
-						.edge_between((x, y), (x + offset.0, y + offset.1))
-						.lets_light_through()
+					joins(surroundings.edge_between((x, y), (x + offset.0, y + offset.1)))
 				})
 			};
 			let (side_x, side_y) = (joined(across_x), joined(across_y));
 			let diagonal_light = colour_at(x + diagonal.0, y + diagonal.1).filter(|_| {
 				let reached_from = |side: Option<Light>, offset: (i32, i32)| {
 					side.is_some()
-						&& surroundings
-							.edge_between(
-								(x + offset.0, y + offset.1),
-								(x + diagonal.0, y + diagonal.1),
-							)
-							.lets_light_through()
+						&& joins(surroundings.edge_between((x + offset.0, y + offset.1), (x + diagonal.0, y + diagonal.1)))
 				};
 				reached_from(side_x, across_x) || reached_from(side_y, across_y)
 			});

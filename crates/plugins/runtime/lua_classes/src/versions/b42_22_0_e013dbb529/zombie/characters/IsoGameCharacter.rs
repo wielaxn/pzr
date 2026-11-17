@@ -21,6 +21,7 @@ use crate::support::clothing_defense_members::clothing_defense_members;
 use crate::support::hand_members::hand_members;
 use crate::support::host::{Host, fail};
 use crate::support::params::{FLOAT, INT, class, nothing};
+use crate::support::path_members::path_members;
 use crate::support::recipe_members::recipe_members;
 use crate::support::sound::state::EmitterClass;
 use crate::support::target::{Square, Target};
@@ -48,6 +49,7 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 	let b = recipe_members(b);
 	let b = eating_members(b);
 	let b = window_task_members(b);
+	let b = path_members(b);
 	character_emitter(movement(b)).build()
 }
 
@@ -119,6 +121,9 @@ fn carrying(b: ClassBuilder) -> ClassBuilder {
 	})
 }
 
+/// The antibiotic strength working in a character no rule has dosed: none.
+const NO_ANTIBIOTIC_POWER: f32 = 0.0;
+
 /// The objects a character hands out, and its skills.
 fn skills_and_views(b: ClassBuilder) -> ClassBuilder {
 	b.method("getStats", &[], "Stats", |c| view(c, Target::Stats))
@@ -127,6 +132,11 @@ fn skills_and_views(b: ClassBuilder) -> ClassBuilder {
 		.method("getCharacterTraits", &[], "CharacterTraits", |c| view(c, Target::Traits))
 		.method("getDescriptor", &[], "SurvivorDesc", |c| view(c, Target::Descriptor))
 		.method("getBodyDamage", &[], "BodyDamage", |c| view(c, Target::BodyDamage))
+		// pzr:dev D1230 the antibiotic strength working in a character reads 0: no rule gives a dose of antibiotics a strength yet
+		.method("getReduceInfectionPower", &[], "float", |c| {
+			player(c)?;
+			Ok(Return::Float(NO_ANTIBIOTIC_POWER))
+		})
 		.method("getNutrition", &[], "Nutrition", |c| view(c, Target::Nutrition))
 		.method("getFitness", &[], "Fitness", |c| view(c, Target::Fitness))
 		.method("getPerkLevel", &[class("Perk")], "int", |c| {

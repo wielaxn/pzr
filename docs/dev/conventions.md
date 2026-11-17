@@ -31,6 +31,9 @@ this page covers how the code is written.
   of them and the design deliberately is not.
 - `unsafe` only in FFI and platform code (`pz-platform`, `pz-net` Steam loading, `pz-render-*`, and `pz-audio` in its one module `fmod::sys`, which calls the user's installed FMOD), each block with a
   comment on why it is sound. Simulation and domain crates use no `unsafe`.
+- **One hold of the shared terrain at a time on a thread** (2026-11-15): `SharedTerrain::read()` is a std `RwLock`, and a second read on a thread that already holds one waits behind
+  any writer that queued in between (the scene thread making chunks), so the thread waits for itself for good and the window stops answering. Code that holds a guard takes
+  what it needs from that guard and calls no helper that reads the terrain again. The gate is `cargo test -p pz-client --test world_menu` (the pointer test with a hammering writer).
 - Third-party crates: few, well-tested, added with a reason in the PR or commit. Check the licence of each. No
   crate that needs the game's files to build.
 - Dependencies between workspace crates follow the table in [architecture](../design/architecture.md). `xtask`
@@ -296,6 +299,7 @@ reached a good stopping point (the owner says when). The pass is done properly, 
 per category from stock traces (A5), then the drivers (A9) with the interface first, the volumes (A8) and the fallback mixer (A10);
 the plan and the order are in `docs/design/audio.md` and `docs/plans/agent-queue.md` ("Audio pass"). Until then:
 
+- **Owner lifted this for the character shadow, fringe and placement (2026-11-16) and asked for action animations and the display of primary and secondary held items next (2026-11-16): those passes start; sound hooks come from the animation events the stock fires, listed for the audio pass, not retrofitted.**
 - Work already running when the rule was made (2026-11-11) continues in full; the rule is for agents and passes started after it. No new player or character pass (player, animation, clothing, character look) starts: those areas wait for the audio pass so their
   sound hooks are designed with the traces and not retrofitted. Lighting, cut-away, vision, UI work, specs, harness and audit work with
   no player change continue.

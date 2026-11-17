@@ -207,6 +207,31 @@ impl ActiveErosion {
 	}
 }
 
+/// The noise that spreads the snow over the ground (spec `spec/render/weather-draw.md` WD10): the erosion's layered square noise, taken at the
+/// square's place inside a repeat of 256 squares, tenths. A picture asks it which squares carry snow at a snow target.
+pub struct SnowGroundNoise(pz_erosion::noise::LayeredNoise);
+
+/// The squares repeat the noise after this many.
+const SNOW_NOISE_PERIOD: i32 = 256;
+const SNOW_NOISE_DIVISOR: f32 = 10.0;
+
+impl SnowGroundNoise {
+	/// The noise of the built-in erosion tables; `None` when they do not load.
+	pub fn built_in() -> Option<SnowGroundNoise> {
+		pz_erosion::tables::SpecTables::built_in().ok().map(|tables| SnowGroundNoise(tables.square_noise))
+	}
+
+	/// The noise at the square `(x, y)`, from 0 to 1.
+	pub fn at(
+		&self,
+		x: i32,
+		y: i32,
+	) -> f32 {
+		let tenths = |v: i32| v.rem_euclid(SNOW_NOISE_PERIOD) as f32 / SNOW_NOISE_DIVISOR;
+		self.0.at(tenths(x), tenths(y))
+	}
+}
+
 #[cfg(test)]
 mod tests {
 	use super::*;

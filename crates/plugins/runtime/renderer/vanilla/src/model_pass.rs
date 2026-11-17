@@ -12,12 +12,13 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use pz_render_shared::character_model::{BodyModel, SkinPalette};
+use pz_render_shared::character_model::{BodyModel, SkinPalette, shadow_corners};
 use pz_render_shared::frame::KEY_RANGE;
 use pz_render_shared::gpu::GpuContext;
 use pz_render_shared::types::posed_body::PosedBody;
 use pz_render_shared::view::PixelRegion;
 
+use crate::shadow_pass::{ShadowDraw, ShadowPass, ShadowTarget};
 use crate::targets::{COLOUR_FORMAT, RGBA_BYTES, depth_format};
 use crate::world_pass::{LateViews, WorldViews};
 
@@ -102,6 +103,8 @@ pub struct BodyDraw<'a> {
 	/// Whether the body meets the late sprites' layers of a canvas.
 	pub meets_late_layers: bool,
 	pub lighting: BodyLighting,
+	/// The shadow on the ground, laid before the body; `None`: none.
+	pub shadow: Option<ShadowDraw<'a>>,
 }
 
 impl<'a> BodyDraw<'a> {
@@ -133,6 +136,16 @@ impl<'a> BodyDraw<'a> {
 			depth_origin,
 			meets_late_layers,
 			lighting: BodyLighting::FULL_AMBIENT,
+			shadow: body.shadow.as_ref().map(|shadow| ShadowDraw {
+				texture: &shadow.texture,
+				corners: shadow_corners(
+					&body.placement,
+					shadow.reach,
+					shadow.height_levels,
+					smallest_key,
+				),
+				strength: shadow.strength,
+			}),
 		}
 	}
 }
@@ -184,6 +197,34 @@ pub fn draw_bodies(
 	);
 }
 
+/// The pixels of the picture the body can change: its footprint's rectangle, cut to the picture and to the region drawn again.
+fn body_rect(
+	body: &BodyDraw<'_>,
+	target: &ModelTarget<'_>,
+) -> Option<(u32, u32, u32, u32)> {
+	let (x, y, w, h) = body.area;
+	let left = x.max(0);
+	let top = y.max(0);
+	let right = (x + w as i32).min(target.size.0 as i32);
+	let bottom = (y + h as i32).min(target.size.1 as i32);
+	if right <= left || bottom <= top {
+		return None;
+	}
+	let mut rect = (left as u32, top as u32, (right - left) as u32, (bottom - top) as u32);
+	if let Some(region) = target.region {
+		let (rl, rt) = (rect.0.max(region.x), rect.1.max(region.y));
+		let (rr, rb) = (
+			(rect.0 + rect.2).min(region.x + region.width),
+			(rect.1 + rect.3).min(region.y + region.height),
+		);
+		if rr <= rl || rb <= rt {
+			return None;
+		}
+		rect = (rl, rt, rr - rl, rb - rt);
+	}
+	Some(rect)
+}
+
 /// Samples a pixel the body is drawn with before they are resolved: the edges of the body blend as the stock's do (measured on the stock frames: about
 /// two and a half times as many partly covered pixels along the silhouette as a drawing with one sample gives).
 const SAMPLES: u32 = 4;
@@ -204,6 +245,8 @@ pub struct ModelPass {
 	offscreen: Option<Offscreen>,
 	/// What the late layers' bindings hold for a body that meets none: one texel of nothing.
 	no_late_layer: wgpu::TextureView,
+	/// The shadows on the ground, laid before each body.
+	shadows: ShadowPass,
 }
 
 struct GpuBody {
@@ -243,6 +286,7 @@ impl ModelPass {
 			})
 		};
 		ModelPass {
+			shadows: ShadowPass::new(context),
 			pipeline: make_pipeline(
 				device,
 				&module,
@@ -297,6 +341,7 @@ impl ModelPass {
 			if body.meshes.is_empty() {
 				continue;
 			}
+			self.lay_shadow(context, encoder, body, target, &canvas_depth, late);
 			// pzr:dev D125 all meshes of a character go into one picture of samples composed once over the world picture, with each mesh's tint and hue applied by the shader to its texture file
 			let size = (body.area.2, body.area.3);
 			if self.offscreen.as_ref().is_none_or(|have| have.size != size) {
@@ -366,6 +411,35 @@ impl ModelPass {
 		}
 	}
 
+	/// The body's shadow over the picture, in the rectangle the body's footprint covers.
+	fn lay_shadow(
+		&mut self,
+		context: &GpuContext,
+		encoder: &mut wgpu::CommandEncoder,
+		body: &BodyDraw<'_>,
+		target: &ModelTarget<'_>,
+		canvas_depth: &wgpu::TextureView,
+		late: Option<LateViews<'_>>,
+	) {
+		let (Some(shadow), Some(rect)) = (&body.shadow, body_rect(body, target)) else {
+			return;
+		};
+		self.shadows.record(
+			context,
+			encoder,
+			shadow,
+			&ShadowTarget {
+				colour: target.colour,
+				floor: target.floor,
+				size: target.size,
+				depth: canvas_depth,
+				depth_origin: body.depth_origin,
+				late,
+				rect,
+			},
+		);
+	}
+
 	/// The resolved body over the canvas, in the rectangle of the body (and the region, when only a part is drawn again): its depth and the stencil
 	/// number of its footprint where any sample was covered.
 	fn composite(
@@ -375,26 +449,12 @@ impl ModelPass {
 		body: &BodyDraw<'_>,
 		target: &ModelTarget<'_>,
 	) {
-		let (x, y, w, h) = body.area;
-		let left = x.max(0);
-		let top = y.max(0);
-		let right = (x + w as i32).min(target.size.0 as i32);
-		let bottom = (y + h as i32).min(target.size.1 as i32);
-		if right <= left || bottom <= top {
+		let Some(rect) = body_rect(body, target) else {
 			return;
-		}
-		let mut rect = (left as u32, top as u32, (right - left) as u32, (bottom - top) as u32);
-		if let Some(region) = target.region {
-			let (rl, rt) = (rect.0.max(region.x), rect.1.max(region.y));
-			let (rr, rb) = (
-				(rect.0 + rect.2).min(region.x + region.width),
-				(rect.1 + rect.3).min(region.y + region.height),
-			);
-			if rr <= rl || rb <= rt {
-				return;
-			}
-			rect = (rl, rt, rr - rl, rb - rt);
-		}
+		};
+		let (x, y, w, h) = body.area;
+		let (left, top) = (x.max(0), y.max(0));
+		let (right, bottom) = ((x + w as i32).min(target.size.0 as i32), (y + h as i32).min(target.size.1 as i32));
 		let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
 			label: Some("character composite"),
 			color_attachments: &[

@@ -25,9 +25,16 @@ const PLAIN_OPEN_STEP: i32 = 2;
 const DOUBLE_OPEN_STEP: i32 = 4;
 /// The step for one leaf of a garage door.
 const GARAGE_OPEN_STEP: i32 = 8;
-/// A double door has two leaves side by side; a garage door three. The leaves of a garage door stand within this many squares of the one asked.
-const GARAGE_REACH: i32 = 2;
+/// A double door has two leaves side by side.
 const DOUBLE_REACH: i32 = 1;
+/// A garage door is a row of two to six leaves (the map holds doors of two, three, four and five); the walk along a row stops at this many squares
+/// either way, whatever the map holds.
+const GARAGE_WALK_LIMIT: i32 = 8;
+/// The leaf numbers repeat for the open pictures (4 to 6): a leaf's place in its door is its number counted from the closed ones (1 to 3).
+const GARAGE_LEAF_NUMBERS: i32 = 3;
+/// The leaf that ends a garage door where the coordinate grows: the right leaf (3) of a door in a north edge, the left leaf (1) of a door in a west edge.
+const NORTH_DOOR_LAST_LEAF: i32 = 3;
+const WEST_DOOR_LAST_LEAF: i32 = 1;
 
 /// Where a door is: the square that holds its edge, its place in that square's list, and which of the square's two edges it is on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -185,38 +192,112 @@ pub fn other_leaves(
 	world: &dyn WorldView,
 	door: &DoorFound,
 ) -> Vec<DoorFound> {
-	let reach = match (door.sprite.double_leaf, door.sprite.garage_leaf) {
-		(Some(_), _) => DOUBLE_REACH,
-		(None, Some(_)) => GARAGE_REACH,
-		_ => return Vec::new(),
-	};
+	if door.sprite.double_leaf.is_some() {
+		return other_leaf_of_double_door(world, door).into_iter().collect();
+	}
+	if door.sprite.garage_leaf.is_some() {
+		return other_leaves_of_garage_door(world, door);
+	}
+	Vec::new()
+}
+
+/// The square `step` squares along the door's edge from the door's own.
+fn along_the_edge(
+	door: &DoorFound,
+	step: i32,
+) -> SquarePos {
+	let at = door.site.square;
+	if door.site.north {
+		SquarePos::new(at.x + step, at.y, at.z)
+	} else {
+		SquarePos::new(at.x, at.y + step, at.z)
+	}
+}
+
+fn other_leaf_of_double_door(
+	world: &dyn WorldView,
+	door: &DoorFound,
+) -> Option<DoorFound> {
+	[-DOUBLE_REACH, DOUBLE_REACH]
+		.into_iter()
+		.filter_map(|step| door_on_edge(world, along_the_edge(door, step), door.site.north))
+		.find(|candidate| is_partner_leaf(&door.sprite, &candidate.sprite))
+}
+
+/// Whether `other` is the other leaf of the pair `door` belongs to.
+fn is_partner_leaf(
+	door: &DoorSprite,
+	other: &DoorSprite,
+) -> bool {
+	match (door.double_leaf, other.double_leaf) {
+		(Some(mine), Some(theirs)) => partner_of_double_leaf(mine) == theirs,
+		_ => false,
+	}
+}
+
+/// Every other leaf of the garage door `door` is a leaf of: the row of leaves along its edge that the leaf numbers show to be one door, both ways
+/// from the leaf asked, in the same state of open and shut.
+fn other_leaves_of_garage_door(
+	world: &dyn WorldView,
+	door: &DoorFound,
+) -> Vec<DoorFound> {
 	let mut leaves = Vec::new();
-	for step in (-reach..=reach).filter(|step| *step != 0) {
-		let beside = if door.site.north {
-			SquarePos::new(door.site.square.x + step, door.site.square.y, door.site.square.z)
-		} else {
-			SquarePos::new(door.site.square.x, door.site.square.y + step, door.site.square.z)
-		};
-		let Some(candidate) = door_on_edge(world, beside, door.site.north) else {
-			continue;
-		};
-		if is_leaf_of(&door.sprite, &candidate.sprite) {
-			leaves.push(candidate);
+	for direction in [-1, 1] {
+		let mut previous = door.clone();
+		for step in 1..=GARAGE_WALK_LIMIT {
+			let beside = along_the_edge(door, direction * step);
+			let Some(candidate) = door_on_edge(world, beside, door.site.north) else {
+				break;
+			};
+			if !continues_the_garage_door(&previous, &candidate, direction) {
+				break;
+			}
+			leaves.push(candidate.clone());
+			previous = candidate;
 		}
 	}
 	leaves
 }
 
-/// Whether `other` is a leaf of the same door as `door`: the partner number of a double door's pair, or another number of a garage door's
-/// three on the same side of open and shut.
-fn is_leaf_of(
-	door: &DoorSprite,
-	other: &DoorSprite,
+/// Whether `next`, the square after `previous` going `direction` along the edge, holds a leaf of the same garage door in the same state: a door
+/// ends at its last leaf, the right one in a north edge and the left one in a west edge (the row grows the other way there), and the next door's
+/// first leaf stands right after it.
+fn continues_the_garage_door(
+	previous: &DoorFound,
+	next: &DoorFound,
+	direction: i32,
 ) -> bool {
-	match (door.double_leaf, other.double_leaf, door.garage_leaf, other.garage_leaf) {
-		(Some(mine), Some(theirs), _, _) => partner_of_double_leaf(mine) == theirs,
-		(_, _, Some(mine), Some(theirs)) => mine != theirs && (mine <= 3) == (theirs <= 3),
-		_ => false,
+	let (Some(previous_leaf), Some(next_leaf)) =
+		(previous.sprite.garage_leaf, next.sprite.garage_leaf)
+	else {
+		return false;
+	};
+	let same_state = is_closed_picture_number(previous_leaf) == is_closed_picture_number(next_leaf);
+	let first_in_row = if direction > 0 {
+		previous_leaf
+	} else {
+		next_leaf
+	};
+	let door_ends_after_first =
+		place_in_door(first_in_row) == last_leaf_where_the_row_grows(previous.site.north);
+	same_state && !door_ends_after_first
+}
+
+/// The leaf numbers 1 to 3 belong to a shut door's pictures, 4 to 6 to an open one's.
+fn is_closed_picture_number(leaf: i32) -> bool {
+	leaf <= GARAGE_LEAF_NUMBERS
+}
+
+/// A leaf's place in its door, 1 to 3, whether its picture is the shut or the open one.
+fn place_in_door(leaf: i32) -> i32 {
+	(leaf - 1) % GARAGE_LEAF_NUMBERS + 1
+}
+
+fn last_leaf_where_the_row_grows(north: bool) -> i32 {
+	if north {
+		NORTH_DOOR_LAST_LEAF
+	} else {
+		WEST_DOOR_LAST_LEAF
 	}
 }
 
@@ -263,7 +344,7 @@ pub fn toggle_facts<'a>(
 	toggler: &Toggler,
 	keys: &'a [i32],
 ) -> DoorToggleFacts<'a> {
-	// pzr:dev D515 no building of the world has a key number yet, no vehicle can block a door, and the leaves of a double or garage door are the neighbours along its edge with the partner leaf numbers (not measured), where the original takes the building's number, tests the vehicles and knows its leaves
+	// pzr:dev D515 no building of the world has a key number yet, no vehicle can block a door, and the leaves of a double door are its neighbour along the edge with the partner number and those of a garage door the row of leaves along the edge that the leaf numbers show to be one door (not measured), where the original takes the building's number, tests the vehicles and knows its leaves
 	let leaves = other_leaves(world, door);
 	let obstructed = is_obstructed(world, &door.site)
 		|| leaves.iter().any(|leaf| is_obstructed(world, &leaf.site));

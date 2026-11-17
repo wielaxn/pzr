@@ -18,6 +18,7 @@ use crate::support::item_creation_members::look_members;
 use crate::support::item_field_members::field_members;
 use crate::support::item_identity_members::identity_members;
 use crate::support::item_loaded_members::loaded_members;
+use crate::support::item_menu_members::item_menu_members;
 use crate::support::item_pane_members::{item_neutral_members, item_pane_members};
 use crate::support::item_script_value_members::item_script_value_members;
 use crate::support::item_script_members::item_script_members;
@@ -38,6 +39,7 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 	let b = item_script_value_members(b);
 	let b = item_pane_members(b);
 	let b = item_neutral_members(b);
+	let b = item_menu_members(b);
 	let b = item_tooltip_members(b);
 	let b = item_state_members(b);
 	let b = field_members(b);

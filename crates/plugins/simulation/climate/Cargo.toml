@@ -16,6 +16,9 @@ pz-stages = { path = "../../../libs/stages" }
 pz-time = { path = "../../core/time" }
 # The calendar date and the start-option mappings; a shared library (group A).
 pz-core = { path = "../../../libs/core" }
+# The host's local time: the strength of a front counts the hours to each day's midnight on the host's calendar, so a daylight-saving change
+# moves it (spec weather WP2). A shared library (group A).
+pz-log = { path = "../../../libs/log" }
 # The calendar of seasons (which season a date is in) and the tables behind it; a shared library (group A).
 pz-erosion = { path = "../../../libs/erosion" }
 

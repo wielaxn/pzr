@@ -44,7 +44,7 @@ pub struct TextureSize {
 
 impl TextureSize {
 	/// A whole picture file: no trim, the frame is the picture.
-	fn whole(
+	pub(crate) fn whole(
 		width: i32,
 		height: i32,
 	) -> TextureSize {
@@ -74,7 +74,7 @@ pub struct InterfaceTextures {
 }
 
 /// The number of the first live picture; the pictures of the install are numbered from 0 and never reach it.
-const LIVE_PICTURE_BASE: u32 = 0x8000_0000;
+pub const LIVE_PICTURE_BASE: u32 = 0x8000_0000;
 
 impl InterfaceTextures {
 	/// Reads the sizes of the interface packs and lists the picture files below `media` of the install. A pack that is missing is skipped,
@@ -150,6 +150,16 @@ impl InterfaceTextures {
 			pictures,
 			live: Mutex::new(Vec::new()),
 		}
+	}
+
+	/// The bare names of the pack textures that start with `prefix`, sorted.
+	pub fn packed_names_starting(
+		&self,
+		prefix: &str,
+	) -> Vec<String> {
+		let mut names: Vec<String> = self.packed.keys().filter(|name| name.starts_with(prefix)).cloned().collect();
+		names.sort();
+		names
 	}
 
 	/// Registers a picture the engine replaces while it runs; the number it is known by.

@@ -5,7 +5,10 @@ use std::fmt;
 use std::path::Path;
 
 use pz_world::types::Entities;
-use pz_world::{ErosionSetup, SquarePos, WorldBuilder, WorldMap, WorldRecipe, WorldSeed};
+use pz_world::edit::WorldEdit;
+use pz_world::{
+	ErosionSetup, ObjectKind, SquarePos, WorldBuilder, WorldMap, WorldRecipe, WorldSeed, WorldView,
+};
 
 /// Why the world could not be opened.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -48,4 +51,52 @@ pub fn add_roof_floors_over_player(
 	let player = SquarePos::new(square.0, square.1, square.2);
 	pz_world::roof_floors::add_roof_floors(world, &mut Entities::new(), player)
 		.map(|plan| plan.floors)
+}
+
+/// A curtain whose picture was changed: where it is and the picture it showed before.
+pub type ChangedCurtain = ((i32, i32, i32), String);
+
+/// Draws the curtains a golden run found drawn shut (a world starts with some curtains shut and the map holds every curtain open): the curtains
+/// changed before are shown as they were, then at each listed square the curtain object takes the shut picture named, which makes it shut for sight
+/// and light too. A square whose curtain already shows that picture, or that has none, is left alone. `changed` holds what this call changed, to
+/// give back to the next call; the number of curtains changed is returned.
+pub fn draw_curtains_shut(
+	world: &mut WorldMap,
+	curtains: &[((i32, i32, i32), String)],
+	changed: &mut Vec<ChangedCurtain>,
+) -> usize {
+	for (place, picture) in std::mem::take(changed) {
+		show_curtain(world, place, &picture);
+	}
+	for (place, picture) in curtains {
+		if let Some(before) = show_curtain(world, *place, picture) {
+			changed.push((*place, before));
+		}
+	}
+	changed.len()
+}
+
+/// Gives the curtain object of a square the picture named; the picture it showed, `None` when it has none or shows that one already.
+fn show_curtain(
+	world: &mut WorldMap,
+	(x, y, z): (i32, i32, i32),
+	picture: &str,
+) -> Option<String> {
+	let pos = SquarePos::new(x, y, z);
+	let sprite = world.tiles().id(picture)?;
+	let (index, before) = {
+		let square = world.square(pos)?;
+		let (index, curtain) = square
+			.objects()
+			.enumerate()
+			.find(|(_, o)| o.kind() == ObjectKind::Curtain && o.sprite() != sprite)?;
+		(index, world.tiles().name(curtain.sprite()).to_owned())
+	};
+	let edit = WorldEdit::ReplaceSprite {
+		pos,
+		index,
+		sprite,
+	};
+	world.editor(&mut Entities::new()).apply(&edit).ok()?;
+	Some(before)
 }

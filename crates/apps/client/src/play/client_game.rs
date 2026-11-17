@@ -3,11 +3,13 @@
 
 use std::sync::Arc;
 
+use pz_actors::placement::Position;
 use pz_lua_api::{CharacterDress, LuaEventErrors, LuaHost};
 use pz_render_shared::character_model::{BodySex, CharacterLook};
 use pz_render_shared::ecs::resources::played_body::PlayedBody;
 use pz_render_shared::floor_items::FloorItem;
 use pz_render_shared::lighting::LiveClimate;
+use pz_render_shared::weather::{LiveWeather, WeatherOptions};
 use pz_render_shared::projection::FollowedPosition;
 use pz_render_shared::world::SharedTerrain;
 use pz_session::{ChunkWindowWidth, Session, SessionRole, SessionSetup};
@@ -21,8 +23,9 @@ use crate::play::character_look::CharacterDresser;
 use crate::play::door_request::{DoorRequestFile, doors_near};
 use crate::play::game_floor_items::floor_items_of;
 use crate::play::game_sky::live_climate_of;
+use crate::play::game_weather::{WeatherSandbox, live_weather_of, weather_options};
 use crate::play::played_player::PlayedPlayer;
-use crate::play::player_plugins::{add_player_plugins, add_viewer_plugin};
+use crate::play::player_plugins::{add_path_follow, add_player_plugins, add_viewer_plugin};
 use crate::play::{Play, PlayInput, PlayedPlace};
 use crate::types::play_summary::PlaySummary;
 
@@ -47,6 +50,9 @@ pub struct ClientGame {
 	sex: BodySex,
 	/// The file a harness drops to have the doors near the player opened (`PZR_GAME_DOOR_FILE`).
 	door_requests: Option<DoorRequestFile>,
+	/// The sandbox values the weather is drawn under, and how the client's options and those values have it drawn.
+	weather_sandbox: WeatherSandbox,
+	weather_options: WeatherOptions,
 }
 
 impl ClientGame {
@@ -71,16 +77,29 @@ impl ClientGame {
 		let mut setup = session_setup(run);
 		// the sandbox values of this game: the screens' choice and the new-game default, not the cache folder's file
 		setup.sandbox = world.sandbox.clone();
+		let weather_sandbox = WeatherSandbox::of(&world.sandbox);
 		setup.climate = link.climate();
 		let animation = run.animation.then(|| load_player_animation(&run.window.install)).flatten();
 		let session = Session::start(&setup, world, |app| {
 			add_player_plugins(app, run, animation);
+			add_path_follow(app);
 			add_viewer_plugin(app);
 		})?;
-		let at = FollowedPosition {
-			x: f64::from(session.start_place.x) + SQUARE_CENTRE,
-			y: f64::from(session.start_place.y) + SQUARE_CENTRE,
-			level: f64::from(session.start_place.z),
+		// the character stands where the Lua made it: the centre of the start square for a new game, the saved place for a game that is continued
+		let own_place = link.local_player().and_then(|player| {
+			link.read_world(|world, _| world.get::<&Position>(player).ok().map(|place| *place)).flatten()
+		});
+		let at = match own_place {
+			Some(place) => FollowedPosition {
+				x: place.x,
+				y: place.y,
+				level: f64::from(place.level),
+			},
+			None => FollowedPosition {
+				x: f64::from(session.start_place.x) + SQUARE_CENTRE,
+				y: f64::from(session.start_place.y) + SQUARE_CENTRE,
+				level: f64::from(session.start_place.z),
+			},
 		};
 		let tick_rate = f64::from(setup.role.mode().tick_rate().per_second());
 		let window_width = session.window.width();
@@ -103,6 +122,8 @@ impl ClientGame {
 			dresser,
 			sex,
 			door_requests: DoorRequestFile::from_environment(),
+			weather_options: weather_options(&run.options.client, &weather_sandbox),
+			weather_sandbox,
 		})
 	}
 
@@ -262,12 +283,28 @@ impl Play for ClientGame {
 		self.played.game_speed().is_some_and(|speed| speed.is_paused())
 	}
 
+	fn follow_options(
+		&mut self,
+		options: &pz_options::ClientOptionsStore,
+	) {
+		let resources = &self.played.runner.resources;
+		if let Some(mut held) = resources.write::<pz_options::ClientOptionsStore>() {
+			*held = options.clone();
+		}
+		pz_options::ecs::option_setter::refresh_groups(resources, options);
+		self.weather_options = weather_options(options, &self.weather_sandbox);
+	}
+
 	fn scene_world(&self) -> Option<SharedTerrain> {
 		self.played.shared_world()
 	}
 
 	fn live_climate(&self) -> Option<LiveClimate> {
-		live_climate_of(&self.played.runner)
+		live_climate_of(&self.played.runner, &self.weather_sandbox, self.weather_options)
+	}
+
+	fn live_weather(&self) -> Option<LiveWeather> {
+		live_weather_of(&self.played.runner, self.weather_options)
 	}
 
 	fn floor_items(&self) -> Option<Vec<FloorItem>> {

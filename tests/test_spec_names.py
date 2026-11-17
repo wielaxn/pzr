@@ -145,6 +145,22 @@ class ClassificationTests(RepoCase):
         self.assertNotIn("IsoInsideString", b)
 
 
+class OwnFileTests(unittest.TestCase):
+    def test_a_path_that_ends_like_one_of_our_files_is_not_a_game_name(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            build_repo(root)
+            ours = root / "crates/demo/src/versions/b1/zombie/iso/IsoFoo.rs"
+            ours.parent.mkdir(parents=True)
+            ours.write_text("pub struct Foo;\n", encoding="utf-8")
+            (root / "spec/paths.md").write_text(
+                "The file `zombie/iso/IsoFoo.rs` is ours; `zombie/iso/IsoBar.rs` is not.\n", encoding="utf-8")
+            vocab = spec_names.Vocabulary.load(root)
+            names = {f.token for f in spec_names.scan(root, vocab) if f.path == "spec/paths.md"}
+            self.assertNotIn("zombie/iso/IsoFoo.rs", names)
+            self.assertIn("zombie/iso/IsoBar.rs", names)
+
+
 class PlacementTests(RepoCase):
     def outside(self, path):
         return {f.token for f in self.findings if f.kind == "A" and f.path == path and f.outside}

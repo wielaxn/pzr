@@ -45,6 +45,10 @@ pz-options = { path = "../../core/options" }
 # The number that pins the host's random seed is declared here, to the settings registry.
 pz-settings = { path = "../../core/settings" }
 pz-data-options = { path = "../../../libs/data-options" }
+# The players.db of a save folder: `checkSavePlayerExists` reads its rows, `getSaveInfo` lists them.
+pz-save = { path = "../../../libs/save" }
+# The local time of the load screen's `lastPlayed`.
+pz-log = { path = "../../../libs/log" }
 # Shared library (group A): the patched LuaJIT host has no world coupling.
 pz-lua = { path = "../../../libs/lua" }
 pz-core = { path = "../../../libs/core" }

@@ -51,11 +51,11 @@ MIN_TEXT_WORDS = 4
 
 COMMENT_BEFORE_TAG = re.compile(r"(//|/\*|#|--|^\s*\*)")
 TAG_START = re.compile(r"pzr:(?=[a-z])")
-TAG = re.compile(r"pzr:(?P<kind>[a-z]+)(?:\s+(?P<id>[A-Z]\d{3}))?(?:\s+(?P<text>.*))?$")
+TAG = re.compile(r"pzr:(?P<kind>[a-z]+)(?:\s+(?P<id>[A-Z]\d{3,4}))?(?:\s+(?P<text>.*))?$")
 NAMESPACE = re.compile(r"faithful(?:\.[a-z][a-z0-9_-]*)*$")
 PROOF_AT_END = re.compile(r"\([^()]+\)\.?$")
 PATH_IN_CELL = re.compile(r"`([^`]+)`")
-ROW_ID = re.compile(r"[QD]\d{3}$")
+ROW_ID = re.compile(r"[QD]\d{3,4}$")
 PATCH_MARK = re.compile(r"^\+.*pzr:", re.M)
 
 NEEDS_TAG_STATUS_WORDS = ("fixed", "built", "implemented", "introduced", "deviation", "corrected", "fix")

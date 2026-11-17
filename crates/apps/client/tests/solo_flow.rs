@@ -574,6 +574,84 @@ fn a_solo_start_goes_through_loading_into_the_game_and_back_to_the_menu() {
 	assert!(fired.iter().any(|name| name == "OnMainMenuEnter"));
 }
 
+/// The tutorial's start (the main menu's own call): no loading screen, no game, no save; one line says why and the menu is made again.
+const START_TUTORIAL: &str = "MainScreen.instance:startTutorial()";
+const TUTORIAL_LINE: &str = "the tutorial is not built yet: back to the main menu";
+const TUTORIAL_FRAME_LIMIT: u32 = 40;
+
+fn is_tutorial(session: &Session) -> bool {
+	session.host().lua().eval("return getCore():isTutorial()", "=check").unwrap()[0]
+		.as_bool()
+		.unwrap()
+}
+
+#[test]
+fn a_tutorial_start_builds_no_world_says_so_and_returns_to_the_menu() {
+	let Some(mut session) = Session::start() else {
+		return;
+	};
+	session.frames(30);
+	assert_eq!(session.host().screen(), Screen::MainMenu);
+	assert!(!is_tutorial(&session));
+	session.lua(START_TUTORIAL);
+	assert!(is_tutorial(&session), "the screens set the tutorial's game mode");
+	let mut asked_for_reset = false;
+	for _ in 0..TUTORIAL_FRAME_LIMIT {
+		session.step += 1;
+		let now = f64::from(session.step) * FRAME_MS;
+		let Frames::Host(host) = &mut session.frames else {
+			unreachable!("this session runs the host alone");
+		};
+		let report = host.run_frame(now).expect("a frame runs");
+		assert!(
+			matches!(report.screen, Screen::MainMenu),
+			"a tutorial start left the menu for {:?}",
+			report.screen
+		);
+		if report.reset.is_some() {
+			assert!(host.log_lines().iter().any(|line| line == TUTORIAL_LINE));
+			asked_for_reset = true;
+			break;
+		}
+	}
+	assert!(asked_for_reset, "a tutorial start did not return to the menu");
+}
+
+fn walk(folder: &std::path::Path) -> Vec<String> {
+	let Ok(entries) = std::fs::read_dir(folder) else {
+		return Vec::new();
+	};
+	entries
+		.flatten()
+		.flat_map(|entry| {
+			let path = entry.path();
+			let mut found = vec![path.display().to_string()];
+			found.extend(walk(&path));
+			found
+		})
+		.collect()
+}
+
+#[test]
+fn a_tutorial_start_in_the_client_enters_no_game_and_saves_nothing() {
+	let Some(mut session) = Session::start_with_game() else {
+		return;
+	};
+	session.frames(30);
+	session.lua(START_TUTORIAL);
+	session.frames(TUTORIAL_FRAME_LIMIT);
+	assert_eq!(session.host().screen(), Screen::MainMenu);
+	assert!(session.menu().current_game().is_none());
+	assert!(!is_tutorial(&session), "the menu made again is not the tutorial");
+	assert!(!session.cache.join("latestSave.ini").exists());
+	// the Lua's own call makes the world's folder; nothing is saved into it
+	let saved: Vec<_> = walk(&session.cache.join("Saves")).into_iter().filter(|path| std::path::Path::new(path).is_file()).collect();
+	assert!(saved.is_empty(), "a tutorial start saved files: {saved:?}");
+	session.press_through_the_screens(None);
+	session.finish_loading();
+	assert!(session.menu().current_game().is_some(), "a new game after the tutorial start is unchanged");
+}
+
 #[test]
 fn the_start_place_the_lua_wrote_is_a_point_of_the_occupations_list() {
 	// the unemployed default, an occupation with a list of its own in the install (police officers: houses and the station) and one whose lower-case name the

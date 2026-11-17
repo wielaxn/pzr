@@ -13,6 +13,7 @@ use super::load_events::{
 	EVENT_TICK_EVEN_PAUSED,
 };
 use super::local_player::fire_create_player;
+use super::save::{Autosave, save_player, save_world};
 use crate::logic::boot::collect_boot_garbage;
 use crate::logic::host::EventError;
 
@@ -34,6 +35,8 @@ pub enum Leave {
 pub struct GameScreen {
 	/// The number of completed updates: the argument of `OnTick` (B21).
 	pub updates: u64,
+	/// The clock of the autosave of the played character, started with the first update.
+	autosave: Option<Autosave>,
 }
 
 /// What one update gave.
@@ -71,7 +74,7 @@ pub fn update_game(
 ) -> Result<GameUpdate, LuaError> {
 	let mut update = GameUpdate::default();
 	if cx.client.flow.world_runs_updates.get() {
-		return update_leaving_only(cx);
+		return update_leaving_only(cx, screen);
 	}
 	if cx.client.flow.is_paused() {
 		update.errors.extend(cx.fire(EVENT_TICK_EVEN_PAUSED, &[Value::Number(0.0)])?);
@@ -91,11 +94,15 @@ pub fn update_game(
 
 /// The update of a game whose simulation fires the update events: a running game carries out the exit sequence the Lua asked for (B24); a paused one does
 /// nothing here.
-fn update_leaving_only(cx: &FlowContext<'_>) -> Result<GameUpdate, LuaError> {
+fn update_leaving_only(
+	cx: &FlowContext<'_>,
+	screen: &mut GameScreen,
+) -> Result<GameUpdate, LuaError> {
 	let mut update = GameUpdate::default();
 	if cx.client.flow.is_paused() {
 		return Ok(update);
 	}
+	autosave_player(cx, screen);
 	if let Some(leave) = asked_to_leave(cx) {
 		update.errors.extend(leave_game(cx)?);
 		update.leave = Some(leave);
@@ -103,8 +110,24 @@ fn update_leaving_only(cx: &FlowContext<'_>) -> Result<GameUpdate, LuaError> {
 	Ok(update)
 }
 
-/// The exit sequence: the world is saved and the game is over (B24).
+/// The character is written every ten seconds of wall time (LS26).
+fn autosave_player(
+	cx: &FlowContext<'_>,
+	screen: &mut GameScreen,
+) {
+	if !screen.autosave.get_or_insert_with(Autosave::start).due() {
+		return;
+	}
+	if let Err(why) = save_player(cx) {
+		cx.client.log_line(format!("the character was not saved: {why}"));
+	}
+}
+
+/// The exit sequence: the character and the world are saved, `OnSave` and `OnPostSave` fire and the game is over (B24, LS28).
 fn leave_game(cx: &FlowContext<'_>) -> Result<Vec<EventError>, LuaError> {
+	if let Err(why) = save_world(cx) {
+		cx.client.log_line(format!("the world was not saved: {why}"));
+	}
 	let mut errors = cx.fire(EVENT_SAVE, &[])?;
 	errors.extend(cx.fire(EVENT_POST_SAVE, &[])?);
 	cx.client.flow.in_game.set(false);

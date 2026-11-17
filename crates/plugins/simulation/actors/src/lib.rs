@@ -23,10 +23,14 @@ pub use ecs::components::character::{
 	capacity_traits, new_character,
 };
 pub use ecs::components::character_state::CharacterState;
-pub use ecs::components::character_variables::{CharacterVariables, ScriptVariable};
+pub use ecs::components::character_variables::{
+	ActionVariableChange, CharacterVariables, ScriptVariable,
+};
 pub use ecs::components::reported_action_events::ReportedActionEvents;
 pub use ecs::components::local_player::LocalPlayer;
+pub use ecs::components::path_goal::{PathGoal, PathProgress, PathTarget};
 pub use ecs::components::player_kind::PlayerKind;
+pub use ecs::components::window_climb::WindowClimb;
 pub use ecs::components::window_task::{WindowTask, WindowTaskKind};
 pub use ecs::components::zombie_kind::ZombieKind;
 pub use ecs::components::skills::Skills;

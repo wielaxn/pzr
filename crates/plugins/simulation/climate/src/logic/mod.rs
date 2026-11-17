@@ -4,9 +4,12 @@
 
 pub mod age;
 pub mod clock;
+pub mod day_calendar;
 pub mod day_of_year;
+pub mod day_season;
 pub mod error;
 pub mod hump;
+pub mod java_random;
 pub mod moon_phase;
 pub mod natural_climate;
 pub mod noise_offsets;
@@ -18,3 +21,5 @@ pub mod simplex_permutation;
 pub mod start_options;
 pub mod temperature_setting;
 pub mod tunables;
+pub mod view_distance;
+pub mod wind_angle;

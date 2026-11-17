@@ -90,9 +90,10 @@ fn food_reads(b: ClassBuilder) -> ClassBuilder {
 		.method("getPainReduction", &[], "int", |c| food_use_count(c, |f| f.pain_reduction()))
 }
 
-// pzr:dev D543 a food is never frozen and never tainted: no rule freezes a food or taints one yet
+// pzr:dev D543 a food is never frozen and never tainted, and its freezing time stays 0: no rule freezes a food or taints one yet
 fn food_states(b: ClassBuilder) -> ClassBuilder {
 	b.method("isFrozen", &[], "boolean", |_| Ok(Return::Bool(false)))
+		.method("getFreezingTime", &[], "float", |_| Ok(Return::Float(0.0)))
 		.method("isTainted", &[], "boolean", |_| Ok(Return::Bool(false)))
 }
 

@@ -52,6 +52,8 @@ pub struct Display {
 	context: GpuContext,
 	surface: wgpu::Surface<'static>,
 	config: wgpu::SurfaceConfiguration,
+	/// The present modes the surface offers, so the vertical sync can be switched while the window runs.
+	offered_present_modes: Vec<wgpu::PresentMode>,
 	pipeline: wgpu::RenderPipeline,
 	bind_group_layout: wgpu::BindGroupLayout,
 	/// The texture the view draws into, kept for the next picture of the same size.
@@ -104,6 +106,7 @@ impl Display {
 			context: context.clone(),
 			surface,
 			config,
+			offered_present_modes: capabilities.present_modes.clone(),
 			pipeline,
 			bind_group_layout,
 			picture_texture: None,
@@ -111,6 +114,20 @@ impl Display {
 			paced_by_display: present_mode == wgpu::PresentMode::Fifo,
 			last_present: None,
 		})
+	}
+
+	/// Switches the wait for the display's refresh on or off (the option `vsync`); the display keeps waiting when it offers no way not to.
+	pub fn set_vsync(
+		&mut self,
+		vsync: bool,
+	) {
+		let mode = choose_present_mode(&self.offered_present_modes, vsync);
+		if mode == self.config.present_mode {
+			return;
+		}
+		self.config.present_mode = mode;
+		self.paced_by_display = mode == wgpu::PresentMode::Fifo;
+		self.surface.configure(&self.context.device, &self.config);
 	}
 
 	/// The swapchain's size in pixels.

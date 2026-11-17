@@ -2,6 +2,12 @@
 
 #[path = "ClimateColorInfo.rs"]
 pub mod climate_color_info;
+#[path = "ClimateForecaster.rs"]
+pub mod climate_forecaster;
+#[path = "ClimateForecaster_DayForecast.rs"]
+pub mod climate_forecaster_day_forecast;
+#[path = "ClimateForecaster_ForecastValue.rs"]
+pub mod climate_forecaster_forecast_value;
 #[path = "ClimateManager.rs"]
 pub mod climate_manager;
 #[path = "ClimateManager_ClimateBool.rs"]
@@ -14,5 +20,13 @@ pub mod climate_manager_climate_float;
 pub mod climate_manager_day_info;
 #[path = "ClimateMoon.rs"]
 pub mod climate_moon;
+#[path = "ThunderStorm.rs"]
+pub mod thunder_storm;
+#[path = "ThunderStorm_ThunderCloud.rs"]
+pub mod thunder_storm_thunder_cloud;
 #[path = "WeatherPeriod.rs"]
 pub mod weather_period;
+#[path = "WeatherPeriod_StrLerpVal.rs"]
+pub mod weather_period_str_lerp_val;
+#[path = "WeatherPeriod_WeatherStage.rs"]
+pub mod weather_period_weather_stage;

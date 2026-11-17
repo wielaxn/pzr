@@ -163,6 +163,11 @@ impl Perk {
 		}
 	}
 
+	/// Whether the skill is a passive one, raised by the body's own use and not by practice (Fitness and Strength).
+	pub fn is_passive(self) -> bool {
+		matches!(self, Perk::Fitness | Perk::Strength)
+	}
+
 	/// The most experience the perk can hold: the total of level 10.
 	pub fn max_experience(self) -> f32 {
 		self.level_totals()[MAX_LEVEL]

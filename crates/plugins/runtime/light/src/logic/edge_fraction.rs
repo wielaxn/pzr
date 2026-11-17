@@ -3,9 +3,11 @@
 
 use super::flow::SIDE_STEPS;
 use super::light::Light;
-use super::surroundings::LightSurroundings;
+use super::surroundings::{EdgeLight, LightSurroundings};
 
-/// How many of its four side neighbours a square has that are seen, present and joined to it by an edge that lets light through.
+/// How many of its four side neighbours a square has that are seen, present and joined to it by an edge that lets light through (a shut curtain does
+/// not join: the squares behind one read black at the edge of what was seen, measured at the garage's curtained window).
+// pzr:dev D721 a shut curtain does not join a square to a seen neighbour (the stock reads black behind it), where the daylight flow passes a third
 pub fn seen_neighbours(
 	surroundings: &dyn LightSurroundings,
 	x: i32,
@@ -17,7 +19,7 @@ pub fn seen_neighbours(
 			let (nx, ny) = (x + dx, y + dy);
 			surroundings.has_square(nx, ny)
 				&& surroundings.is_seen(nx, ny)
-				&& surroundings.edge_between((x, y), (nx, ny)).lets_light_through()
+				&& surroundings.edge_between((x, y), (nx, ny)) == EdgeLight::Passes
 		})
 		.count() as u32
 }
@@ -42,6 +44,31 @@ pub fn apply_seen_fraction(
 #[cfg(test)]
 mod tests {
 	use super::*;
+
+	/// Two side by side squares, the left one seen, with a given edge between them.
+	struct Pair(EdgeLight);
+
+	impl LightSurroundings for Pair {
+		fn has_square(&self, x: i32, y: i32) -> bool {
+			(0..2).contains(&x) && y == 0
+		}
+		fn is_open_to_sky(&self, _: i32, _: i32) -> bool {
+			true
+		}
+		fn is_seen(&self, x: i32, _: i32) -> bool {
+			x == 0
+		}
+		fn edge_between(&self, _: (i32, i32), _: (i32, i32)) -> EdgeLight {
+			self.0
+		}
+	}
+
+	#[test]
+	fn a_shut_curtain_does_not_join_a_square_to_its_seen_neighbour() {
+		assert_eq!(seen_neighbours(&Pair(EdgeLight::Passes), 1, 0), 1);
+		assert_eq!(seen_neighbours(&Pair(EdgeLight::ThroughShutCurtain), 1, 0), 0);
+		assert_eq!(seen_neighbours(&Pair(EdgeLight::Stopped), 1, 0), 0);
+	}
 
 	#[test]
 	fn a_seen_square_keeps_its_ground() {

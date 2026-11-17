@@ -6,6 +6,7 @@ use crate::frame::{PictureMap, WorldRect};
 use crate::stopwatch::Stopwatch;
 use crate::types::canvas_depth::CanvasDepth;
 use crate::view::PixelRegion;
+use crate::weather::WeatherFrame;
 
 /// A world picture of a rectangle of the world, drawn and ready to be shown from.
 #[derive(Clone)]
@@ -19,6 +20,9 @@ pub struct Canvas {
 	pub area: WorldRect,
 	/// Drawn whole, not made from the held canvas by drawing again the part that changed.
 	pub whole: bool,
+	/// The weather's facts for this canvas (the fog rows, the player's building) in the canvas's pixels, with the channels of the moment it
+	/// was drawn; a played game's window lays the weather layers over the part it shows from these (`WeatherFrame::over_part`).
+	pub weather: Option<Arc<WeatherFrame>>,
 }
 
 /// The picture a window shows, as an exact picture of its camera would be made: what a canvas must agree with to stand in for it.

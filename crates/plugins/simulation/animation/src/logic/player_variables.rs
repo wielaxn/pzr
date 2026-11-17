@@ -97,6 +97,9 @@ pub fn player_defaults() -> AnimationVariables {
 	] {
 		variables.set_flag(flag, false);
 	}
+	// the knock-down nodes that react to a hit read it: the player's own is the text `false` (measured: with a movement key held the fall's knock-down
+	// plays the walking reaction clip and lasts 46 updates, with none the fall clip's 81)
+	variables.set_text("fromBehind", "false");
 	publish_traversal_variables(&mut variables);
 	variables
 }

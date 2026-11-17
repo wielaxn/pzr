@@ -20,14 +20,24 @@ pub enum Opening {
 	Door,
 	DoubleDoorLeft,
 	DoubleDoorRight,
-	/// A garage door: the piece is the door itself (it has no door object beside it).
-	GarageDoor,
+	/// A garage door: the piece is the door itself (it has no door object beside it). A door is three pieces wide; the tile says which one this is.
+	GarageDoorLeft,
+	GarageDoorMiddle,
+	GarageDoorRight,
 }
 
 impl Opening {
 	/// Whether the hole is a window's (its outline fades with the window, C18) and not a door's.
 	pub fn is_window(self) -> bool {
 		matches!(self, Opening::Window | Opening::DoubleWindowLeft | Opening::DoubleWindowRight)
+	}
+
+	/// Whether the hole is a garage door's.
+	pub fn is_garage_door(self) -> bool {
+		matches!(
+			self,
+			Opening::GarageDoorLeft | Opening::GarageDoorMiddle | Opening::GarageDoorRight
+		)
 	}
 }
 
@@ -46,6 +56,12 @@ pub enum ObjectRole {
 	},
 	/// A door or door frame: see-through on a cut square.
 	Door(Edge),
+	/// The open picture of a garage door's leaf: no wall piece, but the square is wall-like and is cut with its row (cutaway.md Terms, C8 d); on a cut square
+	/// it is a ghost like a cut door, with the outline of its doorway over it while the player could see through it.
+	OpenGarageDoor {
+		edge: Edge,
+		opening: Opening,
+	},
 	/// A window or window frame: see-through by distance on a cut square.
 	Window(Edge),
 	/// A curtain: it follows the window it hangs over, on its own square or the one beside it (C23).
@@ -74,6 +90,8 @@ const WINDOW_HOLE_PROPERTIES: [&str; 2] = ["WindowN", "WindowW"];
 const CUTAWAY_HINT_PROPERTY: &str = "CutawayHint";
 /// The tile property of a garage door piece (every leaf of every garage door has it).
 const GARAGE_DOOR_PROPERTY: &str = "GarageDoor";
+/// The tile flag of the picture of an open door.
+const OPEN_DOOR_FLAG: &str = "open";
 const RUG_SHEET_PREFIX: &str = "floors_rugs_";
 const TRANSPARENT_WALL_PROPERTIES: [&str; 3] = ["WallNTrans", "WallWTrans", "WallNWTrans"];
 const DOOR_SHEET_PREFIX: &str = "fixtures_doors_";
@@ -110,6 +128,12 @@ pub fn role_of(
 	}
 	if let Some(piece) = wall_piece_role(sprite) {
 		return piece;
+	}
+	if matches!(kind, Some(ObjectKind::Door)) && is_open_garage_leaf(sprite) {
+		return ObjectRole::OpenGarageDoor {
+			edge: edge_of(sprite, true),
+			opening: garage_opening_of(sprite),
+		};
 	}
 	if matches!(kind, Some(ObjectKind::Door)) || name.starts_with(DOOR_SHEET_PREFIX) {
 		return ObjectRole::Door(edge_of(sprite, true));
@@ -169,7 +193,7 @@ fn opening_of(
 		});
 	}
 	if sprite.property(GARAGE_DOOR_PROPERTY).is_some() {
-		return Some(Opening::GarageDoor);
+		return Some(garage_opening_of(sprite));
 	}
 	if !has_any(sprite, &DOOR_WALL_PROPERTIES) {
 		return None;
@@ -179,6 +203,20 @@ fn opening_of(
 		Some("DoubleDoorRight") => Opening::DoubleDoorRight,
 		_ => Opening::Door,
 	})
+}
+
+/// Which piece of its door a garage door's leaf is, by the cut shape its hint names.
+fn garage_opening_of(sprite: &Sprite) -> Opening {
+	match sprite.property(CUTAWAY_HINT_PROPERTY) {
+		Some("GarageDoorMiddle") => Opening::GarageDoorMiddle,
+		Some("GarageDoorRight") => Opening::GarageDoorRight,
+		_ => Opening::GarageDoorLeft,
+	}
+}
+
+/// Whether the picture is the open one of a garage door's leaf (a shut leaf is a wall piece).
+fn is_open_garage_leaf(sprite: &Sprite) -> bool {
+	sprite.property(GARAGE_DOOR_PROPERTY).is_some() && sprite.has_flag(OPEN_DOOR_FLAG)
 }
 
 /// A curtain (tile types `curtainN`, `curtainW`, `curtainE`, `curtainS`) hangs over a window on its wall edge; on the east and south sides

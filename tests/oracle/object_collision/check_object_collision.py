@@ -40,7 +40,7 @@ def read_stock(path):
     """Per scenario: the rows of its last run, its probe rows and near-object count (they come before the run's header in the file)."""
     folder = Path(path)
     file = folder / "mod_output.jsonl" if folder.is_dir() else folder
-    out, pending_squares, pending_near = {}, {}, {}
+    out, pending_squares, pending_near, pending_windows = {}, {}, {}, {}
     for text in file.read_text(errors="replace").splitlines():
         try:
             row = json.loads(text)
@@ -51,8 +51,11 @@ def read_stock(path):
             pending_squares.setdefault(scn, []).append(row)
         elif kind == "pmv":
             pending_near[scn] = row
+        elif kind == "pmw":
+            pending_windows.setdefault(scn, []).append(row)
         elif kind == "pmh":
-            out[scn] = {"rows": [], "complete": False, "squares": pending_squares.pop(scn, []), "near": pending_near.pop(scn, None), "head": row}
+            out[scn] = {"rows": [], "complete": False, "squares": pending_squares.pop(scn, []), "near": pending_near.pop(scn, None), "head": row,
+                         "windows": pending_windows.pop(scn, [])}
         elif kind == "pm" and scn in out:
             out[scn]["rows"].append(row)
         elif kind == "pme" and scn in out:
@@ -141,13 +144,14 @@ def main():
                          "expect": target.get("expect"), "facing": target.get("facing"), "stock": sv[0], "stock_best": sv[1], "stock_stop": sv[3], "stock_collided": flags, "stock_collided_object": collided if run and run["rows"] else [],
                          "stock_states": [s for s in states if s] if run and run["rows"] else [], "ours": ov[0], "ours_best": ov[1], "ours_stop": ov[3],
                          "stock_squares": [{k: q.get(k) for k in ("x", "y", "objs", "fl", "free", "blockedTo", "testCollide", "mov", "veh")} for q in (run["squares"] if run else [])],
-                         "stock_near": run["near"] if run else None})
+                         "stock_near": run["near"] if run else None, "stock_windows": run["windows"] if run else []})
     for r in rows_out:
         best = "" if r["stock_best"] is None else f"{r['stock_best']:+.2f}"
         obest = "" if r["ours_best"] is None else f"{r['ours_best']:+.2f}"
         flag = "" if r["stock"] == r["ours"] else "  <-- differs"
         data = "" if not r["expect"] else f" data {r['expect']:5s}"
-        print(f"{r['scenario']:52s} stock {r['stock']:5s} {best:>6s} {r['stock_collided']:>4s}  ours {r['ours']:5s} {obest:>6s}{data}{flag}")
+        windows = " win " + ",".join(f"{w['op']}:{'ok' if w.get('found') and not w.get('errors') else 'ERR'}:open={w.get('open')}:smashed={w.get('smashed')}" for w in r["stock_windows"]) if r["stock_windows"] else ""
+        print(f"{r['scenario']:52s} stock {r['stock']:5s} {best:>6s} {r['stock_collided']:>4s}  ours {r['ours']:5s} {obest:>6s}{data}{windows}{flag}")
     if args.json:
         args.json.write_text(json.dumps(rows_out, indent=1) + "\n")
     differ = sum(1 for r in rows_out if r["stock"] != r["ours"])

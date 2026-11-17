@@ -54,6 +54,11 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 				.map_err(fail)?;
 			nothing()
 		})
+		.method("getPerkBoost", &[class("Perk")], "int", |c| {
+			let (handle, perk) = (c.this_character()?, c.perk_arg(0)?);
+			let skills: Skills = c.host.world()?.part(handle).map_err(fail)?;
+			Ok(Return::Int(i64::from(skills.profession().boost_level(perk))))
+		})
 		.method("getMultiplier", &[class("Perk")], "float", |c| {
 			let (handle, perk) = (c.this_character()?, c.perk_arg(0)?);
 			let skills: Skills = c.host.world()?.part(handle).map_err(fail)?;

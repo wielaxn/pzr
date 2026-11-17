@@ -59,11 +59,15 @@ struct Filling<'x, 'y, 'z> {
 	bags_stay_empty: bool,
 }
 
-/// Fills the container by the rules and marks it explored (LT1, LT3): items are added to what it holds, the way a respawn adds them.
+/// Fills the container by the rules and marks it explored (LT1, LT3): items are added to what it holds, the way a respawn adds them. A container that
+/// stands on no square, such as the inside of a key ring or a bag, gets nothing and keeps its explored flag (L21, measured by `inv_inner_fill`).
 pub fn fill_container(
 	c: &Ctx<'_, '_>,
 	container: ContainerId,
 ) -> Result<(), Exception> {
+	if c.host.container_places().square(container).is_none() {
+		return Ok(());
+	}
 	let environment = c.host.world()?.item_data().map_err(fail)?;
 	let world_age_hours = c.host.world()?.item_age().0;
 	let client = c.host.client();

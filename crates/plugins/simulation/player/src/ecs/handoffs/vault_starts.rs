@@ -7,7 +7,7 @@ use crate::logic::gait::Gait;
 use crate::types::{VaultOutcome, VaultTravel};
 
 /// A vault that begins in this tick.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct VaultStart {
 	pub travel: VaultTravel,
 	pub outcome: VaultOutcome,

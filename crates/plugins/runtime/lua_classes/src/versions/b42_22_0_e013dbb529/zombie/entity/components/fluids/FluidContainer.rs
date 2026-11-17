@@ -142,8 +142,32 @@ fn properties_of_content(c: &Ctx<'_, '_>) -> Result<Return, Exception> {
 	Ok(Return::Value(Value::Table(table)))
 }
 
+/// The kinds of fluid that make a water source (a drink from a tap or a pour onto the ground): clean and tainted water.
+const WATER_FLUIDS: [&str; 2] = ["Water", "TaintedWater"];
+
+/// Whether the item's own container may be emptied by the player: its script says it is open (`Opened`, default true); a free-standing container may.
+fn can_player_empty(c: &Ctx<'_, '_>) -> Result<bool, Exception> {
+	let Target::ItemFluids(item) = c.this()? else {
+		return Ok(true);
+	};
+	let world = c.host.world()?;
+	Ok(world.items().item(item).facts().fluid_container().is_none_or(|facts| facts.opened))
+}
+
+/// Whether the container holds something and all of it is water.
+fn is_water_only(c: &Ctx<'_, '_>) -> Result<bool, Exception> {
+	with_container(c, |container, book| {
+		let kinds = container.entries();
+		!kinds.is_empty() && kinds.iter().all(|entry| WATER_FLUIDS.contains(&book.info(entry.fluid).name.as_str()))
+	})
+}
+
 fn tank_reads(b: ClassBuilder) -> ClassBuilder {
-	b.method("getProperties", &[], "FluidProperties", properties_of_content)
+	// pzr:dev D749 no fluid container is part of a moveable that spans several squares: the question answers no
+	b.method("isMultiTileMoveable", &[], "boolean", |_| Ok(Return::Bool(false)))
+		.method("canPlayerEmpty", &[], "boolean", |c| Ok(Return::Bool(can_player_empty(c)?)))
+		.method("isWaterOnlySource", &[], "boolean", |c| Ok(Return::Bool(is_water_only(c)?)))
+		.method("getProperties", &[], "FluidProperties", properties_of_content)
 		// pzr:dev D410 a fluid container has no drink sound of its own: the custom drink sound reads as none (the audio pass)
 		.method("getCustomDrinkSound", &[], "String", |_| Ok(Return::Null))
 		.method("getFilledRatio", &[], "float", |c| {

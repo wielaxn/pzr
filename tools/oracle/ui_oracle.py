@@ -85,6 +85,16 @@ def prepare_client(cli, args):
     if args.solo:
         cfg.append("solo|1")
     (cli / "Lua" / "pzr_ui.txt").write_text("\n".join(cfg) + "\n")
+    if args.seed_save:
+        seed_save(cli, Path(args.seed_save))
+
+
+def seed_save(cli, folder):
+    """Puts a world folder under Saves/Apocalypse of the profile, and names it in latestSave.ini, so that the menu starts with one saved game (a stock folder, or
+    one of ours to see whether the stock loads it)."""
+    target = cli / "Saves" / "Apocalypse" / folder.name
+    shutil.copytree(folder, target)
+    (cli / "latestSave.ini").write_text(f"{folder.name}\nApocalypse\n")
 
 
 class InputPresser(threading.Thread):
@@ -223,6 +233,7 @@ def parse_args():
     ap.add_argument("--wait-foreign", type=int, default=0)
     ap.add_argument("--run-id")
     ap.add_argument("--keep-scratch", action="store_true")
+    ap.add_argument("--seed-save", metavar="DIR", help="a world folder copied to Saves/Apocalypse/<its name> of the profile before the start, and named in latestSave.ini")
     ap.add_argument("--accept-tos", action="store_true")
     ap.add_argument("--audio-trace", metavar="FILE", help="record the client's FMOD calls to FILE (tools/audio/trace_shim, `pzr-audio-trace/1`): the shim is preloaded "
                     "into the client's JVM, forces FMOD's no-sound output, and the game keeps its default volumes so it plays what it would; "

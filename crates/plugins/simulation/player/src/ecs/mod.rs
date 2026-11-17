@@ -2,6 +2,7 @@
 
 pub mod components;
 pub mod handoffs;
+pub mod path_follow_plugin;
 pub mod plugin;
 pub mod resources;
 pub mod systems;

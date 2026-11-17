@@ -106,3 +106,12 @@ The aim pan of the live client against the stock's model: right button held at p
 ## `wear_drawn.py` (2026-11-15, task WEAR-LIVE)
 
 The live game behind the menu's Play on a private display: the played character puts a jacket on and takes its trousers off through the shipped wear and take-off actions (driver `tests/oracle/ui/wear_game_driver.lua`, commands `wear TYPE` and `takeoff LOCATION`), and the window's own pictures must show it. Checks: `still` (two pictures of the still body differ in at most 200 pixels of the body box by more than 20 grey levels), `jacket` and `trousers` (the box changes in at least 400 pixels and the worn list says so), `outside` (the world outside the box is the same). Last run: still 47, jacket 934, trousers 808, outside 75 and 40 pixels. `python3 tools/parity/client_window/wear_drawn.py [--out DIR]` (client lock, `-nosound`, private Xvfb).
+
+## sandbox_screen.py (2026-11-15)
+
+`python3 tools/parity/client_window/sandbox_screen.py [--out DIR] [--profile release|dev]`: the client on a private Xvfb is taken to the sandbox screen of the Custom Sandbox choice (driver `tests/oracle/ui/sandbox_screen_driver.lua`, the new-game screens' own calls) and the pictures of pages 1 and 2 are taken (`sandbox_page1.png`, `sandbox_page2.png`). The stock's pictures of the same names come from `python3 tools/oracle/ui_oracle.py --accept-tos --script tests/oracle/ui/probes/SB_sandbox_screen.lua` (shots in `.local/ui/<label>-<run id>/shots/`); on 2026-11-15 page 1 has no pixel off by more than 32 and page 2 has 130 (one row of the version line). Checked by eye and by a pixel difference; not in the runner.
+
+
+## right_click_menus.py (regression gate of 2026-11-16)
+
+`python3 tools/parity/client_window/right_click_menus.py [--debug] [--no-lock] [--out DIR]`: the real window, real X right clicks on the door, the first inventory row and open ground, fresh, with the health panel open (each tab, its body), and after it closed; checks the driver's entries, the picture difference (the menu is drawn) and the client log's Lua errors. Driver `tests/oracle/ui/right_click_driver.lua`. `--debug` runs the client with `-debug` (red until the health panel's Lua errors are gone). The headless twin is `crates/apps/client/tests/world_menu.rs`.

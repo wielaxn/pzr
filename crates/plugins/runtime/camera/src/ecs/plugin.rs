@@ -11,11 +11,13 @@ use pz_input::{InputPlugin, IntoAction, ResourceInputMap};
 use pz_platform::WindowPlugin;
 use pz_stages::FrameStage;
 
+use crate::ecs::live_options::BoundClientKeys;
 use crate::ecs::resources::aim_input::AimInput;
 use crate::ecs::resources::follow::{CameraWorld, FollowedCharacter};
 use crate::ecs::resources::frame::CameraFrame;
 use crate::ecs::resources::options::CameraOptions;
 use crate::ecs::resources::pan_memory::PanMemory;
+use crate::ecs::resources::interface_wheel::InterfaceWheel;
 use crate::ecs::resources::right_button_hold::RightButtonHold;
 use crate::ecs::resources::surface::ViewSurface;
 use crate::ecs::systems::choose_auto_zoom_target::choose_auto_zoom_target;
@@ -126,6 +128,7 @@ impl Plugin for ClientControlsPlugin {
 				);
 			}
 		}
+		ctx.resources.insert(BoundClientKeys(self.keys.clone().unwrap_or_else(KeyBindings::stock)));
 		self.insert_stock_camera(ctx);
 		self.add_viewer_systems(ctx);
 		add_stock_systems(ctx);
@@ -155,6 +158,7 @@ impl ClientControlsPlugin {
 		ctx.resources.insert(PanMemory::default());
 		ctx.resources.insert(AimInput::default());
 		ctx.resources.insert(RightButtonHold::default());
+		ctx.resources.insert(InterfaceWheel::default());
 		ctx.resources.insert(CameraFrame::default());
 	}
 

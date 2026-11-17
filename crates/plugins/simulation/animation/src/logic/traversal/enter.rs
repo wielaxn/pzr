@@ -4,16 +4,17 @@
 //! TF11); entering keeps it and says `success` when none was set.
 
 use super::state_effects::{
-	is_fence, is_knocked_down, is_ladder, is_ladder_down, is_rope, is_wall, is_window,
+	is_fence, is_get_up, is_knocked_down, is_ladder, is_ladder_down, is_rope, is_wall, is_window,
 };
 use super::variables::{
-	CLIMB_FENCE_FINISHED, CLIMB_FENCE_OUTCOME, CLIMB_FENCE_READY_TO_RUN, CLIMB_FENCE_STARTED,
+	GET_UP_QUICK, GET_UP_WALK, CLIMB_FENCE_FINISHED, CLIMB_FENCE_OUTCOME, CLIMB_FENCE_READY_TO_RUN, CLIMB_FENCE_STARTED,
 	CLIMB_FENCE_STRUGGLE, CLIMB_LADDER_END, CLIMB_LADDER_LOOP, CLIMB_ROPE, CLIMB_WINDOW_END,
 	CLIMB_WINDOW_FINISHED, CLIMB_WINDOW_GET_UP_BACK, CLIMB_WINDOW_GET_UP_FRONT,
 	CLIMB_WINDOW_OUTCOME, CLIMB_WINDOW_STARTED, CLIMBING_FENCE, LADDER_DIRECTION, LADDER_MOVE_DOWN,
 	ON_FLOOR, SUCCESS, VAULT_OVER_RUN, VAULT_OVER_SPRINT, turn_off,
 };
 use crate::ecs::components::animation_variables::AnimationVariables;
+use pz_player::HeldKeys;
 
 const RUNNING: &str = "isRunning";
 const SPRINTING: &str = "isSprinting";
@@ -23,6 +24,7 @@ const LADDER_DOWN_DIRECTION: &str = "Down";
 /// Sets the variables of the state the machine has entered; a state that is not a traversal state sets nothing.
 pub fn enter_state(
 	state: &str,
+	held: HeldKeys,
 	variables: &mut AnimationVariables,
 ) {
 	if is_fence(state) {
@@ -38,7 +40,19 @@ pub fn enter_state(
 	} else if is_knocked_down(state) {
 		// The character lies on the floor: the get-up after a heavy landing is chosen by it (TV26, TV28).
 		variables.set_flag(ON_FLOOR, true);
+	} else if is_get_up(state) {
+		enter_get_up(held, variables);
 	}
+}
+
+/// TV28: the get-up goes on walking when a movement key is held and quickly when the run is held, which chooses the scramble
+/// clip that ends in the walk or in the run. The keys are the ones held now: a vault keeps the gait it had, not the keys.
+fn enter_get_up(
+	held: HeldKeys,
+	variables: &mut AnimationVariables,
+) {
+	variables.set_flag(GET_UP_WALK, held.moving);
+	variables.set_flag(GET_UP_QUICK, held.hurrying);
 }
 
 /// The outcome the starter set, or `success`.

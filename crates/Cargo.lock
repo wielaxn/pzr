@@ -9,6 +9,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "320119579fcad9c21884f5c4861d16174d0e06250625266f50fe6898340abefa"
 
 [[package]]
+name = "ahash"
+version = "0.8.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "5a15f179cd60c4584b8a8c596927aadc462e27f2ca70c04e0071964a73ba7a75"
+dependencies = [
+ "cfg-if",
+ "once_cell",
+ "version_check",
+ "zerocopy",
+]
+
+[[package]]
 name = "aho-corasick"
 version = "1.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -732,6 +744,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "fallible-iterator"
+version = "0.3.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2acce4a10f12dc2fb14a218589d4f1f62ef011b2d0cc4b3cb1bba8e94da14649"
+
+[[package]]
+name = "fallible-streaming-iterator"
+version = "0.1.9"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7360491ce676a36bf9bb3c56c1aa791658183a54d2744120f27285738d90465a"
+
+[[package]]
 name = "fastrand"
 version = "2.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -947,6 +971,15 @@ dependencies = [
 
 [[package]]
 name = "hashbrown"
+version = "0.14.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e5274423e17b7c9fc20b6e7e208532f9b19825d82dfd615708b70edd83df41f1"
+dependencies = [
+ "ahash",
+]
+
+[[package]]
+name = "hashbrown"
 version = "0.16.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "841d1cc9bed7f9236f321df977030373f4a4163ae1a7dbfe1a51a2c1a51d9100"
@@ -965,6 +998,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a"
 dependencies = [
  "foldhash",
+]
+
+[[package]]
+name = "hashlink"
+version = "0.9.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "6ba4ff7128dee98c7dc9794b6a411377e1404dba1c97deb8d1a55297bd25d8af"
+dependencies = [
+ "hashbrown 0.14.5",
 ]
 
 [[package]]
@@ -1173,6 +1215,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6a45a52f43e1c16f667ccfe4dd8c85b7f7c204fd5e3bf46c5b0db9a5c3c0b8e9"
 dependencies = [
  "cc",
+]
+
+[[package]]
+name = "libsqlite3-sys"
+version = "0.30.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "2e99fb7a497b1e3339bc746195567ed8d3e24945ecd636e3619d20b9de9e9149"
+dependencies = [
+ "cc",
+ "pkg-config",
+ "vcpkg",
 ]
 
 [[package]]
@@ -1633,6 +1686,7 @@ dependencies = [
  "pz-engine-settings",
  "pz-entities",
  "pz-input",
+ "pz-install-finder",
  "pz-items",
  "pz-lua",
  "pz-lua-api",
@@ -1644,10 +1698,12 @@ dependencies = [
  "pz-render-shared",
  "pz-render-ui",
  "pz-render-window",
+ "pz-save",
  "pz-server",
  "pz-session",
  "pz-stages",
  "pz-time",
+ "pz-video",
  "pz-vision",
  "pz-world",
  "serde_json",
@@ -1660,6 +1716,7 @@ dependencies = [
  "pz-core",
  "pz-entities",
  "pz-erosion",
+ "pz-log",
  "pz-stages",
  "pz-time",
  "serde_json",
@@ -1850,6 +1907,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "pz-install-finder"
+version = "0.1.0"
+dependencies = [
+ "pz-core",
+ "serde_json",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
 name = "pz-items"
 version = "0.1.0"
 dependencies = [
@@ -1909,6 +1975,7 @@ dependencies = [
  "pz-options",
  "pz-player",
  "pz-probe-kit",
+ "pz-save",
  "pz-stages",
  "pz-time",
  "pz-ui",
@@ -1938,10 +2005,12 @@ dependencies = [
  "pz-entities",
  "pz-input",
  "pz-items",
+ "pz-log",
  "pz-lua",
  "pz-nav",
  "pz-options",
  "pz-probe-kit",
+ "pz-save",
  "pz-settings",
  "pz-time",
  "pz-ui",
@@ -2042,6 +2111,7 @@ dependencies = [
  "pz-core",
  "pz-entities",
  "pz-items",
+ "pz-nav",
  "pz-options",
  "pz-settings",
  "pz-stages",
@@ -2155,6 +2225,7 @@ name = "pz-save"
 version = "0.1.0"
 dependencies = [
  "pz-probe-kit",
+ "rusqlite",
  "serde_json",
 ]
 
@@ -2169,6 +2240,7 @@ dependencies = [
  "pz-climate",
  "pz-core",
  "pz-entities",
+ "pz-install-finder",
  "pz-items",
  "pz-lua-api",
  "pz-nav",
@@ -2265,6 +2337,21 @@ name = "pz-ui"
 version = "0.1.0"
 dependencies = [
  "pz-assets",
+]
+
+[[package]]
+name = "pz-ui-kit"
+version = "0.1.0"
+dependencies = [
+ "pz-actors",
+ "pz-assets",
+ "pz-lua",
+ "pz-lua-api",
+ "pz-lua-classes",
+ "pz-render-shared",
+ "pz-render-ui",
+ "pz-ui",
+ "toml",
 ]
 
 [[package]]
@@ -2452,6 +2539,20 @@ dependencies = [
  "cc",
  "libc",
  "pkg-config",
+]
+
+[[package]]
+name = "rusqlite"
+version = "0.32.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "7753b721174eb8ff87a9a0e799e2d7bc3749323e773db92e0984debb00019d6e"
+dependencies = [
+ "bitflags",
+ "fallible-iterator",
+ "fallible-streaming-iterator",
+ "hashlink",
+ "libsqlite3-sys",
+ "smallvec",
 ]
 
 [[package]]

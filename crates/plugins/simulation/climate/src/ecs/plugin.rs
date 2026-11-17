@@ -8,6 +8,8 @@ use crate::ecs::resources::climate_manager::ClimateManager;
 use crate::ecs::systems::advance_clock::advance_clock;
 use crate::ecs::systems::derive_world_age::derive_world_age;
 use crate::ecs::systems::update_climate::update_climate;
+use crate::ecs::systems::update_puddles::update_puddles;
+use crate::ecs::systems::update_thunder::update_thunder;
 use crate::logic::clock::WorldClock;
 
 /// The seed of the climate manager a plugin makes when the host did not insert one: the stock server's world has no seed of ours to give.
@@ -38,6 +40,8 @@ impl Plugin for ClimatePlugin {
 		ctx.add_system(SimStage::Clock, advance_clock);
 		ctx.add_system(SimStage::Clock, derive_world_age).after(advance_clock);
 		ctx.add_system(SimStage::Climate, update_climate);
+		ctx.add_system(SimStage::Climate, update_puddles).after(update_climate);
+		ctx.add_system(SimStage::Climate, update_thunder).after(update_climate);
 	}
 }
 

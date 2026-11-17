@@ -30,6 +30,8 @@ pub const FAINT_ROOF_TIES: &str = "fix-faint-roof-ties";
 pub const FINAL_PASS_FILTER: &str = "fix-final-pass-filter";
 /// Q113: nearest neighbour at every zoom factor.
 pub const ZOOM_FILTER: &str = "fix-zoom-filter";
+/// Q344: furniture, windows and fading objects are smooth at the window's resolution when the picture is zoomed in by a whole number.
+pub const LATE_OBJECTS_SMOOTH_ZOOMED_IN: &str = "quirk-late-objects-smooth-zoomed-in";
 /// Q081a: the late pass read with a bilinear filter. An extra: off in every profile (the harness limits are measured without it).
 pub const LATE_PASS_BILINEAR: &str = "extra-late-pass-bilinear";
 /// Q081b: the late pass 0.44 pixel lower. An extra, like the bilinear read.
@@ -152,6 +154,13 @@ pub const SWITCHES: &[SwitchDecl] = &[
 		"faithful.render.sampling.zoom-filter",
 		SwitchKind::Fix,
 		"Every zoom factor shows the picture with sharp square pixels instead of the original's smooth filter.",
+	),
+	render_switch(
+		"Q344",
+		LATE_OBJECTS_SMOOTH_ZOOMED_IN,
+		"faithful.render.late-objects-zoomed-in",
+		SwitchKind::Quirk,
+		"Zoomed in, furniture, windows and fading objects have smooth edges beside the square pixels of floors and walls, as in the original.",
 	),
 	render_switch(
 		"Q081a",
@@ -349,6 +358,11 @@ impl RenderRules {
 			final_pass_blends_neighbours: !on(FINAL_PASS_FILTER, false),
 			// pzr:fix Q113 zoomed pictures take one pixel of the zoom-1 picture by nearest neighbour instead of the soft stock filter when on
 			zoom_filter_is_the_stocks: !on(ZOOM_FILTER, false),
+			// Q344 (kept in the registry) faithful.render.late-objects-zoomed-in furniture, windows and fading objects are read smoothly at the window's resolution when zoomed in by a whole number; the clean profile keeps square pixels
+			late_objects_are_smooth_when_zoomed_in: on(
+				LATE_OBJECTS_SMOOTH_ZOOMED_IN,
+				stock.late_objects_are_smooth_when_zoomed_in,
+			),
 			// pzr:ext Q081 the late pass is read with the stock's bilinear sampling and drawn lower, as an opt-in extra that is off by default
 			late_pass_reads_bilinear: on(LATE_PASS_BILINEAR, false),
 			late_pass_sits_lower: on(LATE_PASS_SHIFT, false),
@@ -458,6 +472,19 @@ mod tests {
 		assert!(player.depth_picture_holes_are_closed && !player.ground_cover_stays_behind_objects);
 		assert!(player.faint_roof_edge_pixels_lose_to_the_south);
 		assert!(player.translucent_objects_are_ordinary);
+	}
+
+	#[test]
+	fn zoomed_in_late_objects_are_smooth_in_the_faithful_profiles_and_square_in_clean() {
+		assert!(rules(FAITHFUL_PROFILE).late_objects_are_smooth_when_zoomed_in);
+		assert!(rules(FAITHFUL_COSMETIC_PROFILE).late_objects_are_smooth_when_zoomed_in);
+		assert!(!rules(CLEAN_PROFILE).late_objects_are_smooth_when_zoomed_in);
+		let off = RenderRules::for_profile(
+			FAITHFUL_COSMETIC_PROFILE,
+			&["quirk-late-objects-smooth-zoomed-in=false"],
+		)
+		.unwrap();
+		assert!(!off.late_objects_are_smooth_when_zoomed_in);
 	}
 
 	#[test]

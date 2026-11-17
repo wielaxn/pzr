@@ -50,6 +50,8 @@ pub fn with_option_file_members(class: StateClass<ClientState>) -> StateClass<Cl
 		})
 		.method("setWindowed", &[BOOLEAN], "void", |c| {
 			change_option(c, "fullScreen", &(!c.bool(0)).to_string())?;
+			let (width, height) = c.state.screen.get();
+			c.state.window_request.set(Some((width, height, !c.bool(0))));
 			save_options(c.state);
 			nothing()
 		})
@@ -95,7 +97,10 @@ fn load_options(state: &ClientState) -> bool {
 	let read = pz_options::ClientOptionsStore::from_file_text(Some(path), text.as_deref());
 	match read {
 		Ok(store) if store.read_from_file() => {
-			state.options.replace(super::options_state::OptionsState::over(store));
+			let revision = state.options.borrow().revision();
+			let mut fresh = super::options_state::OptionsState::over(store);
+			fresh.continue_after(revision);
+			state.options.replace(fresh);
 			state.apply_options_to_settings();
 			true
 		}
@@ -154,7 +159,8 @@ fn fire_resolution_change(
 /// The list of video modes as the options screen shows it (O11): the first call writes the file that keeps it, every later call reads the file.
 /// A client with no cache folder keeps the list in memory.
 fn screen_modes(state: &ClientState) -> Vec<String> {
-	if let Some(lines) = read_mode_file(state) {
+	if let Some(lines) = read_mode_file(state).filter(|lines| names_only_listed_sizes(state, lines))
+	{
 		return lines;
 	}
 	let modes: Vec<String> = state
@@ -165,6 +171,19 @@ fn screen_modes(state: &ClientState) -> Vec<String> {
 		.collect();
 	write_mode_file(state, &modes);
 	modes
+}
+
+// pzr:dev D941 the kept list of video modes is made again when it names a size the display does not list; the stock keeps its first list for good
+/// Whether every line of the kept list names a size the display lists now (a list of a display that is gone, or of the headless list, is stale).
+fn names_only_listed_sizes(
+	state: &ClientState,
+	lines: &[String],
+) -> bool {
+	let listed = state.display_modes.borrow();
+	listed.is_empty()
+		|| lines.iter().all(|line| {
+			parse_resolution(line).is_some_and(|size| listed.contains(&size))
+		})
 }
 
 fn read_mode_file(state: &ClientState) -> Option<Vec<String>> {

@@ -101,6 +101,7 @@ fn missing_value(program: Program, row: &Word) -> Result<(), String> {
 fn fill(setting: Setting, checked: Option<Checked>, raw: Option<&str>, stock: &mut StockArgs) {
 	match (setting, checked) {
 		(Setting::NoSound, _) => stock.no_sound = true,
+		(Setting::Debug, _) => stock.debug = true,
 		(Setting::CacheFolder, _) => stock.cache_folder = raw.map(resolve_cache_folder),
 		(Setting::ServerName, Some(Checked::Text(name))) => stock.server_name = Some(name),
 		(Setting::BindAddress, Some(Checked::Address(address))) => {
@@ -238,12 +239,14 @@ mod tests {
 	}
 
 	#[test]
-	fn the_server_accepts_debug_without_a_line_and_the_client_says_it_is_not_built() {
-		assert!(read(Program::Server, &["-debug"]).notices.is_empty());
-		assert_eq!(
-			read(Program::Client, &["-debug"]).notices,
-			["not implemented: -debug"]
-		);
+	fn both_programs_take_debug_without_a_line_and_the_imgui_words_turn_debug_mode_on_too() {
+		for words in [&["-debug"][..], &["-imgui"], &["-imguidebugviewports"]] {
+			let client = read(Program::Client, words);
+			assert!(client.notices.is_empty() && client.stock.debug, "{words:?}");
+		}
+		let server = read(Program::Server, &["-debug"]);
+		assert!(server.notices.is_empty() && server.stock.debug);
+		assert!(!read(Program::Client, &["-nosound"]).stock.debug);
 	}
 
 	#[test]

@@ -1,0 +1,37 @@
+[package]
+name = "pz-ui-kit"
+description = "Our own interface library for tools and the fallback menu: the Lua widget set `pzr.ui` (windows, layout, theme, built-in font) as real .lua files of a module folder, and the loader that runs them in a client's Lua VM."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The Lua VM the library runs in.
+pz-lua = { path = "../../../libs/lua" }
+# The handles of the built-in font are registered as a class of the client's Lua classes.
+pz-lua-classes = { path = "../lua_classes" }
+# The module manifest names the Lua files and their order. Licence MIT OR Apache-2.0 (as the settings crate's use of it).
+toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
+
+[dev-dependencies]
+# The headless client of the tests: a Lua VM over an empty world, the frame runner with the pointer routing, the element tree and the draw list.
+pz-lua-api = { path = "../lua" }
+pz-actors = { path = "../../simulation/actors" }
+pz-ui = { path = "../ui" }
+# The plain VM of the test that the library is not there in a client that did not load it, and the values it compares.
+pz-lua = { path = "../../../libs/lua" }
+# The picture example paints the library's windows with the interface painter on an offscreen device and writes PNG files to look at.
+pz-render-ui = { path = "../renderer/ui" }
+pz-render-shared = { path = "../renderer/shared" }
+pz-assets = { path = "../assets" }
+
+[[example]]
+name = "window_picture"
+path = "examples/window_picture.rs"
+
+[[example]]
+name = "idle_cost"
+path = "examples/idle_cost.rs"

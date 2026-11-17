@@ -1,0 +1,26 @@
+"libraryfolders"
+{
+	"0"
+	{
+		"path"		"/home/tester/.local/share/Steam"
+		"label"		""
+		"contentid"		"1111111111111111111"
+		"totalsize"		"0"
+		"apps"
+		{
+			"440"		"1000"
+			"730"		"2000"
+		}
+	}
+	"1"
+	{
+		"path"		"D:\\SteamLibrary"
+		"label"		"games"
+		"contentid"		"2222222222222222222"
+		"totalsize"		"500000000000"
+		"apps"
+		{
+			"108600"		"10000000000"
+		}
+	}
+}

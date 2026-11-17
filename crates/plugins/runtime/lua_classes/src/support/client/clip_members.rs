@@ -52,10 +52,12 @@ pub fn with_clip_members(class_def: StateClass<ClientState>) -> StateClass<Clien
 			nothing()
 		})
 		.method("suspendStencil", &[], "void", |c| {
+			c.state.clip_suspended.set(true);
 			push(c, ClipEdit::Suspend);
 			nothing()
 		})
 		.method("resumeStencil", &[], "void", |c| {
+			c.state.clip_suspended.set(false);
 			push(c, ClipEdit::Resume);
 			nothing()
 		})

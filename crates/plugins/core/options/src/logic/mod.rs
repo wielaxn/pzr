@@ -8,6 +8,8 @@
 //! - [`stock_names`]: every name the stock owns, for the one-source-of-truth test.
 //! - [`listing`]: the text `pzr settings list` prints for the stock options.
 
+pub mod debug_option_files;
+pub mod debug_option_table;
 pub mod file_io;
 pub mod key_file;
 pub mod listing;

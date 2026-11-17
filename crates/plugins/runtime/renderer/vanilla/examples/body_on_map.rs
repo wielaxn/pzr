@@ -183,11 +183,13 @@ fn main() {
 				origin: (0, 0),
 				picture: ((f64::from(size.0) * zoom) as u32, (f64::from(size.1) * zoom) as u32),
 				window: size,
+				phase: (0, 0),
 				rules: maker.rules(),
 				target: target.clone(),
 				polygon: None,
 				marker: Vec::new(),
 				bodies: Vec::new(),
+				weather: None,
 			});
 			read_back(&context, &target, size)
 		} else {

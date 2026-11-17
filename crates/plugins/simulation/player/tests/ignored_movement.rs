@@ -55,9 +55,7 @@ fn a_vault_keeps_its_gait_when_the_keys_are_let_go_of_and_reads_them_after_it() 
 		let mut locomotion =
 			app.runner.world.get::<&mut Locomotion>(app.player).expect("locomotion");
 		locomotion.movement_ignored = true;
-		locomotion.vault = Some(VaultTravel {
-			side: Side::East,
-		});
+		locomotion.vault = Some(VaultTravel::over_fence(Side::East));
 	}
 	app.hold(MoveKeys::default(), false, false);
 	for _ in 0..30 {

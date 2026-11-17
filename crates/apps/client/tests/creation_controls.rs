@@ -173,7 +173,7 @@ impl Game {
 	}
 
 	/// The menu, the start of a new game and the screens' NEXT presses up to the main creation screen.
-	fn to_the_main_creation_screen(&mut self) {
+	fn open_the_main_creation_screen(&mut self) {
 		self.frames(30);
 		if std::env::var("PZR_CREATE_LOG").is_ok() {
 			for line in self.menu.host().log_lines() {
@@ -227,7 +227,7 @@ fn started() -> Option<Game> {
 		last: UiFrame::default(),
 		cache,
 	};
-	game.to_the_main_creation_screen();
+	game.open_the_main_creation_screen();
 	Some(game)
 }
 
@@ -327,7 +327,7 @@ const STOCK_VOICES: &str = "Bob|Casey-Jo|Chris|Hank|James|Janine|Kate|Maryanne";
 /// The voice box lists the stock's eight voices and the beard box a man's ten beard styles (and a woman's has none).
 #[test]
 fn the_voice_box_lists_the_eight_voices_and_the_beard_box_the_beard_styles_of_a_man() {
-	let Some(mut game) = started() else {
+	let Some(game) = started() else {
 		return;
 	};
 	let seen = game.eval(
@@ -347,7 +347,7 @@ fn the_voice_box_lists_the_eight_voices_and_the_beard_box_the_beard_styles_of_a_
 /// for a man (measured on the stock: the sex alternates at random, a woman's beard model reads nil).
 #[test]
 fn the_random_button_names_the_character_and_draws_a_look() {
-	let Some(mut game) = started() else {
+	let Some(game) = started() else {
 		return;
 	};
 	let seen = game.eval(
@@ -377,7 +377,7 @@ fn the_random_button_names_the_character_and_draws_a_look() {
 /// The first description of the screen is already a random named character, as the stock's is (CreateSurvivor draws the sex, name, hair and colour).
 #[test]
 fn the_screen_starts_with_a_named_random_character() {
-	let Some(mut game) = started() else {
+	let Some(game) = started() else {
 		return;
 	};
 	let seen = game.eval(

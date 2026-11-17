@@ -158,7 +158,10 @@ fn the_map_information_is_the_map_info_file_under_the_translation_of_the_languag
 	assert_eq!(w.text("return getMapInfo('Town;Other').demoVideo"), "Town.bik");
 	assert_eq!(w.number("return getMapInfo('Town').zoomX"), 11181.0);
 	assert_eq!(w.number("return getMapInfo('Town').zoomS"), 13.5);
-	assert_eq!(w.text("return getMapInfo('Town').only_for_game_mode"), "Tutorial");
+	assert_eq!(w.text("return tostring(getMapInfo('Town').only_for_game_mode)"), "Tutorial");
+	// the screens compare it with the world's game mode object: the map is listed for that mode only
+	let same = w.run("getWorld():setGameMode('Tutorial') return getMapInfo('Town').only_for_game_mode == getWorld():getGameMode()");
+	assert_eq!(same[0].as_bool(), Some(true));
 	let town = install.join("media/maps/Town").to_string_lossy().into_owned();
 	assert_eq!(w.text("return getMapInfo('Town').dir"), town);
 	assert!(w.run("return getMapInfo('Town').zoomY")[0].is_nil());

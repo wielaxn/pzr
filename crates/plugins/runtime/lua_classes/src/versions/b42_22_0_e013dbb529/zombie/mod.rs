@@ -46,6 +46,8 @@ pub mod map_groups;
 pub mod modding;
 #[path = "network/mod.rs"]
 pub mod network;
+#[path = "pathfind/mod.rs"]
+pub mod pathfind;
 #[path = "SandboxOptions.rs"]
 pub mod sandbox_options;
 #[path = "SandboxOptions_BooleanSandboxOption.rs"]

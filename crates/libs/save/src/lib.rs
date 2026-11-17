@@ -11,6 +11,7 @@ pub mod animal;
 pub mod body;
 pub mod character;
 pub mod chunk;
+pub mod database;
 pub mod error;
 pub mod item;
 pub mod lua_table;

@@ -291,3 +291,7 @@ A2, A4 and A1 can start at once. A3 follows A2. Nothing in A5 to A9 may be imple
 - Which VCA each option moves; what the user volume file holds; whether `Mix_Master` is ever set.
 - How `Occlusion`, `RoomSize`, wall distances and `Inside` are computed.
 - Instance caps: is `maxInstancesPerEmitter` enforced by the game or by the event?
+
+## Lists the audio pass starts from
+
+- The animation events of the player's action nodes (eat, drink, pills, read, equip, wear, build, reload, smoke and the rest; 79 nodes, event name, node, time, sound parameter): [audio-pass-action-events](../parity/audio-pass-action-events.md), written 2026-11-16 by the ANIM-HELD implementer. Our animation plugin announces every such event on the `FiredEvents` handoff; nothing plays them yet, and the running action's Lua `animEvent` does not receive them yet (QUESTIONS `sim.action.anim.events.deliver.001`).

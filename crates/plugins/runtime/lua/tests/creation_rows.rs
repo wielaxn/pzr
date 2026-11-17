@@ -167,8 +167,10 @@ fn booted(cache: &std::path::Path) -> Option<LuaHost> {
 		eprintln!("skipped: no API list at {DEFAULT_SURFACE_LIST}");
 		return None;
 	}
-	let mut start = ClientStart::default();
-	start.cache_dir = Some(cache.to_path_buf());
+	let start = ClientStart {
+		cache_dir: Some(cache.to_path_buf()),
+		..ClientStart::default()
+	};
 	Some(LuaHost::boot_client(&install, None, &start).expect("the client boots"))
 }
 

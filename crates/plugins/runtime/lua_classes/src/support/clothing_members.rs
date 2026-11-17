@@ -67,7 +67,7 @@ pub fn clothing_members(b: ClassBuilder) -> ClassBuilder {
 }
 
 fn flags(b: ClassBuilder) -> ClassBuilder {
-	b.method("getCoveredParts", &[], "ArrayList", |c| covered_parts(c))
+	b.method("getCoveredParts", &[], "ArrayList", covered_parts)
 	.method("getCanHaveHoles", &[], "boolean", |c| {
 		Ok(Return::Bool(script_flag_or(c, "canhaveholes", true)?))
 	})

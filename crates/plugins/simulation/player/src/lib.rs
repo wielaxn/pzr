@@ -14,8 +14,12 @@
 //! The height ([`Height`], the `player_height` system): the stairs' height and the level change at their ends (PL-M3, PL-M4), the fall under
 //! acceleration and its landing (player-traversal TF1 to TF3).
 //!
+//! The path follower ([`PathFollowPlugin`]): the walks the Lua gives the player (`getPathFindBehavior2():pathToLocation`) are routed by the path service
+//! and walked as if the keys gave the direction, the corners taken at once, a closed door on the route opened, the end reached by the stock's rules (spec
+//! player-locomotion PL-P1 to PL-P7).
+//!
 //! Not here yet (later slices of the player plugin): the state machine (bump falls, window, wall, rope and ladder climbs), the
-//! trait and body effects on the move that are not speed variables, the states that end an aim, the walk-to action, the tree and bare-feet
+//! trait and body effects on the move that are not speed variables, the states that end an aim, the tree and bare-feet
 //! wounds, and the vehicles.
 
 pub mod ecs;
@@ -23,10 +27,11 @@ pub mod logic;
 pub mod types;
 
 pub use ecs::components::{
-	AdjustedVariables, Aiming, BodyTurn, ClipSpeed, ClipTravelAngle, ClipTurn, GroundUnderfoot,
-	Height, Locomotion, Separation, StrafeVariables,
+	AdjustedVariables, Aiming, BodyTurn, ClipSpeed, ClipTravelAngle, ClipTurn, FollowStage, GroundUnderfoot,
+	Height, Locomotion, PathFollow, Separation, Steer, StrafeVariables,
 };
 pub use ecs::handoffs::{Aim, Aims, FallReport, FallReports, VaultStart, VaultStarts, WallHits};
+pub use ecs::path_follow_plugin::PathFollowPlugin;
 pub use ecs::plugin::PlayerPlugin;
 pub use ecs::resources::aim_rules::AimRules;
 pub use ecs::resources::context_requests::{ContextRequest, ContextRequests};
@@ -41,8 +46,8 @@ pub use logic::gait::Gait;
 pub use logic::window::WindowPanic;
 pub use pz_collision::{Collided, CollidedSides, CollisionView, Side};
 pub use types::{
-	Facing8, Fall, FallSeverity, GaitToggles, Held, InteractTimer, Landing, LandingClass, PlayerControls, PlayerRules,
-	VaultOutcome, VaultTravel,
+	Facing8, Fall, FallSeverity, GaitToggles, Held, HeldKeys, InteractTimer, Landing, LandingClass, PlayerControls, PlayerRules,
+	VaultOutcome, VaultTravel, WindowSlide,
 };
 
 use logic::turning::BodyAngle;

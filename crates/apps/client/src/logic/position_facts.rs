@@ -53,6 +53,7 @@ pub fn blocked_moves(
 pub fn blocker_name(blocker: Blocker) -> &'static str {
 	match blocker {
 		Blocker::Wall => "wall",
+		Blocker::TallFence => "tallfence",
 		Blocker::Window => "window",
 		Blocker::ClosedDoor => "door",
 		Blocker::Square => "square",

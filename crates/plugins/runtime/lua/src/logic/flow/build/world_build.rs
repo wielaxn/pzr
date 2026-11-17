@@ -28,6 +28,7 @@ use super::world_job::{TileJob, WorldInputs, WorldJob, start_tile_job, start_wor
 use crate::logic::flow::climate_events::{manager_arguments, season_arguments};
 use crate::logic::flow::context::FlowContext;
 use crate::logic::flow::new_character::make_new_character;
+use crate::logic::flow::save::{self, Saved};
 use crate::logic::host::EventError;
 
 /// The map folders the world is built from, joined with `;`: the setting the screens chose, and for the default setting ("DEFAULT") the folders of the install's
@@ -93,6 +94,8 @@ pub struct WorldBuild {
 	world_job: Option<WorldJob>,
 	world: Option<WorldMap>,
 	start_date: StartDate,
+	/// The folder Continue loads, when the screens named a saved world that holds a living character.
+	saved: Option<Saved>,
 }
 
 impl WorldBuild {
@@ -109,6 +112,7 @@ impl WorldBuild {
 			world_job: None,
 			world: None,
 			start_date: StartDate::default(),
+			saved: if new_game { None } else { save::saved_world(cx) },
 		}
 	}
 
@@ -144,7 +148,7 @@ impl WorldBuild {
 			BuildStep::ClimateManager => fire_with(cx, "OnClimateManagerInit", manager_arguments(cx)?),
 			BuildStep::DistributionTables => fire_all(cx, &DISTRIBUTION_EVENTS),
 			BuildStep::InitWorld => fire_all(cx, &["OnInitWorld"]),
-			BuildStep::Sandbox => load_sandbox(cx),
+			BuildStep::Sandbox => load_sandbox(cx, self.saved.as_ref()),
 			BuildStep::TileDefinitions => self.load_tile_definitions(cx, screen_seconds),
 			BuildStep::Templates => fire_templates(cx),
 			BuildStep::Clock => self.start_clock(cx),
@@ -156,8 +160,7 @@ impl WorldBuild {
 			BuildStep::NewCharacter => self.make_new_character(cx),
 			BuildStep::GameTime => fire_all(cx, &["OnGameTimeLoaded"]),
 			BuildStep::GlobalObjects => fire_all(cx, &GLOBAL_OBJECT_EVENTS),
-			// pzr:dev D264 OnSave fires and no file of the world's folder is written: the first save is step S0.7
-			BuildStep::FirstSave => self.fire_for_new_game(cx, "OnSave"),
+			BuildStep::FirstSave => self.first_save(cx),
 		}
 	}
 
@@ -191,7 +194,13 @@ impl WorldBuild {
 			return done(Vec::new());
 		};
 		match set_clock_from_sandbox(api.host()) {
-			Ok(clock) => {
+			Ok(started) => {
+				let mut clock = started;
+				if let Some(saved) = &self.saved {
+					save::apply_clock(cx, saved);
+					save::apply_place(cx, saved);
+					clock = current_clock(api.host()).unwrap_or(started);
+				}
 				let date = clock.date();
 				self.start_date = StartDate {
 					year: date.year,
@@ -275,29 +284,33 @@ impl WorldBuild {
 		done(Vec::new())
 	}
 
-	/// The character step of a new game: the player is made from the description and its events fire; a game that is loaded has no new character.
+	/// The character step: a new game makes the player from the description the screens filled and fires its events; a game that is loaded reads the saved
+	/// character and the items lying on the floors; a saved world with no living character makes a new one.
 	fn make_new_character(
 		&self,
 		cx: &FlowContext<'_>,
 	) -> Ran {
-		if self.new_game {
-			done(make_new_character(cx)?)
-		} else {
-			done(Vec::new())
+		if let Some(saved) = &self.saved {
+			if save::load_character(cx, saved)?.is_some() {
+				return done(Vec::new());
+			}
+			cx.client.log_line("the saved character was not made".to_owned());
 		}
+		done(make_new_character(cx)?)
 	}
 
-	/// Fires the event for a new game only: a game that is loaded has no first save.
-	fn fire_for_new_game(
+	/// The first save of a new game writes the world's folder and fires `OnSave`; a game that is loaded has no first save.
+	fn first_save(
 		&self,
 		cx: &FlowContext<'_>,
-		name: &str,
 	) -> Ran {
-		if self.new_game {
-			fire_all(cx, &[name])
-		} else {
-			done(Vec::new())
+		if !self.new_game {
+			return done(Vec::new());
 		}
+		if let Err(why) = save::save_world(cx) {
+			cx.client.log_line(format!("the first save failed: {why}"));
+		}
+		fire_all(cx, &["OnSave"])
 	}
 }
 
@@ -307,13 +320,19 @@ fn start_place(cx: &FlowContext<'_>) -> StartPlace {
 
 /// The sandbox values the Lua's table holds become the options (a failure is logged: the options keep their defaults); the new game's zombie count of the
 /// program applies when the screens left the option alone.
-fn load_sandbox(cx: &FlowContext<'_>) -> Ran {
+fn load_sandbox(
+	cx: &FlowContext<'_>,
+	saved: Option<&Saved>,
+) -> Ran {
+	if let Some(saved) = saved {
+		save::apply_sandbox(cx, saved);
+	}
 	if let Some(api) = cx.api
 		&& let Err(why) = load_sandbox_vars(api.host(), cx.lua)
 	{
 		cx.client.log_line(format!("the sandbox values were not loaded: {}", why.0));
 	}
-	if let (Some(api), Some(count)) = (cx.api, cx.client.new_game_zombies.get())
+	if let (Some(api), Some(count), None) = (cx.api, cx.client.new_game_zombies.get(), saved)
 		&& let Err(why) = apply_new_game_zombies(api.host(), count)
 	{
 		cx.client.log_line(format!("the new game's zombie count was not set: {}", why.0));

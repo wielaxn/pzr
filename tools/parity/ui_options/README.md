@@ -42,4 +42,27 @@ The probe runs `s1-probes-*`, `s5-probes-*` (the rows of `check_C.py`), the opti
 
 `window_resize.py` starts `pz-client -nosound pzr` on a private Xvfb through the helpers of `tools/parity/client_window/run_client.py` (no desktop window), changes the size of
 the window with `xdotool` to 960 by 540 and to 1600 by 900, takes a picture of the window each time and compares it with the picture the headless menu draws when it is started at
-that size.
+that size, both with the title's background as its still picture (`doVideoEffects` off; the background video moves with the clock, so its pictures never agree).
+
+## The options pass (2026-11-15): which options work, the choice lists, the window options
+
+`docs/parity/options-audit.md` (written by `python3 tools/parity/options_audit/build.py` from `spec/ui/options.md`, `tools/parity/options_audit/effects.tsv` and the stock's capture) has one row for each of the
+157 options of the stock's file: its control, type, choices, default, what the stock does with it and what ours does (live, next start, read by the shipped Lua, stored only, with the missing system).
+
+```
+cargo test --release -p pz-client --test options_screens --test options_effects      # the screens driven with the pointer; the state the window loop follows
+python3 tools/parity/ui_options/window_options.py                                    # the window half on a private hidden display
+python3 tools/parity/ui_options/make_screen_options.py --controls RUN/mod_output.jsonl --effects RUN2/mod_output.jsonl   # from a stock run
+```
+
+- Probes (run on the stock with `tools/oracle/ui_oracle.py` and on ours with `ui_input_probe`): `C_options_controls.lua` (every control of the seven tabs with its choices), `C_options_effects.lua` (the control of each of the
+  118 option objects changed with the pointer, APPLY pressed, the options that changed listed; the probe keeps its progress in a file so a stock Lua reset does not lose it), `C_options_display.lua` (the display
+  controls one at a time) and `C_options_trace.lua` (the engine calls the stock's Lua makes at APPLY, run with `--census`).
+- `screen_options.tsv`: the file keys each screen option changes, from the stock's run (committed: names only). `.local/golden/options-screens/choices.json` and `controls.json`: the stock's choice lists and controls (not committed).
+- `options_screens.rs`: every control changes the keys the stock's control changes, the file the screens write reads back to the values the client holds, and the choice lists equal the stock's in the stock's order.
+  `options_effects.rs`: the window the screens ask for, the pacing (vertical sync and frame cap), the pause on focus loss, the pointer lock, the changed options and key bindings handed to the window and the game,
+  the display's modes in the resolution list, the window the options file asks for.
+- `window_options.py` starts `pz-client -nosound pzr` on a private Xvfb (never the owner's screen), opens the seven tabs with X input (pictures, with heatmaps against the stock's tab pictures in `OUT/imgdiff`),
+  opens the Display Mode and Resolution lists, asks for 1024 by 768 and back through the Lua's own calls (`tests/oracle/ui/options_window_driver.lua`) and checks the X window follows, turns the borderless option, the sync and the cap
+  on and reads the run's report, starts again with an options file that names a 960 by 540 window, and asks for a full screen (the display has no window manager, so the report says how the window ended).
+

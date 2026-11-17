@@ -81,7 +81,8 @@ impl CollisionView for TerrainCollision<'_> {
 		let contents = edge_contents(self.world, self.position(from), self.position(to));
 		if contents.is_vaultable() {
 			Some(Blocker::LowFence)
-		// pzr:dev D091 a tall fence is reported as a wall piece, like a wall, until the tile data tells walls from fences apart for the sprint fall
+		} else if contents.wall_piece && !contents.opaque_piece {
+			Some(Blocker::TallFence)
 		} else if contents.wall_piece {
 			Some(Blocker::Wall)
 		} else if contents.window {
