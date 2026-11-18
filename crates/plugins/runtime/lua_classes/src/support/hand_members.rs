@@ -103,13 +103,15 @@ fn in_hand(
 	Ok(Return::Bool(held))
 }
 
-/// CE5: the drops take the item out of the hand and the inventory onto the floor of the character's square.
+/// CE5: the drops take the item out of the hand and the inventory onto the floor of the character's square; `dropHandItems` takes both hands, the heavy
+/// items first and an item held in both hands once (player-death PE4, weapon-equip WE16).
 fn drop_members(b: ClassBuilder) -> ClassBuilder {
 	b.method("dropPrimaryHandItem", &[], "void", |c| drop_hand_items(c, &[Hand::Primary], false))
 		.method("dropSecondaryHandItem", &[], "void", |c| {
 			drop_hand_items(c, &[Hand::Secondary], false)
 		})
 		.method("dropHeavyItems", &[], "void", |c| drop_hand_items(c, &Hand::BOTH, true))
+		.method("dropHandItems", &[], "void", |c| drop_hand_items(c, &Hand::BOTH, false))
 }
 
 fn drop_hand_items(
@@ -132,6 +134,9 @@ fn drop_hand_items(
 			}
 		}
 	}
+	let world = c.host.world()?;
+	items.sort_by_key(|&item| !world.items().is_heavy_item(item));
+	drop(world);
 	for item in items {
 		drop_item(c, character, inventory, item)?;
 	}

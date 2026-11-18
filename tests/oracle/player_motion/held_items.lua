@@ -41,13 +41,21 @@ local function tracks()
 end
 
 local VARS = { "Weapon", "RightHandMask", "LeftHandMask", "hideEquippedHandR", "hideEquippedHandL", "rangedWeapon", "Ext", "aim", "isMoving", "isRunning",
-	"isSprinting", "PerformingAction" }
+	"isSprinting", "PerformingAction", "canShoveWPrimary", "canShoveWSecondary" }
 local function variables()
 	local out = {}
 	for _, v in ipairs(VARS) do
 		local x = Pz.call(p, "getVariableString", v)
 		if x ~= nil and x ~= "" then out[v] = x end
 	end
+	return out
+end
+
+-- the boolean variables read as booleans too (sim.held.shove.001: the two punch flags of the hands)
+local BOOLS = { "canShoveWPrimary", "canShoveWSecondary", "rangedWeapon" }
+local function booleans()
+	local out = {}
+	for _, v in ipairs(BOOLS) do out[v] = Pz.call(p, "getVariableBoolean", v) end
 	return out
 end
 
@@ -59,7 +67,7 @@ local function itemInfo(it)
 end
 
 local function state(tag, i)
-	Pz.log({ ev = "held_u", tag = tag, i = i, an = Pz.call(p, "getAnimationStateName"), st = Pz.call(p, "getCurrentStateName"), vs = variables(), tr = tracks(),
+	Pz.log({ ev = "held_u", tag = tag, i = i, an = Pz.call(p, "getAnimationStateName"), st = Pz.call(p, "getCurrentStateName"), vs = variables(), vb = booleans(), tr = tracks(),
 		x = p:getX(), y = p:getY() })
 end
 
@@ -197,6 +205,15 @@ local CASES = {
 	{ "attach_rifle_back", attach("Rifle On Back", "Base.HuntingRifle") },
 	{ "worn_bag_back", function() wearBag("Base.Bag_Schoolbag") end },
 	{ "worn_bag_and_held_bag", function() wearBag("Base.Bag_Schoolbag") p:setPrimaryHandItem(give("Base.Bag_DuffelBag")) p:resetModel() end },
+	-- sim.held.masks.002 and sim.held.shove.001: a paint can and a concrete bucket (the bucket mask tag, no replacement item) and an empty bucket (bucket tag only) in one hand and in both
+	{ "paint_primary", primary("Base.PaintBlack") },
+	{ "paint_both", twoHanded("Base.PaintBlack") },
+	{ "paint_secondary", function() p:setSecondaryHandItem(give("Base.PaintBlack")) end },
+	{ "concrete_primary", primary("Base.BucketConcreteFull") },
+	{ "concrete_both", twoHanded("Base.BucketConcreteFull") },
+	{ "bucket_empty_primary", primary("Base.BucketEmpty") },
+	{ "bucket_empty_both", twoHanded("Base.BucketEmpty") },
+	{ "paint_and_hammer", function() p:setPrimaryHandItem(give("Base.PaintBlack")) p:setSecondaryHandItem(give("Base.Hammer")) end },
 	{ "worn_alice_and_held_rifle", function() wearBag("Base.Bag_ALICEpack") p:setPrimaryHandItem(give("Base.HuntingRifle")) p:setSecondaryHandItem(p:getPrimaryHandItem()) p:resetModel() end },
 }
 for _, c in ipairs(CASES) do

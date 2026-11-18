@@ -36,6 +36,7 @@ use pz_lua_classes::support::client::credits_constants::install_credit_constants
 use pz_lua_classes::support::client::definition_book::DefinitionBook;
 use pz_lua_classes::support::client::font_book::FontBook;
 use pz_lua_classes::support::client::holder_functions::install_holder_functions;
+use pz_lua_classes::support::client::live_camera::LiveCamera;
 use pz_lua_classes::support::client::model_preview_state::PreviewSubject;
 use pz_lua_classes::support::target::Target;
 use pz_lua_classes::support::client::options_state::OptionsState;
@@ -54,6 +55,10 @@ pub const DEFAULT_SURFACE_LIST: &str = ".local/lua-api/surface.txt";
 /// The action that runs when the key is pressed is kept for the Lua to start again after the interact action (player-interaction PI2, action-animations
 /// AA-W2; not measured: QUESTIONS `sim.action.retrigger.001`).
 const CONTEXTUAL_ACTION_CHUNK: &str = "return function(name, x, y, z, place)\n\tlocal square = getCell():getGridSquare(x, y, z)\n\tif not square then return end\n\tlocal player = getSpecificPlayer(0)\n\tlocal running = player:getCharacterActions()\n\tif running:size() > 0 then player:setTimedActionToRetrigger(running:get(0)) end\n\tplayer:triggerContextualAction(name, square:getObjects():get(place))\nend";
+
+/// The Lua function the hand requests of the movement call: kind 0 drops the items of both hands (weapon-equip WE16), kind 1 takes a broken weapon out of
+/// the hands (WE12; `weapon.equip.leave.001`). The calls are the player's own, so the hand events, the container update and the item falls fire.
+const HAND_REQUEST_CHUNK: &str = "return function(kind)\n\tlocal player = getSpecificPlayer(0)\n\tif kind == 0 then player:dropHandItems() return end\n\tlocal item = player:getPrimaryHandItem()\n\tif item and instanceof(item, 'HandWeapon') and item:isBroken() then player:removeFromHands(item) end\nend";
 
 /// The Lua function that finds the weather period an event is about: the world's (kind 0) or the dummy of a forecast day (kind 1, the day's offset).
 const WEATHER_PERIOD_CHUNK: &str = "return function(kind, offset)\n\tlocal manager = getClimateManager()\n\tif kind == 0 then return manager:getWeatherPeriod() end\n\tlocal day = manager:getClimateForecaster():getForecast(offset)\n\treturn day and day:getWeatherPeriod()\nend";
@@ -416,6 +421,10 @@ impl LuaHost {
 			Some(Value::Function(function)) => Some(function),
 			_ => None,
 		};
+		let hands = match object_of(HAND_REQUEST_CHUNK)? {
+			Some(Value::Function(function)) => Some(function),
+			_ => None,
+		};
 		let weather_period = match object_of(WEATHER_PERIOD_CHUNK)? {
 			Some(Value::Function(function)) => Some(function),
 			_ => None,
@@ -426,6 +435,7 @@ impl LuaHost {
 			player,
 			climate,
 			contextual,
+			hands,
 			weather_period,
 		);
 		Ok(GameLink::new(std::rc::Rc::new(parts)))
@@ -608,6 +618,19 @@ impl LuaHost {
 	/// Whether an interface element took the last turn of the wheel: the camera of a game under the interface does not zoom by it.
 	pub fn wheel_taken(&self) -> bool {
 		self.client.input.wheel_taken.get()
+	}
+
+	/// Shares the camera the window runs for the played game, or none when it runs none: the Lua's camera functions and the pointer's pick read it.
+	pub fn share_camera(
+		&self,
+		camera: Option<LiveCamera>,
+	) {
+		self.client.camera.set(camera);
+	}
+
+	/// Whether the pointer is over any visible interface element: the screen of the Escape menu is one.
+	pub fn pointer_over_interface(&self) -> bool {
+		self.client.input.pointer_over_interface.get()
 	}
 
 	/// How the window's pointer is treated now: shown, hidden, or captured and drawn by the engine (spec/ui/widgets-java.md V11).

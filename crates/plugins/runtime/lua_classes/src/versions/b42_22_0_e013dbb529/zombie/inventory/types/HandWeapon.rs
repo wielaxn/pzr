@@ -15,11 +15,14 @@ use crate::support::host::{Host, fail};
 use crate::support::item_calls::this_item;
 use crate::support::params::{BOOLEAN, class, nothing};
 use crate::support::target::Target;
+use crate::support::weapon_script_members::weapon_script_members;
+use crate::support::weapon_state_members::weapon_state_members;
+use crate::support::weapon_wear_members::weapon_wear_members;
 
 pub const LONG_NAME: &str = "zombie.inventory.types.HandWeapon";
 
 pub fn build(host: &Rc<Host>) -> ClassDef {
-	ClassBuilder::new(host, "HandWeapon", LONG_NAME)
+	let b = ClassBuilder::new(host, "HandWeapon", LONG_NAME)
 		.describe_as_item()
 		.parent("InventoryItem")
 		.method("getCriticalChance", &[], "float", |c| {
@@ -53,8 +56,8 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 			};
 			let jammed = c.host.world_mut()?.check_jam(handle, item, c.bool(1)).map_err(fail)?;
 			Ok(Return::Bool(jammed))
-		})
-		.build()
+		});
+	weapon_wear_members(weapon_state_members(weapon_script_members(b))).build()
 }
 
 fn weapon_value(

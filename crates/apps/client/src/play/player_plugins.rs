@@ -1,9 +1,12 @@
 //! The plugins a played player needs beside the world: the stock's options, the player's movement, the logs, and the animation.
 
-use pz_animation::{ActorAnimationPlugin, AnimationLibrary, AnimationPlugin, ClipStore};
+use pz_animation::{
+	ActorAnimationPlugin, AnimationLibrary, AnimationPlugin, ClipStore, ObjectSwingPlugin,
+};
 use pz_entities::App;
 use pz_options::OptionsPlugin;
 use pz_player::{PathFollowPlugin, PlayerPlugin};
+use pz_world::SwingClips;
 
 use crate::args::BoneKind;
 use crate::args::ClientRun;
@@ -30,6 +33,8 @@ pub fn add_player_plugins(
 	// the stock's options (the run, sprint and double-tap toggles of options.ini) are read from the plugin's resources
 	app.add_plugin(OptionsPlugin::from_loaded(run.options.clone()));
 	app.add_plugin(PlayerPlugin);
+	// the doors and gates of the install swing when they are toggled (spec render/object-animations OA1 to OA3)
+	app.add_plugin(ObjectSwingPlugin::with_clips(SwingClips::open(&run.window.install)));
 	if let Some(request) = run.position_log.as_ref() {
 		app.add_plugin(PositionLogPlugin {
 			every: request.every,

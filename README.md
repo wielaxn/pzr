@@ -3,74 +3,81 @@
 </p>
 
 <p align="center">
+  <a href="https://discord.gg/kfGYvgfazq"><img src="https://img.shields.io/badge/chat-Discord-5865F2?logo=discord&logoColor=white" alt="Join the Discord"></a>
   <a href="[TODO CI URL]"><img src="[TODO CI badge]" alt="CI"></a>
-  <img src="https://img.shields.io/badge/Project%20Zomboid-Build%20[TODO%2042.xx]-[TODO colour]" alt="Project Zomboid [TODO build]">
-  <img src="https://img.shields.io/badge/Rust-[TODO version]-B7410E?logo=rust&logoColor=white" alt="Rust">
-  <img src="https://img.shields.io/badge/parity-[TODO percent]-[TODO colour]" alt="Parity with the original">
+  <img src="https://img.shields.io/badge/Project%20Zomboid-Build%2042.22-informational" alt="Project Zomboid Build 42.22">
+  <img src="https://img.shields.io/badge/Rust-nightly-B7410E?logo=rust&logoColor=white" alt="Rust">
+  <!-- ledger-badge:start --><a href="#project-status"><img src="https://img.shields.io/badge/ledger%20verified-37%25-informational" alt="Ledger rows verified: 1211 of 3244"></a><!-- ledger-badge:end -->
   <a href="#project-status"><img src="https://img.shields.io/badge/player--visible%20gaps-[TODO N]%20open-[TODO colour]" alt="Player-visible gaps open"></a>
   <img src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-[TODO]" alt="Linux, Windows and macOS">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3B2F7E" alt="MIT licence"></a>
 </p>
 
 <p align="center">
+  <a href="https://discord.gg/kfGYvgfazq"><b>Discord</b></a> ·
   <a href="[TODO website]"><b>Website</b></a> ·
   <a href="#download"><b>Download</b></a> ·
   <a href="[TODO docs]"><b>Documentation</b></a> ·
   <a href="[TODO releases]"><b>Release notes</b></a> ·
-  <a href="ROADMAP.md"><b>Roadmap</b></a> ·
+  <a href="docs/plans/roadmap.md"><b>Roadmap</b></a> ·
   <a href="#project-status"><b>Project status</b></a> ·
   <a href="#contributing"><b>Contributing</b></a>
 </p>
 
 # pzr
 
-Project Zomboid, Build [TODO 42.xx], rewritten in Rust. The same rules, the same world, the same Lua, checked against the original
-game by [TODO N] differential harnesses, and [TODO: one honest sentence on what it adds: for example native performance,
+**Join the [Discord](https://discord.gg/kfGYvgfazq)** for questions, testing and news.
+
+Project Zomboid, Build 42.22, rewritten in Rust. The same rules, the same world, the same Lua, checked against the original
+game by <!-- harness-count:start -->71<!-- harness-count:end --> differential harnesses, and [TODO: one honest sentence on what it adds: for example native performance,
 a cleaner mod story, platforms the original never reached, original servers and clients that can join each other]. Free, open source
 and unofficial.
 
 > Not an official Project Zomboid product, nor approved by or associated with The Indie Stone. This project contains no Project
-> Zomboid code, art, sound, maps, scripts or Lua: you need your own copy of the game ([TODO build]).
+> Zomboid code, art, sound, maps, scripts or Lua: you need your own copy of the game (Build 42.22).
 
 ## Download
 
-[TODO] Get the **executable** for your platform from [TODO website] or [TODO releases] ([TODO platforms]). There is no launcher and no
-installer: it is one program that you put in your **Project Zomboid folder**, next to the game's own files, and run instead of the
-game's own start command.
+[TODO] Get the **installer** for your platform from [TODO website] or [TODO releases] ([TODO platforms]). It sets up the engine and its
+built-in modules (the game's rules and data come in as the **vanilla module**, see [Mods](#mods)) in a data folder of its own. Nothing is
+put into your Project Zomboid folder, and nothing from the game is copied or downloaded: the installer only reads it.
 
-**You need** a legitimate copy of Project Zomboid (the build in the badge above) and a GPU with [TODO Vulkan / Direct3D 12 / Metal].
-The first run builds its caches from your own game files (the same step as `pz-prepare`, built in), then starts the game; later runs
-start straight away. Nothing from the game is copied anywhere else, and nothing is downloaded.
+**You need** a legitimate copy of Project Zomboid (Build 42.22) and a GPU with Vulkan, Direct3D 12 or Metal.
+The installer finds the game by reading Steam's own files (GOG: you point it at the folder). The first run builds its caches from your
+own game files, then starts the game; later runs start straight away.
 
-**Install, with Steam:**
+**Starting it:** make Steam start the engine instead of the game: right-click Project Zomboid, **Properties**, **Launch Options**, and enter
+`"<path to>/pz-client" -- %command%` (Windows: `"<path to>\pz-client.exe" -- %command%`). Steam puts the game's own start command where
+`%command%` stands, and the engine ignores it after the `--`. [TODO: untested, checked by hand before release; the installer can also make a
+shortcut]. To go back to the original game, clear the launch option.
 
-1. Find the game's folder: in Steam, right-click Project Zomboid, **Manage**, **Browse local files**.
-2. Put the executable there.
-3. Make Steam start it instead of the game's own launcher: [TODO the exact way: the launch-option form that replaces the game's start
-   command with `./[executable]` (Linux and macOS) or `[executable].exe` (Windows); document the real, tested form per platform].
-4. Press Play in Steam as usual. To go back to the original game, remove the launch option.
+**Saves and settings:** by default the engine shares the original's options, mod folder and saves ([TODO the one warning the installer
+shows, and what is not covered yet]). Opt out of sharing saves in the installer.
 
-**Without Steam:** [TODO run the executable from the game folder, or point it at the folder: `--game-dir <path>`].
-
-Updating: [TODO replace the executable with the new one; caches rebuild when the game's build changes].
+Updating: [TODO run the new installer; caches rebuild when the game's build changes; `pzr repair` restores the built-in modules].
 
 ## What works today
 
-[TODO fill from the real status; keep each line to something a player can check]
+Early and incomplete: a playable slice, not the whole game. The live list is [milestones](docs/plans/milestones.md) (major parts) and the
+[gap list](docs/plans/checklist-to-pz.md) (every line), both dated.
 
-- **The game:** [TODO world, zombies, survival systems, building, crafting, farming, animals, vehicles, saves: what is in].
-  Vanilla saves load and save back unchanged ([TODO supported builds]).
-- **Same look and feel:** the renderer is compared with the original's screenshots scene by scene ([TODO N scenes, the floor
-  achieved]); the default profile adds look-only improvements, and the `faithful` profile reproduces the original exactly.
-- **Lua and mods:** the game's own Lua runs unmodified, and Lua mods work as in the original (UI, recipes, events, hooks). Java mods
-  do not run. [TODO N of N tested Workshop mods load]. [Mods](#mods).
-- **Multiplayer:** joins original servers and can host servers original clients can join, over the original's protocol
-  ([TODO no-Steam first, Steam later]). [Multiplayer](#multiplayer).
+- **Playing today:** main menu with the original's Lua UI, new game and custom sandbox, a save that loads back (the character with its items,
+  the clock, the sandbox options and dropped items; the world's chunk files are not written yet), walking, running, vaulting and
+  climbing with the original's movement checked against it per update (most, not all, of the scenarios equal), the inventory and loot
+  windows and the right-click world menu (first cuts, not every entry), doors, windows, containers, weather, day and night.
+- **Not there yet:** zombies (a test zombie that wanders, notices, hears and chases without attacking exists in a game started with
+  `-debug`; the start population is made from the options but not drawn or moved), combat and death, the body (health, injuries, temperature),
+  crafting and farming, vehicles, animals and multiplayer play (a vanilla client can join the replay stub only). The in-game HUD and the
+  world map are missing. Audio is partial. The milestone page says which; this list is checked against it (audit 2026-11-17).
+- **Same look and feel:** the renderer is compared with the original's screenshots scene by scene; the default profile adds look-only
+  improvements, and the `faithful` profile reproduces the original exactly.
+- **Lua and mods:** the game's own Lua runs unmodified on our Lua runtime (the class surface is built area by area, see the
+  milestones A3). The aim is that Lua mods run as in the original; loading mods (load order, mod data, mod options, mod maps) is not
+  built yet (milestones A4). Java mods do not run. The module layer for the engine's own content is being built ([Mods](#mods)).
 - **Settings and profiles:** every deliberate difference (original quirks reproduced, bug fixes, cosmetic fixes) is its own switch,
   grouped into profiles: `faithful`, `faithful-cosmetic` (default) and `clean`. [Profiles](#profiles-and-fixes).
-- **Extras:** [TODO extensions that exist and are off by default: for example a server spectator client, relay hosting for
-  consoles and phones], and the performance work, which is an extension with its own page, not part of parity:
-  [docs/performance/approach.md](docs/performance/approach.md).
+- **Extras:** performance work, an extension with its own page, not part of parity:
+  [docs/performance/approach.md](docs/performance/approach.md); further ideas: [docs/plans/extensions.md](docs/plans/extensions.md).
 
 In the Rust client, with the original's assets and no mods:
 
@@ -104,9 +111,12 @@ way original servers do ([TODO no-Steam mode, Steam when supported]). [Host a se
 
 ## Mods
 
-Lua mods (Workshop and local) run as in the original; Java mods do not run. Built-in gameplay Lua can be replaced by faster Rust
-versions per file, switched back automatically when a mod needs the Lua version ([docs/design/lua.md](docs/design/lua.md)).
-[TODO mod compatibility list and how to report a mod that fails].
+The engine is an engine, and the game is a **module** on top of it: the vanilla module points at your own install, and the engine has
+no special case for the game's files. Modules (ours) live in the data folder, one folder per namespace; Workshop and local mods stay
+as they are. Module order uses the same rules as Workshop mods, with a blacklist (`conflicts`) for what cannot run together; nothing
+requires vanilla. Lua mods (Workshop and local) run as in the original; Java mods do not run. Built-in gameplay Lua can be replaced
+by faster Rust versions per file, switched back automatically when a mod needs the Lua version ([docs/design/lua.md](docs/design/lua.md)).
+Design: [spec/mods/pzr-layout.md](spec/mods/pzr-layout.md). [TODO mod compatibility list and how to report a mod that fails].
 
 ## Multiplayer
 
@@ -115,27 +125,26 @@ versions per file, switched back automatically when a mod needs the Lua version 
 
 ## Build from source
 
-Needs Rust [TODO version], a C compiler (the patched LuaJIT is built from source), Python 3.10+ for the tools, and a GPU with
-[TODO backend]. `pz-prepare` converts **your own copy** of Project Zomboid (checked against `research-lock.json`) into local caches and
-never downloads it:
+Needs Rust nightly (edition 2024), a C compiler (the patched LuaJIT is built from source), Python 3.10+ for the tools, and a GPU with
+Vulkan, Direct3D 12 or Metal. The tools read **your own copy** of Project Zomboid (checked against `research-lock.json`) and never download it:
 
 ```sh
 git clone https://github.com/wielaxn/pzr.git
-cd pzr
-cargo run --release -p pz-prepare -- --prepare [TODO options]   # TODO: reads your install, writes the gitignored .local/
-cargo run --release -p pz-client                                  # TODO single player
+cd pzr/crates
+cargo build --release --workspace   # one workspace, its own lock file and target/
+cargo run --release -p pz-client     # TODO: how it finds your install, options
 ```
 
-Prepared files land in the gitignored `.local/`: never commit or share them. Options, controls and architecture:
-[TODO client guide]; all developer docs: [docs/README.md](docs/README.md).
+Pinned copies, caches and golden outputs land in the gitignored `.local/`: never commit or share them. Options, controls and architecture:
+[TODO client guide]; developer docs: [AGENTS.md](AGENTS.md) is the map.
 
 ## Roadmap
 
-What is in progress, what comes next and where to help: [ROADMAP.md](ROADMAP.md) [TODO or the project hub].
+What is in progress, what comes next and where to help: [roadmap](docs/plans/roadmap.md). Questions and chat: [Discord](https://discord.gg/kfGYvgfazq).
 
 ## Contributing
 
-[TODO] Issues and pull requests are welcome: read [CONTRIBUTING.md](CONTRIBUTING.md) (the original first, small pull requests, and the
+Issues and pull requests are welcome, and so is a chat on [Discord](https://discord.gg/kfGYvgfazq): read [CONTRIBUTING.md](CONTRIBUTING.md) (the original first, small pull requests, and the
 clean-room rules for anyone who has read the original's decompiled source: [docs/clean-room.md](docs/clean-room.md)). Before a pull
 request, run the self-check and paste its output:
 
@@ -152,39 +161,138 @@ unmodified original game is something to be reported on their side.
 
 ## Project status
 
-**Player-visible gaps: [TODO N] open** of the [TODO N] the [behaviour ledger](spec/ledger) found: original behaviour a player would
-notice that this project does not have yet. By area: [TODO list with links]. This number goes down as gaps close; the harness results
-below say that what is tested matches.
+The project's own list of behaviours is the [behaviour ledger](spec/ledger) ([how it works](docs/parity/ledger.md)). Each row is one
+behaviour a player could recognise, with a status. The table is generated from those files (`python3 tools/ledger_counts.py --write`).
 
-The table is the project's own audit: every subsystem matches the original in every harness that compares it. 100% means 100% of
-what the harnesses compare, not that nothing else differs.
+A row is one behaviour, not one test: the <!-- harness-count:start -->71<!-- harness-count:end --> harnesses (each one folder in `tools/parity/`, run by `python3 tools/parity.py`) and the stock-game probes behind them check many rows each.
 
-### Parity: [TODO]%
+**Read the percentages with one rule:** they are shares of the rows researched so far, not of the whole game, so a high percentage on a thin
+area means little and the real share of the game is lower.
 
-Scores: 0 (absent), 0.25 (started), 0.5 (playable, major features missing), 0.75 (mostly complete) or 1 (complete and verified by
-differential tests); the percentage is their average. Last audited [TODO date]: all [TODO N] harnesses pass on [TODO platforms].
+- **Verified:** our engine code is compared with the original (a harness or a golden-file test) and the comparison passes.
+- **Spec-verified:** the original was measured and our own spec model (a Python checker or a stock capture compared with the spec) equals
+  it, but no engine code does the behaviour yet (animals, fire, power, vehicles, chat, factions, PvP, the multiplayer server rows). Not built;
+  it counts in "Not built yet" (split of 2026-11-17, [ledger audit](docs/parity/ledger-audit-2026-11-17.md)).
+- **Built:** verified, plus built but not yet compared (`implemented`), plus built in part (`partial`). `spec-verified` is not built.
+- The rest is described in a spec or researched from the source, and not built yet.
 
-| Subsystem | Score | Main gaps |
-| --- | ---: | --- |
-| Game data and formats (scripts, maps, tiles, textures, translations, options) | [TODO] | [TODO] |
-| Protocol and multiplayer | [TODO] | [TODO] |
-| Rendering (world, interiors, cut-away walls, fog of war, lighting, night) | [TODO] | [TODO] |
-| Erosion and vegetation | [TODO] | [TODO] |
-| World, chunks, saves | [TODO] | [TODO] |
-| Characters, body and health | [TODO] | [TODO] |
-| Zombies and population | [TODO] | [TODO] |
-| Items, containers, crafting | [TODO] | [TODO] |
-| Vehicles | [TODO] | [TODO] |
-| Animals | [TODO] | [TODO] |
-| Climate, time, lighting | [TODO] | [TODO] |
-| Lua runtime and mod compatibility | [TODO] | [TODO] |
-| Audio | [TODO] | [TODO] |
-| UI and input | [TODO] | [TODO] |
+<!-- ledger-tldr:start -->
+| Part of the game | Weight | Built rows | Counts as | |
+| --- | ---: | ---: | ---: | --- |
+| Characters and animation | 15 | 300 (55%) | 68% | ███████░░░ |
+| World, weather and map | 15 | 128 (61%) | 77% | ████████░░ |
+| Zombies, animals and vehicles | 14 | 59 (26%) | 33% | ███░░░░░░░ |
+| Items, inventory and crafting | 12 | 57 (76%) | 95% | ██████████ |
+| Combat and weapons | 12 | 17 (17%) | 21% | ██░░░░░░░░ |
+| Menus and UI | 10 | 378 (45%) | 57% | ██████░░░░ |
+| Rendering and look | 10 | 184 (50%) | 62% | ██████░░░░ |
+| Multiplayer and network | 6 | 287 (53%) | 67% | ███████░░░ |
+| Game data, saves and start | 4 | 128 (88%) | 100% | ██████████ |
+| Lua, mods and tests | 2 | 37 (24%) | 30% | ███░░░░░░░ |
+| Audio | 0 | 15 (42%) | not counted | █████░░░░░ |
+| **All (weighted)** | **100** | | **61%** | ██████░░░░ |
+<!-- ledger-tldr:end -->
+
+<details>
+<summary><b>For the nerds: every area, with its own row counts</b></summary>
+
+Everything here is flat: every row counts the same, with no weights and no cap.
+
+<!-- ledger-flat:start -->
+Flat share, every row equal, no weights, no cap: 1592 of 3244 rows built (49%).
+
+| Part of the game | Rows | Verified | Spec-verified (not built) | Built (incl. verified) | Verified bar |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Menus and UI | 832 | 327 (39%) | 0 (0%) | 378 (45%) | ████░░░░░░ |
+| Characters and animation | 550 | 230 (42%) | 0 (0%) | 300 (55%) | ████░░░░░░ |
+| Multiplayer and network | 539 | 272 (50%) | 120 (22%) | 287 (53%) | █████░░░░░ |
+| Rendering and look | 370 | 103 (28%) | 0 (0%) | 184 (50%) | ███░░░░░░░ |
+| Zombies, animals and vehicles | 226 | 8 (4%) | 16 (7%) | 59 (26%) | ░░░░░░░░░░ |
+| World, weather and map | 209 | 84 (40%) | 8 (4%) | 128 (61%) | ████░░░░░░ |
+| Lua, mods and tests | 155 | 8 (5%) | 0 (0%) | 37 (24%) | █░░░░░░░░░ |
+| Game data, saves and start | 146 | 115 (79%) | 0 (0%) | 128 (88%) | ████████░░ |
+| Combat and weapons | 100 | 8 (8%) | 8 (8%) | 17 (17%) | █░░░░░░░░░ |
+| Items, inventory and crafting | 75 | 50 (67%) | 1 (1%) | 57 (76%) | ███████░░░ |
+| Audio | 36 | 4 (11%) | 0 (0%) | 15 (42%) | █░░░░░░░░░ |
+| Other | 6 | 2 (33%) | 0 (0%) | 2 (33%) | ███░░░░░░░ |
+| **All** | **3244** | **1211 (37%)** | **153 (5%)** | **1592 (49%)** | ████░░░░░░ |
+<!-- ledger-flat:end -->
+
+Every area:
+
+<!-- ledger-table:start -->
+| Area | Rows | Verified | Spec-verified (not built) | Built (incl. verified) | Not built yet | Verified bar |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| Menus and UI | 832 | 327 (39%) | 0 (0%) | 378 (45%) | 454 (55%) | ████░░░░░░ |
+| Rendering | 370 | 103 (28%) | 0 (0%) | 184 (50%) | 186 (50%) | ███░░░░░░░ |
+| Network protocol | 357 | 251 (70%) | 0 (0%) | 266 (75%) | 91 (25%) | ███████░░░ |
+| Characters (general) | 228 | 120 (53%) | 0 (0%) | 137 (60%) | 91 (40%) | █████░░░░░ |
+| Player and movement | 138 | 37 (27%) | 0 (0%) | 57 (41%) | 81 (59%) | ███░░░░░░░ |
+| Multiplayer | 116 | 0 (0%) | 103 (89%) | 0 (0%) | 116 (100%) | ░░░░░░░░░░ |
+| Animation | 112 | 43 (38%) | 0 (0%) | 58 (52%) | 54 (48%) | ████░░░░░░ |
+| Stock unit tests | 87 | 0 (0%) | 0 (0%) | 0 (0%) | 87 (100%) | ░░░░░░░░░░ |
+| Game data files | 83 | 70 (84%) | 0 (0%) | 79 (95%) | 4 (5%) | ████████░░ |
+| Weapons | 79 | 1 (1%) | 0 (0%) | 8 (10%) | 71 (90%) | ░░░░░░░░░░ |
+| Vehicles | 75 | 0 (0%) | 9 (12%) | 4 (5%) | 71 (95%) | ░░░░░░░░░░ |
+| Zombies | 73 | 6 (8%) | 0 (0%) | 40 (55%) | 33 (45%) | █░░░░░░░░░ |
+| Animals | 66 | 0 (0%) | 7 (11%) | 7 (11%) | 59 (89%) | ░░░░░░░░░░ |
+| Map files | 65 | 45 (69%) | 0 (0%) | 45 (69%) | 20 (31%) | ███████░░░ |
+| Items | 41 | 27 (66%) | 0 (0%) | 28 (68%) | 13 (32%) | ███████░░░ |
+| Audio | 36 | 4 (11%) | 0 (0%) | 15 (42%) | 21 (58%) | █░░░░░░░░░ |
+| World and chunks | 33 | 3 (9%) | 0 (0%) | 20 (61%) | 13 (39%) | █░░░░░░░░░ |
+| Replication | 30 | 13 (43%) | 0 (0%) | 13 (43%) | 17 (57%) | ████░░░░░░ |
+| Inventory | 29 | 23 (79%) | 0 (0%) | 28 (97%) | 1 (3%) | ████████░░ |
+| Saves | 29 | 22 (76%) | 0 (0%) | 24 (83%) | 5 (17%) | ████████░░ |
+| Lua API | 25 | 4 (16%) | 0 (0%) | 13 (52%) | 12 (48%) | ██░░░░░░░░ |
+| Body and injuries | 22 | 12 (55%) | 0 (0%) | 15 (68%) | 7 (32%) | █████░░░░░ |
+| Lua VM | 21 | 3 (14%) | 0 (0%) | 20 (95%) | 1 (5%) | █░░░░░░░░░ |
+| Sandbox options | 21 | 15 (71%) | 0 (0%) | 15 (71%) | 6 (29%) | ███████░░░ |
+| Traits and professions | 21 | 12 (57%) | 0 (0%) | 13 (62%) | 8 (38%) | ██████░░░░ |
+| World objects | 21 | 10 (48%) | 0 (0%) | 13 (62%) | 8 (38%) | █████░░░░░ |
+| Weather | 20 | 8 (40%) | 0 (0%) | 17 (85%) | 3 (15%) | ████░░░░░░ |
+| Chat | 14 | 0 (0%) | 10 (71%) | 0 (0%) | 14 (100%) | ░░░░░░░░░░ |
+| Persistence | 14 | 8 (57%) | 0 (0%) | 8 (57%) | 6 (43%) | ██████░░░░ |
+| Loot | 13 | 5 (38%) | 0 (0%) | 8 (62%) | 5 (38%) | ████░░░░░░ |
+| Game start | 13 | 8 (62%) | 0 (0%) | 10 (77%) | 3 (23%) | ██████░░░░ |
+| Movement rules | 12 | 2 (17%) | 0 (0%) | 9 (75%) | 3 (25%) | ██░░░░░░░░ |
+| Mods | 11 | 0 (0%) | 0 (0%) | 2 (18%) | 9 (82%) | ░░░░░░░░░░ |
+| PvP | 11 | 0 (0%) | 8 (73%) | 0 (0%) | 11 (100%) | ░░░░░░░░░░ |
+| Combat | 10 | 7 (70%) | 0 (0%) | 9 (90%) | 1 (10%) | ███████░░░ |
+| Simulation tooling | 10 | 1 (10%) | 0 (0%) | 2 (20%) | 8 (80%) | █░░░░░░░░░ |
+| Skills | 10 | 4 (40%) | 0 (0%) | 8 (80%) | 2 (20%) | ████░░░░░░ |
+| Fire | 9 | 0 (0%) | 3 (33%) | 4 (44%) | 5 (56%) | ░░░░░░░░░░ |
+| Path finding | 9 | 1 (11%) | 0 (0%) | 7 (78%) | 2 (22%) | █░░░░░░░░░ |
+| Factions | 8 | 0 (0%) | 7 (88%) | 0 (0%) | 8 (100%) | ░░░░░░░░░░ |
+| Fluids | 8 | 5 (62%) | 0 (0%) | 5 (62%) | 3 (38%) | ██████░░░░ |
+| Power and generators | 8 | 0 (0%) | 5 (62%) | 1 (12%) | 7 (88%) | ░░░░░░░░░░ |
+| Clothing | 7 | 0 (0%) | 0 (0%) | 3 (43%) | 4 (57%) | ░░░░░░░░░░ |
+| Farming | 7 | 0 (0%) | 0 (0%) | 0 (0%) | 7 (100%) | ░░░░░░░░░░ |
+| Random stories | 7 | 2 (29%) | 0 (0%) | 6 (86%) | 1 (14%) | ███░░░░░░░ |
+| Time | 6 | 4 (67%) | 0 (0%) | 4 (67%) | 2 (33%) | ███████░░░ |
+| Crafting | 5 | 0 (0%) | 1 (20%) | 1 (20%) | 4 (80%) | ░░░░░░░░░░ |
+| Physics | 5 | 0 (0%) | 0 (0%) | 0 (0%) | 5 (100%) | ░░░░░░░░░░ |
+| Noise and hearing | 4 | 0 (0%) | 0 (0%) | 2 (50%) | 2 (50%) | ░░░░░░░░░░ |
+| Climate | 3 | 2 (67%) | 0 (0%) | 3 (100%) | 0 (0%) | ███████░░░ |
+| Gameplay rules | 3 | 0 (0%) | 0 (0%) | 0 (0%) | 3 (100%) | ░░░░░░░░░░ |
+| Other | 3 | 2 (67%) | 0 (0%) | 2 (67%) | 1 (33%) | ███████░░░ |
+| Population | 3 | 1 (33%) | 0 (0%) | 1 (33%) | 2 (67%) | ███░░░░░░░ |
+| Lua | 1 | 0 (0%) | 0 (0%) | 0 (0%) | 1 (100%) | ░░░░░░░░░░ |
+| All areas | 3244 | 1211 (37%) | 153 (5%) | 1592 (49%) | 1652 (51%) | ████░░░░░░ |
+<!-- ledger-table:end -->
+
+</details>
+
+> **Only an estimate.** The ledger keeps growing as more behaviours are researched, so the row counts change and the percentages move with
+> them (a percentage can go down when new rows are added). Treat every number here as approximate.
+
+Every deliberate difference
+from the original is in [docs/parity/deviations.md](docs/parity/deviations.md) and [docs/parity/fixes.md](docs/parity/fixes.md).
+Open items per feature: [gap list](docs/plans/checklist-to-pz.md).
 
 ### Known issues
 
-[TODO from the quirk registry's `kept-gap` and `candidate` rows, the open `R-*` questions in spec/QUESTIONS.md, and known differences
-listed in the harness READMEs]
+The gap list above and the open questions in [spec/QUESTIONS.md](spec/QUESTIONS.md) are the live list; the registry rows marked
+`kept-gap` or `candidate` in [docs/parity/fixes.md](docs/parity/fixes.md) are the known differences from the original.
 
 ## How this project is built
 

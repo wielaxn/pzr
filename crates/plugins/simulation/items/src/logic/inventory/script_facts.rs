@@ -3,6 +3,7 @@
 
 use pz_data_items::items::{ComponentKind, ItemScript};
 
+use super::hands::Hand;
 use super::script_models::ScriptModels;
 use crate::logic::clothing_cover::ClothingCover;
 
@@ -27,6 +28,8 @@ pub struct ScriptFacts {
 	cover: ClothingCover,
 	vehicle_type: Option<i32>,
 	models: ScriptModels,
+	primary_hand_mask: Option<String>,
+	secondary_hand_mask: Option<String>,
 }
 
 /// What the script's fluid container component says about the container's name and whether it starts open.
@@ -52,6 +55,8 @@ impl ScriptFacts {
 			cover: ClothingCover::from_script(script),
 			vehicle_type: script.key_integer("vehicletype"),
 			models: ScriptModels::from_script(script),
+			primary_hand_mask: hand_mask_of(script, "replaceinprimaryhand", "primaryanimmask"),
+			secondary_hand_mask: hand_mask_of(script, "replaceinsecondhand", "secondaryanimmask"),
 		}
 	}
 
@@ -99,6 +104,18 @@ impl ScriptFacts {
 		self.tags.iter().any(|own| own == tag)
 	}
 
+	/// The mask text the script gives the hand the item is in (spec held-items HI9): the text after the clothing item of a hand replacement
+	/// (`holdingbagright`), or the animation mask text of a torch or an umbrella; none when the item has neither for that hand.
+	pub fn hand_mask(
+		&self,
+		hand: Hand,
+	) -> Option<&str> {
+		match hand {
+			Hand::Primary => self.primary_hand_mask.as_deref(),
+			Hand::Secondary => self.secondary_hand_mask.as_deref(),
+		}
+	}
+
 	/// The models the script names and the subjects it lists.
 	pub fn models(&self) -> &ScriptModels {
 		&self.models
@@ -108,6 +125,19 @@ impl ScriptFacts {
 	pub fn on_create(&self) -> Option<&str> {
 		self.on_create.as_deref()
 	}
+}
+
+/// The mask a hand replacement key (`<clothing item> <mask text>`) or else an animation mask key gives.
+fn hand_mask_of(
+	script: &ItemScript,
+	replacement_key: &str,
+	animation_mask_key: &str,
+) -> Option<String> {
+	let from_replacement = script
+		.key_text(replacement_key)
+		.and_then(|text| text.split_whitespace().nth(1))
+		.map(str::to_owned);
+	from_replacement.or_else(|| script.key_text(animation_mask_key).map(str::to_owned))
 }
 
 fn default_mod_data_of(script: &ItemScript) -> Vec<(&'static str, String)> {

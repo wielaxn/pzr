@@ -2,7 +2,7 @@
 //! the snow on the ground and the options that change how the weather is drawn (`spec/render/lighting-sky.md`, "Inputs"; weather-draw.md WD10).
 //! A client's pictures take it in place of the clear noon a picture is otherwise lit with.
 
-use super::sky::{DESATURATION, MOON};
+use super::sky::{DAYLIGHT_STRENGTH, DESATURATION, MOON};
 use crate::scene::{GlobalLightOverride, Shot};
 use crate::weather::WeatherOptions;
 
@@ -25,6 +25,17 @@ pub struct LiveClimate {
 }
 
 impl LiveClimate {
+	/// The season tint of the whole picture (`lighting.md` Li13): the climate's desaturation times its daylight strength, the share of the way the finished
+	/// picture is moved toward its own luminance.
+	pub fn season_tint(&self) -> f32 {
+		let daylight = self
+			.light_channels
+			.iter()
+			.find(|(name, _)| *name == DAYLIGHT_STRENGTH)
+			.map_or(1.0, |(_, value)| *value);
+		(self.desaturation * daylight).clamp(0.0, 1.0)
+	}
+
 	/// Puts this climate in `shot` as the overrides a scene file would set: the manager's channels and colour are the sky's own, the ground shows the
 	/// manager's snow, and the shot's frame carries the world's weather facts.
 	pub fn apply_to(
@@ -87,6 +98,16 @@ mod tests {
 		let mut shot = shot();
 		climate(ambient, night, hour).apply_to(&mut shot);
 		sky_light_of(&shot, &RenderRules::FAITHFUL)
+	}
+
+	#[test]
+	fn li13_the_season_tint_is_the_desaturation_times_the_daylight_strength() {
+		let mut held = climate(0.8, 0.0, 12.0);
+		held.desaturation = 0.5;
+		held.light_channels[2] = (CHANNELS[2], 0.8);
+		assert!((held.season_tint() - 0.4).abs() < 1e-6);
+		held.light_channels[2] = (CHANNELS[2], 0.0);
+		assert_eq!(held.season_tint(), 0.0, "it vanishes at night");
 	}
 
 	#[test]

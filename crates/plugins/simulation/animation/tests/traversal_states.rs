@@ -7,7 +7,7 @@ use pz_animation::{
 	ActionMachine, AnimationEvent, AnimationVariables, FiredEvents, ReportedEvents,
 };
 use pz_entities::{In, Plugin, PluginCtx, ResMut};
-use pz_player::{Locomotion, PlayerSpeedSource, Separation};
+use pz_player::{HandDropCause, HandRequest, HandRequests, Locomotion, PlayerSpeedSource, Separation};
 use pz_stages::SimStage;
 use support::player_game::{Game, game_with_plugins};
 
@@ -213,6 +213,11 @@ impl Trial {
 	fn place(&self) -> (f64, f64) {
 		self.game.place()
 	}
+
+	/// What the movement and the events asked of the hands so far.
+	fn hand_requests(&self) -> Vec<HandRequest> {
+		self.game.runner.resources.read::<HandRequests>().expect("the requests").0.clone()
+	}
 }
 
 fn trial() -> Option<Trial> {
@@ -268,6 +273,7 @@ fn a_sprint_into_a_fence_vaults_for_20_updates_and_goes_on_sprinting() {
 	// open point (TRV2 checks it against the stock's logs).
 	assert!((19..=20).contains(&updates), "{updates} updates");
 	assert_eq!(trial.state(), "sprint");
+	assert_eq!(trial.hand_requests(), vec![], "a successful vault drops nothing (weapon-equip WE17)");
 }
 
 #[test]
@@ -287,6 +293,7 @@ fn a_walk_with_the_interact_key_hops_in_90_updates_by_the_start_and_end_clips() 
 	let updates = 10 + 1 + trial.stay_in("climbFence", 120);
 	assert!((89..=91).contains(&updates), "{updates} updates");
 	assert_eq!(trial.state(), "movement", "the walk goes on");
+	assert_eq!(trial.hand_requests(), vec![], "a successful vault drops nothing (weapon-equip WE17)");
 }
 
 #[test]
@@ -308,6 +315,38 @@ fn the_stumble_of_a_sprint_ends_in_a_get_up_and_switches_the_sprint_off() {
 	trial.set_flag("ClimbFenceFinished", true);
 	trial.tick();
 	assert_eq!(trial.state(), "getup", "the finished stumble on the front");
+}
+
+/// The landing event of a sprint vault that ends in a fall asks the host to drop the items of both hands (weapon-equip WE16 item 2; specified from the spec
+/// text, not measured: the vault probe carried nothing).
+#[test]
+fn the_landing_of_a_sprint_stumble_asks_to_drop_the_hands() {
+	let Some(mut trial) = trial() else {
+		return;
+	};
+	trial.run_east(false, true);
+	trial.set_text("ClimbFenceOutcome", "fall");
+	trial.report("EventClimbFence");
+	trial.until_state("climbFence", 2);
+	trial.ticks(2);
+	assert!(
+		!trial.hand_requests().iter().any(is_sprint_landing_drop),
+		"nothing is asked before the stumble lands"
+	);
+	trial.ticks(28);
+	assert_eq!(trial.heard("VaultSprintFallLanded").len(), 1);
+	let drops: Vec<_> = trial.hand_requests().into_iter().filter(is_sprint_landing_drop).collect();
+	assert_eq!(drops.len(), 1, "one request at the landing: {drops:?}");
+}
+
+fn is_sprint_landing_drop(request: &HandRequest) -> bool {
+	matches!(
+		request,
+		HandRequest::DropHands {
+			cause: HandDropCause::SprintVaultLanding,
+			..
+		}
+	)
 }
 
 #[test]

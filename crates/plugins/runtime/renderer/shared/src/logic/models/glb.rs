@@ -111,7 +111,8 @@ pub fn read_glb(bytes: &[u8]) -> Result<Mesh, String> {
 		nodes: read_nodes(&json),
 		skin: read_skin(&json, &reader)?,
 		clips: read_clips(&json, &reader)?,
-		texture_png: reader.image(0)?,
+		// a mesh made to be skinned with another picture (a runtime door) has no texture of its own
+		texture_png: reader.image(0).unwrap_or_default(),
 	})
 }
 

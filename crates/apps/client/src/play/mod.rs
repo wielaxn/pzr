@@ -22,6 +22,9 @@ pub mod script_run;
 pub mod script_window;
 pub mod single_player;
 pub mod spawn_player;
+pub mod zombie_commands;
+pub mod zombie_look;
+pub mod zombie_targets;
 
 use pz_render_shared::projection::FollowedPosition;
 pub use pz_render_window::play::{CameraFacts, Play, PlayInput, PlayedPlace};

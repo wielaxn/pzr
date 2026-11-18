@@ -9,9 +9,12 @@ use pz_lua::{ClassDef, Exception, ParamType, Return};
 use pz_items::inventory::{FloorItem, FloorSquare, ItemId};
 
 use crate::support::builder::{ClassBuilder, Ctx};
+use crate::support::client::option_special_members::world_item_highlight_colour;
 use crate::support::host::{Host, fail};
 use crate::support::item_lists::item_or_nil;
 use crate::support::item_names::item_name;
+use crate::support::object_highlight_members::set_highlighted;
+use crate::support::object_highlights::Players;
 use crate::support::params::{BOOLEAN, INT, nothing};
 use crate::support::world_view::WorldView;
 use crate::support::target::Target;
@@ -41,6 +44,17 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 			}
 			_ => Err(fail("not a world item")),
 		})
+		// spec: render.objects.highlight.worlditem.001 (OC6): the setters that name a player also give that player the floor-item colour and the outline
+		.method("setHighlighted", &[BOOLEAN], "void", |c| set_highlighted(c, None, 0, true))
+		.method("setHighlighted", &[BOOLEAN, BOOLEAN], "void", |c| {
+			set_highlighted(c, None, 0, c.bool(1))
+		})
+		.method("setHighlighted", &[INT, BOOLEAN], "void", |c| {
+			set_highlighted_for_player(c, c.bool(1), true)
+		})
+		.method("setHighlighted", &[INT, BOOLEAN, BOOLEAN], "void", |c| {
+			set_highlighted_for_player(c, c.bool(1), c.bool(2))
+		})
 		.method("removeFromWorld", &[], "void", take_off_the_floor)
 		.method("removeFromSquare", &[], "void", take_off_the_floor)
 		.method("setSquare", &[ParamType::Object], "void", |_| nothing())
@@ -58,7 +72,7 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 		.method("getWorldPosZ", &[], "float", |c| {
 			world_position(c, |lying, square| square.z as f32 + lying.z)
 		})
-		// pzr:dev D652 the screen point of a floor item is that of the neutral camera that follows the played character (D484), over the item's own place in its square
+		// pzr:dev D652 the screen point of a floor item is that of the window's camera at its live zoom, the neutral one with no window camera (D484), over the item's own place in its square
 		.method("getScreenPosX", &[INT], "float", |c| {
 			Ok(Return::Float(screen_position(c)?.0))
 		})
@@ -98,6 +112,25 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 		// pzr:dev D402 a changed world object is not announced to a network (single player has no one to tell)
 		.method("transmitCompleteItemToClients", &[], "void", |_| nothing())
 		.build()
+}
+
+/// `setHighlighted` of a floor item for one player: the flag, and with it that player's highlight colour, outline flag and outline colour (the floor-item colour,
+/// alpha 1). A script that sets a colour afterwards wins.
+fn set_highlighted_for_player(
+	c: &Ctx<'_, '_>,
+	flag: bool,
+	for_one_render: bool,
+) -> Result<Return, Exception> {
+	let item = this_world_item(c)?;
+	let target = Target::WorldItem(item);
+	let players = Players::of(Some(c.int32(0)));
+	let colour = world_item_highlight_colour(c.host.client());
+	let held = c.host.object_highlights();
+	held.set_highlighted(target, players, flag, for_one_render);
+	held.set_colour(target, players, colour);
+	held.set_outline(target, players, flag);
+	held.set_outline_colour(target, players, colour);
+	nothing()
 }
 
 fn this_world_item(c: &Ctx<'_, '_>) -> Result<ItemId, Exception> {

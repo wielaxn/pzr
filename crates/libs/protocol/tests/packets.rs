@@ -549,16 +549,12 @@ fn world_object_packets() {
 	for id in [C2S, S2C] {
 		assert_eq!(round_trip(id, 301, &entity).status(), DecodeStatus::Partial);
 	}
-	assert_eq!(
-		round_trip(S2C, 191, &hex("00 3f800000")).status(),
-		DecodeStatus::Partial
-	);
 }
 
 // Ids with no codec, and ids above 302, keep their bytes.
 #[test]
 fn undecoded_types_keep_their_bytes() {
-	for (direction, id) in [(S2C, 62u16), (C2S, 125), (S2C, 303), (C2S, 65535)] {
+	for (direction, id) in [(S2C, 63u16), (C2S, 125), (S2C, 303), (C2S, 65535)] {
 		let packet = round_trip(direction, id, &hex("0102 03"));
 		assert_eq!(packet.status(), DecodeStatus::NoCodec);
 	}

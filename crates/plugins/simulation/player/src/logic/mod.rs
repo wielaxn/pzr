@@ -7,6 +7,7 @@
 //! - [`startup`]: how the speed climbs after the keys go down and falls after they are released (client-rates G4).
 //! - [`fall`]: the fall under constant acceleration, its speed classes and the landing class (player-traversal TF1, TF2).
 //! - [`landing_loss`]: the health a landing asks for (TF3 steps 1 to 5).
+//! - [`hand_drops`]: when the knee routine of a stumble drops the items of both hands (weapon-equip WE16, TF5).
 //! - [`vertical`]: the height for one update: standing, falling and landing, with the stairs' surface (TF1, PL-M4).
 //! - [`vault`]: when a run at a fence becomes a vault, how it comes out and the stumble's chance (player-traversal TF7, TF8).
 //! - [`window`]: the open-window state's outcome, the struggle at a locked window and the panic of a hammered interact key (WI12).
@@ -26,6 +27,7 @@
 pub mod aiming;
 pub mod fall;
 pub mod gait;
+pub mod hand_drops;
 pub mod interact;
 pub mod keys;
 pub mod path_course;

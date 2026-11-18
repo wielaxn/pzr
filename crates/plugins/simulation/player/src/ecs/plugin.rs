@@ -11,6 +11,7 @@ use pz_world::ecs::systems::make_demanded_chunks::make_demanded_chunks;
 
 use crate::ecs::resources::aim_rules::AimRules;
 use crate::ecs::resources::context_requests::ContextRequests;
+use crate::ecs::resources::hand_requests::HandRequests;
 use crate::ecs::resources::interact_key::InteractKey;
 use crate::ecs::resources::keys::PlayerKeys;
 use crate::ecs::resources::player_aim::PlayerAim;
@@ -27,6 +28,7 @@ use crate::ecs::systems::player_collision::player_collision;
 use crate::ecs::systems::player_gait::player_gait;
 use crate::ecs::systems::player_ground::player_ground;
 use crate::ecs::systems::player_height::player_height;
+use crate::ecs::systems::release_broken_weapon::release_broken_weapon;
 use crate::ecs::systems::player_interact::player_interact;
 use crate::ecs::systems::player_input::player_input;
 use crate::ecs::systems::player_speed_variables::player_speed_variables;
@@ -62,6 +64,7 @@ impl Plugin for PlayerPlugin {
 		insert_unless_present(ctx, PlayerControls::default());
 		insert_unless_present(ctx, InteractKey::default());
 		insert_unless_present(ctx, ContextRequests::default());
+		insert_unless_present(ctx, HandRequests::default());
 		// The vault's stumble draws from the world seed, like every stage's random streams.
 		insert_unless_present(ctx, WorldSeedNumber(0));
 		insert_unless_present(ctx, ControlOptions::default());
@@ -79,6 +82,7 @@ fn build_movement_stage(ctx: &mut PluginCtx<'_>) {
 	ctx.add_system(stage, player_aim).after(player_input);
 	ctx.add_system(stage, player_ground).before(set_speed_variables);
 	ctx.add_system(stage, player_speed_variables).after(set_speed_variables);
+	ctx.add_system(stage, release_broken_weapon).after(player_aim);
 	ctx.add_system(stage, player_gait).after(player_speed_variables).after(player_aim);
 	ctx.add_system(stage, player_turning).after(player_gait);
 	ctx.add_system(stage, player_strafe_variables).after(player_turning);

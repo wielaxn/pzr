@@ -190,6 +190,9 @@ fn main() {
 				marker: Vec::new(),
 				bodies: Vec::new(),
 				weather: None,
+				season_tint: 0.0,
+				outlines: Default::default(),
+				zoom: 1.0,
 			});
 			read_back(&context, &target, size)
 		} else {

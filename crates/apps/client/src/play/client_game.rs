@@ -1,6 +1,8 @@
 //! The game the menu's Play starts: the world the loading screen built, taken into a session with the played character in it, stepped by the frames of the
 //! window the menu runs in (spec/sim/live-start.md LS21 to LS25). The window shows its world under the interface and gives it the keys and the time.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use pz_actors::placement::Position;
@@ -8,23 +10,26 @@ use pz_lua_api::{CharacterDress, LuaEventErrors, LuaHost};
 use pz_render_shared::character_model::{BodySex, CharacterLook};
 use pz_render_shared::ecs::resources::played_body::PlayedBody;
 use pz_render_shared::floor_items::FloorItem;
+use pz_render_shared::types::other_body::OtherBody;
+use pz_render_shared::world::{ObjectHighlight, ObjectSwing};
 use pz_render_shared::lighting::LiveClimate;
 use pz_render_shared::weather::{LiveWeather, WeatherOptions};
 use pz_render_shared::projection::FollowedPosition;
 use pz_render_shared::world::SharedTerrain;
-use pz_session::{ChunkWindowWidth, Session, SessionRole, SessionSetup};
+use pz_session::{ChunkWindowWidth, Session, SessionRole, SessionSetup, SessionZombies};
 use pz_world::SquarePos;
 use pz_world::StateChange;
 use pz_world::ecs::resources::state_requests::{StateRequest, StateRequests};
 
 use crate::args::ClientRun;
-use crate::play::animation_data::load_player_animation;
+use crate::play::animation_data::{load_player_and_zombie_animation, load_player_animation};
 use crate::play::character_look::CharacterDresser;
 use crate::play::door_request::{DoorRequestFile, doors_near};
 use crate::play::game_floor_items::floor_items_of;
 use crate::play::game_sky::live_climate_of;
 use crate::play::game_weather::{WeatherSandbox, live_weather_of, weather_options};
 use crate::play::played_player::PlayedPlayer;
+use crate::play::zombie_targets::ZombieTargets;
 use crate::play::player_plugins::{add_path_follow, add_player_plugins, add_viewer_plugin};
 use crate::play::{Play, PlayInput, PlayedPlace};
 use crate::types::play_summary::PlaySummary;
@@ -53,6 +58,10 @@ pub struct ClientGame {
 	/// The sandbox values the weather is drawn under, and how the client's options and those values have it drawn.
 	weather_sandbox: WeatherSandbox,
 	weather_options: WeatherOptions,
+	/// The zombies a tester places as targets, in a game started with `-debug`.
+	zombies: Option<RefCell<ZombieTargets>>,
+	/// The floor items the scripts hold highlighted, with the colour of each, as of the last frame's list of highlights.
+	highlighted_items: HashMap<pz_items::inventory::ItemId, pz_world::HighlightLook>,
 }
 
 impl ClientGame {
@@ -79,11 +88,24 @@ impl ClientGame {
 		setup.sandbox = world.sandbox.clone();
 		let weather_sandbox = WeatherSandbox::of(&world.sandbox);
 		setup.climate = link.climate();
-		let animation = run.animation.then(|| load_player_animation(&run.window.install)).flatten();
+		// pzr:ext D1510 a game started with -debug has no zombie population and runs the zombie rules, the fight and the zombie testbed, so a tester can place a zombie and hit it
+		let debug_zombies = run.debug_mode && run.animation;
+		let animation = match (run.animation, debug_zombies) {
+			(false, _) => None,
+			(true, false) => load_player_animation(&run.window.install),
+			(true, true) => load_player_and_zombie_animation(&run.window.install),
+		};
+		let debug_zombies = debug_zombies && animation.is_some();
+		if debug_zombies {
+			setup.zombies = SessionZombies::PlacedTargets;
+		}
 		let session = Session::start(&setup, world, |app| {
 			add_player_plugins(app, run, animation);
 			add_path_follow(app);
 			add_viewer_plugin(app);
+			if debug_zombies {
+				app.add_plugin(pz_zombie_testbed::ZombieTestbedPlugin);
+			}
 		})?;
 		// the character stands where the Lua made it: the centre of the start square for a new game, the saved place for a game that is continued
 		let own_place = link.local_player().and_then(|player| {
@@ -124,6 +146,9 @@ impl ClientGame {
 			door_requests: DoorRequestFile::from_environment(),
 			weather_options: weather_options(&run.options.client, &weather_sandbox),
 			weather_sandbox,
+			zombies: debug_zombies
+				.then(|| RefCell::new(ZombieTargets::new(host, &run.window.install))),
+			highlighted_items: HashMap::new(),
 		})
 	}
 
@@ -197,6 +222,30 @@ impl ClientGame {
 		}
 	}
 
+	/// Gives the zombies the commands a tester dropped: the simulation carries them out in its next update.
+	fn serve_zombie_commands(&mut self) {
+		let Some(zombies) = &self.zombies else {
+			return;
+		};
+		let player = self.played.player();
+		let at = self.played.at();
+		zombies.borrow_mut().serve_commands(&self.played.runner.resources, player, at);
+	}
+
+	/// Gives the zombies the commands of `text` as a tester's file would (see `zombie_commands`); `false` when the game is not a debug game with zombie targets.
+	pub fn give_zombie_commands(
+		&mut self,
+		text: &str,
+	) -> bool {
+		let Some(zombies) = &self.zombies else {
+			return false;
+		};
+		let player = self.played.player();
+		let at = self.played.at();
+		zombies.borrow_mut().run_commands(text, &self.played.runner.resources, player, at);
+		true
+	}
+
 	/// What the character wears or its description's look changed in the last update (a wear or take-off action, a dye, a haircut): the drawn body follows.
 	fn dress_again_when_changed(&mut self) {
 		let Some(dress) = self.played.link().and_then(|link| link.character_dress()) else {
@@ -266,6 +315,7 @@ impl Play for ClientGame {
 	) -> Option<PlayedPlace> {
 		self.played.speed = self.played.game_speed();
 		self.serve_door_request();
+		self.serve_zombie_commands();
 		let place = self.played.step(&input);
 		self.dress_again_when_changed();
 		self.collect_lua_errors();
@@ -308,7 +358,25 @@ impl Play for ClientGame {
 	}
 
 	fn floor_items(&self) -> Option<Vec<FloorItem>> {
-		self.with_world(|_, store| floor_items_of(store))
+		self.with_world(|_, store| floor_items_of(store, &self.highlighted_items))
+	}
+
+	fn other_bodies(&self) -> Option<Vec<OtherBody>> {
+		let zombies = self.zombies.as_ref()?;
+		let resources = &self.played.runner.resources;
+		self.with_world(|world, _| zombies.borrow_mut().bodies(resources, world))
+	}
+
+	fn object_highlights(&mut self) -> Option<Vec<ObjectHighlight>> {
+		let shown = self.played.link()?.highlights_for_render();
+		self.highlighted_items = shown.floor_items;
+		Some(shown.objects)
+	}
+
+	fn object_swings(&self) -> Option<Vec<ObjectSwing>> {
+		let swings = self.played.runner.resources.read::<pz_world::SharedObjectSwings>()?;
+		let active = swings.lock().active().to_vec();
+		Some(active)
 	}
 
 	fn trace_note(&self) -> Option<String> {

@@ -61,6 +61,11 @@ pub enum Command {
 	Script(ScriptArgs),
 	/// The settings of a run
 	Settings(SettingsArgs),
+	/// The modules of the data folder: list them, show one, enable or disable one, check the shipped files, read one from disk again
+	#[command(arg_required_else_help = true)]
+	Modules(pz_modules::cli::ModulesArgs),
+	/// Restore the shipped module files that are missing or changed, from the release folder
+	Repair(pz_modules::cli::RepairArgs),
 }
 
 impl Command {

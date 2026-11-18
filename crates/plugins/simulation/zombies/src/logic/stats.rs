@@ -114,6 +114,9 @@ pub struct ZombieStats {
 	pub kind: SpeedKind,
 	/// Squares per second when walking toward something (client-rates Z1).
 	pub walk_speed: f64,
+	/// The name of the walk the animation set picks the gait by: `sprint1` for sprinters, `1` to `5` for fast shamblers, `slow1` to `slow3` for
+	/// shamblers, `crawler` for crawlers (animation-state AS-Z, zombie-behaviour B1).
+	pub walk_type: &'static str,
 	/// How well it sees: 1 eagle, 2 normal, 3 poor.
 	pub sight: u8,
 	/// How well it hears: 1 sharp (reach times 3), 2 normal, 3 poor (reach times 0.45).
@@ -138,9 +141,11 @@ pub fn draw_stats(
 	} else {
 		draw_speed_kind(lore, rng)
 	};
+	let (walk_speed, walk_type) = draw_walk(kind, speeds, rng);
 	ZombieStats {
 		kind,
-		walk_speed: draw_walk_speed(kind, speeds, rng),
+		walk_speed,
+		walk_type,
 		sight: draw_acuity(lore.sight, rng),
 		hearing: draw_acuity(lore.hearing, rng),
 		strength: draw_strength(lore.strength_option, rng),
@@ -169,22 +174,32 @@ fn draw_speed_kind(
 	}
 }
 
-/// The walk type is drawn evenly among the types that have a measured speed (fast shamblers 1, 3, 4, 5; shamblers slow1 to slow3).
-fn draw_walk_speed(
+/// The walk type names of the fast shamblers (by their walk type number) and of the shamblers (by their place in the speed list).
+const FAST_WALK_TYPE_NAMES: [&str; 6] = ["", "1", "2", "3", "4", "5"];
+const SHAMBLER_WALK_TYPE_NAMES: [&str; 3] = ["slow1", "slow2", "slow3"];
+/// Sprinters have five walk types in the data and one measured speed for all of them; the first stands for them.
+// pzr:dev D1525 every sprinter shows the first sprint gait; the original draws one of five sprint walk types per sprinter
+const SPRINTER_WALK_TYPE_NAME: &str = "sprint1";
+const CRAWLER_WALK_TYPE_NAME: &str = "crawler";
+
+/// The walk type is drawn evenly among the types that have a measured speed (fast shamblers 1, 3, 4, 5; shamblers slow1 to slow3); its speed
+/// and its name come together.
+fn draw_walk(
 	kind: SpeedKind,
 	speeds: &SpeedTunables,
 	rng: &mut WorldRng,
-) -> f64 {
+) -> (f64, &'static str) {
 	match kind {
-		SpeedKind::Sprinter => speeds.sprinter,
-		SpeedKind::Crawler => speeds.crawler,
+		SpeedKind::Sprinter => (speeds.sprinter, SPRINTER_WALK_TYPE_NAME),
+		SpeedKind::Crawler => (speeds.crawler, CRAWLER_WALK_TYPE_NAME),
 		SpeedKind::FastShambler => {
 			let index = rng.below(speeds.fast_by_walk_type.len() as u64) as usize;
-			speeds.fast_by_walk_type[index].1
+			let (walk_type, speed) = speeds.fast_by_walk_type[index];
+			(speed, FAST_WALK_TYPE_NAMES[usize::from(walk_type)])
 		}
 		SpeedKind::Shambler => {
 			let index = rng.below(speeds.shambler_by_walk_type.len() as u64) as usize;
-			speeds.shambler_by_walk_type[index]
+			(speeds.shambler_by_walk_type[index], SHAMBLER_WALK_TYPE_NAMES[index])
 		}
 	}
 }
@@ -349,5 +364,35 @@ mod tests {
 		for speed in measured {
 			assert!(fast.iter().any(|s| s.walk_speed == speed));
 		}
+	}
+
+	// spec: zombie-behaviour B1 and animation-state AS-Z: each kind's walk type has the name the animation set picks the gait by, and its speed.
+	#[test]
+	fn each_walk_type_has_its_name_and_its_own_speed() {
+		let speeds = SpeedTunables::default();
+		let kinds = [
+			(
+				SpeedOption::FastShamblers,
+				vec![("1", 1.217), ("3", 1.269), ("4", 1.428), ("5", 1.459)],
+			),
+			(SpeedOption::Shamblers, vec![("slow1", 0.469), ("slow2", 0.639), ("slow3", 0.425)]),
+			(SpeedOption::Sprinters, vec![("sprint1", 3.63)]),
+		];
+		for (option, types) in kinds {
+			let drawn = many(
+				ZombieLore {
+					speed: option,
+					..ZombieLore::STOCK
+				},
+				300,
+			);
+			assert!(drawn.iter().all(|s| types.contains(&(s.walk_type, s.walk_speed))));
+			for expected in &types {
+				assert!(drawn.iter().any(|s| (s.walk_type, s.walk_speed) == *expected));
+			}
+		}
+		let mut rng = WorldRng::from_seed(1);
+		let crawler = draw_stats(&ZombieLore::STOCK, true, &speeds, &mut rng);
+		assert_eq!(crawler.walk_type, "crawler");
 	}
 }

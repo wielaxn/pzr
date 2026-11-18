@@ -252,6 +252,7 @@ mod tests {
 			offset,
 			height,
 			turn_degrees,
+			highlight: None,
 		}
 	}
 

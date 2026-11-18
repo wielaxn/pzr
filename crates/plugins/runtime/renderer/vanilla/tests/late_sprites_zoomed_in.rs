@@ -194,6 +194,9 @@ fn shown_row(
 		marker: Vec::new(),
 		bodies: Vec::new(),
 		weather: None,
+		season_tint: 0.0,
+		outlines: Default::default(),
+		zoom: 1.0,
 	});
 	let shown = context.read_texture_rgba(&target, window).expect("the part is read back");
 	let at = |x: u32| {

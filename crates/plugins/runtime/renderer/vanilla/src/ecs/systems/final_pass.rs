@@ -35,6 +35,9 @@ pub fn final_pass(
 			marker: &show.marker,
 			bodies: &show.bodies,
 			weather: show.weather.as_deref(),
+			season_tint: show.season_tint,
+			outlines: show.outlines,
+			zoom: show.zoom,
 		},
 	);
 }

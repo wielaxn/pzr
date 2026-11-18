@@ -26,6 +26,8 @@ pz-vision = { path = "../../simulation/vision" }
 pz-audio = { path = "../audio" }
 # The zombie population of the game: how many zombies the chunks round the player hold, by the sandbox options.
 pz-zombies = { path = "../../simulation/zombies" }
+# The path service the zombie rules need when a debug session runs them.
+pz-nav = { path = "../../simulation/nav" }
 # The settings the plugins read, and the stock's server options and sandbox variables the session holds as resources.
 pz-settings = { path = "../../core/settings" }
 pz-options = { path = "../../core/options" }

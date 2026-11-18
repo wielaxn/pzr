@@ -20,7 +20,7 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 /// The class over the client state of one VM.
 pub fn build_over(client: &SharedClient) -> ClassDef {
 	StateClass::<ClientState>::new(client, CLASS_NAME, LONG_NAME)
-		.static_fn("getInstance", &[], "BeardStyles", |_| Ok(object(CLASS_NAME, 0)))
+		.method("getInstance", &[], "BeardStyles", |_| Ok(object(CLASS_NAME, 0)))
 		.method("FindStyle", &[TEXT], "BeardStyle", find)
 		.method("getAllStyles", &[], "ArrayList", all)
 		.build()

@@ -14,7 +14,7 @@ const DEFAULT_HOUR: f32 = 12.0;
 /// The scene's names of the climate floats the sky light reads (`ClimateManager` float ids, docs/dev/tool-formats.md section 1.1).
 const AMBIENT: &str = "FLOAT_AMBIENT";
 const NIGHT_STRENGTH: &str = "FLOAT_NIGHT_STRENGTH";
-const DAYLIGHT_STRENGTH: &str = "FLOAT_DAYLIGHT_STRENGTH";
+pub(super) const DAYLIGHT_STRENGTH: &str = "FLOAT_DAYLIGHT_STRENGTH";
 pub(super) const DESATURATION: &str = "FLOAT_DESATURATION";
 /// The moon float of the date: our own name, a played game sets it (a scene file has the start date's).
 pub(super) const MOON: &str = "FLOAT_MOON";

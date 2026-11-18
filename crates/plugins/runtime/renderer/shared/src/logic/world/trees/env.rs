@@ -311,6 +311,7 @@ mod tests {
 			cut: None,
 			late_shifted: false,
 			lit_as: LitAs::Object,
+			tint: None,
 		}
 	}
 

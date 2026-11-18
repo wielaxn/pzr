@@ -7,8 +7,8 @@ use pz_world::{DoorLock, is_obstructed};
 use crate::support::builder::{ClassBuilder, Ctx};
 use crate::support::character_events::fire_container_update;
 use crate::support::door_calls::{
-	DoorPlace, change_state, could_be_open, read_door, set_locked, set_locked_by_key, toggle,
-	toggle_silently, with_view,
+	DoorPlace, change_state, could_be_open, is_animating, read_door, set_locked, set_locked_by_key,
+	toggle, toggle_silently, with_view,
 };
 use crate::support::params::{BOOLEAN, INT, class, nothing};
 use crate::support::target::Target;
@@ -85,6 +85,9 @@ fn set_plain_lock(c: &Ctx<'_, '_>) -> Result<Return, Exception> {
 fn reads(b: ClassBuilder) -> ClassBuilder {
 	b.method("IsOpen", &[], "boolean", |c| {
 		Ok(Return::Bool(read_door(c.host, this_place(c)?)?.state.open))
+	})
+	.method("isAnimating", &[], "boolean", |c| {
+		Ok(Return::Bool(is_animating(c.host, this_place(c)?)?))
 	})
 	.method("getNorth", &[], "boolean", |c| {
 		Ok(Return::Bool(read_door(c.host, this_place(c)?)?.site.north))

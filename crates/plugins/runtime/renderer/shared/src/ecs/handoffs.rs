@@ -190,6 +190,12 @@ moved_handoff!(
 );
 
 moved_handoff!(
+	/// The raw lists of the made squares once the doors and gates in the middle of a swing show their model at the time of the clip.
+	DoorsSwung,
+	Vec<RawSquare>
+);
+
+moved_handoff!(
 	/// The raw lists of the made squares once the gates the stock draws from a model show the model's picture.
 	GatesModelled,
 	Vec<RawSquare>

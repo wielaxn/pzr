@@ -315,7 +315,7 @@ fn a_flag_of_ours_outside_the_holder_is_unknown_and_inside_an_unknown_flag_is_an
 }
 
 /// The commands of the server, as `pzr` alone lists them.
-const COMMANDS: &[&str] = &["run", "settings"];
+const COMMANDS: &[&str] = &["run", "settings", "modules", "repair"];
 
 #[test]
 fn pzr_alone_lists_the_commands_and_a_mistyped_command_names_the_nearest() {

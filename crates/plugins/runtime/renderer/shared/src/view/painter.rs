@@ -19,12 +19,15 @@ pub const CANVAS_DEPTH_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Depth2
 /// The layers of a canvas texture: the world picture, then the picture of what the floors the vision polygon darkens contributed to it. A host that
 /// shows the canvas puts the polygon over the world picture with it ([`WorldPainter::show`]), so the canvas itself holds no polygon. The two layers
 /// after them belong to the late sprites that cover a pixel: their colour (premultiplied, blended in drawing order) and the depth of the last of
-/// them (24 bits in the three colour channels), which a body drawn over the canvas later meets ([`canvas_late_colour_view`]).
-pub const CANVAS_LAYERS: u32 = 4;
+/// them (24 bits in the three colour channels), which a body drawn over the canvas later meets ([`canvas_late_colour_view`]). The last layer holds the silhouettes of
+/// the objects with an outline: the colour each is drawn in and a mark (`silhouette_mark`) in the alpha, which the window thickens into the outline
+/// ([`canvas_outline_view`]).
+pub const CANVAS_LAYERS: u32 = 5;
 
 const FLOOR_LAYER: u32 = 1;
 const LATE_COLOUR_LAYER: u32 = 2;
 const LATE_DEPTH_LAYER: u32 = 3;
+const OUTLINE_LAYER: u32 = 4;
 
 /// The description of a canvas texture of `size` pixels.
 pub fn canvas_description(size: (u32, u32)) -> wgpu::TextureDescriptor<'static> {
@@ -112,6 +115,11 @@ pub fn canvas_late_colour_view(canvas: &wgpu::Texture) -> wgpu::TextureView {
 /// where none covers it).
 pub fn canvas_late_depth_view(canvas: &wgpu::Texture) -> wgpu::TextureView {
 	canvas_layer(canvas, LATE_DEPTH_LAYER)
+}
+
+/// The silhouettes of the objects with an outline in a canvas texture: the drawn colour of the outline and its mark in the alpha, nothing where no such object is.
+pub fn canvas_outline_view(canvas: &wgpu::Texture) -> wgpu::TextureView {
+	canvas_layer(canvas, OUTLINE_LAYER)
 }
 
 /// A rectangle of a canvas, in pixels from its top-left corner.

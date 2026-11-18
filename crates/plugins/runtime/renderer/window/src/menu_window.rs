@@ -6,6 +6,7 @@ use std::time::{Duration, Instant};
 
 use pz_camera::ecs::plugin::ClientControlsPlugin;
 use pz_camera::ecs::resources::follow::CameraWorld;
+use pz_camera::ecs::resources::frame::CameraFrame;
 use pz_camera::ecs::resources::interface_wheel::InterfaceWheel;
 use pz_camera::logic::camera::Camera;
 use pz_camera::logic::zoom::ZoomLevel;
@@ -72,6 +73,19 @@ pub trait MenuFrames {
 	/// Whether an interface element took the last turn of the wheel: the camera of a game under the interface does not zoom by it.
 	fn wheel_taken(&self) -> bool {
 		false
+	}
+
+	/// Whether the pointer is over any visible interface element now (the Escape menu's screen included), whether or not it took the wheel.
+	fn pointer_over_interface(&self) -> bool {
+		false
+	}
+
+	/// Hands the interface the camera the window runs for the game under it, before each frame: the interface's camera functions and its pointer's
+	/// pick read the real zoom, offsets and pan.
+	fn share_camera(
+		&mut self,
+		_camera: &CameraFrame,
+	) {
 	}
 
 	/// How the window's own pointer is treated now (spec/ui/widgets-java.md V11).
@@ -170,7 +184,6 @@ pub fn run_menu(
 	let mut live = options.clone();
 	let mut painter = UiPainter::new(&gpu.context);
 	let mut previews = menu.install_folder().map(|install| PreviewRenderer::new(&gpu.context, &install));
-	let textures = menu.textures();
 	let mut feed = InputFeed::default();
 	let mut last_frame = Instant::now();
 	let mut waits = !options.no_vsync;
@@ -195,10 +208,11 @@ pub fn run_menu(
 		});
 		let size = read_resource(&runner, |slot: &Late<Display>| slot.get().size());
 		menu.with_input(&mut |input| feed.feed(&runner.resources, input));
+		menu.share_camera(&read_resource(&runner, |frame: &CameraFrame| *frame));
 		let now_ms = started_ms(run_started);
 		let frame = menu.frame(now_ms, size)?;
 		follow_options(&mut runner, window, menu, options, &mut waits);
-		leave_the_wheel_to_the_camera(&runner, menu.wheel_taken());
+		leave_the_wheel_to_the_camera(&runner, menu.wheel_taken(), menu.pointer_over_interface());
 		if let Some(changed) = menu.take_changed_options() {
 			follow_changed_options(&runner, &changed, &mut live, menu);
 		}
@@ -214,6 +228,8 @@ pub fn run_menu(
 		let world_shown = follow_game(&runner, &layer, menu, game_time)?;
 		show_pointer(&mut runner, window, menu.pointer_mode(), world_shown);
 		let behind = menu.background();
+		// the textures are the current Lua world's: a world made again (after a tutorial, a game or a reset) has its own, with its own videos
+		let textures = menu.textures();
 		let last = stop
 			|| menu.wants_to_stop()
 			|| (options.frames > 0 && frames_presented(&runner) + 1 >= options.frames);
@@ -265,17 +281,15 @@ pub fn run_menu(
 	Ok(summary)
 }
 
-/// The camera zooms by the turns of the wheel the interface did not take (a pane that scrolls by the wheel or a menu takes them; the Escape menu does not): the
-/// turns of this frame are handed over for the camera's next update.
+/// The camera zooms by the turns of the wheel the interface did not take (a pane that scrolls by the wheel or a menu takes them; the Escape menu does not), and
+/// by none while the pointer is over an element when the camera's rules say so: the turns of this frame are handed over for the camera's next update.
 fn leave_the_wheel_to_the_camera(
 	runner: &Runner,
 	taken: bool,
+	over_interface: bool,
 ) {
 	let turns = read_resource(runner, |mouse: &ResourceMouseState| mouse.wheel_steps.clone());
-	write_resource(runner, |wheel: &mut InterfaceWheel| {
-		wheel.owned = true;
-		wheel.steps = if taken { Vec::new() } else { turns };
-	});
+	write_resource(runner, |wheel: &mut InterfaceWheel| wheel.hand_over(&turns, taken, over_interface));
 }
 
 /// Brings the running window and the game to the options an options screen changed: the camera's zoom list and pans, the aim marker, the player's

@@ -470,6 +470,7 @@ OBJCOL_FILES = (("objcol", Path(__file__).resolve().parents[3] / ".local" / "obj
                 ("furn", Path(__file__).resolve().parents[3] / ".local" / "object_collision" / "targets_furn.json"),
                 ("furn2", Path(__file__).resolve().parents[3] / ".local" / "object_collision" / "targets_furn2.json"),
                 ("furn3", Path(__file__).resolve().parents[3] / ".local" / "object_collision" / "targets_furn3.json"),
+                ("tbl", Path(__file__).resolve().parents[3] / ".local" / "object_collision" / "targets_tbl.json"),
                 ("porch", Path(__file__).resolve().parents[3] / ".local" / "object_collision" / "targets_porch.json"))
 OBJCOL_KEYS = {"E": "SD", "W": "WA", "S": "SA", "N": "WD"}
 OBJCOL_VECTOR = {"E": (1.0, 0.0), "W": (-1.0, 0.0), "S": (0.0, 1.0), "N": (0.0, -1.0)}
@@ -489,6 +490,8 @@ def objcol_scenario(index, target, gait, prefix="objcol"):
     probe.append([reach[0], reach[1], 0])
     if target["target"] not in ([final[0], final[1]], [reach[0], reach[1]]):
         probe.append([target["target"][0], target["target"][1], 0])
+    if prefix == "tbl":    # the squares south and east of the target decide the see-through-solid exception (OB2): what they hold is read in the stock too
+        probe += [[target["target"][0], target["target"][1] + 1, 0], [target["target"][0] + 1, target["target"][1], 0]]
     name = f"{prefix}_{target['kind']}_{index}_{gait}"
     ox, oy = target.get("offset", (0.0, 0.0))
     lines = scenario(name, [(OBJCOL_WALK_UPDATES, GAITS[gait] + OBJCOL_KEYS[d])], tail=60, start=(sx + 0.5 + ox, sy + 0.5 + oy, 0), settle=OBJCOL_SETTLE,
@@ -1015,6 +1018,7 @@ GROUPS = {
     "furn": lambda n: n.startswith("furn_"),
     "furn2": lambda n: n.startswith("furn2_"),
     "furn3": lambda n: n.startswith("furn3_"),
+    "tbl": lambda n: n.startswith("tbl_"),
     "porch": lambda n: n.startswith("porch_"),
     "shutbody": lambda n: n.startswith("shutbody_"),
     "porchwin": lambda n: n.startswith("porchwin_"),
@@ -1035,7 +1039,7 @@ GROUPS = {
     "owner_rec": lambda n: n.startswith("owner_") and n in RECORDINGS,
     "turnaudit": lambda n: n.startswith("ta_"),
     "turnaudit_loaded": lambda n: n.startswith("ta_ld"),
-    "all": lambda n: not n.startswith(("ta_", "owner_", "keysmode_", "pose_", "sneakpose_", "crouch_", "zoomframes_", "circle", "adspam_", "objcol_", "objcolb_", "furn_", "furn2_", "furn3_", "porch_", "porchwin_", "shutdiag_", "shutbody_", "fencebody_", "rackbody_", "armleft_")),
+    "all": lambda n: not n.startswith(("ta_", "owner_", "keysmode_", "pose_", "sneakpose_", "crouch_", "zoomframes_", "circle", "adspam_", "objcol_", "objcolb_", "furn_", "furn2_", "furn3_", "tbl_", "porch_", "porchwin_", "shutdiag_", "shutbody_", "fencebody_", "rackbody_", "armleft_")),
 }
 
 

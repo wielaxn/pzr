@@ -13,8 +13,10 @@ struct VertexIn {
     @location(7) alpha: f32,
     @location(8) faint_tie_bias: f32,
     @location(9) single_depth: f32,
-    @location(10) shift_down: f32,
-    @location(11) bilinear: f32,
+    // How far below its whole-pixel place the sprite is drawn, and whether it is read with the bilinear filter.
+    @location(10) shift_and_filter: vec2<f32>,
+    // The tint of a highlighted object: its colour and strength; a strength of zero is no tint.
+    @location(11) tint: vec4<f32>,
     // A tree near the player: fade value, crown value, the zone applies, the outline is drawn.
     @location(12) tree_a: vec4<f32>,
     // ... and the piece of a cut tree (0 whole, 1 crown piece, 2 trunk piece), the fade dissolves (Q297), the window's middle on the picture.
@@ -36,13 +38,13 @@ struct VertexOut {
     @location(6) @interpolate(flat) alpha: f32,
     @location(7) @interpolate(flat) faint_tie_bias: f32,
     @location(8) @interpolate(flat) single_depth: f32,
-    @location(9) @interpolate(flat) shift_down: f32,
-    @location(10) @interpolate(flat) bilinear: f32,
-    @location(11) @interpolate(flat) tree_a: vec4<f32>,
-    @location(12) picture: vec2<f32>,
-    @location(13) @interpolate(flat) tree_b: vec4<f32>,
-    @location(14) light_place: vec2<f32>,
-    @location(15) @interpolate(flat) light_apex: vec2<u32>,
+    @location(9) @interpolate(flat) bilinear: f32,
+    @location(10) @interpolate(flat) tree_a: vec4<f32>,
+    @location(11) picture: vec2<f32>,
+    @location(12) @interpolate(flat) tree_b: vec4<f32>,
+    @location(13) light_place: vec2<f32>,
+    @location(14) @interpolate(flat) light_apex: vec2<u32>,
+    @location(15) @interpolate(flat) tint: vec4<f32>,
 }
 
 
@@ -60,12 +62,12 @@ fn vertex_stage(in: VertexIn) -> VertexOut {
     out.light = in.light;
     out.light_place = in.light_place;
     out.light_apex = in.light_apex;
+    out.tint = in.tint;
     out.tie_bias = in.tie_bias;
     out.alpha = in.alpha;
     out.faint_tie_bias = in.faint_tie_bias;
     out.single_depth = in.single_depth;
-    out.shift_down = in.shift_down;
-    out.bilinear = in.bilinear;
+    out.bilinear = in.shift_and_filter.y;
     out.tree_a = in.tree_a;
     out.tree_b = in.tree_b;
     out.picture = in.position;

@@ -1,16 +1,15 @@
 # pz-ui-kit
 
-Our own interface library for the debug tools and the fallback menu: the Lua widget set `pzr.ui`, written as real `.lua` files, and the loader that
-runs them in a client's Lua VM. Spec: `spec/ui/debug-framework.md` (task DBG-A1a), rules DF1 to DF16 and DF19; the owner's decisions of 2026-11-15
+Our own interface library for the debug tools and the fallback menu: the Lua widget set `pzr.ui`, written as real `.lua` files of the shipped module
+`ui`. The module loader of `pz-modules` finds, orders and runs them in a client's Lua VM; this package has no code of its own and reads no manifest. Spec: `spec/ui/debug-framework.md` (task DBG-A1a), rules DF1 to DF16 and DF19; the owner's decisions of 2026-11-15
 (our own framework, real Lua files in a module folder, never long strings in `.rs`).
 
 ## What is here
 
 | Path | What |
 |---|---|
-| `lua/modules/ui/module.toml` | the module `ui` of `spec/mods/pzr-layout.md`: namespace, load time `demand`, the client Lua files in the order they run |
-| `lua/modules/ui/lua/*.lua` | the library: `theme` (fonts, the unit `u`, the metrics, two colour themes, the contrast function), `text` (the measure cache), `protect` (errors stay inside the widget), `draw` (rectangles, borders, text, drawn glyphs, the paired clip), `layout` (two-pass layout), `widget` (the base), `container` (`column`, `row`, `panel`), `label`, `button`, `scroll`, `layout_file` (`pzr/ui-layout.ini`), `window`, `ui` |
-| `src/` | `install(lua, folder)`: reads `module.toml`, registers the built-in font's handles, makes the global `pzr` and runs the files under the chunk names `pzr/ui/<file>` |
+| `lua/modules/ui/module.toml` | the module `ui` of `spec/mods/pzr-layout.md`: namespace, load time `demand`, and a short `[lua] order` (the files that must come first and last; the rest follow in the default order) |
+| `lua/modules/ui/lua/client/*.lua` | the library: `theme` (fonts, the unit `u`, the metrics, two colour themes, the contrast function), `text` (the measure cache), `protect` (errors stay inside the widget), `draw` (rectangles, borders, text, drawn glyphs, the paired clip), `layout` (two-pass layout), `widget` (the base), `container` (`column`, `row`, `panel`), `label`, `button`, `scroll`, `layout_file` (`pzr/ui-layout.ini`), `window`, `ui` |
 | `tests/` | `ui_kit_widgets`, `ui_kit_wheel`, `ui_kit_clip_pairing`, `ui_kit_layout_file`, `ui_kit_builtin_font`, `ui_kit_theme`; headless: a Lua VM over an empty world, frames with the pointer routing, the draw list asserted, no install and no GPU |
 | `examples/window_picture.rs` | paints the windows offscreen with the interface painter and writes PNG files (`cargo run -p pz-ui-kit --example window_picture -- OUT_DIR`); no window |
 | `examples/idle_cost.rs` | the draw cost of idle windows |
@@ -38,7 +37,7 @@ the font-size level and `pzr.ui.theme.configure{ scale = n }` pick it when the i
 
 - A raised window leaves the root list and joins it again (D901): the engine keeps the order of always-on-top roots whatever `bringToTop` asks.
 - A layout file that cannot be read is copied to `pzr/ui-layout-bad.ini`, not renamed (D906): the Lua has no rename call.
-- The files are read from the module folder; the shipped-files loader with the hash list is task PZR-MODS-5, which replaces the plain read in `src/logic/install.rs`.
+- The module is a shipped module (`spec/mods/pzr-layout.md` PM1.9): `cargo xtask bundle` puts its files in the release with the hash list, the start check compares them, and the chunk names are `pzr/ui/client/<file>`.
 
 ## What the slice does not have yet
 

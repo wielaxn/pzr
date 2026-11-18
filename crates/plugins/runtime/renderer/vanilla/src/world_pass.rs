@@ -19,6 +19,7 @@ use pz_render_shared::gpu::GpuContext;
 use pz_render_shared::view::PixelRegion;
 use pz_render_shared::world::trees::mask::MASK_SIDE;
 
+use crate::outline_layer::OutlineLayerPass;
 use crate::targets::{COLOUR_FORMAT, RGBA_BYTES, upload_texture};
 use crate::tile_pipelines::{
 	DrawRule, bind_group_layout_description, make_clear_pipeline, make_late_clear_pipeline,
@@ -50,6 +51,8 @@ pub struct WorldViews<'a> {
 	pub depth: &'a wgpu::TextureView,
 	/// The late sprites' layers of a canvas (none for a picture no body is shown over later).
 	pub late: Option<LateViews<'a>>,
+	/// The layer of a canvas that holds the silhouettes of the objects with an outline (none for a picture that is not a canvas).
+	pub outline: Option<&'a wgpu::TextureView>,
 }
 
 /// The two pictures a canvas keeps of the late sprites that cover a pixel: their colour, premultiplied by their alpha and blended in drawing order,
@@ -89,6 +92,8 @@ pub struct WorldPipelines {
 	clear_region_pipeline: wgpu::RenderPipeline,
 	/// Clears a region of the late layers of a canvas that is drawn again.
 	clear_late_pipeline: wgpu::RenderPipeline,
+	/// Draws the silhouettes of the objects with an outline into a canvas's outline layer.
+	outline_layer: OutlineLayerPass,
 }
 
 /// The atlas that lasts for the run, for frames that carry only new sprites: its textures and the generation of the atlas they hold.
@@ -139,6 +144,7 @@ impl WorldPipelines {
 			cover_same_tile_pipeline: pipeline(DrawRule::CoverIsPresent),
 			clear_region_pipeline: make_clear_pipeline(device, &clear_module, &layout),
 			clear_late_pipeline: make_late_clear_pipeline(device, &clear_module, &no_bindings),
+			outline_layer: OutlineLayerPass::new(context, &layout),
 			bind_group_layout,
 		}
 	}
@@ -205,6 +211,25 @@ impl WorldPipelines {
 			self.draw_sprites(encoder, &sprites, at..frame.draws.len(), false);
 		}
 		self.lay_late_layers(encoder, &sprites);
+		self.lay_outline_layer(context, encoder, &sprites);
+	}
+
+	/// Records the silhouettes of the objects with an outline into the canvas's outline layer once the picture is drawn.
+	// pzr:dev D1553 a canvas keeps one more layer holding the silhouettes of the objects with an outline, so the window can thicken them at its own resolution when it shows the canvas
+	fn lay_outline_layer(
+		&self,
+		context: &GpuContext,
+		encoder: &mut wgpu::CommandEncoder,
+		sprites: &SpritePasses<'_>,
+	) {
+		let Some(layer) = sprites.views.outline else {
+			return;
+		};
+		let region = match sprites.world_pass {
+			WorldPass::Whole(_) => None,
+			WorldPass::Region(region) => Some(region),
+		};
+		self.outline_layer.record(context, encoder, layer, region, sprites.draws, sprites.bindings);
 	}
 
 	/// Resets the late layers of the canvas to what no late sprite covers: the whole of them, or the pixels of the region that is drawn again.
@@ -334,6 +359,7 @@ impl WorldPipelines {
 			floor: floor_view,
 			depth: depth_view,
 			late: _,
+			outline: _,
 		} = sprites.views;
 		let (colour_load, floor_load, depth_load, stencil_load) = match sprites.world_pass {
 			WorldPass::Whole(background) if starts_the_picture => (

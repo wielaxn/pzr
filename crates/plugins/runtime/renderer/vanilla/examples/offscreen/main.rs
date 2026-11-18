@@ -27,6 +27,7 @@ mod stock_items;
 mod stock_curtains;
 mod stock_lights;
 mod stock_sight;
+mod zombie_bodies;
 
 use std::process::ExitCode;
 use std::sync::{Arc, RwLock};

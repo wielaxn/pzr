@@ -27,6 +27,9 @@ use crate::ecs::resources::late::Late;
 use crate::ecs::resources::played_body_state::PlayedBodyState;
 use crate::ecs::resources::played_place::PlayedCharacter;
 use crate::ecs::resources::played_floor_items::PlayedFloorItems;
+use crate::ecs::resources::played_object_highlights::PlayedObjectHighlights;
+use crate::ecs::resources::played_object_swings::PlayedObjectSwings;
+use crate::ecs::resources::played_other_bodies::PlayedOtherBodies;
 use crate::ecs::resources::played_sky::PlayedSky;
 use crate::ecs::resources::presentation::Presentation;
 use crate::logic::engine_settings::render_rules;
@@ -150,6 +153,11 @@ pub(crate) fn close(runner: &Runner) -> Result<(), String> {
 	write_resource(runner, |body: &mut PlayedBodyState| *body = PlayedBodyState::default());
 	write_resource(runner, |sky: &mut PlayedSky| *sky = PlayedSky::default());
 	write_resource(runner, |items: &mut PlayedFloorItems| *items = PlayedFloorItems::default());
+	write_resource(runner, |swings: &mut PlayedObjectSwings| *swings = PlayedObjectSwings::default());
+	write_resource(runner, |highlights: &mut PlayedObjectHighlights| {
+		*highlights = PlayedObjectHighlights::default()
+	});
+	write_resource(runner, |others: &mut PlayedOtherBodies| *others = PlayedOtherBodies::default());
 	write_resource(runner, |marker: &mut AimMarker| *marker = AimMarker::default());
 	write_resource(runner, |followed: &mut FollowedCharacter| followed.0 = None);
 	write_resource(runner, |world: &mut CameraWorld| *world = CameraWorld::default());

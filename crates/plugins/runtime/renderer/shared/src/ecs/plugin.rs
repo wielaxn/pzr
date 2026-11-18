@@ -54,6 +54,7 @@ use crate::ecs::systems::make_frame_draws::make_frame_draws;
 use crate::ecs::systems::make_frame_stats::make_frame_stats;
 use crate::ecs::systems::map_sprites::map_sprites;
 use crate::ecs::systems::model_gates::model_gates;
+use crate::ecs::systems::swing_doors::swing_doors;
 use crate::ecs::systems::model_missing_gates::model_missing_gates;
 use crate::ecs::systems::order_sprites::order_sprites;
 use crate::ecs::systems::pack_atlas::pack_atlas;
@@ -156,6 +157,7 @@ impl Plugin for RendererPlugin {
 		ctx.add_system(RenderStage::Plan, choose_squares);
 		ctx.add_system(RenderStage::Plan, raw_square_lists);
 		ctx.add_system(RenderStage::Plan, load_sprites);
+		ctx.add_system(RenderStage::Plan, swing_doors);
 		ctx.add_system(RenderStage::Plan, model_gates);
 		ctx.add_system(RenderStage::Plan, repaint_west_doors);
 		ctx.add_system(RenderStage::Plan, cut_walls_down);

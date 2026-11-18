@@ -2,6 +2,7 @@
 
 use crate::error::Result;
 use crate::game::direction::Direction;
+use crate::messages::animals::AnimalSync;
 use crate::messages::character::{
 	CreatePlayerReply, CreatePlayerRequest, LoadProfileReply, LoadProfileRequest, PlayerConnect,
 	PlayerConnected,
@@ -10,6 +11,7 @@ use crate::messages::chat::{
 	ChatCommand, ChatInit, ChatJoin, ChatLeave, ChatMessage, ChatTabId, PlayerNotFound,
 	StartPrivateChat,
 };
+use crate::messages::climate::ClimateManager;
 use crate::messages::checksum::{ChecksumReport, ChecksumVerdict};
 use crate::messages::chunks::{ChunkObjectStateRequest, ChunkPiece, ChunkRequestList};
 use crate::messages::combat::{PlayerHit, ZombieBitesPlayer};
@@ -18,10 +20,12 @@ use crate::messages::commands::{
 	ServerCommand,
 };
 use crate::messages::downloads::{DataDownload, DataRequest};
+use crate::messages::iso_region::IsoRegionData;
 use crate::messages::items::{
 	AddItemsToContainer, EquipAnnouncement, EquipRequest, ItemTransaction,
 	RemoveItemsFromContainer, RequestItemsForContainer,
 };
+use crate::messages::map_objects::{AddItemToMap, ChunkObjectState, SyncZone};
 use crate::messages::login::{AccessDenied, Login, LoginQueueDone, LoginQueueReply};
 use crate::messages::notices::{
 	Kicked, MetaDataCounts, PlayerExperienceHead, PlayerTimeout, Teleport,
@@ -30,13 +34,14 @@ use crate::messages::player::{
 	AnimalRequest, CharacterState, PlayerUpdate, RadioFrequencies, SkillLevels, ZombieControl,
 	ZombieRequest,
 };
+use crate::messages::radio::{RadioDeviceChange, RadioRouting, RadioServerData};
 use crate::messages::vehicles::{VehicleRemoved, VehicleSeat, VehicleSeatSwitch};
 use crate::messages::vitals::{
 	PlayerDamage, PlayerEffects, PlayerHealth, PlayerInjuries, PlayerStatsHead,
 };
 use crate::messages::weather::WeatherState;
 use crate::messages::world::{
-	AddBlood, ClimateUpdate, ClockSync, ExtraInfo, GameEntityHead, OverlaySprite, Puddles,
+	AddBlood, ClockSync, ExtraInfo, FishingData, GameEntityHead, OverlaySprite, Puddles,
 	RemoveItemFromSquare, Scoreboard, ServerMapCells, SpawnRegion, TileObjectSync, TimeSync,
 	VehicleTowingState,
 };
@@ -126,8 +131,8 @@ pub enum Message {
 	PlayerEffects(PlayerEffects),
 	/// Id 187, server to client.
 	Scoreboard(Scoreboard),
-	/// Id 191.
-	ClimateUpdate(ClimateUpdate),
+	/// Id 191, both ways.
+	ClimateManager(ClimateManager),
 	/// Id 192.
 	Puddles(Puddles),
 	/// Id 197.
@@ -210,6 +215,26 @@ pub enum Message {
 	ChatConnected,
 	/// Id 278, server to client.
 	PlayerNotFound(PlayerNotFound),
+	/// Ids 61 and 62, server to client.
+	AnimalSync(AnimalSync),
+	/// Id 129, server to client.
+	AddItemToMap(AddItemToMap),
+	/// Id 193, server to client.
+	IsoRegionData(IsoRegionData),
+	/// Id 215, server to client.
+	ChunkObjectState(ChunkObjectState),
+	/// Id 218, server to client.
+	FishingData(FishingData),
+	/// Id 244, both ways.
+	SyncZone(SyncZone),
+	/// Id 294, server to client.
+	RadioServerData(RadioServerData),
+	/// Id 295, server to client.
+	RadioDeviceToClient(RadioDeviceChange),
+	/// Id 295, client to server.
+	RadioDeviceToServer(RadioDeviceChange),
+	/// Id 297, both ways; the server's relay names the player first.
+	RadioRouting(RadioRouting),
 }
 
 impl Message {
@@ -256,6 +281,10 @@ impl Message {
 			223 => Self::Teleport(Teleport::read(r)?),
 			272 => Self::ChatMessage(ChatMessage::read(r)?),
 			274 => Self::StartPrivateChat(StartPrivateChat::read(r)?),
+			191 => Self::ClimateManager(ClimateManager::read(r)?),
+			244 => Self::SyncZone(SyncZone::read(r)?),
+			295 => Self::RadioDeviceToServer(RadioDeviceChange::read(r, false)?),
+			297 => Self::RadioRouting(RadioRouting::read(r, false)?),
 			301 => Self::GameEntityHead(GameEntityHead::read(r)?),
 			_ => return Ok(None),
 		}))
@@ -289,7 +318,7 @@ impl Message {
 			170 => Self::PlayerInjuries(PlayerInjuries::read(r)?),
 			171 => Self::PlayerEffects(PlayerEffects::read(r)?),
 			187 => Self::Scoreboard(Scoreboard::read(r)?),
-			191 => Self::ClimateUpdate(ClimateUpdate::read(r)?),
+			191 => Self::ClimateManager(ClimateManager::read(r)?),
 			192 => Self::Puddles(Puddles::read(r)?),
 			197 => Self::TileObjectSync(TileObjectSync::read(r)?),
 			198 => Self::ServerCommand(ServerCommand::read(r)?),
@@ -321,6 +350,15 @@ impl Message {
 			275 | 276 => Self::ChatTabId(ChatTabId::read(r)?),
 			277 => Self::ChatConnected,
 			278 => Self::PlayerNotFound(PlayerNotFound::read(r)?),
+			61 | 62 => Self::AnimalSync(AnimalSync::read(r)?),
+			129 => Self::AddItemToMap(AddItemToMap::read(r)?),
+			193 => Self::IsoRegionData(IsoRegionData::read(r)?),
+			215 => Self::ChunkObjectState(ChunkObjectState::read(r)?),
+			218 => Self::FishingData(FishingData::read(r)?),
+			244 => Self::SyncZone(SyncZone::read(r)?),
+			294 => Self::RadioServerData(RadioServerData::read(r)?),
+			295 => Self::RadioDeviceToClient(RadioDeviceChange::read(r, true)?),
+			297 => Self::RadioRouting(RadioRouting::read(r, true)?),
 			301 => Self::GameEntityHead(GameEntityHead::read(r)?),
 			_ => return Ok(None),
 		}))
@@ -366,7 +404,7 @@ impl Message {
 			Self::PlayerInjuries(m) => m.write(w),
 			Self::PlayerEffects(m) => m.write(w),
 			Self::Scoreboard(m) => m.write(w),
-			Self::ClimateUpdate(m) => m.write(w),
+			Self::ClimateManager(m) => m.write(w),
 			Self::Puddles(m) => m.write(w),
 			Self::TileObjectSync(m) => m.write(w),
 			Self::ClientCommand(m) => m.write(w),
@@ -408,6 +446,16 @@ impl Message {
 			Self::ChatTabId(m) => m.write(w),
 			Self::PlayerNotFound(m) => m.write(w),
 			Self::ChatConnected => {}
+			Self::AnimalSync(m) => m.write(w),
+			Self::AddItemToMap(m) => m.write(w),
+			Self::IsoRegionData(m) => m.write(w),
+			Self::ChunkObjectState(m) => m.write(w),
+			Self::FishingData(m) => m.write(w),
+			Self::SyncZone(m) => m.write(w),
+			Self::RadioServerData(m) => m.write(w),
+			Self::RadioDeviceToClient(m) => m.write(w, true),
+			Self::RadioDeviceToServer(m) => m.write(w, false),
+			Self::RadioRouting(m) => m.write(w),
 		}
 	}
 }

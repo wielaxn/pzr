@@ -14,13 +14,13 @@ use pz_render_shared::types::canvas_textures::CanvasTextures;
 use pz_render_shared::types::posed_body::PosedBody;
 use pz_render_shared::view::{
 	PixelRegion, RenderError, WorldPainter, canvas_colour_view, canvas_floor_view,
-	canvas_late_colour_view, canvas_late_depth_view,
+	canvas_late_colour_view, canvas_late_depth_view, canvas_outline_view,
 };
 
 use crate::canvas_copy::copy_canvas;
 use crate::final_pass::{FinalPass, FinalPassTarget};
 use crate::gpu_timer::GpuTimer;
-use crate::model_pass::{BodyPlace, ModelPass, draw_bodies};
+use crate::model_pass::{BodyPlace, ModelPass, PictureScale, draw_bodies};
 use crate::targets::{
 	COLOUR_FORMAT, WorldTarget, copy_out, make_screen_target, make_world_target, read_back,
 };
@@ -95,6 +95,7 @@ impl TileRenderer {
 				output: &target.create_view(&Default::default()),
 				window: frame.window,
 				phase: (0, 0),
+				season_tint: 0.0,
 				timestamps: None,
 			},
 			&frame.rules,
@@ -129,6 +130,7 @@ impl TileRenderer {
 				output: &screen_view,
 				window: (window_width, window_height),
 				phase: (0, 0),
+				season_tint: 0.0,
 				timestamps: None,
 			},
 			&frame.rules,
@@ -163,6 +165,7 @@ impl TileRenderer {
 			floor: &target.floor_view,
 			depth: &target.depth_view,
 			late: None,
+			outline: None,
 		};
 		self.pipelines.record_between(
 			&self.context,
@@ -184,6 +187,7 @@ impl TileRenderer {
 						tile_id: 0,
 						region: None,
 						tiles: None,
+						scale: PictureScale::NONE,
 					},
 				);
 			},
@@ -222,6 +226,7 @@ impl TileRenderer {
 				floor: &target.floor_view,
 				depth: &target.depth_view,
 				late: None,
+				outline: None,
 			},
 			WorldPass::Whole(background),
 		);
@@ -285,6 +290,7 @@ impl WorldPainter for TileRenderer {
 		let depth_view = canvas.depth.create_view(&Default::default());
 		let (late_colour, late_depth) =
 			(canvas_late_colour_view(canvas.colour), canvas_late_depth_view(canvas.colour));
+		let outline_view = canvas_outline_view(canvas.colour);
 		let late_views = LateViews {
 			colour: &late_colour,
 			depth: &late_depth,
@@ -300,6 +306,7 @@ impl WorldPainter for TileRenderer {
 				floor: &floor_view,
 				depth: &depth_view,
 				late: Some(late_views),
+				outline: Some(&outline_view),
 			},
 			WorldPass::Whole(BLACK),
 		);
@@ -319,6 +326,7 @@ impl WorldPainter for TileRenderer {
 		let depth_view = canvas.depth.create_view(&Default::default());
 		let (late_colour, late_depth) =
 			(canvas_late_colour_view(canvas.colour), canvas_late_depth_view(canvas.colour));
+		let outline_view = canvas_outline_view(canvas.colour);
 		let late_views = LateViews {
 			colour: &late_colour,
 			depth: &late_depth,
@@ -335,6 +343,7 @@ impl WorldPainter for TileRenderer {
 				floor: &floor_view,
 				depth: &depth_view,
 				late: Some(late_views),
+				outline: Some(&outline_view),
 			},
 			WorldPass::Region(region),
 		);
@@ -363,6 +372,9 @@ impl WorldPainter for TileRenderer {
 				polygon: show.polygon.as_deref(),
 				bodies: &show.bodies,
 				weather: show.weather.as_deref(),
+				season_tint: show.season_tint,
+				outlines: show.outlines,
+				zoom: show.zoom,
 			},
 		);
 	}

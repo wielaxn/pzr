@@ -14,7 +14,9 @@ use crate::ecs::resources::fight_reports::{FightEvents, FightReports};
 use crate::ecs::systems::advance_fights::advance_fights;
 use crate::ecs::systems::equip_fighters::equip_fighters;
 use crate::ecs::systems::hurt_zombies::hurt_zombies;
+use crate::ecs::systems::land_bites::land_bites;
 use crate::ecs::systems::move_fighters::move_fighters;
+use crate::ecs::systems::slow_attacked::slow_attacked;
 use crate::ecs::systems::take_fight_reports::take_fight_reports;
 use crate::ecs::systems::thump_objects::thump_objects;
 use crate::ecs::systems::wound_victims::wound_victims;
@@ -42,6 +44,8 @@ impl Plugin for ZombieFightPlugin {
 		ctx.add_system(stage, hurt_zombies);
 		ctx.add_system(stage, wound_victims);
 		ctx.add_system(stage, advance_fights);
+		ctx.add_system(stage, land_bites);
+		ctx.add_exclusive(stage, slow_attacked);
 		ctx.add_system(stage, move_fighters);
 		ctx.add_system(stage, thump_objects);
 	}

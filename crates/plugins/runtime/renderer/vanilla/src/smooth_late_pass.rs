@@ -1,8 +1,8 @@
 //! Scaling a part of a canvas up to the window by a whole number with square pixels, except the sprites the stock draws one by one, which are read
 //! with a smooth filter at the window's resolution (spec `spec/render/edges-and-shadows.md` E3a, E4; rule `late_objects_are_smooth_when_zoomed_in`).
 //!
-//! The pass reads the part's world picture, the same picture before the bodies were drawn over it, and the part of the canvas's late layer, and
-//! writes a picture of the window's size that the final pass then takes as it is (its scale is 1).
+//! The pass reads the part's world picture and the part of the canvas's late layer, and writes a picture of the window's size that the final pass
+//! then takes as it is (its scale is 1); the bodies are drawn over that picture at the window's resolution (`WindowPart`).
 
 use pz_render_shared::gpu::GpuContext;
 
@@ -10,14 +10,12 @@ use crate::targets::COLOUR_FORMAT;
 
 const SHADER: &str = include_str!(concat!(env!("OUT_DIR"), "/smooth_late.wgsl"));
 const SETTINGS_FLOATS: usize = 4;
-const TEXTURE_BINDINGS: u32 = 3;
+const TEXTURE_BINDINGS: u32 = 2;
 
 /// What the pass reads and where it writes.
 pub struct SmoothLateTarget<'a> {
-	/// The part's world picture with its bodies.
+	/// The part's world picture.
 	pub world: &'a wgpu::TextureView,
-	/// The part's world picture before the bodies were drawn over it.
-	pub before_bodies: &'a wgpu::TextureView,
 	/// The late layer of the canvas, cut to the part.
 	pub late: &'a wgpu::TextureView,
 	/// The window-sized picture the pass writes.
@@ -137,10 +135,6 @@ impl SmoothLatePass {
 				},
 				wgpu::BindGroupEntry {
 					binding: 1,
-					resource: wgpu::BindingResource::TextureView(target.before_bodies),
-				},
-				wgpu::BindGroupEntry {
-					binding: 2,
 					resource: wgpu::BindingResource::TextureView(target.late),
 				},
 				wgpu::BindGroupEntry {

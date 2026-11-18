@@ -6,6 +6,7 @@ use pz_entities::hecs::{Entity, With, Without, World as Entities};
 use pz_entities::{Resources, Time};
 use pz_stages::{SimStage, WorldSeedNumber};
 
+use crate::logic::fight::attack_outcome::AttackOutcome;
 use crate::logic::fight::body::starting_health;
 use crate::logic::fight::state::{Fight, ZombieBody};
 use crate::logic::fight::streams::{FightDraw, fight_stream};
@@ -40,7 +41,9 @@ pub fn equip_fighters(
 		let body = ZombieBody {
 			health: starting_health(toughness.0, &tunables.toughness, &mut rng),
 			recent_hits: 0,
+			last_hit: None,
+			crawler_flag: false,
 		};
-		let _ = entities.insert(zombie, (body, Fight::free()));
+		let _ = entities.insert(zombie, (body, Fight::free(), AttackOutcome::Pending));
 	}
 }

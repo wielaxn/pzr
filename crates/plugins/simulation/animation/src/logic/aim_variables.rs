@@ -10,10 +10,6 @@ use crate::ecs::components::animation_variables::AnimationVariables;
 const IDLE_SPEED_AT_LEVEL_0: f32 = 0.01;
 const IDLE_SPEED_PER_ENDURANCE_LEVEL: f32 = 0.25;
 
-/// The variable the strafe and aim nodes choose their kind of clip by, and its value for bare hands (the empty string).
-const WEAPON_VARIABLE: &str = "Weapon";
-const UNARMED: &str = "";
-
 /// The aim clips tilt up and down by this angle (degrees, 0 level). Nothing aims up or down yet: the aim point is at the height of the chest.
 const LEVEL_AIM_ANGLE: f32 = 0.0;
 
@@ -23,8 +19,7 @@ pub fn idle_speed(endurance_level: u8) -> f32 {
 }
 
 /// Sets `aim` (the aim stance), the strafe variables (`isStrafing`, `StrafeSpeed`, and `DeltaX` and `DeltaY`, the move direction in the
-/// body's frame the strafe nodes blend by), the tilt of the aim (`verticalAimAngle`), `IdleSpeed` and `Weapon`, which is empty for bare hands (what
-/// is in the hands is not modelled yet: the kinds of weapon come with the armed player).
+/// body's frame the strafe nodes blend by), the tilt of the aim (`verticalAimAngle`), and `IdleSpeed`.
 pub fn apply_aim_variables(
 	variables: &mut AnimationVariables,
 	aiming: bool,
@@ -38,7 +33,6 @@ pub fn apply_aim_variables(
 	variables.set_number("DeltaY", strafe.delta_y);
 	variables.set_number("verticalAimAngle", LEVEL_AIM_ANGLE);
 	variables.set_number("IdleSpeed", idle_speed(endurance_level));
-	variables.set_text(WEAPON_VARIABLE, UNARMED);
 }
 
 #[cfg(test)]
@@ -70,15 +64,5 @@ mod tests {
 		apply_aim_variables(&mut variables, false, &StrafeVariables::OFF, 0);
 		assert!(!variables.flag("aim") && !variables.flag("isStrafing"));
 		assert_eq!(variables.number("StrafeSpeed"), 0.0);
-	}
-
-	#[test]
-	fn bare_hands_set_an_empty_weapon() {
-		let mut variables = AnimationVariables::default();
-		apply_aim_variables(&mut variables, true, &StrafeVariables::OFF, 0);
-		assert_eq!(
-			variables.get("Weapon"),
-			Some(&crate::types::VariableValue::Text(String::new()))
-		);
 	}
 }

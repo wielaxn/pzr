@@ -3,6 +3,7 @@
 //! A zombie that fights has a [`Fight`] and a [`ZombieBody`]; the plugin of the fight gives them to every zombie. Without that plugin no
 //! zombie has a `Fight` and the chase rules run as they always did.
 
+use pz_actors::combat::hit_on_zombie::ZombieHitPart;
 use pz_core::Tick;
 
 /// The unit vector a staggered zombie moves along: away from the one who hit it.
@@ -15,8 +16,9 @@ pub enum FightState {
 	Free,
 	/// Running at the target at the lunge speed until it touches it (F1).
 	Lunging,
-	/// One cycle of an attack, standing; the report of the client says when it lands.
+	/// One cycle of an attack, standing, begun at `since`; the bite lands a measured time after that (`BiteTunables::delay_s`).
 	Attacking {
+		since: Tick,
 		until: Tick,
 	},
 	/// Pushed back by a hit.
@@ -105,6 +107,23 @@ impl Fight {
 pub struct ZombieBody {
 	pub health: f32,
 	pub recent_hits: u32,
+	/// What the latest hit did, `None` until the zombie is hit.
+	pub last_hit: Option<LastHit>,
+	/// A weapon hit flagged the zombie to become a crawler (one in 30 hits that leave a standing zombie alive: 20 of 600 in ZC-RUN-2a). The change to
+	/// crawling after the fall was not seen in the stock run (a useless zombie stays upright), so nothing reads the flag but the tests and the events.
+	pub crawler_flag: bool,
+}
+
+/// What a hit leaves on the zombie besides its health and the count: the force it was pushed with, how long it staggers, the part it
+/// landed on and whether the attacker was in front (spec `sim/combat-hit.md` Behaviour, H5, H6). The animation reads it to choose the
+/// stagger and the fall.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct LastHit {
+	pub hit_force: f32,
+	pub stagger_time_mod: f32,
+	pub part: ZombieHitPart,
+	/// The zombie faced the attacker when it was hit (combat-hit H1).
+	pub attacker_in_front: bool,
 }
 
 /// The marker: this character is down (dead or lying), so zombies eat it instead of chasing it (client-rates Z3). The layer that decides

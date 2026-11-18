@@ -6,14 +6,14 @@ use pz_lua::Return;
 use super::ClientState;
 use super::state_class::{StateClass, nothing};
 use crate::support::params::{BOOLEAN, INT, TEXT};
-use crate::support::world_view::NEUTRAL_ZOOM;
+use crate::support::world_view::live_zoom;
 
 /// Adds the members to `Core`.
 pub fn with_core_flag_members(class: StateClass<ClientState>) -> StateClass<ClientState> {
 	class
 		.method("getDebug", &[], "boolean", |c| Ok(Return::Bool(c.state.debug.mode())))
-		// pzr:dev D484 the world zoom is the neutral one: the live camera's zoom is not yet shared with the Lua host
-		.method("getZoom", &[INT], "float", |_| Ok(Return::Float(NEUTRAL_ZOOM)))
+		// the zoom of the window's camera; with no window camera shared it is the neutral one (D484)
+		.method("getZoom", &[INT], "float", |c| Ok(Return::Float(live_zoom(c.state))))
 		// pzr:dev D640 the game is the tutorial when the screens set the tutorial's game mode; the tutorial world is not built, so it lasts until the return to the menu
 		.method("isTutorial", &[], "boolean", |c| Ok(Return::Bool(c.state.setup.borrow().is_tutorial())))
 		// pzr:dev D546 select-all, a flag the Lua keeps, has no effect on the character input yet

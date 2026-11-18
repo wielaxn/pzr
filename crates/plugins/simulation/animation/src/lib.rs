@@ -37,6 +37,7 @@ pub use ecs::components::root_motion::RootMotion;
 pub use ecs::components::torso_twist::TorsoTwist;
 pub use ecs::components::twist_switch::TwistSwitch;
 pub use ecs::handoffs::{ActionStateChange, ActionStateChanges, FiredEvents};
+pub use ecs::object_swing_plugin::ObjectSwingPlugin;
 pub use ecs::plugin::{ActorAnimationPlugin, AnimationPlugin};
 pub use ecs::resources::animation_library::AnimationLibrary;
 pub use ecs::resources::clip_store::ClipStore;

@@ -285,3 +285,22 @@ fn last_definition_decides_file_and_source() {
 
 mod derived;
 mod robustness;
+
+// item-derived-properties C4: an attribute key sets no property, but the weapons read their starting wear from its value.
+#[test]
+fn an_attribute_key_keeps_its_number_and_a_later_definition_replaces_it() {
+	let l = load(&[
+		("a.txt", "module M { item A { Sharpness = 1.0, HeadCondition = 10, } }"),
+		("b.txt", "module M { item A { HeadCondition = 7, } }"),
+	]);
+	let item = l.catalog.get("M.A").expect("the item is defined");
+	assert_eq!(item.attribute_number("Sharpness"), Some(1.0));
+	assert_eq!(item.attribute_number("HeadCondition"), Some(7.0));
+	assert_eq!(item.attribute_number("HeadConditionMax"), None);
+}
+
+#[test]
+fn an_item_without_attribute_keys_has_no_attribute_numbers() {
+	let l = one("module M { item A { Weight = 1, } }");
+	assert_eq!(l.catalog.get("M.A").expect("defined").attribute_number("Sharpness"), None);
+}

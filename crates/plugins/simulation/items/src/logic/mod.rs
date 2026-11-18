@@ -6,6 +6,7 @@ pub mod clothing_looks;
 pub mod condition;
 pub mod drainable;
 pub mod environment;
+pub mod firearm_state;
 pub mod fluid_spawn;
 pub mod fluid_tanks;
 pub mod fluids;
@@ -22,6 +23,7 @@ pub mod switches;
 pub mod tunables;
 pub mod use_rules;
 pub mod weapon;
+pub mod weapon_wear;
 pub mod weights;
 
 #[cfg(test)]

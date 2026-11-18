@@ -50,6 +50,11 @@ const RUNTIME_DOORS: [(&str, &str, [f32; 3], [f32; 3]); 6] = [
 	),
 ];
 
+/// The mesh file (without its extension) of a runtime standard door by edge, in `media/models_X/IsoObject`.
+const STANDARD_DOOR_MESHES: [(&str, &str); 2] = [("w", "door_w_se"), ("n", "door_n_sw")];
+/// The mesh file of a runtime pair door leaf is `door_pair_<side>_<edge>`.
+const PAIR_DOOR_MESH_PREFIX: &str = "door_pair";
+
 /// The model a sprite shows.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SpriteModel {
@@ -62,6 +67,27 @@ pub struct SpriteModel {
 	pub animation_time: f32,
 	/// The runtime text (`standard_door w closed`) of a model made from it.
 	pub runtime: Option<String>,
+}
+
+impl SpriteModel {
+	/// The name of the mesh file (`media/models_X/IsoObject/<name>.glb`) the model is drawn from: the model script's own name for a tile that
+	/// lists one, the door mesh of its kind and edge for a runtime door.
+	pub fn mesh_name(&self) -> Option<String> {
+		let Some(runtime) = &self.runtime else {
+			let script = self.model_script.as_str();
+			return Some(script.rsplit_once('.').map_or(script, |(_, name)| name).to_owned());
+		};
+		let words: Vec<&str> = runtime.split_whitespace().collect();
+		match words[..] {
+			["standard_door", edge, _] => STANDARD_DOOR_MESHES
+				.iter()
+				.find(|(door_edge, _)| *door_edge == edge)
+				.map(|(_, mesh)| (*mesh).to_owned()),
+			// pzr:dev D1321 a pair door leaf swings from the mesh of its side and edge in every state; the install also has two `_open` pair meshes whose use is not measured
+			["pair_door", side, edge, _] => Some(format!("{PAIR_DOOR_MESH_PREFIX}_{side}_{edge}")),
+			_ => None,
+		}
+	}
 }
 
 pub type SpriteModelSet = TileDataSet<SpriteModel>;
@@ -211,6 +237,17 @@ mod tests {
 				second.animation_time
 			),
 			(Some("Red"), Some("Spin"), 0.5)
+		);
+	}
+
+	#[test]
+	fn the_mesh_of_a_model_is_its_script_name_or_the_door_mesh_of_its_kind() {
+		let (set, _) = read_sprite_models("game", TEXT);
+		assert_eq!(set.tile("radio_01", 0, 0).unwrap().mesh_name().as_deref(), Some("Radio"));
+		assert_eq!(set.tile("radio_01", 3, 1).unwrap().mesh_name().as_deref(), Some("door_w_se"));
+		assert_eq!(
+			set.tile("radio_01", 4, 1).unwrap().mesh_name().as_deref(),
+			Some("door_pair_right_n")
 		);
 	}
 

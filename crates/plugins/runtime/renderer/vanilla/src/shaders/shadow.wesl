@@ -7,6 +7,8 @@ struct Shadow {
     picture: vec4<f32>,
     // Where the picture's top-left pixel lies in the depth the shadow is tested against (x, y), and 1 when the canvas's late layers are met (z).
     depth_origin: vec4<f32>,
+    // The map from a pixel of the picture to the pixel of the canvas: the factor for x and y and the pixels the world picture sits right of its whole pixel.
+    to_canvas: vec4<f32>,
 }
 
 @group(0) @binding(0) var<uniform> shadow: Shadow;
@@ -56,7 +58,7 @@ fn vertex_main(in: VertexIn) -> VertexOut {
 @fragment
 fn fragment_main(in: VertexOut) -> FragmentOut {
     let depth = clamp(1.0 - in.key / shadow.picture.z, 0.0, 1.0);
-    let place = vec2<i32>(floor(in.clip.xy + shadow.depth_origin.xy));
+    let place = vec2<i32>(floor((in.clip.xy + shadow.to_canvas.zw) * shadow.to_canvas.xy + shadow.depth_origin.xy));
     if (depth >= textureLoad(canvas_depth, place, 0)) {
         discard;
     }

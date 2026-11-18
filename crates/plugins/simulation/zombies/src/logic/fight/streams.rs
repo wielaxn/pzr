@@ -22,6 +22,10 @@ pub enum FightDraw {
 	LyingTime,
 	/// The bleeding time of the wound.
 	WoundBleeding,
+	/// The roll that decides whether a bite from the side of a shoving player lands.
+	BiteSide,
+	/// Whether a weapon hit flags the zombie to become a crawler.
+	CrawlerFlag,
 }
 
 const STREAM_SALT: u64 = 0x9E37_79B9_7F4A_7C15;

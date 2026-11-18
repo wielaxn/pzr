@@ -38,6 +38,11 @@ pub enum Command {
 	/// The settings of a run
 	#[command(arg_required_else_help = true)]
 	Settings(SettingsArgs),
+	/// The modules of the data folder: list them, show one, enable or disable one, check the shipped files, read one from disk again
+	#[command(arg_required_else_help = true)]
+	Modules(pz_modules::cli::ModulesArgs),
+	/// Restore the shipped module files that are missing or changed, from the release folder
+	Repair(pz_modules::cli::RepairArgs),
 }
 
 /// The options of every command. Each can also be given as the environment variable `PZR_<NAME>`.

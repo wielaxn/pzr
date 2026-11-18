@@ -1,0 +1,144 @@
+{
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "natural",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "look_around": 70,
+ "phase_settle": 240,
+ "facing": "W",
+ "ox": 0.5,
+ "oy": 0.5,
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "description": "The pier end at the shore (962, 12519), looking west: zoom 1 at three times, 0.5 and 2, rain, wind. Lighting off.",
+ "x": 962,
+ "y": 12519,
+ "z": 0,
+ "phases": [
+  {
+   "name": "z100",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "z100_t2",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "z100_t3",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "z050",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   },
+   "zoom": 0.5
+  },
+  {
+   "name": "z200",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   },
+   "zoom": 2.0
+  },
+  {
+   "name": "rain080",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.8,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "rain080_wind",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.8,
+    "FLOAT_WIND_INTENSITY": 1.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.5,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "wind100",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 1.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.5,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "calm",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  }
+ ]
+}

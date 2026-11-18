@@ -2,7 +2,7 @@
 
 use pz_actors::{ActorsPlugin, WindowFlips};
 use pz_entities::{Plugin, PluginCtx, PluginKey, deps};
-use pz_player::{PlayerPlugin, StrafeByClips};
+use pz_player::{HandRequests, PlayerPlugin, StrafeByClips};
 use pz_stages::{SimStage, WorldSeedNumber, insert_unless_present};
 
 use crate::ecs::resources::animation_library::AnimationLibrary;
@@ -21,6 +21,7 @@ use crate::ecs::systems::evaluate_action_states::evaluate_action_states;
 use crate::ecs::systems::extract_root_motion::extract_root_motion;
 use crate::ecs::systems::fire_node_events::fire_node_events;
 use crate::ecs::systems::follow_action_variables::follow_action_variables;
+use crate::ecs::systems::follow_held_hands::follow_held_hands;
 use crate::ecs::systems::hold_body_without_nodes::hold_body_without_nodes;
 use crate::ecs::systems::hold_flags_while_alive::hold_flags_while_alive;
 use crate::ecs::systems::mix_drawn_poses::mix_drawn_poses;
@@ -92,6 +93,8 @@ impl Plugin for AnimationPlugin {
 		ctx.add_system(stage, player_animation_variables).before(evaluate_action_states);
 		// What a timed action's animation calls set reaches the animation variables before the machine runs (the actions sub-state, the node choice).
 		ctx.add_system(stage, follow_action_variables).before(evaluate_action_states);
+		// What the hands hold sets the stance variables and the arm masks before the machine runs.
+		ctx.add_system(stage, follow_held_hands).before(evaluate_action_states);
 		ctx.add_system(stage, publish_clip_speed).after(extract_root_motion);
 		// A traversal state sets its variables before the nodes of the update are chosen; the events of the nodes act after they fired.
 		ctx.add_system(stage, apply_traversal_states)
@@ -100,6 +103,7 @@ impl Plugin for AnimationPlugin {
 		ctx.add_system(stage, apply_traversal_events).after(fire_node_events);
 		// A window the player was told to open or shut starts its state before the machine runs; the events of its nodes are acted on after they
 		// fired, and the step ends the state, moves the sash and draws the struggle.
+		insert_unless_present(ctx, HandRequests::default());
 		insert_unless_present(ctx, WindowEvents::default());
 		insert_unless_present(ctx, WindowFlips::default());
 		ctx.add_system(stage, start_window_tasks).before(evaluate_action_states);

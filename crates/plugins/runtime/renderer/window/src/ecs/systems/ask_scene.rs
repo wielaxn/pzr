@@ -11,6 +11,7 @@ use crate::ecs::resources::late::Late;
 use crate::ecs::resources::played_body_state::PlayedBodyState;
 use crate::ecs::resources::played_place::PlayedCharacter;
 use crate::ecs::resources::played_sky::PlayedSky;
+use crate::logic::zoom_rules::bodies_at_the_windows_scale;
 use crate::scene_state::{BODY_AT_SHOW_SERIAL, DrawnCharacter, SceneState, describe};
 use crate::scene_thread::SceneThread;
 use pz_camera::ecs::resources::frame::CameraFrame;
@@ -40,8 +41,11 @@ pub fn ask_scene(
 	);
 	let mut description = state.fit_to_texture_limit(wanted, display.get().texture_limit());
 	let in_motion = state.begin_pass(&description, &body.body, Instant::now());
-	// While the camera moves the window draws the 3D body itself, at its place in each pass; the pose then asks for no picture.
-	let body_left = in_motion && state.can_draw_the_body() && setup.get().rules.character_model_3d;
+	// While the camera moves, and zoomed in where the stock draws the body at the window's scale, the window draws the 3D body itself, at its place in each pass; the pose then asks for no picture.
+	let rules = &setup.get().rules;
+	let body_left = (in_motion || bodies_at_the_windows_scale(rules, description.zoom))
+		&& state.can_draw_the_body()
+		&& rules.character_model_3d;
 	description.pose_serial = if body_left {
 		BODY_AT_SHOW_SERIAL
 	} else {

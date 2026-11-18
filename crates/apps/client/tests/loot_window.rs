@@ -836,3 +836,103 @@ fn items_come_out_of_street_bins_mailboxes_and_other_outdoor_containers_by_drag_
 		);
 	}
 }
+
+/// The flags of the container `PZR_OBJECT` for player 0 and 1, as text: highlighted, colour, outline, attached, packed outline colour, then the first player's flags of another player.
+const PANE_FLAGS: &str = "(function() local o = PZR_OBJECT return table.concat({ tostring(o:isHighlighted(0)), tostring(o:getHighlightColor(0)), tostring(o:isOutlineHighlight(0)), \
+	tostring(o:isOutlineHlAttached(0)), tostring(o:getOutlineHighlightCol(0)), tostring(o:isHighlighted(1)), tostring(o:isOutlineHighlight(1)) }, ' ') end)()";
+
+/// The place of the middle of the loot page's button for the container `PZR_BOX`.
+fn button_of_the_box(game: &Game) -> (f32, f32) {
+	let at = game.text(
+		"(function() for _, b in ipairs(getPlayerLoot(0).backpacks) do if b.inventory == PZR_BOX then return (b:getAbsoluteX() + b:getWidth() / 2) .. ',' .. (b:getAbsoluteY() + b:getHeight() / 2) end end return '0,0' end)()",
+	);
+	let (x, y) = at.split_once(',').expect("two numbers");
+	(x.parse().expect("x"), y.parse().expect("y"))
+}
+
+/// Selects the floor entry of the loot page, as the player does with the shipped click.
+fn show_the_floor(game: &mut Game) {
+	game.lua(
+		"local page = getPlayerLoot(0)
+		 for _, b in ipairs(page.backpacks) do if b.inventory:getType() == 'floor' then page:onBackpackClick(b) end end",
+	);
+	game.frames(10);
+}
+
+#[test]
+fn the_shipped_loot_page_highlights_the_container_it_shows_and_outlines_the_one_its_button_the_pointer_is_on() {
+	let Some(mut game) = started() else {
+		return;
+	};
+	make_the_loot_page(&game);
+	stand_at(&mut game, KITCHEN.0, KITCHEN.1);
+	game.frames(60);
+	let (kind, x, y) = OUTDOOR_TARGETS[1];
+	let found = stand_beside(&mut game, (kind, x, y));
+	assert!(found.starts_with("ok"), "{found}");
+	game.lua("getPlayerLoot(0):setVisible(true) getPlayerLoot(0):setPinned()");
+	show_the_floor(&mut game);
+	game.menu.host().with_input(|input| input.move_pointer(5.0, 5.0));
+	game.frames(5);
+	assert_eq!(
+		game.text(PANE_FLAGS),
+		"false Color (0.9,1.0,0.0,1.0) false false -1 false false",
+		"nothing is highlighted while the floor is shown and the pointer is elsewhere"
+	);
+	show_the_box(&mut game);
+	game.frames(5);
+	assert_eq!(
+		game.text(PANE_FLAGS),
+		"true Color (0.98,0.56,0.11,1.0) true true -14905607 false false",
+		"the container the page shows: tint held, outline attached, in the object colour, for the page's player only (OC1)"
+	);
+	game.lua("getCore():setOptionDoContainerOutline(false)");
+	show_the_floor(&mut game);
+	show_the_box(&mut game);
+	game.frames(5);
+	let without_outline = game.text(PANE_FLAGS);
+	assert!(
+		without_outline.starts_with("true Color (0.98,0.56,0.11,1.0) false false"),
+		"with the container-outline option off the tint stays and the outline does not: {without_outline}"
+	);
+	game.lua("getCore():setOptionDoContainerOutline(true)");
+	show_the_floor(&mut game);
+	game.frames(5);
+	assert!(game.text(PANE_FLAGS).starts_with("false"), "another selection clears the container's tint");
+	let at = button_of_the_box(&game);
+	game.menu.host().with_input(|input| input.move_pointer(at.0, at.1));
+	game.frames(20);
+	let hovered = game.text(PANE_FLAGS);
+	assert!(
+		hovered.starts_with("false") && hovered.contains(" true true -129 false false"),
+		"the pointer on the button of a container that is not shown: the outline only, in the floor-item colour (OC2): {hovered}"
+	);
+	game.menu.host().with_input(|input| input.move_pointer(5.0, 5.0));
+	game.frames(20);
+	let left = game.text(PANE_FLAGS);
+	assert!(left.starts_with("false Color") && left.contains(" false false "), "the pointer left the button: {left}");
+}
+
+#[test]
+fn a_loot_window_hidden_while_it_shows_a_container_leaves_the_container_highlighted_as_the_stocks_does() {
+	let Some(mut game) = started() else {
+		return;
+	};
+	make_the_loot_page(&game);
+	stand_at(&mut game, KITCHEN.0, KITCHEN.1);
+	game.frames(60);
+	let (kind, x, y) = OUTDOOR_TARGETS[1];
+	let found = stand_beside(&mut game, (kind, x, y));
+	assert!(found.starts_with("ok"), "{found}");
+	game.lua("getPlayerLoot(0):setVisible(true) getPlayerLoot(0):setPinned()");
+	show_the_box(&mut game);
+	game.frames(5);
+	assert!(game.text(PANE_FLAGS).starts_with("true"), "the container is highlighted while the page shows it");
+	game.lua("getPlayerLoot(0):setVisible(false)");
+	game.frames(30);
+	assert_eq!(
+		game.text(PANE_FLAGS),
+		"true Color (0.98,0.56,0.11,1.0) true true -14905607 false false",
+		"the stock's pictures show the tint and the outline still on after the window was hidden with setVisible(false)"
+	);
+}

@@ -149,6 +149,7 @@ impl ClientControlsPlugin {
 			.with_scaling_for_wide_windows(rules.zoom_scaled_for_wide_windows);
 		zoom.set_automatic(self.options.auto_zoom);
 		zoom.set_enabled(self.options.zoom_enabled);
+		ctx.resources.insert(InterfaceWheel::following(&rules));
 		ctx.resources.insert(rules);
 		ctx.resources.insert(self.options.clone());
 		ctx.resources.insert(zoom);
@@ -158,7 +159,6 @@ impl ClientControlsPlugin {
 		ctx.resources.insert(PanMemory::default());
 		ctx.resources.insert(AimInput::default());
 		ctx.resources.insert(RightButtonHold::default());
-		ctx.resources.insert(InterfaceWheel::default());
 		ctx.resources.insert(CameraFrame::default());
 	}
 

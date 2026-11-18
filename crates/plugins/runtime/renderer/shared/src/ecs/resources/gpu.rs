@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 use crate::aim_marker::MarkerDraw;
 use crate::gpu::GpuContext;
 use crate::rules::RenderRules;
+use crate::types::canvas::CanvasOutlines;
 use crate::types::canvas_depth::CanvasDepth;
 use crate::types::posed_body::PosedBody;
 use crate::view::WorldPainter;
@@ -58,6 +59,13 @@ pub struct Show {
 	/// The weather laid over the part before the bodies are drawn: the layers of the climate of this frame over the facts of the canvas (none: clear
 	/// weather, or a picture of a scene without weather).
 	pub weather: Option<Arc<WeatherFrame>>,
+	/// How far the whole picture is moved toward its own luminance after the colour curve, 0 to 1: the climate's desaturation times its daylight strength (`lighting.md`
+	/// Li13). 0 for a picture of a scene file (the stock's frames were taken with it held at its natural small value).
+	pub season_tint: f32,
+	/// What the canvas holds of outlines: when it holds any, the window thickens their silhouettes over the finished picture.
+	pub outlines: CanvasOutlines,
+	/// The zoom the picture is shown at (the world picture is this many times smaller than the window); the width of an outline follows it.
+	pub zoom: f32,
 }
 
 /// What the Compose stage puts on the target next. The host puts a request in before it ticks; the system that draws it takes it out.

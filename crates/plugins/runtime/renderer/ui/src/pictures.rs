@@ -28,6 +28,8 @@ struct LiveGpuPicture {
 pub struct GpuPictures {
 	pictures: HashMap<PictureId, Option<GpuPicture>>,
 	live: HashMap<PictureId, LiveGpuPicture>,
+	/// The textures the live pictures were taken from: a Lua world made again has its own, and its live picture numbers start over.
+	live_source: usize,
 	/// The pictures the 3D pass made for the model previews of the frame being painted.
 	models: HashMap<PictureId, GpuPicture>,
 	white: GpuPicture,
@@ -55,6 +57,7 @@ impl GpuPictures {
 		GpuPictures {
 			pictures: HashMap::new(),
 			live: HashMap::new(),
+			live_source: 0,
 			models: HashMap::new(),
 			white,
 			pack_filter,
@@ -127,6 +130,7 @@ impl GpuPictures {
 		if model_element(id).is_some() {
 			return self.models.get(&id);
 		}
+		self.forget_live_pictures_of_other_textures(textures);
 		if let Some(live) = textures.live_picture(id) {
 			self.refresh_live(context, pipelines, id, live.as_ref());
 			return self.live.get(&id).map(|live| &live.picture);
@@ -141,6 +145,19 @@ impl GpuPictures {
 }
 
 impl GpuPictures {
+	/// A live picture number belongs to the textures that registered it, so the uploads of other textures are dropped when the textures change: the same
+	/// number in a Lua world made again is another video.
+	fn forget_live_pictures_of_other_textures(
+		&mut self,
+		textures: &InterfaceTextures,
+	) {
+		let source = std::ptr::from_ref(textures) as usize;
+		if self.live_source != source {
+			self.live.clear();
+			self.live_source = source;
+		}
+	}
+
 	/// Writes the live picture's current pixels to the GPU when its revision moved. A picture with no pixels (released) is left as it was.
 	fn refresh_live(
 		&mut self,

@@ -14,7 +14,9 @@ use pz_render_shared::types::posed_body::PosedBody;
 use pz_render_shared::types::preview_scene::PreviewScene;
 use pz_render_shared::view::CANVAS_DEPTH_FORMAT;
 use pz_render_ui::{ElementId, ModelSource};
-use pz_render_vanilla::model_pass::{BodyDraw, BodyLighting, MeshDraw, ModelPass, ModelTarget};
+use pz_render_vanilla::model_pass::{
+	BodyDraw, BodyLighting, MeshDraw, ModelPass, ModelTarget, PictureScale,
+};
 
 const COLOUR_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba8Unorm;
 
@@ -149,6 +151,7 @@ impl PreviewRenderer {
 			depth_origin: (0, 0),
 			meets_late_layers: false,
 			lighting: preview_lighting(),
+			scale: PictureScale::NONE,
 			shadow: None,
 		};
 		let context = self.context.clone();

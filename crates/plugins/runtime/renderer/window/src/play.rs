@@ -7,6 +7,9 @@ use pz_camera::logic::actions::HeldGaitKeys;
 use pz_camera::logic::camera::HeldDirections;
 use pz_render_shared::ecs::resources::played_body::PlayedBody;
 use pz_render_shared::floor_items::FloorItem;
+use pz_render_shared::types::other_body::OtherBody;
+use pz_render_shared::world::ObjectSwing;
+use pz_render_shared::world::ObjectHighlight;
 use pz_render_shared::lighting::LiveClimate;
 use pz_render_shared::projection::FollowedPosition;
 use pz_render_shared::types::flagged_view::FlaggedView;
@@ -133,6 +136,24 @@ pub trait Play {
 
 	/// The items lying on the squares of the game's world, which the pictures draw. `None` (the default): the game has none to show.
 	fn floor_items(&self) -> Option<Vec<FloorItem>> {
+		None
+	}
+
+	/// The objects of the game's world that scripts hold highlighted this frame, which the pictures draw tinted with the highlight colour. It is called once a
+	/// frame, before [`Play::floor_items`] (a highlighted floor item is told by the items). `None` (the default): none are highlighted.
+	fn object_highlights(&mut self) -> Option<Vec<ObjectHighlight>> {
+		None
+	}
+
+	/// The doors and gates of the game's world that are in the middle of their swing, which the pictures draw from their models at the time of the
+	/// clip. `None` (the default): none swing.
+	fn object_swings(&self) -> Option<Vec<ObjectSwing>> {
+		None
+	}
+
+	/// The bodies of the game's world besides the played character's (zombies, other people), which the pictures draw over the world: where each stands, how it
+	/// is dressed and posed. `None` (the default): the game has none to show.
+	fn other_bodies(&self) -> Option<Vec<OtherBody>> {
 		None
 	}
 

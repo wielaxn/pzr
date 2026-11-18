@@ -6,7 +6,7 @@ use crate::ecs::handoffs::{Cutaway, RawSquares, SquareEntries};
 use crate::ecs::resources::context::RenderContext;
 use crate::ecs::resources::request::RenderRequest;
 use crate::ecs::resources::snapshot::Snapshot;
-use crate::frame::raw_square_lists as raw_lists;
+use crate::frame::{Highlights, raw_square_lists as raw_lists};
 
 /// The sprites of each square the cut-away plan touches (or all, when nothing is kept), in drawing order, by name.
 pub fn raw_square_lists(
@@ -23,7 +23,8 @@ pub fn raw_square_lists(
 		.read()
 		.expect("the host does not change the world while a picture is made");
 	let render_world = context.world_of(&*world, request);
-	raws.put(
-		entries.with(|entries| raw_lists(entries, &request.shot, &render_world, cutaway.value())),
-	);
+	let highlights = Highlights::of(&request.object_highlights, request.shot.settings.player_position());
+	raws.put(entries.with(|entries| {
+		raw_lists(entries, &request.shot, &render_world, cutaway.value(), &highlights)
+	}));
 }

@@ -28,6 +28,11 @@ pub struct RenderRules {
 	/// spec final-pass.md S2, S2a, Q113: the world picture is scaled to the window the way the stock does for the zoom factor. Off: every
 	/// zoom factor reads the zoom-1 picture by nearest neighbour, never a smooth filter.
 	pub zoom_filter_is_the_stocks: bool,
+	/// Whether the bodies of a picture and their ground shadows are drawn at the window's own resolution over the picture scaled to the window, as the stock
+	/// draws its 3D bodies, and not into the picture before it is scaled. Not a profile's choice: set for the zoom of each picture by `rules_for_zoom` of the
+	/// window (every level but 1 where the stock's averaging filter scales the picture, the whole magnifications where the picture is read by nearest and the profile
+	/// asks for the sharp pixels). Off here, so a harness picture keeps its bodies in the picture.
+	pub bodies_are_drawn_at_the_windows_scale: bool,
 	/// spec edges-and-shadows.md E3a, E4 and the stock's frames at zoom 0.5 and 0.25 (Q344): furniture, windows and whatever is fading are drawn one
 	/// by one at the window's scale with a smooth filter, while the chunk pictures stay square pixels, so zoomed in by a whole number these objects
 	/// have smooth edges beside sharp tiles. On: the window reads the sprites of the late layers of the canvas with a smooth filter at its own
@@ -124,6 +129,7 @@ impl RenderRules {
 		gates_from_model: true,
 		final_pass_blends_neighbours: true,
 		zoom_filter_is_the_stocks: true,
+		bodies_are_drawn_at_the_windows_scale: false,
 		late_objects_are_smooth_when_zoomed_in: true,
 		late_pass_reads_bilinear: false,
 		late_pass_sits_lower: false,

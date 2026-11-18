@@ -412,9 +412,13 @@ fn a_mod_ordering_that_cannot_fit_between_the_vanilla_systems_is_refused() {
 				place(&first) < place(&second),
 				"{first} and {second} are not in vanilla order"
 			);
-			assert_eq!(
-				(first.as_str(), second.as_str()),
-				("zombies::apply_goal_changes", "zombies::choose_actions")
+			// The mod asks for the tally after the action choice and before the goal changes; the refused pair is two
+			// vanilla systems of the span between those two, whatever systems sit in it.
+			let span_start = place(&"zombies::apply_goal_changes".to_owned());
+			let span_end = place(&"zombies::choose_actions".to_owned());
+			assert!(
+				span_start <= place(&first) && place(&second) <= span_end,
+				"{first} and {second} are not between the goal changes and the action choice"
 			);
 		}
 		other => panic!("another refusal: {other:?}"),

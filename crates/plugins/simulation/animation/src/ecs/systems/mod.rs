@@ -1,5 +1,6 @@
 //! The systems of the Animation stage, one rule each, in the order they run.
 
+pub mod advance_object_swings;
 pub mod advance_tracks;
 pub mod apply_falls;
 pub mod apply_traversal_events;
@@ -12,6 +13,7 @@ pub mod evaluate_action_states;
 pub mod extract_root_motion;
 pub mod fire_node_events;
 pub mod follow_action_variables;
+pub mod follow_held_hands;
 pub mod hold_body_without_nodes;
 pub mod hold_flags_while_alive;
 pub mod mix_drawn_poses;

@@ -5,6 +5,7 @@
 //! Display categories compare case-sensitively as written; tags and item types in their stored lowercase
 //! `base:` form ("Rules", first paragraph).
 
+use super::components::ComponentKind;
 use super::convert::KeyValue;
 use super::item::ItemScript;
 use super::keys::find_item_key;
@@ -13,6 +14,15 @@ impl ItemScript {
 	/// The value a key was set to, in its parsed form.
 	pub fn key_value(&self, key: &str) -> Option<&KeyValue> {
 		find_item_key(key).and_then(|id| self.script_value(id))
+	}
+
+	/// The number an attribute key (`Sharpness`, `HeadCondition`, `HeadConditionMax`) was set to; `None` when the item does not give it. The key sets no
+	/// property (item-derived-properties C4); the weapons read their starting wear from it.
+	pub fn attribute_number(&self, name: &str) -> Option<f32> {
+		self.components()
+			.iter()
+			.find(|component| component.kind == ComponentKind::Attributes)
+			.and_then(|component| component.attribute_number(name))
 	}
 
 	/// The boolean a key was set to; false when absent.

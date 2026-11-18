@@ -157,6 +157,16 @@ fn with_colours(class: StateClass<ClientState>) -> StateClass<ClientState> {
 	})
 }
 
+/// The colour the options give a highlighted object of the map (alpha 1).
+pub fn object_highlight_colour(state: &ClientState) -> [f32; 4] {
+	colour_of(state.options.borrow().value("objHighlightColor"))
+}
+
+/// The colour the options give a highlighted item lying on a floor (alpha 1).
+pub fn world_item_highlight_colour(state: &ClientState) -> [f32; 4] {
+	colour_of(state.options.borrow().value("worldItemHighlightColor"))
+}
+
 /// The colour an option's text stands for: its three numbers and an alpha of 1.
 fn colour_of(text: &str) -> [f32; 4] {
 	let mut channels = text.split(',').map(|part| part.trim().parse::<f32>().unwrap_or(1.0));

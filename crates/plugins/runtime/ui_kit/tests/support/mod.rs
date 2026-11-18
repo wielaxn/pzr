@@ -12,7 +12,8 @@ use pz_lua_api::{EventRegistry, HostApi, run_menu_frame};
 use pz_lua_classes::sim_api::{CellLayout, OptionBook, SimApi, SimInputs, install_sim_api};
 use pz_lua_classes::support::client::SharedClient;
 use pz_ui::{ClipEdit, DrawItem, Quad};
-use pz_ui_kit::{bundled_module_folder, install};
+use pz_lua_classes::support::client::pzr_font::install_builtin_font_handles;
+use pz_modules::{Role, Session, SessionInputs, SessionKind, discover};
 
 const FRAME_MS: f64 = 1000.0 / 60.0;
 
@@ -41,8 +42,7 @@ pub fn kit() -> Kit {
 	host.install_globals(&lua).expect("the globals install");
 	let events = host.event_registry().expect("the event registry");
 	api.host().client().install_builtin_fonts();
-	install(&lua, &bundled_module_folder())
-		.unwrap_or_else(|why| panic!("the library loads: {why}"));
+	load_ui_module(&lua);
 	Kit {
 		lua,
 		api,
@@ -50,6 +50,24 @@ pub fn kit() -> Kit {
 		frame: Cell::new(0),
 		cache: RefCell::new(None),
 	}
+}
+
+/// The module folders of this package: `lua/modules/<namespace>/`, found and run by the module loader like any module.
+fn modules_folder() -> PathBuf {
+	PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("lua").join("modules")
+}
+
+/// Loads the module `ui` the way a client does: the built-in font's handles, then the module's client files in the loader's order.
+fn load_ui_module(lua: &Lua) {
+	install_builtin_font_handles(lua).expect("the font handles register");
+	let mut inputs = SessionInputs::default();
+	inputs.settings.enabled = vec!["ui".to_owned()];
+	inputs.engine_demands = vec!["ui".to_owned()];
+	let session = Session::build(&discover(&modules_folder()), &inputs);
+	let lists = session.lua_lists(SessionKind::Client { hosting: false }, &Default::default());
+	assert!(!lists.pass(Role::Client).is_empty(), "the module ui has client files: {:?}", session.lines());
+	pz_modules::run::run_entries(lua, lists.pass(Role::Client))
+		.unwrap_or_else(|why| panic!("the library loads: {why}"));
 }
 
 /// A scratch folder of this process, empty, for a cache folder.

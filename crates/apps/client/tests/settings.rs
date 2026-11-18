@@ -36,6 +36,7 @@ const BUILT_SWITCHES: &[&str] = &[
 	"fix-fallback-glyph-font",
 	"quirk-camera-pan-clock",
 	"quirk-camera-wide-window-zoom",
+	"extra-no-wheel-zoom-over-interface",
 	"extra-wall-clearance",
 	"extra-smooth-stop",
 	"fix-aim-arms-through-taps",

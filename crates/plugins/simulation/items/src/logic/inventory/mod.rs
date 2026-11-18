@@ -37,6 +37,7 @@ mod type_query;
 mod type_text;
 mod uses;
 mod visual;
+mod weapon_rules;
 mod wear_rules;
 mod weight_reads;
 mod worn;

@@ -46,6 +46,8 @@ pub struct MouseConsumed {
 	pub right: bool,
 	/// An element took the turn of the wheel this frame: the game's camera does not zoom by it.
 	pub wheel: bool,
+	/// The pointer is over a visible element (I4), whether or not the element took anything.
+	pub over_element: bool,
 }
 
 /// Routes the frame's mouse input and returns the events to fire after it, in order. `before_left_press` runs when the left button went down,
@@ -83,6 +85,7 @@ pub fn route_mouse(
 		button_events(&mut events, mouse, button, consumed, routing.now_ms);
 	}
 	consumed.wheel = wheel_events(routing, mouse, &mut events);
+	consumed.over_element = any_root_is_over(routing);
 	if pointer != mouse.last_pointer() && route_move(routing, delta(mouse)) {
 		return (events, consumed);
 	}

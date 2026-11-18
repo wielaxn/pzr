@@ -18,6 +18,9 @@ use pz_render_shared::character_model::DressedMesh;
 use pz_render_shared::ecs::resources::gpu::Show;
 use pz_render_shared::ecs::resources::played_body::PlayedBody;
 use pz_render_shared::floor_items::FloorItem;
+use pz_render_shared::types::canvas::CanvasOutlines;
+use pz_render_shared::world::ObjectSwing;
+use pz_render_shared::world::ObjectHighlight;
 use pz_render_shared::gpu::{CanvasMemory, GpuContext};
 use pz_render_shared::lighting::LiveClimate;
 use pz_render_shared::lighting::vision_shadow::{VisionShadow, polygon_for_view};
@@ -133,6 +136,10 @@ struct Mailbox {
 	climate: Option<LiveClimate>,
 	/// The items lying on the squares of the game, as the main thread last said.
 	floor_items: Arc<Vec<FloorItem>>,
+	/// The doors of the game that are swinging, as the main thread last said.
+	object_swings: Arc<Vec<ObjectSwing>>,
+	/// The objects of the game that scripts hold highlighted, as the main thread last said.
+	object_highlights: Arc<Vec<ObjectHighlight>>,
 	stop: bool,
 }
 
@@ -213,6 +220,22 @@ impl SceneThread {
 		lock(&self.shared.mailbox).floor_items = items;
 	}
 
+	/// Tells the thread the doors of the game that are swinging: the next picture it serves draws each from its model at the time of its clip.
+	pub fn set_object_swings(
+		&self,
+		swings: Arc<Vec<ObjectSwing>>,
+	) {
+		lock(&self.shared.mailbox).object_swings = swings;
+	}
+
+	/// Tells the thread the objects of the game that scripts hold highlighted: the next picture it serves draws each tinted with its highlight colour.
+	pub fn set_object_highlights(
+		&self,
+		highlights: Arc<Vec<ObjectHighlight>>,
+	) {
+		lock(&self.shared.mailbox).object_highlights = highlights;
+	}
+
 	/// Asks for the picture of `view`; a request not taken yet is replaced. `number` counts the requests. `body_left` says the window draws the
 	/// played character's 3D body itself, so the picture leaves it out. `pass_time` is the time of the pass that asks.
 	pub fn request(
@@ -282,6 +305,10 @@ struct Scene {
 	climate: Option<LiveClimate>,
 	/// The items lying on the squares of the game now.
 	floor_items: Arc<Vec<FloorItem>>,
+	/// The doors swinging in the game now.
+	object_swings: Arc<Vec<ObjectSwing>>,
+	/// The objects of the game highlighted now.
+	object_highlights: Arc<Vec<ObjectHighlight>>,
 	/// The meshes of the body the main thread was last told of.
 	told_body: Option<Arc<[DressedMesh]>>,
 }
@@ -348,6 +375,8 @@ fn run(
 		body: PlayedBody::default(),
 		climate: None,
 		floor_items: Arc::default(),
+		object_swings: Arc::default(),
+		object_highlights: Arc::default(),
 		told_body: None,
 		clock: FadeClock::default(),
 	};
@@ -375,6 +404,8 @@ fn run(
 				scene.body = mailbox.body.clone();
 				scene.climate = mailbox.climate;
 				scene.floor_items = mailbox.floor_items.clone();
+				scene.object_swings = mailbox.object_swings.clone();
+				scene.object_highlights = mailbox.object_highlights.clone();
 			}
 			fading = scene.serve(taken, &messages)?;
 			if !first_picture_served {
@@ -567,8 +598,22 @@ impl Scene {
 			.expect("the scene plugin inserts it")
 			.0
 			.set_floor_items(self.floor_items.clone());
+		self.runner
+			.resources
+			.write::<SceneFrames>()
+			.expect("the scene plugin inserts it")
+			.0
+			.set_object_swings(self.object_swings.clone());
+		self.runner
+			.resources
+			.write::<SceneFrames>()
+			.expect("the scene plugin inserts it")
+			.0
+			.set_object_highlights(self.object_highlights.clone());
 		if let Some(reference) = self.reference.as_mut() {
 			reference.frame_maker().set_floor_items(self.floor_items.clone());
+			reference.frame_maker().set_object_swings(self.object_swings.clone());
+			reference.frame_maker().set_object_highlights(self.object_highlights.clone());
 			reference.frame_maker().set_live_climate(self.climate);
 		}
 		let started = Instant::now();
@@ -771,6 +816,9 @@ impl Scene {
 			marker: Vec::new(),
 			bodies: Vec::new(),
 			weather: None,
+			season_tint: 0.0,
+			outlines: CanvasOutlines::default(),
+			zoom: 1.0,
 		}
 		.draw_with(painter);
 		self.context.read_texture_rgba(&target, size).map_err(|e| e.to_string())

@@ -8,7 +8,7 @@ use crate::ecs::resources::phase_times::PhaseTimes;
 use crate::ecs::resources::request::RenderRequest;
 use crate::ecs::resources::snapshot::Snapshot;
 use crate::floor_items::scene_items;
-use crate::frame::choose_square_entries;
+use crate::frame::{Highlights, choose_square_entries};
 
 /// For each visible square in drawing order: its kept plain list, or the contents its list is made from because a cut-away rule touches it
 /// or nothing is kept. The scene's own tiles and the floor items are added.
@@ -35,6 +35,8 @@ pub fn choose_squares(
 	entries.put(choose_square_entries(
 		&request.shot,
 		&floor_items,
+		&request.object_swings,
+		&Highlights::of(&request.object_highlights, request.shot.settings.player_position()),
 		&visible.0,
 		grids.0.as_deref(),
 		&render_world,

@@ -5,6 +5,7 @@ import package::tile::globals::{
     DEPTH_UNITS, LATE_COVER_ALPHA, LEVELS_PER_KEY, OPAQUE_ALPHA, PICTURE_LEVELS, depth_atlas, globals,
 };
 import package::tile::sprite_colour::{sprite_colour, sprite_colour_shifted};
+import package::tile::object_tint::tinted_pixel;
 import package::tile::sprite_light::sprite_light;
 import package::tile::tree_look::tree_near_player;
 import package::tile::vertex::VertexOut;
@@ -34,7 +35,11 @@ fn fragment_stage(in: VertexOut) -> FragmentOut {
     let tie_bias = select(in.tie_bias, in.faint_tie_bias, sampled.a < OPAQUE_ALPHA);
     var out: FragmentOut;
     let light = sprite_light(in.light, in.light_apex, in.light_place);
-    out.colour = vec4<f32>(sampled.rgb * light, sampled.a * in.alpha);
+    var shown = sampled.rgb * light;
+    if (in.tint.a > 0.0) {
+        shown = tinted_pixel(sampled.rgb, light, in.tint);
+    }
+    out.colour = vec4<f32>(shown, sampled.a * in.alpha);
     let is_floor = (in.light.y >> 24u) == VISION_SHADOW_MARK;
     out.floor = vec4<f32>(select(vec3<f32>(0.0), out.colour.rgb, is_floor), out.colour.a);
     if (in.tree_a.x < 1.0 || in.tree_a.y < 1.0 || in.tree_a.z > 0.5 || in.tree_b.x > 0.5) {

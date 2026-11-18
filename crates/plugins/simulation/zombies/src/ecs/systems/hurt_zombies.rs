@@ -13,7 +13,7 @@ use crate::ecs::handoffs::ReportedHits;
 use crate::ecs::resources::fight_reports::{FightEvent, FightEvents, HitReport};
 use crate::logic::fight::cycle::FightClock;
 use crate::logic::fight::motion::away_from;
-use crate::logic::fight::state::{Fight, FightState, ZombieBody};
+use crate::logic::fight::state::{Fight, FightState, LastHit, ZombieBody};
 use crate::logic::fight::streams::{FightDraw, fight_stream};
 use crate::logic::fight::tunables::FightTunables;
 
@@ -43,6 +43,7 @@ pub fn hurt_zombies(
 			continue;
 		}
 		let direction = (attacker.y - position.y).atan2(attacker.x - position.x).to_degrees();
+		let faces_attacker = zombie_faces_attacker(facing.0.to_degrees(), direction);
 		let result = hit_zombie(&ZombieHit {
 			weapon: report.weapon,
 			weapon_level: report.weapon_level,
@@ -50,7 +51,7 @@ pub fn hurt_zombies(
 			damage_number: report.damage_number,
 			delta: report.delta,
 			held_in_both_hands: report.held_in_both_hands,
-			zombie_faces_attacker: zombie_faces_attacker(facing.0.to_degrees(), direction),
+			zombie_faces_attacker: faces_attacker,
 			recent_hits: body.recent_hits,
 			remote: report.remote,
 			ignore_damage: report.ignore_damage,
@@ -63,10 +64,27 @@ pub fn hurt_zombies(
 			report.zombie.to_bits().get(),
 			order as u64,
 		);
+		let part = pick_hit_part(rng.unit_f64());
+		let alive_and_standing = body.health > 0.0 && !fight.0.is_down();
+		if alive_and_standing && !report.remote && !report.ignore_damage {
+			let mut flag = fight_stream(
+				phase_seed,
+				FightDraw::CrawlerFlag,
+				report.zombie.to_bits().get(),
+				order as u64,
+			);
+			body.crawler_flag |= flag.below(tunables.crawler_flag_one_in) == 0;
+		}
+		body.last_hit = Some(LastHit {
+			hit_force: result.hit_force,
+			stagger_time_mod: result.stagger_time_mod,
+			part,
+			attacker_in_front: faces_attacker,
+		});
 		events.push(FightEvent::ZombieHit {
 			zombie: report.zombie,
 			attacker: report.attacker,
-			part: pick_hit_part(rng.unit_f64()),
+			part,
 			damage_number: report.damage_number,
 		});
 		let away = away_from(*position, *attacker);
@@ -93,6 +111,7 @@ pub fn hurt_zombies(
 	}
 }
 
+// pzr:dev D1505 a hit only flags the zombie as a future crawler (one in 30) and the flag changes nothing; it never knocks off a worn item, costs no fall damage, does not make the attacker its target and a stomp on the floor is not told from a hit (zombie-catalogue ZC7, ZC12, ZC13, ZC15)
 /// A zombie that dies is dead; one the client knocked down falls; one that is not down staggers back when the hit is not a remote one.
 fn state_after_hit(
 	state: FightState,

@@ -6,7 +6,7 @@ use pz_lua::{Exception, ParamType, Return};
 
 use crate::support::builder::{ClassBuilder, Ctx};
 use crate::support::character_calls::player;
-use crate::support::character_variables::{change_variables, variables_of};
+use crate::support::character_variables::{change_variables, variable_flag, variable_text};
 use crate::support::client::class_constants::identifier_of;
 use crate::support::host::{Host, fail};
 use crate::support::params::{BOOLEAN, INT, TEXT, nothing};
@@ -35,12 +35,10 @@ fn variables(b: ClassBuilder) -> ClassBuilder {
 		nothing()
 	})
 	.method("getVariableString", &[TEXT], "String", |c| {
-		let variables = variables_of(c.host, player(c)?)?;
-		Ok(Return::Text(variables.text(c.text(0)?)))
+		Ok(Return::Text(variable_text(c.host, player(c)?, c.text(0)?)?))
 	})
 	.method("getVariableBoolean", &[TEXT], "boolean", |c| {
-		let variables = variables_of(c.host, player(c)?)?;
-		Ok(Return::Bool(variables.flag(c.text(0)?)))
+		Ok(Return::Bool(variable_flag(c.host, player(c)?, c.text(0)?)?))
 	})
 	.method("reportEvent", &[TEXT], "void", |c| {
 		let name = c.text(0)?.to_owned();

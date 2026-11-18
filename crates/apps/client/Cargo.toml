@@ -58,8 +58,14 @@ clap = { workspace = true }
 # The stock layer of the command line: the stock's arguments from one table, in front of the word `pzr`.
 pz-cli = { path = "../../libs/cli" }
 pz-install-finder = { path = "../../libs/install-finder" }
+# The commands `pzr modules` and `pzr repair` (spec mods/pzr-layout.md PM12.3) live in the module system's crate.
+pz-modules = { path = "../../libs/modules" }
 # The run report and the play summaries are JSON; licence MIT OR Apache-2.0.
 serde_json = "1"
+
+# The zombie testbed (queue task ZOMBIE-TESTBED): the skin rules the look of a placed zombie is named by, and the zombies plugin's report types.
+pz-zombie-testbed = { path = "../../plugins/simulation/zombie_testbed" }
+pz-zombies = { path = "../../plugins/simulation/zombies" }
 
 # The program's memory allocator (the C library's unless a feature below picks another; docs/performance/allocators.md).
 pz-allocator = { path = "../../libs/allocator" }

@@ -14,7 +14,7 @@ use crate::logic::fluids::FluidContainer;
 use crate::logic::food::{Food, FoodScript};
 use crate::logic::quirks::Quirks;
 use crate::logic::script_values::{number_or, script_weight};
-use crate::logic::weapon::{Weapon, WeaponScript};
+use crate::logic::weapon::Weapon;
 use crate::logic::weights;
 
 const FOOD_TYPE: &str = "base:food";
@@ -80,6 +80,7 @@ impl Item {
 		game_id: i32,
 	) -> (Item, Option<BagSettings>) {
 		let weight = script_weight(script);
+		let condition = Condition::from_script(script);
 		let item = Item {
 			full_type: script.full_type(),
 			game_id,
@@ -93,13 +94,13 @@ impl Item {
 			stored_weight: weight,
 			max_item_size: number_or(script, "maxitemsize", 0.0),
 			accept_function: script.key_text("acceptitemfunction").map(str::to_owned),
-			condition: Condition::from_script(script),
+			weapon: Weapon::from_script(script, &condition),
+			condition,
 			kind: kind_of(script, catalog),
 			fluid: fluid_container_of(script, quirks),
 			body_location: location_text(script, "bodylocation"),
 			equip_location: location_text(script, "canbeequipped"),
 			run_speed_modifier: number_or(script, "runspeedmodifier", NO_RUN_SPEED_CHANGE),
-			weapon: WeaponScript::from_script(script).map(Weapon::new),
 			visual: None,
 			container: None,
 			inner: None,

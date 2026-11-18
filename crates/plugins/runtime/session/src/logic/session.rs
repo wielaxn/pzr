@@ -12,11 +12,13 @@ use pz_stages::{SimStage, WorldSeedNumber};
 use pz_time::TimePlugin;
 use pz_vision::VisionPlugin;
 use pz_world::{ChunkWindow, Terrain, WorldPlugin};
-use pz_zombies::PopulationPlugin;
+use pz_nav::NavPlugin;
+use pz_zombies::{PopulationPlugin, ZombieFightPlugin, ZombiesPlugin};
 
 use crate::ecs::plugin::SessionPlugin;
 use crate::logic::start_population::start_population;
 use crate::types::session_setup::SessionSetup;
+use crate::types::session_zombies::SessionZombies;
 
 /// Whole ticks one frame may run to catch up; the rest of a long stall is dropped.
 const MAX_CATCH_UP: u32 = 5;
@@ -55,15 +57,15 @@ impl Session {
 		} = world;
 		let mode = setup.role.mode();
 		let ticks_per_second = mode.tick_rate().per_second();
-		let population = start_population(
-			&map,
-			&setup.sandbox,
-			(&place, window),
-			(zombie_free, ticks_per_second),
-		);
-		// pzr:dev D273 the zombies do not think or move, and no path finder runs for them: the population plugin makes them and the zombies plugin is not added
 		let mut app = App::new(&SimStage::ALL);
-		app.resources.insert(population);
+		if setup.zombies == SessionZombies::Population {
+			app.resources.insert(start_population(
+				&map,
+				&setup.sandbox,
+				(&place, window),
+				(zombie_free, ticks_per_second),
+			));
+		}
 		app.resources.insert(WorldSeedNumber(setup.random_seed));
 		app.resources.insert(setup.server_settings.clone());
 		app.resources.insert(setup.sandbox.clone());
@@ -78,7 +80,8 @@ impl Session {
 		app.add_plugin(ActorsPlugin);
 		app.add_plugin(WorldPlugin::with_terrain(Terrain::new(map)));
 		app.add_plugin(SessionPlugin);
-		app.add_plugin(PopulationPlugin);
+		// pzr:dev D273 the zombies do not think or move, and no path finder runs for them: the population plugin makes them and the zombies plugin is not added
+		add_zombies(&mut app, setup.zombies);
 		app.add_plugin(VisionPlugin);
 		app.add_plugin(AudioPlugin);
 		extra(&mut app);
@@ -94,6 +97,23 @@ impl Session {
 			start_place: place,
 			window,
 		})
+	}
+}
+
+/// The zombie plugins of the session: the population alone, or (for the placed targets of a debug session) the zombie rules with the fight and no population.
+fn add_zombies(
+	app: &mut App,
+	zombies: SessionZombies,
+) {
+	match zombies {
+		SessionZombies::Population => {
+			app.add_plugin(PopulationPlugin);
+		}
+		SessionZombies::PlacedTargets => {
+			app.add_plugin(NavPlugin);
+			app.add_plugin(ZombiesPlugin);
+			app.add_plugin(ZombieFightPlugin);
+		}
 	}
 }
 

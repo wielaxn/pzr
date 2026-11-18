@@ -122,6 +122,7 @@ pub fn route_pointer(
 			route_mouse(&routing, &mut mouse, client.input.first_player_exists.get(), &mut let_go);
 		let world_clicks = unconsumed_clicks(&mouse, consumed);
 		client.input.wheel_taken.set(consumed.wheel);
+		client.input.pointer_over_interface.set(consumed.over_element);
 		mouse.remember_pointer();
 		*client.input.mouse.borrow_mut() = mouse.clone();
 		(fired, (world_clicks, mouse.pointer()))

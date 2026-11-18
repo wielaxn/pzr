@@ -90,6 +90,12 @@ pub struct SightTunables {
 	/// at distances in squares, as points of a line (S2, S8). Nearer than the first point the share is the first value; beyond the last,
 	/// the last value. A zombie keeps its own roll, so it notices when the roll is under the share at its distance.
 	pub notice_share_by_stat: [Vec<(f64, f64)>; 3],
+	/// For the sight statistic 1, 2 and 3: the farthest distance in squares at which a zombie in the cone notices a standing player in noon light, or
+	/// `None` where no cut-off was measured. ZC-RUN-3b (option 1 noticed at 12 and 16, never at 20 to 32; option 3 at 3 to 8, never at 10 and 12, 4 of 4 batches
+	/// each, the same in rain and fog): the source's 20 and 10 were too far, and rain and fog change nothing. The true cut-off lies in the gap, so the last
+	/// distance that noticed is used.
+	// pzr:dev D1533 a zombie in the cone never notices a player beyond 16 squares at sight statistic 1 and 8 at statistic 3, the last distances the stock noticed at; the true cut-offs lie between 16 and 20 and between 8 and 10, and statistic 2 has none measured
+	pub notice_cutoff_by_stat: [Option<f64>; 3],
 	/// The share of zombies that notice a player outside the cone, whatever the distance up to `outside_cone_range` (S1: about 11 percent
 	/// of 80 zombies facing 120 or 180 degrees away, with no distance law; the spec does not say what it is). Each zombie has its own roll.
 	pub outside_cone_share: f64,
@@ -117,6 +123,7 @@ impl Default for SightTunables {
 				// poor: 20 of 20 up to 6, 1 of 20 at 10, 0 of 20 at 15
 				vec![(6.0, 1.0), (10.0, 0.05), (15.0, 0.0)],
 			],
+			notice_cutoff_by_stat: [Some(16.0), None, Some(8.0)],
 			outside_cone_share: 0.11,
 			outside_cone_range: 22.0,
 		}
@@ -163,6 +170,34 @@ impl Default for FollowTunables {
 	}
 }
 
+/// How an idle zombie wanders (spec `sim/zombie-catalogue.md` ZC21; ledger `zombie.state.wander.001`). Every number here is source only: the
+/// run that would confirm them (ZC-RUN-3) has not been made.
+#[derive(Debug, Clone, PartialEq)]
+pub struct WanderTunables {
+	/// The shortest and longest wait between two wanders, in units (ZC21: 400 to 1,000).
+	pub interval_units: (u32, u32),
+	/// How much longer the wait is when it is not raining (ZC21: 1.5 times).
+	pub dry_weather_factor: f64,
+	/// Seconds in one unit of the timers (the catalogue: the update at 30 per second).
+	pub unit_seconds: f64,
+	/// How many squares west and north of its own the zombie may pick (ZC21: 4).
+	pub reach_west_north: i32,
+	/// How many squares east and south of its own the zombie may pick (ZC21: 3).
+	pub reach_east_south: i32,
+}
+
+impl Default for WanderTunables {
+	fn default() -> Self {
+		WanderTunables {
+			interval_units: (400, 1000),
+			dry_weather_factor: 1.5,
+			unit_seconds: 1.0 / 30.0,
+			reach_west_north: 4,
+			reach_east_south: 3,
+		}
+	}
+}
+
 /// All the zombie numbers.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct ZombieTunables {
@@ -176,4 +211,6 @@ pub struct ZombieTunables {
 	pub sight: SightTunables,
 	/// Following a route.
 	pub follow: FollowTunables,
+	/// Wandering.
+	pub wander: WanderTunables,
 }

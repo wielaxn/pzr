@@ -1,0 +1,318 @@
+{
+ "x": 10745,
+ "y": 10571,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 1800,
+ "description": "The dressed character on the pavement beside the chain-link fence of the owner's recording, stock lighting on, free clock, at the ten zoom levels with the camera still and at a fraction of a square.",
+ "facing": "SE",
+ "look_around": 70,
+ "dress": {
+  "female": "0",
+  "hair": "Short",
+  "haircolor": "0.6509804,0.6431373,0.6235294",
+  "beard": "",
+  "skin": "0",
+  "bodyhair": "0"
+ },
+ "worn": [
+  "Base.Shirt_Denim",
+  "Base.Trousers_Denim#0.55:0.65:0.95"
+ ],
+ "ours_keys": "",
+ "clock": "free",
+ "phase_settle": 240,
+ "vis": {
+  "radius": 3,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "phases": [
+  {
+   "name": "z250_hidden",
+   "zoom": 2.5,
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "z250_visible",
+   "zoom": 2.5,
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "z250m_hidden",
+   "zoom": 2.5,
+   "player": "hidden",
+   "ox": 0.81,
+   "oy": 0.67
+  },
+  {
+   "name": "z250m_visible",
+   "zoom": 2.5,
+   "player": "visible",
+   "ox": 0.81,
+   "oy": 0.67
+  },
+  {
+   "name": "z225_hidden",
+   "zoom": 2.25,
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "z225_visible",
+   "zoom": 2.25,
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "z225m_hidden",
+   "zoom": 2.25,
+   "player": "hidden",
+   "ox": 0.81,
+   "oy": 0.67
+  },
+  {
+   "name": "z225m_visible",
+   "zoom": 2.25,
+   "player": "visible",
+   "ox": 0.81,
+   "oy": 0.67
+  },
+  {
+   "name": "z200_hidden",
+   "zoom": 2.0,
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "z200_visible",
+   "zoom": 2.0,
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "z200m_hidden",
+   "zoom": 2.0,
+   "player": "hidden",
+   "ox": 0.81,
+   "oy": 0.67
+  },
+  {
+   "name": "z200m_visible",
+   "zoom": 2.0,
+   "player": "visible",
+   "ox": 0.81,
+   "oy": 0.67
+  },
+  {
+   "name": "z175_hidden",
+   "zoom": 1.75,
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "z175_visible",
+   "zoom": 1.75,
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "z175m_hidden",
+   "zoom": 1.75,
+   "player": "hidden",
+   "ox": 0.81,
+   "oy": 0.67
+  },
+  {
+   "name": "z175m_visible",
+   "zoom": 1.75,
+   "player": "visible",
+   "ox": 0.81,
+   "oy": 0.67
+  },
+  {
+   "name": "z150_hidden",
+   "zoom": 1.5,
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "z150_visible",
+   "zoom": 1.5,
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "z150m_hidden",
+   "zoom": 1.5,
+   "player": "hidden",
+   "ox": 0.81,
+   "oy": 0.67
+  },
+  {
+   "name": "z150m_visible",
+   "zoom": 1.5,
+   "player": "visible",
+   "ox": 0.81,
+   "oy": 0.67
+  },
+  {
+   "name": "z125_hidden",
+   "zoom": 1.25,
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "z125_visible",
+   "zoom": 1.25,
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "z125m_hidden",
+   "zoom": 1.25,
+   "player": "hidden",
+   "ox": 0.81,
+   "oy": 0.67
+  },
+  {
+   "name": "z125m_visible",
+   "zoom": 1.25,
+   "player": "visible",
+   "ox": 0.81,
+   "oy": 0.67
+  },
+  {
+   "name": "z100_hidden",
+   "zoom": 1.0,
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "z100_visible",
+   "zoom": 1.0,
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "z100m_hidden",
+   "zoom": 1.0,
+   "player": "hidden",
+   "ox": 0.81,
+   "oy": 0.67
+  },
+  {
+   "name": "z100m_visible",
+   "zoom": 1.0,
+   "player": "visible",
+   "ox": 0.81,
+   "oy": 0.67
+  },
+  {
+   "name": "z075_hidden",
+   "zoom": 0.75,
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "z075_visible",
+   "zoom": 0.75,
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "z075m_hidden",
+   "zoom": 0.75,
+   "player": "hidden",
+   "ox": 0.81,
+   "oy": 0.67
+  },
+  {
+   "name": "z075m_visible",
+   "zoom": 0.75,
+   "player": "visible",
+   "ox": 0.81,
+   "oy": 0.67
+  },
+  {
+   "name": "z050_hidden",
+   "zoom": 0.5,
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "z050_visible",
+   "zoom": 0.5,
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "z050m_hidden",
+   "zoom": 0.5,
+   "player": "hidden",
+   "ox": 0.81,
+   "oy": 0.67
+  },
+  {
+   "name": "z050m_visible",
+   "zoom": 0.5,
+   "player": "visible",
+   "ox": 0.81,
+   "oy": 0.67
+  },
+  {
+   "name": "z025_hidden",
+   "zoom": 0.25,
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "z025_visible",
+   "zoom": 0.25,
+   "player": "visible",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "z025m_hidden",
+   "zoom": 0.25,
+   "player": "hidden",
+   "ox": 0.81,
+   "oy": 0.67
+  },
+  {
+   "name": "z025m_visible",
+   "zoom": 0.25,
+   "player": "visible",
+   "ox": 0.81,
+   "oy": 0.67
+  }
+ ]
+}

@@ -50,6 +50,8 @@ pub struct InputState {
 	pub first_player_exists: Cell<bool>,
 	/// Whether an interface element took the last turn of the wheel (a pane that scrolls by it, a menu): the camera does not zoom by that turn.
 	pub wheel_taken: Cell<bool>,
+	/// Whether the pointer is over any visible interface element, whether or not the element took the wheel.
+	pub pointer_over_interface: Cell<bool>,
 	/// The 16 controller slots, as the host last reported them.
 	pub joypads: RefCell<Vec<JoypadSlot>>,
 	/// The controller bindings of the game's controls (spec/ui/joypad.md J20).
@@ -77,6 +79,7 @@ impl Default for InputState {
 			active_players: Cell::new(DEFAULT_ACTIVE_PLAYERS),
 			first_player_exists: Cell::new(false),
 			wheel_taken: Cell::new(false),
+			pointer_over_interface: Cell::new(false),
 			joypads: RefCell::new(vec![JoypadSlot::default(); CONTROLLER_SLOTS]),
 			character_bindings: RefCell::default(),
 			stick_bindings: RefCell::new(DEFAULT_STICK_BINDINGS),

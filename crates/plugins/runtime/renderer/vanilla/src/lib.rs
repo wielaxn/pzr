@@ -18,6 +18,8 @@ mod final_pass;
 mod fog_pass;
 mod gpu_timer;
 pub mod model_pass;
+mod outline_layer;
+mod outline_pass;
 pub mod renderer;
 mod shadow_pass;
 mod smooth_late_pass;

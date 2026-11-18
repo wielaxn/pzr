@@ -8,7 +8,7 @@ use crate::sprites::MaskPart;
 
 use super::passes::DrawPass;
 use super::roles::{Edge, ObjectRole};
-use crate::lighting::LitAs;
+use crate::lighting::{LitAs, ObjectTint};
 
 /// One object of a square: the sprite it shows and the sprites attached to it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -43,6 +43,8 @@ pub struct ObjectSprites {
 	/// The picture's tile has the property `ForceAmbient` (roof pieces): its sprites are drawn with the sky's ambient grey instead of the
 	/// light of the square (`lighting-draw.md` LD6).
 	pub ambient_lit: bool,
+	/// The object's place in its square's list on the map; `None` for an object the renderer made up (a snow tile, an erosion object has one too).
+	pub source_index: Option<usize>,
 }
 
 impl ObjectSprites {
@@ -62,6 +64,7 @@ impl ObjectSprites {
 			door_open: false,
 			roof_overhang: false,
 			ambient_lit: false,
+			source_index: None,
 		}
 	}
 }
@@ -97,6 +100,8 @@ pub struct DrawnSprite {
 	/// How the sprite takes its colour from its square: a floor by the four vertex colours, a wall piece as a quad, anything else by the
 	/// square's own colour (`lighting-draw.md` LD1 to LD3).
 	pub lit_as: LitAs,
+	/// The sprite is drawn in the highlight colour of its object (`spec/render/object-highlight.md` OH3).
+	pub tint: Option<ObjectTint>,
 }
 
 /// How an object looks on this picture beyond its sprites: its alpha and whether its sprites are cut down.
@@ -177,6 +182,7 @@ fn outline_sprite(
 		late_shifted: false,
 		cut: Some(outline.to_vec()),
 		lit_as: LitAs::Unlit,
+		tint: None,
 		..shown.clone()
 	}
 }
@@ -209,12 +215,14 @@ impl SquareContents {
 	pub fn drawn_sprites(
 		&self,
 		look_of: &dyn Fn(&ObjectSprites) -> ObjectLook,
+		tint_of: &dyn Fn(&ObjectSprites) -> Option<ObjectTint>,
 	) -> Vec<DrawnSprite> {
 		let mut sprites: Vec<DrawnSprite> = self
 			.objects
 			.iter()
 			.flat_map(|o| {
 				let look = look_of(o);
+				let tint = tint_of(o);
 				let pass = if look.alpha < 1.0 {
 					DrawPass::Late
 				} else {
@@ -245,6 +253,11 @@ impl SquareContents {
 						} else {
 							crate::lighting::lit_as_named(o.role, name)
 						},
+						tint: if index == 0 {
+							tint
+						} else {
+							tint.map(ObjectTint::for_attached_sprite)
+						},
 					})
 					.collect();
 				if let Some(outline) = &look.outline {
@@ -274,7 +287,7 @@ impl SquareContents {
 
 	/// The sprite names in drawing order.
 	pub fn sprite_names(&self) -> Vec<String> {
-		self.drawn_sprites(&|_| ObjectLook::plain())
+		self.drawn_sprites(&|_| ObjectLook::plain(), &|_| None)
 			.into_iter()
 			.filter(|s| !s.stump_piece)
 			.map(|s| s.name)
@@ -323,6 +336,7 @@ mod tests {
 			door_open: false,
 			roof_overhang: false,
 			ambient_lit: false,
+			source_index: None,
 		}
 	}
 
@@ -340,11 +354,14 @@ mod tests {
 		};
 		let lit_as = |alpha: f32| {
 			square
-				.drawn_sprites(&|_| ObjectLook {
-					alpha,
-					cut: None,
-					outline: None,
-				})
+				.drawn_sprites(
+					&|_| ObjectLook {
+						alpha,
+						cut: None,
+						outline: None,
+					},
+					&|_| None,
+				)
 				.remove(0)
 				.lit_as
 		};

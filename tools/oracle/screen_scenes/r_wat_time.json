@@ -1,0 +1,337 @@
+{
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "natural",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "look_around": 70,
+ "phase_settle": 20,
+ "facing": "W",
+ "ox": 0.5,
+ "oy": 0.5,
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "description": "Open water, 24 identical pictures one short settle apart (the animation over about a minute). Lighting off.",
+ "x": 940,
+ "y": 12511,
+ "z": 0,
+ "phases": [
+  {
+   "name": "s00",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "s01",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "s02",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "s03",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "s04",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "s05",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "s06",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "s07",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "s08",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "s09",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "s10",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "s11",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "s12",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "s13",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "s14",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "s15",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "s16",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "s17",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "s18",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "s19",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "s20",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "s21",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "s22",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  },
+  {
+   "name": "s23",
+   "climate": {
+    "FLOAT_PRECIPITATION_INTENSITY": 0.0,
+    "FLOAT_WIND_INTENSITY": 0.0,
+    "FLOAT_WIND_ANGLE_INTENSITY": 0.0,
+    "FLOAT_FOG_INTENSITY": 0.0,
+    "FLOAT_CLOUD_INTENSITY": 0.0
+   },
+   "bool": {
+    "BOOL_IS_SNOW": false
+   }
+  }
+ ]
+}

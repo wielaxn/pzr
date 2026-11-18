@@ -86,8 +86,9 @@ fn frame_multipliers(b: ClassBuilder) -> ClassBuilder {
 fn multiplier(b: ClassBuilder) -> ClassBuilder {
 	frame_multipliers(b)
 		.method("getMultiplier", &[], "float", |c| {
-			if frame_seconds(c).is_some() {
-				return Ok(frame_multiplier(c, MENU_MULTIPLIER_PER_SECOND));
+			if let Some(seconds) = frame_seconds(c) {
+				let frame = (MENU_MULTIPLIER_PER_SECOND * seconds) as f32;
+				return Ok(Return::Float(frame * c.host.multiplier_factor()));
 			}
 			let world = c.host.world()?;
 			Ok(Return::Float(world.raw_multiplier() as f32))

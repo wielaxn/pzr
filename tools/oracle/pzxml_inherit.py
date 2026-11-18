@@ -3,6 +3,7 @@
 any XML file. Own code, stdlib only. Written from the spec's rules and checked by experiment E55
 (tests/oracle/maps/check_xml_inherit.py)."""
 import copy
+import os
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -13,8 +14,30 @@ def is_text_only(elem):
     return len(elem) == 0 and elem.text is not None and elem.text.strip() != ""
 
 
+def find_ignoring_case(path):
+    """The file a name points at when the stock names it in other letter case (the shipped `x_extends` writes `loadHandgun.xml`
+    for `LoadHandgun.xml`; the stock resolves it, so the engine matches names ignoring ASCII case, as a case-insensitive file
+    system would). An exact name is used as it is; no match gives the path back unchanged (and the read fails)."""
+    path = Path(os.path.normpath(path))
+    if path.exists():
+        return path
+    found = Path(path.anchor) if path.is_absolute() else Path()
+    for part in path.parts[1 if path.is_absolute() else 0:]:
+        candidate = found / part
+        if not candidate.exists():
+            try:
+                matches = [e.name for e in os.scandir(found if str(found) else ".") if e.name.lower() == part.lower()]
+            except OSError:
+                return path
+            if not matches:
+                return path
+            candidate = found / sorted(matches)[0]
+        found = candidate
+    return found
+
+
 def parse(path):
-    path = Path(path)
+    path = find_ignoring_case(path)
     root = ET.parse(path).getroot()
     root = include(root, path)
     source = (root.get("x_extends") or "").strip()

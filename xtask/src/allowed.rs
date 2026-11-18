@@ -12,6 +12,9 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 	// The Steam finder and verifier (spec mods/pzr-layout.md section 6): reads Steam's files through a read-only file view, checks the
 	// install against the pin; `pz-core` is the one SHA-256 helper. The client and the server take the working folder's install from it.
 	("pz-install-finder", &["pz-core"]),
+	// The module system (spec mods/pzr-layout.md): the manifest, the loader and the shipped-files check. `pz-content` holds the one load-order
+	// function and the Lua sort and merge rules that the workshop mods and the modules share; `pz-core` is the SHA-256 helper.
+	("pz-modules", &["pz-core", "pz-content", "pz-lua"]),
 	// The program's memory allocator (queue task MEM9): no workspace dependency; the client installs it and the probes' counting allocator forwards to it.
 	("pz-allocator", &[]),
 	("pz-probe-kit", &["pz-core", "pz-allocator"]),
@@ -88,6 +91,7 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-data-items",
 			"pz-data-maps",
 			"pz-data-tiles",
+			"pz-data-models", // the length of the clip a door's mesh plays
 			"pz-data-options",
 			"pz-erosion",
 			"pz-save",
@@ -157,6 +161,24 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-vision",
 			"pz-options",
 			"pz-probe-kit",
+		],
+	),
+	// The zombie testbed (queue task ZOMBIE-TESTBED): places an inert zombie and links its fight state to the animation. It builds on the
+	// zombies plugin (health, hits, stagger, fall) and the animation plugin (the machine over the `zombie` kind); the world and the nav plugin
+	// are the dev dependencies of its tests (the app the zombies plugin needs).
+	(
+		"pz-zombie-testbed",
+		&[
+			"pz-entities",
+			"pz-stages",
+			"pz-actors",
+			"pz-zombies",
+			"pz-animation",
+			// How a placed zombie takes part in the pushing apart of characters.
+			"pz-player",
+			"pz-core",
+			"pz-world",
+			"pz-nav",
 		],
 	),
 	// The input plugin (ecs.md section 30): raw input, physical keys, actions and gestures, with no window library in it.
@@ -309,7 +331,11 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-core",
 			"pz-cli",
 			"pz-install-finder",
+			"pz-modules",
 			"pz-allocator",
+			// The zombie testbed: its skin rules name the body texture of a placed zombie, and the zombies plugin's types are what it is hit with.
+			"pz-zombie-testbed",
+			"pz-zombies",
 			// Only the title-video test (menu_picture.rs) uses it, as a dev-dependency.
 			"pz-video",
 			// Only the save test (save_continue.rs) uses it, as a dev-dependency: it reads the player database of the folder the game wrote.
@@ -334,6 +360,8 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-settings",
 			"pz-options",
 			"pz-zombies",
+			// The path service the zombie rules need when a debug session runs them.
+			"pz-nav",
 		],
 	),
 	// The dedicated server (ecs.md section 45): a wrapper over the simulation plugins, the net, save and Lua plugins, on the fixed server
@@ -360,6 +388,7 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-core",
 			"pz-cli",
 			"pz-install-finder",
+			"pz-modules",
 		],
 	),
 	// The determinism app (ecs.md section 38): every simulation plugin in one app on the real map, run under every executor.
@@ -489,12 +518,14 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 	// rules of the drawing (quads, text, clips, overlays), as pure logic. It reads the textures and fonts of `pz-assets`; the input step adds the
 	// scheduler and the window.
 	("pz-ui", &["pz-assets"]),
-	// Our own interface library (spec/ui/debug-framework.md, task DBG-A1a): the Lua widget set `pzr.ui` as real .lua files of a module folder and the loader that
-	// runs them in a client's VM; it needs the Lua VM and the classes the library's Lua calls (the handles of the built-in font). Dev only: the host that
-	// runs the frames of the tests (`pz-lua-api`, `pz-actors`, `pz-ui`) and the painter of the picture example (`pz-render-ui`, `pz-render-shared`, `pz-assets`).
+	// Our own interface library (spec/ui/debug-framework.md, task DBG-A1a): the Lua widget set `pzr.ui` as the real .lua files of the module folder
+	// `lua/modules/ui/`. The package has no code: the tests and examples load the module through the module loader (`pz-modules`) in the VM
+	// (`pz-lua`) over the classes the library's Lua calls (the handles of the built-in font, `pz-lua-classes`). Every dependency is for the tests and the
+	// picture example: the host that runs the frames (`pz-lua-api`, `pz-actors`, `pz-ui`) and the painter (`pz-render-ui`, `pz-render-shared`, `pz-assets`).
 	(
 		"pz-ui-kit",
 		&[
+			"pz-modules",
 			"pz-lua",
 			"pz-lua-classes",
 			"pz-lua-api",

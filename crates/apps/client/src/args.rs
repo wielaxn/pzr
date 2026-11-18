@@ -38,6 +38,8 @@ pub enum Job {
 	Credits,
 	/// Print the settings and exit.
 	ListSettings,
+	/// Run a module command (`pzr modules`, `pzr repair`) and exit.
+	ModuleCommand,
 	/// Open the window with a start: the menu, the viewer, a game.
 	Window,
 }
@@ -188,7 +190,17 @@ impl Args {
 			Some(Command::Settings(settings)) => match settings.action {
 				SettingsAction::List => Job::ListSettings,
 			},
+			Some(Command::Modules(_) | Command::Repair(_)) => Job::ModuleCommand,
 			_ => Job::Window,
+		}
+	}
+
+	/// The module command this command line holds, for `Job::ModuleCommand`.
+	pub fn module_command(&self) -> Option<pz_modules::cli::ModuleCommand<'_>> {
+		match &self.holder.command {
+			Some(Command::Modules(modules)) => Some(pz_modules::cli::ModuleCommand::Modules(modules)),
+			Some(Command::Repair(repair)) => Some(pz_modules::cli::ModuleCommand::Repair(repair)),
+			_ => None,
 		}
 	}
 
@@ -223,7 +235,9 @@ impl Args {
 			Some(Command::Play(_) | Command::Script(_)) => Ok(Mode::SinglePlayer),
 			Some(Command::View(_)) => Ok(Mode::Viewer),
 			Some(Command::Connect(connect)) => Ok(Mode::Connect(connect.address)),
-			Some(Command::Credits | Command::Settings(_)) => {
+			Some(
+				Command::Credits | Command::Settings(_) | Command::Modules(_) | Command::Repair(_),
+			) => {
 				Err("this command opens no window".to_owned())
 			}
 		}
@@ -573,7 +587,7 @@ mod tests {
 		let why = Args::try_parse_from(["pz-client", "pzr"]).unwrap_err();
 		assert_eq!(why.kind(), clap::error::ErrorKind::DisplayHelpOnMissingArgumentOrSubcommand);
 		let help = why.to_string();
-		for command in ["play", "view", "connect", "credits", "script", "settings"] {
+		for command in ["play", "view", "connect", "credits", "script", "settings", "modules", "repair"] {
 			assert!(help.contains(command), "{command} is not in the list: {help}");
 		}
 	}

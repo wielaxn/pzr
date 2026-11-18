@@ -10,6 +10,10 @@ use super::state::FightState;
 use super::tunables::FightTunables;
 use crate::logic::stats::SpeedKind;
 
+/// The slack in squares when a distance is compared with the contact distance: a lunge stops exactly at contact, and positions far from the map's
+/// origin (ten thousand squares) carry rounding of that order.
+pub const CONTACT_TOLERANCE: f64 = 1e-6;
+
 /// What the cycle reads of the clock.
 #[derive(Debug, Clone, Copy)]
 pub struct FightClock {
@@ -52,6 +56,10 @@ pub struct TargetView {
 	pub distance: f64,
 	/// The target is down: a zombie eats it instead of chasing it.
 	pub down: bool,
+	/// The target is alive and held on the floor: a zombie walks up to it and does nothing (ZC-RUN-1: 16 of 16 never attacked, none ate).
+	pub held_down: bool,
+	/// A wall or a closed door lies between the zombie and the target: no attack starts (ZC-RUN-1: 32 of 32 stopped, also inside 0.72 squares).
+	pub blocked: bool,
 }
 
 /// The state after tick `clock.now`, for a zombie of `kind` in `state` with `target` (or none).
@@ -67,6 +75,7 @@ pub fn next_state(
 		FightState::Free | FightState::Lunging => begin(),
 		FightState::Attacking {
 			until,
+			..
 		} if clock.is_over(until) => begin(),
 		FightState::Eating {
 			..
@@ -94,7 +103,8 @@ pub fn next_state(
 }
 
 /// F1: what a zombie free to fight does about its target. Beyond the lunge's start it does nothing; from there to contact it lunges;
-/// in contact it attacks a standing target (the lunge ends in the attack at the same distance) and eats a downed one.
+/// in contact it attacks a standing target (the lunge ends in the attack at the same distance) and eats a downed one. A wall or a closed door
+/// between them, or a target held down alive, stops the attack from starting (ZC1, ZC2).
 fn begin(
 	kind: SpeedKind,
 	target: Option<TargetView>,
@@ -106,8 +116,11 @@ fn begin(
 	else {
 		return FightState::Free;
 	};
-	if target.distance > tunables.lunge.contact_distance(kind) {
+	if target.distance > tunables.lunge.contact_distance(kind) + CONTACT_TOLERANCE {
 		return FightState::Lunging;
+	}
+	if target.blocked || target.held_down {
+		return FightState::Free;
 	}
 	if target.down {
 		return FightState::Eating {
@@ -115,6 +128,7 @@ fn begin(
 		};
 	}
 	FightState::Attacking {
+		since: clock.now,
 		until: clock.after(tunables.attack_cycle_s),
 	}
 }
@@ -126,7 +140,7 @@ fn keeps_eating(
 	tunables: &FightTunables,
 ) -> bool {
 	target.is_some_and(|target| {
-		target.down && target.distance <= tunables.lunge.contact_distance(kind)
+		target.down && target.distance <= tunables.lunge.contact_distance(kind) + CONTACT_TOLERANCE
 	})
 }
 
@@ -146,6 +160,8 @@ mod tests {
 		Some(TargetView {
 			distance,
 			down: false,
+			held_down: false,
+			blocked: false,
 		})
 	}
 
@@ -178,16 +194,45 @@ mod tests {
 		assert_eq!(sprinter(3.1), FightState::Lunging);
 	}
 
-	// spec F1: the lunge ends in the attack at the same distance, 0.68 squares (sprinters 0.62), with no gap.
+	// spec ZC-RUN-1: the attack starts at 0.683 squares for a shambler, 0.631 for a sprinter and 1.001 for a crawler (not 1.3), with no gap.
 	#[test]
-	fn the_lunge_ends_in_the_attack_at_contact() {
+	fn the_lunge_ends_in_the_attack_at_the_measured_contact_distance() {
 		let lunging = FightState::Lunging;
 		assert_eq!(step(lunging, target_at(0.7), 10), FightState::Lunging);
-		let attack = step(lunging, target_at(0.68), 10);
+		let attack = step(lunging, target_at(0.683), 10);
 		assert_eq!(attack.reported_name(), Some("attack"));
 		let sprinter = |distance| step_as(SpeedKind::Sprinter, lunging, target_at(distance), 10);
 		assert_eq!(sprinter(0.65), FightState::Lunging);
-		assert_eq!(sprinter(0.62).reported_name(), Some("attack"));
+		assert_eq!(sprinter(0.631).reported_name(), Some("attack"));
+		let crawler = |distance| step_as(SpeedKind::Crawler, lunging, target_at(distance), 10);
+		assert_eq!(crawler(1.05), FightState::Lunging);
+		assert_eq!(crawler(1.001).reported_name(), Some("attack"));
+	}
+
+	// Positions far from the origin (ten thousand squares) carry rounding: a lunge that stopped at contact still attacks.
+	#[test]
+	fn rounding_at_contact_does_not_keep_the_zombie_lunging() {
+		let attack = step(FightState::Lunging, target_at(0.683 + 1e-9), 10);
+		assert_eq!(attack.reported_name(), Some("attack"));
+		assert_eq!(step(FightState::Lunging, target_at(0.684), 10), FightState::Lunging);
+	}
+
+	// spec ZC-RUN-1: a wall or a closed door between them (32 of 32), or a target held down alive (16 of 16), stops the attack from starting,
+	// also at contact; a downed body is still eaten.
+	#[test]
+	fn no_attack_starts_through_a_wall_or_on_a_target_held_down() {
+		let at_contact = |blocked, held_down| {
+			let target = TargetView {
+				distance: 0.55,
+				down: false,
+				held_down,
+				blocked,
+			};
+			step(FightState::Free, Some(target), 10)
+		};
+		assert_eq!(at_contact(false, false).reported_name(), Some("attack"));
+		assert_eq!(at_contact(true, false), FightState::Free);
+		assert_eq!(at_contact(false, true), FightState::Free);
 	}
 
 	// spec F1: a lunge whose target got away or was lost is dropped.
@@ -204,6 +249,7 @@ mod tests {
 		assert_eq!(
 			first,
 			FightState::Attacking {
+				since: Tick(100),
 				until: Tick(179)
 			},
 			"1.32 s at 60 a second"
@@ -213,6 +259,7 @@ mod tests {
 		assert_eq!(
 			again,
 			FightState::Attacking {
+				since: Tick(179),
 				until: Tick(258)
 			}
 		);
@@ -248,6 +295,8 @@ mod tests {
 		let downed = Some(TargetView {
 			distance: 0.5,
 			down: true,
+			held_down: false,
+			blocked: false,
 		});
 		let eating = step(FightState::Free, downed, 30);
 		assert_eq!(

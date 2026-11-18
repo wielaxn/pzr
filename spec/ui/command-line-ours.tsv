@@ -8,6 +8,19 @@ client	credits		--credits	holder		stays
 client	script FILE		--input-script	holder		stays until the harnesses have another way (rule 3 of the plan)
 client	settings			holder		stays: the commands on the settings
 client	settings list		--list-settings	holder		stays
+client	modules			holder		stays: the modules of the data folder (spec/mods/pzr-layout.md PM12.3); the per-user data folder is not built yet, so the folder is named by --data-dir or PZR_DATA_DIR
+client	modules list			holder		stays: list the modules with state, version and reason
+client	modules show NAMESPACE			holder		stays: one module: manifest values, warnings, Lua files per role
+client	modules enable NAMESPACE			holder		stays: add a module to the enabled list of settings/modules.toml
+client	modules disable NAMESPACE			holder		stays: take a module off the enabled list (a shipped one goes on the disabled list)
+client	modules verify			holder		stays: check the shipped files against the release hash list
+client	modules reload NAMESPACE			holder		stays: read one module folder from disk again and show it
+client	modules	--data-dir DIR		holder		stays until the data-folder resolver (PZR-MODS-2) finds the folder itself; PZR_DATA_DIR
+client	modules	--dev-mode		holder		stays: a development run skips the check of the shipped files; PZR_DEV_MODE
+client	repair			holder		stays: restore missing or changed shipped module files from the release folder (spec PM1.9 (c))
+client	repair	--from RELEASE_FOLDER		holder		stays
+client	repair	--data-dir DIR		holder		stays until the data-folder resolver finds the folder itself; PZR_DATA_DIR
+client	repair	--dev-mode		holder		stays: a development run skips the check of the shipped files; PZR_DEV_MODE
 client	(global)	--set KEY=VALUE		holder		stays
 client	(global)	--profile NAME		holder		stays
 client	(global)	--install DIR		holder		stays; also the working folder when it holds projectzomboid.jar (ours free, see CL33)
@@ -74,6 +87,19 @@ server	(none)			none		no command: the server runs on the stock's arguments alone
 server	run		--pzr (every option of ours)	holder		stays
 server	settings			holder		stays: the commands on the settings
 server	settings list			holder		stays: the stock's server options and sandbox variables of the run
+server	modules			holder		stays: the modules of the data folder (spec/mods/pzr-layout.md PM12.3); the per-user data folder is not built yet, so the folder is named by --data-dir or PZR_DATA_DIR
+server	modules list			holder		stays: list the modules with state, version and reason
+server	modules show NAMESPACE			holder		stays: one module: manifest values, warnings, Lua files per role
+server	modules enable NAMESPACE			holder		stays: add a module to the enabled list of settings/modules.toml
+server	modules disable NAMESPACE			holder		stays: take a module off the enabled list (a shipped one goes on the disabled list)
+server	modules verify			holder		stays: check the shipped files against the release hash list
+server	modules reload NAMESPACE			holder		stays: read one module folder from disk again and show it
+server	modules	--data-dir DIR		holder		stays until the data-folder resolver (PZR-MODS-2) finds the folder itself; PZR_DATA_DIR
+server	modules	--dev-mode		holder		stays: a development run skips the check of the shipped files; PZR_DEV_MODE
+server	repair			holder		stays: restore missing or changed shipped module files from the release folder (spec PM1.9 (c))
+server	repair	--from RELEASE_FOLDER		holder		stays
+server	repair	--data-dir DIR		holder		stays until the data-folder resolver finds the folder itself; PZR_DATA_DIR
+server	repair	--dev-mode		holder		stays: a development run skips the check of the shipped files; PZR_DEV_MODE
 server	(global)	--install DIR		holder		stays
 server	(global)	--settings FILE		holder		stays
 server	(global)	--set KEY=VALUE		holder		stays

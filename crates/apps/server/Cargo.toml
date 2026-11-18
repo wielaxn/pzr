@@ -36,6 +36,8 @@ clap = { workspace = true }
 # The stock layer of the command line: the stock's arguments from one table, in front of the word `pzr`.
 pz-cli = { path = "../../libs/cli" }
 pz-install-finder = { path = "../../libs/install-finder" }
+# The commands `pzr modules` and `pzr repair` (spec mods/pzr-layout.md PM12.3) live in the module system's crate.
+pz-modules = { path = "../../libs/modules" }
 
 [[bin]]
 name = "pz-server"

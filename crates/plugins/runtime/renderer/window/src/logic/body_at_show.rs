@@ -4,7 +4,7 @@
 //! place of the character in that pass, so the body keeps its place against the camera however old the canvas is. The same step can
 //! carry the other player-attached layers (the vision polygon) later; they too depend on the exact place of the pass and not on the canvas.
 
-use pz_render_shared::character_model::BodyPlacement;
+use pz_render_shared::character_model::{BodyPlacement, BodyPose, BodySex};
 use pz_render_shared::character_model::shadow_strength;
 use pz_render_shared::ecs::resources::played_body::PlayedBody;
 use pz_render_shared::ecs::systems::collect_character_models::angle_of;
@@ -24,6 +24,16 @@ pub fn placement_for_pass(
 	played: &PlayedBody,
 	facing: Facing,
 ) -> BodyPlacement {
+	placement_of_body(place, picture, played.angle.unwrap_or_else(|| angle_of(facing)), played.sex)
+}
+
+/// [`placement_for_pass`] for a body that has its own `angle` and `sex`.
+pub fn placement_of_body(
+	place: FollowedPosition,
+	picture: &WorldRect,
+	angle: f32,
+	sex: BodySex,
+) -> BodyPlacement {
 	let part = Camera {
 		offset_x: picture.left,
 		offset_y: picture.top,
@@ -36,27 +46,78 @@ pub fn placement_for_pass(
 		feet_pixel: (feet.0.round() as f32, feet.1.round() as f32),
 		// pzr:dev D500 the character's depth against the world is that of its height above the level (a stairs, a fall), not of the whole level; no stock picture decides the rule
 		feet_key: place.x + place.y + 2.0 * place.level,
-		angle: played.angle.unwrap_or_else(|| angle_of(facing)),
-		sex: played.sex,
+		angle,
+		sex,
 		origin: (picture.left, picture.top),
 	}
 }
 
-/// The body of `template` (its meshes, skeleton and footprint) posed as the game says and standing where [`placement_for_pass`] puts it.
-pub fn body_for_pass(
-	template: &BodyToDraw,
+/// Where the body stands when the window draws it at its own resolution over the enlarged picture: the feet at the exact place, not on a whole pixel, in
+/// picture pixels from the exact camera's corner (`remainder` is how far the exact camera lies from the picture's whole-pixel corner).
+// pzr:dev D1290 zoomed in the body stands at its exact place at the window's resolution, not on a whole pixel of the zoom-1 picture
+pub fn placement_at_window_scale(
 	place: FollowedPosition,
 	picture: &WorldRect,
 	played: &PlayedBody,
 	facing: Facing,
+	remainder: (f64, f64),
+) -> BodyPlacement {
+	placement_of_body_at_window_scale(
+		place,
+		picture,
+		played.angle.unwrap_or_else(|| angle_of(facing)),
+		played.sex,
+		remainder,
+	)
+}
+
+/// [`placement_at_window_scale`] for a body that has its own `angle` and `sex`.
+pub fn placement_of_body_at_window_scale(
+	place: FollowedPosition,
+	picture: &WorldRect,
+	angle: f32,
+	sex: BodySex,
+	remainder: (f64, f64),
+) -> BodyPlacement {
+	let whole = placement_of_body(place, picture, angle, sex);
+	let part = Camera {
+		offset_x: picture.left,
+		offset_y: picture.top,
+		zoom: 1.0,
+		width: picture.width as u32,
+		height: picture.height as u32,
+	};
+	let feet = part.exact_position(place.x, place.y, place.level);
+	BodyPlacement {
+		feet_pixel: ((feet.0 - remainder.0) as f32, (feet.1 - remainder.1) as f32),
+		..whole
+	}
+}
+
+/// The body of `template` (its meshes, skeleton and footprint) posed as the game says and standing at `placement`.
+pub fn body_for_pass(
+	template: &BodyToDraw,
+	place: FollowedPosition,
+	placement: BodyPlacement,
+	played: &PlayedBody,
+) -> PosedBody {
+	body_with_pose_for_pass(template, place, placement, played.pose.as_ref())
+}
+
+/// [`body_for_pass`] for a body that has its own `pose`.
+pub fn body_with_pose_for_pass(
+	template: &BodyToDraw,
+	place: FollowedPosition,
+	placement: BodyPlacement,
+	pose: Option<&BodyPose>,
 ) -> PosedBody {
 	let body = BodyToDraw {
-		placement: placement_for_pass(place, picture, played, facing),
+		placement,
 		own_tile: (place.x.floor() as i32, place.y.floor() as i32, place.level.floor() as i32),
 		shadow: template.shadow.as_ref().map(|shadow| shadow_at(shadow, place.level)),
 		..template.clone()
 	};
-	PosedBody::of(&body, played.pose.as_ref())
+	PosedBody::of(&body, pose)
 }
 
 /// The template's shadow for a character at height `level`: it lies on the floor of the level the character stands in, so it is as far below the body as the

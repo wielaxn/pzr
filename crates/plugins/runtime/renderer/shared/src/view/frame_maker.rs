@@ -28,6 +28,7 @@ use crate::gpu::GpuContext;
 use crate::lighting::{LightRate, LiveClimate};
 use crate::projection::Camera;
 use crate::floor_items::FloorItem;
+use pz_world::{ObjectHighlight, ObjectSwing};
 use crate::rules::RenderRules;
 use crate::scene::{ExtraTile, SceneObject, Shot};
 use crate::sprites::SpriteLibrary;
@@ -50,6 +51,10 @@ pub struct FrameMaker {
 	live_climate: Option<LiveClimate>,
 	/// The items lying on the squares of the game being played, which its pictures draw (see [`FrameMaker::set_floor_items`]).
 	floor_items: Arc<Vec<FloorItem>>,
+	/// The doors of the game being played that are swinging (see [`FrameMaker::set_object_swings`]).
+	object_swings: Arc<Vec<ObjectSwing>>,
+	/// The objects of the game being played that scripts hold highlighted (see [`FrameMaker::set_object_highlights`]).
+	object_highlights: Arc<Vec<ObjectHighlight>>,
 }
 
 /// The objects and tiles a harness puts in the pictures of views.
@@ -70,6 +75,8 @@ impl FrameMaker {
 			scene_of_views: None,
 			live_climate: None,
 			floor_items: Arc::default(),
+			object_swings: Arc::default(),
+			object_highlights: Arc::default(),
 		}
 	}
 
@@ -88,6 +95,8 @@ impl FrameMaker {
 			scene_of_views: None,
 			live_climate: None,
 			floor_items: Arc::default(),
+			object_swings: Arc::default(),
+			object_highlights: Arc::default(),
 		}
 	}
 
@@ -119,6 +128,24 @@ impl FrameMaker {
 		items: Arc<Vec<FloorItem>>,
 	) {
 		self.floor_items = items;
+	}
+
+	/// The doors and gates of the game being played that are in the middle of their swing: the pictures made from now on draw each from its model at the
+	/// time of its clip. For a client that plays a game, not for a harness.
+	pub fn set_object_swings(
+		&mut self,
+		swings: Arc<Vec<ObjectSwing>>,
+	) {
+		self.object_swings = swings;
+	}
+
+	/// The objects of the game being played that scripts hold highlighted: the pictures made from now on draw each tinted with its highlight colour. For a
+	/// client that plays a game, not for a harness.
+	pub fn set_object_highlights(
+		&mut self,
+		highlights: Arc<Vec<ObjectHighlight>>,
+	) {
+		self.object_highlights = highlights;
 	}
 
 	/// Problems met while opening the sprite packs.
@@ -542,6 +569,8 @@ impl FrameMaker {
 			keeps_squares: false,
 			open_doors: Some(open_doors.clone()),
 			floor_items: Arc::default(),
+			object_swings: Arc::default(),
+			object_highlights: Arc::default(),
 			sight,
 			seen_before,
 		};
@@ -598,6 +627,8 @@ impl FrameMaker {
 	) -> PictureResult {
 		let mut request = request;
 		request.floor_items = self.floor_items.clone();
+		request.object_swings = self.object_swings.clone();
+		request.object_highlights = self.object_highlights.clone();
 		if let Some(scene) = &self.scene_of_views {
 			request.shot.objects = scene.objects.clone();
 			request.shot.extra_tiles = scene.tiles.clone();
@@ -638,6 +669,8 @@ fn kept_picture(
 		keeps_squares: true,
 		open_doors: None,
 		floor_items: Arc::default(),
+		object_swings: Arc::default(),
+		object_highlights: Arc::default(),
 		sight: Arc::new(ModelledSight),
 		seen_before: SeenBefore::Remembered,
 	}

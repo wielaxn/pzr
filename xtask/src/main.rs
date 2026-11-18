@@ -13,8 +13,10 @@ use std::process::{Command, ExitCode};
 /// The folder of the Cargo workspace of the engine, relative to the repository root.
 const WORKSPACE_DIR: &str = "crates";
 
-const USAGE: &str = "usage: cargo xtask <check-deps|check-tree|check-silence|check-cli>
+const USAGE: &str = "usage: cargo xtask <check-deps|check-tree|check-silence|check-cli|bundle [OUT_DIR]>
   check-deps reads the workspace crates/; check-tree (also: the package count in AGENTS.md) and check-silence scan the whole repository;
+  bundle runs the release gate over every shipped module folder (`<crate>/lua/modules/<namespace>`: a refused module or any warning fails) and writes
+  OUT_DIR/pzr/modules/... and OUT_DIR/pzr/settings/release-files.sha256 (default OUT_DIR: target/bundle); it builds `pz-modules`' bundle example.
   check-cli compares the commands and options the client's and the server's `pzr --help` and command helps list with spec/ui/command-line-ours.tsv (builds both programs) and fails on callers that still pass a replaced spelling.";
 
 fn main() -> ExitCode {
@@ -25,6 +27,8 @@ fn main() -> ExitCode {
 		["check-tree"] => check_tree(),
 		["check-silence"] => check_silence(),
 		["check-cli"] => check_cli(),
+		["bundle"] => bundle(DEFAULT_BUNDLE_DIR),
+		["bundle", out] => bundle(out),
 		_ => {
 			eprintln!("{USAGE}");
 			return ExitCode::from(2);
@@ -46,6 +50,31 @@ fn main() -> ExitCode {
 			eprintln!("error: {e}");
 			ExitCode::FAILURE
 		}
+	}
+}
+
+/// Where `bundle` writes by default, relative to the repository root.
+const DEFAULT_BUNDLE_DIR: &str = "target/bundle";
+
+/// The module part of the release bundle: the gate over every shipped module folder, then the staged files and their hash list. The work is the
+/// `bundle_modules` example of `pz-modules`, so this package needs no dependency on the engine's crates.
+fn bundle(out: &str) -> Result<Vec<String>, String> {
+	let root = repo_root();
+	let cargo = std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned());
+	let out = root.join(out);
+	let status = Command::new(cargo)
+		.args(["run", "--offline", "--quiet", "-p", "pz-modules", "--example", "bundle_modules", "--"])
+		.arg("--search")
+		.arg(root.join(WORKSPACE_DIR))
+		.arg("--out")
+		.arg(&out)
+		.current_dir(root.join(WORKSPACE_DIR))
+		.status()
+		.map_err(|e| format!("cannot run cargo: {e}"))?;
+	if status.success() {
+		Ok(Vec::new())
+	} else {
+		Ok(vec!["the release gate over the shipped modules failed (the errors are above)".to_owned()])
 	}
 }
 

@@ -57,6 +57,7 @@ pub use logic::surface::{
 pub use pz_lua_classes::sim_api;
 pub use pz_lua_classes::support::client::human_look::HumanLook;
 pub use pz_lua_classes::support::client::key_names::key_code_of_name;
+pub use pz_lua_classes::support::client::live_camera::LiveCamera;
 pub use pz_lua_classes::support::client::map_data_registry::{MapDataRegistry, RegistrationKind};
 pub use pz_lua_classes::support::client::started_world::{StartPlace, StartedWorld};
 pub use pz_lua_classes::support::client::zone_book::{ZoneBook, ZoneKind};

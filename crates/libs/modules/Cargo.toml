@@ -1,0 +1,28 @@
+[package]
+name = "pz-modules"
+description = "The pzr module system: the manifest parser and validator, the glob rules of a module's Lua, the loader (discovery, order, dependencies, conflicts, the Lua file lists per role), the shipped-files check and repair (spec mods/pzr-layout.md)."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+# The one SHA-256 helper of the workspace (the hash list of the shipped files).
+pz-core = { path = "../core" }
+# The Lua VM the module files run in.
+pz-lua = { path = "../lua" }
+# The order function of the mods (`mods::order`) and the Lua file rules (`mods::lua_order`): the module loader calls the same code as the
+# workshop mods, it does not copy it (spec mods/pzr-layout.md PM3.2).
+pz-content = { path = "../content" }
+# `module.toml` and `settings/modules.toml`. Licence MIT OR Apache-2.0 (as the settings crate's use of it): reader only, the writer is plain text.
+toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
+# Cargo's version and requirement syntax for the module `version` and the `[dependencies]` (public rules; spec PM2.2). Licence MIT OR Apache-2.0.
+semver = "1"
+# The commands `pzr modules ...` and `pzr repair` are defined once here and mounted by the client's and the server's holders.
+clap = { workspace = true }
+
+[dev-dependencies]
+# The baseline test reads the stock goldens' snapshot lines.
+serde_json = "1"

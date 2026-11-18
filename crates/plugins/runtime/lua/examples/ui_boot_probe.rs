@@ -7,6 +7,7 @@
 //!     --out FILE       the output (default `ui_boot_main_menu.jsonl` in `$PZR_ENGINE_OUT`, else `.local/engine`)
 //!     --cache DIR      the folder the client keeps its files in (default: none, so no file exists and none is written)
 //!     --frames N       how many frames of the menu run before the tree is read (default 30: the stock's capture was taken when the menu was idle)
+//!     --seed N         the random seed of the run (default: one whose first new description is a man, as the stock's tree sample was)
 //!
 //! Boots the client role of the Lua host against the install (the library file, the shared Lua, the client Lua, the boot events and the main
 //! menu) and writes what can be seen without pixels as JSON lines: the files that ran and failed, the failed requires, the events fired in
@@ -36,6 +37,9 @@ const MENU_IDLE_FRAMES: u32 = 30;
 const FRAME_MS: f64 = 1000.0 / 60.0;
 /// How many lines of a failing listener's stack the probe file keeps.
 const WHERE_LINES: usize = 4;
+/// The random seed of the run. A new description is a woman or a man by a coin toss, and the controls that only a man has (chest hair, beard) are
+/// hidden for a woman; the stock's tree sample was taken with a man, so the run uses a seed whose first new description is a man.
+const STOCK_SAMPLE_SEED: u64 = 1;
 
 struct Options {
 	install: Option<PathBuf>,
@@ -43,6 +47,7 @@ struct Options {
 	out: Option<PathBuf>,
 	cache: Option<PathBuf>,
 	frames: u32,
+	seed: u64,
 }
 
 fn parse_options() -> Result<Options, String> {
@@ -52,6 +57,7 @@ fn parse_options() -> Result<Options, String> {
 		out: None,
 		cache: None,
 		frames: MENU_IDLE_FRAMES,
+		seed: STOCK_SAMPLE_SEED,
 	};
 	let mut args = std::env::args().skip(1);
 	while let Some(flag) = args.next() {
@@ -64,6 +70,10 @@ fn parse_options() -> Result<Options, String> {
 			"--frames" => {
 				options.frames =
 					value.to_string_lossy().parse().map_err(|_| "--frames needs a number")?;
+			}
+			"--seed" => {
+				options.seed =
+					value.to_string_lossy().parse().map_err(|_| "--seed needs a number")?;
 			}
 			other => return Err(format!("unknown option {other}")),
 		}
@@ -215,6 +225,7 @@ fn run(options: &Options) -> Result<(), String> {
 	};
 	let start = ClientStart {
 		cache_dir: options.cache.clone(),
+		random_seed: options.seed,
 		..ClientStart::default()
 	};
 	let host = LuaHost::boot_client(&install, options.list.as_deref(), &start)?;

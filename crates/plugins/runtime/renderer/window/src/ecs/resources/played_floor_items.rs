@@ -45,6 +45,7 @@ mod tests {
 			offset: (x, 0.5),
 			height: 0.0,
 			turn_degrees: 10.0,
+			highlight: None,
 		}
 	}
 

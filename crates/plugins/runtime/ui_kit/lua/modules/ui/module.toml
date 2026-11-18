@@ -1,23 +1,24 @@
 namespace = "ui"
+name = "pzr interface library"
 version = "0.1.0"
+api = 1
 description = "The widget library pzr.ui: windows, layout, theme and the built-in font, used by the debug tools and the fallback menu."
 
 [load]
 when = "demand"
 
+# The files are found by folder (lua/client/**). These must load before the files that use them; the rest follow in the default order and the
+# window and the entry points come last.
 [lua]
-client = [
-	"lua/theme.lua",
-	"lua/text.lua",
-	"lua/protect.lua",
-	"lua/draw.lua",
-	"lua/layout.lua",
-	"lua/widget.lua",
-	"lua/container.lua",
-	"lua/label.lua",
-	"lua/button.lua",
-	"lua/scroll.lua",
-	"lua/layout_file.lua",
-	"lua/window.lua",
-	"lua/ui.lua",
+order = [
+	"lua/client/theme.lua",
+	"lua/client/text.lua",
+	"lua/client/protect.lua",
+	"lua/client/draw.lua",
+	"lua/client/layout.lua",
+	"lua/client/widget.lua",
+	"lua/client/container.lua",
+	"...",
+	"lua/client/window.lua",
+	"lua/client/ui.lua",
 ]

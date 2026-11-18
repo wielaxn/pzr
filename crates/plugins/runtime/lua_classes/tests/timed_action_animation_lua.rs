@@ -134,3 +134,38 @@ fn the_weapon_variable_follows_the_hands_and_an_override_of_the_hand_models() {
 	);
 	assert_eq!(seen, "[] 1handed 2handed [] 2handed []");
 }
+
+#[test]
+fn the_ranged_flag_the_hand_masks_and_the_punch_flags_follow_the_hands() {
+	let Ok(inputs) = Inputs::with_items() else {
+		eprintln!("skipped: the install's item scripts are not available");
+		return;
+	};
+	let seen = run_with(
+		&inputs,
+		"local out = {}
+		 local inv = player:getInventory()
+		 local rifle, bag, torch = instanceItem('Base.HuntingRifle'), instanceItem('Base.Bag_DuffelBag'), instanceItem('Base.Torch')
+		 inv:AddItem(rifle) inv:AddItem(bag) inv:AddItem(torch)
+		 local function see()
+			out[#out + 1] = var('Weapon') .. '/' .. tostring(player:getVariableBoolean('rangedWeapon')) .. '/' .. var('RightHandMask')
+				.. '/' .. var('LeftHandMask') .. '/' .. tostring(player:getVariableBoolean('canShoveWPrimary'))
+				.. '/' .. var('canShoveWSecondary')
+		 end
+		 see()
+		 player:setPrimaryHandItem(rifle) player:setSecondaryHandItem(rifle)
+		 see()
+		 player:setPrimaryHandItem(bag) player:setSecondaryHandItem(bag)
+		 see()
+		 player:setPrimaryHandItem(rifle) player:setSecondaryHandItem(torch)
+		 see()
+		 player:setVariable('RightHandMask', 'RaiseHand')
+		 see()
+		 return table.concat(out, ' ')",
+	);
+	assert_eq!(
+		seen,
+		"/false///true/true firearm/true///true/true /false/holdingbagright/HoldingTorchLeft/false/false \
+		 handgun/true//HoldingHeavyTorchLeft/true/false handgun/true/RaiseHand/HoldingHeavyTorchLeft/true/false"
+	);
+}

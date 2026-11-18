@@ -17,6 +17,9 @@ use crate::ecs::resources::late::Late;
 use crate::ecs::resources::played_body_state::PlayedBodyState;
 use crate::ecs::resources::played_place::PlayedCharacter;
 use crate::ecs::resources::played_floor_items::PlayedFloorItems;
+use crate::ecs::resources::played_object_highlights::PlayedObjectHighlights;
+use crate::ecs::resources::played_object_swings::PlayedObjectSwings;
+use crate::ecs::resources::played_other_bodies::PlayedOtherBodies;
 use crate::ecs::resources::played_sky::PlayedSky;
 use crate::ecs::resources::presentation::Presentation;
 use crate::logic::engine_settings::{camera_rules, key_bindings, render_rules};
@@ -473,8 +476,17 @@ pub(crate) fn step_play(
 		sky.climate = play.live_climate();
 		sky.weather = play.live_weather();
 	});
+	if let Some(highlights) = play.object_highlights() {
+		write_resource(runner, |held: &mut PlayedObjectHighlights| held.set(highlights));
+	}
 	if let Some(items) = play.floor_items() {
 		write_resource(runner, |held: &mut PlayedFloorItems| held.set(items));
+	}
+	if let Some(swings) = play.object_swings() {
+		write_resource(runner, |held: &mut PlayedObjectSwings| held.set(swings));
+	}
+	if let Some(bodies) = play.other_bodies() {
+		write_resource(runner, |held: &mut PlayedOtherBodies| held.bodies = bodies);
 	}
 	write_resource(runner, |marker: &mut AimMarker| {
 		marker.scripted_pointer = play.scripted_pointer()

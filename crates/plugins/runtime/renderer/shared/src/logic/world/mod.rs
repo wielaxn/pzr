@@ -30,6 +30,7 @@ mod render_world;
 mod roles;
 mod sight_cache;
 mod snow_ground;
+mod swing_models;
 mod square_cache;
 mod stacking;
 mod tile_facts;
@@ -47,6 +48,7 @@ pub use cutaway_map::{
 };
 pub use door_skins::DoorSkins;
 pub use gate_models::GateModels;
+pub use swing_models::SwingModels;
 pub use lamp_field_cache::{LampField, LampFieldCache, LampFieldKey};
 pub use levels::{LevelPlan, plan_levels};
 pub use light_facts::ChunkLightFacts;
@@ -59,7 +61,7 @@ pub use open::{
 pub use passes::DrawPass;
 pub use player_sight::{LevelSightSquares, level_sight_squares, player_cone};
 pub use pz_world::{
-	BasementSource, ErosionSetup, ErosionSwitches, SharedTerrain, SquareArea, StartDate, WorldLoad,
+	BasementSource, ErosionSetup, ErosionSwitches, HighlightLook, ObjectHighlight, ObjectSwing, OutlineLook, SharedTerrain, SquareArea, SquarePos, StartDate, WorldLoad,
 	WorldMap, WorldRecipe, WorldSeed, WorldView,
 };
 pub use render_world::{OpenDoors, RenderTables, RenderWorld};

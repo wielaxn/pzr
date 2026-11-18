@@ -16,6 +16,7 @@ use crate::floor_items::ItemLooks;
 use super::door_skins::DoorSkins;
 use super::door_states::open_picture_of;
 use super::gate_models::GateModels;
+use super::swing_models::SwingModels;
 use super::lamps::lit_lamp_overlay;
 use super::light_lamps::has_a_building_square_near;
 use super::neutral_lists::NeutralLists;
@@ -48,6 +49,7 @@ pub struct RenderTables {
 	geometry: TileGeometry,
 	door_skins: DoorSkins,
 	gate_models: GateModels,
+	swing_models: SwingModels,
 	overlays: OverlayTables,
 }
 
@@ -60,6 +62,7 @@ impl RenderTables {
 			geometry: TileGeometry::open(install),
 			door_skins: DoorSkins::open(install),
 			gate_models: GateModels::open(install),
+			swing_models: SwingModels::open(install),
 			overlays: OverlayTables::open(install),
 		}
 	}
@@ -209,6 +212,11 @@ impl<'a> RenderWorld<'a> {
 		&self.tables.gate_models
 	}
 
+	/// The doors and gates whose objects swing when toggled, and the model of each at a time of its clip (object-animations.md OA3, OA4).
+	pub fn swing_models(&self) -> &'a SwingModels {
+		&self.tables.swing_models
+	}
+
 	/// The definition of the sprite with this name.
 	pub fn sprite_named(
 		&self,
@@ -252,7 +260,11 @@ impl<'a> RenderWorld<'a> {
 	) -> Option<SquareContents> {
 		let pos = SquarePos::new(x, y, z);
 		let square = self.view.square(pos)?;
-		let objects = square.objects().map(|object| self.object_sprites(object, pos)).collect();
+		let objects = square
+			.objects()
+			.enumerate()
+			.map(|(index, object)| self.object_sprites(object, pos, index))
+			.collect();
 		let objects = self.with_open_doors_shown(objects, (x, y, z));
 		let objects = self.with_tile_overlays(objects, (x, y, z));
 		let objects = self.with_snow_tiles(objects, (x, y, z));
@@ -265,6 +277,7 @@ impl<'a> RenderWorld<'a> {
 		&self,
 		object: ObjectRef<'_>,
 		pos: SquarePos,
+		index: usize,
 	) -> ObjectSprites {
 		let tiles = self.view.tiles();
 		let from_map = !object.flags().has(ObjectFlags::FROM_EROSION);
@@ -288,6 +301,7 @@ impl<'a> RenderWorld<'a> {
 			door_open: false,
 			roof_overhang: false,
 			ambient_lit: false,
+			source_index: Some(index),
 		};
 		sprites.is_tree = self.sprite_named(&sprites.shown).is_some_and(is_tree_sprite);
 		sprites.roof_overhang =

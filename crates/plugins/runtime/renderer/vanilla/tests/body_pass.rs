@@ -213,10 +213,10 @@ fn a_late_sprite_of_the_wall_tile_does_not_paint_over_a_body_standing_in_front_o
 	}
 }
 
-/// The body is drawn with four samples a pixel and resolved, so the slanted edge of the strip has pixels that are part body and part background
-/// (the stock's silhouette has about two and a half times as many partly covered pixels as one sample gives).
+/// The body is drawn with four samples a pixel (its inside is smooth where meshes overlap) and its silhouette is cut where half the samples cover a pixel, so the slanted
+/// edge of the strip has no pixel that is part body and part background: the stock's silhouette is hard.
 #[test]
-fn the_edge_of_a_slanted_body_blends_with_what_is_behind_it() {
+fn the_edge_of_a_slanted_body_is_hard() {
 	let Some(renderer) = renderer() else {
 		return;
 	};
@@ -235,10 +235,9 @@ fn the_edge_of_a_slanted_body_blends_with_what_is_behind_it() {
 				whole += 1;
 			} else if [r, g, b] != [GREY[0], GREY[1], GREY[2]] {
 				partial += 1;
-				assert!(b > GREY[2] && r < GREY[0], "a blend of blue and grey: {r} {g} {b}");
 			}
 		}
 	}
 	assert!(whole > 1000, "{whole}");
-	assert!(partial > 60, "{partial} blended edge pixels");
+	assert_eq!(partial, 0, "{partial} blended edge pixels");
 }

@@ -27,6 +27,8 @@ pub struct RunSummary {
 	pub frames_drawn: u64,
 	/// Total time spent putting new pictures together from the canvas, in seconds.
 	pub draw_seconds: f64,
+	/// How many pictures that time put together (the passes that composed a picture from a canvas).
+	pub pictures_composed: u64,
 	/// The canvases the scene thread drew.
 	pub canvases_drawn: u64,
 	/// Of those, the canvases drawn whole (the others drew again the part of the held canvas that changed).
@@ -72,6 +74,7 @@ impl RunSummary {
 			"frames_presented": self.frames_presented,
 			"frames_drawn": self.frames_drawn,
 			"draw_seconds": self.draw_seconds,
+			"pictures_composed": self.pictures_composed,
 			"canvases_drawn": self.canvases_drawn,
 			"whole_canvases_drawn": self.whole_canvases_drawn,
 			"frames_checked": self.frames_checked,

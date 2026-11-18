@@ -7,11 +7,12 @@ use pz_render_shared::types::canvas::CanvasWork;
 use pz_render_shared::types::canvas_textures::CanvasTextures;
 use pz_render_shared::view::{
 	canvas_colour_view, canvas_floor_view, canvas_late_colour_view, canvas_late_depth_view,
+	canvas_outline_view,
 };
 
 use crate::canvas_copy::copy_canvas;
 use crate::ecs::resources::world_gpu::WorldGpu;
-use crate::model_pass::{BodyPlace, ModelPass, draw_bodies};
+use crate::model_pass::{BodyPlace, ModelPass, PictureScale, draw_bodies};
 use crate::world_pass::{LateViews, WorldPass, WorldPipelines, WorldViews};
 
 const BLACK: wgpu::Color = wgpu::Color::BLACK;
@@ -43,6 +44,7 @@ pub fn world_pass(
 			let depth_view = job.depth.create_view(&Default::default());
 			let late_colour = canvas_late_colour_view(&job.texture);
 			let late_depth = canvas_late_depth_view(&job.texture);
+			let outline_view = canvas_outline_view(&job.texture);
 			let views = WorldViews {
 				colour: &colour_view,
 				floor: &floor_view,
@@ -51,6 +53,7 @@ pub fn world_pass(
 					colour: &late_colour,
 					depth: &late_depth,
 				}),
+				outline: Some(&outline_view),
 			};
 			let mut encoder = context.device.create_command_encoder(&Default::default());
 			let pass = match &job.work {
@@ -93,6 +96,7 @@ pub fn world_pass(
 						tile_id: body_tile_id(frame),
 						region,
 						tiles: None,
+						scale: PictureScale::NONE,
 					},
 				);
 			};

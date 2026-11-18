@@ -76,6 +76,8 @@ pub fn build_over(client: &SharedClient) -> ClassDef {
 				.and_then(|name| c.state.textures.borrow_mut().object_for(&name));
 			Ok(object.map_or(Return::Null, object_of_texture))
 		})
+		// No item script of the build sets the key (measured over all 5,092 scripts: weapon.equip.menu.002), so the answer is always nothing.
+		.method("getReplaceWhenUnequip", &[], "String", |_| Ok(Return::Null))
 		.method("getLuaCreate", &[], "String", |c| {
 			let items = c.state.items.borrow();
 			let script = items

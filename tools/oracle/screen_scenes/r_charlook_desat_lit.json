@@ -1,0 +1,102 @@
+{
+ "x": 10690,
+ "y": 9377,
+ "z": 0,
+ "zoom": 0.5,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 1800,
+ "description": "A character in a denim shirt and trousers on the gravel road at noon, stock lighting on, free clock, the climate's desaturation held at 0, 0.3, 0.6 and 1.",
+ "facing": "SE",
+ "look_around": 70,
+ "dress": {
+  "female": "0",
+  "hair": "Short",
+  "haircolor": "0.6509804,0.6431373,0.6235294",
+  "beard": "",
+  "skin": "0",
+  "bodyhair": "0"
+ },
+ "worn": [
+  "Base.Shirt_Denim",
+  "Base.Trousers_Denim#0.55:0.65:0.95"
+ ],
+ "ours_keys": "",
+ "clock": "free",
+ "phase_settle": 240,
+ "vis": {
+  "radius": 3,
+  "zmin": 0,
+  "zmax": 0
+ },
+ "phases": [
+  {
+   "name": "d00_hidden",
+   "zoom": 0.5,
+   "player": "hidden",
+   "climate": {
+    "FLOAT_DESATURATION": 0.0
+   }
+  },
+  {
+   "name": "d00_visible",
+   "zoom": 0.5,
+   "player": "visible",
+   "climate": {
+    "FLOAT_DESATURATION": 0.0
+   }
+  },
+  {
+   "name": "d03_hidden",
+   "zoom": 0.5,
+   "player": "hidden",
+   "climate": {
+    "FLOAT_DESATURATION": 0.3
+   }
+  },
+  {
+   "name": "d03_visible",
+   "zoom": 0.5,
+   "player": "visible",
+   "climate": {
+    "FLOAT_DESATURATION": 0.3
+   }
+  },
+  {
+   "name": "d06_hidden",
+   "zoom": 0.5,
+   "player": "hidden",
+   "climate": {
+    "FLOAT_DESATURATION": 0.6
+   }
+  },
+  {
+   "name": "d06_visible",
+   "zoom": 0.5,
+   "player": "visible",
+   "climate": {
+    "FLOAT_DESATURATION": 0.6
+   }
+  },
+  {
+   "name": "d10_hidden",
+   "zoom": 0.5,
+   "player": "hidden",
+   "climate": {
+    "FLOAT_DESATURATION": 1.0
+   }
+  },
+  {
+   "name": "d10_visible",
+   "zoom": 0.5,
+   "player": "visible",
+   "climate": {
+    "FLOAT_DESATURATION": 1.0
+   }
+  }
+ ]
+}

@@ -8,17 +8,18 @@ use pz_actors::{Inventory, LocalPlayer, Skills};
 use pz_collision::{floor_is_natural, floor_under};
 use pz_core::WorldRng;
 use pz_entities::hecs::Entity;
-use pz_entities::{Out, Query, Res, Time};
+use pz_entities::{Out, Query, Res, ResMut, Time};
 use pz_items::inventory::ItemStore;
 use pz_stages::{SimStage, WorldSeedNumber};
 use pz_world::Terrain;
 
 use crate::ecs::components::{Height, Locomotion};
 use crate::ecs::handoffs::{FallReport, FallReports};
+use crate::ecs::resources::hand_requests::{HandDropCause, HandRequest, HandRequests};
 use crate::logic::fall::{landing_class, severity};
 use crate::logic::landing_loss::{LandingInputs, landing_loss_request, weight_trait_factor};
 use crate::logic::vertical::{FallEvent, vertical_step};
-use crate::types::Landing;
+use crate::types::{Landing, LandingClass};
 
 type HeightParts<'a> = (
 	Entity,
@@ -34,13 +35,15 @@ type HeightParts<'a> = (
 /// After the move of the update, the height of each player in a world: it stands on the highest floor or stairs surface under its place
 /// (the position's level follows the height, so a stairs' top leads up to the level above and a stairwell's opening down onto the stairs),
 /// starts to fall when the surface is further below, and falls under the acceleration until it lands. A player that vaults or climbs is not
-/// moved; a player with no floor to be found under it stays where it is. The falls that matter to the animation are handed on.
+/// moved; a player with no floor to be found under it stays where it is. The falls that matter to the animation are handed on. A landing harder than
+/// a light one asks for the items of both hands to be dropped (weapon-equip WE16; specified, not measured: the fall probe carried nothing).
 pub fn player_height(
 	time: Res<Time>,
 	terrain: Option<Res<Terrain>>,
 	items: Option<Res<ItemStore>>,
 	seed: Res<WorldSeedNumber>,
 	mut reports: Out<FallReports>,
+	mut hand_requests: ResMut<HandRequests>,
 	mut players: Query<HeightParts<'_>>,
 ) {
 	let Some(terrain) = terrain else {
@@ -79,9 +82,16 @@ pub fn player_height(
 					load_fraction(items.as_deref(), inventory),
 					floor_is_natural(&*world, place, position.level),
 				);
+				let class = landing_class(impact_speed);
+				if class != LandingClass::Light {
+					hand_requests.0.push(HandRequest::DropHands {
+						player: entity,
+						cause: HandDropCause::HardLanding,
+					});
+				}
 				Some(FallReport::Landed(Landing {
 					impact_speed,
-					class: landing_class(impact_speed),
+					class,
 					loss_request: landing_loss_request(impact_speed, &inputs, &mut rng),
 				}))
 			}

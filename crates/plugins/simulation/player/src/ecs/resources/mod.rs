@@ -2,6 +2,7 @@
 
 pub mod aim_rules;
 pub mod context_requests;
+pub mod hand_requests;
 pub mod interact_key;
 pub mod keys;
 pub mod player_aim;

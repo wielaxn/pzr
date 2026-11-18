@@ -374,3 +374,86 @@ fn phase_is_idle_for_a_new_zombie() {
 	let zombie = zombie_at(&mut world, 10.5, 10.5, east(), 2, 2);
 	assert_eq!(world.zombie_mind(zombie).expect("a mind").phase, Phase::Idle);
 }
+
+// ---------------------------------------------------------------- wandering
+
+fn wanderer_at(
+	world: &mut World,
+	x: f64,
+	y: f64,
+) -> Handle {
+	let zombie = zombie_at(world, x, y, east(), 2, 2);
+	world.runner.world.insert_one(zombie, pz_zombies::Wanderer::default()).expect("it exists");
+	zombie
+}
+
+// spec ZC21: an idle zombie that wanders does not move before the shortest wait (400 units, 1.5 times longer when dry: 20 s) and has set off by
+// the longest (1,000 units, 50 s), to a square inside the reach (4 west or north, 3 east or south).
+#[test]
+fn a_wandering_zombie_sets_off_after_its_wait_to_a_square_in_reach() {
+	let mut world = open_world(41);
+	let zombie = wanderer_at(&mut world, 20.5, 20.5);
+	run_seconds(&mut world, 19.5);
+	assert_eq!(position(&world, zombie), at(20.5, 20.5), "no wander before the shortest wait");
+	let mut set_off_at = None;
+	for second in 20..=55 {
+		run_seconds(&mut world, 1.0);
+		if world.zombie_mind(zombie).expect("a mind").phase != Phase::Idle && set_off_at.is_none() {
+			set_off_at = Some(second);
+		}
+	}
+	let set_off_at = set_off_at.expect("it set off within the longest wait");
+	assert!((20..=51).contains(&set_off_at), "set off after {set_off_at} s");
+	let goal = world.zombie_mind(zombie).expect("a mind").goal;
+	let Goal::Spot {
+		x,
+		y,
+		..
+	} = goal
+	else {
+		// it already arrived and went idle again; where it stands is the check
+		let here = position(&world, zombie);
+		assert!((16.0..=24.0).contains(&here.x) && (16.0..=24.0).contains(&here.y), "{here:?}");
+		return;
+	};
+	assert!((16..=23).contains(&x) && (16..=23).contains(&y), "spot {x}, {y}");
+}
+
+// spec ZC21: after it arrives the zombie is idle again and wanders again; over a few minutes it moves more than once.
+#[test]
+fn a_wandering_zombie_wanders_again_after_arriving() {
+	let mut world = open_world(42);
+	let zombie = wanderer_at(&mut world, 20.5, 20.5);
+	let mut spots = std::collections::BTreeSet::new();
+	for _ in 0..300 {
+		run_seconds(&mut world, 1.0);
+		if let Goal::Spot {
+			x,
+			y,
+			..
+		} = world.zombie_mind(zombie).expect("a mind").goal
+		{
+			spots.insert((x, y));
+		}
+	}
+	assert!(spots.len() >= 4, "it set off {} times in five minutes", spots.len());
+}
+
+// spec ZC21: zombies that do not wander (no marker: the inert and the indoor ones) stay where they are.
+#[test]
+fn a_zombie_without_the_wander_marker_stays_put() {
+	let mut world = open_world(43);
+	let zombie = zombie_at(&mut world, 20.5, 20.5, east(), 2, 2);
+	run_seconds(&mut world, 120.0);
+	assert_eq!(position(&world, zombie), at(20.5, 20.5));
+}
+
+// spec ZC21 and the chase: a wandering zombie that notices the player drops the wander and chases.
+#[test]
+fn a_wandering_zombie_that_notices_a_player_follows_the_player() {
+	let mut world = open_world(44);
+	let zombie = wanderer_at(&mut world, 20.5, 20.5);
+	let player = player_at(&mut world, 28.5, 20.5);
+	run_seconds(&mut world, 1.0);
+	assert_eq!(world.zombie_mind(zombie).expect("a mind").goal, Goal::Target(player));
+}

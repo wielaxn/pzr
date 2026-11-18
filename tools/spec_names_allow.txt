@@ -933,3 +933,47 @@ getClient Lua-visible: the global the shipped Lua calls for the client's stored 
 getMissingMods Lua-visible: the main menu's mods check that the shipped Lua calls
 setWindowState Lua-visible: the window-state call of our motion-oracle replay script
 NodeFade::rising_from our own function, named in a dated roadmap log entry
+zombie.attack.range our own ledger row id (spec/ledger/zombies.tsv); `zombie` is also a Java package root, so the id reads like a package path
+zombie.catalogue.runs our own question id (spec/QUESTIONS.md), see zombie.attack.range
+zombie.crawler.hit our own ledger row id, see zombie.attack.range
+zombie.eat.search our own ledger row id, see zombie.attack.range
+zombie.fakedead.ambush our own ledger row id, see zombie.attack.range
+zombie.pop.look our own ledger row id, see zombie.attack.range
+zombie.pop.zonemix our own question id, see zombie.attack.range
+zombie.sense.radius our own ledger row id, see zombie.attack.range
+zombie.state.wander our own ledger row id, see zombie.attack.range
+zombie.testbed.place our own ledger row id (spec/ledger/zombies.tsv), see zombie.attack.range
+zombie.look.skin our own ledger row id, see zombie.attack.range
+zombie.anim.hit our own ledger row id, see zombie.attack.range
+zombie.render.body our own ledger row id, see zombie.attack.range
+zombie.anim.hitdir our own question id (spec/QUESTIONS.md), see zombie.attack.range
+zombie.anim.lying our own question id, see zombie.attack.range
+zombie.anim.hitreaction our own question id, see zombie.attack.range
+zombie.look.hair our own question id, see zombie.attack.range
+zombie.look.pose our own question id, see zombie.attack.range
+zombie/zombie_zoom1.png our own picture under .local/renders/zombie/ (the offscreen tool's output folder), not a class path
+zombie.testbed.live our own ledger row id (spec/ledger/zombies.tsv), see zombie.attack.range
+zombie.collision.solid our own question id, see zombie.attack.range
+zombie.render.seen our own question id, see zombie.attack.range
+zombie.render.blend our own question id, see zombie.attack.range
+zombie.move.live our own ledger row id (spec/ledger/zombies.tsv), see zombie.attack.range
+zombie.state.wander.unit our own question id (spec/QUESTIONS.md), see zombie.attack.range
+zombie.state.wander.rain our own question id, see zombie.attack.range
+zombie.state.wander.indoor our own question id, see zombie.attack.range
+zombie.turn.rate our own question id, see zombie.attack.range
+zombie.anim.turnvalue our own question id, see zombie.attack.range
+zombie.anim.lunge our own question id, see zombie.attack.range
+zombie.sprint.gait our own question id, see zombie.attack.range
+zombie.crowd.contact our own question id, see zombie.attack.range
+zombie.sense.bonus our own ledger row id and question id, see zombie.attack.range
+zombie.crowd.separate our own ledger row id (spec/ledger/zombies.tsv), see zombie.attack.range
+zombie.attack.player.damage our own question id, see zombie.attack.player.damage
+zombie.attack.shove.player our own question id, see zombie.attack.player.damage
+zombie.attack.slow.player our own question id, see zombie.attack.player.damage
+zombie.attack.bite.reach our own question id, see zombie.attack.player.damage
+zombie.attack.edge our own question id, see zombie.attack.player.damage
+zombie.attack.facing our own question id, see zombie.attack.player.damage
+zombie.crawler.flag our own question id, see zombie.attack.player.damage
+zombie.crawler.vehicle.call our own question id, see zombie.attack.player.damage
+zombie.crawler.vehicle our own ledger row id (zombie.crawler.vehicle.001), see zombie.attack.player.damage
+zombie.crowd.attack our own question id, see zombie.attack.player.damage

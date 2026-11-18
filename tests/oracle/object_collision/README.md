@@ -44,3 +44,14 @@ python3 tools/oracle/player_motion_stock.py --scenarios shutdiag ...      # slid
 python3 tests/oracle/render/shutter_body_ours.py --out DIR                # our window client against the wall: stand, move (keys W and D held), rest
 cargo test -p pz-collision --test window_shutters_and_porch_posts; cargo test -p pz-player --test open_window_front     # ours, the real front and a hand-made one
 ```
+
+## Tables (2026-11-17)
+
+```
+python3 tests/oracle/object_collision/table_squares.py --lane 1 --cells 36:48:30:44 --per 0 --out .local/object_collision/targets_tbl.json   # tbl_*: tables, counters, desks, bars by the neighbour case (plain, low fence south or east, window south or east), every side
+python3 tools/oracle/player_motion_stock.py --scenarios tbl --label tbl --lock-wait 7200 --out .local/golden/player_motion/tbl-stock     # the stock (client lock; ~12 min); the scenarios also probe the squares south and east of the target
+python3 tools/parity/player_motion/probe.py --no-build --scenarios tbl --out .local/golden/player_motion/tbl-ours
+python3 tests/oracle/object_collision/check_object_collision.py --stock .local/motion/tbl-RUN --ours .local/golden/player_motion/tbl-ours --prefix tbl_
+```
+
+The `pmo` rows now carry, for every object of a probed square, the flags of the object's own property set (`own`) and of its sprite (`spr`) next to the square's flags (`fl`): that is how OB16 was found (the object and its sprite have `HoppableN`, the square does not). The gate for a change of the walking rule is `tbl` (50), `furn,furn2` (239), `objcol` (151) and `objcolb` (28 of 29: the trunk square) against their stock runs.

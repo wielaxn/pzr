@@ -35,6 +35,7 @@ pub use ecs::path_follow_plugin::PathFollowPlugin;
 pub use ecs::plugin::PlayerPlugin;
 pub use ecs::resources::aim_rules::AimRules;
 pub use ecs::resources::context_requests::{ContextRequest, ContextRequests};
+pub use ecs::resources::hand_requests::{HandDropCause, HandRequest, HandRequests};
 pub use ecs::resources::interact_key::InteractKey;
 pub use ecs::resources::keys::PlayerKeys;
 pub use ecs::resources::player_aim::PlayerAim;
@@ -43,6 +44,7 @@ pub use ecs::resources::smooth_stop::SmoothStop;
 pub use ecs::resources::strafe_by_clips::StrafeByClips;
 pub use ecs::resources::wall_clearance::WallClearance;
 pub use logic::gait::Gait;
+pub use logic::hand_drops::knee_routine_drops_hands;
 pub use logic::window::WindowPanic;
 pub use pz_collision::{Collided, CollidedSides, CollisionView, Side};
 pub use types::{

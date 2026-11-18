@@ -5,6 +5,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use super::info::{ModInfo, PictureFolders, read_mod_info};
+use super::order::{Requirements, place_by_requirements};
 use super::version::choose_version_folder;
 
 /// A folder with this name (any letter case) is never a mod (D1, E2).
@@ -119,40 +120,23 @@ impl ModWorld {
 	/// E2, E3: the enabled list for the requested ids: each mod after the mods it requires. A mod that is missing
 	/// or unavailable is dropped, and when one of its requirements fails it is not enabled (the requirements
 	/// enabled before the failing one stay). A requirement cycle is not followed (E4): the cycle is cut at the mod
-	/// being enabled, where the original runs out of stack.
+	/// being enabled, where the original runs out of stack. The rule itself is `order::place_by_requirements`, shared with the module loader.
 	pub fn enabled_list(&self, requested: &[String]) -> Vec<String> {
-		let mut enabled = Vec::new();
-		let mut in_progress = Vec::new();
-		for id in requested {
-			self.enable(id, &mut enabled, &mut in_progress);
-		}
-		enabled
+		place_by_requirements(requested, self)
+	}
+}
+
+impl Requirements for ModWorld {
+	fn is_ignored(&self, id: &str) -> bool {
+		id.is_empty() || id.eq_ignore_ascii_case(EXAMPLE_MOD)
 	}
 
-	fn enable(&self, id: &str, enabled: &mut Vec<String>, in_progress: &mut Vec<String>) -> bool {
-		if id.is_empty() || id.eq_ignore_ascii_case(EXAMPLE_MOD) || enabled.iter().any(|e| e == id)
-		{
-			return true;
-		}
-		if in_progress.iter().any(|p| p == id) {
-			return true;
-		}
-		let Some(info) = self.by_id(id).and_then(|f| f.info.as_ref()) else {
-			return false;
-		};
+	fn requirements(&self, id: &str) -> Option<Vec<String>> {
+		let info = self.by_id(id).and_then(|f| f.info.as_ref())?;
 		if !self.is_available(id) {
-			return false;
+			return None;
 		}
-		in_progress.push(id.to_owned());
-		for required in info.require.iter().flatten() {
-			if !self.enable(required, enabled, in_progress) {
-				in_progress.pop();
-				return false;
-			}
-		}
-		in_progress.pop();
-		enabled.push(id.to_owned());
-		true
+		Some(info.require.iter().flatten().cloned().collect())
 	}
 }
 

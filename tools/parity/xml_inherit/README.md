@@ -11,8 +11,9 @@ server.
   invented files (`make_cases.py`: 600 random chains of up to four files with include, extend or both, random names, positions,
   text-only, blank and empty elements and padded or `./` file names; 17 broken ones: rings, self references, missing, empty
   and malformed files). The resolved tree must be equal: tags, attributes in order, the text of elements without children, the
-  children. A file the reference cannot resolve must be an error in the engine too (28 stock anim set files: `base.xml` is empty,
-  27 more extend files that do not exist).
+  children. A file the reference cannot resolve must be an error in the engine too (1 stock anim set file: `base.xml` is empty).
+  Names are matched ignoring ASCII case in both (27 shipped files under `animsets/player-vehicle/actions/` write `x_extends="loadHandgun.xml"`
+  for `LoadHandgun.xml`; 2026-11-17: the reference learned it, the engine had it; question in `spec/QUESTIONS.md`).
 - **Against the stock server** (E55, run `20261104T042833Z-9ad198`): the five Nav zones the server made from `streets.xml` equal the
   streets the engine resolves, by the rule of spec map-extras N2.
 

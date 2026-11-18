@@ -13,14 +13,19 @@ use pz_lua_classes::support::client::SharedClient;
 use pz_lua_classes::support::climate_calls::ClimateCalls;
 use pz_lua_classes::support::door_calls::{DoorPlace, toggle};
 use pz_lua_classes::support::host::Host;
+use pz_lua_classes::support::rendered_highlights::RenderedHighlights;
 use pz_lua_classes::support::target::Target;
 use pz_lua_classes::support::timed_actions::lifecycle::{stop_by_input, update_character};
 use pz_lua_classes::support::world_calls::WorldCalls;
-use pz_world::{ChunkWindow, SquarePos, Terrain};
+use pz_world::{ChunkWindow, SharedObjectSwings, SquarePos, Terrain};
 
 use super::character_dress::CharacterDress;
 use super::game_speed::GameSpeed;
 use crate::ecs::lua_thread::{clear_link, install_link};
+
+/// The kinds of the Lua function of the hand requests (`HAND_REQUEST_CHUNK` of the host).
+const HAND_DROP_ALL: f64 = 0.0;
+const HAND_RELEASE_BROKEN: f64 = 1.0;
 
 /// What the stages that fire the Lua events and the host of the game share: the Lua's state of the game (the speed control, the player, the clock and
 /// the climate the getters answer) and the objects the events carry.
@@ -30,6 +35,7 @@ pub struct LinkParts {
 	player: Option<Value>,
 	climate: Option<Value>,
 	contextual: Option<Function>,
+	hands: Option<Function>,
 	weather_period: Option<Function>,
 }
 
@@ -40,6 +46,7 @@ impl LinkParts {
 		player: Option<Value>,
 		climate: Option<Value>,
 		contextual: Option<Function>,
+		hands: Option<Function>,
 		weather_period: Option<Function>,
 	) -> LinkParts {
 		LinkParts {
@@ -48,6 +55,7 @@ impl LinkParts {
 			player,
 			climate,
 			contextual,
+			hands,
 			weather_period,
 		}
 	}
@@ -119,8 +127,8 @@ impl LinkParts {
 		}
 	}
 
-	/// The local player's own update of its timed action: the stop calls its input makes run first (PJ5), then `multiplier` of time is counted and the
-	/// action's Lua callbacks run. A failure is written to the console.
+	/// The local player's own update of its timed action: the stop calls its input makes run first (PJ5), then `multiplier` of time, times the factor a
+	/// script set with `GameTime.setMultiplier`, is counted and the action's Lua callbacks run. A failure is written to the console.
 	pub(crate) fn update_player_action(
 		&self,
 		player: Entity,
@@ -128,7 +136,9 @@ impl LinkParts {
 		input: InputFacts,
 	) {
 		let result = stop_by_input(&self.host, player, input)
-			.and_then(|()| update_character(&self.host, player, multiplier));
+			.and_then(|()| {
+				update_character(&self.host, player, multiplier * self.host.multiplier_factor())
+			});
 		if let Err(error) = result {
 			let message = format!("the player's timed action failed: {}", error.0);
 			self.client.console.borrow_mut().push(message);
@@ -180,6 +190,40 @@ impl LinkParts {
 		];
 		if let Err(error) = function.call(&arguments) {
 			let message = format!("the player's contextual action {name} failed: {}", error.message());
+			self.client.console.borrow_mut().push(message);
+		}
+	}
+
+	/// The local player drops the items of both hands to the floor at its feet (weapon-equip WE16): its `dropHandItems` runs, with the events. A failure
+	/// is written to the console.
+	pub(crate) fn drop_hand_items(
+		&self,
+		player: Entity,
+	) {
+		self.ask_about_hands(player, HAND_DROP_ALL);
+	}
+
+	/// The local player's weapon at condition 0 leaves the hands and stays in the inventory (weapon-equip WE12). A failure is written to the console.
+	pub(crate) fn release_broken_weapon(
+		&self,
+		player: Entity,
+	) {
+		self.ask_about_hands(player, HAND_RELEASE_BROKEN);
+	}
+
+	fn ask_about_hands(
+		&self,
+		player: Entity,
+		kind: f64,
+	) {
+		let Some(function) = &self.hands else {
+			return;
+		};
+		if self.client.local_player.get() != Some(player) {
+			return;
+		}
+		if let Err(error) = function.call(&[Value::Number(kind)]) {
+			let message = format!("the player's hand request failed: {}", error.message());
 			self.client.console.borrow_mut().push(message);
 		}
 	}
@@ -249,6 +293,9 @@ impl LinkParts {
 		if let Some(terrain) = resources.read::<Terrain>() {
 			self.host.set_terrain(terrain.shared());
 		}
+		if let Some(swings) = resources.read::<SharedObjectSwings>() {
+			self.host.set_swings(swings.clone());
+		}
 	}
 
 	/// Runs `read` over the entities and items of the game while they are in the host (between the updates).
@@ -305,6 +352,11 @@ impl GameLink {
 		self.parts.read_world(read)
 	}
 
+	/// The objects and floor items the scripts hold highlighted, for the picture of this frame: counts one render of every highlight set for one render.
+	pub fn highlights_for_render(&self) -> RenderedHighlights {
+		self.parts.host.highlights_for_render()
+	}
+
 	/// The Lua's local player: the entity the game plays.
 	pub fn local_player(&self) -> Option<pz_entities::hecs::Entity> {
 		self.parts.client.local_player.get()
@@ -325,6 +377,7 @@ impl Drop for GameLink {
 	fn drop(&mut self) {
 		self.parts.client.flow.world_runs_updates.set(false);
 		self.parts.host.clear_terrain();
+		self.parts.host.clear_swings();
 		clear_link();
 	}
 }

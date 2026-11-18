@@ -1,0 +1,29 @@
+[package]
+name = "pz-zombie-testbed"
+description = "The zombie as a target for the weapon work: a placed, inert, hittable zombie with its skin and outfit, and its animation chosen from the fight state."
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+pz-entities = { path = "../../../core" }
+pz-stages = { path = "../../../libs/stages" }
+# The placement types and the zombie marker.
+pz-actors = { path = "../actors" }
+# The zombie's stats, health and fight state, and the plugin that runs them.
+pz-zombies = { path = "../zombies" }
+# The action state machine and the animator that play the zombie's idle, stagger and fall.
+pz-animation = { path = "../animation" }
+# How a zombie takes part in the pushing apart of characters (a placed zombie is solid and pushable like the player).
+pz-player = { path = "../player" }
+# The rooms the footsteps are made in.
+pz-world = { path = "../world" }
+# The random streams of the placement.
+pz-core = { path = "../../../libs/core" }
+
+[dev-dependencies]
+pz-world = { path = "../world", features = ["testing"] }
+pz-nav = { path = "../nav" }

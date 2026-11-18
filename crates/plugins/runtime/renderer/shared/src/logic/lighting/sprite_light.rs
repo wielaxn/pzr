@@ -2,6 +2,7 @@
 
 use pz_light::{Light, WallLight, WallSides};
 
+use super::object_tint::ObjectTint;
 use crate::world::{Edge, ObjectRole};
 
 /// How a sprite takes its colour from its square.
@@ -97,6 +98,8 @@ pub struct SpriteLight {
 	pub in_vision_shadow: bool,
 	/// Which kind of surface the sprite is; tells a picture of the light (`--classes` of the harness) the floors from the walls and the objects.
 	pub role: LightRole,
+	/// The sprite belongs to a highlighted object: it is drawn in the highlight colour in place of this light (`spec/render/object-highlight.md` OH3).
+	pub tint: Option<ObjectTint>,
 }
 
 impl SpriteLight {
@@ -110,6 +113,7 @@ impl SpriteLight {
 			shape: LightShape::Rectangle,
 			in_vision_shadow: false,
 			role: LightRole::Object,
+			tint: None,
 		}
 	}
 
@@ -126,6 +130,7 @@ impl SpriteLight {
 			},
 			in_vision_shadow: false,
 			role: LightRole::Floor,
+			tint: None,
 		}
 	}
 
@@ -136,6 +141,7 @@ impl SpriteLight {
 			shape: LightShape::Rectangle,
 			in_vision_shadow: false,
 			role: LightRole::Wall,
+			tint: None,
 		}
 	}
 
@@ -150,7 +156,8 @@ impl SpriteLight {
 					apex_bottom: piece.apex_bottom,
 				},
 				in_vision_shadow: false,
-					role: LightRole::Wall,
+				role: LightRole::Wall,
+				tint: None,
 			},
 		}
 	}
@@ -162,6 +169,17 @@ impl SpriteLight {
 	) -> SpriteLight {
 		SpriteLight {
 			role,
+			..self
+		}
+	}
+
+	/// The same light for a sprite of a highlighted object: the sprite is drawn tinted in place of it.
+	pub const fn tinted(
+		self,
+		tint: ObjectTint,
+	) -> SpriteLight {
+		SpriteLight {
+			tint: Some(tint),
 			..self
 		}
 	}

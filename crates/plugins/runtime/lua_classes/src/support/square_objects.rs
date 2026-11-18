@@ -43,6 +43,15 @@ fn map_object_targets(
 		.collect()
 }
 
+/// The Lua object of the map's object the facts describe, made now when it is seen for the first time.
+pub fn map_object_target(
+	c: &Ctx<'_, '_>,
+	square: Square,
+	facts: &MapObjectFacts,
+) -> Result<Target, Exception> {
+	map_object(c, square, facts).map(Target::Object)
+}
+
 fn map_object(
 	c: &Ctx<'_, '_>,
 	square: Square,

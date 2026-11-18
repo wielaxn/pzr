@@ -22,7 +22,7 @@ impl Run<'_> {
 		if let Some(answer) = self.weapon_script_call(item, function) {
 			return Some(answer);
 		}
-		let weapon = *self.world.items().item(item).weapon()?;
+		let weapon = self.world.items().item(item).weapon()?.clone();
 		Some(match function {
 			"getCriticalChance" => Ok(Value::float(weapon.script.critical_chance)),
 			"getJamGunChance" => Ok(Value::float(weapon.script.jam_chance)),

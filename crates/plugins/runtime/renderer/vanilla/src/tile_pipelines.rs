@@ -132,7 +132,7 @@ pub fn make_pipeline(
 		pass_op: settings.stencil_pass,
 	};
 	let attributes = wgpu::vertex_attr_array![
-		0 => Float32x2, 1 => Float32x2, 2 => Float32, 3 => Float32, 4 => Float32, 5 => Uint32x4, 6 => Float32, 7 => Float32, 8 => Float32, 9 => Float32, 10 => Float32, 11 => Float32, 12 => Float32x4, 13 => Float32x4, 14 => Float32x2, 15 => Uint32x2
+		0 => Float32x2, 1 => Float32x2, 2 => Float32, 3 => Float32, 4 => Float32, 5 => Uint32x4, 6 => Float32, 7 => Float32, 8 => Float32, 9 => Float32, 10 => Float32x2, 12 => Float32x4, 13 => Float32x4, 14 => Float32x2, 15 => Uint32x2, 11 => Float32x4
 	];
 	device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
 		label: Some("tile pipeline"),

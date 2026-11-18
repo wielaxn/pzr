@@ -7,8 +7,9 @@ use pz_items::inventory::{ItemClass, SearchScope};
 use pz_lua::Exception;
 use pz_world::edit::{WorldCommands, WorldEdit};
 use pz_world::{
-	door_at, flip_one_leaf_edits, toggle_door, toggle_edits, toggle_facts, DoorFound, DoorLock,
-	DoorState, DoorToggle, ObjectState, SquarePos, Toggler, WorldView,
+	door_at, flip_one_leaf_edits, swing_starts, toggle_door, toggle_edits, toggle_facts, DoorFound,
+	DoorLock, DoorState, DoorToggle, ObjectState, SquarePos, SwingStart, Toggler,
+	WorldView,
 };
 
 use crate::support::host::{fail, Host};
@@ -121,7 +122,7 @@ pub fn toggle(
 		(result, edits)
 	};
 	// pzr:dev D516 the sounds, the warning text over the player, the shake and the music events of a toggle are not played or shown: the result carries them for the audio pass and the interface
-	apply(host, edits)?;
+	apply_and_swing(host, edits)?;
 	Ok(DoorToggled(result))
 }
 
@@ -152,7 +153,7 @@ pub fn toggle_silently(
 			.ok_or_else(|| fail("the object is not a door any more"))?;
 		flip_one_leaf_edits(&*world, &door)
 	};
-	apply(host, edits)
+	apply_and_swing(host, edits)
 }
 
 /// Sets part of the door's state: the lock, the key number.
@@ -206,6 +207,46 @@ pub fn set_locked(
 		lock,
 		..state
 	}
+}
+
+/// Applies the edits of a toggle to the map, now, and sets the doors they open or shut swinging (spec render/object-animations OA2).
+fn apply_and_swing(
+	host: &Host,
+	edits: Vec<WorldEdit>,
+) -> Result<(), Exception> {
+	let starts = swing_starts(&edits);
+	apply(host, edits)?;
+	start_swings(host, &starts)
+}
+
+// pzr:dev D1322 a door whose sprite has no animated model (a garage door leaf) sets no animating flag; the stock's flag for it is known only from its source and stays set
+/// Each door of `starts` begins its clip; a game without swing data (a server, a test) starts none.
+fn start_swings(
+	host: &Host,
+	starts: &[SwingStart],
+) -> Result<(), Exception> {
+	if starts.is_empty() {
+		return Ok(());
+	}
+	let names = with_view(host, |world| {
+		starts.iter().map(|start| world.tiles().name(start.sprite).to_owned()).collect::<Vec<_>>()
+	})?;
+	let Some(swings) = host.swings() else {
+		return Ok(());
+	};
+	let mut swings = swings.lock();
+	for (start, name) in starts.iter().zip(&names) {
+		swings.start(start.pos, start.index, name, start.opening);
+	}
+	Ok(())
+}
+
+/// Whether the door at `place` is swinging (`isAnimating`).
+pub fn is_animating(
+	host: &Host,
+	place: DoorPlace,
+) -> Result<bool, Exception> {
+	Ok(host.swings().is_some_and(|swings| swings.lock().is_animating(place.square, place.index)))
 }
 
 /// Applies the edits to the map, now.

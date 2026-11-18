@@ -26,16 +26,17 @@ use pz_render_shared::view::{ViewDescription, ViewStart};
 use pz_render_shared::weather::{LiveWeather, PartOfCanvas, WeatherFrame};
 
 use crate::display::Display;
-use crate::logic::body_at_show::body_for_pass;
+use crate::logic::body_at_show::{body_for_pass, placement_at_window_scale, placement_for_pass};
 use crate::logic::canvas_move::{
 	canvas_can_be_moved, canvas_holds_character, character_stands_as_it_did, part_origin,
 };
 use crate::logic::eight_way_facing::eight_way_facing;
 use crate::logic::fade_clock::FRAME_AT_THE_DEFAULT_RATE;
+use crate::logic::other_bodies::OtherBodies;
 use crate::logic::summary::RunSummary;
 use crate::logic::texture_fit::fit_view_to_limit;
 use crate::logic::timing::TimingLog;
-use crate::logic::zoom_rules::rules_for_zoom;
+use crate::logic::zoom_rules::{bodies_at_the_windows_scale, rules_for_zoom};
 use crate::scene_thread::{SceneMessage, SceneThread};
 
 // fitted: 0.1 s chosen by hand, no run measured it (about 7 passes at 72 Hz, long enough that a step between two updates does not end the motion);
@@ -71,6 +72,8 @@ pub struct ComposedFrom {
 	polygon: Option<PolygonSignature>,
 	/// The pass the picture was composed in while the weather runs: the layers move every pass, so each pass composes anew (none: no weather).
 	weather_pass: Option<u64>,
+	/// The season tint of the whole picture it was composed with.
+	season_tint: f32,
 }
 
 /// Where a shown picture came from: a canvas moved to the camera of the pass, or the picture the scene thread answered for its own camera.
@@ -150,6 +153,10 @@ pub struct SceneState {
 	last_world_revision: u64,
 	floor_items_revision: u64,
 	last_floor_items_revision: u64,
+	object_swings_revision: u64,
+	last_object_swings_revision: u64,
+	object_highlights_revision: u64,
+	last_object_highlights_revision: u64,
 	/// The sky of the game as the pass found it, and as the last request was made: a sky that changed under the same camera is drawn again.
 	live_climate: Option<LiveClimate>,
 	last_live_climate: Option<LiveClimate>,
@@ -164,6 +171,8 @@ pub struct SceneState {
 	played: PlayedBody,
 	/// The body of the played character with its meshes and skeleton, as the scene thread built it last: what the window draws the body from.
 	body_template: Option<BodyToDraw>,
+	/// The bodies of the game besides the played one, which every picture shown has the window draw over the canvas.
+	others: OtherBodies,
 	motion: Motion,
 	/// The time of the last pass: the frame the requests of this pass stand for.
 	pass_time: Duration,
@@ -204,6 +213,15 @@ impl SceneState {
 		self.motion.last_moved.is_some_and(|moved| now.duration_since(moved) < REST_AFTER_MOTION)
 	}
 
+	/// Takes the list of the game's bodies besides the played one; each is drawn over the pictures shown from now on.
+	pub fn note_other_bodies(
+		&mut self,
+		install: &std::path::Path,
+		bodies: &[pz_render_shared::types::other_body::OtherBody],
+	) {
+		self.others.set(install, bodies);
+	}
+
 	/// The fade value of the most faded tree in the newest answer, for the frame trace.
 	pub fn tree_probe(&self) -> Option<f32> {
 		self.tree_probe
@@ -224,6 +242,11 @@ impl SceneState {
 		self.body_template.is_some()
 	}
 
+	/// The season tint of the whole picture the played game's climate gives (`lighting.md` Li13); none when no game's climate is held.
+	pub fn season_tint(&self) -> f32 {
+		self.live_climate.map_or(0.0, |climate| climate.season_tint())
+	}
+
 	/// Notes how many edits the game's world has had: an edit (an opened door) is drawn at the next request.
 	pub fn note_world_revision(
 		&mut self,
@@ -232,12 +255,28 @@ impl SceneState {
 		self.world_revision = revision;
 	}
 
+	/// Notes the revision of the list of highlighted objects: a change is drawn at the next request.
+	pub fn note_object_highlights(
+		&mut self,
+		revision: u64,
+	) {
+		self.object_highlights_revision = revision;
+	}
+
 	/// Notes the revision of the list of items lying on the game's squares: a change is drawn at the next request.
 	pub fn note_floor_items(
 		&mut self,
 		revision: u64,
 	) {
 		self.floor_items_revision = revision;
+	}
+
+	/// Notes the revision of the list of doors swinging in the game: a change is drawn at the next request.
+	pub fn note_object_swings(
+		&mut self,
+		revision: u64,
+	) {
+		self.object_swings_revision = revision;
 	}
 
 	/// Notes the sky the game holds now: a change of the light of the day is drawn at the next request.
@@ -286,12 +325,16 @@ impl SceneState {
 	) {
 		let scene_changed = self.last_world_revision != self.world_revision
 			|| self.last_floor_items_revision != self.floor_items_revision
+			|| self.last_object_swings_revision != self.object_swings_revision
+			|| self.last_object_highlights_revision != self.object_highlights_revision
 			|| self.last_live_climate != self.live_climate;
 		if self.last_request == Some((description, body_left)) && !scene_changed {
 			return;
 		}
 		self.last_world_revision = self.world_revision;
 		self.last_floor_items_revision = self.floor_items_revision;
+		self.last_object_swings_revision = self.object_swings_revision;
+		self.last_object_highlights_revision = self.object_highlights_revision;
 		self.last_live_climate = self.live_climate;
 		// A change of the body's pose alone is asked again under the same number: the picture shown stays exact for the camera, and the new pose
 		// shows when the scene thread has drawn it (an animated body changes every update, and a thread that is slower than that would never
@@ -469,7 +512,7 @@ impl SceneState {
 		polygon_for_view_looking(shown_for, self.casters.as_ref()?, self.played.view_axis)
 	}
 
-	/// The played character's body, when the canvas leaves it out and the character stands in the view.
+	/// The bodies the window draws over the part: the played character's when the canvas leaves it out, and the game's other bodies, which no canvas holds.
 	fn bodies_over(
 		&self,
 		canvas_asked: &AskedView,
@@ -477,14 +520,42 @@ impl SceneState {
 		picture: &WorldRect,
 		rules: &RenderRules,
 	) -> Vec<PosedBody> {
-		let (Some(template), Some(place)) = (&self.body_template, shown_for.character_place) else {
-			return Vec::new();
-		};
-		if !canvas_asked.body_left || !rules.character_model_3d {
+		if !rules.character_model_3d {
 			return Vec::new();
 		}
+		let at_window_scale = bodies_at_the_windows_scale(rules, shown_for.zoom);
+		let mut bodies = self.others.over(
+			picture,
+			at_window_scale.then(|| shown_for.body_camera_remainder()),
+		);
+		if let Some(played) = self.played_body_over(canvas_asked, shown_for, picture, at_window_scale) {
+			// the played body is drawn last: a body nearer the viewer than it is drawn over it by the depth key, and the played one is the one in focus
+			bodies.push(played);
+		}
+		bodies
+	}
+
+	/// The played character's body, when the canvas leaves it out and the character stands in the view.
+	fn played_body_over(
+		&self,
+		canvas_asked: &AskedView,
+		shown_for: &ViewDescription,
+		picture: &WorldRect,
+		at_window_scale: bool,
+	) -> Option<PosedBody> {
+		let (Some(template), Some(place)) = (&self.body_template, shown_for.character_place) else {
+			return None;
+		};
+		if !canvas_asked.body_left {
+			return None;
+		}
 		// pzr:dev D221 while the camera moves the window draws the 3D body over the canvas at its place in the pass, hidden by the canvas's nearer sprites; the exact canvas holds the body again at rest
-		vec![body_for_pass(template, place, picture, &self.played, shown_for.facing)]
+		let placement = if at_window_scale {
+			placement_at_window_scale(place, picture, &self.played, shown_for.facing, shown_for.body_camera_remainder())
+		} else {
+			placement_for_pass(place, picture, &self.played, shown_for.facing)
+		};
+		Some(body_for_pass(template, place, placement, &self.played))
 	}
 }
 
@@ -645,6 +716,7 @@ pub fn picture_to_show(
 		bodies: candidate.bodies.iter().map(|body| body.signature).collect(),
 		polygon: state.polygon_signature(&candidate.shown_for),
 		weather_pass: None,
+		season_tint: state.season_tint(),
 	};
 	let weather = state.weather_over(
 		&candidate.canvas,
@@ -675,6 +747,9 @@ pub fn picture_to_show(
 		marker: marker.to_vec(),
 		bodies: candidate.bodies,
 		weather,
+		season_tint: from.season_tint,
+		outlines: candidate.canvas.outlines,
+		zoom: candidate.shown_for.zoom as f32,
 	};
 	*composed = Some(from);
 	let picture_age_passes = match candidate.source {

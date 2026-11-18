@@ -27,3 +27,4 @@ pub mod player_turning;
 pub mod player_vault_start;
 pub mod player_wall_hit;
 pub mod publish_character_state;
+pub mod release_broken_weapon;

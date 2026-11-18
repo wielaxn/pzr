@@ -14,8 +14,8 @@ use crate::targets::{COLOUR_FORMAT, RGBA_BYTES, upload_texture};
 use crate::world_pass::LateViews;
 
 const SHADER: &str = include_str!(concat!(env!("OUT_DIR"), "/shadow.wgsl"));
-/// The uniform: the picture's size, the key range and the darkness; the depth's origin and the late-layer mark. Four floats each.
-const UNIFORM_FLOATS: usize = 8;
+/// The uniform: the picture's size, the key range and the darkness; the depth's origin and the late-layer mark; the map to the canvas. Four floats each.
+const UNIFORM_FLOATS: usize = 12;
 /// A corner as the shader reads it: pixel x, pixel y, depth key, texel u, texel v.
 const CORNER_FLOATS: usize = 5;
 /// The quad is two triangles over its four corners.
@@ -26,6 +26,8 @@ pub struct ShadowDraw<'a> {
 	pub texture: &'a Arc<RgbaImage>,
 	pub corners: [ShadowCorner; 4],
 	pub strength: f32,
+	/// What the picture is to the world picture the depth is read in.
+	pub scale: crate::model_pass::PictureScale,
 }
 
 /// What a shadow is laid on: the views of the picture and the depth it is tested against.
@@ -225,6 +227,10 @@ fn uniform_bytes(
 		target.depth_origin.1 as f32,
 		f32::from(u8::from(target.late.is_some())),
 		0.0,
+		1.0 / shadow.scale.magnification,
+		1.0 / shadow.scale.magnification,
+		shadow.scale.phase.0,
+		shadow.scale.phase.1,
 	];
 	floats.iter().flat_map(|f| f.to_le_bytes()).collect()
 }

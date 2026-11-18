@@ -18,6 +18,7 @@ mod pack_tests;
 mod placement;
 mod region;
 mod sampling;
+mod swing_doors;
 
 pub use crate::world::trees::fade::{FADED_ALPHA, OUTLINE_GREY, OUTLINE_STRENGTH, Piece, TreeLook};
 pub use atlas::{
@@ -34,7 +35,7 @@ pub use canvas_area::{canvas_area, region_in_canvas};
 pub use canvas_budget::CanvasBudget;
 pub use cutaway_plan::{CutawayPlan, area_of_window, keep_cuts_in_reach, player_of, selection_for};
 pub use gather::{
-	DrawOrder, Entry, LevelTiles, MissingShapes, PlainGrid, PlainWanted, RawSquare, SquareList,
+	DrawOrder, Entry, ExtraTile, Highlights, LevelTiles, MissingShapes, PlainGrid, PlainWanted, RawSquare, SquareList,
 	assemble_square_lists, choose_square_entries, cut_walls_down, draw_order, find_kept_lists,
 	find_square_images, floor_item_names, keep_missing_lists, load_square_sprites, model_gates, raw_square_lists,
 	repaint_west_doors, split_missing_lists, visible_tiles,
@@ -43,8 +44,10 @@ pub use load_area::areas_to_load;
 pub use placement::{DepthReferences, MappedFrame, PictureMap, Placement, WorldRect};
 pub use region::tiles_in_window;
 pub use sampling::snap_to_pixels;
+pub use swing_doors::swing_doors;
 
-use crate::lighting::SpriteLight;
+use crate::lighting::{ObjectOutline, SpriteLight};
+use crate::types::canvas::CanvasOutlines;
 use crate::projection::PixelRect;
 use crate::rules::RenderRules;
 
@@ -108,6 +111,18 @@ pub struct TileDraw {
 	pub quad: SpriteQuad,
 }
 
+impl TileDraw {
+	/// The outline of the sprite's object, when it has one: the canvas keeps the sprite's silhouette (spec `object-highlight.md` OH12).
+	pub fn outline(&self) -> Option<ObjectOutline> {
+		self.quad.light.tint.and_then(|tint| tint.outline)
+	}
+
+	/// Whether the sprite belongs to an object with an outline.
+	pub fn has_outline(&self) -> bool {
+		self.outline().is_some()
+	}
+}
+
 /// Everything a view needs for one picture.
 #[derive(Debug, Clone)]
 pub struct Frame {
@@ -143,6 +158,16 @@ pub struct Frame {
 }
 
 impl Frame {
+	/// What the frame's sprites say of outlines: whether any object has one, and whether any lies behind the character.
+	pub fn outlines(&self) -> CanvasOutlines {
+		let mut outlines = CanvasOutlines::default();
+		for outline in self.draws.iter().filter_map(TileDraw::outline) {
+			outlines.any = true;
+			outlines.behind_character |= outline.behind_character;
+		}
+		outlines
+	}
+
 	/// The atlas the draw at `index` reads its sprite from: the frame's own, or the one of the later run the draw belongs to.
 	pub fn atlas_of_draw(
 		&self,

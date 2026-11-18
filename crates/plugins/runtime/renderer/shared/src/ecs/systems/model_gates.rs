@@ -2,7 +2,7 @@
 
 use pz_entities::{In, Out, Res, ResMut};
 
-use crate::ecs::handoffs::{GatesModelled, SquaresLoaded};
+use crate::ecs::handoffs::{DoorsSwung, GatesModelled};
 use crate::ecs::resources::context::RenderContext;
 use crate::ecs::resources::phase_times::PhaseTimes;
 use crate::ecs::resources::request::RenderRequest;
@@ -12,7 +12,7 @@ use crate::sprites::SpriteLibrary;
 
 /// When the rules ask for it, a gate drawn whole takes the picture of its model in place of its flat sprite.
 pub fn model_gates(
-	loaded: In<SquaresLoaded>,
+	loaded: In<DoorsSwung>,
 	snapshot: Res<Snapshot>,
 	request: Res<RenderRequest>,
 	context: Res<RenderContext>,

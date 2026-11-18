@@ -114,6 +114,7 @@ fn an_item_on_a_square_that_is_not_in_the_picture_is_not_drawn() {
 		offset: (0.5, 0.5),
 		height: 0.0,
 		turn_degrees: 0.0,
+		highlight: None,
 	}]));
 	let far = frame_of(&mut maker, &without, &world);
 	assert_eq!(far.draws.len(), bare.draws.len());
@@ -138,6 +139,7 @@ fn items_given_by_the_host_are_drawn_like_the_scenes() {
 		offset: (0.5, 0.5),
 		height: 0.0,
 		turn_degrees: 315.0,
+		highlight: None,
 	};
 	maker.set_floor_items(Arc::new(vec![item.clone()]));
 	let lying = frame_of(&mut maker, &without, &world);

@@ -167,3 +167,49 @@ fn the_drop_time_is_the_world_age_in_hours_when_the_object_was_made() {
 	assert_eq!(lying[0].drop_time, now);
 	assert!(now > 24.0 * 3.0, "three nights and a day have passed");
 }
+
+#[test]
+fn a_floor_item_highlighted_for_a_player_takes_the_floor_item_colour_and_an_outline_for_that_player() {
+	let Some(engine) = started() else {
+		return;
+	};
+	let r = run(
+		&engine,
+		"local item = sq:AddWorldInventoryItem('Base.Nails', 0.3, 0.3, 0)
+		local w = item:getWorldItem()
+		local fresh = tostring(w:getHighlightColor(0)) .. tostring(w:isOutlineHighlight(0))
+		w:setHighlighted(0, true, false)
+		local on = { w:isHighlighted(0), tostring(w:getHighlightColor(0)), w:isOutlineHighlight(0), w:getOutlineHighlightCol(0), w:isOutlineHighlight(1), w:isHighlighted(1) }
+		w:setHighlighted(0, false, false)
+		return fresh, on[1], on[2], on[3], on[4], on[5], on[6], w:isHighlighted(0), w:isOutlineHighlight(0)",
+	);
+	assert_eq!(
+		r,
+		[
+			"Color (0.9,1.0,0.0,1.0)false",
+			"true",
+			"Color (0.5,1.0,1.0,1.0)",
+			"true",
+			"-129",
+			"false",
+			"false",
+			"false",
+			"false"
+		]
+	);
+}
+
+#[test]
+fn the_forms_without_a_player_leave_a_floor_items_colour_and_outline_alone() {
+	let Some(engine) = started() else {
+		return;
+	};
+	let r = run(
+		&engine,
+		"local item = sq:AddWorldInventoryItem('Base.Nails', 0.3, 0.3, 0)
+		local w = item:getWorldItem()
+		w:setHighlighted(true, false)
+		return w:isHighlighted(), tostring(w:getHighlightColor(0)), w:isOutlineHighlight()",
+	);
+	assert_eq!(r, ["true", "Color (0.9,1.0,0.0,1.0)", "false"]);
+}

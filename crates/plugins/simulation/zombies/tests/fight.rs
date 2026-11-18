@@ -16,8 +16,8 @@ use pz_world::fake::FlatObject;
 use pz_world::{ObjectKind, ObjectState, SquarePos, StateChange, Terrain};
 use pz_zombies::headless::ZombieWorld as World;
 use pz_zombies::{
-	Defense, Downed, Fight, FightEvent, FightEvents, FightReports, FightState, HitReport,
-	LandingReport, SpeedOption, ThumpReport, ZombieBody,
+	AttackSlow, BiteVerdict, Defense, Downed, Fight, FightEvent, FightEvents, FightReports,
+	FightState, HeldDown, HitReport, LandingReport, Shoving, SpeedOption, ThumpReport, ZombieBody,
 };
 use scenes::*;
 
@@ -156,6 +156,222 @@ fn a_zombie_that_reaches_its_target_lunges_to_contact_and_attacks_cycle_after_cy
 	let attack_start = attack_start.expect("it attacked");
 	assert!((attack_start - 0.68).abs() < 0.01, "the attack starts in contact: {attack_start}");
 	assert_eq!(changes[3].0 - changes[2].0, 79, "an attack cycle lasts 1.32 s");
+}
+
+/// A player and a shambler that has noticed it, in squares `zombie_at` and `player_at` (the zombie faces the player), after the zombie's body is made.
+fn standing_off(
+	world: &mut World,
+	zombie_at_xy: (f64, f64),
+	player_at_xy: (f64, f64),
+) -> (Entity, Entity) {
+	let player = player_at(world, player_at_xy.0, player_at_xy.1);
+	let facing = Facing::along(player_at_xy.0 - zombie_at_xy.0, player_at_xy.1 - zombie_at_xy.1);
+	let zombie = zombie_at(world, zombie_at_xy.0, zombie_at_xy.1, facing, 2, 2);
+	chaser(world, zombie, player);
+	world.step();
+	(zombie, player)
+}
+
+/// Runs `seconds` and returns the tick the zombie's first attack began at (its state's own `since`) and the tick of the first bite event (landed or stopped), with the events.
+fn first_attack_and_bite(
+	world: &mut World,
+	zombie: Entity,
+	seconds: f64,
+) -> (Option<u64>, Option<(u64, FightEvent)>) {
+	let (mut attack, mut bite) = (None, None);
+	for _ in 0..(seconds * TICKS_PER_SECOND as f64) as u64 {
+		let now = world.tick().0;
+		if let (None, FightState::Attacking { since, .. }) = (attack, state_of(world, zombie)) {
+			attack = Some(since.0);
+		}
+		world.step();
+		for event in take_events(world) {
+			if bite.is_none()
+				&& matches!(event, FightEvent::BiteLanded { .. } | FightEvent::BiteStopped { .. })
+			{
+				bite = Some((now, event));
+			}
+		}
+	}
+	(attack, bite)
+}
+
+// ZC-RUN-1: the bite lands 33 updates after the attack starts, on a standing player nobody shoves; it makes no wound by itself (the part and the worn
+// defense are the client's decision, and the played character has no damage path yet).
+#[test]
+fn the_bite_lands_33_updates_after_the_attack_starts_and_wounds_nobody() {
+	let mut world = fighting_world();
+	let (zombie, player) = standing_off(&mut world, (31.5, 30.7), (31.5, 31.25));
+	let (attack, bite) = first_attack_and_bite(&mut world, zombie, 3.0);
+	let (attack, (bite_tick, event)) = (attack.expect("it attacked"), bite.expect("it bit"));
+	assert_eq!(bite_tick - attack, 33, "attack at {attack}, bite at {bite_tick}");
+	assert!(matches!(event, FightEvent::BiteLanded { victim, .. } if victim == player));
+	assert!(world.runner.world.get::<&Injuries>(player).is_err(), "the player was given no injuries");
+}
+
+// ZC-RUN-1: a very tough wall or a closed door between a zombie and its target stops the attack, also inside 0.72 squares (32 of 32); the open
+// control attacks. Only the first half second is watched: a zombie that finds its way round a single wall edge reaches the player and attacks from
+// the open side, as it should (the stock's cell had the whole edge walled).
+#[test]
+fn a_wall_or_a_closed_door_between_stops_the_attack_and_open_ground_does_not() {
+	let between = |extra: Vec<Extra>| {
+		let mut world = World::fighting(arena(&extra), SEED);
+		let (zombie, _) = standing_off(&mut world, (31.5, 30.7), (31.5, 31.25));
+		first_attack_and_bite(&mut world, zombie, 0.5)
+	};
+	let (open, _) = between(Vec::new());
+	assert!(open.is_some(), "the control attacks");
+	let (walled, bite) = between(vec![(31, 31, vec![FlatObject::plain("wall_n")])]);
+	assert!(walled.is_none() && bite.is_none(), "a wall: no attack");
+	let door = FlatObject::of_kind("door_n", ObjectKind::Door);
+	let (doored, bite) = between(vec![(31, 31, vec![door])]);
+	assert!(doored.is_none() && bite.is_none(), "a closed door: no attack");
+}
+
+// ZC-RUN-1: a player held down on the floor is not attacked and not eaten (16 of 16); it is when it stands.
+#[test]
+fn a_player_held_down_alive_is_not_attacked() {
+	let outcome = |held_down: bool| {
+		let mut world = fighting_world();
+		let player = player_at(&mut world, 37.5, 40.5);
+		if held_down {
+			world.runner.world.insert_one(player, HeldDown).expect("the player exists");
+		}
+		let zombie = chasing_zombie(&mut world, 30.5, player);
+		let changes = fight_changes(&mut world, zombie, 14.0);
+		let reported: Vec<_> = changes.iter().filter_map(|(_, state)| state.reported_name()).collect();
+		(reported, position(&world, zombie).flat_distance_to(position(&world, player)))
+	};
+	let (standing, _) = outcome(false);
+	assert!(standing.contains(&"attack"), "{standing:?}");
+	let (held, apart) = outcome(true);
+	assert!(held.iter().all(|name| *name == "lunge"), "{held:?}");
+	assert!(apart < 1.0, "the zombie walked up and stands there: {apart}");
+}
+
+/// A zombie east of a player that faces `facing_degrees`, the player shoving; what the first bite came to.
+fn bite_against_a_shove(
+	facing_degrees: f64,
+	seed: u64,
+) -> BiteVerdictOrLanded {
+	let mut world = World::fighting(arena(&[]), seed);
+	let (zombie, player) = standing_off(&mut world, (31.2, 30.5), (30.5, 30.5));
+	world
+		.runner
+		.world
+		.insert(player, (Facing(facing_degrees.to_radians()), Shoving))
+		.expect("the player exists");
+	match first_attack_and_bite(&mut world, zombie, 3.0).1.expect("a bite").1 {
+		FightEvent::BiteLanded { .. } => BiteVerdictOrLanded::Landed,
+		FightEvent::BiteStopped { why, .. } => BiteVerdictOrLanded::Stopped(why),
+		other => panic!("{other:?}"),
+	}
+}
+
+#[derive(Debug, PartialEq)]
+enum BiteVerdictOrLanded {
+	Landed,
+	Stopped(BiteVerdict),
+}
+
+// ZC-RUN-1b: a shove in front of the zombie prevents the bite, from behind the bite always lands.
+#[test]
+fn a_shove_prevents_a_bite_from_the_front_and_never_one_from_behind() {
+	// the zombie stands east of the player: the player faces east (the zombie in front) or west (behind)
+	assert_eq!(bite_against_a_shove(0.0, SEED), BiteVerdictOrLanded::Stopped(BiteVerdict::Shoved));
+	for seed in 0..20 {
+		assert_eq!(bite_against_a_shove(180.0, seed), BiteVerdictOrLanded::Landed, "seed {seed}");
+	}
+}
+
+// ZC4 (the source's reading, unresolved by the stock runs): from the side the bite lands in three of four shoving attacks.
+#[test]
+fn a_bite_from_the_side_of_a_shove_lands_in_about_three_of_four() {
+	let landed = (0..400)
+		.filter(|seed| bite_against_a_shove(90.0, *seed) == BiteVerdictOrLanded::Landed)
+		.count();
+	assert!((285..=325).contains(&landed), "{landed} of 400 landed (expected about 304)");
+}
+
+/// The slowing of the player after `seconds` of a zombie of `speed` attacking it.
+fn slowing_after(
+	speed: SpeedOption,
+	crawler: bool,
+	seconds: f64,
+) -> Option<AttackSlow> {
+	let mut world = fighting_world();
+	let player = player_at(&mut world, 31.5, 31.25);
+	let zombie = world.spawn_zombie(&lore(speed, 2, 2), crawler, at(31.5, 30.7), Facing::along(0.0, 1.0));
+	chaser(&mut world, zombie, player);
+	run_seconds(&mut world, seconds);
+	world.runner.world.get::<&AttackSlow>(player).ok().map(|slow| *slow)
+}
+
+// ZC-RUN-1: a sprinter's attack slows the target to 0.5 with a timer of 60; shamblers and crawlers never change it.
+#[test]
+fn a_sprinters_attack_slows_the_target_and_other_zombies_do_not() {
+	let slow = slowing_after(SpeedOption::Sprinters, false, 2.0).expect("slowed");
+	assert_eq!((slow.factor, slow.timer), (0.5, 60.0));
+	assert_eq!(slowing_after(SpeedOption::Shamblers, false, 2.0), None);
+	assert_eq!(slowing_after(SpeedOption::Shamblers, true, 2.0), None);
+}
+
+// ZC-RUN-1: a crawler attacks from about 1.0 squares, a shambler from 0.68.
+#[test]
+fn a_crawler_attacks_from_a_square_away() {
+	let attack_distance = |crawler: bool| {
+		let mut world = fighting_world();
+		let player = player_at(&mut world, 37.5, 40.5);
+		let zombie = world.spawn_zombie(&lore(SpeedOption::Shamblers, 2, 2), crawler, at(30.5, 40.5), east());
+		chaser(&mut world, zombie, player);
+		for _ in 0..(20 * TICKS_PER_SECOND) {
+			if matches!(state_of(&world, zombie), FightState::Attacking { .. }) {
+				return position(&world, zombie).flat_distance_to(position(&world, player));
+			}
+			world.step();
+		}
+		panic!("no attack");
+	};
+	assert!((attack_distance(true) - 1.001).abs() < 0.03, "{}", attack_distance(true));
+	assert!((attack_distance(false) - 0.683).abs() < 0.03, "{}", attack_distance(false));
+}
+
+// ZC-RUN-2a: a bat hit on a standing zombie that stays alive flags it to become a crawler about one time in 30 (20 of 600), and knocks nobody down.
+#[test]
+fn a_weapon_hit_flags_about_one_standing_zombie_in_thirty_as_a_future_crawler() {
+	let mut world = fighting_world();
+	let attacker = player_at(&mut world, 5.5, 5.5);
+	let mut zombies = Vec::new();
+	for index in 0..600 {
+		let (x, y) = (10.5 + f64::from(index % 40), 10.5 + f64::from(index / 40));
+		zombies.push(zombie_at(&mut world, x, y, east(), 2, 2));
+	}
+	world.step();
+	for zombie in &zombies {
+		world.runner.world.get::<&mut ZombieBody>(*zombie).expect("a body").health = 100.0;
+		reports(&world, |queue| queue.post_hit(hit(*zombie, attacker)));
+	}
+	world.step();
+	let flagged = zombies.iter().filter(|zombie| body_of(&world, **zombie).crawler_flag).count();
+	assert!((10..=32).contains(&flagged), "{flagged} of 600 flagged (expected about 20)");
+	assert!(
+		zombies.iter().all(|zombie| !state_of(&world, *zombie).is_down()),
+		"a bat hit knocks nobody down"
+	);
+}
+
+// A zombie with the no-attack marker lunges to contact like any other and stays there: it never attacks and never eats (D1522).
+#[test]
+fn a_zombie_that_does_not_attack_closes_in_and_stays_in_contact() {
+	let mut world = fighting_world();
+	let player = player_at(&mut world, 37.5, 40.5);
+	let zombie = chasing_zombie(&mut world, 30.5, player);
+	world.runner.world.insert_one(zombie, pz_zombies::NoAttack).expect("it exists");
+	let changes = fight_changes(&mut world, zombie, 20.0);
+	let names: Vec<_> = changes.iter().map(|(_, state)| state.reported_name()).collect();
+	assert_eq!(names, [None, Some("lunge")], "{names:?}");
+	let apart = position(&world, zombie).flat_distance_to(position(&world, player));
+	assert!((apart - 0.68).abs() < 0.01, "it stands in contact: {apart}");
 }
 
 // spec F1, Z2: a lunge moves the zombie at the lunge speed, 1.525 squares a second for a shambler.

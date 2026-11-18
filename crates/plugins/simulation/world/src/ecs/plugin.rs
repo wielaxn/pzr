@@ -7,6 +7,7 @@ use pz_stages::{SimStage, insert_unless_present};
 
 use crate::ecs::resources::chunk_demand::ChunkDemand;
 use crate::ecs::resources::object_health::{ObjectDamageRequests, ObjectHealth};
+use crate::ecs::resources::object_swings::SharedObjectSwings;
 use crate::ecs::resources::refused_edits::RefusedEdits;
 use crate::ecs::resources::state_requests::StateRequests;
 use crate::ecs::resources::terrain::Terrain;
@@ -68,6 +69,7 @@ impl Plugin for WorldPlugin {
 		insert_unless_present(ctx, StateRequests::default());
 		insert_unless_present(ctx, ObjectDamageRequests::default());
 		insert_unless_present(ctx, ObjectHealth::default());
+		insert_unless_present(ctx, SharedObjectSwings::default());
 		insert_unless_present(ctx, ChunkDemand::default());
 		let stage = SimStage::World;
 		// pzr:opt D005 the world's systems carry run conditions, so a tick with nothing to do costs only the conditions (map_files, world_doors)

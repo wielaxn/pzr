@@ -17,6 +17,9 @@ struct Body {
     // Where the offscreen picture of this body lies in the picture: the pixel of its top-left corner (x, y); and where the picture's top-left pixel
     // lies in the depth the body is tested against (z, w): the part of a canvas the window shows starts inside the canvas.
     offscreen: vec4<f32>,
+    // The map from a pixel of the picture the body is drawn into to the pixel of the canvas its depth is read at: the factor for x and y (the zoom, 1 when
+    // the picture is the world picture) and the pixels the world picture sits right of its whole pixel (z, w).
+    to_canvas: vec4<f32>,
 }
 
 struct Skin {

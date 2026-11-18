@@ -36,14 +36,27 @@ fn offset(
 	})
 }
 
-/// `getOffX` and `getOffY`; the right-click pan is none.
+/// The pan the aim or the pan key puts on the picture, across or down; none with no window camera.
+fn pan(
+	c: &Ctx<'_, '_>,
+	across: bool,
+) -> Return {
+	let pan = WorldView::of_player(c.host, FIRST_LOCAL_PLAYER).map_or((0.0, 0.0), |view| view.pan);
+	Return::Float(if across {
+		pan.0
+	} else {
+		pan.1
+	})
+}
+
+/// `getOffX`, `getOffY` and the right-click pan.
 fn offsets(b: ClassBuilder) -> ClassBuilder {
 	b.static_fn("getOffX", &[], "float", |c| Ok(offset(c, true)))
 		.static_fn("getOffX", &[INT], "float", |c| Ok(offset(c, true)))
 		.static_fn("getOffY", &[], "float", |c| Ok(offset(c, false)))
 		.static_fn("getOffY", &[INT], "float", |c| Ok(offset(c, false)))
-		.static_fn("getRightClickOffX", &[], "float", |_| Ok(Return::Float(0.0)))
-		.static_fn("getRightClickOffY", &[], "float", |_| Ok(Return::Float(0.0)))
+		.static_fn("getRightClickOffX", &[], "float", |c| Ok(pan(c, true)))
+		.static_fn("getRightClickOffY", &[], "float", |c| Ok(pan(c, false)))
 }
 
 /// The rectangle of player `index` on the screen.

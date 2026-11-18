@@ -25,6 +25,8 @@ use crate::simulation::SimulationSetup;
 pub enum Job {
 	/// Print the settings and exit.
 	ListSettings,
+	/// Run a module command (`pzr modules`, `pzr repair`) and exit.
+	ModuleCommand,
 	/// Run the server.
 	Serve,
 }
@@ -115,7 +117,17 @@ impl Args {
 			Some(Command::Settings(settings)) => match settings.action {
 				SettingsAction::List => Job::ListSettings,
 			},
+			Some(Command::Modules(_) | Command::Repair(_)) => Job::ModuleCommand,
 			Some(Command::Run(_)) | None => Job::Serve,
+		}
+	}
+
+	/// The module command this command line holds, for `Job::ModuleCommand`.
+	pub fn module_command(&self) -> Option<pz_modules::cli::ModuleCommand<'_>> {
+		match &self.holder.command {
+			Some(Command::Modules(modules)) => Some(pz_modules::cli::ModuleCommand::Modules(modules)),
+			Some(Command::Repair(repair)) => Some(pz_modules::cli::ModuleCommand::Repair(repair)),
+			_ => None,
 		}
 	}
 

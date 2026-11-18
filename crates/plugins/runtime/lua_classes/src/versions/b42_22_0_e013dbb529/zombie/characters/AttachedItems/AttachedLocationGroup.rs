@@ -29,12 +29,6 @@ pub fn build_over(book: &SharedAttachedBook) -> ClassDef {
 			Overload::new(params, returns, move |call| run(&book, call)),
 		));
 	};
-	method("getId", &[], "String", |book, call| {
-		let book = book.borrow();
-		Ok(book
-			.group_name(this_bits(call)?)
-			.map_or(Return::Null, |name| Return::Text(name.to_owned())))
-	});
 	method("size", &[], "int", |book, call| {
 		let size = book.borrow().size(this_bits(call)?);
 		Ok(Return::Int(size.map_or(0, |size| size as i64)))

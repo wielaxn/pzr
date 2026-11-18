@@ -1,10 +1,13 @@
 //! The variables of a character the Lua sets and reads, and the `Weapon` variable the hands give (spec timed-actions TA11, TA12; player-inventory
 //! PN2).
 
-use pz_actors::logic::weapon_type::{HeldWeapon, WEAPON_VARIABLE, weapon_type};
+use pz_actors::logic::held_hands::{
+	CAN_SHOVE_PRIMARY_VARIABLE, CAN_SHOVE_SECONDARY_VARIABLE, HandsHeld, HeldWeapon, LEFT_HAND_MASK_VARIABLE,
+	RANGED_WEAPON_VARIABLE, RIGHT_HAND_MASK_VARIABLE, WEAPON_VARIABLE, WeaponType,
+};
 use pz_actors::{CharacterVariables, HandModel};
 use pz_entities::hecs::Entity;
-use pz_items::inventory::{Hand, ItemId};
+use pz_items::inventory::Hand;
 use pz_lua::Exception;
 
 use crate::support::host::{Host, fail};
@@ -23,39 +26,35 @@ pub fn change_variables<R>(
 }
 
 /// The character's variables; a character that never had one has none set.
-pub fn variables_of(
+fn variables_of(
 	host: &Host,
 	character: Entity,
 ) -> Result<CharacterVariables, Exception> {
 	Ok(host.world()?.part(character).unwrap_or_default())
 }
 
-/// What an item contributes to the weapon type.
-fn held_weapon(
-	host: &Host,
-	item: Option<ItemId>,
-) -> Result<HeldWeapon, Exception> {
-	let Some(item) = item else {
-		return Ok(HeldWeapon::default());
-	};
-	let world = host.world()?;
-	Ok(world.items().item(item).weapon().map_or(HeldWeapon::default(), |weapon| HeldWeapon {
-		is_weapon: true,
-		two_handed: weapon.script.two_handed,
-	}))
-}
-
-/// Writes the `Weapon` variable for what the primary hand holds: the type, or cleared when it holds no weapon.
-fn write_weapon_variable(
+/// Writes the `Weapon` and `rangedWeapon` variables: the type, or cleared (and not ranged) when the primary hand holds no weapon.
+fn write_weapon_variables(
 	host: &Host,
 	character: Entity,
-	primary: HeldWeapon,
-	in_both_hands: bool,
+	weapon: Option<WeaponType>,
 ) -> Result<(), Exception> {
-	change_variables(host, character, |variables| match weapon_type(primary, in_both_hands) {
-		Some(kind) => variables.set_text(WEAPON_VARIABLE, kind),
-		None => variables.clear(WEAPON_VARIABLE),
+	change_variables(host, character, |variables| {
+		match weapon {
+			Some(kind) => variables.set_text(WEAPON_VARIABLE, kind.as_text()),
+			None => variables.clear(WEAPON_VARIABLE),
+		}
+		variables.set_flag(RANGED_WEAPON_VARIABLE, weapon.is_some_and(WeaponType::is_ranged));
 	})
+}
+
+/// The items in the character's hands.
+fn hands_of(
+	host: &Host,
+	character: Entity,
+) -> Result<HandsHeld, Exception> {
+	let inventory = host.world()?.inventory_of(character).map_err(fail)?;
+	Ok(HandsHeld::of_inventory(&host.world()?.items(), inventory))
 }
 
 /// `restoreWeaponType` and the hand setters: the weapon type from the real hands.
@@ -63,14 +62,9 @@ pub fn restore_weapon_type(
 	host: &Host,
 	character: Entity,
 ) -> Result<(), Exception> {
-	let inventory = host.world()?.inventory_of(character).map_err(fail)?;
-	let (primary, secondary) = {
-		let world = host.world()?;
-		let items = world.items();
-		(items.hand_item(inventory, Hand::Primary), items.hand_item(inventory, Hand::Secondary))
-	};
-	let held = held_weapon(host, primary)?;
-	write_weapon_variable(host, character, held, primary.is_some() && primary == secondary)
+	let hands = hands_of(host, character)?;
+	let weapon = hands.weapon_type(&host.world()?.items());
+	write_weapon_variables(host, character, weapon)
 }
 
 /// `overrideWeaponType`: the weapon type from the hand models an action shows instead of the hands.
@@ -80,10 +74,72 @@ pub fn override_weapon_type(
 	primary: &HandModel,
 	secondary: &HandModel,
 ) -> Result<(), Exception> {
-	let item = match primary {
-		HandModel::Item(item) => Some(*item),
+	let weapon = match primary {
+		HandModel::Item(item) => {
+			let both = primary == secondary;
+			HeldWeapon::of_item(&host.world()?.items().item(*item)).map(|held| held.weapon_type(both))
+		}
 		HandModel::Empty | HandModel::Named(_) => None,
 	};
-	let held = held_weapon(host, item)?;
-	write_weapon_variable(host, character, held, item.is_some() && primary == secondary)
+	write_weapon_variables(host, character, weapon)
+}
+
+/// `getVariableString`: a variable the Lua set, and for the two hand masks and the two shove flags what the hands give (spec held-items HI5,
+/// HI6): a mask a script set wins, the shove flags are always computed.
+pub fn variable_text(
+	host: &Host,
+	character: Entity,
+	name: &str,
+) -> Result<String, Exception> {
+	let variables = variables_of(host, character)?;
+	if let Some(hand) = hand_of_mask_variable(name) {
+		return Ok(hands_of(host, character)?.mask_variable(&host.world()?.items(), hand, &variables));
+	}
+	match hand_of_shove_variable(name) {
+		Some(hand) => Ok(shove_flag(host, character, hand)?.to_string()),
+		None => Ok(variables.text(name)),
+	}
+}
+
+/// `getVariableBoolean`: as [`variable_text`], the value as a flag.
+pub fn variable_flag(
+	host: &Host,
+	character: Entity,
+	name: &str,
+) -> Result<bool, Exception> {
+	match hand_of_shove_variable(name) {
+		Some(hand) => shove_flag(host, character, hand),
+		None => Ok(variable_text(host, character, name)?.eq_ignore_ascii_case("true")),
+	}
+}
+
+fn shove_flag(
+	host: &Host,
+	character: Entity,
+	hand: Hand,
+) -> Result<bool, Exception> {
+	Ok(hands_of(host, character)?.can_punch(&host.world()?.items(), hand))
+}
+
+fn hand_of_mask_variable(name: &str) -> Option<Hand> {
+	hand_named(name, RIGHT_HAND_MASK_VARIABLE, LEFT_HAND_MASK_VARIABLE)
+}
+
+fn hand_of_shove_variable(name: &str) -> Option<Hand> {
+	hand_named(name, CAN_SHOVE_PRIMARY_VARIABLE, CAN_SHOVE_SECONDARY_VARIABLE)
+}
+
+/// The hand whose variable `name` is, ignoring case.
+fn hand_named(
+	name: &str,
+	primary: &str,
+	secondary: &str,
+) -> Option<Hand> {
+	if name.eq_ignore_ascii_case(primary) {
+		Some(Hand::Primary)
+	} else if name.eq_ignore_ascii_case(secondary) {
+		Some(Hand::Secondary)
+	} else {
+		None
+	}
 }

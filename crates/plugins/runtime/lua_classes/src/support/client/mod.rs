@@ -39,6 +39,7 @@ pub mod key_binding_members;
 pub mod key_names;
 pub mod key_queries;
 pub mod list_key;
+pub mod live_camera;
 pub mod lua_callbacks;
 pub mod map_cell_limits;
 pub mod map_data_registry;
@@ -308,6 +309,9 @@ pub struct ClientState {
 	pub sprites: RefCell<SpriteBook>,
 	/// The pictures of the tile packs as masks, for the object under the pointer.
 	pub picture_masks: RefCell<crate::support::object_picker::PictureMasks>,
+	/// The camera the window runs for the played game, shared each frame; none where no window runs the game (the probe host, a test), which then
+	/// answers for a camera that follows the character with no pan at zoom 1 (registry row D484).
+	pub camera: Cell<Option<live_camera::LiveCamera>>,
 	/// The pick of a running game's pointer: the object of the map under a window point, as a Lua value. None while no game runs.
 	pub world_pick: RefCell<Option<WorldPicker>>,
 	/// The parameters of the world generator the screens set.
@@ -428,6 +432,7 @@ impl Default for ClientState {
 			map_data: RefCell::default(),
 			sprites: RefCell::default(),
 			picture_masks: RefCell::default(),
+			camera: Cell::new(None),
 			world_pick: RefCell::default(),
 			world_generation: RefCell::default(),
 			started_world: RefCell::new(None),

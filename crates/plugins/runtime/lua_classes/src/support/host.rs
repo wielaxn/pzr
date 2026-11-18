@@ -17,7 +17,7 @@ use pz_actors::headless::CharacterHost;
 use pz_actors::placement::Position;
 use pz_data_characters::character_definitions::CharacterDefinition;
 use pz_lua::{Exception, HandleBits, Return};
-use pz_world::SharedTerrain;
+use pz_world::{SharedObjectSwings, SharedTerrain};
 
 use super::accept_functions::AcceptFunctions;
 use super::attached_book::{AttachedBook, SharedAttachedBook};
@@ -25,10 +25,12 @@ use super::client::{ClientState, SharedClient};
 use super::container_lists::ContainerLists;
 use super::container_places::ContainerPlaces;
 use super::item_mod_data::ItemModData;
+use super::key_doors::KeyDoors;
 use super::location_book::{LocationBook, SharedLocationBook};
 use super::location_constants::LocationConstants;
 use super::loot::cache::LootCache;
 use super::object_book::ObjectBook;
+use super::object_highlights::ObjectHighlights;
 use super::options::{OptionBook, OptionStore};
 use super::random_seed::FIXED_RANDOM_SEED;
 use super::sound::SoundHost;
@@ -92,11 +94,15 @@ pub struct Host {
 	item_mod_data: ItemModData,
 	container_places: ContainerPlaces,
 	object_book: ObjectBook,
+	object_highlights: ObjectHighlights,
+	key_doors: KeyDoors,
 	container_lists: ContainerLists,
 	survivor_names: SurvivorNames,
 	character_mod_data: RefCell<HashMap<pz_entities::hecs::Entity, pz_lua::Table>>,
 	timed_actions: RefCell<TimedActionBook>,
 	terrain: RefCell<Option<SharedTerrain>>,
+	/// The doors the game has swinging, once a game gave them (a toggle the Lua makes starts a swing).
+	swings: RefCell<Option<SharedObjectSwings>>,
 	loot: LootCache,
 	accept_functions: AcceptFunctions,
 	me: Weak<Host>,
@@ -158,11 +164,14 @@ impl Host {
 				item_mod_data: ItemModData::default(),
 				container_places: ContainerPlaces::default(),
 				object_book: ObjectBook::default(),
+				object_highlights: ObjectHighlights::default(),
+				key_doors: KeyDoors::default(),
 				container_lists: ContainerLists::default(),
 				survivor_names: SurvivorNames::default(),
 				character_mod_data: RefCell::default(),
 				timed_actions: RefCell::default(),
 				terrain: RefCell::new(None),
+				swings: RefCell::new(None),
 				loot: LootCache::default(),
 				accept_functions: AcceptFunctions::default(),
 			}
@@ -186,6 +195,24 @@ impl Host {
 	/// The map of the game, when it has been given.
 	pub fn terrain(&self) -> Option<SharedTerrain> {
 		self.terrain.borrow().clone()
+	}
+
+	/// Gives the Lua the list of the doors the game has swinging: a toggle the Lua makes starts a swing in it.
+	pub fn set_swings(
+		&self,
+		swings: SharedObjectSwings,
+	) {
+		self.swings.replace(Some(swings));
+	}
+
+	/// Takes the list away (the game ended).
+	pub fn clear_swings(&self) {
+		self.swings.replace(None);
+	}
+
+	/// The doors swinging in the game, when the game has given the list.
+	pub fn swings(&self) -> Option<SharedObjectSwings> {
+		self.swings.borrow().clone()
 	}
 
 	/// The accept functions of containers, looked up by name at their first use.
@@ -301,6 +328,16 @@ impl Host {
 	/// The objects scripts made by name.
 	pub fn object_book(&self) -> &ObjectBook {
 		&self.object_book
+	}
+
+	/// The highlight flags and colours scripts set on objects.
+	pub fn object_highlights(&self) -> &ObjectHighlights {
+		&self.object_highlights
+	}
+
+	/// The doors players have highlighted with a key, and the test of the squares a player has seen.
+	pub fn key_doors(&self) -> &KeyDoors {
+		&self.key_doors
 	}
 
 	/// The shared world.

@@ -161,6 +161,9 @@ fn shown_several(
 				marker: Vec::new(),
 				bodies: Vec::new(),
 				weather,
+				season_tint: 0.0,
+				outlines: Default::default(),
+				zoom: 1.0,
 			});
 			setup.context.read_texture_rgba(&target, WINDOW).expect("the picture is read back")
 		})

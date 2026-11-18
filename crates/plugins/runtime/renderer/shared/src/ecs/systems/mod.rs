@@ -49,4 +49,5 @@ pub mod repaint_west_doors;
 pub mod select_cuts;
 pub mod show_canvas;
 pub mod split_missing_lists;
+pub mod swing_doors;
 pub mod work_out_sky_light;

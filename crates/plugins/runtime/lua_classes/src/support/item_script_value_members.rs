@@ -169,7 +169,8 @@ pub fn script_has_key(
 	Ok(script_key_value(c, key)?.is_some())
 }
 
-fn script_key_value(
+/// The value the item's script gives `key`, in its parsed form.
+pub fn script_key_value(
 	c: &Ctx<'_, '_>,
 	key: &str,
 ) -> Result<Option<KeyValue>, Exception> {

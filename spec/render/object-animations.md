@@ -39,7 +39,7 @@ Stock run `action_keys-20261116T101835Z-170cb7` (script `tests/oracle/player_mot
 
 ## Differences from our implementation
 
-Ours swaps the door sprite at once and draws a door as a flat sprite (objects D10; the model door is built only for the closed west door's brightness); no animation is played. The animating flag is not set (`isAnimating` not implemented). Work: task C of the list in the queue paragraph "ANIM-HELD status".
+Built 2026-11-17 (implementer, task C of "ANIM-HELD status"; roadmap log of the same day). A toggle through the shipped calls sets each door leaf swinging when its sprite has an animated model (284 sprites of the install); `isAnimating` is true for **11 updates for a standard door and 12 for a gate and a bathroom door, opening and shutting, equal to OA-M1 and OA-M2** (`crates/apps/client/tests/door_swing.rs`); the picture draws the door from its mesh at the clip's time with the open door's alpha, and the flat sprite takes over when the clip is over; the other objects keep their instant swap. Differences: the clock is fitted (0.04 clip seconds an update, D1320); pair doors use the plain pair meshes (D1321); a model-less door (garage leaf) sets no flag (D1322, OA-M3 unmeasured); the swing picture is lit like a sprite (D1323). The mesh is drawn at its own size: the 0.6667 scale of the runtime rows of `spriteModels.txt` is not applied (with it the door is 0.68 of its flat sprite's height; without it the closed north door equals its flat sprite, error 7.3 of 255, 99.8 percent covered).
 
 ## Ranges and edge cases
 

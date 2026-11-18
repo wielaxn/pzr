@@ -6,6 +6,7 @@ pub mod canvas;
 pub mod canvas_depth;
 pub mod canvas_textures;
 pub mod flagged_view;
+pub mod other_body;
 pub mod picture_request;
 pub mod picture_result;
 pub mod picture_setup;

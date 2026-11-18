@@ -13,6 +13,8 @@ use pz_actors::looks::assembly::{
 	assemble_character,
 };
 use pz_actors::looks::dressing::colour::Tint;
+use pz_actors::looks::dressing::defaults::DefaultClothing;
+use pz_actors::looks::dressing::locations::BodyLocations;
 use pz_actors::looks::dressing::make_up::{MakeUpDefinition, find_make_up, names_text};
 use pz_actors::looks::dressing::worn::WornItems;
 use pz_actors::looks::dressing::{DressSettings, Dresser};
@@ -60,18 +62,56 @@ pub fn build_player_look(
 	install: &Path,
 	choice: &LookChoice,
 ) -> Result<PlayerLook, String> {
-	let locations = lua
-		.body_locations()
-		.human()
-		.ok_or("the shipped Lua defined no Human body location group")?
-		.clone();
+	look_of_assembly(assemble_for_choice(lua, install, choice)?, install)
+}
+
+/// What dressing a person needs of the booted shipped Lua: the body locations of the Human group and the default clothing lists. Taken once, so a
+/// character can be dressed later without the Lua at hand.
+#[derive(Debug, Clone)]
+pub struct DressingData {
+	locations: BodyLocations,
+	defaults: DefaultClothing,
+}
+
+impl DressingData {
+	/// The tables the booted Lua `lua` built.
+	pub fn of(lua: &LuaHost) -> Result<DressingData, String> {
+		let locations = lua
+			.body_locations()
+			.human()
+			.ok_or("the shipped Lua defined no Human body location group")?
+			.clone();
+		Ok(DressingData {
+			locations,
+			defaults: lua.default_clothing(),
+		})
+	}
+}
+
+/// The meshes and texture layers the choice makes: the outfit's garments dressed with the fixed seed, the make-up, the hair, on the skin of the sex.
+pub fn assemble_for_choice(
+	lua: &LuaHost,
+	install: &Path,
+	choice: &LookChoice,
+) -> Result<CharacterAssembly, String> {
+	let dressing = DressingData::of(lua)?;
 	let world = AppearanceWorld::load(install)?;
-	let defaults = lua.default_clothing();
+	assemble_with(&dressing, &world, &lua.make_up_definitions(), choice)
+}
+
+/// [`assemble_for_choice`] over the tables already taken: the dressing data, the install's appearance files and the make-up table.
+pub fn assemble_with(
+	dressing: &DressingData,
+	world: &AppearanceWorld,
+	make_ups: &[MakeUpDefinition],
+	choice: &LookChoice,
+) -> Result<CharacterAssembly, String> {
+	let locations = &dressing.locations;
 	let dresser = Dresser {
 		data: &world.data,
 		scripts: &world.scripts,
-		locations: &locations,
-		defaults: &defaults,
+		locations,
+		defaults: &dressing.defaults,
 		settings: DressSettings::default(),
 	};
 	let mut rng = WorldRng::from_seed(DRESS_SEED);
@@ -79,11 +119,11 @@ pub fn build_player_look(
 		Some(outfit) => dresser.dress(outfit, choice.female, &mut rng),
 		None => WornItems::default(),
 	};
-	wear_make_up(&dresser, &lua.make_up_definitions(), &choice.make_up, &mut rng, &mut worn)?;
-	let hair_style = hair_style_of(&world, choice)?;
-	let assembly = assemble_character(&AssemblyInputs {
+	wear_make_up(&dresser, make_ups, &choice.make_up, &mut rng, &mut worn)?;
+	let hair_style = hair_style_of(world, choice)?;
+	Ok(assemble_character(&AssemblyInputs {
 		data: &world.data,
-		locations: &locations,
+		locations,
 		female: choice.female,
 		skin_index: 0,
 		has_body_hair: false,
@@ -95,8 +135,7 @@ pub fn build_player_look(
 			hair_colour: DEFAULT_HAIR_COLOUR,
 			beard_colour: DEFAULT_HAIR_COLOUR,
 		},
-	});
-	look_of_assembly(assembly, install)
+	}))
 }
 
 /// The body texture the assembly's layers make and the meshes the renderer is told.

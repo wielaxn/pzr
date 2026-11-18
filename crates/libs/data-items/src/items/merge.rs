@@ -70,7 +70,7 @@ fn apply_entry(item: &mut ItemScript, piece: &str) -> Result<(), Rejection> {
 	match convert_entry(item_key(id), value) {
 		Conversion::Value(new) => merge_value(item, id, new),
 		Conversion::Ignored => {}
-		Conversion::Attribute => add_attribute(&mut item.components, key),
+		Conversion::Attribute => add_attribute(&mut item.components, key, value),
 		Conversion::Rejected => {
 			return Err(Rejection {
 				key: key.to_owned(),

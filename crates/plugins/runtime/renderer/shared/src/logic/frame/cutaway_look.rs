@@ -576,6 +576,7 @@ mod tests {
 			door_open: false,
 			roof_overhang: false,
 			ambient_lit: false,
+			source_index: None,
 		}
 	}
 

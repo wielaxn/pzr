@@ -358,6 +358,7 @@ impl RenderRules {
 			final_pass_blends_neighbours: !on(FINAL_PASS_FILTER, false),
 			// pzr:fix Q113 zoomed pictures take one pixel of the zoom-1 picture by nearest neighbour instead of the soft stock filter when on
 			zoom_filter_is_the_stocks: !on(ZOOM_FILTER, false),
+			bodies_are_drawn_at_the_windows_scale: false,
 			// Q344 (kept in the registry) faithful.render.late-objects-zoomed-in furniture, windows and fading objects are read smoothly at the window's resolution when zoomed in by a whole number; the clean profile keeps square pixels
 			late_objects_are_smooth_when_zoomed_in: on(
 				LATE_OBJECTS_SMOOTH_ZOOMED_IN,

@@ -10,7 +10,7 @@ use pz_render_shared::gpu::GpuContext;
 use pz_render_shared::rules::RenderRules;
 
 const SHADER: &str = include_str!(concat!(env!("OUT_DIR"), "/final_pass.wgsl"));
-const SETTINGS_FLOATS: usize = 6;
+const SETTINGS_FLOATS: usize = 8;
 
 /// Where the final pass draws: the picture, the window's size, and where to put timestamps when its time is measured.
 pub struct FinalPassTarget<'a> {
@@ -18,6 +18,8 @@ pub struct FinalPassTarget<'a> {
 	pub window: (u32, u32),
 	/// The window pixels the world picture sits right of its whole pixel when it is read by nearest (zero otherwise).
 	pub phase: (i32, i32),
+	/// How far the finished picture is moved toward its own luminance, 0 to 1 (`lighting.md` Li13); 0 for a picture that is not the played game's.
+	pub season_tint: f32,
 	pub timestamps: Option<wgpu::RenderPassTimestampWrites<'a>>,
 }
 
@@ -25,6 +27,8 @@ pub struct FinalPassTarget<'a> {
 pub struct FinalPass {
 	bind_group_layout: wgpu::BindGroupLayout,
 	pipeline: wgpu::RenderPipeline,
+	/// The same pass without the blend and the curve: the world picture scaled to the window and nothing else.
+	scale_pipeline: wgpu::RenderPipeline,
 	settings: wgpu::Buffer,
 }
 
@@ -71,35 +75,14 @@ impl FinalPass {
 			bind_group_layouts: &[Some(&bind_group_layout)],
 			immediate_size: 0,
 		});
-		let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
-			label: Some("final pass pipeline"),
-			layout: Some(&layout),
-			vertex: wgpu::VertexState {
-				module: &module,
-				entry_point: Some("vertex_main"),
-				compilation_options: Default::default(),
-				buffers: &[],
-			},
-			primitive: wgpu::PrimitiveState::default(),
-			depth_stencil: None,
-			multisample: wgpu::MultisampleState::default(),
-			fragment: Some(wgpu::FragmentState {
-				module: &module,
-				entry_point: Some("fragment_main"),
-				compilation_options: Default::default(),
-				targets: &[Some(wgpu::ColorTargetState {
-					format: output_format,
-					blend: None,
-					write_mask: wgpu::ColorWrites::ALL,
-				})],
-			}),
-			multiview_mask: None,
-			cache: None,
-		});
+		let pipeline = make_pipeline(device, &module, &layout, "fragment_main", output_format);
+		let scale_pipeline =
+			make_pipeline(device, &module, &layout, "fragment_scale", output_format);
 		let settings = make_settings_buffer(context);
 		FinalPass {
 			bind_group_layout,
 			pipeline,
+			scale_pipeline,
 			settings,
 		}
 	}
@@ -119,13 +102,39 @@ impl FinalPass {
 		target: FinalPassTarget<'_>,
 		rules: &RenderRules,
 	) {
+		self.draw(context, encoder, scene, target, rules, &self.pipeline);
+	}
+
+	/// Reads the world picture and draws it scaled to the window into `output`, with no blend and no colour curve: the picture the bodies are drawn over at the
+	/// window's resolution, which `record` then takes as it is.
+	pub fn record_scale(
+		&self,
+		context: &GpuContext,
+		encoder: &mut wgpu::CommandEncoder,
+		scene: &wgpu::TextureView,
+		target: FinalPassTarget<'_>,
+		rules: &RenderRules,
+	) {
+		self.draw(context, encoder, scene, target, rules, &self.scale_pipeline);
+	}
+
+	fn draw(
+		&self,
+		context: &GpuContext,
+		encoder: &mut wgpu::CommandEncoder,
+		scene: &wgpu::TextureView,
+		target: FinalPassTarget<'_>,
+		rules: &RenderRules,
+		pipeline: &wgpu::RenderPipeline,
+	) {
 		let FinalPassTarget {
 			output,
 			window,
 			phase,
+			season_tint,
 			timestamps,
 		} = target;
-		write_settings(context, &self.settings, window, phase, rules);
+		write_settings(context, &self.settings, window, phase, season_tint, rules);
 		let bindings = context.device.create_bind_group(&wgpu::BindGroupDescriptor {
 			label: Some("final pass bindings"),
 			layout: &self.bind_group_layout,
@@ -156,7 +165,7 @@ impl FinalPass {
 			occlusion_query_set: None,
 			multiview_mask: None,
 		});
-		pass.set_pipeline(&self.pipeline);
+		pass.set_pipeline(pipeline);
 		pass.set_bind_group(0, &bindings, &[]);
 		pass.draw(0..3, 0..1);
 	}
@@ -178,6 +187,7 @@ fn write_settings(
 	buffer: &wgpu::Buffer,
 	window: (u32, u32),
 	phase: (i32, i32),
+	season_tint: f32,
 	rules: &RenderRules,
 ) {
 	let flag = |on: bool| {
@@ -194,7 +204,43 @@ fn write_settings(
 		flag(rules.zoom_filter_is_the_stocks),
 		phase.0 as f32,
 		phase.1 as f32,
+		season_tint,
+		0.0,
 	];
 	let bytes: Vec<u8> = floats.iter().flat_map(|v| v.to_le_bytes()).collect();
 	context.queue.write_buffer(buffer, 0, &bytes);
+}
+
+fn make_pipeline(
+	device: &wgpu::Device,
+	module: &wgpu::ShaderModule,
+	layout: &wgpu::PipelineLayout,
+	fragment_entry: &str,
+	output_format: wgpu::TextureFormat,
+) -> wgpu::RenderPipeline {
+	device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
+		label: Some(fragment_entry),
+		layout: Some(layout),
+		vertex: wgpu::VertexState {
+			module,
+			entry_point: Some("vertex_main"),
+			compilation_options: Default::default(),
+			buffers: &[],
+		},
+		primitive: wgpu::PrimitiveState::default(),
+		depth_stencil: None,
+		multisample: wgpu::MultisampleState::default(),
+		fragment: Some(wgpu::FragmentState {
+			module,
+			entry_point: Some(fragment_entry),
+			compilation_options: Default::default(),
+			targets: &[Some(wgpu::ColorTargetState {
+				format: output_format,
+				blend: None,
+				write_mask: wgpu::ColorWrites::ALL,
+			})],
+		}),
+		multiview_mask: None,
+		cache: None,
+	})
 }

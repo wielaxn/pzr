@@ -13,11 +13,13 @@ pub struct LungeTunables {
 	pub start_distance: f64,
 	/// The same for a sprinter (F1: 3.0 to 3.4; the middle).
 	pub sprinter_start_distance: f64,
-	/// How near a fast shambler or shambler gets before the lunge ends and the first attack starts, centre to centre (F1: 0.68, the
-	/// same number for the lunge's stop and the attack's start).
+	/// How near a fast shambler or shambler gets before the lunge ends and the first attack starts, centre to centre (ZC-RUN-1: the attack
+	/// starts at 0.683, 8 of 8 trials; F1 saw 0.68 as the stop of the lunge).
 	pub contact_distance: f64,
-	/// The same for a sprinter (F1: 0.62).
+	/// The same for a sprinter (ZC-RUN-1: 0.631, 8 of 8 trials; F1: 0.62).
 	pub sprinter_contact_distance: f64,
+	/// The same for a crawler (ZC-RUN-1: 1.001, 8 of 8 trials; the source reading of 1.3 was wrong).
+	pub crawler_contact_distance: f64,
 	/// Squares per second of a sprinter (Z2: 3.985).
 	pub sprinter_speed: f64,
 	/// Squares per second of a fast shambler (Z2: 1.523).
@@ -31,8 +33,9 @@ impl Default for LungeTunables {
 		LungeTunables {
 			start_distance: 3.43,
 			sprinter_start_distance: 3.2,
-			contact_distance: 0.68,
-			sprinter_contact_distance: 0.62,
+			contact_distance: 0.683,
+			sprinter_contact_distance: 0.631,
+			crawler_contact_distance: 1.001,
 			sprinter_speed: 3.985,
 			fast_shambler_speed: 1.523,
 			shambler_speed: 1.525,
@@ -59,7 +62,8 @@ impl LungeTunables {
 	) -> f64 {
 		match kind {
 			SpeedKind::Sprinter => self.sprinter_contact_distance,
-			_ => self.contact_distance,
+			SpeedKind::Crawler => self.crawler_contact_distance,
+			SpeedKind::FastShambler | SpeedKind::Shambler => self.contact_distance,
 		}
 	}
 
@@ -236,12 +240,82 @@ impl Default for EatTunables {
 	}
 }
 
+/// When and whether an attack's bite lands (spec `sim/zombie-catalogue.md` ZC3, ZC4, "Oracle runs": ZC-RUN-1).
+#[derive(Debug, Clone, PartialEq)]
+pub struct BiteTunables {
+	/// Seconds from the start of an attack to the update the bite lands: 33 updates at the 60 a second of the measurement (121 of 144 wounds).
+	pub delay_s: f64,
+	/// How near the target a bite must still find it (ZC3, source only: 1 square).
+	// pzr:dev D1530 the bite finds its target within 1 square (a crawler's within 1.3), the source's reading of ZC3; no run measured the reach at the bite update
+	pub reach: f64,
+	/// The same for a crawler (ZC3, source only).
+	pub crawler_reach: f64,
+	/// A zombie within this many degrees of the front of the victim is in front (the bins of the ZC-RUN-1 report: 45 either way).
+	pub front_half_angle_degrees: f64,
+	/// A zombie farther than this many degrees from the victim's front is behind it (the bins of the report: 135).
+	pub behind_from_degrees: f64,
+	/// The bite from a side still lands when a roll of 0 to 99 is at most this (ZC4, source only: 75).
+	// pzr:dev D1531 a bite from the side of a shoving player lands on a roll of 0 to 99 of at most 75, the source's three in four; 11 of 27 measured (0.25 to 0.59), unresolved
+	pub side_lands_roll_at_most: u64,
+}
+
+impl Default for BiteTunables {
+	fn default() -> Self {
+		BiteTunables {
+			delay_s: 33.0 / MEASURED_UPDATES_PER_SECOND,
+			reach: 1.0,
+			crawler_reach: 1.3,
+			front_half_angle_degrees: 45.0,
+			behind_from_degrees: 135.0,
+			side_lands_roll_at_most: 75,
+		}
+	}
+}
+
+/// The updates a second of the stock runs the attack numbers were measured at (step multiplier 0.5).
+pub const MEASURED_UPDATES_PER_SECOND: f64 = 60.0;
+
+/// What a sprinter's attack does to the one it attacks (ZC5, "Oracle runs": 8 of 8 sprinter trials; shamblers and crawlers never change it).
+/// Every number is per measured update (60 a second); the systems scale them to the update they run at.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SlowTunables {
+	/// The slow factor at the first update of the attack.
+	pub first_factor: f64,
+	/// What the factor rises by each update after that.
+	pub factor_rise: f64,
+	/// The factor stops rising here.
+	pub factor_cap: f64,
+	/// The slow timer at the first update.
+	pub first_timer: f64,
+	/// What the timer rises by each update after that.
+	pub timer_rise: f64,
+	/// The timer stops rising here.
+	pub timer_cap: f64,
+}
+
+impl Default for SlowTunables {
+	fn default() -> Self {
+		SlowTunables {
+			first_factor: 0.03,
+			factor_rise: 0.022,
+			factor_cap: 0.5,
+			first_timer: 30.8,
+			timer_rise: 0.78,
+			timer_cap: 60.0,
+		}
+	}
+}
+
 /// All the fight numbers.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FightTunables {
 	pub lunge: LungeTunables,
 	/// Seconds of one attack cycle (Z3: 1.32).
 	pub attack_cycle_s: f64,
+	pub bite: BiteTunables,
+	pub slow: SlowTunables,
+	/// A weapon hit that leaves a standing zombie alive flags it to become a crawler one time in this many (ZC13, ZC-RUN-2a: 20 of 600, one in 30 is 0.033).
+	pub crawler_flag_one_in: u64,
 	pub eat: EatTunables,
 	pub stagger: StaggerTunables,
 	pub knockdown: KnockdownTunables,
@@ -254,6 +328,9 @@ impl Default for FightTunables {
 		FightTunables {
 			lunge: LungeTunables::default(),
 			attack_cycle_s: 1.32,
+			bite: BiteTunables::default(),
+			slow: SlowTunables::default(),
+			crawler_flag_one_in: 30,
 			eat: EatTunables::default(),
 			stagger: StaggerTunables::default(),
 			knockdown: KnockdownTunables::default(),

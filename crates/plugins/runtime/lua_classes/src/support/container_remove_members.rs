@@ -1,10 +1,10 @@
 //! Taking items out of a container: `Remove`, `DoRemoveItem`, `RemoveAll`, `RemoveOneOf`, `clear` and the removals by id
 //! (spec: sim/inventory-engine.md CO4, CO5, CO9).
 
-use pz_items::inventory::{SearchScope, TextRemoval};
-use pz_lua::Return;
+use pz_items::inventory::{ContainerId, ItemId, SearchScope, TextRemoval};
+use pz_lua::{Exception, Return};
 
-use crate::support::builder::ClassBuilder;
+use crate::support::builder::{ClassBuilder, Ctx};
 use crate::support::character_events::fire_hand_changes;
 use crate::support::container_args::{owner_of_inventory, this_container};
 use crate::support::item_lists::{item_list, item_or_nil};
@@ -19,23 +19,7 @@ pub fn remove_members(b: ClassBuilder) -> ClassBuilder {
 
 fn remove_item_members(b: ClassBuilder) -> ClassBuilder {
 	b.method("Remove", &[class("InventoryItem")], "void", |c| {
-		let container = this_container(c)?;
-		let item = c.item_arg(0)?;
-		let changes = {
-			let mut world = c.host.world_mut()?;
-			if world.items().container(container).lists(item) {
-				// CO12: an item that leaves a container is aged first, in that container.
-				world.update_food_age(item);
-			}
-			world.items_mut().remove_and_release_hands(container, item)
-		};
-		if !changes.is_empty()
-			&& let Some(character) = owner_of_inventory(c, container)?
-		{
-			// CO4: a hand that let go of the item fires its event.
-			fire_hand_changes(c, character, &changes)?;
-		}
-		nothing()
+		remove_item(c, this_container(c)?, c.item_arg(0)?)
 	})
 	.method("DoRemoveItem", &[class("InventoryItem")], "void", |c| {
 		let container = this_container(c)?;
@@ -53,6 +37,30 @@ fn remove_item_members(b: ClassBuilder) -> ClassBuilder {
 		c.host.world_mut()?.items_mut().remove_all_items(container);
 		nothing()
 	})
+}
+
+/// `ItemContainer.Remove(item)` and `InventoryItem.Remove()`: the item leaves the container (aged first, CO12), and a hand of the container's owner that held
+/// it lets go and fires its event (CO4).
+pub fn remove_item(
+	c: &Ctx<'_, '_>,
+	container: ContainerId,
+	item: ItemId,
+) -> Result<Return, Exception> {
+	let changes = {
+		let mut world = c.host.world_mut()?;
+		if world.items().container(container).lists(item) {
+			// CO12: an item that leaves a container is aged first, in that container.
+			world.update_food_age(item);
+		}
+		world.items_mut().remove_and_release_hands(container, item)
+	};
+	if !changes.is_empty()
+		&& let Some(character) = owner_of_inventory(c, container)?
+	{
+		// CO4: a hand that let go of the item fires its event.
+		fire_hand_changes(c, character, &changes)?;
+	}
+	nothing()
 }
 
 fn remove_text_members(b: ClassBuilder) -> ClassBuilder {

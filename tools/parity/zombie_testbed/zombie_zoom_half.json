@@ -1,0 +1,23 @@
+{
+ "x": 10690,
+ "y": 9377,
+ "z": 0,
+ "zoom": 0.5,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "character": "body",
+ "zombies": "body",
+ "objects": [
+  {
+   "kind": "zombie",
+   "x": 10690,
+   "y": 9377,
+   "arg": "Generic01"
+  }
+ ],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "The testbed zombie standing at the middle of the player's square (the scene of the stock's r_order_zombie without the wall pieces), drawn as a body in the idle pose; zoom 0.5. Lighting off."
+}

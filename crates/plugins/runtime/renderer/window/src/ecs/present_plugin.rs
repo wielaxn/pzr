@@ -17,6 +17,9 @@ use crate::ecs::resources::game_world::GameWorld;
 use crate::ecs::resources::late::Late;
 use crate::ecs::resources::played_body_state::PlayedBodyState;
 use crate::ecs::resources::played_floor_items::PlayedFloorItems;
+use crate::ecs::resources::played_object_highlights::PlayedObjectHighlights;
+use crate::ecs::resources::played_object_swings::PlayedObjectSwings;
+use crate::ecs::resources::played_other_bodies::PlayedOtherBodies;
 use crate::ecs::resources::played_sky::PlayedSky;
 use crate::ecs::resources::played_place::PlayedCharacter;
 use crate::ecs::resources::presentation::Presentation;
@@ -27,6 +30,9 @@ use crate::ecs::systems::end_wait_lap::end_wait_lap;
 use crate::ecs::systems::follow_played_character::follow_played_character;
 use crate::ecs::systems::hide_pointer_while_aiming::hide_pointer_while_aiming;
 use crate::ecs::systems::note_floor_items::note_floor_items;
+use crate::ecs::systems::note_object_highlights::note_object_highlights;
+use crate::ecs::systems::note_object_swings::note_object_swings;
+use crate::ecs::systems::note_other_bodies::note_other_bodies;
 use crate::ecs::systems::note_world_revision::note_world_revision;
 use crate::ecs::systems::plan_aim_marker::plan_aim_marker;
 use crate::ecs::systems::present_loading::present_loading;
@@ -68,6 +74,9 @@ impl Plugin for PresentPlugin {
 		ctx.resources.insert(PlayedBodyState::default());
 		ctx.resources.insert(PlayedSky::default());
 		ctx.resources.insert(PlayedFloorItems::default());
+		ctx.resources.insert(PlayedObjectSwings::default());
+		ctx.resources.insert(PlayedObjectHighlights::default());
+		ctx.resources.insert(PlayedOtherBodies::default());
 		ctx.resources.insert(AimMarker::default());
 		ctx.resources.insert(GameWorld::default());
 		ctx.resources.insert(RunSummary::default());
@@ -88,7 +97,16 @@ impl Plugin for PresentPlugin {
 		ctx.add_system(stage, note_floor_items)
 			.after(note_world_revision)
 			.run_if(presentation_is_open);
-		ctx.add_system(stage, ask_scene).after(note_floor_items).run_if(presentation_is_open);
+		ctx.add_system(stage, note_object_swings)
+			.after(note_floor_items)
+			.run_if(presentation_is_open);
+		ctx.add_system(stage, note_object_highlights)
+			.after(note_object_swings)
+			.run_if(presentation_is_open);
+		ctx.add_system(stage, note_other_bodies)
+			.after(note_object_highlights)
+			.run_if(presentation_is_open);
+		ctx.add_system(stage, ask_scene).after(note_other_bodies).run_if(presentation_is_open);
 		ctx.add_system(stage, take_scene_messages).after(ask_scene).run_if(presentation_is_open);
 		ctx.add_system(stage, plan_aim_marker)
 			.after(take_scene_messages)

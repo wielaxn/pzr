@@ -24,7 +24,7 @@ screen element does not take it. The pages and menus take it by their own `onMou
 
 EW2. **The in-game menu does not stop the zoom.** The measured stock zooms with the Escape menu open (`escape_menu_centre`, `escape_menu_corner`).
 The owner's report that ours zooms there is therefore the stock's behaviour; a rule that the Escape menu blocks the wheel is not the stock's (open
-question for the owner, queue: ESC-WHEEL).
+question for the owner, queue: ESC-WHEEL). **Decided 2026-11-17:** the owner wants no zoom over any interface element or the Escape menu, so our player profile does not match this row on purpose: the extension `extra-no-wheel-zoom-over-interface` (registry Q346; on in `faithful-cosmetic` and `clean`, off in `faithful`, which keeps EW1 and EW2 as measured).
 
 ## The Escape key
 

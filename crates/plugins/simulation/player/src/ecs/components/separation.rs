@@ -1,6 +1,6 @@
 //! How a character takes part in the separation of characters.
 
-use pz_collision::logic::separation::PLAYER_WIDTH;
+use pz_collision::logic::separation::{PLAYER_WIDTH, ZOMBIE_WIDTH};
 
 /// How a character takes part in the separation of characters (PK10, PK11).
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -16,6 +16,13 @@ impl Separation {
 	/// A standing player.
 	pub const PLAYER: Separation = Separation {
 		width: PLAYER_WIDTH,
+		solid: true,
+		pushable: true,
+	};
+
+	/// A standing zombie (PK10: its width is 0.3).
+	pub const ZOMBIE: Separation = Separation {
+		width: ZOMBIE_WIDTH,
 		solid: true,
 		pushable: true,
 	};

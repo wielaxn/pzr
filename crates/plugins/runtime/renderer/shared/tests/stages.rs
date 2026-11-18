@@ -47,6 +47,7 @@ fn plan_chooses_the_cuts_lists_the_sprites_places_them_and_orders_them() {
 			"choose_squares",
 			"raw_square_lists",
 			"load_sprites",
+			"swing_doors",
 			"model_gates",
 			"repaint_west_doors",
 			"cut_walls_down",

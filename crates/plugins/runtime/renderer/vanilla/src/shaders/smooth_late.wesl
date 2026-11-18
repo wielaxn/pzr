@@ -2,18 +2,17 @@
 // windows, whatever fades): those are read with a smooth filter at the window's resolution, over the ground beneath them
 // (spec/render/edges-and-shadows.md E3a, E4; the stock's frames at zoom 0.5 and 0.25). The output goes through the final pass at the window's size.
 
-// The world picture of the part (the late sprites and any body in it), the same before the bodies were drawn over it, and the late layer: the
-// colour of the late sprites that cover a pixel, premultiplied by their alpha, with their alpha in the fourth channel.
+// The world picture of the part (the late sprites in it) and the late layer: the colour of the late sprites that cover a pixel, premultiplied by
+// their alpha, with their alpha in the fourth channel.
 @group(0) @binding(0) var world: texture_2d<f32>;
-@group(0) @binding(1) var before_bodies: texture_2d<f32>;
-@group(0) @binding(2) var late: texture_2d<f32>;
+@group(0) @binding(1) var late: texture_2d<f32>;
 
 struct Settings {
     window: vec2<f32>,
     // the window pixels the picture sits right of its whole pixel
     phase: vec2<f32>,
 }
-@group(0) @binding(3) var<uniform> settings: Settings;
+@group(0) @binding(2) var<uniform> settings: Settings;
 
 // A late texel at least this opaque hides what lies under it, so the ground there cannot be told from the picture.
 const HIDES_GROUND: f32 = 0.98;
@@ -47,10 +46,6 @@ fn fragment_main(@builtin(position) position: vec4<f32>) -> @location(0) vec4<f3
     let source = (position.xy + settings.phase) * scale;
     let nearest = clamped(vec2<i32>(floor(source)));
     let picture = textureLoad(world, nearest, 0);
-    if (any(picture.rgb != textureLoad(before_bodies, nearest, 0).rgb)) {
-        // a body is drawn here: it stays as drawn
-        return vec4<f32>(picture.rgb, 1.0);
-    }
     // the late layer read bilinearly (premultiplied colour and alpha interpolated together, which is the stock's weighting of colour by alpha)
     let corner = source - vec2<f32>(0.5);
     let first = vec2<i32>(floor(corner));

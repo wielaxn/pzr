@@ -76,6 +76,7 @@ field below with the same defaults. A field it cannot honour yet is reported in 
 | `vis` | `{radius, zmin?, zmax?}`, absent | List every square within `radius` of the player (levels default to the scene's `z`) in the sidecar |
 | `phases` | list, empty | Variants of the scene, one output each (below) |
 | `debug_options` | `{name: bool}`, empty | Game debug options. Our renderer understands two: the lighting-off option and the vision-polygon-drawn option (their keys are in the scene files under `tools/oracle/screen_scenes`, for example `r_furn_pairs.json`); any other name is listed in `unsupported` |
+| `character`, `zombies` | `body` (also `capsule` for `character`), absent | Our renderer only; the stock ignores them. `character` draws the played character through the canvas path; `zombies: "body"` draws each `zombie` object as a body over the held canvas (registry D1506): a man in the look file `look_zombie_<outfit>.txt` and `.rgba` of the folder `PZR_LOOK_DIR` (default `.local/renders/looks`; the client test `zombie_look` writes them with `PZR_LOOK_DUMP`), facing the viewer, in the first instant of the idle clip, with the ground shadow. Both keys are needed for a scene with the player hidden, as the offscreen tool draws character scenes through the canvas path |
 
 `z` of an object, probe or tile defaults to the scene `z`.
 

@@ -304,6 +304,12 @@ impl Shot {
 		}
 	}
 
+	/// Whether the scene draws its `zombie` objects as bodies (scene key `zombies`: `body`): each stands at its place in the canvas path's window
+	/// pass, dressed by the look files the offscreen tool is given, in the idle pose.
+	pub fn zombies_drawn(&self) -> bool {
+		self.scene_keys.get("zombies").and_then(Value::as_str) == Some("body")
+	}
+
 	/// Whether the character is in this shot's picture: its scene draws one and the player is visible.
 	pub fn character_is_shown(&self) -> bool {
 		self.character_drawing().is_some() && self.settings.player == PlayerMode::Visible
@@ -406,6 +412,14 @@ mod tests {
 		assert_eq!(scene["facing"], "S");
 		assert_eq!(scene["shot_name"], "r__wide");
 		assert_eq!(scene["resolution"], "1280x720");
+	}
+
+	#[test]
+	fn a_scene_draws_its_zombies_as_bodies_only_when_it_says_so() {
+		let drawn = SceneFile::parse(r#"{"zombies": "body", "phases": [{"name": "a"}]}"#, "z").unwrap().shots();
+		assert!(drawn[0].zombies_drawn());
+		let plain = SceneFile::parse(r#"{"phases": [{"name": "a"}]}"#, "z").unwrap().shots();
+		assert!(!plain[0].zombies_drawn());
 	}
 
 	#[test]

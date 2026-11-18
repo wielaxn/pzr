@@ -12,6 +12,7 @@ pub mod interpolation;
 pub mod last_two_poses;
 pub mod live_options;
 pub mod options;
+pub mod other_bodies;
 pub mod pointer_hiding;
 pub mod present_times;
 pub mod renderer_kind;

@@ -13,6 +13,8 @@ mod lamp_sources;
 mod level_facts;
 mod light_cache;
 mod live_climate;
+mod object_outline;
+mod object_tint;
 mod seen_squares;
 pub mod sky;
 mod sprite_light;
@@ -23,6 +25,11 @@ mod ported;
 pub use lamp_sources::{LampRules, ROOM_LIGHT, SwitchStates, lamp_light, room_starts_lit};
 pub use level_facts::LevelFacts;
 pub use live_climate::LiveClimate;
+pub use object_outline::{
+	OUTLINE_MIX, OUTLINE_OFFSET, OUTLINE_REACH, ObjectOutline, drawn_outline_colour, outline_profile,
+	silhouette_mark,
+};
+pub use object_tint::{ObjectTint, TINT_MIX, TINT_OFFSET, TINT_SHIFT, tinted_pixel};
 pub use light_cache::{
 	DEFAULT_LIGHT_FPS, KeptLights, LightInputs, LightRate, MarkedFor, is_due_for_marking,
 	with_pan_margin,

@@ -12,7 +12,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 
-use pz_render_shared::character_model::{BodyModel, SkinPalette, shadow_corners};
+use pz_render_shared::character_model::{BodyModel, ShadowCorner, SkinPalette, shadow_corners};
 use pz_render_shared::frame::KEY_RANGE;
 use pz_render_shared::gpu::GpuContext;
 use pz_render_shared::types::posed_body::PosedBody;
@@ -27,8 +27,8 @@ const SHADER: &str = include_str!(concat!(env!("OUT_DIR"), "/character.wgsl"));
 const VERTEX_BYTES: u64 = 64;
 /// The skin palette of the shader (`pz-skeleton::SKIN_PALETTE_SIZE` matrices of 16 floats).
 const PALETTE_BYTES: u64 = 60 * 64;
-/// The body uniform: seven vectors, ten for the lights and the offscreen origin, four floats each.
-const BODY_FLOATS: usize = (7 + 10 + 1) * 4;
+/// The body uniform: seven vectors, ten for the lights, the offscreen origin and the map to the canvas, four floats each.
+const BODY_FLOATS: usize = (7 + 10 + 2) * 4;
 /// The character's alpha when it is not fading (`models-scene.md` MS16 fades it; the fade is a later task).
 const OPAQUE: f32 = 1.0;
 /// The light on a body until the character lighting exists (`models-materials.md` MM15): ambient 1, no lamps, so every surface shows its texture's colour.
@@ -75,6 +75,24 @@ pub struct MeshDraw<'a> {
 	pub hue: f32,
 }
 
+/// How the picture a body is drawn into maps to the world picture its depth and late layers are read in, when the picture is the window's and the world
+/// picture is smaller (zoomed in): the body is drawn at the window's resolution and still hidden by the sprites of the world picture under each pixel.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PictureScale {
+	/// Pixels of the target picture to a pixel of the world picture: the reciprocal of the zoom (1: the body is drawn into the world picture itself).
+	pub magnification: f32,
+	/// The target pixels the world picture sits right of its whole pixel: a target pixel reads the world pixel under it once the picture is moved by this.
+	pub phase: (f32, f32),
+}
+
+impl PictureScale {
+	/// The body is drawn into the world picture itself.
+	pub const NONE: PictureScale = PictureScale {
+		magnification: 1.0,
+		phase: (0.0, 0.0),
+	};
+}
+
 /// The light on a body: the ambient colour and the five lights, each a direction in the model's frame and a colour (`models-materials.md` MM14, MM15).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct BodyLighting {
@@ -103,17 +121,21 @@ pub struct BodyDraw<'a> {
 	/// Whether the body meets the late sprites' layers of a canvas.
 	pub meets_late_layers: bool,
 	pub lighting: BodyLighting,
+	/// How a pixel of the picture maps to the pixel of the canvas its depth is read at.
+	pub scale: PictureScale,
 	/// The shadow on the ground, laid before the body; `None`: none.
 	pub shadow: Option<ShadowDraw<'a>>,
 }
 
 impl<'a> BodyDraw<'a> {
-	/// The draw of a posed body in a picture whose depths are counted from `smallest_key`, tested against the depth that starts at `depth_origin`.
+	/// The draw of a posed body in a picture whose depths are counted from `smallest_key`, tested against the depth that starts at `depth_origin`,
+	/// at the place `scale` says the picture is to the world picture.
 	pub fn of(
 		body: &'a PosedBody,
 		smallest_key: i32,
 		depth_origin: (u32, u32),
 		meets_late_layers: bool,
+		scale: PictureScale,
 	) -> BodyDraw<'a> {
 		BodyDraw {
 			meshes: body
@@ -126,28 +148,69 @@ impl<'a> BodyDraw<'a> {
 					hue: mesh.hue,
 				})
 				.collect(),
-			rows: body.placement.rows(smallest_key),
-			area: (
-				(body.placement.feet_pixel.0 - body.footprint.extent.half_width as f32) as i32,
-				(body.placement.feet_pixel.1 - body.footprint.extent.above_feet as f32) as i32,
-				2 * body.footprint.extent.half_width,
-				body.footprint.extent.above_feet + body.footprint.extent.below_feet,
-			),
+			rows: scaled_rows(body.placement.rows(smallest_key), scale),
+			area: scaled_area(body, scale),
 			depth_origin,
 			meets_late_layers,
 			lighting: BodyLighting::FULL_AMBIENT,
+			scale,
 			shadow: body.shadow.as_ref().map(|shadow| ShadowDraw {
 				texture: &shadow.texture,
-				corners: shadow_corners(
-					&body.placement,
-					shadow.reach,
-					shadow.height_levels,
-					smallest_key,
+				corners: scaled_corners(
+					shadow_corners(&body.placement, shadow.reach, shadow.height_levels, smallest_key),
+					scale,
 				),
 				strength: shadow.strength,
+				scale,
 			}),
 		}
 	}
+}
+
+/// The map from a body point to (pixel x, pixel y, key) with the pixels counted in the target picture: the pixels of the world picture times the magnification.
+fn scaled_rows(
+	mut rows: [[f32; 4]; 3],
+	scale: PictureScale,
+) -> [[f32; 4]; 3] {
+	for row in &mut rows[..2] {
+		for value in row.iter_mut() {
+			*value *= scale.magnification;
+		}
+	}
+	rows
+}
+
+/// The rectangle of the target picture the body can reach: its footprint's, which is given in world pixels, times the magnification (a pixel wider each way).
+fn scaled_area(
+	body: &PosedBody,
+	scale: PictureScale,
+) -> (i32, i32, u32, u32) {
+	let extent = &body.footprint.extent;
+	let m = scale.magnification;
+	if m == 1.0 {
+		return (
+			(body.placement.feet_pixel.0 - extent.half_width as f32) as i32,
+			(body.placement.feet_pixel.1 - extent.above_feet as f32) as i32,
+			2 * extent.half_width,
+			extent.above_feet + extent.below_feet,
+		);
+	}
+	let left = ((body.placement.feet_pixel.0 - extent.half_width as f32) * m).floor() as i32 - 1;
+	let top = ((body.placement.feet_pixel.1 - extent.above_feet as f32) * m).floor() as i32 - 1;
+	let width = (2.0 * extent.half_width as f32 * m).ceil() as u32 + 3;
+	let height = ((extent.above_feet + extent.below_feet) as f32 * m).ceil() as u32 + 3;
+	(left, top, width, height)
+}
+
+fn scaled_corners(
+	mut corners: [ShadowCorner; 4],
+	scale: PictureScale,
+) -> [ShadowCorner; 4] {
+	for corner in &mut corners {
+		corner.place.x *= scale.magnification;
+		corner.place.y *= scale.magnification;
+	}
+	corners
 }
 
 /// Where and against what a list of bodies is drawn into a picture.
@@ -161,6 +224,8 @@ pub struct BodyPlace<'a> {
 	pub region: Option<PixelRegion>,
 	/// `None`: the bodies meet the depth the picture was drawn with; `Some`: another depth, the sprites' of the canvas the picture is a part of.
 	pub tiles: Option<TileDepth<'a>>,
+	/// What the picture is to the world picture the bodies' depth is read in.
+	pub scale: PictureScale,
 }
 
 /// Draws posed bodies into a picture of `size`, all of it or its region: the step between the two halves of the world pass, or the bodies a window
@@ -178,7 +243,7 @@ pub fn draw_bodies(
 	let meets_late_layers = place.tiles.is_some_and(|tiles| tiles.late.is_some());
 	let draws: Vec<BodyDraw<'_>> = bodies
 		.iter()
-		.map(|body| BodyDraw::of(body, place.smallest_key, depth_origin, meets_late_layers))
+		.map(|body| BodyDraw::of(body, place.smallest_key, depth_origin, meets_late_layers, place.scale))
 		.collect();
 	pass.record(
 		context,
@@ -225,8 +290,9 @@ fn body_rect(
 	Some(rect)
 }
 
-/// Samples a pixel the body is drawn with before they are resolved: the edges of the body blend as the stock's do (measured on the stock frames: about
-/// two and a half times as many partly covered pixels along the silhouette as a drawing with one sample gives).
+/// Samples a pixel the body is drawn with before they are resolved: the inside of the body is smooth where meshes overlap, and the silhouette is cut at half
+/// covered (`character/composite.wesl`), hard as the stock's is.
+// pzr:dev D1291 the body's silhouette is cut where half of four samples cover a pixel and its inside is resolved from the four, where the stock's way of drawing a hard silhouette is not known
 const SAMPLES: u32 = 4;
 /// The format of the body's samples: premultiplied colour, and the depth key relative to the feet with the share of samples covered (16-bit floats resolve).
 const KEY_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rgba16Float;
@@ -916,6 +982,7 @@ fn body_bytes(
 		body.depth_origin.0 as f32,
 		body.depth_origin.1 as f32,
 	]);
+	floats.extend_from_slice(&[1.0 / body.scale.magnification, 1.0 / body.scale.magnification, body.scale.phase.0, body.scale.phase.1]);
 	floats.iter().flat_map(|f| f.to_le_bytes()).collect()
 }
 

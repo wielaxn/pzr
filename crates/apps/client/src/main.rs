@@ -30,6 +30,12 @@ fn main() -> ExitCode {
 			return ExitCode::SUCCESS;
 		}
 		Job::ListSettings => return print_settings(&args),
+		Job::ModuleCommand => {
+			return match args.module_command() {
+				Some(command) => pz_modules::cli::run_command(command, "pz-client"),
+				None => ExitCode::from(2),
+			};
+		}
 		Job::Window => {}
 	}
 	let client = match args.into_run() {

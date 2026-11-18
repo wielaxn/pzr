@@ -10,6 +10,8 @@ use pz_actors::combat::zombie_wound::ZombieWoundKind;
 use pz_entities::hecs::Entity;
 use pz_world::SquarePos;
 
+use crate::logic::fight::bite::BiteVerdict;
+
 /// A weapon hit on a zombie, as the attacker's client reports it.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct HitReport {
@@ -139,6 +141,18 @@ pub enum FightEvent {
 		victim: Entity,
 		part: BodyPart,
 		kind: ZombieWoundKind,
+	},
+	/// A zombie's bite landed on its target, a measured time after its attack started. The wound it would make is the client's to decide (a
+	/// `LandingReport` with the part and the worn defense); the fight makes none by itself.
+	BiteLanded {
+		zombie: Entity,
+		victim: Entity,
+	},
+	/// A zombie's bite did not land, for this reason.
+	BiteStopped {
+		zombie: Entity,
+		victim: Entity,
+		why: BiteVerdict,
 	},
 	/// A thump asked the world to take health from a door or window.
 	Thumped {

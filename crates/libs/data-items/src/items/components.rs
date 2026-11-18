@@ -95,6 +95,8 @@ pub struct Component {
 	pub settings: Vec<(String, String)>,
 	/// Attributes: `(key text as written, canonical name)` in the order they were added.
 	pub attributes: Vec<(String, &'static str)>,
+	/// Attributes: the value text each attribute key was last given, by canonical name.
+	pub attribute_values: Vec<(&'static str, String)>,
 	/// Fluid container: how many initial fluids the `Fluids` blocks list.
 	pub initial_fluids: u32,
 	/// Fluid container: the value of each `fluid` entry as written (`Water:1.0`, `HairDye:1.0:0.1:0.09:0.08`), in the order read.
@@ -112,6 +114,7 @@ impl Component {
 			kind,
 			settings: Vec::new(),
 			attributes: Vec::new(),
+			attribute_values: Vec::new(),
 			initial_fluids: 0,
 			initial_fluid_entries: Vec::new(),
 			menu_entries: 0,
@@ -126,6 +129,15 @@ impl Component {
 			.iter()
 			.find(|(k, _)| k.eq_ignore_ascii_case(key))
 			.map(|(_, v)| v.as_str())
+	}
+
+	/// The number an attribute key was given, by canonical name (`Sharpness`, `HeadCondition`); `None` when the key was not given or is no number.
+	pub fn attribute_number(
+		&self,
+		name: &str,
+	) -> Option<f32> {
+		let (_, value) = self.attribute_values.iter().find(|(known, _)| *known == name)?;
+		read_number(value)
 	}
 
 	/// Attribute names in the order Lua lists them (C4: hash-table order of the written key text).
@@ -162,12 +174,15 @@ fn component_of(components: &mut Vec<Component>, kind: ComponentKind) -> &mut Co
 }
 
 /// C4: an attribute key creates the attributes component and adds its attribute (with `TimesHeadRepaired`
-/// after `HeadCondition`). Unknown spellings are not attributes.
-pub fn add_attribute(components: &mut Vec<Component>, written_key: &str) {
+/// after `HeadCondition`). Unknown spellings are not attributes. The value text is kept for the weapons' readers; a later definition of the key
+/// replaces it.
+pub fn add_attribute(components: &mut Vec<Component>, written_key: &str, value: &str) {
 	let Some(name) = canonical_attribute(written_key) else {
 		return;
 	};
-	let attributes = &mut component_of(components, ComponentKind::Attributes).attributes;
+	let component = component_of(components, ComponentKind::Attributes);
+	keep_attribute_value(&mut component.attribute_values, name, value);
+	let attributes = &mut component.attributes;
 	add_attribute_once(attributes, written_key, name);
 	if name == "HeadCondition" {
 		add_attribute_once(
@@ -175,6 +190,17 @@ pub fn add_attribute(components: &mut Vec<Component>, written_key: &str) {
 			ATTRIBUTE_ADDED_WITH_HEAD_CONDITION,
 			ATTRIBUTE_ADDED_WITH_HEAD_CONDITION,
 		);
+	}
+}
+
+fn keep_attribute_value(
+	values: &mut Vec<(&'static str, String)>,
+	name: &'static str,
+	value: &str,
+) {
+	match values.iter_mut().find(|(known, _)| *known == name) {
+		Some((_, kept)) => *kept = value.to_owned(),
+		None => values.push((name, value.to_owned())),
 	}
 }
 

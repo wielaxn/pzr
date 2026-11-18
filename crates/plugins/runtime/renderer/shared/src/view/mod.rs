@@ -26,7 +26,7 @@ pub use frame_maker::FrameMaker;
 pub use painter::{
 	CANVAS_DEPTH_FORMAT, CANVAS_FORMAT, CANVAS_LAYERS, PixelRegion, WorldPainter,
 	canvas_colour_view, canvas_depth_description, canvas_description, canvas_floor_view,
-	canvas_late_colour_view, canvas_late_depth_view, make_canvas_textures,
+	canvas_late_colour_view, canvas_late_depth_view, canvas_outline_view, make_canvas_textures,
 };
 pub use target::RenderTarget;
 pub use traits::{RenderError, RenderView};

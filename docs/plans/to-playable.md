@@ -83,7 +83,7 @@ Steps below are in the order of the slice above. Marks as in milestones: done, p
 - **HUD: partial.** The inventory and loot windows draw rows with icons and a drag moves items; the character creation screens and the character window's Info tab draw the 3D preview; wearing and taking off show on the body. The clock, moodles, health panel and action bar are not drawn.
 - **In progress and not counted:** INV-STACK, KEYRING-3, TRASH-TAKE, INV-LOCK (started 2026-11-15); open bug VIDEO-BROKEN (no video plays; not started).
 - **Phase 1 items 5 and 6 (lighting, weather):** lighting partial (C3); weather specified (W1 to W12), not built.
-- **Phase 3 (zombies, fight, body):** not started in the live game; waits for the owner's go.
+- **Phase 3 (zombies, fight, body):** not started in the live game; waits for the owner's go. 2026-11-17 (owner go, after the weapons): the smallest slice of item 10 is in the debug game only: placed zombies that move (wander, sight, the player's footsteps, chase along routes, drawn walking; no attack, bite, infection, population, respawn or reanimation: queue ZOMBIE-MOVE).
 
 Dependencies and what parallelises: S0 first (everything needs a live world); S1 and the research for S3 to S4 (RG-17, RG-21 to 24, RG-28 to 31, and the stock capture of the context menu entries) can run during S0; S2 follows S1; S3 and S4 follow S2. Zombies, the body and the fight are not in this slice (they follow, as in phase 3 above), so the slice has a calm world; the stock's zombie population can be switched off for it.
 

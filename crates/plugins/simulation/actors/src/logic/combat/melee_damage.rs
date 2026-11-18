@@ -145,7 +145,7 @@ pub fn zombie_health_loss(relayed_damage: f32) -> f32 {
 #[cfg(test)]
 mod tests {
 	use super::*;
-	use pz_items::weapon::WeaponSkill;
+	use pz_items::weapon::{SwingKind, WeaponSkill};
 
 	fn bat() -> WeaponScript {
 		WeaponScript {
@@ -158,6 +158,7 @@ mod tests {
 			always_knockdown: false,
 			ranged: false,
 			skill: WeaponSkill::Blunt,
+			swing: SwingKind::Other,
 		}
 	}
 

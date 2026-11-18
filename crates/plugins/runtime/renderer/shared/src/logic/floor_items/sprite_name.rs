@@ -39,6 +39,7 @@ pub fn floor_item_from_name(
 		offset: (x, y),
 		height,
 		turn_degrees: turn,
+		highlight: None,
 	})
 }
 
@@ -54,6 +55,7 @@ mod tests {
 			offset: (0.7214, 0.679),
 			height: 0.302,
 			turn_degrees: 123.46,
+			highlight: None,
 		};
 		let back =
 			floor_item_from_name(&floor_item_name(&item), (1, 2, 0)).expect("a floor item name");

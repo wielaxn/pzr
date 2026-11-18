@@ -425,8 +425,8 @@ fn the_three_script_requests_and_the_data_sets_are_answered_from_the_content() {
 	rig.admit();
 	let iso = rig.send(ids::ISO_REGION_REQUEST, &[]);
 	assert_eq!(ids_of(&iso), vec![ids::ISO_REGION_DATA; 2]);
-	assert_eq!(rig.send(ids::RADIO_DATA_REQUEST, &[])[0].body, vec![9; 20]);
-	assert_eq!(rig.send(ids::FISHING_DATA_REQUEST, &[])[0].body, vec![8; 16]);
+	assert_eq!(rig.send(ids::RADIO_DATA_REQUEST, &[])[0].body, synthetic::radio_data());
+	assert_eq!(rig.send(ids::FISHING_DATA_REQUEST, &[])[0].body, synthetic::fishing_data());
 	let ask = |set| {
 		Message::DataRequest(DataRequest {
 			kind: TYPE_REQUEST,
@@ -601,7 +601,7 @@ fn chunks_with_recorded_state_get_it_and_the_others_get_nothing() {
 	let answered =
 		rig.send_message(ids::CHUNK_STATE_REQUEST, &Message::ChunkObjectStateRequest(request));
 	assert_eq!(ids_of(&answered), vec![ids::CHUNK_STATE_REPLY]);
-	assert_eq!(answered[0].body, vec![0, 12, 0, 25, 9, 9]);
+	assert_eq!(answered[0].body, vec![0, 12, 0, 25, 0xff, 0xff]);
 }
 
 #[test]
@@ -628,7 +628,7 @@ fn requests_that_need_a_world_are_listed_as_unanswered() {
 		(51, vec![0, 0]),
 		(61, vec![0; 8]),
 		(134, vec![0; 16]),
-		(297, vec![0; 4]),
+		(297, vec![0; 5]),
 		(301, vec![0; 14]),
 		(198, vec![0xFF, 0, 1, b'm', 0, 1, b'c', 0]),
 		(144, vec![0xFF, 2, 0, 1, b's', 0, 1, b'c', 0]),

@@ -5,7 +5,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use pz_audio::MusicMarker;
-use pz_lua_api::{ClientStart, InterfaceAudio, LuaHost, ProcessExit, Screen};
+use pz_camera::ecs::resources::frame::{CameraFrame, CameraMode};
+use pz_lua_api::{ClientStart, InterfaceAudio, LiveCamera, LuaHost, ProcessExit, Screen};
 use pz_options::{ClientOptionsStore, StockKeyBinding, StockKeyBindings};
 use pz_render_shared::types::preview_scene::PreviewScene;
 use pz_render_ui::{ElementId, HostInput, InterfaceTextures, PointerMode, UiFrame};
@@ -447,6 +448,22 @@ impl MenuFrames for LuaMenu {
 
 	fn wheel_taken(&self) -> bool {
 		self.host.wheel_taken()
+	}
+
+	fn pointer_over_interface(&self) -> bool {
+		self.host.pointer_over_interface()
+	}
+
+	fn share_camera(
+		&mut self,
+		camera: &CameraFrame,
+	) {
+		let live = (camera.mode == CameraMode::Stock).then_some(LiveCamera {
+			offsets: camera.offsets,
+			pan: camera.pan,
+			zoom: camera.zoom,
+		});
+		self.host.share_camera(live);
 	}
 
 	fn pointer_mode(&self) -> PointerMode {

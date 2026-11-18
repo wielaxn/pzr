@@ -4,6 +4,7 @@ use pz_lua::Return;
 
 use crate::support::builder::{ClassBuilder, object_or_nil};
 use crate::support::container_args::owner_of_inventory;
+use crate::support::container_remove_members::remove_item;
 use crate::support::floor_members::world_item;
 use crate::support::item_calls::{read_item, text_or_nil, this_item};
 use crate::support::params::{BOOLEAN, FLOAT, INT, TEXT, nothing};
@@ -82,6 +83,13 @@ fn place_members(b: ClassBuilder) -> ClassBuilder {
 		let container = read_item(c, |item| item.container())?;
 		let world = c.host.world()?;
 		Ok(container.map_or(Return::Null, |id| c.host.object(&world, Target::Container(id))))
+	})
+	.method("Remove", &[], "void", |c| {
+		let item = this_item(c)?;
+		match read_item(c, |item| item.container())? {
+			Some(container) => remove_item(c, container, item),
+			None => nothing(),
+		}
 	})
 	.method("getOutermostContainer", &[], "ItemContainer", |c| {
 		let item = this_item(c)?;

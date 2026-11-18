@@ -225,7 +225,7 @@ fn every_command_has_help_of_its_own() {
 }
 
 /// The commands of the client, as `pzr` alone lists them.
-const COMMANDS: &[&str] = &["play", "view", "connect", "credits", "script", "settings"];
+const COMMANDS: &[&str] = &["play", "view", "connect", "credits", "script", "settings", "modules", "repair"];
 
 /// The flags `pzr --help` and the help of each command list (option lines of the long help) and the rows of
 /// `spec/ui/command-line-ours.tsv` for this program, with their fates (spec CL54, CL57 (e); `cargo xtask check-cli` makes the same check

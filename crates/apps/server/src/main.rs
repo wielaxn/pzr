@@ -9,8 +9,15 @@ use pz_time::Signals;
 
 fn main() -> ExitCode {
 	let args = Args::parse();
-	if args.job() == Job::ListSettings {
-		return print_settings(&args);
+	match args.job() {
+		Job::ListSettings => return print_settings(&args),
+		Job::ModuleCommand => {
+			return match args.module_command() {
+				Some(command) => pz_modules::cli::run_command(command, "pz-server"),
+				None => ExitCode::from(2),
+			};
+		}
+		Job::Serve => {}
 	}
 	let options = match args.into_options() {
 		Ok(options) => options,

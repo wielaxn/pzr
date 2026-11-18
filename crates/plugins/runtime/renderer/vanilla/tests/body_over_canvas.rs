@@ -138,6 +138,9 @@ fn over_the_canvas_drawn(
 		marker: Vec::new(),
 		bodies,
 		weather: None,
+		season_tint: 0.0,
+		outlines: Default::default(),
+		zoom: 1.0,
 	});
 	context.read_texture_rgba(&target, WINDOW).expect("the picture is read back")
 }

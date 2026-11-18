@@ -59,14 +59,6 @@ impl AttachedBook {
 		object(GROUP_CLASS, at as u64)
 	}
 
-	/// The name of the group a group object names.
-	pub fn group_name(
-		&self,
-		group: HandleBits,
-	) -> Option<&str> {
-		self.groups.get(group.raw as usize).map(|group| group.name.as_str())
-	}
-
 	/// The object of a location of the group; the same name gives the same object.
 	pub fn location_object(
 		&mut self,

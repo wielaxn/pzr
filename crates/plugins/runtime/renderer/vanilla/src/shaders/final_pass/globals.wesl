@@ -12,6 +12,9 @@ struct Settings {
     // pixels at the exact camera, to the window's pixel.
     phase_x: f32,
     phase_y: f32,
+    // How far the finished picture is moved toward its own luminance (Li13: the climate's desaturation times its daylight strength).
+    season_tint: f32,
+    spare: f32,
 }
 
 @group(0) @binding(0) var scene: texture_2d<f32>;

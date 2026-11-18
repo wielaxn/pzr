@@ -118,10 +118,12 @@ fn draws_under(
 	let Some(place) = masks.place_of(install, name) else {
 		return false;
 	};
-	let corner = view.screen_of(at.x as f32, at.y as f32, at.z as f32);
+	// the sprite's frame is placed in the picture's units, and the pointer is turned into the same units: a pixel of the screen is `zoom` units wide
+	let corner = CameraView::units_of(at.x as f32, at.y as f32, at.z as f32);
 	let left = corner.0 - FRAME_LEFT_UNITS + place.offset.0 as f32;
 	let top = corner.1 - FRAME_TOP_UNITS + place.offset.1 as f32;
-	let pixel = ((point.0 - left).floor() as i32, (point.1 - top).floor() as i32);
+	let under = view.units_under(point);
+	let pixel = ((under.0 - left).floor() as i32, (under.1 - top).floor() as i32);
 	masks.draws(install, name, pixel)
 }
 

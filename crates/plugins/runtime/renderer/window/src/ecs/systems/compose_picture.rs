@@ -68,6 +68,7 @@ pub fn compose_picture(
 	presentation.needs_showing = true;
 	summary.draw_seconds += started.elapsed().as_secs_f64();
 	summary.frames_drawn += 1;
+	summary.pictures_composed += 1;
 	laps.0.lap("compose");
 	if timing.0.is_some() {
 		composer.context.wait_until_idle();

@@ -40,6 +40,7 @@ pub fn hold_canvas(
 	};
 	job.watch.lap(step);
 	held.drawn += 1;
+	let kept_outlines = held.held.as_ref().filter(|_| !whole).map(|kept| kept.canvas.outlines);
 	let canvas = Canvas {
 		number: held.drawn,
 		texture: job.texture,
@@ -49,6 +50,7 @@ pub fn hold_canvas(
 		}),
 		area: job.area,
 		whole,
+		outlines: frame.outlines().or(kept_outlines.unwrap_or_default()),
 		weather: frame.weather,
 	};
 	held.held = Some(HeldCanvas {

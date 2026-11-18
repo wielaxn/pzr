@@ -29,16 +29,24 @@ pub use ecs::resources::fight_reports::{
 };
 pub use ecs::resources::noise_queue::NoiseQueue;
 pub use ecs::resources::population::Population;
-pub use logic::fight::state::{Downed, Fight, FightState, ZombieBody};
+pub use logic::fight::attack_outcome::AttackOutcome;
+pub use logic::fight::bite::{BiteVerdict, Side};
+pub use logic::fight::slow::AttackSlow;
+pub use logic::fight::state::{Downed, Fight, FightState, LastHit, ZombieBody};
 pub use logic::fight::thump::ThumpTarget;
 pub use logic::fight::tunables::FightTunables;
+pub use logic::held_down::HeldDown;
+pub use logic::inert::Inert;
+pub use logic::no_attack::NoAttack;
 pub use logic::mind::{Goal, Mind, Phase, ZombieState};
 pub use logic::new_zombie::{ZombieBundle, new_zombie};
 pub use logic::route::{
 	CrossingKind, RouteDesk, RouteTicket, WalkedRoute, classify_crossing, piece_between,
 };
 pub use logic::sound::{Sound, SoundSource};
+pub use logic::shoving::Shoving;
 pub use logic::stats::{AcuityOption, SpeedKind, SpeedOption, ZombieLore, ZombieStats};
 pub use logic::tunables::ZombieTunables;
+pub use logic::wanderer::Wanderer;
 pub use logic::{hearing, mind, reaction, route, sight, sound, stats, step, tunables};
 pub use pz_actors::PlayerKind;

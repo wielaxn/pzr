@@ -22,6 +22,8 @@ pz-data-maps = { path = "../../../libs/data-maps" }
 pz-data-tiles = { path = "../../../libs/data-tiles" }
 # The chunk pipeline dresses the natural ground of level 0 with the erosion results.
 pz-erosion = { path = "../../../libs/erosion" }
+# The length of the clip a door's mesh plays (the swing of a toggled door).
+pz-data-models = { path = "../../../libs/data-models" }
 # The save overlay: chunk files and the world dictionary are read with the save codecs.
 pz-save = { path = "../../../libs/save" }
 

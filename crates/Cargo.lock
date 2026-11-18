@@ -1690,6 +1690,7 @@ dependencies = [
  "pz-items",
  "pz-lua",
  "pz-lua-api",
+ "pz-modules",
  "pz-net",
  "pz-options",
  "pz-persistence",
@@ -1706,6 +1707,8 @@ dependencies = [
  "pz-video",
  "pz-vision",
  "pz-world",
+ "pz-zombie-testbed",
+ "pz-zombies",
  "serde_json",
 ]
 
@@ -2027,6 +2030,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "pz-modules"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "pz-content",
+ "pz-core",
+ "pz-lua",
+ "semver",
+ "serde_json",
+ "toml",
+]
+
+[[package]]
 name = "pz-nav"
 version = "0.1.0"
 dependencies = [
@@ -2243,6 +2259,7 @@ dependencies = [
  "pz-install-finder",
  "pz-items",
  "pz-lua-api",
+ "pz-modules",
  "pz-nav",
  "pz-net",
  "pz-options",
@@ -2266,6 +2283,7 @@ dependencies = [
  "pz-entities",
  "pz-items",
  "pz-lua-api",
+ "pz-nav",
  "pz-options",
  "pz-settings",
  "pz-stages",
@@ -2348,10 +2366,10 @@ dependencies = [
  "pz-lua",
  "pz-lua-api",
  "pz-lua-classes",
+ "pz-modules",
  "pz-render-shared",
  "pz-render-ui",
  "pz-ui",
- "toml",
 ]
 
 [[package]]
@@ -2392,6 +2410,7 @@ dependencies = [
  "pz-data",
  "pz-data-items",
  "pz-data-maps",
+ "pz-data-models",
  "pz-data-options",
  "pz-data-tiles",
  "pz-entities",
@@ -2400,6 +2419,21 @@ dependencies = [
  "pz-save",
  "pz-stages",
  "serde_json",
+]
+
+[[package]]
+name = "pz-zombie-testbed"
+version = "0.1.0"
+dependencies = [
+ "pz-actors",
+ "pz-animation",
+ "pz-core",
+ "pz-entities",
+ "pz-nav",
+ "pz-player",
+ "pz-stages",
+ "pz-world",
+ "pz-zombies",
 ]
 
 [[package]]

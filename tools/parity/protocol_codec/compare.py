@@ -23,9 +23,12 @@ REFERENCE_DIR = ROOT / ".local" / "golden" / "protocol_codec"
 ENGINE_DIR = ROOT / ".local" / "engine" / "protocol_codec"
 
 # spec/protocol/packets-second-set.md "Coverage" (cap12 with all codecs; the first set alone gave 2,909 full, 488 partial,
-# 825 envelope only), raknet-transport.md header, game-packet-envelope.md.
+# 825 envelope only), raknet-transport.md header, game-packet-envelope.md. 2026-11-17: the multiplayer codecs
+# (tools/protocol/mp_codecs, Rust messages animals, climate, iso_region, map_objects, radio) took 446 packets from envelope
+# only to full (3,004 + 446 = 3,450; the climate packet is full, so partial 776 - 4 = 772; envelope only 442 - 442 = 0). The spec's
+# own Coverage figures are older (question in spec/QUESTIONS.md).
 SPEC_HEADLINES = {
-    "cap12": {"packets": 4222, "full": 3004, "partial": 776, "envelope_only": 442, "pairs": 80,
+    "cap12": {"packets": 4222, "full": 3450, "partial": 772, "envelope_only": 0, "pairs": 80,
               "chunks_complete": 596, "chunks_inflate_ok": 596, "download_0_bytes": 133350},
 }
 

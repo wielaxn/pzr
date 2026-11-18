@@ -3,11 +3,15 @@
 //!
 //! What the server can say, and what only the client that owns the zombie can (spec `sim/zombie-behaviour.md`, "Behaviour"): the numbers
 //! here are the spec's durations, speeds and damages. When an attack lands, on which part, and whether a hit knocks a zombie down are
-//! the client's decisions and arrive as reports (`FightReports` in the ecs side of this plugin); the rules apply them.
+//! the client's decisions and arrive as reports (`FightReports` in the ecs side of this plugin); the rules apply them. The bite of a zombie's own attack
+//! is judged here too ([`bite`]): it lands a measured time after the attack starts, if the target is still there, in the open and not shoving it away.
 
+pub mod attack_outcome;
+pub mod bite;
 pub mod body;
 pub mod cycle;
 pub mod motion;
+pub mod slow;
 pub mod state;
 pub mod streams;
 pub mod thump;

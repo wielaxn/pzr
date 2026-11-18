@@ -1,5 +1,7 @@
 //! One item lying on a square.
 
+use pz_world::HighlightLook;
+
 /// A floor item as the picture needs it: the square, the place inside it and the turn.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FloorItem {
@@ -13,4 +15,7 @@ pub struct FloorItem {
 	pub height: f64,
 	/// The item's own turn about the vertical axis, in degrees.
 	pub turn_degrees: f64,
+	// pzr:dev D1551 an item drawn as a 3D model is not tinted when highlighted, only one drawn as a flat picture
+	/// The item is highlighted or outlined: how its picture is drawn.
+	pub highlight: Option<HighlightLook>,
 }

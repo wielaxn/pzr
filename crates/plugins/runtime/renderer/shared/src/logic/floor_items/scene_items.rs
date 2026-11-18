@@ -19,6 +19,7 @@ pub fn scene_items(shot: &Shot) -> Vec<FloorItem> {
 				offset: *at,
 				height: *height,
 				turn_degrees: turn_degrees.unwrap_or(0.0),
+				highlight: None,
 			}),
 			_ => None,
 		})

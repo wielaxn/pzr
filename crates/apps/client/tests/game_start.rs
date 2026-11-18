@@ -3,7 +3,9 @@
 
 use std::time::Duration;
 
+use pz_camera::ecs::resources::interface_wheel::InterfaceWheel;
 use pz_camera::logic::camera::HeldDirections;
+use pz_camera::logic::rules::CameraRules;
 use pz_client::args::Args;
 use pz_client::menu::lua_menu::{LuaMenu, MenuOptions};
 use pz_core::local_config::{oracle_install, repo_root};
@@ -552,6 +554,37 @@ fn the_new_game_preview_video_plays_after_a_game_was_left() {
 	assert!(change > MIN_PREVIEW_CHANGE, "the preview stands still after a game: change {change}");
 }
 
+/// The title screen's video of the menu that comes back after a game was left: the picture behind the interface is not black and it changes as the video plays.
+#[test]
+fn the_title_video_plays_after_a_game_was_left() {
+	let Ok(context) = GpuContext::open(AdapterPreference::Automatic) else {
+		eprintln!("skipped: no GPU adapter");
+		return;
+	};
+	let Some(mut game) = started() else {
+		return;
+	};
+	game.frames(60);
+	game.lua("getCore():exitToMenu()");
+	game.frames(30);
+	assert_eq!(game.menu.host().screen(), Screen::MainMenu);
+	let mut painter = UiPainter::new(&context);
+	let mut pictures = Vec::new();
+	for wait in [FRAMES_TO_PLAY_VIDEO, FRAMES_BETWEEN_PICTURES] {
+		game.frames(wait);
+		game.menu.host().settle_video();
+		let behind = game.menu.background().expect("the menu has a background");
+		let textures = game.menu.textures();
+		pictures.push(painter.paint_to_picture(&behind, &textures, SIZE, [0.0, 0.0, 0.0, 1.0]).expect("the picture is read back"));
+	}
+	let mean = |picture: &pz_render_shared::output::Picture| -> f64 {
+		picture.rgba.as_chunks::<4>().0.iter().map(|p| f64::from(p[0]) + f64::from(p[1]) + f64::from(p[2])).sum::<f64>() / (picture.rgba.len() / 4) as f64 / 3.0
+	};
+	let change = pictures[0].rgba.iter().zip(&pictures[1].rgba).map(|(a, b)| f64::from(a.abs_diff(*b))).sum::<f64>() / pictures[0].rgba.len() as f64;
+	assert!(mean(&pictures[0]) > MIN_PREVIEW_MEAN, "the title video draws nothing after a game: mean {}", mean(&pictures[0]));
+	assert!(change > MIN_PREVIEW_CHANGE, "the title video stands still after a game: change {change}");
+}
+
 // ------------------------------------------------------------------------------------------------------------------------------ the item scripts' recipe values
 
 const SCRIPT_VALUES_LUA: &str = r#"
@@ -638,18 +671,18 @@ impl Game {
 		self.frames(10);
 	}
 
-	/// Turns the wheel one notch with the pointer at `at` and says whether an interface element took it.
-	fn wheel_is_taken_at(
+	/// Turns the wheel one notch with the pointer at `at` and gives whether an element took it and whether the pointer is over an element.
+	fn wheel_answers_at(
 		&mut self,
 		(x, y): (f32, f32),
-	) -> bool {
+	) -> (bool, bool) {
 		self.menu.host().with_input(|input| input.move_pointer(x, y));
 		self.frames(5);
 		self.menu.host().with_input(|input| input.turn_wheel(1));
 		self.frames(1);
-		let taken = self.menu.host().wheel_taken();
+		let answers = (self.menu.host().wheel_taken(), self.menu.host().pointer_over_interface());
 		self.frames(3);
-		taken
+		answers
 	}
 
 	fn press_escape(&mut self) {
@@ -659,6 +692,62 @@ impl Game {
 		});
 		self.frames(3);
 	}
+}
+
+/// What the interface answered to one notch of the wheel with the pointer at a place: whether an element took it and whether the pointer was over an element.
+struct WheelAnswer {
+	tag: &'static str,
+	taken: bool,
+	over_interface: bool,
+}
+
+/// The places the wheel is tried at, in the stock's probe `CL_cleanup7`: the bare view, the character window, the collapsed panes' headers, the hotbar, the
+/// equipped-item column (the HUD's sidebar) and the clock; then the two panes pinned open, a context menu, and the Escape menu's middle and corner.
+fn wheel_answers(
+	game: &mut Game,
+	places: &std::collections::BTreeMap<String, (f32, f32)>,
+) -> Vec<WheelAnswer> {
+	let mut answers = Vec::new();
+	let mut ask = |game: &mut Game, tag: &'static str| {
+		let (taken, over_interface) = game.wheel_answers_at(places[tag]);
+		answers.push(WheelAnswer {
+			tag,
+			taken,
+			over_interface,
+		});
+	};
+	for tag in ["bare_view", "character_window", "inventory_header_collapsed", "loot_header_collapsed", "hotbar", "equipped_column", "clock"] {
+		ask(game, tag);
+	}
+	game.lua(r#"local ui = UIManager.getUI() for i = 0, ui:size() - 1 do local t = ui:get(i):getTable() if t and t.Type == "ISCharacterInfoWindow" then ui:get(i):setVisible(false) end end"#);
+	game.frames(5);
+	game.click_at((631.0, 8.0));
+	game.click_at((1058.0, 8.0));
+	for tag in ["inventory_pane_open", "loot_pane_open"] {
+		ask(game, tag);
+	}
+	game.lua("local item = getSpecificPlayer(0):getInventory():AddItem('Base.Apple') ISInventoryPaneContextMenu.createMenu(0, true, { item }, 700, 400)");
+	game.frames(10);
+	ask(game, "context_menu");
+	game.lua("getPlayerContextMenu(0):hideAndChildren()");
+	game.frames(10);
+	game.press_escape();
+	game.frames(30);
+	for tag in ["escape_menu_centre", "escape_menu_corner"] {
+		ask(game, tag);
+	}
+	answers
+}
+
+/// The places of the stock's wheel probe, by tag.
+fn wheel_places(stock: &[(String, serde_json::Value)]) -> std::collections::BTreeMap<String, (f32, f32)> {
+	rows_tagged(stock, "wheel7")
+		.into_iter()
+		.map(|row| {
+			let at = (row["x"].as_f64().unwrap_or_default() as f32, row["y"].as_f64().unwrap_or_default() as f32);
+			(row["tag"].as_str().unwrap_or_default().to_owned(), at)
+		})
+		.collect()
 }
 
 /// Which elements of the played game take the wheel, by the stock's zoom after two notches with the pointer over each (probe `CL_cleanup7`): the camera does not
@@ -674,40 +763,56 @@ fn the_wheel_is_taken_by_the_same_elements_as_in_the_stock() {
 		return;
 	};
 	game.frames(120);
-	let stock_takes: std::collections::BTreeMap<String, ((f32, f32), bool)> = rows_tagged(&stock, "wheel7")
+	let stock_takes: std::collections::BTreeMap<String, bool> =
+		rows_tagged(&stock, "wheel7").into_iter().map(|row| (row["tag"].as_str().unwrap_or_default().to_owned(), row["zoom_after"] == row["zoom_before"])).collect();
+	let differences: Vec<String> = wheel_answers(&mut game, &wheel_places(&stock))
 		.into_iter()
-		.map(|row| {
-			let at = (row["x"].as_f64().unwrap_or_default() as f32, row["y"].as_f64().unwrap_or_default() as f32);
-			(row["tag"].as_str().unwrap_or_default().to_owned(), (at, row["zoom_after"] == row["zoom_before"]))
-		})
+		.filter(|answer| answer.taken != stock_takes[answer.tag])
+		.map(|answer| format!("{}: ours taken {}, the stock's {}", answer.tag, answer.taken, stock_takes[answer.tag]))
 		.collect();
-	let mut differences = Vec::new();
-	let mut check = |game: &mut Game, tag: &str| {
-		let (at, stock_taken) = stock_takes[tag];
-		let ours = game.wheel_is_taken_at(at);
-		if ours != stock_taken {
-			differences.push(format!("{tag}: ours taken {ours}, the stock's {stock_taken}"));
-		}
+	assert!(differences.is_empty(), "the wheel: {differences:?}");
+}
+
+/// The camera's wheel as the window hands it the interface's answers: whether one notch would zoom the camera under `rules`.
+fn camera_zooms(
+	rules: &CameraRules,
+	answer: &WheelAnswer,
+) -> bool {
+	let mut wheel = InterfaceWheel::following(rules);
+	wheel.hand_over(&[1.0], answer.taken, answer.over_interface);
+	!wheel.steps_for(&[1.0]).is_empty()
+}
+
+/// WHEEL-UI-BLOCK (Q346): with `extra-no-wheel-zoom-over-interface` on, a notch of the wheel zooms the camera only where no element lies under the pointer, whatever
+/// element it is (the character window, the collapsed headers, the hotbar, the sidebar, a pane, a context menu, the Escape menu's middle and corner; the bare view
+/// has none);
+/// with it off the camera zooms by the turns no element took, the stock's result (EW1).
+#[test]
+fn with_the_switch_on_only_the_bare_view_zooms_and_with_it_off_the_stocks_elements_decide() {
+	let Some(stock) = stock_rows("cleanup7") else {
+		eprintln!("skipped: no stock run under .local/golden/ui_cleanup");
+		return;
 	};
-	for tag in ["bare_view", "character_window", "inventory_header_collapsed", "loot_header_collapsed", "hotbar", "equipped_column", "clock"] {
-		check(&mut game, tag);
-	}
-	game.lua(r#"local ui = UIManager.getUI() for i = 0, ui:size() - 1 do local t = ui:get(i):getTable() if t and t.Type == "ISCharacterInfoWindow" then ui:get(i):setVisible(false) end end"#);
-	game.frames(5);
-	game.click_at((631.0, 8.0));
-	game.click_at((1058.0, 8.0));
-	for tag in ["inventory_pane_open", "loot_pane_open"] {
-		check(&mut game, tag);
-	}
-	game.lua("local item = getSpecificPlayer(0):getInventory():AddItem('Base.Apple') ISInventoryPaneContextMenu.createMenu(0, true, { item }, 700, 400)");
-	game.frames(10);
-	check(&mut game, "context_menu");
-	game.lua("getPlayerContextMenu(0):hideAndChildren()");
-	game.frames(10);
-	game.press_escape();
-	game.frames(30);
-	for tag in ["escape_menu_centre", "escape_menu_corner"] {
-		check(&mut game, tag);
+	let Some(mut game) = started() else {
+		return;
+	};
+	game.frames(120);
+	let stock_takes: std::collections::BTreeMap<String, bool> =
+		rows_tagged(&stock, "wheel7").into_iter().map(|row| (row["tag"].as_str().unwrap_or_default().to_owned(), row["zoom_after"] == row["zoom_before"])).collect();
+	let answers = wheel_answers(&mut game, &wheel_places(&stock));
+	let mut differences = Vec::new();
+	for answer in &answers {
+		eprintln!("{}: taken {} over {}", answer.tag, answer.taken, answer.over_interface);
+		let on = camera_zooms(&CameraRules::CLEAN, answer);
+		// the HUD clock is not an element of the interface in ours yet (WS-HUD of the agent queue): nothing lies under the pointer there and the camera zooms
+		let element_lies_there = answer.tag != "bare_view" && answer.tag != "clock";
+		if answer.over_interface != element_lies_there || on == element_lies_there {
+			differences.push(format!("{} with the switch on: zooms {on}, over an element {}, expected over {element_lies_there}", answer.tag, answer.over_interface));
+		}
+		let off = camera_zooms(&CameraRules::FAITHFUL, answer);
+		if off == stock_takes[answer.tag] {
+			differences.push(format!("{} with the switch off: zooms {off}, the stock's zoom {}", answer.tag, !stock_takes[answer.tag]));
+		}
 	}
 	assert!(differences.is_empty(), "the wheel: {differences:?}");
 }

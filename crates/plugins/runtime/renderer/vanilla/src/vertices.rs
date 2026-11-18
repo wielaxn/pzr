@@ -1,13 +1,14 @@
-//! The vertex data of the sprites of a frame: six vertices per sprite, twenty-nine 32-bit words each.
+//! The vertex data of the sprites of a frame: six vertices per sprite, thirty-three 32-bit words each.
 
 use pz_render_shared::frame::{Piece, SpriteQuad};
-use pz_render_shared::lighting::{LightShape, SpriteLight};
+use pz_render_shared::lighting::{LightShape, ObjectTint, SpriteLight};
 use pz_render_shared::projection::{TILE_HEIGHT_UNITS, TILE_WIDTH_UNITS};
 
 /// Words per vertex: position (2 floats), atlas texel (2), frame row, tile key, flat flag, the four corner colours of the light (4 packed words, see
 /// `packed_light`), tie bias, alpha, faint tie bias, single depth flag, shift down, bilinear flag, the tree look (eight floats, see `tree_fields`),
-/// the place of the corner in the light's shape (2 floats, see `light_place`), and the two apex colours of a corner wall piece (see `packed_apex`).
-pub const FLOATS_PER_VERTEX: usize = 29;
+/// the place of the corner in the light's shape (2 floats, see `light_place`), the two apex colours of a corner wall piece (see `packed_apex`) and the
+/// tint of a highlighted object (four floats, see `tint_fields`).
+pub const FLOATS_PER_VERTEX: usize = 33;
 /// Bytes per vertex.
 pub const VERTEX_BYTES: usize = FLOATS_PER_VERTEX * 4;
 /// The mark in the top byte of the first packed colour that says the four colours lie on a floor tile's diamond, not on the sprite's rectangle.
@@ -52,6 +53,12 @@ fn tree_fields(quad: &SpriteQuad) -> [f32; 8] {
 			look.zone_centre.1,
 		],
 	}
+}
+
+/// What the shader is told of a highlighted object: the highlight colour and its strength; a sprite of no highlighted object gets a strength of zero, which
+/// changes nothing.
+fn tint_fields(light: &SpriteLight) -> [f32; 4] {
+	light.tint.map_or([0.0; 4], ObjectTint::as_floats)
 }
 
 /// The four corner colours of a sprite's light, one word each: red in the low byte, then green and blue. The top byte of the first word marks a
@@ -123,6 +130,7 @@ pub fn push_quad(
 	let tree = tree_fields(quad);
 	let light = packed_light(&quad.light);
 	let apex = packed_apex(&quad.light);
+	let tint = tint_fields(&quad.light);
 	let height = rect.height as f32 + extra_rows;
 	let atlas_height = atlas.height as f32 + extra_rows;
 	for (column, row) in CORNERS {
@@ -166,6 +174,7 @@ pub fn push_quad(
 		words.extend(tree.map(f32::to_bits));
 		words.extend(place.map(f32::to_bits));
 		words.extend(apex);
+		words.extend(tint.map(f32::to_bits));
 		for word in words {
 			bytes.extend_from_slice(&word.to_le_bytes());
 		}
@@ -225,11 +234,11 @@ mod tests {
 	}
 
 	#[test]
-	fn a_quad_is_six_vertices_of_twenty_nine_words() {
+	fn a_quad_is_six_vertices_of_thirty_three_words() {
 		let mut bytes = Vec::new();
 		push_quad(&mut bytes, &quad());
 		assert_eq!(bytes.len(), VERTICES_PER_QUAD as usize * VERTEX_BYTES);
-		assert_eq!(VERTEX_BYTES, 116);
+		assert_eq!(VERTEX_BYTES, 132);
 	}
 
 	#[test]
@@ -251,7 +260,7 @@ mod tests {
 			numbers,
 			[
 				14.0, 26.0, 104.0, 206.0, 36.0, 5.0, 1.0, 0.25, 0.75, 0.125, 1.0, 0.0, 0.0, 1.0,
-				1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0
+				1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0
 			]
 		);
 	}

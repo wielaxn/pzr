@@ -11,7 +11,7 @@ use super::gather::{SquareList, draw_order};
 use super::placement::{DepthReferences, PictureMap, Placement, WorldRect};
 use super::sampling::snap_to_pixels;
 use super::{Frame, KEY_RANGE, SpriteQuad, TileDraw, TreeLook};
-use crate::lighting::{SpriteLight, SquareLights};
+use crate::lighting::{ObjectTint, SpriteLight, SquareLights};
 use crate::projection::{Camera, TILE_HEIGHT_UNITS, anchor_frame};
 use crate::rules::RenderRules;
 use crate::scene::Shot;
@@ -129,6 +129,20 @@ pub fn sprite_meets(
 		&& rect.left + rect.width > region.left as f64
 		&& rect.top < region.bottom() as f64
 		&& rect.top + rect.height > region.top as f64
+}
+
+/// The sprite's light, replaced by its object's highlight tint when it has one and its square has been seen: the stock draws nothing of an unseen square, so a
+/// tint does not show it (measured on a container behind a wall); the outline is drawn there too (spec `object-highlight.md` OH15).
+fn tinted_if_highlighted(
+	light: SpriteLight,
+	tint: Option<ObjectTint>,
+	square_is_seen: bool,
+) -> SpriteLight {
+	match tint {
+		Some(tint) if square_is_seen => light.tinted(tint),
+		Some(tint) if tint.outline.is_some() => light.tinted(tint.without_tint()),
+		_ => light,
+	}
 }
 
 /// The map of the sprites of a picture, without the atlas and the draws: what a picture of this camera would hold.
@@ -291,7 +305,11 @@ pub fn place_sprites(
 				lamp_glow: false,
 				late_shifted,
 				rect,
-				light: lights.sprite_light(square.position, sprite.lit_as, corner),
+				light: tinted_if_highlighted(
+					lights.sprite_light(square.position, sprite.lit_as, corner),
+					sprite.tint,
+					lights.is_seen(square.position),
+				),
 				tree,
 				depth_shift_levels: 0.0,
 				model_signature: 0,

@@ -141,3 +141,62 @@ fn a_stretched_one_pixel_texture_is_solid_to_its_edges() {
 	assert_eq!(red(19, 19), 0);
 	assert_eq!(red(120, 19), 0);
 }
+
+/// A picture of one colour with a fixed revision: the live picture a playing video stands for.
+#[derive(Debug)]
+struct SolidLivePicture {
+	rgba: [u8; 4],
+}
+
+impl pz_assets::LivePicture for SolidLivePicture {
+	fn size(&self) -> (u32, u32) {
+		(2, 2)
+	}
+
+	fn current(&self) -> pz_assets::LivePictureFrame {
+		pz_assets::LivePictureFrame {
+			revision: 1,
+			pixels: std::sync::Arc::new(self.rgba.repeat(4)),
+		}
+	}
+}
+
+fn live_quad(picture: pz_assets::PictureId) -> DrawItem {
+	DrawItem::Quad(Quad {
+		corners: [[10.0, 10.0], [60.0, 10.0], [60.0, 60.0], [10.0, 60.0]],
+		uvs: [[0.0, 0.0], [2.0, 0.0], [2.0, 2.0], [0.0, 2.0]],
+		colour: [255; 4],
+		picture: Some(picture),
+	})
+}
+
+/// A Lua world made again (after the tutorial, a game, a reset) has textures of its own whose live picture numbers start over: the video that gets the number of
+/// the old world's video is drawn from its own pixels, not from what the painter uploaded for the old one.
+#[test]
+fn a_live_picture_of_new_textures_is_not_the_old_ones_with_the_same_number() {
+	let Some((mut screen, old_textures)) = setup() else {
+		eprintln!("skipped: no install or no GPU");
+		return;
+	};
+	let new_textures = setup().expect("the second textures").1;
+	let old_number = old_textures.register_live_picture(std::sync::Arc::new(SolidLivePicture {
+		rgba: [255, 0, 0, 255],
+	}));
+	let new_number = new_textures.register_live_picture(std::sync::Arc::new(SolidLivePicture {
+		rgba: [0, 0, 255, 255],
+	}));
+	assert_eq!(old_number, new_number);
+	let colour_at_middle = |screen: &mut UiScreen, textures: &InterfaceTextures, number| {
+		screen.paint(
+			&UiFrame {
+				items: vec![live_quad(number)],
+			},
+			textures,
+		);
+		let picture = screen.read_back().expect("the picture is read back");
+		let at = ((35 * picture.width + 35) * 4) as usize;
+		[picture.rgba[at], picture.rgba[at + 1], picture.rgba[at + 2]]
+	};
+	assert_eq!(colour_at_middle(&mut screen, &old_textures, old_number), [255, 0, 0]);
+	assert_eq!(colour_at_middle(&mut screen, &new_textures, new_number), [0, 0, 255]);
+}

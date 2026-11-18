@@ -2,6 +2,8 @@
 
 use std::sync::Arc;
 
+use pz_world::{ObjectHighlight, ObjectSwing};
+
 use crate::floor_items::FloorItem;
 use crate::frame::{DepthReferences, PictureMap, WorldRect};
 use crate::projection::Camera;
@@ -100,6 +102,10 @@ pub struct PictureRequest {
 	pub open_doors: Option<OpenDoors>,
 	/// The items lying on the squares of the game being played (a scene file's own items are in the shot).
 	pub floor_items: Arc<Vec<FloorItem>>,
+	/// The doors and gates of the game being played that are in the middle of their swing, which its pictures draw from their models.
+	pub object_swings: Arc<Vec<ObjectSwing>>,
+	/// The objects of the game being played that scripts hold highlighted: the pictures tint each with its highlight colour.
+	pub object_highlights: Arc<Vec<ObjectHighlight>>,
 	/// Where the player's sight comes from.
 	pub sight: Arc<dyn SightSource + Send + Sync>,
 	/// What the player has seen already.

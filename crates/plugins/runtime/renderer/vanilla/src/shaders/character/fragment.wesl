@@ -20,7 +20,7 @@ fn fragment_stage(in: VertexOut) -> FragmentOut {
     }
     // models-scene.md MS8: the body passes where it is strictly nearer than the tiles' depth under it.
     let depth = clamp(1.0 - in.key / body.picture.z, 0.0, 1.0);
-    let place = vec2<i32>(floor(in.clip.xy + body.offscreen.xy + body.offscreen.zw));
+    let place = vec2<i32>(floor((in.clip.xy + body.offscreen.xy + body.to_canvas.zw) * body.to_canvas.xy + body.offscreen.zw));
     let behind = textureLoad(canvas_depth, place, 0);
     if (depth >= behind) {
         discard;

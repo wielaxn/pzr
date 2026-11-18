@@ -104,6 +104,13 @@ impl ViewDescription {
 		(phase_of(x, 0.0), phase_of(y, CHUNK_PICTURE_SITS_LOWER_PIXELS))
 	}
 
+	/// Where the exact camera lies against the picture's whole-pixel corner, in picture pixels, with the picture's lowering (the place the stock draws its square-pixel
+	/// pictures at, `picture_phase`) taken off the vertical: a body drawn at the window's resolution stands at its exact feet position less this.
+	pub fn body_camera_remainder(&self) -> (f64, f64) {
+		let (x, y) = Camera::following_remainder(self.camera, self.zoom, self.target_size.0, self.target_size.1);
+		(x, y - CHUNK_PICTURE_SITS_LOWER_PIXELS)
+	}
+
 	/// The parts of the world a picture of `area` of the world (a rectangle at least as large as the window's picture) reads, as the player
 	/// of this description sees it. Like [`ViewDescription::areas_needed`], one area per chunk, in the one order chunks are made in.
 	pub fn areas_needed_for(

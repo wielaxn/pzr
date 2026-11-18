@@ -1,0 +1,58 @@
+{
+ "x": 10695,
+ "y": 9383,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 18.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 1800,
+ "description": "A character in a denim shirt and trousers in the kitchen of the house where our new game starts, hour 18.0, stock lighting on, free clock.",
+ "facing": "SE",
+ "look_around": 70,
+ "dress": {
+  "female": "0",
+  "hair": "Short",
+  "haircolor": "0.6509804,0.6431373,0.6235294",
+  "beard": "",
+  "skin": "0",
+  "bodyhair": "0"
+ },
+ "worn": [
+  "Base.Shirt_Denim",
+  "Base.Trousers_Denim#0.55:0.65:0.95"
+ ],
+ "ours_keys": "",
+ "phases": [
+  {
+   "name": "z100_hidden",
+   "zoom": 1.0,
+   "player": "hidden"
+  },
+  {
+   "name": "z100_visible",
+   "zoom": 1.0,
+   "player": "visible"
+  },
+  {
+   "name": "z050_hidden",
+   "zoom": 0.5,
+   "player": "hidden"
+  },
+  {
+   "name": "z050_visible",
+   "zoom": 0.5,
+   "player": "visible"
+  }
+ ],
+ "clock": "free",
+ "phase_settle": 240,
+ "vis": {
+  "radius": 3,
+  "zmin": 0,
+  "zmax": 0
+ }
+}

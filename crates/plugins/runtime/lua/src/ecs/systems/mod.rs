@@ -6,4 +6,5 @@ pub mod fire_tick;
 pub mod fire_tick_even_paused;
 pub mod fire_window_flips;
 pub mod run_context_requests;
+pub mod run_hand_requests;
 pub mod update_player_action;

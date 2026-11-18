@@ -21,6 +21,7 @@ use crate::ecs::systems::post_zombie_sounds::post_zombie_sounds;
 use crate::ecs::systems::read_loaded_chunks::read_loaded_chunks;
 use crate::ecs::systems::read_zombies_outside::read_zombies_outside;
 use crate::ecs::systems::receive_route_answers::receive_route_answers;
+use crate::ecs::systems::start_wanders::start_wanders;
 use crate::ecs::systems::store_route_tickets::store_route_tickets;
 use crate::ecs::systems::submit_route_requests::submit_route_requests;
 use crate::ecs::systems::take_sounds::take_sounds;
@@ -54,6 +55,7 @@ impl Plugin for ZombiesPlugin {
 		ctx.add_system(stage, perceive_hearing);
 		ctx.add_system(stage, decide_goal);
 		ctx.add_system(stage, apply_goal_changes);
+		ctx.add_system(stage, start_wanders);
 		ctx.add_system(stage, choose_actions);
 		ctx.add_system(stage, plan_routes);
 		ctx.add_system(stage, follow_routes);

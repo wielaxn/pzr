@@ -28,13 +28,15 @@ pz-core = { path = "../../../libs/core" }
 pz-settings = { path = "../../core/settings" }
 # The windows the open-window and close-window states work at: read and changed through the terrain.
 pz-world = { path = "../world" }
+# The items in the hands, which the weapon stance and the hand masks are made from.
+pz-items = { path = "../items" }
+# The raw multiplier of an update: the clock of a swinging door.
+pz-time = { path = "../../core/time" }
 
 [dev-dependencies]
 # The app of the player speed test: a floor, the items, the clock and the pacing the actors plugin needs.
 pz-world = { path = "../world", features = ["testing"] }
-pz-items = { path = "../items" }
 pz-climate = { path = "../climate" }
-pz-time = { path = "../../core/time" }
 serde_json = "1"
 # The stock's face probe runs, read back for the twist and look series.
 pz-probe-kit = { path = "../../../libs/probe-kit" }

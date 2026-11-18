@@ -174,23 +174,49 @@ impl Scoreboard {
 	}
 }
 
-/// Head of the climate update (id 191, server to client): the kind; the climate state follows in the tail
-/// (spec P2.13).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct ClimateUpdate {
-	/// 0 is the full state.
-	pub kind: u8,
+/// The fishing data the server sends (id 218, server to client): seeds, disabled points and chum points.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FishingData {
+	/// Fishing seed.
+	pub seed: i32,
+	/// Trash seed.
+	pub trash_seed: i32,
+	/// Disabled fishing points (packed coordinates).
+	pub disabled_points: Vec<i64>,
+	/// Chum points with their amounts.
+	pub chum_points: Vec<(i64, i32)>,
 }
 
-impl ClimateUpdate {
-	/// Reads the head.
+impl FishingData {
+	/// Reads the packet.
 	pub fn read(r: &mut Reader) -> Result<Self> {
-		Ok(Self { kind: r.u8()? })
+		let seed = r.i32()?;
+		let trash_seed = r.i32()?;
+		let count = r.count_i32()?;
+		let disabled_points = r.list(count, |r| r.i64())?;
+		let count = r.count_i32()?;
+		let chum_points = r.list(count, |r| Ok((r.i64()?, r.i32()?)))?;
+		Ok(Self {
+			seed,
+			trash_seed,
+			disabled_points,
+			chum_points,
+		})
 	}
 
-	/// Writes the head.
+	/// Writes the packet.
 	pub fn write(&self, w: &mut Writer) {
-		w.u8(self.kind);
+		w.i32(self.seed);
+		w.i32(self.trash_seed);
+		w.count_i32(self.disabled_points.len(), "disabled fishing points");
+		for &point in &self.disabled_points {
+			w.i64(point);
+		}
+		w.count_i32(self.chum_points.len(), "chum points");
+		for &(point, amount) in &self.chum_points {
+			w.i64(point);
+			w.i32(amount);
+		}
 	}
 }
 

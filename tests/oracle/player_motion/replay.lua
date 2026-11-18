@@ -300,6 +300,7 @@ end
 -- next one along the walk (`link`: {x, y, dx, dy}). One "pmv" row counts the vehicles and zombies near the player.
 local PROBE_FLAGS = { "solid", "solidtrans", "collideN", "collideW", "HoppableN", "HoppableW", "TallHoppableN", "TallHoppableW", "blocksight", "vegitation",
 	"pushable", "solidfloor", "water", "trans", "exterior", "canPathN", "canPathW", "windowN", "windowW", "doorN", "doorW" }
+local OBJECT_FLAGS = { "solid", "solidtrans", "collideN", "collideW", "HoppableN", "HoppableW", "TallHoppableN", "TallHoppableW", "canPathN", "canPathW", "WallN", "WallW", "WallNTrans", "WallWTrans" }
 local function squareRow(x, y, z)
 	local sq = getCell():getGridSquare(x, y, z)
 	if not sq then return { x = x, y = y, z = z, none = true } end
@@ -308,7 +309,18 @@ local function squareRow(x, y, z)
 	for i = 0, list:size() - 1 do
 		local o = list:get(i)
 		local spr = Pz.call(o, "getSprite")
-		objs[#objs + 1] = { n = tostring(spr and Pz.call(spr, "getName") or ""), c = tostring(Pz.call(o, "getObjectName")), t = tostring(Pz.call(o, "getType")) }
+		local entry = { n = tostring(spr and Pz.call(spr, "getName") or ""), c = tostring(Pz.call(o, "getObjectName")), t = tostring(Pz.call(o, "getType")) }
+		-- the flags this object's own property set holds and those of its sprite (the hoppable and collide flags: do they agree with the tile definition?)
+		local own, sprite = {}, {}
+		for _, name in ipairs(OBJECT_FLAGS) do
+			local f = IsoFlagType[name]
+			local op = Pz.call(o, "getProperties")
+			local sp = spr and Pz.call(spr, "getProperties")
+			if f ~= nil and op ~= nil and Pz.call(op, "has", f) == true then own[#own + 1] = name end
+			if f ~= nil and sp ~= nil and Pz.call(sp, "has", f) == true then sprite[#sprite + 1] = name end
+		end
+		entry.own, entry.spr = table.concat(own, ","), table.concat(sprite, ",")
+		objs[#objs + 1] = entry
 	end
 	local fl = {}
 	for _, name in ipairs(PROBE_FLAGS) do

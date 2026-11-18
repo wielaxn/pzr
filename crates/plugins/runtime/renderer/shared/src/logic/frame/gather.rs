@@ -8,7 +8,7 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use pz_world::{ChunkPos, Level, SquarePos};
+use pz_world::{ChunkPos, Level, ObjectHighlight, ObjectSwing, SquarePos};
 
 use super::build::HIGHEST_DRAWN_LEVEL;
 use super::cutaway_look::{FLAG_READERS, is_roof_edge_sprite, look_of, roof_pieces_fade_at};
@@ -16,7 +16,7 @@ use super::cutaway_plan::{CutawayPlan, player_of};
 use super::region::tiles_in_window;
 use crate::fast_hash::FastMap;
 use crate::floor_items::{FLOOR_ITEM_PREFIX, FloorItem, floor_item_name, scene_items};
-use crate::lighting::LitAs;
+use crate::lighting::{LitAs, ObjectTint};
 use crate::projection::Camera;
 use crate::rules::RenderRules;
 use crate::scene::{SceneObjectKind, Shot};
@@ -53,7 +53,7 @@ pub struct SquareList {
 
 /// The sprites of a square before their images are found: names only.
 pub struct RawSquare {
-	sprites: Vec<DrawnSprite>,
+	pub(super) sprites: Vec<DrawnSprite>,
 	overlays: Vec<DrawnOverlay>,
 	has_roof_overhang: bool,
 	has_open_door: bool,
@@ -73,7 +73,7 @@ impl RawSquare {
 	/// The square's plain list: no object faded or cut.
 	fn plain(contents: &SquareContents) -> RawSquare {
 		let plain = |_: &ObjectSprites| ObjectLook::plain();
-		RawSquare::of(contents, contents.drawn_sprites(&plain), contents.lamp_overlays(&plain))
+		RawSquare::of(contents, contents.drawn_sprites(&plain, &|_| None), contents.lamp_overlays(&plain))
 	}
 
 	/// The square's list under the cut-away plan and the player.
@@ -82,9 +82,11 @@ impl RawSquare {
 		place: Place,
 		plan: &CutawayPlan,
 		player: &Player,
+		highlights: &Highlights,
 	) -> RawSquare {
 		let look = |object: &ObjectSprites| look_of(object, &contents.objects, place, plan, player);
-		RawSquare::of(contents, contents.drawn_sprites(&look), contents.lamp_overlays(&look))
+		let tint = |object: &ObjectSprites| highlights.tint_of(place, object);
+		RawSquare::of(contents, contents.drawn_sprites(&look, &tint), contents.lamp_overlays(&look))
 	}
 
 	fn of(
@@ -108,11 +110,21 @@ impl RawSquare {
 struct TouchedSquares<'a> {
 	/// The squares with a cut flag and the squares whose look reads one.
 	by_flags: FastMap<Place, ()>,
+	/// The squares with a door or gate in the middle of its swing: the model of the clip is drawn in place of the door's sprite (object-animations.md OA4).
+	swung: FastMap<Place, ()>,
+	/// The squares with a highlighted object: its sprites are drawn tinted (`spec/render/object-highlight.md` OH3).
+	highlighted: FastMap<Place, ()>,
 	plan: &'a CutawayPlan,
 }
 
 impl<'a> TouchedSquares<'a> {
-	fn of(plan: &'a CutawayPlan) -> TouchedSquares<'a> {
+	fn of(
+		plan: &'a CutawayPlan,
+		swings: &[ObjectSwing],
+		highlights: &Highlights,
+	) -> TouchedSquares<'a> {
+		let swung = swings.iter().map(|swing| ((swing.pos.x, swing.pos.y, swing.pos.z), ())).collect();
+		let highlighted = highlights.by_place.keys().map(|place| (*place, ())).collect();
 		let mut by_flags = FastMap::default();
 		for ((x, y, z), _) in plan.flags.iter() {
 			for (dx, dy) in FLAG_READERS {
@@ -121,6 +133,8 @@ impl<'a> TouchedSquares<'a> {
 		}
 		TouchedSquares {
 			by_flags,
+			swung,
+			highlighted,
 			plan,
 		}
 	}
@@ -131,6 +145,8 @@ impl<'a> TouchedSquares<'a> {
 		list: &SquareSprites,
 	) -> bool {
 		self.by_flags.contains_key(&place)
+			|| self.swung.contains_key(&place)
+			|| self.highlighted.contains_key(&place)
 			|| (list.has_roof_overhang && roof_pieces_fade_at(place, self.plan))
 	}
 }
@@ -328,7 +344,66 @@ pub enum Entry {
 	/// The plain list, kept.
 	Plain(Arc<SquareSprites>),
 	/// A list to make under the plan: the square's contents (none for a square only the scene adds sprites to) and those sprites.
-	Made(Option<Arc<SquareContents>>, Vec<String>),
+	Made(Option<Arc<SquareContents>>, Vec<ExtraTile>),
+}
+
+/// A sprite the scene or a floor item adds to a square: the sprite's name and, for a highlighted floor item, the tint it is drawn with.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ExtraTile {
+	pub name: String,
+	pub tint: Option<ObjectTint>,
+}
+
+impl From<String> for ExtraTile {
+	fn from(name: String) -> ExtraTile {
+		ExtraTile {
+			name,
+			tint: None,
+		}
+	}
+}
+
+/// The highlighted or outlined objects of the map by their square: each object's place in the square's list and how it is drawn.
+#[derive(Debug, Default)]
+pub struct Highlights {
+	by_place: FastMap<Place, Vec<(usize, ObjectTint)>>,
+}
+
+impl Highlights {
+	/// The highlights of a picture's request, for the character the camera follows at `character`.
+	pub fn of(
+		highlights: &[ObjectHighlight],
+		character: (f64, f64),
+	) -> Highlights {
+		let mut by_place: FastMap<Place, Vec<(usize, ObjectTint)>> = FastMap::default();
+		for highlight in highlights {
+			let place = (highlight.pos.x, highlight.pos.y, highlight.pos.z);
+			let behind = lies_behind_character((place.0, place.1), character);
+			by_place.entry(place).or_default().push((highlight.index, ObjectTint::of_look(&highlight.look, behind)));
+		}
+		Highlights {
+			by_place,
+		}
+	}
+
+	/// The tint of an object of the square at `place`, when its highlight flag is set.
+	fn tint_of(
+		&self,
+		place: Place,
+		object: &ObjectSprites,
+	) -> Option<ObjectTint> {
+		let index = object.source_index?;
+		let held = self.by_place.get(&place)?;
+		held.iter().find(|(at, _)| *at == index).map(|(_, tint)| *tint)
+	}
+}
+
+/// Whether a square lies behind the character: its column plus its row is less than the character's (spec `object-highlight.md` OH12).
+fn lies_behind_character(
+	square: (i32, i32),
+	character: (f64, f64),
+) -> bool {
+	f64::from(square.0 + square.1) < (character.0.floor() + character.1.floor())
 }
 
 /// The rules the lists are made under.
@@ -354,16 +429,21 @@ pub fn find_kept_lists(
 
 /// What each square the picture draws is made of: its kept plain list, or its contents when the cut-away rules touch it or nothing is
 /// kept. Squares come in drawing order, the scene's own tiles added.
+// The inputs are the picture's own facts, read once: the count follows what the one job reads.
+#[allow(clippy::too_many_arguments)]
 pub fn choose_square_entries(
 	shot: &Shot,
 	floor_items: &[FloorItem],
+	swings: &[ObjectSwing],
+	highlights: &Highlights,
 	visible: &[LevelTiles],
 	grids: Option<&[PlainGrid]>,
 	world: &RenderWorld<'_>,
 	cutaway: &CutawayPlan,
 	watch: &mut Stopwatch,
 ) -> Vec<(DrawOrder, Place, Entry)> {
-	let touched = TouchedSquares::of(cutaway);
+	let character = shot.settings.player_position();
+	let touched = TouchedSquares::of(cutaway, swings, highlights);
 	let mut entries: Vec<(DrawOrder, Place, Entry)> = Vec::new();
 	for (index, tiles) in visible.iter().enumerate() {
 		let grid = grids.map(|grids| &grids[index]);
@@ -382,7 +462,7 @@ pub fn choose_square_entries(
 			entries.push((draw_order(x, y, tiles.level), place, entry));
 		}
 	}
-	add_floor_items(&mut entries, floor_items, world);
+	add_floor_items(&mut entries, floor_items, character, world);
 	add_extra_tiles(&mut entries, extra_tiles(shot));
 	watch.lap("gather squares");
 	entries
@@ -492,6 +572,7 @@ pub fn raw_square_lists(
 	shot: &Shot,
 	world: &RenderWorld<'_>,
 	cutaway: &CutawayPlan,
+	highlights: &Highlights,
 ) -> Vec<RawSquare> {
 	let player = player_of(shot);
 	entries
@@ -502,10 +583,10 @@ pub fn raw_square_lists(
 		})
 		.map(|(place, contents, extra)| {
 			let mut raw = match contents {
-				Some(contents) => RawSquare::under(contents, *place, cutaway, &player),
+				Some(contents) => RawSquare::under(contents, *place, cutaway, &player, highlights),
 				None => RawSquare::empty(),
 			};
-			raw.sprites.extend(extra.iter().map(|name| extra_sprite(name, world)));
+			raw.sprites.extend(extra.iter().map(|tile| extra_sprite(tile, world)));
 			keep_list_order_after_late_sprites(&mut raw.sprites);
 			raw
 		})
@@ -595,6 +676,7 @@ fn extra_tiles(shot: &Shot) -> Vec<(i32, i32, i32, String)> {
 fn add_floor_items(
 	entries: &mut [(DrawOrder, Place, Entry)],
 	items: &[FloorItem],
+	character: (f64, f64),
 	world: &RenderWorld<'_>,
 ) {
 	for item in items {
@@ -608,7 +690,12 @@ fn add_floor_items(
 			*entry = Entry::Made(world.square_at(x, y, z), Vec::new());
 		}
 		if let Entry::Made(_, names) = entry {
-			names.push(floor_item_name(item));
+			names.push(ExtraTile {
+				name: floor_item_name(item),
+				tint: item.highlight.map(|look| {
+					ObjectTint::of_look(&look, lies_behind_character((x, y), character))
+				}),
+			});
 		}
 	}
 }
@@ -633,9 +720,9 @@ fn add_extra_tiles(
 	for (x, y, z, sprite) in extras {
 		let key = draw_order(x, y, z);
 		match entries.iter_mut().find(|(at, _, _)| *at == key) {
-			Some((_, _, Entry::Made(_, names))) => names.push(sprite),
+			Some((_, _, Entry::Made(_, names))) => names.push(sprite.into()),
 			Some(_) => unreachable!("a scene with extra tiles keeps no plain lists"),
-			None => entries.push((key, (x, y, z), Entry::Made(None, vec![sprite]))),
+			None => entries.push((key, (x, y, z), Entry::Made(None, vec![sprite.into()]))),
 		}
 	}
 	entries.sort_by_key(|(key, _, _)| *key);
@@ -650,9 +737,10 @@ fn tree_tile_picture(tile: &str) -> Option<&str> {
 /// An extra tile as a sprite of its square: plain, in the pass its tile's geometry gives it; a floor item's picture in the late pass of its
 /// square (items-on-surfaces.md I4).
 fn extra_sprite(
-	name: &str,
+	tile: &ExtraTile,
 	world: &RenderWorld<'_>,
 ) -> DrawnSprite {
+	let name = tile.name.as_str();
 	let tree = tree_tile_picture(name);
 	let name = tree.unwrap_or(name);
 	// pzr:dev D573 a floor item keeps full alpha under a faded surface: the source says it takes the alpha of the surface under it, no stock picture measured it
@@ -676,6 +764,7 @@ fn extra_sprite(
 		cut: None,
 		late_shifted: false,
 		lit_as: LitAs::Object,
+		tint: tile.tint,
 	}
 }
 

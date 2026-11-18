@@ -34,6 +34,7 @@ pub mod logic;
 pub mod types;
 
 pub use ecs::plugin::WorldPlugin;
+pub use ecs::resources::object_swings::{ObjectSwings, SharedObjectSwings};
 pub use ecs::resources::shared_terrain::SharedTerrain;
 pub use ecs::resources::terrain::{Terrain, TerrainView};
 // The modules keep the paths they had before the split (`pz_world::view::SquarePos`, `pz_world::edit::ListPlace`), so every reader of
@@ -41,7 +42,7 @@ pub use ecs::resources::terrain::{Terrain, TerrainView};
 #[cfg(any(test, feature = "testing"))]
 pub use logic::fake;
 pub use logic::{
-	basements, build, chunk_window, edit, erosion, intensity_noise, map, object_state, objects, roof_floors,
+	basements, build, chunk_window, edit, erosion, intensity_noise, map, object_highlight, object_state, object_swing, objects, roof_floors,
 	rooms, shutoff, spawn_draw, terrain, tiles, view, zombie_free, zombie_map,
 };
 
@@ -65,6 +66,8 @@ pub use object_state::{
 	toggle_facts, toggle_thumpable_door, toggle_window, toggle_window_edits, window_at, window_on_edge,
 	window_sprite,
 };
+pub use object_highlight::{HighlightLook, ObjectHighlight, OutlineLook};
+pub use object_swing::{ObjectSwing, SwingClips, SwingStart, swing_starts};
 pub use objects::ObjectKind;
 pub use pz_core::WorldSeed;
 pub use pz_data_maps::basements::Placement;

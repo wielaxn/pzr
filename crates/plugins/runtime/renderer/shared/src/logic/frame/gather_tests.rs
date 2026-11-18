@@ -36,6 +36,7 @@ fn object(
 		door_open: false,
 		roof_overhang: false,
 		ambient_lit: false,
+		source_index: None,
 	}
 }
 
@@ -142,7 +143,7 @@ fn contents() -> SquareContents {
 fn a_square_no_rule_touches_draws_the_plain_list() {
 	let square = contents();
 	let plan = plan_with(None, Vec::new());
-	let under = RawSquare::under(&square, (10, 10, 0), &plan, &player());
+	let under = RawSquare::under(&square, (10, 10, 0), &plan, &player(), &Highlights::default());
 	let plain = RawSquare::plain(&square);
 	assert_eq!(under.sprites, plain.sprites);
 	assert_eq!(under.overlays, plain.overlays);
@@ -162,8 +163,8 @@ fn a_cut_flag_changes_the_look_of_the_squares_the_readers_table_names_and_of_no_
 				let reader = (10 + dx, 10 + dy, 0);
 				let with = plan_with(Some((flagged, bits)), Vec::new());
 				let without = plan_with(None, Vec::new());
-				let seen = RawSquare::under(&square, reader, &with, &player());
-				let unseen = RawSquare::under(&square, reader, &without, &player());
+				let seen = RawSquare::under(&square, reader, &with, &player(), &Highlights::default());
+				let unseen = RawSquare::under(&square, reader, &without, &player(), &Highlights::default());
 				let changed = seen.sprites != unseen.sprites;
 				changed_somewhere += usize::from(changed);
 				let named = reader_offsets.contains(&(dx, dy));
@@ -184,7 +185,7 @@ fn an_overhanging_roof_piece_fades_on_the_camera_level_inside_the_grown_rectangl
 	let building = (8, 8, 4, 4);
 	let faded = |place| {
 		let plan = plan_with(None, vec![building]);
-		let under = RawSquare::under(&square, place, &plan, &player());
+		let under = RawSquare::under(&square, place, &plan, &player(), &Highlights::default());
 		let plain = RawSquare::plain(&square);
 		(under.sprites != plain.sprites, roof_pieces_fade_at(place, &plan))
 	};
@@ -322,8 +323,8 @@ fn gather_all(
 		let finished = finish(raws, world, library, rules, false, watch);
 		keep_missing_lists(shapes, finished, &visible, world, rules)
 	});
-	let entries = choose_square_entries(shot, &[], &visible, grids.as_deref(), world, plan, watch);
-	let raws = raw_square_lists(&entries, shot, world, plan);
+	let entries = choose_square_entries(shot, &[], &[], &Highlights::default(), &visible, grids.as_deref(), world, plan, watch);
+	let raws = raw_square_lists(&entries, shot, world, plan, &Highlights::default());
 	let made = finish(raws, world, library, rules, true, watch);
 	assemble_square_lists(entries, made, shot)
 }
