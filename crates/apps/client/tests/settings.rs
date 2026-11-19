@@ -51,6 +51,7 @@ const BUILT_SWITCHES: &[&str] = &[
 	"quirk-late-objects-smooth-zoomed-in",
 	"quirk-light-sky-red-blue-swap",
 	"quirk-wall-corner-nudge",
+	"skip-new-game-intro-wait",
 ];
 
 /// The numbers built so far.

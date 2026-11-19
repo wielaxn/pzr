@@ -77,7 +77,7 @@ pub fn override_weapon_type(
 	let weapon = match primary {
 		HandModel::Item(item) => {
 			let both = primary == secondary;
-			HeldWeapon::of_item(&host.world()?.items().item(*item)).map(|held| held.weapon_type(both))
+			HeldWeapon::of_item(host.world()?.items().item(*item)).map(|held| held.weapon_type(both))
 		}
 		HandModel::Empty | HandModel::Named(_) => None,
 	};

@@ -2,8 +2,9 @@
 //! meshes the renderer draws (spec/sim/player-creation.md PF2, PS8; the pieces are those of [`player_look`](super::player_look)).
 
 use std::path::Path;
+use std::sync::Arc;
 
-use pz_actors::looks::assembly::{AssemblyInputs, HairLook, assemble_character};
+use pz_actors::looks::assembly::{AssemblyInputs, HairLook, assemble_character, attached_meshes, held_meshes};
 use pz_actors::looks::dressing::colour::Tint;
 use pz_actors::looks::dressing::locations::BodyLocations;
 use pz_actors::looks::dressing::worn::{WornItem, WornItems};
@@ -11,6 +12,7 @@ use pz_actors::looks::install_world::AppearanceWorld;
 use pz_lua_api::{CharacterDress, LuaHost, WornGarment};
 use pz_render_shared::character_model::compose::{ComposerPictures, load_composer_pictures};
 
+use crate::play::held_look::look_mesh_of_held;
 use crate::play::player_look::{PlayerLook, look_from_assembly};
 
 /// The texture and the base texture of a garment that names none.
@@ -67,7 +69,15 @@ impl CharacterDresser {
 				beard_colour: tint_of(look.beard_colour),
 			},
 		});
-		look_from_assembly(assembly, &mut self.pictures)
+		let mut made = look_from_assembly(assembly, &mut self.pictures)?;
+		let mut held = held_meshes(&self.world.data, &self.world.models, dress.female, &dress.held);
+		held.extend(attached_meshes(&self.world.models, dress.female, &dress.attached));
+		if !held.is_empty() {
+			// a look made a moment ago has no other holder, so the list can be extended in place
+			let look = Arc::make_mut(&mut made.look);
+			look.meshes.extend(held.iter().map(look_mesh_of_held));
+		}
+		Ok(made)
 	}
 }
 

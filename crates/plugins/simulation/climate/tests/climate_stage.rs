@@ -38,6 +38,7 @@ fn every_channel_reads_zero_before_the_first_update() {
 	assert_eq!(manager.windspeed_kph(), 0.0);
 }
 
+// ledger: sim.climate.channels.001
 #[test]
 fn the_first_update_makes_the_channels_live() {
 	let mut manager = ClimateManager::from_seed(1);

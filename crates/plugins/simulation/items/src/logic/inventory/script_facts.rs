@@ -30,6 +30,8 @@ pub struct ScriptFacts {
 	models: ScriptModels,
 	primary_hand_mask: Option<String>,
 	secondary_hand_mask: Option<String>,
+	primary_hand_replacement: Option<String>,
+	secondary_hand_replacement: Option<String>,
 }
 
 /// What the script's fluid container component says about the container's name and whether it starts open.
@@ -57,6 +59,8 @@ impl ScriptFacts {
 			models: ScriptModels::from_script(script),
 			primary_hand_mask: hand_mask_of(script, "replaceinprimaryhand", "primaryanimmask"),
 			secondary_hand_mask: hand_mask_of(script, "replaceinsecondhand", "secondaryanimmask"),
+			primary_hand_replacement: hand_replacement_of(script, "replaceinprimaryhand"),
+			secondary_hand_replacement: hand_replacement_of(script, "replaceinsecondhand"),
 		}
 	}
 
@@ -116,6 +120,18 @@ impl ScriptFacts {
 		}
 	}
 
+	/// The clothing item the script puts on the character while the item is in the hand (spec held-items HI9, `Bag_DuffelBag_RHand`): the first word of
+	/// the hand's replacement key; none when the item has no replacement for that hand.
+	pub fn hand_replacement(
+		&self,
+		hand: Hand,
+	) -> Option<&str> {
+		match hand {
+			Hand::Primary => self.primary_hand_replacement.as_deref(),
+			Hand::Secondary => self.secondary_hand_replacement.as_deref(),
+		}
+	}
+
 	/// The models the script names and the subjects it lists.
 	pub fn models(&self) -> &ScriptModels {
 		&self.models
@@ -138,6 +154,14 @@ fn hand_mask_of(
 		.and_then(|text| text.split_whitespace().nth(1))
 		.map(str::to_owned);
 	from_replacement.or_else(|| script.key_text(animation_mask_key).map(str::to_owned))
+}
+
+/// The clothing item a hand replacement key (`<clothing item> <mask text>`) names.
+fn hand_replacement_of(
+	script: &ItemScript,
+	replacement_key: &str,
+) -> Option<String> {
+	script.key_text(replacement_key)?.split_whitespace().next().map(str::to_owned)
 }
 
 fn default_mod_data_of(script: &ItemScript) -> Vec<(&'static str, String)> {

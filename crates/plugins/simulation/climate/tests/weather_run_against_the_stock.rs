@@ -310,6 +310,7 @@ fn replay_running_hours(
 	Some(())
 }
 
+// ledger: sim.weather.stages.001, sim.weather.precip.001
 #[test]
 fn the_strength_noise_and_rain_follow_the_stock_given_its_stage_times() {
 	for run_id in ["w1_year_r3a", "w1_year_r3c"] {
@@ -342,6 +343,7 @@ fn the_strength_noise_and_rain_follow_the_stock_given_its_stage_times() {
 	}
 }
 
+// ledger: sim.weather.channels.001
 /// The channels a period overrides, with the stock's rows of the run that kept the channels' internal values (`w1_year_r3g`): the final value of
 /// each equals the stock's (spec weather WP10, 2,454 to 2,495 samples per channel within 3e-3).
 #[test]

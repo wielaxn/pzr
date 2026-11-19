@@ -1,6 +1,9 @@
 //! The stock male body through the 3D pass: pictures at the eight facings saved under `.local/renders/body3d/`, and the numbers they give.
 //! Skipped, with a note, when the machine has no Vulkan adapter or the install is not there.
 
+#[path = "common/gpu_lock.rs"]
+mod gpu_lock;
+
 mod common;
 
 use common::body_world::*;

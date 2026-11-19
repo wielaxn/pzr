@@ -42,16 +42,6 @@ fn share_between(
 	near.1 + (far.1 - near.1) * along
 }
 
-/// Whether `distance` is past the farthest a zombie of sight statistic `stat` notices a standing player (ZC-RUN-3b); no cut-off, never past it.
-pub fn beyond_cutoff(
-	tunables: &SightTunables,
-	stat: u8,
-	distance: f64,
-) -> bool {
-	tunables.notice_cutoff_by_stat[usize::from(stat.clamp(1, 3) - 1)]
-		.is_some_and(|farthest| distance > farthest)
-}
-
 /// Whether the player is inside the zombie's cone: its direction is at most the half angle from the zombie's facing (S1, S6).
 pub fn inside_cone(
 	tunables: &SightTunables,
@@ -126,9 +116,6 @@ pub fn zombie_notices(
 	}
 	let distance = zombie.flat_distance_to(player);
 	let share = if inside_cone(tunables, zombie, facing, player) {
-		if beyond_cutoff(tunables, stat, distance) {
-			return false;
-		}
 		(notice_share(tunables, stat, distance), rolls.inside_cone)
 	} else if distance <= tunables.outside_cone_range {
 		(tunables.outside_cone_share, rolls.outside_cone)
@@ -244,29 +231,21 @@ mod tests {
 		assert!(!zombie_notices(&tunables, &world, zombie, facing, 2, rolls(0.3), player));
 	}
 
-	// spec: zombie-catalogue ZC-RUN-3b: eagle sight (option 1) notices at 16 squares and never at 20; poor sight (option 3) at 8 and never at 10; normal sight has no cut-off.
+	// spec: client-rates S2, S8 with zombie-catalogue ZC-RUN-3b: the share law has no hard cut-off; a few zombies in the cone still notice at 22 and 30 squares at eagle
+	// sight and at 10 at poor sight (the older stock runs), and none notice where the law is zero.
 	#[test]
-	fn the_measured_cutoffs_stop_noticing_beyond_16_and_8_squares() {
+	fn a_few_zombies_in_the_cone_notice_far_beyond_the_newer_runs_noticing_range() {
 		let tunables = SightTunables::default();
 		let mut world = FlatWorld::new(flat_catalog(&[("floor", &[], &[])]));
-		for x in 0..40 {
+		for x in 0..45 {
 			world = world.with_square((x, 5, 0), &[FlatObject::plain("floor")]);
 		}
 		let facing = Facing::along(1.0, 0.0);
-		let sees = |stat, distance: f64| {
-			zombie_notices(
-				&tunables,
-				&world,
-				here(1.5, 5.5),
-				facing,
-				stat,
-				rolls(0.0),
-				here(1.5 + distance, 5.5),
-			)
+		let sees = |stat, distance: f64, roll: f64| {
+			zombie_notices(&tunables, &world, here(1.5, 5.5), facing, stat, rolls(roll), here(1.5 + distance, 5.5))
 		};
-		assert!(sees(1, 16.0) && !sees(1, 20.0) && !sees(1, 30.0));
-		assert!(sees(3, 5.5) && !sees(3, 10.0));
-		assert!(sees(2, 14.0));
+		assert!(sees(1, 22.0, 0.1) && sees(1, 30.0, 0.1) && !sees(1, 30.0, 0.2) && !sees(1, 40.0, 0.0));
+		assert!(sees(3, 10.0, 0.04) && !sees(3, 10.0, 0.06) && !sees(3, 15.0, 0.0));
 	}
 
 	// spec: client-rates S1: about 11 percent of the zombies facing away notice within 22 squares and none at 30.

@@ -8,12 +8,14 @@ use pz_items::logic::clothing_looks::ClothingLook;
 
 use crate::support::builder::{ClassBuilder, Ctx};
 use crate::support::host::{Host, fail};
+use crate::support::item_calls::text_or_nil;
 use crate::support::target::Target;
 
 pub const LONG_NAME: &str = "zombie.core.skinnedmodel.population.ClothingItem";
 
 pub fn build(host: &Rc<Host>) -> ClassDef {
 	ClassBuilder::new(host, "ClothingItem", LONG_NAME)
+		.method("getName", &[], "String", |c| Ok(text_or_nil(file_name(c)?.as_deref())))
 		.method("getAllowRandomTint", &[], "boolean", |c| {
 			Ok(Return::Bool(look_of_file(c)?.is_some_and(|look| look.allow_random_tint)))
 		})
@@ -31,16 +33,26 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 		.build()
 }
 
-/// What the clothing file the method was called on says; none for a file the install does not have.
-fn look_of_file(c: &Ctx<'_, '_>) -> Result<Option<ClothingLook>, pz_lua::Exception> {
+/// The name of the clothing file the method was called on: the item's own, or the one its script puts on the character while the item is in a hand.
+fn file_name(c: &Ctx<'_, '_>) -> Result<Option<String>, pz_lua::Exception> {
 	let Target::ClothingFile(item) = c.this()? else {
 		return Err(fail("not a clothing file"));
 	};
 	let world = c.host.world()?;
-	let data = world.item_data().map_err(fail)?;
 	let items = world.items();
-	let name = items.item(item).facts().clothing_item();
-	Ok(name.and_then(|name| data.clothing.get(name)))
+	let facts = items.item(item).facts();
+	let in_hand = items.hand_holding(item).and_then(|hand| facts.hand_replacement(hand));
+	Ok(in_hand.or(facts.clothing_item()).map(str::to_owned))
+}
+
+/// What the clothing file the method was called on says; none for a file the install does not have.
+fn look_of_file(c: &Ctx<'_, '_>) -> Result<Option<ClothingLook>, pz_lua::Exception> {
+	let Some(name) = file_name(c)? else {
+		return Ok(None);
+	};
+	let world = c.host.world()?;
+	let data = world.item_data().map_err(fail)?;
+	Ok(data.clothing.get(&name))
 }
 
 /// A list of the texts as Lua gets it.

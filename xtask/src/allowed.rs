@@ -455,8 +455,8 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 		],
 	),
 	// The actors plugin (PA): the characters; it reads the item store, the pacing and the clock of the plugins before it. The
-	// appearance and character readers are shared libraries (group A); `pz-content` and `pz-probe-kit` are the tests'
-	// dev dependencies.
+	// appearance, character and model-script readers are shared libraries (group A; the model scripts give the meshes and attachments of what the
+	// hands hold); `pz-content` and `pz-probe-kit` are the tests' dev dependencies.
 	(
 		"pz-actors",
 		&[
@@ -470,6 +470,7 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-data-appearance",
 			"pz-data-characters",
 			"pz-data-items",
+			"pz-data-presentation",
 			"pz-content",
 			"pz-probe-kit",
 		],

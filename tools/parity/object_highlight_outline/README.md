@@ -46,3 +46,11 @@ not a noise question; the width is the same in two scenes (3.1 and 3.1 at zoom 1
 - The gradient sprite for the tint mechanism (probe H4), the attached flag on a second sprite, an outline on a floor item, several outlines overlapping, windows other than 1280 by 720.
 
 `--zoom-from-b` takes the zoom rounds at the square B (named `B_zNNN`; at A the container can stay selected, as in the stock), `--hide` adds the two cases `hide_before` and `hide_after` (the loot window hidden with `setVisible(false)`: the container stays highlighted in the stock and in ours; the flags are in `flags.jsonl`). Ours draws the outline since 2026-11-17 (OBJ-HIGHLIGHT-3, D1553); its numbers next to the stock's are in the roadmap log of that day.
+
+## Caller probes H2, H4(b), H6, H8 (2026-11-18)
+
+```
+python3 tools/oracle/resource_guard.py run --role ui -- python3 tools/oracle/ui_oracle.py --accept-tos --lock-wait 21600 --label hl_callers --script tests/oracle/ui/probes/HL_callers.lua   # 10 minutes
+python3 tools/parity/object_highlight_outline/callers.py .local/ui/hl_callers-RUN [--part h2|h4|h6|h8]
+```
+`callers.py` prints the H2 flag series (four players per frame), the corpse menu scan (H4 b), and for H6 and H8 the changed pixels of each off/on picture pair (a channel moved by more than 12 of 255) in the whole picture and the bounding box. Results: spec `render/object-highlight.md` OH14 and OH16, goldens `.local/golden/ui_hl/`. Not run: H3(b), the gradient sprite of H4(a), H5, H7 (one picture per frame: the screenshot path cannot step one frame).

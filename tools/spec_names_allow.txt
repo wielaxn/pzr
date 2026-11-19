@@ -977,3 +977,5 @@ zombie.crawler.flag our own question id, see zombie.attack.player.damage
 zombie.crawler.vehicle.call our own question id, see zombie.attack.player.damage
 zombie.crawler.vehicle our own ledger row id (zombie.crawler.vehicle.001), see zombie.attack.player.damage
 zombie.crowd.attack our own question id, see zombie.attack.player.damage
+zombie.render.unseen our own question id (zombie.render.unseen.001), see zombie.attack.player.damage
+zombie.cost.crowd our own question id (zombie.cost.crowd.001), see zombie.attack.player.damage

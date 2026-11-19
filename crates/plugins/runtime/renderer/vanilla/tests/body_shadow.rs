@@ -3,6 +3,9 @@
 //! shadow with no strength draws nothing (`spec/render/models-scene.md` MS13).
 //! Skipped, with a note, when the machine has no Vulkan adapter.
 
+#[path = "common/gpu_lock.rs"]
+mod gpu_lock;
+
 mod common;
 
 use std::sync::Arc;

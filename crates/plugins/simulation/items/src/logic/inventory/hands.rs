@@ -119,6 +119,15 @@ impl ItemStore {
 		Hand::BOTH.iter().any(|&hand| self.hand_item(inventory, hand) == Some(item))
 	}
 
+	/// The hand a character holds the item in, the primary hand first; none when no hand holds it.
+	pub fn hand_holding(
+		&self,
+		item: ItemId,
+	) -> Option<Hand> {
+		let inventory = self.equip_holder(item)?;
+		Hand::BOTH.into_iter().find(|&hand| self.hand_item(inventory, hand) == Some(item))
+	}
+
 	/// `getEquipParent`: the inventory of the character that holds the item in a hand.
 	pub fn equip_holder(
 		&self,

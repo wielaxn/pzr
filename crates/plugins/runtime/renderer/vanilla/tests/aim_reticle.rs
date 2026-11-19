@@ -5,6 +5,9 @@
 // wgpu's handle types are checked for `Send` through a long chain of types.
 #![recursion_limit = "256"]
 
+#[path = "common/gpu_lock.rs"]
+mod gpu_lock;
+
 #[path = "common/marker_scene.rs"]
 mod marker_scene;
 

@@ -12,7 +12,7 @@ use pz_lua::{ClassDef, Exception, Return};
 
 use crate::support::builder::{ClassBuilder, Ctx};
 use crate::support::host::{Host, fail};
-use crate::support::item_calls::this_item;
+use crate::support::item_calls::{read_item, this_item};
 use crate::support::params::{INT, class, nothing};
 use crate::support::target::Target;
 
@@ -22,6 +22,16 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 	ClassBuilder::new(host, "InventoryContainer", LONG_NAME)
 		.describe_as_item()
 		.parent("InventoryItem")
+		.method("getClothingItem", &[], "ClothingItem", |c| {
+			let has_file = read_item(c, |item| item.facts().clothing_item().is_some())?;
+			let item = this_item(c)?;
+			let world = c.host.world()?;
+			Ok(if has_file {
+				c.host.object(&world, Target::ClothingFile(item))
+			} else {
+				Return::Null
+			})
+		})
 		.method("getInventory", &[], "ItemContainer", |c| {
 			let inner = inner_container(c)?;
 			let world = c.host.world()?;

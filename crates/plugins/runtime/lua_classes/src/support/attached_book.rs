@@ -136,6 +136,16 @@ impl AttachedBook {
 		self.location(location).map(|location| location.id.as_str())
 	}
 
+	/// The attachment name the location of that name has in the group of that name (the Lua gave it); none when the group or location is unknown or has none.
+	pub fn attachment_name_in(
+		&self,
+		group: &str,
+		id: &str,
+	) -> Option<&str> {
+		let group = self.groups.iter().find(|known| known.name == group)?;
+		group.locations.iter().find(|location| location.id == id)?.attachment_name.as_deref()
+	}
+
 	/// The attachment name a location object was given.
 	pub fn attachment_name(
 		&self,

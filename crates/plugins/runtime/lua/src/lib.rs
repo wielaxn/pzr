@@ -63,6 +63,7 @@ pub use pz_lua_classes::support::client::started_world::{StartPlace, StartedWorl
 pub use pz_lua_classes::support::client::zone_book::{ZoneBook, ZoneKind};
 pub use pz_lua_classes::support::loot::tables_reader::read_tables as read_loot_tables;
 pub use pz_lua_classes::support::close_failed_clips::CLOSE_FAILED_CLIPS;
+pub use pz_lua_classes::support::skip_new_game_intro_wait::SKIP_NEW_GAME_INTRO_WAIT;
 pub use pz_lua_classes::support::random_seed::random_seed_from;
 pub use pz_lua_classes::support::handles::{
 	CHARACTER_KIND, character_bits, character_of, handle_status,

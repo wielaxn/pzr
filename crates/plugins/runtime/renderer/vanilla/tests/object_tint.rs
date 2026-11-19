@@ -3,7 +3,8 @@
 //! `HL_tint3.lua`) within 4 of 255, and equals the reference formula of `pz_render_shared::lighting::tinted_pixel`. Skipped, with a note, when the machine has no
 //! Vulkan adapter.
 
-use std::sync::Mutex;
+#[path = "common/gpu_lock.rs"]
+mod gpu_lock;
 
 use pz_render_shared::frame::{Atlas, AtlasEntry, Frame, SpriteQuad, TileDraw};
 use pz_render_shared::lighting::{Light, ObjectTint, SpriteLight, tinted_pixel};
@@ -72,10 +73,9 @@ const SPRITES: [Measured; 3] = [
 	},
 ];
 
-static OPENING: Mutex<()> = Mutex::new(());
 
 fn open_context() -> Result<GpuContext, String> {
-	let _one_at_a_time = OPENING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+	crate::gpu_lock::take_the_gpu_for_this_test();
 	GpuContext::open(AdapterPreference::Automatic).map_err(|e| e.to_string())
 }
 
@@ -168,6 +168,7 @@ fn within(
 	(0..3).all(|channel| (drawn[channel] - expected[channel]).abs() <= tolerance)
 }
 
+// ledger: render.objects.highlight.tint.001
 #[test]
 fn the_colours_the_game_uses_draw_the_stocks_pixel_on_three_stock_sprites() {
 	let context = match open_context() {

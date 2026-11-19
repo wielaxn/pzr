@@ -1,7 +1,8 @@
 //! A picture whose sprites are in several atlases (read run by run in the one world pass) equals the same picture with all sprites in one
 //! atlas, on a GPU, for the depth rule, the same-tile rule and the late pass. Skipped, with a note, when the machine has no Vulkan adapter.
 
-use std::sync::Mutex;
+#[path = "common/gpu_lock.rs"]
+mod gpu_lock;
 
 use pz_render_shared::frame::{
 	Atlas, AtlasEntry, AtlasRect, Frame, LaterAtlas, SpriteQuad, TileDraw,
@@ -149,12 +150,11 @@ fn atlas_each(specs: &[Spec]) -> Frame {
 	frame(first.expect("a sprite"), later, draws)
 }
 
-static OPENING: Mutex<()> = Mutex::new(());
 
 /// Both pictures of the same sprites, or `None` (with a note) when there is no GPU.
 fn pictures(specs: &[Spec]) -> Option<(Picture, Picture)> {
 	let context = {
-		let _one_at_a_time = OPENING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+		crate::gpu_lock::take_the_gpu_for_this_test();
 		match GpuContext::open(AdapterPreference::Automatic) {
 			Ok(context) => context,
 			Err(e) => {

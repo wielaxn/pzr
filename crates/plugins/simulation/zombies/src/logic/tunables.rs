@@ -90,12 +90,6 @@ pub struct SightTunables {
 	/// at distances in squares, as points of a line (S2, S8). Nearer than the first point the share is the first value; beyond the last,
 	/// the last value. A zombie keeps its own roll, so it notices when the roll is under the share at its distance.
 	pub notice_share_by_stat: [Vec<(f64, f64)>; 3],
-	/// For the sight statistic 1, 2 and 3: the farthest distance in squares at which a zombie in the cone notices a standing player in noon light, or
-	/// `None` where no cut-off was measured. ZC-RUN-3b (option 1 noticed at 12 and 16, never at 20 to 32; option 3 at 3 to 8, never at 10 and 12, 4 of 4 batches
-	/// each, the same in rain and fog): the source's 20 and 10 were too far, and rain and fog change nothing. The true cut-off lies in the gap, so the last
-	/// distance that noticed is used.
-	// pzr:dev D1533 a zombie in the cone never notices a player beyond 16 squares at sight statistic 1 and 8 at statistic 3, the last distances the stock noticed at; the true cut-offs lie between 16 and 20 and between 8 and 10, and statistic 2 has none measured
-	pub notice_cutoff_by_stat: [Option<f64>; 3],
 	/// The share of zombies that notice a player outside the cone, whatever the distance up to `outside_cone_range` (S1: about 11 percent
 	/// of 80 zombies facing 120 or 180 degrees away, with no distance law; the spec does not say what it is). Each zombie has its own roll.
 	pub outside_cone_share: f64,
@@ -123,7 +117,6 @@ impl Default for SightTunables {
 				// poor: 20 of 20 up to 6, 1 of 20 at 10, 0 of 20 at 15
 				vec![(6.0, 1.0), (10.0, 0.05), (15.0, 0.0)],
 			],
-			notice_cutoff_by_stat: [Some(16.0), None, Some(8.0)],
 			outside_cone_share: 0.11,
 			outside_cone_range: 22.0,
 		}

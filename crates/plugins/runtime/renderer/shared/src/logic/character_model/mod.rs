@@ -13,6 +13,7 @@
 //! - [`palette`]: the skin palette a pose gives (the seam the animation plugin's pose comes through) and the bind pose.
 //! - [`shadow`]: the soft shadow on the ground under a character: the quad it covers and how dark it is.
 //! - [`signature`]: a number that is equal for two bodies that are drawn the same.
+//! - [`held_placement`]: where a held or attached item's model sits on its bone (the attachment points of the model scripts).
 //! - [`footprint`]: the invisible sprite that stands for the body in the picture's map, so a canvas knows when the body changed.
 
 pub mod body_model;
@@ -20,6 +21,7 @@ pub mod clip_sampler;
 pub mod compose;
 pub mod dressed_mesh;
 pub mod footprint;
+pub mod held_placement;
 pub mod load;
 pub mod look;
 pub mod mesh_files;
@@ -33,6 +35,7 @@ pub mod signature;
 pub use body_model::{BodyModel, BodySex, ModelVertex};
 pub use clip_sampler::ClipSampler;
 pub use dressed_mesh::{DressedMesh, NO_HUE, NO_TINT, PosedMesh};
+pub use held_placement::{AttachmentPoint, held_matrix};
 pub use footprint::{BodyFootprint, FootprintExtent, body_footprint, footprint_sprite};
 pub use load::{load_body_model, load_body_skeleton};
 pub use look::{CharacterLook, LookMesh, MeshCarrier};
@@ -44,7 +47,7 @@ pub use palette::{
 pub use placement::{BODY_UNIT_TILES, BodyPlacement, FRONT_OF_MESH, PixelsAndKey, RIGHT_OF_MESH};
 pub use pose::BodyPose;
 pub use pz_assets::RgbaImage;
-pub use pz_skeleton::{BoneTransform, Skeleton};
+pub use pz_skeleton::{BoneTransform, Mat4, Skeleton};
 pub use shadow::{
 	SHADOW_GONE_HEIGHT_LEVELS, SHADOW_MIN_EXTENT_TILES, SHADOW_PEAK_ALPHA, ShadowCorner, ShadowReach, reach_of_pose,
 	shadow_corners, shadow_strength,

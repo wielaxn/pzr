@@ -3,6 +3,9 @@
 //! folder named by `PZR_LOOK_DIR` holds them (`look_<outfit>.txt` and `look_<outfit>.rgba`, written by the client's `clothed_player` test with
 //! `PZR_LOOK_DUMP`); otherwise one built here of stock files. Skipped, with a note, when the machine has no Vulkan adapter or the install is not there.
 
+#[path = "common/gpu_lock.rs"]
+mod gpu_lock;
+
 mod common;
 
 use std::path::PathBuf;

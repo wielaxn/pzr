@@ -22,6 +22,7 @@ pz-data = { path = "../../../libs/data" }
 pz-data-appearance = { path = "../../../libs/data-appearance" }
 pz-data-characters = { path = "../../../libs/data-characters" }
 pz-data-items = { path = "../../../libs/data-items" }
+pz-data-presentation = { path = "../../../libs/data-presentation" }
 
 [dev-dependencies]
 # The dressing tests build invented appearance files with `pz_data_appearance::testing`.

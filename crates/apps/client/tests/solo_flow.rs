@@ -4,6 +4,9 @@
 //! profession's list, the names of the world's set-up answer as the spec says, and no Lua error names them (spec/sim/live-start.md LS5, LS30, LS31, LS36).
 //! Skipped with a message when the install or the API list is missing.
 
+#[path = "common/world_slots.rs"]
+mod world_slots;
+
 use std::time::Duration;
 
 use pz_client::args::Args;
@@ -12,6 +15,7 @@ use pz_core::local_config::{oracle_install, repo_root};
 use pz_lua_api::{ClientStart, LuaHost, RegistrationKind, Screen, ZoneKind};
 use pz_render_window::menu_window::MenuFrames;
 use pz_render_window::play::{Play, PlayInput};
+use world_slots::{WorldSlot, WorldSlots};
 
 const SIZE: (u32, u32) = (1280, 720);
 const FRAME_MS: f64 = 1000.0 / 60.0;
@@ -251,6 +255,10 @@ enum Frames {
 	Menu(Box<LuaMenu>),
 }
 
+/// One built world at a time in this process: every session holds a whole game, the test of the freed memory reads the
+/// resident size of the process, and several sessions at once run out of the memory cap of a test run (the run is killed with no result line).
+static WORLDS: WorldSlots = WorldSlots::new(1);
+
 struct Session {
 	frames: Frames,
 	/// The time of day of the game clock when the game started, before its first update.
@@ -261,6 +269,8 @@ struct Session {
 	cache: std::path::PathBuf,
 	/// The profession and traits the occupation screen was given, for the checker's row of the choice.
 	choice: Option<(String, Vec<String>)>,
+	/// Held until the session is dropped; the last field, so the world the session holds is freed first.
+	_world_slot: WorldSlot,
 }
 
 impl Session {
@@ -339,6 +349,7 @@ impl Session {
 			eprintln!("skipped: no .local/lua-api/surface.txt");
 			return None;
 		}
+		let world_slot = WORLDS.take();
 		let cache =
 			std::env::temp_dir().join(format!("pz-solo-flow-{}-{}", std::process::id(), unique()));
 		let _ = std::fs::remove_dir_all(&cache);
@@ -366,6 +377,7 @@ impl Session {
 			event_errors: Vec::new(),
 			cache,
 			choice: None,
+			_world_slot: world_slot,
 		})
 	}
 
@@ -574,6 +586,34 @@ fn a_solo_start_goes_through_loading_into_the_game_and_back_to_the_menu() {
 	assert!(fired.iter().any(|name| name == "OnMainMenuEnter"));
 }
 
+/// Frames of the loading screen after the build has ended, then a click: far short of the intro's 33 seconds.
+const FRAMES_AFTER_THE_BUILD: u32 = 5;
+
+/// The screen a click lands on a few frames after the world is built, with the switch `skip-new-game-intro-wait` set as given.
+fn screen_after_the_build_and_a_click(skip_the_wait: bool) -> Option<Screen> {
+	let mut session = Session::start()?;
+	session.host().client().skip_new_game_intro_wait.set(skip_the_wait);
+	session.press_through_the_screens(None);
+	session.wait_for_the_build();
+	session.frames(FRAMES_AFTER_THE_BUILD);
+	session.click();
+	Some(session.host().screen())
+}
+
+#[test]
+fn with_the_intro_wait_skipped_a_click_just_after_the_build_enters_the_game() {
+	if let Some(screen) = screen_after_the_build_and_a_click(true) {
+		assert_eq!(screen, Screen::InGame);
+	}
+}
+
+#[test]
+fn without_the_skip_the_same_click_leaves_the_new_games_loading_screen_up() {
+	if let Some(screen) = screen_after_the_build_and_a_click(false) {
+		assert_eq!(screen, Screen::GameLoading);
+	}
+}
+
 /// The tutorial's start (the main menu's own call): no loading screen, no game, no save; one line says why and the menu is made again.
 const START_TUTORIAL: &str = "MainScreen.instance:startTutorial()";
 const TUTORIAL_LINE: &str = "the tutorial is not built yet: back to the main menu";
@@ -744,9 +784,9 @@ fn the_zones_the_maps_lua_registers_are_stored() {
 	}
 }
 
-/// The events of the start in the order of spec/sim/live-start.md LS12, the ones this build fires and the stock's own (the events of the character, the
-/// climate and the world's content wait for the steps that make them).
-const START_EVENT_ORDER: [&str; 22] = [
+/// The events of the start in the order of spec/sim/live-start.md LS12, the ones this build fires and the stock's own (the events of the character and the world's content wait for the
+/// steps that make them; the weather period events are the forecast's, made while the map loads).
+const START_EVENT_ORDER: [&str; 24] = [
 	"OnSpawnRegionsLoaded",
 	"OnPreMapLoad",
 	"OnClimateManagerInit",
@@ -760,6 +800,8 @@ const START_EVENT_ORDER: [&str; 22] = [
 	"OnLoadRadioScripts",
 	"OnInitGlobalModData",
 	"OnInitSeasons",
+	"OnWeatherPeriodStop",
+	"OnWeatherPeriodStart",
 	"OnLoadMapZones",
 	"OnLoadedMapZones",
 	"OnPostMapLoad",

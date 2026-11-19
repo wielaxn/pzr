@@ -34,10 +34,18 @@ def load(shots, name):
     return np.asarray(Image.open(shots / f"hp_{name}.png").convert("RGB"), dtype=np.float32)
 
 
+WORLD_BOTTOM = 640                     # the hotbar lies below
+WORLD_BOX = None                       # (left, top, right, bottom) of the part of a larger window to measure, set by --world-box
+
+
 def world_mask(shape):
     mask = np.zeros(shape[:2], dtype=bool)
+    if WORLD_BOX:
+        left, top, right, bottom = WORLD_BOX
+        mask[top:bottom, left:right] = True
+        return mask
     mask[WORLD_TOP:, WORLD_LEFT:WORLD_RIGHT] = True
-    mask[640:, :] = False  # the hotbar
+    mask[WORLD_BOTTOM:, :] = False  # the hotbar
     return mask
 
 
@@ -122,7 +130,10 @@ def main():
     ap.add_argument("run", type=Path)
     ap.add_argument("--json", type=Path)
     ap.add_argument("--montage", type=Path)
+    ap.add_argument("--world-box", type=lambda t: tuple(int(v) for v in t.split(",")), help="L,T,R,B: the part of a window other than 1280 by 720 to measure (default: the constants for 1280 by 720)")
     args = ap.parse_args()
+    global WORLD_BOX
+    WORLD_BOX = args.world_box
     shots = args.run / "shots"
     rounds = sorted({p.name[3:].rsplit("_", 2)[0] for p in shots.glob("hp_*_sel_a.png")})
     report = {}

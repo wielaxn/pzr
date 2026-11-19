@@ -26,9 +26,11 @@ pub fn read_fbx(bytes: &[u8]) -> Result<FbxFile, ModelError> {
 			.nodes
 			.iter()
 			.filter_map(|node| {
-				node.mesh
-					.as_ref()
-					.map(|mesh| read_mesh(node.element.name.as_ref(), mesh))
+				node.mesh.as_ref().map(|mesh| {
+					let mut read = read_mesh(node.element.name.as_ref(), mesh);
+					read.geometry_to_world = matrix_columns(&node.geometry_to_world);
+					read
+				})
 			})
 			.collect(),
 		nodes: count_nodes(&scene),

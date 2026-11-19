@@ -5,6 +5,9 @@
 
 #![recursion_limit = "256"]
 
+#[path = "common/gpu_lock.rs"]
+mod gpu_lock;
+
 mod common;
 
 use std::sync::Arc;
@@ -215,6 +218,7 @@ fn stock_profile(zoom: f32) -> [f32; 4] {
 	}
 }
 
+// ledger: render.objects.highlight.outline.001
 #[test]
 fn the_outline_is_as_wide_as_the_stock_draws_it_at_each_zoom_and_leaves_the_object_alone() {
 	let Some((context, renderer)) = world::gpu() else {
@@ -250,6 +254,7 @@ fn the_outline_is_as_wide_as_the_stock_draws_it_at_each_zoom_and_leaves_the_obje
 	}
 }
 
+// ledger: render.objects.highlight.outline.002
 #[test]
 fn a_solid_outline_pixel_is_the_colour_the_stock_draws_for_the_colour_set() {
 	let Some((context, renderer)) = world::gpu() else {

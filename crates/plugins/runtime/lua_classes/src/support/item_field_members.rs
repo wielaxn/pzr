@@ -1,5 +1,6 @@
 //! The members of an item that read and write its plain fields and say where it is (spec: sim/inventory-engine.md CR4, CO10).
 
+use pz_items::inventory::ItemClass;
 use pz_lua::Return;
 
 use crate::support::builder::{ClassBuilder, object_or_nil};
@@ -84,6 +85,10 @@ fn place_members(b: ClassBuilder) -> ClassBuilder {
 		let world = c.host.world()?;
 		Ok(container.map_or(Return::Null, |id| c.host.object(&world, Target::Container(id))))
 	})
+	.method("isInPlayerInventory", &[], "boolean", |c| {
+		let item = this_item(c)?;
+		Ok(Return::Bool(c.host.world()?.items().is_in_any_character_inventory(item)))
+	})
 	.method("Remove", &[], "void", |c| {
 		let item = this_item(c)?;
 		match read_item(c, |item| item.container())? {
@@ -113,6 +118,9 @@ fn place_members(b: ClassBuilder) -> ClassBuilder {
 	})
 	.method("isWorn", &[], "boolean", |c| {
 		let item = this_item(c)?;
-		Ok(Return::Bool(c.host.world()?.items().is_worn_by_anyone(item)))
+		let world = c.host.world()?;
+		let items = world.items();
+		// a bag on the back is worn but not "worn" in this sense: only clothing answers true (measured on the stock: a worn duffel bag and school bag false, a worn T-shirt true)
+		Ok(Return::Bool(items.item(item).class() != ItemClass::Container && items.is_worn_by_anyone(item)))
 	})
 }

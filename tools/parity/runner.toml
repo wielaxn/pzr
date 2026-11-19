@@ -25,3 +25,7 @@ reason = "plays ours for about 490 scripts (about 2.5 minutes, no window) after 
 [[named_only]]
 name = "wear_stockpic"
 reason = "two launches of the window client (about 8 minutes under the client lock) and needs the stock golden run wear-g1 (tools/oracle/screens.py, by hand); run it by name after a change to the clothing, the character look or the painter"
+
+[[named_only]]
+name = "held_stockpic"
+reason = "two launches of the window client (about 12 minutes under the client lock) and needs a stock run of tests/oracle/player_motion/held_pics_suite.lua (tools/oracle/client_motion.py, by hand, about 25 minutes, set as `stock_run` in its scenario.toml); run it by name after a change to the held items, the character look or the painter"

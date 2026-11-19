@@ -131,7 +131,7 @@ fn kind_members(b: ClassBuilder) -> ClassBuilder {
 	})
 	.method("isForceDropHeavyItem", &[], "boolean", |c| {
 		let item = this_item(c)?;
-		Ok(Return::Bool(c.host.world()?.items().is_heavy_item(item)))
+		Ok(Return::Bool(c.host.world()?.items().is_forced_to_drop_as_heavy(item)))
 	})
 	.method("hasTag", &[class("ItemTag")], "boolean", |c| {
 		let tag = tag_text(c, 0)?;

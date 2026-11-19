@@ -6,12 +6,18 @@ use std::sync::Arc;
 use pz_assets::RgbaImage;
 
 /// How a mesh follows the character's skeleton (MA4).
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum MeshCarrier {
 	/// A mesh skinned on the body's skeleton, with its own bone weights.
 	Skinned,
 	/// A static mesh carried by one bone: it follows that bone's pose and nothing else (glasses, caps, belts on the pelvis).
 	Bone(String),
+	/// A static mesh carried by one bone and moved by a fixed matrix first: an item held in a hand or attached to the body (held-items HI10, HI13). The
+	/// matrix is column-major and takes the vertices as the model file stores them into the bone's space ([`super::held_matrix`]).
+	PlacedOnBone {
+		bone: String,
+		placement: [f32; 16],
+	},
 }
 
 /// One mesh to draw besides the body.

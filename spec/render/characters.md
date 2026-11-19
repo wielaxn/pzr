@@ -36,6 +36,13 @@ CH2. (source only) **Depth values.** The depth of a point (x, y, z) in the frame
      times the square's depth extent. **Not verified**: whether the character's pixel depth is this value for its feet position
      (the withdrawn first rule of `draw-order.md` O3 used a linear key that no pixel test supported; this formula is not linear
      in the sense of that test because it is relative to the camera chunk).
+CH2a. (ours, 2026-11-18, BUG-PLAYER-OVER-ZOMBIE) **Body against body.** The stock draws every body into the one depth buffer, so of two bodies the nearer one covers the other
+     (CH2). Ours draws each body whole over the canvas in a list order and tests it against the canvas's sprites only, so the order is the rule: the window sorts the
+     played body and the other bodies of the game together by one key, `x + y + 2 z` of the feet (farthest first, the played body after the bodies of an equal key). A body one
+     square south of the played one (nearer the camera) therefore covers it and a body one square north is covered by it, with the played body in the canvas or drawn by the window
+     (while the camera moves, and at every zoom that draws bodies at the window's scale). Looked at, not measured against a stock picture of two characters: `window_checks.py order`,
+     pictures `.local/ui/ours_today/order_after/order_sheet.png` (before the change `order_before/`, where the played body was always drawn last at the zoom levels that draw
+     it by the window). Bodies that overlap in depth (feet less than a square apart) are ordered whole, where the stock orders per pixel.
 CH3. (source only) **Character shadow.** A shadow is drawn for a character that is not hidden, not seated in a vehicle and not more than
      half a square above the floor. It is a quad on the floor under the character, with half width w across the character's facing and
      extents fm in front and bm behind the character's position, all in squares; the stock default of the game for a character

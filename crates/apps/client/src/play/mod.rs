@@ -3,7 +3,9 @@
 
 pub mod animation_data;
 pub mod bone_log;
+pub mod body_visibility;
 pub mod character_look;
+pub mod held_look;
 pub mod client_game;
 pub mod connected;
 pub mod connected_world;

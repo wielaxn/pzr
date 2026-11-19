@@ -47,3 +47,21 @@ fn the_list_has_the_stock_section_and_the_engine_section_apart() {
 		"a stock option is not a row of the engine section"
 	);
 }
+
+#[test]
+fn the_intro_wait_switch_is_listed_and_follows_the_profiles() {
+	let registry = engine_registry();
+	let value = |profile: &str| {
+		let pairs = [format!("profile={profile}")];
+		pz_settings::load(&registry, None, &pairs)
+			.expect("settings")
+			.value("skip-new-game-intro-wait")
+	};
+	assert_eq!(
+		[value("faithful"), value("faithful-cosmetic"), value("clean")],
+		[Some(false), Some(true), Some(true)]
+	);
+	let overrides = parse_option_overrides(&[] as &[&str]).expect("no pairs");
+	let stock = load_options(&OptionFiles::NONE, &overrides).expect("options");
+	assert!(list_settings_text(&stock).expect("the list").contains("skip-new-game-intro-wait"));
+}

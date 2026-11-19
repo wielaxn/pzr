@@ -46,7 +46,7 @@ ROOT = rc.ROOT
 DRIVER = ROOT / "tests" / "oracle" / "ui" / "live_game_driver.lua"
 LOCK_WAIT_S = 600
 STAGE_WAIT_S = 120
-INTRO_S = 36            # the loading screen's intro runs 33 seconds before a click ends it (boot-and-flow B15)
+INTRO_S = 4             # seconds after the world is built before the click: the default profile shows the prompt at once (Q348); under --profile faithful it needs 36
 KEY_HOLD_S = 1.2
 MIN_WALK = 1.0
 MIN_COLOURS = 200
@@ -99,7 +99,7 @@ def command(cache, word):
 
 
 def click_to_end_the_loading_screen(env, client, log_path, game):
-    """The intro ends after 33 seconds of screen time; a left click then enters the game. Tries again if the first click came too early."""
+    """A left click on the loading screen once its prompt shows enters the game (at once after the build in the default profile, after the intro's 33 seconds under --profile faithful). Tries again if the first click came too early."""
     time.sleep(INTRO_S)
     for _ in range(4):
         rc.xdo(env, "mousemove", 640, 360)

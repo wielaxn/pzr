@@ -7,6 +7,9 @@
 //! The last test dresses the played character as the client does (`PlayedBody::look`) and saves a crop of the real map's picture.
 //! Skipped, with a note, without a GPU or the install.
 
+#[path = "common/gpu_lock.rs"]
+mod gpu_lock;
+
 mod common;
 
 use std::sync::{Arc, RwLock};
@@ -37,6 +40,7 @@ struct Rig {
 
 fn rig() -> Option<Rig> {
 	let install = oracle_install().ok()?;
+	crate::gpu_lock::take_the_gpu_for_this_test();
 	let context = GpuContext::open(AdapterPreference::Automatic).ok()?;
 	let mut maker = create_frame_maker(&install);
 	maker.set_rules(RenderRules::for_profile::<&str>("faithful-cosmetic", &[]).ok()?);

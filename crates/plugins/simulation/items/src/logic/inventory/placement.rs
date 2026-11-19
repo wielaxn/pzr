@@ -47,6 +47,15 @@ impl ItemStore {
 		Some(self.outermost_container(self.item(item).container()?))
 	}
 
+	/// `isInPlayerInventory`: the item lies in a character's own inventory, or in a bag inside it.
+	pub fn is_in_any_character_inventory(
+		&self,
+		item: ItemId,
+	) -> bool {
+		self.outermost_container_of_item(item)
+			.is_some_and(|outermost| self.character_inventories().contains(&outermost))
+	}
+
 	/// `isInCharacterInventory`: the container is the character's inventory or a bag inside it, up to [`CHAIN_LEVELS`] bags deep.
 	pub fn is_in_inventory(
 		&self,

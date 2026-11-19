@@ -1,10 +1,12 @@
 //! What the two hands hold, as the variables of the character's animation: the weapon type, the two hand masks and whether a hand can punch
-//! (spec held-items HI1, HI5, HI6).
+//! (spec held-items HI1, HI5, HI6) and which models they draw (HI8 to HI12).
 
 pub mod hand_masks;
+pub mod held_draws;
 pub mod hands_held;
 pub mod weapon_type;
 
+pub use held_draws::{AttachedDraw, HandDrawState, HeldDraw, HeldShape, attached_draws, held_draws};
 pub use hands_held::HandsHeld;
 pub use weapon_type::{HeldWeapon, WeaponType};
 

@@ -166,6 +166,7 @@ fn the_highlight_colour_is_yellow_green_until_set_and_each_overload_sets_all_pla
 	);
 }
 
+// ledger: render.objects.highlight.flags.001
 #[test]
 fn the_outline_flags_and_the_packed_outline_colour_are_kept_per_player() {
 	let engine = started();
@@ -253,6 +254,7 @@ fn an_outline_alone_is_drawn_with_the_colour_set_and_no_tint() {
 	assert!((outline.rgba[0] - 127.0 / 255.0).abs() < 1e-6);
 }
 
+// ledger: render.objects.highlight.outline.003
 #[test]
 fn a_selected_container_has_a_tint_and_an_outline_in_the_colour_the_pane_gives() {
 	let engine = started();

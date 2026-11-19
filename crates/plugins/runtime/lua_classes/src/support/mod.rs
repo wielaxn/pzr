@@ -83,6 +83,7 @@ pub mod options;
 pub mod params;
 pub mod perk_facts;
 pub mod close_failed_clips;
+pub mod skip_new_game_intro_wait;
 pub mod random_seed;
 pub mod recipe_members;
 pub mod resolver;

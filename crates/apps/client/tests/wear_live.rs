@@ -650,7 +650,7 @@ fn the_item_menu_opens_for_every_kind_of_clothing_a_survivor_can_hold() {
 }
 
 /// One item menu for up to thirty items of each kind (food, drainables, weapons, containers, literature, keys, maps, radios, weapon parts, moveables, plain items,
-/// and the ones that hold a fluid): the menu opens with no Lua error. Two items still fail: the animal item and the make-up that is drained (QUESTIONS `ui.inventory.menu.coverage.001`).
+/// and the ones that hold a fluid): the menu opens with no Lua error. The animal item and the two make-up items that are drained still fail (QUESTIONS `ui.inventory.menu.coverage.001`). The old-style water mug `Base.TestWaterMug` (a drainable whose script flags it as a source of water and that has no fluid container) opens: the stock's instance of it answers no to the water-source and fluid-container questions (golden `items_dump_inst`), so the menu takes no fluid branch.
 #[test]
 fn the_item_menu_opens_for_the_other_kinds_of_item() {
 	let Some(game) = prepared() else {

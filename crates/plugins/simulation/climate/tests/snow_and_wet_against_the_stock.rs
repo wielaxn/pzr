@@ -14,6 +14,7 @@ fn number(
 	row[key].as_f64().unwrap_or_else(|| panic!("the row has no {key}"))
 }
 
+// ledger: sim.weather.snow.001
 #[test]
 fn the_snow_strength_follows_the_hours_snowfall_and_melt() {
 	let Some(rows) = support::golden_rows("w3_snow_a") else {

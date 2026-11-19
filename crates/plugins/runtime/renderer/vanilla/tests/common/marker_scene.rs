@@ -3,7 +3,7 @@
 #![allow(dead_code)] // each test file uses some of the helpers
 
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use pz_entities::{App, Runner};
 use pz_render_shared::aim_marker::{
@@ -21,7 +21,6 @@ use pz_render_vanilla::{AdapterPreference, GpuContext, VanillaComposePlugin};
 pub const WINDOW: (u32, u32) = (1280, 720);
 pub const POINTER: (i32, i32) = (900, 299);
 
-static OPENING: Mutex<()> = Mutex::new(());
 
 /// The compose stage on the machine's GPU.
 pub struct Compose {
@@ -32,7 +31,7 @@ pub struct Compose {
 impl Compose {
 	/// The stage, or `None` (with a note) when there is no adapter.
 	pub fn open() -> Option<Compose> {
-		let _one_at_a_time = OPENING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+		crate::gpu_lock::take_the_gpu_for_this_test();
 		let context = match GpuContext::open(AdapterPreference::Automatic) {
 			Ok(context) => context,
 			Err(e) => {

@@ -4,7 +4,7 @@
 
 use pz_actors::placement::{Facing, Position};
 use pz_animation::logic::rules::{AIM_ARMS_THROUGH_TAPS, idle_blend_variant_from};
-use pz_animation::{AnimationPose, ClipStore, DrawnPose, IdleBlendVariant};
+use pz_animation::{AnimationPose, AnimationVariables, ClipStore, DrawnPose, IdleBlendVariant};
 use pz_core::LocalPlayerId;
 use pz_entities::hecs::{Entity, World};
 use pz_entities::{Runner, Stepping};
@@ -37,6 +37,10 @@ use crate::play::flag_log::FlagLog;
 use crate::play::position_log::{PositionLog, header_for_run};
 use crate::play::spawn_player::{START_FACING, give_played_body, spawn_default_player};
 use crate::play::{PlayInput, PlayedPlace};
+
+/// The animation flags that say an arm is busy, so the hand on that side draws nothing (held-items HI8 step 1).
+const HIDE_RIGHT_HAND_FLAG: &str = "hideEquippedHandR";
+const HIDE_LEFT_HAND_FLAG: &str = "hideEquippedHandL";
 
 /// Whole ticks one frame may run to catch up; the rest of a long stall is dropped.
 const MAX_CATCH_UP: u32 = 5;
@@ -349,6 +353,17 @@ impl PlayedPlayer {
 			axis: (moment.axis.x, moment.axis.y),
 			cone_degrees: moment.cone_degrees,
 		})
+	}
+
+	/// The hands whose animation holds the hide flag now, right and left (held-items HI8 step 1: the arm is busy and the hand draws nothing).
+	pub fn hands_hidden_by_animation(&self) -> [bool; 2] {
+		let player = self.player;
+		self.read_world(|world| {
+			world.get::<&AnimationVariables>(player).map_or([false; 2], |variables| {
+				[variables.flag(HIDE_RIGHT_HAND_FLAG), variables.flag(HIDE_LEFT_HAND_FLAG)]
+			})
+		})
+		.unwrap_or([false; 2])
 	}
 
 	/// The player aims after the last update.

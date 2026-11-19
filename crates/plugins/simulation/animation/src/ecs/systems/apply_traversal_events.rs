@@ -5,7 +5,7 @@ use pz_actors::{LocalPlayer, Skills};
 use pz_core::WorldRng;
 use pz_entities::{In, Query, Res, ResMut, Time};
 use pz_player::{
-	HandDropCause, HandRequest, HandRequests, Locomotion, Separation, knee_routine_drops_hands,
+	HandDropCause, HandRequest, HandRequests, Locomotion, Separation, stumble_drops_hands,
 };
 use pz_stages::{SimStage, WorldSeedNumber};
 
@@ -22,9 +22,6 @@ const SET_COLLIDABLE: &str = "SetCollidable";
 /// The stumble of a sprint lands on the knees at a tenth of its clip (TV6): the sprint is switched off.
 const VAULT_SPRINT_FALL_LANDED: &str = "VaultSprintFallLanded";
 
-/// The knee routine of a stumble: the character is on its knees (player-traversal TF5).
-const FALLEN_ON_KNEES: &str = "FallenOnKnees";
-
 /// The vault clip starts (TV40): when its outcome is the stumble the character will lie on its front, and the get-up that follows is the scramble.
 const VAULT_OVER_STARTED: &str = "VaultOverStarted";
 const STUMBLE_OUTCOME: &str = "fall";
@@ -37,10 +34,10 @@ type EventParts<'a> = (
 	&'a LocalPlayer,
 );
 
-/// `SetCollidable` makes the player solid to the others or not; `VaultSprintFallLanded` puts the sprint toggle off; `VaultOverStarted` of a stumble sets the flags of the fall. The other node events
-/// of the traversal (`FallenOnKnees`, `EventClimbLadderStop`) are announced and reported to the machine by `fire_node_events`; the knee
-/// routine's dropped items (weapon-equip WE16) are asked of the host here, and the rest of it (hat, dirt, scratches: player-traversal TF5) belongs to
-/// the body plugin. `VaultSprintFallLanded` and the knee routine's drop ask the host to drop the items of both hands (specified, not measured).
+/// `SetCollidable` makes the player solid to the others or not; `VaultSprintFallLanded` puts the sprint toggle off; `VaultOverStarted` of a stumble sets the flags of the fall
+/// and draws whether the items of both hands are dropped (weapon-equip WE16, measured: at the start of the climb, not at the landing). The other node events
+/// of the traversal (`FallenOnKnees`, `EventClimbLadderStop`) are announced and reported to the machine by `fire_node_events`; the rest of the knee
+/// routine (hat, dirt, scratches: player-traversal TF5) belongs to the body plugin.
 pub fn apply_traversal_events(
 	time: Res<Time>,
 	seed: Res<WorldSeedNumber>,
@@ -60,20 +57,17 @@ pub fn apply_traversal_events(
 			}
 			VAULT_SPRINT_FALL_LANDED => {
 				locomotion.toggles.switch_sprint_off();
-				ask_to_drop_hands(&mut hand_requests, event.actor, HandDropCause::SprintVaultLanding);
 			}
-			FALLEN_ON_KNEES => {
+			VAULT_OVER_STARTED if variables.text(CLIMB_FENCE_OUTCOME) == STUMBLE_OUTCOME => {
+				turn_on(&[FALL_ON_FRONT, BUMP_DONE], variables);
 				let mut rng = WorldRng::for_stream(
 					seed.phase_seed(time.ticks(), SimStage::Animation),
 					event.actor.to_bits().get(),
 				);
 				let nimble = skills.map_or(0, |skills| skills.level(Perk::Nimble));
-				if knee_routine_drops_hands(nimble, &mut rng) {
+				if stumble_drops_hands(nimble, &mut rng) {
 					ask_to_drop_hands(&mut hand_requests, event.actor, HandDropCause::Stumble);
 				}
-			}
-			VAULT_OVER_STARTED if variables.text(CLIMB_FENCE_OUTCOME) == STUMBLE_OUTCOME => {
-				turn_on(&[FALL_ON_FRONT, BUMP_DONE], variables);
 			}
 			_ => {}
 		}

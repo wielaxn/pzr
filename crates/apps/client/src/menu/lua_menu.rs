@@ -31,6 +31,9 @@ pub struct MenuOptions {
 	/// The switch `fix-close-failed-clips` (Q345): the clips a failed `prerender` or `render` left open are closed when it ends, so one broken window
 	/// does not blank the rest of the interface. Off unless the run's profile turns it on.
 	pub close_failed_clips: bool,
+	/// The switch `skip-new-game-intro-wait` (Q348): a new game's click prompt shows as soon as the world is ready. Off unless the run's profile
+	/// turns it on.
+	pub skip_new_game_intro_wait: bool,
 	/// A Lua file of a test harness, run in the client's VM once the interface is booted: it drives the screens with the Lua's own calls and the events
 	/// (`OnFETick` in the menu, `OnTickEvenPaused` in a game), where a window run has no hand to click with.
 	pub driver_script: Option<PathBuf>,
@@ -66,6 +69,7 @@ impl MenuOptions {
 			cache_dir,
 			fallback_glyph_font: false,
 			close_failed_clips: false,
+			skip_new_game_intro_wait: false,
 			driver_script: None,
 			new_game_zombies: ClientStart::default().new_game_zombies,
 			random_seed: ClientStart::default().random_seed,
@@ -140,6 +144,15 @@ impl MenuOptions {
 		on: bool,
 	) -> MenuOptions {
 		self.close_failed_clips = on;
+		self
+	}
+
+	/// These options with the switch for the new game's intro wait set.
+	pub fn with_skip_new_game_intro_wait(
+		mut self,
+		on: bool,
+	) -> MenuOptions {
+		self.skip_new_game_intro_wait = on;
 		self
 	}
 
@@ -237,6 +250,7 @@ impl LuaMenu {
 		start.cache_dir.clone_from(&options.cache_dir);
 		start.fallback_glyph_font = options.fallback_glyph_font;
 		start.close_failed_clips = options.close_failed_clips;
+		start.skip_new_game_intro_wait = options.skip_new_game_intro_wait;
 		start.new_game_zombies = options.new_game_zombies;
 		start.random_seed = options.random_seed;
 		start.display_modes.clone_from(&options.display_modes);

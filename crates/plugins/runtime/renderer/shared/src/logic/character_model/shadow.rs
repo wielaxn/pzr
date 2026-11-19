@@ -160,7 +160,7 @@ mod tests {
 			let width = corners.iter().map(|c| c.place.x).fold(f32::MIN, f32::max)
 				- corners.iter().map(|c| c.place.x).fold(f32::MAX, f32::min);
 			// a 1.3 tile square seen along its diagonal is 1.3 * 128 = 166 pixels wide at most and 1.3 * 90.5 at the least
-			assert!(width >= 1.3 * 90.5 - 0.5 && width <= 1.3 * 128.0 + 0.5, "{angle}: {width}");
+			assert!((1.3 * 90.5 - 0.5..=1.3 * 128.0 + 0.5).contains(&width), "{angle}: {width}");
 		}
 	}
 

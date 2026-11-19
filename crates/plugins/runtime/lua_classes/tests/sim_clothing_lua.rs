@@ -34,6 +34,7 @@ fn run_file(file: &str) {
 	finish(HARNESS, &group);
 }
 
+// ledger: sim.clothing.protection.001
 #[test]
 fn clothing_defense() {
 	run_file("defense");

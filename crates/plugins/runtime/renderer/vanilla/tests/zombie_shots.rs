@@ -5,6 +5,9 @@
 
 #![recursion_limit = "256"]
 
+#[path = "common/gpu_lock.rs"]
+mod gpu_lock;
+
 mod common;
 
 use std::path::PathBuf;

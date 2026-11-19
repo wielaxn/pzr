@@ -192,6 +192,19 @@ Each gate says what a test must observe in our engine. A "stock probe" is queued
 11. **G11 aiming window** (OC23), then **G12 the missing setters** (`setBlink`, `setOutlineHlBlink`, `setOutlineThickness`, with the blink alpha of companion OH13).
 12. **G13 zone highlights** (OC24) last, only if multiplayer or designation zones are in the played game.
 
+## Window results of ours (2026-11-17, harness author; ours only, no stock client; `tools/parity/client_window/window_checks.py`, runs in `.local/ui/ours_today/`, questions in `spec/QUESTIONS.md` "WINDOW-CHECKS")
+
+| Gate | What was run | Result in ours |
+|---|---|---|
+| G6 key doors (OC7) | `window_checks.py key`: a key to each of 5 doors within 12 squares in turn, the pointer on the key's row of the inventory page, tooltip showing, then the pointer away | flag true during, false after, for every door tested; no other door set; colour (0.98, 0.56, 0.11, 1) set on all doors in the area (OC7's "whatever the key") and kept; the door beside the character is tinted in the picture (6,474 changed pixels in its box, 143 after) and returns to its own colour; four doors on unseen squares read true and show nothing (the picture has no tint on black) because ours has no seen test (`ui.object.highlight.015`, `.020`) |
+| G7 menu options (OC8 to OC11) | right clicks at four heights on a low table with five tools in the inventory (`ui2`) | the menu held `Sit on ground`, `Walk to` only (no pickup, no disassemble entry), so no option with a highlight function was reachable; nothing raised (`ui.object.highlight.022`). A door picked at the same click gave `Door[Open Door]` (the menu opens with real input) |
+| G8 scrap (OC14) | `ISMoveablesAction` for `scrap` made and started by hand on the counter and on a table | `start` raises (nil object in the action's property record); no flag set (`.022`) |
+| G8 cursors (OC16 to OC18) | the chop-tree, remove-plant (bush, grass) and extinguish cursors made as the world menu makes them and set with `getCell():setDrag(c, 0)`, the pointer over the object | made and set without a Lua error; no highlight flag is ever set and no cursor is drawn: the engine does not call the drag object (`.021`) |
+| G8 build window (OC15) | the entity UI's open-build-window call, with no object and with the counter | raises `BuildLogic.new is not implemented yet` (a missing class); no window (`ui.entity.buildwindow.001`) |
+| Lua errors | `lua_errors` of every run | none beyond the raises above, which the harness catches and notes |
+
+The loot page's close and collapse buttons and the zoom and window-size table of the outline are in `spec/render/object-highlight.md` OH16.
+
 ## Open (see `spec/QUESTIONS.md`, "OBJ-HIGHLIGHT callers")
 
 `ui.object.highlight.001` is answered by OC1 and needs only the stock confirmation H1. `.004` is answered by this file; its stock confirmation is the probes H1 to H5. The remaining questions

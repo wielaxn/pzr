@@ -52,6 +52,39 @@ pub(super) fn read_model_at(
 	read_model_file(&bytes).map_err(|e| format!("{relative}: {e}"))
 }
 
+/// The first mesh of an FBX file below `install`, read in any letter case of its path: a vertex for each triangle corner (the file's normals and texture
+/// coordinates belong to corners), with no transform of the scene's nodes.
+pub(super) fn read_fbx_mesh_at(
+	install: &Path,
+	relative: &str,
+) -> Result<Mesh, String> {
+	let bytes = read_install_file(install, relative)?;
+	let file = pz_data_models::fbx::read_fbx(&bytes).map_err(|e| format!("{relative}: {e}"))?;
+	let first = file.meshes.into_iter().next().ok_or_else(|| format!("{relative} has no mesh"))?;
+	Ok(mesh_of_corners(&first))
+}
+
+/// A mesh with one vertex for each triangle corner of an FBX mesh, carried into the scene by the transform of its node (models-formats MF9: the product of the
+/// scene nodes above a mesh goes into its draw transform; it holds the file's unit and its turn from the file's up axis).
+fn mesh_of_corners(fbx: &pz_data_models::fbx::FbxMesh) -> Mesh {
+	let corners = fbx.indices.len();
+	let to_scene = pz_skeleton::Mat4::from_cols_array(&fbx.geometry_to_world);
+	let normal_matrix = to_scene.inverse().transpose();
+	let place = |point: [f32; 3]| to_scene.transform_point3(point.into()).to_array();
+	let turn = |normal: [f32; 3]| normal_matrix.transform_vector3(normal.into()).normalize_or_zero().to_array();
+	Mesh {
+		positions: fbx.indices.iter().map(|&index| place(fbx.positions[index as usize])).collect(),
+		normals: if fbx.corner_normals.len() == corners { fbx.corner_normals.iter().map(|&n| turn(n)).collect() } else { Vec::new() },
+		texture_coords: if fbx.corner_texture_coords.len() == corners {
+			fbx.corner_texture_coords.clone()
+		} else {
+			Vec::new()
+		},
+		indices: (0..corners as u32).collect(),
+		..Mesh::default()
+	}
+}
+
 /// A picture below `install`, read in any letter case of its path.
 pub(super) fn read_texture_at(
 	install: &Path,

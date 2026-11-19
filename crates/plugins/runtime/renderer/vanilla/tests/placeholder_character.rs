@@ -2,7 +2,10 @@
 //! rule (spec models-scene.md MS6 with the offset 0 the stock frames of a real wall and furniture show). Skipped, with a note,
 //! when the machine has no Vulkan adapter.
 
-use std::sync::{Arc, Mutex};
+#[path = "common/gpu_lock.rs"]
+mod gpu_lock;
+
+use std::sync::Arc;
 
 use pz_render_shared::character::{PlaceholderPictures, placeholder_sprite};
 use pz_render_shared::frame::{
@@ -26,11 +29,10 @@ const LEVELS_PER_KEY: f64 = 64.0;
 const AXIS_COLUMN_OFFSET: u32 = 0;
 const TREE_PICTURE: &str = "e_americanholly_1_2";
 
-static OPENING: Mutex<()> = Mutex::new(());
 
 fn render(frame: &Frame) -> Option<Picture> {
 	let context = {
-		let _one_at_a_time = OPENING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+		crate::gpu_lock::take_the_gpu_for_this_test();
 		match GpuContext::open(AdapterPreference::Automatic) {
 			Ok(context) => context,
 			Err(e) => {

@@ -1,7 +1,8 @@
 //! The depth rule, the same-tile rule, the overlays and the final pass on a GPU, with invented sprites (spec
 //! render.order.depth.001, render.order.sametile.001, render.light.switch.001, render.colour.final.001). Skipped, with a note, when the machine has no Vulkan adapter at all.
 
-use std::sync::Mutex;
+#[path = "common/gpu_lock.rs"]
+mod gpu_lock;
 
 use pz_render_shared::frame::{Atlas, AtlasEntry, Frame, SpriteQuad, TileDraw};
 use pz_render_shared::lighting::{Light, SpriteLight};
@@ -81,13 +82,8 @@ fn pixel(
 	[picture.rgba[at], picture.rgba[at + 1], picture.rgba[at + 2]]
 }
 
-/// The tests run on threads of one process, and the Vulkan loader can crash when several threads create an instance at the same time (seen as
-/// a segmentation fault inside the loader's instance creation, in the earlier tree's copy of this test as well). Opening a context takes this
-/// lock, so only one thread is in the loader at a time; rendering then runs in parallel.
-static OPENING: Mutex<()> = Mutex::new(());
-
 fn open_context() -> Result<GpuContext, String> {
-	let _one_at_a_time = OPENING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+	crate::gpu_lock::take_the_gpu_for_this_test();
 	GpuContext::open(AdapterPreference::Automatic).map_err(|e| e.to_string())
 }
 

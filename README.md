@@ -7,7 +7,7 @@
   <a href="[TODO CI URL]"><img src="[TODO CI badge]" alt="CI"></a>
   <img src="https://img.shields.io/badge/Project%20Zomboid-Build%2042.22-informational" alt="Project Zomboid Build 42.22">
   <img src="https://img.shields.io/badge/Rust-nightly-B7410E?logo=rust&logoColor=white" alt="Rust">
-  <!-- ledger-badge:start --><a href="#project-status"><img src="https://img.shields.io/badge/ledger%20verified-37%25-informational" alt="Ledger rows verified: 1211 of 3244"></a><!-- ledger-badge:end -->
+  <!-- ledger-badge:start --><a href="#project-status"><img src="https://img.shields.io/badge/ledger%20verified-37%25-informational" alt="Ledger rows verified: 1213 of 3248"></a><!-- ledger-badge:end -->
   <a href="#project-status"><img src="https://img.shields.io/badge/player--visible%20gaps-[TODO N]%20open-[TODO colour]" alt="Player-visible gaps open"></a>
   <img src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-[TODO]" alt="Linux, Windows and macOS">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3B2F7E" alt="MIT licence"></a>
@@ -29,7 +29,7 @@
 **Join the [Discord](https://discord.gg/kfGYvgfazq)** for questions, testing and news.
 
 Project Zomboid, Build 42.22, rewritten in Rust. The same rules, the same world, the same Lua, checked against the original
-game by <!-- harness-count:start -->71<!-- harness-count:end --> differential harnesses, and [TODO: one honest sentence on what it adds: for example native performance,
+game by <!-- harness-count:start -->72<!-- harness-count:end --> differential harnesses, and [TODO: one honest sentence on what it adds: for example native performance,
 a cleaner mod story, platforms the original never reached, original servers and clients that can join each other]. Free, open source
 and unofficial.
 
@@ -164,7 +164,7 @@ unmodified original game is something to be reported on their side.
 The project's own list of behaviours is the [behaviour ledger](spec/ledger) ([how it works](docs/parity/ledger.md)). Each row is one
 behaviour a player could recognise, with a status. The table is generated from those files (`python3 tools/ledger_counts.py --write`).
 
-A row is one behaviour, not one test: the <!-- harness-count:start -->71<!-- harness-count:end --> harnesses (each one folder in `tools/parity/`, run by `python3 tools/parity.py`) and the stock-game probes behind them check many rows each.
+A row is one behaviour, not one test: the <!-- harness-count:start -->72<!-- harness-count:end --> harnesses (each one folder in `tools/parity/`, run by `python3 tools/parity.py`) and the stock-game probes behind them check many rows each.
 
 **Read the percentages with one rule:** they are shares of the rows researched so far, not of the whole game, so a high percentage on a thin
 area means little and the real share of the game is lower.
@@ -179,13 +179,13 @@ area means little and the real share of the game is lower.
 <!-- ledger-tldr:start -->
 | Part of the game | Weight | Built rows | Counts as | |
 | --- | ---: | ---: | ---: | --- |
-| Characters and animation | 15 | 300 (55%) | 68% | ███████░░░ |
+| Characters and animation | 15 | 301 (55%) | 68% | ███████░░░ |
 | World, weather and map | 15 | 128 (61%) | 77% | ████████░░ |
-| Zombies, animals and vehicles | 14 | 59 (26%) | 33% | ███░░░░░░░ |
+| Zombies, animals and vehicles | 14 | 60 (26%) | 33% | ███░░░░░░░ |
 | Items, inventory and crafting | 12 | 57 (76%) | 95% | ██████████ |
-| Combat and weapons | 12 | 17 (17%) | 21% | ██░░░░░░░░ |
+| Combat and weapons | 12 | 18 (18%) | 22% | ██░░░░░░░░ |
 | Menus and UI | 10 | 378 (45%) | 57% | ██████░░░░ |
-| Rendering and look | 10 | 184 (50%) | 62% | ██████░░░░ |
+| Rendering and look | 10 | 189 (51%) | 64% | ██████░░░░ |
 | Multiplayer and network | 6 | 287 (53%) | 67% | ███████░░░ |
 | Game data, saves and start | 4 | 128 (88%) | 100% | ██████████ |
 | Lua, mods and tests | 2 | 37 (24%) | 30% | ███░░░░░░░ |
@@ -199,23 +199,23 @@ area means little and the real share of the game is lower.
 Everything here is flat: every row counts the same, with no weights and no cap.
 
 <!-- ledger-flat:start -->
-Flat share, every row equal, no weights, no cap: 1592 of 3244 rows built (49%).
+Flat share, every row equal, no weights, no cap: 1600 of 3248 rows built (49%).
 
 | Part of the game | Rows | Verified | Spec-verified (not built) | Built (incl. verified) | Verified bar |
 | --- | ---: | ---: | ---: | ---: | --- |
 | Menus and UI | 832 | 327 (39%) | 0 (0%) | 378 (45%) | ████░░░░░░ |
-| Characters and animation | 550 | 230 (42%) | 0 (0%) | 300 (55%) | ████░░░░░░ |
+| Characters and animation | 551 | 231 (42%) | 0 (0%) | 301 (55%) | ████░░░░░░ |
 | Multiplayer and network | 539 | 272 (50%) | 120 (22%) | 287 (53%) | █████░░░░░ |
-| Rendering and look | 370 | 103 (28%) | 0 (0%) | 184 (50%) | ███░░░░░░░ |
-| Zombies, animals and vehicles | 226 | 8 (4%) | 16 (7%) | 59 (26%) | ░░░░░░░░░░ |
+| Rendering and look | 370 | 103 (28%) | 0 (0%) | 189 (51%) | ███░░░░░░░ |
+| Zombies, animals and vehicles | 227 | 8 (4%) | 16 (7%) | 60 (26%) | ░░░░░░░░░░ |
 | World, weather and map | 209 | 84 (40%) | 8 (4%) | 128 (61%) | ████░░░░░░ |
 | Lua, mods and tests | 155 | 8 (5%) | 0 (0%) | 37 (24%) | █░░░░░░░░░ |
 | Game data, saves and start | 146 | 115 (79%) | 0 (0%) | 128 (88%) | ████████░░ |
-| Combat and weapons | 100 | 8 (8%) | 8 (8%) | 17 (17%) | █░░░░░░░░░ |
+| Combat and weapons | 102 | 9 (9%) | 12 (12%) | 18 (18%) | █░░░░░░░░░ |
 | Items, inventory and crafting | 75 | 50 (67%) | 1 (1%) | 57 (76%) | ███████░░░ |
 | Audio | 36 | 4 (11%) | 0 (0%) | 15 (42%) | █░░░░░░░░░ |
 | Other | 6 | 2 (33%) | 0 (0%) | 2 (33%) | ███░░░░░░░ |
-| **All** | **3244** | **1211 (37%)** | **153 (5%)** | **1592 (49%)** | ████░░░░░░ |
+| **All** | **3248** | **1213 (37%)** | **157 (5%)** | **1600 (49%)** | ████░░░░░░ |
 <!-- ledger-flat:end -->
 
 Every area:
@@ -224,17 +224,17 @@ Every area:
 | Area | Rows | Verified | Spec-verified (not built) | Built (incl. verified) | Not built yet | Verified bar |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
 | Menus and UI | 832 | 327 (39%) | 0 (0%) | 378 (45%) | 454 (55%) | ████░░░░░░ |
-| Rendering | 370 | 103 (28%) | 0 (0%) | 184 (50%) | 186 (50%) | ███░░░░░░░ |
+| Rendering | 370 | 103 (28%) | 0 (0%) | 189 (51%) | 181 (49%) | ███░░░░░░░ |
 | Network protocol | 357 | 251 (70%) | 0 (0%) | 266 (75%) | 91 (25%) | ███████░░░ |
-| Characters (general) | 228 | 120 (53%) | 0 (0%) | 137 (60%) | 91 (40%) | █████░░░░░ |
+| Characters (general) | 229 | 121 (53%) | 0 (0%) | 138 (60%) | 91 (40%) | █████░░░░░ |
 | Player and movement | 138 | 37 (27%) | 0 (0%) | 57 (41%) | 81 (59%) | ███░░░░░░░ |
 | Multiplayer | 116 | 0 (0%) | 103 (89%) | 0 (0%) | 116 (100%) | ░░░░░░░░░░ |
 | Animation | 112 | 43 (38%) | 0 (0%) | 58 (52%) | 54 (48%) | ████░░░░░░ |
 | Stock unit tests | 87 | 0 (0%) | 0 (0%) | 0 (0%) | 87 (100%) | ░░░░░░░░░░ |
 | Game data files | 83 | 70 (84%) | 0 (0%) | 79 (95%) | 4 (5%) | ████████░░ |
-| Weapons | 79 | 1 (1%) | 0 (0%) | 8 (10%) | 71 (90%) | ░░░░░░░░░░ |
+| Weapons | 81 | 2 (2%) | 4 (5%) | 9 (11%) | 72 (89%) | ░░░░░░░░░░ |
 | Vehicles | 75 | 0 (0%) | 9 (12%) | 4 (5%) | 71 (95%) | ░░░░░░░░░░ |
-| Zombies | 73 | 6 (8%) | 0 (0%) | 40 (55%) | 33 (45%) | █░░░░░░░░░ |
+| Zombies | 74 | 6 (8%) | 0 (0%) | 41 (55%) | 33 (45%) | █░░░░░░░░░ |
 | Animals | 66 | 0 (0%) | 7 (11%) | 7 (11%) | 59 (89%) | ░░░░░░░░░░ |
 | Map files | 65 | 45 (69%) | 0 (0%) | 45 (69%) | 20 (31%) | ███████░░░ |
 | Items | 41 | 27 (66%) | 0 (0%) | 28 (68%) | 13 (32%) | ███████░░░ |
@@ -277,7 +277,7 @@ Every area:
 | Other | 3 | 2 (67%) | 0 (0%) | 2 (67%) | 1 (33%) | ███████░░░ |
 | Population | 3 | 1 (33%) | 0 (0%) | 1 (33%) | 2 (67%) | ███░░░░░░░ |
 | Lua | 1 | 0 (0%) | 0 (0%) | 0 (0%) | 1 (100%) | ░░░░░░░░░░ |
-| All areas | 3244 | 1211 (37%) | 153 (5%) | 1592 (49%) | 1652 (51%) | ████░░░░░░ |
+| All areas | 3248 | 1213 (37%) | 157 (5%) | 1600 (49%) | 1648 (51%) | ████░░░░░░ |
 <!-- ledger-table:end -->
 
 </details>

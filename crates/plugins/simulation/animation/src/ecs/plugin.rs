@@ -21,6 +21,7 @@ use crate::ecs::systems::evaluate_action_states::evaluate_action_states;
 use crate::ecs::systems::extract_root_motion::extract_root_motion;
 use crate::ecs::systems::fire_node_events::fire_node_events;
 use crate::ecs::systems::follow_action_variables::follow_action_variables;
+use crate::ecs::systems::follow_encumbrance::follow_encumbrance;
 use crate::ecs::systems::follow_held_hands::follow_held_hands;
 use crate::ecs::systems::hold_body_without_nodes::hold_body_without_nodes;
 use crate::ecs::systems::hold_flags_while_alive::hold_flags_while_alive;
@@ -95,6 +96,8 @@ impl Plugin for AnimationPlugin {
 		ctx.add_system(stage, follow_action_variables).before(evaluate_action_states);
 		// What the hands hold sets the stance variables and the arm masks before the machine runs.
 		ctx.add_system(stage, follow_held_hands).before(evaluate_action_states);
+		// The weight carried sets `isOverEncumbered`, which the entries from rest into the run and the sprint read.
+		ctx.add_system(stage, follow_encumbrance).before(evaluate_action_states);
 		ctx.add_system(stage, publish_clip_speed).after(extract_root_motion);
 		// A traversal state sets its variables before the nodes of the update are chosen; the events of the nodes act after they fired.
 		ctx.add_system(stage, apply_traversal_states)

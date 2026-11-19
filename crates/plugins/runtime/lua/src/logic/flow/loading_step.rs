@@ -45,7 +45,9 @@ pub fn enter_loading(cx: &FlowContext<'_>) -> Result<Loading, LuaError> {
 	}
 	let errors = cx.fire(EVENT_PRE_MAP_LOAD, &[])?;
 	Ok(Loading {
-		screen: LoadingScreen::new(new_game),
+		screen: LoadingScreen::new(new_game)
+			.with_debug(cx.client.debug.mode())
+			.with_skipped_intro_wait(cx.client.skip_new_game_intro_wait.get()),
 		build: WorldBuild::start(cx, new_game),
 		errors,
 	})

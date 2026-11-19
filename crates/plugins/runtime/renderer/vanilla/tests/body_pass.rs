@@ -3,6 +3,9 @@
 //! depth rule of `spec/render/models-scene.md` MS6 (offset 0).
 //! Skipped, with a note, when the machine has no Vulkan adapter.
 
+#[path = "common/gpu_lock.rs"]
+mod gpu_lock;
+
 mod common;
 
 use std::f32::consts::FRAC_PI_4;

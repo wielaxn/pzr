@@ -6,7 +6,10 @@
 // wgpu's handle types are checked for `Send` and `Sync` through a long chain of types.
 #![recursion_limit = "256"]
 
-use std::sync::{Arc, Mutex};
+#[path = "common/gpu_lock.rs"]
+mod gpu_lock;
+
+use std::sync::Arc;
 
 use pz_render_shared::ecs::resources::gpu::Show;
 use pz_render_shared::frame::{Atlas, AtlasEntry, AtlasRect, Frame, SpriteQuad, TileDraw};
@@ -29,10 +32,9 @@ const EDGE_COLUMN: u32 = 4;
 /// A window row inside the object and the floor, away from every other edge.
 const ROW: u32 = 12;
 
-static OPENING: Mutex<()> = Mutex::new(());
 
 fn open_context() -> Result<GpuContext, String> {
-	let _one_at_a_time = OPENING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+	crate::gpu_lock::take_the_gpu_for_this_test();
 	GpuContext::open(AdapterPreference::Automatic).map_err(|e| e.to_string())
 }
 

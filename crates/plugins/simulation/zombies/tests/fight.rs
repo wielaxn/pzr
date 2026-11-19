@@ -126,6 +126,7 @@ fn fight_changes(
 }
 
 // spec F1, Z3: a chase lunges from about 3.4 squares until it touches the target (0.68 squares), then attacks in cycles of 1.32 s.
+// ledger: zombie.attack.range.001, sim.zombies.states.002
 #[test]
 fn a_zombie_that_reaches_its_target_lunges_to_contact_and_attacks_cycle_after_cycle() {
 	let mut world = fighting_world();
@@ -275,6 +276,7 @@ enum BiteVerdictOrLanded {
 }
 
 // ZC-RUN-1b: a shove in front of the zombie prevents the bite, from behind the bite always lands.
+// ledger: zombie.attack.shove.001
 #[test]
 fn a_shove_prevents_a_bite_from_the_front_and_never_one_from_behind() {
 	// the zombie stands east of the player: the player faces east (the zombie in front) or west (behind)
@@ -308,6 +310,7 @@ fn slowing_after(
 }
 
 // ZC-RUN-1: a sprinter's attack slows the target to 0.5 with a timer of 60; shamblers and crawlers never change it.
+// ledger: zombie.attack.slow.001
 #[test]
 fn a_sprinters_attack_slows_the_target_and_other_zombies_do_not() {
 	let slow = slowing_after(SpeedOption::Sprinters, false, 2.0).expect("slowed");
@@ -389,6 +392,7 @@ fn a_lunge_runs_at_the_lunge_speed() {
 
 // spec F8: a zombie in contact with a downed target eats it without a break and shuffles at most 0.25 squares toward it in the first
 // 0.75 s, then stays still.
+// ledger: zombie.attack.lying.001
 #[test]
 fn a_zombie_eats_a_downed_target_and_shuffles_toward_it_once() {
 	let mut world = fighting_world();
@@ -553,6 +557,7 @@ fn share_of(
 }
 
 // spec injury-medicine W6: an attack on a bare part always makes a wound of the asked part: bite 0.386, laceration 0.424, scratch 0.190.
+// ledger: sim.zombies.attack.002
 #[test]
 fn an_attack_on_a_bare_part_always_wounds_it_with_the_measured_mix() {
 	let events = wounds_of_many_attacks(Defense::default(), 4000);
@@ -571,6 +576,7 @@ fn an_attack_on_a_bare_part_always_wounds_it_with_the_measured_mix() {
 
 // spec injury-medicine W6, clothing H1: the defense of the kind is the chance to be stopped; a bite defense of 100 stops every bite and
 // nothing else.
+// ledger: sim.clothing.hit.001
 #[test]
 fn clothing_stops_the_wounds_of_the_kind_it_defends_against() {
 	let events = wounds_of_many_attacks(

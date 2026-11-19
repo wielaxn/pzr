@@ -58,6 +58,7 @@ The formula is tested in `tests/test_ledger_score.py`. The "For the nerds" table
 ## Rules
 
 - A row moves to `verified` only when a harness passes against our engine code; a pass of a spec model alone is `spec-verified`.
+- Code names its row with a `// ledger: ID` comment at the test (conventions, "Ledger tags"); `python3 tools/check_ledger.py` fails on an unknown id and warns on a tagged row below `implemented`; `--changed` lists the rows to move at the finish.
 - `waived` needs a reason, and an owner decision when it affects what players would notice.
 - Count rows by status per area in the project status; do not report a percentage as parity.
   Owner exception (2026-11-17): the README may show percentages of the ledger's own rows per area (`tools/ledger_counts.py`), with the

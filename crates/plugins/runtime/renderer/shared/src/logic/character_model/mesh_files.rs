@@ -6,7 +6,8 @@ use std::path::Path;
 use pz_skeleton::Mat4;
 
 use super::body_model::{BodyModel, BodySex, ModelVertex};
-use super::load::{read_model_at, read_texture_at, skinned_model, vertex_without_bones};
+use super::compose::install_files::find_file;
+use super::load::{read_fbx_mesh_at, read_model_at, read_texture_at, skinned_model, vertex_without_bones};
 use super::look::{LookMesh, MeshCarrier};
 
 const MODELS_FOLDER: &str = "media/models_X";
@@ -15,6 +16,7 @@ const TEXTURES_FOLDER: &str = "media/textures";
 /// folder as the bare name does.
 const MODELS_FOLDER_PREFIXES: [&str; 2] = ["media/models_x/", "x:"];
 const MODEL_EXTENSION: &str = ".x";
+const FBX_EXTENSION: &str = "fbx";
 
 /// The path below the install of the model file a model name names: below `media/models_X`, with a leading folder or `x:` prefix and the
 /// extension dropped from the name and the extension added to the path.
@@ -44,15 +46,35 @@ pub fn load_look_mesh(
 	let path = model_file_path(&mesh.model);
 	let texture_name = mesh.texture.as_deref().ok_or_else(|| format!("{path} has no texture"))?;
 	let texture = read_texture_at(install, &texture_file_path(texture_name))?;
-	let file = read_model_at(install, &path)?;
 	match &mesh.carrier {
-		MeshCarrier::Skinned => skinned_model(sex, file, texture, &path),
+		MeshCarrier::Skinned => skinned_model(sex, read_model_at(install, &path)?, texture, &path),
 		MeshCarrier::Bone(bone) => {
-			let first =
-				file.meshes.into_iter().next().ok_or_else(|| format!("{path} has no mesh"))?;
+			let first = read_static_mesh(install, &path)?;
 			Ok(carried_model(sex, &first, texture, bone))
 		}
+		MeshCarrier::PlacedOnBone {
+			bone,
+			placement,
+		} => {
+			let first = read_static_mesh(install, &path)?;
+			let mut model = carried_model(sex, &first, texture, bone);
+			place_vertices(&mut model, &Mat4::from_cols_array(placement));
+			Ok(model)
+		}
 	}
+}
+
+/// The first mesh of a static model: the DirectX text file of the path, or else the FBX file of the same name (item models are either).
+fn read_static_mesh(
+	install: &Path,
+	path: &str,
+) -> Result<pz_data_models::types::Mesh, String> {
+	if find_file(install, path).is_some() {
+		let file = read_model_at(install, path)?;
+		return file.meshes.into_iter().next().ok_or_else(|| format!("{path} has no mesh"));
+	}
+	let fbx_path = format!("{}.{FBX_EXTENSION}", path.strip_suffix(MODEL_EXTENSION).unwrap_or(path));
+	read_fbx_mesh_at(install, &fbx_path)
 }
 
 /// A static mesh as a model of one bone: every vertex follows bone 0, which is the carrying bone, with no offset, so the mesh's points stay in
@@ -72,6 +94,19 @@ pub fn carried_model(
 		texture,
 		bone_names: vec![bone.to_owned()],
 		bone_offsets: vec![Mat4::IDENTITY.to_cols_array()],
+	}
+}
+
+/// Moves every vertex of a carried model by `placement`: positions as points, normals by the matrix's rotation and scale (renormalised).
+fn place_vertices(
+	model: &mut BodyModel,
+	placement: &Mat4,
+) {
+	let normal_matrix = placement.inverse().transpose();
+	for vertex in &mut model.vertices {
+		vertex.position = placement.transform_point3(vertex.position.into()).to_array();
+		let normal = normal_matrix.transform_vector3(vertex.normal.into());
+		vertex.normal = normal.normalize_or_zero().to_array();
 	}
 }
 
@@ -131,6 +166,35 @@ mod tests {
 		// the mesh is authored near its bone, not up at the head of the body
 		let (low, high) = helmet.bounds();
 		assert!(low[1] > -0.3 && high[1] < 0.3, "{low:?} {high:?}");
+	}
+
+	#[test]
+	fn a_placed_model_is_moved_by_its_matrix_and_an_fbx_model_is_carried_into_the_scene_by_its_node() {
+		let Some(install) = install() else {
+			return;
+		};
+		let placement = crate::character_model::held_matrix(2.0, None, None).to_cols_array();
+		let placed = |model: &str, texture: &str| {
+			let wanted = mesh(
+				model,
+				texture,
+				MeshCarrier::PlacedOnBone {
+					bone: "Bip01_Prop1".to_owned(),
+					placement,
+				},
+			);
+			load_look_mesh(&install, &wanted, BodySex::Male).expect("the model loads")
+		};
+		let bat = placed("weapons/2handed/baseballbat", "weapons/2handed/Baseballbat");
+		assert_eq!(bat.bone_names, ["Bip01_Prop1"]);
+		let (low, high) = bat.bounds();
+		// the bat is 0.49 long as the file stores it; the placement doubles it
+		assert!((high[1] - low[1] - 2.0 * 0.4931).abs() < 0.01, "{low:?} {high:?}");
+		// the apple's FBX file is 6 units tall in its own axes (z up, in inches of a 91.44 cm unit); its node turns it upright and scales it to 0.167
+		let apple = placed("worlditems/apple", "WorldItems/Apple");
+		let (low, high) = apple.bounds();
+		assert!((high[1] - low[1] - 2.0 * 0.167).abs() < 0.005, "{low:?} {high:?}");
+		assert!(low[1] > -0.01, "the apple stands on its origin: {low:?}");
 	}
 
 	#[test]

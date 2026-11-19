@@ -120,6 +120,7 @@ fn check_run(rows: &[Value]) -> Counts {
 	counts
 }
 
+// ledger: sim.weather.front.001, sim.weather.period.001, sim.climate.weather.001
 #[test]
 fn every_real_period_of_the_stock_worlds_is_laid_out_the_same() {
 	let runs = [

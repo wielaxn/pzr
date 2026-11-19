@@ -1,7 +1,8 @@
 //! The dissolving fade of a tree (Q297) on a GPU, with an invented sprite: the set of whole pixels grows as the value rises, the end values are
 //! the settled looks, and the pattern is the same from one frame to the next. Skipped, with a note, when the machine has no Vulkan adapter.
 
-use std::sync::Mutex;
+#[path = "common/gpu_lock.rs"]
+mod gpu_lock;
 
 use pz_render_shared::frame::{Atlas, AtlasEntry, AtlasRect, Frame, SpriteQuad, TileDraw};
 use pz_render_shared::lighting::SpriteLight;
@@ -12,7 +13,6 @@ use pz_render_vanilla::{AdapterPreference, GpuContext, TileRenderer};
 
 const SIDE: u32 = 64;
 const FADED: u8 = 13; // 0.05 of 255, rounded
-static OPENING: Mutex<()> = Mutex::new(());
 
 fn sprite_atlas() -> (Atlas, AtlasRect) {
 	let rgba: Vec<u8> =
@@ -88,7 +88,7 @@ fn picture_of(
 		weather: None,
 	};
 	let context = {
-		let _one_at_a_time = OPENING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+		crate::gpu_lock::take_the_gpu_for_this_test();
 		match GpuContext::open(AdapterPreference::Automatic) {
 			Ok(context) => context,
 			Err(e) => {

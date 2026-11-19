@@ -262,7 +262,7 @@ impl Trial {
 			.filter(|r| r["state"].as_str().is_some_and(|s| s.eq_ignore_ascii_case(state)))
 			.filter_map(|r| r["since"].as_u64().map(|s| s as usize));
 		let first = found.next()?;
-		Some((first, found.last().unwrap_or(first)))
+		Some((first, found.next_back().unwrap_or(first)))
 	}
 }
 

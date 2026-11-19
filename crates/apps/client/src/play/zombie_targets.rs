@@ -6,7 +6,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use pz_actors::ZombieKind;
+use pz_actors::{LocalPlayer, ZombieKind};
 use pz_actors::placement::{Facing, Position};
 use pz_animation::{AnimationPose, ClipStore};
 use pz_entities::Resources;
@@ -16,9 +16,11 @@ use pz_render_shared::character_model::{BodyPose, BodySex, Skeleton};
 use pz_render_shared::projection::FollowedPosition;
 use pz_render_shared::types::other_body::OtherBody;
 use pz_zombie_testbed::{DebugHit, PlacementRequest, ZombiePlacements, ZombieSkin};
+use pz_vision::SightField;
 use pz_zombies::FightReports;
 use pz_zombies::logic::population::ZombieLook;
 
+use crate::play::body_visibility;
 use crate::play::zombie_commands::{PlaceSpec, Target, ZombieCommand, parse_commands};
 use crate::play::zombie_look::ZombieDresser;
 
@@ -84,7 +86,7 @@ impl ZombieTargets {
 		}
 	}
 
-	// pzr:dev D1514 each zombie is listed at the place and in the pose of the game's last update, with no blend between updates (the played body is blended), and whatever the player can see of it
+	// pzr:dev D1514 each zombie is listed at the place and in the pose of the game's last update, with no blend between updates (the played body is blended)
 	/// The zombies the game holds that a tester placed, as the window draws them: where each stands, its look and the pose of its last update.
 	pub fn bodies(
 		&mut self,
@@ -103,8 +105,16 @@ impl ZombieTargets {
 			&ZombieSkin,
 			Option<&AnimationPose>,
 		)>();
+		let mut viewers = world.query::<(&SightField, &Position, &LocalPlayer)>();
+		let viewer = viewers.iter().next().map(|(field, position, _)| (field, (position.x, position.y)));
 		let mut bodies = Vec::new();
 		for (_, position, facing, look, skin, pose) in query.iter() {
+			let shown_to_the_player = viewer.is_none_or(|(field, at)| {
+				body_visibility::is_shown(field, at, (position.x, position.y, position.level))
+			});
+			if !shown_to_the_player {
+				continue;
+			}
 			let sex = if look.female {
 				BodySex::Female
 			} else {

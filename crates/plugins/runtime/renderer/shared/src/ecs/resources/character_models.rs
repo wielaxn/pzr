@@ -39,6 +39,9 @@ pub struct CharacterModels {
 	bodies: HashMap<BodySex, Result<PlainBody, String>>,
 	/// The ground shadow's picture, read the first time a body is drawn; `Some(None)` when the install has none (no shadow is drawn).
 	shadow_picture: Option<Option<Arc<pz_assets::RgbaImage>>>,
+	/// The meshes read so far, by what the file read depends on (model, texture, carrier): a look made again for an item taken in the hand or a coat put on shares
+	/// the garments, hair and items it had, so their files are read and their models uploaded to the card once.
+	read_meshes: HashMap<String, Arc<BodyModel>>,
 	/// The look last dressed, kept while the host hands the same one, so its models are read and uploaded once.
 	dressed: Option<(Arc<CharacterLook>, LoadedBody)>,
 	/// The host draws the body itself when it shows a picture (moving, so the body keeps pace with the camera of the pass): the pictures leave
@@ -55,6 +58,7 @@ impl CharacterModels {
 			install,
 			bodies: HashMap::new(),
 			shadow_picture: None,
+			read_meshes: HashMap::new(),
 			dressed: None,
 			left_to_the_host: false,
 			template: None,
@@ -100,13 +104,22 @@ impl CharacterModels {
 	}
 
 	fn read_mesh(
-		&self,
+		&mut self,
 		wanted: &LookMesh,
 		sex: BodySex,
 	) -> Result<DressedMesh, String> {
-		let model = load_look_mesh(&self.install, wanted, sex)?;
+		// the tint and hue are factors of the draw, not of the file
+		let key = format!("{sex:?}|{}|{:?}|{:?}", wanted.model, wanted.texture, wanted.carrier);
+		let model = match self.read_meshes.get(&key) {
+			Some(read) => read.clone(),
+			None => {
+				let read = Arc::new(load_look_mesh(&self.install, wanted, sex)?);
+				self.read_meshes.insert(key, read.clone());
+				read
+			}
+		};
 		Ok(DressedMesh {
-			model: Arc::new(model),
+			model,
 			tint: wanted.tint,
 			hue: wanted.hue,
 		})

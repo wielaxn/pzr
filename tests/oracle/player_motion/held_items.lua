@@ -96,6 +96,7 @@ local function give(typeName)
 end
 
 local function snap(tag)
+	tag = tag .. (Pz.heldTagSuffix or "")
 	Pz.shot(tag)
 	hidePlayer(true)
 	Pz.wait(4)
@@ -145,7 +146,30 @@ local function runState(tag, set)
 	end
 end
 
+-- the description both sides draw (the one of tools/parity/wear_stockpic): a man, hair Short in a dark brown, no beard, skin 0, no body hair; the character of a new game is random,
+-- so without this the stock's body is a woman in one run and a man in the next, and the body masks of the two sides are not of the same body
+local function describe()
+	local hv = p:getHumanVisual()
+	pcall(function() p:getDescriptor():setFemale(false) end)
+	pcall(function() p:setFemale(false) end)
+	pcall(function() hv:setHairModel("Short") end)
+	pcall(function() hv:setBeardModel("") end)
+	pcall(function()
+		local c = ImmutableColor.new(0.25, 0.17, 0.1, 1.0)
+		hv:setHairColor(c) hv:setNaturalHairColor(c) hv:setBeardColor(c) hv:setNaturalBeardColor(c)
+	end)
+	pcall(function() hv:setSkinTextureIndex(0) end)
+	pcall(function() hv:setBodyHairIndex(-1) end)
+	pcall(function() p:clearWornItems() end)
+	pcall(function() p:resetModel() end)
+	local function g(fn) local ok, v = pcall(fn) return ok and tostring(v) or "n/a" end
+	Pz.log({ ev = "held_description", female = g(function() return p:isFemale() end), hair = g(function() return hv:getHairModel() end), beard = g(function() return hv:getBeardModel() end),
+		skin = g(function() return hv:getSkinTextureIndex() end), bodyhair = g(function() return hv:getBodyHairIndex() end) })
+end
+
 hideUi()
+describe()
+Pz.wait(30)
 -- zoom in to about 0.5 (the body about 250 pixels tall): the scroll step that lowers the zoom value is found by trying one step (the zoom changes over about 30 frames)
 local function zoomTo(target)
 	for _ = 1, 8 do
@@ -216,8 +240,40 @@ local CASES = {
 	{ "paint_and_hammer", function() p:setPrimaryHandItem(give("Base.PaintBlack")) p:setSecondaryHandItem(give("Base.Hammer")) end },
 	{ "worn_alice_and_held_rifle", function() wearBag("Base.Bag_ALICEpack") p:setPrimaryHandItem(give("Base.HuntingRifle")) p:setSecondaryHandItem(p:getPrimaryHandItem()) p:resetModel() end },
 }
+-- WPN-6 (queue): the item an action puts in the hands while it runs (the hand-model override of a timed action): the shipped action is queued with the item in the
+-- inventory and the pictures are taken a fixed number of updates into it, then the queue is cleared. One state = one action; the rows are the variables of the first updates.
+local function queueAction(make) return function() local ok, err = pcall(make) if not ok then Pz.log({ ev = "held_error", where = "queue action", err = tostring(err) }) end end end
+local function actionState(tag, give_fn, make, updates)
+	clear()
+	place("SE")
+	Pz.log({ ev = "held_case", tag = tag })
+	local item = give_fn()
+	Pz.log({ ev = "held_info", tag = tag, primary = itemInfo(p:getPrimaryHandItem()), secondary = itemInfo(p:getSecondaryHandItem()), same = false, item = itemInfo(item) })
+	queueAction(function() ISTimedActionQueue.add(make(item)) end)()
+	for i = 1, updates do Pz.wait(1) if i % 10 == 0 then state(tag, i) end end
+	for _, f in ipairs(FACING_ORDER) do
+		-- the action keeps the character in its place: the facing stays the one it started with, so only the first facing is taken
+		snap(tag .. "_" .. f)
+		break
+	end
+	pcall(function() ISTimedActionQueue.clear(p) end)
+	Pz.wait(30)
+end
+local ACTIONS = {
+	{ "act_eat_apple", function() return give("Base.Apple") end, function(it) return ISEatFoodAction:new(p, it, 1) end, 40 },
+	{ "act_eat_burger", function() return give("Base.Burger") end, function(it) return ISEatFoodAction:new(p, it, 1) end, 40 },
+	{ "act_drink_water", function() local it = give("Base.WaterBottle") pcall(function() it:getFluidContainer():addFluid(Fluid.Water, 1.0) end) return it end,
+		function(it) return ISDrinkFluidAction:new(p, it, 1) end, 40 },
+	{ "act_pills", function() return give("Base.PillsBeta") end, function(it) return ISTakePillAction:new(p, it, 150) end, 40 },
+	{ "act_read_book", function() return give("Base.Book") end, function(it) return ISReadABook:new(p, it, 150) end, 40 },
+	{ "act_equip_bat", function() return give("Base.BaseballBat") end, function(it) return ISEquipWeaponAction:new(p, it, 50, true, true) end, 20 },
+}
+
 for _, c in ipairs(CASES) do
 	if not Pz.heldStates or Pz.heldStates[c[1]] then runState(c[1], c[2]) end
+end
+for _, c in ipairs(ACTIONS) do
+	if not Pz.heldStates or Pz.heldStates[c[1]] then actionState(c[1], c[2], c[3], c[4]) end
 end
 clear()
 hidePlayer(false)

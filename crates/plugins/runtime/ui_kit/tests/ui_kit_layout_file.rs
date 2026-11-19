@@ -5,11 +5,11 @@
 mod support;
 
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use support::{Kit, kit, scratch};
 
-fn layout_path(cache: &PathBuf) -> PathBuf {
+fn layout_path(cache: &Path) -> PathBuf {
 	cache.join("Lua").join("pzr").join("ui-layout.ini")
 }
 

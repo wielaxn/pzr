@@ -13,6 +13,7 @@ pub mod evaluate_action_states;
 pub mod extract_root_motion;
 pub mod fire_node_events;
 pub mod follow_action_variables;
+pub mod follow_encumbrance;
 pub mod follow_held_hands;
 pub mod hold_body_without_nodes;
 pub mod hold_flags_while_alive;

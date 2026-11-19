@@ -49,6 +49,7 @@ pub fn make_new_character(cx: &FlowContext<'_>) -> Result<Vec<EventError>, LuaEr
 	register_zombie_free_start(cx, host, &inputs.place);
 	let player_value = character_value(host, cx.lua, player)?;
 	dress_from_description(host, &cx.client.wardrobe, player);
+	give_attached_list(host, player);
 	let mut errors = cx
 		.fire(EVENT_CREATE_LIVING_CHARACTER, &[player_value.clone(), inputs.description.clone()])?;
 	errors.extend(apply_traits(cx, host, player, &player_value, &inputs)?);
@@ -81,6 +82,23 @@ fn spawn_player(
 	drop(world);
 	cx.client.local_player.set(Some(player));
 	Ok(player)
+}
+
+/// The group of attached-item locations a person's attached list is made for (belt, holsters, back: the Lua builds its locations).
+const PERSON_ATTACHED_GROUP: &str = "Human";
+
+/// The played character has its attached list from the start, so the belt, holster and back slots take items (the stock's player accepts `setAttachedItem` with no
+/// call to `initAttachedItems`: spec sim/held-items.md HI13, measured by the states `attach_*` of `held_items.lua`).
+fn give_attached_list(
+	host: &Host,
+	player: Entity,
+) {
+	let Ok(mut world) = host.world_mut() else {
+		return;
+	};
+	if let Ok(inventory) = world.inventory_of(player) {
+		world.items_mut().init_attached(inventory, PERSON_ATTACHED_GROUP);
+	}
 }
 
 /// PS3, PS6: the traits of the list go on the character, the weight follows them, and the levels are raised step by step.

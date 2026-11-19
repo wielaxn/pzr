@@ -16,11 +16,13 @@ fn run(file: &str) {
 	finish(HARNESS, &group);
 }
 
+// ledger: sim.clock.startoptions.001
 #[test]
 fn time_start_options() {
 	run("start");
 }
 
+// ledger: sim.clock.step.001
 #[test]
 fn time_step() {
 	run("step");
@@ -31,6 +33,7 @@ fn time_midnight() {
 	run("midnight");
 }
 
+// ledger: sim.clock.nights.001
 #[test]
 fn time_nights() {
 	run("nights");
@@ -41,6 +44,7 @@ fn time_age() {
 	run("age");
 }
 
+// ledger: sim.clock.calendar.001
 #[test]
 fn time_calendar_object() {
 	run("calendar");

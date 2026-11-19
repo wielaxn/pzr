@@ -42,7 +42,7 @@ struct Shown {
 }
 
 /// The list the game gave and the meshes made for its looks, kept from pass to pass: a look is loaded once, when a body first has it.
-// pzr:dev D1513 the bodies of the game besides the played one are drawn by the window over each pass's part of the canvas, at the place and in the pose of the game's last update (no blend between updates), hidden by the canvas's nearer sprites, fully lit, whatever the player sees of them; the stock lights a body by its square and draws only the ones the player can see
+// pzr:dev D1513 the bodies of the game besides the played one are drawn by the window over each pass's part of the canvas, at the place and in the pose of the game's last update (no blend between updates), hidden by the canvas's nearer sprites, fully lit; the stock lights a body by its square
 #[derive(Default)]
 pub struct OtherBodies {
 	models: Option<CharacterModels>,
@@ -109,6 +109,15 @@ impl OtherBodies {
 		posed.sort_by(|a, b| a.placement.feet_key.total_cmp(&b.placement.feet_key));
 		posed
 	}
+}
+
+/// Puts a body into a list that is ordered farthest first, after the bodies that are as far or farther and before the nearer ones, so that a nearer body is drawn over it.
+pub fn insert_by_depth(
+	bodies: &mut Vec<PosedBody>,
+	body: PosedBody,
+) {
+	let at = bodies.partition_point(|other| other.placement.feet_key <= body.placement.feet_key);
+	bodies.insert(at, body);
 }
 
 fn placement_in(
@@ -235,6 +244,29 @@ mod tests {
 		// the list is replaced, not added to
 		others.set(&install, &[]);
 		assert!(others.over(&picture(), None).is_empty());
+	}
+
+	/// A body inserted into the list stands after the bodies as far or farther and before the nearer ones.
+	#[test]
+	fn a_body_is_inserted_by_its_depth_among_the_others() {
+		let Some(install) = install() else {
+			return;
+		};
+		let mut others = OtherBodies::default();
+		others.set(&install, &[body_at(10.0, 10.0), body_at(10.0, 12.0)]);
+		let mut posed = others.over(&picture(), None);
+		assert_eq!(posed.len(), 2);
+		let mut between = posed[0].clone();
+		between.placement.feet_key = 21.0;
+		let mut north = posed[0].clone();
+		north.placement.feet_key = 5.0;
+		let mut south = posed[0].clone();
+		south.placement.feet_key = 40.0;
+		insert_by_depth(&mut posed, between);
+		insert_by_depth(&mut posed, north);
+		insert_by_depth(&mut posed, south);
+		let keys: Vec<f64> = posed.iter().map(|body| body.placement.feet_key).collect();
+		assert_eq!(keys, vec![5.0, 20.0, 21.0, 22.0, 40.0]);
 	}
 
 	/// The same plain body listed twice is made once: the meshes of the two are the same shared model.

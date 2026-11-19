@@ -112,6 +112,7 @@ fn hands_of(
 	HandsHeld::of_inventory(items, inventory)
 }
 
+// ledger: sim.held.weapontype.001, sim.held.masks.001, sim.held.shove.001
 #[test]
 fn the_weapon_type_the_masks_and_the_punch_flags_equal_the_stock_in_21_of_21_states() {
 	let Ok(install) = pz_probe_kit::config::oracle_install() else {
@@ -251,6 +252,7 @@ const BUCKET_STATES: [BucketState; 8] = [
 	},
 ];
 
+// ledger: sim.held.masks.002
 #[test]
 fn a_paint_can_and_a_bucket_read_the_masks_and_punch_flags_of_the_stock_in_8_of_8_states() {
 	let Ok(install) = pz_probe_kit::config::oracle_install() else {

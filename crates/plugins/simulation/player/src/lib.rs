@@ -44,7 +44,7 @@ pub use ecs::resources::smooth_stop::SmoothStop;
 pub use ecs::resources::strafe_by_clips::StrafeByClips;
 pub use ecs::resources::wall_clearance::WallClearance;
 pub use logic::gait::Gait;
-pub use logic::hand_drops::knee_routine_drops_hands;
+pub use logic::hand_drops::stumble_drops_hands;
 pub use logic::window::WindowPanic;
 pub use pz_collision::{Collided, CollidedSides, CollisionView, Side};
 pub use types::{

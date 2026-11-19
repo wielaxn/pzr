@@ -2,6 +2,9 @@
 //! `models-scene.md` MS6, MS9, `models-materials.md` MM12, MM14), on invented strips so the numbers are exact. Skipped, with a note, when the
 //! machine has no Vulkan adapter.
 
+#[path = "common/gpu_lock.rs"]
+mod gpu_lock;
+
 mod common;
 
 use std::f32::consts::FRAC_PI_4;

@@ -51,6 +51,7 @@ fn without_player_text(text: &str) -> String {
 	out
 }
 
+// ledger: sim.inventory.hands.001, sim.inventory.events.001
 #[test]
 fn a_hand_event_fires_once_per_change_with_the_new_item() {
 	let Some(lines) = run_probe() else {

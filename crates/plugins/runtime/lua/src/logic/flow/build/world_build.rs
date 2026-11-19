@@ -25,7 +25,7 @@ use super::build_step::{BUILD_ORDER, BuildStep};
 use super::tile_definitions::TileDefinitions;
 use super::worker::{Ready, take_if_ready};
 use super::world_job::{TileJob, WorldInputs, WorldJob, start_tile_job, start_world_job};
-use crate::logic::flow::climate_events::{manager_arguments, season_arguments};
+use crate::logic::flow::climate_events::{forecast_at_start, manager_arguments, season_arguments};
 use crate::logic::flow::context::FlowContext;
 use crate::logic::flow::new_character::make_new_character;
 use crate::logic::flow::save::{self, Saved};
@@ -225,7 +225,9 @@ impl WorldBuild {
 			start: self.start_date,
 		};
 		self.world_job = Some(start_world_job(inputs, self.tiles.clone()));
-		fire_with(cx, "OnInitSeasons", season_arguments(cx)?)
+		let mut errors = cx.fire("OnInitSeasons", &season_arguments(cx)?)?;
+		errors.extend(forecast_at_start(cx)?);
+		done(errors)
 	}
 
 	/// Waits for the world of the maps, then `OnLoadedMapZones`, and the spawn regions are loaded a second time (which fires `OnSpawnRegionsLoaded`).

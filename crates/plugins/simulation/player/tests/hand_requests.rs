@@ -1,6 +1,6 @@
 //! What the player's movement asks of the hands (spec weapon-equip WE12, WE16): a landing harder than a light one asks for the items of both hands to be
-//! dropped, and a weapon at condition 0 in the primary hand is let go of while the player aims. The landing rule is specified from the spec text (the
-//! fall probe carried nothing); the broken weapon's release is measured (ledger `weapon.equip.leave.001`: the stock took a bat in both hands, a hammer and a
+//! dropped, and a weapon at condition 0 in the primary hand is let go of while the player aims. The landing rule is measured on the stock (a fall from
+//! 1.6 and 2.6 levels dropped both hands, from 0.4 to 1.45 levels none: 28 falls); the broken weapon's release is measured (ledger `weapon.equip.leave.001`: the stock took a bat in both hands, a hammer and a
 //! loaded pistol at condition 0 out of the hands within 20 updates of the aim key held, before any press).
 
 mod support;
@@ -31,7 +31,17 @@ fn fall_from(
 	app: &mut PlayerApp,
 	levels: i32,
 ) {
-	app.runner.world.get::<&mut Position>(app.player).expect("a position").level = levels;
+	fall_from_height(app, f64::from(levels));
+}
+
+/// The same from a height in levels that need not be whole.
+fn fall_from_height(
+	app: &mut PlayerApp,
+	height: f64,
+) {
+	let level = height.floor();
+	app.runner.world.get::<&mut Position>(app.player).expect("a position").level = level as i32;
+	app.runner.world.get::<&mut pz_player::Height>(app.player).expect("a height").above_level = height - level;
 	for _ in 0..TICKS_TO_LAND {
 		app.tick();
 	}
@@ -51,6 +61,28 @@ fn a_hard_landing_asks_to_drop_the_hands() {
 			cause: HandDropCause::HardLanding
 		}]
 	);
+}
+
+/// The heights of the stock's probe: both hands dropped from 1.6 and 2.6, none from 0.4, 1.0, 1.15, 1.3 and 1.45.
+#[test]
+fn the_fall_drops_the_hands_from_1_6_levels_and_not_from_1_45() {
+	for height in [0.4, 1.0, 1.15, 1.3, 1.45] {
+		let mut app = app();
+		fall_from_height(&mut app, height);
+		assert_eq!(requests(&mut app), vec![], "a fall from {height} levels");
+	}
+	for height in [1.6, 2.6] {
+		let mut app = app();
+		fall_from_height(&mut app, height);
+		assert_eq!(
+			requests(&mut app),
+			vec![HandRequest::DropHands {
+				player: app.player,
+				cause: HandDropCause::HardLanding
+			}],
+			"a fall from {height} levels"
+		);
+	}
 }
 
 #[test]

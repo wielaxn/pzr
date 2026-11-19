@@ -42,6 +42,7 @@ fn text_of(value: &Value) -> String {
 	}
 }
 
+// ledger: sim.inventory.find.001
 #[test]
 fn counts_and_lists_follow_the_scope_of_the_name() {
 	let Some(r) = run("return g:getCountType('Apple'), g:getCountTypeRecurse('Apple'), g:getItemCountRecurse('Base.Apple'),

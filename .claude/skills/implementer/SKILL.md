@@ -31,7 +31,10 @@ Read `docs/clean-room.md`, `docs/dev/conventions.md` and `docs/design/architectu
    globals, RNG from the world, replicated fields through dirty-flag methods.
 5. Run the harness. A difference is yours to fix, or a spec question to raise. Never loosen a tolerance or
    delete a harness to pass.
-6. Move the ledger row to `implemented`, then `verified` when the harness passes repeatedly.
+6. Move the ledger rows your change touches: `implemented` with a code path and a test, `verified` only with a golden comparison of
+   our code against the stock and its run (our code, not a spec model), `spec-verified` only for a spec model. Add a
+   `// ledger: ID` tag at the test (conventions, "Ledger tags"), a dated note on the row, then run
+   `python3 tools/check_ledger.py --changed` and `python3 tools/ledger_counts.py --write`, and name the rows in the roadmap entry.
 
 ## Tag every difference from vanilla
 

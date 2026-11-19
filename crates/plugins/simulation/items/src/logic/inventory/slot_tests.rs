@@ -181,6 +181,7 @@ fn removing_a_worn_item_from_the_inventory_leaves_it_worn() {
 	assert!(f.store.is_equipped(shoes) && f.store.is_worn_by_anyone(shoes));
 }
 
+// ledger: sim.clothing.wear.001
 #[test]
 fn the_worn_list_is_in_the_layering_order_not_the_order_of_wearing() {
 	let mut f = Fixture::new();

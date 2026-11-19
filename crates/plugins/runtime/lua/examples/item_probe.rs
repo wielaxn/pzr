@@ -15,6 +15,8 @@
 //! The probes run joined as one chunk under `tests/oracle/items/engine_driver.lua`, which gives them the `ctx` of the stock's driver mod. A
 //! section that fails reports a `section_error` line and the run goes on, so one missing name never hides the rest.
 
+// ledger: sim.inventory.create.001, sim.inventory.create.003, sim.inventory.container.001, sim.inventory.container.002, sim.inventory.container.003, sim.inventory.container.004, sim.inventory.container.005, sim.inventory.food.moves.001, sim.inventory.attached.001, sim.inventory.drop.001, sim.inventory.transfer.001, sim.inventory.transfer.002, sim.inventory.pane.001, sim.inventory.worn.001
+
 use std::path::PathBuf;
 use std::process::ExitCode;
 

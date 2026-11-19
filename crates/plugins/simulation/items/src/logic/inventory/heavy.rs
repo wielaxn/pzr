@@ -8,6 +8,15 @@ use super::store::ItemStore;
 const HEAVY_TAG: &str = "base:heavyitem";
 
 impl ItemStore {
+	/// `isForceDropHeavyItem`: the item carries the heavy tag. A bag does not answer true (measured: the pane menu of the stock offers Unequip for a bag in a hand
+	/// and for a worn bag, which it does not for an item that answers true), though a bag is heavy for the hands ([`ItemStore::is_heavy_item`]).
+	pub fn is_forced_to_drop_as_heavy(
+		&self,
+		item: ItemId,
+	) -> bool {
+		self.item(item).facts().has_tag(HEAVY_TAG)
+	}
+
 	/// PN3: a bag is heavy, and so is an item with the heavy tag. (A generator, which PN3 also names, is a world object here and not an item.)
 	pub fn is_heavy_item(
 		&self,

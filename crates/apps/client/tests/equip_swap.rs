@@ -3,6 +3,9 @@
 //! conditions the menu asks. The stock numbers of the later tests are from the probe run `equip_held-20261117T223212Z-1a951b`
 //! (`.local/golden/wpn_probes/`, `tests/oracle/player_motion/wpn_equip.lua`, report `wpn_probes_report.py --part menu|queue|live`).
 
+#[path = "common/world_slots.rs"]
+mod world_slots;
+
 use std::time::Duration;
 
 use pz_camera::logic::camera::HeldDirections;
@@ -14,6 +17,7 @@ use pz_render_shared::gpu::{AdapterPreference, GpuContext};
 use pz_render_ui::{UiFrame, UiPainter};
 use pz_render_window::menu_window::MenuFrames;
 use pz_render_window::play::PlayInput;
+use world_slots::{WorldSlot, WorldSlots};
 
 const SIZE: (u32, u32) = (1280, 720);
 const FRAME_MS: f64 = 1000.0 / 60.0;
@@ -68,6 +72,8 @@ struct Game {
 	step: u32,
 	last: UiFrame,
 	cache: std::path::PathBuf,
+	/// Held until the game is dropped; the last field, so the world is freed first.
+	_world_slot: WorldSlot,
 }
 
 impl Game {
@@ -187,6 +193,12 @@ impl Drop for Game {
 	}
 }
 
+/// Games alive at once in this process: three fit in the memory cap of a test run.
+static WORLDS: WorldSlots = WorldSlots::new(3);
+
+/// Each game has a scratch folder of its own: tests that run side by side must not clear one another's.
+static NEXT_CACHE: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 fn started() -> Option<Game> {
 	let Ok(install) = oracle_install() else {
 		eprintln!("skipped: no install in .local/config.toml");
@@ -196,7 +208,12 @@ fn started() -> Option<Game> {
 		eprintln!("skipped: no .local/lua-api/surface.txt");
 		return None;
 	}
-	let cache = std::env::temp_dir().join(format!("pz-equip-swap-{}", std::process::id()));
+	let world_slot = WORLDS.take();
+	let cache = std::env::temp_dir().join(format!(
+		"pz-equip-swap-{}-{}",
+		std::process::id(),
+		NEXT_CACHE.fetch_add(1, std::sync::atomic::Ordering::Relaxed)
+	));
 	let _ = std::fs::remove_dir_all(&cache);
 	std::fs::create_dir_all(cache.join("Lua")).expect("the cache folder");
 	let words = ["pz-client".to_owned(), format!("-cachedir={}", cache.display())];
@@ -208,6 +225,7 @@ fn started() -> Option<Game> {
 		step: 0,
 		last: UiFrame::default(),
 		cache,
+		_world_slot: world_slot,
 	};
 	game.play();
 	game.lua(RECORDER);
@@ -248,6 +266,7 @@ const MEASURED: [(&str, &str, &str); 5] = [
 	),
 ];
 
+// ledger: weapon.equip.live.001
 #[test]
 fn the_measured_equip_cases_end_as_the_stock_ends_them() {
 	let Some(mut game) = started() else {
@@ -319,6 +338,7 @@ p:getInventory():AddItem(PZR_PISTOL) p:getInventory():AddItem(PZR_TORCH)
 function PZR_HANDS_SET(primary, secondary) p:setPrimaryHandItem(primary) p:setSecondaryHandItem(secondary) PZR_EVENTS() end
 "#;
 
+// ledger: weapon.equip.result.001
 #[test]
 fn the_equip_results_of_the_hand_rules_follow_the_shipped_action() {
 	let Some(mut game) = started() else {
@@ -512,6 +532,7 @@ fn until_idle(game: &mut Game) {
 	panic!("the queue did not run empty");
 }
 
+// ledger: weapon.equip.menu.001
 #[test]
 fn the_pane_menu_equips_swaps_and_unequips_through_the_shipped_actions() {
 	let Some(mut game) = started() else {
@@ -703,6 +724,7 @@ const STOCK_MENUS: [(&str, &str, &str); 22] = [
 	),
 ];
 
+// ledger: weapon.equip.menu.002
 #[test]
 fn the_pane_menu_equip_entries_equal_the_stock_menus_for_broken_weapons_hands_and_holdables() {
 	let Some(mut game) = started() else {
@@ -722,9 +744,12 @@ fn the_pane_menu_equip_entries_equal_the_stock_menus_for_broken_weapons_hands_an
 	assert!(game.menu.callback_errors().is_empty(), "{:?}", game.menu.callback_errors());
 }
 
+/// One wound of the stock's rows `m.wound.*`: name, hand part, fracture time, splint factor, deep wound, then the entries for a hammer, an axe and a hunting rifle.
+type WoundMenu = (&'static str, &'static str, f32, f32, bool, [&'static str; 3]);
+
 /// The wounds of the stock's rows `m.wound.*`: (name, hand part, fracture time, splint factor, deep wound, then the entries for a hammer, an axe and
 /// a hunting rifle).
-const STOCK_WOUND_MENUS: [(&str, &str, f32, f32, bool, [&str; 3]); 8] = [
+const STOCK_WOUND_MENUS: [WoundMenu; 8] = [
 	("right_fracture", "Hand_R", 20.0, 0.0, false, ["secondary", "both|secondary", "both"]),
 	(
 		"right_fracture_splinted",
@@ -877,6 +902,7 @@ fn extra_over(
 	i64::from(other.updates) - i64::from(direct.updates)
 }
 
+// ledger: weapon.equip.queue.002
 #[test]
 fn the_equip_entries_queue_what_the_stock_queues_for_bag_floor_heavy_and_sprayer_items() {
 	let Some(mut game) = started() else {
@@ -1003,11 +1029,11 @@ fn the_equip_entries_queue_what_the_stock_queues_for_bag_floor_heavy_and_sprayer
 	assert!(game.menu.callback_errors().is_empty(), "{:?}", game.menu.callback_errors());
 }
 
+// ledger: weapon.equip.menu.003
 /// The stock's menus for a bag in a hand and a worn bag offer Unequip (rows `m.replace.in_primary.Bag_DuffelBag`, `m.worn_bag`: `secondary|unequip` and
 /// `primary|secondary|unequip`); ours offers no Unequip for a bag, though it does for a worn T-shirt and for a hammer in a hand. No placeholder
 /// answer is involved (`spec/QUESTIONS.md`, `weapon.equip.menu.003`: for a spec writer to say which engine answer the shipped menu reads).
 #[test]
-#[ignore = "open difference weapon.equip.menu.003: no Unequip entry for a bag in a hand or on the back"]
 fn a_bag_in_a_hand_or_on_the_back_offers_unequip() {
 	let Some(mut game) = started() else {
 		return;
@@ -1026,6 +1052,78 @@ fn a_bag_in_a_hand_or_on_the_back_offers_unequip() {
 		"local i = PZR_GIVE('Base.Bag_Schoolbag') PZR_PLAYER:setWornItem(i:canBeEquipped(), i) return {i}",
 	);
 	assert_eq!(worn, "primary|secondary|unequip", "m.worn_bag");
+}
+
+/// Choosing Unequip on a worn bag and on a bag in a hand (stock rows `q.wornbag.unequip` and `q.bag_in_hand.unequip`): the unequip action of 50, the hands and the
+/// worn items empty and the bag still in the inventory, 61 updates counted like the direct equip's, and the events of the stock in order.
+#[test]
+fn unequip_on_a_bag_runs_the_action_the_stock_runs() {
+	let Some(mut game) = started() else {
+		return;
+	};
+	open_pages(&mut game);
+	game.lua(MENU_HELPERS);
+	let worn = choose_and_run(
+		&mut game,
+		"local i = PZR_GIVE('Base.Bag_Schoolbag') PZR_PLAYER:setWornItem(i:canBeEquipped(), i) return {i}",
+		"unequip",
+		true,
+	);
+	assert!(worn.actions.starts_with("ISUnequipAction:50."), "{}", worn.actions);
+	assert_eq!(worn.events, "OnClothingUpdated OnClothingUpdated", "q.wornbag.unequip");
+	assert_eq!(worn.hands, "P=nil S=nil var=");
+	assert_eq!(worn.worn, "");
+	assert!(
+		(i64::from(worn.updates) - i64::from(STOCK_DIRECT_EQUIP)).abs() <= QUEUE_TOLERANCE,
+		"unequipping a worn bag took {} updates, the stock's count is {STOCK_DIRECT_EQUIP}",
+		worn.updates
+	);
+	let in_hand = choose_and_run(
+		&mut game,
+		"local i = PZR_GIVE('Base.Bag_DuffelBag') PZR_PLAYER:setPrimaryHandItem(i) return {i}",
+		"unequip",
+		true,
+	);
+	assert!(in_hand.actions.starts_with("ISUnequipAction:50."), "{}", in_hand.actions);
+	assert_eq!(in_hand.events, "OnClothingUpdated OnEquipPrimary OnClothingUpdated", "q.bag_in_hand.unequip");
+	assert_eq!(in_hand.hands, "P=nil S=nil var=");
+	assert!(
+		(i64::from(in_hand.updates) - i64::from(STOCK_DIRECT_EQUIP)).abs() <= QUEUE_TOLERANCE,
+		"unequipping a bag in a hand took {} updates, the stock's count is {STOCK_DIRECT_EQUIP}",
+		in_hand.updates
+	);
+	assert!(game.menu.callback_errors().is_empty(), "{:?}", game.menu.callback_errors());
+}
+
+/// The answers of a bag that the stock's engine gave for the three cases (probe `bag_getters`, `weapon.equip.menu.003`): the clothing record named for the bag, or
+/// for the bag in a hand; `isWorn` false for a bag whether it is worn or not; `isInPlayerInventory` true; `isForceDropHeavyItem` false (the menu offers Unequip only then).
+#[test]
+fn a_bag_answers_what_the_stock_answers_when_the_menu_asks() {
+	let Some(mut game) = started() else {
+		return;
+	};
+	open_pages(&mut game);
+	game.lua(MENU_HELPERS);
+	game.lua("PZR_RESET()");
+	game.lua("PZR_BAG = PZR_GIVE('Base.Bag_DuffelBag')");
+	let answers = |game: &Game| {
+		[
+			"PZR_BAG:getClothingItem():getName()",
+			"PZR_BAG:isWorn()",
+			"PZR_BAG:isInPlayerInventory()",
+			"PZR_BAG:isForceDropHeavyItem()",
+			"PZR_PLAYER:isEquipped(PZR_BAG)",
+			"PZR_PLAYER:isEquippedClothing(PZR_BAG)",
+		]
+		.map(|expression| game.text(expression))
+		.join(" ")
+	};
+	assert_eq!(answers(&game), "Bag_DuffelBag false true false false false", "in the inventory");
+	game.lua("PZR_PLAYER:setPrimaryHandItem(PZR_BAG)");
+	assert_eq!(answers(&game), "Bag_DuffelBag_RHand false true false true false", "in the primary hand");
+	game.lua("PZR_RESET() PZR_BAG = PZR_GIVE('Base.Bag_DuffelBag') PZR_PLAYER:setWornItem(PZR_BAG:canBeEquipped(), PZR_BAG)");
+	assert_eq!(answers(&game), "Bag_DuffelBag false true false true true", "worn on the back");
+	assert!(game.menu.callback_errors().is_empty(), "{:?}", game.menu.callback_errors());
 }
 
 /// The recorders of the drop tests: the falls of items in order, and the items lying on the player's square.
@@ -1052,6 +1150,7 @@ fn standing_with_recorders(game: &mut Game) {
 	game.lua("PZR_RESET()");
 }
 
+// ledger: weapon.equip.drops.both.001
 #[test]
 fn the_player_drops_both_hands_with_the_bag_first_and_a_two_handed_item_once() {
 	let Some(mut game) = started() else {
@@ -1106,7 +1205,6 @@ fn a_request_to_drop_the_hands_drops_them_with_their_events() {
 	standing_with_recorders(&mut game);
 	for cause in [
 		pz_player::HandDropCause::HardLanding,
-		pz_player::HandDropCause::SprintVaultLanding,
 		pz_player::HandDropCause::Stumble,
 	] {
 		game.lua("PZR_RESET()");
@@ -1125,6 +1223,7 @@ fn a_request_to_drop_the_hands_drops_them_with_their_events() {
 	assert!(game.menu.callback_errors().is_empty(), "{:?}", game.menu.callback_errors());
 }
 
+// ledger: weapon.equip.leave.001
 #[test]
 fn a_broken_weapon_leaves_the_hands_but_stays_in_the_inventory() {
 	let Some(mut game) = started() else {

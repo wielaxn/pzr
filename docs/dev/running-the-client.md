@@ -364,6 +364,10 @@ In the normal start (no command) the options screens of the shipped Lua change t
 
 `tools/parity/ui_options/window_options.py` runs the window half on a private hidden display; the owner's screen is never touched by a size or a mode the options ask for.
 
+## Testing a new game without the 33-second wait (2026-11-17, Q348, D1556)
+
+A new game's loading screen holds its click prompt until the three intro texts have run 33 seconds; with the switch `skip-new-game-intro-wait` (on in `faithful-cosmetic`, the default profile of a plain `pz-client`, and in `clean`; off in `faithful`) the prompt shows as soon as the world is built, so a test that goes through Play clicks a few seconds after the build. A run under `--profile faithful` keeps the wait; add `--set skip-new-game-intro-wait=true` to skip it there too (`pz-client -nosound pzr --profile faithful --set skip-new-game-intro-wait=true`), or `=false` to see the stock's wait in another profile. A game started with `-debug` shows the prompt at once as well.
+
 ## Zombie targets in a debug game (2026-11-17)
 
 A game started from the menu with `-debug` (`pz-client -nosound -debug`) has no zombie population and runs the zombie rules, the fight and the zombie testbed, so a tester or a weapon test can put an inert zombie in the world and hit it (deviations D1510 to D1514). The tester drops a file named by the environment variable `PZR_GAME_ZOMBIE_FILE`; the game reads it each frame, takes it away and carries out its lines in the next update: `place DX DY [facing=DEGREES] [outfit=NAME] [female] [health=H] [skin=0..3] [rot=1..3]` (squares east and south of the player; the default facing is toward the player), `hit WHICH [damage=D] [down]` (`WHICH` is the number of the zombie in the order placed, `all` or `last`; `down` knocks it down) and `clear`. The window draws each placed zombie in its simulated pose over the world, at every zoom. Harness: `tools/parity/client_window/zombie_live.py`; live test: `crates/apps/client/tests/zombie_live.rs`. Without `-debug` none of it exists.

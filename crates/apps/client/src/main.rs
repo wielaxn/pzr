@@ -10,7 +10,9 @@ use pz_client::menu::lua_menu::{LuaMenu, MenuOptions, start_window_asked};
 use pz_client::play::script_run::{read_script, run_script, start_scripted};
 use pz_client::play::start;
 use pz_engine_settings::list_settings_text;
-use pz_lua_api::{CLOSE_FAILED_CLIPS, InterfaceAudio, random_seed_from};
+use pz_lua_api::{
+	CLOSE_FAILED_CLIPS, InterfaceAudio, SKIP_NEW_GAME_INTRO_WAIT, random_seed_from,
+};
 use pz_options::SoundOptions;
 use pz_render_window::logic::engine_settings::{client_settings, render_rules};
 use pz_render_window::logic::summary::write_report;
@@ -153,6 +155,9 @@ fn show_menu(client: &pz_client::args::ClientRun) -> ExitCode {
 			.with_fallback_glyph_font(rules.fallback_glyph_font)
 			.with_close_failed_clips(
 				settings.switches.value(CLOSE_FAILED_CLIPS).unwrap_or(false),
+			)
+			.with_skip_new_game_intro_wait(
+				settings.switches.value(SKIP_NEW_GAME_INTRO_WAIT).unwrap_or(false),
 			)
 			.with_display_modes(pz_platform::primary_display_modes())
 			.with_start_window(start_window_asked(&client.options.client, client.window.size))

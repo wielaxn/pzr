@@ -227,6 +227,27 @@ marked `partial` or `tagged` has a tag and every tag has a row, that an `opt` na
 It prints a summary by kind and area, counts the LuaJIT patch marks, and `--todo` prints the retro-tag worklist. Run it with the
 other gates before a handover.
 
+## Ledger tags (owner go, 2026-11-18)
+
+The ledger (`spec/ledger/*.tsv`) fell behind the code because nothing tied a row to its code. A comment line names the row, in the
+comment that carries the behaviour (above the test that checks it, in the doc comment of the system that does it):
+
+```
+// ledger: sim.weather.front.001
+// ledger: sim.inventory.hands.001, sim.inventory.events.001 the hand setters and their events
+```
+
+One or several ids, separated by spaces or commas; the first word that is no id ends the list and prose may follow. Put the tag at
+the test that makes the claim, not in a far-off module. When you change what a row says is built, move the row in the same change:
+`implemented` with a code path and a test, `verified` only with a golden comparison of our code against the stock and its run,
+`spec-verified` only for a spec model (no engine code), with a dated note ([ledger](../parity/ledger.md)).
+
+**The check** is `python3 tools/check_ledger.py` (tests: `python3 -m unittest tests/test_check_ledger.py`; read-only, no build). A tag
+naming an unknown id fails (exit 1). Warnings, which do not fail: a tag on a row below `implemented` (the code exists, the row did
+not move; a tag on a `spec-verified` row is one too) and the count per area of `verified` or `implemented` rows that no tag and no
+`tools/parity/` folder back (`--list AREA` lists them). `--changed` names the rows of the tags in the files changed in the working
+tree, for the finish step; `--tags` lists every tag. Run it with `check_tags.py` before a handover.
+
 ## Gameplay constants (owner, 2026-11-04)
 
 The original has a lot of constants, in three places: values in shipped Lua tables (a mod can change them), values in the engine's

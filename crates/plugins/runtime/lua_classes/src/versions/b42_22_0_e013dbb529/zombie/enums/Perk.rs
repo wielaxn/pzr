@@ -22,11 +22,11 @@ const CLASS_NAME: &str = "Perk";
 
 pub fn build(host: &Rc<Host>) -> pz_lua::ClassDef {
 	let class = enum_class_builder(host, EnumClass::Perk)
-		.method("getType", &[], "Perk", |c| Ok(this_object(c)?))
+		.method("getType", &[], "Perk", this_object)
 		.method("getId", &[], "String", |c| Ok(Return::Text(this_value(c)?.name())))
 		.method("toString", &[], "String", |c| Ok(Return::Text(this_value(c)?.name())))
-		.method("getName", &[], "String", |c| Ok(name_of(c)?))
-		.method("getParent", &[], "Perk", |c| Ok(parent_of(c)?))
+		.method("getName", &[], "String", name_of)
+		.method("getParent", &[], "Perk", parent_of)
 		.method("isPassiv", &[], "boolean", |c| {
 			Ok(Return::Bool(this_perk(c).is_ok_and(Perk::is_passive)))
 		})

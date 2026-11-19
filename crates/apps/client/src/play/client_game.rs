@@ -248,9 +248,15 @@ impl ClientGame {
 
 	/// What the character wears or its description's look changed in the last update (a wear or take-off action, a dye, a haircut): the drawn body follows.
 	fn dress_again_when_changed(&mut self) {
-		let Some(dress) = self.played.link().and_then(|link| link.character_dress()) else {
+		let Some(mut dress) = self.played.link().and_then(|link| link.character_dress()) else {
 			return;
 		};
+		let [right_hidden, left_hidden] = self.played.hands_hidden_by_animation();
+		// HI8 step 1: a hand whose animation holds its hide flag draws nothing, whatever it holds or an action shows
+		dress.held.retain(|draw| match draw.hand {
+			pz_items::inventory::Hand::Primary => !right_hidden,
+			pz_items::inventory::Hand::Secondary => !left_hidden,
+		});
 		if dress == self.dressed {
 			return;
 		}

@@ -165,6 +165,9 @@ pub struct ClientState {
 	/// Whether a failed `prerender` or `render` has the clips it opened closed when it ends (registry row Q345, the switch `fix-close-failed-clips`);
 	/// off keeps the original's leak.
 	pub close_failed_clips: Cell<bool>,
+	/// Whether the prompt of a new game's loading screen shows as soon as the world is ready (registry row Q348, the switch
+	/// `skip-new-game-intro-wait`); off keeps the original's wait for the intro texts to end.
+	pub skip_new_game_intro_wait: Cell<bool>,
 	/// The draw list of the frame in progress: what the draw calls the Lua made since the frame began turned into (spec/ui/drawing.md). The host
 	/// hands it to the painter after the frame.
 	pub frame: RefCell<UiFrame>,
@@ -362,6 +365,7 @@ impl Default for ClientState {
 			clip_level: Cell::new(0),
 			clip_suspended: Cell::new(false),
 			close_failed_clips: Cell::new(false),
+			skip_new_game_intro_wait: Cell::new(false),
 			frame: RefCell::default(),
 			finished_frame: RefCell::default(),
 			finished_background: RefCell::default(),

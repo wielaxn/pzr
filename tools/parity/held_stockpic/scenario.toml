@@ -1,0 +1,31 @@
+# Harness scenario held_stockpic: the held, attached and worn items of the played character, the stock's pictures against ours, by the body mask on any scenery
+# (ledger rows render.held.models.001, render.held.placement.001, render.held.override.001, render.held.attached.001, render.held.bags.001). Tier "free": the check is a
+# measured ceiling per state, not parity; the tolerance a difference is judged by is the stock's own spread between two takes of one state. The stock side is
+# tests/oracle/player_motion/held_pics_suite.lua (run folder in [compare]); ours is capture_ours.py.
+[harness]
+name = "held_stockpic"
+tier = "free"
+spec = "spec/sim/held-items.md"
+
+[runner]
+crates = ["pz-client"]
+inputs = ["tools/parity/held_stockpic/capture_ours.py", "tests/oracle/ui/held_game_driver.lua", "tests/oracle/player_motion/held_items.lua"]
+probes = ["python3 tools/parity/held_stockpic/capture_ours.py --repeat --out {engine_out}/held_stockpic"]
+compare = "python3 tools/parity/held_stockpic/compare.py --ours {engine_out}/held_stockpic"
+timeout_s = 2400
+
+[compare]
+# the folder of the stock run under .local/motion or .local/golden/held_stockpic (set when the run exists)
+stock_run = "held_pics_d-20261118T073124Z-7bf2d7"
+
+[states]
+facings = ["SE", "NW"]
+list = ["bare", "knife", "onehand", "bat", "bat_one_hand", "heavy", "spear", "handgun", "rifle", "throw", "bag_duffel", "bag_duffel_both", "bag_school",
+	"food", "tool_nonweapon", "tool_weapon", "drainable_torch", "petrolcan", "two_items", "pistol_torch", "secondary_only",
+	"attach_holster_right", "attach_axe_back", "attach_belt_hammer", "attach_rifle_back", "worn_bag_back", "worn_bag_and_held_bag", "worn_alice_and_held_rifle",
+	"paint_primary", "paint_both", "concrete_primary", "bucket_empty_primary", "paint_and_hammer",
+	"act_eat_apple", "act_eat_burger", "act_drink_water", "act_pills", "act_read_book", "act_equip_bat"]
+
+# the states taken twice, for the stock's own spread and for the noise of our side
+[repeat]
+list = ["bat", "handgun", "bag_duffel", "act_eat_apple"]

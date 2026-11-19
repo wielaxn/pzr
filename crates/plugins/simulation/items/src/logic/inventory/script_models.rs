@@ -12,6 +12,7 @@ const SUBJECT_SEPARATOR: char = ';';
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct ScriptModels {
 	static_model: Option<String>,
+	static_model_on: Option<String>,
 	world_static_model: Option<String>,
 	static_models_by_index: Vec<String>,
 	world_static_models_by_index: Vec<String>,
@@ -26,6 +27,7 @@ impl ScriptModels {
 		let list = |key: &str| script.list_key(key).map(<[String]>::to_vec).unwrap_or_default();
 		ScriptModels {
 			static_model: script.static_model().map(str::to_owned),
+			static_model_on: script.key_text("staticmodelon").map(str::to_owned),
 			world_static_model: script.world_static_model().map(str::to_owned),
 			static_models_by_index: list("staticmodelsbyindex"),
 			world_static_models_by_index: list("worldstaticmodelsbyindex"),
@@ -45,6 +47,11 @@ impl ScriptModels {
 			.or(entry_at(&self.weapon_sprites_by_index, model_index))
 			.or(self.static_model.as_deref())
 			.or(self.weapon_sprite.as_deref())
+	}
+
+	/// The model the item is held as while it is switched on (`StaticModelOn`: a torch with its lit picture); none when the script names none.
+	pub fn static_model_on(&self) -> Option<&str> {
+		self.static_model_on.as_deref()
 	}
 
 	/// The model the item has on the ground at `model_index`: the entry of the by-index list, else the script's `WorldStaticModel`.

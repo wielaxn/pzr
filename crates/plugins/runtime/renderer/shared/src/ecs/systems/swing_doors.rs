@@ -12,6 +12,8 @@ use crate::sprites::SpriteLibrary;
 
 /// A door that a toggle set swinging is drawn from its model at the clip's time (object-animations.md OA4); the doors at rest keep the pictures they
 /// have. The squares of a swinging door are made for the picture, never kept, so they are among the made lists.
+// The scheduler takes a system's inputs as parameters (up to eight), so the count follows what the one job reads.
+#[allow(clippy::too_many_arguments)]
 pub fn swing_doors(
 	loaded: In<SquaresLoaded>,
 	entries: In<SquareEntries>,

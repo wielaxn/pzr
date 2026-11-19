@@ -79,6 +79,18 @@ impl ClimateManager {
 		}
 	}
 
+	/// Makes the forecast of a world at its start, as the manager's first update would, so that the forecast's weather events wait for the loop before
+	/// the first update (the stock makes it while the map loads, live-start LS8 step 7). Does nothing when the weather generator is off or the cycle is
+	/// not natural, or when the forecast of this date exists.
+	pub fn make_forecast_at_start(
+		&mut self,
+		reading: &ClockReading,
+	) {
+		if self.generation_enabled && self.settings.climate_cycle == NATURAL_CYCLE {
+			self.update_forecast(reading);
+		}
+	}
+
 	/// WP14: the forecast is made when the world starts and shifted at every day change.
 	fn update_forecast(
 		&mut self,

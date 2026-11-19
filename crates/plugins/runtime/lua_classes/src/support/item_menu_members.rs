@@ -1,14 +1,12 @@
 //! What the inventory's context menu asks of an item that no rule of ours answered: the model the item stands as on the ground, the tracks of an animal, the
 //! recorded media, the components, two-handed use, and whether the item is a source of water (probe `CL_cleanup`: the stock's answers for a food, a tool, a
-//! bag, a drink, a book, a pistol and nails).
+//! bag, a drink, a book, a pistol and nails; the stock's instance dump of every item: only an item with a fluid container holding water answers yes).
 
 use pz_lua::{Exception, ParamType, Return};
 
 use crate::support::builder::{ClassBuilder, Ctx};
 use crate::support::item_calls::{read_item, this_item};
 
-/// The script key an old-style item sets to be a source of water (mod data of a new item, QUESTIONS `sim.inventory.moddata.001`).
-const WATER_SOURCE_KEY: &str = "iswatersource";
 /// The kinds of fluid that make a source of water: clean and tainted water.
 const WATER_FLUIDS: [&str; 2] = ["Water", "TaintedWater"];
 
@@ -35,21 +33,9 @@ fn world_static_item(c: &Ctx<'_, '_>) -> Result<Return, Exception> {
 	Ok(model.map_or(Return::Null, |name| Return::Text(name.to_owned())))
 }
 
-// pzr:dev D747 an item is a source of water when its script says so or its own fluid container holds clean or tainted water; the stock's rule for a mix of water and another fluid is not measured
+// pzr:dev D747 an item is a source of water when its own fluid container holds clean or tainted water, never by its script's water flag; a mix of water and another fluid is not measured
 /// Whether the item gives water to drink or fill from.
 fn is_water_source(c: &Ctx<'_, '_>) -> Result<Return, Exception> {
-	let full_type = read_item(c, |item| item.full_type().to_owned())?;
-	let by_script = {
-		let world = c.host.world()?;
-		world
-			.item_data()
-			.ok()
-			.and_then(|data| data.catalog.get(&full_type).and_then(|script| script.key_text(WATER_SOURCE_KEY).map(|text| text == "true")))
-			.unwrap_or(false)
-	};
-	if by_script {
-		return Ok(Return::Bool(true));
-	}
 	let item = this_item(c)?;
 	let mut world = c.host.world_mut()?;
 	let data = world.item_data().map_err(|why| Exception(why.to_string()))?;

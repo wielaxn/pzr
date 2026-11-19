@@ -7,6 +7,7 @@
 //! - [`item_visibility`]: which worn items another item's location hides and which use their alternate model (MA3, the Lua-built matrix).
 //! - [`clothing_mesh`]: the mesh or texture layer of one worn item (MA4).
 //! - [`head_meshes`]: hair and beard (MA7).
+//! - [`held_meshes`]: the meshes of what the hands hold (HI8 to HI10).
 //! - [`body_mask`]: which parts of the body the worn clothes leave visible (MM5).
 //! - [`skin`]: the body mesh and the skin texture file of a person (MA1, MM1).
 //! - [`assemble`]: the whole list in drawing order (MA8).
@@ -15,6 +16,7 @@ pub mod assemble;
 pub mod body_mask;
 pub mod clothing_mesh;
 pub mod head_meshes;
+pub mod held_meshes;
 pub mod item_visibility;
 pub mod layer_coverage;
 pub mod mesh_spec;
@@ -22,6 +24,7 @@ pub mod skin;
 
 pub use assemble::{AssemblyInputs, CharacterAssembly, HairLook, assemble_character};
 pub use body_mask::{BodyPart, BodyPartMask};
+pub use held_meshes::{AttachmentValues, HeldCarrier, HeldMesh, attached_meshes, held_meshes};
 pub use layer_coverage::{LayerCoverage, coverage_after};
 pub use mesh_spec::{Attachment, MeshRole, MeshSpec, TextureLayer};
 pub use skin::{BodyMesh, skin_texture_name};

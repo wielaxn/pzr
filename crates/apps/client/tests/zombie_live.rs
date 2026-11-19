@@ -314,16 +314,16 @@ fn an_active_zombie_attacks_the_player_and_the_bite_lands_33_updates_later_with_
 	let mut bite_after = None;
 	for update in 0..(20 * UPDATES_PER_SECOND) {
 		game.frames(1);
-		if let FightState::Attacking { since, .. } = game.fight(zombie) {
-			if attack_began.is_none() {
-				attack_began = Some((update, since));
-				let at = game.game().player_at().expect("a place");
-				let zombie_at = game
-					.game()
-					.with_world(|world, _| *world.get::<&Position>(zombie).expect("a place"))
-					.expect("the world");
-				range = Some((zombie_at.x - at.x).hypot(zombie_at.y - at.y));
-			}
+		if let FightState::Attacking { since, .. } = game.fight(zombie)
+			&& attack_began.is_none()
+		{
+			attack_began = Some((update, since));
+			let at = game.game().player_at().expect("a place");
+			let zombie_at = game
+				.game()
+				.with_world(|world, _| *world.get::<&Position>(zombie).expect("a place"))
+				.expect("the world");
+			range = Some((zombie_at.x - at.x).hypot(zombie_at.y - at.y));
 		}
 		if let Some((began, _)) = attack_began {
 			let landed = game

@@ -317,33 +317,68 @@ fn the_stumble_of_a_sprint_ends_in_a_get_up_and_switches_the_sprint_off() {
 	assert_eq!(trial.state(), "getup", "the finished stumble on the front");
 }
 
-/// The landing event of a sprint vault that ends in a fall asks the host to drop the items of both hands (weapon-equip WE16 item 2; specified from the spec
-/// text, not measured: the vault probe carried nothing).
-#[test]
-fn the_landing_of_a_sprint_stumble_asks_to_drop_the_hands() {
-	let Some(mut trial) = trial() else {
-		return;
-	};
+/// A stumble over a fence at `attempt` updates after the start: whether it dropped the hands, and the update (counted from the report of the fence) of the
+/// request and of the landing of a sprint stumble.
+struct Stumble {
+	drops: usize,
+	request_at: Option<usize>,
+	landed_at: Option<usize>,
+}
+
+/// Runs one sprint stumble; the update it starts at differs by `attempt`, so the draws differ (the draws are seeded by the update).
+fn sprint_stumble(attempt: usize) -> Option<Stumble> {
+	let mut trial = trial()?;
+	trial.ticks(attempt);
 	trial.run_east(false, true);
 	trial.set_text("ClimbFenceOutcome", "fall");
 	trial.report("EventClimbFence");
-	trial.until_state("climbFence", 2);
-	trial.ticks(2);
-	assert!(
-		!trial.hand_requests().iter().any(is_sprint_landing_drop),
-		"nothing is asked before the stumble lands"
-	);
-	trial.ticks(28);
-	assert_eq!(trial.heard("VaultSprintFallLanded").len(), 1);
-	let drops: Vec<_> = trial.hand_requests().into_iter().filter(is_sprint_landing_drop).collect();
-	assert_eq!(drops.len(), 1, "one request at the landing: {drops:?}");
+	let mut stumble = Stumble {
+		drops: 0,
+		request_at: None,
+		landed_at: None,
+	};
+	for update in 0..40 {
+		trial.tick();
+		if stumble.request_at.is_none() && !trial.hand_requests().is_empty() {
+			stumble.request_at = Some(update);
+		}
+		if stumble.landed_at.is_none() && !trial.heard("VaultSprintFallLanded").is_empty() {
+			stumble.landed_at = Some(update);
+		}
+	}
+	stumble.drops = trial.hand_requests().iter().filter(|request| is_stumble_drop(request)).count();
+	Some(stumble)
 }
 
-fn is_sprint_landing_drop(request: &HandRequest) -> bool {
+/// The most attempts the search for a stumble that drops the hands takes (the odds are 1 in 16 each).
+const MOST_ATTEMPTS: usize = 150;
+
+/// The hands are dropped at the start of the climb, never at the landing of a sprint stumble (weapon-equip WE16, measured: 21 of 22 sprint stumbles kept them;
+/// the drop is 1 in (4 + Nimble) then 1 in 4; the rate over many draws is the test of `stumble_drops_hands`).
+#[test]
+fn a_stumble_drops_the_hands_at_the_start_of_the_climb_and_not_at_the_landing() {
+	for attempt in 0..MOST_ATTEMPTS {
+		let Some(stumble) = sprint_stumble(attempt) else {
+			return;
+		};
+		let landed = stumble.landed_at.expect("a tenth of the stumble clip");
+		match stumble.request_at {
+			None => assert_eq!(stumble.drops, 0, "a stumble that does not drop asks nothing, not even at the landing"),
+			Some(at) => {
+				assert_eq!(stumble.drops, 1, "one request");
+				assert!(at < landed, "the request at update {at} comes before the landing at {landed}");
+				return;
+			}
+		}
+	}
+	panic!("no stumble in {MOST_ATTEMPTS} dropped the hands");
+}
+
+fn is_stumble_drop(request: &HandRequest) -> bool {
 	matches!(
 		request,
 		HandRequest::DropHands {
-			cause: HandDropCause::SprintVaultLanding,
+			cause: HandDropCause::Stumble,
 			..
 		}
 	)

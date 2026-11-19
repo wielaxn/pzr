@@ -7,9 +7,7 @@ use pz_entities::hecs::Entity;
 pub enum HandDropCause {
 	/// The character landed from a fall harder than a light one.
 	HardLanding,
-	/// The character landed from a sprint vault that ended in a fall.
-	SprintVaultLanding,
-	/// The character went down on its knees over a fence and the knee routine's draws dropped the hands.
+	/// The character stumbled over a fence and the draws of the start of the climb dropped the hands.
 	Stumble,
 }
 

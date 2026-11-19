@@ -90,6 +90,7 @@ fn fog_of(
 	fog_of_day(date, offsets, number(first, "mean") as f32, number(first, "dawn") as f32, reading)
 }
 
+// ledger: sim.weather.fog.001
 #[test]
 fn the_days_fog_equals_the_stocks_hour_by_hour() {
 	let (mut hours, mut equal, mut fog_days, mut days_total) = (0, 0, 0, 0);
@@ -113,6 +114,7 @@ fn the_days_fog_equals_the_stocks_hour_by_hour() {
 	assert_eq!(equal, hours);
 }
 
+// ledger: sim.weather.viewdist.001
 #[test]
 fn the_view_distance_and_the_wind_direction_equal_the_stocks() {
 	let (mut rows_total, mut view_equal, mut angle_equal) = (0, 0, 0);
@@ -212,6 +214,7 @@ fn read_script() -> Option<(ScriptColours, FixedColours)> {
 	))
 }
 
+// ledger: sim.weather.colour.001
 #[test]
 fn the_global_light_equals_the_stocks_in_the_hours_without_a_period() {
 	let Some((table, fixed)) = read_script() else {

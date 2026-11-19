@@ -284,6 +284,7 @@ impl LuaHost {
 		client.debug.read_start_files(start.cache_dir.as_deref());
 		client.new_game_zombies.set(start.new_game_zombies);
 		client.close_failed_clips.set(start.close_failed_clips);
+		client.skip_new_game_intro_wait.set(start.skip_new_game_intro_wait);
 		client.install.replace(Some(install.to_path_buf()));
 		client.video.borrow_mut().use_library(pz_video::library_path(install));
 		let not_yet = host.client().not_yet.clone();
@@ -474,6 +475,8 @@ impl LuaHost {
 				female: self.client.survivor.borrow().female,
 				look: self.client.human_look.borrow().clone(),
 				worn: Vec::new(),
+				held: Vec::new(),
+				attached: Vec::new(),
 			}),
 		}
 	}

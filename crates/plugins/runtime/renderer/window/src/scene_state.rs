@@ -10,6 +10,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use pz_render_shared::aim_marker::MarkerDraw;
+use pz_render_shared::character_model::CharacterLook;
 use pz_render_shared::ecs::resources::gpu::Show;
 use pz_render_shared::ecs::resources::played_body::PlayedBody;
 use pz_render_shared::frame::WorldRect;
@@ -32,7 +33,7 @@ use crate::logic::canvas_move::{
 };
 use crate::logic::eight_way_facing::eight_way_facing;
 use crate::logic::fade_clock::FRAME_AT_THE_DEFAULT_RATE;
-use crate::logic::other_bodies::OtherBodies;
+use crate::logic::other_bodies::{OtherBodies, insert_by_depth};
 use crate::logic::summary::RunSummary;
 use crate::logic::texture_fit::fit_view_to_limit;
 use crate::logic::timing::TimingLog;
@@ -52,6 +53,18 @@ const CANVASES_KEPT: usize = 3;
 const WEATHER_FADE_OUT: Duration = Duration::from_secs(12);
 /// The pose serial a request carries while the window draws the body: the pose changes every update, and none of them may ask for a picture.
 pub const BODY_AT_SHOW_SERIAL: u64 = u64::MAX;
+
+/// Whether two looks are the same look: both none, or one allocation.
+fn same_look(
+	first: &Option<Arc<CharacterLook>>,
+	second: &Option<Arc<CharacterLook>>,
+) -> bool {
+	match (first, second) {
+		(None, None) => true,
+		(Some(first), Some(second)) => Arc::ptr_eq(first, second),
+		_ => false,
+	}
+}
 
 /// What the picture on the screen was made from, so a pass that changes none of it shows nothing new. The aim marker and the bodies drawn over
 /// the canvas are part of it: a pointer that moved, a pose or a place that changed makes a new picture.
@@ -160,6 +173,9 @@ pub struct SceneState {
 	/// The sky of the game as the pass found it, and as the last request was made: a sky that changed under the same camera is drawn again.
 	live_climate: Option<LiveClimate>,
 	last_live_climate: Option<LiveClimate>,
+	/// The look of the played body as the last request saw it (kept, so a new look is never taken for it by an address): a character that put on a coat or took
+	/// an item in its hand under the same camera and the same pose is drawn again, for the body's meshes come from the picture the scene thread draws.
+	last_look: Option<Arc<CharacterLook>>,
 	/// The weather of the game as the pass found it, and the time until which the pictures are composed each pass for it.
 	live_weather: Option<LiveWeather>,
 	weather_until: Option<Instant>,
@@ -327,7 +343,8 @@ impl SceneState {
 			|| self.last_floor_items_revision != self.floor_items_revision
 			|| self.last_object_swings_revision != self.object_swings_revision
 			|| self.last_object_highlights_revision != self.object_highlights_revision
-			|| self.last_live_climate != self.live_climate;
+			|| self.last_live_climate != self.live_climate
+			|| !same_look(&self.last_look, &self.played.look);
 		if self.last_request == Some((description, body_left)) && !scene_changed {
 			return;
 		}
@@ -336,6 +353,7 @@ impl SceneState {
 		self.last_object_swings_revision = self.object_swings_revision;
 		self.last_object_highlights_revision = self.object_highlights_revision;
 		self.last_live_climate = self.live_climate;
+		self.last_look.clone_from(&self.played.look);
 		// A change of the body's pose alone is asked again under the same number: the picture shown stays exact for the camera, and the new pose
 		// shows when the scene thread has drawn it (an animated body changes every update, and a thread that is slower than that would never
 		// answer the newest request).
@@ -529,8 +547,8 @@ impl SceneState {
 			at_window_scale.then(|| shown_for.body_camera_remainder()),
 		);
 		if let Some(played) = self.played_body_over(canvas_asked, shown_for, picture, at_window_scale) {
-			// the played body is drawn last: a body nearer the viewer than it is drawn over it by the depth key, and the played one is the one in focus
-			bodies.push(played);
+			// the played body stands among the others by the same depth key: a body nearer the viewer is drawn over it, one farther is drawn under it
+			insert_by_depth(&mut bodies, played);
 		}
 		bodies
 	}

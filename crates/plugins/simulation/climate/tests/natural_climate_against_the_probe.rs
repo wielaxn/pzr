@@ -45,6 +45,7 @@ fn offsets_of(rows: &[Value]) -> NoiseOffsets {
 	}
 }
 
+// ledger: sim.climate.natural.001
 #[test]
 fn the_natural_channels_equal_the_probes_samples_where_no_weather_falls() {
 	let Some(rows) = support::golden_rows("k7_climate") else {

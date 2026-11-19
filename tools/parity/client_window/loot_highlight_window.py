@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Window run of the live game: the container the loot window selects and the container button the pointer is on, in pictures (task OBJ-HIGHLIGHT-2, 2026-11-17).
 
-    python3 tools/parity/client_window/loot_highlight_window.py --scene TX,TY,AX,AY[,BX,BY] [--zooms 100,50,25] [--out DIR] [--profile release|dev] [--build]
+    python3 tools/parity/client_window/loot_highlight_window.py --scene TX,TY,AX,AY[,BX,BY] [--zooms 100,50,25] [--window 2560x1440] [--out DIR] [--profile release|dev] [--build]
 
 It starts `pz-client -nosound` on a private Xvfb under the client lock with the driver tests/oracle/ui/loot_highlight_driver.lua (PZR_MENU_DRIVER), puts the character on the free square
 AX,AY beside the container of the square TX,TY (the scene the stock probe tests/oracle/ui/probes/HL_pane.lua found: its `scene` row), opens the loot window, and takes with REAL pointer input the pictures
@@ -239,6 +239,7 @@ def main():
     parser.add_argument("--zooms", type=lambda t: [int(v) for v in t.split(",")], default=[100, 50, 25])
     parser.add_argument("--zoom-from-b", action="store_true", help="take the zoom rounds from the square B (the rounds at A can keep the container selected, as in the stock)")
     parser.add_argument("--hide", action="store_true", help="after the rounds: select the container, hide the loot window with setVisible(false) and take the flags and pictures (the stock leaves the highlight on)")
+    parser.add_argument("--window", default="1280x720", type=lambda t: tuple(int(v) for v in t.lower().split("x")), help="WxH: the private display and the client's window (default 1280x720; the stock's pictures are 1280 by 720)")
     parser.add_argument("--no-lock", action="store_true")
     args = parser.parse_args()
     out = Path(args.out)
@@ -255,13 +256,13 @@ def main():
     scratch = Path(tempfile.mkdtemp(prefix="pzr-loot-highlight-"))
     cache = scratch / "cache"
     (cache / "Lua").mkdir(parents=True)
-    display = rc.Display(scratch)
+    display = rc.Display(scratch, screen=args.window)
     env = rc.client_env(display, scratch)
     env["PZR_MENU_DRIVER"] = str(DRIVER)
     levels = sorted(set(args.zooms + [100]))
     env["PZR_SET"] = "\n".join([env.get("PZR_SET", ""), "option.zoomLevels2x=" + ";".join(str(level) for level in levels)]).strip("\n")
     binary = rc.build_client(args.profile) if args.build else rc.target_dir() / ("release" if args.profile == "release" else "debug") / rc.CLIENT_BINARY
-    argv = [str(binary), "-nosound", f"-cachedir={cache}", "pzr", "--report", str(out / "report.json")]
+    argv = [str(binary), "-nosound", f"-cachedir={cache}", "pzr", "--window", f"{args.window[0]}x{args.window[1]}", "--report", str(out / "report.json")]
     if args.adapter_name:
         argv += ["--adapter-name", args.adapter_name]
     if args.software:

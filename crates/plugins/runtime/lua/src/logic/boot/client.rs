@@ -94,6 +94,9 @@ pub struct ClientStart {
 	/// Whether the clips a failed `prerender` or `render` left open are closed when it ends (the switch `fix-close-failed-clips`, registry row Q345).
 	/// Off keeps the original's leak, which blanks the rest of the interface.
 	pub close_failed_clips: bool,
+	/// Whether a new game's loading screen shows its click prompt as soon as the world is ready, without the intro texts' 33 seconds (the switch
+	/// `skip-new-game-intro-wait`, registry row Q348). Off keeps the original's wait.
+	pub skip_new_game_intro_wait: bool,
 	/// The number of zombies a new game gets when the screens leave the sandbox option `Zombies` at its default (6 is none); none: the screens' value stands.
 	pub new_game_zombies: Option<u8>,
 	/// The seed of the host's random generator (the world seed box, the start point and the outfit draws): a start made in this process keeps the library's
@@ -124,6 +127,7 @@ impl Default for ClientStart {
 			kind: StartKind::default(),
 			fallback_glyph_font: false,
 			close_failed_clips: false,
+			skip_new_game_intro_wait: false,
 			// pzr:dev D350 a new game has no zombies (`Zombies` 6) unless the screens set another count: the slice's world is calm until zombies are drawn
 			new_game_zombies: Some(NO_ZOMBIES),
 			random_seed: FIXED_RANDOM_SEED,

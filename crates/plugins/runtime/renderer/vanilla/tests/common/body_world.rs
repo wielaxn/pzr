@@ -2,7 +2,7 @@
 //! chosen place. The frame is the world pass's; the body is drawn over it by `TileRenderer::render_world_pass_with_bodies`.
 #![allow(dead_code)] // each test file uses some of the helpers
 
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use pz_assets::RgbaImage;
 use pz_render_shared::character_model::{
@@ -30,7 +30,6 @@ pub const RED: [u8; 4] = [255, 0, 0, 255];
 pub const GREY: [u8; 4] = [90, 90, 90, 255];
 const LEVELS_PER_KEY: f64 = 64.0;
 
-static OPENING: Mutex<()> = Mutex::new(());
 
 /// A renderer on the machine's GPU, or `None` (with a note) when there is no adapter.
 pub fn renderer() -> Option<TileRenderer> {
@@ -39,7 +38,7 @@ pub fn renderer() -> Option<TileRenderer> {
 
 /// The machine's GPU and a renderer on it, or `None` (with a note) when there is no adapter.
 pub fn gpu() -> Option<(GpuContext, TileRenderer)> {
-	let _one_at_a_time = OPENING.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+	crate::gpu_lock::take_the_gpu_for_this_test();
 	match GpuContext::open(AdapterPreference::Automatic) {
 		Ok(context) => {
 			let renderer = TileRenderer::new(&context);

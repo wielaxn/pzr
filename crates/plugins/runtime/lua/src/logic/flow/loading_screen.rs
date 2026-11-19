@@ -31,6 +31,7 @@ pub struct LoadingScreen {
 	world_ready: bool,
 	prompt_shown: bool,
 	debug: bool,
+	skips_intro_wait: bool,
 }
 
 impl LoadingScreen {
@@ -42,7 +43,27 @@ impl LoadingScreen {
 			world_ready: false,
 			prompt_shown: false,
 			debug: false,
+			skips_intro_wait: false,
 		}
+	}
+
+	/// The screen with debug mode on or off: debug mode shows the prompt without the intro's wait (B15).
+	pub fn with_debug(
+		mut self,
+		debug: bool,
+	) -> LoadingScreen {
+		self.debug = debug;
+		self
+	}
+
+	/// The screen with the switch `skip-new-game-intro-wait` set: the prompt of a new game shows when the world is ready, and the intro texts
+	/// still play.
+	pub fn with_skipped_intro_wait(
+		mut self,
+		on: bool,
+	) -> LoadingScreen {
+		self.skips_intro_wait = on;
+		self
 	}
 
 	/// One update of the screen after `frame_seconds` of frame time.
@@ -74,7 +95,13 @@ impl LoadingScreen {
 
 	/// Whether the prompt shows: the world is ready, and for a new game the intro's 33 seconds are over (or debug is on) (B15).
 	pub fn prompt_due(&self) -> bool {
-		self.world_ready && (!self.new_game || self.seconds >= INTRO_END_S || self.debug)
+		self.world_ready && (!self.new_game || self.intro_wait_is_over())
+	}
+
+	/// Whether a new game may show its prompt: the intro's 33 seconds are over, debug mode is on, or the run skips the wait.
+	fn intro_wait_is_over(&self) -> bool {
+		// pzr:ext D1556 the prompt of a new game shows when the world is ready, not after the intro's 33 seconds (the switch skip-new-game-intro-wait, off in faithful)
+		self.seconds >= INTRO_END_S || self.debug || self.skips_intro_wait
 	}
 
 	/// Whether a click may end the screen: the prompt was shown at least once (B15).
@@ -153,6 +180,45 @@ mod tests {
 		assert!(!loaded.prompt_due());
 		loaded.world_is_ready();
 		assert!(loaded.prompt_due());
+	}
+
+	#[test]
+	fn with_the_wait_skipped_a_new_games_prompt_shows_the_moment_the_world_is_ready() {
+		let mut screen = LoadingScreen::new(true).with_skipped_intro_wait(true);
+		screen.update(2.0);
+		assert!(!screen.prompt_due());
+		screen.world_is_ready();
+		assert!(screen.prompt_due());
+		screen.update(0.016);
+		assert!(screen.can_end());
+		assert!(screen.intro().is_some(), "the texts still play");
+	}
+
+	#[test]
+	fn without_the_skip_a_new_games_prompt_is_not_due_before_thirty_three_seconds() {
+		let mut screen = LoadingScreen::new(true).with_skipped_intro_wait(false);
+		screen.world_is_ready();
+		screen.update(32.9);
+		assert!(!screen.prompt_due());
+		screen.update(0.2);
+		assert!(screen.prompt_due());
+	}
+
+	#[test]
+	fn debug_mode_shows_a_new_games_prompt_at_once() {
+		let mut screen = LoadingScreen::new(true).with_debug(true);
+		screen.world_is_ready();
+		assert!(screen.prompt_due());
+	}
+
+	#[test]
+	fn a_loaded_game_is_the_same_with_or_without_the_skip() {
+		for skip in [false, true] {
+			let mut loaded = LoadingScreen::new(false).with_skipped_intro_wait(skip);
+			assert!(!loaded.prompt_due());
+			loaded.world_is_ready();
+			assert!(loaded.prompt_due());
+		}
 	}
 
 	#[test]
