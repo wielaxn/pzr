@@ -71,7 +71,7 @@ impl CharacterDresser {
 		});
 		let mut made = look_from_assembly(assembly, &mut self.pictures)?;
 		let mut held = held_meshes(&self.world.data, &self.world.models, dress.female, &dress.held);
-		held.extend(attached_meshes(&self.world.models, dress.female, &dress.attached));
+		held.extend(attached_meshes(&self.world.models, dress.female, &dress.attached, &worn, &self.locations));
 		if !held.is_empty() {
 			// a look made a moment ago has no other holder, so the list can be extended in place
 			let look = Arc::make_mut(&mut made.look);

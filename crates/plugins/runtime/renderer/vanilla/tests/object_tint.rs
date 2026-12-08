@@ -1,7 +1,7 @@
-//! A highlighted object is drawn in its highlight colour in place of the light of its square (spec render/object-highlight.md OH3 to OH5), on a GPU, with an
-//! invented flat sprite of the mean colours of three stock appliance sprites: the pixel the shader makes is the stock's mean pixel (stock runs `ht_tint7`,
-//! `HL_tint3.lua`) within 4 of 255, and equals the reference formula of `pz_render_shared::lighting::tinted_pixel`. Skipped, with a note, when the machine has no
-//! Vulkan adapter.
+//! A highlighted object is drawn in its highlight colour in place of the light of its square (spec render/object-highlight.md OH3, OH9, OH17), on a GPU, with an
+//! invented flat sprite of the mean colours of three stock appliance sprites: the pixel the shader makes, after the final pass's colour curve, is the stock's mean
+//! pixel (stock runs `ht_tint7`, `HL_tint3.lua`, pictures of the final pass) within 5 of 255, and equals the reference formula of
+//! `pz_render_shared::lighting::tinted_pixel`. Skipped, with a note, when the machine has no Vulkan adapter.
 
 #[path = "common/gpu_lock.rs"]
 mod gpu_lock;
@@ -15,8 +15,9 @@ use pz_render_vanilla::{AdapterPreference, GpuContext, TileRenderer};
 const SIZE: u32 = 16;
 const SPRITE: u32 = 8;
 const MIDDLE: (u32, u32) = (8, 8);
-/// How far a drawn channel may be from the stock's mean channel, in 255ths: the fit's own error on bright sprites (largest 2.6 of 255).
-const STOCK_TOLERANCE: i32 = 4;
+/// How far a drawn channel may be from the stock's mean channel, in 255ths: the largest difference of the 15 pixels measured is 4.4 (red under the bad colour,
+/// and blue where the product is near zero), with no constant fitted to them.
+const STOCK_TOLERANCE: i32 = 5;
 /// How far a drawn channel may be from the reference formula: the sprite and the light are whole bytes.
 const FORMULA_TOLERANCE: i32 = 2;
 
@@ -27,7 +28,42 @@ const ITEM_OPTION: [f32; 3] = [0.5, 1.0, 1.0];
 const GOOD: [f32; 3] = [0.0, 1.0, 0.0];
 const BAD: [f32; 3] = [1.0, 0.0, 0.0];
 
-/// A sprite of the stock: its mean colour as the white tint draws it, the light of its square, and the mean pixel the stock drew under each colour.
+/// The final pass's desaturation, contrast and the grey it turns about, and the luminance weights (F1).
+const DESATURATION: f64 = 0.1;
+const CONTRAST: f64 = 1.2;
+const CONTRAST_GREY: f64 = 0.4;
+const LUMINANCE: [f64; 3] = [0.2126, 0.7152, 0.0722];
+
+fn luminance(rgb: [f64; 3]) -> f64 {
+	(0..3).map(|c| LUMINANCE[c] * rgb[c]).sum()
+}
+
+/// What the final pass makes of a world colour (0 to 1 a channel).
+fn colour_curve(rgb: [f64; 3]) -> [f64; 3] {
+	let grey = luminance(rgb);
+	rgb.map(|c| {
+		let desaturated = (1.0 - DESATURATION) * c + DESATURATION * grey;
+		(CONTRAST * (desaturated - CONTRAST_GREY) + CONTRAST_GREY).clamp(0.0, 1.0)
+	})
+}
+
+/// The world colour the final pass turns into `shown` (the inverse of `colour_curve` for a colour it does not clamp).
+fn undo_colour_curve(shown: [f64; 3]) -> [f64; 3] {
+	let desaturated = shown.map(|c| (c - CONTRAST_GREY) / CONTRAST + CONTRAST_GREY);
+	let grey = luminance(desaturated);
+	desaturated.map(|c| (c - DESATURATION * grey) / (1.0 - DESATURATION))
+}
+
+fn to_bytes(rgb: [f64; 3]) -> [u8; 3] {
+	rgb.map(|c| (c * 255.0).round().clamp(0.0, 255.0) as u8)
+}
+
+fn through_final_pass(world: [i32; 3]) -> [i32; 3] {
+	let shown = colour_curve(world.map(|c| f64::from(c) / 255.0));
+	to_bytes(shown).map(i32::from)
+}
+
+/// A sprite of the stock: its mean colour as the white tint draws it in the final picture, the light of its square, and the mean pixel the stock drew under each colour.
 struct Measured {
 	sprite: [u8; 3],
 	light: [u8; 3],
@@ -92,6 +128,7 @@ fn flat_atlas(colour: [u8; 3]) -> (Atlas, pz_render_shared::frame::AtlasRect) {
 		height: SPRITE,
 		rgba: &rgba,
 		depth: Some(&depth),
+		drawn_at_zero: &[],
 	};
 	let (atlas, rects) = Atlas::pack(&[entry]).expect("one small sprite fits");
 	(atlas, rects[0])
@@ -182,8 +219,12 @@ fn the_colours_the_game_uses_draw_the_stocks_pixel_on_three_stock_sprites() {
 	for measured in &SPRITES {
 		for (name, colour, stock) in measured.under {
 			let tint = ObjectTint::of_rgba([colour[0], colour[1], colour[2], 1.0]);
-			let drawn =
-				middle_pixel(&renderer, &frame_of(measured.sprite, measured.light, Some(tint)));
+			let world_sprite =
+				to_bytes(undo_colour_curve(measured.sprite.map(|c| f64::from(c) / 255.0)));
+			let drawn = through_final_pass(middle_pixel(
+				&renderer,
+				&frame_of(world_sprite, measured.light, Some(tint)),
+			));
 			let stock = stock.map(i32::from);
 			assert!(
 				within(drawn, stock, STOCK_TOLERANCE),

@@ -65,3 +65,11 @@ max_rmse_percent = 3.16
 min_ssim = 0.961
 max_changed_percent = 1.5
 min_iou = 0.79
+
+# The overlap scenes r_wear_layers_* (queue BUG-CLOTHING-OVERLAP-STOCK, tools/parity/wear_stockpic/leaks.py): the gate is `leaks.py --ours DIR` exit 0: for every leak row of a scene the leak of ours (median pixels of the
+# opened difference mask between the state with the covered item and the one without, the outer item staying) at most max(2 x the stock's, the stock's + 150) and the flicker of ours (the same between two shots of one
+# state) at most the stock's + 150. The stock runs: two launches of every scene (the folders are the golden runs of 2026-11-21; layers-a1, layers-b1 and layers-c1 failed one check each and are kept in
+# discarded/ with the shots the check touched renamed: a1 the camera of one hoodie shot, b1 the bag scenes' wear (a bag has no body location: fixed in the mod), c1 the zombie read-back; the other shots passed their checks).
+[layers]
+stock_runs = ["discarded/layers-a1", "layers-a2", "discarded/layers-b1", "layers-b2", "discarded/layers-c1"]
+ours = ".local/engine/wear_layers"

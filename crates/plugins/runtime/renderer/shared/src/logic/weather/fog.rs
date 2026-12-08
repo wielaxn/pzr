@@ -76,15 +76,16 @@ pub struct FogRect {
 	pub layer_alpha: f32,
 }
 
-/// The rows the fog draws: the picture's squares of the levels 0 and 1, `outdoors` telling whether a square has no room.
+/// The rows the fog draws: the picture's squares of the given levels (the levels of `FOG_LEVELS` it takes), `outdoors` telling whether a square has no room.
 pub fn fog_rects(
 	camera: &Camera,
 	smallest_key: i32,
 	quality: FogQuality,
+	levels: &[i32],
 	outdoors: &dyn Fn(i32, i32, i32) -> bool,
 ) -> Vec<FogRect> {
 	let mut rects = Vec::new();
-	for level in FOG_LEVELS {
+	for &level in levels {
 		let layer_alpha = if level == 0 || quality == FogQuality::Medium {
 			1.0
 		} else {
@@ -200,7 +201,7 @@ mod tests {
 
 	#[test]
 	fn open_ground_makes_one_rectangle_per_row_and_level() {
-		let rects = fog_rects(&camera(), 0, FogQuality::High, &|_, _, _| true);
+		let rects = fog_rects(&camera(), 0, FogQuality::High, &FOG_LEVELS, &|_, _, _| true);
 		let rows = rects.iter().filter(|r| r.layer_alpha == 1.0).count();
 		assert!(rows > 20 && rows < 40, "{rows}");
 		assert!(rects.iter().all(|r| r.height == 192.0));
@@ -208,15 +209,15 @@ mod tests {
 
 	#[test]
 	fn a_room_breaks_a_row_into_two_runs() {
-		let all = fog_rects(&camera(), 0, FogQuality::High, &|_, _, _| true).len();
-		let broken = fog_rects(&camera(), 0, FogQuality::High, &|x, y, _| x - y != 4).len();
+		let all = fog_rects(&camera(), 0, FogQuality::High, &FOG_LEVELS, &|_, _, _| true).len();
+		let broken = fog_rects(&camera(), 0, FogQuality::High, &FOG_LEVELS, &|x, y, _| x - y != 4).len();
 		assert!(broken > all);
 	}
 
 	#[test]
 	fn the_medium_quality_draws_every_second_row() {
-		let high = fog_rects(&camera(), 0, FogQuality::High, &|_, _, _| true).len();
-		let medium = fog_rects(&camera(), 0, FogQuality::Medium, &|_, _, _| true).len();
+		let high = fog_rects(&camera(), 0, FogQuality::High, &FOG_LEVELS, &|_, _, _| true).len();
+		let medium = fog_rects(&camera(), 0, FogQuality::Medium, &FOG_LEVELS, &|_, _, _| true).len();
 		assert!(medium < high && medium * 2 >= high / 2);
 	}
 }

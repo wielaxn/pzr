@@ -8,7 +8,8 @@
 
 use std::rc::Rc;
 
-use pz_lua::ClassDef;
+use pz_actors::StateName;
+use pz_lua::{ClassDef, Return};
 
 use crate::support::builder::ClassBuilder;
 use crate::support::host::Host;
@@ -24,6 +25,16 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 			let target = Target::Zombie(c.host.next_zombie());
 			let world = c.host.world()?;
 			Ok(c.host.object(&world, target))
+		})
+		// the name of the state class the game reports; nil for a state the specs give no name for (zombie-crowd "Lua-visible API")
+		.method("getCurrentStateName", &[], "String", |c| {
+			let character = c.this_character()?;
+			let name = c.host.world()?.part::<StateName>(character).map(|name| name.0).unwrap_or("");
+			Ok(if name.is_empty() {
+				Return::Null
+			} else {
+				Return::Text(name.to_owned())
+			})
 		})
 		.build()
 }

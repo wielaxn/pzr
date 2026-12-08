@@ -1,6 +1,6 @@
 //! Zombies stage (fight): every zombie that has no body yet gets its health and a free fight state.
 
-use pz_actors::SimOptions;
+use pz_actors::{MeleeTarget, SimOptions, StateName};
 use pz_actors::combat::critical::ZombieToughness;
 use pz_entities::hecs::{Entity, With, Without, World as Entities};
 use pz_entities::{Resources, Time};
@@ -43,7 +43,20 @@ pub fn equip_fighters(
 			recent_hits: 0,
 			last_hit: None,
 			crawler_flag: false,
+			slide: None,
 		};
 		let _ = entities.insert(zombie, (body, Fight::free(), AttackOutcome::Pending));
+	}
+	give_melee_targets(entities);
+}
+
+/// Gives every zombie the components the swings of others and the Lua API read; `publish_melee_targets` and `publish_state_names` keep them up to date.
+fn give_melee_targets(entities: &mut Entities) {
+	let unlisted: Vec<Entity> = entities
+		.query_mut::<Without<With<Entity, &ZombieStats>, &MeleeTarget>>()
+		.into_iter()
+		.collect();
+	for zombie in unlisted {
+		let _ = entities.insert(zombie, (MeleeTarget::standing(), StateName::UNKNOWN));
 	}
 }

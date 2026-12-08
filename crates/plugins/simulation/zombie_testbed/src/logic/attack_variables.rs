@@ -37,9 +37,10 @@ impl AttackVariables {
 		moved: bool,
 	) -> AttackVariables {
 		let attacking = matches!(fight, FightState::Attacking { .. });
+		let lunge = matches!(fight, FightState::Lunging { .. });
 		AttackVariables {
-			lunging: fight == FightState::Lunging && moved,
-			stopped_lunging: fight == FightState::Lunging && !moved,
+			lunging: lunge && moved,
+			stopped_lunging: lunge && !moved,
 			attacking,
 			outcome: match outcome {
 				AttackOutcome::Pending => OUTCOME_START,
@@ -75,17 +76,24 @@ mod tests {
 	use pz_core::Tick;
 	use pz_zombies::BiteVerdict;
 
+	fn lunging() -> FightState {
+		FightState::Lunging {
+			since: Tick(0),
+		}
+	}
+
 	fn attacking() -> FightState {
 		FightState::Attacking {
 			since: Tick(0),
 			until: Tick(79),
+			plan: pz_zombies::logic::fight::state::AttackPlan::STANDING,
 		}
 	}
 
 	// A lunging zombie asks for the lunge node and no attack; an attacking one for the attack, with the bite's wind-up until the bite is judged.
 	#[test]
 	fn the_lunge_and_the_attack_set_their_flags_and_the_outcome_follows_the_bite() {
-		let lunge = AttackVariables::of(FightState::Lunging, AttackOutcome::Pending, true);
+		let lunge = AttackVariables::of(lunging(), AttackOutcome::Pending, true);
 		assert!(lunge.lunging && !lunge.attacking);
 		let wind_up = AttackVariables::of(attacking(), AttackOutcome::Pending, false);
 		assert!(
@@ -99,7 +107,7 @@ mod tests {
 		let stopped =
 			AttackVariables::of(attacking(), AttackOutcome::Stopped(BiteVerdict::Shoved), false);
 		assert_eq!(stopped.outcome, "fail");
-		let stopped_lunge = AttackVariables::of(FightState::Lunging, AttackOutcome::Pending, false);
+		let stopped_lunge = AttackVariables::of(lunging(), AttackOutcome::Pending, false);
 		assert!(!stopped_lunge.lunging && stopped_lunge.stopped_lunging);
 		let free = AttackVariables::of(FightState::Free, AttackOutcome::Landed, true);
 		assert!(!free.lunging && !free.attacking);

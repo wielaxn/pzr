@@ -50,6 +50,18 @@ pub mod mod_lists;
 pub mod model_drag;
 pub mod model_draw;
 pub mod model_preview_state;
+pub mod moodle_background;
+pub mod moodle_blink;
+pub mod moodle_kind;
+pub mod moodle_levels;
+pub mod moodle_panel_draw;
+pub mod moodle_panel_place;
+pub mod moodle_panel_state;
+pub mod moodle_panel_update;
+pub mod moodle_slot;
+pub mod moodle_slot_order;
+pub mod moodle_text;
+pub mod moodle_tooltip_draw;
 pub mod object_store;
 pub mod option_accessors;
 pub mod option_file_members;
@@ -111,6 +123,9 @@ use self::map_data_registry::MapDataRegistry;
 use self::meter_state::{GaugeState, RadialBarState};
 use self::mod_lists::ModLists;
 use self::model_preview_state::ModelPreviewState;
+use self::moodle_kind::MoodleKind;
+use self::moodle_levels::MoodleLevels;
+use self::moodle_panel_state::MoodlePanelState;
 use self::object_store::ObjectStore;
 use self::options_state::OptionsState;
 use self::performance_state::PerformanceState;
@@ -198,6 +213,16 @@ pub struct ClientState {
 	pub model_previews: RefCell<HashMap<ElementId, ModelPreviewState>>,
 	/// The moodle panels of the four local player slots (`UIManager.getMoodleUI`), made when first asked for.
 	pub moodle_panels: RefCell<Vec<ElementId>>,
+	/// The character each health panel shows (`NewHealthPanel.new`, `SetCharacter`).
+	pub health_panel_characters: RefCell<HashMap<ElementId, pz_entities::hecs::Entity>>,
+	/// What each moodle panel keeps between frames: its slots, their order and the blink.
+	pub moodle_panel_states: RefCell<HashMap<ElementId, MoodlePanelState>>,
+	/// The moodle levels of the local player's character as the frame last read them from the game; none while no character is played.
+	pub moodle_levels: Cell<Option<MoodleLevels>>,
+	/// Whether each local player's search mode is switched on (`getSearchMode():setEnabled`).
+	pub search_mode_enabled: Cell<[bool; 4]>,
+	/// The moodle the core names as blinking (`getCore():setBlinkingMoodle`); none: no moodle blinks.
+	pub blinking_moodle: Cell<Option<MoodleKind>>,
 	/// The clock element of the game screen (`UIManager.getClock`), made when first asked for.
 	pub clock_panel: Cell<Option<ElementId>>,
 	/// The moodle panels `UIManager.setVisibleAllUI(false)` hid (they were shown), to be shown again by `setVisibleAllUI(true)`.
@@ -328,6 +353,8 @@ pub struct ClientState {
 	pub chunk_window: Cell<Option<pz_world::ChunkWindow>>,
 	/// The character of the local player 0, once the game screen made it: what `getSpecificPlayer(0)` answers.
 	pub local_player: Cell<Option<pz_entities::hecs::Entity>>,
+	/// The size of the hit list of each character's last attack, set at its collision moment: what `getLastHitCount` answers (spec weapon-melee WM16).
+	pub last_hit_counts: RefCell<std::collections::HashMap<pz_entities::hecs::Entity, i64>>,
 	/// The table `GameTime:getModData()` hands out: made on the first ask and kept for the life of the VM.
 	pub game_time_mod_data: RefCell<Option<Table>>,
 	/// The resource locations the Lua made (`ResourceLocation.of`): the `namespace:path` text of each.
@@ -380,6 +407,11 @@ impl Default for ClientState {
 			text_boxes: RefCell::default(),
 			model_previews: RefCell::default(),
 			moodle_panels: RefCell::default(),
+			health_panel_characters: RefCell::default(),
+			moodle_panel_states: RefCell::default(),
+			moodle_levels: Cell::new(None),
+			blinking_moodle: Cell::new(None),
+			search_mode_enabled: Cell::new([false; 4]),
 			clock_panel: Cell::new(None),
 			moodles_hidden_by_all_ui: RefCell::default(),
 			ammo_types: RefCell::default(),
@@ -443,6 +475,7 @@ impl Default for ClientState {
 			new_game_zombies: Cell::new(None),
 			chunk_window: Cell::new(None),
 			local_player: Cell::new(None),
+			last_hit_counts: RefCell::default(),
 			game_time_mod_data: RefCell::new(None),
 			resource_locations: ObjectStore::new(),
 			mod_lists: RefCell::default(),

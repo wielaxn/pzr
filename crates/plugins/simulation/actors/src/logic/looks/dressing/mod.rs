@@ -9,6 +9,7 @@ pub mod defaults;
 pub mod location_groups;
 pub mod locations;
 pub mod make_up;
+pub mod pinned;
 pub mod scripts;
 pub mod worn;
 

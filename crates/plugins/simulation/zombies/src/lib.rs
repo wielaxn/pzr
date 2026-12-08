@@ -14,8 +14,7 @@
 //!   (an attack landing, a knock-down, a thump) comes in as a report in [`FightReports`].
 //!
 //! The population (how many zombies there are, where, and how they come and go with the loaded area) is in
-//! [`logic::population`], run by the World-stage systems of the plugin when the app has a [`Population`] resource. An app that wants the zombies
-//! of the population and none of their behaviour (the game session) adds [`PopulationPlugin`] instead of [`ZombiesPlugin`].
+//! [`logic::population`], run by the World-stage systems of the plugin when the app has a [`Population`] resource.
 
 pub mod ecs;
 pub mod headless;
@@ -23,9 +22,8 @@ pub mod logic;
 
 pub use ecs::fight_plugin::ZombieFightPlugin;
 pub use ecs::plugin::ZombiesPlugin;
-pub use ecs::population_plugin::PopulationPlugin;
 pub use ecs::resources::fight_reports::{
-	Defense, FightEvent, FightEvents, FightReports, HitReport, LandingReport, ThumpReport,
+	FightEvent, FightEvents, FightReports, ThumpReport,
 };
 pub use ecs::resources::noise_queue::NoiseQueue;
 pub use ecs::resources::population::Population;

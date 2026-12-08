@@ -6,6 +6,7 @@
 use std::collections::BTreeSet;
 
 use super::mouse_state::{MOUSE_BUTTON_COUNT, MouseSample};
+use crate::types::host_event::HostEvent;
 use crate::types::text_entry_event::TextEntryEvent;
 
 /// What one frame samples from the host.
@@ -30,6 +31,8 @@ pub struct HostInput {
 	key_release_waits: BTreeSet<u16>,
 	wheel: i32,
 	text_events: Vec<TextEntryEvent>,
+	/// The events made since the log was last taken, when a recorder asked for them.
+	log: Option<Vec<HostEvent>>,
 }
 
 impl Default for HostInput {
@@ -44,17 +47,50 @@ impl Default for HostInput {
 			key_release_waits: BTreeSet::new(),
 			wheel: 0,
 			text_events: Vec::new(),
+			log: None,
 		}
 	}
 }
 
 impl HostInput {
+	/// Starts keeping the events made from now on (the input recorder's tap; off by default).
+	// pzr:ext D1558 the host's input events can be logged for the input recorder and replayed by `apply`; the stock has no such tap
+	pub fn start_event_log(&mut self) {
+		self.log.get_or_insert_with(Vec::new);
+	}
+
+	/// The events made since the last call, in order; empty while no log was started.
+	pub fn take_events(&mut self) -> Vec<HostEvent> {
+		self.log.as_mut().map(std::mem::take).unwrap_or_default()
+	}
+
+	/// Makes one recorded event again, as the host did.
+	pub fn apply(&mut self, event: HostEvent) {
+		match event {
+			HostEvent::Pointer(x, y) => self.move_pointer(x, y),
+			HostEvent::ButtonDown(button) => self.press_button(button),
+			HostEvent::ButtonUp(button) => self.release_button(button),
+			HostEvent::Wheel(notches) => self.turn_wheel(notches),
+			HostEvent::KeyDown(code) => self.press_key(code),
+			HostEvent::KeyRepeat(code) => self.repeat_key(code),
+			HostEvent::KeyUp(code) => self.release_key(code),
+			HostEvent::Char(character) => self.type_character(character),
+		}
+	}
+
+	fn note(&mut self, event: HostEvent) {
+		if let Some(log) = &mut self.log {
+			log.push(event);
+		}
+	}
+
 	/// The pointer is at window pixel `(x, y)` (the rows the interface sees; the host's top-origin row is one more, spec/ui/input.md I2).
 	pub fn move_pointer(
 		&mut self,
 		x: f32,
 		y: f32,
 	) {
+		self.note(HostEvent::Pointer(x, y));
 		self.pointer = (x, y);
 	}
 
@@ -62,6 +98,7 @@ impl HostInput {
 		&mut self,
 		button: usize,
 	) {
+		self.note(HostEvent::ButtonDown(button));
 		if let Some(down) = self.buttons.get_mut(button) {
 			*down = true;
 			self.button_unsampled[button] = true;
@@ -73,6 +110,7 @@ impl HostInput {
 		&mut self,
 		button: usize,
 	) {
+		self.note(HostEvent::ButtonUp(button));
 		if button >= MOUSE_BUTTON_COUNT {
 			return;
 		}
@@ -88,6 +126,7 @@ impl HostInput {
 		&mut self,
 		notches: i32,
 	) {
+		self.note(HostEvent::Wheel(notches));
 		self.wheel += notches;
 	}
 
@@ -96,6 +135,7 @@ impl HostInput {
 		&mut self,
 		code: u16,
 	) {
+		self.note(HostEvent::KeyDown(code));
 		self.keys.insert(code);
 		self.key_unsampled.insert(code);
 		self.key_release_waits.remove(&code);
@@ -107,6 +147,7 @@ impl HostInput {
 		&mut self,
 		code: u16,
 	) {
+		self.note(HostEvent::KeyRepeat(code));
 		self.text_events.push(TextEntryEvent::key(code));
 	}
 
@@ -114,6 +155,7 @@ impl HostInput {
 		&mut self,
 		code: u16,
 	) {
+		self.note(HostEvent::KeyUp(code));
 		if self.key_unsampled.contains(&code) {
 			self.key_release_waits.insert(code);
 		} else {
@@ -126,6 +168,7 @@ impl HostInput {
 		&mut self,
 		character: char,
 	) {
+		self.note(HostEvent::Char(character));
 		self.text_events.push(TextEntryEvent::character(character));
 	}
 

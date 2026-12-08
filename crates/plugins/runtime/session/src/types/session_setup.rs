@@ -7,7 +7,6 @@ use pz_options::{SandboxVariables, ServerSettings};
 use pz_settings::Registry;
 
 use super::session_role::SessionRole;
-use super::session_zombies::SessionZombies;
 
 /// The seed of the world's random streams when the host names none.
 pub const DEFAULT_RANDOM_SEED: u64 = 0x5EED_0001;
@@ -28,8 +27,6 @@ pub struct SessionSetup {
 	pub sandbox: SandboxVariables,
 	/// The climate manager the game starts with (the one the loading screen's build made, so the noise offsets are the game's); none: the plugin's own.
 	pub climate: Option<ClimateManager>,
-	/// Which zombies the session runs.
-	pub zombies: SessionZombies,
 }
 
 impl SessionSetup {
@@ -44,7 +41,6 @@ impl SessionSetup {
 			server_settings: ServerSettings::defaults(),
 			sandbox: SandboxVariables::defaults(),
 			climate: None,
-			zombies: SessionZombies::default(),
 		}
 	}
 }

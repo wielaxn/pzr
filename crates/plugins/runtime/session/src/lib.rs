@@ -23,4 +23,3 @@ pub use logic::frame::run_frame;
 pub use logic::session::Session;
 pub use types::session_role::SessionRole;
 pub use types::session_setup::SessionSetup;
-pub use types::session_zombies::SessionZombies;

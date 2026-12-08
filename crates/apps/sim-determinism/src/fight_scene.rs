@@ -4,8 +4,11 @@
 
 use std::fmt::Write;
 
-use pz_actors::PlayerKind;
+use pz_actors::{HitReport, PlayerKind};
+use pz_actors::body_health::body_state::BodyHealth;
 use pz_actors::body_parts::{BodyPart, Injuries};
+use pz_actors::extra_stats::ExtraStats;
+use pz_actors::moodles::Moodles;
 use pz_actors::combat::hit_on_zombie::{HitKind, HitWeapon};
 use pz_actors::placement::{Facing, Position};
 use pz_core::WorldRng;
@@ -17,7 +20,7 @@ use pz_world::fake::{FlatObject, FlatWorld, flat_catalog_with_types};
 use pz_world::{ObjectKind, SquarePos, Terrain};
 use pz_zombies::headless::ZombieWorld;
 use pz_zombies::{
-	Defense, Downed, Fight, FightEvents, FightReports, FightState, Goal, HitReport, LandingReport,
+	Downed, Fight, FightEvents, FightReports, FightState, Goal,
 	Mind, NoiseQueue, Phase, SpeedOption, ThumpReport, ZombieBody, ZombieLore,
 };
 
@@ -40,7 +43,6 @@ const OBJECT_INDEX: usize = 1;
 /// Script timing, in ticks.
 const HIT_EVERY: u64 = 5;
 const KNOCK_DOWN_EVERY: u64 = 6;
-const LANDING_EVERY: u64 = 23;
 const WINDOW_THUMP_EVERY: u64 = 9;
 const DOOR_THUMP_EVERY: u64 = 4;
 const THUMPERS_AT_DOOR: u32 = 2;
@@ -87,7 +89,10 @@ impl FightScene {
 			.iter()
 			.map(|&(x, y)| {
 				let player = world.spawn_player(place(x, y));
-				let _ = world.runner.world.insert_one(player, Injuries::new());
+				let _ = world.runner.world.insert(
+					player,
+					(Injuries::new(), BodyHealth::default(), Moodles::new(), ExtraStats::new()),
+				);
 				player
 			})
 			.collect();
@@ -116,17 +121,10 @@ impl FightScene {
 			let _ = self.runner.world.insert_one(self.players[2], Downed);
 		}
 		let hit = tick.is_multiple_of(HIT_EVERY).then(|| self.pick_pair());
-		let landing = tick.is_multiple_of(LANDING_EVERY).then(|| {
-			let (zombie, victim) = self.pick_pair();
-			landing_report(zombie, victim, &mut self.rng)
-		});
 		let mut reports = self.runner.resources.write::<FightReports>().expect("fight reports");
 		if let Some((zombie, attacker)) = hit {
 			let knocks_down = tick.is_multiple_of(HIT_EVERY * KNOCK_DOWN_EVERY);
 			reports.post_hit(hit_report(zombie, attacker, knocks_down));
-		}
-		if let Some(landing) = landing {
-			reports.post_landing(landing);
 		}
 		if tick.is_multiple_of(WINDOW_THUMP_EVERY) {
 			reports.post_thump(thump_report(self.zombies[0], WINDOW_SQUARE, 1));
@@ -200,24 +198,8 @@ fn hit_report(
 		held_in_both_hands: true,
 		remote: false,
 		ignore_damage: false,
+		damage_multiplier: 1.0,
 		knocks_down,
-	}
-}
-
-fn landing_report(
-	zombie: Entity,
-	victim: Entity,
-	rng: &mut WorldRng,
-) -> LandingReport {
-	let part = BodyPart::ALL[rng.below(BodyPart::ALL.len() as u64) as usize];
-	LandingReport {
-		zombie,
-		victim,
-		part,
-		defense: Defense {
-			bite: 20.0,
-			scratch: 40.0,
-		},
 	}
 }
 
@@ -320,8 +302,13 @@ impl FightCensus {
 		for (fight, mind) in zombies.iter() {
 			census.zombies += 1;
 			match fight.0 {
-				FightState::Lunging
+				FightState::Lunging {
+					..
+				}
 				| FightState::Attacking {
+					..
+				}
+				| FightState::Recovering {
 					..
 				} => census.lunging_or_attacking += 1,
 				FightState::Dead => census.dead += 1,

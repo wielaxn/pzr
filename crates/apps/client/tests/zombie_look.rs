@@ -4,7 +4,9 @@
 
 use pz_client::play::look_choice::LookChoice;
 use pz_client::play::player_look::build_player_look;
-use pz_client::play::zombie_look::build_zombie_look;
+use pz_actors::looks::dressing::pinned::PinnedGarment;
+use pz_client::play::zombie_look::{ZombieLooks, build_zombie_look, zombie_dressing_of};
+use pz_core::rng::WorldRng;
 use pz_lua_api::LuaHost;
 use pz_render_shared::character_model::compose::load_composer_pictures;
 use pz_zombie_testbed::ZombieSkin;
@@ -62,6 +64,46 @@ fn a_female_zombie_wears_a_female_zombie_skin() {
 	let look = build_zombie_look(&lua, &install, OUTFIT, true, &skin.texture_name(true))
 		.expect("the zombie look builds");
 	assert_eq!(look.assembly.skin_texture, "F_ZedBody04_level3");
+}
+
+// ledger: anim.assembly.layers.011
+#[test]
+fn a_pinned_zombie_is_cut_like_the_person_in_the_same_clothes() {
+	let Some(install) = install() else {
+		return;
+	};
+	let lua = LuaHost::boot(&install, None).expect("the install boots");
+	let dressing = zombie_dressing_of(&lua, &install).expect("the dressing");
+	let mut looks = ZombieLooks::new(&install).expect("the looks");
+	let mut rng = WorldRng::from_seed(1);
+	let tint = Some([0.6, 0.1, 0.1]);
+	let garments = [
+		PinnedGarment {
+			item_type: "Base.Jumper_VNeck".to_owned(),
+			tint,
+		},
+		PinnedGarment {
+			item_type: "Base.Jacket_WhiteTINT".to_owned(),
+			tint: None,
+		},
+	];
+	let clothes = dressing.dress_pinned(&garments, &mut rng).expect("the pinned zombie");
+	let zombie = looks.dress(&dressing, &clothes, false, "M_ZedBody01_level1").expect("the pinned zombie's look");
+	let mesh = |name: &str| {
+		let at = zombie.assembly.meshes.iter().position(|mesh| mesh.item_name == name).expect(name);
+		&zombie.look.meshes[at]
+	};
+	let jumper = mesh("Jumper_VNeck");
+	assert_eq!(jumper.tint, [0.6, 0.1, 0.1]);
+	let cut = jumper.cut.as_ref().expect("the jumper is cut by the jacket");
+	assert_eq!(cut.folder, "media/textures/Clothes/Jacket/Masks");
+	assert!(!cut.parts.iter().any(|part| part == "Chest") && cut.parts.iter().any(|part| part == "Head"));
+	assert!(mesh("Jacket_WhiteTINT").cut.is_none(), "the outer garment is whole");
+	let unknown = [PinnedGarment {
+		item_type: "Base.NoSuchThing".to_owned(),
+		tint: None,
+	}];
+	assert!(dressing.dress_pinned(&unknown, &mut rng).is_err());
 }
 
 /// The meshes the renderer is told to draw, one line each, and the body texture as raw 256 by 256 RGBA bytes.

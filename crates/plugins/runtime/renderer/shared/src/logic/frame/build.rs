@@ -15,7 +15,7 @@ use crate::lighting::{ObjectTint, SpriteLight, SquareLights};
 use crate::projection::{Camera, TILE_HEIGHT_UNITS, anchor_frame};
 use crate::rules::RenderRules;
 use crate::scene::Shot;
-use crate::sprites::{SpriteImage, SpriteLibrary, close_depth_holes};
+use crate::sprites::{DepthPicture, SpriteImage, SpriteLibrary, close_depth_holes};
 use crate::stopwatch::Lap;
 use crate::world::trees::depth::TreeSprites;
 use crate::world::trees::env::{TreeEnv, TreeSprite};
@@ -737,6 +737,7 @@ fn entry_of<'a>(
 		height: image.height,
 		rgba: &image.rgba,
 		depth: closed_depth.or(image.depth.as_deref()),
+		drawn_at_zero: &image.drawn_at_zero,
 	}
 }
 
@@ -802,7 +803,11 @@ fn depth_with_holes_closed(
 	if !rules.depth_picture_holes_are_closed {
 		return None;
 	}
-	close_depth_holes(&image.rgba, image.depth.as_deref()?, image.width, image.height)
+	let picture = DepthPicture {
+		levels: image.depth.as_deref()?,
+		drawn_at_zero: &image.drawn_at_zero,
+	};
+	close_depth_holes(&image.rgba, picture, image.width, image.height)
 }
 
 fn quad_of(

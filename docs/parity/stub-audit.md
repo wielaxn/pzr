@@ -13,15 +13,14 @@ die); **B** visible to a player; **C** invisible or by design. "Retired by" name
 
 | What | Count |
 |---|---|
-| Registry rows listed in section 1 (`dev`, `opt`, `ext` rows of deviations.md that are stand-ins) | 209: A 6, B 80, C 123 |
+| Registry rows listed in section 1 (`dev`, `opt`, `ext` rows of deviations.md that are stand-ins) | 207: A 4, B 80, C 123 |
 | Active rows of deviations.md left out (optimizations with equal output, window and renderer structure, planned extensions, harness hooks) | 97 of 306 active rows |
 | Placeholder names the live game called in a new game and about 5 minutes of play (section 2) | 92 names, 17,410 calls; 6 names called every frame or every few frames (`UIManager.getClock`, `UIManager.getMoodleUI`, two `UIWorldMapV3` getters on the spawn screen, `IsoPlayer.isGrappling` while E is held, `getOnlinePlayers`) |
 | Ledger rows at `specified` or `partial` with no queue task mentioning the row, its id family or its spec file (section 3) | 107 of 609 (plus 58 `implemented` rows with no task, 165 in all) |
 | Failing rows of `render_scene` (section 4) | 46 (56 failed checks) |
 | `Needs owner review` items still open (section 5) | 24 lines (23 from queue paragraphs, 1 from this audit) |
 
-The A rows are one chain: the live game has no zombies that act, no body that is hurt, no death and an empty health panel (D273, D295, D305, D308, D462,
-with D350). All of it waits for the owner's go for major gameplay (queue, "Waiting for the owner: major gameplay", 2026-11-05) and, for the panel, for the
+The A rows are one chain: the live game has no zombies that act, no body that is hurt, no death and a health panel with no picture (D273, D305, D308, D462). All of it waits for the owner's go for major gameplay (queue, "Waiting for the owner: major gameplay", 2026-11-05) and, for the panel, for the
 UI pause of 2026-11-12. The slice before the HUD (S0 to S4) is otherwise built or queued.
 
 ## 1. Rows of the registries that are stand-ins
@@ -31,16 +30,14 @@ drawn, a fixed value, or a rule not built. The 97 left out are `opt` rows (equal
 extensions (D023 to D033 and similar). The task column was found by reading the queue and milestones; a row that is only mentioned in a "Deviations:" list of a
 status paragraph has no retiring task. The registries do not give a retiring task per row, so this column is new information.
 
-### A: blocks the demo path (6)
+### A: blocks the demo path (4)
 
 | Row | Kind | Player-visible effect | Retired by | Sev |
 |---|---|---|---|---|
 | D273 | dev | Zombies in a live game do not think, move, hear, see or fight; no path is planned; the zombie Lua events do not fire. With `--set option.sandbox.Zombies=4` the live census found 71 zombies in the cell that stand still (new game, any time). | none yet (to-playable phase 3, item 10; queue 'Waiting for the owner: major gameplay', 2026-11-05) | A |
-| D350 | dev | A new game starts with no zombies (count 6) whenever the screens leave the default 4, including a player's own 4 on the sandbox page. The owner (2026-11-12) said this is temporary. | delete with D273's task; none yet | A |
-| D295 | dev | The health of the character and the overall body health read 100 whatever happens: a bite, a fall or a fire cannot lower it. | none yet (milestone H2) | A |
 | D305 | dev | Pain, sanity, morale, body temperature, zombie fever, zombie infection, poison, food sickness, fitness, nicotine withdrawal and discomfort never move: no wound hurts, no bite infects, no cold or heat shows. | none yet (milestones H2 to H4) | A |
 | D308 | dev | The character never sleeps and never dies (`isAsleep`, `isDead` answer false): no death screen, no bed. | none yet (milestone H4; ledger `sim.player.death.order.001` specified, no task) | A |
-| D462 | dev | The health panel of the HUD is an empty element: no body picture, no damage text, no wound list (the shipped Lua builds it, the engine answers nothing). | HUD step U8 (paused by the owner 2026-11-12, no task line for the panel); none yet | A |
+| D462 | dev | The health panel of the HUD draws no body picture, no part overlays, no bar and no heart (it keeps its character and answers the damage text; the shipped Lua builds the wound list). | HUD step U8 (paused by the owner 2026-11-12, no task line for the panel); none yet | A |
 
 ### B: visible to a player (80)
 

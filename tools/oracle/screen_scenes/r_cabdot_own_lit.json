@@ -1,0 +1,67 @@
+{
+ "x": 10907,
+ "y": 10032,
+ "z": 0,
+ "zoom": 1.0,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 1800,
+ "description": "A kitchen with three green upper wall cabinets in a row, the player hidden, noon, fog 0, nothing selected, stock lighting on, free clock.",
+ "facing": "SE",
+ "ours_keys": "",
+ "phases": [
+  {
+   "name": "z100_a",
+   "zoom": 1.0,
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "z100_b",
+   "zoom": 1.0,
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "z100_c",
+   "zoom": 1.0,
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "z050_a",
+   "zoom": 0.5,
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "z050_b",
+   "zoom": 0.5,
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5
+  },
+  {
+   "name": "z050_c",
+   "zoom": 0.5,
+   "player": "hidden",
+   "ox": 0.5,
+   "oy": 0.5
+  }
+ ],
+ "clock": "free",
+ "phase_settle": 240,
+ "vis": {
+  "radius": 3,
+  "zmin": 0,
+  "zmax": 0
+ }
+}

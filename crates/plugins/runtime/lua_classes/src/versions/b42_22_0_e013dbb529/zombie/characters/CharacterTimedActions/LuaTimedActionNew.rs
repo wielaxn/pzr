@@ -159,6 +159,11 @@ fn animation(b: ClassBuilder) -> ClassBuilder {
 		set_anim_variable(c.host, this_action(c)?, c.text(0)?, value)?;
 		nothing()
 	})
+	.method("setAnimVariable", &[TEXT, FLOAT], "void", |c| {
+		let value = ScriptVariable::Number(c.float32(1));
+		set_anim_variable(c.host, this_action(c)?, c.text(0)?, value)?;
+		nothing()
+	})
 	.method("stopTimedActionAnim", &[], "void", |c| {
 		stop_timed_action_anim(c.host, this_action(c)?)?;
 		nothing()

@@ -1,0 +1,154 @@
+{
+ "x": 10690,
+ "y": 9377,
+ "z": 0,
+ "zoom": 0.5,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "hidden",
+ "objects": [
+  {
+   "kind": "zombie",
+   "x": 10690,
+   "y": 9377,
+   "arg": "Generic01"
+  }
+ ],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "A stock zombie of the outfit Generic01: untouched, then its worn list pinned by Lua (jumper and jacket, the jacket alone, hoodie and jacket, the jumper alone). Lighting off.",
+ "facing": "SE",
+ "look_around": 70,
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "phases": [
+  {
+   "name": "untouched_1",
+   "player": "hidden",
+   "state": "untouched",
+   "acts": [
+    {
+     "kind": "zread",
+     "arg": "untouched"
+    }
+   ]
+  },
+  {
+   "name": "untouched_2",
+   "player": "hidden",
+   "state": "untouched"
+  },
+  {
+   "name": "untouched_3",
+   "player": "hidden",
+   "state": "untouched"
+  },
+  {
+   "name": "jj_1",
+   "player": "hidden",
+   "state": "jumper+jacket",
+   "acts": [
+    {
+     "kind": "zdress",
+     "arg": "Base.Jumper_VNeck#0.9:0.25:0.25,Base.Jacket_WhiteTINT#0.25:0.35:0.7,Base.Socks_Ankle,Base.Shoes_TrainerTINT#0.6:0.6:0.6,Base.Tshirt_DefaultTEXTURE_TINT#0.85:0.85:0.85,Base.Trousers_DefaultTEXTURE_TINT#0.3:0.35:0.45"
+    }
+   ]
+  },
+  {
+   "name": "jj_2",
+   "player": "hidden",
+   "state": "jumper+jacket"
+  },
+  {
+   "name": "jj_3",
+   "player": "hidden",
+   "state": "jumper+jacket"
+  },
+  {
+   "name": "j_1",
+   "player": "hidden",
+   "state": "jacket",
+   "acts": [
+    {
+     "kind": "zdress",
+     "arg": "Base.Jacket_WhiteTINT#0.25:0.35:0.7,Base.Socks_Ankle,Base.Shoes_TrainerTINT#0.6:0.6:0.6,Base.Tshirt_DefaultTEXTURE_TINT#0.85:0.85:0.85,Base.Trousers_DefaultTEXTURE_TINT#0.3:0.35:0.45"
+    }
+   ]
+  },
+  {
+   "name": "j_2",
+   "player": "hidden",
+   "state": "jacket"
+  },
+  {
+   "name": "j_3",
+   "player": "hidden",
+   "state": "jacket"
+  },
+  {
+   "name": "hj_1",
+   "player": "hidden",
+   "state": "hoodie+jacket",
+   "acts": [
+    {
+     "kind": "zdress",
+     "arg": "Base.HoodieDOWN_WhiteTINT#0.9:0.25:0.25,Base.Jacket_WhiteTINT#0.25:0.35:0.7,Base.Socks_Ankle,Base.Shoes_TrainerTINT#0.6:0.6:0.6,Base.Tshirt_DefaultTEXTURE_TINT#0.85:0.85:0.85,Base.Trousers_DefaultTEXTURE_TINT#0.3:0.35:0.45"
+    }
+   ]
+  },
+  {
+   "name": "hj_2",
+   "player": "hidden",
+   "state": "hoodie+jacket"
+  },
+  {
+   "name": "hj_3",
+   "player": "hidden",
+   "state": "hoodie+jacket"
+  },
+  {
+   "name": "jumper_1",
+   "player": "hidden",
+   "state": "jumper",
+   "acts": [
+    {
+     "kind": "zdress",
+     "arg": "Base.Jumper_VNeck#0.9:0.25:0.25,Base.Socks_Ankle,Base.Shoes_TrainerTINT#0.6:0.6:0.6,Base.Tshirt_DefaultTEXTURE_TINT#0.85:0.85:0.85,Base.Trousers_DefaultTEXTURE_TINT#0.3:0.35:0.45"
+    }
+   ]
+  },
+  {
+   "name": "jumper_2",
+   "player": "hidden",
+   "state": "jumper"
+  },
+  {
+   "name": "jumper_3",
+   "player": "hidden",
+   "state": "jumper"
+  }
+ ],
+ "dress": {
+  "zombie_hold": "1"
+ },
+ "leaks": [
+  {
+   "name": "jumper under jacket (zombie)",
+   "with": "jumper+jacket",
+   "without": "jacket"
+  },
+  {
+   "name": "hoodie under jacket (zombie)",
+   "with": "hoodie+jacket",
+   "without": "jacket"
+  },
+  {
+   "name": "jacket over jumper (zombie): the jumper alone against the jumper and jacket",
+   "with": "jumper+jacket",
+   "without": "jumper"
+  }
+ ]
+}

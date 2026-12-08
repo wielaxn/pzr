@@ -81,6 +81,7 @@ fn piece(
 		frame: (width as i32, height as i32),
 		rgba: RED.repeat((width * height) as usize),
 		depth: Some(vec![(255 - levels) as u8; (width * height) as usize]),
+		drawn_at_zero: Vec::new(),
 	});
 	let feet_row = capsule.rect.top + 113.0;
 	PlacedSprite {

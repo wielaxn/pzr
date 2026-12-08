@@ -32,7 +32,7 @@ impl ZombieMotion {
 		now: Tick,
 	) -> ZombieMotion {
 		ZombieMotion {
-			moving: moved && matches!(fight, FightState::Free | FightState::Lunging),
+			moving: moved && matches!(fight, FightState::Free | FightState::Lunging { .. }),
 			alerted: is_turning_toward_sound(mind, now),
 			has_target: mind.target().is_some(),
 			sprints: stats.kind == SpeedKind::Sprinter,
@@ -110,9 +110,13 @@ mod tests {
 		let staggering = FightState::StaggeredBack {
 			until: Tick(9),
 			away: (1.0, 0.0),
+			after_attack: false,
 		};
 		assert!(!ZombieMotion::of(&Mind::idle(), staggering, &stats, true, Tick(0)).moving);
-		assert!(ZombieMotion::of(&Mind::idle(), FightState::Lunging, &stats, true, Tick(0)).moving);
+		let lunging = FightState::Lunging {
+			since: Tick(0),
+		};
+		assert!(ZombieMotion::of(&Mind::idle(), lunging, &stats, true, Tick(0)).moving);
 	}
 
 	// N6: the alerted turn is the time between leaving idle and walking.

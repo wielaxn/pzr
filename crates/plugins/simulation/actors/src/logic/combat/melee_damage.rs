@@ -76,7 +76,7 @@ fn skill_damage_factor(skill_level: u8) -> f32 {
 }
 
 /// C2 item 4: closer hits do the base damage, far ones (up to the reach) up to twice.
-fn distance_factor(
+pub fn distance_factor(
 	distance: f32,
 	reach: f32,
 ) -> f32 {
@@ -88,7 +88,8 @@ fn distance_factor(
 	}
 }
 
-fn fatigue_factor(level: u8) -> f32 {
+/// C2 item 5: the multiplier of an endurance or tired moodle level.
+pub fn fatigue_factor(level: u8) -> f32 {
 	let last = FATIGUE_MOODLE_FACTORS.len() - 1;
 	FATIGUE_MOODLE_FACTORS[usize::from(level).min(last)]
 }
@@ -159,6 +160,22 @@ mod tests {
 			ranged: false,
 			skill: WeaponSkill::Blunt,
 			swing: SwingKind::Other,
+			base_speed: 1.0,
+			min_range: 0.61,
+			min_angle: 0.75,
+			max_angle: 1.0,
+			max_hit_count: 2,
+			push_back: 0.5,
+			critical_multiplier: 2.0,
+			endurance_mod: 1.0,
+			uses_endurance: true,
+			condition_lower_chance_one_in: 20,
+			knock_back_on_no_death: true,
+			no_maintenance_xp: false,
+			script_weight: 2.0,
+			door_damage: 1.0,
+			tree_damage: 0.0,
+			lists_axe: false,
 		}
 	}
 

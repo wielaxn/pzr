@@ -59,6 +59,8 @@ pub use pz_lua_classes::support::client::human_look::HumanLook;
 pub use pz_lua_classes::support::client::key_names::key_code_of_name;
 pub use pz_lua_classes::support::client::live_camera::LiveCamera;
 pub use pz_lua_classes::support::client::map_data_registry::{MapDataRegistry, RegistrationKind};
+pub use pz_lua_classes::support::client::moodle_kind::MoodleKind;
+pub use pz_lua_classes::support::client::moodle_levels::MoodleLevels;
 pub use pz_lua_classes::support::client::started_world::{StartPlace, StartedWorld};
 pub use pz_lua_classes::support::client::zone_book::{ZoneBook, ZoneKind};
 pub use pz_lua_classes::support::loot::tables_reader::read_tables as read_loot_tables;

@@ -19,6 +19,35 @@ const BLOOD_MASK_PREFIX: &str = "BloodMask";
 const BLOOD_OVERLAY: &str = "BloodOverlay.png";
 const DIRT_OVERLAY: &str = "GrimeOverlay.png";
 
+/// The part mask pictures of one install, read when first asked for.
+pub struct PartMasks {
+	install: PathBuf,
+	/// The part masks read so far, by folder and picture name (`None`: the file is not there).
+	masks: HashMap<(String, String), Option<MaskAlpha>>,
+}
+
+impl PartMasks {
+	pub fn at(install: &Path) -> PartMasks {
+		PartMasks {
+			install: install.to_path_buf(),
+			masks: HashMap::new(),
+		}
+	}
+
+	/// The mask picture `<folder>/<picture>.png` of a body part, `None` when the folder has none.
+	pub fn part_mask(
+		&mut self,
+		folder: &str,
+		picture: &str,
+	) -> Option<&MaskAlpha> {
+		let install = &self.install;
+		self.masks
+			.entry((folder.to_owned(), picture.to_owned()))
+			.or_insert_with(|| read_mask(install, &format!("{folder}/{picture}.png")).ok())
+			.as_ref()
+	}
+}
+
 /// The pictures of one install.
 pub struct ComposerPictures {
 	install: PathBuf,
@@ -27,8 +56,7 @@ pub struct ComposerPictures {
 	pub hole_masks: HashMap<BloodBodyPart, MaskAlpha>,
 	pub blood_overlay: FloatPicture,
 	pub dirt_overlay: FloatPicture,
-	/// The part masks read so far, by folder and picture name (`None`: the file is not there).
-	part_masks: HashMap<(String, String), Option<MaskAlpha>>,
+	pub parts: PartMasks,
 }
 
 /// Reads the blood masks, hole masks and overlays of the install; the part masks are read when asked for.
@@ -46,24 +74,11 @@ pub fn load_composer_pictures(install: &Path) -> Result<ComposerPictures, String
 		hole_masks,
 		blood_overlay: read_picture(install, &format!("{BLOOD_FOLDER}/{BLOOD_OVERLAY}"))?,
 		dirt_overlay: read_picture(install, &format!("{BLOOD_FOLDER}/{DIRT_OVERLAY}"))?,
-		part_masks: HashMap::new(),
+		parts: PartMasks::at(install),
 	})
 }
 
 impl ComposerPictures {
-	/// The mask picture `<folder>/<picture>.png` of a body part, `None` when the folder has none.
-	pub fn part_mask(
-		&mut self,
-		folder: &str,
-		picture: &str,
-	) -> Option<&MaskAlpha> {
-		let install = &self.install;
-		self.part_masks
-			.entry((folder.to_owned(), picture.to_owned()))
-			.or_insert_with(|| read_mask(install, &format!("{folder}/{picture}.png")).ok())
-			.as_ref()
-	}
-
 	/// A picture of the install by its path below it (`media/textures/...png`), read in any letter case.
 	pub fn read_texture(
 		&self,
@@ -153,10 +168,10 @@ mod tests {
 		let mut pictures = load_composer_pictures(&install).unwrap();
 		for name in PART_PICTURES {
 			let mask = pictures
-				.part_mask(DEFAULT_MASKS_FOLDER, name)
+				.parts.part_mask(DEFAULT_MASKS_FOLDER, name)
 				.unwrap_or_else(|| panic!("no mask {name}"));
 			assert!(mask.alpha.iter().any(|alpha| *alpha > 0.0), "{name} is empty");
 		}
-		assert!(pictures.part_mask(DEFAULT_MASKS_FOLDER, "NoSuchPart").is_none());
+		assert!(pictures.parts.part_mask(DEFAULT_MASKS_FOLDER, "NoSuchPart").is_none());
 	}
 }

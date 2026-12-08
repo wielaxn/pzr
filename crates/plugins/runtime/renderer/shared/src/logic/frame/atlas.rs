@@ -74,7 +74,13 @@ impl fmt::Display for AtlasError {
 
 impl std::error::Error for AtlasError {}
 
-/// Colour (RGBA, straight alpha) and depth (one level per texel) side by side at the same texel positions.
+/// Bytes of one depth texel: the level, then 255 where the texel is drawn at all and 0 where it is not (level 0 alone does not say, as a
+/// texel can be drawn at level 0).
+pub const DEPTH_TEXEL_BYTES: usize = 2;
+/// The "drawn" byte of a depth texel that is drawn.
+const DEPTH_DRAWN: u8 = 255;
+
+/// Colour (RGBA, straight alpha) and depth ([`DEPTH_TEXEL_BYTES`] per texel) side by side at the same texel positions.
 #[derive(Debug, Clone)]
 pub struct Atlas {
 	pub width: u32,
@@ -89,6 +95,23 @@ pub struct AtlasEntry<'a> {
 	pub height: u32,
 	pub rgba: &'a [u8],
 	pub depth: Option<&'a [u8]>,
+	/// The pixels (ascending) drawn at depth level 0; any other pixel of `depth` is drawn where its level is above 0.
+	pub drawn_at_zero: &'a [u32],
+}
+
+impl AtlasEntry<'_> {
+	/// The depth texel of pixel `source`: its level and whether it is drawn; nothing for a sprite without a depth picture.
+	fn depth_texel(
+		&self,
+		source: usize,
+	) -> [u8; DEPTH_TEXEL_BYTES] {
+		let Some(levels) = self.depth else {
+			return [0, 0];
+		};
+		let level = levels[source];
+		let drawn = level > 0 || self.drawn_at_zero.binary_search(&(source as u32)).is_ok();
+		[level, u8::from(drawn) * DEPTH_DRAWN]
+	}
 }
 
 impl Atlas {
@@ -114,7 +137,7 @@ impl Atlas {
 			width: limits.width,
 			height,
 			rgba: vec![0; (limits.width * height) as usize * RGBA_BYTES],
-			depth: vec![0; (limits.width * height) as usize],
+			depth: vec![0; (limits.width * height) as usize * DEPTH_TEXEL_BYTES],
 		};
 		for (entry, rect) in entries.iter().zip(&rects) {
 			atlas.paint(entry, rect);
@@ -143,8 +166,9 @@ impl Atlas {
 					pixel[3] = 0;
 				}
 				self.rgba[target * RGBA_BYTES..(target + 1) * RGBA_BYTES].copy_from_slice(&pixel);
-				if let (true, Some(depth)) = (inside, entry.depth) {
-					self.depth[target] = depth[source];
+				if inside {
+					self.depth[target * DEPTH_TEXEL_BYTES..(target + 1) * DEPTH_TEXEL_BYTES]
+						.copy_from_slice(&entry.depth_texel(source));
 				}
 			}
 		}
@@ -208,6 +232,7 @@ const SHELF_SLACK_DIVISOR: u32 = 4;
 pub struct AtlasUpload {
 	pub rect: AtlasRect,
 	pub rgba: Vec<u8>,
+	/// [`DEPTH_TEXEL_BYTES`] bytes a texel.
 	pub depth: Vec<u8>,
 }
 
@@ -374,7 +399,7 @@ pub fn upload_of(
 	let block_width = (w + 2 * pad) as usize;
 	let block_height = (h + 2 * pad) as usize;
 	let mut rgba = vec![0u8; block_width * block_height * RGBA_BYTES];
-	let mut depth = vec![0u8; block_width * block_height];
+	let mut depth = vec![0u8; block_width * block_height * DEPTH_TEXEL_BYTES];
 	for row in -pad..h + pad {
 		for column in -pad..w + pad {
 			let source = (row.clamp(0, h - 1) * w + column.clamp(0, w - 1)) as usize;
@@ -384,8 +409,9 @@ pub fn upload_of(
 			rgba[target * RGBA_BYTES..(target + 1) * RGBA_BYTES].copy_from_slice(pixel);
 			if !inside {
 				rgba[target * RGBA_BYTES + 3] = 0;
-			} else if let Some(levels) = entry.depth {
-				depth[target] = levels[source];
+			} else {
+				depth[target * DEPTH_TEXEL_BYTES..(target + 1) * DEPTH_TEXEL_BYTES]
+					.copy_from_slice(&entry.depth_texel(source));
 			}
 		}
 	}
@@ -419,12 +445,14 @@ mod tests {
 				height: 2,
 				rgba: &red,
 				depth: None,
+				drawn_at_zero: &[],
 			},
 			AtlasEntry {
 				width: 2,
 				height: 4,
 				rgba: &blue,
 				depth: Some(&depth),
+				drawn_at_zero: &[],
 			},
 		];
 		let (atlas, rects) = Atlas::pack(&entries).unwrap();
@@ -434,7 +462,7 @@ mod tests {
 		assert_eq!(atlas.rgba[red_at..red_at + 4], [255, 0, 0, 255]);
 		let (blue_depth, blue_at) = texel(rects[1].x + 1, rects[1].y + 3);
 		assert_eq!(atlas.rgba[blue_at..blue_at + 4], [0, 0, 255, 255]);
-		assert_eq!(atlas.depth[blue_depth], 9);
+		assert_eq!(atlas.depth[blue_depth * DEPTH_TEXEL_BYTES..][..DEPTH_TEXEL_BYTES], [9, 255]);
 		let apart = rects[0].x + rects[0].width < rects[1].x
 			|| rects[1].x + rects[1].width < rects[0].x
 			|| rects[0].y + rects[0].height < rects[1].y
@@ -450,6 +478,7 @@ mod tests {
 			height: 2,
 			rgba: &green,
 			depth: None,
+			drawn_at_zero: &[],
 		}])
 		.unwrap();
 		let at = ((rects[0].y * atlas.width + rects[0].x - 1) as usize) * 4;
@@ -465,6 +494,7 @@ mod tests {
 				height: 1000,
 				rgba: &big,
 				depth: None,
+				drawn_at_zero: &[],
 			})
 			.collect();
 		assert!(Atlas::pack(&entries).is_err());
@@ -542,6 +572,7 @@ mod tests {
 				height: 40,
 				rgba: &big,
 				depth: None,
+				drawn_at_zero: &[],
 			})
 			.collect();
 		let limits = AtlasLimits {
@@ -562,6 +593,7 @@ mod tests {
 			height: 2,
 			rgba: &green,
 			depth: Some(&levels),
+			drawn_at_zero: &[],
 		};
 		let rect = AtlasRect {
 			x: 5,
@@ -575,7 +607,36 @@ mod tests {
 		assert_eq!(upload.rgba[0..4], [0, 200, 0, 0], "corner border: edge colour, no alpha");
 		let middle = (block_width + 1) * 4;
 		assert_eq!(upload.rgba[middle..middle + 4], [0, 200, 0, 255]);
-		assert_eq!(upload.depth[0], 0);
-		assert_eq!(upload.depth[block_width + 1], 7);
+		assert_eq!(upload.depth[0..DEPTH_TEXEL_BYTES], [0, 0], "the border is not drawn");
+		let first_texel = (block_width + 1) * DEPTH_TEXEL_BYTES;
+		assert_eq!(upload.depth[first_texel..first_texel + DEPTH_TEXEL_BYTES], [7, 255]);
+	}
+
+	// ledger: render.order.depth.002
+	#[test]
+	fn a_texel_drawn_at_level_zero_is_told_from_one_that_is_not_drawn() {
+		let green = solid(2, 1, [0, 200, 0, 255]);
+		let levels = [0, 0];
+		let entry = AtlasEntry {
+			width: 2,
+			height: 1,
+			rgba: &green,
+			depth: Some(&levels),
+			drawn_at_zero: &[1],
+		};
+		let rect = AtlasRect {
+			x: 5,
+			y: 5,
+			width: 2,
+			height: 1,
+		};
+		let upload = upload_of(&entry, rect);
+		let block_width = 4;
+		let texel = |column: usize| {
+			let at = (block_width + 1 + column) * DEPTH_TEXEL_BYTES;
+			[upload.depth[at], upload.depth[at + 1]]
+		};
+		assert_eq!(texel(0), [0, 0], "level 0 and not drawn");
+		assert_eq!(texel(1), [0, 255], "level 0 and drawn");
 	}
 }

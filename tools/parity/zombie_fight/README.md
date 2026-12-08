@@ -1,6 +1,6 @@
 # Harness zombie_fight
 
-The zombie fight of the Rust zombie plugin (lunge, attack, stagger, knock-down, eating, wounds, thumps; `docs/design/ecs.md` section 42, deviation rows D040 to D044)
+The zombie fight of the Rust zombie plugin (lunge, attack, stagger, knock-down, eating, thumps; `docs/design/ecs.md` section 42, deviation rows D040 to D044)
 against the stock game's measurements (`spec/sim/zombie-behaviour.md`, "Fight measurements", F1 to F8). Statistical tier for lengths and distances, exact for damage numbers.
 
 ## The golden
@@ -25,7 +25,7 @@ python3 tools/parity/zombie_fight/compare.py --prepare    # writes {engine_out}/
 
 The probe is the example `fight_probe` of `pz-zombies` (`crates/plugins/simulation/zombies/examples/fight_probe/`). `compare.py --prepare` writes
 `{engine_out}/zombie_fight/scenarios.jsonl` from the golden summary (48 chase trials, 300 knock-downs per speed option, the stagger sets, the server's thump series, the
-eaters, one wound scene) and the probe replays them through `ZombieFightPlugin`, writing `rows.jsonl`, lines of `pzr-fight-rows/1`:
+eaters) and the probe replays them through `ZombieFightPlugin`, writing `rows.jsonl`, lines of `pzr-fight-rows/1`:
 
 ```json
 {"format":"pzr-fight-rows/1","case":"chase","id":"appr_k2_d3_r1","speed_option":2,"start":4.5,"lunge_start":3.4,"attack_start":0.68,"lunge_end":0.68}
@@ -34,12 +34,11 @@ eaters, one wound scene) and the probe replays them through `ZombieFightPlugin`,
 {"format":"pzr-fight-rows/1","case":"thump_damage","target":"door","strength":3,"option":2,"thumpers":2,"start":500,"health_after":[497,494,491,488,485,482],"behind_after":[500,500,500,500,500,500]}
 {"format":"pzr-fight-rows/1","case":"thump_rate","kind":"crawler","object":"window","reports":12,"noises":0}
 {"format":"pzr-fight-rows/1","case":"eat","id":9,"from_body":0.454,"to_body":0.206,"creep":0.248,"cos_to_body":1.0,"seconds":40.0}
-{"format":"pzr-fight-rows/1","case":"wound","part":"Hand_L","wound":"cut","bleeding_time":2.6,"infected":false}
 ```
 
 The compare script (section E) holds the rows to the golden with explicit tolerances: damage series exactly (the start health too), the attack and lunge distances by the
 oracle's extremes widened by a step, the lying times by a two-sample Kolmogorov-Smirnov test at 5 sigma (scaled statistic 2.75), the fall and getting up to one frame, stagger lengths to
-0.02 s, eating to 0.02 squares, wound bleeding times to the range seen on the part, the wound mix by chi-square at 5 sigma. A quantity the engine does not reproduce is a failing row and no bound was
+0.02 s, eating to 0.02 squares. A quantity the engine does not reproduce is a failing row and no bound was
 loosened: the stagger lengths other than 0.683 s (rule unknown, D040), the gate's start health (the world gives a gate 500, D042), the thump pace of every kind but the crawler (thumps are the
 client's reports, D042), the eater that began 0.49 squares from the body, and the bleeding of parts the oracle never read back (D041). Without engine rows the compare script checks the oracle side only ("engine rows pending").
 

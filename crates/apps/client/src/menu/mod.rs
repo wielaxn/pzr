@@ -4,3 +4,4 @@
 
 pub mod lua_menu;
 pub mod preview_scenes;
+pub mod start;

@@ -55,6 +55,7 @@ impl Dresser<'_> {
 		rng: &mut WorldRng,
 	) -> WornItems {
 		let mut worn = WornItems::default();
+		// pzr:dev D1596 an outfit's zombie wears no underwear; the stock's wears briefs or boxers in 70 percent of them and the rule that adds them is not known
 		let Some(outfit) = self.data.outfits.find(outfit_name, female) else {
 			return worn;
 		};

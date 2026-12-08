@@ -29,6 +29,13 @@ pub trait ElementCallbacks {
 		id: ElementId,
 	);
 
+	/// The engine's own `update()` of an element that has one, which runs every frame whatever the tick flag says (T19 step 7).
+	fn update_every_frame(
+		&self,
+		_id: ElementId,
+	) {
+	}
+
 	/// The update of a text entry box, which runs in place of the generic element update: no `update` callback, no resize pass and no
 	/// children (spec/ui/input.md I27).
 	fn update_text_box(

@@ -22,6 +22,9 @@ impl ActionChange {
 	}
 }
 
+/// The layer of the animator that plays a child state, if it plays in one yet: the events a layer reported are seen by the child that plays in it.
+pub type LayerOfChild<'a> = &'a dyn Fn(&str) -> Option<usize>;
+
 /// One evaluation (PS2): the current state's transitions, then the child-state transitions it offers, then the children's own. The caller
 /// clears the reported events afterwards.
 pub fn evaluate(
@@ -29,6 +32,7 @@ pub fn evaluate(
 	group: &ActionGroup,
 	variables: &AnimationVariables,
 	events: &ReportedEvents,
+	layer_of_child: LayerOfChild<'_>,
 ) -> ActionChange {
 	let mut change = ActionChange::default();
 	let before = machine.current.clone();
@@ -41,7 +45,7 @@ pub fn evaluate(
 		enter(machine, group, &target);
 	}
 	add_children(machine, group, variables, &root_events);
-	update_children(machine, group, variables, events);
+	update_children(machine, group, variables, events, layer_of_child);
 	if machine.current != before {
 		change.state = Some((before, machine.current.clone()));
 	}
@@ -134,6 +138,7 @@ fn update_children(
 	group: &ActionGroup,
 	variables: &AnimationVariables,
 	events: &ReportedEvents,
+	layer_of_child: LayerOfChild<'_>,
 ) {
 	let Some(parent) = group.state(&machine.current).cloned() else {
 		return;
@@ -144,7 +149,10 @@ fn update_children(
 			machine.children.remove(index);
 			continue;
 		};
-		let child_events = events.seen_by_layer(index + 1);
+		let child_events = match layer_of_child(&child.name) {
+			Some(layer) => events.seen_by_layer(layer),
+			None => events.seen_by_actor_only(),
+		};
 		match child_decision(child, &parent, group, variables, &child_events) {
 			ChildDecision::Stay => index += 1,
 			ChildDecision::Remove => {

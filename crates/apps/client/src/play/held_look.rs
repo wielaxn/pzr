@@ -14,6 +14,7 @@ pub fn look_mesh_of_held(held: &HeldMesh) -> LookMesh {
 		tint: held.tint,
 		hue: NO_HUE,
 		carrier: carrier_of(&held.carrier),
+		cut: None,
 	}
 }
 

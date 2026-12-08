@@ -72,6 +72,7 @@ impl Play for ScriptedPlay {
 			camera: CameraFacts {
 				aiming: scripted.camera.aiming,
 				aim_point: scripted.camera.aim_point,
+				attack_held: scripted.camera.attack_held,
 				..input.camera
 			},
 			..scripted

@@ -23,7 +23,7 @@ pub struct WornItem {
 }
 
 /// O6: the garments worn, in order.
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Clone, Default, PartialEq)]
 pub struct WornItems {
 	pub items: Vec<WornItem>,
 }

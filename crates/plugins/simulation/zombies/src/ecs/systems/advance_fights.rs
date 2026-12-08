@@ -2,14 +2,19 @@
 //! (client-rates Z3 to Z5).
 
 use pz_actors::placement::Position;
+use pz_entities::hecs::Entity;
 use pz_entities::{In, Query, Res, Time};
+use pz_stages::{SimStage, WorldSeedNumber};
 use pz_world::Terrain;
 
 use crate::ecs::fight_clock::fight_clock;
 use crate::ecs::handoffs::Players;
 use crate::logic::fight::attack_outcome::AttackOutcome;
-use crate::logic::fight::cycle::{CONTACT_TOLERANCE, TargetView, next_state};
+use crate::logic::fight::crowd_census::CrowdCensus;
+use crate::logic::fight::cycle::{CONTACT_TOLERANCE, CrowdView, TargetView, next_state};
+use crate::logic::fight::motion::away_from;
 use crate::logic::fight::state::{Downed, Fight, FightState};
+use crate::logic::fight::streams::{FightDraw, fight_stream};
 use crate::logic::fight::tunables::FightTunables;
 use crate::logic::held_down::HeldDown;
 use crate::logic::mind::{Mind, Phase};
@@ -20,6 +25,7 @@ use crate::logic::step::PlayerPoint;
 
 /// What the cycle reads and writes of a zombie.
 type Fighting = (
+	Entity,
 	&'static Position,
 	&'static ZombieStats,
 	&'static Mind,
@@ -33,17 +39,19 @@ type Fighting = (
 pub fn advance_fights(
 	players: In<Players>,
 	tunables: Res<FightTunables>,
-	time: Res<Time>,
+	(time, seed): (Res<Time>, Res<WorldSeedNumber>),
 	terrain: Res<Terrain>,
 	mut downed: Query<&Downed>,
 	mut held_down: Query<&HeldDown>,
 	mut zombies: Query<Fighting>,
 ) {
 	let clock = fight_clock(&time);
+	let phase_seed = seed.phase_seed(time.ticks(), SimStage::Zombies);
 	let downed = downed.view();
 	let held_down = held_down.view();
 	let world = terrain.view();
-	for (position, stats, mind, fight, outcome, no_attack) in zombies.iter() {
+	let mut census = census_of(&mut zombies);
+	for (zombie, position, stats, mind, fight, outcome, no_attack) in zombies.iter() {
 		if fight.0 == FightState::Dead {
 			continue;
 		}
@@ -56,11 +64,18 @@ pub fn advance_fights(
 			.map(|player| {
 				let standing =
 					(downed.get(player.handle).is_some(), held_down.get(player.handle).is_some());
+				let mut rng = fight_stream(phase_seed, FightDraw::StepBack, zombie.to_bits().get(), 0);
+				let crowd = CrowdView {
+					attackers: census.attackers(player.handle),
+					eaters: census.eaters(player.handle),
+					step_back_roll: rng.unit_f64(),
+				};
 				target_view(
 					position,
 					player,
 					standing,
 					(&*world, tunables.lunge.contact_distance(stats.kind)),
+					crowd,
 				)
 			});
 		let next = next_state(fight.0, stats.kind, target, clock, &tunables);
@@ -75,23 +90,53 @@ pub fn advance_fights(
 		{
 			*outcome = AttackOutcome::Pending;
 		}
+		if let (Some(handle), FightState::Eating { .. }) = (mind.target(), next)
+			&& !matches!(fight.0, FightState::Eating { .. })
+		{
+			census.note_eating_began(handle);
+		}
 		fight.0 = if no_attack.is_some() {
-			stay_in_contact(next)
+			stay_in_contact(fight.0, next, clock.now)
 		} else {
 			next
 		};
 	}
 }
 
+/// The zombies lunging, attacking and eating at each target, as the update begins.
+fn census_of(zombies: &mut Query<Fighting>) -> CrowdCensus {
+	let mut census = CrowdCensus::default();
+	for (_, _, _, mind, fight, _, _) in zombies.iter() {
+		if let Some(target) = mind.target() {
+			census.record(target, fight.0);
+		}
+	}
+	census
+}
+
 /// A zombie that does not attack stays in the lunge once it touches its target: it neither bites nor eats.
-fn stay_in_contact(state: FightState) -> FightState {
-	match state {
+fn stay_in_contact(
+	before: FightState,
+	next: FightState,
+	now: pz_core::Tick,
+) -> FightState {
+	match next {
 		FightState::Attacking {
 			..
 		}
 		| FightState::Eating {
 			..
-		} => FightState::Lunging,
+		}
+		| FightState::Recovering {
+			..
+		} => match before {
+			FightState::Lunging {
+				..
+			} => before,
+			_ => FightState::Lunging {
+				since: now,
+			},
+		},
 		other => other,
 	}
 }
@@ -113,6 +158,7 @@ fn target_view(
 	player: &PlayerPoint,
 	(down, held_down): (bool, bool),
 	(world, contact): (&dyn pz_world::WorldView, f64),
+	crowd: CrowdView,
 ) -> TargetView {
 	let distance = position.flat_distance_to(player.position);
 	TargetView {
@@ -121,5 +167,7 @@ fn target_view(
 		held_down,
 		blocked: distance <= contact + CONTACT_TOLERANCE
 			&& !line_is_clear(world, *position, player.position),
+		away: away_from(*position, player.position),
+		crowd,
 	}
 }

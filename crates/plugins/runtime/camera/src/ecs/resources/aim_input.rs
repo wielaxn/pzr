@@ -7,4 +7,6 @@
 pub struct AimInput {
 	pub held: bool,
 	pub mouse: (f32, f32),
+	/// The left mouse button is down in this frame; whether it swings is decided by the player's aim state at each update.
+	pub attack_held: bool,
 }

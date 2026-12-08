@@ -1,7 +1,7 @@
 //! Checks of a frame that need no stock picture: coverage seams and lamp glows under roofs (spec
 //! `spec/render/final-pass.md` S1, `spec/render/draw-order.md` O2a, `spec/render/lighting.md` Li7).
 
-use pz_render_shared::frame::Frame;
+use pz_render_shared::frame::{DEPTH_TEXEL_BYTES, Frame};
 use pz_render_shared::output::Picture;
 use pz_render_vanilla::TileRenderer;
 
@@ -110,8 +110,8 @@ fn upper_level_coverage(
 				let texel = ((i64::from(draw.quad.atlas.y) + row) * i64::from(atlas.width)
 					+ i64::from(draw.quad.atlas.x)
 					+ column) as usize;
-				let visible =
-					atlas.rgba[texel * 4 + 3] > 0 && (draw.quad.flat || atlas.depth[texel] > 0);
+				let drawn_depth = atlas.depth[texel * DEPTH_TEXEL_BYTES + 1] > 0;
+				let visible = atlas.rgba[texel * 4 + 3] > 0 && (draw.quad.flat || drawn_depth);
 				if visible {
 					covered[(y * width + x) as usize] = true;
 				}

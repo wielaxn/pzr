@@ -5,7 +5,8 @@ use pz_lua::Return;
 
 use super::ClientState;
 use super::state_class::{StateClass, nothing};
-use crate::support::params::{BOOLEAN, INT, TEXT};
+use super::moodle_kind::MoodleKind;
+use crate::support::params::{BOOLEAN, INT, TEXT, class as class_param};
 use crate::support::world_view::live_zoom;
 
 /// Adds the members to `Core`.
@@ -35,6 +36,12 @@ pub fn with_core_flag_members(class: StateClass<ClientState>) -> StateClass<Clie
 		.method("getServerVOIPEnable", &[], "boolean", |_| Ok(Return::Bool(true)))
 		.method("setTestingMicrophone", &[BOOLEAN], "void", |c| {
 			c.state.testing_microphone.set(c.bool(0));
+			nothing()
+		})
+		// the moodle that blinks in the panel (spec body-and-moodles BM5); nil or a name with no kind stops the blink
+		.method("setBlinkingMoodle", &[class_param("MoodleType")], "void", |c| {
+			let named = c.constant_text(0).and_then(|name| MoodleKind::from_enum_name(&name));
+			c.state.blinking_moodle.set(named);
 			nothing()
 		})
 		.method("getSelectedMap", &[], "String", |c| {

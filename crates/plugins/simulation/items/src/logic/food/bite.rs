@@ -67,6 +67,10 @@ pub struct Bite {
 	pub rotten: Option<RottenPoison>,
 	/// The food's `OnEat` function is the tobacco one (E9).
 	pub is_tobacco: bool,
+	/// The food was cooked when it was eaten (the Food Eaten timer reads it, player-danger DG11 (6)).
+	pub cooked: bool,
+	/// The whole food's hunger at creation, as a positive number: eating does not change it, nor does a script's `setHungChange`.
+	pub base_hunger: f32,
 }
 
 impl Bite {
@@ -165,6 +169,8 @@ impl Food {
 			food_sickness: share_of(share, script.food_sickness + wild_sickness),
 			rotten: self.rotten_poison(),
 			is_tobacco: script.on_eat.as_deref() == Some(NICOTINE_HOOK),
+			cooked: self.cooked,
+			base_hunger: self.base_hunger.abs(),
 		}
 	}
 

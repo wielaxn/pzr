@@ -7,8 +7,8 @@ use pz_world::{ObjectKind, SquarePos, WorldView, window_at};
 
 use super::player_facts::{curtain_on, map_object_of, player_number, player_square, player_target, room_of, stands_in_room_of};
 use crate::support::host::Host;
+use crate::support::map_object_value::map_object_value;
 use crate::support::map_squares::position_of;
-use crate::support::target::{Square, Target};
 
 /// The sprite property of a window whose sprite has no `Open Window` entry.
 const LOCKED_SPRITE_PROPERTY: &str = "WindowLocked";
@@ -36,37 +36,6 @@ fn curtain_square(
 		across
 	} else {
 		own
-	}
-}
-
-/// The Lua object of the map's object at this place.
-fn map_object_value(
-	lua: &Lua,
-	host: &Host,
-	square: SquarePos,
-	index: usize,
-	kind: ObjectKind,
-) -> Result<Value, LuaError> {
-	let terrain = host.terrain().ok_or_else(|| LuaError::host("there is no map"))?;
-	let name = {
-		let world = terrain.read();
-		let object = world.square(square).and_then(|found| found.object(index)).ok_or_else(|| LuaError::host("no such object"))?;
-		world.tiles().name(object.sprite()).to_owned()
-	};
-	let at = Square {
-		x: square.x,
-		y: square.y,
-		z: square.z,
-	};
-	let sprite = host.client().sprites.borrow_mut().number_of(&name);
-	let (object, _) = host.object_book().map_object(at, index, sprite, kind);
-	let world = host.world().map_err(|e| LuaError::host(e.0))?;
-	match host.object(&world, Target::Object(object)) {
-		pz_lua::Return::Object {
-			bits,
-			class,
-		} => lua.make_object(bits, &class),
-		_ => Err(LuaError::host("not an object")),
 	}
 }
 

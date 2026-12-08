@@ -386,6 +386,7 @@ mod tests {
 			frame: (128, 256),
 			rgba: Vec::new(),
 			depth: None,
+			drawn_at_zero: Vec::new(),
 		})
 	}
 

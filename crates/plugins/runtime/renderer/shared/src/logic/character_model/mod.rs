@@ -38,7 +38,7 @@ pub use dressed_mesh::{DressedMesh, NO_HUE, NO_TINT, PosedMesh};
 pub use held_placement::{AttachmentPoint, held_matrix};
 pub use footprint::{BodyFootprint, FootprintExtent, body_footprint, footprint_sprite};
 pub use load::{load_body_model, load_body_skeleton};
-pub use look::{CharacterLook, LookMesh, MeshCarrier};
+pub use look::{CharacterLook, LookMesh, MeshCarrier, TextureCut};
 pub use mesh_files::load_look_mesh;
 pub use palette::{
 	BindPose, SkinPalette, bind_pose_of, bind_pose_palette, clip_start_palette, clip_start_pose,

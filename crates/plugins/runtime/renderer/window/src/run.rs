@@ -502,6 +502,7 @@ fn camera_facts(runner: &Runner) -> CameraFacts {
 		pan: frame.pan,
 		zoom: frame.zoom,
 		aiming: aim.held,
+		attack_held: aim.attack_held,
 		aim_point: aim.held.then(|| {
 			let view = MouseView {
 				offsets: frame.offsets,

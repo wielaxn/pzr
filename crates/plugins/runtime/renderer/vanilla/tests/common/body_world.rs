@@ -85,6 +85,7 @@ pub fn piece(
 		frame: (width as i32, height as i32),
 		rgba: colour.repeat((width * height) as usize),
 		depth: Some(vec![(255 - levels) as u8; (width * height) as usize]),
+		drawn_at_zero: Vec::new(),
 	});
 	PlacedSprite {
 		image,
@@ -172,6 +173,7 @@ pub fn posed_meshes(
 				frame: (1, 1),
 				rgba: vec![0; 4],
 				depth: None,
+				drawn_at_zero: Vec::new(),
 			}),
 			extent: pz_render_shared::character_model::FootprintExtent {
 				half_width: 118,

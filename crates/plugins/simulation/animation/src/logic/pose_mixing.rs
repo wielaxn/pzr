@@ -206,7 +206,10 @@ fn sample_track(
 }
 
 /// AS18: the weight a sub-layer node has on each bone of the skeleton: the node's list (a bone gives its weight to all its children too
-/// unless the entry says `includeDescendants` false), or the default list; a bone not listed has weight 0.
+/// unless the entry says `includeDescendants` false), or the default list; a bone not listed has weight 0. A bone takes the weight of its own entry,
+/// else of the nearest entry above it that reaches it: the entries are applied from the bones nearest the root to the bones furthest from it, so a
+/// listed bone keeps its weight whatever order the file lists them in (the aim shove lists the whole body at 0.2 last and still pushes with the arms
+/// at 1; weapon-melee PB8).
 pub fn bone_weight_array(
 	node: &AnimNode,
 	skeleton: &Skeleton,
@@ -217,16 +220,32 @@ pub fn bone_weight_array(
 			set_bone_weight(&mut weights, skeleton, bone, weight, true);
 		}
 	} else {
+		let mut listed: Vec<&BoneWeight> = node.bone_weights.iter().collect();
+		listed.sort_by_key(|entry| bone_depth(skeleton, &entry.bone));
 		for BoneWeight {
 			bone,
 			weight,
 			include_descendants,
-		} in &node.bone_weights
+		} in listed
 		{
 			set_bone_weight(&mut weights, skeleton, bone, *weight, *include_descendants);
 		}
 	}
 	weights
+}
+
+/// How many bones lie between the bone and the root of the skeleton; a bone the skeleton does not have is as deep as the root.
+fn bone_depth(
+	skeleton: &Skeleton,
+	bone: &str,
+) -> usize {
+	let mut depth = 0;
+	let mut ancestor = skeleton.index_of(bone).and_then(|index| skeleton.parent(index));
+	while let Some(parent) = ancestor {
+		depth += 1;
+		ancestor = skeleton.parent(parent);
+	}
+	depth
 }
 
 fn set_bone_weight(

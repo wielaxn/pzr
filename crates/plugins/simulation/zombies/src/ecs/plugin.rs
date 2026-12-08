@@ -1,8 +1,9 @@
 //! The zombies plugin: the noise queue and the numbers of the rules as resources, and the systems of the Zombies stage.
 
+use pz_actors::NoisesMade;
 use pz_entities::{Plugin, PluginCtx, PluginKey, deps};
 use pz_nav::NavPlugin;
-use pz_stages::{SimStage, WorldAgeHours};
+use pz_stages::{SimStage, WorldAgeHours, insert_unless_present};
 
 use crate::ecs::resources::noise_queue::NoiseQueue;
 use crate::ecs::systems::apply_goal_changes::apply_goal_changes;
@@ -13,7 +14,9 @@ use crate::ecs::systems::collect_players::collect_players;
 use crate::ecs::systems::collect_route_answers::collect_route_answers;
 use crate::ecs::systems::decide_goal::decide_goal;
 use crate::ecs::systems::drop_lost_targets::drop_lost_targets;
+use crate::ecs::systems::dress_zombies::{dress_zombies, dressing_is_present};
 use crate::ecs::systems::follow_routes::follow_routes;
+use crate::ecs::systems::give_population_wanders::give_population_wanders;
 use crate::ecs::systems::perceive_hearing::perceive_hearing;
 use crate::ecs::systems::perceive_sight::perceive_sight;
 use crate::ecs::systems::plan_routes::plan_routes;
@@ -44,8 +47,11 @@ impl Plugin for ZombiesPlugin {
 		if !ctx.resources.contains::<NoiseQueue>() {
 			ctx.resources.insert(NoiseQueue::new());
 		}
+		insert_unless_present(ctx, NoisesMade::default());
 		build_population(ctx);
 		let stage = SimStage::Zombies;
+		ctx.add_exclusive(stage, dress_zombies).run_if(dressing_is_present);
+		ctx.add_exclusive(stage, give_population_wanders);
 		ctx.add_system(stage, collect_players);
 		ctx.add_system(stage, take_sounds);
 		ctx.add_system(stage, collect_route_answers);

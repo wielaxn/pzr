@@ -123,7 +123,7 @@ fn clown_over_stained_head(
 	let skin = pictures.read_texture(SKIN).unwrap();
 	let size = (skin.width, skin.height);
 	let visible = union_of_part_masks(
-		pictures,
+		&mut pictures.parts,
 		DEFAULT_MASKS_FOLDER,
 		&BodyPartMask::default().visible_pictures(),
 		size,

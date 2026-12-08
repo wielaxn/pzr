@@ -13,7 +13,6 @@
 //! - `thump_damage`: thumps on a door, gate, window, barricade or wall piece by zombies of a strength (F4).
 //! - `thump_rate`: reported thumps of a zombie kind on a door or window (F5).
 //! - `eat`: one zombie beginning to eat a downed player at a distance (F8).
-//! - `wound`: landed attacks on each body part of a bare victim (F6).
 //!
 //! The scenes are the hand-built arena of `examples/shared/zombie_scenes.rs`, the same code as the tests.
 
@@ -25,7 +24,6 @@ mod scenes;
 mod stagger;
 mod thump_damage;
 mod thump_rate;
-mod wound;
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -94,7 +92,6 @@ fn answer(scene: &Value) -> Result<Vec<Value>, String> {
 		"thump_damage" => thump_damage::run(scene),
 		"thump_rate" => thump_rate::run(scene),
 		"eat" => eat::run(scene),
-		"wound" => wound::run(scene),
 		other => Err(format!("unknown scene kind {other}")),
 	}
 }

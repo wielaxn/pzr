@@ -6,6 +6,7 @@ use pz_stages::{SimStage, insert_unless_present};
 use pz_zombies::{ZombieFightPlugin, ZombiesPlugin};
 
 use crate::ecs::resources::zombie_placements::ZombiePlacements;
+use crate::ecs::systems::adopt_population_zombies::adopt_population_zombies;
 use crate::ecs::systems::announce_player_steps::announce_player_steps;
 use crate::ecs::systems::mark_held_down_players::mark_held_down_players;
 use crate::ecs::systems::place_zombies::place_zombies;
@@ -28,6 +29,7 @@ impl Plugin for ZombieTestbedPlugin {
 	) {
 		insert_unless_present(ctx, ZombiePlacements::default());
 		ctx.add_exclusive(SimStage::Zombies, place_zombies);
+		ctx.add_exclusive(SimStage::Zombies, adopt_population_zombies);
 		ctx.add_system(SimStage::Animation, set_zombie_animation_variables);
 		ctx.add_system(SimStage::Movement, set_zombie_solidity);
 		ctx.add_system(SimStage::Vision, announce_player_steps);

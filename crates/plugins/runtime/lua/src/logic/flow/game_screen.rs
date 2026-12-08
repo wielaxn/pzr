@@ -5,6 +5,8 @@
 //! so the Lua's listeners and the interface they build run, and the picture under the interface is black.
 
 use pz_lua::{LuaError, Value};
+use pz_lua_classes::support::client::ClientState;
+use pz_lua_classes::support::client::moodle_panel_place::ensure_panels;
 
 use super::climate_events::first_climate_update;
 use super::context::FlowContext;
@@ -52,6 +54,7 @@ pub struct GameUpdate {
 /// back.
 pub fn enter_game(cx: &FlowContext<'_>) -> Result<Vec<EventError>, LuaError> {
 	cx.client.tree.borrow_mut().clear_roots();
+	add_moodle_panels(cx.client);
 	cx.client.flow.game_speed.set(Some(START_SPEED));
 	let mut errors = cx.fire(EVENT_CREATE_UI, &[])?;
 	cx.client.flow.in_game.set(true);
@@ -64,6 +67,17 @@ pub fn enter_game(cx: &FlowContext<'_>) -> Result<Vec<EventError>, LuaError> {
 	errors.extend(cx.fire(EVENT_LOAD, &[])?);
 	collect_boot_garbage(cx.lua);
 	Ok(errors)
+}
+
+/// The four moodle panels join the root list as the interface is made again: the panels of the second, third and fourth player first, the first player's
+/// last (measured: the stock lists three hidden panels and, after its debug console, the first player's shown one).
+fn add_moodle_panels(client: &ClientState) {
+	let panels = ensure_panels(client);
+	let mut tree = client.tree.borrow_mut();
+	let mut roots = tree.roots().to_vec();
+	roots.extend(panels.iter().skip(1));
+	roots.push(panels[0]);
+	tree.set_roots(roots);
 }
 
 /// One update of the game (B21): while paused only `OnTickEvenPaused(0)` fires; otherwise `OnTickEvenPaused(n)`, then the exit sequence if the player asked

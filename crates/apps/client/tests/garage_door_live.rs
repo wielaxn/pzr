@@ -6,6 +6,7 @@ use std::time::Duration;
 use pz_camera::logic::camera::HeldDirections;
 use pz_client::args::Args;
 use pz_client::menu::lua_menu::{LuaMenu, MenuOptions};
+use pz_zombies::logic::population::options::NO_ZOMBIES_LEVEL;
 use pz_core::local_config::{oracle_install, repo_root};
 use pz_lua_api::Screen;
 use pz_render_window::menu_window::MenuFrames;
@@ -189,7 +190,9 @@ fn started() -> Option<Game> {
 	std::fs::create_dir_all(cache.join("Lua")).expect("the cache folder");
 	let words = ["pz-client".to_owned(), format!("-cachedir={}", cache.display())];
 	let run = Args::try_parse_from(words).expect("the command line").into_run().expect("the run");
-	let options = MenuOptions::from_store(&run.options.client, Some(cache.clone()));
+	let mut options = MenuOptions::from_store(&run.options.client, Some(cache.clone()));
+	// the sandbox option `Zombies` at none: the garage is the test's, no population walks in
+	options.new_game_zombies = Some(NO_ZOMBIES_LEVEL);
 	let menu = LuaMenu::boot(&install, SIZE, &options).expect("the menu boots").with_game(run);
 	let mut game = Game {
 		menu,

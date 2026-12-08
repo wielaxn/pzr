@@ -6,8 +6,10 @@
 //! (body-skills B1 to B3), `SleepAllowed` and `SleepNeeded` (B3), `FoodRotSpeed`, `FridgeFactor` and
 //! `ElecShutModifier` (items-containers F3, F4), `MultiplierConfig.*` (body-skills X2) and the day length (B0).
 
+use crate::logic::body_health::danger_options::{DangerOptions, Transmission};
 use crate::logic::body_rates::{SleepRules, StatsDecrease};
 use crate::logic::combat::critical::ZombieToughness;
+use crate::logic::combat::zombie_armour::ArmourRules;
 use crate::logic::experience::SandboxExperienceMultipliers;
 use crate::logic::perks::Perk;
 use pz_items::food::{
@@ -24,10 +26,22 @@ const FRIDGE_FACTOR_OPTION: &str = "FridgeFactor";
 const ELECTRICITY_SHUT_OPTION: &str = "ElecShutModifier";
 const ZOMBIE_TOUGHNESS_OPTION: &str = "ZombieLore.Toughness";
 const FIREARM_JAM_MULTIPLIER_OPTION: &str = "FirearmJamMultiplier";
+const MULTI_HIT_ZOMBIES_OPTION: &str = "MultiHitZombies";
+const ZOMBIE_ARMOUR_FACTOR_OPTION: &str = "ZombieLore.ZombiesArmorFactor";
+const ZOMBIE_MAX_DEFENSE_OPTION: &str = "ZombieLore.ZombiesMaxDefense";
 const GLOBAL_TOGGLE_OPTION: &str = "MultiplierConfig.GlobalToggle";
 const GLOBAL_MULTIPLIER_OPTION: &str = "MultiplierConfig.Global";
 const PER_SKILL_MULTIPLIER_PREFIX: &str = "MultiplierConfig.";
 /// The server option names the simulation reads.
+const TRANSMISSION_OPTION: &str = "ZombieLore.Transmission";
+const MORTALITY_OPTION: &str = "ZombieLore.Mortality";
+const REANIMATE_OPTION: &str = "ZombieLore.Reanimate";
+const ZOMBIE_STRENGTH_OPTION: &str = "ZombieLore.Strength";
+const DRAG_DOWN_OPTION: &str = "ZombieLore.ZombiesDragDown";
+const CRAWLERS_DRAG_DOWN_OPTION: &str = "ZombieLore.ZombiesCrawlersDragDown";
+const REAR_VULNERABILITY_OPTION: &str = "RearVulnerability";
+const INJURY_SEVERITY_OPTION: &str = "InjurySeverity";
+const WOUND_INFECTION_FACTOR_OPTION: &str = "WoundInfectionFactor";
 const SLEEP_ALLOWED_OPTION: &str = "SleepAllowed";
 const SLEEP_NEEDED_OPTION: &str = "SleepNeeded";
 
@@ -76,6 +90,13 @@ pub struct SimOptions {
 	pub zombie_toughness: ZombieToughness,
 	/// `FirearmJamMultiplier` (movement-combat F1); the stock value is 1.
 	pub firearm_jam_multiplier: f32,
+	/// `MultiHitZombies`: a melee swing may hit as many targets as the weapon's hit count (player-combat PA13, sandbox-effects SB-Z18); off, it hits one.
+	pub multi_hit_zombies: bool,
+	/// `ZombieLore.ZombiesArmorFactor` and `ZombieLore.ZombiesMaxDefense` (weapon-melee WM8, sandbox-effects SB-Z13).
+	pub zombie_armour: ArmourRules,
+	/// `ZombieLore.Transmission`, `Mortality`, `Reanimate`, `Strength`, `ZombiesDragDown`, `RearVulnerability`, `InjurySeverity` and
+	/// `WoundInfectionFactor` (player-danger Inputs).
+	pub danger: DangerOptions,
 }
 
 /// The stock `FirearmJamMultiplier` (`spec/data/sandbox-options.tsv`).
@@ -91,6 +112,9 @@ impl Default for SimOptions {
 			experience: SandboxExperienceMultipliers::default(),
 			zombie_toughness: ZombieToughness::STOCK,
 			firearm_jam_multiplier: STOCK_FIREARM_JAM_MULTIPLIER,
+			multi_hit_zombies: false,
+			zombie_armour: ArmourRules::STOCK,
+			danger: DangerOptions::default(),
 		}
 	}
 }
@@ -115,7 +139,47 @@ impl SimOptions {
 			firearm_jam_multiplier: source
 				.sandbox_decimal(FIREARM_JAM_MULTIPLIER_OPTION)
 				.map_or(defaults.firearm_jam_multiplier, |value| value as f32),
+			multi_hit_zombies: source
+				.sandbox_flag(MULTI_HIT_ZOMBIES_OPTION)
+				.unwrap_or(defaults.multi_hit_zombies),
+			zombie_armour: ArmourRules {
+				factor: source
+					.sandbox_decimal(ZOMBIE_ARMOUR_FACTOR_OPTION)
+					.map_or(defaults.zombie_armour.factor, |value| value as f32),
+				max_defense: source
+					.sandbox_decimal(ZOMBIE_MAX_DEFENSE_OPTION)
+					.map_or(defaults.zombie_armour.max_defense, |value| value as f32),
+			},
+			danger: danger_from(source),
 		}
+	}
+}
+
+fn small_option(
+	source: &dyn OptionSource,
+	name: &str,
+	default: u8,
+) -> u8 {
+	source.sandbox_whole(name).and_then(|value| u8::try_from(value).ok()).unwrap_or(default)
+}
+
+fn danger_from(source: &dyn OptionSource) -> DangerOptions {
+	let stock = DangerOptions::default();
+	DangerOptions {
+		transmission: source
+			.sandbox_whole(TRANSMISSION_OPTION)
+			.and_then(Transmission::from_option_value)
+			.unwrap_or(stock.transmission),
+		mortality: small_option(source, MORTALITY_OPTION, stock.mortality),
+		reanimate: small_option(source, REANIMATE_OPTION, stock.reanimate),
+		zombie_strength: small_option(source, ZOMBIE_STRENGTH_OPTION, stock.zombie_strength),
+		drag_down: source.sandbox_flag(DRAG_DOWN_OPTION).unwrap_or(stock.drag_down),
+		crawlers_drag_down: source.sandbox_flag(CRAWLERS_DRAG_DOWN_OPTION).unwrap_or(stock.crawlers_drag_down),
+		rear_vulnerability: small_option(source, REAR_VULNERABILITY_OPTION, stock.rear_vulnerability),
+		injury_severity: small_option(source, INJURY_SEVERITY_OPTION, stock.injury_severity),
+		wound_infection_factor: source
+			.sandbox_decimal(WOUND_INFECTION_FACTOR_OPTION)
+			.map_or(stock.wound_infection_factor, |value| value as f32),
 	}
 }
 

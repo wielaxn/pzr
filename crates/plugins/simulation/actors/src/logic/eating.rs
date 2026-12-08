@@ -159,6 +159,8 @@ mod tests {
 			food_sickness: 0.0,
 			rotten: None,
 			is_tobacco: false,
+			cooked: false,
+			base_hunger: 0.16,
 		}
 	}
 

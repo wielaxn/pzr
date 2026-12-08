@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT / "tools" / "oracle"))
 sys.path.insert(0, str(ROOT / "tools" / "parity" / "wear_stockpic"))
 import screens  # noqa: E402
 import compare  # noqa: E402
+import leaks  # noqa: E402
 
 
 def scene_with_phases(phases, **extra):
@@ -56,6 +57,45 @@ class GeneratedScenes(unittest.TestCase):
         scene = json.loads((ROOT / "tools" / "oracle" / "screen_scenes" / "r_wear_trousers.json").read_text())
         off = [p for p in scene["phases"] if p.get("takeoff")][0]["takeoff"][0]
         self.assertNotIn("#", off)
+
+
+class OverlapScenes(unittest.TestCase):
+    def layer_scenes(self):
+        return {p.stem: json.loads(p.read_text()) for p in sorted((ROOT / "tools" / "oracle" / "screen_scenes").glob("r_wear_layers_*.json"))}
+
+    def test_every_leak_names_states_the_scene_has_with_three_shots_each(self):
+        for name, scene in self.layer_scenes().items():
+            states = [p["state"] for p in scene["phases"] if p.get("state")]
+            for leak in scene["leaks"]:
+                for key in ("with", "without"):
+                    self.assertGreaterEqual(states.count(leak[key]), 3, f"{name}: {leak[key]}")
+
+    def test_the_hat_scenes_and_the_zombie_scene_have_what_they_need(self):
+        scenes = self.layer_scenes()
+        self.assertEqual(scenes["r_wear_layers_hat"]["dress"]["beard"], "Full")
+        self.assertTrue(any(p.get("acts") for p in scenes["r_wear_layers_zombie"]["phases"]))
+        self.assertEqual(scenes["r_wear_layers_bag_NW"]["ours_keys"], "w")
+
+
+class Leaks(unittest.TestCase):
+    def test_the_self_test_of_the_leak_tool_passes(self):
+        self.assertEqual(leaks.self_test(), 0)
+
+    def test_the_ceiling_is_twice_the_stock_or_the_stock_plus_150_pixels(self):
+        self.assertEqual(leaks.ceiling(40), 190)
+        self.assertEqual(leaks.ceiling(500), 1000)
+
+    def test_a_pair_of_shots_that_differ_inside_the_body_counts_those_pixels(self):
+        a = np.full((720, 1280, 3), 90, dtype=np.int16)
+        b = a.copy()
+        left, top = compare.BODY_BOX[0], compare.BODY_BOX[1]
+        b[top + 30:top + 40, left + 30:left + 50] = 200
+        total, inner, _, blob = leaks.pair_numbers(a, b, None)
+        self.assertEqual((total, inner), (200, 200))
+        self.assertTrue(180 <= blob <= 200, blob)      # the opening trims the corners of the patch
+        thin = np.zeros((300, 300), dtype=bool)
+        thin[100:102, 50:250] = True
+        self.assertEqual(int(leaks.opened(thin).sum()), 0)      # a two-pixel line, as an outline that moved, is gone
 
 
 class Measures(unittest.TestCase):

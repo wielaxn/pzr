@@ -6,7 +6,10 @@ use serde_json::Value;
 
 use pz_probe_kit::sim_cases::case_lines;
 
+use pz_actors::body_parts::BodyPart;
+
 use crate::golden::ProfessionTable;
+use crate::injury_calls::{call_body_damage, call_injury_player, call_part};
 use crate::names;
 use crate::player::{ScenarioPlayer, conditions_from_setup, experience_multipliers_from_setup};
 
@@ -76,12 +79,14 @@ impl Scenario {
 
 /// Which part of the scenario player a name in the steps stands for.
 #[derive(Clone, Copy)]
-enum Target {
+pub(crate) enum Target {
 	Player,
 	Stats,
 	Traits,
 	Experience,
 	Moodles,
+	BodyDamage,
+	Part(BodyPart),
 }
 
 struct Run<'a> {
@@ -152,8 +157,16 @@ impl Run<'_> {
 		let function = step["fn"].as_str().ok_or("call without a function")?;
 		let args = step["args"].as_array().map(Vec::as_slice).unwrap_or_default();
 		let outcome = self.dispatch(target, function, args)?;
-		if let (Some(name), Outcome::Object(object)) = (step["as"].as_str(), &outcome) {
-			self.names.insert(name.to_owned(), *object);
+		if let Some(name) = step["as"].as_str() {
+			match &outcome {
+				Outcome::Object(object) => {
+					self.names.insert(name.to_owned(), *object);
+				}
+				Outcome::Part(part) => {
+					self.names.insert(name.to_owned(), Target::Part(*part));
+				}
+				_ => {}
+			}
 		}
 		if step["read"].as_bool() == Some(true) {
 			match outcome {
@@ -177,6 +190,13 @@ impl Run<'_> {
 			}
 			(Target::Player, "getCharacterTraits") => Ok(Outcome::Object(Target::Traits)),
 			(Target::Player, "getMoodles") => Ok(Outcome::Object(Target::Moodles)),
+			(Target::Player, "getBodyDamage") => Ok(Outcome::Object(Target::BodyDamage)),
+			(Target::Player, "getStats") => Ok(Outcome::Object(Target::Stats)),
+			(Target::Player, "isDead" | "setReduceInfectionPower" | "getReduceInfectionPower") => {
+				call_injury_player(&mut self.player, function, args)
+			}
+			(Target::BodyDamage, _) => call_body_damage(&mut self.player, function, args),
+			(Target::Part(part), _) => call_part(&mut self.player, part, function, args),
 			(Target::Player, "getPerkLevel") => {
 				let perk = names::perk(text(args, 0)?)?;
 				Ok(number(f64::from(self.player.perk_level(perk))))
@@ -190,13 +210,16 @@ impl Run<'_> {
 			(Target::Player, "getWeightMod") => {
 				Ok(number(f64::from(self.player.weight_modifier())))
 			}
-			(Target::Stats, "get") => {
-				let stat = names::stat(text(args, 0)?)?;
-				Ok(number(f64::from(self.player.stats.get(stat))))
-			}
+			(Target::Stats, "get") => match names::any_stat(text(args, 0)?)? {
+				names::AnyStat::Body(stat) => Ok(number(f64::from(self.player.stats.get(stat)))),
+				names::AnyStat::Extra(stat) => Ok(number(f64::from(self.player.extra.get(stat)))),
+			},
 			(Target::Stats, "set") => {
-				let stat = names::stat(text(args, 0)?)?;
-				self.player.stats.set(stat, number_arg(args, 1)?);
+				let value = number_arg(args, 1)?;
+				match names::any_stat(text(args, 0)?)? {
+					names::AnyStat::Body(stat) => self.player.stats.set(stat, value),
+					names::AnyStat::Extra(stat) => self.player.extra.set(stat, value),
+				}
 				Ok(Outcome::Nothing)
 			}
 			(Target::Traits, "add") => {
@@ -224,17 +247,18 @@ impl Run<'_> {
 }
 
 /// What a call gave back.
-enum Outcome {
+pub(crate) enum Outcome {
 	Nothing,
 	Object(Target),
+	Part(BodyPart),
 	Read(Read),
 }
 
-fn number(value: f64) -> Outcome {
+pub(crate) fn number(value: f64) -> Outcome {
 	Outcome::Read(Read(value))
 }
 
-fn text(
+pub(crate) fn text(
 	args: &[Value],
 	index: usize,
 ) -> Result<&str, String> {
@@ -242,7 +266,7 @@ fn text(
 	argument["enum"].as_str().ok_or_else(|| format!("argument {index} is not an enum value"))
 }
 
-fn number_arg(
+pub(crate) fn number_arg(
 	args: &[Value],
 	index: usize,
 ) -> Result<f64, String> {

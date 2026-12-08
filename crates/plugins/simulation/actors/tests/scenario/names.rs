@@ -56,9 +56,13 @@ pub fn perk(name: &str) -> Result<Perk, String> {
 
 /// `CharacterTrait.FAST_LEARNER` is the registered identifier `base:fastlearner`.
 pub fn trait_identifier(name: &str) -> Result<String, String> {
-	let word =
-		name.strip_prefix("CharacterTrait.").ok_or_else(|| format!("unknown trait {name}"))?;
-	Ok(format!("base:{}", word.replace('_', "").to_ascii_lowercase()))
+	let word = name
+		.strip_prefix("CharacterTrait.")
+		.ok_or_else(|| format!("unknown trait {name}"))?;
+	Ok(format!(
+		"base:{}",
+		word.replace('_', "").to_ascii_lowercase()
+	))
 }
 
 /// The trait the rules read for a `CharacterTrait` name.

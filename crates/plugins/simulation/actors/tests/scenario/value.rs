@@ -138,11 +138,7 @@ pub enum Tolerance {
 }
 
 /// Whether a value we read equals the oracle's: booleans, text and nil exactly, numbers by the tolerance.
-pub fn same_as_oracle(
-	ours: &Value,
-	oracle: &Json,
-	tolerance: Tolerance,
-) -> bool {
+pub fn same_as_oracle(ours: &Value, oracle: &Json, tolerance: Tolerance) -> bool {
 	match (ours, oracle) {
 		(Value::Nil, Json::Null) => true,
 		(Value::Bool(a), Json::Bool(b)) => a == b,
@@ -155,11 +151,7 @@ pub fn same_as_oracle(
 	}
 }
 
-fn numbers_agree(
-	ours: f64,
-	theirs: f64,
-	tolerance: Tolerance,
-) -> bool {
+fn numbers_agree(ours: f64, theirs: f64, tolerance: Tolerance) -> bool {
 	match tolerance {
 		Tolerance::Float32 => ours as f32 == theirs as f32,
 		Tolerance::Absolute(limit) => (ours - theirs).abs() <= limit,

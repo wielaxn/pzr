@@ -12,7 +12,8 @@ use crate::ecs::resources::snapshot::Snapshot;
 use crate::projection::Camera;
 use crate::scene::Shot;
 use crate::weather::{
-	FogQuality, PrecipitationDrawing, WeatherOptions, WorldFacts, building_mask, channels_of_shot,
+	FOG_LEVELS, FogQuality, PrecipitationDrawing, WeatherOptions, WorldFacts, building_mask,
+	channels_of_shot,
 	drawn_fog_of, facts_frame, fog_rects, weather_frame_of_shot,
 };
 
@@ -86,7 +87,17 @@ fn fog_of_frame(
 		return Vec::new();
 	}
 	let outdoors = |x: i32, y: i32, z: i32| world.room_at(SquarePos::new(x, y, z)).is_none();
-	fog_rects(camera, smallest_key, options.fog_quality, &outdoors)
+	fog_rects(camera, smallest_key, options.fog_quality, fog_levels(shot.settings.z), &outdoors)
+}
+
+/// The levels the fog's rows are made for: the ground, and the level above it only for a player who is not on the ground.
+// pzr:dev D1575 the level above the ground gets fog rows only when the player is above the ground, where the stock's pictures with the player on the ground show no fog over the black of a building (FOG-SHADOW-LOOK)
+fn fog_levels(player_level: i32) -> &'static [i32] {
+	if player_level > 0 {
+		&FOG_LEVELS
+	} else {
+		&FOG_LEVELS[..1]
+	}
 }
 
 fn mask_of_building(
@@ -98,4 +109,18 @@ fn mask_of_building(
 	let in_building =
 		|x: i32, y: i32, z: i32| world.building_at(SquarePos::new(x, y, z)) == Some(building);
 	building_mask(camera, shot.settings.z, &in_building)
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+
+	// ledger: render.weather.fog.rooms.001
+	// ledger: render.visibility.black.fog.001
+	#[test]
+	fn a_player_on_the_ground_gets_no_fog_rows_over_the_level_above_and_a_player_above_the_ground_gets_both() {
+		assert_eq!(fog_levels(0), &[0]);
+		assert_eq!(fog_levels(1), &[0, 1]);
+		assert_eq!(fog_levels(2), &[0, 1]);
+	}
 }

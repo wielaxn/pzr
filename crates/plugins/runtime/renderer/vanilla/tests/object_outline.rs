@@ -77,6 +77,7 @@ fn frame_at(
 		height: SIDE,
 		rgba: &rgba,
 		depth: Some(&depth),
+		drawn_at_zero: &[],
 	};
 	let (atlas, rects) = Atlas::pack(&[entry]).expect("one small sprite fits");
 	// the sprite is SIDE picture pixels square, so SIDE * zoom window pixels: the box is given in window pixels

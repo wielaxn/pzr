@@ -19,4 +19,6 @@ pub struct HeldGaitKeys {
 	pub interact: bool,
 	/// The shift key is down with it: the key's door and window results become curtain results (the run key, left shift by default).
 	pub interact_shift: bool,
+	/// The shove key went down in this frame (player-combat PA1).
+	pub shove_pressed: bool,
 }

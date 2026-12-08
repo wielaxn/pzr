@@ -9,10 +9,13 @@
 pub mod attack_outcome;
 pub mod bite;
 pub mod body;
+pub mod crowd_census;
 pub mod cycle;
 pub mod motion;
+pub mod shove_slide;
 pub mod slow;
 pub mod state;
+pub mod state_name;
 pub mod streams;
 pub mod thump;
 pub mod tunables;

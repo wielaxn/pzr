@@ -3,11 +3,12 @@
 
 use pz_actors::placement::{Facing, Position};
 use pz_entities::hecs::Entity;
-use pz_entities::{Query, Res, ResMut, Time};
+use pz_entities::{Out, Query, Res, ResMut, Time};
 use pz_stages::{SimStage, WorldSeedNumber};
 use pz_world::Terrain;
 
 use crate::ecs::fight_clock::fight_clock;
+use crate::ecs::handoffs::LandedBites;
 use crate::ecs::resources::fight_reports::{FightEvent, FightEvents};
 use crate::logic::fight::attack_outcome::AttackOutcome;
 use crate::logic::fight::bite::{BiteCase, BiteVerdict, Side, judge_bite, side_of_zombie};
@@ -23,13 +24,14 @@ use crate::logic::stats::ZombieStats;
 const ROLL_SIDES: u64 = 100;
 
 /// Judges the bite of each zombie whose attack began exactly the bite delay ago and records what came of it: an event, and the outcome the
-/// animation plays. The bite makes no wound: the wound is the client's to decide (`LandingReport`), and the played character has no damage path yet (TR-5).
+/// animation plays. A landed bite is handed on to `wound_landed_victims`.
 pub fn land_bites(
 	tunables: Res<FightTunables>,
 	time: Res<Time>,
 	seed: Res<WorldSeedNumber>,
 	terrain: Res<Terrain>,
 	mut events: ResMut<FightEvents>,
+	mut landed: Out<LandedBites>,
 	mut victims: Query<(&Position, Option<&Facing>, Option<&Shoving>)>,
 	mut zombies: Query<(Entity, &Position, &ZombieStats, &Mind, &Fight, &mut AttackOutcome)>,
 ) {
@@ -71,6 +73,9 @@ pub fn land_bites(
 			BiteVerdict::Lands => AttackOutcome::Landed,
 			stopped => AttackOutcome::Stopped(stopped),
 		};
+		if verdict == BiteVerdict::Lands {
+			landed.0.push((zombie, victim));
+		}
 		events.push(match verdict {
 			BiteVerdict::Lands => FightEvent::BiteLanded {
 				zombie,

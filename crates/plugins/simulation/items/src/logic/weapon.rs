@@ -7,7 +7,7 @@ use pz_data_items::items::{ItemScript, KeyValue};
 use crate::logic::condition::Condition;
 use crate::logic::firearm_state::FirearmState;
 use crate::logic::inventory::ItemId;
-use crate::logic::script_values::number_or;
+use crate::logic::script_values::{integer_or, number_or, script_weight};
 use crate::logic::weapon_wear::WeaponWear;
 
 /// The item type of weapons.
@@ -70,8 +70,31 @@ const DEFAULT_CRITICAL_CHANCE: f32 = 20.0;
 /// Script `JamGunChance` of a script without the key: such a weapon never jams (F1: "a weapon with j 0 never jams").
 const DEFAULT_JAM_GUN_CHANCE: f32 = 0.0;
 
+/// `BaseSpeed` of a script without the key (combat-hit S1: "default 1").
+const DEFAULT_BASE_SPEED: f32 = 1.0;
+
 /// `HaveChamber` of a script without the key: a gun has a chamber (spec weapon-items WI4).
 const DEFAULT_HAVE_CHAMBER: bool = true;
+
+/// The defaults of a script without the key (weapon-items WI4: "every stock item states the keys it uses, so these matter for mods").
+const DEFAULT_MIN_RANGE: f32 = 0.0;
+const DEFAULT_MAX_ANGLE: f32 = 1.0;
+const DEFAULT_MIN_ANGLE: f32 = 0.5;
+const DEFAULT_MAX_HIT_COUNT: i32 = 1000;
+const DEFAULT_PUSH_BACK: f32 = 1.0;
+const DEFAULT_CRITICAL_MULTIPLIER: f32 = 2.0;
+const DEFAULT_ENDURANCE_MOD: f32 = 1.0;
+const DEFAULT_CONDITION_LOWER_CHANCE_ONE_IN: i32 = 10;
+/// spec: weapon.melee.xp.002 (the key's default is true: 47 weapon scripts leave it out)
+const DEFAULT_KNOCK_BACK_ON_NO_DEATH: bool = true;
+
+/// `DoorDamage` of a script without the key (weapon-melee WM12a: the item property default is 1).
+const DEFAULT_DOOR_DAMAGE: f32 = 1.0;
+/// `TreeDamage` of a script without the key (weapon-melee WM13: 255 of 354 scripts have 0).
+const DEFAULT_TREE_DAMAGE: f32 = 0.0;
+
+/// The tag of weapons whose hits earn no Maintenance experience (weapon-wear WW8: the plank).
+const NO_MAINTENANCE_XP_TAG: &str = "base:nomaintenancexp";
 
 /// The numbers of a weapon script.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -96,6 +119,37 @@ pub struct WeaponScript {
 	pub skill: WeaponSkill,
 	/// `SwingAnim`: which stance the hands take.
 	pub swing: SwingKind,
+	/// `BaseSpeed`: the weapon's share of the swing speed (combat-hit S1).
+	pub base_speed: f32,
+	/// `MinRange`: a target nearer than this is shoved instead of struck (player-combat PA3).
+	pub min_range: f32,
+	/// `MinAngle` and `MaxAngle`: the cosines that bound the cone of the swing (player-combat PA7).
+	pub min_angle: f32,
+	pub max_angle: f32,
+	/// `MaxHitcount`: how many targets one swing may hit (player-combat PA13).
+	pub max_hit_count: i32,
+	/// `PushBackMod`: how far a hit stages the zombie back (combat-hit H5).
+	pub push_back: f32,
+	/// `CritDmgMultiplier`: what a critical swing multiplies the damage by, at least 2 (weapon-melee WM9).
+	pub critical_multiplier: f32,
+	/// `EnduranceMod`: the weapon's share of the endurance a swing costs (player-combat PA20).
+	pub endurance_mod: f32,
+	/// `UseEndurance`: a weapon that does not use endurance (the guns) costs none.
+	pub uses_endurance: bool,
+	/// `ConditionLowerChanceOneIn`: a hit wears the weapon one time in this many (player-combat PA22).
+	pub condition_lower_chance_one_in: i32,
+	/// `KnockBackOnNoDeath` (default true): a melee hit that leaves its target alive trains Strength (weapon-melee WM19).
+	pub knock_back_on_no_death: bool,
+	/// The script's tag `nomaintenancexp`: a hit with the weapon earns no Maintenance experience (weapon-wear WW8).
+	pub no_maintenance_xp: bool,
+	/// The script's `Weight`: what the bare hands weigh in the endurance a shove costs (player-combat PA20).
+	pub script_weight: f32,
+	/// `DoorDamage`: what a hit on a door, a window's barricade or a built object takes before the edge's sharpness and the wielder's strength (weapon-melee WM12a).
+	pub door_damage: f32,
+	/// `TreeDamage`: what a hit on a tree takes before the edge's sharpness (weapon-melee WM13).
+	pub tree_damage: f32,
+	/// Whether the script's `Categories` list holds `Axe`: an Axeman's blow on a tree is half as strong again (weapon-melee WM13).
+	pub lists_axe: bool,
 }
 
 impl WeaponScript {
@@ -115,7 +169,40 @@ impl WeaponScript {
 			ranged: script.key_is_true("ranged"),
 			skill: skill_of(script),
 			swing: SwingKind::from_text(script.key_text("swinganim")),
+			base_speed: number_or(script, "basespeed", DEFAULT_BASE_SPEED),
+			min_range: number_or(script, "minrange", DEFAULT_MIN_RANGE),
+			min_angle: number_or(script, "minangle", DEFAULT_MIN_ANGLE),
+			max_angle: number_or(script, "maxangle", DEFAULT_MAX_ANGLE),
+			max_hit_count: integer_or(script, "maxhitcount", DEFAULT_MAX_HIT_COUNT),
+			push_back: number_or(script, "pushbackmod", DEFAULT_PUSH_BACK),
+			critical_multiplier: number_or(
+				script,
+				"critdmgmultiplier",
+				DEFAULT_CRITICAL_MULTIPLIER,
+			),
+			endurance_mod: number_or(script, "endurancemod", DEFAULT_ENDURANCE_MOD),
+			uses_endurance: flag_or(script, "useendurance", true),
+			condition_lower_chance_one_in: integer_or(script, "conditionlowerchanceonein", DEFAULT_CONDITION_LOWER_CHANCE_ONE_IN),
+			knock_back_on_no_death: flag_or(script, "knockbackonnodeath", DEFAULT_KNOCK_BACK_ON_NO_DEATH),
+			no_maintenance_xp: script.has_tag(NO_MAINTENANCE_XP_TAG),
+			script_weight: script_weight(script),
+			door_damage: number_or(script, "doordamage", DEFAULT_DOOR_DAMAGE),
+			tree_damage: number_or(script, "treedamage", DEFAULT_TREE_DAMAGE),
+			lists_axe: listed_categories(script).iter().any(|category| category.eq_ignore_ascii_case(AXE_CATEGORY)),
 		})
+	}
+}
+
+/// The category that makes a weapon an axe for the Axeman's bonus.
+const AXE_CATEGORY: &str = "base:axe";
+
+/// The words of the script's `Categories` list.
+fn listed_categories(script: &ItemScript) -> Vec<&str> {
+	match script.key_value("categories") {
+		Some(KeyValue::IdentifierSet(set)) => set.iter().map(String::as_str).collect(),
+		Some(KeyValue::Identifier(id)) => vec![id.as_str()],
+		Some(KeyValue::Text(text)) => vec![text.as_str()],
+		_ => Vec::new(),
 	}
 }
 
@@ -134,13 +221,7 @@ fn flag_or(
 
 /// The skill of the first listed category that names one (a crafted spear lists `improvised` before `spear`).
 fn skill_of(script: &ItemScript) -> WeaponSkill {
-	let categories: Vec<&str> = match script.key_value("categories") {
-		Some(KeyValue::IdentifierSet(set)) => set.iter().map(String::as_str).collect(),
-		Some(KeyValue::Identifier(id)) => vec![id.as_str()],
-		Some(KeyValue::Text(text)) => vec![text.as_str()],
-		_ => Vec::new(),
-	};
-	categories
+	listed_categories(script)
 		.into_iter()
 		.find_map(|category| WeaponSkill::from_category(&category.to_ascii_lowercase()))
 		.unwrap_or(WeaponSkill::Blunt)
@@ -312,6 +393,15 @@ mod tests {
 	fn a_weapon_without_a_critical_chance_reads_20() {
 		let weapon = script_of("module T { item W { ItemType = base:weapon, } }");
 		assert_eq!(weapon.critical_chance, 20.0);
+	}
+
+	// ledger: weapon.melee.xp.002
+	#[test]
+	fn a_weapon_script_may_switch_off_the_strength_training_of_a_hit_that_leaves_the_target_alive() {
+		let trained = script_of("module T { item W { ItemType = base:weapon, } }");
+		let untrained = script_of("module T { item W { ItemType = base:weapon, KnockBackOnNoDeath = false, } }");
+		assert!(trained.knock_back_on_no_death, "the key's default is true");
+		assert!(!untrained.knock_back_on_no_death);
 	}
 
 	#[test]

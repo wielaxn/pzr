@@ -6,8 +6,10 @@
 //! each case must run and agree (spec scenario-format "Comparison").
 
 mod golden;
+mod injury_calls;
 mod names;
 mod player;
+mod probe_rows;
 mod report;
 mod scenario;
 
@@ -21,17 +23,31 @@ fn run_case_file(
 	folder: &str,
 	name: &str,
 ) -> Group {
+	run_case_file_against(folder, name, &format!("{folder}_{name}"), &[])
+}
+
+/// The same, against the golden run of this name.
+fn run_case_file_against(
+	folder: &str,
+	name: &str,
+	run_name: &str,
+	set_aside: &[(&str, &str)],
+) -> Group {
 	let group_name = format!("{folder}/{name}");
 	let cases = scenario::load_cases(folder, name);
-	let run_name = format!("{folder}_{name}");
-	let Some(results) = GoldenRuns::latest_results(&run_name) else {
+	let Some(results) = GoldenRuns::latest_results(run_name) else {
 		let reason = format!("no golden oracle run `{run_name}` under .local/golden/sim");
 		eprintln!("{reason}: {name} not compared");
 		return Group::skipped(&group_name, reason);
 	};
 	let professions = GoldenRuns::profession_boosts();
 	let mut differences = Vec::new();
+	let mut set_aside_here = Vec::new();
 	for case in &cases {
+		if let Some((_, reason)) = set_aside.iter().find(|(id, _)| *id == case.id) {
+			set_aside_here.push(format!("{}: {reason}", case.id));
+			continue;
+		}
 		let oracle = results.get(case.id.as_str());
 		if let Some(message) = compare_case(case, oracle, &professions) {
 			differences.push(format!("{}: {message}", case.id));
@@ -39,11 +55,19 @@ fn run_case_file(
 	}
 	let group = Group {
 		name: group_name,
-		total: cases.len(),
+		total: cases.len() - set_aside_here.len(),
 		differences,
+		set_aside: set_aside_here,
 		skipped: None,
 	};
-	eprintln!("{}: {} of {} cases agree", group.name, group.agreeing(), group.total);
+	eprintln!(
+		"{}: {} of {} cases agree ({} set aside: {})",
+		group.name,
+		group.agreeing(),
+		group.total,
+		group.set_aside.len(),
+		group.set_aside.join("; ")
+	);
 	group
 }
 
@@ -93,7 +117,7 @@ fn read_agrees(
 	read: Read,
 	recorded: &Value,
 ) -> bool {
-	let Some(theirs) = recorded.as_f64() else {
+	let Some(theirs) = recorded.as_f64().or_else(|| recorded.as_bool().map(|flag| f64::from(u8::from(flag)))) else {
 		return false;
 	};
 	let ours = read.0;
@@ -124,4 +148,57 @@ fn skills_experience() {
 #[test]
 fn skills_strength() {
 	finish(run_case_file("skills", "strength"));
+}
+
+/// The stock server run that answered the 537 injury cases (spec injury-medicine "Harness").
+const INJURY_GOLDEN_RUN: &str = "inj_cases4";
+
+/// injury-medicine "Counts", note (1): the stock met a random infection onset inside this case (chance 2.4 percent), which no run of ours
+/// repeats; the bandage's life reads 0.06 less there. The Python model sets it aside in the same way.
+const INJURY_SET_ASIDE: [(&str, &str); 1] =
+	[("injury.bandlife.cut.b5", "the stock run met a random wound infection onset inside the case (injury-medicine D14)")];
+
+// ledger: sim.injury.parts.001, sim.injury.update.001, sim.injury.regen.001, sim.injury.moodles.001, sim.injury.bandagelife.001, sim.injury.woundinfection.001, sim.injury.bleeding.001 the 537 injury cases against the stock run
+#[test]
+fn injury_cases() {
+	finish(run_case_file_against("injury", "all", INJURY_GOLDEN_RUN, &INJURY_SET_ASIDE));
+}
+
+/// Runs one probe-row check: the rows must exist in the golden runs (otherwise it says so and passes) and every row must agree.
+fn finish_rows(
+	name: &str,
+	(checked, wrong): (usize, Vec<String>),
+	expected_at_least: usize,
+) {
+	eprintln!("{name}: {} of {checked} rows agree", checked - wrong.len());
+	if checked == 0 {
+		eprintln!("no golden probe rows for {name}: not compared");
+		return;
+	}
+	assert!(checked >= expected_at_least, "{name}: only {checked} rows found, expected {expected_at_least}");
+	assert!(wrong.is_empty(), "{name}: {} of {checked} rows differ:\n{}", wrong.len(), wrong.iter().take(10).cloned().collect::<Vec<_>>().join("\n"));
+}
+
+// ledger: sim.injury.update.001
+#[test]
+fn probe_rows_neck_and_other_parts_with_bleeding_times() {
+	finish_rows("neck rows", probe_rows::neck_rows(), 96);
+}
+
+// ledger: sim.injury.bleeding.001
+#[test]
+fn probe_rows_two_bleeding_wounds() {
+	finish_rows("two-wound rows", probe_rows::two_rows(), 24);
+}
+
+// ledger: sim.injury.bleeding.001
+#[test]
+fn probe_rows_bleeding_beside_wounds() {
+	finish_rows("bleeding rows", probe_rows::bleed_rows(), 72);
+}
+
+// ledger: sim.injury.regen.001
+#[test]
+fn probe_rows_regeneration_beside_wounds() {
+	finish_rows("regeneration rows", probe_rows::regeneration_rows(), 50);
 }

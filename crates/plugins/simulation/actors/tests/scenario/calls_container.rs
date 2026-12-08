@@ -12,26 +12,35 @@ impl Run<'_> {
 		function: &str,
 		args: &[Value],
 	) -> Result<Value, String> {
-		let traits = self.world.capacity_traits(self.player).map_err(|e| e.to_string())?;
+		let traits = self
+			.world
+			.capacity_traits(self.player)
+			.map_err(|e| e.to_string())?;
 		match function {
 			"getCapacity" => Ok(Value::int(self.world.items().container_capacity(container))),
-			"getEffectiveCapacity" => {
-				Ok(Value::int(self.world.items().container_effective_capacity(container, &traits)))
-			}
+			"getEffectiveCapacity" => Ok(Value::int(
+				self.world
+					.items()
+					.container_effective_capacity(container, &traits),
+			)),
 			"getCapacityWeight" => Ok(Value::float(self.world.items().capacity_weight(container))),
-			"getContentsWeight" => {
-				Ok(Value::float(self.world.items().container_contents_weight(container)))
-			}
-			"getFreeCapacity" => {
-				Ok(Value::float(self.world.items().free_capacity(container, &traits)))
-			}
+			"getContentsWeight" => Ok(Value::float(
+				self.world.items().container_contents_weight(container),
+			)),
+			"getFreeCapacity" => Ok(Value::float(
+				self.world.items().free_capacity(container, &traits),
+			)),
 			"isFull" => Ok(Value::Bool(self.world.items().is_full(container, &traits))),
 			"getMaxWeight" => Ok(Value::float(self.world.items().max_weight(container))),
-			"getWeightReduction" => {
-				Ok(Value::int(self.world.items().container(container).weight_reduction()))
-			}
-			"isFridge" => Ok(Value::Bool(self.world.items().container(container).is_fridge())),
-			"isFreezer" => Ok(Value::Bool(self.world.items().container(container).is_freezer())),
+			"getWeightReduction" => Ok(Value::int(
+				self.world.items().container(container).weight_reduction(),
+			)),
+			"isFridge" => Ok(Value::Bool(
+				self.world.items().container(container).is_fridge(),
+			)),
+			"isFreezer" => Ok(Value::Bool(
+				self.world.items().container(container).is_freezer(),
+			)),
 			"getItems" => Ok(Value::ItemList(container)),
 			"hasRoomFor" => self.has_room_for(container, args),
 			"isItemAllowed" => {
@@ -43,16 +52,22 @@ impl Run<'_> {
 				)))
 			}
 			"setCapacity" => {
-				self.world.items_mut().set_container_capacity(container, args[0].as_i32()?);
+				self.world
+					.items_mut()
+					.set_container_capacity(container, args[0].as_i32()?);
 				Ok(Value::Nil)
 			}
 			"setWeightReduction" => {
-				self.world.items_mut().set_container_weight_reduction(container, args[0].as_i32()?);
+				self.world
+					.items_mut()
+					.set_container_weight_reduction(container, args[0].as_i32()?);
 				Ok(Value::Nil)
 			}
 			"setType" => match &args[0] {
 				Value::Text(container_type) => {
-					self.world.items_mut().set_container_type(container, container_type);
+					self.world
+						.items_mut()
+						.set_container_type(container, container_type);
 					Ok(Value::Nil)
 				}
 				other => Err(format!("setType wants text, got {other:?}")),
@@ -60,19 +75,20 @@ impl Run<'_> {
 			"AddItem" => self.add_item(container, &args[0]),
 			"contains" => {
 				let item = args[0].as_item()?;
-				Ok(Value::Bool(self.world.items().container(container).lists(item)))
+				Ok(Value::Bool(
+					self.world.items().container(container).lists(item),
+				))
 			}
 			_ => Err(format!("a container has no method {function}")),
 		}
 	}
 
 	/// `hasRoomFor(character, item or weight)`.
-	fn has_room_for(
-		&self,
-		container: ContainerId,
-		args: &[Value],
-	) -> Result<Value, String> {
-		let traits = self.world.capacity_traits(self.player).map_err(|e| e.to_string())?;
+	fn has_room_for(&self, container: ContainerId, args: &[Value]) -> Result<Value, String> {
+		let traits = self
+			.world
+			.capacity_traits(self.player)
+			.map_err(|e| e.to_string())?;
 		let store = self.world.items();
 		let room = match &args[1] {
 			Value::Item(item) => {
@@ -84,11 +100,7 @@ impl Run<'_> {
 	}
 
 	/// `AddItem(item)`, or `AddItem("Base.Type")` which makes the item first.
-	fn add_item(
-		&mut self,
-		container: ContainerId,
-		what: &Value,
-	) -> Result<Value, String> {
+	fn add_item(&mut self, container: ContainerId, what: &Value) -> Result<Value, String> {
 		let made = match what {
 			Value::Text(full_type) => self.instance_item(full_type)?,
 			other => {
@@ -101,13 +113,11 @@ impl Run<'_> {
 		Ok(made)
 	}
 
-	pub fn call_on_list(
-		&self,
-		container: ContainerId,
-		function: &str,
-	) -> Result<Value, String> {
+	pub fn call_on_list(&self, container: ContainerId, function: &str) -> Result<Value, String> {
 		match function {
-			"size" => Ok(Value::int(self.world.items().container(container).items().len() as i32)),
+			"size" => Ok(Value::int(
+				self.world.items().container(container).items().len() as i32,
+			)),
 			_ => Err(format!("a list has no method {function}")),
 		}
 	}
@@ -119,9 +129,9 @@ impl Run<'_> {
 		args: &[Value],
 	) -> Result<Value, String> {
 		match (class, function) {
-			("ItemContainer", "new") => {
-				Ok(Value::Container(self.world.items_mut().add_free_container()))
-			}
+			("ItemContainer", "new") => Ok(Value::Container(
+				self.world.items_mut().add_free_container(),
+			)),
 			("IsoZombie", "new") => Ok(self.new_zombie()),
 			_ => self.call_static_fluid(class, function, args),
 		}

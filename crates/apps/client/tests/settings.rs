@@ -283,7 +283,7 @@ fn the_stock_key_file_of_the_cache_folder_decides_the_stock_actions_and_the_comm
 		"keys",
 		&[(
 			"Lua/keysB42.ini",
-			"VERSION=2\r\n[Player Control]\r\nForward=key:200\r\nRun=key:57\r\n[Combat]\r\nCrouch=key:45\r\n",
+			"VERSION=2\r\n[Player Control]\r\nForward=key:200\r\nRun=key:16\r\n[Combat]\r\nCrouch=key:45\r\n",
 		)],
 	);
 	let dir = folder.to_str().expect("a path");
@@ -292,7 +292,8 @@ fn the_stock_key_file_of_the_cache_folder_decides_the_stock_actions_and_the_comm
 	let keys = key_bindings(&run.window).expect("keys").pairs;
 	assert!(keys.contains(&(PhysicalKey::KeyArrowUp, ClientAction::PanUp)));
 	assert!(!keys.contains(&(PhysicalKey::KeyW, ClientAction::PanUp)), "the file replaced W");
-	assert!(keys.contains(&(PhysicalKey::KeySpace, ClientAction::Run)));
+	assert!(keys.contains(&(PhysicalKey::KeyQ, ClientAction::Run)));
+	assert!(keys.contains(&(PhysicalKey::KeySpace, ClientAction::Shove)), "space stays the shove key");
 	assert!(keys.contains(&(PhysicalKey::KeyX, ClientAction::Sneak)));
 	let over = parse_with_stock(&[&cachedir], &["--set", "key.crouch=Z"]).expect("an override");
 	let keys = key_bindings(&over.window).expect("keys").pairs;

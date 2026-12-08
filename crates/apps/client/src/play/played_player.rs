@@ -297,6 +297,8 @@ impl PlayedPlayer {
 		keys.sneak_presses += u32::from(input.gait.sneak_pressed);
 		keys.interact = input.gait.interact;
 		keys.interact_shift = input.gait.interact_shift;
+		keys.attack_held = input.camera.attack_held;
+		keys.shove_presses += u32::from(input.gait.shove_pressed);
 		drop(keys);
 		self.aim(input);
 	}

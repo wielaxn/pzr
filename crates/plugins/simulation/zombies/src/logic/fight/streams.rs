@@ -26,6 +26,8 @@ pub enum FightDraw {
 	BiteSide,
 	/// Whether a weapon hit flags the zombie to become a crawler.
 	CrawlerFlag,
+	/// Whether a zombie steps back after the attack it begins.
+	StepBack,
 }
 
 const STREAM_SALT: u64 = 0x9E37_79B9_7F4A_7C15;

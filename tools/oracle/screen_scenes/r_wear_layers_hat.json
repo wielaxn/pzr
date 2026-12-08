@@ -1,0 +1,354 @@
+{
+ "x": 10690,
+ "y": 9377,
+ "z": 0,
+ "zoom": 0.5,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "visible",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "A bearded man with short hair: a cap, the cap and a bandana mask, the mask alone, a full balaclava, a face balaclava, three times, facing SE. Lighting off.",
+ "facing": "SE",
+ "look_around": 70,
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "dress": {
+  "female": "0",
+  "hair": "Short",
+  "haircolor": "0.6509804,0.6431373,0.6235294",
+  "beard": "Full",
+  "skin": "0",
+  "bodyhair": "0"
+ },
+ "worn": [],
+ "ours_keys": "",
+ "phases": [
+  {
+   "name": "nobody",
+   "player": "hidden"
+  },
+  {
+   "name": "bare_1",
+   "player": "visible",
+   "state": "bare"
+  },
+  {
+   "name": "cap_1",
+   "player": "visible",
+   "state": "cap",
+   "wear": [
+    "Base.Hat_BaseballCap"
+   ]
+  },
+  {
+   "name": "capband_1",
+   "player": "visible",
+   "state": "cap+bandana",
+   "wear": [
+    "Base.Hat_BandanaMask"
+   ]
+  },
+  {
+   "name": "band_1",
+   "player": "visible",
+   "state": "bandana",
+   "takeoff": [
+    "Base.Hat_BaseballCap"
+   ]
+  },
+  {
+   "name": "noband_1",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Hat_BandanaMask"
+   ]
+  },
+  {
+   "name": "full_1",
+   "player": "visible",
+   "state": "balaclava_full",
+   "wear": [
+    "Base.Hat_BalaclavaFull"
+   ]
+  },
+  {
+   "name": "nofull_1",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Hat_BalaclavaFull"
+   ]
+  },
+  {
+   "name": "face_1",
+   "player": "visible",
+   "state": "balaclava_face",
+   "wear": [
+    "Base.Hat_BalaclavaFace"
+   ]
+  },
+  {
+   "name": "noface_1",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Hat_BalaclavaFace"
+   ]
+  },
+  {
+   "name": "c2_1",
+   "player": "visible",
+   "state": "cap",
+   "wear": [
+    "Base.Hat_BaseballCap"
+   ]
+  },
+  {
+   "name": "cface_1",
+   "player": "visible",
+   "state": "cap+balaclava_face",
+   "wear": [
+    "Base.Hat_BalaclavaFace"
+   ]
+  },
+  {
+   "name": "cfull_1",
+   "player": "visible",
+   "state": "cap+balaclava_full",
+   "wear": [
+    "Base.Hat_BalaclavaFull"
+   ]
+  },
+  {
+   "name": "c2x_1",
+   "player": "visible",
+   "state": "cap",
+   "takeoff": [
+    "Base.Hat_BalaclavaFull"
+   ]
+  },
+  {
+   "name": "c2y_1",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Hat_BaseballCap"
+   ]
+  },
+  {
+   "name": "cap_2",
+   "player": "visible",
+   "state": "cap",
+   "wear": [
+    "Base.Hat_BaseballCap"
+   ]
+  },
+  {
+   "name": "capband_2",
+   "player": "visible",
+   "state": "cap+bandana",
+   "wear": [
+    "Base.Hat_BandanaMask"
+   ]
+  },
+  {
+   "name": "band_2",
+   "player": "visible",
+   "state": "bandana",
+   "takeoff": [
+    "Base.Hat_BaseballCap"
+   ]
+  },
+  {
+   "name": "noband_2",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Hat_BandanaMask"
+   ]
+  },
+  {
+   "name": "full_2",
+   "player": "visible",
+   "state": "balaclava_full",
+   "wear": [
+    "Base.Hat_BalaclavaFull"
+   ]
+  },
+  {
+   "name": "nofull_2",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Hat_BalaclavaFull"
+   ]
+  },
+  {
+   "name": "face_2",
+   "player": "visible",
+   "state": "balaclava_face",
+   "wear": [
+    "Base.Hat_BalaclavaFace"
+   ]
+  },
+  {
+   "name": "noface_2",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Hat_BalaclavaFace"
+   ]
+  },
+  {
+   "name": "c2_2",
+   "player": "visible",
+   "state": "cap",
+   "wear": [
+    "Base.Hat_BaseballCap"
+   ]
+  },
+  {
+   "name": "cface_2",
+   "player": "visible",
+   "state": "cap+balaclava_face",
+   "wear": [
+    "Base.Hat_BalaclavaFace"
+   ]
+  },
+  {
+   "name": "cfull_2",
+   "player": "visible",
+   "state": "cap+balaclava_full",
+   "wear": [
+    "Base.Hat_BalaclavaFull"
+   ]
+  },
+  {
+   "name": "c2x_2",
+   "player": "visible",
+   "state": "cap",
+   "takeoff": [
+    "Base.Hat_BalaclavaFull"
+   ]
+  },
+  {
+   "name": "c2y_2",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Hat_BaseballCap"
+   ]
+  },
+  {
+   "name": "cap_3",
+   "player": "visible",
+   "state": "cap",
+   "wear": [
+    "Base.Hat_BaseballCap"
+   ]
+  },
+  {
+   "name": "capband_3",
+   "player": "visible",
+   "state": "cap+bandana",
+   "wear": [
+    "Base.Hat_BandanaMask"
+   ]
+  },
+  {
+   "name": "band_3",
+   "player": "visible",
+   "state": "bandana",
+   "takeoff": [
+    "Base.Hat_BaseballCap"
+   ]
+  },
+  {
+   "name": "noband_3",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Hat_BandanaMask"
+   ]
+  },
+  {
+   "name": "full_3",
+   "player": "visible",
+   "state": "balaclava_full",
+   "wear": [
+    "Base.Hat_BalaclavaFull"
+   ]
+  },
+  {
+   "name": "nofull_3",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Hat_BalaclavaFull"
+   ]
+  },
+  {
+   "name": "face_3",
+   "player": "visible",
+   "state": "balaclava_face",
+   "wear": [
+    "Base.Hat_BalaclavaFace"
+   ]
+  },
+  {
+   "name": "noface_3",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Hat_BalaclavaFace"
+   ]
+  },
+  {
+   "name": "c2_3",
+   "player": "visible",
+   "state": "cap",
+   "wear": [
+    "Base.Hat_BaseballCap"
+   ]
+  },
+  {
+   "name": "cface_3",
+   "player": "visible",
+   "state": "cap+balaclava_face",
+   "wear": [
+    "Base.Hat_BalaclavaFace"
+   ]
+  },
+  {
+   "name": "cfull_3",
+   "player": "visible",
+   "state": "cap+balaclava_full",
+   "wear": [
+    "Base.Hat_BalaclavaFull"
+   ]
+  },
+  {
+   "name": "c2x_3",
+   "player": "visible",
+   "state": "cap",
+   "takeoff": [
+    "Base.Hat_BalaclavaFull"
+   ]
+  },
+  {
+   "name": "c2y_3",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Hat_BaseballCap"
+   ]
+  }
+ ],
+ "leaks": []
+}

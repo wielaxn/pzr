@@ -1,6 +1,6 @@
 //! Net stage (the end of the tick): notes where the local player stands and what the squares around it forbid, for the position log.
 
-use pz_actors::LocalPlayer;
+use pz_actors::{LocalPlayer, MeleeDelay};
 use pz_actors::placement::{Facing, Position};
 use pz_animation::{ActionMachine, AnimationVariables, Animator, RootMotion};
 use pz_collision::{Collided, TerrainCollision, cell_of};
@@ -44,6 +44,7 @@ fn animation_of(
 	clip: Option<&ClipSpeed>,
 	root: Option<&RootMotion>,
 	variables: Option<&AnimationVariables>,
+	melee_delay: f32,
 ) -> Option<AnimationFacts> {
 	let machine = machine?;
 	let playing = animator
@@ -53,6 +54,8 @@ fn animation_of(
 		source == PlayerSpeedSource::ClipTravel && clip.is_some_and(|c| c.0.is_some());
 	Some(AnimationFacts {
 		state: machine.0.current.clone(),
+		children: machine.0.children.clone(),
+		melee_delay,
 		node: playing.map(|node| node.name.clone()),
 		node_speed: playing.map(|node| node.speed),
 		speed_source: if clips_move_it {
@@ -68,7 +71,7 @@ fn animation_of(
 
 /// The variables the player-motion harness compares: the ones the movement nodes' conditions and speeds read (names as the stock's data
 /// files spell them).
-const NOTED_VARIABLES: [&str; 14] = [
+const NOTED_VARIABLES: [&str; 21] = [
 	"isMoving",
 	"isRunning",
 	"isSprinting",
@@ -83,6 +86,13 @@ const NOTED_VARIABLES: [&str; 14] = [
 	"WalkInjury",
 	"momentumScalar",
 	"targetTwist",
+	"initiateAttack",
+	"AttackAnim",
+	"bDoShove",
+	"bShoveAiming",
+	"AttackType",
+	"CriticalHit",
+	"CombatSpeed",
 ];
 
 /// The noted variables that are set, with their values as text.
@@ -153,6 +163,7 @@ pub fn sample_player_position(
 	time: Res<Time>,
 	terrain: Option<Res<Terrain>>,
 	keys: Res<PlayerKeys>,
+	melee_delay: Res<MeleeDelay>,
 	source: Option<Res<PlayerSpeedSource>>,
 	mut samples: ResMut<PositionSamples>,
 	mut players: Query<PlayerParts<'_>>,
@@ -197,6 +208,7 @@ pub fn sample_player_position(
 				run: keys.run,
 				sprint: keys.sprint,
 				sneaking: locomotion.sneaking,
+				attack: keys.attack_held,
 			},
 			gait: gait_name(locomotion),
 			place: (position.x, position.y, position.level),
@@ -209,7 +221,15 @@ pub fn sample_player_position(
 			square,
 			blocked,
 			room: room_name(terrain.as_deref(), (square.0, square.1, position.level)),
-			animation: animation_of(machine, animator, source, clip, root, variables),
+			animation: animation_of(
+				machine,
+				animator,
+				source,
+				clip,
+				root,
+				variables,
+				melee_delay.0,
+			),
 		});
 	}
 }

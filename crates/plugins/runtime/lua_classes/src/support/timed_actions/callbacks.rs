@@ -38,6 +38,16 @@ pub fn notify(
 	call(host, id, name, &[]);
 }
 
+/// `animEvent(event, parameter)`: an animation event handed to the action; an action with no such function ignores it (spec timed-actions TA13).
+pub fn notify_event(
+	host: &Host,
+	id: ActionId,
+	event: &str,
+	parameter: &str,
+) {
+	call(host, id, "animEvent", &[Value::text(event), Value::text(parameter)]);
+}
+
 /// `isValid` counts as true only when it returned the boolean true: nothing, a number or any other truthy value means not valid.
 pub fn is_valid(
 	host: &Host,

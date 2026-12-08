@@ -55,10 +55,7 @@ pub fn install_inputs() -> Result<Inputs, String> {
 }
 
 /// The case file `tests/sim/cases/<folder>/<file>.jsonl`, in order.
-pub fn load_cases(
-	folder: &str,
-	file: &str,
-) -> Vec<Scenario> {
+pub fn load_cases(folder: &str, file: &str) -> Vec<Scenario> {
 	case_lines(folder, file)
 		.iter()
 		.map(|line| parse_scenario(line).expect("case files parse"))
@@ -66,12 +63,7 @@ pub fn load_cases(
 }
 
 /// Runs the cases of one file against its golden run. `report_name` is the group name the compare script expects.
-pub fn run_case_file(
-	inputs: &Inputs,
-	folder: &str,
-	file: &str,
-	report_name: &str,
-) -> Group {
+pub fn run_case_file(inputs: &Inputs, folder: &str, file: &str, report_name: &str) -> Group {
 	let run_name = format!("{folder}_{file}");
 	run_case_file_against(inputs, folder, file, &[&run_name], report_name)
 }
@@ -119,19 +111,14 @@ pub fn run_case_file_against(
 /// Cases that cannot be compared read for read, because the oracle's answer came from a draw: a fish whose size is drawn when it is made, a
 /// wild berry or mushroom whose poison is drawn once for the world, and a rotten food whose dose is drawn at each bite. The draws are tested
 /// by their own tests (eating E7, E8).
-fn is_drawn_at_random(
-	inputs: &Inputs,
-	case: &Scenario,
-) -> bool {
+fn is_drawn_at_random(inputs: &Inputs, case: &Scenario) -> bool {
 	let item = case.steps.iter().find_map(|step| match step {
-		parse::Step::Call {
-			function,
-			args,
-			..
-		} if function == "instanceItem" => match args.first() {
-			Some(parse::Arg::Literal(value::Value::Text(full_type))) => Some(full_type.clone()),
-			_ => None,
-		},
+		parse::Step::Call { function, args, .. } if function == "instanceItem" => {
+			match args.first() {
+				Some(parse::Arg::Literal(value::Value::Text(full_type))) => Some(full_type.clone()),
+				_ => None,
+			}
+		}
 		_ => None,
 	});
 	let hook = item.and_then(|full_type| {
@@ -158,7 +145,10 @@ fn difference_from_oracle(
 		return Some("no recorded oracle result".to_owned());
 	};
 	if oracle["ok"] != true {
-		return Some(format!("the oracle run of this case failed: {}", oracle["error"]));
+		return Some(format!(
+			"the oracle run of this case failed: {}",
+			oracle["error"]
+		));
 	}
 	let ours = match run_scenario(case, inputs.item_data.clone(), &inputs.professions) {
 		Ok(reads) => reads,
@@ -168,10 +158,17 @@ fn difference_from_oracle(
 		return Some("the oracle result has no reads".to_owned());
 	};
 	if expected.len() != ours.len() {
-		return Some(format!("read count: oracle {} ours {}", expected.len(), ours.len()));
+		return Some(format!(
+			"read count: oracle {} ours {}",
+			expected.len(),
+			ours.len()
+		));
 	}
-	ours.iter().zip(expected).enumerate().find_map(|(index, (ours, oracle))| {
-		(!same_as_oracle(ours, oracle, case.tolerance_of_read(index)))
-			.then(|| format!("read {index}: oracle {oracle} ours {ours:?}"))
-	})
+	ours.iter()
+		.zip(expected)
+		.enumerate()
+		.find_map(|(index, (ours, oracle))| {
+			(!same_as_oracle(ours, oracle, case.tolerance_of_read(index)))
+				.then(|| format!("read {index}: oracle {oracle} ours {ours:?}"))
+		})
 }

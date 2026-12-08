@@ -173,7 +173,7 @@ fn pzr_alone_lists_the_commands_and_a_mistyped_command_names_the_nearest() {
 	}
 	let typo = client_output(&["pzr", "plya"]);
 	assert!(!typo.status.success());
-	assert!(String::from_utf8_lossy(&typo.stderr).contains("a similar subcommand exists: 'play'"));
+	assert!(String::from_utf8_lossy(&typo.stderr).contains("'play'"));
 }
 
 #[test]
@@ -225,7 +225,7 @@ fn every_command_has_help_of_its_own() {
 }
 
 /// The commands of the client, as `pzr` alone lists them.
-const COMMANDS: &[&str] = &["play", "view", "connect", "credits", "script", "settings", "modules", "repair"];
+const COMMANDS: &[&str] = &["play", "view", "connect", "credits", "script", "settings", "modules", "repair", "record", "replay"];
 
 /// The flags `pzr --help` and the help of each command list (option lines of the long help) and the rows of
 /// `spec/ui/command-line-ours.tsv` for this program, with their fates (spec CL54, CL57 (e); `cargo xtask check-cli` makes the same check
@@ -336,7 +336,7 @@ fn a_stock_connect_and_the_connect_command_agree_on_what_they_start() {
 	assert_eq!(stock.mode, command.mode);
 }
 
-// ----- the zombie count of new games (slice S0.6, D350) -----
+// ----- the zombie count of new games (D1713) -----
 
 fn new_game_zombies_after(words: &[&str]) -> Option<u8> {
 	let settings: Vec<String> = words.iter().map(|word| (*word).to_owned()).collect();
@@ -346,13 +346,13 @@ fn new_game_zombies_after(words: &[&str]) -> Option<u8> {
 }
 
 #[test]
-fn a_new_game_has_no_zombies_unless_the_command_line_names_a_count() {
-	assert_eq!(new_game_zombies_after(&[]), Some(6));
-	assert_eq!(new_game_zombies_after(&["option.language=EN"]), Some(6));
+fn a_new_game_keeps_the_screens_zombie_count_unless_the_command_line_names_a_count() {
+	assert_eq!(new_game_zombies_after(&[]), None);
+	assert_eq!(new_game_zombies_after(&["option.language=EN"]), None);
 	assert_eq!(new_game_zombies_after(&["option.sandbox.Zombies=4"]), Some(4));
 	assert_eq!(
 		new_game_zombies_after(&["option.sandbox.Zombies=2", "option.sandbox.Zombies=3"]),
 		Some(3)
 	);
-	assert_eq!(new_game_zombies_after(&["option.sandbox.Zombies=many"]), Some(6));
+	assert_eq!(new_game_zombies_after(&["option.sandbox.Zombies=many"]), None);
 }

@@ -238,7 +238,7 @@ three captures here (the old `clean-20261105T080005Z-f14431`, the motion oracle'
 
 ## Not built yet in ours
 
-- The flag exclusions of the state machine: a bump fall, carrying a body, farming (AIM-A3), the forced-aim toggle (AIM-A4), the attack animations that set the flag (AIM-A5) and the refusal by a window under the pointer (AIM-A8; needs the interface layer).
+- The flag exclusions of the state machine: a bump fall, carrying a body, farming (AIM-A3), the forced-aim toggle (AIM-A4), the refusal by a window under the pointer (AIM-A8; needs the interface layer). **AIM-A5 is built since 2026-11-23 (BUG-SWING-FIX): a press that was taken and a swing, shove or stomp animation keep the flag on and the strafe going whatever the aim input does (`player_aim`, the animation plugin's `publish_attack_state`; the facing only from a held input); a throw's two seconds are not built.**
 - The Lua player methods for the aim (`isMoving`, `isRunning`, `isSprinting`, `isStrafing`, `isAiming`), which belong to the Lua player class.
 - The armed kinds (the `Weapon` variable is empty for now) and the swing's slower backward clips (AIM-M4).
 - The camera still keeps one update of its own aim memory (D057) where the player's `Aiming` component of the update before could be read.

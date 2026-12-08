@@ -1,0 +1,197 @@
+{
+ "x": 10690,
+ "y": 9377,
+ "z": 0,
+ "zoom": 0.5,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "visible",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "A denim shirt, a black jacket over it, glasses on both, taken off again, three times, facing SE. Lighting off.",
+ "facing": "SE",
+ "look_around": 70,
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "dress": {
+  "female": "0",
+  "hair": "Short",
+  "haircolor": "0.6509804,0.6431373,0.6235294",
+  "beard": "",
+  "skin": "0",
+  "bodyhair": "0"
+ },
+ "worn": [],
+ "ours_keys": "",
+ "phases": [
+  {
+   "name": "nobody",
+   "player": "hidden"
+  },
+  {
+   "name": "bare_1",
+   "player": "visible",
+   "state": "bare"
+  },
+  {
+   "name": "shirt_1",
+   "player": "visible",
+   "state": "shirt",
+   "wear": [
+    "Base.Shirt_Denim"
+   ]
+  },
+  {
+   "name": "sj_1",
+   "player": "visible",
+   "state": "shirt+jacket",
+   "wear": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "sjg_1",
+   "player": "visible",
+   "state": "shirt+jacket+glasses",
+   "wear": [
+    "Base.Glasses_Normal"
+   ]
+  },
+  {
+   "name": "nog_1",
+   "player": "visible",
+   "state": "shirt+jacket",
+   "takeoff": [
+    "Base.Glasses_Normal"
+   ]
+  },
+  {
+   "name": "noshirt_1",
+   "player": "visible",
+   "state": "jacket",
+   "takeoff": [
+    "Base.Shirt_Denim"
+   ]
+  },
+  {
+   "name": "nojacket_1",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "shirt_2",
+   "player": "visible",
+   "state": "shirt",
+   "wear": [
+    "Base.Shirt_Denim"
+   ]
+  },
+  {
+   "name": "sj_2",
+   "player": "visible",
+   "state": "shirt+jacket",
+   "wear": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "sjg_2",
+   "player": "visible",
+   "state": "shirt+jacket+glasses",
+   "wear": [
+    "Base.Glasses_Normal"
+   ]
+  },
+  {
+   "name": "nog_2",
+   "player": "visible",
+   "state": "shirt+jacket",
+   "takeoff": [
+    "Base.Glasses_Normal"
+   ]
+  },
+  {
+   "name": "noshirt_2",
+   "player": "visible",
+   "state": "jacket",
+   "takeoff": [
+    "Base.Shirt_Denim"
+   ]
+  },
+  {
+   "name": "nojacket_2",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "shirt_3",
+   "player": "visible",
+   "state": "shirt",
+   "wear": [
+    "Base.Shirt_Denim"
+   ]
+  },
+  {
+   "name": "sj_3",
+   "player": "visible",
+   "state": "shirt+jacket",
+   "wear": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "sjg_3",
+   "player": "visible",
+   "state": "shirt+jacket+glasses",
+   "wear": [
+    "Base.Glasses_Normal"
+   ]
+  },
+  {
+   "name": "nog_3",
+   "player": "visible",
+   "state": "shirt+jacket",
+   "takeoff": [
+    "Base.Glasses_Normal"
+   ]
+  },
+  {
+   "name": "noshirt_3",
+   "player": "visible",
+   "state": "jacket",
+   "takeoff": [
+    "Base.Shirt_Denim"
+   ]
+  },
+  {
+   "name": "nojacket_3",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Jacket_Black"
+   ]
+  }
+ ],
+ "leaks": [
+  {
+   "name": "shirt under jacket",
+   "with": "shirt+jacket",
+   "without": "jacket"
+  },
+  {
+   "name": "glasses added to shirt+jacket (D-2: more than the glasses?)",
+   "with": "shirt+jacket+glasses",
+   "without": "shirt+jacket"
+  }
+ ]
+}

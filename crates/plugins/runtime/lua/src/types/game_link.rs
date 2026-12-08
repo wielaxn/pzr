@@ -1,5 +1,6 @@
 //! The simulation's way to the Lua of the game it runs.
 
+use std::cell::Cell;
 use std::rc::Rc;
 
 use pz_actors::InputFacts;
@@ -7,16 +8,19 @@ use pz_actors::placement::Position;
 use pz_climate::{ClimateManager, WorldClock};
 use pz_entities::hecs::{Entity, World};
 use pz_entities::{Resources, Runner};
-use pz_items::inventory::ItemStore;
-use pz_lua::{Function, Value};
+use pz_items::inventory::{ItemId, ItemStore};
+use pz_lua::{Function, Lua, Value};
 use pz_lua_classes::support::client::SharedClient;
 use pz_lua_classes::support::climate_calls::ClimateCalls;
 use pz_lua_classes::support::door_calls::{DoorPlace, toggle};
 use pz_lua_classes::support::host::Host;
 use pz_lua_classes::support::rendered_highlights::RenderedHighlights;
 use pz_lua_classes::support::target::Target;
-use pz_lua_classes::support::timed_actions::lifecycle::{stop_by_input, update_character};
+use pz_lua_classes::support::timed_actions::lifecycle::{
+	deliver_event, stop_by_input, update_character,
+};
 use pz_lua_classes::support::world_calls::WorldCalls;
+use pz_world::ecs::resources::object_health::ObjectHealth;
 use pz_world::{ChunkWindow, SharedObjectSwings, SquarePos, Terrain};
 
 use super::character_dress::CharacterDress;
@@ -27,9 +31,13 @@ use crate::ecs::lua_thread::{clear_link, install_link};
 const HAND_DROP_ALL: f64 = 0.0;
 const HAND_RELEASE_BROKEN: f64 = 1.0;
 
+mod attack_events;
+mod death_events;
+
 /// What the stages that fire the Lua events and the host of the game share: the Lua's state of the game (the speed control, the player, the clock and
 /// the climate the getters answer) and the objects the events carry.
 pub struct LinkParts {
+	lua: Lua,
 	client: SharedClient,
 	host: Rc<Host>,
 	player: Option<Value>,
@@ -37,10 +45,15 @@ pub struct LinkParts {
 	contextual: Option<Function>,
 	hands: Option<Function>,
 	weather_period: Option<Function>,
+	/// The bare-hands weapon the events of a shove carry, made when the first one fires.
+	bare_hands: Cell<Option<ItemId>>,
 }
 
 impl LinkParts {
+	// The link is made once, by the host, from the handles it holds.
+	#[allow(clippy::too_many_arguments)]
 	pub(crate) fn new(
+		lua: Lua,
 		client: SharedClient,
 		host: Rc<Host>,
 		player: Option<Value>,
@@ -50,6 +63,7 @@ impl LinkParts {
 		weather_period: Option<Function>,
 	) -> LinkParts {
 		LinkParts {
+			lua,
 			client,
 			host,
 			player,
@@ -57,6 +71,7 @@ impl LinkParts {
 			contextual,
 			hands,
 			weather_period,
+			bare_hands: Cell::new(None),
 		}
 	}
 
@@ -141,6 +156,19 @@ impl LinkParts {
 			});
 		if let Err(error) = result {
 			let message = format!("the player's timed action failed: {}", error.0);
+			self.client.console.borrow_mut().push(message);
+		}
+	}
+
+	/// An animation event of the player reaches the action it runs: its `animEvent` is called (spec timed-actions TA13). A failure is written to the console.
+	pub(crate) fn deliver_action_event(
+		&self,
+		player: Entity,
+		event: &str,
+		parameter: &str,
+	) {
+		if let Err(error) = deliver_event(&self.host, player, event, parameter) {
+			let message = format!("the player's animation event {event} failed: {}", error.0);
 			self.client.console.borrow_mut().push(message);
 		}
 	}
@@ -295,6 +323,9 @@ impl LinkParts {
 		}
 		if let Some(swings) = resources.read::<SharedObjectSwings>() {
 			self.host.set_swings(swings.clone());
+		}
+		if let Some(health) = resources.read::<ObjectHealth>() {
+			self.host.set_object_health(health.clone());
 		}
 	}
 

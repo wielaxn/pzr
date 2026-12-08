@@ -94,6 +94,7 @@ fn rules_reads(desc: &Value) -> Vec<f64> {
 		strength_level: strength,
 		damage_number: desc["damage"].as_f64().unwrap_or(0.0) as f32,
 		delta: desc["delta"].as_f64().unwrap_or(1.0) as f32,
+		damage_multiplier: 1.0,
 		held_in_both_hands: desc["both"] == true,
 		zombie_faces_attacker: zombie_faces_attacker(
 			desc["face"].as_f64().unwrap_or(0.0),

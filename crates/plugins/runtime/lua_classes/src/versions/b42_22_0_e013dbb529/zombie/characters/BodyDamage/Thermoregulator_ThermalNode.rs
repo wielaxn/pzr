@@ -41,6 +41,10 @@ const NUMBER_GETTERS: [&str; NUMBER_COUNT] = [
 	"getWindresistUI",
 ];
 
+/// Where `getDistToCore` and `getSkinSurface` stand in the numbers of a reading.
+const DIST_TO_CORE_AT: usize = 7;
+const SKIN_SURFACE_AT: usize = 18;
+
 /// The flag getters: a node has a node below it, has a node above it, is the core.
 const FLAG_GETTERS: [&str; 3] = ["hasDownstream", "hasUpstream", "isCore"];
 
@@ -94,6 +98,16 @@ fn reading_of(part: BodyPart) -> &'static Reading {
 		BodyPart::UpperLegLeft | BodyPart::UpperLegRight => 5,
 	};
 	&READINGS[at]
+}
+
+/// How far the part is from the core, as its node reads it (`BodyPart:getDistToCore`).
+pub fn distance_to_core(part: BodyPart) -> f32 {
+	reading_of(part).numbers[DIST_TO_CORE_AT] as f32
+}
+
+/// The skin surface of the part, as its node reads it (`BodyPart:getSkinSurface`).
+pub fn skin_surface(part: BodyPart) -> f32 {
+	reading_of(part).numbers[SKIN_SURFACE_AT] as f32
 }
 
 /// The node of a body part as an object (the object's number is the part's place in the game's order).

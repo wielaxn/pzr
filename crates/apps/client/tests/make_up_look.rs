@@ -75,7 +75,7 @@ fn the_table_has_27_make_up_items_and_every_picture_lies_inside_the_head_mask() 
 	let definitions = lua.make_up_definitions();
 	assert_eq!(definitions.len(), 27);
 	let mut pictures = load_composer_pictures(&install).unwrap();
-	let head = pictures.part_mask(DEFAULT_MASKS_FOLDER, "Head").expect("the head mask").clone();
+	let head = pictures.parts.part_mask(DEFAULT_MASKS_FOLDER, "Head").expect("the head mask").clone();
 	for definition in &definitions {
 		let look = build_player_look(&lua, &install, &make_up_choice(&[&definition.name])).unwrap();
 		let [layer] = &look.assembly.texture_layers[..] else {

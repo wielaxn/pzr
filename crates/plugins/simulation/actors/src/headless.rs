@@ -3,6 +3,7 @@
 //! It is the headless world for the character scenes; it holds no rules.
 
 mod eat;
+mod wounds;
 
 use std::fmt;
 use std::sync::{Arc, RwLockReadGuard, RwLockWriteGuard};
@@ -26,15 +27,22 @@ use crate::ecs::calls::combat::{
 use crate::ecs::calls::error::CharacterCallError;
 use crate::ecs::calls::movement::current_base_speed;
 use crate::ecs::components::character::{CharacterSpec, Inventory, capacity_traits, new_character};
+use crate::ecs::components::character_state::CharacterState;
 use crate::ecs::components::known_traits::KnownTraits;
+use crate::ecs::components::nutrition::Nutrition;
 use crate::ecs::components::skills::Skills;
 use crate::ecs::plugin::ActorsPlugin;
 use crate::ecs::resources::options::SimOptions;
 use crate::ecs::resources::tunables::SimTunables;
+use crate::logic::body_health::sick_moodle::refresh_sick_moodle;
 use crate::logic::body_parts::Injuries;
 use crate::logic::carrying::strength_weight_modifier;
 use crate::logic::combat::CombatConfig;
 use crate::logic::experience::ProfessionBoosts;
+use crate::logic::experience_award::{
+	ExperienceChange, fitness_gate_is_shut, fitness_statistic, level_changes, strength_protein_factor,
+};
+use crate::logic::extra_stats::{ExtraStat, ExtraStats};
 use crate::logic::moodles::{MoodleType, Moodles};
 use crate::logic::movement::{Movement, MovementQuirks, gear_factors};
 use crate::logic::perks::Perk;
@@ -394,6 +402,19 @@ impl CharacterHost {
 		Ok(self.runner.world.get::<&Moodles>(character)?.level(moodle))
 	}
 
+	/// Works the character's statistic-driven moodle levels out again from its statistics as they stand now (`Moodles:Update`).
+	pub fn update_moodles(
+		&mut self,
+		character: Entity,
+	) -> Result<(), HostError> {
+		let stats = self.part::<BodyStats>(character)?;
+		let extra = self.part::<ExtraStats>(character)?;
+		self.change_part(character, |moodles: &mut Moodles| {
+			moodles.refresh(&stats);
+			refresh_sick_moodle(&stats, &extra, moodles);
+		})
+	}
+
 	/// Gives the character a trait.
 	pub fn add_trait(
 		&mut self,
@@ -464,24 +485,65 @@ impl CharacterHost {
 	}
 
 	/// Adds experience to one of the character's skills. With `boost` the amount is scaled by the profession, the character's traits
-	/// and the sandbox multipliers (X2); without it the amount goes in as it is (X1).
+	/// and the sandbox multipliers (X2); without it the amount goes in as it is (X1). The rules of WM19 stand in front: a character asleep gains nothing,
+	/// Fitness has its nutrition gate, Strength its protein factor and a skill at its top takes no more. `None` when the addition was blocked; else
+	/// the amount that went in after the clamp and the levels it crossed, for the caller to tell the Lua.
 	pub fn add_experience(
 		&mut self,
 		character: Entity,
 		perk: Perk,
 		amount: f32,
 		boost: bool,
-	) -> Result<(), HostError> {
+	) -> Result<Option<ExperienceChange>, HostError> {
 		let traits = self.part::<TraitSet>(character)?;
+		let known = self.part::<KnownTraits>(character).unwrap_or_default();
+		let state = self.part::<CharacterState>(character).unwrap_or_default();
+		let proteins = self.part::<Nutrition>(character).map_or(0.0, |held| held.proteins);
+		let before = self.part::<Skills>(character)?;
+		if state.asleep
+			|| (perk == Perk::Fitness
+				&& fitness_gate_is_shut(before.level(perk), |name| known.has(name)))
+		{
+			return Ok(None);
+		}
+		let amount = if perk == Perk::Strength {
+			amount * strength_protein_factor(proteins)
+		} else {
+			amount
+		};
+		if !before.takes(perk, amount) {
+			return Ok(None);
+		}
 		let multipliers =
 			self.runner.resources.read::<SimOptions>().expect("the options").experience.clone();
-		self.change_part(character, |skills: &mut Skills| {
+		let (points_before, level_before) = (before.points(perk), before.level(perk));
+		let (points_after, level_after) = self.change_part(character, |skills: &mut Skills| {
 			if boost {
 				skills.add_boosted(perk, amount, traits, &multipliers);
 			} else {
 				skills.add_plain(perk, amount);
 			}
-		})
+			(skills.points(perk), skills.level(perk))
+		})?;
+		if perk == Perk::Fitness {
+			self.refresh_fitness_statistic(character, level_after);
+		}
+		Ok(Some(ExperienceChange {
+			perk,
+			added: points_after - points_before,
+			levels: level_changes(level_before, level_after),
+		}))
+	}
+
+	/// WM19 step 8: the Fitness statistic follows the Fitness level.
+	fn refresh_fitness_statistic(
+		&mut self,
+		character: Entity,
+		level: u8,
+	) {
+		let _ = self.change_part(character, |stats: &mut ExtraStats| {
+			stats.set(ExtraStat::Fitness, f64::from(fitness_statistic(level)));
+		});
 	}
 
 	/// S1: the most weight the character can carry, as of the last update.

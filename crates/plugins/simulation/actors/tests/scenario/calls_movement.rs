@@ -12,10 +12,7 @@ use crate::scenario::value::Value;
 const PLAYER_X: f64 = 10776.5;
 const PLAYER_Y: f64 = 9764.5;
 
-fn argument(
-	args: &[Value],
-	index: usize,
-) -> Result<&Value, String> {
+fn argument(args: &[Value], index: usize) -> Result<&Value, String> {
 	args.get(index).ok_or_else(|| "missing argument".to_owned())
 }
 
@@ -29,13 +26,13 @@ impl Run<'_> {
 		let player = self.player;
 		let failed = |e: pz_actors::headless::HostError| e.to_string();
 		match function {
-			"calculateBaseSpeed" => {
-				Ok(Value::float(self.world.calculate_base_speed(player).map_err(failed)?))
-			}
+			"calculateBaseSpeed" => Ok(Value::float(
+				self.world.calculate_base_speed(player).map_err(failed)?,
+			)),
 			"getVariableFloat" => self.variable_float(args),
-			"getRunSpeedModifier" => {
-				Ok(Value::float(self.world.movement(player).map_err(failed)?.gear.shoe))
-			}
+			"getRunSpeedModifier" => Ok(Value::float(
+				self.world.movement(player).map_err(failed)?.gear.shoe,
+			)),
 			"updateSpeedModifiers" => {
 				self.world.update_speed_modifiers(player).map_err(failed)?;
 				Ok(Value::Nil)
@@ -46,29 +43,32 @@ impl Run<'_> {
 					other => return Err(format!("expected a body location, got {other:?}")),
 				};
 				let item = argument(args, 1)?.as_item()?;
-				self.world.wear_item(player, &location, item).map_err(failed)?;
+				self.world
+					.wear_item(player, &location, item)
+					.map_err(failed)?;
 				Ok(Value::Nil)
 			}
 			"getBodyDamage" => Ok(Value::BodyDamage),
 			"getX" => Ok(Value::Number(PLAYER_X)),
 			"getY" => Ok(Value::Number(PLAYER_Y)),
-			"getWeaponLevel" => {
-				Ok(Value::int(i32::from(self.world.weapon_level(player).map_err(failed)?)))
-			}
+			"getWeaponLevel" => Ok(Value::int(i32::from(
+				self.world.weapon_level(player).map_err(failed)?,
+			))),
 			"calculateCritChance" => self.critical_chance_against(argument(args, 0)?),
 			_ => Err(format!("the player has no method {function}")),
 		}
 	}
 
 	/// `getVariableFloat(name, default)`: the speed variables by their animation names.
-	fn variable_float(
-		&self,
-		args: &[Value],
-	) -> Result<Value, String> {
+	fn variable_float(&self, args: &[Value]) -> Result<Value, String> {
 		let Value::Text(name) = argument(args, 0)? else {
 			return Err("getVariableFloat wants a name".to_owned());
 		};
-		let variables = self.world.movement(self.player).map_err(|e| e.to_string())?.variables;
+		let variables = self
+			.world
+			.movement(self.player)
+			.map_err(|e| e.to_string())?
+			.variables;
 		match name.as_str() {
 			"WalkSpeed" => Ok(Value::float(variables.walk)),
 			"RunSpeed" => Ok(Value::float(variables.run)),
@@ -78,10 +78,7 @@ impl Run<'_> {
 		}
 	}
 
-	fn critical_chance_against(
-		&self,
-		target: &Value,
-	) -> Result<Value, String> {
+	fn critical_chance_against(&self, target: &Value) -> Result<Value, String> {
 		let Value::Zombie(index) = target else {
 			return Err(format!("expected a zombie, got {target:?}"));
 		};
@@ -100,15 +97,11 @@ impl Run<'_> {
 	}
 
 	/// `getBodyDamage` calls.
-	pub fn call_on_body_damage(
-		&mut self,
-		function: &str,
-		args: &[Value],
-	) -> Result<Value, String> {
+	pub fn call_on_body_damage(&mut self, function: &str, args: &[Value]) -> Result<Value, String> {
 		match function {
-			"getBodyPart" => {
-				Ok(Value::BodyPart(names::body_part(argument(args, 0)?.enum_name()?)?))
-			}
+			"getBodyPart" => Ok(Value::BodyPart(names::body_part(
+				argument(args, 0)?.enum_name()?,
+			)?)),
 			_ => Err(format!("the body damage has no method {function}")),
 		}
 	}

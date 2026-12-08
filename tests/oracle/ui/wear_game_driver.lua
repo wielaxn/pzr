@@ -3,7 +3,7 @@
 -- The harness writes the word `play`, `wear TYPE` (a new item of that type is worn through the shipped wear action), `takeoff LOCATION` (the item worn at that
 -- body location, such as `base:pants`, is taken off through the shipped take-off action) or `exit` into wear_cmd.txt of the same folder; `action_done` is noted when the action queue is empty again.
 -- `desat VALUE` holds the climate's desaturation channel at VALUE (tools/parity/char_sharp_colour/capture_ours.py). `goto X Y Z` puts the played character at that place, standing (tools/parity/char_sharp_colour/levels_window.py). The harness tools/parity/wear_stockpic/capture_ours.py also writes `describe KEY=VALUE;...` (the character's description and starting worn list: female, hair, haircolor,
--- beard, skin, bodyhair, worn=TYPE,TYPE; name=SCENE is only written back in the note `description`), `put SPEC` (a new item, TYPE or TYPE#r:g:b, worn: setWornItem at its body location) and `off TYPE` (the worn item of that type, full type
+-- beard, skin, bodyhair, worn=TYPE,TYPE; name=SCENE is only written back in the note `description`), `attach SLOT=TYPE` and `detach` (an item attached at a slot of the body, the attached items cleared), `put SPEC` (a new item, TYPE or TYPE#r:g:b, worn: setWornItem at its body location) and `off TYPE` (the worn item of that type, full type
 -- or body location is taken off: removeWornItem): the same Lua calls as the stock's screens mod (tools/oracle_mod/client_mods/pzr_screens, scene keys dress, worn, wear and takeoff),
 -- so both sides dress the same description in the same way; `dressed WORN` or `dress_failed ...` is noted when the call is done.
 -- The client runs this file in each new Lua world (PZR_MENU_DRIVER). Public Lua API only.
@@ -175,6 +175,13 @@ local function pinned_item(spec)
 	return item
 end
 
+-- the location a garment is worn at: its body location, or for a bag (no body location, only the place it can be equipped at) that place; the stock's screens mod does the same
+local function wear_location(item)
+	local location = item:getBodyLocation()
+	if location == nil or tostring(location) == "" then location = item:canBeEquipped() end
+	return location
+end
+
 local function describe(spec)
 	local d = {}
 	for key, value in spec:gmatch("([%w]+)=([^;]*)") do d[key] = value end
@@ -196,7 +203,7 @@ local function describe(spec)
 	if d.bodyhair then pcall(function() hv:setBodyHairIndex(d.bodyhair == "1" and 0 or -1) end) end
 	pcall(function() player:clearWornItems() end)
 	for kind in (d.worn or ""):gmatch("[^,]+") do
-		local ok, err = pcall(function() local item = pinned_item(kind) player:setWornItem(item:getBodyLocation(), item) end)
+		local ok, err = pcall(function() local item = pinned_item(kind) player:setWornItem(wear_location(item), item) end)
 		if not ok then note("dress_failed " .. kind .. " " .. tostring(err)) end
 	end
 	pcall(function() player:resetModel() end)
@@ -211,7 +218,7 @@ local function put_on(kind)
 	local player = getSpecificPlayer(0)
 	local item = pinned_item(kind)
 	player:getInventory():AddItem(item)
-	player:setWornItem(item:getBodyLocation(), item)
+	player:setWornItem(wear_location(item), item)
 	pcall(function() player:resetModel() end)
 	note("dressed " .. worn_text(player))
 end
@@ -229,6 +236,23 @@ local function put_off(match)
 		end
 	end
 	note("dress_failed nothing worn matches " .. match)
+end
+
+-- `attach SLOT=TYPE` attaches a new item of that type at the slot (setAttachedItem; the slot name has spaces written as `_`: Holster_Ankle) and `detach` clears the attached items,
+-- the same calls as the stock's screens mod (actions attach and detach); noted as `dressed` with the worn list when done
+local function attach_item(arg)
+	local slot, kind = arg:match("^([^=]+)=(.+)$")
+	local player = getSpecificPlayer(0)
+	local ok, err = pcall(function() player:setAttachedItem((slot:gsub("_", " ")), instanceItem(kind)) end)
+	if not ok then note("dress_failed attach " .. arg .. " " .. tostring(err)) return end
+	note("dressed " .. worn_text(player))
+end
+
+local function detach_items()
+	local player = getSpecificPlayer(0)
+	pcall(function() player:getAttachedItems():clear() end)
+	pcall(function() player:resetModel() end)
+	note("dressed " .. worn_text(player))
 end
 
 local function note_when_done()
@@ -306,6 +330,9 @@ Events.OnTickEvenPaused.Add(function()
 		note(string.format("goto %.2f %.2f %.2f %s", player:getX(), player:getY(), player:getZ(), ok and "ok" or tostring(err)))
 		return
 	end
+	kind = word and word:match("^attach (%S+)$")
+	if kind then clear_command() attach_item(kind) return end
+	if word == "detach" then clear_command() detach_items() return end
 	kind = word and word:match("^put (%S+)$")
 	if kind then clear_command() put_on(kind) return end
 	kind = word and word:match("^off (%S+)$")

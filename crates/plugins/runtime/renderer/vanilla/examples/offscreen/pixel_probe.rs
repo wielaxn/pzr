@@ -1,7 +1,7 @@
 //! `--probe X,Y`: lists the sprites of a frame that cover one pixel of the world picture, in drawing order, with
 //! what the depth rule of spec draw-order.md O2a works from. For finding out which sprite pair makes a stray pixel.
 
-use pz_render_shared::frame::{Frame, TileDraw};
+use pz_render_shared::frame::{DEPTH_TEXEL_BYTES, Frame, TileDraw};
 
 const PICTURE_LEVELS: i32 = 255;
 const LEVELS_PER_KEY: f32 = 64.0;
@@ -43,7 +43,7 @@ fn describe(
 	if colour[3] == 0 {
 		return None;
 	}
-	let grey = i32::from(pixels.depth[texel]);
+	let grey = i32::from(pixels.depth[texel * DEPTH_TEXEL_BYTES]);
 	let level = draw.quad.tile_key * LEVELS_PER_KEY + (PICTURE_LEVELS - grey) as f32;
 	Some(format!(
 		"  draw {index:5} tile_id {:3} first {} late {} level z {} key {:6.1} flat {} lamp_glow {} rgba {:3},{:3},{:3},{:3} grey {grey:3} depth level {level:8.1}",
@@ -94,7 +94,7 @@ fn candidate_at(
 		pixels.rgba[texel * 4 + 2],
 		pixels.rgba[texel * 4 + 3],
 	];
-	let grey = i32::from(pixels.depth[texel]);
+	let grey = i32::from(pixels.depth[texel * DEPTH_TEXEL_BYTES]);
 	if colour[3] == 0 || (!draw.quad.flat && grey == 0) {
 		return None;
 	}

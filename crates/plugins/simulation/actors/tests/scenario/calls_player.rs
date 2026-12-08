@@ -21,11 +21,7 @@ fn second(args: &[Value]) -> Result<&Value, String> {
 }
 
 impl Run<'_> {
-	pub fn call_on_player(
-		&mut self,
-		function: &str,
-		args: &[Value],
-	) -> Result<Value, String> {
+	pub fn call_on_player(&mut self, function: &str, args: &[Value]) -> Result<Value, String> {
 		let player = self.player;
 		let inventory = self.world.inventory_of(player).map_err(|e| e.to_string())?;
 		match function {
@@ -43,7 +39,10 @@ impl Run<'_> {
 			"getXp" => Ok(Value::Experience),
 			"getPerkLevel" => {
 				let perk = names::perk(first(args)?.enum_name()?)?;
-				let level = self.world.perk_level(player, perk).map_err(|e| e.to_string())?;
+				let level = self
+					.world
+					.perk_level(player, perk)
+					.map_err(|e| e.to_string())?;
 				Ok(Value::int(i32::from(level)))
 			}
 			"setPerkLevelDebug" => {
@@ -55,23 +54,35 @@ impl Run<'_> {
 				Ok(Value::Nil)
 			}
 			"getMaxWeight" => {
-				let weight = self.world.max_carry_weight(player).map_err(|e| e.to_string())?;
+				let weight = self
+					.world
+					.max_carry_weight(player)
+					.map_err(|e| e.to_string())?;
 				Ok(Value::float(weight))
 			}
 			"getWeightMod" => {
-				let modifier = self.world.weight_modifier(player).map_err(|e| e.to_string())?;
+				let modifier = self
+					.world
+					.weight_modifier(player)
+					.map_err(|e| e.to_string())?;
 				Ok(Value::float(modifier))
 			}
 			"getInventoryWeight" => Ok(Value::float(self.world.items().carried_weight(inventory))),
-			"isOverEncumbered" => Ok(Value::Bool(self.world.items().is_over_encumbered(inventory))),
+			"isOverEncumbered" => Ok(Value::Bool(
+				self.world.items().is_over_encumbered(inventory),
+			)),
 			"setPrimaryHandItem" => {
 				let item = first(args)?.as_item()?;
-				self.world.items_mut().set_primary_hand(inventory, Some(item));
+				self.world
+					.items_mut()
+					.set_primary_hand(inventory, Some(item));
 				Ok(Value::Nil)
 			}
 			"setSecondaryHandItem" => {
 				let item = first(args)?.as_item()?;
-				self.world.items_mut().set_secondary_hand(inventory, Some(item));
+				self.world
+					.items_mut()
+					.set_secondary_hand(inventory, Some(item));
 				Ok(Value::Nil)
 			}
 			"setClothingItem_Back" => {
@@ -83,31 +94,25 @@ impl Run<'_> {
 		}
 	}
 
-	fn eat(
-		&mut self,
-		args: &[Value],
-	) -> Result<Value, String> {
+	fn eat(&mut self, args: &[Value]) -> Result<Value, String> {
 		let food = first(args)?.as_item()?;
 		let fraction = second(args)?.as_f32()?;
-		self.world.eat(self.player, food, fraction).map_err(|e| e.to_string())?;
+		self.world
+			.eat(self.player, food, fraction)
+			.map_err(|e| e.to_string())?;
 		Ok(Value::Nil)
 	}
 
-	fn drink_fluid(
-		&mut self,
-		args: &[Value],
-	) -> Result<Value, String> {
+	fn drink_fluid(&mut self, args: &[Value]) -> Result<Value, String> {
 		let item = first(args)?.as_item()?;
 		let share = second(args)?.as_f32()?;
-		self.world.drink_fluid(self.player, item, share).map_err(|e| e.to_string())?;
+		self.world
+			.drink_fluid(self.player, item, share)
+			.map_err(|e| e.to_string())?;
 		Ok(Value::Nil)
 	}
 
-	pub fn call_on_stats(
-		&mut self,
-		function: &str,
-		args: &[Value],
-	) -> Result<Value, String> {
+	pub fn call_on_stats(&mut self, function: &str, args: &[Value]) -> Result<Value, String> {
 		let stat = names::any_stat(first(args)?.enum_name()?)?;
 		match function {
 			"get" => self.read_stat(stat),
@@ -116,38 +121,29 @@ impl Run<'_> {
 		}
 	}
 
-	fn read_stat(
-		&self,
-		stat: AnyStat,
-	) -> Result<Value, String> {
+	fn read_stat(&self, stat: AnyStat) -> Result<Value, String> {
 		let value = match stat {
 			AnyStat::Body(stat) => self.world.stat(self.player, stat),
-			AnyStat::Extra(stat) => {
-				self.world.part::<ExtraStats>(self.player).map(|extra| extra.get(stat))
-			}
+			AnyStat::Extra(stat) => self
+				.world
+				.part::<ExtraStats>(self.player)
+				.map(|extra| extra.get(stat)),
 		};
 		value.map(Value::float).map_err(|e| e.to_string())
 	}
 
-	fn write_stat(
-		&mut self,
-		stat: AnyStat,
-		value: f64,
-	) -> Result<Value, String> {
+	fn write_stat(&mut self, stat: AnyStat, value: f64) -> Result<Value, String> {
 		match stat {
 			AnyStat::Body(stat) => self.world.set_stat(self.player, stat, value),
-			AnyStat::Extra(stat) => {
-				self.world.change_part(self.player, |extra: &mut ExtraStats| extra.set(stat, value))
-			}
+			AnyStat::Extra(stat) => self
+				.world
+				.change_part(self.player, |extra: &mut ExtraStats| extra.set(stat, value)),
 		}
 		.map(|()| Value::Nil)
 		.map_err(|e| e.to_string())
 	}
 
-	pub fn call_on_nutrition(
-		&mut self,
-		function: &str,
-	) -> Result<Value, String> {
+	pub fn call_on_nutrition(&mut self, function: &str) -> Result<Value, String> {
 		let held: Nutrition = self.world.part(self.player).map_err(|e| e.to_string())?;
 		match function {
 			"getCalories" => Ok(Value::float(held.calories)),
@@ -158,32 +154,28 @@ impl Run<'_> {
 		}
 	}
 
-	pub fn call_on_moodles(
-		&mut self,
-		function: &str,
-		args: &[Value],
-	) -> Result<Value, String> {
+	pub fn call_on_moodles(&mut self, function: &str, args: &[Value]) -> Result<Value, String> {
 		match function {
 			"getMoodleLevel" => {
 				let moodle = names::moodle(first(args)?.enum_name()?)?;
-				let level =
-					self.world.moodle_level(self.player, moodle).map_err(|e| e.to_string())?;
+				let level = self
+					.world
+					.moodle_level(self.player, moodle)
+					.map_err(|e| e.to_string())?;
 				Ok(Value::int(i32::from(level)))
 			}
 			_ => Err(format!("the moodles have no method {function}")),
 		}
 	}
 
-	pub fn call_on_experience(
-		&mut self,
-		function: &str,
-		args: &[Value],
-	) -> Result<Value, String> {
+	pub fn call_on_experience(&mut self, function: &str, args: &[Value]) -> Result<Value, String> {
 		let perk = names::perk(first(args)?.enum_name()?)?;
 		match function {
 			"getXP" => {
-				let points =
-					self.world.experience_points(self.player, perk).map_err(|e| e.to_string())?;
+				let points = self
+					.world
+					.experience_points(self.player, perk)
+					.map_err(|e| e.to_string())?;
 				Ok(Value::float(points))
 			}
 			"AddXP" => {
@@ -213,19 +205,14 @@ impl Run<'_> {
 		}
 	}
 
-	fn change_skills(
-		&mut self,
-		change: impl FnOnce(&mut Skills),
-	) -> Result<Value, String> {
-		self.world.change_part(self.player, change).map_err(|e| e.to_string())?;
+	fn change_skills(&mut self, change: impl FnOnce(&mut Skills)) -> Result<Value, String> {
+		self.world
+			.change_part(self.player, change)
+			.map_err(|e| e.to_string())?;
 		Ok(Value::Nil)
 	}
 
-	pub fn call_on_traits(
-		&mut self,
-		function: &str,
-		args: &[Value],
-	) -> Result<Value, String> {
+	pub fn call_on_traits(&mut self, function: &str, args: &[Value]) -> Result<Value, String> {
 		match function {
 			"add" => {
 				let identifier = names::trait_identifier(first(args)?.enum_name()?)?;

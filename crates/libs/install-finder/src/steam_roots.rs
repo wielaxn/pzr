@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use crate::environment::{Environment, Os};
 use crate::file_view::FileView;
+use crate::path_spelling::linux_to_windows;
 
 /// Steam's folder of games and records, inside a root.
 pub const STEAMAPPS_FOLDER: &str = "steamapps";
@@ -22,6 +23,9 @@ const MACOS_HOME_RELATIVE_ROOT: &str = "Library/Application Support/Steam";
 
 /// The places Steam may live on this machine, in the spec's order, whether or not they exist.
 pub fn steam_root_candidates(environment: &Environment) -> Vec<PathBuf> {
+	if environment.wine.is_under_wine() {
+		return wine_candidates(environment);
+	}
 	match environment.os {
 		Os::Windows => windows_candidates(environment),
 		Os::Linux => home_candidates(environment, &LINUX_HOME_RELATIVE_ROOTS),
@@ -41,6 +45,29 @@ fn windows_candidates(environment: &Environment) -> Vec<PathBuf> {
 		.collect();
 	candidates.push(PathBuf::from(WINDOWS_DEFAULT_ROOT));
 	candidates
+}
+
+/// Under Wine or Proton the host's Linux places, through `Z:` (spec PM6.19): under Proton Steam's own statement of its root first,
+/// then the Linux row with the host home. No host user, no candidates: nothing is tried instead.
+// pzr:ext D1595 under Wine the Steam folders searched are the host's Linux ones through Z:, not the Windows registry's
+fn wine_candidates(environment: &Environment) -> Vec<PathBuf> {
+	let Some(user) = environment.wine.host_user() else {
+		return Vec::new();
+	};
+	let proton_root = environment
+		.wine
+		.proton()
+		.and_then(|variables| variables.client_install_path.clone());
+	let home_roots = LINUX_HOME_RELATIVE_ROOTS
+		.iter()
+		.map(|part| format!("{}/{part}", user.home));
+	proton_root
+		.into_iter()
+		.chain(home_roots)
+		.filter(|host_path| host_path.starts_with('/'))
+		.filter_map(|host_path| linux_to_windows(&host_path).ok())
+		.map(PathBuf::from)
+		.collect()
 }
 
 fn home_candidates(environment: &Environment, relative: &[&str]) -> Vec<PathBuf> {

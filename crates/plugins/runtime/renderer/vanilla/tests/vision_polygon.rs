@@ -54,12 +54,14 @@ fn floor_and_object() -> (Atlas, AtlasRect, AtlasRect) {
 			height: SPRITE,
 			rgba: &floor,
 			depth: Some(&depth),
+			drawn_at_zero: &[],
 		},
 		AtlasEntry {
 			width: SPRITE,
 			height: SPRITE,
 			rgba: &object,
 			depth: Some(&depth),
+			drawn_at_zero: &[],
 		},
 	];
 	let (atlas, rects) = Atlas::pack(&entries).expect("two small sprites fit");

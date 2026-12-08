@@ -4,7 +4,9 @@
 
 use std::path::{Path, PathBuf};
 
+use crate::environment::Environment;
 use crate::file_view::FileView;
+use crate::path_spelling::linux_to_windows;
 use crate::steam_roots::{STEAMAPPS_FOLDER, windows_path};
 use crate::vdf::{VdfEntry, VdfValue, parse_vdf, table_of, text_of};
 
@@ -40,6 +42,30 @@ pub struct LibraryList {
 /// Reads the libraries of `root`. The root is the first library even when the file does not list it; a file that is missing or
 /// unreadable leaves the root alone and says why.
 pub fn read_libraries(view: &dyn FileView, root: &Path, app_id: u64) -> LibraryList {
+	read_library_list(view, root, app_id, &library_path)
+}
+
+/// As [`read_libraries`] for the machine `environment` describes: under Wine or Proton a library path of the file that is a Linux
+/// path is converted to its `Z:` spelling before it is read (spec PM6.20); a path with a drive spelling is left alone.
+// pzr:ext D1595 under Wine the Linux library paths of Steam's list are read through Z:
+pub fn read_libraries_for(
+	view: &dyn FileView,
+	environment: &Environment,
+	root: &Path,
+	app_id: u64,
+) -> LibraryList {
+	if environment.wine.is_under_wine() {
+		return read_library_list(view, root, app_id, &wine_library_path);
+	}
+	read_library_list(view, root, app_id, &library_path)
+}
+
+fn read_library_list(
+	view: &dyn FileView,
+	root: &Path,
+	app_id: u64,
+	path_of: &dyn Fn(&str) -> PathBuf,
+) -> LibraryList {
 	let mut list = LibraryList {
 		libraries: vec![Library {
 			path: root.to_path_buf(),
@@ -57,7 +83,10 @@ pub fn read_libraries(view: &dyn FileView, root: &Path, app_id: u64) -> LibraryL
 		return list;
 	};
 	let listed = table_of(&entries, LIBRARY_LIST_KEY).unwrap_or(&[]);
-	for library in listed.iter().filter_map(|entry| library_of(entry, app_id)) {
+	for library in listed
+		.iter()
+		.filter_map(|entry| library_of(entry, app_id, path_of))
+	{
 		add_library(view, &mut list.libraries, library);
 	}
 	list.libraries.sort_by_key(|library| !library.lists_app);
@@ -65,17 +94,17 @@ pub fn read_libraries(view: &dyn FileView, root: &Path, app_id: u64) -> LibraryL
 }
 
 /// A numbered entry as a library; the file's other keys (statistics counters and the like) are not libraries.
-fn library_of(entry: &VdfEntry, app_id: u64) -> Option<Library> {
+fn library_of(entry: &VdfEntry, app_id: u64, path_of: &dyn Fn(&str) -> PathBuf) -> Option<Library> {
 	if entry.key.is_empty() || !entry.key.chars().all(|c| c.is_ascii_digit()) {
 		return None;
 	}
 	match &entry.value {
 		VdfValue::Text(path) => Some(Library {
-			path: library_path(path),
+			path: path_of(path),
 			lists_app: false,
 		}),
 		VdfValue::Table(table) => Some(Library {
-			path: library_path(text_of(table, LIBRARY_PATH_KEY)?),
+			path: path_of(text_of(table, LIBRARY_PATH_KEY)?),
 			lists_app: table_of(table, LIBRARY_APPS_KEY)
 				.is_some_and(|apps| apps.iter().any(|app| app.key == app_id.to_string())),
 		}),
@@ -88,6 +117,14 @@ fn library_path(text: &str) -> PathBuf {
 		windows_path(text)
 	} else {
 		PathBuf::from(text)
+	}
+}
+
+/// A path as the file writes it, read through `Z:` when it is a Linux path and the program runs under Wine.
+fn wine_library_path(text: &str) -> PathBuf {
+	match linux_to_windows(text) {
+		Ok(windows) if text.starts_with('/') => PathBuf::from(windows),
+		_ => library_path(text),
 	}
 }
 

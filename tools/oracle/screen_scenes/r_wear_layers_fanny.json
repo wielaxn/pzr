@@ -1,0 +1,149 @@
+{
+ "x": 10690,
+ "y": 9377,
+ "z": 0,
+ "zoom": 0.5,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "visible",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "A front fanny pack worn, a jacket put on over it, the pack taken off under the jacket, three times, facing SE. Lighting off.",
+ "facing": "SE",
+ "look_around": 70,
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "dress": {
+  "female": "0",
+  "hair": "Short",
+  "haircolor": "0.6509804,0.6431373,0.6235294",
+  "beard": "",
+  "skin": "0",
+  "bodyhair": "0"
+ },
+ "worn": [],
+ "ours_keys": "",
+ "phases": [
+  {
+   "name": "nobody",
+   "player": "hidden"
+  },
+  {
+   "name": "bare_1",
+   "player": "visible",
+   "state": "bare"
+  },
+  {
+   "name": "f_1",
+   "player": "visible",
+   "state": "fanny",
+   "wear": [
+    "Base.Bag_FannyPackFront"
+   ]
+  },
+  {
+   "name": "fj_1",
+   "player": "visible",
+   "state": "fanny+jacket",
+   "wear": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "j_1",
+   "player": "visible",
+   "state": "jacket",
+   "takeoff": [
+    "Base.Bag_FannyPackFront"
+   ]
+  },
+  {
+   "name": "noj_1",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "f_2",
+   "player": "visible",
+   "state": "fanny",
+   "wear": [
+    "Base.Bag_FannyPackFront"
+   ]
+  },
+  {
+   "name": "fj_2",
+   "player": "visible",
+   "state": "fanny+jacket",
+   "wear": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "j_2",
+   "player": "visible",
+   "state": "jacket",
+   "takeoff": [
+    "Base.Bag_FannyPackFront"
+   ]
+  },
+  {
+   "name": "noj_2",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "f_3",
+   "player": "visible",
+   "state": "fanny",
+   "wear": [
+    "Base.Bag_FannyPackFront"
+   ]
+  },
+  {
+   "name": "fj_3",
+   "player": "visible",
+   "state": "fanny+jacket",
+   "wear": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "j_3",
+   "player": "visible",
+   "state": "jacket",
+   "takeoff": [
+    "Base.Bag_FannyPackFront"
+   ]
+  },
+  {
+   "name": "noj_3",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Jacket_Black"
+   ]
+  }
+ ],
+ "leaks": [
+  {
+   "name": "fanny pack under the jacket (the pack is not drawn when the jacket covers it?)",
+   "with": "fanny+jacket",
+   "without": "jacket"
+  },
+  {
+   "name": "fanny pack on the bare body (its pixels)",
+   "with": "fanny",
+   "without": "bare"
+  }
+ ]
+}

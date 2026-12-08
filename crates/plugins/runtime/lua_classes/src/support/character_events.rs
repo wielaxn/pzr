@@ -3,10 +3,11 @@
 
 use pz_entities::hecs::Entity;
 use pz_items::inventory::{Hand, HandChange, ItemId};
-use pz_lua::{Exception, Return, Value};
+use pz_lua::{Exception, Value};
 
 use crate::support::builder::Ctx;
 use crate::support::character_variables::restore_weapon_type;
+use crate::support::experience_events::object_of;
 use crate::support::host::fail;
 use crate::support::target::Target;
 
@@ -78,16 +79,5 @@ pub fn object_value(
 	c: &Ctx<'_, '_>,
 	target: Target,
 ) -> Result<Value, Exception> {
-	let object = {
-		let world = c.host.world()?;
-		c.host.object(&world, target)
-	};
-	let Return::Object {
-		bits,
-		class,
-	} = object
-	else {
-		return Err(fail("a target is not an object"));
-	};
-	c.lua().make_object(bits, &class).map_err(|e| fail(e.to_string()))
+	object_of(c.host, c.lua(), target)
 }

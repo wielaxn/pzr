@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 
 use pz_data_items::items::ItemCatalog;
+use pz_items::clothing_cover::ClothingCover;
 
 /// The item an outfit wears for a clothing item file: its full type and its body location.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -15,6 +16,8 @@ pub struct ClothingScript {
 #[derive(Debug, Clone, Default)]
 pub struct ClothingScripts {
 	by_clothing_item: HashMap<String, ClothingScript>,
+	/// What each clothing item's script covers and defends, by the item's full type.
+	covers: HashMap<String, ClothingCover>,
 }
 
 impl ClothingScripts {
@@ -51,8 +54,17 @@ impl ClothingScripts {
 				.or_else(|| item.key_text("canbeequipped"))
 				.map(pz_data::script::trim_script);
 			scripts.add(clothing_item, &item.full_type(), location);
+			scripts.covers.insert(item.full_type(), ClothingCover::from_script(item));
 		}
 		scripts
+	}
+
+	/// The parts the item of this full type covers and its defenses, when the install's scripts have it.
+	pub fn cover_of_type(
+		&self,
+		item_type: &str,
+	) -> Option<&ClothingCover> {
+		self.covers.get(item_type)
 	}
 
 	pub fn get(

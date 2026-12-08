@@ -1615,6 +1615,8 @@ dependencies = [
  "pz-data-models",
  "pz-entities",
  "pz-items",
+ "pz-lua-api",
+ "pz-nav",
  "pz-player",
  "pz-probe-kit",
  "pz-settings",

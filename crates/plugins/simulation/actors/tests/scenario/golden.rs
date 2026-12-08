@@ -25,7 +25,10 @@ fn newest_run(dir: &Path) -> Option<PathBuf> {
 
 /// Run folders are named `<date>T<time>Z-<id>`; other folders (`discarded`) are not runs.
 fn is_run_folder(path: &Path) -> bool {
-	let name = path.file_name().and_then(|n| n.to_str()).unwrap_or_default();
+	let name = path
+		.file_name()
+		.and_then(|n| n.to_str())
+		.unwrap_or_default();
 	name.starts_with("20") && name.contains('T')
 }
 
@@ -58,7 +61,10 @@ pub fn profession_boosts() -> ProfessionTable {
 
 /// The `Perk=level` pieces of a profession line.
 fn boosts_of(line: &Json) -> ProfessionBoosts {
-	let pieces = line["extra"]["xpBoosts"].as_array().cloned().unwrap_or_default();
+	let pieces = line["extra"]["xpBoosts"]
+		.as_array()
+		.cloned()
+		.unwrap_or_default();
 	let pairs: Vec<(String, i32)> = pieces
 		.iter()
 		.filter_map(|piece| piece.as_str()?.split_once('='))

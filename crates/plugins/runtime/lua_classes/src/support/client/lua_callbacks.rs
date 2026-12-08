@@ -13,8 +13,13 @@ use super::ClientState;
 use super::clip_mark::ClipMark;
 use super::model_drag;
 use super::model_draw::{self, MODEL_PREVIEW_CLASS};
+use super::moodle_panel_draw;
+use super::moodle_panel_update;
 use super::text_box_draw;
 use super::text_entry::{self, TEXT_BOX_CLASS};
+
+/// The class name of the engine's moodle panel, which draws itself.
+const MOODLE_PANEL_CLASS: &str = "MoodlesUI";
 
 /// The Lua table of an element, and the engine calls made on it, over one client state and its VM.
 pub struct LuaElementCallbacks<'a> {
@@ -123,6 +128,13 @@ impl<'a> LuaElementCallbacks<'a> {
 		self.state.tree.borrow().get(id).is_some_and(|e| e.class_name == MODEL_PREVIEW_CLASS)
 	}
 
+	fn is_moodle_panel(
+		&self,
+		id: ElementId,
+	) -> bool {
+		self.state.tree.borrow().get(id).is_some_and(|e| e.class_name == MOODLE_PANEL_CLASS)
+	}
+
 	fn is_text_box(
 		&self,
 		id: ElementId,
@@ -201,6 +213,15 @@ impl ElementCallbacks for LuaElementCallbacks<'_> {
 		self.call(id, "update", &[]);
 	}
 
+	fn update_every_frame(
+		&self,
+		id: ElementId,
+	) {
+		if self.is_moodle_panel(id) {
+			moodle_panel_update::update(self.state, id);
+		}
+	}
+
 	fn on_resize(
 		&self,
 		id: ElementId,
@@ -231,6 +252,9 @@ impl ElementCallbacks for LuaElementCallbacks<'_> {
 		}
 		if self.is_model_preview(id) {
 			model_draw::draw(self.state, id);
+		}
+		if self.is_moodle_panel(id) {
+			moodle_panel_draw::draw(self.state, id);
 		}
 	}
 

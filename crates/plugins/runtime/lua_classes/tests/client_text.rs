@@ -137,6 +137,16 @@ fn a_colour_made_by_the_lua_keeps_four_numbers_and_the_four_number_form_clamps()
 }
 
 #[test]
+fn an_immutable_colour_can_be_made_from_three_or_four_numbers_and_keeps_them() {
+	let f = fixture();
+	let channels = |source: &str| {
+		f.text(&format!("local c = {source} return c:getRedFloat() .. ' ' .. c:getGreenFloat() .. ' ' .. c:getBlueFloat()"))
+	};
+	assert_eq!(channels("ImmutableColor.new(0.75, 0.25, 0.5, 1.0)"), "0.75 0.25 0.5");
+	assert_eq!(channels("ImmutableColor.new(0.125, 0.5, 0.375)"), "0.125 0.5 0.375");
+}
+
+#[test]
 fn a_colour_interpolates_into_a_third_without_clamping_and_can_be_set() {
 	let f = fixture();
 	assert_eq!(

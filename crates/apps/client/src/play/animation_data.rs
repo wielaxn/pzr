@@ -16,7 +16,7 @@ pub fn load_player_animation(install: &std::path::Path) -> Option<(AnimationLibr
 	load(install, &[PLAYER_KIND], &[HUMAN_CLIP_FOLDER], "the player is not animated")
 }
 
-/// [`load_player_animation`] with the zombie kind and the zombie clips beside the player's, for a debug game that places zombies.
+/// [`load_player_animation`] with the zombie kind and the zombie clips beside the player's, for a game that shows zombies.
 pub fn load_player_and_zombie_animation(
 	install: &std::path::Path
 ) -> Option<(AnimationLibrary, ClipStore)> {

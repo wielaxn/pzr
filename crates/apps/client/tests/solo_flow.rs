@@ -15,6 +15,7 @@ use pz_core::local_config::{oracle_install, repo_root};
 use pz_lua_api::{ClientStart, LuaHost, RegistrationKind, Screen, ZoneKind};
 use pz_render_window::menu_window::MenuFrames;
 use pz_render_window::play::{Play, PlayInput};
+use pz_zombies::logic::population::options::NO_ZOMBIES_LEVEL;
 use world_slots::{WorldSlot, WorldSlots};
 
 const SIZE: (u32, u32) = (1280, 720);
@@ -332,14 +333,16 @@ impl Session {
 		size: (u32, u32),
 		with_game: bool,
 	) -> Option<Session> {
-		Session::start_with_zombies(size, with_game, MenuOptions::default().new_game_zombies)
+		Session::start_with_zombies(size, with_game, None, false)
 	}
 
-	/// A session whose new games get `zombies` as the sandbox option `Zombies` when the screens leave it alone (none: the screens' own value, 4).
+	/// A session whose new games get `zombies` as the sandbox option `Zombies` in place of the screens' value (none: the screens' own value, 4); `debug`
+	/// starts the client with `-debug`.
 	fn start_with_zombies(
 		size: (u32, u32),
 		with_game: bool,
 		zombies: Option<u8>,
+		debug: bool,
 	) -> Option<Session> {
 		let Ok(install) = oracle_install() else {
 			eprintln!("skipped: no install in .local/config.toml");
@@ -359,8 +362,9 @@ impl Session {
 		start.resolution.new_height = size.1;
 		start.cache_dir = Some(cache.clone());
 		let frames = if with_game {
-			let run = client_run(&cache);
-			let mut options = MenuOptions::from_store(&run.options.client, Some(cache.clone()));
+			let run = client_run(&cache, debug);
+			let mut options = MenuOptions::from_store(&run.options.client, Some(cache.clone()))
+				.with_debug_mode(run.debug_mode);
 			options.new_game_zombies = zombies;
 			let menu =
 				LuaMenu::boot(&install, size, &options).expect("the menu boots").with_game(run);
@@ -513,9 +517,15 @@ impl Drop for Session {
 	}
 }
 
-/// The run of a client started with a scratch cache folder: the options of that folder, the install of this machine.
-fn client_run(cache: &std::path::Path) -> pz_client::args::ClientRun {
-	let words = ["pz-client".to_owned(), format!("-cachedir={}", cache.display())];
+/// The run of a client started with a scratch cache folder (and `-debug` when `debug`): the options of that folder, the install of this machine.
+fn client_run(
+	cache: &std::path::Path,
+	debug: bool,
+) -> pz_client::args::ClientRun {
+	let mut words = vec!["pz-client".to_owned(), format!("-cachedir={}", cache.display())];
+	if debug {
+		words.push("-debug".to_owned());
+	}
 	Args::try_parse_from(words).expect("the command line").into_run().expect("the run")
 }
 
@@ -1849,7 +1859,16 @@ fn play_with_zombies(
 	name: &str,
 	zombies: Option<u8>,
 ) -> Option<Session> {
-	let mut session = Session::start_with_zombies(SIZE, true, zombies)?;
+	play_with_zombies_in_mode(name, zombies, false)
+}
+
+/// As [`play_with_zombies`], the client started with `-debug` when `debug`.
+fn play_with_zombies_in_mode(
+	name: &str,
+	zombies: Option<u8>,
+	debug: bool,
+) -> Option<Session> {
+	let mut session = Session::start_with_zombies(SIZE, true, zombies, debug)?;
 	session.press_through_the_screens(None);
 	session.frames(LOADING_FRAMES);
 	session.click();
@@ -1861,9 +1880,8 @@ fn play_with_zombies(
 }
 
 #[test]
-fn a_new_game_has_no_zombie_with_the_slices_default_and_the_lua_list_says_so() {
-	let Some(session) = play_with_zombies("zombies-none", MenuOptions::default().new_game_zombies)
-	else {
+fn a_new_game_with_the_sandbox_zombies_at_none_has_no_zombie_and_the_lua_list_says_so() {
+	let Some(session) = play_with_zombies("zombies-none", Some(NO_ZOMBIES_LEVEL)) else {
 		return;
 	};
 	assert_eq!(
@@ -1880,7 +1898,7 @@ fn a_new_game_has_no_zombie_with_the_slices_default_and_the_lua_list_says_so() {
 }
 
 #[test]
-fn the_count_the_screens_set_stands_over_the_slices_default() {
+fn the_count_the_screens_set_stands() {
 	let Some(mut session) = Session::start_with_game() else {
 		return;
 	};
@@ -1890,7 +1908,21 @@ fn the_count_the_screens_set_stands_over_the_slices_default() {
 	assert_eq!(
 		session.number("return getSandboxOptions():getOptionByName('Zombies'):getValue()"),
 		3.0,
-		"a count the screens set is not the option's default, so the slice's default does not replace it"
+		"a count the screens set stands"
+	);
+}
+
+#[test]
+fn the_count_the_command_line_names_replaces_the_one_the_screens_set() {
+	let Some(mut session) = Session::start_with_zombies(SIZE, true, Some(2), false) else {
+		return;
+	};
+	session.lua("Events.OnPreMapLoad.Add(function() SandboxVars.Zombies = 3 end)");
+	session.press_through_the_screens(None);
+	session.wait_for_the_build();
+	assert_eq!(
+		session.number("return getSandboxOptions():getOptionByName('Zombies'):getValue()"),
+		2.0
 	);
 }
 
@@ -1917,6 +1949,82 @@ fn with_zombies_on_the_window_holds_the_normal_population_and_the_start_is_free(
 		!zombies.iter().any(|z| in_the_building_of(&session, (*z, player))),
 		"no zombie in the start building"
 	);
+}
+
+// ledger: zombie.testbed.live.001
+/// A game started with `-debug` is the same game with the debug tools on: with the default sandbox it lists the zombies, with the places and the Lua's list, that
+/// the same game without `-debug` lists, and the sandbox option decides how many there are.
+#[test]
+fn a_debug_game_holds_the_same_population_as_a_game_without_debug() {
+	// one world at a time: the first game is dropped before the second starts
+	let Some((plain_places, plain_list)) = population_of("zombies-plain", false) else {
+		return;
+	};
+	let Some((debug_places, debug_list)) = population_of("zombies-debug", true) else {
+		return;
+	};
+	assert!(!plain_places.is_empty(), "the default sandbox has a population");
+	assert_eq!(debug_places, plain_places);
+	assert_eq!(debug_list, plain_list);
+	assert_eq!(plain_list, plain_places.len() as f64);
+}
+
+/// The places of the zombies and the size of the Lua's zombie list of a game played with the screens' own sandbox option, started with `-debug` or not.
+fn population_of(
+	name: &str,
+	debug: bool,
+) -> Option<(Vec<Place>, f64)> {
+	let session = play_with_zombies_in_mode(name, None, debug)?;
+	let list = session.number("return getCell():getZombieList():size()");
+	Some((zombie_places(&session), list))
+}
+
+/// The sandbox option `Zombies` at none empties the field of a `-debug` game, as it does any game.
+#[test]
+fn a_debug_game_with_the_sandbox_zombies_at_none_has_an_empty_field() {
+	let Some(session) =
+		play_with_zombies_in_mode("zombies-debug-none", Some(NO_ZOMBIES_LEVEL), true)
+	else {
+		return;
+	};
+	assert!(zombie_places(&session).is_empty());
+	assert_eq!(session.number("return getCell():getZombieList():size()"), 0.0);
+}
+
+// ledger: zombie.crowd.contact.001
+// D273, D1520: the zombies of the population carry what a placed zombie carries: a fight state, the name the game reports, a skin and a place in the separation
+// of characters, and the ones that do not sit against a wall wander.
+#[test]
+fn the_population_zombies_fight_wander_and_are_drawn_like_placed_ones() {
+	let Some(session) = play_with_zombies("zombies-normal-behaviour", None) else {
+		return;
+	};
+	let (zombies, equipped, wanderers, standing) = session
+		.game()
+		.with_world(|world, _| {
+			let zombies = world.query::<&pz_actors::ZombieKind>().iter().count();
+			let equipped = world
+				.query::<(
+					&pz_zombies::Fight,
+					&pz_actors::StateName,
+					&pz_zombie_testbed::ZombieSkin,
+					&pz_player::Separation,
+				)>()
+				.with::<&pz_actors::ZombieKind>()
+				.iter()
+				.count();
+			let wanderers = world.query::<&pz_zombies::Wanderer>().iter().count();
+			let standing = world
+				.query::<&pz_zombies::logic::population::SitsAgainstWall>()
+				.iter()
+				.filter(|sitting| !sitting.0)
+				.count();
+			(zombies, equipped, wanderers, standing)
+		})
+		.expect("the game's world");
+	assert!(zombies > 0);
+	assert_eq!(equipped, zombies, "every zombie is fighting, named, skinned and in the separation");
+	assert_eq!(wanderers, standing, "every standing zombie wanders");
 }
 
 /// Plays the screens to the end of the build with `hook` run at the entry of the loading screen, and answers the place the build registered as zombie-free

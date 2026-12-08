@@ -8,7 +8,8 @@ use super::clothing_mesh::{ClothingPiece, clothing_piece};
 use super::mesh_spec::MeshRole;
 use crate::logic::held_hands::{AttachedDraw, HeldDraw, HeldShape};
 use crate::logic::looks::dressing::colour::Tint;
-use crate::logic::looks::dressing::worn::WornItem;
+use crate::logic::looks::dressing::locations::BodyLocations;
+use crate::logic::looks::dressing::worn::{WornItem, WornItems};
 use pz_data_appearance::data::AppearanceData;
 
 /// The bone that follows the right hand: the primary hand's item hangs on it.
@@ -152,18 +153,39 @@ fn body_model_name(female: bool) -> &'static str {
 	}
 }
 
+/// The group prefix of the body location an attachment name may stand for.
+const LOCATION_PREFIX: &str = "base:";
+
+/// CL10: the slot of an attached item is not drawn while a worn item's location hides it, when the slot's name is a body location of the `Human` group
+/// (the shoulder and ankle holsters).
+fn is_hidden_by_worn(
+	attachment_name: &str,
+	worn: &WornItems,
+	locations: &BodyLocations,
+) -> bool {
+	let Some(slot) = locations.index_of(&format!("{LOCATION_PREFIX}{}", attachment_name.to_ascii_lowercase()))
+	else {
+		return false;
+	};
+	worn.items.iter().any(|item| locations.hides_model(item.location_index, slot))
+}
+
 /// HI13: the meshes of the attached items: each static model on the bone of the body's attachment of its slot's name, placed by that attachment and the
-/// inverse of the model's own attachment of the same name, when it has one. A slot whose attachment the body model lacks draws nothing.
+/// inverse of the model's own attachment of the same name, when it has one. A slot whose attachment the body model lacks draws nothing, nor does a slot
+/// that a worn item's location hides (CL10).
 pub fn attached_meshes(
 	models: &ModelCatalog,
 	female: bool,
 	draws: &[AttachedDraw],
+	worn: &WornItems,
+	locations: &BodyLocations,
 ) -> Vec<HeldMesh> {
 	let Some(body) = script_named(models, "Base", body_model_name(female)) else {
 		return Vec::new();
 	};
 	draws
 		.iter()
+		.filter(|draw| !is_hidden_by_worn(&draw.attachment_name, worn, locations))
 		.filter_map(|draw| {
 			let script = script_named(models, &draw.module, &draw.model)?;
 			let on_body = body.attachments.iter().find(|a| a.id.eq_ignore_ascii_case(&draw.attachment_name))?;
@@ -215,4 +237,55 @@ fn stand_in_mesh(
 		tint: draw.tint,
 		carrier: HeldCarrier::Skinned,
 	})
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+
+	fn worn_at(location_index: usize) -> WornItems {
+		let mut worn = WornItems::default();
+		worn.items.push(WornItem {
+			item_type: "Base.Thing".to_owned(),
+			location: String::new(),
+			location_index,
+			clothing_item_name: "Thing".to_owned(),
+			hue: 0.0,
+			tint: Tint::WHITE,
+			base_texture: -1,
+			texture_choice: -1,
+			decal: None,
+		});
+		worn
+	}
+
+	fn slots() -> BodyLocations {
+		let mut locations = BodyLocations::default();
+		for id in ["base:jacket", "base:pants", "base:shoulderholster", "base:ankleholster"] {
+			locations.add_location(id, false);
+		}
+		locations.set_hide_model("base:jacket", "base:shoulderholster");
+		locations.set_hide_model("base:pants", "base:ankleholster");
+		locations
+	}
+
+	// ledger: anim.assembly.layers.008
+	#[test]
+	fn a_jacket_hides_the_shoulder_holster_slot_and_pants_the_ankle_holster_slot() {
+		let locations = slots();
+		let jacket = worn_at(0);
+		let pants = worn_at(1);
+		assert!(is_hidden_by_worn("ShoulderHolster", &jacket, &locations));
+		assert!(!is_hidden_by_worn("AnkleHolster", &jacket, &locations));
+		assert!(is_hidden_by_worn("AnkleHolster", &pants, &locations));
+		assert!(!is_hidden_by_worn("ShoulderHolster", &pants, &locations));
+	}
+
+	// ledger: anim.assembly.layers.008
+	#[test]
+	fn a_slot_that_is_no_body_location_is_never_hidden() {
+		let locations = slots();
+		assert!(!is_hidden_by_worn("holster_right", &worn_at(0), &locations));
+		assert!(!is_hidden_by_worn("ShoulderHolster", &WornItems::default(), &locations));
+	}
 }

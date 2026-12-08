@@ -1,6 +1,6 @@
 //! The animation plugin: the library and clip store resources and the systems of the Animation stage.
 
-use pz_actors::{ActorsPlugin, WindowFlips};
+use pz_actors::{ActionEvents, ActorsPlugin, AttackReports, MeleeDelay, WindowFlips};
 use pz_entities::{Plugin, PluginCtx, PluginKey, deps};
 use pz_player::{HandRequests, PlayerPlugin, StrafeByClips};
 use pz_stages::{SimStage, WorldSeedNumber, insert_unless_present};
@@ -9,31 +9,43 @@ use crate::ecs::resources::animation_library::AnimationLibrary;
 use crate::ecs::resources::clip_store::ClipStore;
 use crate::ecs::resources::idle_blend_variant::IdleBlendVariant;
 use crate::ecs::resources::window_events::WindowEvents;
+use crate::ecs::systems::accept_attack_presses::accept_attack_presses;
 use crate::ecs::systems::advance_tracks::advance_tracks;
 use crate::ecs::systems::apply_falls::apply_falls;
 use crate::ecs::systems::apply_traversal_events::apply_traversal_events;
 use crate::ecs::systems::apply_traversal_states::apply_traversal_states;
 use crate::ecs::systems::apply_wall_hits::apply_wall_hits;
 use crate::ecs::systems::choose_nodes::choose_nodes;
+use crate::ecs::systems::clear_attack_reports::clear_attack_reports;
+use crate::ecs::systems::collect_action_events::collect_action_events;
 use crate::ecs::systems::collect_window_events::collect_window_events;
 use crate::ecs::systems::end_vaults::end_vaults;
+use crate::ecs::systems::end_bite_reactions::end_bite_reactions;
 use crate::ecs::systems::evaluate_action_states::evaluate_action_states;
 use crate::ecs::systems::extract_root_motion::extract_root_motion;
+use crate::ecs::systems::fall_melee_delay::fall_melee_delay;
 use crate::ecs::systems::fire_node_events::fire_node_events;
 use crate::ecs::systems::follow_action_variables::follow_action_variables;
+use crate::ecs::systems::follow_death::follow_death;
 use crate::ecs::systems::follow_encumbrance::follow_encumbrance;
 use crate::ecs::systems::follow_held_hands::follow_held_hands;
 use crate::ecs::systems::hold_body_without_nodes::hold_body_without_nodes;
 use crate::ecs::systems::hold_flags_while_alive::hold_flags_while_alive;
+use crate::ecs::systems::lie_the_dead::lie_the_dead;
 use crate::ecs::systems::mix_drawn_poses::mix_drawn_poses;
 use crate::ecs::systems::mix_poses::mix_poses;
 use crate::ecs::systems::player_animation_variables::player_animation_variables;
+use crate::ecs::systems::publish_attack_state::publish_attack_state;
 use crate::ecs::systems::publish_clip_speed::publish_clip_speed;
+use crate::ecs::systems::resolve_melee_swings::resolve_melee_swings;
 use crate::ecs::systems::run_window_climbs::run_window_climbs;
+use crate::ecs::systems::run_attack_events::run_attack_events;
 use crate::ecs::systems::run_window_states::run_window_states;
 use crate::ecs::systems::set_animator_layers::set_animator_layers;
 use crate::ecs::systems::set_look_angle::set_look_angle;
 use crate::ecs::systems::set_twist_switch::set_twist_switch;
+use crate::ecs::systems::start_bite_reactions::start_bite_reactions;
+use crate::ecs::systems::start_melee_swings::start_melee_swings;
 use crate::ecs::systems::start_vaults::start_vaults;
 use crate::ecs::systems::start_window_climbs::start_window_climbs;
 use crate::ecs::systems::start_window_tasks::start_window_tasks;
@@ -109,14 +121,36 @@ impl Plugin for AnimationPlugin {
 		insert_unless_present(ctx, HandRequests::default());
 		insert_unless_present(ctx, WindowEvents::default());
 		insert_unless_present(ctx, WindowFlips::default());
+		// The events of the nodes are kept for the running timed action of the character: the hotbar actions end by them.
+		insert_unless_present(ctx, ActionEvents::default());
+		ctx.add_system(stage, collect_action_events).after(fire_node_events);
 		ctx.add_system(stage, start_window_tasks).before(evaluate_action_states);
 		ctx.add_system(stage, collect_window_events).after(fire_node_events);
 		ctx.add_exclusive(stage, run_window_states).after(collect_window_events);
 		// A window the player was told to climb through starts its climb state before the machine runs; the move through it follows the state.
 		ctx.add_system(stage, start_window_climbs).before(evaluate_action_states);
 		ctx.add_system(stage, run_window_climbs).after(apply_traversal_events);
+		// A press of the attack button starts a melee swing before the machine runs; the events of the swing's nodes act after they fired.
+		insert_unless_present(ctx, MeleeDelay::default());
+		insert_unless_present(ctx, AttackReports::default());
+		// The reports of the last update are cleared when the next update begins, so the reports of the Zombies stage (a hit applied, a zombie dead) are still
+		// there for the Lua host in the Net stage that follows the Animation stage.
+		ctx.add_system(SimStage::Clock, clear_attack_reports);
+		ctx.add_system(stage, fall_melee_delay).before(accept_attack_presses);
+		ctx.add_system(stage, accept_attack_presses).after(follow_held_hands);
+		ctx.add_system(stage, start_melee_swings).before(evaluate_action_states);
+		ctx.add_system(stage, run_attack_events).after(fire_node_events);
+		ctx.add_system(stage, resolve_melee_swings).after(run_attack_events);
+		// The attack flags the Lua reads follow the animation variables once the nodes' events acted.
+		ctx.add_system(stage, publish_attack_state).after(run_attack_events);
 		// A sprint into a wall is reported to the machine before it runs.
 		ctx.add_system(stage, apply_wall_hits).before(evaluate_action_states);
+		// A bite that landed on the player sets its reaction before the machine runs; the reaction ends with the machine's hit-reaction states.
+		ctx.add_system(stage, start_bite_reactions).before(evaluate_action_states);
+		ctx.add_system(stage, end_bite_reactions).after(evaluate_action_states);
+		// A dead player's machine plays the fall and lies down by its data; lying on the floor is when its death call may run.
+		ctx.add_system(stage, follow_death).before(evaluate_action_states);
+		ctx.add_system(stage, lie_the_dead).after(evaluate_action_states);
 		// A fall's reports set the variables before the machine chooses the state.
 		ctx.add_system(stage, apply_falls).before(evaluate_action_states);
 		// A vault the player starts is reported to the machine before it runs; the move by the vault ends with the climb state.

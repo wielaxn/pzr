@@ -12,6 +12,19 @@ fn step_length(
 	speed / f64::from(rate.per_second())
 }
 
+// pzr:dev D1712 a lunge builds up its speed linearly over 0.30 s (fitted to the stock's ring runs) instead of the animation's own travel
+/// CR5: the share of its full speed a lunge has reached `seconds` after it began, when it builds up linearly over `ramp_s`.
+pub fn lunge_build_up(
+	seconds: f64,
+	ramp_s: f64,
+) -> f64 {
+	if ramp_s <= 0.0 {
+		1.0
+	} else {
+		(seconds / ramp_s).clamp(0.0, 1.0)
+	}
+}
+
 /// One tick of a lunge: toward the target at the lunge speed, facing it, and no nearer than `contact` (F1: the lunge ends in contact).
 pub fn lunge_step(
 	from: Position,
@@ -108,6 +121,15 @@ mod tests {
 			here = lunge_step(here, at(10.0, 0.0), 1.525, 0.68, CLIENT_TICK_RATE).0;
 		}
 		assert!((here.x - 1.525).abs() < 1e-9 && here.y == 0.0);
+	}
+
+	// spec CR5: a lunge starts slowly and is at full speed after the ramp.
+	#[test]
+	fn a_lunge_builds_up_to_its_full_speed() {
+		assert_eq!(lunge_build_up(0.0, 0.3), 0.0);
+		assert!((lunge_build_up(0.15, 0.3) - 0.5).abs() < 1e-12);
+		assert_eq!(lunge_build_up(1.0, 0.3), 1.0);
+		assert_eq!(lunge_build_up(0.1, 0.0), 1.0);
 	}
 
 	// spec F1: a lunge ends in contact, 0.68 squares from the target, never closer.

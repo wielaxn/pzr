@@ -20,6 +20,16 @@ pub enum MeshCarrier {
 	},
 }
 
+/// How a mesh's texture is cut by the garments worn outside it: the pictures of the body parts it keeps, from the folder of mask pictures that cuts it
+/// (CL3). A mesh with no cut is drawn with its texture as it is.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct TextureCut {
+	/// The folder of mask pictures below the install, `media/textures/...`.
+	pub folder: String,
+	/// The names of the mask pictures of the parts that stay visible (`Head`, `LeftArm`, ...); none keeps nothing.
+	pub parts: Vec<String>,
+}
+
 /// One mesh to draw besides the body.
 #[derive(Debug, Clone, PartialEq)]
 pub struct LookMesh {
@@ -32,6 +42,8 @@ pub struct LookMesh {
 	/// The hue shift, from -1 to 1; 0 for none (MM12, MM14).
 	pub hue: f32,
 	pub carrier: MeshCarrier,
+	/// How the texture is cut by the garments worn outside the mesh; `None` draws the texture as it is.
+	pub cut: Option<TextureCut>,
 }
 
 /// The look of one character.

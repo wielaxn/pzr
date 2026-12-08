@@ -10,6 +10,8 @@ pub struct Separation {
 	pub solid: bool,
 	/// Others push it. A character in the hit reaction or a melee swing is not pushable.
 	pub pushable: bool,
+	/// It holds on to the one it attacks or eats: it pushes no character that stands still (PK11) and nobody pushes it (PK15).
+	pub holding: bool,
 }
 
 impl Separation {
@@ -18,6 +20,7 @@ impl Separation {
 		width: PLAYER_WIDTH,
 		solid: true,
 		pushable: true,
+		holding: false,
 	};
 
 	/// A standing zombie (PK10: its width is 0.3).
@@ -25,5 +28,6 @@ impl Separation {
 		width: ZOMBIE_WIDTH,
 		solid: true,
 		pushable: true,
+		holding: false,
 	};
 }

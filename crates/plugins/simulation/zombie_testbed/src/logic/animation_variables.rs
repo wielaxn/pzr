@@ -124,6 +124,7 @@ mod tests {
 			FightState::StaggeredBack {
 				until: Tick(10),
 				away: (1.0, 0.0),
+				after_attack: false,
 			},
 			Some(hit(false)),
 			false,

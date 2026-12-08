@@ -9,7 +9,7 @@ use super::body_mask::{BodyPart, BodyPartMask};
 use super::clothing_mesh::{ClothingPiece, clothing_piece};
 use super::head_meshes::{beard_mesh, hair_mesh, hat_category, hides_beard};
 use super::item_visibility::{is_hidden, uses_alt_model};
-use super::layer_coverage::coverage_after;
+use super::layer_coverage::{coverage_of, parts_left_by, skin_masks_folder};
 use super::mesh_spec::{MeshRole, MeshSpec, TextureLayer};
 use super::skin::{BodyMesh, skin_texture_name};
 use crate::logic::looks::dressing::colour::Tint;
@@ -52,6 +52,8 @@ pub struct CharacterAssembly {
 	pub texture_layers: Vec<TextureLayer>,
 	/// The parts of the body the visible clothes leave uncovered (MM5).
 	pub visible_parts: BodyPartMask,
+	/// The folder of mask pictures that cuts the skin down to the visible parts (CL6).
+	pub skin_masks_folder: String,
 	/// The names of the worn items another item's location hides (MA3).
 	pub hidden_items: Vec<String>,
 }
@@ -67,14 +69,16 @@ pub fn assemble_character(inputs: &AssemblyInputs<'_>) -> CharacterAssembly {
 	let worn = &inputs.worn.items;
 	let (shown, hidden_items) = split_hidden(inputs, worn);
 	let assets: Vec<&ClothingItemAsset> = shown.iter().map(|garment| garment.asset).collect();
-	let visible_parts = visible_parts(&assets);
+	let visible_parts = parts_left_by(&assets);
 	let mut list: VecDeque<MeshSpec> = VecDeque::new();
-	if visible_parts.is_visible(BodyPart::Head) {
-		push_head(inputs, &assets, &mut list);
+	let worn_assets = ready_assets_of(inputs, worn);
+	if parts_left_by(&worn_assets).is_visible(BodyPart::Head) {
+		push_head(inputs, &worn_assets, &mut list);
 	}
 	let mut worn_layers = Vec::new();
 	for (at, garment) in shown.iter().enumerate().rev() {
 		let alternate = uses_alt_model(garment.item, worn, inputs.locations);
+		let coverage = coverage_of(garment.asset, &assets[at + 1..]);
 		match clothing_piece(
 			garment.asset,
 			garment.item,
@@ -82,9 +86,12 @@ pub fn assemble_character(inputs: &AssemblyInputs<'_>) -> CharacterAssembly {
 			alternate,
 			MeshRole::Clothing,
 		) {
-			ClothingPiece::Mesh(mesh) => list.push_front(mesh),
+			ClothingPiece::Mesh(mut mesh) => {
+				mesh.coverage = coverage;
+				list.push_front(mesh);
+			}
 			ClothingPiece::TextureOnly(mut layer) => {
-				layer.coverage = coverage_after(&assets[at + 1..]);
+				layer.coverage = coverage;
 				worn_layers.insert(0, layer);
 			}
 		}
@@ -98,6 +105,7 @@ pub fn assemble_character(inputs: &AssemblyInputs<'_>) -> CharacterAssembly {
 		meshes: list.into(),
 		texture_layers,
 		visible_parts,
+		skin_masks_folder: skin_masks_folder(&assets),
 		hidden_items,
 	}
 }
@@ -143,16 +151,18 @@ fn split_hidden<'a>(
 	(shown, hidden)
 }
 
-/// MM5: the parts the shown garments' masks leave uncovered.
-fn visible_parts(assets: &[&ClothingItemAsset]) -> BodyPartMask {
-	let mut mask = BodyPartMask::default();
-	for asset in assets {
-		mask.hide_for_garment(asset);
-	}
-	mask
+/// CL8: the clothing files of every worn item that has one that is ready, the items another location hides included, in worn order.
+fn ready_assets_of<'a>(
+	inputs: &'a AssemblyInputs<'a>,
+	worn: &[WornItem],
+) -> Vec<&'a ClothingItemAsset> {
+	worn.iter()
+		.filter_map(|item| inputs.data.asset_of_clothing_item(&item.clothing_item_name))
+		.filter(|asset| asset.is_ready())
+		.collect()
 }
 
-/// MA7: the hair, then the beard, each put at the front of the list.
+/// CL8, MA7: the hair, then the beard, each put at the front of the list.
 fn push_head(
 	inputs: &AssemblyInputs<'_>,
 	assets: &[&ClothingItemAsset],

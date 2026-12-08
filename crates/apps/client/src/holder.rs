@@ -66,6 +66,44 @@ pub enum Command {
 	Modules(pz_modules::cli::ModulesArgs),
 	/// Restore the shipped module files that are missing or changed, from the release folder
 	Repair(pz_modules::cli::RepairArgs),
+	/// The normal start (logo, terms, main menu), with the input recorder on: every key, mouse move, click and wheel with the time of its frame is written under the cache folder, with
+	/// the player's place and facing and the loot page's list each frame. Needs `-cachedir=DIR`. Play as always; close the game to end the recording
+	Record(RecordArgs),
+	/// Play a recording again with no window: the same events at the same frame times in the menu's Lua and the game, the loot page checked against the rule at every frame
+	Replay(ReplayArgs),
+}
+
+/// The options of `record`.
+#[derive(Args, Debug, Clone)]
+pub struct RecordArgs {
+	/// The folder of the recording (default: `Recordings/<seconds since 1970>` in the cache folder)
+	#[arg(long, value_name = "DIR")]
+	pub out: Option<PathBuf>,
+}
+
+/// How a replay times its frames.
+#[derive(clap::ValueEnum, Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ReplayTiming {
+	/// The time of each frame as it was recorded (the page's 100 ms ticks fall where they did)
+	Recorded,
+	/// A fixed step of 1/60 s for each frame, the events at the same frame numbers
+	Fixed,
+}
+
+/// The options of `replay`.
+#[derive(Args, Debug, Clone)]
+pub struct ReplayArgs {
+	/// The folder of a recording (the one `record` made)
+	pub recording: PathBuf,
+	/// How the frames are timed
+	#[arg(long = "frame-times", value_enum, default_value = "recorded")]
+	pub frame_times: ReplayTiming,
+	/// Wait between frames so that the replay takes the time the session took (the recorded times, as the owner played; without it the replay runs as fast as it can)
+	#[arg(long)]
+	pub realtime: bool,
+	/// Where the replay keeps its copy of the cache folder and writes its report (default: a folder of the system's temporary files)
+	#[arg(long, value_name = "DIR")]
+	pub work: Option<PathBuf>,
 }
 
 impl Command {

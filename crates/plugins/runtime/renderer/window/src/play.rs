@@ -41,6 +41,8 @@ pub struct CameraFacts {
 	pub aiming: bool,
 	/// While aiming, the world point (east, south) the mouse is over at the height of the player's chest: where the aiming player faces.
 	pub aim_point: Option<(f64, f64)>,
+	/// The left mouse button is down in this frame (player-combat PA1; weapon-melee PB1: the button is read as a state).
+	pub attack_held: bool,
 }
 
 /// Where the played character was after the last two updates, and how far into the next update this frame is, so the picture draws it

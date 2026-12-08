@@ -52,6 +52,14 @@ impl GoldenRuns {
 		Some(results)
 	}
 
+	/// Every line of the newest golden run of this name (the rows of a probe), or none when the run is absent.
+	pub fn latest_rows(run_name: &str) -> Vec<Value> {
+		let dir = repository_root().join(".local/golden/sim").join(run_name);
+		newest_run(&dir)
+			.and_then(|run| read_json_lines(&run.join("out.jsonl")))
+			.unwrap_or_default()
+	}
+
 	/// The experience boosts of every profession, from the newest script dump of the install (empty when absent).
 	pub fn profession_boosts() -> ProfessionTable {
 		let dir = repository_root().join(".local/golden/scripts_dump");

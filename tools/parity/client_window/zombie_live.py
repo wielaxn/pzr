@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Window run of the zombie testbed in the live game (task ZOMBIE-TESTBED-LIVE): the game behind the menu's Play started with `-debug`, a zombie placed near the
+"""Window run of the zombie testbed in the live game (task ZOMBIE-TESTBED-LIVE): the game behind the menu's Play started with `-debug` and the sandbox option `Zombies` at none, a zombie placed near the
 player by the tester's command file, hit by a debug call, and the pictures of the real window at zoom 1, 0.75 and 0.5.
 
     python3 tools/parity/client_window/zombie_live.py [--out DIR] [--profile release|dev] [--adapter-name TEXT] [--software] [--levels 100,75,50] [--no-debug]
@@ -21,6 +21,8 @@ moves toward the player by at least MIN_WALK_PIXELS pixels). `--attack` places a
 walking up, attacking and attacking again; the checks are `attack_seen` (the zombie is drawn) and `attack_moves` (in contact, the pictures differ round the zombie by at least MIN_POSE_PIXELS pixels from one
 picture to the next in at least ATTACK_POSE_PAIRS pairs: the attack and the bite are played, where a zombie that does not attack stands still). `--cost none|one` takes no pictures: it walks the player back and forth for COST_SECONDS at zoom 1 with no zombie or with one placed beside the player, and prints the
 mean time of the client's compose step (the report's `draw_seconds` over `pictures_composed`), the one number of what a zombie costs a frame.
+`--layers` places zombies dressed from a pinned list (`worn=`, D1560; BUG-CLOTHING-OVERLAP-FIX) and takes one picture of each at zoom 100 (`layers_<case>.png`): a jumper and a hoodie under a
+jacket, the jacket and the jumper alone, the tints of the stock's pinned-state picture; a look at whether the covered garment shows inside the outer one.
 `--no-debug` starts the game without `-debug`: it only checks that the same command file changes nothing (the picture equals the empty one).
 Exit status 0: every check passed; 1: a check failed; 3: blocked.
 """
@@ -135,6 +137,27 @@ def one_level(env, cache, log_path, client, out, level, zombie_file, result, deb
     checks[f"cleared_{level}"] = note["cleared_pixels_outside_player"] <= MAX_NOISE_PIXELS
 
 
+LAYER_CASES = {
+    "jumper_jacket": "Base.Jumper_VNeck#0.9:0.25:0.25,Base.Jacket_WhiteTINT#0.25:0.35:0.7",
+    "jacket": "Base.Jacket_WhiteTINT#0.25:0.35:0.7",
+    "hoodie_jacket": "Base.HoodieDOWN_WhiteTINT#0.9:0.25:0.25,Base.Jacket_WhiteTINT#0.25:0.35:0.7",
+    "jumper": "Base.Jumper_VNeck#0.9:0.25:0.25",
+}
+
+
+def layers_run(env, cache, log_path, client, out, zombie_file, result):
+    """One zombie at a time, dressed from a pinned list and facing the player: its picture, then `clear`."""
+    pz.go_to_level(env, cache, log_path, client, 100)
+    time.sleep(SETTLE_S)
+    for name, worn in LAYER_CASES.items():
+        zombie_command(zombie_file, f"place {PLACE_AT[0]} {PLACE_AT[1]} health=3 worn={worn}")
+        time.sleep(SETTLE_S + 1.0)
+        shoot(env, out, f"layers_{name}")
+        zombie_command(zombie_file, "clear")
+        time.sleep(SETTLE_S)
+    result["checks"]["layers_taken"] = all((out / f"layers_{name}.png").exists() for name in LAYER_CASES)
+
+
 def changed_middle(first, second, outside):
     """The middle (x, y) of the pixels that differ by more than CHANGE_LEVEL grey levels, not counting the pixels inside `outside`; None when too few differ."""
     from PIL import Image, ImageChops, ImageDraw
@@ -225,7 +248,10 @@ def run_steps(env, cache, log_path, client, out, args, zombie_file, result):
     pz.click(env, CHARACTER_WINDOW_CLOSE, 1)
     time.sleep(SETTLE_S)
     result["levels"] = {}
-    if args.attack:
+    if args.layers:
+        layers_run(env, cache, log_path, client, out, zombie_file, result)
+        levels = []
+    elif args.attack:
         attack_run(env, cache, log_path, client, out, zombie_file, result)
         levels = []
     elif args.walk:
@@ -252,6 +278,7 @@ def main():
     parser.add_argument("--cost", choices=["none", "one"], help="measure the compose step with no zombie or one, instead of taking pictures")
     parser.add_argument("--walk", action="store_true", help="place an active zombie and take pictures of it walking to the player, instead of the stagger and lying pictures")
     parser.add_argument("--attack", action="store_true", help="place an active zombie that attacks and take pictures of it walking up, attacking and biting")
+    parser.add_argument("--layers", action="store_true", help="place zombies dressed from pinned lists (worn=) and take their pictures")
     parser.add_argument("--no-debug", action="store_true", help="start without -debug: the command file must change nothing")
     parser.add_argument("--no-lock", action="store_true")
     args = parser.parse_args()

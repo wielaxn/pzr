@@ -49,6 +49,7 @@ pub fn input_for(
 			sneak_pressed: now.sneak != before.sneak,
 			interact: now.interact,
 			interact_shift: now.run,
+			shove_pressed: false,
 		},
 		elapsed: ONE_UPDATE,
 		camera: CameraFacts {

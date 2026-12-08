@@ -98,6 +98,11 @@ pz-video = { path = "../../plugins/runtime/video" }
 name = "pz-client"
 path = "src/main.rs"
 
+# The engine side of the comparison of the moodle panel with the stock's captures (task DANGER-6): the panel painted offscreen for given moodle levels.
+[[example]]
+name = "moodle_panel_picture"
+path = "examples/moodle_panel_picture.rs"
+
 # The engine side of the harness `ui_draw`: the probe scripts of the oracle run on the client Lua, every frame painted, `P.shot` written as PNG.
 [[example]]
 name = "ui_draw_probe"

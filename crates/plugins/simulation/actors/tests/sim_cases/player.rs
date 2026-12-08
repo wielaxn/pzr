@@ -3,7 +3,13 @@
 
 use std::collections::BTreeMap;
 
+use pz_actors::body_health::body_state::BodyHealth;
+use pz_actors::body_health::pain_statistic::update_pain;
+use pz_actors::body_health::update::{UpdateInputs, illness_is_worse_than_infection, update_body_health};
+use pz_actors::body_parts::Injuries;
 use pz_actors::body_rates::{BodyConditions, SleepRules, StatsDecrease, update_body_stats_with};
+use pz_actors::extra_stats::{ExtraStat, ExtraStats};
+use pz_core::WorldRng;
 use pz_actors::carrying::{max_carry_weight, moodle_weight_reduction, strength_weight_modifier};
 use pz_actors::experience::{
 	BoostContext, Experience, ProfessionBoosts, SandboxExperienceMultipliers,
@@ -32,7 +38,19 @@ pub struct ScenarioPlayer {
 	max_weight: i32,
 	/// The weight the moodles took off at the last update (S1 uses the previous update's levels).
 	last_moodle_reduction: i32,
+	pub injuries: Injuries,
+	pub body: BodyHealth,
+	pub extra: ExtraStats,
+	/// The character's health reached 0 (injury-medicine P3).
+	pub dead: bool,
+	/// The draws of the update (a wound's infection setting in); the cases are deterministic apart from those.
+	rng: WorldRng,
 }
+
+/// The draws of a case come from this seed.
+const CASE_SEED: u64 = 1;
+/// The stock `WoundInfectionFactor`.
+const DEFAULT_WOUND_INFECTION_FACTOR: f32 = 1.0;
 
 impl ScenarioPlayer {
 	pub fn new(
@@ -51,6 +69,11 @@ impl ScenarioPlayer {
 			level_overrides: BTreeMap::new(),
 			max_weight: max_carry_weight(0, 0, DEFAULT_CARRY_FACTOR),
 			last_moodle_reduction: 0,
+			injuries: Injuries::new(),
+			body: BodyHealth::default(),
+			extra: ExtraStats::new(),
+			dead: false,
+			rng: WorldRng::from_seed(CASE_SEED),
 		}
 	}
 
@@ -64,7 +87,34 @@ impl ScenarioPlayer {
 		);
 		self.moodles.refresh(&self.stats);
 		self.last_moodle_reduction = moodle_weight_reduction(&self.moodles);
+		self.update_health();
 		update_body_stats_with(&mut self.stats, self.traits, &self.conditions, &self.rates);
+		self.update_injury_pain();
+	}
+
+	/// The Characters stage's body update, with the stock's quiet conditions: awake, no heavy load, no poison.
+	fn update_health(&mut self) {
+		let inputs = UpdateInputs {
+			multiplier: f64::from(self.conditions.multiplier),
+			asleep: false,
+			heavy_load_hit: false,
+			poison: self.extra.get(ExtraStat::Poison),
+			illness_is_worse_than_infection: illness_is_worse_than_infection(
+				&self.extra,
+				&self.injuries,
+				DEFAULT_WOUND_INFECTION_FACTOR,
+			),
+		};
+		let rng = &mut self.rng;
+		update_body_health(&mut self.injuries, &mut self.body, &mut self.moodles, &inputs, &mut || rng.unit_f64());
+		self.dead |= self.body.overall <= 0.0;
+	}
+
+	/// The Movement stage's part of the update: the added pain falls, then the Pain statistic follows.
+	fn update_injury_pain(&mut self) {
+		self.injuries.raise_short_deep_wounds();
+		self.injuries.decay_added_pain(self.conditions.multiplier);
+		update_pain(&self.injuries, &mut self.extra, &mut self.moodles, self.body.updates);
 	}
 
 	pub fn perk_level(

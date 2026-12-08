@@ -6,7 +6,10 @@ use pz_data_items::items::KeyValue;
 use pz_lua::{Exception, Return};
 
 use crate::support::builder::{ClassBuilder, Ctx};
+use crate::support::client::class_constants::identifier_of;
+use crate::support::host::fail;
 use crate::support::item_script_value_members::script_key_value;
+use crate::support::params::class;
 
 /// `MaxAngle` is carried by no weapon script: every weapon reads the cosine 1 (spec WI4).
 const MAX_ANGLE: f32 = 1.0;
@@ -104,7 +107,34 @@ pub fn weapon_script_members(b: ClassBuilder) -> ClassBuilder {
 		b.method(member, &[], "String", move |c| word_of(c, key, default))
 	});
 	b.method("getMaxAngle", &[], "float", |_| Ok(Return::Float(MAX_ANGLE)))
+		.method("isOfWeaponCategory", &[class("WeaponCategory")], "boolean", |c| {
+			let constant = c.value_arg(0).ok_or_else(|| fail("argument 1 is not a weapon category"))?;
+			let wanted = identifier_of(c.lua(), &constant)
+				.ok_or_else(|| fail("the weapon category has no name"))?;
+			Ok(Return::Bool(category_names(c)?.contains(&category_key(&wanted))))
+		})
 }
+
+/// The categories the script names, each as its [`category_key`].
+fn category_names(c: &Ctx<'_, '_>) -> Result<Vec<String>, Exception> {
+	Ok(category_keys(script_key_value(c, "categories")?.as_ref()))
+}
+
+/// The categories a script's `Categories` value lists, each as its [`category_key`].
+pub fn category_keys(value: Option<&KeyValue>) -> Vec<String> {
+	match value {
+		Some(KeyValue::IdentifierSet(set)) => set.iter().map(|name| category_key(name)).collect(),
+		Some(KeyValue::Identifier(name) | KeyValue::Text(name)) => vec![category_key(name)],
+		_ => Vec::new(),
+	}
+}
+
+/// A weapon category compared without its namespace, its case and its underscores (`LONG_BLADE` and `base:longblade` are one).
+pub fn category_key(name: &str) -> String {
+	let path = name.split_once(':').map_or(name, |(_, path)| path);
+	path.chars().filter(|letter| *letter != '_').flat_map(char::to_lowercase).collect()
+}
+
 
 fn number_of(
 	c: &Ctx<'_, '_>,
@@ -139,4 +169,28 @@ fn word_of(
 		_ => default.map(str::to_owned),
 	};
 	Ok(word.map_or(Return::Null, Return::Text))
+}
+
+#[cfg(test)]
+mod tests {
+	use pz_data_items::items::KeyValue;
+
+	use super::{category_key, category_keys};
+
+	#[test]
+	fn a_category_is_compared_by_its_bare_lower_case_name() {
+		assert_eq!(category_key("LONG_BLADE"), "longblade");
+		assert_eq!(category_key("base:longblade"), "longblade");
+		assert_eq!(category_key("Base:Blunt"), "blunt");
+	}
+
+	// ledger: weapon.melee.xp.001
+	#[test]
+	fn the_categories_of_a_script_are_listed_whatever_the_value_kind() {
+		let both = KeyValue::IdentifierSet(vec!["base:improvised".to_owned(), "base:spear".to_owned()]);
+		assert_eq!(category_keys(Some(&both)), vec!["improvised", "spear"]);
+		let one = KeyValue::Identifier("base:blunt".to_owned());
+		assert_eq!(category_keys(Some(&one)), vec!["blunt"]);
+		assert!(category_keys(None).is_empty());
+	}
 }

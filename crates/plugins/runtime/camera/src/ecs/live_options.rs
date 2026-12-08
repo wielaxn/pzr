@@ -15,7 +15,7 @@ use crate::types::key_bindings::KeyBindings;
 #[derive(Debug, Clone)]
 pub struct BoundClientKeys(pub KeyBindings);
 
-/// Brings a camera that is running to `new` options. A change of the list gives the zoom back its neutral level (Z1); an option that did not change
+/// Brings a camera that is running to `new` options. A change of the list's levels gives the zoom back its neutral level (Z1); an option that did not change
 /// leaves the zoom where it is. A list text that is not a list keeps the list the camera had.
 pub fn follow_camera_options(resources: &Resources, new: &CameraOptions) {
 	let Some(mut held) = resources.write::<CameraOptions>() else {
@@ -26,9 +26,7 @@ pub fn follow_camera_options(resources: &Resources, new: &CameraOptions) {
 	let Some(mut zoom) = resources.write::<ZoomState>() else {
 		return;
 	};
-	if old.zoom_levels_text != new.zoom_levels_text
-		&& let Ok(list) = ZoomList::from_option_text(&new.zoom_levels_text)
-	{
+	if let Some(list) = changed_list(&old.zoom_levels_text, &new.zoom_levels_text) {
 		zoom.replace_list(list);
 	}
 	if old.zoom_enabled != new.zoom_enabled {
@@ -37,6 +35,14 @@ pub fn follow_camera_options(resources: &Resources, new: &CameraOptions) {
 	if old.auto_zoom != new.auto_zoom {
 		zoom.set_automatic(new.auto_zoom);
 	}
+}
+
+/// The list the new text makes when it is another list than the old text made. An options screen writes the list it shows in its own order and without the
+/// level that is always there, so a text of other spelling that makes the same levels is no change of the list.
+// pzr:dev D1576 a list text that makes the same levels as the old one (another order, the always-present 100 written or left out) leaves the zoom where it is
+fn changed_list(old: &str, new: &str) -> Option<ZoomList> {
+	let list = ZoomList::from_option_text(new).ok()?;
+	(ZoomList::from_option_text(old).ok().as_ref() != Some(&list)).then_some(list)
 }
 
 /// Rebinds the client's key actions while the program runs (the options screen's key bindings changed): the keys of the old bindings are taken
@@ -139,6 +145,32 @@ mod tests {
 		let other = CameraOptions {
 			zoom_levels_text: "50;200".to_owned(),
 			..same
+		};
+		follow_camera_options(&resources, &other);
+		assert_eq!(resources.read::<ZoomState>().expect("held").target(), 1.0);
+	}
+
+	// ledger: camera.zoom.reapply.001
+	#[test]
+	fn a_text_of_another_spelling_that_makes_the_same_levels_leaves_the_zoom() {
+		let fresh = CameraOptions {
+			zoom_levels_text: "50;75;125;150;175;200".to_owned(),
+			..CameraOptions::default()
+		};
+		let resources = resources_with(&fresh);
+		resources.write::<ZoomState>().expect("held").scroll(1);
+		let moved = resources.read::<ZoomState>().expect("held").target();
+		for spelling in ["200;175;150;125;75;50", "50;75;100;125;150;175;200", "200;175;150;125;100;75;50"] {
+			let again = CameraOptions {
+				zoom_levels_text: spelling.to_owned(),
+				..fresh.clone()
+			};
+			follow_camera_options(&resources, &again);
+			assert_eq!(resources.read::<ZoomState>().expect("held").target(), moved, "{spelling}");
+		}
+		let other = CameraOptions {
+			zoom_levels_text: "200;175;150;125;75".to_owned(),
+			..fresh
 		};
 		follow_camera_options(&resources, &other);
 		assert_eq!(resources.read::<ZoomState>().expect("held").target(), 1.0);

@@ -218,7 +218,7 @@ const EXTRA_STATS: [(&str, ExtraStat); 11] = [
 	("ZOMBIE_INFECTION", ExtraStat::ZombieInfection),
 ];
 
-const MOODLES: [(&str, MoodleType); 13] = [
+const MOODLES: [(&str, MoodleType); 19] = [
 	("HUNGRY", MoodleType::Hungry),
 	("THIRST", MoodleType::Thirst),
 	("TIRED", MoodleType::Tired),
@@ -232,6 +232,12 @@ const MOODLES: [(&str, MoodleType); 13] = [
 	("ANGRY", MoodleType::Angry),
 	("ENDURANCE", MoodleType::Endurance),
 	("HEAVY_LOAD", MoodleType::HeavyLoad),
+	("BLEEDING", MoodleType::Bleeding),
+	("INJURED", MoodleType::Injured),
+	("PAIN", MoodleType::Pain),
+	("DEAD", MoodleType::Dead),
+	("ZOMBIE", MoodleType::Zombie),
+	("FOOD_EATEN", MoodleType::FoodEaten),
 ];
 
 const TRAITS: [(&str, Trait); 13] = [

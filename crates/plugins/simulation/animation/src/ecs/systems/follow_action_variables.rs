@@ -7,11 +7,12 @@ use pz_entities::Query;
 use crate::ecs::components::animation_variables::AnimationVariables;
 use crate::types::VariableValue;
 
-/// A variable the Lua set as text or as a flag, as the animation's own value.
+/// A variable the Lua set as text, a flag or a number, as the animation's own value.
 fn animation_value(value: ScriptVariable) -> VariableValue {
 	match value {
 		ScriptVariable::Text(text) => VariableValue::Text(text),
 		ScriptVariable::Flag(flag) => VariableValue::Flag(flag),
+		ScriptVariable::Number(number) => VariableValue::Number(number),
 	}
 }
 

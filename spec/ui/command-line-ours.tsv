@@ -120,3 +120,9 @@ server	(deleted)	--port N		delete	-port N	deleted the day -port works
 server	(deleted)	--cache-dir DIR		delete	-cachedir=<path>	deleted the day -cachedir= works
 server	(deleted)	--servername NAME		delete	-servername NAME	deleted the day -servername works
 server	(generated)	--help and --version		both layers		as the client's
+client	record			holder		stays: the normal start with the input recorder on (D1558)
+client	record	--out FOLDER		holder		stays with record
+client	replay RECORDING			holder		stays: plays a recording again with no window (D1559)
+client	replay RECORDING	--frame-times recorded|fixed		holder		stays with replay
+client	replay RECORDING	--realtime		holder		stays with replay
+client	replay RECORDING	--work FOLDER		holder		stays with replay

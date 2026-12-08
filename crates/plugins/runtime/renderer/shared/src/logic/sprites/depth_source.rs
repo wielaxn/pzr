@@ -6,7 +6,8 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use pz_assets::{
-	DEPTH_CELL_HEIGHT, DEPTH_CELL_WIDTH, DepthWindow, decode_depth_windows, depth_picture_size,
+	DEPTH_CELL_HEIGHT, DEPTH_CELL_WIDTH, DepthPixels, DepthWindow, decode_depth_windows,
+	depth_picture_size,
 };
 
 const ASSIGNMENTS_FILE: &str = "media/tileDepthTextureAssignments.txt";
@@ -67,6 +68,25 @@ pub struct DepthWish<'a> {
 	pub frame: (i32, i32),
 }
 
+/// The depth of a sprite's pixels: a level for each, and the pixels drawn at level 0 (level 0 alone means "not drawn").
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SpriteDepth {
+	pub levels: Vec<u8>,
+	pub drawn_at_zero: Vec<u32>,
+}
+
+impl SpriteDepth {
+	/// The depth of a window's pixels; `None` when it draws no pixel.
+	fn of_pixels(pixels: DepthPixels) -> Option<SpriteDepth> {
+		let draws_something =
+			!pixels.drawn_at_zero.is_empty() || pixels.levels.iter().any(|&level| level > 0);
+		draws_something.then_some(SpriteDepth {
+			levels: pixels.levels,
+			drawn_at_zero: pixels.drawn_at_zero,
+		})
+	}
+}
+
 /// The depth pictures of an install. A picture is read and decoded when sprites of its tileset ask for depth, only as far as the cells
 /// asked for, and dropped at once: what stays in memory is each sprite's own levels.
 // pzr:opt D390 a depth picture is decoded only as far as the cells asked for and dropped, not kept whole (276 render_scene shots byte for byte equal)
@@ -84,16 +104,16 @@ impl DepthSheets {
 		}
 	}
 
-	/// The depth levels of each wish, in the wishes' order: for each pixel of a trimmed sprite image the level in the cell of the depth
-	/// source sprite, at the pixel's place in the untrimmed frame. `None` when the source has no depth picture or
-	/// cell, when the frame is not the default 128 by 256 one, or when the cell holds no depth at all: the bare
+	/// The depth of each wish, in the wishes' order: for each pixel of a trimmed sprite image the level in the cell of the depth
+	/// source sprite, at the pixel's place in the untrimmed frame, and the pixels drawn at level 0. `None` when the source has no depth picture or
+	/// cell, when the frame is not the default 128 by 256 one, or when the cell draws no pixel at all: the bare
 	/// winter bush sprites (`f_bushes_1_0` to `_63`) have such an empty cell and the stock draws them anyway
 	/// (spec render.erosion.*, `spec/render/erosion.md`; question R-flat of draw-order.md).
-	pub fn levels_for(
+	pub fn depths_for(
 		&mut self,
 		wishes: &[DepthWish<'_>],
-	) -> Vec<Option<Vec<u8>>> {
-		let mut answers: Vec<Option<Vec<u8>>> = vec![None; wishes.len()];
+	) -> Vec<Option<SpriteDepth>> {
+		let mut answers: Vec<Option<SpriteDepth>> = vec![None; wishes.len()];
 		let mut by_tileset: BTreeMap<&str, Vec<(usize, u32)>> = BTreeMap::new();
 		for (at, wish) in wishes.iter().enumerate() {
 			if wish.frame != (DEPTH_CELL_WIDTH as i32, DEPTH_CELL_HEIGHT as i32) {
@@ -115,7 +135,7 @@ impl DepthSheets {
 		tileset: &str,
 		asked: &[(usize, u32)],
 		wishes: &[DepthWish<'_>],
-		answers: &mut [Option<Vec<u8>>],
+		answers: &mut [Option<SpriteDepth>],
 	) {
 		if self.unusable.contains(tileset) {
 			return;
@@ -136,12 +156,12 @@ impl DepthSheets {
 			})
 			.collect();
 		let windows: Vec<DepthWindow> = placed.iter().map(|(_, window)| *window).collect();
-		let Ok(levels) = decode_depth_windows(&bytes, &windows) else {
+		let Ok(pixels) = decode_depth_windows(&bytes, &windows) else {
 			self.unusable.insert(tileset.to_owned());
 			return;
 		};
-		for ((at, _), levels) in placed.into_iter().zip(levels) {
-			answers[at] = levels.iter().any(|&level| level > 0).then_some(levels);
+		for ((at, _), pixels) in placed.into_iter().zip(pixels) {
+			answers[at] = SpriteDepth::of_pixels(pixels);
 		}
 	}
 }
@@ -201,7 +221,7 @@ mod tests {
 			size: (2, 2),
 			frame: (128, 256),
 		};
-		assert_eq!(sheets.levels_for(&[wish]), vec![None]);
+		assert_eq!(sheets.depths_for(&[wish]), vec![None]);
 		assert!(sheets.unusable.contains("nowhere"));
 	}
 
@@ -214,8 +234,29 @@ mod tests {
 			size: (2, 2),
 			frame: (64, 64),
 		};
-		assert_eq!(sheets.levels_for(&[wish]), vec![None]);
+		assert_eq!(sheets.depths_for(&[wish]), vec![None]);
 		assert!(sheets.unusable.is_empty());
+	}
+
+	// ledger: render.order.depth.002
+	#[test]
+	fn a_cell_that_draws_only_level_zero_still_has_depth() {
+		let only_zero = DepthPixels {
+			levels: vec![0, 0],
+			drawn_at_zero: vec![1],
+		};
+		assert_eq!(
+			SpriteDepth::of_pixels(only_zero),
+			Some(SpriteDepth {
+				levels: vec![0, 0],
+				drawn_at_zero: vec![1]
+			})
+		);
+		let nothing = DepthPixels {
+			levels: vec![0, 0],
+			drawn_at_zero: Vec::new(),
+		};
+		assert_eq!(SpriteDepth::of_pixels(nothing), None);
 	}
 
 	#[test]

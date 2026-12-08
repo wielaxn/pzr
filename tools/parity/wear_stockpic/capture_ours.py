@@ -37,6 +37,9 @@ SETTLE_S = 2.5          # after a change: the body is dressed again within a few
 SAME_GAME = ["--set", rc.PINNED_RANDOM_SEED, "--set", "number.extra-fixed-hour-of-day=12"]
 NO_BODY = ["--set", "extra-3d-character=false", "--set", "extra-placeholder-character=false", *SAME_GAME]
 # the scenes without keys first: a key turns the body by walking one step, so the picture without the body (nobody.png) fits only the scenes before the first key
+# the overlap scenes (BUG-CLOTHING-OVERLAP-STOCK; no zombie scene: our zombie place command takes no worn list yet), the ones with keys last; `--layers` takes them
+LAYER_SCENES = ["r_wear_layers_" + n for n in ("shirt_jacket", "jumper_jacket", "jumper_jacket_f", "jumper_round_jacket", "hoodie_jacket", "pants_jacket", "shorts_jacket", "tshirt_shirt_jacket",
+                                               "hat", "hat_jacket", "fanny", "gloves", "holster_ankle", "holster_shoulder", "bag", "bag_NW")]
 DEFAULT_SCENES = ["r_wear_jacket", "r_wear_trousers", "r_wear_shirt", "r_wear_hat", "r_wear_stack", "r_wear_jacket_NW", "r_wear_jacket_SW", "r_wear_jacket_NE"]
 
 
@@ -121,7 +124,7 @@ def capture_scenes(args, scenes, out):
             taken += 1
             done(log_path, taken, client)
             for phase in scene["phases"]:
-                if phase.get("player") == "hidden":
+                if phase.get("player") == "hidden" or repeat_of(phase) > args.repeats:
                     continue
                 for item in phase.get("takeoff", []):
                     command(cache, f"off {item}")
@@ -131,11 +134,22 @@ def capture_scenes(args, scenes, out):
                     command(cache, f"put {item}")
                     taken += 1
                     done(log_path, taken, client)
+                for act in phase.get("acts", []):
+                    if act["kind"] in ("attach", "detach"):
+                        command(cache, f"attach {act['arg'].replace(' ', '_')}" if act["kind"] == "attach" else "detach")
+                        taken += 1
+                        done(log_path, taken, client)
                 time.sleep(SETTLE_S)
                 lg.screenshot(env, out / f"{name}__{phase['name']}.png")
                 print(f"{name}__{phase['name']}", flush=True)
     finally:
         stop(display, client, scratch, out)
+
+
+def repeat_of(phase):
+    """The number of the repeat a phase belongs to (`label_2` is the second): 1 for a phase without one."""
+    tail = phase["name"].rsplit("_", 1)[-1]
+    return int(tail) if tail.isdigit() else 1
 
 
 def tap(env, keys, hold_s):
@@ -176,6 +190,8 @@ def capture_nobody(args, out):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--scene", action="append")
+    parser.add_argument("--repeats", type=int, default=3, help="the repeats of a scene's cycle to take (the stock scenes repeat each three times; two give a state two shots, which the leak tool needs)")
+    parser.add_argument("--layers", action="store_true", help="the r_wear_layers_* scenes (the stock's pictures of overlapping clothes) instead of the default scenes")
     parser.add_argument("--out", default=str(ROOT / ".local" / "engine" / "wear_stockpic"))
     parser.add_argument("--binary", default=str(ROOT / "crates" / "target" / "release" / "pz-client"))
     parser.add_argument("--zoom-presses", type=int, default=2, help="presses of the zoom-in key (the stock scenes are at zoom 0.5)")
@@ -193,7 +209,7 @@ def main():
     copy = out / "pz-client"
     shutil.copy2(args.binary, copy)
     args.binary = copy
-    scenes = [(n, json.loads((SCENE_DIR / f"{n}.json").read_text())) for n in (args.scene or DEFAULT_SCENES)]
+    scenes = [(n, json.loads((SCENE_DIR / f"{n}.json").read_text())) for n in (args.scene or (LAYER_SCENES if args.layers else DEFAULT_SCENES))]
     lock = open(ROOT / ".local" / "client.lock", "a")
     deadline = time.time() + lg.LOCK_WAIT_S
     while True:

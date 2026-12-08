@@ -51,12 +51,18 @@ fn held_weapon(
 	Ok(item)
 }
 
+/// The level a firearm reads whatever the Aiming skill (measured, player-danger P1.2: a pistol reads 0 at every level).
+const FIREARM_WEAPON_LEVEL: u8 = 0;
+
 /// `getWeaponLevel`: the level the character reads for the weapon in the primary hand (C2 item 2).
 pub fn held_weapon_level(
 	items: &ItemStore,
 	fighter: &Fighter<'_>,
 ) -> Result<u8, CharacterCallError> {
 	let script = weapon_script(items, held_weapon(items, fighter)?)?;
+	if script.ranged {
+		return Ok(FIREARM_WEAPON_LEVEL);
+	}
 	let skill = fighter.skills.level(perk_of_weapon_skill(script.skill));
 	Ok(weapon_level(script.skill, skill))
 }

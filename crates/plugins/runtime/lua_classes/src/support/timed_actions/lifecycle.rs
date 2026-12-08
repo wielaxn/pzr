@@ -7,7 +7,7 @@ use pz_entities::hecs::Entity;
 use pz_lua::Exception;
 
 use super::animation::stop_timed_action_anim;
-use super::callbacks::{is_valid, lets_start, notify};
+use super::callbacks::{is_valid, lets_start, notify, notify_event};
 use super::stack::{actions_of, head_of, set_actions};
 use crate::support::host::Host;
 
@@ -75,6 +75,19 @@ pub fn update_character(
 	}
 	let ending = ending_of(host.timed_actions().action(id), valid);
 	end_action(host, character, id, ending)
+}
+
+/// An animation event of the character reaches the action that runs, started or not (TA13).
+pub fn deliver_event(
+	host: &Host,
+	character: Entity,
+	event: &str,
+	parameter: &str,
+) -> Result<(), Exception> {
+	if let Some(id) = head_of(host, character)? {
+		notify_event(host, id, event, parameter);
+	}
+	Ok(())
 }
 
 /// An action that has not finished and is not forced to end has its time counted and its `update` called.

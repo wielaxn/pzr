@@ -2,13 +2,15 @@
 //! sim/timed-actions.md TA53).
 
 use pz_entities::hecs::Entity;
-use pz_items::food::RottenDose;
+use pz_items::food::{Bite, RottenDose};
 use pz_items::inventory::{HandChange, ItemId};
 use pz_items::reading::ReadingEffects;
 
 use super::{CharacterHost, HostError};
 use crate::ecs::components::known_traits::KnownTraits;
 use crate::ecs::components::nutrition::Nutrition;
+use crate::logic::body_health::body_state::BodyHealth;
+use crate::logic::body_health::food_eaten_timer::food_eaten_timer;
 use crate::logic::drinking::{Drinker, StomachTraits};
 use crate::logic::eating::Eater;
 use crate::logic::extra_stats::ExtraStats;
@@ -44,7 +46,9 @@ impl CharacterHost {
 			_ => RottenDose::Light,
 		};
 		let is_smoker = self.part::<KnownTraits>(character)?.has(SMOKER_TRAIT);
+		let food_type = self.items().item(food).full_type().to_owned();
 		let mut stats = self.runner.world.get::<&mut BodyStats>(character)?;
+		let hunger_before_eating = f64::from(stats.get(Stat::Hunger));
 		let mut extra = self.runner.world.get::<&mut ExtraStats>(character)?;
 		let mut nutrition = self.runner.world.get::<&mut Nutrition>(character)?;
 		Eater {
@@ -55,7 +59,23 @@ impl CharacterHost {
 		}
 		.eat(&bite, dose);
 		drop((stats, extra, nutrition));
+		self.set_food_eaten_timer(character, &food_type, &bite, hunger_before_eating)?;
 		Ok(self.finish_if_eaten_up(food, bite.share))
+	}
+
+	/// DG11 (6): a meal eaten at Hunger 0 starts the Food Eaten timer of the body.
+	fn set_food_eaten_timer(
+		&mut self,
+		character: Entity,
+		food_type: &str,
+		bite: &Bite,
+		hunger_before_eating: f64,
+	) -> Result<(), HostError> {
+		let Some(timer) = food_eaten_timer(food_type, bite, hunger_before_eating) else {
+			return Ok(());
+		};
+		self.runner.world.get::<&mut BodyHealth>(character)?.food_eaten_timer = timer;
+		Ok(())
 	}
 
 	// pzr:dev D419 a food eaten up leaves nothing behind: the empty container some foods leave is not made

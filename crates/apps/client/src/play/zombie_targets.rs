@@ -1,17 +1,16 @@
-//! The zombies a tester puts in a debug game as targets: a file the tester drops asks for zombies near the player, for hits by numbers, or for the zombies to
-//! go; the zombies the simulation holds are listed for the window to draw.
+//! The zombies of a game as the window draws them, and the commands a tester gives the zombies of a debug game: a file the tester drops asks for zombies near
+//! the player, for hits by numbers, or for the zombies to go.
 //!
-//! Only a game started with `-debug` has this (the game's zombie plugins and the testbed are added to its session then, `ClientGame::start`).
+//! Every game with a window lists its zombies for the picture; only a game started with `-debug` takes the commands.
 
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use pz_actors::{LocalPlayer, ZombieKind};
+use pz_actors::{LocalPlayer, ZombieClothes, ZombieDressing, ZombieKind};
 use pz_actors::placement::{Facing, Position};
 use pz_animation::{AnimationPose, ClipStore};
 use pz_entities::Resources;
 use pz_entities::hecs::{Entity, World};
-use pz_lua_api::LuaHost;
 use pz_render_shared::character_model::{BodyPose, BodySex, Skeleton};
 use pz_render_shared::projection::FollowedPosition;
 use pz_render_shared::types::other_body::OtherBody;
@@ -22,7 +21,7 @@ use pz_zombies::logic::population::ZombieLook;
 
 use crate::play::body_visibility;
 use crate::play::zombie_commands::{PlaceSpec, Target, ZombieCommand, parse_commands};
-use crate::play::zombie_look::ZombieDresser;
+use crate::play::zombie_look::ZombieLooks;
 
 /// The environment variable that names the file a tester drops to give the zombies a command (`zombie_commands`).
 // pzr:ext D1511 a tester gives a debug game commands (place a zombie, hit it by numbers, take them away) by dropping the file named by PZR_GAME_ZOMBIE_FILE; the original has no such hook (its debug horde tools are Lua windows)
@@ -31,24 +30,26 @@ pub const ZOMBIE_COMMAND_VARIABLE: &str = "PZR_GAME_ZOMBIE_FILE";
 /// What a debug game holds to place, hit and show zombies.
 pub struct ZombieTargets {
 	file: Option<PathBuf>,
-	dresser: Option<ZombieDresser>,
+	takes_commands: bool,
+	looks: Option<ZombieLooks>,
 	/// The clip store's skeleton, copied once for the poses handed to the renderer.
 	skeleton: Option<Arc<Skeleton>>,
 }
 
 impl ZombieTargets {
-	/// The targets of a game whose Lua is `lua`: the file the environment names, and what dresses a zombie (without it, the zombies are drawn as plain bodies
-	/// with a warning).
+	/// The zombies of a game: the pictures their bodies are composed from (without them, the zombies are drawn as plain bodies with a warning), and, when the
+	/// game takes `commands`, the file the environment names.
 	pub fn new(
-		lua: &LuaHost,
 		install: &std::path::Path,
+		commands: bool,
 	) -> ZombieTargets {
-		let dresser = ZombieDresser::new(lua, install)
+		let looks = ZombieLooks::new(install)
 			.map_err(|why| eprintln!("WARNING: the zombies are not dressed: {why}"))
 			.ok();
 		ZombieTargets {
-			file: std::env::var_os(ZOMBIE_COMMAND_VARIABLE).map(PathBuf::from),
-			dresser,
+			file: commands.then(|| std::env::var_os(ZOMBIE_COMMAND_VARIABLE)).flatten().map(PathBuf::from),
+			takes_commands: commands,
+			looks,
 			skeleton: None,
 		}
 	}
@@ -67,6 +68,11 @@ impl ZombieTargets {
 		let text = std::fs::read_to_string(file).unwrap_or_default();
 		let _ = std::fs::remove_file(file);
 		self.run_commands(&text, resources, player, player_at);
+	}
+
+	/// Whether the game takes a tester's commands: a game started with `-debug`.
+	pub fn takes_commands(&self) -> bool {
+		self.takes_commands
 	}
 
 	/// Carries out the commands of `text` (the lines of the file; see `zombie_commands`).
@@ -104,11 +110,13 @@ impl ZombieTargets {
 			&ZombieLook,
 			&ZombieSkin,
 			Option<&AnimationPose>,
+			Option<&ZombieClothes>,
 		)>();
+		let dressing = resources.read::<ZombieDressing>().map(|dressing| dressing.clone());
 		let mut viewers = world.query::<(&SightField, &Position, &LocalPlayer)>();
 		let viewer = viewers.iter().next().map(|(field, position, _)| (field, (position.x, position.y)));
 		let mut bodies = Vec::new();
-		for (_, position, facing, look, skin, pose) in query.iter() {
+		for (_, position, facing, look, skin, pose, clothes) in query.iter() {
 			let shown_to_the_player = viewer.is_none_or(|(field, at)| {
 				body_visibility::is_shown(field, at, (position.x, position.y, position.level))
 			});
@@ -120,9 +128,13 @@ impl ZombieTargets {
 			} else {
 				BodySex::Male
 			};
-			let dressed = self.dresser.as_mut().and_then(|dresser| {
-				dresser.look(&look.outfit.0, look.female, &skin.texture_name(look.female))
-			});
+			let skin_texture = skin.texture_name(look.female);
+			let dressed = match (self.looks.as_mut(), dressing.as_ref(), clothes) {
+				(Some(looks), Some(dressing), Some(clothes)) => {
+					looks.look(dressing, clothes, look.female, &skin_texture)
+				}
+				_ => None,
+			};
 			bodies.push(OtherBody {
 				place: FollowedPosition {
 					x: position.x,
@@ -199,6 +211,7 @@ fn place(
 		None => Facing::along(-dx, -dy),
 	};
 	let mut request = PlacementRequest::new(position, facing, &spec.outfit);
+	request.worn = spec.worn.clone();
 	request.female = spec.female;
 	request.health = spec.health;
 	request.skin_index = spec.skin;
@@ -206,6 +219,7 @@ fn place(
 	request.speed = spec.speed;
 	request.active = spec.active;
 	request.attacks = spec.attacks;
+	request.crawler = spec.crawler;
 	placements.request(request);
 }
 

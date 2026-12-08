@@ -258,6 +258,9 @@ pub const ALLOWED: &[(&str, &[&str])] = &[
 			"pz-vision",
 			"pz-probe-kit",
 			"pz-settings",
+			"pz-nav", // the edges a swing's reach crosses on its way to a tree or a built object
+			// dev only: the melee tests dress the zombies they swing at with the body locations the shipped Lua builds
+			"pz-lua-api",
 		],
 	),
 	// The one registry of the engine's settings: joins the switches, numbers and key actions the owners declare (the renderer, the camera,

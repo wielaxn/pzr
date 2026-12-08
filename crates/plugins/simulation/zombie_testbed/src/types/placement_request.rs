@@ -1,5 +1,6 @@
 //! What a request to place a zombie says.
 
+use pz_actors::looks::dressing::pinned::PinnedGarment;
 use pz_actors::placement::{Facing, Position};
 use pz_zombies::SpeedOption;
 
@@ -11,6 +12,8 @@ pub struct PlacementRequest {
 	pub facing: Facing,
 	/// The outfit it is dressed in (`Generic01`, `Police`).
 	pub outfit: String,
+	/// The garments it wears instead of the outfit's draws, in the order they are put on; `None`: the outfit's draws.
+	pub worn: Option<Vec<PinnedGarment>>,
 	pub female: bool,
 	/// Its health; `None`: the Toughness option's draw (combat-hit and zombie-behaviour B3).
 	pub health: Option<f32>,
@@ -27,6 +30,9 @@ pub struct PlacementRequest {
 	// pzr:ext D1522 an active zombie attacks unless the tester asks for none (the command word `noattack`); a zombie that does not attack closes in and stays in contact; the original has no such switch
 	/// Whether an active zombie attacks. Off, it closes in on the player and stays in contact with no attack, bite or eating.
 	pub attacks: bool,
+	// pzr:ext D1570 the place command can make a zombie a crawler (the word `crawler`), so the weapon work can swing at one on the floor; the original makes a crawler by its crawler option or a flag at the spawn
+	/// Whether the zombie is made a crawler: it moves along the floor (the speed kind of a crawler, whatever the Speed option says).
+	pub crawler: bool,
 }
 
 impl PlacementRequest {
@@ -40,6 +46,7 @@ impl PlacementRequest {
 			position,
 			facing,
 			outfit: outfit.to_owned(),
+			worn: None,
 			female: false,
 			health: None,
 			skin_index: None,
@@ -47,6 +54,7 @@ impl PlacementRequest {
 			speed: None,
 			active: false,
 			attacks: true,
+			crawler: false,
 		}
 	}
 }

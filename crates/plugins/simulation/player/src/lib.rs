@@ -32,6 +32,7 @@ pub use ecs::components::{
 };
 pub use ecs::handoffs::{Aim, Aims, FallReport, FallReports, VaultStart, VaultStarts, WallHits};
 pub use ecs::path_follow_plugin::PathFollowPlugin;
+pub use ecs::systems::character_separation::character_separation;
 pub use ecs::plugin::PlayerPlugin;
 pub use ecs::resources::aim_rules::AimRules;
 pub use ecs::resources::context_requests::{ContextRequest, ContextRequests};

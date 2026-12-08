@@ -104,6 +104,15 @@ impl Skills {
 		self.experience.multiplier(perk)
 	}
 
+	/// X1: whether an addition of `amount` is taken: a skill at its level-10 total takes no further gain.
+	pub fn takes(
+		&self,
+		perk: Perk,
+		amount: f32,
+	) -> bool {
+		!(amount >= 0.0 && self.experience.points(perk) >= perk.max_experience())
+	}
+
 	/// X1: adds experience with no boosts.
 	pub fn add_plain(
 		&mut self,

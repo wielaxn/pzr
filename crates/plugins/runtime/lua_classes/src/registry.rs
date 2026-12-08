@@ -103,6 +103,7 @@ pub const CLASS_FILES: &[ClassFile] = &[
 	class_file!(crate::classes::zombie::iso::iso_grid_square),
 	class_file!(crate::classes::zombie::iso::iso_object_picker),
 	class_file!(crate::classes::zombie::iso::iso_puddles),
+	class_file!(crate::classes::zombie::iso::search_mode),
 	class_file!(crate::classes::zombie::iso::iso_puddles_puddles_float),
 	class_file!(crate::classes::zombie::iso::iso_utils),
 	class_file!(crate::classes::zombie::iso::iso_world),
@@ -110,6 +111,7 @@ pub const CLASS_FILES: &[ClassFile] = &[
 	class_file!(crate::classes::zombie::iso::objects::iso_dead_body),
 	class_file!(crate::classes::zombie::iso::objects::iso_door),
 	class_file!(crate::classes::zombie::iso::objects::iso_window),
+	class_file!(crate::classes::zombie::iso::objects::iso_tree),
 	class_file!(crate::classes::zombie::characters::survivor_factory),
 	class_file!(crate::classes::zombie::scripting::objects::item_body_location),
 	class_file!(crate::classes::zombie::characters::worn_items::body_locations),
@@ -150,7 +152,7 @@ pub const CLASS_FILES: &[ClassFile] = &[
 	class_file!(crate::classes::zombie::ui::ui_element),
 	class_file!(crate::classes::zombie::ui::ui_text_box_2),
 	class_file!(crate::classes::zombie::ui::ui_3d_model),
-	// pzr:dev D462 the health panel is an inert interface element: it keeps no character, answers no damage text and draws no body; the shipped Lua builds its windows around it
+	// pzr:dev D462 the health panel draws no body, bar or heart; the shipped Lua builds its windows around it
 	class_file!(crate::classes::zombie::ui::clock),
 	class_file!(crate::classes::zombie::ui::moodles_ui),
 	class_file!(crate::classes::zombie::ui::new_health_panel),

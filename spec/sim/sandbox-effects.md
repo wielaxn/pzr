@@ -124,10 +124,10 @@ with fresh zombies, which gave -1 for every zombie; only the repeated batch is u
   | side | 2 | 0 | 378 | 289 | 133 | 0, 359, 305, 136 (-5, 53, 82) |
   | side | 1 | 80 | 411 | 202 | 107 | 88, 404, 208, 100 (10, 65, 85) |
 
-  Chi-square per row (3 degrees of freedom): 12.2, 1.5, 3.2, 2.3, 1.3, 3.9, 2.3, 2.0, 1.6; the first row's "no wound" is 116 against 88 (+3.2 sigma; the three front rows pooled give 289 of 2,400 = 12.0 percent against 11.0). Crawlers: a crawler's attack lands half the time and only on the lower body (source only). The
+  Chi-square per row (3 degrees of freedom): 12.2, 1.5, 3.2, 2.3, 1.3, 3.9, 2.3, 2.0, 1.6; the first row's "no wound" is 116 against 88 (+3.2 sigma; the three front rows pooled give 289 of 2,400 = 12.0 percent against 11.0). Crawlers: a crawler's attack lands half the time and only on the lower body (measured, [player-danger](player-danger.md) P1.6: wounds 0.449 front and 0.486 behind of 6,000 calls, the groin 0.012 and the upper leg to foot parts about 0.16 each). The
   earlier "always wounds, 38.6 percent bites" of [injury-medicine](injury-medicine.md) W6 was a character facing away from the zombie (behind, option 3). A player is **dragged down** (the attack becomes a death by
-  dragging: no wound roll) when the number of attackers (crawlers count only with `ZombiesCrawlersDragDown`, stock false) reaches the needed number of SB-Z2 (2, 3 or 6), the target is not in god mode and not sitting on
-  the ground, and `ZombiesDragDown` is true (stock) (source only: needs several attackers). The side is the attacker's position against the target's facing (front, left, right, behind; client oracle only).
+  dragging: no wound roll) when the number of attackers (whether crawlers count with `ZombiesCrawlersDragDown`, stock false, is not settled: [player-danger](player-danger.md) DG10) reaches the needed number of SB-Z2 (2, 3 or 6), the target is not in god mode and not sitting on
+  the ground, and `ZombiesDragDown` is true (stock) (measured: [zombie-crowd](zombie-crowd.md), [player-danger](player-danger.md) DG10, P3). The side is the attacker's position against the target's facing (front, left, right, behind; client oracle only).
 - **SB-Z15 Infection (`Transmission`, `Mortality`, `Reanimate`).** Measured and specified elsewhere: `Transmission` in [injury-medicine](injury-medicine.md) I6; `Mortality` I1 (option 1: the infection kills at once
   (source: 110 damage); 2: 0 to 30 s; 3: 30 to 60 s; 4: 3 to 12 h; 5: 2 to 3 days; 6: 1 to 2 weeks; 7: never; trait factors: see I1); `Reanimate` [player-death](player-death.md) PE7 (the body stands up
   after 0 to 30 s (2), 0 to 1 minute (3), 0 to 12 h (4), 2 to 3 days (5), 1 to 2 weeks (6) of game time; option 1 at once).

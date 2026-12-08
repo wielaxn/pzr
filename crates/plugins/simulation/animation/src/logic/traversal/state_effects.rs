@@ -1,5 +1,6 @@
 //! What a traversal state does to the character's movement and collision (player-states PS15; player-traversal TV5, TV16).
 
+const HIT_REACTION: &str = "hitreaction";
 const FENCE: &str = "climbfence";
 const COLLIDE: &str = "collide";
 const FALLING: &str = "falling";
@@ -50,6 +51,11 @@ fn is_one_of(
 /// PS15: the state ignores movement.
 pub fn ignores_movement(state: &str) -> bool {
 	is_one_of(state, &IGNORING_MOVEMENT)
+}
+
+/// PK11: a character in the hit reaction is not pushed by others.
+pub fn is_hit_reaction(state: &str) -> bool {
+	state.to_ascii_lowercase().starts_with(HIT_REACTION)
 }
 
 /// TV28c: the character is knocked down, getting up or lying on the ground: the keys are not read in these states.
@@ -146,5 +152,17 @@ mod tests {
 	fn a_vault_a_rope_and_a_ladder_are_not_collidable_and_a_window_climb_is() {
 		assert!(is_not_collidable("climbFence") && is_not_collidable("climbLadderDown"));
 		assert!(!is_not_collidable("climbwindow") && !is_not_collidable("climbwall"));
+	}
+
+	// player-collision PK11: the hit reaction states (the bite, the death clip) make the character unpushable; the other states do not.
+	// ledger: zombie.crowd.pushplayer.001
+	#[test]
+	fn the_hit_reaction_states_are_hit_reactions() {
+		for state in ["hitreaction", "hitreaction-bite", "hitreaction-endDeath"] {
+			assert!(is_hit_reaction(state), "{state}");
+		}
+		for state in ["idle", "movement", "onground", "falldown"] {
+			assert!(!is_hit_reaction(state), "{state}");
+		}
 	}
 }

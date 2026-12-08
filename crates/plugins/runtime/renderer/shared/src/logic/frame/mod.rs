@@ -23,7 +23,7 @@ mod swing_doors;
 pub use crate::world::trees::fade::{FADED_ALPHA, OUTLINE_GREY, OUTLINE_STRENGTH, Piece, TreeLook};
 pub use atlas::{
 	ATLAS_PADDING, Atlas, AtlasDelta, AtlasEntry, AtlasError, AtlasLimits, AtlasPacker, AtlasRect,
-	AtlasUpload,
+	AtlasUpload, DEPTH_TEXEL_BYTES,
 };
 pub use atlas_split::LaterAtlas;
 pub use build::{

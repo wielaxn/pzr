@@ -8,6 +8,7 @@ use crate::ecs::components::reported_events::ReportedEvents;
 use crate::ecs::handoffs::{FiredEvents, TrackSteps};
 use crate::ecs::resources::animation_library::AnimationLibrary;
 use crate::ecs::resources::clip_store::ClipStore;
+use crate::logic::melee_press::in_an_attack_state;
 use crate::logic::node_events::{events_fired, variable_assignment};
 use crate::types::AnimationEvent;
 
@@ -23,7 +24,8 @@ const ACTIVE_LAYER: usize = 0;
 
 /// `SetVariable` sets a variable; `FlagWhileAlive` is held by `hold_flags_while_alive`; every other event is announced to the other plugins
 /// and reported to the actor for the `eventOccurred` conditions of its action states (AS20). The clip of the active node (layer 0, not
-/// looping) coming to its end, or to the point where an early-fading node starts to fade, reports `ActiveAnimFinishing`.
+/// looping) coming to its end, or to the point where an early-fading node starts to fade, reports `ActiveAnimFinishing`; so does the swing and
+/// shot of an attack, whose state is a sub-layer (its transition out lists the event; QUESTIONS sim.player.traversal.finish.001).
 pub fn fire_node_events(
 	steps: In<TrackSteps>,
 	library: Res<AnimationLibrary>,
@@ -44,7 +46,7 @@ pub fn fire_node_events(
 				continue;
 			};
 			let duration = clips.duration(&step.clip).unwrap_or(0.0);
-			if step.layer == ACTIVE_LAYER
+			if (step.layer == ACTIVE_LAYER || in_an_attack_state(&step.state, &[]))
 				&& step.primary
 				&& !step.leaving
 				&& step.end_reached

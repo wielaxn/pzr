@@ -24,4 +24,10 @@ pub struct PlayerKeys {
 	pub interact: bool,
 	/// The shift key is down while the interact key is: the door results become curtain results.
 	pub interact_shift: bool,
+	/// The attack button (the left mouse button) is down. The animation plugin reads it as a state at each update: while the player's aim state is on
+	/// and no attack or melee delay is running, a button that is down swings (player-combat PA1, weapon-melee PB1).
+	pub attack_held: bool,
+	/// How many times the shove key (the stock's melee key, space) went down since the animation plugin last took the count: each is a press of a
+	/// shove, or of a stomp at a zombie on the floor (player-combat PA1, PA3).
+	pub shove_presses: u32,
 }

@@ -6,25 +6,53 @@
 use pz_actors::combat::hit_on_zombie::ZombieHitPart;
 use pz_core::Tick;
 
+use super::shove_slide::Slide;
+
 /// The unit vector a staggered zombie moves along: away from the one who hit it.
 pub type Away = (f64, f64);
+
+/// What a zombie decided at the start of an attack (spec `sim/zombie-crowd.md` CR5).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AttackPlan {
+	/// The attack began farther from the target than a touch and moves the zombie in the first updates.
+	pub closes_in: bool,
+	/// The attack is cut short and the zombie steps back after it instead of attacking again at once.
+	pub steps_back_after: bool,
+}
+
+impl AttackPlan {
+	/// A plan that does neither: the zombie stands where it is and attacks again after the cycle.
+	pub const STANDING: AttackPlan = AttackPlan {
+		closes_in: false,
+		steps_back_after: false,
+	};
+}
 
 /// What the zombie does now. Each state with a length carries the tick it ends.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum FightState {
 	/// Not fighting: the chase rules move it.
 	Free,
-	/// Running at the target at the lunge speed until it touches it (F1).
-	Lunging,
-	/// One cycle of an attack, standing, begun at `since`; the bite lands a measured time after that (`BiteTunables::delay_s`).
+	/// Running at the target until it touches it (F1); the speed builds up over the first updates since `since` (CR5).
+	Lunging {
+		since: Tick,
+	},
+	/// One cycle of an attack, begun at `since`; the bite lands a measured time after that (`BiteTunables::delay_s`). `plan` is what the
+	/// zombie is going to do in it.
 	Attacking {
 		since: Tick,
 		until: Tick,
+		plan: AttackPlan,
 	},
-	/// Pushed back by a hit.
+	/// The turn between one attack and the next of a zombie that stays in contact (CR5: three updates in which the stock reports idle, walk toward, lunge).
+	Recovering {
+		until: Tick,
+	},
+	/// Pushed back by a hit, or stepping back after an attack (`after_attack`, which has its own speed).
 	StaggeredBack {
 		until: Tick,
 		away: Away,
+		after_attack: bool,
 	},
 	/// Falling after a knock-down; the time on the ground that follows was drawn when the zombie was knocked down.
 	Falling {
@@ -52,10 +80,15 @@ impl FightState {
 	pub fn reported_name(self) -> Option<&'static str> {
 		match self {
 			FightState::Free | FightState::Dead => None,
-			FightState::Lunging => Some("lunge"),
+			FightState::Lunging {
+				..
+			} => Some("lunge"),
 			FightState::Attacking {
 				..
 			} => Some("attack"),
+			FightState::Recovering {
+				..
+			} => Some("idle"),
 			FightState::StaggeredBack {
 				..
 			} => Some("stagger back"),
@@ -112,6 +145,8 @@ pub struct ZombieBody {
 	/// A weapon hit flagged the zombie to become a crawler (one in 30 hits that leave a standing zombie alive: 20 of 600 in ZC-RUN-2a). The change to
 	/// crawling after the fall was not seen in the stock run (a useless zombie stays upright), so nothing reads the flag but the tests and the events.
 	pub crawler_flag: bool,
+	/// The slide a shove started, `None` when the zombie is not sliding.
+	pub slide: Option<Slide>,
 }
 
 /// What a hit leaves on the zombie besides its health and the count: the force it was pushed with, how long it staggers, the part it

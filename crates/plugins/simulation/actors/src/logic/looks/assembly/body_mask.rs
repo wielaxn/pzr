@@ -2,9 +2,6 @@
 
 use pz_data_appearance::clothing_item::ClothingItemAsset;
 
-/// The folder name that says a garment hides no part of the body.
-const NO_MASKS_FOLDER: &str = "none";
-
 /// The 16 parts of the character mask, numbered as the `m_Masks` lists write them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[repr(u8)]
@@ -109,18 +106,11 @@ impl BodyPartMask {
 			.collect()
 	}
 
-	/// Hides the parts the garment's `m_Masks` list names; a garment whose mask folder is `none` hides nothing (MM7).
+	/// Hides the parts the garment's `m_Masks` list names, whatever its mask folder says (CL2: a glove item whose folder is `none` still covers the hands).
 	pub fn hide_for_garment(
 		&mut self,
 		asset: &ClothingItemAsset,
 	) {
-		let hides_nothing = asset
-			.masks_folder
-			.as_deref()
-			.is_some_and(|folder| folder.trim().eq_ignore_ascii_case(NO_MASKS_FOLDER));
-		if hides_nothing {
-			return;
-		}
 		for part in asset.masks.iter().filter_map(|number| BodyPart::from_number(*number)) {
 			self.hide(part);
 		}
@@ -192,11 +182,14 @@ mod tests {
 		assert!(!pictures.contains(&"Chest") && pictures.contains(&"Head") && pictures.len() == 12);
 	}
 
+	// ledger: anim.assembly.layers.003
 	#[test]
-	fn a_garment_with_the_folder_none_hides_nothing_and_unknown_numbers_are_ignored() {
+	fn a_garment_with_the_folder_none_still_hides_its_listed_parts_and_unknown_numbers_are_ignored() {
 		let mut mask = BodyPartMask::default();
-		mask.hide_for_garment(&garment(&[0, 1], "None"));
 		mask.hide_for_garment(&garment(&[99, -1], "media/textures/Body/Masks"));
 		assert!(BodyPart::ALL.iter().all(|part| mask.is_visible(*part)));
+		mask.hide_for_garment(&garment(&[4, 6], "None"));
+		assert!(!mask.is_visible(BodyPart::LeftHand) && !mask.is_visible(BodyPart::RightHand));
+		assert!(mask.is_visible(BodyPart::Head));
 	}
 }

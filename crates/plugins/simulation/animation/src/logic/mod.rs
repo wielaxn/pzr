@@ -10,6 +10,7 @@
 //! - [`node_speed`]: how fast a node plays (AS15).
 //! - [`entry_clip`]: the clip of an entry while its node waits, and the removal of nodes (AS32, AS35).
 //! - [`entry_search`]: the entries a node is made through, found when nodes are made (AS30).
+//! - [`layer_slots`]: which sub-layer slot plays which child state, and that a slot is kept while its child stays (AS8, AS27).
 //! - [`layer_update`]: starting, replacing and fading nodes, and the transitions between them (AS13, AS14).
 //! - [`track_clock`]: the time of the tracks, with the sync (AS17, animation-clips AC7).
 //! - [`node_events`]: when a node's events fire and what `SetVariable` sets (AS19 to AS21).
@@ -29,14 +30,17 @@
 pub mod action_machine;
 pub mod aim_arms_hold;
 pub mod aim_variables;
+pub mod bite_reaction;
 pub mod blend_field;
 pub mod blend_outline;
 pub mod conditions;
 pub mod drawn_pose;
 pub mod entry_clip;
 pub mod entry_search;
+pub mod layer_slots;
 pub mod layer_update;
 pub mod maximum_twist;
+pub mod melee_press;
 pub mod mixed_tracks;
 pub mod node_events;
 pub mod node_progress;
@@ -49,6 +53,8 @@ pub mod pose_mixing;
 pub mod root_bone_weight;
 pub mod root_motion;
 pub mod rules;
+pub mod swing_objects;
+pub mod swing_setup;
 pub mod torso_twist;
 pub mod track_clock;
 pub mod traversal;

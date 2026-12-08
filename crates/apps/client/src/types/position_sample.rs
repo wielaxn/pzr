@@ -12,6 +12,8 @@ pub struct KeysHeld {
 	pub run: bool,
 	pub sprint: bool,
 	pub sneaking: bool,
+	/// The attack button (the left mouse button) is down.
+	pub attack: bool,
 }
 
 /// The eight neighbours of a square, named by the compass (north is towards smaller y).
@@ -87,6 +89,10 @@ pub struct BlockedMove {
 #[derive(Debug, Clone, PartialEq)]
 pub struct AnimationFacts {
 	pub state: String,
+	/// The child states of the action state machine, in the order of its list (the attack's state is one of them while a swing plays).
+	pub children: Vec<String>,
+	/// The melee delay left after an attack, in the units of the attack nodes' `SetMeleeDelay` (it falls 0.5 an update).
+	pub melee_delay: f32,
 	pub node: Option<String>,
 	pub node_speed: Option<f32>,
 	/// Where the step's speed comes from: `clips` (the root motion of the playing clips) or `fitted` (the fitted lines).

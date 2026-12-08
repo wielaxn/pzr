@@ -1,0 +1,351 @@
+{
+ "x": 10690,
+ "y": 9377,
+ "z": 0,
+ "zoom": 0.5,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "visible",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "A T-shirt, a lumberjack shirt, the black jacket, then each taken off from the inside out (two ways), three times each, facing SE. Lighting off.",
+ "facing": "SE",
+ "look_around": 70,
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "dress": {
+  "female": "0",
+  "hair": "Short",
+  "haircolor": "0.6509804,0.6431373,0.6235294",
+  "beard": "",
+  "skin": "0",
+  "bodyhair": "0"
+ },
+ "worn": [],
+ "ours_keys": "",
+ "phases": [
+  {
+   "name": "nobody",
+   "player": "hidden"
+  },
+  {
+   "name": "bare_1",
+   "player": "visible",
+   "state": "bare"
+  },
+  {
+   "name": "t_1",
+   "player": "visible",
+   "state": "tshirt",
+   "wear": [
+    "Base.Tshirt_ArmyGreen"
+   ]
+  },
+  {
+   "name": "ts_1",
+   "player": "visible",
+   "state": "tshirt+shirt",
+   "wear": [
+    "Base.Shirt_Lumberjack"
+   ]
+  },
+  {
+   "name": "tsj_1",
+   "player": "visible",
+   "state": "tshirt+shirt+jacket",
+   "wear": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "nos_1",
+   "player": "visible",
+   "state": "tshirt+jacket",
+   "takeoff": [
+    "Base.Shirt_Lumberjack"
+   ]
+  },
+  {
+   "name": "not_1",
+   "player": "visible",
+   "state": "jacket",
+   "takeoff": [
+    "Base.Tshirt_ArmyGreen"
+   ]
+  },
+  {
+   "name": "noj_1",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "bt_1",
+   "player": "visible",
+   "state": "tshirt",
+   "wear": [
+    "Base.Tshirt_ArmyGreen"
+   ]
+  },
+  {
+   "name": "bts_1",
+   "player": "visible",
+   "state": "tshirt+shirt",
+   "wear": [
+    "Base.Shirt_Lumberjack"
+   ]
+  },
+  {
+   "name": "btsj_1",
+   "player": "visible",
+   "state": "tshirt+shirt+jacket",
+   "wear": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "not2_1",
+   "player": "visible",
+   "state": "shirt+jacket",
+   "takeoff": [
+    "Base.Tshirt_ArmyGreen"
+   ]
+  },
+  {
+   "name": "nos2_1",
+   "player": "visible",
+   "state": "jacket",
+   "takeoff": [
+    "Base.Shirt_Lumberjack"
+   ]
+  },
+  {
+   "name": "noj2_1",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "t_2",
+   "player": "visible",
+   "state": "tshirt",
+   "wear": [
+    "Base.Tshirt_ArmyGreen"
+   ]
+  },
+  {
+   "name": "ts_2",
+   "player": "visible",
+   "state": "tshirt+shirt",
+   "wear": [
+    "Base.Shirt_Lumberjack"
+   ]
+  },
+  {
+   "name": "tsj_2",
+   "player": "visible",
+   "state": "tshirt+shirt+jacket",
+   "wear": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "nos_2",
+   "player": "visible",
+   "state": "tshirt+jacket",
+   "takeoff": [
+    "Base.Shirt_Lumberjack"
+   ]
+  },
+  {
+   "name": "not_2",
+   "player": "visible",
+   "state": "jacket",
+   "takeoff": [
+    "Base.Tshirt_ArmyGreen"
+   ]
+  },
+  {
+   "name": "noj_2",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "bt_2",
+   "player": "visible",
+   "state": "tshirt",
+   "wear": [
+    "Base.Tshirt_ArmyGreen"
+   ]
+  },
+  {
+   "name": "bts_2",
+   "player": "visible",
+   "state": "tshirt+shirt",
+   "wear": [
+    "Base.Shirt_Lumberjack"
+   ]
+  },
+  {
+   "name": "btsj_2",
+   "player": "visible",
+   "state": "tshirt+shirt+jacket",
+   "wear": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "not2_2",
+   "player": "visible",
+   "state": "shirt+jacket",
+   "takeoff": [
+    "Base.Tshirt_ArmyGreen"
+   ]
+  },
+  {
+   "name": "nos2_2",
+   "player": "visible",
+   "state": "jacket",
+   "takeoff": [
+    "Base.Shirt_Lumberjack"
+   ]
+  },
+  {
+   "name": "noj2_2",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "t_3",
+   "player": "visible",
+   "state": "tshirt",
+   "wear": [
+    "Base.Tshirt_ArmyGreen"
+   ]
+  },
+  {
+   "name": "ts_3",
+   "player": "visible",
+   "state": "tshirt+shirt",
+   "wear": [
+    "Base.Shirt_Lumberjack"
+   ]
+  },
+  {
+   "name": "tsj_3",
+   "player": "visible",
+   "state": "tshirt+shirt+jacket",
+   "wear": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "nos_3",
+   "player": "visible",
+   "state": "tshirt+jacket",
+   "takeoff": [
+    "Base.Shirt_Lumberjack"
+   ]
+  },
+  {
+   "name": "not_3",
+   "player": "visible",
+   "state": "jacket",
+   "takeoff": [
+    "Base.Tshirt_ArmyGreen"
+   ]
+  },
+  {
+   "name": "noj_3",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "bt_3",
+   "player": "visible",
+   "state": "tshirt",
+   "wear": [
+    "Base.Tshirt_ArmyGreen"
+   ]
+  },
+  {
+   "name": "bts_3",
+   "player": "visible",
+   "state": "tshirt+shirt",
+   "wear": [
+    "Base.Shirt_Lumberjack"
+   ]
+  },
+  {
+   "name": "btsj_3",
+   "player": "visible",
+   "state": "tshirt+shirt+jacket",
+   "wear": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "not2_3",
+   "player": "visible",
+   "state": "shirt+jacket",
+   "takeoff": [
+    "Base.Tshirt_ArmyGreen"
+   ]
+  },
+  {
+   "name": "nos2_3",
+   "player": "visible",
+   "state": "jacket",
+   "takeoff": [
+    "Base.Shirt_Lumberjack"
+   ]
+  },
+  {
+   "name": "noj2_3",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Jacket_Black"
+   ]
+  }
+ ],
+ "leaks": [
+  {
+   "name": "shirt under jacket (T-shirt worn)",
+   "with": "tshirt+shirt+jacket",
+   "without": "tshirt+jacket"
+  },
+  {
+   "name": "T-shirt under jacket (shirt taken off)",
+   "with": "tshirt+jacket",
+   "without": "jacket"
+  },
+  {
+   "name": "T-shirt under shirt and jacket",
+   "with": "tshirt+shirt+jacket",
+   "without": "shirt+jacket"
+  },
+  {
+   "name": "shirt under jacket (no T-shirt)",
+   "with": "shirt+jacket",
+   "without": "jacket"
+  }
+ ]
+}

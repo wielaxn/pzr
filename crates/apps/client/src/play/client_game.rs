@@ -16,19 +16,20 @@ use pz_render_shared::lighting::LiveClimate;
 use pz_render_shared::weather::{LiveWeather, WeatherOptions};
 use pz_render_shared::projection::FollowedPosition;
 use pz_render_shared::world::SharedTerrain;
-use pz_session::{ChunkWindowWidth, Session, SessionRole, SessionSetup, SessionZombies};
+use pz_session::{ChunkWindowWidth, Session, SessionRole, SessionSetup};
 use pz_world::SquarePos;
 use pz_world::StateChange;
 use pz_world::ecs::resources::state_requests::{StateRequest, StateRequests};
 
 use crate::args::ClientRun;
-use crate::play::animation_data::{load_player_and_zombie_animation, load_player_animation};
+use crate::play::animation_data::load_player_and_zombie_animation;
 use crate::play::character_look::CharacterDresser;
 use crate::play::door_request::{DoorRequestFile, doors_near};
 use crate::play::game_floor_items::floor_items_of;
 use crate::play::game_sky::live_climate_of;
 use crate::play::game_weather::{WeatherSandbox, live_weather_of, weather_options};
 use crate::play::played_player::PlayedPlayer;
+use crate::play::zombie_look::zombie_dressing_of;
 use crate::play::zombie_targets::ZombieTargets;
 use crate::play::player_plugins::{add_path_follow, add_player_plugins, add_viewer_plugin};
 use crate::play::{Play, PlayInput, PlayedPlace};
@@ -62,6 +63,8 @@ pub struct ClientGame {
 	zombies: Option<RefCell<ZombieTargets>>,
 	/// The floor items the scripts hold highlighted, with the colour of each, as of the last frame's list of highlights.
 	highlighted_items: HashMap<pz_items::inventory::ItemId, pz_world::HighlightLook>,
+	/// What the game was stepped with since the recorder last asked, while a run is recorded.
+	play_log: Option<Vec<PlayInput>>,
 }
 
 impl ClientGame {
@@ -88,22 +91,29 @@ impl ClientGame {
 		setup.sandbox = world.sandbox.clone();
 		let weather_sandbox = WeatherSandbox::of(&world.sandbox);
 		setup.climate = link.climate();
-		// pzr:ext D1510 a game started with -debug has no zombie population and runs the zombie rules, the fight and the zombie testbed, so a tester can place a zombie and hit it
-		let debug_zombies = run.debug_mode && run.animation;
-		let animation = match (run.animation, debug_zombies) {
-			(false, _) => None,
-			(true, false) => load_player_animation(&run.window.install),
-			(true, true) => load_player_and_zombie_animation(&run.window.install),
+		// every game with a window shows its zombies: the population's by the sandbox options, and in a game started with -debug also the ones a tester places
+		let shows_zombies = run.animation;
+		let animation = if shows_zombies {
+			load_player_and_zombie_animation(&run.window.install)
+		} else {
+			None
 		};
-		let debug_zombies = debug_zombies && animation.is_some();
-		if debug_zombies {
-			setup.zombies = SessionZombies::PlacedTargets;
-		}
+		let shows_zombies = shows_zombies && animation.is_some();
+		let takes_zombie_commands = run.debug_mode && shows_zombies;
+		// the files the simulation dresses a zombie from and the renderer draws it from (without them the zombies are bare and drawn as plain bodies)
+		let dressing = shows_zombies
+			.then(|| zombie_dressing_of(host, &run.window.install))
+			.and_then(|dressing| {
+				dressing.map_err(|why| eprintln!("WARNING: the zombies are not dressed: {why}")).ok()
+			});
 		let session = Session::start(&setup, world, |app| {
 			add_player_plugins(app, run, animation);
 			add_path_follow(app);
 			add_viewer_plugin(app);
-			if debug_zombies {
+			if shows_zombies {
+				if let Some(dressing) = dressing {
+					app.resources.insert(dressing);
+				}
 				app.add_plugin(pz_zombie_testbed::ZombieTestbedPlugin);
 			}
 		})?;
@@ -146,10 +156,21 @@ impl ClientGame {
 			door_requests: DoorRequestFile::from_environment(),
 			weather_options: weather_options(&run.options.client, &weather_sandbox),
 			weather_sandbox,
-			zombies: debug_zombies
-				.then(|| RefCell::new(ZombieTargets::new(host, &run.window.install))),
+			zombies: shows_zombies
+				.then(|| RefCell::new(ZombieTargets::new(&run.window.install, takes_zombie_commands))),
 			highlighted_items: HashMap::new(),
+			play_log: None,
 		})
+	}
+
+	/// Starts keeping what the game is stepped with, for the input recorder.
+	pub fn start_play_log(&mut self) {
+		self.play_log.get_or_insert_with(Vec::new);
+	}
+
+	/// What the game was stepped with since the last call, in order.
+	pub fn take_play_log(&mut self) -> Vec<PlayInput> {
+		self.play_log.as_mut().map(std::mem::take).unwrap_or_default()
 	}
 
 	/// The first lines of the Lua errors raised since the last call, for the host to tell on its terminal.
@@ -237,7 +258,8 @@ impl ClientGame {
 		&mut self,
 		text: &str,
 	) -> bool {
-		let Some(zombies) = &self.zombies else {
+		let Some(zombies) = self.zombies.as_ref().filter(|zombies| zombies.borrow().takes_commands())
+		else {
 			return false;
 		};
 		let player = self.played.player();
@@ -319,6 +341,9 @@ impl Play for ClientGame {
 		&mut self,
 		input: PlayInput,
 	) -> Option<PlayedPlace> {
+		if let Some(log) = &mut self.play_log {
+			log.push(input);
+		}
 		self.played.speed = self.played.game_speed();
 		self.serve_door_request();
 		self.serve_zombie_commands();

@@ -124,6 +124,7 @@ fn items_in_the_hands_at_the_viewer() {
 					bone: case.bone.to_owned(),
 					placement: held_matrix(case.scale, case.item_attachment, body_attachment(case.bone)).to_cols_array(),
 				},
+				cut: None,
 			}]
 		};
 		let look = Arc::new(CharacterLook { body_texture: skin.clone(), meshes });
@@ -226,6 +227,7 @@ fn attached_items_with_the_candidate_rules_for_the_angles() {
 				tint: [1.0; 3],
 				hue: 0.0,
 				carrier: MeshCarrier::PlacedOnBone { bone: slot.bone.to_owned(), placement: placement.to_cols_array() },
+				cut: None,
 			}];
 			let look = Arc::new(CharacterLook { body_texture: skin.clone(), meshes });
 			let loaded = models.dressed(BodySex::Male, &look).expect("the body loads");

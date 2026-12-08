@@ -18,7 +18,7 @@ pub use logic::builtin_font::{
 	BUILTIN_FONT_NAMES, BUILTIN_SCALES, LINE_HEIGHT_AT_SCALE_1, builtin_bitmap_font, register_builtin_fonts,
 };
 pub use logic::depth_map::{
-	DEPTH_CELL_HEIGHT, DEPTH_CELL_WIDTH, DepthSize, DepthWindow, decode_depth_windows,
+	DEPTH_CELL_HEIGHT, DEPTH_CELL_WIDTH, DepthPixels, DepthSize, DepthWindow, decode_depth_windows,
 	depth_picture_size,
 };
 pub use logic::fallback_glyphs::add_fallback_glyphs;

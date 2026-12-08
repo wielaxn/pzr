@@ -3,5 +3,7 @@
 //! call them with the parts they read from the entity.
 
 pub mod combat;
+pub mod danger;
+pub mod death;
 pub mod error;
 pub mod movement;

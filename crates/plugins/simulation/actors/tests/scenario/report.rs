@@ -26,10 +26,7 @@ pub struct Group {
 }
 
 impl Group {
-	pub fn skipped(
-		name: &str,
-		reason: String,
-	) -> Group {
+	pub fn skipped(name: &str, reason: String) -> Group {
 		Group {
 			name: name.to_owned(),
 			total: 0,
@@ -49,10 +46,7 @@ pub fn report_requested() -> bool {
 }
 
 /// Writes the group's report file if a report was asked for.
-pub fn write_group_if_requested(
-	harness: &str,
-	group: &Group,
-) {
+pub fn write_group_if_requested(harness: &str, group: &Group) {
 	let Some(folder) = std::env::var_os(REPORT_VARIABLE) else {
 		return;
 	};
@@ -72,11 +66,13 @@ pub fn write_group_if_requested(
 }
 
 /// Reports the group when the harness asked for a report, otherwise fails the test on any difference.
-pub fn finish(
-	harness: &str,
-	group: &Group,
-) {
-	eprintln!("{}: {} of {} cases agree", group.name, group.agreeing(), group.total);
+pub fn finish(harness: &str, group: &Group) {
+	eprintln!(
+		"{}: {} of {} cases agree",
+		group.name,
+		group.agreeing(),
+		group.total
+	);
 	for difference in group.differences.iter().take(15) {
 		eprintln!("DIFFERS {difference}");
 	}

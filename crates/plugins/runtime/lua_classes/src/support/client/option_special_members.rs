@@ -167,6 +167,16 @@ pub fn world_item_highlight_colour(state: &ClientState) -> [f32; 4] {
 	colour_of(state.options.borrow().value("worldItemHighlightColor"))
 }
 
+/// The colour the options give a good moodle's background (alpha 1).
+pub fn good_highlight_colour(state: &ClientState) -> [f32; 4] {
+	colour_of(state.options.borrow().value("goodHighlightColor"))
+}
+
+/// The colour the options give a bad moodle's background (alpha 1).
+pub fn bad_highlight_colour(state: &ClientState) -> [f32; 4] {
+	colour_of(state.options.borrow().value("badHighlightColor"))
+}
+
 /// The colour an option's text stands for: its three numbers and an alpha of 1.
 fn colour_of(text: &str) -> [f32; 4] {
 	let mut channels = text.split(',').map(|part| part.trim().parse::<f32>().unwrap_or(1.0));

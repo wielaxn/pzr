@@ -1,7 +1,7 @@
 //! Moodle levels: how many thresholds the driving statistic is strictly above (spec body-skills M1).
 //!
-//! Only the moodles whose thresholds were measured are here: the eleven of body-skills M1, and endurance and heavy
-//! load of movement-combat V1. Hypothermia, windchill, pain and the rest wait for their specs.
+//! Only the moodles whose thresholds were measured are here: the eleven of body-skills M1, endurance and heavy
+//! load of movement-combat V1, and the injury moodles of injury-medicine M1 to M3. Hypothermia, windchill and the rest wait for their specs.
 
 use crate::logic::stats::{BodyStats, Stat};
 
@@ -23,10 +23,22 @@ pub enum MoodleType {
 	Endurance,
 	/// Movement-combat V1: follows the carried weight against the carrying limit, not a statistic.
 	HeavyLoad,
+	/// Injury-medicine M3: the number of bleeding parts, set by the body's update.
+	Bleeding,
+	/// Injury-medicine M2: how far overall health has fallen, set by the body's update.
+	Injured,
+	/// Injury-medicine M1: the Pain statistic, refreshed every 120th update.
+	Pain,
+	/// Player-danger DG15: a dead character that is not infected.
+	Dead,
+	/// Player-danger DG15: a dead character that is infected.
+	Zombie,
+	/// Player-danger DG11 (6), body-and-moodles BM7: the Food Eaten timer; the panel shows it from level 3.
+	FoodEaten,
 }
 
 /// How many moodles are modelled.
-const MOODLE_COUNT: usize = 13;
+const MOODLE_COUNT: usize = 19;
 /// The thresholds of a moodle: low, moderate, high and maximum. A level is the number of them exceeded.
 type Thresholds = [f32; 4];
 
@@ -46,9 +58,15 @@ impl MoodleType {
 		MoodleType::Angry,
 		MoodleType::Endurance,
 		MoodleType::HeavyLoad,
+		MoodleType::Bleeding,
+		MoodleType::Injured,
+		MoodleType::Pain,
+		MoodleType::Dead,
+		MoodleType::Zombie,
+		MoodleType::FoodEaten,
 	];
 
-	/// The statistic the moodle follows; heavy load follows none.
+	/// The statistic the moodle follows; heavy load and the injury moodles follow none.
 	pub fn driving_stat(self) -> Option<Stat> {
 		let stat = match self {
 			MoodleType::Hungry => Stat::Hunger,
@@ -63,7 +81,13 @@ impl MoodleType {
 			MoodleType::Sick => Stat::Sickness,
 			MoodleType::Angry => Stat::Anger,
 			MoodleType::Endurance => Stat::Endurance,
-			MoodleType::HeavyLoad => return None,
+			MoodleType::HeavyLoad
+			| MoodleType::Bleeding
+			| MoodleType::Injured
+			| MoodleType::Pain
+			| MoodleType::Dead
+			| MoodleType::Zombie
+			| MoodleType::FoodEaten => return None,
 		};
 		Some(stat)
 	}
@@ -83,7 +107,13 @@ impl MoodleType {
 			MoodleType::Sick => [0.25, 0.5, 0.75, 0.9],
 			MoodleType::Angry => [0.1, 0.25, 0.5, 0.75],
 			MoodleType::Endurance => [0.75, 0.5, 0.25, 0.1],
-			MoodleType::HeavyLoad => [f32::INFINITY; 4],
+			MoodleType::HeavyLoad
+			| MoodleType::Bleeding
+			| MoodleType::Injured
+			| MoodleType::Pain
+			| MoodleType::Dead
+			| MoodleType::Zombie
+			| MoodleType::FoodEaten => [f32::INFINITY; 4],
 		}
 	}
 
@@ -143,11 +173,20 @@ impl Moodles {
 		}
 	}
 
+	/// Sets the level (0 to 4) of a moodle that follows no statistic: heavy load from the carried weight, the injury moodles from the body.
+	pub fn set_level(
+		&mut self,
+		moodle: MoodleType,
+		level: u8,
+	) {
+		self.levels[moodle.slot()] = level;
+	}
+
 	/// Sets the heavy-load level (0 to 4) worked out from the carried weight.
 	pub fn set_heavy_load_level(
 		&mut self,
 		level: u8,
 	) {
-		self.levels[MoodleType::HeavyLoad.slot()] = level;
+		self.set_level(MoodleType::HeavyLoad, level);
 	}
 }

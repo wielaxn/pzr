@@ -94,6 +94,8 @@ fn animation_of(sample: &PositionSample) -> Value {
 		None => Value::Null,
 		Some(animation) => json!({
 			"state": animation.state,
+			"children": animation.children,
+			"melee_delay": rounded(f64::from(animation.melee_delay)),
 			"node": animation.node,
 			"node_speed": animation.node_speed.map(|speed| rounded(f64::from(speed))),
 			"speed_source": animation.speed_source,
@@ -119,6 +121,7 @@ pub fn update_line(
 		"keys": keys_text(sample.keys),
 		"gait": sample.gait,
 		"sneak": sample.keys.sneaking,
+		"attack": sample.keys.attack,
 		"aim": frame.aiming,
 		"pos": [sample.place.0, sample.place.1, sample.place.2],
 		"drawn": drawn,
@@ -238,6 +241,8 @@ mod tests {
 			room: Some("kitchen".to_owned()),
 			animation: Some(AnimationFacts {
 				state: "player-movement".to_owned(),
+				children: vec!["melee".to_owned()],
+				melee_delay: 4.5,
 				node: Some("RunE".to_owned()),
 				node_speed: Some(1.0),
 				speed_source: "clips",
@@ -282,6 +287,8 @@ mod tests {
 		assert_eq!(anim["layers"][0]["nodes"][0]["tracks"][0]["share"], 0.65);
 		assert_eq!(anim["root_motion"], json!([0.0, 0.0109, 0.05]));
 		assert_eq!(anim["vars"]["isRunning"], "true");
+		assert_eq!(anim["children"], json!(["melee"]));
+		assert_eq!(anim["melee_delay"], 4.5);
 	}
 
 	#[test]

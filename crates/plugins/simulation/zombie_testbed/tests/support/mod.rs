@@ -4,7 +4,7 @@
 
 use std::path::PathBuf;
 
-use pz_actors::PlayerKind;
+use pz_actors::{HitReport, PlayerKind};
 use pz_actors::combat::hit_on_zombie::{HitKind, HitWeapon};
 use pz_actors::placement::{Facing, Position};
 use pz_animation::install::{lazy_clip_store, load_animation_library};
@@ -18,7 +18,7 @@ use pz_world::fake::{FlatObject, FlatWorld, flat_catalog_with_types};
 use pz_world::{Terrain, WorldPlugin};
 use pz_zombie_testbed::{PlacementRequest, ZombiePlacements, ZombieTestbedPlugin};
 use pz_zombies::{
-	Fight, FightEvent, FightEvents, FightReports, FightState, HitReport, ZombieBody,
+	Fight, FightEvent, FightEvents, FightReports, FightState, ZombieBody,
 	ZombieFightPlugin, ZombiesPlugin,
 };
 
@@ -241,6 +241,7 @@ pub fn bat_hit(
 		held_in_both_hands: true,
 		remote: false,
 		ignore_damage: false,
+		damage_multiplier: 1.0,
 		knocks_down: false,
 	}
 }

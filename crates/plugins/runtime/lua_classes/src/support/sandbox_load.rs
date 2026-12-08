@@ -75,31 +75,23 @@ pub fn load_sandbox_vars(
 	Ok(loaded)
 }
 
-/// The option the slice's new-game default is about: how many zombies the world holds.
+/// The option that holds how many zombies the world has.
 const ZOMBIES_OPTION: &str = "Zombies";
 
-// pzr:dev D350 a new game's `Zombies` is `count` (6, none, for the slice) when the screens left it at the option's default; a value the screens set stands
-/// Gives the new game's `Zombies` the value the program asks for (`count`) unless the screens set it: the option still holds its default, which is the
-/// value of the shipped preset the new game starts from. A preset or a sandbox page that sets another count keeps it. Answers whether it changed the option.
-pub fn apply_new_game_zombies(
+// pzr:ext D1713 the command line's `--set option.sandbox.Zombies=N` gives a new game `N` as the sandbox option `Zombies`, whatever the screens set
+/// Gives the new game's `Zombies` the count the command line asked for (`count`), after the screens' values are in. The options are rebuilt so the rules read it.
+pub fn set_new_game_zombies(
 	host: &Host,
 	count: u8,
-) -> Result<bool, Exception> {
-	let changed = {
+) -> Result<(), Exception> {
+	{
 		let mut options = host.options_mut();
 		let Some(at) = options.sandbox.find(ZOMBIES_OPTION) else {
-			return Ok(false);
+			return Ok(());
 		};
-		let untouched = options.sandbox.value(at) == &options.sandbox.spec(at).default;
-		if untouched {
-			options.sandbox.set_value(at, OptionValue::Number(f64::from(count)));
-		}
-		untouched
-	};
-	if changed {
-		rebuild_rule_options(host)?;
+		options.sandbox.set_value(at, OptionValue::Number(f64::from(count)));
 	}
-	Ok(changed)
+	rebuild_rule_options(host)
 }
 
 /// The sandbox options as the stock's sandbox variables, which the simulation's rules read (the population's, the zombies'): every option the book

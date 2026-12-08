@@ -8,6 +8,7 @@ use crate::character_model::{
 	BindPose, BodyFootprint, BodyModel, BodySex, CharacterLook, DressedMesh, LookMesh,
 	bind_pose_of, body_footprint, load_body_model, load_body_skeleton, load_look_mesh,
 };
+use crate::character_model::compose::{PartMasks, cut_texture};
 use crate::types::body_to_draw::BodyToDraw;
 
 /// The shadow picture under a character, in the install's `media` folder.
@@ -42,6 +43,8 @@ pub struct CharacterModels {
 	/// The meshes read so far, by what the file read depends on (model, texture, carrier): a look made again for an item taken in the hand or a coat put on shares
 	/// the garments, hair and items it had, so their files are read and their models uploaded to the card once.
 	read_meshes: HashMap<String, Arc<BodyModel>>,
+	/// The mask pictures that cut the textures of meshes, read when first needed.
+	part_masks: PartMasks,
 	/// The look last dressed, kept while the host hands the same one, so its models are read and uploaded once.
 	dressed: Option<(Arc<CharacterLook>, LoadedBody)>,
 	/// The host draws the body itself when it shows a picture (moving, so the body keeps pace with the camera of the pass): the pictures leave
@@ -55,6 +58,7 @@ impl CharacterModels {
 	/// Reads from the `media` folder of `install` when a body is first asked for.
 	pub fn at(install: PathBuf) -> CharacterModels {
 		CharacterModels {
+			part_masks: PartMasks::at(&install),
 			install,
 			bodies: HashMap::new(),
 			shadow_picture: None,
@@ -109,11 +113,18 @@ impl CharacterModels {
 		sex: BodySex,
 	) -> Result<DressedMesh, String> {
 		// the tint and hue are factors of the draw, not of the file
-		let key = format!("{sex:?}|{}|{:?}|{:?}", wanted.model, wanted.texture, wanted.carrier);
+		let key = format!(
+			"{sex:?}|{}|{:?}|{:?}|{:?}",
+			wanted.model, wanted.texture, wanted.carrier, wanted.cut
+		);
 		let model = match self.read_meshes.get(&key) {
 			Some(read) => read.clone(),
 			None => {
-				let read = Arc::new(load_look_mesh(&self.install, wanted, sex)?);
+				let mut loaded = load_look_mesh(&self.install, wanted, sex)?;
+				if let Some(cut) = &wanted.cut {
+					loaded.texture = cut_texture(&loaded.texture, cut, &mut self.part_masks);
+				}
+				let read = Arc::new(loaded);
 				self.read_meshes.insert(key, read.clone());
 				read
 			}
@@ -212,6 +223,7 @@ mod tests {
 			tint,
 			hue: 0.0,
 			carrier,
+			cut: None,
 		}
 	}
 

@@ -11,7 +11,7 @@ use crate::ecs::resources::state_requests::{StateRequest, StateRequests};
 use crate::ecs::resources::terrain::Terrain;
 use crate::logic::edit::{WorldCommands, WorldEdit};
 use crate::logic::object_state::StateChange;
-use crate::logic::objects::ObjectKind;
+use crate::logic::objects::{ObjectKind, tree_health, tree_size};
 
 /// Takes each damage from the object it names, in the order asked. Damage for a barricade goes to the barricade across the door or
 /// window and not to the object (F4); damage for a wall piece is counted in its health and breaks nothing. A window whose health reaches 0 is asked to smash its glass (it keeps
@@ -40,6 +40,10 @@ pub fn apply_object_damage(
 			});
 			continue;
 		}
+		if hurt.target == DamageTarget::Tree {
+			strike_tree(&terrain, hurt, &mut health, &mut commands);
+			continue;
+		}
 		if hurt.target == DamageTarget::WallPiece {
 			// pzr:dev D042 a wall piece keeps its health and nothing happens when the health is gone: no break was measured
 			health.take_eighths(place, hurt.amount, WALL_PIECE_HEALTH);
@@ -66,6 +70,33 @@ pub fn apply_object_damage(
 			ObjectKind::Window | ObjectKind::Door => {}
 			_ => {}
 		}
+	}
+}
+
+// pzr:dev D1594 a felled tree is removed and drops nothing, makes no fall sound or noise of its own, and the chop action's blows make no noise
+/// WM13: a weapon's blow takes health from a tree (full health by its size when nothing has hurt it yet) and the tree is removed from its square when the health is
+/// 0 or less. A blow on something that is not a tree changes nothing.
+fn strike_tree(
+	terrain: &Terrain,
+	hurt: ObjectDamage,
+	health: &mut ObjectHealth,
+	commands: &mut WorldCommands,
+) {
+	let place = (hurt.pos, hurt.index);
+	let view = terrain.view();
+	let Some(object) = view.square(hurt.pos).and_then(|square| square.object(hurt.index)) else {
+		return;
+	};
+	if object.kind() != ObjectKind::Tree || health.left(place).is_some_and(|left| left <= 0) {
+		return;
+	}
+	let full = tree_health(tree_size(&*view, object.sprite()));
+	if health.take_tree_blow(place, hurt.amount, full) <= 0 {
+		commands.record(WorldEdit::RemoveObject {
+			pos: hurt.pos,
+			index: hurt.index,
+		});
+		health.forget(place);
 	}
 }
 

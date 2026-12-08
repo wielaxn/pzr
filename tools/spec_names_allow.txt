@@ -979,3 +979,10 @@ zombie.crawler.vehicle our own ledger row id (zombie.crawler.vehicle.001), see z
 zombie.crowd.attack our own question id, see zombie.attack.player.damage
 zombie.render.unseen our own question id (zombie.render.unseen.001), see zombie.attack.player.damage
 zombie.cost.crowd our own question id (zombie.cost.crowd.001), see zombie.attack.player.damage
+zombie.hit.multihit* a row id of the ledger (spec/ledger/zombies.tsv), written in the WPN-8 roadmap entry
+zombie.crowd.* ledger and question ids of ZOMBIE-CROWD (2026-11-22)
+zombie.attack.dragdown ledger id of ZOMBIE-CROWD (2026-11-22)
+zombie.attack.dragdown.* ledger and question ids of ZOMBIE-CROWD (2026-11-22)
+zombie.attack.nograb ledger id (ZOMBIE-CROWD note, 2026-11-22)
+zombie.attack.wounds.crowd ledger id of ZOMBIE-CROWD (2026-11-22)
+zombie.attack.stagger.after ledger and question id of ZOMBIE-CROWD (2026-11-22)

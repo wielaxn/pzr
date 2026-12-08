@@ -8,6 +8,7 @@ use crate::ecs::components::character::Surroundings;
 use crate::ecs::resources::options::SimOptions;
 use crate::ecs::resources::tunables::SimTunables;
 use crate::logic::body_rates::{BodyConditions, update_body_stats_with};
+use crate::logic::body_health::body_state::BodyHealth;
 use crate::logic::stats::BodyStats;
 use crate::logic::traits::TraitSet;
 
@@ -17,10 +18,14 @@ pub fn update_body_stats(
 	clock: Res<WorldClock>,
 	options: Res<SimOptions>,
 	tunables: Res<SimTunables>,
-	mut characters: Query<(&mut BodyStats, &TraitSet, &Surroundings)>,
+	mut characters: Query<(&mut BodyStats, &TraitSet, &Surroundings, &BodyHealth)>,
 ) {
 	// pzr:dev D010 a character whose body, moodles or carry state changed is not marked for replication; no replication layer exists yet
-	for (stats, traits, surroundings) in characters.iter() {
+	for (stats, traits, surroundings, body) in characters.iter() {
+		// A dead body is frozen (player-death PE3).
+		if body.death.dead {
+			continue;
+		}
 		let conditions = BodyConditions {
 			multiplier: pacing.raw() as f32,
 			day_length_minutes: clock.minutes_per_day(),

@@ -11,6 +11,7 @@ mod loading_draw;
 mod loading_screen;
 mod loading_step;
 mod machine;
+mod moodle_feed;
 mod new_character;
 mod save;
 mod screen;

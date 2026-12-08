@@ -102,7 +102,7 @@ Evidence tags: **measured** with the case or sample count; **unconfirmed** where
 - **D4 Condition** (measured: 4 items at every condition from the maximum to 0, 177 readings; 59 case runs; every clothing item at half and at zero condition).
   An item above condition 0 gives its full defense whatever its condition; an item at condition 0 (broken) gives none. The condition as a share of the
   maximum (0 to 100) is the current-condition reading used by warmth (I1).
-- **D5 A hole** at a part removes that item's defense at that part only (measured, 18 parts, 144 case runs). A patch at a part gives that part a defense of its
+- **D5 A hole** (a zombie made by an outfit gets random holes when it is made: weapon-melee WM8a) at a part removes that item's defense at that part only (measured, 18 parts, 144 case runs). A patch at a part gives that part a defense of its
   own instead (D6). Holes exist only on items that can have them (`CanHaveHoles` not false) and only at parts they cover.
 - **D6 Patches** (measured: three fabrics, 4 case-run families). A patch on a part gives bite and scratch defense by fabric: cotton strips (Ripped Sheets)
   0 and 1, Denim Strips 1 and 1, Leather Strips 1 and 2. The numbers above are the level-0 values. With the wearer's tailoring level L the patch gives, for each kind, `max(base, floor(multiplier x L))`: bite
@@ -206,6 +206,7 @@ rule below is a distribution (tier statistical, 5 sigma tests).
   player's (D1 to D3): a police outfit reads bite 20 on the torso and arms, 10 on the neck and feet; an army outfit 70 on the head and 100 on the feet. The sandbox factor
   `ZombiesArmorFactor` (stock 2; 0, 2 and 5 tried on 6 outfits) and `ZombiesMaxDefense` (stock 85) do **not** change those readings: they act elsewhere (movement-combat C2
   item 6). The spawn call by outfit name made no zombie on the stock server; a zombie made by the game's constructor and dressed by name did.
+  **Measured 2026-11-22 (WPN-PROBE-ARMOUR-1, 72,000 `Generic01` zombies made by the client's spawn call, six sessions; weapon-melee "Measured on the stock: the zombie's clothes"):** the zombie's drawn clothes are its item visuals; its worn list and inventory are made later and then hold exactly those garments; the character's per-part defense call reads them and equals the sum of the garments' script values over the unholed garments, **the neck at the garment's `NeckProtectionModifier`** (jacket and hoodie 0.5, a polo-neck jumper 1); every zombie wears one garment a body location (D1 to D5 hold for zombies); the creation holes land on the outermost covering garment (0 of 6,251 exceptions) and 2.92 land per zombie; the mean over the ten hit parts is 0.852 (sd 0.0055 between sessions).
 - **Z2 Weapon damage against a zombie in armour** (measured once, 40 bat hits at a claimed damage of 1 on a zombie at health 1, 3 outfits): bare and in a leather jacket the
   health fell the same way (0.966, 0.966, 0.966, then 0.051 a hit, dead at the 22nd hit); in a metal cuirass, a hockey helmet and thigh protection it fell faster (0.949
   to 0.848, then 0.076 a hit, dead at the 15th), not slower. The armour did not protect; the cause (the part hit, the reduction by the zombie's

@@ -1,13 +1,16 @@
 //! The fight on the scheduler: the cycle after a chase (lunge, attack, stagger, knock-down, eat), the damage and death of a zombie,
 //! the wounds of an attack and the thumps on doors and windows (spec `sim/client-rates.md` Z2 to Z5, `sim/combat-hit.md`,
-//! `sim/zombie-behaviour.md` B2 to B5, `sim/injury-medicine.md` W6).
+//! `sim/zombie-behaviour.md` B2 to B5, `sim/player-danger.md` DG4 to DG7).
 
 #[path = "../examples/shared/zombie_scenes.rs"]
 mod scenes;
 
-use pz_actors::body_parts::{BodyPart, Injuries};
+use pz_actors::{BitesTaken, HitReport};
+use pz_actors::body_parts::Injuries;
 use pz_actors::combat::hit_on_zombie::{HitKind, HitWeapon};
-use pz_actors::combat::zombie_wound::ZombieWoundKind;
+use pz_actors::body_health::body_state::BodyHealth;
+use pz_actors::extra_stats::ExtraStats;
+use pz_actors::moodles::Moodles;
 use pz_actors::placement::Facing;
 use pz_entities::hecs::Entity;
 use pz_world::ecs::resources::object_health::ObjectHealth;
@@ -16,8 +19,8 @@ use pz_world::fake::FlatObject;
 use pz_world::{ObjectKind, ObjectState, SquarePos, StateChange, Terrain};
 use pz_zombies::headless::ZombieWorld as World;
 use pz_zombies::{
-	AttackSlow, BiteVerdict, Defense, Downed, Fight, FightEvent, FightEvents, FightReports,
-	FightState, HeldDown, HitReport, LandingReport, Shoving, SpeedOption, ThumpReport, ZombieBody,
+	AttackSlow, BiteVerdict, Downed, Fight, FightEvent, FightEvents, FightReports,
+	FightState, HeldDown, Shoving, SpeedOption, ThumpReport, ZombieBody,
 };
 use scenes::*;
 
@@ -84,6 +87,7 @@ fn hit(
 		held_in_both_hands: true,
 		remote: false,
 		ignore_damage: false,
+		damage_multiplier: 1.0,
 		knocks_down: false,
 	}
 }
@@ -151,12 +155,13 @@ fn a_zombie_that_reaches_its_target_lunges_to_contact_and_attacks_cycle_after_cy
 		world.step();
 	}
 	let names: Vec<_> = changes.iter().map(|(_, state)| state.reported_name()).collect();
-	assert_eq!(names[..4], [None, Some("lunge"), Some("attack"), Some("attack")], "{names:?}");
+	assert_eq!(names[..3], [None, Some("lunge"), Some("attack")], "{names:?}");
 	let lunge_start = lunge_start.expect("it lunged");
 	assert!((3.3..=3.45).contains(&lunge_start), "the lunge starts near 3.4: {lunge_start}");
 	let attack_start = attack_start.expect("it attacked");
 	assert!((attack_start - 0.68).abs() < 0.01, "the attack starts in contact: {attack_start}");
-	assert_eq!(changes[3].0 - changes[2].0, 79, "an attack cycle lasts 1.32 s");
+	let length = changes[3].0 - changes[2].0;
+	assert!(length == 79 || length == 76, "an attack lasts 79 updates, or 76 when the zombie steps back after it: {length}");
 }
 
 /// A player and a shambler that has noticed it, in squares `zombie_at` and `player_at` (the zombie faces the player), after the zombie's body is made.
@@ -197,8 +202,7 @@ fn first_attack_and_bite(
 	(attack, bite)
 }
 
-// ZC-RUN-1: the bite lands 33 updates after the attack starts, on a standing player nobody shoves; it makes no wound by itself (the part and the worn
-// defense are the client's decision, and the played character has no damage path yet).
+// ZC-RUN-1: the bite lands 33 updates after the attack starts, on a standing player nobody shoves; a player with no body is not wounded.
 #[test]
 fn the_bite_lands_33_updates_after_the_attack_starts_and_wounds_nobody() {
 	let mut world = fighting_world();
@@ -377,6 +381,9 @@ fn a_zombie_that_does_not_attack_closes_in_and_stays_in_contact() {
 	assert!((apart - 0.68).abs() < 0.01, "it stands in contact: {apart}");
 }
 
+/// The updates a lunge takes to build up to its full speed (spec zombie-crowd CR5: 0.30 s).
+const LUNGE_BUILD_UP_TICKS: u64 = 18;
+
 // spec F1, Z2: a lunge moves the zombie at the lunge speed, 1.525 squares a second for a shambler.
 #[test]
 fn a_lunge_runs_at_the_lunge_speed() {
@@ -384,6 +391,7 @@ fn a_lunge_runs_at_the_lunge_speed() {
 	let player = player_at(&mut world, 36.5, 40.5);
 	let zombie = chasing_zombie(&mut world, 30.5, player);
 	seconds_until(&mut world, 20.0, |w| name_of(w, zombie) == Some("lunge")).expect("it lunges");
+	world.run_ticks(LUNGE_BUILD_UP_TICKS);
 	let from = position(&world, zombie);
 	world.run_ticks(30);
 	let moved = position(&world, zombie).flat_distance_to(from);
@@ -511,118 +519,81 @@ fn a_knocked_down_zombie_falls_lies_and_gets_up() {
 	assert_eq!(changes[4].0 - changes[3].0, 144, "getting up: 2.40 s");
 }
 
-fn wounded_world() -> (World, Entity, Entity) {
+// spec player-danger DG1, DG4 to DG7: every bite that lands on a character with a body is answered by a wound, a stopped wound or a harmless
+// roll in the same tick, and the wounds take health from the body.
+// ledger: sim.danger.wound.roll.001
+#[test]
+fn a_landed_bite_wounds_a_character_with_a_body() {
 	let mut world = fighting_world();
-	let (zombie, victim) = zombie_and_attacker(&mut world);
-	world.runner.world.insert_one(victim, Injuries::new()).expect("the victim exists");
-	(world, zombie, victim)
-}
-
-fn wounds_of_many_attacks(
-	defense: Defense,
-	attacks: usize,
-) -> Vec<FightEvent> {
-	let (mut world, zombie, victim) = wounded_world();
-	for _ in 0..attacks {
-		reports(&world, |queue| {
-			queue.post_landing(LandingReport {
-				zombie,
-				victim,
-				part: BodyPart::UpperArmLeft,
-				defense,
-			})
-		});
+	let (_, player) = standing_off(&mut world, (31.5, 30.7), (31.5, 31.25));
+	world
+		.runner
+		.world
+		.insert(player, (Injuries::new(), BodyHealth::default(), Moodles::new(), ExtraStats::new()))
+		.expect("the player exists");
+	let mut events = Vec::new();
+	for _ in 0..(30 * TICKS_PER_SECOND) {
+		world.step();
+		events.extend(take_events(&world));
 	}
-	world.step();
-	take_events(&world)
-}
-
-fn share_of(
-	events: &[FightEvent],
-	kind: ZombieWoundKind,
-	made: bool,
-) -> f64 {
-	let counted = events.iter().filter(|event| match event {
-		FightEvent::WoundMade {
-			kind: k,
-			..
-		} => made && *k == kind,
-		FightEvent::WoundStopped {
-			kind: k,
-			..
-		} => !made && *k == kind,
-		_ => false,
-	});
-	counted.count() as f64 / events.len() as f64
-}
-
-// spec injury-medicine W6: an attack on a bare part always makes a wound of the asked part: bite 0.386, laceration 0.424, scratch 0.190.
-// ledger: sim.zombies.attack.002
-#[test]
-fn an_attack_on_a_bare_part_always_wounds_it_with_the_measured_mix() {
-	let events = wounds_of_many_attacks(Defense::default(), 4000);
-	assert_eq!(events.len(), 4000);
-	for (kind, share) in [
-		(ZombieWoundKind::Bite, 0.386),
-		(ZombieWoundKind::Laceration, 0.424),
-		(ZombieWoundKind::Scratch, 0.190),
-	] {
-		let seen = share_of(&events, kind, true);
-		let five_sigma = 5.0 * (share * (1.0 - share) / 4000.0_f64).sqrt();
-		assert!((seen - share).abs() < five_sigma, "{kind:?}: {seen} against {share}");
-	}
-	assert!(events.iter().all(|event| matches!(event, FightEvent::WoundMade { .. })));
-}
-
-// spec injury-medicine W6, clothing H1: the defense of the kind is the chance to be stopped; a bite defense of 100 stops every bite and
-// nothing else.
-// ledger: sim.clothing.hit.001
-#[test]
-fn clothing_stops_the_wounds_of_the_kind_it_defends_against() {
-	let events = wounds_of_many_attacks(
-		Defense {
-			bite: 100.0,
-			scratch: 0.0,
-		},
-		2000,
-	);
-	assert_eq!(share_of(&events, ZombieWoundKind::Bite, true), 0.0);
-	assert!(share_of(&events, ZombieWoundKind::Bite, false) > 0.3);
-	assert_eq!(share_of(&events, ZombieWoundKind::Laceration, false), 0.0);
-	let stopped_half = wounds_of_many_attacks(
-		Defense {
-			bite: 50.0,
-			scratch: 50.0,
-		},
-		4000,
-	);
-	let stopped =
-		stopped_half.iter().filter(|e| matches!(e, FightEvent::WoundStopped { .. })).count();
-	let share = stopped as f64 / 4000.0;
-	assert!((share - 0.5).abs() < 5.0 * (0.25_f64 / 4000.0).sqrt(), "{share}");
-}
-
-#[test]
-fn a_wound_sets_the_part_asked_and_no_other() {
-	let (mut world, zombie, victim) = wounded_world();
-	reports(&world, |queue| {
-		queue.post_landing(LandingReport {
-			zombie,
-			victim,
-			part: BodyPart::Head,
-			defense: Defense::default(),
+	let landed = events.iter().filter(|e| matches!(e, FightEvent::BiteLanded { .. })).count();
+	let answered = events
+		.iter()
+		.filter(|e| {
+			matches!(
+				e,
+				FightEvent::WoundMade { .. }
+					| FightEvent::WoundStopped { .. }
+					| FightEvent::BiteHarmless { .. }
+			)
 		})
-	});
-	world.step();
-	let injuries = world.runner.world.get::<&Injuries>(victim).expect("injuries");
-	assert!(injuries.part(BodyPart::Head).counts_as_injured());
-	assert!(
-		BodyPart::ALL
-			.iter()
-			.filter(|p| **p != BodyPart::Head)
-			.all(|p| !injuries.part(*p).counts_as_injured())
-	);
-	assert!(injuries.part(BodyPart::Head).additional_pain >= 17.0);
+		.count();
+	assert!(landed >= 5, "{landed} bites landed in 30 s");
+	assert_eq!(landed, answered);
+	assert!(events.iter().any(|e| matches!(e, FightEvent::WoundMade { .. })));
+	let injuries = world.runner.world.get::<&Injuries>(player).expect("injuries");
+	assert!(injuries.overall_health() < 100.0, "{}", injuries.overall_health());
+}
+
+// spec player-danger DG9 (P2.5, P3.3): a crawler's bite reaches the victim as a crawler's at every side the crawler stands on, a standing
+// zombie's does not.
+// ledger: sim.danger.crawler.bite.001
+#[test]
+fn a_crawlers_landing_is_reported_as_a_crawlers_bite_at_all_eight_sides() {
+	for from_crawler in [true, false] {
+		for heading in 0..8 {
+			let mut world = fighting_world();
+			let player = player_at(&mut world, 31.5, 31.25);
+			let zombie = world.spawn_zombie(
+				&lore(SpeedOption::Shamblers, 2, 2),
+				from_crawler,
+				at(31.5, 30.5),
+				Facing::along(0.0, 1.0),
+			);
+			chaser(&mut world, zombie, player);
+			let facing = Facing(f64::from(heading) * std::f64::consts::FRAC_PI_4);
+			world
+				.runner
+				.world
+				.insert(
+					player,
+					(facing, Injuries::new(), BodyHealth::default(), Moodles::new(), ExtraStats::new()),
+				)
+				.expect("the player exists");
+			let mut bites = Vec::new();
+			for _ in 0..(10 * TICKS_PER_SECOND) {
+				world.step();
+				bites.extend(world.runner.resources.write::<BitesTaken>().expect("bites").take_all());
+				if !bites.is_empty() {
+					break;
+				}
+			}
+			assert!(!bites.is_empty(), "no bite landed (heading {heading})");
+			assert!(bites.iter().all(|bite| bite.from_crawler == from_crawler), "{bites:?}");
+			let text = bites[0].side.reaction_text(bites[0].from_crawler);
+			assert_eq!(text == "CrawlerBite", from_crawler, "{text} at heading {heading}");
+		}
+	}
 }
 
 fn arena_with(

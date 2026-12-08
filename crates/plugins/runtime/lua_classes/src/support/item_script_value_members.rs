@@ -13,14 +13,19 @@ type Form = &'static str;
 
 const BOOL: Form = "boolean";
 const INT_FORM: Form = "int";
+const FLOAT_FORM: Form = "float";
 const TEXT_FORM: Form = "String";
 const LIST_FORM: Form = "ArrayList";
 
 /// (member, script key, form): the readers of the pane, the loot window, the hotbar and the actions.
-const MEMBERS: [(&str, &str, Form); 40] = [
+const MEMBERS: [(&str, &str, Form); 44] = [
 	("canBePlaced", "canbeplaced", BOOL),
 	("canBeRemote", "canberemote", BOOL),
 	("canBeWrite", "canbewrite", BOOL),
+	("getAlcoholPower", "alcoholpower", FLOAT_FORM),
+	("getBandagePower", "bandagepower", FLOAT_FORM),
+	("getReduceInfectionPower", "reduceinfectionpower", FLOAT_FORM),
+	("isAlcoholic", "alcoholic", BOOL),
 	("getAttachmentReplacement", "attachmentreplacement", TEXT_FORM),
 	("getAttachmentType", "attachmenttype", TEXT_FORM),
 	("getAttachmentsProvided", "attachmentsprovided", LIST_FORM),
@@ -62,7 +67,11 @@ const MEMBERS: [(&str, &str, Form); 40] = [
 
 /// The keys of the instance getters whose answer is a flag that is false, or a number that is 0, when the script does not give them (the "default" column of the
 /// item property table of the stock, measured on instances: spec/data/item-property-map.tsv rows `inst:`).
-const INSTANCE_DEFAULTS: [&str; 14] = [
+const INSTANCE_DEFAULTS: [&str; 18] = [
+	"alcoholic",
+	"alcoholpower",
+	"bandagepower",
+	"reduceinfectionpower",
 	"canbeplaced",
 	"canberemote",
 	"canbewrite",
@@ -102,6 +111,7 @@ fn script_value_or_default(
 	}
 	Ok(match form {
 		BOOL => Return::Bool(false),
+		FLOAT_FORM => Return::Float(0.0),
 		_ => Return::Int(0),
 	})
 }

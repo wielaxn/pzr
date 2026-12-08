@@ -6,6 +6,10 @@
 //! nearer to the viewer; 0 marks a pixel that is not drawn. For the palette pictures of the stock install the
 //! palette grey falls by about one per palette index, so this reading gives the same ordering as the spec's
 //! "pixel value" on the shared wall pictures (see the open question in `spec/QUESTIONS.md`, R-depthmodes).
+//!
+//! A palette picture marks its see-through entry with a transparent colour, so a pixel of a palette picture is
+//! not drawn only where its entry is transparent: an opaque entry of grey 0 is drawn, at level 0. The other
+//! pictures have no such mark and keep 0 as "not drawn".
 
 use crate::logic::image::ImageError;
 
@@ -81,39 +85,90 @@ fn bytes_per_pixel(color: png::ColorType) -> Result<usize, ImageError> {
 	}
 }
 
-/// Decodes a depth picture row by row and returns, for each window, one grey level per pixel (rows from the top); a pixel outside the
-/// picture reads 0. Only the rows down to the last window are decoded and no row is kept, so the picture is never held whole.
+/// A decoded colour picture with a transparent palette entry has four bytes a pixel, the alpha last.
+const RGBA_BYTES: usize = 4;
+const ALPHA_OFFSET: usize = 3;
+
+/// What a window of a depth picture holds.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DepthPixels {
+	/// One grey level per pixel, rows from the top; 0 for a pixel that is not drawn and for one drawn at level 0.
+	pub levels: Vec<u8>,
+	/// The places (row times the window's width plus column, ascending) of the pixels drawn at level 0.
+	pub drawn_at_zero: Vec<u32>,
+}
+
+/// One decoded row of the picture and how to read its pixels.
+struct PictureRow<'a> {
+	data: &'a [u8],
+	width: usize,
+	/// Bytes of one pixel in `data`.
+	step: usize,
+	is_palette: bool,
+}
+
+impl PictureRow<'_> {
+	fn level_at(
+		&self,
+		column: usize,
+	) -> u8 {
+		self.data[column * self.step]
+	}
+
+	/// Whether a pixel of level 0 is drawn: only in a palette picture, and there unless its entry is transparent.
+	fn is_drawn_at_zero(
+		&self,
+		column: usize,
+	) -> bool {
+		let transparent =
+			self.step == RGBA_BYTES && self.data[column * self.step + ALPHA_OFFSET] == 0;
+		self.is_palette && !transparent
+	}
+}
+
+/// Decodes a depth picture row by row and returns, for each window, its pixels (rows from the top); a pixel outside the
+/// picture reads 0 and is not drawn. Only the rows down to the last window are decoded and no row is kept, so the picture is never held whole.
 pub fn decode_depth_windows(
 	bytes: &[u8],
 	windows: &[DepthWindow],
-) -> Result<Vec<Vec<u8>>, ImageError> {
+) -> Result<Vec<DepthPixels>, ImageError> {
 	let mut reader = depth_decoder(bytes).read_info().map_err(decode_error)?;
 	let step = bytes_per_pixel(reader.output_color_type().0)?;
+	let is_palette = reader.info().color_type == png::ColorType::Indexed;
 	let picture_width = reader.info().width as usize;
-	let mut levels: Vec<Vec<u8>> =
-		windows.iter().map(|w| vec![0; w.width as usize * w.height as usize]).collect();
+	let mut pixels: Vec<DepthPixels> = windows
+		.iter()
+		.map(|w| DepthPixels {
+			levels: vec![0; w.width as usize * w.height as usize],
+			drawn_at_zero: Vec::new(),
+		})
+		.collect();
 	let last_row = windows.iter().map(|w| u64::from(w.y) + u64::from(w.height)).max().unwrap_or(0);
 	let mut y = 0u64;
 	while y < last_row {
-		let Some(row) = reader.next_row().map_err(decode_error)? else {
+		let Some(data) = reader.next_row().map_err(decode_error)? else {
 			break;
 		};
-		for (window, out) in windows.iter().zip(levels.iter_mut()) {
-			copy_row_of_window(row.data(), picture_width, step, y, window, out);
+		let row = PictureRow {
+			data: data.data(),
+			width: picture_width,
+			step,
+			is_palette,
+		};
+		for (window, out) in windows.iter().zip(pixels.iter_mut()) {
+			copy_row_of_window(&row, y, window, out);
 		}
 		y += 1;
 	}
-	Ok(levels)
+	Ok(pixels)
 }
 
-/// Copies the part of picture row `y` that window covers into the window's levels.
+/// Copies the part of picture row `y` that window covers into the window's pixels.
 fn copy_row_of_window(
-	row: &[u8],
-	picture_width: usize,
-	step: usize,
+	row: &PictureRow<'_>,
 	y: u64,
 	window: &DepthWindow,
-	out: &mut [u8],
+	out: &mut DepthPixels,
 ) {
 	let top = u64::from(window.y);
 	if y < top || y >= top + u64::from(window.height) {
@@ -122,9 +177,13 @@ fn copy_row_of_window(
 	let width = window.width as usize;
 	let target = (y - top) as usize * width;
 	let first = window.x as usize;
-	let inside = picture_width.saturating_sub(first).min(width);
+	let inside = row.width.saturating_sub(first).min(width);
 	for column in 0..inside {
-		out[target + column] = row[(first + column) * step];
+		let level = row.level_at(first + column);
+		out.levels[target + column] = level;
+		if level == 0 && row.is_drawn_at_zero(first + column) {
+			out.drawn_at_zero.push((target + column) as u32);
+		}
 	}
 }
 
@@ -153,7 +212,7 @@ mod tests {
 		out
 	}
 
-	fn whole(bytes: &[u8]) -> Vec<u8> {
+	fn whole_pixels(bytes: &[u8]) -> DepthPixels {
 		let size = depth_picture_size(bytes).unwrap();
 		let window = DepthWindow {
 			x: 0,
@@ -164,11 +223,71 @@ mod tests {
 		decode_depth_windows(bytes, &[window]).unwrap().remove(0)
 	}
 
+	fn whole(bytes: &[u8]) -> Vec<u8> {
+		whole_pixels(bytes).levels
+	}
+
+	/// A palette picture whose entry 0 is transparent, entry 1 is a far grey and entry 2 is opaque black.
+	fn picture_with_transparent_entry(data: &[u8]) -> Vec<u8> {
+		let palette = [0, 0, 0, 250, 250, 250, 0, 0, 0];
+		let mut out = Vec::new();
+		{
+			let mut encoder = png::Encoder::new(&mut out, data.len() as u32, 1);
+			encoder.set_color(png::ColorType::Indexed);
+			encoder.set_depth(png::BitDepth::Eight);
+			encoder.set_palette(palette.to_vec());
+			encoder.set_trns(vec![0]);
+			let mut writer = encoder.write_header().unwrap();
+			writer.write_image_data(data).unwrap();
+		}
+		out
+	}
+
 	#[test]
 	fn a_palette_picture_gives_the_grey_of_each_entry() {
 		let palette = [0, 0, 0, 250, 250, 250, 100, 100, 100];
 		let bytes = encode(3, 1, png::ColorType::Indexed, &[0, 1, 2], Some(&palette));
 		assert_eq!(whole(&bytes), vec![0, 250, 100]);
+	}
+
+	// ledger: render.order.depth.002
+	#[test]
+	fn an_opaque_black_palette_entry_is_drawn_at_level_zero_and_a_transparent_one_is_not() {
+		let bytes = picture_with_transparent_entry(&[0, 1, 2, 0, 2]);
+		let pixels = whole_pixels(&bytes);
+		assert_eq!(pixels.levels, vec![0, 250, 0, 0, 0]);
+		assert_eq!(pixels.drawn_at_zero, vec![2, 4]);
+	}
+
+	#[test]
+	fn a_palette_picture_without_a_transparent_entry_draws_every_pixel() {
+		let palette = [0, 0, 0, 250, 250, 250];
+		let bytes = encode(2, 1, png::ColorType::Indexed, &[0, 1], Some(&palette));
+		let pixels = whole_pixels(&bytes);
+		assert_eq!(pixels.levels, vec![0, 250]);
+		assert_eq!(pixels.drawn_at_zero, vec![0]);
+	}
+
+	#[test]
+	fn a_picture_that_is_not_a_palette_picture_never_draws_level_zero() {
+		let bytes = encode(2, 1, png::ColorType::GrayscaleAlpha, &[0, 255, 0, 0], None);
+		assert!(whole_pixels(&bytes).drawn_at_zero.is_empty());
+		let grey = encode(2, 1, png::ColorType::Grayscale, &[0, 9], None);
+		assert!(whole_pixels(&grey).drawn_at_zero.is_empty());
+	}
+
+	#[test]
+	fn the_drawn_places_of_a_window_count_from_the_windows_own_corner() {
+		let bytes = picture_with_transparent_entry(&[0, 2, 1, 2, 2, 0]);
+		let window = DepthWindow {
+			x: 2,
+			y: 0,
+			width: 3,
+			height: 1,
+		};
+		let pixels = decode_depth_windows(&bytes, &[window]).unwrap().remove(0);
+		assert_eq!(pixels.levels, vec![250, 0, 0]);
+		assert_eq!(pixels.drawn_at_zero, vec![1, 2]);
 	}
 
 	#[test]
@@ -193,9 +312,9 @@ mod tests {
 			width: 3,
 			height: 2,
 		};
-		let levels = decode_depth_windows(&bytes, &[inside, reaching_out]).unwrap();
-		assert_eq!(levels[0], vec![6, 7, 10, 11]);
-		assert_eq!(levels[1], vec![12, 0, 0, 0, 0, 0]);
+		let pixels = decode_depth_windows(&bytes, &[inside, reaching_out]).unwrap();
+		assert_eq!(pixels[0].levels, vec![6, 7, 10, 11]);
+		assert_eq!(pixels[1].levels, vec![12, 0, 0, 0, 0, 0]);
 	}
 
 	#[test]

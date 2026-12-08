@@ -20,12 +20,7 @@ use crate::scenario::value::Value;
 struct ShippedAcceptFunctions;
 
 impl ItemAcceptor for ShippedAcceptFunctions {
-	fn accepts(
-		&self,
-		accept_function: &str,
-		container_item: &Item,
-		candidate: &Item,
-	) -> bool {
+	fn accepts(&self, accept_function: &str, container_item: &Item, candidate: &Item) -> bool {
 		match accept_function {
 			"AcceptItemFunction.KeyRing" => candidate.class() == ItemClass::Key,
 			_ => AcceptAnything.accepts(accept_function, container_item, candidate),
@@ -101,38 +96,22 @@ impl<'a> Run<'a> {
 		})
 	}
 
-	fn steps(
-		&mut self,
-		steps: &[Step],
-	) -> Result<(), String> {
+	fn steps(&mut self, steps: &[Step]) -> Result<(), String> {
 		steps.iter().try_for_each(|step| self.step(step))
 	}
 
-	fn step(
-		&mut self,
-		step: &Step,
-	) -> Result<(), String> {
+	fn step(&mut self, step: &Step) -> Result<(), String> {
 		match step {
-			Step::SetClock {
-				nights,
-				hour,
-			} => {
+			Step::SetClock { nights, hour } => {
 				self.world.set_clock_time(*nights, *hour);
 				Ok(())
 			}
-			Step::SetMultiplier {
-				raw,
-			} => {
+			Step::SetMultiplier { raw } => {
 				self.world.fix_raw_multiplier(Some(*raw));
 				Ok(())
 			}
-			Step::Repeat {
-				times,
-				steps,
-			} => (0..*times).try_for_each(|_| self.steps(steps)),
-			Step::Profession {
-				id,
-			} => self.choose_profession(id),
+			Step::Repeat { times, steps } => (0..*times).try_for_each(|_| self.steps(steps)),
+			Step::Profession { id } => self.choose_profession(id),
 			Step::Call {
 				on,
 				function,
@@ -155,38 +134,31 @@ impl<'a> Run<'a> {
 		}
 	}
 
-	fn choose_profession(
-		&mut self,
-		id: &str,
-	) -> Result<(), String> {
+	fn choose_profession(&mut self, id: &str) -> Result<(), String> {
 		let boosts = self
 			.professions
 			.get(id)
 			.ok_or_else(|| format!("no recorded boosts for profession {id}"))?;
-		self.world.choose_profession(self.player, boosts.clone()).map_err(|e| e.to_string())
+		self.world
+			.choose_profession(self.player, boosts.clone())
+			.map_err(|e| e.to_string())
 	}
 
-	fn resolve_args(
-		&self,
-		args: &[Arg],
-	) -> Result<Vec<Value>, String> {
+	fn resolve_args(&self, args: &[Arg]) -> Result<Vec<Value>, String> {
 		args.iter()
 			.map(|arg| match arg {
 				Arg::Literal(value) => Ok(value.clone()),
 				Arg::Enum(member) => Ok(Value::Enum(member.clone())),
-				Arg::Reference(name) => {
-					self.names.get(name).cloned().ok_or_else(|| format!("no object named {name}"))
-				}
+				Arg::Reference(name) => self
+					.names
+					.get(name)
+					.cloned()
+					.ok_or_else(|| format!("no object named {name}")),
 			})
 			.collect()
 	}
 
-	fn call(
-		&mut self,
-		on: Option<&str>,
-		function: &str,
-		args: &[Value],
-	) -> Result<Value, String> {
+	fn call(&mut self, on: Option<&str>, function: &str, args: &[Value]) -> Result<Value, String> {
 		match on {
 			None | Some("@") => self.call_global(function, args),
 			Some(class) if class.starts_with('@') => self.call_static(&class[1..], function, args),
@@ -201,11 +173,7 @@ impl<'a> Run<'a> {
 		}
 	}
 
-	fn call_global(
-		&mut self,
-		function: &str,
-		args: &[Value],
-	) -> Result<Value, String> {
+	fn call_global(&mut self, function: &str, args: &[Value]) -> Result<Value, String> {
 		match (function, args) {
 			("instanceItem", [Value::Text(full_type)]) => self.instance_item(full_type),
 			("getCombatConfig", []) => Ok(Value::CombatConfig),
@@ -214,11 +182,11 @@ impl<'a> Run<'a> {
 		}
 	}
 
-	pub fn instance_item(
-		&mut self,
-		full_type: &str,
-	) -> Result<Value, String> {
-		let item = self.world.instance_item(full_type).map_err(|e| e.to_string())?;
+	pub fn instance_item(&mut self, full_type: &str) -> Result<Value, String> {
+		let item = self
+			.world
+			.instance_item(full_type)
+			.map_err(|e| e.to_string())?;
 		Ok(Value::Item(item))
 	}
 
@@ -250,10 +218,7 @@ impl<'a> Run<'a> {
 	}
 }
 
-fn call_on_colour(
-	colour: &[f32; 3],
-	function: &str,
-) -> Result<Value, String> {
+fn call_on_colour(colour: &[f32; 3], function: &str) -> Result<Value, String> {
 	match function {
 		"getR" => Ok(Value::float(colour[0])),
 		"getG" => Ok(Value::float(colour[1])),

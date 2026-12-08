@@ -23,6 +23,7 @@ fn sprite_atlas() -> (Atlas, AtlasRect) {
 		height: SIDE,
 		rgba: &rgba,
 		depth: Some(&depth),
+		drawn_at_zero: &[],
 	};
 	let (atlas, rects) = Atlas::pack(&[entry]).expect("one small sprite fits");
 	(atlas, rects[0])

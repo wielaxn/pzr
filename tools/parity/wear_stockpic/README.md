@@ -36,6 +36,22 @@ from the picture that shows the garment). Per row: the pixels of both masks and 
 RMSE, luma SSIM and the changed-pixel share (imgdiff's measures), and the RMSE over the pixels of either mask. The **stock's spread** is the same measures between the stock's own repeats of one state or change (three of each key pair in
 every scene); a row is `within` when no measure is worse than the worst pair of the stock. The description each side read back is compared too (`description ... the same on both sides`).
 
+## Overlapping clothes: the leak (BUG-CLOTHING-OVERLAP-STOCK, 2026-11-21)
+
+The scenes `r_wear_layers_*` (`make_wear_scenes.py`: pairs of garments worn under each other, a hat and a beard, bags, gloves, holsters, a zombie) answer what the stock draws of a garment that another covers
+(`spec/render/clothing-layers.md`). Each scene is a cycle of wears and take-offs repeated three times; a `leaks` key names the states to compare: the one with the covered item and the one without it, the outer item
+staying. `leaks.py` counts the pixels that differ between a shot of the one and a shot of the other (`cross`), less the pixels that differ between two shots of one state (`noise`: the stock's idle animation cannot be
+paused), as the leak `net`; `ceiling` = max(2 x stock net, stock net + 150 pixels). Sheets (with | without | differing pixels, stock over ours) in `.local/renders/wear/leaks/`.
+
+```
+stock:   python3 tools/oracle/screens.py --accept-tos --run-id layers-a1 --timeout 3600 --scene r_wear_layers_shirt_jacket --scene ...     # about 17 minutes for the first batch (runs of 100 to 150 pictures)
+ours:    python3 tools/parity/wear_stockpic/capture_ours.py --layers --out .local/engine/wear_layers                                         # all the scenes of ours; --scene NAME for some
+leaks:   python3 tools/parity/wear_stockpic/leaks.py --stock layers-a1 --stock layers-b1 --ours .local/engine/wear_layers [--json FILE]
+check:   python3 tools/parity/wear_stockpic/leaks.py --self-test;  python3 -m unittest tests/test_wear_stockpic.py
+```
+The zombie scene (`r_wear_layers_zombie`, stock only: our zombie place command takes no worn list yet) uses the mod's `zread` and `zdress` actions (`tools/oracle_mod/client_mods/pzr_screens`), the holster scenes `attach` and
+`detach`; ours attaches through `attach SLOT=TYPE` of `tests/oracle/ui/wear_game_driver.lua`.
+
 ## Pictures
 
 `.local/renders/wear/` (never committed): `<scene>_<phase>.png` (a state: stock | ours | difference on flat grey, twice the size) and `<scene>_<before>_to_<after>.png` (a change).

@@ -17,6 +17,7 @@ use crate::support::character_calls::player;
 use crate::support::character_pane_members::character_pane_members;
 use crate::support::contextual_action_members::contextual_action_members;
 use crate::support::host::{Host, fail};
+use pz_actors::body_health::body_state::BodyHealth;
 use crate::support::params::{INT, class, nothing};
 use crate::support::target::Target;
 use crate::support::timed_actions::lifecycle::update_character;
@@ -40,6 +41,13 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 			let multiplier = c.host.world()?.raw_multiplier() as f32;
 			update_character(c.host, handle, multiplier)?;
 			nothing()
+		})
+		.static_fn("allPlayersDead", &[], "boolean", |c| {
+			let Some(character) = c.host.client().local_player.get() else {
+				return Ok(Return::Bool(true));
+			};
+			let body = c.host.world()?.part::<BodyHealth>(character).unwrap_or_default();
+			Ok(Return::Bool(body.death.dead))
 		})
 		.method("getIndex", &[], "int", |c| Ok(Return::Int(local_number(c)?)))
 		.method("getPlayerNum", &[], "int", |c| Ok(Return::Int(local_number(c)?)))

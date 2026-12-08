@@ -431,6 +431,7 @@ impl LuaHost {
 			_ => None,
 		};
 		let parts = LinkParts::new(
+			self._lua.clone(),
 			self.client.clone(),
 			api.host().clone(),
 			player,

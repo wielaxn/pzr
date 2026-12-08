@@ -103,7 +103,6 @@ KNOWN_GAPS = (
     ('E F5 shambler/window thumps every (2.667,) s', "D042"),
     ('E F5 sprinter/door thumps every (1.067, 1.333) s', "D042"),
     ('E F5 sprinter/window thumps every (2.667,) s', "D042"),
-    ('E F6 every wound the oracle read back bleeds in the engine, and the parts it never read bleed too', "D041"),
     ('E F8 eating from 0.49 squares: the creep matches', "D040"),
 )
 
@@ -304,7 +303,6 @@ STAGGER_WEAPONS = {"bat": (0.5, True, False, False), "batfront": (0.5, True, Fal
                    "sledge": (1.0, True, False, False), "axe": (0.3, True, False, True), "handaxe": (0.3, False, False, True), "plank": (0.3, True, False, False),
                    "machete": (0.3, False, False, False), "knife": (0.0, False, True, False)}
 LYING_SCENE_COUNT = 300
-WOUND_LANDINGS_PER_PART = 40
 THUMP_RATE_KINDS = ("sprinter", "fastshambler", "shambler", "crawler")
 THUMP_RATE_REPORTS = 12
 
@@ -344,7 +342,6 @@ def prepare():
     scenes += stagger_scenes(summary)
     scenes += thump_damage_scenes(hits)
     scenes += [{"kind": "thump_rate", "kind_of_zombie": kind, "reports": THUMP_RATE_REPORTS} for kind in THUMP_RATE_KINDS]
-    scenes.append({"kind": "wound", "landings_per_part": WOUND_LANDINGS_PER_PART})
     scenes += [{"kind": "eat", "id": e["id"], "from_body": e["from_body"]} for e in summary.get("eating_player", [])]
     (ENGINE / "scenarios.jsonl").write_text("".join(json.dumps(s) + "\n" for s in scenes))
     (ENGINE / "expected.json").write_text(json.dumps({"summary": "see .local/golden/fight/summary.json", "scenes": len(scenes)}, indent=1))
@@ -434,39 +431,6 @@ def section_engine_thump_rate(report, rows, summary):
         report.add(f"E F5 {key} makes no thump", r is not None and r["noises"] == 0, f"{r and r['noises']} noises from {r and r['reports']} reports")
 
 
-def section_engine_wound(report, rows, summary):
-    """F6: bleeding by kind and part against the landed wounds read back, infection of the bite, and the kind mix against the 33 real attacks."""
-    wounds = rows.get("wound", [])
-    if not wounds:
-        return
-    landed = (summary.get("wounds") or {}).get("landed", [])
-    seen = collections.defaultdict(list)   # (kind, part) -> bleeding times of landings on a clean part
-    for x in landed:
-        if not x["part_before"] and x["new"] in (["cut"], ["bitten"]):
-            seen[(x["new"][0], x["part"])].append(x["bleed_time"])
-    def sides(part):
-        return {"_L": "_R", "_R": "_L"}.get(part[-2:], None) and part[:-2] + {"_L": "_R", "_R": "_L"}[part[-2:]]
-    report.add("E F6 a scratch does not bleed and no scratch or laceration is infected", all(w["bleeding_time"] == 0 for w in wounds if w["wound"] == "scratched") and all(not w["infected"] for w in wounds if w["wound"] != "bitten"), "")
-    report.add("E F6 every bite is flagged infected", all(w["infected"] for w in wounds if w["wound"] == "bitten"), "")
-    off = []
-    for w in wounds:
-        if w["wound"] == "scratched":
-            continue
-        times = seen.get((w["wound"], w["part"]), []) + seen.get((w["wound"], sides(w["part"])), [])
-        if times and not (min(times) - 0.01 <= w["bleeding_time"] <= max(times) + 0.01):
-            off.append((w["wound"], w["part"], w["bleeding_time"], min(times), max(times)))
-    report.add("E F6 bleeding times lie in the range seen on the part (left and right alike)", not off, f"{off[:3]}")
-    never_seen = [w for w in wounds if w["wound"] != "scratched" and not (seen.get((w["wound"], w["part"])) or seen.get((w["wound"], sides(w["part"]))))]
-    report.add("E F6 every wound the oracle read back bleeds in the engine, and the parts it never read bleed too", all(w["bleeding_time"] > 0 for w in wounds if w["wound"] != "scratched"), f"{len(never_seen)} wounds on parts never read back, bleeding {sorted({w['bleeding_time'] for w in never_seen})[:3]}")
-    # the mix of the 33 real attacks against the engine's shares: chi-square, 2 degrees of freedom; 5 sigma is 28.9
-    mix = collections.Counter(w["wound"] for w in wounds)
-    want = (summary.get("wounds") or {}).get("new_kind_counts") or {}
-    if want and mix:
-        total = sum(mix.values())
-        chi = sum((want.get(k, 0) - sum(want.values()) * mix[k] / total) ** 2 / (sum(want.values()) * mix[k] / total) for k in want if mix[k])
-        report.add("E F6 the kind mix agrees with the 33 real attacks (chi-square at 5 sigma, 28.9)", chi < CHI2_FIVE_SIGMA_2DOF, f"chi-square {chi:.1f}; engine {dict(mix)} oracle {want}")
-
-
 def section_engine_eat(report, rows, summary):
     oracle = {e["id"]: e for e in summary.get("eating_player", [])}
     for r in rows.get("eat", []):
@@ -485,7 +449,6 @@ def section_engine(report, rows, summary, hits):
     section_engine_thump_damage(report, rows, hits)
     section_engine_thump_rate(report, rows, summary)
     section_engine_eat(report, rows, summary)
-    section_engine_wound(report, rows, summary)
 
 
 def main():

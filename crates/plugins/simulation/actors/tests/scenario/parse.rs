@@ -60,10 +60,7 @@ pub struct Scenario {
 
 impl Scenario {
 	/// How the number at read `index` is compared.
-	pub fn tolerance_of_read(
-		&self,
-		index: usize,
-	) -> Tolerance {
+	pub fn tolerance_of_read(&self, index: usize) -> Tolerance {
 		if let Some(&share) = self.relative_tolerance.get(&index) {
 			Tolerance::Relative(share)
 		} else if self.tolerance > 0.0 {
@@ -102,7 +99,11 @@ fn relative_tolerances(json: &Json) -> HashMap<usize, f64> {
 }
 
 fn parse_steps(json: &Json) -> Result<Vec<Step>, String> {
-	json.as_array().ok_or("steps is not a list")?.iter().map(parse_step).collect()
+	json.as_array()
+		.ok_or("steps is not a list")?
+		.iter()
+		.map(parse_step)
+		.collect()
 }
 
 fn parse_step(json: &Json) -> Result<Step, String> {
@@ -120,7 +121,10 @@ fn parse_step(json: &Json) -> Result<Step, String> {
 			steps: parse_steps(&json["steps"])?,
 		}),
 		Some("profession") => Ok(Step::Profession {
-			id: json["id"].as_str().ok_or("profession without an id")?.to_owned(),
+			id: json["id"]
+				.as_str()
+				.ok_or("profession without an id")?
+				.to_owned(),
 		}),
 		other => Err(format!("unknown step op {other:?}")),
 	}

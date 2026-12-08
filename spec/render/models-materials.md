@@ -43,7 +43,7 @@ MM4. A clothing item (`media/clothing/clothingItems/*.xml`, 1,795 files) names a
      under `media/models_X`, backslashes allowed), optional alternates (`m_AltMaleModel`, `m_AltFemaleModel`: 585), a list of texture choices
      (`textureChoices`) or base textures (`m_BaseTextures`: 689 files), `m_Static` (473 true, 1,322 false: a static model is attached to a bone,
      `m_AttachBone`, instead of being skinned: `Bip01_Head` 301, forearms 30 each, thighs 16 each, calves 15 each, pelvis 7, upper arms 6 each), the
-     tint flags `m_AllowRandomTint` and `m_AllowRandomHue`, the `m_Masks` (which parts of the body this clothes covers: 781 files), the folder of mask
+     tint flags `m_AllowRandomTint` and `m_AllowRandomHue`, the `m_Masks` (which parts of the body this clothes covers: 781 entries in 202 files), the folder of mask
      textures `m_MasksFolder` (647 files) and `m_UnderlayMasksFolder` (112), the hat category `m_HatCategory` (272), `m_SpawnWith` (48: other items worn
      with it) and `m_DecalGroup` (21). The stock clothing items give **no shader name**, so they all use the default character shader (MM14). Source:
      data; shapes of the file in [clothing-outfits](../data/clothing-outfits.md).
@@ -63,8 +63,9 @@ MM6. The 18 **blood body parts** (the names the Lua API uses: `Hand_L`, `Hand_R`
 MM7. **Composition of the body texture** (source only, outcome visible in screenshots): (1) start from the skin texture; (2) for each blood body part in
      index order, add the dirt layer then the blood layer of that part with the amounts stored in the visual; (3) cut the result with the **combined
      mask**: for every mask part that is visible (not hidden by any worn clothing, after the hide rules of models-assembly MA3), the texels of that part's
-     mask image are kept, all other texels become transparent (the clothes' own textures show there instead). The mask folder is the folder of the
-     innermost clothes that sets one (clothes whose folder says `none` hide nothing; hats use their own folder and hide nothing of the body); (4)
+     mask image are kept, all other texels become transparent (the clothes' own textures show there instead). The mask folder is the underlay folder
+     (`m_UnderlayMasksFolder`) of the innermost clothes that names a non-default one; every item's cover list counts whatever its own folder says, and the hats list no part;
+     the rules for the covered garments' own textures are in [clothing-layers](clothing-layers.md) CL1 to CL6; (4)
      texels of blood body parts that a worn clothing item has a hole over (and nothing else covers) are cut back in, so skin shows through the hole.
      Bodies of animals use the same step with the default folder and all parts visible. Source: class E.
 MM8. **Clothing texture** (source only): the item's texture (`media/textures/<textureChoice>.png`) is used as it is when the item has no tint
@@ -202,7 +203,7 @@ MM23. **The blend** (tier: measured, exact for an opaque skin). The picture is d
       mean residual 3.3 to 4.5 of 255 over the six colours, against 4.0 to 12.3 for a multiply blend (`check_makeup.py`, frames of run `makeup-20261111T054145Z-f164a5`); fractions 0 to 1 (1.1 at the edges, filtering); a multiply or additive law does not fit. Where the texture below has alpha under 1
       (outside the visible parts) the stock's result is not the over operator (it keeps the colour weighted by `a`); no make-up texel is there.
 MM24. **Which parts it is drawn through** (tier: source only for the rule, measured for the usual case). A worn texture-only item is drawn through the mask images (MM5) of the body parts that no item **worn after it in the worn list** hides, in the mask folder in effect at its place in the list
-      (the folder set by an item worn after it, else the default folder; a folder text `none` or a hat folder draws through all parts). Make-up sits early in the list (MM21), so every garment with a mask list that is worn over the face takes part; of the 1,795 stock items only the hazmat suit lists the Head part (number 0), so it is the only stock item
+      (the underlay folder of the nearest item worn after it that names a non-default one, else the default folder; an item whose own folder text is `none` or a hat folder is drawn through all parts: [clothing-layers](clothing-layers.md) CL4). Make-up sits early in the list (MM21), so every garment with a mask list that is worn over the face takes part; of the 1,795 stock items only the hazmat suit lists the Head part (number 0), so it is the only stock item
       that removes a make-up from the texture; the suit's own mesh covers the head completely, so the stock frames cannot show it (`se_face_hazmat` equals `se_hazmat_only`; question `anim.materials.makeup.hidehead.001`). No other stock item hides the Head part, so in the stock a make-up
       is always drawn through the whole Head mask, which contains every texel of every picture (MM19). Items whose mask lists name arms, hands, legs, feet, chest, waist, belt, crotch or dress do not touch it.
 MM25. **Order of the layers** (tier: measured; the order of the lists is source). The body's generated texture is built in this order: (1) the skin, then for each blood body part its dirt and then its blood layer, cut to the visible parts (MM7); (2) the **body visuals** (wounds, zombie damage: `getBodyVisuals`) in

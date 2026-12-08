@@ -5,7 +5,7 @@ use pz_actors::logic::held_hands::{
 	CAN_SHOVE_PRIMARY_VARIABLE, CAN_SHOVE_SECONDARY_VARIABLE, HandsHeld, HeldWeapon, LEFT_HAND_MASK_VARIABLE,
 	RANGED_WEAPON_VARIABLE, RIGHT_HAND_MASK_VARIABLE, WEAPON_VARIABLE, WeaponType,
 };
-use pz_actors::{CharacterVariables, HandModel};
+use pz_actors::{CharacterState, CharacterVariables, HandModel};
 use pz_entities::hecs::Entity;
 use pz_items::inventory::Hand;
 use pz_lua::Exception;
@@ -107,10 +107,40 @@ pub fn variable_flag(
 	character: Entity,
 	name: &str,
 ) -> Result<bool, Exception> {
+	if let Some(flag) = attack_flag_named(name) {
+		let state: CharacterState = host.world()?.part(character).unwrap_or_default();
+		return Ok(flag(&state));
+	}
 	match hand_of_shove_variable(name) {
 		Some(hand) => shove_flag(host, character, hand),
 		None => Ok(variable_text(host, character, name)?.eq_ignore_ascii_case("true")),
 	}
+}
+
+/// Reads one flag of a character's state.
+type StateFlag = fn(&CharacterState) -> bool;
+
+/// The reader of the animation variable `name` when it is one of the four attack flags the animation plugin publishes in the character's state.
+fn attack_flag_named(name: &str) -> Option<StateFlag> {
+	let readers: [(&str, StateFlag); 4] = [
+		("initiateAttack", |state| state.initiate_attack),
+		("AttackAnim", |state| state.attack_started),
+		("bDoShove", |state| state.do_shove),
+		("bDoStomp", |state| state.do_stomp),
+	];
+	readers.into_iter().find(|(known, _)| known.eq_ignore_ascii_case(name)).map(|(_, reader)| reader)
+}
+
+/// `getVariableFloat`: the number a script gave the variable, else `default`.
+pub fn variable_number(
+	host: &Host,
+	character: Entity,
+	name: &str,
+	default: f32,
+) -> Result<f32, Exception> {
+	let world = host.world()?;
+	let script: CharacterVariables = world.part(character).unwrap_or_default();
+	Ok(script.number(name).unwrap_or(default))
 }
 
 fn shove_flag(

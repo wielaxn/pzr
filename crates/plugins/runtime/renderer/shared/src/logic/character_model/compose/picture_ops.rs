@@ -167,6 +167,42 @@ impl MaskAlpha {
 		}
 	}
 
+	/// The mask sampled at another size, nearest texel: a garment's texture shares its coordinates with the 256 by 256 mask pictures whatever its size.
+	pub fn resampled(
+		&self,
+		width: u32,
+		height: u32,
+	) -> MaskAlpha {
+		if (width, height) == (self.width, self.height) {
+			return self.clone();
+		}
+		let alpha = (0..height)
+			.flat_map(|y| (0..width).map(move |x| (x, y)))
+			.map(|(x, y)| {
+				let from_x = (x * self.width / width).min(self.width - 1);
+				let from_y = (y * self.height / height).min(self.height - 1);
+				self.alpha[(from_y * self.width + from_x) as usize]
+			})
+			.collect();
+		MaskAlpha {
+			width,
+			height,
+			alpha,
+		}
+	}
+
+	/// Everything kept.
+	pub fn full(
+		width: u32,
+		height: u32,
+	) -> MaskAlpha {
+		MaskAlpha {
+			width,
+			height,
+			alpha: vec![1.0; (width * height) as usize],
+		}
+	}
+
 	/// Nothing kept anywhere.
 	pub fn empty(
 		width: u32,

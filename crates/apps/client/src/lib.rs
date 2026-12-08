@@ -5,6 +5,7 @@
 //! - [`args`]: the command line, turned into the plain options the plugins take; [`holder`]: the commands and options of ours behind the word `pzr` (`clap`).
 //! - [`ecs`]: the client's own plugin, the one that notes the player's updates for the position log (`--position-log`).
 //! - [`menu`]: the normal start, the main menu of the shipped interface Lua in the window.
+//! - [`record`]: the input recorder (`pzr record`) and its replay (`pzr replay`).
 //! - [`play`]: the game beside the window, a single-player world of its own or a session with a server.
 
 pub mod args;
@@ -13,6 +14,7 @@ pub mod holder;
 pub mod logic;
 pub mod menu;
 pub mod play;
+pub mod record;
 pub mod types;
 
 /// The process's allocator: the C library's, unless an `alloc-*` feature picked another (docs/performance/allocators.md).

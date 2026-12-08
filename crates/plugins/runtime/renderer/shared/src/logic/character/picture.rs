@@ -91,6 +91,7 @@ fn draw_picture(facing: Facing) -> SpriteImage {
 		frame: (BODY_WIDTH_PIXELS as i32, BODY_HEIGHT_PIXELS as i32),
 		rgba,
 		depth: Some(depth),
+		drawn_at_zero: Vec::new(),
 	}
 }
 

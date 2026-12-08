@@ -4,27 +4,29 @@ use pz_data_appearance::beard::BeardStyles;
 use pz_data_appearance::clothing_item::ClothingItemAsset;
 use pz_data_appearance::hair::{HairStyle, HairStyles, Sex};
 
+use super::layer_coverage::LayerCoverage;
 use super::mesh_spec::{Attachment, MeshRole, MeshSpec};
 use crate::logic::looks::dressing::colour::Tint;
 
 /// The text of a hat category that keeps a beard from showing.
 const NO_BEARD: &str = "nobeard";
 
-/// MA7: the category of the hat that gives the hair its alternate: the last worn garment that is a hat.
+/// CL8: the category of the hat that gives the hair its alternate: the first worn garment, innermost first, that is a hat.
 pub fn hat_category<'a>(garments: &[&'a ClothingItemAsset]) -> Option<&'a str> {
 	garments
 		.iter()
-		.rev()
 		.find(|asset| asset.is_hat())
 		.and_then(|asset| asset.hat_category.as_deref())
 }
 
-/// MA7: whether a worn garment keeps the beard from showing (a category that contains `nobeard`).
+/// CL8: whether the beard is kept from showing: the first worn garment, innermost first, whose category is a mask's decides, and a category that
+/// contains `nobeard` hides it.
 pub fn hides_beard(garments: &[&ClothingItemAsset]) -> bool {
 	garments
 		.iter()
-		.filter_map(|asset| asset.hat_category.as_deref())
-		.any(|category| category.to_ascii_lowercase().contains(NO_BEARD))
+		.find(|asset| asset.is_mask())
+		.and_then(|asset| asset.hat_category.as_deref())
+		.is_some_and(|category| category.to_ascii_lowercase().contains(NO_BEARD))
 }
 
 /// MA7: the hair mesh of the style the character has, the alternate for the hat when one is worn. Nothing for a style that is not found, has no
@@ -85,6 +87,7 @@ fn head_mesh(
 		shader: None,
 		attachment: Attachment::Skinned,
 		item_name: String::new(),
+		coverage: LayerCoverage::Everywhere,
 	}
 }
 
@@ -139,16 +142,18 @@ mod tests {
 		assert!(beard_mesh(&beards, false, None, false, Tint::WHITE).is_none());
 	}
 
+	// ledger: anim.assembly.layers.006
 	#[test]
-	fn the_last_hat_gives_the_category_and_a_nobeard_category_hides_the_beard() {
+	fn the_first_hat_gives_the_category_and_the_first_mask_decides_the_beard() {
 		let garment = |category: &str| {
 			let mut asset = ClothingItemAsset::failed("Hat", "g");
 			asset.hat_category = Some(category.to_owned());
 			asset
 		};
 		let (first, second, mask) = (garment("default"), garment("nohair"), garment("nobeard"));
-		assert_eq!(hat_category(&[&first, &second]), Some("nohair"));
+		assert_eq!(hat_category(&[&first, &second]), Some("default"));
 		assert_eq!(hat_category(&[&mask]), None);
-		assert!(hides_beard(&[&first, &mask]) && !hides_beard(&[&first, &second]));
+		assert!(hides_beard(&[&mask, &first]) && !hides_beard(&[&first, &mask]));
+		assert!(!hides_beard(&[&first, &second]));
 	}
 }

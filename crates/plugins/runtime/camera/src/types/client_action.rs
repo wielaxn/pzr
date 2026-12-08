@@ -25,6 +25,8 @@ pub enum ClientAction {
 	Sneak,
 	/// The interact key (default E): doors, windows and what is next to the player.
 	Interact,
+	/// The shove key (the stock binding Melee, default space): a shove with the bare hands, or a stomp at a zombie on the floor.
+	Shove,
 }
 
 action_enum!(ClientAction);

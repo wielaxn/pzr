@@ -683,6 +683,11 @@ fn the_bone_log_of_a_window_run_ends_with_the_last_update() {
 	let _ = std::fs::remove_dir_all(&folder);
 }
 
+/// How far short of a solid square the stock's run stopped at the least (spec player-collision PK3: 0.14 against one piece of furniture). The
+/// barbecue stands one square behind a porch rail that a run vaults (spec player-traversal TV4: the vault lands 0.83 tile past the rail's edge,
+/// so the player ends 0.17 tile short of the barbecue's face).
+const LEAST_STOP_SHORT_OF_A_SOLID_SQUARE: f64 = 0.14;
+
 /// The white plastic tables and the barbecue grill of the town's porches are outdoor furniture (a snow-overlay tile that is solid but see-
 /// through): the stock's squares with them are not free (the collision matrix), so the player cannot walk into them. Walks east at the
 /// table of two squares at (10700, 9359 and 9360), the one at (10700, 9379 and 9380) and the barbecue at (10714, 9402), from two squares
@@ -730,7 +735,7 @@ fn the_player_cannot_walk_into_a_porch_table_or_a_barbecue() {
 				end.0 < west_face,
 				"{name} {gait}: the player is inside the piece's square at {end:?}"
 			);
-			assert!(west_face - end.0 >= 0.25, "{name} {gait}: {end:?}");
+			assert!(west_face - end.0 >= LEAST_STOP_SHORT_OF_A_SOLID_SQUARE, "{name} {gait}: {end:?}");
 		}
 	}
 }

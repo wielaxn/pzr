@@ -94,6 +94,7 @@ pub fn clothing_piece(
 		shader: asset.shader.clone().filter(|name| !name.trim().is_empty()),
 		attachment: attachment_of(asset),
 		item_name: item.clothing_item_name.clone(),
+		coverage: LayerCoverage::Everywhere,
 	})
 }
 

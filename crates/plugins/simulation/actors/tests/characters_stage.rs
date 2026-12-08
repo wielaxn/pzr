@@ -76,19 +76,21 @@ fn the_body_update_runs_its_rules_in_the_order_of_the_original() {
 	);
 	assert!(
 		position("actors::remember_moodle_weight_reduction")
-			< position("actors::update_body_stats")
+			< position("actors::update_body_health")
 	);
+	assert!(position("actors::update_body_health") < position("actors::update_body_stats"));
 }
 
 #[test]
-fn the_movement_update_raises_wounds_then_sets_the_speeds_then_lets_the_pain_fall() {
+fn the_movement_update_raises_wounds_then_sets_the_speeds_then_lets_the_pain_fall_then_moves_the_statistic() {
 	let (host, _) = crowd();
 	assert_eq!(
 		host.runner.order(SimStage::Movement),
 		[
 			"actors::raise_short_deep_wounds",
 			"actors::set_speed_variables",
-			"actors::decay_added_pain"
+			"actors::decay_added_pain",
+			"actors::update_pain_statistic"
 		]
 	);
 }

@@ -1,6 +1,6 @@
 //! Zombies stage: the zombies that were asked to go are taken out of the world, and the ones that were asked for are made.
 
-use pz_actors::ZombieKind;
+use pz_actors::{ZombieClothes, ZombieDressing, ZombieKind};
 use pz_animation::{AnimationLibrary, AnimationVariables, animation_bundle};
 use pz_core::WorldRng;
 use pz_entities::Resources;
@@ -54,7 +54,9 @@ pub fn place_zombies(
 	for request in requests {
 		let serial = placements.made();
 		let mut rng = WorldRng::for_stream(seed.0 ^ PLACEMENT_STREAM_TAG, serial);
-		let zombie = spawn_zombie(entities, &tunables, &request, world_age_days, &mut rng);
+		let dressing = resources.read::<ZombieDressing>().map(|dressing| dressing.clone());
+		let zombie =
+			spawn_zombie(entities, &tunables, &request, world_age_days, dressing.as_ref(), &mut rng);
 		if let Some(library) = resources.read::<AnimationLibrary>()
 			&& let Some(animation) =
 				animation_bundle(&library, ZOMBIE_ANIMATION_KIND, AnimationVariables::default())
@@ -65,25 +67,52 @@ pub fn place_zombies(
 	}
 }
 
+/// The clothes a placed zombie is made in: the garments the tester pinned, else the outfit's draws. A pinned list the install cannot dress is told on the error
+/// output and leaves the zombie bare.
+// pzr:ext D1560 a zombie can be dressed from a tester's list of item types instead of the outfit's draws
+fn clothes_of(
+	dressing: &ZombieDressing,
+	request: &PlacementRequest,
+	rng: &mut WorldRng,
+) -> ZombieClothes {
+	let Some(garments) = &request.worn else {
+		return dressing.dress_outfit(&request.outfit, request.female, rng);
+	};
+	dressing.dress_pinned(garments, rng).unwrap_or_else(|why| {
+		eprintln!("WARNING: zombie worn list: {why}");
+		dressing.dress_outfit("", request.female, rng)
+	})
+}
+
+/// A zombie's skin: the one asked for, else one of the four at random, and the rot stage asked for or the one the world's age and a draw give.
+pub(crate) fn drawn_skin(
+	skin_index: Option<u8>,
+	rot_stage: Option<u8>,
+	world_age_days: f64,
+	rng: &mut WorldRng,
+) -> ZombieSkin {
+	ZombieSkin {
+		index: skin_index.unwrap_or_else(|| rng.below(u64::from(ZOMBIE_SKINS)) as u8),
+		rot_stage: rot_stage
+			.unwrap_or_else(|| rot_stage_at_age(world_age_days, rng.below(ROT_ROLL_SIDES) as u8)),
+	}
+}
+
 fn spawn_zombie(
 	entities: &mut Entities,
 	tunables: &ZombieTunables,
 	request: &PlacementRequest,
 	world_age_days: f64,
+	dressing: Option<&ZombieDressing>,
 	rng: &mut WorldRng,
 ) -> Entity {
 	let lore = ZombieLore {
 		speed: request.speed.unwrap_or(ZombieLore::STOCK.speed),
 		..ZombieLore::STOCK
 	};
-	let body = new_zombie(tunables, &lore, false, request.position, request.facing, rng);
+	let body = new_zombie(tunables, &lore, request.crawler, request.position, request.facing, rng);
 	let zombie = entities.spawn(body);
-	let skin = ZombieSkin {
-		index: request.skin_index.unwrap_or_else(|| rng.below(u64::from(ZOMBIE_SKINS)) as u8),
-		rot_stage: request
-			.rot_stage
-			.unwrap_or_else(|| rot_stage_at_age(world_age_days, rng.below(ROT_ROLL_SIDES) as u8)),
-	};
+	let skin = drawn_skin(request.skin_index, request.rot_stage, world_age_days, rng);
 	let look = ZombieLook {
 		outfit: Outfit(request.outfit.clone()),
 		female: request.female,
@@ -92,6 +121,9 @@ fn spawn_zombie(
 		zombie,
 		(ZombieKind, look, skin, Separation::ZOMBIE, PreviousPlace(request.position)),
 	);
+	if let Some(dressing) = dressing {
+		let _ = entities.insert_one(zombie, clothes_of(dressing, request, rng));
+	}
 	if request.active {
 		let _ = entities.insert_one(zombie, Wanderer::default());
 		if !request.attacks {
@@ -109,6 +141,7 @@ fn spawn_zombie(
 					recent_hits: 0,
 					last_hit: None,
 					crawler_flag: false,
+					slide: None,
 				},
 				Fight::free(),
 				AttackOutcome::Pending,

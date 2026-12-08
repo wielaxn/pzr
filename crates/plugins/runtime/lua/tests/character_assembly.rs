@@ -338,10 +338,7 @@ fn make_up_is_drawn_through_the_parts_that_nothing_worn_after_it_hides() {
 	let [layer] = &alone.texture_layers[..] else {
 		panic!("one layer");
 	};
-	assert!(matches!(
-		&layer.coverage,
-		LayerCoverage::Through { visible, .. } if visible.is_visible(BodyPart::Head)
-	));
+	assert_eq!(layer.coverage, LayerCoverage::Everywhere, "nothing worn after it: the picture is used as it is");
 	// the hazmat suit lists the head part; trousers list legs and the belt and crotch only
 	assert!(!coverage_with("HazmatSuit").is_visible(BodyPart::Head));
 	let trousers = coverage_with("Trousers");

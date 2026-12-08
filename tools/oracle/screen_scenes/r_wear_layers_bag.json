@@ -1,0 +1,154 @@
+{
+ "x": 10690,
+ "y": 9377,
+ "z": 0,
+ "zoom": 0.5,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "visible",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "A jacket and an ALICE pack on the back, facing SE. Lighting off.",
+ "facing": "SE",
+ "look_around": 70,
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "dress": {
+  "female": "0",
+  "hair": "Short",
+  "haircolor": "0.6509804,0.6431373,0.6235294",
+  "beard": "",
+  "skin": "0",
+  "bodyhair": "0"
+ },
+ "worn": [],
+ "ours_keys": "",
+ "phases": [
+  {
+   "name": "nobody",
+   "player": "hidden"
+  },
+  {
+   "name": "bare_1",
+   "player": "visible",
+   "state": "bare"
+  },
+  {
+   "name": "j_1",
+   "player": "visible",
+   "state": "jacket",
+   "wear": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "jp_1",
+   "player": "visible",
+   "state": "jacket+pack",
+   "wear": [
+    "Base.Bag_ALICEpack"
+   ]
+  },
+  {
+   "name": "p_1",
+   "player": "visible",
+   "state": "pack",
+   "takeoff": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "nop_1",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Bag_ALICEpack"
+   ]
+  },
+  {
+   "name": "j_2",
+   "player": "visible",
+   "state": "jacket",
+   "wear": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "jp_2",
+   "player": "visible",
+   "state": "jacket+pack",
+   "wear": [
+    "Base.Bag_ALICEpack"
+   ]
+  },
+  {
+   "name": "p_2",
+   "player": "visible",
+   "state": "pack",
+   "takeoff": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "nop_2",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Bag_ALICEpack"
+   ]
+  },
+  {
+   "name": "j_3",
+   "player": "visible",
+   "state": "jacket",
+   "wear": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "jp_3",
+   "player": "visible",
+   "state": "jacket+pack",
+   "wear": [
+    "Base.Bag_ALICEpack"
+   ]
+  },
+  {
+   "name": "p_3",
+   "player": "visible",
+   "state": "pack",
+   "takeoff": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "nop_3",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Bag_ALICEpack"
+   ]
+  }
+ ],
+ "leaks": [
+  {
+   "name": "the pack over the jacket: the pixels the pack adds",
+   "with": "jacket+pack",
+   "without": "jacket"
+  },
+  {
+   "name": "the pack alone: the pixels it adds to the bare body",
+   "with": "pack",
+   "without": "bare"
+  },
+  {
+   "name": "the jacket with the pack worn: the pixels the jacket adds",
+   "with": "jacket+pack",
+   "without": "pack"
+  }
+ ]
+}

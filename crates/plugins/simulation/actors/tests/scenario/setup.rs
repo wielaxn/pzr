@@ -14,31 +14,19 @@ const DEFAULT_RAW_MULTIPLIER: f64 = 4.5;
 pub struct CaseOptions<'a>(pub &'a Json);
 
 impl OptionSource for CaseOptions<'_> {
-	fn sandbox_whole(
-		&self,
-		name: &str,
-	) -> Option<i64> {
+	fn sandbox_whole(&self, name: &str) -> Option<i64> {
 		self.0["sandbox"][name].as_i64()
 	}
 
-	fn sandbox_decimal(
-		&self,
-		name: &str,
-	) -> Option<f64> {
+	fn sandbox_decimal(&self, name: &str) -> Option<f64> {
 		self.0["sandbox"][name].as_f64()
 	}
 
-	fn sandbox_flag(
-		&self,
-		name: &str,
-	) -> Option<bool> {
+	fn sandbox_flag(&self, name: &str) -> Option<bool> {
 		self.0["sandbox"][name].as_bool()
 	}
 
-	fn server_flag(
-		&self,
-		name: &str,
-	) -> Option<bool> {
+	fn server_flag(&self, name: &str) -> Option<bool> {
 		self.0["server"][name].as_bool()
 	}
 
@@ -49,7 +37,9 @@ impl OptionSource for CaseOptions<'_> {
 
 /// The raw multiplier of every update of the case.
 pub fn raw_multiplier(setup: &Json) -> f64 {
-	setup["multiplier"].as_f64().unwrap_or(DEFAULT_RAW_MULTIPLIER)
+	setup["multiplier"]
+		.as_f64()
+		.unwrap_or(DEFAULT_RAW_MULTIPLIER)
 }
 
 /// The clock the case starts at: nights survived and hour of the day.

@@ -3,13 +3,14 @@
 
 use std::collections::BTreeSet;
 
+use pz_actors::HitReport;
 use pz_actors::placement::{Facing, Position};
 use pz_entities::Handoff;
 use pz_entities::hecs::Entity;
 use pz_world::SquarePos;
 use pz_world::view::ChunkPos;
 
-use crate::ecs::resources::fight_reports::{HitReport, LandingReport, ThumpReport};
+use crate::ecs::resources::fight_reports::ThumpReport;
 use crate::logic::mind::{Answered, Phase};
 use crate::logic::perceive::HeardSound;
 use crate::logic::population::{Changes, ZombieSnapshot};
@@ -173,9 +174,9 @@ list_handoff!(
 );
 
 list_handoff!(
-	/// The attacks of zombies that the clients decided have landed, in the order posted.
-	ReportedLandings,
-	LandingReport
+	/// The bites that landed on a victim this tick: the zombie and the victim, in the order they landed.
+	LandedBites,
+	(Entity, Entity)
 );
 
 list_handoff!(

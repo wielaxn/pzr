@@ -70,6 +70,7 @@ pub fn update_element(
 	if tick {
 		callbacks.update(id);
 	}
+	callbacks.update_every_frame(id);
 	if tree.borrow().is_size_changed(id) {
 		run_resize_pass(tree, id, callbacks);
 	}

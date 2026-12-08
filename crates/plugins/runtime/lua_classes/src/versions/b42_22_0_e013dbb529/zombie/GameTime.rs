@@ -8,6 +8,7 @@ use pz_core::CalendarDate;
 use pz_lua::{ClassDef, Return};
 
 use crate::support::builder::{ClassBuilder, Ctx};
+use crate::support::death_screen_members::death_screen_members;
 use crate::support::host::{Host, fail};
 use crate::support::params::{BOOLEAN, FLOAT, INT};
 use crate::support::target::Target;
@@ -18,7 +19,7 @@ pub const LONG_NAME: &str = "zombie.GameTime";
 pub fn build(host: &Rc<Host>) -> ClassDef {
 	let b = ClassBuilder::new(host, "GameTime", LONG_NAME);
 	let b = multiplier(b);
-	with_month_length(with_mod_data(start_fields(date(clock(b))))).build()
+	death_screen_members(with_month_length(with_mod_data(start_fields(date(clock(b)))))).build()
 }
 
 /// `GameTime.getInstance()` is the one clock; its `getModData()` is a table kept with the world (spec/sim/live-start.md LS34).

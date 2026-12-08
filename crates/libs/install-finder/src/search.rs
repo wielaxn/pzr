@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use crate::app_record::{AppRecord, RecordProblem, STATE_FULLY_INSTALLED, read_record};
 use crate::environment::Environment;
 use crate::file_view::FileView;
-use crate::libraries::{Library, LibraryListProblem, read_libraries};
+use crate::libraries::{Library, LibraryListProblem, read_libraries_for};
 use crate::steam_roots::{STEAMAPPS_FOLDER, existing_steam_roots};
 use crate::structure::{Structure, check_structure, install_folder_in};
 
@@ -34,6 +34,9 @@ pub enum SearchProblem {
 		root: PathBuf,
 		problem: LibraryListProblem,
 	},
+	/// A library Steam lists cannot be read (its `steamapps` folder is not there): a drive that is not mounted, or a place the program
+	/// cannot see. Raised under Wine and Proton only; the search goes on.
+	LibraryUnreadable { library: PathBuf },
 	/// A library has a record for the game that cannot be used.
 	Record {
 		library: PathBuf,
@@ -75,7 +78,7 @@ pub fn find_steam_install(
 	}
 	let mut found: Vec<SteamInstall> = Vec::new();
 	for root in search.steam_roots.clone() {
-		for library in libraries_of(view, &root, app_id, &mut search) {
+		for library in libraries_of(view, environment, &root, app_id, &mut search) {
 			if let Some(install) =
 				read_install(view, &root, &library.path, app_id, &mut search.problems)
 			{
@@ -90,11 +93,12 @@ pub fn find_steam_install(
 /// The libraries of one root not yet checked, recording the problems of its list.
 fn libraries_of(
 	view: &dyn FileView,
+	environment: &Environment,
 	root: &Path,
 	app_id: u64,
 	search: &mut InstallSearch,
 ) -> Vec<Library> {
-	let list = read_libraries(view, root, app_id);
+	let list = read_libraries_for(view, environment, root, app_id);
 	if let Some(problem) = list.problem {
 		search.problems.push(SearchProblem::LibraryList {
 			root: root.to_path_buf(),
@@ -110,6 +114,11 @@ fn libraries_of(
 			continue;
 		}
 		search.libraries_checked.push(real);
+		if environment.wine.is_under_wine() && !view.is_dir(&library.path.join(STEAMAPPS_FOLDER)) {
+			search.problems.push(SearchProblem::LibraryUnreadable {
+				library: library.path.clone(),
+			});
+		}
 		fresh.push(library);
 	}
 	fresh

@@ -31,22 +31,18 @@ const APP_ID: u64 = 108600;
 const OTHER_JAR_SHA256: &str = "0000000000000000000000000000000000000000000000000000000000000000";
 
 fn environment(os: Os) -> Environment {
-	Environment {
-		os,
-		home: Some(PathBuf::from(HOME)),
-		registry: RegistryValues::default(),
-	}
+	Environment::native(os, Some(PathBuf::from(HOME)), RegistryValues::default())
 }
 
 fn windows(steam_path: Option<&str>, install_path: Option<&str>) -> Environment {
-	Environment {
-		os: Os::Windows,
-		home: Some(PathBuf::from("C:\\Users\\tester")),
-		registry: RegistryValues {
+	Environment::native(
+		Os::Windows,
+		Some(PathBuf::from("C:\\Users\\tester")),
+		RegistryValues {
 			steam_path: steam_path.map(str::to_string),
 			install_path: install_path.map(str::to_string),
 		},
-	}
+	)
 }
 
 /// A pin whose jar facts are those of the made-up jar; the build id and version are the real pin's.
@@ -855,11 +851,8 @@ fn on_a_real_disk_a_symlink_and_its_target_count_once_and_the_jar_is_hashed() {
 	std::fs::create_dir_all(scratch.join(".steam")).expect("folder");
 	std::os::unix::fs::symlink(&steam, scratch.join(".steam/steam")).expect("link");
 	std::os::unix::fs::symlink(&steam, scratch.join(".steam/root")).expect("link");
-	let environment = Environment {
-		os: Os::Linux,
-		home: Some(scratch.clone()),
-		registry: RegistryValues::default(),
-	};
+	let environment =
+		Environment::native(Os::Linux, Some(scratch.clone()), RegistryValues::default());
 	let search = find_steam_install(&DiskFiles, &environment, APP_ID);
 	assert_eq!(search.steam_roots.len(), 1);
 	let install = search.install.expect("found");

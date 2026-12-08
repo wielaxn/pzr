@@ -188,11 +188,34 @@ mod tests {
 		assert!(stock.contains(&(PhysicalKey::KeyW, ClientAction::PanUp)));
 		assert!(stock.contains(&(PhysicalKey::KeyEscape, ClientAction::Quit)));
 		assert!(stock.contains(&(PhysicalKey::KeyE, ClientAction::Interact)));
+		assert!(stock.contains(&(PhysicalKey::KeySpace, ClientAction::Shove)));
 		assert_eq!(
 			stock.len(),
-			19,
-			"the 17 bindings of the first client, the right mouse button's aim and the interact key"
+			20,
+			"the 17 bindings of the first client, the right mouse button's aim, the interact key and the shove key"
 		);
+	}
+
+	#[test]
+	fn no_two_actions_share_a_default_key() {
+		let stock = KeyBindings::stock().pairs;
+		for (at, (key, action)) in stock.iter().enumerate() {
+			let clash = stock[..at]
+				.iter()
+				.find(|(other, other_action)| other == key && other_action != action);
+			assert!(clash.is_none(), "the default key {key:?} drives both {clash:?} and {action:?}");
+		}
+	}
+
+	#[test]
+	fn a_stock_file_that_gives_the_shove_key_to_another_action_is_refused() {
+		let file = StockKeyBindings::from_file_text(
+			None,
+			Some("VERSION=2\n[Player Control]\nRun=key:57\n"),
+		);
+		let error =
+			KeyBindings::from_sources(&file, &KeyNames::new()).expect_err("space drives two actions");
+		assert!(error.contains("KeySpace") && error.contains("Run") && error.contains("Shove"), "{error}");
 	}
 
 	#[test]
@@ -200,13 +223,13 @@ mod tests {
 		let file = StockKeyBindings::from_file_text(
 			None,
 			Some(
-				"VERSION=2\n[Player Control]\nForward=key:200\nRun=key:57\n[Combat]\nCrouch=key:45\n",
+				"VERSION=2\n[Player Control]\nForward=key:200\nRun=key:44\n[Combat]\nCrouch=key:45\n",
 			),
 		);
 		let keys = KeyBindings::from_sources(&file, &KeyNames::new()).expect("bindings").pairs;
 		assert!(keys.contains(&(PhysicalKey::KeyArrowUp, ClientAction::PanUp)));
 		assert!(!keys.contains(&(PhysicalKey::KeyW, ClientAction::PanUp)));
-		assert!(keys.contains(&(PhysicalKey::KeySpace, ClientAction::Run)));
+		assert!(keys.contains(&(PhysicalKey::KeyZ, ClientAction::Run)));
 		assert!(keys.contains(&(PhysicalKey::KeyX, ClientAction::Sneak)));
 		assert!(
 			keys.contains(&(PhysicalKey::KeyS, ClientAction::PanDown)),

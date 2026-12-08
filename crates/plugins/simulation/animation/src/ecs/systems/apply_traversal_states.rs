@@ -7,7 +7,7 @@ use pz_player::{Locomotion, Separation};
 use crate::ecs::handoffs::ActionStateChanges;
 use crate::logic::traversal::change_state;
 use crate::logic::traversal::state_effects::{
-	ignores_movement, is_climbing, is_get_up, is_lying_down, is_not_collidable,
+	ignores_movement, is_climbing, is_get_up, is_hit_reaction, is_lying_down, is_not_collidable,
 };
 
 type StateParts<'a> = (
@@ -37,6 +37,7 @@ pub fn apply_traversal_states(
 		locomotion.lying_down = is_lying_down(to);
 		locomotion.clip_driven = is_get_up(to);
 		locomotion.climbing = is_climbing(to);
+		separation.pushable = !is_hit_reaction(to);
 		if is_not_collidable(from) || is_not_collidable(to) {
 			separation.solid = !is_not_collidable(to);
 		}

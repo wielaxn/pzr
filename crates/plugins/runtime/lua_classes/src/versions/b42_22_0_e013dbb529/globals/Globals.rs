@@ -14,9 +14,11 @@ use pz_lua::{MethodDef, ParamType, Return, Value};
 use crate::support::builder::ClassBuilder;
 use crate::support::client::state_class::object as object_of_class;
 use crate::support::dead_body_members::dead_body_functions;
+use crate::support::experience_events::add_experience_and_fire;
 use crate::support::host::Host;
 use crate::support::item_creation::make_item_from_text;
-use crate::support::params::{FLOAT, INT};
+use crate::support::host::fail;
+use crate::support::params::{FLOAT, INT, class, nothing};
 use crate::support::screen_to_iso_members::screen_to_iso_functions;
 use crate::support::table_sort_functions::table_sort_functions;
 use crate::support::target::Target;
@@ -26,6 +28,7 @@ pub fn functions(host: &Rc<Host>) -> Vec<MethodDef> {
 	let b = ClassBuilder::new(host, "Globals", "Globals");
 	let b = accessors(b);
 	let b = screen_to_iso_functions(dead_body_functions(random(items(b))));
+	let b = experience(b);
 	table_sort_functions(b).build().statics
 }
 
@@ -86,6 +89,19 @@ fn whole_below(
 		return low;
 	}
 	low + (host.next_fraction() * (high - low) as f64) as i64
+}
+
+/// `addXp(character, perk, amount)`: the experience the shipped Lua awards (weapon-melee WM16), scaled by the profession, the traits and the sandbox
+/// multipliers like the character's own `AddXP` (body-skills X2).
+fn experience(b: ClassBuilder) -> ClassBuilder {
+	b.static_fn("addXp", &[class("IsoGameCharacter"), class("Perk"), FLOAT], "void", |c| {
+		let Target::Player(character) = c.character_arg(0)? else {
+			return Err(fail("the character is not in the world"));
+		};
+		let (perk, amount) = (c.perk_arg(1)?, c.float32(2));
+		add_experience_and_fire(c, character, perk, amount, true)?;
+		nothing()
+	})
 }
 
 fn accessors(b: ClassBuilder) -> ClassBuilder {

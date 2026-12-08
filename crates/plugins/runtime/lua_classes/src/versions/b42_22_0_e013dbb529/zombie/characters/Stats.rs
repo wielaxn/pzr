@@ -17,6 +17,10 @@ use crate::support::params::{FLOAT, class};
 
 pub const LONG_NAME: &str = "zombie.characters.Stats";
 
+/// spec: weapon.melee.xp.002 (WM16 d): the endurance below which the player is warned, and the danger level.
+const ENDURANCE_WARNING: f32 = 0.5;
+const ENDURANCE_DANGER_WARNING: f32 = 0.25;
+
 pub fn build(host: &Rc<Host>) -> ClassDef {
 	ClassBuilder::new(host, "Stats", LONG_NAME)
 		.method("get", &[class("CharacterStat")], "float", |c| {
@@ -38,6 +42,10 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 				None => world.set_stat(handle, c.stat_arg(0)?, c.float(1)).map_err(fail)?,
 			}
 			Ok(Return::Bool(true))
+		})
+		.method("getEnduranceWarning", &[], "float", |_| Ok(Return::Float(ENDURANCE_WARNING)))
+		.method("getEnduranceDangerWarning", &[], "float", |_| {
+			Ok(Return::Float(ENDURANCE_DANGER_WARNING))
 		})
 		.build()
 }

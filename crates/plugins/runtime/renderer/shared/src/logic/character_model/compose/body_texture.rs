@@ -2,7 +2,7 @@
 //! (garments without a mesh drawn over it). Source only in the spec: the order and the blend are as the spec states them (registry D113).
 
 use super::blood_parts::BloodBodyPart;
-use super::mask_pictures::ComposerPictures;
+use super::mask_pictures::{ComposerPictures, PartMasks};
 use super::overlay_arithmetic::{LayerKind, layer_texel};
 use super::picture_ops::{FloatPicture, MaskAlpha};
 
@@ -37,15 +37,15 @@ pub struct BodyTextureInputs<'a> {
 
 /// MM7: the union of the mask pictures `<folder>/<name>.png` of the named parts; nothing kept for a part whose picture is missing.
 pub fn union_of_part_masks(
-	pictures: &mut ComposerPictures,
+	masks: &mut PartMasks,
 	folder: &str,
 	names: &[&str],
 	size: (u32, u32),
 ) -> MaskAlpha {
 	let mut union = MaskAlpha::empty(size.0, size.1);
 	for name in names {
-		if let Some(mask) = pictures.part_mask(folder, name) {
-			union.add(mask);
+		if let Some(mask) = masks.part_mask(folder, name) {
+			union.add(&mask.resampled(size.0, size.1));
 		}
 	}
 	union

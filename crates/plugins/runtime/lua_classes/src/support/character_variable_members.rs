@@ -1,7 +1,7 @@
 //! What the Lua says to a character about its animation variables, its action group events and its body while an action runs (spec timed-actions
 //! TA11, TA14, TA19).
 
-use pz_actors::{ActionBody, AlreadyReadPages, ReportedActionEvents};
+use pz_actors::{ActionBody, AlreadyReadPages, ReportedActionEvents, ScriptVariable};
 use pz_lua::{Exception, ParamType, Return};
 
 use crate::support::builder::{ClassBuilder, Ctx};
@@ -9,7 +9,7 @@ use crate::support::character_calls::player;
 use crate::support::character_variables::{change_variables, variable_flag, variable_text};
 use crate::support::client::class_constants::identifier_of;
 use crate::support::host::{Host, fail};
-use crate::support::params::{BOOLEAN, INT, TEXT, nothing};
+use crate::support::params::{BOOLEAN, FLOAT, INT, TEXT, nothing};
 
 /// Adds the variable, event and body members to `IsoGameCharacter`.
 pub fn character_variable_members(b: ClassBuilder) -> ClassBuilder {
@@ -18,20 +18,37 @@ pub fn character_variable_members(b: ClassBuilder) -> ClassBuilder {
 	reading_members(b)
 }
 
+/// The two spellings the Lua uses for setting a variable: `setVariable` and `SetVariable` do the same.
+const SET_NAMES: [&str; 2] = ["setVariable", "SetVariable"];
+
 fn variables(b: ClassBuilder) -> ClassBuilder {
-	b.method("setVariable", &[TEXT, TEXT], "void", |c| {
-		let (name, value) = (c.text(0)?.to_owned(), c.text(1)?.to_owned());
-		change_variables(c.host, player(c)?, |variables| variables.set_text(&name, &value))?;
-		nothing()
-	})
-	.method("setVariable", &[TEXT, BOOLEAN], "void", |c| {
-		let (name, value) = (c.text(0)?.to_owned(), c.bool(1));
-		change_variables(c.host, player(c)?, |variables| variables.set_flag(&name, value))?;
-		nothing()
-	})
+	let b = SET_NAMES.into_iter().fold(b, |b, name| {
+		b.method(name, &[TEXT, TEXT], "void", |c| {
+			let (name, value) = (c.text(0)?.to_owned(), c.text(1)?.to_owned());
+			change_variables(c.host, player(c)?, |variables| {
+				variables.set_followed(&name, ScriptVariable::Text(value))
+			})?;
+			nothing()
+		})
+		.method(name, &[TEXT, BOOLEAN], "void", |c| {
+			let (name, value) = (c.text(0)?.to_owned(), c.bool(1));
+			change_variables(c.host, player(c)?, |variables| {
+				variables.set_followed(&name, ScriptVariable::Flag(value))
+			})?;
+			nothing()
+		})
+		.method(name, &[TEXT, FLOAT], "void", |c| {
+			let (name, value) = (c.text(0)?.to_owned(), c.float32(1));
+			change_variables(c.host, player(c)?, |variables| {
+				variables.set_followed(&name, ScriptVariable::Number(value))
+			})?;
+			nothing()
+		})
+	});
+	b
 	.method("clearVariable", &[TEXT], "void", |c| {
 		let name = c.text(0)?.to_owned();
-		change_variables(c.host, player(c)?, |variables| variables.clear(&name))?;
+		change_variables(c.host, player(c)?, |variables| variables.clear_followed(&name))?;
 		nothing()
 	})
 	.method("getVariableString", &[TEXT], "String", |c| {

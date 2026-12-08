@@ -12,7 +12,7 @@ use pz_lua_classes::classes::zombie::iso::sprite::iso_sprite_manager::manager_va
 use pz_lua_classes::support::client::map_folders::map_setting_folders;
 use pz_lua_classes::support::client::started_world::{StartPlace, StartedWorld};
 use pz_lua_classes::support::sandbox_load::{
-	apply_new_game_zombies, load_sandbox_vars, sandbox_variables,
+	load_sandbox_vars, sandbox_variables, set_new_game_zombies,
 };
 use pz_lua_classes::support::start_arguments::cell_value;
 use pz_lua_classes::support::start_clock::{current_clock, set_clock_from_sandbox};
@@ -320,8 +320,8 @@ fn start_place(cx: &FlowContext<'_>) -> StartPlace {
 	StartPlace::from_position(cx.client.setup.borrow().position)
 }
 
-/// The sandbox values the Lua's table holds become the options (a failure is logged: the options keep their defaults); the new game's zombie count of the
-/// program applies when the screens left the option alone.
+/// The sandbox values the Lua's table holds become the options (a failure is logged: the options keep their defaults); the zombie count the command line
+/// named, if any, replaces the one the screens set.
 fn load_sandbox(
 	cx: &FlowContext<'_>,
 	saved: Option<&Saved>,
@@ -335,7 +335,7 @@ fn load_sandbox(
 		cx.client.log_line(format!("the sandbox values were not loaded: {}", why.0));
 	}
 	if let (Some(api), Some(count), None) = (cx.api, cx.client.new_game_zombies.get(), saved)
-		&& let Err(why) = apply_new_game_zombies(api.host(), count)
+		&& let Err(why) = set_new_game_zombies(api.host(), count)
 	{
 		cx.client.log_line(format!("the new game's zombie count was not set: {}", why.0));
 	}

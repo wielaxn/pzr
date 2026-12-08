@@ -144,6 +144,7 @@ mod tests {
 			tint: [1.0; 3],
 			hue: 0.0,
 			carrier,
+			cut: None,
 		}
 	}
 

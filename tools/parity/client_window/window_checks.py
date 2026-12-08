@@ -7,6 +7,10 @@ tooltip's doors, the shipped cursors and windows of the highlight callers, the E
 MODE is one of
   fog     the stock's probe HL_outline_fog.lua in ours: an outline by hand on every container, door and window within 12 squares, pictures at zoom 1 and 0.5 with the fog off and on, with
           and without the outlines (`fg_<zoom>_<clear|fog>_<off|on>.png`, the stock's names); `result.json` has the solid outline colour in each picture over the plain picture and over black
+  foglook the stock's probe FOG_shadow.lua in ours (task FOG-SHADOW-LOOK): the kitchen of the counter scene at fog 0, 0.5 and 1.0, zoom 1 and 0.5, three pictures each, `fs_<zoom>_<fog>_<a|b|c>.png`
+  cabdot  the dot on the upper wall cabinets (task BUG-CABINET-DOT): the stock's scenes `r_cabdot_own_*` (tools/oracle/screen_scenes/make_cabdot_scenes.py) in ours: the kitchen with the three
+          green upper cabinets on 10906,10031 to 10906,10033, the character on 10907.5,10032.5 (`--fog-stand X,Y` for another place, 10906.5,9998.5 is the second kitchen), hour 12, fog 0, the
+          zoom levels 100 and 50 (`--zooms 100,50`), three pictures each, `cd_<level>_<a|b|c>.png`
   pane    the loot page's close and collapse buttons pressed with a real click while the container is selected: the flags of the container, the page's state and a picture after each press
   key     `Key.setHighlightDoors`: a key to the nearest door in the character's inventory, the pointer on its row (tooltip showing) and off it: the doors' flags and the pictures
   ui2     the cursors over a tree, a bush, grass and a fire, the scrap action started by hand, the world menu's disassemble entry hovered, the build window
@@ -18,6 +22,9 @@ MODE is one of
   unseen  the character stands in the kitchen of the counter scene; 20 inert zombies on a ring of 3 to 7 squares round it (most on squares it cannot see) and then one in the kitchen in view: the pictures `unseen_*`, to look at (a zombie on an unseen square is not drawn, one on a seen square is);
   crowd   `place ... active` zombies, 5 then 20 then 50 (`--counts`), chasing and attacking at once in the open: pictures, the frame time of each count from the client's own frame trace,
           the bodies' distances from the cell's zombie list
+  population  the zombies of the sandbox option's own population (the default count, 4; no `Zombies=6`), seen in the window (task DROP-D350): the start listing (count, nearest, stacking), the
+          character put 8 squares from the nearest zombie, a picture every second of it wandering, noticing, chasing and attacking (`pop_NN_*`), then a bat swing at it with the aim input
+          held (`pop_swing_*`) until it dies, the frame times of the population on (`--debug` starts the game with `-debug`, the second run of the task)
 It starts `pz-client -nosound` (with `-debug` for `crowd` and `ui`) on a private Xvfb under the client lock, with the driver tests/oracle/ui/window_checks_driver.lua, a scratch cache folder and
 real X input. Exit status 0: finished; 1: an error; 3: blocked. Pictures, `result.json` and the driver's log are written to OUT (`.local/ui/ours_today/MODE`).
 """
@@ -60,14 +67,14 @@ SPEEDS = ("shambler", "fast", "sprinter")
 class Session:
     """One client on a private display with the driver and the helpers every mode uses."""
 
-    def __init__(self, args, out, debug, zombie_file=None, extra_argv=()):
+    def __init__(self, args, out, debug, zombie_file=None, extra_argv=(), population=False):
         self.args, self.out, self.shots = args, out, out / "shots"
         self.shots.mkdir(exist_ok=True)
         self.scratch = Path(tempfile.mkdtemp(prefix="pzr-window-checks-"))
         self.cache = self.scratch / "cache"
         (self.cache / "Lua").mkdir(parents=True)
         self.display = rc.Display(self.scratch, screen=args.window)
-        self.env = rc.client_env(self.display, self.scratch)
+        self.env = rc.client_env(self.display, self.scratch, population)
         self.env["PZR_MENU_DRIVER"] = str(DRIVER)
         if zombie_file:
             self.env["PZR_GAME_ZOMBIE_FILE"] = str(zombie_file)
@@ -235,6 +242,57 @@ def fog_mode(session, result):
                 off, on = stock[-1] / "shots" / f"fg_{tag}_{state}_off.png", stock[-1] / "shots" / f"fg_{tag}_{state}_on.png"
                 if off.exists() and on.exists():
                     result["stock"][f"{tag}_{state}"] = solid_outline_pixels(load(off), load(on))
+
+
+FOG_LOOK_VALUES = (0.0, 0.5, 1.0)
+FOG_LOOK_SETTLE_S = 9.0
+
+
+def foglook_mode(session, result):
+    """The stock's FOG_shadow.lua: the character on the counter scene's square A, hour 12, fog 0, 0.5, 1.0 at zoom 1 and 0.5, three pictures each, 20 frames (about 0.4 s) apart."""
+    if session.args.fog_stand:
+        x, y = session.args.fog_stand
+        session.ask(f"stand_at {x} {y}", "stood")
+        time.sleep(6.0)
+        session.ask(f"stand_at {x} {y}", "stood")
+        session.ask(f"time_of_day {HOUR}", "time_of_day")
+        result["foglook"] = {"notes": [session.exec("getSpecificPlayer(0):setDir(IsoDirections.SE)")]}
+        time.sleep(6.0)
+    else:
+        session.scene()
+        result["foglook"] = {"notes": []}
+    for level in (100, 50):
+        result["foglook"][f"zoom_{level}"] = session.go_to_level(level)
+        time.sleep(1.0)
+        for value in FOG_LOOK_VALUES:
+            result["foglook"]["notes"].append(session.ask(f"fog {value}", "fog"))
+            time.sleep(FOG_LOOK_SETTLE_S)
+            for rep in ("a", "b", "c"):
+                session.shot(f"fs_{level:03d}_{int(value * 100 + 0.5):03d}_{rep}")
+                time.sleep(0.4)
+    session.ask("fog 0", "fog")
+
+
+CAB_DOT_STAND = (10907.5, 10032.5)
+CAB_DOT_LEVELS = (100, 50)
+
+
+def cabdot_mode(session, result):
+    """The stock's `r_cabdot_own_*` scenes: the character in the kitchen of the three green upper cabinets, hour 12, fog 0, zoom levels 100 and 50, three pictures each, about 0.4 s apart."""
+    x, y = session.args.fog_stand or CAB_DOT_STAND
+    session.ask(f"stand_at {x} {y}", "stood")
+    time.sleep(6.0)
+    session.ask(f"stand_at {x} {y}", "stood")
+    session.ask(f"time_of_day {HOUR}", "time_of_day")
+    session.ask("fog 0", "fog")
+    time.sleep(6.0)
+    result["cabdot"] = {}
+    for level in CAB_DOT_LEVELS:
+        result["cabdot"][f"zoom_{level}"] = session.go_to_level(level)
+        time.sleep(FOG_LOOK_SETTLE_S)
+        for rep in ("a", "b", "c"):
+            session.shot(f"cd_{level:03d}_{rep}")
+            time.sleep(0.4)
 
 
 # ---------------------------------------------------------------- pane
@@ -763,6 +821,8 @@ def crowd_mode(session, result, zombie_file):
     time.sleep(5.0)
     session.go_to_level(100)
     time.sleep(1.5)
+    # the stock's crowd runs had the character in god mode (a debug client only); a bitten character would be wounded and die within the run
+    result["god_mode"] = session.exec("getSpecificPlayer(0):setGodMod(true) return tostring(getSpecificPlayer(0):isGodMod())")
     result["phases"] = []
     result["stand"] = [gx + 0.5, gy + 0.5]
 
@@ -812,6 +872,215 @@ def crowd_mode(session, result, zombie_file):
     session.shot("crowd_zoom50_last_count")
     zombie_command(zombie_file, "clear")
     result["ended_at"] = time.time()
+
+
+POPULATION_STAND_OFFSETS = ((8.0, 0.0), (0.0, 8.0), (-8.0, 0.0), (0.0, -8.0))   # where the character stands relative to the zombie it is put beside: it is then in a corner of the picture
+POPULATION_WATCH_S = 25        # seconds after the character is put beside the zombie that a picture a second is taken, or until contact
+POPULATION_FOLLOW = 8.0        # squares a chasing zombie may cover between two looks
+POPULATION_ENGAGE = 3.5        # squares: the watch ends and the swings begin, so that a swing's hit point meets the zombie 1 to 1.4 squares away (a bat shoves nearer)
+POPULATION_SWINGS = 12
+POPULATION_SWING_GAP_S = 0.8
+POPULATION_DEATH_PICTURES_S = (0.3, 0.7, 2.0)   # seconds between the kill call and each picture of the body
+POPULATION_MID_SWING_S = 0.25  # the picture of a swing under way is taken this long after the press
+POPULATION_SCREEN_MARGIN = (100, 90)
+POPULATION_NEAR = 6.0          # squares: the zombies this close to the character are listed with their states
+POPULATION_BODY_ABOVE = 55     # pixels above the zombie's feet that the swing's pointer aims
+POPULATION_STACK_DISTANCE = 0.3
+
+
+def listing(session):
+    """The zombies of the cell as `(index, x, y, dead, state)` and the character's place."""
+    rows, player = [], None
+    for line in session.ask_lines("zombies", "zombies "):
+        parts = line.split()
+        if parts[0] == "zombies":
+            player = (float(parts[2]), float(parts[3]))
+        elif parts[0] == "zombie":
+            rows.append((int(parts[1]), float(parts[2]), float(parts[3]), parts[4] == "true", " ".join(parts[5:])))
+    return rows, player
+
+
+def stacking(rows):
+    """How many pairs of living zombies are closer than POPULATION_STACK_DISTANCE and the most zombies on one square."""
+    living = [(x, y) for _, x, y, dead, _ in rows if not dead]
+    close = sum(1 for d in pair_distances(living) if d < POPULATION_STACK_DISTANCE)
+    squares = {}
+    for x, y in living:
+        squares[(math.floor(x), math.floor(y))] = squares.get((math.floor(x), math.floor(y)), 0) + 1
+    return {"pairs_within_0.3": close, "most_on_one_square": max(squares.values(), default=0)}
+
+
+def chebyshev(a, b):
+    return max(abs(a[0] - b[0]), abs(a[1] - b[1]))
+
+
+def start_facts(rows, player):
+    living = [row for row in rows if not row[3]]
+    states = {}
+    for row in living:
+        states[row[4]] = states.get(row[4], 0) + 1
+    near = sorted(round(chebyshev((row[1], row[2]), player), 1) for row in living)
+    return {"zombies": len(rows), "living": len(living), "states": states, "nearest": near[:6], "within_15": sum(d <= 15 for d in near),
+            "within_30": sum(d <= 30 for d in near), **stacking(rows)}
+
+
+def screen_point(session, x, y):
+    parts = session.ask(f"screen {x} {y} 0", "screen ").split()
+    return int(float(parts[1])), int(float(parts[2]))
+
+
+def on_screen(point, window):
+    return POPULATION_SCREEN_MARGIN[0] < point[0] < window[0] - POPULATION_SCREEN_MARGIN[0] and POPULATION_SCREEN_MARGIN[1] < point[1] < window[1] - POPULATION_SCREEN_MARGIN[1]
+
+
+def square_is_free(session, x, y):
+    note = session.ask(f"square {math.floor(x)} {math.floor(y)}", "square")
+    return " free=true" in note and " outside=true" in note
+
+
+def stand_beside(session, target):
+    """Puts the character on a free outdoor square eight squares from the zombie where the zombie is in the picture; answers where, or None."""
+    for dx, dy in POPULATION_STAND_OFFSETS:
+        x, y = target[1] + dx, target[2] + dy
+        if not square_is_free(session, x, y):
+            continue
+        session.ask(f"stand_at {math.floor(x) + 0.5} {math.floor(y) + 0.5}", "stood")
+        time.sleep(0.3)
+        if on_screen(screen_point(session, target[1], target[2]), session.args.window):
+            return (math.floor(x) + 0.5, math.floor(y) + 0.5)
+    return None
+
+
+def near_the_character(rows, player):
+    """Every zombie within POPULATION_NEAR squares of the character: distance, state, whether dead and where."""
+    near = [(round(chebyshev((row[1], row[2]), player), 2), row[4], row[3], [round(row[1], 2), round(row[2], 2)]) for row in rows]
+    return sorted(entry for entry in near if entry[0] <= POPULATION_NEAR)
+
+
+def target_of(rows, place):
+    """The zombie nearest to `place` (the list's numbering shifts as zombies come and go), if one is within POPULATION_FOLLOW squares."""
+    near = min(rows, key=lambda row: chebyshev((row[1], row[2]), place), default=None)
+    return near if near and chebyshev((near[1], near[2]), place) < POPULATION_FOLLOW else None
+
+
+def watch_the_zombie(session, result, place):
+    """A picture a second of the zombie that stands at `place` with its distance and state, until contact or POPULATION_WATCH_S."""
+    result["watch"] = []
+    t0 = time.time()
+    shots = 0
+    while time.time() - t0 < POPULATION_WATCH_S:
+        rows, player = listing(session)
+        row = target_of(rows, place)
+        if row is None:
+            break
+        place = (row[1], row[2])
+        distance = round(chebyshev((row[1], row[2]), player), 2)
+        name = f"pop_{shots:02d}_{distance:04.1f}_{row[4].replace(' ', '_')}"
+        session.shot(name)
+        result["watch"].append({"t": round(time.time() - t0, 2), "picture": name, "distance": distance, "state": row[4], "place": [row[1], row[2]], "dead": row[3], "near": near_the_character(rows, player), **stacking(rows)})
+        shots += 1
+        if distance <= POPULATION_ENGAGE and shots >= 2:
+            break
+        time.sleep(1.0)
+    return shots
+
+
+def the_bat_in_hand(session, result):
+    result["god_mode"] = session.exec("getSpecificPlayer(0):setGodMod(true) return tostring(getSpecificPlayer(0):isGodMod())")
+    bat = session.ask("give Base.BaseballBat 10", "gave").split()[1]
+    result["hands"] = session.ask(f"hold {bat} both", "hands")
+    session.exec("PZR_EVENTS = {} for _, name in ipairs({'OnWeaponSwing', 'OnWeaponSwingHitPoint', 'OnPlayerAttackFinished'}) do Events[name].Add(function() PZR_EVENTS[name] = (PZR_EVENTS[name] or 0) + 1 end) end return 'ok'")
+    session.exec("PZR_HITS = {} Events.OnWeaponHitXp.Add(function(a, w, t, d, c) PZR_HITS[#PZR_HITS + 1] = string.format('%.2f', d) end) return 'ok'")
+
+
+def swing_at(session, result, place):
+    """Aim input held and the pointer on the zombie, an attack press, a picture after each, until the character has a kill or POPULATION_SWINGS swings."""
+    result["swings"] = []
+    rc.xdo(session.env, "mousedown", 3)
+    for swing in range(POPULATION_SWINGS):
+        rows, player = listing(session)
+        row = target_of(rows, place)
+        if row is None or row[3]:
+            break
+        place = (row[1], row[2])
+        point = screen_point(session, row[1], row[2])
+        session.move((point[0], point[1] - POPULATION_BODY_ABOVE), 0.35)
+        rc.xdo(session.env, "mousedown", 1)
+        time.sleep(0.1)
+        rc.xdo(session.env, "mouseup", 1)
+        time.sleep(POPULATION_MID_SWING_S)
+        session.shot(f"pop_swing_{swing:02d}_mid")
+        time.sleep(POPULATION_SWING_GAP_S - POPULATION_MID_SWING_S)
+        after, _ = listing(session)
+        row = target_of(after, place)
+        name = f"pop_swing_{swing:02d}"
+        session.shot(name)
+        kills = session.exec("return tostring(getSpecificPlayer(0):getZombieKills()) .. ' dead=' .. tostring(getSpecificPlayer(0):isDead())")
+        result["swings"].append({"swing": swing, "picture": name, "distance": round(chebyshev((row[1], row[2]), player), 2) if row else None, "state": row[4] if row else None,
+                                 "dead": row[3] if row else None, "kills": kills, "health": zombie_health(session, row[0]) if row else None,
+                                 "near": near_the_character(after, player)})
+        if "dead=true" in kills or not kills.startswith("exec 0 "):
+            break
+    rc.xdo(session.env, "mouseup", 3)
+    result["hit_damages"] = session.exec("return table.concat(PZR_HITS, ' ')")
+    result["attack_events"] = session.exec("return (PZR_EVENTS.OnWeaponSwing or 0) .. ' swings, ' .. (PZR_EVENTS.OnWeaponSwingHitPoint or 0) .. ' hit points, ' .. (PZR_EVENTS.OnPlayerAttackFinished or 0) .. ' finished'")
+    time.sleep(2.0)
+    session.shot("pop_after_the_fight")
+
+
+def zombie_health(session, index):
+    """The Lua's own health answer of the zombie at `index` of the cell's list, as text."""
+    code = f"local ok, v = pcall(function() return getCell():getZombieList():get({index}):getHealth() end) return tostring(ok) .. ':' .. tostring(v)"
+    return session.exec(code)
+
+
+def kill_it(session, result, place):
+    """When the swings did not kill the zombie, the Lua's own kill call does, and the body lying there is looked at."""
+    rows, player = listing(session)
+    row = target_of(rows, place)
+    if row is None or row[3]:
+        return
+    result["kill_call"] = session.exec(f"local z = getCell():getZombieList():get({row[0]}) local ok, e = pcall(function() z:Kill(getSpecificPlayer(0)) end) return tostring(ok) .. ':' .. tostring(e)")
+    for at in POPULATION_DEATH_PICTURES_S:
+        time.sleep(at)
+        after, _ = listing(session)
+        name = f"pop_kill_{at:03.1f}"
+        session.shot(name)
+        near = target_of(after, (row[1], row[2]))
+        result.setdefault("death", []).append({"picture": name, "state": near[4] if near else None, "dead": near[3] if near else None})
+
+
+def population_frame_times(session, result, label):
+    session.ask("frames_reset", "frames_reset")
+    time.sleep(6.0)
+    result[f"frames_{label}"] = [line for line in session.ask_lines("frames_report", "frames_done", 0.0) if line.startswith("frames ")]
+
+
+def population_mode(session, result):
+    """The population of a new game in the window: the start, one zombie wandering, noticing, chasing, attacking, and the character's bat swings (DROP-D350)."""
+    session.go_to_level(100)
+    rows, player = listing(session)
+    result["start"] = start_facts(rows, player)
+    session.shot("pop_start")
+    population_frame_times(session, result, "start")
+    living = sorted((row for row in rows if not row[3]), key=lambda row: chebyshev((row[1], row[2]), player))
+    if not living:
+        raise RuntimeError("the start has no living zombie")
+    for target in living[:12]:
+        spot = stand_beside(session, target)
+        if spot:
+            break
+    else:
+        raise RuntimeError("no zombie of the nearest twelve has a free outdoor square eight squares away that shows it")
+    result["target"] = {"index": target[0], "place": [target[1], target[2]], "stand": list(spot)}
+    the_bat_in_hand(session, result)
+    watch_the_zombie(session, result, (target[1], target[2]))
+    place = result["watch"][-1]["place"] if result["watch"] else (target[1], target[2])
+    swing_at(session, result, place)
+    kill_it(session, result, result["swings"][-1]["near"][0][3] if result["swings"] and result["swings"][-1]["near"] else place)
+    rows, player = listing(session)
+    result["end"] = {"zombies": len(rows), "living": sum(1 for row in rows if not row[3]), **stacking(rows)}
+    population_frame_times(session, result, "end")
 
 
 ORDER_CASES = (("none", None), ("south", (0.0, 0.8)), ("north", (0.0, -0.8)), ("south_east", (0.6, 0.6)), ("north_west", (-0.6, -0.6)))
@@ -923,13 +1192,15 @@ def contact_sheet(out, names, path, crop):
 # ---------------------------------------------------------------- main
 def run_steps(session, args, result, zombie_file):
     result["start"] = session.boot()
-    ui = {"fog": fog_mode, "pane": pane_mode, "key": key_mode, "ui": ui_mode, "ui2": ui2_mode, "ui3": ui3_mode, "equip": equip_mode}
+    ui = {"fog": fog_mode, "foglook": foglook_mode, "cabdot": cabdot_mode, "pane": pane_mode, "key": key_mode, "ui": ui_mode, "ui2": ui2_mode, "ui3": ui3_mode, "equip": equip_mode}
     if args.mode == "crowd":
         crowd_mode(session, result, zombie_file)
     elif args.mode == "unseen":
         unseen_mode(session, result, zombie_file)
     elif args.mode == "order":
         order_mode(session, result, zombie_file)
+    elif args.mode == "population":
+        population_mode(session, result)
     else:
         ui[args.mode](session, result)
     session.client.send_signal(signal.SIGTERM)
@@ -938,13 +1209,15 @@ def run_steps(session, args, result, zombie_file):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("mode", choices=["fog", "pane", "key", "ui", "ui2", "ui3", "equip", "crowd", "order", "unseen"])
+    parser.add_argument("mode", choices=["fog", "foglook", "cabdot", "pane", "key", "ui", "ui2", "ui3", "equip", "crowd", "order", "unseen", "population"])
     parser.add_argument("--out", default=None)
     parser.add_argument("--window", default="1280x720", type=lambda t: tuple(int(v) for v in t.lower().split("x")))
     parser.add_argument("--scene", default=",".join(str(v) for v in COUNTER_SCENE), type=lambda t: [int(v) for v in t.split(",")], help="TX,TY,AX,AY (the counter scene)")
+    parser.add_argument("--fog-stand", default=None, type=lambda t: [float(v) for v in t.split(",")], help="foglook: X,Y the character stands at (the stock probe's start place, e.g. 10770.5,10271.5) instead of the counter scene")
     parser.add_argument("--stand", default="10771,10269", type=lambda t: [int(v) for v in t.split(",")], help="X,Y: where `key` stands the character (beside a door, outdoors)")
     parser.add_argument("--zooms", default=[100, 50], type=lambda t: [int(v) for v in t.split(",")])
     parser.add_argument("--counts", default=[5, 20, 50], type=lambda t: [int(v) for v in t.split(",")])
+    parser.add_argument("--debug", action="store_true", help="population: start the game with -debug")
     parser.add_argument("--build", action="store_true")
     parser.add_argument("--no-lock", action="store_true")
     args = parser.parse_args()
@@ -963,7 +1236,8 @@ def main():
     extra = []
     if args.mode == "crowd":
         extra = ["--timing", str(out / "timing.jsonl")]
-    session = Session(args, out, args.mode in ("crowd", "order", "unseen", "ui", "ui2", "ui3"), scratch_zombies if args.mode in ("crowd", "order", "unseen") else None, extra)
+    debug = args.mode in ("crowd", "order", "unseen", "ui", "ui2", "ui3") or (args.mode == "population" and args.debug)
+    session = Session(args, out, debug, scratch_zombies if args.mode in ("crowd", "order", "unseen") else None, extra, population=args.mode == "population")
     result = {"mode": args.mode, "binary": str(session.binary), "binary_mtime": time.ctime(session.binary.stat().st_mtime), "window": list(args.window)}
     try:
         run_steps(session, args, result, scratch_zombies)

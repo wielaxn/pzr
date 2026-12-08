@@ -32,8 +32,6 @@ const DEFAULT_LANGUAGE: &str = "EN";
 
 /// The version of the terms of this build (spec/ui/options.md O20).
 const ACCEPTED_TERMS_VERSION: &str = "1";
-/// The sandbox option `Zombies` value that means no zombie at all (zombie-population P3).
-const NO_ZOMBIES: u8 = 6;
 
 /// The video modes of the oracle's virtual display, which the headless client lists in the options screen (spec/ui/options.md O11; oracle
 /// `screenresolution.ini`). The window's own size is added when it is not one of them.
@@ -97,7 +95,7 @@ pub struct ClientStart {
 	/// Whether a new game's loading screen shows its click prompt as soon as the world is ready, without the intro texts' 33 seconds (the switch
 	/// `skip-new-game-intro-wait`, registry row Q348). Off keeps the original's wait.
 	pub skip_new_game_intro_wait: bool,
-	/// The number of zombies a new game gets when the screens leave the sandbox option `Zombies` at its default (6 is none); none: the screens' value stands.
+	/// The number of zombies a new game gets in place of the sandbox option `Zombies` the screens set (the command line's `option.sandbox.Zombies=N`); none: the screens' value stands.
 	pub new_game_zombies: Option<u8>,
 	/// The seed of the host's random generator (the world seed box, the start point and the outfit draws): a start made in this process keeps the library's
 	/// fixed seed; the client program gives the clock's, or the one a setting pins (`number.extra-random-seed`).
@@ -128,8 +126,7 @@ impl Default for ClientStart {
 			fallback_glyph_font: false,
 			close_failed_clips: false,
 			skip_new_game_intro_wait: false,
-			// pzr:dev D350 a new game has no zombies (`Zombies` 6) unless the screens set another count: the slice's world is calm until zombies are drawn
-			new_game_zombies: Some(NO_ZOMBIES),
+			new_game_zombies: None,
 			random_seed: FIXED_RANDOM_SEED,
 			debug_mode: false,
 		}

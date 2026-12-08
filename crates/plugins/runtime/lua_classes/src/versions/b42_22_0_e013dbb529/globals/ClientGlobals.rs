@@ -29,6 +29,7 @@ pub fn functions(host: &Rc<Host>) -> Vec<MethodDef> {
 	let client = host.client();
 	let class = StateClass::<ClientState>::new(client, "ClientGlobals", "ClientGlobals")
 		.static_fn("getTextManager", &[], "TextManager", |_| Ok(object("TextManager", 0)))
+		.static_fn("getSearchMode", &[], "SearchMode", |_| Ok(object("SearchMode", 0)))
 		.static_fn("getTimestampMs", &[], "long", |c| Ok(Return::Int(c.state.now_ms.get() as i64)))
 		.static_fn("getCore", &[], "Core", |_| Ok(core_object()))
 		.static_fn("getDebugOptions", &[], "DebugOptions", |_| Ok(object("DebugOptions", 0)))

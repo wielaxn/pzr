@@ -5,7 +5,8 @@
 
 use std::time::Instant;
 
-use pz_actors::body_parts::{BodyPart, Injuries};
+use pz_actors::HitReport;
+use pz_actors::body_parts::Injuries;
 use pz_actors::combat::hit_on_zombie::{HitKind, HitWeapon};
 use pz_actors::placement::{Facing, Position};
 use pz_entities::hecs::Entity;
@@ -13,7 +14,7 @@ use pz_world::SquarePos;
 use pz_world::fake::{FlatObject, FlatWorld, flat_catalog_with_types};
 use pz_zombies::headless::ZombieWorld;
 use pz_zombies::{
-	Defense, FightReports, HitReport, LandingReport, SpeedOption, ThumpReport, ZombieLore,
+	FightReports, SpeedOption, ThumpReport, ZombieLore,
 };
 
 const SIDE: i32 = 120;
@@ -23,7 +24,6 @@ const WARM_UP_TICKS: u64 = 900;
 const ROUND_TICKS: u64 = 120;
 const ROUNDS: usize = 5;
 const HITS_PER_TICK: usize = 4;
-const LANDINGS_PER_TICK: usize = 2;
 
 fn arena() -> FlatWorld {
 	let mut flat =
@@ -120,15 +120,8 @@ fn post_reports(
 			held_in_both_hands: true,
 			remote: false,
 			ignore_damage: false,
+			damage_multiplier: 1.0,
 			knocks_down: tick.is_multiple_of(50),
-		});
-	}
-	for n in 0..LANDINGS_PER_TICK {
-		reports.post_landing(LandingReport {
-			zombie: at(n + 5),
-			victim: crowd.players[n % PLAYERS],
-			part: BodyPart::ForearmLeft,
-			defense: Defense::default(),
 		});
 	}
 	reports.post_thump(ThumpReport {

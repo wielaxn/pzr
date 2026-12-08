@@ -5,8 +5,9 @@ version.workspace = true
 edition.workspace = true
 publish.workspace = true
 
-# Not `workspace = true`: the workspace forbids `unsafe`, and the Windows registry read (`src/registry.rs`, built on Windows only) is a
-# foreign call. `deny` keeps every other module free of `unsafe`; only that one module allows it. The cargo lint matches the workspace table.
+# Not `workspace = true`: the workspace forbids `unsafe`, and the Windows registry read (`src/registry.rs`) and the two lookups of Wine's
+# exports (`src/wine_host.rs`), both built on Windows only, are foreign calls. `deny` keeps every other module free of `unsafe`; only
+# those two modules allow it. The cargo lint matches the workspace table.
 [lints.rust]
 unsafe_code = "deny"
 
@@ -18,9 +19,11 @@ unused_dependencies = "allow"
 pz-core = { path = "../core" }
 
 [target.'cfg(windows)'.dependencies]
-# `HKCU\Software\Valve\Steam` and `HKLM\SOFTWARE\WOW6432Node\Valve\Steam`, read only. Already in the build through the window and logging
-# crates. Licence: MIT OR Apache-2.0.
-windows-sys = { version = "0.61", features = ["Win32_System_Registry", "Win32_Foundation"] }
+# `HKCU\Software\Valve\Steam` and `HKLM\SOFTWARE\WOW6432Node\Valve\Steam`, read only (`Win32_System_Registry`); the lookup of Wine's exports
+# by name, `wine_get_version` in `ntdll.dll` and `wine_get_unix_file_name` in `kernel32.dll` (`Win32_System_LibraryLoader`), and the free of
+# the block the second one returns (`Win32_System_Memory`). Already in the build through the window and logging crates; the three
+# features add no crate. Licence: MIT OR Apache-2.0.
+windows-sys = { version = "0.61", features = ["Win32_System_Registry", "Win32_Foundation", "Win32_System_LibraryLoader", "Win32_System_Memory"] }
 
 [build-dependencies]
 # Reads `research-lock.json` at build time to make the pin table.

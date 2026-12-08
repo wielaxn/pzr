@@ -6,6 +6,7 @@
 
 use pz_items::inventory::{ContainerId, ObjectContainerMake, SpriteContainerFacts};
 use pz_lua::{Exception, Return};
+use pz_world::ObjectKind;
 use pz_world::objects::{ContainerSpec, container_clicked_on, containers_of_sprite};
 
 use crate::support::builder::{ClassBuilder, Ctx};
@@ -80,6 +81,7 @@ pub fn identity_members(b: ClassBuilder) -> ClassBuilder {
 		}
 		_ => Ok(Return::Null),
 	})
+	.method("getObjectIndex", &[], "int", |c| Ok(Return::Int(object_index(c)?)))
 	.method("getX", &[], "float", |c| Ok(Return::Float(object_place(c)?[0] as f32)))
 	.method("getY", &[], "float", |c| Ok(Return::Float(object_place(c)?[1] as f32)))
 	.method("getZ", &[], "float", |c| Ok(Return::Float(object_place(c)?[2] as f32)))
@@ -96,6 +98,25 @@ pub fn identity_members(b: ClassBuilder) -> ClassBuilder {
 		}
 		_ => Ok(Return::Null),
 	})
+}
+
+/// The place of a map object in its square's list, or -1 when it is not there any more (a tree that fell, an object a script made and never placed). A door or a window
+/// that shows its other picture is still the same object; anything else is gone when another picture stands at its place.
+fn object_index(c: &Ctx<'_, '_>) -> Result<i64, Exception> {
+	let Target::Object(object) = c.this()? else {
+		return Ok(-1);
+	};
+	let book = c.host.object_book();
+	let Some(place) = book.map_place_of(object) else {
+		return Ok(-1);
+	};
+	let Some(shown) = shown_sprite_name(c.host, place.square, place.index) else {
+		return Ok(-1);
+	};
+	let changes_picture = matches!(place.kind, ObjectKind::Door | ObjectKind::Window);
+	let made = book.sprite_of(object).and_then(|sprite| c.host.client().sprites.borrow().get(sprite).map(|entry| entry.name.clone()));
+	let still_there = changes_picture || made.as_deref() == Some(shown.as_str());
+	Ok(if still_there { place.index as i64 } else { -1 })
 }
 
 /// Where an object is: a map object has the coordinates of its square (measured, `inv_dist_proper`), anything else the place the host holds for it.

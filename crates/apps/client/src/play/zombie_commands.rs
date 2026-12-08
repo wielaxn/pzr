@@ -3,17 +3,20 @@
 //! One command a line, the words separated by spaces; a line that starts with `#` or is empty is skipped.
 //!
 //! ```text
-//! place DX DY [facing=DEGREES] [outfit=NAME] [female] [health=H] [skin=0..3] [rot=1..3] [speed=sprinter|fast|shambler] [active] [noattack]
+//! place DX DY [facing=DEGREES] [outfit=NAME] [worn=TYPE[#R:G:B],...] [female] [health=H] [skin=0..3] [rot=1..3] [speed=sprinter|fast|shambler] [active] [noattack] [crawler]
 //! hit WHICH [damage=D] [down]
 //! clear
 //! ```
 //!
 //! `place` puts a zombie `DX` squares east and `DY` squares south of the player (the default facing is toward the player; degrees count from east toward
 //! south). A zombie placed is inert (it stands where it is put and notices nothing) unless it says `active`: then it wanders, notices the player by sight and
-//! hearing, chases at its gait speed and attacks; `noattack` makes it close in and stay in contact with no attack. `speed=` makes it a sprinter, a fast shambler or a shambler (the default is the Speed option's draw).
+//! hearing, chases at its gait speed and attacks; `noattack` makes it close in and stay in contact with no attack; `crawler` makes it a crawler. `speed=` makes it a sprinter, a fast shambler or a shambler (the default is the Speed option's draw).
+//! `worn=` dresses the zombie from a list of item types (`Base.Jumper_VNeck#0.6:0.1:0.1,Base.Jacket_Black`), put on in the order written, instead of from the
+//! outfit's draws; `#R:G:B` gives a garment its tint (three numbers from 0 to 1), none leaves it untinted.
 //! `hit` takes the zombie `WHICH` (0 is the first one placed, `all`, or `last`) and hits it with the damage number `D` (default 1); `down` has the
 //! hit knock it down. `clear` takes every zombie away.
 
+use pz_actors::looks::dressing::pinned::PinnedGarment;
 use pz_zombie_testbed::types::debug_hit::DEFAULT_DAMAGE_NUMBER;
 use pz_zombies::SpeedOption;
 
@@ -37,6 +40,8 @@ pub struct PlaceSpec {
 	/// The way it faces in degrees; `None`: toward the player.
 	pub facing_degrees: Option<f64>,
 	pub outfit: String,
+	/// The garments it wears instead of the outfit's draws; `None`: the outfit's draws.
+	pub worn: Option<Vec<PinnedGarment>>,
 	pub female: bool,
 	pub health: Option<f32>,
 	pub skin: Option<u8>,
@@ -47,6 +52,8 @@ pub struct PlaceSpec {
 	pub active: bool,
 	/// Whether an active zombie attacks (the word `noattack` turns it off).
 	pub attacks: bool,
+	/// Whether the zombie is a crawler (the word `crawler`).
+	pub crawler: bool,
 }
 
 /// One command.
@@ -102,6 +109,7 @@ fn parse_place(words: Vec<&str>) -> Result<ZombieCommand, String> {
 		offset: (number("DX", dx)?, number("DY", dy)?),
 		facing_degrees: None,
 		outfit: DEFAULT_OUTFIT.to_owned(),
+		worn: None,
 		female: false,
 		health: None,
 		skin: None,
@@ -109,11 +117,14 @@ fn parse_place(words: Vec<&str>) -> Result<ZombieCommand, String> {
 		speed: None,
 		active: false,
 		attacks: true,
+		crawler: false,
 	};
 	for option in options {
 		match option.split_once('=') {
 			Some(("facing", value)) => spec.facing_degrees = Some(number("facing", value)?),
 			Some(("outfit", value)) => spec.outfit = value.to_owned(),
+			// pzr:ext D1560 the place command can pin the zombie's garments (`worn=`) instead of the outfit's draws
+			Some(("worn", value)) => spec.worn = Some(pinned_garments(value)?),
 			Some(("health", value)) => spec.health = Some(number("health", value)?),
 			Some(("skin", value)) => spec.skin = Some(number("skin", value)?),
 			Some(("rot", value)) => spec.rot_stage = Some(number("rot", value)?),
@@ -121,10 +132,33 @@ fn parse_place(words: Vec<&str>) -> Result<ZombieCommand, String> {
 			None if *option == "female" => spec.female = true,
 			None if *option == "active" => spec.active = true,
 			None if *option == "noattack" => spec.attacks = false,
+			None if *option == "crawler" => spec.crawler = true,
 			_ => return Err(format!("no option {option}")),
 		}
 	}
 	Ok(ZombieCommand::Place(spec))
+}
+
+/// The garments of a `worn=` list: item types separated by commas, each with an optional `#R:G:B` tint.
+fn pinned_garments(list: &str) -> Result<Vec<PinnedGarment>, String> {
+	list.split(',').filter(|entry| !entry.is_empty()).map(pinned_garment).collect()
+}
+
+fn pinned_garment(entry: &str) -> Result<PinnedGarment, String> {
+	let (item_type, tint) = match entry.split_once('#') {
+		Some((item_type, tint)) => (item_type, Some(tint_factors(tint)?)),
+		None => (entry, None),
+	};
+	Ok(PinnedGarment {
+		item_type: item_type.to_owned(),
+		tint,
+	})
+}
+
+fn tint_factors(text: &str) -> Result<[f32; 3], String> {
+	let factors: Vec<f32> =
+		text.split(':').map(|factor| number("a tint factor", factor)).collect::<Result<_, _>>()?;
+	<[f32; 3]>::try_from(factors).map_err(|_| format!("a tint is R:G:B: {text}"))
 }
 
 fn speed_kind(word: &str) -> Result<SpeedOption, String> {
@@ -176,6 +210,7 @@ mod tests {
 				offset: (2.0, -1.5),
 				facing_degrees: Some(90.0),
 				outfit: "Police".to_owned(),
+				worn: None,
 				female: true,
 				health: Some(2.5),
 				skin: Some(3),
@@ -183,6 +218,7 @@ mod tests {
 				speed: None,
 				active: false,
 				attacks: true,
+				crawler: false,
 			})]
 		);
 	}
@@ -206,6 +242,32 @@ mod tests {
 			panic!("one place command");
 		};
 		assert!(spec.active && spec.attacks && spec.speed == Some(SpeedOption::FastShamblers));
+	}
+
+	#[test]
+	fn a_worn_list_names_item_types_with_optional_tints_and_a_bad_tint_is_a_problem() {
+		let (commands, problems) =
+			parse_commands("place 2 0 worn=Base.Jumper_VNeck#0.6:0.1:0.1,Base.Jacket_Black");
+		assert!(problems.is_empty(), "{problems:?}");
+		let [ZombieCommand::Place(spec)] = commands.as_slice() else {
+			panic!("one place command");
+		};
+		let worn = spec.worn.as_deref().expect("a worn list");
+		assert_eq!(worn.len(), 2);
+		assert_eq!((worn[0].item_type.as_str(), worn[0].tint), ("Base.Jumper_VNeck", Some([0.6, 0.1, 0.1])));
+		assert_eq!((worn[1].item_type.as_str(), worn[1].tint), ("Base.Jacket_Black", None));
+		let (_, problems) = parse_commands("place 2 0 worn=Base.Jumper_VNeck#0.6:0.1");
+		assert_eq!(problems.len(), 1, "{problems:?}");
+	}
+
+	#[test]
+	fn a_place_line_can_make_the_zombie_a_crawler() {
+		let (commands, problems) = parse_commands("place 1 0 crawler");
+		assert!(problems.is_empty(), "{problems:?}");
+		let [ZombieCommand::Place(spec)] = commands.as_slice() else {
+			panic!("one place command");
+		};
+		assert!(spec.crawler);
 	}
 
 	#[test]

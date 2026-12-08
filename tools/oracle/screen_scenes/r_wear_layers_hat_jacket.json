@@ -1,0 +1,87 @@
+{
+ "x": 10690,
+ "y": 9377,
+ "z": 0,
+ "zoom": 0.5,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "visible",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "A character in a jacket puts a cap on and takes it off, three times, facing SE. Lighting off.",
+ "facing": "SE",
+ "look_around": 70,
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "dress": {
+  "female": "0",
+  "hair": "Short",
+  "haircolor": "0.6509804,0.6431373,0.6235294",
+  "beard": "",
+  "skin": "0",
+  "bodyhair": "0"
+ },
+ "worn": [
+  "Base.Jacket_Black"
+ ],
+ "ours_keys": "",
+ "phases": [
+  {
+   "name": "nobody",
+   "player": "hidden"
+  },
+  {
+   "name": "cap_1",
+   "player": "visible",
+   "state": "jacket+cap",
+   "wear": [
+    "Base.Hat_BaseballCap"
+   ]
+  },
+  {
+   "name": "nocap_1",
+   "player": "visible",
+   "state": "jacket",
+   "takeoff": [
+    "Base.Hat_BaseballCap"
+   ]
+  },
+  {
+   "name": "cap_2",
+   "player": "visible",
+   "state": "jacket+cap",
+   "wear": [
+    "Base.Hat_BaseballCap"
+   ]
+  },
+  {
+   "name": "nocap_2",
+   "player": "visible",
+   "state": "jacket",
+   "takeoff": [
+    "Base.Hat_BaseballCap"
+   ]
+  },
+  {
+   "name": "cap_3",
+   "player": "visible",
+   "state": "jacket+cap",
+   "wear": [
+    "Base.Hat_BaseballCap"
+   ]
+  },
+  {
+   "name": "nocap_3",
+   "player": "visible",
+   "state": "jacket",
+   "takeoff": [
+    "Base.Hat_BaseballCap"
+   ]
+  }
+ ],
+ "leaks": []
+}

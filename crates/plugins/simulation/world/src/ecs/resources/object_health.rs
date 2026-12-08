@@ -5,6 +5,7 @@
 //! smash or removes the door. An object not in [`ObjectHealth`] has the full health of its kind.
 
 use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use crate::logic::view::SquarePos;
 
@@ -18,6 +19,8 @@ pub const DOOR_HEALTH: i32 = 500;
 pub const WALL_PIECE_HEALTH: i32 = 300;
 /// F4: a wall piece loses health in steps of this share of a point.
 pub const EIGHTHS_PER_POINT: i32 = 8;
+/// A tree's blow is counted in tenths of a point.
+pub const TENTHS_PER_POINT: i32 = 10;
 
 /// What a damage is for.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -29,6 +32,9 @@ pub enum DamageTarget {
 	Barricade,
 	/// A player-built wall piece; its `amount` counts eighths of a point and nothing breaks when its health is gone (no rule is measured).
 	WallPiece,
+	/// A tree struck by a weapon; its `amount` counts tenths of a point (an Axeman's blow is a half more than a whole number), and the tree falls at 0 or less
+	/// (weapon-melee WM13).
+	Tree,
 }
 
 /// Damage to the object at a place in a square's list.
@@ -46,11 +52,16 @@ pub struct ObjectDamage {
 #[derive(Debug, Default)]
 pub struct ObjectDamageRequests(pub Vec<ObjectDamage>);
 
-/// The health left of the objects that were hurt, kept in eighths of a point.
-#[derive(Debug, Default)]
-pub struct ObjectHealth(BTreeMap<(SquarePos, usize), i32>);
+/// The health left of the objects that were hurt, kept in eighths of a point. A copy of the value is another handle on the same health: the game's stages and the
+/// Lua's calls (a tree blow of the shipped chop action) read and take from one table.
+#[derive(Debug, Default, Clone)]
+pub struct ObjectHealth(Arc<Mutex<BTreeMap<(SquarePos, usize), i32>>>);
 
 impl ObjectHealth {
+	fn table(&self) -> MutexGuard<'_, BTreeMap<(SquarePos, usize), i32>> {
+		self.0.lock().expect("the object health table")
+	}
+
 	/// Takes `amount` from the object, which has `full` health when nothing has hurt it yet, and says what is left.
 	pub fn take(
 		&mut self,
@@ -69,9 +80,26 @@ impl ObjectHealth {
 		eighths: i32,
 		full: i32,
 	) -> i32 {
-		let health = self.0.entry(place).or_insert(full * EIGHTHS_PER_POINT);
+		let mut table = self.table();
+		let health = table.entry(place).or_insert(full * EIGHTHS_PER_POINT);
 		*health -= eighths;
 		points_shown(*health)
+	}
+
+	/// Takes a blow of `tenths` of a point from a tree, which has `full` health when nothing has hurt it yet, and says what is left: `floor(health - blow)`
+	/// (weapon-melee WM13).
+	pub fn take_tree_blow(
+		&mut self,
+		place: (SquarePos, usize),
+		tenths: i32,
+		full: i32,
+	) -> i32 {
+		let mut table = self.table();
+		let health = table.entry(place).or_insert(full * EIGHTHS_PER_POINT);
+		let tenths_left = points_shown(*health) * TENTHS_PER_POINT - tenths;
+		let points_left = tenths_left.div_euclid(TENTHS_PER_POINT);
+		*health = points_left * EIGHTHS_PER_POINT;
+		points_left
 	}
 
 	/// The health left of an object that was hurt, `None` when nothing has hurt it.
@@ -79,7 +107,7 @@ impl ObjectHealth {
 		&self,
 		place: (SquarePos, usize),
 	) -> Option<i32> {
-		self.0.get(&place).copied().map(points_shown)
+		self.table().get(&place).copied().map(points_shown)
 	}
 
 	/// Forgets an object that was taken away.
@@ -87,7 +115,7 @@ impl ObjectHealth {
 		&mut self,
 		place: (SquarePos, usize),
 	) {
-		self.0.remove(&place);
+		self.table().remove(&place);
 	}
 }
 
@@ -99,6 +127,15 @@ fn points_shown(eighths: i32) -> i32 {
 #[cfg(test)]
 mod tests {
 	use super::*;
+
+	// WM13: the blows of an Axeman's axe (52.5) on a tree of 160 leave 107, 54, 1 and then the tree is down.
+	#[test]
+	fn a_tree_blow_with_a_half_point_floors_the_health_each_time() {
+		let place = (SquarePos::new(1, 1, 0), 1);
+		let mut health = ObjectHealth::default();
+		let left: Vec<i32> = (0..4).map(|_| health.take_tree_blow(place, 525, 160)).collect();
+		assert_eq!(left, [107, 54, 1, -52]);
+	}
 
 	// F4: a wall piece of 300 loses one shown point on the 8th eighth.
 	#[test]

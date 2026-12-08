@@ -14,4 +14,4 @@ pub use cut_masks::{CutMasks, MaskBlock, MaskPart, MaskPick, MaskRow};
 pub use depth_source::DepthAssignments;
 pub use library::{SpriteImage, SpriteLibrary};
 pub use pz_assets::TILE_PACKS;
-pub use strays::close_depth_holes;
+pub use strays::{DepthPicture, close_depth_holes};

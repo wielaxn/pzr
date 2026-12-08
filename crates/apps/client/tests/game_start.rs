@@ -3,12 +3,17 @@
 
 use std::time::Duration;
 
+use pz_camera::ecs::live_options::follow_camera_options;
 use pz_camera::ecs::resources::interface_wheel::InterfaceWheel;
+use pz_camera::ecs::resources::options::CameraOptions;
 use pz_camera::logic::camera::HeldDirections;
+use pz_camera::logic::zoom_list::ZoomList;
+use pz_camera::logic::zoom_state::ZoomState;
 use pz_camera::logic::rules::CameraRules;
 use pz_client::args::Args;
 use pz_client::menu::lua_menu::{LuaMenu, MenuOptions};
 use pz_core::local_config::{oracle_install, repo_root};
+use pz_entities::Resources;
 use pz_lua_api::Screen;
 use pz_render_shared::gpu::{AdapterPreference, GpuContext};
 use pz_render_ui::{UiFrame, UiPainter};
@@ -20,6 +25,10 @@ const FRAME_MS: f64 = 1000.0 / 60.0;
 /// Frames of the loading screen until a new game's prompt is due: 33 seconds of the intro and a margin.
 const LOADING_FRAMES: u32 = 2100;
 const LEFT_BUTTON: usize = 0;
+/// The video modes the display lists to the options screens.
+/// The row of the resolution list that is 1600 by 900 (row 1 is the current mode, then the modes by size).
+const RESOLUTION_ROW: u32 = 3;
+const DISPLAY_MODES: [(u32, u32); 4] = [(1920, 1080), (1600, 900), (1280, 720), (1024, 768)];
 /// One update of the game's fixed rate (60 a second), a hair over so that every frame runs exactly one.
 const ONE_UPDATE: Duration = Duration::from_nanos(16_666_667);
 
@@ -51,6 +60,8 @@ struct Game {
 	cache: std::path::PathBuf,
 	/// The directions a probe holds with its `keydown` calls (the walk keys).
 	held: HeldDirections,
+	/// The camera options the run started with: what the window's camera holds until an options screen changes them.
+	camera: CameraOptions,
 }
 
 impl Game {
@@ -127,6 +138,11 @@ impl Drop for Game {
 }
 
 fn started() -> Option<Game> {
+	started_with_options(None)
+}
+
+/// A game started over a profile whose `options.ini` holds `options_file`, or over no file (a fresh install).
+fn started_with_options(options_file: Option<&str>) -> Option<Game> {
 	let Ok(install) = oracle_install() else {
 		eprintln!("skipped: no install in .local/config.toml");
 		return None;
@@ -142,9 +158,13 @@ fn started() -> Option<Game> {
 	));
 	let _ = std::fs::remove_dir_all(&cache);
 	std::fs::create_dir_all(cache.join("Lua")).expect("the cache folder");
+	if let Some(text) = options_file {
+		std::fs::write(cache.join("options.ini"), text).expect("the profile");
+	}
 	let words = ["pz-client".to_owned(), format!("-cachedir={}", cache.display())];
 	let run = Args::try_parse_from(words).expect("the command line").into_run().expect("the run");
-	let options = MenuOptions::from_store(&run.options.client, Some(cache.clone()));
+	let camera = run.window.camera.clone();
+	let options = MenuOptions::from_store(&run.options.client, Some(cache.clone())).with_display_modes(DISPLAY_MODES.to_vec());
 	let menu = LuaMenu::boot(&install, SIZE, &options).expect("the menu boots").with_game(run);
 	let mut game = Game {
 		menu,
@@ -152,6 +172,7 @@ fn started() -> Option<Game> {
 		last: UiFrame::default(),
 		cache,
 		held: HeldDirections::default(),
+		camera,
 	};
 	game.play();
 	Some(game)
@@ -842,4 +863,217 @@ fn rapid_escape_presses_leave_the_interface_the_stock_leaves() {
 		}
 	}
 	assert!(differences.is_empty(), "the interface after Escape presses:\n{}", differences.join("\n"));
+}
+
+// ------------------------------------------------------------------------------------------------------------------------------ the options screens in the played game
+
+const OPTIONS_ZOOM_PROBE: &str = include_str!("../../../../tests/oracle/ui/probes/CL_options_zoom.lua");
+
+/// What one visit to an option of the screens did to the zoom of the window's camera.
+struct ZoomVisit {
+	/// The row of the probe: the options before and after, the dialogs answered.
+	row: serde_json::Value,
+	/// The level the zoom's target stood at before the visit and the level it stands at after it.
+	target_before: f32,
+	target_after: f32,
+	/// Whether a step of the wheel or of the keys (a scroll of the target, one way or the other) moves the target after the visit.
+	steps_still_move: bool,
+	/// The window the screens asked for, if they did.
+	window_asked: Option<pz_render_window::logic::live_options::WindowRequest>,
+}
+
+impl ZoomVisit {
+	/// Whether the zoom list the options held before the visit and after it make the same levels (the screens write the list in their own spelling).
+	fn same_zoom_levels(&self) -> bool {
+		let levels = |when: &str| ZoomList::from_option_text(self.row[when]["zoomLevels2x"].as_str().unwrap_or_default()).expect("a list");
+		levels("before") == levels("after")
+	}
+
+	/// Whether the screens asked the window for the size and mode it already has (every APPLY of the screens does): no resize, so the zoom is not returned to 1.0 by
+	/// the window's size rule.
+	fn asked_for_the_window_it_has(&self) -> bool {
+		let window = pz_render_window::logic::live_options::WindowRequest {
+			width: SIZE.0,
+			height: SIZE.1,
+			full_screen: false,
+			borderless: false,
+		};
+		self.window_asked == Some(window)
+	}
+}
+
+impl Game {
+	/// The camera of the window as a game that has just started holds it: the run's options and a zoom one level in from the default.
+	fn zoomed_camera(&self) -> Resources {
+		let mut camera = Resources::new();
+		let list = ZoomList::from_option_text(&self.camera.zoom_levels_text).expect("the run's list");
+		camera.insert(self.camera.clone());
+		camera.insert(ZoomState::new(list, 1.0));
+		camera.write::<ZoomState>().expect("held").scroll(-1);
+		assert_ne!(camera.read::<ZoomState>().expect("held").target(), 1.0, "the zoom stands off the default level");
+		camera
+	}
+
+	/// Visits `option` on the options screen of the game (change, APPLY, back), lets `camera` follow what the screens changed as the window loop does, and
+	/// reports what the zoom did.
+	fn visit_option(
+		&mut self,
+		option: &str,
+		camera: &Resources,
+	) -> ZoomVisit {
+		let target_before = camera.read::<ZoomState>().expect("held").target();
+		self.menu.take_changed_options();
+		self.lua(&format!("PZR_OPTIONS_TO_TRY = {{ '{option}' }} PZR_OPTION_ROWS = {{ resolution = {RESOLUTION_ROW} }}"));
+		let rows = self.run_probe(OPTIONS_ZOOM_PROBE);
+		let row = rows_tagged(&rows, "option").into_iter().next().expect("the probe's row").clone();
+		assert!(row.get("error").is_none(), "the visit failed: {row}");
+		let window_asked = self.menu.take_window_request();
+		if let Some(changed) = self.menu.take_changed_options() {
+			let (zoom, controls) = (pz_options::ZoomOptions::from_options(changed.options()), pz_options::ControlOptions::from_options(changed.options()));
+			follow_camera_options(camera, &CameraOptions::from_stock_options(&zoom, &controls));
+		}
+		let mut zoom = camera.write::<ZoomState>().expect("held");
+		let target_after = zoom.target();
+		zoom.scroll(1);
+		let out = zoom.target();
+		zoom.scroll(-1);
+		let steps_still_move = out != target_after || zoom.target() != out;
+		ZoomVisit {
+			row,
+			target_before,
+			target_after,
+			steps_still_move,
+			window_asked,
+		}
+	}
+
+	/// A game over a fresh profile with the zoom one level in, and the visit to one option.
+	fn zoom_after_visiting(option: &str) -> Option<ZoomVisit> {
+		let mut game = started()?;
+		game.frames(120);
+		let camera = game.zoomed_camera();
+		let visit = game.visit_option(option, &camera);
+		eprintln!("{option}: target {} -> {}, steps move {}, window {:?}: {}", visit.target_before, visit.target_after, visit.steps_still_move, visit.window_asked, visit.row);
+		Some(visit)
+	}
+}
+
+/// BUG-FRAMERATE-ZOOM: the frame rate changed on the options screen in the game leaves the zoom where the player put it, and the wheel and the keys still step it.
+// ledger: camera.zoom.reapply.001
+#[test]
+fn the_frame_rate_changed_in_the_game_leaves_the_zoom_and_the_zoom_still_steps() {
+	let Some(visit) = Game::zoom_after_visiting("framerate") else {
+		return;
+	};
+	assert_ne!(visit.row["before"]["framerate_cap"], visit.row["after"]["framerate_cap"], "the frame rate did change: {}", visit.row);
+	assert_eq!(visit.target_after, visit.target_before, "the zoom after the frame rate: {}", visit.row);
+	assert!(visit.steps_still_move, "no step of the zoom moves it after the frame rate: {}", visit.row);
+	assert!(visit.asked_for_the_window_it_has(), "the frame rate asks the window for the size and mode it has: {:?}", visit.window_asked);
+}
+
+/// BUG-FRAMERATE-ZOOM: the profiles a player may have (the list of ten levels, with the 100 written, no list at all, the list of a fresh install) all keep the zoom
+/// at the frame rate's Apply, whatever the spelling of the list in the file.
+// ledger: camera.zoom.reapply.001
+#[test]
+fn the_frame_rate_keeps_the_zoom_over_profiles_that_spell_the_zoom_list_differently() {
+	let profiles = [
+		"version=8\nzoomLevels2x=25;50;75;100;125;150;175;200;225;250\n",
+		"version=8\nzoomLevels2x=\n",
+		"version=8\n",
+		"version=8\nzoomLevels2x=50;75;100;125;150;175;200\n",
+	];
+	for profile in profiles {
+		let Some(mut game) = started_with_options(Some(profile)) else {
+			return;
+		};
+		game.frames(120);
+		let camera = game.zoomed_camera();
+		let visit = game.visit_option("framerate", &camera);
+		assert!(visit.same_zoom_levels(), "{profile:?}: {}", visit.row);
+		assert_eq!(visit.target_after, visit.target_before, "{profile:?}: the zoom after the frame rate: {}", visit.row);
+		assert!(visit.steps_still_move, "{profile:?}: {}", visit.row);
+	}
+}
+
+/// The vertical sync changed on the options screen leaves the zoom, and the zoom still steps.
+// ledger: camera.zoom.reapply.001
+#[test]
+fn the_vertical_sync_changed_in_the_game_leaves_the_zoom_and_the_zoom_still_steps() {
+	let Some(visit) = Game::zoom_after_visiting("vsync") else {
+		return;
+	};
+	assert_ne!(visit.row["before"]["vsync"], visit.row["after"]["vsync"], "the vertical sync did change: {}", visit.row);
+	assert_eq!(visit.target_after, visit.target_before, "the zoom after the vertical sync: {}", visit.row);
+	assert!(visit.steps_still_move);
+	assert!(visit.asked_for_the_window_it_has(), "{:?}", visit.window_asked);
+}
+
+/// The automatic zoom switched on from the screen does not move the target at the Apply (the camera's update sets it from then on, Z4), and the keys and the wheel are
+/// still taken.
+// ledger: camera.zoom.reapply.001
+#[test]
+fn the_automatic_zoom_switched_on_in_the_game_leaves_the_zoom_target_at_the_apply() {
+	let Some(visit) = Game::zoom_after_visiting("autoZoom") else {
+		return;
+	};
+	assert_ne!(visit.row["before"]["autozoom"], visit.row["after"]["autozoom"], "the automatic zoom did change: {}", visit.row);
+	assert_eq!(visit.target_after, visit.target_before, "the zoom after the automatic zoom: {}", visit.row);
+	assert!(visit.asked_for_the_window_it_has(), "{:?}", visit.window_asked);
+}
+
+/// A level of the zoom list ticked off on the screen changes the list: the zoom returns to 1.0 (camera.md Z1) and the steps of the new list move it.
+#[test]
+fn a_level_of_the_zoom_list_changed_in_the_game_returns_the_zoom_to_one_and_it_still_steps() {
+	let Some(visit) = Game::zoom_after_visiting("zoomLevels") else {
+		return;
+	};
+	assert_ne!(visit.row["before"]["zoomLevels2x"], visit.row["after"]["zoomLevels2x"], "the list did change: {}", visit.row);
+	assert_eq!(visit.target_after, 1.0, "a list of other levels returns the zoom to 1.0");
+	assert!(visit.steps_still_move);
+	assert!(visit.asked_for_the_window_it_has(), "{:?}", visit.window_asked);
+}
+
+/// The zoom switched off on the screen returns the zoom to 1.0 and no step moves it (Z6); switched on again the steps move it again.
+#[test]
+fn the_zoom_switch_off_and_on_in_the_game_locks_the_zoom_and_frees_it_again() {
+	let Some(mut game) = started() else {
+		return;
+	};
+	game.frames(120);
+	let camera = game.zoomed_camera();
+	let off = game.visit_option("zoom", &camera);
+	assert_eq!(off.row["after"]["zoom"], "false", "{}", off.row);
+	assert_eq!(off.target_after, 1.0, "with the zoom off the target is 1.0");
+	assert!(!off.steps_still_move, "with the zoom off no step moves the zoom");
+	let on = game.visit_option("zoom", &camera);
+	assert_eq!(on.row["after"]["zoom"], "true", "{}", on.row);
+	assert!(on.steps_still_move, "with the zoom on again the steps move it: {}", on.row);
+}
+
+/// The window size changed on the screen asks the window for the new size (the window loop's resize then returns the zoom to 1.0 by the camera's own rule, Z8) and
+/// leaves the zoom list and the switch as they were, so the zoom still steps.
+// ledger: camera.zoom.reapply.001
+#[test]
+fn the_window_size_changed_in_the_game_is_asked_of_the_window_and_the_zoom_still_steps() {
+	let Some(visit) = Game::zoom_after_visiting("resolution") else {
+		return;
+	};
+	let asked = visit.window_asked.expect("the screens asked the window for a size");
+	assert_eq!((asked.width, asked.height), (1600, 900), "the size the row names: {}", visit.row);
+	assert!(visit.same_zoom_levels(), "{}", visit.row);
+	assert_eq!(visit.target_after, visit.target_before, "{}", visit.row);
+	assert!(visit.steps_still_move);
+}
+
+/// The display mode changed on the screen (windowed to full screen) asks the window for the mode and leaves the zoom list and the switch as they were.
+// ledger: camera.zoom.reapply.001
+#[test]
+fn the_display_mode_changed_in_the_game_is_asked_of_the_window_and_the_zoom_still_steps() {
+	let Some(visit) = Game::zoom_after_visiting("displayMode") else {
+		return;
+	};
+	assert!(visit.window_asked.is_some(), "the screens asked the window for a mode: {}", visit.row);
+	assert!(visit.same_zoom_levels(), "{}", visit.row);
+	assert_eq!(visit.target_after, visit.target_before, "{}", visit.row);
+	assert!(visit.steps_still_move);
 }

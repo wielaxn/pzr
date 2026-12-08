@@ -17,6 +17,7 @@ use pz_actors::headless::CharacterHost;
 use pz_actors::placement::Position;
 use pz_data_characters::character_definitions::CharacterDefinition;
 use pz_lua::{Exception, HandleBits, Return};
+use pz_world::ecs::resources::object_health::ObjectHealth;
 use pz_world::{SharedObjectSwings, SharedTerrain};
 
 use super::accept_functions::AcceptFunctions;
@@ -103,6 +104,8 @@ pub struct Host {
 	terrain: RefCell<Option<SharedTerrain>>,
 	/// The doors the game has swinging, once a game gave them (a toggle the Lua makes starts a swing).
 	swings: RefCell<Option<SharedObjectSwings>>,
+	/// The health the game's objects have left, shared with the game's stages: a tree blow of the chop action takes from it.
+	object_health: RefCell<Option<ObjectHealth>>,
 	loot: LootCache,
 	accept_functions: AcceptFunctions,
 	me: Weak<Host>,
@@ -172,6 +175,7 @@ impl Host {
 				timed_actions: RefCell::default(),
 				terrain: RefCell::new(None),
 				swings: RefCell::new(None),
+				object_health: RefCell::new(None),
 				loot: LootCache::default(),
 				accept_functions: AcceptFunctions::default(),
 			}
@@ -213,6 +217,19 @@ impl Host {
 	/// The doors swinging in the game, when the game has given the list.
 	pub fn swings(&self) -> Option<SharedObjectSwings> {
 		self.swings.borrow().clone()
+	}
+
+	/// Gives the Lua the health of the game's objects.
+	pub fn set_object_health(
+		&self,
+		health: ObjectHealth,
+	) {
+		self.object_health.replace(Some(health));
+	}
+
+	/// The health the game's objects have left, when the game has given it.
+	pub fn object_health(&self) -> Option<ObjectHealth> {
+		self.object_health.borrow().clone()
 	}
 
 	/// The accept functions of containers, looked up by name at their first use.
@@ -596,6 +613,7 @@ impl Host {
 			Target::Object(object) => match self.object_book().map_place_of(object) {
 				Some(place) if place.kind == pz_world::ObjectKind::Door => "IsoDoor",
 				Some(place) if place.kind == pz_world::ObjectKind::Window => "IsoWindow",
+				Some(place) if place.kind == pz_world::ObjectKind::Tree => "IsoTree",
 				_ => "IsoObject",
 			},
 			Target::Profession(_) => "CharacterProfessionDefinition",

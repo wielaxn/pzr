@@ -78,7 +78,7 @@ fn an_active_zombie_sees_the_player_chases_and_stops_in_contact_without_attackin
 	}
 	let apart = distance_between(&bed, zombie, player);
 	assert!((apart - CONTACT).abs() < 0.02, "in contact: {apart}");
-	assert_eq!(bed.fight(zombie), FightState::Lunging);
+	assert!(matches!(bed.fight(zombie), FightState::Lunging { .. }));
 	assert!(
 		!states.contains("Some(\"attack\")") && !states.contains("Some(\"eat body\")"),
 		"{states:?}"

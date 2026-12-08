@@ -24,6 +24,7 @@ pub use types::element_id::ElementId;
 pub use types::element_place::ElementPlace;
 pub use types::fade_counter::FadeCounter;
 pub use types::frame_clock::FrameClock;
+pub use types::host_event::HostEvent;
 pub use types::model_picture::{model_element, model_picture};
 pub use types::overlay_state::OverlayState;
 pub use types::pixel_rect::PixelRect;

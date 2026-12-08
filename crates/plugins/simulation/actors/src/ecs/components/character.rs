@@ -8,6 +8,7 @@ use crate::ecs::components::known_traits::KnownTraits;
 use crate::ecs::components::nutrition::Nutrition;
 use crate::ecs::components::player_kind::PlayerKind;
 use crate::ecs::components::skills::Skills;
+use crate::logic::body_health::body_state::BodyHealth;
 use crate::logic::body_parts::Injuries;
 use crate::logic::experience::ProfessionBoosts;
 use crate::logic::extra_stats::ExtraStats;
@@ -79,6 +80,7 @@ pub type CharacterBundle = (
 	Surroundings,
 	Inventory,
 	Injuries,
+	BodyHealth,
 	Movement,
 	KnownTraits,
 	KnownRecipes,
@@ -111,6 +113,7 @@ pub fn new_character(
 		},
 		inventory,
 		Injuries::new(),
+		BodyHealth::default(),
 		Movement::default(),
 		known_traits,
 		KnownRecipes::new(),

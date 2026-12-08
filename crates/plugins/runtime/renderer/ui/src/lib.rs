@@ -20,4 +20,4 @@ pub use screen::UiScreen;
 
 // What a program that only hands draw lists to the painter needs, so it depends on this crate alone.
 pub use pz_assets::{InterfaceTextures, decode_png};
-pub use pz_ui::{DrawItem, ElementId, HostInput, PointerMode, UiFrame, model_element, os_pointer_visible};
+pub use pz_ui::{DrawItem, ElementId, HostEvent, HostInput, PointerMode, UiFrame, model_element, os_pointer_visible};

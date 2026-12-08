@@ -59,6 +59,7 @@ fn atlas_of(colours: &[usize]) -> (Atlas, Vec<AtlasRect>) {
 			height: SPRITE,
 			rgba,
 			depth: Some(&depth),
+			drawn_at_zero: &[],
 		})
 		.collect();
 	Atlas::pack(&entries).expect("a few small sprites fit")

@@ -18,20 +18,27 @@ impl Run<'_> {
 		let book = &data.fluids;
 		match (class, function) {
 			("Fluid", "Get") => match &args[0] {
-				Value::Text(name) => {
-					book.find(name).map(Value::Fluid).ok_or_else(|| format!("no fluid {name}"))
-				}
+				Value::Text(name) => book
+					.find(name)
+					.map(Value::Fluid)
+					.ok_or_else(|| format!("no fluid {name}")),
 				other => Err(format!("Fluid.Get wants a name, got {other:?}")),
 			},
 			("FluidContainer", "CreateContainer") => Ok(Value::Tank(self.world.new_fluid_tank())),
 			("FluidContainer", "CanTransfer") => {
 				let (source, target) = (args[0].as_tank()?, args[1].as_tank()?);
-				Ok(Value::Bool(self.world.fluid_tanks_mut().can_transfer(book, source, target)))
+				Ok(Value::Bool(
+					self.world
+						.fluid_tanks_mut()
+						.can_transfer(book, source, target),
+				))
 			}
 			("FluidContainer", "Transfer") => {
 				let (source, target) = (args[0].as_tank()?, args[1].as_tank()?);
 				let amount = args[2].as_f32()?;
-				self.world.fluid_tanks_mut().transfer(book, source, target, amount);
+				self.world
+					.fluid_tanks_mut()
+					.transfer(book, source, target, amount);
 				Ok(Value::Nil)
 			}
 			_ => Err(format!("no static function {class}.{function}")),
@@ -84,12 +91,12 @@ fn call_on_container(
 			"isFull" => Ok(Value::Bool(container.is_full())),
 			"isEmpty" => Ok(Value::Bool(container.is_empty())),
 			"isMixture" => Ok(Value::Bool(container.is_mixture())),
-			"getPrimaryFluid" => Ok(container
-				.primary_fluid()
-				.map_or(Value::Nil, |entry| Value::Text(book.info(entry.fluid).name.clone()))),
-			"getPrimaryFluidAmount" => {
-				Ok(Value::float(container.primary_fluid().map_or(0.0, |entry| entry.amount)))
-			}
+			"getPrimaryFluid" => Ok(container.primary_fluid().map_or(Value::Nil, |entry| {
+				Value::Text(book.info(entry.fluid).name.clone())
+			})),
+			"getPrimaryFluidAmount" => Ok(Value::float(
+				container.primary_fluid().map_or(0.0, |entry| entry.amount),
+			)),
 			"getColor" => Ok(Value::Colour(container.colour())),
 			"setCapacity" => {
 				container.set_capacity(args[0].as_f32()?);
@@ -103,11 +110,13 @@ fn call_on_container(
 				container.remove_fluid(args[0].as_f32()?);
 				Ok(Value::Nil)
 			}
-			"canAddFluid" => Ok(Value::Bool(container.can_add_fluid(book, args[0].as_fluid()?))),
+			"canAddFluid" => Ok(Value::Bool(
+				container.can_add_fluid(book, args[0].as_fluid()?),
+			)),
 			"contains" => Ok(Value::Bool(container.contains(args[0].as_fluid()?))),
-			"getSpecificFluidAmount" => {
-				Ok(Value::float(container.specific_fluid_amount(args[0].as_fluid()?)))
-			}
+			"getSpecificFluidAmount" => Ok(Value::float(
+				container.specific_fluid_amount(args[0].as_fluid()?),
+			)),
 			"getRatioForFluid" => Ok(Value::float(container.ratio_for_fluid(args[0].as_fluid()?))),
 			_ => Err(format!("a fluid container has no method {function}")),
 		}

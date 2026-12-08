@@ -12,8 +12,8 @@
 //! keeps both and gives them to [`WorldPipelines::record`] with the views to draw into.
 
 use pz_render_shared::frame::{
-	ATLAS_PADDING, Atlas, AtlasDelta, AtlasUpload, Frame, KEY_RANGE, OUTLINE_GREY,
-	OUTLINE_STRENGTH, TileDraw,
+	ATLAS_PADDING, Atlas, AtlasDelta, AtlasUpload, DEPTH_TEXEL_BYTES, Frame, KEY_RANGE,
+	OUTLINE_GREY, OUTLINE_STRENGTH, TileDraw,
 };
 use pz_render_shared::gpu::GpuContext;
 use pz_render_shared::view::PixelRegion;
@@ -27,7 +27,8 @@ use crate::tile_pipelines::{
 };
 use crate::vertices::{VERTEX_BYTES, VERTICES_PER_QUAD, push_quad};
 
-const DEPTH_ATLAS_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::R8Unorm;
+/// The depth atlas holds a level and a drawn mark per texel (red and green).
+const DEPTH_ATLAS_FORMAT: wgpu::TextureFormat = wgpu::TextureFormat::Rg8Unorm;
 /// Pixels with less alpha than this are not drawn (one 8-bit alpha step).
 const ALPHA_CUTOFF: f32 = 1.0 / 255.0;
 const UNIFORM_FLOATS: usize = 12;
@@ -507,7 +508,7 @@ impl GpuAtlasSlot {
 		let atlas = self.held.as_ref().expect("the atlas was just made");
 		for upload in &delta.uploads {
 			write_sprite(context, &atlas.colour, upload, RGBA_BYTES, &upload.rgba);
-			write_sprite(context, &atlas.depth, upload, 1, &upload.depth);
+			write_sprite(context, &atlas.depth, upload, DEPTH_TEXEL_BYTES as u32, &upload.depth);
 		}
 		(
 			atlas.colour.create_view(&Default::default()),
@@ -642,7 +643,14 @@ fn whole_views(
 	};
 	let colour =
 		upload_texture(context, "colour atlas", COLOUR_FORMAT, size, &atlas.rgba, RGBA_BYTES);
-	let depth = upload_texture(context, "depth atlas", DEPTH_ATLAS_FORMAT, size, &atlas.depth, 1);
+	let depth = upload_texture(
+		context,
+		"depth atlas",
+		DEPTH_ATLAS_FORMAT,
+		size,
+		&atlas.depth,
+		DEPTH_TEXEL_BYTES as u32,
+	);
 	(colour.create_view(&Default::default()), depth.create_view(&Default::default()))
 }
 

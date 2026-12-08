@@ -13,12 +13,7 @@ fn text_or_nil(text: Option<&str>) -> Value {
 
 impl Run<'_> {
 	/// Weapon calls answer `None` for an item or a function that is not theirs.
-	pub fn weapon_call(
-		&mut self,
-		item: ItemId,
-		function: &str,
-		args: &[Value],
-	) -> Answer {
+	pub fn weapon_call(&mut self, item: ItemId, function: &str, args: &[Value]) -> Answer {
 		if let Some(answer) = self.weapon_script_call(item, function) {
 			return Some(answer);
 		}
@@ -45,11 +40,7 @@ impl Run<'_> {
 	}
 
 	/// The calls that read the item's script, whether or not it is a weapon.
-	fn weapon_script_call(
-		&self,
-		item: ItemId,
-		function: &str,
-	) -> Answer {
+	fn weapon_script_call(&self, item: ItemId, function: &str) -> Answer {
 		let store = self.world.items();
 		match function {
 			"getBodyLocation" => Some(Ok(text_or_nil(store.item(item).body_location()))),
@@ -58,12 +49,14 @@ impl Run<'_> {
 		}
 	}
 
-	fn check_jam(
-		&mut self,
-		item: ItemId,
-		args: &[Value],
-	) -> Result<Value, String> {
-		let racking = args.get(1).ok_or("checkJam needs the racking flag")?.as_bool()?;
-		self.world.check_jam(self.player, item, racking).map(Value::Bool).map_err(|e| e.to_string())
+	fn check_jam(&mut self, item: ItemId, args: &[Value]) -> Result<Value, String> {
+		let racking = args
+			.get(1)
+			.ok_or("checkJam needs the racking flag")?
+			.as_bool()?;
+		self.world
+			.check_jam(self.player, item, racking)
+			.map(Value::Bool)
+			.map_err(|e| e.to_string())
 	}
 }

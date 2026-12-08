@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use pz_assets::{SubTexture, SubTextureRef, TexturePacks, cut_sub_textures};
 
 use super::cut_masks::{CutMasks, MaskPart};
-use super::depth_source::{DepthAssignments, DepthSheets, DepthWish};
+use super::depth_source::{DepthAssignments, DepthSheets, DepthWish, SpriteDepth};
 use crate::models::ModelPicture;
 
 /// Decoding more pages side by side than this gains little and takes the cores of the rest of the game. A decoded page is about 4 MB, so
@@ -62,8 +62,11 @@ pub struct SpriteImage {
 	pub frame: (i32, i32),
 	/// Straight-alpha RGBA, rows from the top.
 	pub rgba: Vec<u8>,
-	/// One depth level per pixel (draw-order.md D1), `None` when the sprite has no depth picture.
+	/// One depth level per pixel (draw-order.md D1), `None` when the sprite has no depth picture. Level 0 means "not drawn" except at
+	/// the pixels of `drawn_at_zero`.
 	pub depth: Option<Vec<u8>>,
+	/// The pixels (row times width plus column, ascending) the depth picture draws at level 0, the nearest.
+	pub drawn_at_zero: Vec<u32>,
 }
 
 /// The sprites of an install's tile packs and their depth pictures.
@@ -173,7 +176,7 @@ impl SpriteLibrary {
 	fn depth_levels_of(
 		&mut self,
 		sprites: &[(&str, SubTextureRef, Vec<u8>)],
-	) -> Vec<Option<Vec<u8>>> {
+	) -> Vec<Option<SpriteDepth>> {
 		let wishes: Vec<DepthWish<'_>> = sprites
 			.iter()
 			.map(|(name, at, _)| {
@@ -186,7 +189,7 @@ impl SpriteLibrary {
 				}
 			})
 			.collect();
-		self.depth_sheets.levels_for(&wishes)
+		self.depth_sheets.depths_for(&wishes)
 	}
 
 	/// The image of a sprite whose pixels were cut and whose depth levels were read.
@@ -195,11 +198,15 @@ impl SpriteLibrary {
 		name: &str,
 		at: SubTextureRef,
 		rgba: Vec<u8>,
-		depth: Option<Vec<u8>>,
+		depth: Option<SpriteDepth>,
 	) -> Option<SpriteImage> {
 		let texture = self.packs.sub_texture(at);
 		let (width, height) =
 			(u32::try_from(texture.width).ok()?, u32::try_from(texture.height).ok()?);
+		let (levels, drawn_at_zero) = match depth {
+			Some(depth) => (Some(depth.levels), depth.drawn_at_zero),
+			None => (None, Vec::new()),
+		};
 		Some(SpriteImage {
 			name: name.to_owned(),
 			width,
@@ -207,7 +214,8 @@ impl SpriteLibrary {
 			offset: (texture.offset_x, texture.offset_y),
 			frame: (texture.frame_width, texture.frame_height),
 			rgba,
-			depth,
+			depth: levels,
+			drawn_at_zero,
 		})
 	}
 
@@ -284,6 +292,7 @@ impl SpriteLibrary {
 				offset: picture.offset,
 				frame: own.frame,
 				depth: Some(picture.depth),
+				drawn_at_zero: Vec::new(),
 				rgba: picture.rgba,
 			})
 		});
@@ -313,6 +322,7 @@ impl SpriteLibrary {
 			offset: picture.offset,
 			frame: TILE_FRAME,
 			depth: Some(picture.depth),
+			drawn_at_zero: Vec::new(),
 			rgba: picture.rgba,
 		});
 		let kept = image.is_some();
@@ -364,7 +374,24 @@ fn mirror_left_to_right(
 		frame: image.frame,
 		rgba: flip_rows(&image.rgba, 4),
 		depth: image.depth.as_ref().map(|depth| flip_rows(depth, 1)),
+		drawn_at_zero: turned_places(&image.drawn_at_zero, image.width),
 	}
+}
+
+/// The places of pixels in a picture `width` pixels wide after the picture is turned left to right, ascending again.
+fn turned_places(
+	places: &[u32],
+	width: u32,
+) -> Vec<u32> {
+	let mut turned: Vec<u32> = places
+		.iter()
+		.map(|&place| {
+			let (row, column) = (place / width, place % width);
+			row * width + (width - 1 - column)
+		})
+		.collect();
+	turned.sort_unstable();
+	turned
 }
 
 /// `own` with the colour of every pixel that `colours` covers taken from `colours`; alpha and depth stay `own`'s.
@@ -427,6 +454,7 @@ mod tests {
 			frame: (8, 4),
 			rgba: [left, right].concat(),
 			depth: Some(vec![10, 20]),
+			drawn_at_zero: Vec::new(),
 		}
 	}
 
@@ -452,6 +480,14 @@ mod tests {
 		library.load(["no_such_sprite_0", "no_such_sprite_0"]);
 		assert!(library.get("no_such_sprite_0").is_none());
 		assert!(library.images.contains_key("no_such_sprite_0"));
+	}
+
+	#[test]
+	fn a_mirror_turns_the_pixels_drawn_at_level_zero_with_the_picture() {
+		let mut image = two_pixels("a", [255, 0, 0, 255], [0, 0, 255, 255]);
+		image.drawn_at_zero = vec![0];
+		assert_eq!(mirror_left_to_right(&image, 0).drawn_at_zero, vec![1]);
+		assert_eq!(turned_places(&[0, 2, 3, 4], 3), vec![0, 2, 4, 5]);
 	}
 
 	#[test]
@@ -514,6 +550,7 @@ mod tests {
 			frame: (128, 256),
 			rgba: [1, 2, 3, 255].repeat(16),
 			depth: None,
+			drawn_at_zero: Vec::new(),
 		};
 		let mut library = library_with(flat);
 		let name = library.drawn_from_model("gate", || Some(model_picture((11, 20), 4, 4)));
@@ -537,6 +574,7 @@ mod tests {
 			frame: (128, 256),
 			rgba: [1, 2, 3, 255].repeat(16),
 			depth: None,
+			drawn_at_zero: Vec::new(),
 		};
 		let mut library = library_with(flat);
 		assert_eq!(library.drawn_from_model("gate", || None), "gate");

@@ -36,6 +36,8 @@ pub mod iso_world;
 pub mod objects;
 #[path = "sprite/mod.rs"]
 pub mod sprite;
+#[path = "SearchMode.rs"]
+pub mod search_mode;
 #[path = "TileOverlays.rs"]
 pub mod tile_overlays;
 #[path = "weather/mod.rs"]

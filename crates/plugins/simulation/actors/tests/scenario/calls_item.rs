@@ -41,12 +41,7 @@ impl Run<'_> {
 		Err(format!("item has no method {function}"))
 	}
 
-	fn item_weight_call(
-		&mut self,
-		item: ItemId,
-		function: &str,
-		args: &[Value],
-	) -> Answer {
+	fn item_weight_call(&mut self, item: ItemId, function: &str, args: &[Value]) -> Answer {
 		let mut store = self.world.items_mut();
 		Some(match function {
 			"setActualWeight" => args[0].as_f32().map(|weight| {
@@ -66,12 +61,7 @@ impl Run<'_> {
 		})
 	}
 
-	fn bag_call(
-		&mut self,
-		item: ItemId,
-		function: &str,
-		args: &[Value],
-	) -> Answer {
+	fn bag_call(&mut self, item: ItemId, function: &str, args: &[Value]) -> Answer {
 		let inner = self.world.items().item(item).inner_container()?;
 		let traits = match self.world.capacity_traits(self.player) {
 			Ok(traits) => traits,
@@ -85,9 +75,9 @@ impl Run<'_> {
 				Value::Nil
 			}),
 			"getCapacity" => Ok(store.item_capacity(item).map_or(Value::Nil, Value::int)),
-			"getEffectiveCapacity" => {
-				Ok(store.item_effective_capacity(item, &traits).map_or(Value::Nil, Value::int))
-			}
+			"getEffectiveCapacity" => Ok(store
+				.item_effective_capacity(item, &traits)
+				.map_or(Value::Nil, Value::int)),
 			"setWeightReduction" => args[0].as_i32().map(|percent| {
 				store.set_container_weight_reduction(inner, percent);
 				Value::Nil
@@ -97,12 +87,7 @@ impl Run<'_> {
 		})
 	}
 
-	fn condition_call(
-		&mut self,
-		item: ItemId,
-		function: &str,
-		args: &[Value],
-	) -> Answer {
+	fn condition_call(&mut self, item: ItemId, function: &str, args: &[Value]) -> Answer {
 		let mut items = self.world.items_mut();
 		let condition = items.item_mut(item).condition_mut();
 		Some(match function {
@@ -122,12 +107,7 @@ impl Run<'_> {
 		})
 	}
 
-	fn food_call(
-		&mut self,
-		item: ItemId,
-		function: &str,
-		args: &[Value],
-	) -> Answer {
+	fn food_call(&mut self, item: ItemId, function: &str, args: &[Value]) -> Answer {
 		if function == "updateAge" {
 			self.world.items().item(item).food()?;
 			self.world.update_food_age(item);
@@ -139,12 +119,7 @@ impl Run<'_> {
 		Some(food_value(food, function, args, &quirks))
 	}
 
-	fn drainable_call(
-		&mut self,
-		item: ItemId,
-		function: &str,
-		args: &[Value],
-	) -> Answer {
+	fn drainable_call(&mut self, item: ItemId, function: &str, args: &[Value]) -> Answer {
 		if function == "Use" {
 			self.world.items().item(item).drainable()?;
 			self.world.items_mut().use_drainable(item);

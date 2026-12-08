@@ -2,4 +2,3 @@
 
 pub mod session_role;
 pub mod session_setup;
-pub mod session_zombies;

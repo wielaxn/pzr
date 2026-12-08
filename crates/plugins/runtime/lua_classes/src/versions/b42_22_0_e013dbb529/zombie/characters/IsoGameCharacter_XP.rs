@@ -12,6 +12,7 @@ use pz_actors::Skills;
 use pz_lua::{ClassDef, Return};
 
 use crate::support::builder::ClassBuilder;
+use crate::support::experience_events::add_experience_and_fire;
 use crate::support::host::{Host, fail};
 use crate::support::params::{BOOLEAN, FLOAT, INT, class, nothing};
 
@@ -28,10 +29,7 @@ pub fn build(host: &Rc<Host>) -> ClassDef {
 		.method("AddXP", &[class("Perk"), FLOAT, BOOLEAN, BOOLEAN, BOOLEAN], "void", |c| {
 			let (handle, perk) = (c.this_character()?, c.perk_arg(0)?);
 			// The fourth argument decides whether the profession, traits and sandbox multipliers apply (spec X1, X2).
-			c.host
-				.world_mut()?
-				.add_experience(handle, perk, c.float32(1), c.bool(3))
-				.map_err(fail)?;
+			add_experience_and_fire(c, handle, perk, c.float32(1), c.bool(3))?;
 			nothing()
 		})
 		.method("addXpMultiplier", &[class("Perk"), FLOAT, INT, INT], "void", |c| {

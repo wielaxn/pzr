@@ -13,6 +13,8 @@ const NECK: usize = 9;
 const DEFAULT_NECK_MODIFIER: f32 = 1.0;
 /// Defense is a percent: a sum of layers is cut here (D3).
 const MAX_DEFENSE: f32 = 100.0;
+/// Whether an item can get holes when its script says nothing (the clothing getter answers true).
+const DEFAULT_CAN_HAVE_HOLES: bool = true;
 
 /// The three kinds of wound an item defends against.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -97,11 +99,12 @@ pub struct ClothingCover {
 	scratch: f32,
 	bullet: f32,
 	neck_modifier: f32,
+	can_have_holes: bool,
 }
 
 impl ClothingCover {
 	/// D1 and D2: the union of the parts of the words of `BloodLocation`, and the three defense keys (0 when absent).
-	pub(crate) fn from_script(script: &ItemScript) -> ClothingCover {
+	pub fn from_script(script: &ItemScript) -> ClothingCover {
 		let mut covers = [false; COVER_PART_COUNT];
 		let mut in_order = Vec::new();
 		if let Some(KeyValue::List(words)) = script.key_value("bloodlocation") {
@@ -119,7 +122,16 @@ impl ClothingCover {
 			scratch: number_or(script, "scratchdefense", 0.0),
 			bullet: number_or(script, "bulletdefense", 0.0),
 			neck_modifier: number_or(script, "neckprotectionmodifier", DEFAULT_NECK_MODIFIER),
+			can_have_holes: match script.key_value("canhaveholes") {
+				Some(KeyValue::Boolean(on)) => *on,
+				_ => DEFAULT_CAN_HAVE_HOLES,
+			},
 		}
+	}
+
+	/// Whether the item can get holes (the script's `CanHaveHoles`, true when it says nothing).
+	pub fn can_have_holes(&self) -> bool {
+		self.can_have_holes
 	}
 
 	/// D2: the covered parts as positions in the game's order of the parts (the back is 17), in the order the stock lists them.

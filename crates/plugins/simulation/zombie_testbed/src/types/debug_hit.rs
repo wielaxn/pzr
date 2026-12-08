@@ -2,7 +2,7 @@
 
 use pz_actors::combat::hit_on_zombie::{HitKind, HitWeapon};
 use pz_entities::hecs::Entity;
-use pz_zombies::HitReport;
+use pz_actors::HitReport;
 
 /// The damage number of the hit when the tester gives none.
 pub const DEFAULT_DAMAGE_NUMBER: f32 = 1.0;
@@ -41,6 +41,7 @@ impl DebugHit {
 			held_in_both_hands: true,
 			remote: false,
 			ignore_damage: false,
+			damage_multiplier: 1.0,
 			knocks_down: self.knocks_down,
 		}
 	}

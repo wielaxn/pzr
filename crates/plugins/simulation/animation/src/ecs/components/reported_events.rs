@@ -57,6 +57,14 @@ impl ReportedEvents {
 		seen
 	}
 
+	/// What a state that plays in no layer yet sees: the events of the actor.
+	pub fn seen_by_actor_only(&self) -> ReportedEvents {
+		ReportedEvents {
+			names: self.names.clone(),
+			of_layers: Vec::new(),
+		}
+	}
+
 	pub fn is_empty(&self) -> bool {
 		self.names.is_empty() && self.of_layers.is_empty()
 	}

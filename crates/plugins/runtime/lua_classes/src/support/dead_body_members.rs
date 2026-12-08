@@ -71,9 +71,24 @@ pub fn dead_body_class_members(b: ClassBuilder) -> ClassBuilder {
 		Ok(c.host.object(&world, Target::Square(at)))
 	})
 	.method("isFemale", &[], "boolean", |c| Ok(Return::Bool(this_body(c)?.female)))
+	// player-death PE6: the body of a dead player is a player's, no zombie's, and reads the reanimation time it was given at the kill (-1 for none)
+	.method("isPlayer", &[], "boolean", |c| Ok(Return::Bool(player_facts(c)?.is_some())))
+	.method("isZombie", &[], "boolean", |_| Ok(Return::Bool(false)))
+	.method("getReanimateTime", &[], "float", |c| {
+		let facts = player_facts(c)?;
+		Ok(Return::Float(facts.map_or(pz_actors::death::reanimation::NO_REANIMATION, |facts| facts.reanimate_time_hours)))
+	})
 	.method("isAnimal", &[], "boolean", |c| Ok(Return::Bool(this_body(c)?.animal)))
 	.method("removeFromWorld", &[], "void", take_off_the_square)
 	.method("removeFromSquare", &[], "void", take_off_the_square)
+}
+
+/// The facts of the body if it is a dead player's.
+fn player_facts(c: &Ctx<'_, '_>) -> Result<Option<pz_actors::PlayerBodyFacts>, Exception> {
+	let id = body_id(c)?;
+	let world = c.host.world()?;
+	let bodies = world.runner.resources.read::<pz_actors::PlayerBodies>();
+	Ok(bodies.and_then(|bodies| bodies.facts(id)))
 }
 
 fn body_id(c: &Ctx<'_, '_>) -> Result<BodyId, Exception> {

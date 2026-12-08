@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use crate::file_view::{FileStat, FileView};
+use crate::file_view::{DriveFolder, FileStat, FileView};
 
 /// The most links followed for one path, so a loop of links ends.
 const MAX_LINK_HOPS: usize = 16;
@@ -24,6 +24,7 @@ pub struct MemoryFiles {
 	files: BTreeMap<String, MemoryFile>,
 	folders: BTreeSet<String>,
 	links: BTreeMap<String, String>,
+	drives: Option<BTreeMap<char, String>>,
 	hashes_made: AtomicUsize,
 }
 
@@ -65,6 +66,15 @@ impl MemoryFiles {
 		let key = key_of(link);
 		self.add_parent_folders(&key);
 		self.links.insert(key, key_of(target));
+		self
+	}
+
+	/// Maps a drive letter (`c`, `d`, ...) to a host folder, as Wine shows it. A disk with no call of this kind cannot be asked about
+	/// drives (`DriveFolder::Unknown`); once one is mapped, the drives not mapped answer `NotMapped`.
+	pub fn with_drive(mut self, letter: char, host_folder: &str) -> Self {
+		self.drives
+			.get_or_insert_with(BTreeMap::new)
+			.insert(letter.to_ascii_lowercase(), host_folder.to_string());
 		self
 	}
 
@@ -139,6 +149,17 @@ impl FileView for MemoryFiles {
 		let file = self.files.get(&self.resolve(path)?)?;
 		self.hashes_made.fetch_add(1, Ordering::Relaxed);
 		Some(pz_core::hash::sha256_hex(&file.bytes))
+	}
+
+	fn drive_folder(&self, letter: char) -> DriveFolder {
+		match &self.drives {
+			None => DriveFolder::Unknown,
+			Some(drives) => drives
+				.get(&letter.to_ascii_lowercase())
+				.map_or(DriveFolder::NotMapped, |folder| {
+					DriveFolder::Folder(folder.clone())
+				}),
+		}
 	}
 }
 

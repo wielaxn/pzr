@@ -39,6 +39,8 @@ pub struct MeshSpec {
 	pub attachment: Attachment,
 	/// The clothing item file the mesh comes from; empty for hair and beard.
 	pub item_name: String,
+	/// How the mesh's texture is cut by the garments worn outside it (CL3); hair, beard and body visuals are never cut.
+	pub coverage: LayerCoverage,
 }
 
 /// A clothing item without a mesh: its picture is drawn into the body's generated texture (MM8b).

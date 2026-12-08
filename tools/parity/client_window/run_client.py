@@ -113,7 +113,22 @@ def pin_random_seed(env):
     return copy
 
 
-def client_env(display, scratch):
+# A started game has the zombie count of its sandbox preset (4, a population 15 or more squares from the character). The pictures and measurements of these tools
+# want a calm world, so `client_env` also sets the sandbox option `Zombies` to 6 (none) unless the caller asks for the population.
+EMPTY_FIELD = "option.sandbox.Zombies=6"
+
+
+def with_empty_field(env):
+    """A copy of the environment whose `PZR_SET` also sets the sandbox option `Zombies` to none, unless a pair of that name is there."""
+    pairs = [line for line in env.get("PZR_SET", "").split("\n") if line]
+    if not any(line.lower().startswith("option.sandbox.zombies=") for line in pairs):
+        pairs.append(EMPTY_FIELD)
+    copy = dict(env)
+    copy["PZR_SET"] = "\n".join(pairs)
+    return copy
+
+
+def client_env(display, scratch, population=False):
     runtime = scratch / "runtime"
     runtime.mkdir(exist_ok=True)
     runtime.chmod(0o700)
@@ -122,6 +137,8 @@ def client_env(display, scratch):
                PULSE_SERVER="unix:/nonexistent/pulse", HOME=str(scratch / "home"))
     env.update(getattr(display, "extra_env", {}))  # a paced display (paced_display.py) adds its own switches
     env = pin_random_seed(silent_client_env(env))
+    if not population:
+        env = with_empty_field(env)
     (scratch / "home").mkdir(exist_ok=True)
     return env
 

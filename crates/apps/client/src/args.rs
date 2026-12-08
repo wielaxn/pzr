@@ -8,7 +8,7 @@
 
 use std::path::{Path, PathBuf};
 
-use crate::holder::{Command, DEFAULT_USER, Holder, PROGRAM_NAME, PlayArgs, SettingsAction};
+use crate::holder::{Command, DEFAULT_USER, Holder, PROGRAM_NAME, PlayArgs, RecordArgs, ReplayArgs, SettingsAction};
 use crate::play::look_choice::LookChoice;
 use crate::play::player_look::DEFAULT_OUTFIT;
 use clap::{CommandFactory, FromArgMatches};
@@ -40,6 +40,8 @@ pub enum Job {
 	ListSettings,
 	/// Run a module command (`pzr modules`, `pzr repair`) and exit.
 	ModuleCommand,
+	/// Play a recording again (`pzr replay`) and exit.
+	Replay,
 	/// Open the window with a start: the menu, the viewer, a game.
 	Window,
 }
@@ -191,7 +193,24 @@ impl Args {
 				SettingsAction::List => Job::ListSettings,
 			},
 			Some(Command::Modules(_) | Command::Repair(_)) => Job::ModuleCommand,
+			Some(Command::Replay(_)) => Job::Replay,
 			_ => Job::Window,
+		}
+	}
+
+	/// The options of `pzr record`, when the command line is one.
+	pub fn record_request(&self) -> Option<&RecordArgs> {
+		match &self.holder.command {
+			Some(Command::Record(record)) => Some(record),
+			_ => None,
+		}
+	}
+
+	/// The options of `pzr replay`, for `Job::Replay`.
+	pub fn replay_request(&self) -> Option<&ReplayArgs> {
+		match &self.holder.command {
+			Some(Command::Replay(replay)) => Some(replay),
+			_ => None,
 		}
 	}
 
@@ -231,12 +250,12 @@ impl Args {
 		let stock_address =
 			self.stock.connect_address.as_deref().and_then(|text| parse_address(text).ok());
 		match &self.holder.command {
-			None => Ok(stock_address.map_or(Mode::Menu, Mode::Connect)),
+			None | Some(Command::Record(_)) => Ok(stock_address.map_or(Mode::Menu, Mode::Connect)),
 			Some(Command::Play(_) | Command::Script(_)) => Ok(Mode::SinglePlayer),
 			Some(Command::View(_)) => Ok(Mode::Viewer),
 			Some(Command::Connect(connect)) => Ok(Mode::Connect(connect.address)),
 			Some(
-				Command::Credits | Command::Settings(_) | Command::Modules(_) | Command::Repair(_),
+				Command::Credits | Command::Settings(_) | Command::Modules(_) | Command::Repair(_) | Command::Replay(_),
 			) => {
 				Err("this command opens no window".to_owned())
 			}

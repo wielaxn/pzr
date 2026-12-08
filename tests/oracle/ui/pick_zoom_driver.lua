@@ -302,6 +302,88 @@ for _, name in ipairs({ "OnObjectLeftMouseButtonDown", "OnObjectRightMouseButton
 	end)
 end
 
+-- The options screens (tools/parity/client_window/options_zoom_window.py): `buttons` notes every visible button or menu entry of the interface as `buttons TITLE@X,Y|...` (the pixel of its
+-- middle), `option_at NAME` shows the tab of the options screen that holds the option of that name, scrolls to it and notes the pixel of its control (`option_at X Y`), `combo_row_at NAME ROW`
+-- notes the pixel of a row of the open list of a choice box, `core_state` notes the options the camera reads and the frame rate.
+local function visible_buttons()
+	local found = {}
+	local function walk(table_, depth)
+		if depth > 14 or type(table_) ~= "table" then return end
+		local label = table_.title or table_.name
+		if type(label) == "string" and table_.getAbsoluteX and table_.getIsVisible and table_:getIsVisible() and (table_.isButton or table_.onMouseDown or table_.onclick) then
+			found[#found + 1] = string.format("%s@%.0f,%.0f", label, table_:getAbsoluteX() + table_.width / 2, table_:getAbsoluteY() + table_.height / 2)
+		end
+		if type(table_.children) == "table" then
+			for _, child in pairs(table_.children) do
+				if type(child) == "table" and (not child.getIsVisible or child:getIsVisible()) then walk(child, depth + 1) end
+			end
+		end
+	end
+	local ui = UIManager.getUI()
+	for i = 0, ui:size() - 1 do
+		local element = ui:get(i)
+		if element:isVisible() then walk(element:getTable(), 0) end
+	end
+	note("buttons " .. table.concat(found, "|"))
+end
+
+local function holds(root, target, depth)
+	if root == target then return true end
+	if depth > 12 or type(root.children) ~= "table" then return false end
+	for _, child in pairs(root.children) do
+		if type(child) == "table" and holds(child, target, depth + 1) then return true end
+	end
+	return false
+end
+
+local function option_control(name)
+	for _, option in ipairs(MainOptions.instance.gameOptions.options) do
+		if option.name == name then return option.control end
+	end
+end
+
+local OPTION_TAB_X = { 297, 461, 574, 671, 787, 903, 1015 }
+local OPTION_TAB_Y = 115
+local function option_at(name)
+	local control = option_control(name)
+	if not control then note("option_missing " .. name) return end
+	for index, tab in ipairs(MainOptions.instance.tabs.viewList) do
+		if tab.view and holds(tab.view, control, 0) then
+			note(string.format("option_tab %d %d %d", index, OPTION_TAB_X[index], OPTION_TAB_Y))
+			MainOptions.instance.tabs:activateView(tab.name)
+			if tab.view.setYScroll then tab.view:setYScroll(-math.max(0, control.y - 100)) end
+			if control.isTickBox then
+				note(string.format("option_at %.0f %.0f", control:getAbsoluteX() + (control.boxSize or 22) / 2, control:getAbsoluteY() + (control.itemHgt or 22) / 2))
+			else
+				note(string.format("option_at %.0f %.0f", control:getAbsoluteX() + control.width / 2, control:getAbsoluteY() + control.height / 2))
+			end
+			return
+		end
+	end
+	note("option_not_in_a_tab " .. name)
+end
+
+local function combo_row_at(name, row)
+	local control = option_control(name)
+	local popup = control and control.popup
+	if not popup then note("combo_row_missing") return end
+	local height = popup.itemheight or 24
+	note(string.format("combo_row_at %.0f %.0f", popup:getAbsoluteX() + 20, popup:getAbsoluteY() + (row - 1) * height + height / 2))
+end
+
+local function core_state()
+	local core = getCore()
+	local values = {}
+	for i = 0, core:getOptionCount() - 1 do
+		local o = core:getOptionByIndex(i)
+		values[o:getName()] = tostring(o:getValueAsString())
+	end
+	local function option(name) return values[name] or "?" end
+	note(string.format("core_state zoom=%s zoomLevels2x=%s autozoom=%s frameRate=%s vsync=%s fullScreen=%s width=%s height=%s perf=%s uncapped=%s zoom0=%.4f", option("zoom"), option("zoomLevels2x"), option("autozoom"),
+		option("frameRate"), option("vsync"), tostring(core:isFullScreen()), tostring(core:getScreenWidth()), tostring(core:getScreenHeight()), tostring(getPerformance():getFramerate()),
+		tostring(getPerformance():isFramerateUncapped()), core:getZoom(0)))
+end
+
 -- these answer also while the game is paused (the Escape menu is up): the tick that runs when paused counts its own frames
 local polls = 0
 Events.OnTickEvenPaused.Add(function()
@@ -319,6 +401,19 @@ Events.OnTickEvenPaused.Add(function()
 	elseif line == "zoom_state" then
 		clear_command()
 		zoom_state()
+	elseif line == "buttons" then
+		clear_command()
+		visible_buttons()
+	elseif line == "core_state" then
+		clear_command()
+		core_state()
+	elseif line and line:match("^option_at %S+$") then
+		clear_command()
+		option_at(line:match("^option_at (%S+)$"))
+	elseif line and line:match("^combo_row_at %S+ %d+$") then
+		clear_command()
+		local name, row = line:match("^combo_row_at (%S+) (%d+)$")
+		combo_row_at(name, tonumber(row))
 	elseif line == "open_loot" then
 		clear_command()
 		open_loot()

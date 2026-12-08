@@ -1,5 +1,6 @@
 //! Names in scenario steps (`CharacterStat.HUNGER`, `Perks.Cooking`, ...) mapped to the crate's types.
 
+use pz_actors::extra_stats::ExtraStat;
 use pz_actors::moodles::MoodleType;
 use pz_actors::perks::Perk;
 use pz_actors::stats::Stat;
@@ -25,6 +26,28 @@ pub fn stat(name: &str) -> Result<Stat, String> {
 	Ok(stat)
 }
 
+/// A statistic of either kind.
+pub enum AnyStat {
+	Body(Stat),
+	Extra(ExtraStat),
+}
+
+/// A statistic by name, whichever list it is in.
+pub fn any_stat(name: &str) -> Result<AnyStat, String> {
+	if let Ok(stat) = stat(name) {
+		return Ok(AnyStat::Body(stat));
+	}
+	let extra = match name {
+		"CharacterStat.PAIN" => ExtraStat::Pain,
+		"CharacterStat.POISON" => ExtraStat::Poison,
+		"CharacterStat.FOOD_SICKNESS" => ExtraStat::FoodSickness,
+		"CharacterStat.ZOMBIE_INFECTION" => ExtraStat::ZombieInfection,
+		"CharacterStat.ZOMBIE_FEVER" => ExtraStat::ZombieFever,
+		other => return Err(format!("unknown statistic {other}")),
+	};
+	Ok(AnyStat::Extra(extra))
+}
+
 pub fn moodle(name: &str) -> Result<MoodleType, String> {
 	let moodle = match name {
 		"MoodleType.HUNGRY" => MoodleType::Hungry,
@@ -38,6 +61,9 @@ pub fn moodle(name: &str) -> Result<MoodleType, String> {
 		"MoodleType.DRUNK" => MoodleType::Drunk,
 		"MoodleType.SICK" => MoodleType::Sick,
 		"MoodleType.ANGRY" => MoodleType::Angry,
+		"MoodleType.BLEEDING" => MoodleType::Bleeding,
+		"MoodleType.INJURED" => MoodleType::Injured,
+		"MoodleType.PAIN" => MoodleType::Pain,
 		other => return Err(format!("unknown moodle {other}")),
 	};
 	Ok(moodle)

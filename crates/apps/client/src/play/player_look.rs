@@ -9,8 +9,8 @@ use std::path::Path;
 use std::sync::Arc;
 
 use pz_actors::looks::assembly::{
-	AssemblyInputs, Attachment, CharacterAssembly, HairLook, LayerCoverage, MeshSpec, TextureLayer,
-	assemble_character,
+	AssemblyInputs, Attachment, BodyPartMask, CharacterAssembly, HairLook, LayerCoverage, MeshSpec,
+	TextureLayer, assemble_character,
 };
 use pz_actors::looks::dressing::colour::Tint;
 use pz_actors::looks::dressing::defaults::DefaultClothing;
@@ -22,12 +22,11 @@ use pz_actors::looks::install_world::AppearanceWorld;
 use pz_core::rng::WorldRng;
 use pz_lua_api::LuaHost;
 use pz_render_shared::character_model::compose::body_texture::union_of_part_masks;
-use pz_render_shared::character_model::compose::picture_ops::FloatPicture;
+use pz_render_shared::character_model::compose::picture_ops::{FloatPicture, MaskAlpha};
 use pz_render_shared::character_model::compose::{
-	BodyTextureInputs, ComposerPictures, DEFAULT_MASKS_FOLDER, GarmentLayer, compose_body_texture,
-	load_composer_pictures,
+	BodyTextureInputs, ComposerPictures, GarmentLayer, compose_body_texture, load_composer_pictures,
 };
-use pz_render_shared::character_model::{CharacterLook, LookMesh, MeshCarrier, RgbaImage};
+use pz_render_shared::character_model::{CharacterLook, LookMesh, MeshCarrier, RgbaImage, TextureCut};
 
 use crate::play::look_choice::LookChoice;
 
@@ -88,6 +87,22 @@ impl DressingData {
 	}
 }
 
+impl DressingData {
+	/// The dresser over these tables and the install's appearance files.
+	pub fn dresser<'a>(
+		&'a self,
+		world: &'a AppearanceWorld,
+	) -> Dresser<'a> {
+		Dresser {
+			data: &world.data,
+			scripts: &world.scripts,
+			locations: &self.locations,
+			defaults: &self.defaults,
+			settings: DressSettings::default(),
+		}
+	}
+}
+
 /// The meshes and texture layers the choice makes: the outfit's garments dressed with the fixed seed, the make-up, the hair, on the skin of the sex.
 pub fn assemble_for_choice(
 	lua: &LuaHost,
@@ -106,20 +121,23 @@ pub fn assemble_with(
 	make_ups: &[MakeUpDefinition],
 	choice: &LookChoice,
 ) -> Result<CharacterAssembly, String> {
-	let locations = &dressing.locations;
-	let dresser = Dresser {
-		data: &world.data,
-		scripts: &world.scripts,
-		locations,
-		defaults: &dressing.defaults,
-		settings: DressSettings::default(),
-	};
+	let dresser = dressing.dresser(world);
 	let mut rng = WorldRng::from_seed(DRESS_SEED);
 	let mut worn = match &choice.outfit {
 		Some(outfit) => dresser.dress(outfit, choice.female, &mut rng),
 		None => WornItems::default(),
 	};
 	wear_make_up(&dresser, make_ups, &choice.make_up, &mut rng, &mut worn)?;
+	assemble_worn(&dressing.locations, world, &worn, choice)
+}
+
+/// The meshes and texture layers of a character wearing `worn`, with the hair and sex the choice says.
+pub fn assemble_worn(
+	locations: &BodyLocations,
+	world: &AppearanceWorld,
+	worn: &WornItems,
+	choice: &LookChoice,
+) -> Result<CharacterAssembly, String> {
 	let hair_style = hair_style_of(world, choice)?;
 	Ok(assemble_character(&AssemblyInputs {
 		data: &world.data,
@@ -127,7 +145,7 @@ pub fn assemble_with(
 		female: choice.female,
 		skin_index: 0,
 		has_body_hair: false,
-		worn: &worn,
+		worn,
 		body_visuals: &[],
 		head: HairLook {
 			hair_style,
@@ -205,6 +223,21 @@ pub fn look_mesh_of(spec: &MeshSpec) -> LookMesh {
 			Attachment::Skinned => MeshCarrier::Skinned,
 			Attachment::Bone(bone) => MeshCarrier::Bone(bone.clone()),
 		},
+		cut: texture_cut_of(&spec.coverage),
+	}
+}
+
+/// CL3: how the renderer cuts a mesh's texture: through the pictures of the parts the garments outside it leave visible; none for a mesh used as it is.
+fn texture_cut_of(coverage: &LayerCoverage) -> Option<TextureCut> {
+	match coverage {
+		LayerCoverage::Everywhere => None,
+		LayerCoverage::Through {
+			folder,
+			visible,
+		} => Some(TextureCut {
+			folder: folder.clone(),
+			parts: visible.visible_pictures().into_iter().map(str::to_owned).collect(),
+		}),
 	}
 }
 
@@ -218,12 +251,7 @@ fn body_texture_of(
 		assembly.skin_texture
 	))?;
 	let size = (skin.width, skin.height);
-	let visible = union_of_part_masks(
-		pictures,
-		DEFAULT_MASKS_FOLDER,
-		&assembly.visible_parts.visible_pictures(),
-		size,
-	);
+	let visible = skin_cut(assembly, pictures, size);
 	let garments: Vec<GarmentLayer> = assembly
 		.texture_layers
 		.iter()
@@ -239,6 +267,23 @@ fn body_texture_of(
 		},
 	);
 	Ok(composed.to_rgba8())
+}
+
+/// CL6: where the skin is kept: through the pictures of the visible parts in the skin's folder; everywhere when no worn garment covers a part.
+fn skin_cut(
+	assembly: &CharacterAssembly,
+	pictures: &mut ComposerPictures,
+	size: (u32, u32),
+) -> MaskAlpha {
+	if assembly.visible_parts == BodyPartMask::default() {
+		return MaskAlpha::full(size.0, size.1);
+	}
+	union_of_part_masks(
+		&mut pictures.parts,
+		&assembly.skin_masks_folder,
+		&assembly.visible_parts.visible_pictures(),
+		size,
+	)
 }
 
 /// The picture of a garment without a mesh, through the parts its coverage names (MM24); nothing for a garment with no texture or whose picture
@@ -257,8 +302,8 @@ fn garment_layer(
 			folder,
 			visible,
 		} => Some(union_of_part_masks(
-			pictures,
-			folder.as_deref().unwrap_or(DEFAULT_MASKS_FOLDER),
+			&mut pictures.parts,
+			folder,
 			&visible.visible_pictures(),
 			size,
 		)),

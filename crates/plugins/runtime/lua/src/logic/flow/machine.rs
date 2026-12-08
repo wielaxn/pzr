@@ -9,6 +9,7 @@ use super::context::FlowContext;
 use super::game_screen::{GameScreen, Leave, draw_world, enter_game, update_game};
 use super::loading_draw::{draw_loading, tip_key};
 use super::loading_step::{Loading, enter_loading};
+use super::moodle_feed::share_moodle_levels;
 use super::screen::Screen;
 use super::title_background::{TitleBackground, draw_title_background};
 use super::title_video::TitleVideo;
@@ -86,6 +87,7 @@ impl Machine {
 		report.event_errors.extend(follow_display(cx.client, cx.events)?);
 		let interface_runs = matches!(self.screen(), Screen::MainMenu | Screen::InGame);
 		if interface_runs {
+			share_moodle_levels(cx);
 			report.event_errors.extend(fire_key_events(cx.lua, cx.client, cx.events)?);
 			let updated = update_interface(cx.lua, cx.client, cx.events, now_ms)?;
 			report.ticked = updated.ticked;

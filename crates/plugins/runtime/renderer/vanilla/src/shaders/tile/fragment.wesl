@@ -27,8 +27,10 @@ fn fragment_stage(in: VertexOut) -> FragmentOut {
     if (in.bilinear > 0.5) {
         sampled = sprite_colour_shifted(in.texel);
     }
-    let grey = round(textureLoad(depth_atlas, vec2<i32>(floor(in.texel)), 0).r * PICTURE_LEVELS);
-    let has_no_depth = in.flat_sprite < 0.5 && grey <= 0.0;
+    let depth_texel = textureLoad(depth_atlas, vec2<i32>(floor(in.texel)), 0);
+    let grey = round(depth_texel.r * PICTURE_LEVELS);
+    // The green channel says the texel is drawn at all: level 0 alone is a drawn texel in the nearest depth or no texel.
+    let has_no_depth = in.flat_sprite < 0.5 && depth_texel.g < 0.5;
     if (sampled.a < globals.alpha_cutoff || has_no_depth) {
         discard;
     }

@@ -74,6 +74,8 @@ pub struct ZombieHit {
 	pub damage_number: f32,
 	/// The scale the caller chose.
 	pub delta: f32,
+	/// What a critical swing and a swing at the floor multiply the damage applied by (weapon-melee WM9); 1 for every other hit.
+	pub damage_multiplier: f32,
 	pub held_in_both_hands: bool,
 	pub zombie_faces_attacker: bool,
 	/// The zombie's count of recent hits before this one.
@@ -130,7 +132,10 @@ pub fn hit_zombie(hit: &ZombieHit) -> HitResult {
 	let (damage_applied, hit_force) = match kind {
 		HitKind::Thrown => (scaled, 0.0),
 		_ if hit.remote => (hit.damage_number, 0.0),
-		_ => (scaled * melee_factor(hit) * escalation, force(hit, scaled, escalation)),
+		_ => (
+			scaled * melee_factor(hit) * escalation * swing_multiplier(hit),
+			force(hit, scaled, escalation),
+		),
 	};
 	HitResult {
 		damage_applied,
@@ -157,6 +162,15 @@ fn melee_factor(hit: &ZombieHit) -> f32 {
 		factor *= ONE_HAND_FACTOR;
 	}
 	factor
+}
+
+/// WM9: the multiplier of a critical swing or a swing at the floor; it does not apply to a hit whose damage is ignored.
+fn swing_multiplier(hit: &ZombieHit) -> f32 {
+	if hit.ignore_damage {
+		1.0
+	} else {
+		hit.damage_multiplier
+	}
 }
 
 /// H1: a melee hit on a zombie hit three or more times recently does 1.5 times the count less one; every other hit does 1.
@@ -244,6 +258,7 @@ mod tests {
 			strength_level: 0,
 			damage_number: 1.0,
 			delta: 1.0,
+			damage_multiplier: 1.0,
 			held_in_both_hands: true,
 			zombie_faces_attacker: true,
 			recent_hits: 0,
@@ -363,6 +378,25 @@ mod tests {
 		assert!(zombie_faces_attacker(40.0, 0.0));
 		assert!(!zombie_faces_attacker(0.0, 90.0));
 		assert!(!zombie_faces_attacker(0.0, 180.0));
+	}
+
+	// WM9: a critical swing or a swing at the floor multiplies the damage applied and the health it takes, not the force; a hit whose damage is ignored keeps its own.
+	#[test]
+	fn the_multiplier_of_a_critical_swing_scales_the_damage_and_the_health_loss() {
+		let plain = hit_zombie(&swing());
+		let critical = hit_zombie(&ZombieHit {
+			damage_multiplier: 5.0,
+			..swing()
+		});
+		assert!((critical.damage_applied / plain.damage_applied - 5.0).abs() < 1e-5);
+		assert!((critical.health_loss / plain.health_loss - 5.0).abs() < 1e-5);
+		assert_eq!(critical.hit_force, plain.hit_force);
+		let harmless = hit_zombie(&ZombieHit {
+			damage_multiplier: 5.0,
+			ignore_damage: true,
+			..swing()
+		});
+		assert!((harmless.damage_applied - plain.damage_applied).abs() < 1e-6);
 	}
 
 	#[test]

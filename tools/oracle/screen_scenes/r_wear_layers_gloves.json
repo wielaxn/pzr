@@ -1,0 +1,298 @@
+{
+ "x": 10690,
+ "y": 9377,
+ "z": 0,
+ "zoom": 0.5,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "visible",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "Ice-hockey gloves on bare hands, over a shirt, over a shirt and a jacket, three times, facing SE. Lighting off.",
+ "facing": "SE",
+ "look_around": 70,
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "dress": {
+  "female": "0",
+  "hair": "Short",
+  "haircolor": "0.6509804,0.6431373,0.6235294",
+  "beard": "",
+  "skin": "0",
+  "bodyhair": "0"
+ },
+ "worn": [],
+ "ours_keys": "",
+ "phases": [
+  {
+   "name": "nobody",
+   "player": "hidden"
+  },
+  {
+   "name": "bare_1",
+   "player": "visible",
+   "state": "bare"
+  },
+  {
+   "name": "g_1",
+   "player": "visible",
+   "state": "gloves",
+   "wear": [
+    "Base.Gloves_IceHockeyGloves"
+   ]
+  },
+  {
+   "name": "nog_1",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Gloves_IceHockeyGloves"
+   ]
+  },
+  {
+   "name": "s_1",
+   "player": "visible",
+   "state": "shirt",
+   "wear": [
+    "Base.Shirt_Lumberjack"
+   ]
+  },
+  {
+   "name": "sg_1",
+   "player": "visible",
+   "state": "shirt+gloves",
+   "wear": [
+    "Base.Gloves_IceHockeyGloves"
+   ]
+  },
+  {
+   "name": "nog2_1",
+   "player": "visible",
+   "state": "shirt",
+   "takeoff": [
+    "Base.Gloves_IceHockeyGloves"
+   ]
+  },
+  {
+   "name": "sj_1",
+   "player": "visible",
+   "state": "shirt+jacket",
+   "wear": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "sjg_1",
+   "player": "visible",
+   "state": "shirt+jacket+gloves",
+   "wear": [
+    "Base.Gloves_IceHockeyGloves"
+   ]
+  },
+  {
+   "name": "nog3_1",
+   "player": "visible",
+   "state": "shirt+jacket",
+   "takeoff": [
+    "Base.Gloves_IceHockeyGloves"
+   ]
+  },
+  {
+   "name": "noj_1",
+   "player": "visible",
+   "state": "shirt",
+   "takeoff": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "nos_1",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Shirt_Lumberjack"
+   ]
+  },
+  {
+   "name": "g_2",
+   "player": "visible",
+   "state": "gloves",
+   "wear": [
+    "Base.Gloves_IceHockeyGloves"
+   ]
+  },
+  {
+   "name": "nog_2",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Gloves_IceHockeyGloves"
+   ]
+  },
+  {
+   "name": "s_2",
+   "player": "visible",
+   "state": "shirt",
+   "wear": [
+    "Base.Shirt_Lumberjack"
+   ]
+  },
+  {
+   "name": "sg_2",
+   "player": "visible",
+   "state": "shirt+gloves",
+   "wear": [
+    "Base.Gloves_IceHockeyGloves"
+   ]
+  },
+  {
+   "name": "nog2_2",
+   "player": "visible",
+   "state": "shirt",
+   "takeoff": [
+    "Base.Gloves_IceHockeyGloves"
+   ]
+  },
+  {
+   "name": "sj_2",
+   "player": "visible",
+   "state": "shirt+jacket",
+   "wear": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "sjg_2",
+   "player": "visible",
+   "state": "shirt+jacket+gloves",
+   "wear": [
+    "Base.Gloves_IceHockeyGloves"
+   ]
+  },
+  {
+   "name": "nog3_2",
+   "player": "visible",
+   "state": "shirt+jacket",
+   "takeoff": [
+    "Base.Gloves_IceHockeyGloves"
+   ]
+  },
+  {
+   "name": "noj_2",
+   "player": "visible",
+   "state": "shirt",
+   "takeoff": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "nos_2",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Shirt_Lumberjack"
+   ]
+  },
+  {
+   "name": "g_3",
+   "player": "visible",
+   "state": "gloves",
+   "wear": [
+    "Base.Gloves_IceHockeyGloves"
+   ]
+  },
+  {
+   "name": "nog_3",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Gloves_IceHockeyGloves"
+   ]
+  },
+  {
+   "name": "s_3",
+   "player": "visible",
+   "state": "shirt",
+   "wear": [
+    "Base.Shirt_Lumberjack"
+   ]
+  },
+  {
+   "name": "sg_3",
+   "player": "visible",
+   "state": "shirt+gloves",
+   "wear": [
+    "Base.Gloves_IceHockeyGloves"
+   ]
+  },
+  {
+   "name": "nog2_3",
+   "player": "visible",
+   "state": "shirt",
+   "takeoff": [
+    "Base.Gloves_IceHockeyGloves"
+   ]
+  },
+  {
+   "name": "sj_3",
+   "player": "visible",
+   "state": "shirt+jacket",
+   "wear": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "sjg_3",
+   "player": "visible",
+   "state": "shirt+jacket+gloves",
+   "wear": [
+    "Base.Gloves_IceHockeyGloves"
+   ]
+  },
+  {
+   "name": "nog3_3",
+   "player": "visible",
+   "state": "shirt+jacket",
+   "takeoff": [
+    "Base.Gloves_IceHockeyGloves"
+   ]
+  },
+  {
+   "name": "noj_3",
+   "player": "visible",
+   "state": "shirt",
+   "takeoff": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "nos_3",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.Shirt_Lumberjack"
+   ]
+  }
+ ],
+ "leaks": [
+  {
+   "name": "gloves added over bare hands (skin of the hands)",
+   "with": "gloves",
+   "without": "bare"
+  },
+  {
+   "name": "gloves added over the shirt (the sleeves' cuffs at the hands)",
+   "with": "shirt+gloves",
+   "without": "shirt"
+  },
+  {
+   "name": "gloves added over shirt and jacket",
+   "with": "shirt+jacket+gloves",
+   "without": "shirt+jacket"
+  }
+ ]
+}

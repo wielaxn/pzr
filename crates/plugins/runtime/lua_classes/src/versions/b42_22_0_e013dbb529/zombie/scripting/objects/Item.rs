@@ -11,6 +11,7 @@ use crate::support::client::state_class::{Cx, StateClass, object};
 use crate::support::client::{ClientState, SharedClient};
 use crate::support::clothing_members::scaled_discomfort;
 use crate::support::host::Host;
+use crate::support::weapon_script_members::{category_key, category_keys};
 
 pub const LONG_NAME: &str = "zombie.scripting.objects.Item";
 pub const CLASS_NAME: &str = "Item";
@@ -19,6 +20,7 @@ const DEFAULT_USE_DELTA: f32 = 0.03125;
 const USE_DELTA_KEY: &str = "usedelta";
 const DISCOMFORT_KEY: &str = "discomfortmodifier";
 const CANT_EAT_KEY: &str = "canteat";
+const CATEGORIES_KEY: &str = "categories";
 /// The item type of a script that names none (a plain item).
 const PLAIN_ITEM_TYPE: &str = "base:normal";
 
@@ -134,6 +136,16 @@ pub fn build_over(client: &SharedClient) -> ClassDef {
 				.script(c.this_raw()? as usize)
 				.ok_or_else(|| Exception("the item script is not part of this client".into()))?;
 			Ok(Return::Bool(script.item_type().unwrap_or(PLAIN_ITEM_TYPE) == wanted))
+		})
+		// weapon-melee WM16 (d): true when the script's `Categories` list holds the category
+		.method("containsWeaponCategory", &[ParamType::Object], "boolean", |c| {
+			let wanted = c.constant_text(0).unwrap_or_default();
+			let items = c.state.items.borrow();
+			let script = items
+				.script(c.this_raw()? as usize)
+				.ok_or_else(|| Exception("the item script is not part of this client".into()))?;
+			let listed = category_keys(script.key_value(CATEGORIES_KEY));
+			Ok(Return::Bool(listed.contains(&category_key(&wanted))))
 		})
 		.method("getUsedInRecipes", &[], "ArrayList", used_in_recipes)
 		.method("getUsedInRecipes", &[ParamType::Object], "ArrayList", used_in_recipes)

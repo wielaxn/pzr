@@ -350,16 +350,16 @@ fn gait_keys(runner: &Runner) -> HeldGaitKeys {
 /// The settings' key names reach the input map: the rebound key drives the action, the key it replaced no longer does.
 #[test]
 fn a_rebound_key_drives_its_action_and_the_old_key_does_not() {
-	let mut runner = runner_with_keys(&[("crouch", &["X"]), ("run", &["Space"])]);
+	let mut runner = runner_with_keys(&[("crouch", &["X"]), ("run", &["Z"])]);
 	frame(&mut runner, 10.0, vec![key(PhysicalKey::KeyX, true, 10.0)], 1);
 	assert!(gait_keys(&runner).sneak && gait_keys(&runner).sneak_pressed);
 	frame(&mut runner, 30.0, vec![key(PhysicalKey::KeyX, false, 30.0)], 1);
 	frame(&mut runner, 50.0, vec![key(PhysicalKey::KeyC, true, 50.0)], 1);
 	assert!(!gait_keys(&runner).sneak, "C is unbound now");
 	frame(&mut runner, 70.0, vec![key(PhysicalKey::KeyC, false, 70.0)], 1);
-	frame(&mut runner, 90.0, vec![key(PhysicalKey::KeySpace, true, 90.0)], 1);
-	assert!(gait_keys(&runner).run, "the run key was moved to space");
-	frame(&mut runner, 110.0, vec![key(PhysicalKey::KeySpace, false, 110.0)], 1);
+	frame(&mut runner, 90.0, vec![key(PhysicalKey::KeyZ, true, 90.0)], 1);
+	assert!(gait_keys(&runner).run, "the run key was moved to Z");
+	frame(&mut runner, 110.0, vec![key(PhysicalKey::KeyZ, false, 110.0)], 1);
 	frame(&mut runner, 130.0, vec![key(PhysicalKey::KeyShiftLeft, true, 130.0)], 1);
 	assert!(!gait_keys(&runner).run, "left shift no longer runs");
 }

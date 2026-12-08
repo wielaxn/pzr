@@ -90,6 +90,7 @@ mod tests {
 			frame: (0, 0),
 			rgba: vec![255; (size * size * 4) as usize],
 			depth: None,
+			drawn_at_zero: Vec::new(),
 		})
 	}
 

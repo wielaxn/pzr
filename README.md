@@ -7,7 +7,7 @@
   <a href="[TODO CI URL]"><img src="[TODO CI badge]" alt="CI"></a>
   <img src="https://img.shields.io/badge/Project%20Zomboid-Build%2042.22-informational" alt="Project Zomboid Build 42.22">
   <img src="https://img.shields.io/badge/Rust-nightly-B7410E?logo=rust&logoColor=white" alt="Rust">
-  <!-- ledger-badge:start --><a href="#project-status"><img src="https://img.shields.io/badge/ledger%20verified-37%25-informational" alt="Ledger rows verified: 1213 of 3248"></a><!-- ledger-badge:end -->
+  <!-- ledger-badge:start --><a href="#project-status"><img src="https://img.shields.io/badge/ledger%20verified-37%25-informational" alt="Ledger rows verified: 1219 of 3324"></a><!-- ledger-badge:end -->
   <a href="#project-status"><img src="https://img.shields.io/badge/player--visible%20gaps-[TODO N]%20open-[TODO colour]" alt="Player-visible gaps open"></a>
   <img src="https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-[TODO]" alt="Linux, Windows and macOS">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-3B2F7E" alt="MIT licence"></a>
@@ -179,18 +179,18 @@ area means little and the real share of the game is lower.
 <!-- ledger-tldr:start -->
 | Part of the game | Weight | Built rows | Counts as | |
 | --- | ---: | ---: | ---: | --- |
-| Characters and animation | 15 | 301 (55%) | 68% | ███████░░░ |
+| Characters and animation | 15 | 335 (57%) | 72% | ███████░░░ |
 | World, weather and map | 15 | 128 (61%) | 77% | ████████░░ |
-| Zombies, animals and vehicles | 14 | 60 (26%) | 33% | ███░░░░░░░ |
+| Zombies, animals and vehicles | 14 | 66 (28%) | 35% | ████░░░░░░ |
 | Items, inventory and crafting | 12 | 57 (76%) | 95% | ██████████ |
-| Combat and weapons | 12 | 18 (18%) | 22% | ██░░░░░░░░ |
-| Menus and UI | 10 | 378 (45%) | 57% | ██████░░░░ |
-| Rendering and look | 10 | 189 (51%) | 64% | ██████░░░░ |
+| Combat and weapons | 12 | 51 (42%) | 53% | █████░░░░░ |
+| Menus and UI | 10 | 385 (46%) | 57% | ██████░░░░ |
+| Rendering and look | 10 | 194 (52%) | 64% | ██████░░░░ |
 | Multiplayer and network | 6 | 287 (53%) | 67% | ███████░░░ |
 | Game data, saves and start | 4 | 128 (88%) | 100% | ██████████ |
-| Lua, mods and tests | 2 | 37 (24%) | 30% | ███░░░░░░░ |
+| Lua, mods and tests | 2 | 40 (25%) | 31% | ███░░░░░░░ |
 | Audio | 0 | 15 (42%) | not counted | █████░░░░░ |
-| **All (weighted)** | **100** | | **61%** | ██████░░░░ |
+| **All (weighted)** | **100** | | **66%** | ███████░░░ |
 <!-- ledger-tldr:end -->
 
 <details>
@@ -199,23 +199,23 @@ area means little and the real share of the game is lower.
 Everything here is flat: every row counts the same, with no weights and no cap.
 
 <!-- ledger-flat:start -->
-Flat share, every row equal, no weights, no cap: 1600 of 3248 rows built (49%).
+Flat share, every row equal, no weights, no cap: 1688 of 3324 rows built (51%).
 
 | Part of the game | Rows | Verified | Spec-verified (not built) | Built (incl. verified) | Verified bar |
 | --- | ---: | ---: | ---: | ---: | --- |
-| Menus and UI | 832 | 327 (39%) | 0 (0%) | 378 (45%) | ████░░░░░░ |
-| Characters and animation | 551 | 231 (42%) | 0 (0%) | 301 (55%) | ████░░░░░░ |
+| Menus and UI | 840 | 329 (39%) | 0 (0%) | 385 (46%) | ████░░░░░░ |
+| Characters and animation | 583 | 230 (39%) | 0 (0%) | 335 (57%) | ████░░░░░░ |
 | Multiplayer and network | 539 | 272 (50%) | 120 (22%) | 287 (53%) | █████░░░░░ |
-| Rendering and look | 370 | 103 (28%) | 0 (0%) | 189 (51%) | ███░░░░░░░ |
-| Zombies, animals and vehicles | 227 | 8 (4%) | 16 (7%) | 60 (26%) | ░░░░░░░░░░ |
+| Rendering and look | 376 | 104 (28%) | 1 (0%) | 194 (52%) | ███░░░░░░░ |
+| Zombies, animals and vehicles | 234 | 8 (3%) | 17 (7%) | 66 (28%) | ░░░░░░░░░░ |
 | World, weather and map | 209 | 84 (40%) | 8 (4%) | 128 (61%) | ████░░░░░░ |
-| Lua, mods and tests | 155 | 8 (5%) | 0 (0%) | 37 (24%) | █░░░░░░░░░ |
+| Lua, mods and tests | 159 | 8 (5%) | 0 (0%) | 40 (25%) | █░░░░░░░░░ |
 | Game data, saves and start | 146 | 115 (79%) | 0 (0%) | 128 (88%) | ████████░░ |
-| Combat and weapons | 102 | 9 (9%) | 12 (12%) | 18 (18%) | █░░░░░░░░░ |
+| Combat and weapons | 121 | 13 (11%) | 14 (12%) | 51 (42%) | █░░░░░░░░░ |
 | Items, inventory and crafting | 75 | 50 (67%) | 1 (1%) | 57 (76%) | ███████░░░ |
 | Audio | 36 | 4 (11%) | 0 (0%) | 15 (42%) | █░░░░░░░░░ |
 | Other | 6 | 2 (33%) | 0 (0%) | 2 (33%) | ███░░░░░░░ |
-| **All** | **3248** | **1213 (37%)** | **157 (5%)** | **1600 (49%)** | ████░░░░░░ |
+| **All** | **3324** | **1219 (37%)** | **161 (5%)** | **1688 (51%)** | ████░░░░░░ |
 <!-- ledger-flat:end -->
 
 Every area:
@@ -223,20 +223,21 @@ Every area:
 <!-- ledger-table:start -->
 | Area | Rows | Verified | Spec-verified (not built) | Built (incl. verified) | Not built yet | Verified bar |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| Menus and UI | 832 | 327 (39%) | 0 (0%) | 378 (45%) | 454 (55%) | ████░░░░░░ |
-| Rendering | 370 | 103 (28%) | 0 (0%) | 189 (51%) | 181 (49%) | ███░░░░░░░ |
+| Menus and UI | 840 | 329 (39%) | 0 (0%) | 385 (46%) | 455 (54%) | ████░░░░░░ |
+| Rendering | 376 | 104 (28%) | 1 (0%) | 194 (52%) | 182 (48%) | ███░░░░░░░ |
 | Network protocol | 357 | 251 (70%) | 0 (0%) | 266 (75%) | 91 (25%) | ███████░░░ |
-| Characters (general) | 229 | 121 (53%) | 0 (0%) | 138 (60%) | 91 (40%) | █████░░░░░ |
-| Player and movement | 138 | 37 (27%) | 0 (0%) | 57 (41%) | 81 (59%) | ███░░░░░░░ |
+| Characters (general) | 229 | 121 (53%) | 0 (0%) | 139 (61%) | 90 (39%) | █████░░░░░ |
+| Player and movement | 138 | 34 (25%) | 0 (0%) | 66 (48%) | 72 (52%) | ██░░░░░░░░ |
+| Animation | 125 | 45 (36%) | 0 (0%) | 66 (53%) | 59 (47%) | ████░░░░░░ |
 | Multiplayer | 116 | 0 (0%) | 103 (89%) | 0 (0%) | 116 (100%) | ░░░░░░░░░░ |
-| Animation | 112 | 43 (38%) | 0 (0%) | 58 (52%) | 54 (48%) | ████░░░░░░ |
+| Weapons | 100 | 6 (6%) | 6 (6%) | 42 (42%) | 58 (58%) | █░░░░░░░░░ |
 | Stock unit tests | 87 | 0 (0%) | 0 (0%) | 0 (0%) | 87 (100%) | ░░░░░░░░░░ |
 | Game data files | 83 | 70 (84%) | 0 (0%) | 79 (95%) | 4 (5%) | ████████░░ |
-| Weapons | 81 | 2 (2%) | 4 (5%) | 9 (11%) | 72 (89%) | ░░░░░░░░░░ |
+| Zombies | 81 | 6 (7%) | 1 (1%) | 47 (58%) | 34 (42%) | █░░░░░░░░░ |
 | Vehicles | 75 | 0 (0%) | 9 (12%) | 4 (5%) | 71 (95%) | ░░░░░░░░░░ |
-| Zombies | 74 | 6 (8%) | 0 (0%) | 41 (55%) | 33 (45%) | █░░░░░░░░░ |
 | Animals | 66 | 0 (0%) | 7 (11%) | 7 (11%) | 59 (89%) | ░░░░░░░░░░ |
 | Map files | 65 | 45 (69%) | 0 (0%) | 45 (69%) | 20 (31%) | ███████░░░ |
+| Body and injuries | 41 | 12 (29%) | 0 (0%) | 31 (76%) | 10 (24%) | ███░░░░░░░ |
 | Items | 41 | 27 (66%) | 0 (0%) | 28 (68%) | 13 (32%) | ███████░░░ |
 | Audio | 36 | 4 (11%) | 0 (0%) | 15 (42%) | 21 (58%) | █░░░░░░░░░ |
 | World and chunks | 33 | 3 (9%) | 0 (0%) | 20 (61%) | 13 (39%) | █░░░░░░░░░ |
@@ -244,18 +245,17 @@ Every area:
 | Inventory | 29 | 23 (79%) | 0 (0%) | 28 (97%) | 1 (3%) | ████████░░ |
 | Saves | 29 | 22 (76%) | 0 (0%) | 24 (83%) | 5 (17%) | ████████░░ |
 | Lua API | 25 | 4 (16%) | 0 (0%) | 13 (52%) | 12 (48%) | ██░░░░░░░░ |
-| Body and injuries | 22 | 12 (55%) | 0 (0%) | 15 (68%) | 7 (32%) | █████░░░░░ |
 | Lua VM | 21 | 3 (14%) | 0 (0%) | 20 (95%) | 1 (5%) | █░░░░░░░░░ |
 | Sandbox options | 21 | 15 (71%) | 0 (0%) | 15 (71%) | 6 (29%) | ███████░░░ |
 | Traits and professions | 21 | 12 (57%) | 0 (0%) | 13 (62%) | 8 (38%) | ██████░░░░ |
 | World objects | 21 | 10 (48%) | 0 (0%) | 13 (62%) | 8 (38%) | █████░░░░░ |
 | Weather | 20 | 8 (40%) | 0 (0%) | 17 (85%) | 3 (15%) | ████░░░░░░ |
+| Mods | 15 | 0 (0%) | 0 (0%) | 5 (33%) | 10 (67%) | ░░░░░░░░░░ |
 | Chat | 14 | 0 (0%) | 10 (71%) | 0 (0%) | 14 (100%) | ░░░░░░░░░░ |
 | Persistence | 14 | 8 (57%) | 0 (0%) | 8 (57%) | 6 (43%) | ██████░░░░ |
 | Loot | 13 | 5 (38%) | 0 (0%) | 8 (62%) | 5 (38%) | ████░░░░░░ |
 | Game start | 13 | 8 (62%) | 0 (0%) | 10 (77%) | 3 (23%) | ██████░░░░ |
 | Movement rules | 12 | 2 (17%) | 0 (0%) | 9 (75%) | 3 (25%) | ██░░░░░░░░ |
-| Mods | 11 | 0 (0%) | 0 (0%) | 2 (18%) | 9 (82%) | ░░░░░░░░░░ |
 | PvP | 11 | 0 (0%) | 8 (73%) | 0 (0%) | 11 (100%) | ░░░░░░░░░░ |
 | Combat | 10 | 7 (70%) | 0 (0%) | 9 (90%) | 1 (10%) | ███████░░░ |
 | Simulation tooling | 10 | 1 (10%) | 0 (0%) | 2 (20%) | 8 (80%) | █░░░░░░░░░ |
@@ -277,7 +277,7 @@ Every area:
 | Other | 3 | 2 (67%) | 0 (0%) | 2 (67%) | 1 (33%) | ███████░░░ |
 | Population | 3 | 1 (33%) | 0 (0%) | 1 (33%) | 2 (67%) | ███░░░░░░░ |
 | Lua | 1 | 0 (0%) | 0 (0%) | 0 (0%) | 1 (100%) | ░░░░░░░░░░ |
-| All areas | 3248 | 1213 (37%) | 157 (5%) | 1600 (49%) | 1648 (51%) | ████░░░░░░ |
+| All areas | 3324 | 1219 (37%) | 161 (5%) | 1688 (51%) | 1636 (49%) | ████░░░░░░ |
 <!-- ledger-table:end -->
 
 </details>

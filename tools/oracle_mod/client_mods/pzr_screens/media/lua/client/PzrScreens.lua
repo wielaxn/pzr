@@ -45,6 +45,8 @@
 --                                      grid power flag of the world), light (arg "Item;hand;charge;state": a held light item, see actLightItem), door, curtain, window (arg open/closed: every such object on the square)
 --             wear (arg ITEM_SPEC: a new item is put into the inventory and worn: setWornItem at its body location) and takeoff (arg ITEM_TYPE, full type or a body location
 --                                      such as base:pants: the worn item is taken off: removeWornItem). These two stay in force in the phases after; the phase settles, then the model has been dressed again.
+--             zread (the scene's zombie's item visuals and worn list are written to the output), zdress (arg a comma list of ITEM_SPEC: the zombie's worn list is cleared and set to it), attach
+--                                      (arg "Slot=Type": an item attached at a slot of the player) and detach (the player's attached items cleared)
 --   pclim|<FLOAT_NAME>|<value>        a climate value set for this phase and the ones after it (replaces the scene's own value of that channel)
 --   pcolour|<COLOR_NAME>|er|eg|eb|ea|ir|ig|ib|ia   a climate colour set for this phase and the ones after it (replaces the scene's own override of that colour)
 --   pbool|<BOOL_NAME>|0/1             a climate boolean (BOOL_IS_SNOW) set for this phase and the ones after it
@@ -742,12 +744,19 @@ local function pinnedItem(spec)
 	return item
 end
 
+-- the location a garment is worn at: its body location, or for a bag (no body location, only the place it can be equipped at) that place
+local function wearLocation(item)
+	local location = item:getBodyLocation()
+	if location == nil or tostring(location) == "" then location = item:canBeEquipped() end
+	return location
+end
+
 local function actWear(a)
 	local p = getPlayer()
 	local item = pinnedItem(a.arg)
 	if not item then say("wear: no item " .. tostring(a.arg)) return end
 	p:getInventory():AddItem(item)
-	p:setWornItem(item:getBodyLocation(), item)
+	p:setWornItem(wearLocation(item), item)
 	pcall(function() p:resetModel() end)
 	say("wear " .. tostring(a.arg))
 end
@@ -765,6 +774,104 @@ local function actTakeOff(a)
 		end
 	end
 	say("takeoff: nothing worn matches " .. tostring(a.arg))
+end
+
+-- zdress, zread and zattach: the scene's zombie (the first zombie object of the scene). zread writes a `zombie_read` row to the output file (every item visual of the zombie: its type,
+-- clothing item name, tint, base texture, texture choice, and the worn list the zombie reports), zdress puts the zombie's worn list together by the calls of the player's wear
+-- (clearWornItems, then setWornItem per ITEM_SPEC of the comma list, then resetModel) and reads it back, zattach attaches an item at a slot ("Slot=Type") of the player or zombie.
+local function sceneZombie()
+	for _, o in ipairs(scene.objs) do
+		if o.kind == "zombie" then
+			local zl = getCell():getZombieList()
+			for i = 0, zl:size() - 1 do
+				local z = zl:get(i)
+				if math.abs(z:getX() - o.x - 0.5) < ZOMBIE_MATCH_RADIUS and math.abs(z:getY() - o.y - 0.5) < ZOMBIE_MATCH_RADIUS then return z end
+			end
+			if zl:size() == 1 then return zl:get(0) end       -- the one zombie of the scene, walked off its square
+		end
+	end
+	return nil
+end
+
+local function guarded(fn)
+	local ok, value = pcall(fn)
+	return ok and tostring(value) or "n/a"
+end
+
+local function colourText(c)
+	return string.format("%.3f,%.3f,%.3f", c:getRedFloat(), c:getGreenFloat(), c:getBlueFloat())
+end
+
+local function zombieRead(z, label)
+	local rows = {}
+	pcall(function()
+		local visuals = ItemVisuals.new()
+		z:getItemVisuals(visuals)
+		for i = 0, visuals:size() - 1 do
+			local v = visuals:get(i)
+			local clothing = v:getClothingItem()
+			rows[#rows + 1] = { type = guarded(function() return v:getItemType() end), name = guarded(function() return v:getClothingItemName() end),
+				tint = guarded(function() return colourText(v:getTint(clothing)) end), hue = guarded(function() return v:getHue(clothing) end),
+				base = guarded(function() return v:getBaseTexture() end), choice = guarded(function() return v:getTextureChoice() end) }
+		end
+	end)
+	local worn = {}
+	pcall(function()
+		local list = z:getWornItems()
+		for i = 0, list:size() - 1 do worn[#worn + 1] = tostring(list:get(i):getLocation()) .. "=" .. list:getItemByIndex(i):getFullType() end
+	end)
+	local hv = z:getHumanVisual()
+	emit({ kind = "zombie_read", scene = scene.name, label = label, visuals = rows, worn = table.concat(worn, ","),
+		skin = guarded(function() return hv:getSkinTexture() end), skinIndex = guarded(function() return hv:getSkinTextureIndex() end),
+		hair = guarded(function() return hv:getHairModel() end), beard = guarded(function() return hv:getBeardModel() end), female = guarded(function() return z:isFemale() end),
+		outfit = guarded(function() return z:getOutfitName() end), skeleton = guarded(function() return z:isSkeleton() end) })
+end
+
+-- the client's copy of the scene's zombie walks off its square (the server holds the real one still): while a scene has a zombie and has asked for it (zdress or zread), the copy is put
+-- back on its square, facing south, every tick: the scene asks for it with `opt|dress|zombie_hold|1` (an unknown key of the description is kept and not used for the player)
+Events.OnTick.Add(function()
+	if not scene or not scene.dress or scene.dress.zombie_hold ~= "1" then return end
+	local z = sceneZombie()
+	if not z then return end
+	pcall(function() z:setX(scene.objs[1].x + 0.5) z:setY(scene.objs[1].y + 0.5) z:setLastX(scene.objs[1].x + 0.5) z:setLastY(scene.objs[1].y + 0.5) z:setDir(IsoDirections.S) end)
+end)
+
+local function actZombieRead(a)
+	local z = sceneZombie()
+	if not z then say("zread: no zombie") return end
+	zombieRead(z, a.arg)
+end
+
+-- zdress: the zombie's drawn clothes are its item visuals (its worn list is another list the model does not read): the list is emptied and one visual per item of the comma list put in
+-- (the visual of a new pinned item), then the model is built again.
+local function actZombieDress(a)
+	local z = sceneZombie()
+	if not z then say("zdress: no zombie") return end
+	local list = ItemVisuals.new()
+	z:getItemVisuals(list)
+	say("zdress: the zombie has " .. list:size() .. " visuals before")
+	local ok, err = pcall(function()
+		local own = z:getItemVisuals()
+		own:clear()
+		for spec in a.arg:gmatch("[^,]+") do own:add(pinnedItem(spec):getVisual()) end
+	end)
+	say("zdress: own list " .. tostring(ok) .. " " .. tostring(err))
+	pcall(function() z:resetModelNextFrame() end)
+	pcall(function() z:resetModel() end)
+	zombieRead(z, "dressed")
+end
+
+local function actAttach(a)
+	local slot, kind = a.arg:match("^([^=]+)=(.+)$")
+	local target = scene.attachZombie and sceneZombie() or getPlayer()
+	if not slot or not target then say("attach: bad arg " .. tostring(a.arg)) return end
+	local ok, err = pcall(function() target:setAttachedItem(slot, instanceItem(kind)) end)
+	say("attach " .. a.arg .. (ok and " ok" or " failed: " .. tostring(err)))
+end
+
+local function actDetach()
+	pcall(function() getPlayer():getAttachedItems():clear() end)
+	pcall(function() getPlayer():resetModel() end)
 end
 
 local function wornNow(p)
@@ -808,7 +915,7 @@ local function applyDescription(p)
 	setDescription(p, scene.dress)
 	pcall(function() p:clearWornItems() end)
 	for _, kind in ipairs(scene.worn) do
-		local ok, err = pcall(function() local item = pinnedItem(kind) p:setWornItem(item:getBodyLocation(), item) end)
+		local ok, err = pcall(function() local item = pinnedItem(kind) p:setWornItem(wearLocation(item), item) end)
 		if not ok then say("worn " .. kind .. " not put on: " .. tostring(err)) end
 	end
 	pcall(function() p:resetModel() end)
@@ -820,7 +927,7 @@ local function applyDescription(p)
 end
 
 local ACTIONS = { generator = actGenerator, vehicle = actVehicle, switch = actSwitch, fire = actFire, torch = actTorch, light = actLightItem, fireplace = actFireplace, power = actPower, door = actOpenable("IsoDoor"), curtain = actOpenable("IsoCurtain"),
-	window = actOpenable("IsoWindow"), wear = actWear, takeoff = actTakeOff }
+	window = actOpenable("IsoWindow"), wear = actWear, takeoff = actTakeOff, zread = actZombieRead, zdress = actZombieDress, attach = actAttach, detach = actDetach }
 local function doActions(ph)
 	undoActions()
 	for _, a in ipairs(ph.acts or {}) do

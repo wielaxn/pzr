@@ -21,6 +21,8 @@ pub struct Group {
 	pub name: String,
 	pub total: usize,
 	pub differences: Vec<String>,
+	/// Cases left out of the count, with the reason (a stock draw that no run of ours can repeat).
+	pub set_aside: Vec<String>,
 	/// Why the group was not compared (no golden run), or `None` when it was.
 	pub skipped: Option<String>,
 }
@@ -34,6 +36,7 @@ impl Group {
 			name: name.to_owned(),
 			total: 0,
 			differences: Vec::new(),
+			set_aside: Vec::new(),
 			skipped: Some(reason),
 		}
 	}
@@ -61,6 +64,7 @@ pub fn write_group_if_requested(group: &Group) {
 		"group": group.name,
 		"total": group.total,
 		"agree": group.agreeing(),
+		"set_aside": group.set_aside,
 		"skipped": group.skipped,
 		"differences": group.differences.iter().take(DIFFERENCES_KEPT).collect::<Vec<_>>(),
 	});

@@ -11,7 +11,7 @@
 --   page_buttons               notes the loot page's own buttons: `pbtn NAME X Y W H VISIBLE`, and `page visible collapsed pinned`
 --   outline_option 0|1         the container-outline option
 --   outlines R 0|1             an outline (the option colour, attached off) by hand on every container, door and window within R squares of the character; notes `outlines N`
---   fog 0|1                    the climate's fog intensity by the admin value (0 off, 1 full); notes `fog 0|1 OK`
+--   fog V                      the climate's fog intensity by the admin value V (0 off, 0.5, 1 full); notes `fog 0|1 OK`
 --   ground                     notes `ground X Y` for the middle of a block of 17 by 17 free grass squares near the character (`ground_best` when none is all free), or `ground_missing`
 --   square X Y                 notes `square X Y outside free room objects` of one square
 --   frames_reset | frames_report   the wall-clock gaps of the render and tick events since the reset: `frames EVENT n secs mean p50 p95 p99 max over33` in milliseconds
@@ -255,11 +255,12 @@ local function outlines(radius, on)
 	note("outlines " .. n)
 end
 
-local function fog(on)
+local function fog(value)
+	local on = value > 0
 	local ok = pcall(function()
 		local f = getClimateManager():getClimateFloat(ClimateManager.FLOAT_FOG_INTENSITY)
 		f:setEnableAdmin(on)
-		if on then f:setAdminValue(1.0) end
+		if on then f:setAdminValue(value) end
 	end)
 	note(string.format("fog %d %s", on and 1 or 0, tostring(ok)))
 end
@@ -510,7 +511,7 @@ local function run(line)
 	elseif word == "outlines" then
 		local r, on = rest:match("^(%d+) (%d)$")
 		outlines(tonumber(r), on == "1")
-	elseif word == "fog" then fog(rest == "1")
+	elseif word == "fog" then fog(tonumber(rest) or 0)
 	elseif word == "ground" then ground()
 	elseif word == "square" then
 		local x, y = rest:match("^(%-?%d+) (%-?%d+)$")

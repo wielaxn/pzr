@@ -24,6 +24,7 @@ fn parse_mesh_line(line: &str) -> LookMesh {
 		tint: [tint[0], tint[1], tint[2]],
 		hue: fields[3].parse().unwrap(),
 		carrier: parse_carrier(fields[4]),
+		cut: None,
 	}
 }
 
@@ -80,6 +81,7 @@ pub fn built_in_look(install: &Path) -> (String, CharacterLook) {
 		tint,
 		hue: 0.0,
 		carrier,
+		cut: None,
 	};
 	(
 		"built_in".to_owned(),

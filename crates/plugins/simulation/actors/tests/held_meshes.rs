@@ -5,6 +5,8 @@
 use pz_actors::logic::held_hands::{HandDrawState, HandsHeld, held_draws};
 use pz_actors::looks::assembly::{HeldCarrier, HeldMesh, held_meshes};
 use pz_actors::looks::install_world::AppearanceWorld;
+use pz_actors::looks::dressing::locations::BodyLocations;
+use pz_actors::looks::dressing::worn::WornItems;
 use pz_items::environment::ItemEnvironment;
 use pz_items::inventory::{Hand, ItemStore};
 
@@ -129,7 +131,7 @@ fn an_attached_pistol_is_its_mesh_on_the_bone_of_the_slots_attachment() {
 	let names = |_group: &str, location: &str| (location == "Holster Right").then(|| "holster_right".to_owned());
 	let draws = attached_draws(&items, inventory, &names);
 	assert_eq!(draws.len(), 1);
-	let meshes = attached_meshes(&world.models, false, &draws);
+	let meshes = attached_meshes(&world.models, false, &draws, &WornItems::default(), &BodyLocations::default());
 	assert_eq!(meshes.len(), 1);
 	assert_eq!(meshes[0].model, "weapons/firearm/m9_pistol");
 	let HeldCarrier::OnBone {

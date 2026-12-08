@@ -34,12 +34,14 @@ fn two_sprites(
 			height: SPRITE,
 			rgba: &red,
 			depth: Some(&red_depth),
+			drawn_at_zero: &[],
 		},
 		AtlasEntry {
 			width: SPRITE,
 			height: SPRITE,
 			rgba: &blue,
 			depth: Some(&blue_depth),
+			drawn_at_zero: &[],
 		},
 	];
 	let (atlas, rects) = Atlas::pack(&entries).expect("two small sprites fit");
@@ -326,12 +328,14 @@ fn a_faint_edge_pixel_of_the_earlier_tile_does_not_cut_a_hole_in_the_next_tile_o
 			height: SPRITE,
 			rgba: &faint_red,
 			depth: Some(&red_depth),
+			drawn_at_zero: &[],
 		},
 		AtlasEntry {
 			width: SPRITE,
 			height: SPRITE,
 			rgba: &solid_blue,
 			depth: Some(&blue_depth),
+			drawn_at_zero: &[],
 		},
 	])
 	.expect("two small sprites fit");
@@ -426,6 +430,7 @@ fn at_whole_pixel_positions_every_screen_pixel_is_exactly_one_texture_pixel() {
 		height: 4,
 		rgba: &texels,
 		depth: None,
+		drawn_at_zero: &[],
 	}])
 	.expect("one small sprite fits");
 	let mut sprite = quad(3.0, rects[0], 0.0);
@@ -499,12 +504,14 @@ fn faint_red_and_blue(
 			height: SPRITE,
 			rgba: &red,
 			depth: Some(&red_depth),
+			drawn_at_zero: &[],
 		},
 		AtlasEntry {
 			width: SPRITE,
 			height: SPRITE,
 			rgba: &blue,
 			depth: Some(&blue_depth),
+			drawn_at_zero: &[],
 		},
 	];
 	let (atlas, rects) = Atlas::pack(&entries).expect("two small sprites fit");

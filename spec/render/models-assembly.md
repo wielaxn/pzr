@@ -51,11 +51,13 @@ MA7. **Hair and beard**: added first, only when the **Head** part of the combine
      female hair style; a man his male hair style and, as a second mesh, his beard style. The hair style is replaced by the alternate for the hat's category
      when a hat is worn (hair styles list an alternate per hat category: hairStyles.xml, [hair-voice](../data/hair-voice.md)); an item at location `MASK`
      decides the beard the same way; a beard is not drawn under a hat whose category contains `nobeard`. The hair mesh uses the style's model and texture and
-     the visual's hair colour as tint, the beard the beard colour (MM11 to MM12). A style whose model or texture is missing draws nothing. Source: class E.
+     the visual's hair colour as tint, the beard the beard colour (MM11 to MM12). A style whose model or texture is missing draws nothing. Source: class E. Stock pictures of 2026-11-21 ([clothing-layers](clothing-layers.md), CL8): cap, bandana mask, both, full and face balaclavas on a bearded man agree with this.
 MA8. **Order of the meshes.** Every new mesh is put at the front of the character's mesh list, so after the build the list reads: body visuals (last added
      first), clothes (first worn first), beard, hair. Meshes are drawn in list order, all with depth test on; alpha blending applies (MS9), so the order only
      matters where textures are translucent. Source: class E.
 MA9. Static clothing meshes follow their bone's pose; the item's own model-script attachment, if any, offsets them (models-formats MF12). Source: class E.
+
+Which garment is drawn or cut where two overlap, the folders of the mask pictures, hats, bags and attached items under a jacket: [clothing-layers](clothing-layers.md) (CL1 to CL13).
 
 ## Items
 

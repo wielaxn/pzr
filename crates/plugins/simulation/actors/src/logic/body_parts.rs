@@ -4,6 +4,10 @@
 //! The Lua names of the parts (`BodyPartType.Torso_Upper`) are the interface scripts call, so [`BodyPart::from_name`]
 //! spells them as the game does.
 
+pub mod short_text;
+
+use short_text::ShortText;
+
 /// One of the 17 body parts, in the game's order.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum BodyPart {
@@ -103,14 +107,20 @@ impl BodyPart {
 		BodyPart::ALL.into_iter().find(|part| part.name() == name)
 	}
 
-	fn slot(self) -> usize {
+	/// The part's place in [`BodyPart::ALL`].
+	pub fn index(self) -> usize {
 		self as usize
 	}
 }
 
+/// The health of a part no wound has touched (injury-medicine P1).
+pub const FULL_PART_HEALTH: f32 = 100.0;
+
 /// The injury state of one part.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct PartInjury {
+	/// The part's own health, 0 to 100 (injury-medicine P1); the body's overall health follows the parts' (P2).
+	pub health: f32,
 	pub scratch_time: f32,
 	pub cut_time: f32,
 	pub burn_time: f32,
@@ -120,8 +130,26 @@ pub struct PartInjury {
 	pub stitch_time: f32,
 	/// Seconds the part bleeds for; 0 when it does not bleed (zombie-behaviour F6: a laceration and a bite bleed, a scratch does not).
 	pub bleeding_time: f32,
-	/// The wound on the part is flagged infected (zombie-behaviour F6: every bite is; a scratch and a laceration are not).
-	pub infected: bool,
+	/// The bleeding flag: the Bleeding moodle counts the parts that have it (injury-medicine M3).
+	pub bleeding: bool,
+	/// The wound is flagged zombie-infected (injury-medicine W1: every bite is, a laceration sometimes, a scratch rarely).
+	pub zombie_infected: bool,
+	/// A stitched wound has no bleeding time (injury-medicine D5).
+	pub stitched: bool,
+	/// The wound is infected by something other than the zombie infection (injury-medicine D14 to D16).
+	pub wound_infected: bool,
+	/// How far the wound infection has grown, 0 to 10 (injury-medicine D15).
+	pub wound_infection_level: f32,
+	/// Alcohol on the part; it lowers the wound infection and is used up (injury-medicine D16).
+	pub alcohol_level: f32,
+	/// Garlic on the part; it lowers the wound infection and is used up (injury-medicine D16).
+	pub garlic_factor: f32,
+	/// What is left of the bandage's life; at 0 it is dirty (injury-medicine D13).
+	pub bandage_life: f32,
+	/// The bandage was soaked in alcohol (injury-medicine D16).
+	pub bandage_alcoholic: bool,
+	/// The part carried a wound at an earlier update, so its first update is past (injury-medicine D1, D12).
+	pub wound_was_seen: bool,
 	/// Pain added by injuries; it falls a little every update (V7).
 	pub additional_pain: f32,
 	pub bandaged: bool,
@@ -132,6 +160,81 @@ pub struct PartInjury {
 	pub deep_wounded: bool,
 	pub has_glass: bool,
 	pub has_bullet: bool,
+	/// The wound flags, apart from the times: a wound made by a script call or a landing sets its flag, a bandage clears the cut flag while the
+	/// cut's time goes on (injury-medicine D4).
+	pub scratched: bool,
+	pub cut: bool,
+	pub bitten: bool,
+	/// The part is marked fake-infected (the infection option 7, player-danger DG12).
+	pub fake_infected: bool,
+	/// The kind of the bandage on the part, and the item of the splint (what the treatment actions put there).
+	pub bandage_type: ShortText,
+	pub splint_item: ShortText,
+	/// Per-part numbers the actions and the update rules share.
+	pub stiffness: f32,
+	pub wetness: f32,
+	pub plantain_factor: f32,
+	pub comfrey_factor: f32,
+	/// A burn needs washing, and when it was last washed.
+	// pzr:dev D1233 no rule of the engine makes a burn dirty: the flag is what a script set
+	pub burn_needs_washing: bool,
+	pub last_time_burn_washed: f32,
+	/// The experience flags: true once for each wound when it is made, cleared when it is treated (player-danger DG13a).
+	// pzr:dev D1734 the experience flags are set by kind of wound (bandage: all but a fracture, stitch: a cut and a deep wound, splint: a fracture); the spec says only that a wound sets them once
+	pub bandage_xp_due: bool,
+	pub stitch_xp_due: bool,
+	pub splint_xp_due: bool,
+	/// The player treating the part (multiplayer lock; empty in single player).
+	pub manipulating_username: ShortText,
+}
+
+impl Default for PartInjury {
+	fn default() -> Self {
+		PartInjury {
+			health: FULL_PART_HEALTH,
+			scratch_time: 0.0,
+			cut_time: 0.0,
+			burn_time: 0.0,
+			deep_wound_time: 0.0,
+			bite_time: 0.0,
+			fracture_time: 0.0,
+			stitch_time: 0.0,
+			bleeding_time: 0.0,
+			bleeding: false,
+			zombie_infected: false,
+			stitched: false,
+			wound_infected: false,
+			wound_infection_level: 0.0,
+			alcohol_level: 0.0,
+			garlic_factor: 0.0,
+			bandage_life: 0.0,
+			bandage_alcoholic: false,
+			wound_was_seen: false,
+			additional_pain: 0.0,
+			bandaged: false,
+			splinted: false,
+			splint_factor: 0.0,
+			deep_wounded: false,
+			has_glass: false,
+			has_bullet: false,
+			scratched: false,
+			cut: false,
+			bitten: false,
+			fake_infected: false,
+			bandage_type: ShortText::default(),
+			splint_item: ShortText::default(),
+			stiffness: 0.0,
+			wetness: 0.0,
+			plantain_factor: 0.0,
+			comfrey_factor: 0.0,
+			burn_needs_washing: false,
+			last_time_burn_washed: 0.0,
+			bandage_xp_due: false,
+			stitch_xp_due: false,
+			splint_xp_due: false,
+			manipulating_username: ShortText::default(),
+		}
+	}
 }
 
 impl PartInjury {
@@ -170,7 +273,7 @@ impl Injuries {
 		&self,
 		part: BodyPart,
 	) -> &PartInjury {
-		&self.parts[part.slot()]
+		&self.parts[part.index()]
 	}
 
 	/// The injuries of one part, to change them.
@@ -178,7 +281,7 @@ impl Injuries {
 		&mut self,
 		part: BodyPart,
 	) -> &mut PartInjury {
-		&mut self.parts[part.slot()]
+		&mut self.parts[part.index()]
 	}
 
 	/// V6: raises every deep-wound time that is above 0 and below 3 to 3.

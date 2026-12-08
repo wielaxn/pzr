@@ -88,6 +88,12 @@ pub const STOCK_KEY_DECLS: &[StockKeyDecl] = &[
 		default_codes: (18, 0),
 		description: "Interact with what is next to the player: a tap or a hold of half a second opens a door, climbs a window and the like (the stock binding Interact).",
 	},
+	StockKeyDecl {
+		action: "melee",
+		binding: "Melee",
+		default_codes: (57, 0),
+		description: "Shove with the bare hands, or stomp a zombie lying at the player's feet (the stock binding Melee, space).",
+	},
 ];
 
 /// The client action a stock key action drives.
@@ -105,6 +111,7 @@ pub fn stock_client_action(name: &str) -> Option<ClientAction> {
 		"sprint" => ClientAction::Sprint,
 		"crouch" => ClientAction::Sneak,
 		"interact" => ClientAction::Interact,
+		"melee" => ClientAction::Shove,
 		_ => return None,
 	})
 }

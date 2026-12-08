@@ -6,9 +6,12 @@ use pz_data_items::items::{ComponentKind, ItemScript};
 use super::hands::Hand;
 use super::script_models::ScriptModels;
 use crate::logic::clothing_cover::ClothingCover;
+use crate::logic::script_values::number_or;
 
 const FOOD_TYPE: &str = "base:food";
 const DRAINABLE_TYPE: &str = "base:drainable";
+/// `StompPower` of a script without the key (the clothing getter answers 1.0: sim/clothing.md, `getStompPower`).
+const DEFAULT_STOMP_POWER: f32 = 1.0;
 
 /// The script keys whose value a new item keeps in its mod data table, with the name the table gives them (measured on all 5,092 scripts of
 /// the build: exactly these three keys, and no other, appear in the mod data of a new item before a creation hook runs).
@@ -32,6 +35,7 @@ pub struct ScriptFacts {
 	secondary_hand_mask: Option<String>,
 	primary_hand_replacement: Option<String>,
 	secondary_hand_replacement: Option<String>,
+	stomp_power: f32,
 }
 
 /// What the script's fluid container component says about the container's name and whether it starts open.
@@ -61,6 +65,7 @@ impl ScriptFacts {
 			secondary_hand_mask: hand_mask_of(script, "replaceinsecondhand", "secondaryanimmask"),
 			primary_hand_replacement: hand_replacement_of(script, "replaceinprimaryhand"),
 			secondary_hand_replacement: hand_replacement_of(script, "replaceinsecondhand"),
+			stomp_power: number_or(script, "stomppower", DEFAULT_STOMP_POWER),
 		}
 	}
 
@@ -135,6 +140,11 @@ impl ScriptFacts {
 	/// The models the script names and the subjects it lists.
 	pub fn models(&self) -> &ScriptModels {
 		&self.models
+	}
+
+	/// `StompPower`: how hard shoes stamp on a zombie lying on the floor (weapon-melee WM7 e).
+	pub fn stomp_power(&self) -> f32 {
+		self.stomp_power
 	}
 
 	/// The Lua function the script's `OnCreate` names, called with every new item (CR6).

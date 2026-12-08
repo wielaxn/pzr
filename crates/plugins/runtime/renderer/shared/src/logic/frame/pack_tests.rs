@@ -27,6 +27,7 @@ fn image(
 		frame: (width as i32, height as i32),
 		rgba: [grey, grey, grey, 255].repeat((width * height) as usize),
 		depth: None,
+		drawn_at_zero: Vec::new(),
 	})
 }
 

@@ -29,7 +29,7 @@ pub use object_outline::{
 	OUTLINE_MIX, OUTLINE_OFFSET, OUTLINE_REACH, ObjectOutline, drawn_outline_colour, outline_profile,
 	silhouette_mark,
 };
-pub use object_tint::{ObjectTint, TINT_MIX, TINT_OFFSET, TINT_SHIFT, tinted_pixel};
+pub use object_tint::{ObjectTint, tinted_pixel};
 pub use light_cache::{
 	DEFAULT_LIGHT_FPS, KeptLights, LightInputs, LightRate, MarkedFor, is_due_for_marking,
 	with_pan_margin,

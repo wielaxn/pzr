@@ -3,7 +3,7 @@
 //! MA1 to MA9, render.models.materials.001 MM1, MM11.
 //!
 //! - [`mesh_spec`]: the description of one mesh and of one texture layer.
-//! - [`layer_coverage`]: which parts of the body a texture layer is drawn through (MM24).
+//! - [`layer_coverage`]: how the picture of a garment, a mesh's texture or a texture layer, is cut by the garments worn outside it (CL2 to CL4, CL6).
 //! - [`item_visibility`]: which worn items another item's location hides and which use their alternate model (MA3, the Lua-built matrix).
 //! - [`clothing_mesh`]: the mesh or texture layer of one worn item (MA4).
 //! - [`head_meshes`]: hair and beard (MA7).
@@ -25,6 +25,6 @@ pub mod skin;
 pub use assemble::{AssemblyInputs, CharacterAssembly, HairLook, assemble_character};
 pub use body_mask::{BodyPart, BodyPartMask};
 pub use held_meshes::{AttachmentValues, HeldCarrier, HeldMesh, attached_meshes, held_meshes};
-pub use layer_coverage::{LayerCoverage, coverage_after};
+pub use layer_coverage::{LayerCoverage, coverage_of, parts_left_by, skin_masks_folder};
 pub use mesh_spec::{Attachment, MeshRole, MeshSpec, TextureLayer};
 pub use skin::{BodyMesh, skin_texture_name};

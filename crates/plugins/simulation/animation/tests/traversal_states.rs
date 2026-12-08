@@ -6,6 +6,7 @@ mod support;
 use pz_animation::{
 	ActionMachine, AnimationEvent, AnimationVariables, FiredEvents, ReportedEvents,
 };
+use pz_actors::body_health::body_state::BodyHealth;
 use pz_entities::{In, Plugin, PluginCtx, ResMut};
 use pz_player::{HandDropCause, HandRequest, HandRequests, Locomotion, PlayerSpeedSource, Separation};
 use pz_stages::SimStage;
@@ -95,6 +96,17 @@ impl Trial {
 			.get::<&mut AnimationVariables>(self.game.player)
 			.expect("variables")
 			.set_flag(name, value);
+	}
+
+	/// The player's body dies; the animation's dead flag follows the body each update.
+	fn kill(&mut self) {
+		self.game
+			.runner
+			.world
+			.get::<&mut BodyHealth>(self.game.player)
+			.expect("body health")
+			.death
+			.dead = true;
 	}
 
 	fn set_text(
@@ -545,7 +557,7 @@ fn no_floor_starts_a_fall_and_the_landing_ends_it_by_the_flags_the_landing_sets(
 	dead.until_state("falling", 2);
 	dead.set_flag("bFalling", false);
 	dead.set_flag("bLandAnimFinished", true);
-	dead.set_flag("bDead", true);
+	dead.kill();
 	dead.until_state("onground", 2);
 }
 

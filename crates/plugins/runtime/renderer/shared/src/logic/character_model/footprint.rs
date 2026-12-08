@@ -81,6 +81,7 @@ pub fn body_footprint(model: &BodyModel) -> BodyFootprint {
 		frame: (width as i32, height as i32),
 		rgba: vec![0; pixels * 4],
 		depth: Some(vec![0; pixels]),
+		drawn_at_zero: Vec::new(),
 	});
 	BodyFootprint {
 		image,

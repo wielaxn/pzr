@@ -1,10 +1,14 @@
+pub mod deliver_action_events;
 pub mod deliver_lua_events;
+pub mod fire_attack_reports;
 pub mod fire_climate_tick;
 pub mod fire_clock_events;
+pub mod fire_death_reports;
 pub mod fire_player_update;
 pub mod fire_tick;
 pub mod fire_tick_even_paused;
 pub mod fire_window_flips;
+pub mod publish_bare_hands;
 pub mod run_context_requests;
 pub mod run_hand_requests;
 pub mod update_player_action;

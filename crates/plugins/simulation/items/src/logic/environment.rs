@@ -17,6 +17,7 @@ use pz_data_items::items::{ComponentKind, ItemScript};
 use crate::logic::clothing_looks::ClothingLooks;
 use crate::logic::fluids::{FluidBook, fill_new_item};
 use crate::logic::inventory::{ItemId, ItemStore};
+use crate::logic::weapon::WeaponScript;
 use crate::logic::moveable_weight::{keep_moveable_item_sprites, moveable_instance_weight};
 
 /// CR1: the module a type text without a module is looked up in.
@@ -77,6 +78,14 @@ impl ItemEnvironment {
 			sprites,
 			item_names: read_item_names(install),
 		})
+	}
+
+	/// The weapon numbers of the script a full type names (`Base.BareHands`), or `None` when there is no such script or it is not a weapon.
+	pub fn weapon_script(
+		&self,
+		full_type: &str,
+	) -> Option<WeaponScript> {
+		WeaponScript::from_script(self.catalog.get(full_type)?)
 	}
 
 	/// Whether the item's display name is its own: a name in the table, or the script's display name key, rather than the full type (N3).

@@ -8,6 +8,7 @@ mod containers;
 mod kinds;
 mod sprites;
 mod square;
+mod trees;
 
 #[cfg(test)]
 mod tests;
@@ -20,3 +21,4 @@ pub use containers::{
 pub use kinds::{ObjectKind, TileRole, tile_role};
 pub use sprites::{SpriteKey, TileSprites, WindowVariant};
 pub use square::{MapObject, SquareObjects};
+pub use trees::{DEFAULT_TREE_SIZE, LARGEST_TREE_SIZE, log_yield, tree_health, tree_size};

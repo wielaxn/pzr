@@ -5,7 +5,8 @@ use pz_actors::combat::hit_on_zombie::{HitKind, HitWeapon};
 use pz_actors::placement::Facing;
 use pz_entities::hecs::Entity;
 use pz_zombies::headless::ZombieWorld;
-use pz_zombies::{Fight, FightReports, FightState, HitReport};
+use pz_actors::HitReport;
+use pz_zombies::{Fight, FightReports, FightState};
 use serde_json::{Value, json};
 
 use super::scenes::{TICKS_PER_SECOND, arena, at, player_at};
@@ -87,6 +88,7 @@ fn knock_down(
 		held_in_both_hands: true,
 		remote: false,
 		ignore_damage: false,
+		damage_multiplier: 1.0,
 		knocks_down: true,
 	}
 }

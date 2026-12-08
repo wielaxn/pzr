@@ -30,6 +30,8 @@ pz-settings = { path = "../../core/settings" }
 pz-world = { path = "../world" }
 # The items in the hands, which the weapon stance and the hand masks are made from.
 pz-items = { path = "../items" }
+# The edges between squares (wall, window, closed door), which decide whether a swing's reach is blocked on its way to a tree or a built object.
+pz-nav = { path = "../nav" }
 # The raw multiplier of an update: the clock of a swinging door.
 pz-time = { path = "../../core/time" }
 
@@ -40,3 +42,5 @@ pz-climate = { path = "../climate" }
 serde_json = "1"
 # The stock's face probe runs, read back for the twist and look series.
 pz-probe-kit = { path = "../../../libs/probe-kit" }
+# The booted shipped Lua, which builds the body locations the zombies of the melee tests are dressed with.
+pz-lua-api = { path = "../../runtime/lua" }

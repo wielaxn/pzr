@@ -1,0 +1,215 @@
+{
+ "x": 10690,
+ "y": 9377,
+ "z": 0,
+ "zoom": 0.5,
+ "hour": 12.0,
+ "weather": "clear",
+ "ui": false,
+ "player": "visible",
+ "objects": [],
+ "probes": [],
+ "settle_frames": 420,
+ "description": "A shoulder holster with a pistol attached, a jacket put on over it, the pistol taken off under them, a jacket taken off, three times, facing SE. Lighting off.",
+ "facing": "SE",
+ "look_around": 70,
+ "debug_options": {
+  "FBORenderChunk.NoLighting": true,
+  "FBORenderChunk.RenderVisionPolygon": false
+ },
+ "dress": {
+  "female": "0",
+  "hair": "Short",
+  "haircolor": "0.6509804,0.6431373,0.6235294",
+  "beard": "",
+  "skin": "0",
+  "bodyhair": "0"
+ },
+ "worn": [],
+ "ours_keys": "",
+ "phases": [
+  {
+   "name": "nobody",
+   "player": "hidden"
+  },
+  {
+   "name": "bare_1",
+   "player": "visible",
+   "state": "bare"
+  },
+  {
+   "name": "h_1",
+   "player": "visible",
+   "state": "holster",
+   "wear": [
+    "Base.HolsterShoulder"
+   ]
+  },
+  {
+   "name": "hp_1",
+   "player": "visible",
+   "state": "holster+pistol",
+   "acts": [
+    {
+     "kind": "attach",
+     "arg": "Holster Shoulder=Base.Pistol"
+    }
+   ]
+  },
+  {
+   "name": "hpo_1",
+   "player": "visible",
+   "state": "holster+pistol+jacket",
+   "wear": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "ho_1",
+   "player": "visible",
+   "state": "holster+jacket",
+   "acts": [
+    {
+     "kind": "detach",
+     "arg": ""
+    }
+   ]
+  },
+  {
+   "name": "noo_1",
+   "player": "visible",
+   "state": "holster",
+   "takeoff": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "noh_1",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.HolsterShoulder"
+   ]
+  },
+  {
+   "name": "h_2",
+   "player": "visible",
+   "state": "holster",
+   "wear": [
+    "Base.HolsterShoulder"
+   ]
+  },
+  {
+   "name": "hp_2",
+   "player": "visible",
+   "state": "holster+pistol",
+   "acts": [
+    {
+     "kind": "attach",
+     "arg": "Holster Shoulder=Base.Pistol"
+    }
+   ]
+  },
+  {
+   "name": "hpo_2",
+   "player": "visible",
+   "state": "holster+pistol+jacket",
+   "wear": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "ho_2",
+   "player": "visible",
+   "state": "holster+jacket",
+   "acts": [
+    {
+     "kind": "detach",
+     "arg": ""
+    }
+   ]
+  },
+  {
+   "name": "noo_2",
+   "player": "visible",
+   "state": "holster",
+   "takeoff": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "noh_2",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.HolsterShoulder"
+   ]
+  },
+  {
+   "name": "h_3",
+   "player": "visible",
+   "state": "holster",
+   "wear": [
+    "Base.HolsterShoulder"
+   ]
+  },
+  {
+   "name": "hp_3",
+   "player": "visible",
+   "state": "holster+pistol",
+   "acts": [
+    {
+     "kind": "attach",
+     "arg": "Holster Shoulder=Base.Pistol"
+    }
+   ]
+  },
+  {
+   "name": "hpo_3",
+   "player": "visible",
+   "state": "holster+pistol+jacket",
+   "wear": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "ho_3",
+   "player": "visible",
+   "state": "holster+jacket",
+   "acts": [
+    {
+     "kind": "detach",
+     "arg": ""
+    }
+   ]
+  },
+  {
+   "name": "noo_3",
+   "player": "visible",
+   "state": "holster",
+   "takeoff": [
+    "Base.Jacket_Black"
+   ]
+  },
+  {
+   "name": "noh_3",
+   "player": "visible",
+   "state": "bare",
+   "takeoff": [
+    "Base.HolsterShoulder"
+   ]
+  }
+ ],
+ "leaks": [
+  {
+   "name": "the pistol on the shoulder slot under a jacket",
+   "with": "holster+pistol+jacket",
+   "without": "holster+jacket"
+  },
+  {
+   "name": "the pistol on the shoulder holster with nothing over it",
+   "with": "holster+pistol",
+   "without": "holster"
+  }
+ ]
+}

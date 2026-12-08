@@ -5,6 +5,7 @@
 pub enum ScriptVariable {
 	Text(String),
 	Flag(bool),
+	Number(f32),
 }
 
 impl ScriptVariable {
@@ -13,6 +14,7 @@ impl ScriptVariable {
 		match self {
 			ScriptVariable::Text(text) => text.clone(),
 			ScriptVariable::Flag(flag) => flag.to_string(),
+			ScriptVariable::Number(number) => number.to_string(),
 		}
 	}
 
@@ -21,6 +23,15 @@ impl ScriptVariable {
 		match self {
 			ScriptVariable::Text(text) => text.eq_ignore_ascii_case("true"),
 			ScriptVariable::Flag(flag) => *flag,
+			ScriptVariable::Number(_) => false,
+		}
+	}
+
+	/// The number the value holds, when it is one.
+	pub fn as_number(&self) -> Option<f32> {
+		match self {
+			ScriptVariable::Number(number) => Some(*number),
+			_ => None,
 		}
 	}
 }
@@ -71,6 +82,22 @@ impl CharacterVariables {
 		self.set(name, ScriptVariable::Flag(value));
 	}
 
+	pub fn set_number(
+		&mut self,
+		name: &str,
+		value: f32,
+	) {
+		self.set(name, ScriptVariable::Number(value));
+	}
+
+	/// The number a script gave the variable; none when it was never set or is not a number.
+	pub fn number(
+		&self,
+		name: &str,
+	) -> Option<f32> {
+		self.get(name).and_then(ScriptVariable::as_number)
+	}
+
 	pub fn clear(
 		&mut self,
 		name: &str,
@@ -87,6 +114,25 @@ impl CharacterVariables {
 	) {
 		self.set(name, value.clone());
 		self.action_changes.push(ActionVariableChange::Set(name.to_owned(), value));
+	}
+
+	/// `setVariable` of a script: the variable is set and the animation is to follow it, as the animation variable of the same name.
+	pub fn set_followed(
+		&mut self,
+		name: &str,
+		value: ScriptVariable,
+	) {
+		self.set(name, value.clone());
+		self.action_changes.push(ActionVariableChange::Set(name.to_owned(), value));
+	}
+
+	/// `clearVariable` of a script: the variable is cleared and the animation is to follow it.
+	pub fn clear_followed(
+		&mut self,
+		name: &str,
+	) {
+		self.clear(name);
+		self.action_changes.push(ActionVariableChange::Clear(name.to_owned()));
 	}
 
 	/// An action's variable cleared when the action ends: the animation is to follow it.

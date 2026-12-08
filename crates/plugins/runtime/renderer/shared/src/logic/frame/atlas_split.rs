@@ -234,6 +234,7 @@ fn copy_of<'a>(entry: &AtlasEntry<'a>) -> AtlasEntry<'a> {
 		height: entry.height,
 		rgba: entry.rgba,
 		depth: entry.depth,
+		drawn_at_zero: entry.drawn_at_zero,
 	}
 }
 
@@ -264,6 +265,7 @@ mod tests {
 			height,
 			rgba,
 			depth: None,
+			drawn_at_zero: &[],
 		}
 	}
 

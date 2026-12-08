@@ -6,15 +6,16 @@ use std::process::ExitCode;
 use pz_audio::credit_lines;
 use pz_client::args::{Args, Job};
 use pz_client::logic::mode::Mode;
-use pz_client::menu::lua_menu::{LuaMenu, MenuOptions, start_window_asked};
+use pz_client::menu::lua_menu::LuaMenu;
+use pz_client::holder::{RecordArgs, ReplayArgs};
+use pz_client::menu::start::menu_options;
+use pz_client::record::recording::Header;
+use pz_client::record::replay::{ReplayRequest, replay};
 use pz_client::play::script_run::{read_script, run_script, start_scripted};
 use pz_client::play::start;
 use pz_engine_settings::list_settings_text;
-use pz_lua_api::{
-	CLOSE_FAILED_CLIPS, InterfaceAudio, SKIP_NEW_GAME_INTRO_WAIT, random_seed_from,
-};
+use pz_lua_api::InterfaceAudio;
 use pz_options::SoundOptions;
-use pz_render_window::logic::engine_settings::{client_settings, render_rules};
 use pz_render_window::logic::summary::write_report;
 use pz_render_window::menu_window::run_menu;
 use pz_render_window::run::run;
@@ -38,8 +39,10 @@ fn main() -> ExitCode {
 				None => ExitCode::from(2),
 			};
 		}
+		Job::Replay => return run_replay(&args),
 		Job::Window => {}
 	}
+	let record = args.record_request().cloned();
 	let client = match args.into_run() {
 		Ok(client) => client,
 		Err(message) => {
@@ -54,7 +57,7 @@ fn main() -> ExitCode {
 		return show_script(&client, &path);
 	}
 	if client.mode == Mode::Menu {
-		return show_menu(&client);
+		return show_menu(&client, record.as_ref());
 	}
 	if cfg!(debug_assertions) {
 		eprintln!(
@@ -135,36 +138,14 @@ fn start_menu_audio(client: &pz_client::args::ClientRun) -> Result<InterfaceAudi
 }
 
 /// The normal start: the window runs the stock's start (logo, terms, main menu) on the shipped interface Lua.
-fn show_menu(client: &pz_client::args::ClientRun) -> ExitCode {
-	let rules = match render_rules(&client.window) {
-		Ok(rules) => rules,
+fn show_menu(client: &pz_client::args::ClientRun, record: Option<&RecordArgs>) -> ExitCode {
+	let mut menu_options = match menu_options(client, pz_platform::primary_display_modes()) {
+		Ok(options) => options.with_driver_script(std::env::var_os(MENU_DRIVER_VARIABLE).map(PathBuf::from)),
 		Err(message) => {
 			eprintln!("pz-client: {message}");
 			return ExitCode::from(2);
 		}
 	};
-	let settings = match client_settings(&client.window) {
-		Ok(settings) => settings,
-		Err(message) => {
-			eprintln!("pz-client: {message}");
-			return ExitCode::from(2);
-		}
-	};
-	let mut menu_options =
-		MenuOptions::from_store(&client.options.client, client.cache_dir.clone())
-			.with_fallback_glyph_font(rules.fallback_glyph_font)
-			.with_close_failed_clips(
-				settings.switches.value(CLOSE_FAILED_CLIPS).unwrap_or(false),
-			)
-			.with_skip_new_game_intro_wait(
-				settings.switches.value(SKIP_NEW_GAME_INTRO_WAIT).unwrap_or(false),
-			)
-			.with_display_modes(pz_platform::primary_display_modes())
-			.with_start_window(start_window_asked(&client.options.client, client.window.size))
-			.with_random_seed(random_seed_from(&settings.numbers))
-			.with_debug_mode(client.debug_mode)
-			.with_command_line_settings(&client.window.settings)
-			.with_driver_script(std::env::var_os(MENU_DRIVER_VARIABLE).map(PathBuf::from));
 	// the stock writes the options file at once after it reads it, so every start leaves it in its format (spec/ui/options.md O4, O6)
 	if let Err(why) = menu_options.store.write_at_start() {
 		eprintln!("pz-client: {why}");
@@ -173,7 +154,11 @@ fn show_menu(client: &pz_client::args::ClientRun) -> ExitCode {
 		LuaMenu::boot(&client.window.install, client.window.size, &menu_options).and_then(|menu| {
 			let mut menu = menu.with_game(client.clone());
 			menu.attach_audio(start_menu_audio(client)?);
+			if let Some(record) = record {
+				start_recording(&mut menu, client, record, menu_options.random_seed)?;
+			}
 			let summary = run_menu(&client.window, &mut menu)?;
+			menu.finish_recording();
 			for error in distinct_errors(&menu.callback_errors()) {
 				eprintln!("pz-client: lua callback error: {error}");
 			}
@@ -202,4 +187,39 @@ fn distinct_errors(errors: &[String]) -> Vec<String> {
 		}
 	}
 	counted.into_iter().take(MOST_ERRORS_PRINTED).map(|(line, times)| format!("{line} (x{times})")).collect()
+}
+
+/// `pzr record`: the recording goes to the folder asked for, else `Recordings/<seconds since 1970>` of the cache folder, which the run must have been given.
+fn start_recording(menu: &mut LuaMenu, client: &pz_client::args::ClientRun, record: &RecordArgs, seed: u64) -> Result<(), String> {
+	let cache = client.cache_dir.clone().ok_or("pzr record needs -cachedir=DIR: the recording is kept in it and nothing of the machine's own Zomboid folder is touched")?;
+	let seconds = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|elapsed| elapsed.as_secs()).unwrap_or(0);
+	let folder = record.out.clone().unwrap_or_else(|| cache.join("Recordings").join(seconds.to_string()));
+	let header = Header {
+		argv: std::env::args().skip(1).collect(),
+		window: client.window.size,
+		display_modes: pz_platform::primary_display_modes(),
+		driver: std::env::var_os(MENU_DRIVER_VARIABLE).is_some(),
+		seed,
+		env: std::env::vars().filter(|(name, _)| name.starts_with("PZR_")).collect(),
+	};
+	menu.record_to(&folder, &cache, &header)?;
+	eprintln!("pz-client: recording to {}", folder.display());
+	Ok(())
+}
+
+/// `pzr replay`: plays a recording again with no window and writes what it found.
+fn run_replay(args: &Args) -> ExitCode {
+	let Some(asked): Option<&ReplayArgs> = args.replay_request() else { return ExitCode::from(2) };
+	let work = asked.work.clone().unwrap_or_else(|| std::env::temp_dir().join(format!("pz-replay-{}", std::process::id())));
+	let request = ReplayRequest { recording: asked.recording.clone(), timing: asked.frame_times, realtime: asked.realtime, work };
+	match replay(&request) {
+		Ok(report) => {
+			print!("{}", std::fs::read_to_string(&report.report_file).unwrap_or_default());
+			if report.stale.is_empty() && report.diverged.is_none() { ExitCode::SUCCESS } else { ExitCode::from(1) }
+		}
+		Err(message) => {
+			eprintln!("pz-client: {message}");
+			ExitCode::FAILURE
+		}
+	}
 }

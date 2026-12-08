@@ -17,6 +17,9 @@ use pz_render_window::play::Play;
 use crate::args::ClientRun;
 use crate::menu::preview_scenes::PreviewScenes;
 use crate::play::client_game::ClientGame;
+use crate::record::observation;
+use crate::record::recorder::Recorder;
+use crate::record::recording::{CameraNumbers, Header};
 
 /// What the menu starts with: the stock's options (the file, then the command line's `option.` pairs) and the cache folder the Lua's files are in.
 #[derive(Clone, Debug)]
@@ -37,7 +40,8 @@ pub struct MenuOptions {
 	/// A Lua file of a test harness, run in the client's VM once the interface is booted: it drives the screens with the Lua's own calls and the events
 	/// (`OnFETick` in the menu, `OnTickEvenPaused` in a game), where a window run has no hand to click with.
 	pub driver_script: Option<PathBuf>,
-	/// How many zombies a new game gets when the screens leave the sandbox option `Zombies` alone (6 is none; none here: the option stays as it is).
+	/// How many zombies a new game gets in place of the sandbox option `Zombies` the screens set (the command line's `option.sandbox.Zombies=N`; none: the
+	/// screens' value stands).
 	pub new_game_zombies: Option<u8>,
 	/// The seed of the Lua host's random generator; the library's fixed seed unless the program gives another (`with_random_seed`).
 	pub random_seed: u64,
@@ -71,7 +75,7 @@ impl MenuOptions {
 			close_failed_clips: false,
 			skip_new_game_intro_wait: false,
 			driver_script: None,
-			new_game_zombies: ClientStart::default().new_game_zombies,
+			new_game_zombies: None,
 			random_seed: ClientStart::default().random_seed,
 			display_modes: Vec::new(),
 			start_window: None,
@@ -106,8 +110,7 @@ impl MenuOptions {
 		self
 	}
 
-	/// These options with the command line's `option.sandbox.Zombies=N` as the number of zombies a new game gets when the screens leave the option alone: the
-	/// way to play with zombies while the program's default is none.
+	/// These options with the command line's `option.sandbox.Zombies=N` as the number of zombies a new game gets, whatever the screens set.
 	pub fn with_command_line_settings(
 		mut self,
 		settings: &[String],
@@ -235,6 +238,8 @@ pub struct LuaMenu {
 	followed_revision: u64,
 	/// The key bindings of the interface's table the window and the game last followed (`MenuFrames::take_changed_key_bindings`).
 	followed_keys: Vec<StockKeyBinding>,
+	/// The input recorder, when the run is recorded (`pzr record`); none otherwise.
+	recorder: Option<Recorder>,
 }
 
 impl LuaMenu {
@@ -275,6 +280,7 @@ impl LuaMenu {
 			last_frame_ms: 0.0,
 			followed_revision: 0,
 			followed_keys: Vec::new(),
+			recorder: None,
 		})
 	}
 
@@ -286,6 +292,38 @@ impl LuaMenu {
 	) -> LuaMenu {
 		self.game_run = Some(run);
 		self
+	}
+
+	// pzr:ext D1558 a run can be recorded: every event the interface and the game are given, with the frame's time, is written to a file under the cache folder
+	/// Starts recording this run into `folder`: the start state of `cache_dir`, the header, then each frame.
+	pub fn record_to(
+		&mut self,
+		folder: &Path,
+		cache_dir: &Path,
+		header: &Header,
+	) -> Result<(), String> {
+		self.recorder = Some(Recorder::start(folder, cache_dir, header, self.driver_script.as_deref())?);
+		self.host.with_input(|input| input.start_event_log());
+		Ok(())
+	}
+
+	/// Where the recording of this run is, when there is one.
+	pub fn recording_folder(&self) -> Option<PathBuf> {
+		self.recorder.as_ref().map(|recorder| recorder.folder().to_owned())
+	}
+
+	/// Writes the last frame of the recording and closes it.
+	pub fn finish_recording(&mut self) {
+		let plays = self.game.as_mut().map(ClientGame::take_play_log).unwrap_or_default();
+		if let Some(mut recorder) = self.recorder.take() {
+			recorder.finish(plays);
+		}
+	}
+
+	/// What the loot page shows now and what the rule says it should, with the player's place and facing (`record::observation`); read by the recorder and the replay at the same moment of a frame.
+	pub fn observe(&self) -> String {
+		let place = self.game.as_ref().and_then(ClientGame::player_at).map(|at| (at.x, at.y, at.level as i32));
+		observation::observe(&self.host, place)
 	}
 
 	/// The Lua host the menu runs, for a test or a probe that reads what the Lua did.
@@ -386,7 +424,10 @@ impl LuaMenu {
 		let mut run = run.clone();
 		run.options.client = self.host.client().options.borrow().store().clone();
 		match ClientGame::start(&run, &self.host) {
-			Ok(game) => {
+			Ok(mut game) => {
+				if self.recorder.is_some() {
+					game.start_play_log();
+				}
 				self.game = Some(game);
 				pz_allocator::release_free_memory();
 			}
@@ -446,6 +487,12 @@ impl MenuFrames for LuaMenu {
 		if let Some(audio) = &mut self.audio {
 			audio.frame();
 		}
+		if self.recorder.is_some() {
+			let seen = self.observe();
+			if let Some(recorder) = &mut self.recorder {
+				recorder.ran(now_ms, window, seen);
+			}
+		}
 		Ok(self.host.take_frame())
 	}
 
@@ -457,7 +504,17 @@ impl MenuFrames for LuaMenu {
 		&mut self,
 		change: &mut dyn FnMut(&mut HostInput),
 	) {
-		self.host.with_input(|input| change(input));
+		let mut events = Vec::new();
+		self.host.with_input(|input| {
+			change(input);
+			events = input.take_events();
+		});
+		if self.recorder.is_some() {
+			let plays = self.game.as_mut().map(ClientGame::take_play_log).unwrap_or_default();
+			if let Some(recorder) = &mut self.recorder {
+				recorder.begin_frame(events, plays);
+			}
+		}
 	}
 
 	fn wheel_taken(&self) -> bool {
@@ -477,6 +534,14 @@ impl MenuFrames for LuaMenu {
 			pan: camera.pan,
 			zoom: camera.zoom,
 		});
+		if let Some(recorder) = &mut self.recorder {
+			recorder.camera(CameraNumbers {
+				stock: camera.mode == CameraMode::Stock,
+				offsets: camera.offsets,
+				pan: camera.pan,
+				zoom: camera.zoom,
+			});
+		}
 		self.host.share_camera(live);
 	}
 

@@ -93,6 +93,68 @@ def hit(desc):
     return [damage, health, force, stagger, new_hit_time, stagger_flag, health <= 0.0, hm, wl]
 
 
+# ---------------------------------------------------------------- the damage a melee swing hands over (spec/sim/weapon-melee.md WM6, WM7, WM9)
+PERK_DAMAGE_STEPS = ((7, 1.2), (3, 1.1), (0, 1.0))   # weapon-items WI7: the weapon's damage modifier by the perk level
+MODIFIER_CATEGORIES = ("base:blunt", "base:axe", "base:spear")   # WI7: only these three perks have modifiers
+ARM_PAIN_THRESHOLD, ARM_PAIN_UNIT, ARM_PAIN_MOST = 10.0, 10.0, 30.0   # WM7 (b)
+HIT_INDEX_STEP = 0.5                                  # WM7 (c): divided by (i + 1) x 0.5
+FEAR_PER_LEVEL, SMALLEST_DAMAGE = 0.1, 0.1            # WM7 (d)
+ENDURANCE_MULTIPLIERS = (1.0, 0.5, 0.2, 0.1, 0.05)    # WM7 (f), movement-combat C2 item 5
+CRITICAL_LEAST, FLOOR_LEAST = 2.0, 5.0                # WM9
+
+
+def perk_damage_modifier(rec, perk_level):
+    """The modifier of the perk the weapon's category uses; the other categories read no bonus."""
+    if not any(c in rec["categories"] for c in MODIFIER_CATEGORIES):
+        return 1.0
+    return next(factor for level, factor in PERK_DAMAGE_STEPS if perk_level >= level)
+
+
+def distance_factor(distance, reach):
+    """Movement-combat C2 item 4 and WM9: twice the distance over the reach, 1 below 0.3."""
+    factor = 2.0 * distance / reach
+    return 1.0 if factor < 0.3 else factor
+
+
+def swing_roll_moments(desc):
+    """Mean and variance of the damage number D of one target of a swing: a uniform draw of the weapon's range (WM6, WM7 a), times the perk and Strength
+    modifiers, divided by the arm pain term and by (i + 1) x 0.5, less the fear terms, times the endurance and tired multipliers."""
+    rec = desc["rec"]
+    lo, hi = rec["min_damage"], rec["max_damage"]
+    if rec["two_handed"] and not desc["both"] and hi > lo:
+        lo, hi = 0.0, hi - lo
+    scale = perk_damage_modifier(rec, desc.get("perk_level", 0)) * hitting_mod(desc["strength"]) * desc.get("trait_factor", 1.0)
+    pain = desc.get("arm_pain", 0.0)
+    if pain > ARM_PAIN_THRESHOLD:
+        scale /= min(ARM_PAIN_MOST, max(1.0, pain / ARM_PAIN_UNIT))
+    scale /= (desc.get("hit_index", 0) + 1) * HIT_INDEX_STEP
+    fear = sum(FEAR_PER_LEVEL * level for level in (desc.get("panic_level", 0), desc.get("stress_level", 0)) if level > 1)
+    multiplier = ENDURANCE_MULTIPLIERS[desc.get("endurance_level", 0)] * ENDURANCE_MULTIPLIERS[desc.get("tired_level", 0)]
+    mean = (lo + hi) / 2 * scale - fear
+    variance = ((hi - lo) * scale) ** 2 / 12
+    if mean < SMALLEST_DAMAGE and fear:       # a draw that falls below nothing becomes a tenth: the model holds only the cases that stay above it
+        raise ValueError("fear terms bring the number below nothing: not modelled in closed form")
+    return mean * multiplier, variance * multiplier ** 2
+
+
+def swing_applied_moments(desc):
+    """Mean and variance of the damage the swing's hit applies to a zombie with no recent hits: D x M x (0.3 + 0.1 x weapon level) x 1.5 x F x H x the
+    multiplier of a critical swing or a swing at the floor (WM9: the larger of 2 or 5 and the weapon's own, sharpness 1)."""
+    rec = desc["rec"]
+    mean, variance = swing_roll_moments(desc)
+    wl = weapon_level(rec, desc["skill"])
+    factor = distance_factor(desc["distance"], rec["max_range"]) * (BASE_WEAPON_FACTOR + WEAPON_LEVEL_STEP * wl) * NON_PLAYER_FACTOR
+    if not desc.get("faces", True):
+        factor *= UNFACING_FACTOR
+    if rec["two_handed"] and not desc["both"]:
+        factor *= HALF_HAND_FACTOR
+    if desc.get("critical"):
+        factor *= max(CRITICAL_LEAST, rec["crit_multiplier"])
+    if desc.get("floor"):
+        factor *= max(FLOOR_LEAST, rec["crit_multiplier"])
+    return mean * factor, variance * factor ** 2
+
+
 # ---------------------------------------------------------------- critical chance of a ranged weapon (F3)
 POINT_BLANK_DISTANCE = 3.5          # combat configuration keys POINT_BLANK_DISTANCE and POINT_BLANK_TO_HIT_MAXIMUM_BONUS (spec/data/combat-config.tsv)
 POINT_BLANK_BONUS = 40.0
